@@ -22,6 +22,14 @@ beforeEach(() => {
     updatedAt: '2026-01-02T03:04:05Z',
   });
   hub.answer('get', '/devices', { items: [] });
+  hub.answer('get', '/devices/{deviceId}/bark', { state: 'off', mirrored: false });
+  hub.answer('get', '/me', {
+    deviceId: 'n8',
+    deviceName: 'phone',
+    displayName: 'Someone',
+    hubId: '0199a1b2-0000-7000-8000-000000000001',
+    login: 'someone@example.com',
+  });
   hub.answer('get', '/hub/status', {
     version: '1.4.0',
     startedAt: '2026-01-02T03:04:05Z',
@@ -47,7 +55,7 @@ function roomsBelow(content: string) {
 
 test.each([
   ['/settings', 'Change Hub Address'],
-  ['/services', 'This iPhone gets no messages yet'],
+  ['/services', 'Get Bark'],
   ['/hub', 'This hub'],
 ])('%s ends above the navigation bar of the phone', async (path, content) => {
   await startApp(path);

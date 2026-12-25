@@ -1,6 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { Platform } from 'react-native';
-import { tsynapseNative } from 'tsynapse-native';
+import { fireEvent, screen } from '@testing-library/react-native';
 
 import { installFakeHub } from '@/testing/fake-hub';
 import { phone, resetPhone } from '@/testing/fake-phone';
@@ -51,33 +49,4 @@ test('there is nothing to test while Android shows no messages', async () => {
   open();
   await screen.findByRole('button', { name: 'Notifications: Not allowed' });
   expect(screen.queryByRole('button', { name: 'Send a test message' })).toBeNull();
-});
-
-describe('on an iPhone', () => {
-  beforeEach(() => {
-    jest.replaceProperty(Platform, 'OS', 'ios');
-    jest.replaceProperty(tsynapseNative, 'services', null);
-  });
-
-  const status = {
-    version: '1.4.0',
-    startedAt: '2026-01-02T03:04:05Z',
-    database: { sizeBytes: 1, connections: 1, mostConnections: 10, largestTables: [] },
-    computers: [],
-    devices: [],
-    text: '',
-  };
-
-  test('says how messages get there', async () => {
-    hub.answer('get', '/hub/status', { ...status, push: [{ name: 'ntfy', state: 'works' }] });
-    open();
-    expect(await screen.findByText('Messages come through ntfy')).toBeOnTheScreen();
-  });
-
-  test('says what is missing on the hub', async () => {
-    hub.answer('get', '/hub/status', { ...status, push: [{ name: 'Firebase', state: 'works' }] });
-    open();
-    expect(await screen.findByText('This iPhone gets no messages yet')).toBeOnTheScreen();
-    await waitFor(() => expect(screen.getByText(/TSYN_NTFY_URL/)).toBeOnTheScreen());
-  });
 });

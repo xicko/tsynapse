@@ -1,31 +1,43 @@
-import { EmptyState, ErrorState, LoadingState } from '@tsynapse/ui';
+import { EmptyState } from '@tsynapse/ui';
+import { ScrollView } from 'tamagui';
 
+import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { useHubStatus } from '@/features/hub-status/hub-status-queries';
-import { failureMessage } from '@/hub/failure';
+import { isMissing } from '@/hub/is-missing';
+import { QueryView } from '@/queries/query-view';
+
+import { BarkMessages } from './bark/bark-messages';
+import { useBark } from './bark/bark-queries';
+import { Hint } from './service-rows';
 
 export function IphoneMessages() {
-  const { data, error, refetch } = useHubStatus();
-  if (data) {
-    return data.push.some(({ name }) => name === 'ntfy') ? (
-      <EmptyState
-        title="Messages come through ntfy"
-        message="Install the app of ntfy on this iPhone and subscribe to the topic of the hub. It is TSYN_NTFY_TOPIC in hub.env."
-      />
-    ) : (
-      <EmptyState
-        title="This iPhone gets no messages yet"
-        message="They come through the app of ntfy. Set TSYN_NTFY_URL and TSYN_NTFY_TOPIC in hub.env, then subscribe to that topic in the app."
-      />
-    );
-  }
-  if (error) {
+  const query = useBark();
+  const { data: status } = useHubStatus();
+  const hasNtfy = status?.push.some(({ name }) => name === 'ntfy') ?? false;
+
+  if (query.data === undefined && isMissing(query.error)) {
     return (
-      <ErrorState
-        title="Could not ask the hub"
-        message={failureMessage(error)}
-        onRetry={() => void refetch()}
+      <EmptyState
+        title="The hub needs an update"
+        message="It runs an older version of tsynapse, which cannot send messages to an iPhone through Bark yet."
       />
     );
   }
-  return <LoadingState message="Asking the hub…" />;
+  return (
+    <QueryView query={query} loading="Asking the hub…" failed="Could not ask the hub">
+      {(bark) => (
+        <ScrollView bg="$background" keyboardShouldPersistTaps="handled">
+          <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$4">
+            <BarkMessages bark={bark} />
+            {hasNtfy ? (
+              <Hint>
+                The hub also sends its messages to ntfy. Use Bark or the app of ntfy on this device,
+                or you get each message twice.
+              </Hint>
+            ) : null}
+          </PageColumn>
+        </ScrollView>
+      )}
+    </QueryView>
+  );
 }

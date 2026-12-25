@@ -1,6 +1,5 @@
 import {
   Activity,
-  Bell,
   Bot,
   Globe,
   HeartPulse,
@@ -29,6 +28,7 @@ import { BackupSection } from './backups/backup-section';
 import { DesktopSettings } from './desktop-settings';
 import { HubSettings } from './hub-settings';
 import { LockSetting } from './lock-setting';
+import { PushMessagesRow } from './push-messages-row';
 
 const themes = [
   { value: 'system', label: 'System' },
@@ -77,9 +77,7 @@ export function SettingsScreen() {
                 onPress={() => router.push('/services')}
               />
             ) : null}
-            {Platform.OS === 'ios' ? (
-              <Row title="Push Messages" icon={Bell} onPress={() => router.push('/services')} />
-            ) : null}
+            <PushMessagesRow />
           </Group>
           <View pt="$2">
             <ChoiceGroup label="Theme" choices={themes} selected={choice} onSelect={choose} />

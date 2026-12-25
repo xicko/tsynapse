@@ -269,6 +269,7 @@ The app looks at the port that ADB is set to, whoever opened it. Before Android 
 - The node and `tsyn news` get their settings from the app. `TSYN_` variables in the environment of the app are dropped, so they cannot switch a capability on. Changes come over the input of the program, which only the app can write to. A capability that is switched off ends what it was doing at once.
 - `tsyn news` reads the hub's lists as this computer, checks the hub's address like the node does, and gets only what the hub lets this computer read. It hands messages to the app through a pipe. Neither side logs them, not even a line that cannot be read, and an error names no text that the hub sent.
 - **Read is not answered.** What somebody opens, closes or has on a page leaves the other devices. A request of an agent never does: `tsyn news` does not report it, the hub passes over it, and only an answer, its end or its withdrawal takes it away. A device can only say what it read itself, and the hub learns the key of a message, never its text.
+- **The address of Bark is a secret.** Whoever has the key in it can send messages to that iPhone. Only the iPhone itself can store or remove it, the hub gives back only the name of the server, and no log, error or web address has the key. The Bark server and Apple can read the messages.
 - `GET /announcements` has the text of device alerts, problems, broadcasts and the like until their end, at most 7 days, for every device of the tailnet. They got the same text by push before.
 - An answer to `tsyn news` may have 16 MiB and 1,000 entries, and is never unpacked. So whoever answers in place of the hub cannot fill the memory of the computer.
 - A notification names the tool that an agent wants to use, not what it wants to run. On Linux its text is escaped, because it may contain markup there.
@@ -316,6 +317,7 @@ A node with `files` in `TSYN_NODE_CAPABILITIES` accepts files from other devices
 - A check reports the status code or one of the hub's own phrases. Text from the other side is never stored or pushed.
 - A redirect target is not told which address the check started from.
 - At most 20 checks run at the same time.
+- **The address of a Bark server** is typed by a person, too. It has the same checks when it is saved and when it is dialled, no redirect is followed, and a name or password in it is refused. The page gets one of the hub's own phrases or the short reason that Apple gave, never the text of the server, because that repeats the key.
 
 ## Coding agents
 

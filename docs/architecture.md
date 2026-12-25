@@ -258,7 +258,7 @@ A feature hands `hub` a `core.Check` for each kind of problem, and `care` decide
 | `key` | the Tailscale key of a device ends in 14 days, 3 days or 1 day, or has ended. That of the hub is urgent, because afterwards the hub cannot send anything. Left out are devices that were not seen for 30 days and keys that ended more than 14 days ago |
 | `disk` | the disk of the hub has less than 10 percent free, but at least 5 GB and at most 20 GB, on a small disk a quarter of it. Below 2 GB it is urgent. The hub measures the disk with its files. If the database is on another disk, it does not see that one |
 | `files-folder` | the folder for files cannot be opened, or it belongs to another database |
-| `push` | Firebase or ntfy refuses the key of the hub, no message got through for 30 minutes and 5 tries, or the credentials folder holds several keys. Every 6 hours without a message the hub signs in to Google to find out. A device without a token and a message that is refused for its content say nothing about the way |
+| `push` | A Bark server no longer knows an iPhone. Firebase, ntfy or a Bark server refuses the key of the hub, no message got through for 30 minutes and 5 tries, or the credentials folder holds several keys. Every 6 hours without a message the hub signs in to Google to find out. A device without a token and a message that is refused for its content say nothing about the way |
 | `node-link` | a computer has been online for 30 minutes and its node is not linked. A computer that is off is no problem |
 | `silent-phone` | an Android phone with battery sync has been online for 2 hours and has not called the hub for 12 hours. When it last called is only in memory, so after a start of the hub the 12 hours begin again |
 | `tailnet` | Tailscale on the hub has not told the hub about the devices for 10 minutes |
@@ -1041,7 +1041,7 @@ On Android 11 and newer a session can float over other apps, with **Open as bubb
 
 ## Push
 
-A feature calls `core.Push.Send` and goes on. The message waits in memory, and `push` sends it to every device with an FCM token and to one ntfy topic.
+A feature calls `core.Push.Send` and goes on. The message waits in memory, and `push` sends it to every device with an FCM token, to every iPhone that is connected through Bark, and to one ntfy topic.
 
 - **The Android app gets data and draws the message itself.** The data has the title, the body, `category`, `key`, `channel` and the ids of what changed, such as `fileId` or `deviceId`. The app opens the screen for that category. Google keeps up to 100 of these for a phone that is offline.
 - **The app sends its token again once a day,** so a hub that went back to older data finds the phone without anybody opening the app.
@@ -1079,7 +1079,13 @@ A feature calls `core.Push.Send` and goes on. The message waits in memory, and `
 - **Files ring once.** The first one of a device is told at once. What follows is counted until nothing came for 5 seconds, at most for a minute, and told without a sound in the same message, such as "200 new files from pixel". After 10 minutes without a file the next one rings again.
 - **On shutdown** the hub takes messages for one more second, because features send what they gathered, and then sends what is queued, for at most 10 seconds in all. What could not be delivered by then is written to `push_kept` and tried again after the start, with the end it had. Mirrored notifications are not, because the list has them. While the hub runs, messages wait in memory only.
 - **ntfy** cannot leave out the device that caused a message, because a topic does not say who listens. It gets the key as `sequence_id`, so its apps replace the older message too. ntfy.sh takes 250 messages a day, so of the mirrored notifications 20 at once and one more every 10 minutes go there. `TSYN_NTFY_MIRRORED` changes that to `all` or `none`.
-- Title and body together are cut to about 3 KB, because FCM refuses messages over 4 KB.
+- **Bark is the way to an iPhone** as long as tsynapse is no app of the App Store. The owner opens the hub in Safari on the iPhone and pastes the address that [Bark](https://github.com/Finb/Bark) shows under **Settings > Push Messages**. Tailscale says which device that is. The hub splits the address into the server and the key, also with a path before the key and with the text of an example behind it.
+  - An urgent message is `timeSensitive`, a usual one `active` and a quiet one `passive`. Nothing is `critical`, because that rings in silent mode.
+  - The key of a message, shortened as for ntfy, is its `id`, so a newer one replaces it and an answer deletes it. A delete is a silent push for each message. Apple holds those back when they are many, and Bark needs Background App Refresh for them, so a message can stay.
+  - After a restart the hub no longer knows what an iPhone shows. It then deletes there what is taken back without knowing, but not copies of notifications that the iPhone does not get.
+  - Copies of the notifications of other devices are off for each iPhone, with a switch.
+  - The Bark server answers 400 for a key that it does not know, and 500 with the reason of Apple. An iPhone that is no longer known keeps its address, shows it on that page, and is a problem in **Needs attention**. A message that Apple finds too large is not tried again.
+- Title and body together are cut to about 3 KB, because FCM refuses messages over 4 KB. For Bark, `<`, `>` and `&` count six bytes each, as its server writes them.
 
 | Setting                            | What                                                 |
 | ---------------------------------- | ---------------------------------------------------- |
@@ -1089,7 +1095,7 @@ A feature calls `core.Push.Send` and goes on. The message waits in memory, and `
 | `TSYN_NTFY_TOKEN`                  | an ntfy access token, when the topic needs one       |
 | `TSYN_NTFY_MIRRORED`               | mirrored notifications for ntfy: `some`, `all`, `none` |
 
-With none of these set, `Send` only keeps what computers read, and `POST /broadcasts` answers 503.
+With none of these set and no iPhone connected through Bark, messages are only kept for computers, and `POST /broadcasts` answers 503.
 
 ### What computers show
 

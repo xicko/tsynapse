@@ -4,6 +4,7 @@ import { ScrollView } from 'tamagui';
 import { tsynapseNative, type BackgroundServices } from 'tsynapse-native';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
+import { PageTitle } from '@/navigation/details/page-title';
 
 import { ConnectionSection } from './connection-section';
 import { IphoneMessages } from './iphone-messages';
@@ -12,6 +13,7 @@ import { useServiceState } from './service-state';
 import { RootSection } from './root/root-section';
 import { TailscaleSection } from './tailscale-section';
 import { TransfersSection } from './transfers-section';
+import { useBrowserOnIphone } from './use-browser-on-iphone';
 import { WidgetsSection } from './widgets-section';
 import { WirelessAdbSection } from './wireless-adb/wireless-adb-section';
 
@@ -50,14 +52,27 @@ function Services({ services }: { readonly services: BackgroundServices }) {
   return <LoadingState message="Reading the services…" />;
 }
 
-export function ServicesScreen() {
-  const { services } = tsynapseNative;
-  if (services) return <Services services={services} />;
-  if (Platform.OS === 'ios') return <IphoneMessages />;
+function OnIphone() {
+  return (
+    <>
+      <PageTitle>Push Messages</PageTitle>
+      <IphoneMessages />
+    </>
+  );
+}
+
+function InBrowser() {
+  if (useBrowserOnIphone()) return <OnIphone />;
   return (
     <EmptyState
       title="Only on Android"
       message="Notification mirroring and the connection service run on Android phones and tablets."
     />
   );
+}
+
+export function ServicesScreen() {
+  const { services } = tsynapseNative;
+  if (services) return <Services services={services} />;
+  return Platform.OS === 'ios' ? <OnIphone /> : <InBrowser />;
 }
