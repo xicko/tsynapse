@@ -20,6 +20,7 @@ import { folderName, insteadOfAuto } from '../names';
 import { openChanges } from '../open-agent';
 import { agentWords } from '../running-model';
 import { SessionState, stateLabel } from '../session-state';
+import { TokensFact } from '../tokens/tokens-fact';
 import { useDeviceName } from '../use-computers';
 import { useSessionProvider } from '../use-providers';
 import { RemoveWorktree, WorktreeFacts } from '../worktrees/worktree-details';
@@ -62,6 +63,7 @@ function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' |
           {`${fullTime(session.createdAt, now)} ${beginningOf(session, device)}`}
         </Fact>
         <LoadFact session={session} />
+        <TokensFact tokens={session.tokens} />
         <ChangedFiles session={session} />
       </Facts>
       <LinkedSessions session={session} />

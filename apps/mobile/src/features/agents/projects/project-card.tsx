@@ -49,7 +49,7 @@ export function ProjectCard({ project, standstill, news, now, shown }: ProjectCa
     projectStateLabel({ project, standstill, now }),
     waiting > 0 && `${waiting} waiting for you`,
     progress,
-    usage && `takes ${usage}`,
+    usage.length > 0 && `takes ${usage.join(', ')}`,
     when,
     news && 'new',
     pinned && 'pinned',
@@ -89,7 +89,7 @@ export function ProjectCard({ project, standstill, news, now, shown }: ProjectCa
               {doing}
             </Text>
           ) : null}
-          <ProjectUsage lines={usage ? [usage] : []} inGap="$2" />
+          <ProjectUsage lines={usage} inGap="$2" />
         </YStack>
       </RowButton>
       <RowButton

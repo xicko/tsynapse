@@ -10,8 +10,18 @@ export function isNearlyFull(percent: number): boolean {
   return percent >= nearlyFull;
 }
 
+const steps = [
+  { size: 1_000_000_000, unit: 'B' },
+  { size: 1_000_000, unit: 'M' },
+  { size: 1_000, unit: 'k' },
+] as const;
+
+const nearlyNext = 0.9995;
+
 export function inThousands(tokens: number): string {
-  if (tokens < 1_000) return String(tokens);
-  if (tokens < 1_000_000) return `${Math.round(tokens / 1_000)}k`;
-  return `${(tokens / 1_000_000).toFixed(1).replace('.0', '')}M`;
+  const step = steps.find(({ size }) => tokens >= size * nearlyNext);
+  if (!step) return String(tokens);
+  const count = tokens / step.size;
+  const isRough = step.unit === 'k' || count >= 9.95;
+  return `${isRough ? Math.round(count) : count.toFixed(1).replace('.0', '')}${step.unit}`;
 }

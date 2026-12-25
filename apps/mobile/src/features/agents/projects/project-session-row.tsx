@@ -13,10 +13,16 @@ import { isRunning } from '../overview/arrange-sessions';
 import { SessionState, stateLabel } from '../session-state';
 import { useSessionMenu } from '../sessions/use-session-menu';
 import { revealHidden } from '../text/plain-text';
+import { tokensShown } from '../tokens/token-words';
 import { useComputers } from '../use-computers';
 import { useStandstill } from '../use-standstill';
 
-export function ProjectSessionRow({ session }: { readonly session: AgentSession }) {
+type ProjectSessionRowProps = {
+  readonly session: AgentSession;
+  readonly namesProgram: boolean;
+};
+
+export function ProjectSessionRow({ session, namesProgram }: ProjectSessionRowProps) {
   const { hubUrl } = useHub();
   const now = useNow();
   const computers = useComputers();
@@ -25,10 +31,20 @@ export function ProjectSessionRow({ session }: { readonly session: AgentSession 
   const { standstillOf } = useStandstill();
   const standstill = standstillOf(session, now);
   const title = revealHidden(session.title);
-  const place = `${computers.nameOf(session.nodeId)} · ${providerName(session.provider)}`;
+  const place = [computers.nameOf(session.nodeId), namesProgram && providerName(session.provider)]
+    .filter(Boolean)
+    .join(' · ');
+  const tokens = session.tokens && tokensShown(session.tokens);
   const when = shortTime(session.updatedAt, now);
   const isNew = session.role !== 'worker' && !isRunning(session) && hasNews(session, seen);
-  const label = [title, stateLabel({ session, standstill, now }), place, when, isNew && 'new'];
+  const label = [
+    title,
+    stateLabel({ session, standstill, now }),
+    place,
+    tokens,
+    when,
+    isNew && 'new',
+  ];
   return (
     <RowButton
       title={title}
@@ -56,9 +72,16 @@ export function ProjectSessionRow({ session }: { readonly session: AgentSession 
         </XStack>
         <XStack items="center" gap="$3">
           <SessionState session={session} standstill={standstill} now={now} />
-          <Text flex={1} minW={0} text="right" fontSize="$2" color="$textMuted" numberOfLines={1}>
-            {place}
-          </Text>
+          <XStack grow={1} shrink={1} flexBasis="auto" minW={0} justify="flex-end" gap="$1">
+            <Text shrink={1} minW={0} fontSize="$2" color="$textMuted" numberOfLines={1}>
+              {place}
+            </Text>
+            {tokens ? (
+              <Text shrink={0} fontSize="$2" color="$textMuted">
+                {`· ${tokens}`}
+              </Text>
+            ) : null}
+          </XStack>
         </XStack>
       </YStack>
     </RowButton>

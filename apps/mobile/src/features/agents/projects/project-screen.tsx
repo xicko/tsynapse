@@ -28,11 +28,13 @@ import { hideWords, useOrganizeProject } from './use-project-menu';
 
 const fewOthers = 5;
 
-function Sessions({ sessions }: { readonly sessions: readonly AgentSession[] }) {
+type SessionsProps = { readonly sessions: readonly AgentSession[]; readonly namesProgram: boolean };
+
+function Sessions({ sessions, namesProgram }: SessionsProps) {
   return (
     <Group>
       {sessions.map((session) => (
-        <ProjectSessionRow key={session.id} session={session} />
+        <ProjectSessionRow key={session.id} session={session} namesProgram={namesProgram} />
       ))}
     </Group>
   );
@@ -45,17 +47,14 @@ function workFirst(left: AgentSession, right: AgentSession): number {
   );
 }
 
-type OthersProps = {
-  readonly sessions: readonly AgentSession[];
-  readonly total: number;
-};
+type OthersProps = SessionsProps & { readonly total: number };
 
-function Others({ sessions, total }: OthersProps) {
+function Others({ sessions, namesProgram, total }: OthersProps) {
   const [all, setAll] = useState(false);
   const shown = all ? sessions : sessions.slice(0, fewOthers);
   return (
     <Section label="Other conversations">
-      <Sessions sessions={shown} />
+      <Sessions sessions={shown} namesProgram={namesProgram} />
       {!all && total > fewOthers ? (
         <Button onPress={() => setAll(true)}>{`Show all ${total}`}</Button>
       ) : null}
@@ -96,6 +95,7 @@ function LoadedProject({ project, onRefresh }: LoadedProjectProps) {
   );
   const usage = useProjectUsage(project);
   const sessions = [...(query.data ?? [])].sort(workFirst);
+  const namesProgram = new Set(sessions.map(({ provider }) => provider)).size > 1;
   const managerId = project.manager?.id;
   const manager = sessions.find(({ id }) => id === managerId) ?? project.manager;
   const workers = sessions.filter(({ id, role }) => role === 'worker' && id !== managerId);
@@ -134,7 +134,7 @@ function LoadedProject({ project, onRefresh }: LoadedProjectProps) {
           ) : null}
           <Section label="Manager">
             {manager ? (
-              <Sessions sessions={[manager]} />
+              <Sessions sessions={[manager]} namesProgram={namesProgram} />
             ) : (
               <Text px="$1" color="$textMuted">
                 All its conversations are in the archive. Start an agent, and it leads the project.
@@ -143,7 +143,7 @@ function LoadedProject({ project, onRefresh }: LoadedProjectProps) {
           </Section>
           {workers.length > 0 ? (
             <Section label="Workers">
-              <Sessions sessions={workers} />
+              <Sessions sessions={workers} namesProgram={namesProgram} />
             </Section>
           ) : null}
           <Section label="Computers">
@@ -151,7 +151,7 @@ function LoadedProject({ project, onRefresh }: LoadedProjectProps) {
           </Section>
           {others.length > 0 ? (
             <FadeIn>
-              <Others sessions={others} total={project.others.total} />
+              <Others sessions={others} namesProgram={namesProgram} total={project.others.total} />
             </FadeIn>
           ) : null}
           <ListFooter

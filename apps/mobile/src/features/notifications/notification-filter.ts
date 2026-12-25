@@ -1,3 +1,5 @@
+import { startOfDay } from '@/time/start-of-day';
+
 export const platforms = [
   { value: 'android', label: 'Android' },
   { value: 'windows', label: 'Windows' },
@@ -44,11 +46,6 @@ export type FilterQuery = {
   readonly until?: string;
   readonly open?: true;
 };
-
-function startOfDay(now: number, daysAgo: number): Date {
-  const today = new Date(now);
-  return new Date(today.getFullYear(), today.getMonth(), today.getDate() - daysAgo);
-}
 
 function periodBounds(period: Period, now: number): Pick<FilterQuery, 'since' | 'until'> {
   switch (period) {

@@ -69,10 +69,15 @@ test('the room is a share of what fits', () => {
   expect(percentOf({ used: 5, size: 0 })).toBe(0);
   expect(percentOf({ used: 300, size: 200 })).toBe(100);
   expect([79, 80].map(isNearlyFull)).toEqual([false, true]);
-  expect([950, 81_400, 1_000_000, 1_250_000].map(inThousands)).toEqual([
+  const counts = [950, 81_400, 999_499, 999_500, 1_250_000, 9_960_000, 14_200_000, 2_100_000_000];
+  expect(counts.map(inThousands)).toEqual([
     '950',
     '81k',
+    '999k',
     '1M',
     '1.3M',
+    '10M',
+    '14M',
+    '2.1B',
   ]);
 });

@@ -134,6 +134,30 @@ A push message is sent when a request waits, when a turn ends, and when a sessio
 - **What it costs:** a look at 55 processes takes 0.6 ms on Linux, so 10 seconds of measuring cost less than 0.01% of one processor. On a computer without agents nothing is measured.
 - **Older versions:** an older node is named as too old, and with an older hub the app says that the hub needs an update.
 
+## Tokens
+
+`AgentSession.tokens` tells what a session used since it began, and `GET /agent-token-use` sums each project for the day of the owner and since its weekly limit began anew. The code is in `node/agent/tokens`, `node/agent/tokens.go` and `agents/tokens.go`.
+
+**Where the numbers come from.** The node reads them from the conversation files that Claude Code and Codex keep on its computer. The stream of a running agent does not have them: Claude Code writes a placeholder for the output of a message there, leaves out its helpers in the sum of a turn, and begins its own total anew after a crash.
+
+| | Claude Code | Codex |
+| --- | --- | --- |
+| Files | `projects/*/<conversation>.jsonl`, and the folder beside it with its helpers and the calls that shorten a conversation | the `rollout-…` files in `sessions` and `archived_sessions` |
+| One request | one or more lines with the same message id, counted once | one `token_usage_record`, since Codex 0.160 |
+| Input | without what the cache gave or took | with both, so the node takes them off |
+| Helpers | in files of their own beside the conversation | threads of their own, which the node names |
+
+- **Four kinds:** new input, written to the cache, read from the cache, and output. The short number of the app is the sum without what was read from the cache. That part is about 96% of all tokens and costs little, so with it the number would tell how long a conversation is, not how much was done. What Claude Code writes to the cache is new input, too, and nearly all of it.
+- **Nothing counts twice.** A session that goes on writes into the same file. A fork copies the old lines with their ids and times, so only what came after its start counts.
+- **Nothing gets lost.** Once a minute the hub asks each computer over `agent.tokens` for the sessions that changed since they were counted. The answer has whole sums for each quarter of an hour and replaces what the hub had in `agent_tokens`, so a restart of either side or a question that is asked twice changes nothing. A computer that was away is asked when it is back.
+- **Sessions from before** are filled in by the same question, from the files that are still there. A session without a file shows no number.
+- **What it costs:** the node remembers how far it read. 36 MB take 0.2 s once, and less than a millisecond after that.
+- **The day and the week.** The app says when its day began, and a quarter of an hour fits every time zone. The week begins with the last reset of the weekly limit of the account on that computer. When the accounts of a project have different weeks, the sum has no date. When the week of one is not known, there is only the sum of the day.
+- **Not in it:** small calls beside the conversation that the programs do not write down, such as the one that reads a web page. No price is shown: with a subscription it would look like a bill.
+- **Older versions:** an older node and an older Codex tell nothing. `uncounted` names the computers whose tokens may be missing.
+
+The *room* of a session is something else: how full its memory is now.
+
 ## The limit for agents
 
 Each computer has one limit for all its agents together, from 0 to 100 percent of its processors. `PUT /agent-load-limits/{nodeId}` stores the choice and tells the computer at once over `agent.limit`. A computer that is away learns it when it links (`agent.limitWanted`) and keeps the last one in `limit.json`, so it holds after a restart also without the hub. `GET /agent-load` tells in `limit` what holds there now. The code is in `load/limits.go`, `node/agent/limit.go` and `node/throttle`.

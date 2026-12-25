@@ -8,6 +8,7 @@ export const agentKeys = {
   hiddenProjects: ['agents', 'sessions', 'projects', 'hidden'],
   project: (projectId: string) => ['agents', 'sessions', 'projects', 'one', projectId],
   projectSessions: (projectId: string) => ['agents', 'sessions', 'projects', 'of', projectId],
+  tokenUse: (today: string) => ['agents', 'sessions', 'token-use', today],
   changeProject: (projectId: string) => ['agents', 'change-project', projectId],
   joinProject: (projectId: string) => ['agents', 'join-project', projectId],
   openSessions: ['agents', 'session'],
