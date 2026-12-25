@@ -1,0 +1,27 @@
+export type Verb = readonly [now: string, done: string, plain: string];
+
+type CrewStep = { readonly verb: Verb; readonly whom: string; readonly named?: string };
+
+const toolOfTheProject = /^(?:mcp__tsynapse__|tsynapse\.)(\w+)$/;
+const looks: Verb = ['Looking at', 'Looked at', 'look at'];
+const writes: Verb = ['Writing to', 'Wrote to', 'write to'];
+
+const crewSteps: Readonly<Record<string, CrewStep>> = {
+  list_computers: { verb: looks, whom: 'the computers' },
+  list_workers: { verb: looks, whom: 'the workers' },
+  start_worker: { verb: ['Starting', 'Started', 'start'], whom: 'a worker', named: 'the worker' },
+  message_worker: { verb: writes, whom: 'a worker' },
+  read_worker: { verb: looks, whom: 'a worker' },
+  wait_for_workers: { verb: ['Waiting for', 'Waited for', 'wait for'], whom: 'the workers' },
+  stop_worker: { verb: ['Stopping', 'Stopped', 'stop'], whom: 'a worker' },
+  message_manager: { verb: writes, whom: 'the manager' },
+};
+
+export function crewStepOf(tool: string): CrewStep | undefined {
+  const name = toolOfTheProject.exec(tool)?.[1] ?? '';
+  return Object.hasOwn(crewSteps, name) ? crewSteps[name] : undefined;
+}
+
+export function whomOf({ whom, named }: CrewStep, about: string): string {
+  return about ? [named, about].filter(Boolean).join(' ') : whom;
+}

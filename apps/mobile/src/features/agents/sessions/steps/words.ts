@@ -1,9 +1,8 @@
 import type { AgentChange } from '@tsynapse/api';
 
+import { crewStepOf, whomOf, type Verb } from './crew-steps';
 import { searchesTheWeb, type StepAction } from './step-actions';
 import { changesOf, describe, statusOf, type Step } from './step';
-
-type Verb = readonly [now: string, done: string, plain: string];
 
 const verbs: Readonly<Record<StepAction, Verb>> = {
   run: ['Running', 'Ran', 'run'],
@@ -28,8 +27,10 @@ const somethingOf: Readonly<Record<StepAction, string>> = {
 };
 
 export function doingOf(step: Step): string | undefined {
-  const { action, event } = describe(step);
+  const { action, event, tool } = describe(step);
   if (action === 'task') return undefined;
+  const crew = crewStepOf(tool);
+  if (crew) return `${crew.verb[0]} ${crew.whom}`;
   if (action === 'search') {
     return event && searchesTheWeb(event) ? 'Searching the web' : 'Searching';
   }
@@ -51,10 +52,15 @@ export function hasRun(step: Step): boolean {
   return action === 'run' && exitCode.test(step.ended?.text ?? '');
 }
 
+function verbFor(step: Step): Verb {
+  const { action, event, tool } = describe(step);
+  if (event && searchesTheWeb(event) && action === 'search') return searchTheWeb;
+  return crewStepOf(tool)?.verb ?? verbs[action];
+}
+
 function wordFor(step: Step): string {
-  const { action, event } = describe(step);
-  const [now, done, plain] =
-    event && searchesTheWeb(event) && action === 'search' ? searchTheWeb : verbs[action];
+  const { action } = describe(step);
+  const [now, done, plain] = verbFor(step);
   switch (statusOf(step)) {
     case 'running':
       return now;
@@ -77,6 +83,8 @@ export type StepTitle = { readonly word: string; readonly about: string; readonl
 export function titleOf(step: Step): StepTitle {
   const { action, about, tool } = describe(step);
   const word = wordFor(step);
+  const crew = crewStepOf(tool);
+  if (crew) return { word, about: whomOf(crew, about), isCode: false };
   if (action === 'other') {
     return {
       word,

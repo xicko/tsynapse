@@ -990,7 +990,8 @@ CROSS JOIN LATERAL (
 LEFT JOIN LATERAL (
     SELECT either.sequence, either.kind, either.body FROM (
         (
-            SELECT agent_events.sequence, agent_events.kind, agent_events.body FROM agent_events
+            SELECT agent_events.sequence, CASE WHEN agent_events.detail IN ('manager', 'crew') THEN 'message' ELSE agent_events.kind END AS kind, agent_events.body
+            FROM agent_events
             WHERE agent_events.session_id = agent_sessions.id
                 AND agent_events.kind IN ('prompt', 'message')
                 AND lower(agent_events.body COLLATE "pg_c_utf8") LIKE ALL (missing.patterns)
@@ -998,7 +999,7 @@ LEFT JOIN LATERAL (
             LIMIT 1
         )
         UNION ALL
-        SELECT 0, 'prompt', agent_sessions.prompt
+        SELECT 0, CASE agent_sessions.begun_by WHEN 'manager' THEN 'message' ELSE 'prompt' END, agent_sessions.prompt
         WHERE lower(agent_sessions.prompt COLLATE "pg_c_utf8") LIKE ALL (missing.patterns)
     ) AS either
     ORDER BY either.sequence DESC

@@ -32,6 +32,11 @@ type SessionSummaryProps = {
   readonly now: number;
 };
 
+function beginningOf({ begunBy }: AgentSession, device: string): string {
+  if (begunBy === 'manager') return 'by the manager of its project';
+  return begunBy === 'schedule' ? `at its time, planned from ${device}` : `from ${device}`;
+}
+
 function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' | 'now'>) {
   const device = useDeviceName(session.createdBy);
   const there = useNamedDevice(session.nodeId);
@@ -55,9 +60,7 @@ function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' |
           <Fact label="Plan">Changes nothing before you approve its plan</Fact>
         ) : null}
         <Fact label="Started">
-          {session.begunBy === 'schedule'
-            ? `${fullTime(session.createdAt, now)} at its time, planned from ${device}`
-            : `${fullTime(session.createdAt, now)} from ${device}`}
+          {`${fullTime(session.createdAt, now)} ${beginningOf(session, device)}`}
         </Fact>
         <ChangedFiles session={session} />
       </Facts>

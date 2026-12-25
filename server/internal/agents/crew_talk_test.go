@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -172,4 +173,29 @@ func TestAProjectHasOnlySoManyWorkersAtOnce(t *testing.T) {
 	b.refused(nodelink.CrewStartWorker, next, "started 30 workers within an hour")
 	b.clock.advance(crewWindow + time.Minute)
 	b.manage(nodelink.CrewStartWorker, next)
+}
+
+func TestASearchDoesNotTakeAgentsForTheOwner(t *testing.T) {
+	t.Parallel()
+	b := newCrewBench(t)
+	worker := b.hired("attic", "purple")
+	kinds := func(words string) []string {
+		t.Helper()
+		response := b.phone.Get("/agent-search?search=" + words)
+		coretest.WantStatus(t, response.Code, http.StatusOK)
+		var found []string
+		for _, hit := range coretest.Decode[core.Page[AgentSearchHit]](t, response.Body.Bytes()).Items {
+			if hit.Excerpt != nil {
+				found = append(found, hit.Excerpt.Kind)
+			}
+		}
+		return found
+	}
+	if found := kinds("gives"); !slices.Equal(found, []string{"message"}) {
+		t.Fatalf("the task of a worker is found as %q", found)
+	}
+	b.reports(attic, worker, nodelink.AgentEvent{Number: 1, Run: 1, Kind: kindPrompt, Text: fromManager(messageOpening, "tangerine")})
+	if found := kinds("tangerine"); !slices.Equal(found, []string{"message"}) {
+		t.Fatalf("a message of the manager is found as %q", found)
+	}
 }

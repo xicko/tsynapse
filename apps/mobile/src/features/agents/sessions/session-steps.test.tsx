@@ -55,6 +55,24 @@ describe('what an agent did', () => {
     expect(screen.queryByText('command: make test')).toBeNull();
   });
 
+  test('the tools of a project say what they do and with whom', async () => {
+    const steps = [
+      ['start_worker', 'fix', 'Started the worker fix'],
+      ['message_worker', 'fix', 'Wrote to fix'],
+      ['list_workers', '', 'Looked at the workers'],
+      ['wait_for_workers', '', 'Waited for the workers'],
+    ] as const;
+    await show(
+      agents.session({ state: 'idle' }),
+      ...steps.map(([name, about], index) => ({
+        ...ended(name, 'other', about),
+        tool: index % 2 === 0 ? `mcp__tsynapse__${name}` : `tsynapse.${name}`,
+      })),
+    );
+    fireEvent.press(row(/^Used 4 other tools/));
+    for (const [, , title] of steps) expect(row(new RegExp(title))).toBeOnTheScreen();
+  });
+
   test('rows that follow each other are one, and a failure is seen without opening it', async () => {
     await show(
       agents.session({ state: 'idle' }),

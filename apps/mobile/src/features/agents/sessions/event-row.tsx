@@ -9,6 +9,8 @@ import { AttachmentsShown } from '../attachments/attachments-shown';
 import { FoldableText } from '../text/foldable-text';
 import { PlainText } from '../text/plain-text-view';
 
+import { MarkedPrompt } from './marked-prompt';
+
 type EventProps = { readonly id: string; readonly event: AgentEvent; readonly now: number };
 
 const stateTexts: Readonly<Record<string, string>> = {
@@ -24,18 +26,35 @@ const senders: Readonly<Record<string, string>> = {
   automatic: 'Sent by the hub',
   scheduled: 'Sent at its time, as you planned',
   hand_over: 'Sent by the hub at the usage limit',
+  manager: 'From the manager, another agent',
+  crew: 'News of the workers',
 };
+const agents = ['manager', 'crew'];
 
 function Prompt({ id, event, now }: EventProps) {
+  const { detail = '', text } = event;
+  const isMarked = agents.includes(detail);
   return (
-    <YStack self="flex-end" maxW="90%" p="$3" gap="$1" rounded="$4" bg="$field">
+    <YStack
+      self="flex-end"
+      maxW="90%"
+      p="$3"
+      gap="$1"
+      rounded="$4"
+      {...(isMarked ? { borderWidth: 1, borderColor: '$borderColor' } : { bg: '$field' })}
+    >
       <Text fontSize="$1" color="$textMuted">
-        {`${senders[event.detail ?? ''] ?? 'You'}, ${clockTime(event.at, now)}`}
+        {`${senders[detail] ?? 'You'}, ${clockTime(event.at, now)}`}
       </Text>
       <AttachmentsShown attachments={event.attachments} />
-      {event.text ? (
+      {text && isMarked ? (
+        <MarkedPrompt id={id} isFromMany={detail === 'crew'}>
+          {text}
+        </MarkedPrompt>
+      ) : null}
+      {text && !isMarked ? (
         <FoldableText id={id} kind="prose">
-          {event.text}
+          {text}
         </FoldableText>
       ) : null}
     </YStack>

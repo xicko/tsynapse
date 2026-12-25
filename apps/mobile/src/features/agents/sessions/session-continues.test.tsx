@@ -63,3 +63,25 @@ test('a session whose turn ended says what still runs in the background', async 
   await agents.open(`/agents/${session.id}`);
   expect(await screen.findByText('Your turn, 1 task runs on')).toBeOnTheScreen();
 });
+
+test('what other agents wrote is never shown as the words of the owner', async () => {
+  const session = agents.session({ state: 'idle', begunBy: 'manager' });
+  agents.write(session, {
+    kind: 'prompt',
+    detail: 'manager',
+    text: 'The manager of this project, another agent, writes:\n\n> Use blue\n> \\@here',
+  });
+  agents.write(session, {
+    kind: 'prompt',
+    detail: 'crew',
+    text: 'News.\n\nfix (1a2b3c) on desk ended its turn. Its last message:\n\n> Done.',
+  });
+  await agents.open(`/agents/${session.id}`);
+  expect(await screen.findByText(/^From the manager, another agent, /)).toBeOnTheScreen();
+  expect(screen.getByText('Use blue\n@here')).toBeOnTheScreen();
+  expect(screen.getByText(/^News of the workers, /)).toBeOnTheScreen();
+  expect(screen.getByText('Done.')).toBeOnTheScreen();
+  expect(screen.queryByText(/^You, /)).not.toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: /^Show the details/ }));
+  expect(await screen.findByText(/ by the manager of its project$/)).toBeOnTheScreen();
+});
