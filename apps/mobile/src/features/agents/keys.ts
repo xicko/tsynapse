@@ -59,6 +59,8 @@ export const agentKeys = {
   providers: ['agents', 'providers'],
   accounts: ['agents', 'accounts'],
   accountCheck: ['agents', 'account-check'],
+  load: ['agents', 'load'],
+  loadOf: (nodeId: string | undefined) => ['agents', 'load', nodeId ?? 'all'],
   handOvers: ['agents', 'hand-overs'],
   skills: ['agents', 'skills'],
   skillsOf: (nodeId: string) => ['agents', 'skills', nodeId],

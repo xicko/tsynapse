@@ -4,7 +4,7 @@ import { ScrollView } from 'tamagui';
 
 import { switchState } from '@/changes/switch-state';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
-import { limitsHref } from '@/features/agents/agent-routes';
+import { limitsHref, loadHref } from '@/features/agents/agent-routes';
 import { HandOverSettings } from '@/features/agents/hand-over/hand-over-settings';
 import { useProblem } from '@/queries/use-problem';
 
@@ -59,6 +59,11 @@ export function AgentSettingsScreen() {
             title="Accounts and limits"
             detail="How much of each Claude and Codex account is used, and when it starts again"
             onPress={() => router.push(limitsHref)}
+          />
+          <Row
+            title="What agents take"
+            detail="How much of the processor and the memory of each computer goes to agents"
+            onPress={() => router.push(loadHref)}
           />
           <Row
             title="Skills"

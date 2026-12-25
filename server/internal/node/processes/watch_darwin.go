@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"slices"
 	"sync"
 	"time"
 
@@ -38,6 +39,7 @@ type watch struct {
 	stopped  chan struct{}
 	once     sync.Once
 
+	watched      family
 	remembered   map[int]int64
 	rememberedAt time.Time
 }
@@ -86,9 +88,16 @@ func (w *watch) run() {
 	}
 }
 
+func (w *watch) newcomers() []member {
+	found := w.tree.search(false)
+	before := w.watched
+	w.watched = before.with(found)
+	return slices.DeleteFunc(found, before.has)
+}
+
 func (w *watch) follow() {
 	for {
-		_, fresh := w.tree.search(false)
+		fresh := w.newcomers()
 		for _, process := range fresh {
 			_ = w.register(process.id, unix.EVFILT_PROC, unix.NOTE_FORK)
 		}

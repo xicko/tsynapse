@@ -1,9 +1,9 @@
 import type { AgentAccountPlace, AgentAccountProblem, Node } from '@tsynapse/api';
 import { RefreshCw } from '@tamagui/lucide-icons';
-import { Button, Card, EmptyState, Section } from '@tsynapse/ui';
+import { Button, EmptyState } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
 import { RefreshControl } from 'react-native';
-import { ScrollView, Text, XStack, YStack } from 'tamagui';
+import { ScrollView, Text, XStack } from 'tamagui';
 
 import { PageColumn, spaceBelow } from '@/components/page-column';
 import { useNodes } from '@/features/nodes/nodes-queries';
@@ -11,30 +11,17 @@ import { QueryView } from '@/queries/query-view';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
 import { useNow } from '@/time/use-now';
 
+import { asSentence, LeftOut } from '../left-out';
 import { providerName } from '../names';
-import { PlainText } from '../text/plain-text-view';
 import { useAppVisible } from '../sessions/use-app-visible';
 
 import { AccountCard } from './account-card';
 import { useAccountsPage } from './account-queries';
 import { notAsked, whyWithout } from './limit-words';
 
-type RowProps = { readonly title: string; readonly message: string };
-
-function WithoutRow({ title, message }: RowProps) {
-  return (
-    <YStack gap="$1">
-      <Text fontWeight="600">{title}</Text>
-      <PlainText fontSize="$2" color="$textMuted">
-        {message}
-      </PlainText>
-    </YStack>
-  );
-}
-
 function sentenceOf({ message, outdated }: AgentAccountProblem): string {
   if (outdated) return 'tsynapse on this computer is too old to tell limits. Update it there.';
-  return `${message.charAt(0).toUpperCase()}${message.slice(1)}.`;
+  return asSentence(message);
 }
 
 type WithoutProps = {
@@ -47,33 +34,26 @@ type WithoutProps = {
 function Without({ places, problems, away, nodes }: WithoutProps) {
   const nameOf = (nodeId: string) =>
     nodes.find(({ id }) => id === nodeId)?.displayName ?? 'Unknown computer';
-  if (places.length + problems.length + away.length === 0) return null;
   return (
-    <Section label="Not shown above">
-      <Card gap="$3">
-        {places.map((place) => (
-          <WithoutRow
-            key={`${place.nodeId} ${place.provider}`}
-            title={`${providerName(place.provider)} on ${nameOf(place.nodeId)}`}
-            message={whyWithout(place)}
-          />
-        ))}
-        {problems.map((problem) => (
-          <WithoutRow
-            key={problem.nodeId}
-            title={nameOf(problem.nodeId)}
-            message={sentenceOf(problem)}
-          />
-        ))}
-        {away.map(({ id, displayName }) => (
-          <WithoutRow
-            key={id}
-            title={displayName}
-            message="Not connected. Its accounts are asked for when it is on."
-          />
-        ))}
-      </Card>
-    </Section>
+    <LeftOut
+      rows={[
+        ...places.map((place) => ({
+          key: `${place.nodeId} ${place.provider}`,
+          title: `${providerName(place.provider)} on ${nameOf(place.nodeId)}`,
+          message: whyWithout(place),
+        })),
+        ...problems.map((problem) => ({
+          key: problem.nodeId,
+          title: nameOf(problem.nodeId),
+          message: sentenceOf(problem),
+        })),
+        ...away.map(({ id, displayName }) => ({
+          key: id,
+          title: displayName,
+          message: 'Not connected. Its accounts are asked for when it is on.',
+        })),
+      ]}
+    />
   );
 }
 

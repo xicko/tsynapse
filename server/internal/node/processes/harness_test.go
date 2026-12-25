@@ -4,6 +4,7 @@ package processes
 
 import (
 	"bufio"
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -84,7 +85,7 @@ func burn(length time.Duration) {
 func helper(work ...string) *exec.Cmd {
 	program, err := os.Executable()
 	must(err)
-	command := exec.Command(program)
+	command := exec.CommandContext(context.Background(), program)
 	command.Env = append(os.Environ(), workVariable+"="+strings.Join(work, " "))
 	command.Stdout, command.Stderr = os.Stdout, os.Stderr
 	return command

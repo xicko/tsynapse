@@ -41,6 +41,7 @@ Phones are not nodes. The mobile app talks to the hub like any other client. An 
 | `nodelink`                        | the protocol between hub and node: calls, streams, cancellation               |
 | `node`                            | the node process; one folder per capability under `node/`                     |
 | `node/idle`                       | when the keyboard or mouse of this computer was last used                     |
+| `node/processes`                  | a program with everything it started: finds it, ends it and measures it        |
 | `node/news`                       | `tsyn news`: what is new, for the desktop app                                 |
 | `node/update`                     | how a node follows its hub to another version of `tsyn`                       |
 | `importer`                        | `tsyn import-tsync`: copies the data of tsync                                 |
@@ -786,6 +787,23 @@ The list of agents asks for `order=updated`, so an old session that just finishe
 In that order the hub puts the pinned sessions first, so they are on the first page, too, however old they are. The app shows them in a group of their own below the requests that wait for an answer.
 
 The field above the list asks the hub (`features/agents/search`) once typing pauses. A hit in a text opens the session with `at`, the sequence of the event: the timeline then starts at that event, reads 500 from there and goes on in both directions. It has its own entry in the memory of the app, so the end of the session stays as it was. A hub without the search answers 404, and the page says that it needs an update.
+
+### What agents take
+
+`GET /agent-load` asks the connected computers over `agent.load` what their agents take now. Nothing is stored, and no event tells of it: the app asks every 3 seconds while its page is open, and less often elsewhere. The code is in `node/processes`, `node/agent/load.go` and `load`.
+
+**What belongs to an agent.** The node starts each agent with its session in the environment (`AGENT_SESSION_ID`). A process counts when it carries that mark, when its parent counts, or when it is in a process group that counted before. So a build that left its group, or whose parent ended, still counts. On Windows a job holds all of them. What an agent asks another service to do, a container of Docker for example, belongs to that service and counts as everything else.
+
+| | Linux | macOS | Windows |
+| --- | --- | --- | --- |
+| Time of the processor | `/proc/<pid>/stat`, with the time of ended children | `proc_pid_rusage`, with the time of ended children | the counters of the job, which include ended processes |
+| Memory | resident without shared | the footprint, as Activity Monitor shows it | the private working set, as Task Manager shows it |
+
+- **A short process counts, too.** A compiler starts thousands that live for less than a look. The system adds the time of an ended child to its parent, and `bill.go` takes that time only once.
+- **A share is a mean** between two looks, in percent of the whole computer: 100 is every processor at work. Two looks are at least 0.9 seconds apart, and a question in between gets the same answer. The first question takes half a second. While agents run, the node looks every 10 seconds, so that a short process of a parent that ends is not lost.
+- **Everything else** is what the whole computer does, without the agents.
+- **What it costs:** a look at 55 processes takes 0.6 ms on Linux, so 10 seconds of measuring cost less than 0.01% of one processor. On a computer without agents nothing is measured.
+- **Older versions:** an older node is named as too old, and with an older hub the app says that the hub needs an update.
 
 ### Helpers of an agent
 

@@ -5,7 +5,7 @@ import type {
   AgentFolderChanges,
   AgentHandOverRule,
   AgentHelper,
-  AgentProject,
+  AgentLoadList,
   AgentProviderList,
   AgentSession,
   DecideApprovalInputBody,
@@ -42,6 +42,7 @@ export const usualRules: readonly AgentHandOverRule[] = [
 ];
 
 const noAccounts: AgentAccountList = { items: [], without: [], problems: [] };
+const noLoad: AgentLoadList = { items: [], problems: [] };
 
 const start = Date.parse('2026-01-02T03:04:05Z');
 
@@ -343,6 +344,7 @@ export function installFakeAgents() {
     hub.answer('get', '/jobs', { items: [] });
     hub.answer('get', '/agent-accounts', noAccounts);
     hub.answer('post', '/agent-account-checks', noAccounts);
+    hub.answer('get', '/agent-load', noLoad);
     hub.answer('get', '/agent-hand-overs', () => ({ items: known.rules }));
     hub.answer('get', '/nodes', () => ({ items: known.nodes }));
     hub.answer('get', '/agent-providers', () => known.providers);

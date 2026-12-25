@@ -14,6 +14,7 @@ import { ChangedFiles } from '../changes/changed-files';
 import { ComputerButtons } from '../computers/computer-card';
 import { useNamedDevice } from '../computers/named-device';
 import { Fact, Facts } from '../facts';
+import { LoadFact } from '../load/load-fact';
 import { folderName, insteadOfAuto, policyInShort, providerName } from '../names';
 import { openChanges } from '../open-agent';
 import { effortOf, modelOf } from '../running-model';
@@ -62,6 +63,7 @@ function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' |
         <Fact label="Started">
           {`${fullTime(session.createdAt, now)} ${beginningOf(session, device)}`}
         </Fact>
+        <LoadFact session={session} />
         <ChangedFiles session={session} />
       </Facts>
       {there ? (

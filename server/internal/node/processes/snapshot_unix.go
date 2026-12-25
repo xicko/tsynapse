@@ -14,7 +14,7 @@ func Look() (Snapshot, error) {
 func (t *Tree) Measure(seen Snapshot) Use {
 	t.mutex.Lock()
 	defer t.mutex.Unlock()
-	found, _ := t.sort(seen.processes)
+	found := t.sort(seen.processes)
 	now := make(map[int]member, len(found))
 	var used Use
 	for _, process := range found {

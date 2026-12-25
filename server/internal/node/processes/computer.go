@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"sync"
 	"time"
 
@@ -43,11 +44,18 @@ func ReadComputer(ctx context.Context) (Computer, error) {
 		Processors:  count,
 		Busy:        inSeconds(busy),
 		Rested:      inSeconds(all.Idle + all.Iowait),
-		Memory:      int64(memory.Total),
-		MemoryInUse: int64(memory.Total - min(memory.Available, memory.Total)),
+		Memory:      bounded(memory.Total),
+		MemoryInUse: bounded(memory.Total - min(memory.Available, memory.Total)),
 	}, nil
 }
 
 func inSeconds(count float64) time.Duration {
 	return time.Duration(count * float64(time.Second))
+}
+
+func bounded(count uint64) int64 {
+	if count > math.MaxInt64 {
+		return math.MaxInt64
+	}
+	return int64(count)
 }

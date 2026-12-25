@@ -78,7 +78,7 @@ func (t *Tree) Terminate() {
 func (t *Tree) Kill() {
 	deadline := time.Now().Add(killTimeout)
 	for {
-		found, _ := t.search(true)
+		found := t.search(true)
 		if len(found) == 0 || time.Now().After(deadline) {
 			return
 		}
@@ -93,25 +93,20 @@ func (t *Tree) Look() {
 	t.search(true)
 }
 
-func (t *Tree) search(withMarks bool) (found, fresh []member) {
+func (t *Tree) search(withMarks bool) []member {
 	t.mutex.Lock()
 	defer t.mutex.Unlock()
 	processes, err := listProcesses(withMarks)
 	if err != nil {
-		return nil, nil
+		return nil
 	}
 	return t.sort(processes)
 }
 
-func (t *Tree) sort(processes []member) (found, fresh []member) {
-	found = related(processes, t.known, t.mark, os.Getpid())
-	for _, process := range found {
-		if !t.known.has(process) {
-			fresh = append(fresh, process)
-		}
-	}
+func (t *Tree) sort(processes []member) []member {
+	found := related(processes, t.known, t.mark, os.Getpid())
 	t.known = t.known.with(found)
-	return found, fresh
+	return found
 }
 
 func (f family) has(process member) bool {

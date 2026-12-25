@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"sync"
 	"time"
-	"unsafe"
 
 	"github.com/ebitengine/purego"
 )
@@ -40,7 +39,7 @@ type clockRate struct {
 }
 
 type usageReader struct {
-	read func(process, version int32, usage unsafe.Pointer) int32
+	read func(process, version int32, usage *usageOfProcess) int32
 	rate clockRate
 }
 
@@ -50,7 +49,7 @@ var openUsageReader = sync.OnceValues(func() (*usageReader, error) {
 		return nil, fmt.Errorf("open the system library: %w", err)
 	}
 	opened := &usageReader{}
-	var readRate func(rate unsafe.Pointer) int32
+	var readRate func(rate *clockRate) int32
 	for name, function := range map[string]any{"proc_pid_rusage": &opened.read, "mach_timebase_info": &readRate} {
 		symbol, err := purego.Dlsym(library, name)
 		if err != nil {
@@ -58,7 +57,7 @@ var openUsageReader = sync.OnceValues(func() (*usageReader, error) {
 		}
 		purego.RegisterFunc(function, symbol)
 	}
-	if failed := readRate(unsafe.Pointer(&opened.rate)); failed != 0 || opened.rate.denominator == 0 {
+	if failed := readRate(&opened.rate); failed != 0 || opened.rate.denominator == 0 {
 		return nil, fmt.Errorf("read the rate of the clock: error %d", failed)
 	}
 	return opened, nil
@@ -74,11 +73,11 @@ func weigh(process member) (member, bool) {
 		return process, false
 	}
 	var used usageOfProcess
-	if reader.read(int32(process.id), usageVersion, unsafe.Pointer(&used)) != 0 {
+	if reader.read(int32(process.id), usageVersion, &used) != 0 {
 		return process, false
 	}
 	process.spent = reader.since(used.user + used.system)
 	process.reaped = reader.since(used.reapedUser + used.reapedSystem)
-	process.memory = int64(used.footprint)
+	process.memory = bounded(used.footprint)
 	return process, true
 }

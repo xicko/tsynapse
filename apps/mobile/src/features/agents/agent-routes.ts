@@ -45,6 +45,7 @@ export function startHref(fromSessionId?: string): Href {
 
 export const awayHref: Href = '/agents/away';
 export const limitsHref: Href = '/agents/limits';
+export const loadHref: Href = '/agents/load';
 
 export function agentPushHref(push: AgentPush): Href | undefined {
   if (push.category !== 'agents') return undefined;

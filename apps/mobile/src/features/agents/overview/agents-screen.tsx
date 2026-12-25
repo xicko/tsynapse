@@ -24,6 +24,7 @@ import { limitsHref, startHref } from '../agent-routes';
 import { ApprovalCard } from '../approvals/approval-card';
 import { ApprovalPage } from '../approvals/approval-screen';
 import { HelperPage } from '../helpers/helper-screen';
+import { LoadStrip } from '../load/load-strip';
 import { ChangesPage } from '../changes/changes-screen';
 import { HiddenProjects } from '../projects/hidden-projects';
 import { ProjectCard } from '../projects/project-card';
@@ -297,6 +298,7 @@ export function AgentsScreen() {
               onPress={() => router.push(limitsHref)}
             />
           </XStack>
+          <LoadStrip />
         </PageColumn>
         <Swap at={search ? 'found' : archive ? 'archive' : 'all'} style={{ flex: 1 }}>
           {search ? (
