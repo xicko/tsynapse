@@ -1,0 +1,103 @@
+# Messages to phones and computers
+
+How a message of the hub reaches the phones and computers, what it looks like there, and how it goes away again.
+
+## How a message goes out
+
+A feature calls `core.Push.Send` and goes on. The message waits in memory, and `push` sends it to every device with an FCM token and to one ntfy topic.
+
+- **The Android app gets data and draws the message itself.** The data has the title, the body, `category`, `key`, `channel` and the ids of what changed, such as `fileId` or `deviceId`. The app opens the screen for that category. Google keeps up to 100 of these for a phone that is offline.
+- **The app sends its token again once a day,** so a hub that went back to older data finds the phone without anybody opening the app.
+- **A message can only wake the app.** With `nudge` in the data it has no text, and nothing is shown. The app looks for the files that wait for it. Several of them are one, and it has a high priority, because Android otherwise keeps it until the phone is used.
+- **An app says what it can show** when it registers its token: `accepts` is `data` or `notification`. Without it the hub sends a notification that the system draws, as it does for iOS. Google keeps only the newest of those for a phone that is offline.
+- **Room at Google:** when more than 100 messages wait for a phone, Google throws all of them away. So the hub leaves at most 50 mirrored notifications there for each phone, 70 with the quiet ones. Any further one is sent with a life of 0 seconds: it arrives now or never. If messages were thrown away after all, the app says so once.
+- **On the phone** at most 40 messages are shown, because Android refuses new ones above 50. The oldest mirrored ones make room. A mirrored one that was on its way for more than 10 minutes makes no sound, and what has an end, such as a request of an agent, disappears then.
+- **What is on the screen makes no message.** The app tells the native part which page is in front and unlocked. A note that arrives while the notes are open counts as read, so it leaves the other devices, too. A request of an agent is left out only where it can be answered. The desktop app does the same with the address of its window.
+- **Phones stay quiet while somebody works at a computer.** `tsyn news` looks every 30 seconds when the keyboard or mouse was last used, and while that is less than 2 minutes ago it says so every minute with `PUT /devices/{deviceId}/activity`. The hub remembers it for two and a half minutes, in memory only. During that time everything that the computer shows, too, reaches the phones without a sound: mirrored notifications, notes, files and agents that finished. The feature marks such a message with `OnComputers`. A request of an agent, a job, a device alert, a broadcast and a problem always ring, and so does what comes from that computer itself. The setting `quietWhileInUse` switches it off.
+- **Android channels:** the app chooses one by the category of the message: `approvals`, `agents`, `notes`, `files`, `jobs`, `devices`, `mirrored`, `problems`, and `default` for a category that it does not know. What the hub sends as `quiet`, and a mirrored message that is late, goes to `quiet` without a sound. The app creates them, so the owner can silence one kind or let one through Do Not Disturb. Android uses the default channel from the app's manifest when a channel is missing.
+- **Each target has its own line.** A slow device or server does not hold up another. A line has two parts: a message that gives way, such as a mirrored notification, goes after all others. At most 128 of them wait, and a newer one pushes the oldest out. 256 other messages always have room beside them.
+- **A message has a key** that names its subject, such as `catch-up:<device id>`. A newer message with the same key replaces the one that waits in the hub, the one that waits at Google and the one on the screen. Without a key it replaces nothing.
+
+  | Subject                                | Key                     | Useful for |
+  | -------------------------------------- | ----------------------- | ---------- |
+  | a request of an agent                  | `approval:<id>`         | until it ends |
+  | the end or the silence of an agent     | `session:<id>`          | 24 hours |
+  | what agents did by themselves          | `morning`               | 12 hours |
+  | a health change                        | `job:<id>`              | 24 hours |
+  | a reminder or a day count              | `job:<id>`              | 12 hours |
+  | a device that came, went or was added  | `device:<id>`, `devices` for several at once | 1 hour |
+  | a note                                 | `note:<id>`             | 24 hours |
+  | new files of a device                  | `files:<device id>`     | 24 hours |
+  | files that a device has not taken      | `expiring:<device id>`  | until they are deleted, a day |
+  | files that no device took in time      | `undelivered:<device id>` | 7 days |
+  | a mirrored notification                | `notification:<id>`     | 4 hours |
+  | a problem of the hub                   | `problem:<kind>:<subject>`, `problems` for several at once | 3 days |
+  | a computer that asks for permission    | `question:<device id>`  | 24 hours |
+  | who allowed a computer something       | `trust:<capability>:<device id>` | 24 hours |
+  | a summary of late notifications        | `catch-up:<device id>`  | 24 hours |
+
+- **A message has an end.** The hub drops it when it is over, and tells FCM how many seconds are left. Without `ExpiresAt` it is 24 hours, and never later than `EndsAt`, the time when the message has to leave the screen.
+- **The token is read again before every attempt.** A renewed token gets the messages that were waiting for the old one. A device that deleted its token or left the tailnet gets none of them. When FCM answers `UNREGISTERED`, the hub deletes the token.
+- **Retries:** after a 429, a 5xx or a broken connection the whole line waits, first 10 seconds and then twice as long each time, up to 5 minutes. A longer `Retry-After` counts, up to an hour, and FCM gets a minute after a 429 without one. So one message tests a server that is away, and an outage costs none. A new message that does not give way is tried at once, unless the server named a time. A message that causes four errors of its own (500) goes to the end of the line. What is refused, over or without room is logged without its text.
+- **Files ring once.** The first one of a device is told at once. What follows is counted until nothing came for 5 seconds, at most for a minute, and told without a sound in the same message, such as "200 new files from pixel". After 10 minutes without a file the next one rings again.
+- **On shutdown** the hub takes messages for one more second, because features send what they gathered, and then sends what is queued, for at most 10 seconds in all. What could not be delivered by then is written to `push_kept` and tried again after the start, with the end it had. Mirrored notifications are not, because the list has them. While the hub runs, messages wait in memory only.
+- **ntfy** cannot leave out the device that caused a message, because a topic does not say who listens. It gets the key as `sequence_id`, so its apps replace the older message too. ntfy.sh takes 250 messages a day, so of the mirrored notifications 20 at once and one more every 10 minutes go there. `TSYN_NTFY_MIRRORED` changes that to `all` or `none`.
+- Title and body together are cut to about 3 KB, because FCM refuses messages over 4 KB.
+
+| Setting                            | What                                                 |
+| ---------------------------------- | ---------------------------------------------------- |
+| `TSYN_FCM_CREDENTIALS_FILE`        | the service account key file of the Firebase project |
+| `TSYN_CREDENTIALS_DIR`             | the folder where the hub looks for that key file itself. The image sets it |
+| `TSYN_NTFY_URL`, `TSYN_NTFY_TOPIC` | the ntfy server and topic, both or neither           |
+| `TSYN_NTFY_TOKEN`                  | an ntfy access token, when the topic needs one       |
+| `TSYN_NTFY_MIRRORED`               | mirrored notifications for ntfy: `some`, `all`, `none` |
+
+With none of these set, `Send` only keeps what computers read, and `POST /broadcasts` answers 503.
+
+### What computers show
+
+A computer has no push service. `tsyn news` reads the lists of the hub instead, so it shows notes, files, mirrored notifications, jobs, agents and their requests from where they are.
+
+**What no list has is announced.** A feature marks such a message with `OnlyPushed`: a device that came or went, a problem of the hub, a broadcast, a computer that asks for permission, an agent that is silent, the morning, files that nobody takes. `push` keeps it in `push_announced` until its end, publishes `message.announced`, and lists it in `GET /announcements`, without what the asking device caused itself. A newer message with the same key replaces it. So a computer that was off for a day does not hear of a device that was away for an hour. The settings and the muted problems count before a message is sent, so they count for computers, too. Computers show every message without a sound.
+
+**Requests of agents, and the first 10 other messages, stand alone.** Of what is left, each kind makes one message that quotes the first 5 and opens their page, such as "7 more notes".
+
+### Taking messages back
+
+What was read, answered or deleted on one device leaves the others.
+
+- **A feature names what is over** with `core.Push.Withdraw`: a request that was answered, a note that was deleted, a problem that is gone. A phone names what was opened or swiped away with `POST /devices/{deviceId}/read-messages`. A request of an agent only leaves when it is answered, runs out or is withdrawn, and the hub refuses to take it back because somebody read it.
+- **Phones** get the keys in a data message without a text. The hub remembers for 7 days, in memory, which phone got which key, and gathers withdrawals, so a phone hears of up to 60 keys at once.
+- **Computers** ask. The hub keeps each key with a new id in `push_withdrawn` for 7 days, publishes `message.withdrawn`, and lists them in `GET /withdrawn-messages`. A computer that slept reads on from the last id it knows. This also works on a hub without Firebase.
+- **One message can show several items.** A chat is one message on a phone and one for each line on a computer. The feature names the items in `Shows`. When the phone message is read, the computers hear of every item, and when the last item is read or deleted, the phone message leaves, too. The hub knows this in memory only, so after a restart the lines of an older chat leave one by one.
+- **Computers tell, too.** The desktop app passes a click and a closed message to `tsyn news` as a line on its input, and that names the items to the hub with the same route. A closed message counts only while somebody used the computer in the last 2 minutes, because a message that vanishes from an empty room was not read. The same goes for a message that is left out because its page is in front. If the hub is away, the program tries again every 30 seconds.
+- **Pages tell, too.** An agent session that rests and was read to its end takes its message back everywhere. The page of notes names the new notes that it shows, in a browser only while somebody uses the page.
+- **A deleted or expired file** leaves with its message. A message about several files stays until the last of them is gone, and one about more than 500 stays until it is read.
+- **A withdrawal without its message does nothing.** `tsyn news` remembers what was withdrawn for as long as the hub does, so a note that was read while the computer was off is not shown when it is back.
+- **A notification that was dismissed on its phone** leaves the computers with `dismissedAt` in the list, so this works with an older hub, too.
+
+What each system lets the desktop app do is in [its README](../../apps/desktop/README.md#taking-messages-away).
+
+## Home screen widgets
+
+The Android app has two: the other devices with their state and battery, and the requests of agents that wait for an answer. They are native, in `widgets/` of `modules/tsynapse-native`, because they have to change while no JavaScript runs.
+
+- **They read the hub** when a push arrives, with the battery report every 15 minutes, when the app goes to the background, after a tap on their button, and when a request expires. A list is read only if its widget is on the home screen.
+- **The time in the header is the time of the data.** When the hub cannot be reached, the last list stays and a line says so.
+- **Only what they show is stored:** no command of an agent and no reason. The tool and the time that is left are shown, so nobody reads a command over a shoulder.
+- **A tap opens the device or the request** the same way as a tap on a push, with the same checks of the ids.
+- **The layout follows the exact size.** Rows that do not fit become "4 more", and the smallest size keeps the header.
+
+## Bubbles of agent sessions
+
+On Android 11 and newer a session can float over other apps, with **Open as bubble** in its menu. Android draws the bubble and its window. The app needs no permission to draw over others and no service of its own. The code is in `bubble/` of `modules/tsynapse-native`.
+
+- **Nothing becomes a bubble by itself.** At most 4 sessions are bubbles, and a fifth takes the place of the one that was not used for the longest time. A bubble that the owner drags away is closed: its shortcut goes, and later messages are ordinary notifications again.
+- **When Android does not allow bubbles,** the app says so and opens the right page of its settings. Android allows an app none at first. When the owner comes back with the permission, the bubble opens. With root the app sets it at the press.
+- **A closed bubble is a notification** with an icon and a dot. There is no socket, no timer and no JavaScript. It changes when a push message about the session arrives, which then replaces the ordinary notification and keeps its channel. When the message was read or answered elsewhere, the dot goes. A request that expires leaves with one job of WorkManager.
+- **When the owner allows only chosen conversations,** Android ties the permission to the channel `agents`. A request then also comes as an ordinary notification on `approvals`, so it rings as the owner set it.
+- **An open bubble is a small native window** (`BubbleActivity`) made of the views of Android, without React Native. It shows the last 12 messages, the requests that wait and a field for an answer. What the agent did in between is only in the app.
+- **It reads the hub while it is on the screen:** the session every 3 seconds while the agent works and every 15 seconds otherwise, events only when there are new ones, and requests only while the session waits. A push message makes it read at once. When it closes, every read is cancelled.
+- **An answer goes out once.** The text gets an `Idempotency-Key`, and both are stored before the first attempt. The key stays until the text changes, so "Send" after a lost connection cannot say it twice. The sending does not end with the bubble. What is typed is stored on the phone for up to 30 days.
+- **Without a bubble** the notification about the end of a session has a field for an answer, from Android 12 on. It works in the same way.
+- **When a session is deleted or archived,** its bubble and its shortcut go: at once on the phone that did it, and on another one with the message that takes the notification back, when the bubble is opened, or when the app comes to the front, at most every 10 minutes.

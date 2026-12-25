@@ -1,0 +1,112 @@
+# Operation
+
+How the hub is installed, updated and backed up, and how it looks after itself.
+
+## Installation and updates
+
+[setup.md](../setup.md) is the guide. This is how the parts work together.
+
+- **A release** is one archive with the hub, the web app and `tsyn` for every system, made by `pnpm release` from a commit. `deploy/release` reads from each macOS program which macOS it needs. The programs for macOS 12 come from the same source with the older modules in `server/monterey`. The list of programs is signed with a key that stays outside of the repository, and only the workflow on GitHub builds with `--unsigned`. `--install` sends the archive through `ssh` and runs `hub.sh install` there.
+- **The app for macOS may be older than the release,** because only a Mac can build it. `~/tsynapse/macos` holds one with the signed list that it came with, and the hub reads that folder as `TSYN_MAC_APPS_DIR` at each request. `hub.sh install` fills it from the image of the version before when the new release has no app for macOS, and `pnpm release --only-macos` adds a newer one while the hub runs. The hub takes only apps for macOS from there, only when the release has none, and only when both lists are signed with the same key. The updater and the install script get it with its own version, signature and checksum.
+- **The hub** runs in Docker on a Linux computer. It shares the network of its host, because it has to see the Tailscale address of every caller, and it asks the Tailscale of the host through its socket. It opens one port, on the Tailscale address only. With `TSYN_LISTEN=tailscale:7420` it finds that address itself, and it ends when the address or the name changes or when Tailscale does not answer for 20 seconds. Docker then starts it again with the present ones.
+- **The image of the hub** is made without `docker build`, because each build left about 1.6 GB in the build cache, which all projects on that computer share. `deploy/image.sh` starts the Postgres image, which the hub needs anyway, puts the programs, the web app and the certificates into one folder there and hands it to `docker import`. The settings of the image are in `deploy/image.conf`. After an update only the release that runs and the one before stay. Images that lost their name are found by the label `tsynapse=hub`, so nothing of another project is touched. When Docker cannot remove an old version, the update goes on and the next one tries again.
+- **Postgres** has no network. The hub reaches it through a socket in a volume that both share, with a password that the first install makes up.
+- **A new computer** gets the install script from the hub, `GET /api/v1/install.sh` or `install.ps1`. The script picks the program by system, processor and version of macOS, checks its SHA-256 and starts `tsyn install`.
+- **`tsyn install`** copies the program, writes `node.env` and sets up a systemd user unit, a launchd agent or a scheduled task that runs `tsyn node --settings node.env`. Then it reads the log of the node until the node is linked or 30 seconds are over, 90 on Windows. The node always writes that line, whatever `TSYN_LOG_LEVEL` says. Doing it again updates the program and keeps the settings. When the hub is another device than before, the node loses `terminal`, `agent`, `notifications` and `files` until they are named again.
+- **An update** of the hub stops it, saves the data, prepares the database with `tsyn migrate` and then changes the version. When a step fails or is interrupted, `hub.sh` starts the old version again, with the saved data if the new one had already changed the database. A hub refuses a database with migrations that it does not know, so an older version never works on data that it cannot read.
+- **An open page** remembers the release that the first `ready` of the events named. When a later one differs, the page loads itself again, or offers it while something would be lost. A script of a screen that is gone leads to the same, once the hub answers. The apps for the phone and the desktop bring their own files. They look for a new version of themselves instead.
+- **A backup** is a tar file: the tables as `COPY` text, the files, and a checksum of each part at the end. Tables and the list of files come from one snapshot. A restore fills a second database with the schema that the backup had, checks everything, migrates it, and only then swaps the databases by name. A backup from an older version works, one from a newer version is refused.
+
+## Backups
+
+`backup` writes and reads them, `backups` decides when, and `hub.sh` uses the same code through `tsyn`.
+
+- **What is in one:** `backup.json` with the version and the schema, each table as compressed `COPY` text, and a checksum of each part at the end. A complete file, as `tsyn backup` writes it, also has the content of every file and of every attachment of an agent session. The older format without compression still works.
+- **The vault** is `.backups` in `TSYN_FILES_DIR`. A backup there has no contents but a list of them with their SHA-256. `contents/<sha256>` is a hard link to the file of the hub, so it costs nothing until the hub deletes that file, and it is a copy where the disk knows no links. Content of an unfinished upload is left out, because its sender still has it.
+- **A name without `.part` means complete.** A backup is written under another name, brought to the disk, read again and compared, and only then renamed. The same goes for each content. What a crash left behind is removed the next time. One lock file keeps the hub and `hub.sh` from working on the vault at once.
+- **When:** `backups` looks every 5 minutes, the first time 5 minutes after the start. A backup is due when the last good one is older than the last chosen hour, so a night that the hub was off is made up for. After a failure it tries again after 10 minutes, 30 minutes and then every 2 hours.
+- **Checks:** new contents are read again at once and all others once a week, a part each night. A damaged content is set aside, and the next backup saves it again if the hub still has it. A backup that is damaged no longer counts. Once a week the newest one is restored into the database `<name>_trial`, which is deleted again.
+- **Room:** a backup leaves at least 512 MiB of the disk free. Uploads leave 1 GiB, so a disk that uploads filled still has room for one. If it does not fit, the oldest ones go, but never the last two good ones, and never the last one from before an update until it is 14 days old.
+- **An update** saves into the vault too, so the hub stands still only while the database is copied.
+
+**A second place.** `node/copies` runs on a computer that somebody [allowed](../security.md#copies-of-the-backups) to keep copies. It pulls, so a computer that was off for days catches up by itself.
+
+- After each backup the hub calls `backup.look`. The node also looks once an hour. It asks for the newest backup with `backup.newest` and fetches it with `GET /backups/{name}/content`, then with `GET /backup-contents/{checksum}` each content that it lacks. It copies only the newest one, not those it missed.
+- **It has a vault like the one of the hub,** in `tsynapse/backups/<id of the hub>` in the settings folder. A restored hub keeps its id, so its copies go on in the same folder. Another hub gets another folder.
+- **Whatever stops it costs nothing.** Both routes take an `offset`, and a `.part` stays and is continued after a broken connection or a restart. Each content has to have the SHA-256 that is its name. The backup gets its name last, when all its contents are there, so a copy with a name is complete.
+- After a failure it tries again after 10 seconds, 30 seconds and so on up to 2 hours, and from the start of that line when bytes arrived in between.
+- **`backup.copied` tells the hub** which backup is complete, or what is wrong. It names contents that arrive damaged. The hub then reads exactly these again, sets them aside if they are broken, and makes a new backup at once.
+- The copies are read again like those of the hub, a part each day. The last 14 stay. A computer leaves 5 % of its disk free, at least 2 and at most 5 GB, and gives up older copies before that, but never the last two.
+- `tsyn copies --export` puts a backup and its contents together to the complete file that `hub.sh restore` takes.
+
+**A new server** gets that file, and all devices come back without a visit to each one. The database holds the id of the hub, what was allowed to which computer, and the push tokens, and Tailscale gives every device the same id as before. Only the server has another id, and `TSYN_HUB_DEVICE` ties a node to the old one:
+
+1. The hub has an Ed25519 key, made when the first node asks for it and stored in `hub_identity`, so it is in every backup. `GET /hub-proof` signs a challenge together with the Tailscale id of the computer that the hub runs on.
+2. A node that is tied to a device asks for this proof after each link and remembers the public key in `hub.json` in its settings folder.
+3. When another device answers at the address of the hub, the node asks it for a proof. If the key is the known one and the signed id is the one that Tailscale names for that connection, the node remembers the new device beside the old one and links. [security.md](../security.md#nodes) says what this protects from.
+
+`TSYN_HUB_DEVICE` and the settings of the desktop app stay as they are, and `tsyn install` takes the new device for the same hub. The way is in [setup.md](../setup.md#a-new-server), and `internal/hub/move_test.go` goes it from the copy to the linked node.
+
+## What the data costs
+
+The hub has to fit on a small server for years, so nothing in the database grows without an end:
+
+| Kind | Kept |
+| --- | --- |
+| Previews of files | with the file |
+| Output of agents | 90 days |
+| Notifications | 30 days |
+| Audit log | 180 days |
+| Runs of schedules | the newest 200 entries of each schedule |
+
+With 300 notifications a day, 30 agents a month and 1,500 files, that is about 50 MB. Half of it is previews.
+
+- **Runs that ended the same way are one entry.** The newest 50 runs of a schedule stay as they are. An older one joins the entry before it when both have the same end, the same message and the same reason to start. The entry has the number of runs and the time of the first and the last one, so a failure and the recovery after it stay visible one by one.
+- **The log of changes** of Postgres is limited to 128 MB with `max_wal_size` and rests at 32 to 64 MB. By default it may grow to 1 GB. A large import can pass the limit for a moment, and then Postgres writes its data more often.
+- **The logs of the containers** have at most 5 files of 10 MB each, which Docker compresses.
+
+**Settings > Hub** shows the sizes of a hub. Two tests fail when a row takes much more room than today, and they print the sizes:
+
+```
+go test -run Room -v ./internal/jobs ./internal/notifications
+```
+
+## Problems
+
+The hub looks after itself every minute. What it finds is in `GET /problems`, in the app under **Settings > Needs attention**, and in a push message that says what to do. It asks nobody and needs no setting.
+
+A feature hands `hub` a `core.Check` for each kind of problem, and `care` decides what becomes of the findings. So a check never sends a message itself and remembers nothing between two looks that the hub must not forget.
+
+- **A check names every subject it looked at**, a device or a part of the hub, also when all is well. `Level` 0 is well, and a higher number is worse. A subject that it no longer names ends without a word: a computer that was switched off, a device that left the tailnet.
+- **`Keeps` is the distance from the limit.** A known problem stays up to this level although the finding alone would not start one, so a disk that is just at the limit does not come and go. A check also uses it after a start of the hub, while it cannot say yet that a known problem is over.
+- **Two looks in a row** open a problem, and two end it. A finding that is `Sure` opens it at once.
+- **Each problem is told once**, again when its level rises, and once more when it is over. One that stays is told again after 7 days, unless the kind is `Once`, whose levels are the reminders. The table `problems` remembers it, so a restart repeats nothing.
+- **What is over leaves the phones.** The word that a problem is over replaces the message about it. When several end together, or one ends without a word, the old messages are taken back.
+- **A problem that returns within a day** is listed and not told again, unless it is urgent.
+- **Several at a time** make one message with their titles. An urgent one always comes alone.
+- **Muting** belongs to a kind, with `PATCH /problem-kinds/{kind}`. A muted problem is listed, has no message and does not count for the dot at Settings. The switch for alerts about devices does not matter here, because that is about coming and going.
+- **`core.ErrTooEarly`** or any other error of a check changes nothing.
+
+| Kind | Found when |
+| --- | --- |
+| `key` | the Tailscale key of a device ends in 14 days, 3 days or 1 day, or has ended. That of the hub is urgent, because afterwards the hub cannot send anything. Left out are devices that were not seen for 30 days and keys that ended more than 14 days ago |
+| `disk` | the disk of the hub has less than 10 percent free, but at least 5 GB and at most 20 GB, on a small disk a quarter of it. Below 2 GB it is urgent. The hub measures the disk with its files. If the database is on another disk, it does not see that one |
+| `files-folder` | the folder for files cannot be opened, or it belongs to another database |
+| `push` | Firebase or ntfy refuses the key of the hub, no message got through for 30 minutes and 5 tries, or the credentials folder holds several keys. Every 6 hours without a message the hub signs in to Google to find out. A device without a token and a message that is refused for its content say nothing about the way |
+| `node-link` | a computer has been online for 30 minutes and its node is not linked. A computer that is off is no problem |
+| `silent-phone` | an Android phone with battery sync has been online for 2 hours and has not called the hub for 12 hours. When it last called is only in memory, so after a start of the hub the 12 hours begin again |
+| `tailnet` | Tailscale on the hub has not told the hub about the devices for 10 minutes |
+| `backup` | the last backup failed and there was no good one for 36 hours, or a trial could not restore the newest one |
+| `backup-copies` | a computer that is allowed to keep copies of the backups got no new one for 7 days |
+| `restarts` | the hub started 3 times in 10 minutes and nobody asked for it. The table `hub_starts` keeps the last 100 starts and why each one ended. It is over after an hour |
+
+## How the hub is doing
+
+`GET /hub/status` has the version, the start, the disk with the files, what takes the room, the size of the database and its largest tables, the last backup, the state of each push way, the linked computers with their versions, and for each device its last request, battery and notifications. The app shows it under **Settings > Hub**.
+
+- **`text` in the answer is made by the hub**, so the button in the app and `hub.sh status` give the same words. It has the names of devices, and no address, login, note or notification.
+- **`tsyn status`** asks over the address the hub listens on, like `tsyn health`, but as an ordinary caller. A hub computer with a tag that is not in `TSYN_ALLOWED_TAGS` is refused like any other device, and `hub.sh status` says so.
+- **What takes the room** is `storage`, by kind and with the indexes: what a feature has in its tables, the files, what only a backup still holds, and the log of changes that Postgres writes. `status/storage.go` says which table belongs to which kind. A new table without a line there counts as the database itself.
+- **The last request of a device and the state of push** are in memory and start again with the hub.
+- **The last backup** comes from whoever implements `status.Backups`. Without it the field is absent. `hub.sh status` names the newest file in its folder by itself.
+- **The log** names the device and the app of each request, also when it was refused, and the address when Tailscale does not know the caller. Health checks that succeed are left out. A request of more than 2 seconds is a warning, unless it is a socket or moves more than 1 MiB.

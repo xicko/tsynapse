@@ -1,0 +1,109 @@
+# Devices
+
+What the hub knows about a device, and how a computer is woken and turned off.
+
+## What a device is
+
+Tailscale knows the name of a device and the kind of its system, like `android`. The rest a device says by itself, and the hub keeps it as `facts`: phone, tablet, laptop, desktop or server, the model, the system with its version, the name in its settings and the version of tsynapse.
+
+- **A computer** says it in the greeting of its node, each time the link opens.
+- **An Android device** sends `PUT /devices/{deviceId}/facts` with the battery, when something changed and otherwise once a day.
+- **A device without tsynapse** has no facts. The app then shows the system that Tailscale names, and its address.
+
+The facts are only shown. Nothing decides by them who may do what, because a device could say anything.
+
+The owner can give each device a name of its own in the app. It is `name` in the config of the device, and `displayName` follows it in every list, push message and notice of a computer. The name on the tailnet, which is also the address, stays as it is.
+
+What Tailscale says about a device, and what the hub does with each field, is in [tailscale-fields.md](../tailscale-fields.md).
+
+The app marks the computer that the hub runs on with **Hub** in the list, and says it in the details.
+
+## Batteries
+
+`charging` means the same on every system: the device has power from outside, also when it is full or held at a limit.
+
+- **A computer** reports through its node when the level changes and every 5 minutes, an Android device every 15 minutes while the app is closed.
+- **An iPhone** reports when the app opens, comes back or stays open while the level changes. iOS gives an app no time of its own for this.
+- **An Android device that stays silent** is read over ADB with `dumpsys battery`, if it allowed a computer before. Every 15 minutes the hub looks for readings older than 30 minutes. It uses a connection that is open already, and opens one only when the reading is older than 2 hours, because that wakes the device. It never makes a device ask for permission. A device without a battery is asked once a day. These reads are not in the audit log.
+
+## Waking computers
+
+A node with `wake` tells the hub which network cards its computer has, with `wake.cards`. So a computer that is off can be woken although nobody ever typed its MAC address.
+
+- **Only real cards count.** Bridges, tunnels and the cards of Docker, Hyper-V and VPNs have no hardware behind them and are left out. When a real card is part of a bridge or a virtual switch, the card is reported with the network of the bridge.
+
+| System  | Where the cards come from                                                                                                            |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Linux   | `/sys/class/net`, only entries with a device. The permanent address comes from the kernel, the one of Wi-Fi from its radio           |
+| Windows | `GetIfTable2Ex`, only wired and wireless cards with the mark for hardware, and their permanent address                                |
+| macOS   | `networksetup -listallhardwareports` and `ifconfig -v`, only Ethernet and Wi-Fi. This is the real address, not the private one of Wi-Fi |
+
+- **An address that somebody chose is refused**, by the node and by the hub. Private Wi-Fi addresses and those of virtual machines are chosen by software and change.
+- **The node looks at every link and every 5 minutes**, and sends its cards when something changed or an hour has passed. The hub keeps up to 8 cards of a computer, also while it is off, and forgets one that was not seen for 90 days. An old hub does not know the method, and the node then asks no more until the next link.
+- **A typed address always wins.** It stays in the config of the device, and what was found is stored beside it. Without a typed one the hub wakes the best 4 cards: wired before wireless, and one with a router before one without.
+- **The hub picks the nodes that share the network of the computer.** With its cards a node also reports its networks, each with the hardware address of the router. Two homes often use the same addresses, but not the same router. A node that reports no network that fits still counts when it is at the same [place](../architecture.md#places), unless its router is another one. When no node shares the network, every node sends into all of its networks, and the app says that the packets may not have arrived.
+- **The app says before the press who will send the packets**, or why nobody can. `wakeHelp` of a computer has the chance and the ids of the helpers, from the same rules as the wake itself. It changes when a node connects, leaves or moves to another network.
+- **When nobody on the network of the computer can send, `lastBeside` names the one that was there last**, and when. So the owner knows which computer to turn on. It comes from the cards that computers report and from the [places](../architecture.md#places). `stillThere` is true when that computer is on and only its node does not answer. A phone is never named, and only the owner reads it.
+- **A packet into a virtual network does not count.** A node sends only through a real card, or through an interface that has a router behind it, like the one of a container.
+- **One press repeats the packets every 5 seconds for a minute**, because a sleeping card can miss one. The hub then watches the tailnet for up to 3 minutes and shows for an hour how it ended. It continues after a restart. The minute of rest between two presses starts only when something was sent.
+- **A computer without a node is found by a neighbour.** The hub asks each trusted node once an hour about computers that are online and have no address yet. The node pings the computer through Tailscale and reads the address from its table of neighbours. It answers only when Tailscale reached the computer directly on the same network, at an address that the computer itself told Tailscale, and when that card answers for no other address. So a virtual machine never gets the address of its host. What a computer reports about itself replaces it.
+- **A rooted phone finds neighbours, too.** At most once an hour it asks `GET /devices/{id}/neighbours` which computers have no address, pings each one that is on the same Wi-Fi through Tailscale, and reads the table of neighbours with root. Tailscale does not tell other programs on Android which way it takes. So the phone looks into the connections of the kernel for one between itself and the port of Tailscale on that computer, and believes a card only then. `PUT` on the same path brings the result. An older hub does not know the path, and the phone asks again an hour later.
+- **macOS asks before a program may use the local network.** The node opens a socket when it starts, without sending anything, so the question comes while somebody is at the computer. If it was refused, waking fails and says where to allow it.
+
+### Whether a computer is ready to wake
+
+While a computer is on, its node reads whether a packet could wake it, at each link and every 15 minutes, and tells the hub with `wake.readiness`. The hub keeps the last answer with its time, also while the computer is off, and sends `device.updated` only when it changed. `wakeReadiness` of a device has the checks in the order in which they should be put right. Each one is `ok`, `missing`, `limited` or `unknown`.
+
+| Check            | System         | What it says                                                       | Where it is read                                                                                     |
+| ---------------- | -------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `cable`          | all            | A wired card is in use. Only Wi-Fi is `limited` on a Mac           | The cards from above                                                                                 |
+| `network-access` | macOS          | "Wake for network access" is on with the power adapter             | `womp` in `pmset -g custom`                                                                          |
+| `battery`        | macOS, laptops | It also wakes on battery. `limited` when it does not               | `womp` below "Battery Power"                                                                         |
+| `magic-packet`   | Linux, Windows | The card listens for the packet                                    | Linux: `/sys/class/net/<card>/device/power/wakeup`. Windows: `*WakeOnMagicPacket` of the card in the registry, or `*ModernStandbyWoLMagicPacket` on a computer with Modern Standby |
+| `may-wake`       | Windows        | "Allow this device to wake the computer" is on                     | `DevicePowerEnumDevices`                                                                             |
+| `fast-startup`   | Windows        | Fast Startup is off, so the computer can be woken after a shutdown | `HiberbootEnabled` in the registry, and its policy. It counts only while there is a hibernation file |
+
+- **The node only reads.** It changes no setting and needs no administrator. The app shows the exact place or the command, and the owner changes it.
+- **What could not be read is `unknown`, and the computer is then never called ready.** One missing check makes it `not-ready`. A limit is only a note.
+- **The firmware is not covered.** No system tells a normal program whether the BIOS or UEFI leaves the card powered. The app says so below the result.
+- **Nothing of this decides about a wake.** The hub sends the packets anyway, because a check can be wrong.
+
+### Waking and going on
+
+Where the app needs a computer that is off, one press wakes it and then does what was asked: open a terminal, start agents or send files. Where something waits for the computer already, like a session, a request of an agent or a terminal that was open before it slept, the press only wakes it. All of these places use `useWakeThen` in `features/devices/waking`. It follows `lastWake` and the events of the hub, and asks every 5 seconds only while there are no live events. The wish lives in the app only. The hub knows of a wake, not of what comes after it.
+
+| What happens                                                              | How the wish ends                                                                        |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| The computer and what is needed on it answer                              | The app does what was asked, once. It does not matter who or what turned the computer on |
+| Another press, or somebody else already woke it                           | The press joins the wake that runs. No second one is sent                                |
+| "Cancel", or the page is left or the sheet is closed                      | It ends without a word. The computer still wakes up                                      |
+| Something that was asked is changed, like the task or the folder          | It ends and asks for another press. What was typed stays                                 |
+| The hub says that the computer did not come                               | It ends with the reason of the hub                                                       |
+| The computer is on, but its node or its agent does not answer in a minute | It ends and says what is missing                                                         |
+| The app comes back from the background within 5 minutes of the press      | It goes on                                                                               |
+| It comes back later                                                       | Nothing starts. The app says whether the computer is on and asks for another press       |
+
+- **A computer that is off is offered only when a wake makes sense**: the hub knows its address and it is not the computer of the hub.
+- **An agent starts on a computer that is off as it did last time**, with the program and the folders of the last start or of its newest session. The app cannot ask such a computer for more. One that was never used is woken first and then chosen.
+- **Files and messages do not need the wait.** The hub keeps them for the computer, so "Send" stays beside "Wake and send". The wait only lets files go straight there and not through the hub.
+
+## Turning computers off
+
+A node with `power` tells the hub with `power.offer` what its computer can do of `sleep`, `shut-down`, `restart` and `lock`, and the reason for each one that is missing. It looks once a minute and tells only changes. An old hub does not know the method, and the node then asks no more until the next link.
+
+`POST /devices/{deviceId}/power` asks the node with `power.change`. The node answers first and acts a second later, so the answer arrives before the computer is gone. A lock is different: it is answered when the screen is locked. When something goes wrong after the answer, the node says so with `power.failed`.
+
+| System  | Sleep | Shut down and restart | Lock |
+| ------- | ----- | --------------------- | ---- |
+| Windows | `SetSuspendState`, not hibernation. Missing when the computer has only Modern Standby, because Windows gives programs no way to start it | `InitiateShutdown` without force, and as a full shutdown without fast start, so that wake-on-LAN has a chance | `LockWorkStation`. A node that was installed with the command runs outside the desktop, so it starts a task once in the session of its user, waits for the lock and deletes the task |
+| macOS   | `pmset sleepnow` | Missing. macOS asks on the screen of the Mac before a program may do it | The function of the login window behind Control-Command-Q, called through `osascript` |
+| Linux   | `Suspend` of systemd-logind | `PowerOff` and `Reboot` of systemd-logind, only when polkit allows them to this user without a password | `Lock` of the user's desktop sessions, until they say that they are locked |
+
+- **The computer of the hub has none of this.** It always stays on: the hub refuses with 409, sends neither `power` nor `wakeHelp` nor `wakeReadiness` for it, and refuses to wake it.
+- **Nobody is logged in.** Sleep, shutdown and restart work all the same on Windows and Linux. A lock is missing then, because there is nothing to lock.
+- **A program with unsaved work may stop it.** Windows asks on its own screen and waits. On Linux, programs that hold a block at systemd-logind and those that tell a GNOME, Cinnamon or MATE session about unsaved work are asked before anything ends. Other Linux programs are not asked.
+- **Force is always a second request.** The app offers it only after the first one was stopped. On Windows a shutdown that already waits takes no second one, so the node then ends the programs in the session of its user, and the waiting shutdown goes on.
+- **The hub keeps the state in memory** as `powerChange` of the device: `leaving` until the link of the node is gone, `gone` until the computer is back, `stayed` when it is still there after a minute, `failed` with the reason of the node. Each change is a `device.updated` event. The same request twice asks the node once.
+- **A computer that is gone counts as offline at once**, although Tailscale needs some minutes to notice. It is back when its node links again, or when Tailscale saw it offline and then online. When Tailscale still sees it after 10 minutes, the hub believes Tailscale. A wake that starts in between does not take the late answer of Tailscale for a success.
+- **A departure that somebody asked for is not an alert.** The first time that Tailscale sees the computer offline, the hub notes whether a request is behind it, so a later departure is news again. `stayed`, `failed` and a restart of more than 10 minutes bring the alert back.
+- **`wakeUp` says before the shutdown whether anything could wake the computer again.** It looks at the known network cards, the nodes that are connected now and the networks and places they share. It is the same word as `wakeHelp.chance`.
