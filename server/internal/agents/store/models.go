@@ -58,20 +58,22 @@ type AgentCrewNote struct {
 }
 
 type AgentEvent struct {
-	SessionID   uuid.UUID
-	Sequence    int64
-	Kind        string
-	Body        string
-	Tool        string
-	Detail      string
-	At          time.Time
-	Attachments []uuid.UUID
-	Call        string
-	Action      string
-	About       string
-	Changes     []byte
-	Asked       []byte
-	Starts      *uuid.UUID
+	SessionID    uuid.UUID
+	Sequence     int64
+	Kind         string
+	Body         string
+	Tool         string
+	Detail       string
+	At           time.Time
+	Attachments  []uuid.UUID
+	Call         string
+	Action       string
+	About        string
+	Changes      []byte
+	Asked        []byte
+	Starts       *uuid.UUID
+	Conversation string
+	Place        string
 }
 
 type AgentHandOverRule struct {
@@ -230,4 +232,6 @@ type AgentSession struct {
 	ProjectID         *uuid.UUID
 	ProjectChosen     bool
 	IsWorker          bool
+	ForkedFrom        *uuid.UUID
+	ForkedAt          int64
 }

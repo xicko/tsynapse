@@ -43,6 +43,8 @@ func (r iteratorForCreateAgentEvents) Values() ([]interface{}, error) {
 		r.rows[0].Attachments,
 		r.rows[0].Asked,
 		r.rows[0].Starts,
+		r.rows[0].Conversation,
+		r.rows[0].Place,
 	}, nil
 }
 
@@ -51,7 +53,7 @@ func (r iteratorForCreateAgentEvents) Err() error {
 }
 
 func (q *Queries) CreateAgentEvents(ctx context.Context, arg []CreateAgentEventsParams) (int64, error) {
-	return q.db.CopyFrom(ctx, []string{"agent_events"}, []string{"session_id", "sequence", "kind", "body", "tool", "detail", "at", "call", "action", "about", "changes", "attachments", "asked", "starts"}, &iteratorForCreateAgentEvents{rows: arg})
+	return q.db.CopyFrom(ctx, []string{"agent_events"}, []string{"session_id", "sequence", "kind", "body", "tool", "detail", "at", "call", "action", "about", "changes", "attachments", "asked", "starts", "conversation", "place"}, &iteratorForCreateAgentEvents{rows: arg})
 }
 
 // iteratorForCreateAgentHelperEvents implements pgx.CopyFromSource.

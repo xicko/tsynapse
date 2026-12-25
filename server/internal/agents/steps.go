@@ -116,6 +116,7 @@ func toEvent(row store.AgentEvent) (AgentEvent, error) {
 		Action:   row.Action,
 		About:    row.About,
 		At:       row.At,
+		Forkable: row.Place != "",
 	}
 	if row.Starts != nil {
 		event.HelperID = row.Starts.String()

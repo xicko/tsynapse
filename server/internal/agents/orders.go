@@ -1,0 +1,82 @@
+package agents
+
+import (
+	"context"
+	"fmt"
+	"path"
+	"slices"
+	"strings"
+
+	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/agents/store"
+	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+type order struct {
+	caller  identity.Caller
+	prompt  string
+	title   string
+	policy  string
+	targets []AgentTarget
+	key     string
+
+	attachments []uuid.UUID
+	planFirst   bool
+	asManager   bool
+	begunBy     string
+	runID       *uuid.UUID
+	manager     *uuid.UUID
+	fork        forkOrder
+}
+
+type forkOrder struct {
+	source   *uuid.UUID
+	sequence int64
+	project  *uuid.UUID
+	wish     *nodelink.AgentFork
+}
+
+func (o order) isAnsweredBy(session store.AgentSession, target AgentTarget) bool {
+	if session.Prompt != o.prompt || !slices.Equal(session.Attachments, o.attachments) || (session.ForkedFrom == nil) != (o.fork.source == nil) {
+		return false
+	}
+	if session.ForkedFrom != nil {
+		return *session.ForkedFrom == *o.fork.source && session.ForkedAt == o.fork.sequence
+	}
+	return (o.policy == "" || session.BegunPolicy == o.policy) && (session.Plan != "") == o.planFirst && session.NodeID == storable(target.NodeID) &&
+		session.Provider == storable(target.Provider) && session.Directory == storable(target.Directory) && session.BegunModel == storable(target.Model) &&
+		session.BegunEffort == target.Effort && session.WorktreeFrom == storable(target.WorktreeFrom)
+}
+
+func (o order) compare(sessions []store.AgentSession) error {
+	if !slices.EqualFunc(sessions, o.targets, o.isAnsweredBy) {
+		return errReused
+	}
+	return nil
+}
+
+func (s *Service) earlier(ctx context.Context, order order) ([]store.AgentSession, error) {
+	sessions, err := s.queries.ListRepeatedAgentSessions(ctx, store.ListRepeatedAgentSessionsParams{CreatedBy: order.caller.DeviceID, RequestKey: order.key})
+	if err != nil {
+		return nil, fmt.Errorf("look for sessions of the same request: %w", err)
+	}
+	return sessions, nil
+}
+
+func (s *Service) repeated(ctx context.Context, order order) ([]store.AgentSession, error) {
+	sessions, err := s.earlier(ctx, order)
+	if err != nil {
+		return nil, err
+	}
+	return sessions, order.compare(sessions)
+}
+
+func titleFor(chosen, provider, directory string) string {
+	if title := oneLine(chosen, titleLimit); title != "" {
+		return title
+	}
+	folder := path.Base(strings.ReplaceAll(directory, `\`, "/"))
+	return oneLine(provider+" in "+folder, titleLimit)
+}

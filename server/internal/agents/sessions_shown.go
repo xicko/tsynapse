@@ -14,6 +14,7 @@ type describedSessions struct {
 	goesOn map[uuid.UUID]bool
 	chains chains
 	roles  roles
+	forks  forks
 }
 
 func (s *Service) describeSessions(ctx context.Context, rows ...store.AgentSession) (describedSessions, error) {
@@ -30,7 +31,11 @@ func (s *Service) describeSessions(ctx context.Context, rows ...store.AgentSessi
 		return describedSessions{}, err
 	}
 	leading, err := s.rolesOf(ctx, rows...)
-	return describedSessions{known: known, goesOn: goesOn, chains: linked, roles: leading}, err
+	if err != nil {
+		return describedSessions{}, err
+	}
+	branched, err := s.forksOf(ctx, rows...)
+	return describedSessions{known: known, goesOn: goesOn, chains: linked, roles: leading, forks: branched}, err
 }
 
 func (s *Service) betweenTurns(ctx context.Context, rows []store.AgentSession) (map[uuid.UUID]bool, error) {
@@ -63,6 +68,7 @@ func (d describedSessions) session(row store.AgentSession) AgentSession {
 	session.Attachments = d.known.of(row.Attachments)
 	session.HandOver = d.chains.describe(row)
 	session.ProjectID, session.Role = d.roles.of(row)
+	session.ForkedFrom, session.Forks = d.forks.from(row), d.forks.made[row.ID]
 	session.Moved = row.ProjectChosen && session.ProjectID != ""
 	if d.goesOn[row.ID] {
 		session.State = stateWorking

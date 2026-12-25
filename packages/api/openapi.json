@@ -781,6 +781,10 @@
           "detail": {
             "type": "string"
           },
+          "forkable": {
+            "description": "Set on the end of a turn whose last answer has a known place in the conversation, so that a new session can go on from it later too",
+            "type": "boolean"
+          },
           "helperId": {
             "description": "The helper that the agent started with this step",
             "format": "uuid",
@@ -1007,6 +1011,49 @@
           "items",
           "complete"
         ],
+        "type": "object"
+      },
+      "AgentForkLink": {
+        "additionalProperties": false,
+        "properties": {
+          "sequence": {
+            "description": "The answer, in the session that was there first",
+            "format": "int64",
+            "type": "integer"
+          },
+          "sessionId": {
+            "description": "The other session",
+            "format": "uuid",
+            "type": "string"
+          },
+          "title": {
+            "description": "The title of the other session",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "sequence",
+          "title"
+        ],
+        "type": "object"
+      },
+      "AgentForkPoint": {
+        "additionalProperties": false,
+        "properties": {
+          "obstacle": {
+            "description": "Why no session can go on from this answer: the agent still works on it, nobody knows where it is in the conversation, the agent can only go on from its newest answer, the conversation or the worktree is no longer on the computer, or the agent there is too old",
+            "enum": [
+              "working",
+              "unknown",
+              "newest_only",
+              "gone",
+              "worktree_removed",
+              "older_program"
+            ],
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "AgentHandOver": {
@@ -1659,7 +1706,7 @@
             "type": "string"
           },
           "offers": {
-            "description": "What the computer can do for a running session: settings, room, commands, files and queue, and auto for a new one. Missing for an older one",
+            "description": "What the computer can do for a running session: settings, room, commands, files and queue, auto for a new one, and fork and fork_earlier to go on in a new session from the newest or from an earlier answer. Missing for an older one",
             "items": {
               "type": "string"
             },
@@ -1870,6 +1917,17 @@
           "failure": {
             "description": "Why the session failed, or why it never started",
             "type": "string"
+          },
+          "forkedFrom": {
+            "$ref": "#/components/schemas/AgentForkLink",
+            "description": "The answer of another session from which this one went on. Missing when that session was deleted"
+          },
+          "forks": {
+            "description": "The sessions that went on from an answer of this one, the oldest first",
+            "items": {
+              "$ref": "#/components/schemas/AgentForkLink"
+            },
+            "type": "array"
           },
           "groupId": {
             "description": "Shared by sessions started together",
@@ -4022,6 +4080,36 @@
         },
         "required": [
           "automatic"
+        ],
+        "type": "object"
+      },
+      "ForkAgentInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "attachments": {
+            "description": "The ids of the uploaded pictures and files that go with the prompt",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "prompt": {
+            "description": "Empty only together with attachments",
+            "maxLength": 100000,
+            "type": "string"
+          },
+          "sequence": {
+            "description": "The message of the agent to go on from. The new session knows everything up to it and nothing after it",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sequence",
+          "prompt"
         ],
         "type": "object"
       },
@@ -9790,6 +9878,129 @@
           }
         },
         "summary": "Find files by name in the folder of a session, without what Git ignores",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-sessions/{sessionId}/fork-points/{sequence}": {
+      "get": {
+        "operationId": "check-agent-fork",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The message of the agent to go on from",
+            "in": "path",
+            "name": "sequence",
+            "required": true,
+            "schema": {
+              "description": "The message of the agent to go on from",
+              "format": "int64",
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentForkPoint"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Ask the computer whether a new session can go on from an answer",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-sessions/{sessionId}/forks": {
+      "post": {
+        "operationId": "fork-agent-session",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Made up by the client for one new session. The same request sent again with it answers with the session that it started already",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "description": "Made up by the client for one new session. The same request sent again with it answers with the session that it started already",
+              "pattern": "^[0-9A-Za-z_-]{8,64}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ForkAgentInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSession"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Go on from an answer in a new session with the same agent, settings and folder. Files are not taken back, and this session stays as it is",
         "tags": [
           "agents"
         ]

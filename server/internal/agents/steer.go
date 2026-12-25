@@ -4,9 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"path"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -44,22 +42,7 @@ type request struct {
 	planning    bool
 	worktree    *nodelink.AgentWorktreeWish
 	runID       *uuid.UUID
-}
-
-type order struct {
-	caller  identity.Caller
-	prompt  string
-	title   string
-	policy  string
-	targets []AgentTarget
-	key     string
-
-	attachments []uuid.UUID
-	planFirst   bool
-	asManager   bool
-	begunBy     string
-	runID       *uuid.UUID
-	manager     *uuid.UUID
+	fork        *nodelink.AgentFork
 }
 
 func (s *Service) start(ctx context.Context, order order) ([]store.AgentSession, error) {
@@ -78,7 +61,7 @@ func (s *Service) start(ctx context.Context, order order) ([]store.AgentSession,
 	group := errgroup.Group{}
 	for index, session := range sessions {
 		group.Go(func() error {
-			started, err := s.open(ctx, session)
+			started, err := s.open(ctx, session, order.fork.wish)
 			sessions[index] = started
 			return err
 		})
@@ -133,6 +116,11 @@ func (s *Service) create(ctx context.Context, order order, policies []string) ([
 				Plan:           plan,
 				WorktreeFrom:   storable(target.WorktreeFrom),
 				BegunBy:        order.begunBy,
+
+				ProjectID:     order.fork.project,
+				ProjectChosen: order.fork.project != nil,
+				ForkedFrom:    order.fork.source,
+				ForkedAt:      order.fork.sequence,
 			})
 			if errors.Is(err, pgx.ErrNoRows) {
 				return errRepeated
@@ -162,32 +150,7 @@ func (s *Service) create(ctx context.Context, order order, policies []string) ([
 	return sessions, nil
 }
 
-func (s *Service) repeated(ctx context.Context, order order) ([]store.AgentSession, error) {
-	sessions, err := s.queries.ListRepeatedAgentSessions(ctx, store.ListRepeatedAgentSessionsParams{CreatedBy: order.caller.DeviceID, RequestKey: order.key})
-	if err != nil {
-		return nil, fmt.Errorf("look for sessions of the same request: %w", err)
-	}
-	same := slices.EqualFunc(sessions, order.targets, func(session store.AgentSession, target AgentTarget) bool {
-		return session.Prompt == order.prompt && slices.Equal(session.Attachments, order.attachments) &&
-			(order.policy == "" || session.BegunPolicy == order.policy) && (session.Plan != "") == order.planFirst && session.NodeID == storable(target.NodeID) &&
-			session.Provider == storable(target.Provider) && session.Directory == storable(target.Directory) && session.BegunModel == storable(target.Model) &&
-			session.BegunEffort == target.Effort && session.WorktreeFrom == storable(target.WorktreeFrom)
-	})
-	if !same {
-		return nil, errReused
-	}
-	return sessions, nil
-}
-
-func titleFor(chosen, provider, directory string) string {
-	if title := oneLine(chosen, titleLimit); title != "" {
-		return title
-	}
-	folder := path.Base(strings.ReplaceAll(directory, `\`, "/"))
-	return oneLine(provider+" in "+folder, titleLimit)
-}
-
-func (s *Service) open(ctx context.Context, session store.AgentSession) (store.AgentSession, error) {
+func (s *Service) open(ctx context.Context, session store.AgentSession, fork *nodelink.AgentFork) (store.AgentSession, error) {
 	release, err := s.locks.acquire(ctx, session.ID)
 	if err != nil {
 		return session, err
@@ -198,7 +161,7 @@ func (s *Service) open(ctx context.Context, session store.AgentSession) (store.A
 		return session, err
 	}
 	launched := current
-	asked, problem := s.carry(ctx, request{text: current.Prompt, attachments: current.Attachments})
+	asked, problem := s.carry(ctx, request{text: current.Prompt, attachments: current.Attachments, fork: fork})
 	if problem == nil {
 		launched, problem = s.launch(ctx, current, asked)
 	}
@@ -225,7 +188,7 @@ func (s *Service) failStart(ctx context.Context, session store.AgentSession, pro
 }
 
 func (s *Service) launch(ctx context.Context, session store.AgentSession, asked request) (store.AgentSession, error) {
-	asked.planning, asked.worktree = session.Plan == planWanted, worktreeFor(session)
+	asked.planning, asked.worktree = session.Plan == planWanted, worktreeFor(session, asked.fork)
 	skillsOff, err := s.skillsOff(ctx, session.NodeID)
 	if err != nil {
 		return session, err
@@ -254,6 +217,7 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 		Plans:          asked.planning,
 		DeviceID:       session.NodeID,
 		Worktree:       asked.worktree,
+		Fork:           asked.fork,
 		SkillsOff:      skillsOff,
 		Crew:           given.role,
 		Phones:         given.phones,
@@ -287,11 +251,15 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 	return current, nil
 }
 
-func worktreeFor(session store.AgentSession) *nodelink.AgentWorktreeWish {
+func worktreeFor(session store.AgentSession, fork *nodelink.AgentFork) *nodelink.AgentWorktreeWish {
 	if session.WorktreeFrom == "" {
 		return nil
 	}
-	return &nodelink.AgentWorktreeWish{Name: session.Title, From: session.WorktreeFrom}
+	wish := nodelink.AgentWorktreeWish{Name: session.Title, From: session.WorktreeFrom}
+	if fork != nil {
+		wish.Of = fork.SessionID
+	}
+	return &wish
 }
 
 func (s *Service) call(ctx context.Context, timeout time.Duration, nodeID, method string, parameters, result any) error {
@@ -317,7 +285,7 @@ func explain(err error) string {
 	var refused *nodelink.Error
 	switch {
 	case errors.Is(err, errCannotContinue), errors.Is(err, errOlderNode), errors.Is(err, errAttachmentGone), errors.Is(err, errCannotPlan),
-		errors.Is(err, errNoWorktrees), errors.Is(err, errWorktreeRemoved), errors.Is(err, errNoQueue):
+		errors.Is(err, errNoWorktrees), errors.Is(err, errWorktreeRemoved), errors.Is(err, errNoQueue), errors.Is(err, errNoForks):
 		return err.Error()
 	case errors.As(err, &refused) && refused.Code == nodelink.CodeUnknownMethod:
 		return "this computer does not run coding agents"

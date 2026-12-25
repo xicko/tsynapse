@@ -40,10 +40,11 @@ const (
 	statusDenied  = "denied"
 	statusExpired = "expired"
 
-	kindPrompt = "prompt"
-	kindTool   = "tool"
-	kindState  = "state"
-	kindError  = "error"
+	kindPrompt  = "prompt"
+	kindMessage = "message"
+	kindTool    = "tool"
+	kindState   = "state"
+	kindError   = "error"
 )
 
 type Service struct {

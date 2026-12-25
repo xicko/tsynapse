@@ -524,6 +524,40 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-sessions/{sessionId}/fork-points/{sequence}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Ask the computer whether a new session can go on from an answer */
+    readonly get: operations['check-agent-fork'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-sessions/{sessionId}/forks': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Go on from an answer in a new session with the same agent, settings and folder. Files are not taken back, and this session stays as it is */
+    readonly post: operations['fork-agent-session'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-sessions/{sessionId}/helpers': {
     readonly parameters: {
       readonly query?: never;
@@ -2571,6 +2605,8 @@ export interface components {
       /** @description What a result changed in files */
       readonly changes?: readonly components['schemas']['AgentChange'][];
       readonly detail?: string;
+      /** @description Set on the end of a turn whose last answer has a known place in the conversation, so that a new session can go on from it later too */
+      readonly forkable?: boolean;
       /**
        * Format: uuid
        * @description The helper that the agent started with this step
@@ -2658,6 +2694,28 @@ export interface components {
       readonly complete: boolean;
       /** @description The last used or changed first */
       readonly items: readonly components['schemas']['AgentFolder'][];
+    };
+    readonly AgentForkLink: {
+      /**
+       * Format: int64
+       * @description The answer, in the session that was there first
+       */
+      readonly sequence: number;
+      /**
+       * Format: uuid
+       * @description The other session
+       */
+      readonly sessionId: string;
+      /** @description The title of the other session */
+      readonly title: string;
+    };
+    readonly AgentForkPoint: {
+      /**
+       * @description Why no session can go on from this answer: the agent still works on it, nobody knows where it is in the conversation, the agent can only go on from its newest answer, the conversation or the worktree is no longer on the computer, or the agent there is too old
+       * @enum {string}
+       */
+      readonly obstacle?:
+        'working' | 'unknown' | 'newest_only' | 'gone' | 'worktree_removed' | 'older_program';
     };
     readonly AgentHandOver: {
       /**
@@ -2949,7 +3007,7 @@ export interface components {
       /** @description For example claude or codex */
       readonly name: string;
       readonly nodeId: string;
-      /** @description What the computer can do for a running session: settings, room, commands, files and queue, and auto for a new one. Missing for an older one */
+      /** @description What the computer can do for a running session: settings, room, commands, files and queue, auto for a new one, and fork and fork_earlier to go on in a new session from the newest or from an earlier answer. Missing for an older one */
       readonly offers?: readonly string[];
       /** @description True when a session can start with a plan there */
       readonly plans?: boolean;
@@ -3036,6 +3094,10 @@ export interface components {
       readonly endedAt?: string;
       /** @description Why the session failed, or why it never started */
       readonly failure?: string;
+      /** @description The answer of another session from which this one went on. Missing when that session was deleted */
+      readonly forkedFrom?: components['schemas']['AgentForkLink'];
+      /** @description The sessions that went on from an answer of this one, the oldest first */
+      readonly forks?: readonly components['schemas']['AgentForkLink'][];
       /**
        * Format: uuid
        * @description Shared by sessions started together
@@ -3933,6 +3995,17 @@ export interface components {
     readonly FollowInputBody: {
       /** @description Whether the computer follows the hub to its version when nothing runs there */
       readonly automatic: boolean;
+    };
+    readonly ForkAgentInputBody: {
+      /** @description The ids of the uploaded pictures and files that go with the prompt */
+      readonly attachments?: readonly string[];
+      /** @description Empty only together with attachments */
+      readonly prompt: string;
+      /**
+       * Format: int64
+       * @description The message of the agent to go on from. The new session knows everything up to it and nothing after it
+       */
+      readonly sequence: number;
     };
     readonly FoundADBPort: {
       /** Format: date-time */
@@ -5461,6 +5534,8 @@ export type AgentFileList = components['schemas']['AgentFileList'];
 export type AgentFolder = components['schemas']['AgentFolder'];
 export type AgentFolderChanges = components['schemas']['AgentFolderChanges'];
 export type AgentFolderList = components['schemas']['AgentFolderList'];
+export type AgentForkLink = components['schemas']['AgentForkLink'];
+export type AgentForkPoint = components['schemas']['AgentForkPoint'];
 export type AgentHandOver = components['schemas']['AgentHandOver'];
 export type AgentHandOverRule = components['schemas']['AgentHandOverRule'];
 export type AgentHandOverRuleList = components['schemas']['AgentHandOverRuleList'];
@@ -5543,6 +5618,7 @@ export type FileEntry = components['schemas']['FileEntry'];
 export type FileGroup = components['schemas']['FileGroup'];
 export type FileSpace = components['schemas']['FileSpace'];
 export type FollowInputBody = components['schemas']['FollowInputBody'];
+export type ForkAgentInputBody = components['schemas']['ForkAgentInputBody'];
 export type FoundAdbPort = components['schemas']['FoundADBPort'];
 export type FoundCard = components['schemas']['FoundCard'];
 export type GivenTrust = components['schemas']['GivenTrust'];
@@ -6794,6 +6870,78 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentFileList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'check-agent-fork': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+        /** @description The message of the agent to go on from */
+        readonly sequence: number;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentForkPoint'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'fork-agent-session': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: {
+        /** @description Made up by the client for one new session. The same request sent again with it answers with the session that it started already */
+        readonly 'Idempotency-Key'?: string;
+      };
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ForkAgentInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description Created */
+      readonly 201: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentSession'];
         };
       };
       /** @description Error */

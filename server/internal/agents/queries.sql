@@ -50,13 +50,13 @@ UPDATE agent_sessions SET quiet_since = $2, told_quiet = $3, told_away = $4 WHER
 INSERT INTO agent_sessions (
     id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, created_by, created_at, updated_at,
     request_key, position, attachments, effort, begun_model, begun_effort, begun_policy, plan, worktree_from, begun_by,
-    project_id, project_chosen, is_worker
+    project_id, project_chosen, is_worker, forked_from, forked_at
 ) VALUES (
     sqlc.arg('id'), sqlc.narg('group_id'), sqlc.arg('node_id'), sqlc.arg('provider'), sqlc.arg('directory'), sqlc.arg('title'),
     sqlc.arg('prompt'), sqlc.arg('model'), sqlc.arg('approval_policy'), 'starting', sqlc.arg('created_by'), sqlc.arg('now'), sqlc.arg('now'),
     sqlc.narg('request_key'), sqlc.arg('position'), sqlc.arg('attachments'), sqlc.arg('effort'), sqlc.arg('model'), sqlc.arg('effort'),
     sqlc.arg('approval_policy'), sqlc.arg('plan'), sqlc.arg('worktree_from'), sqlc.arg('begun_by'),
-    sqlc.narg('project_id'), sqlc.arg('project_chosen'), sqlc.arg('is_worker')
+    sqlc.narg('project_id'), sqlc.arg('project_chosen'), sqlc.arg('is_worker'), sqlc.narg('forked_from'), sqlc.arg('forked_at')
 )
 ON CONFLICT (created_by, request_key, position) WHERE request_key IS NOT NULL DO NOTHING
 RETURNING *;
@@ -283,8 +283,8 @@ WHERE agent_helper_events.helper_id = shortened.id AND agent_helper_events.seque
 DELETE FROM agent_approvals WHERE session_id = $1;
 
 -- name: CreateAgentEvents :copyfrom
-INSERT INTO agent_events (session_id, sequence, kind, body, tool, detail, at, call, action, about, changes, attachments, asked, starts)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14);
+INSERT INTO agent_events (session_id, sequence, kind, body, tool, detail, at, call, action, about, changes, attachments, asked, starts, conversation, place)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16);
 
 -- name: ListAgentEvents :many
 SELECT * FROM agent_events
@@ -776,6 +776,7 @@ WITH vacant AS (
     WHERE NOT session.archived AND NOT session.is_worker
     ORDER BY session.project_id,
         session.begun_by <> 'schedule' DESC,
+        session.forked_from IS NULL DESC,
         (session.state NOT IN ('stopped', 'failed') OR session.continues <> '') DESC,
         session.pinned DESC,
         (session.worktree_from = '' AND folder.apart IS NOT TRUE) DESC,
@@ -969,5 +970,13 @@ SELECT EXISTS (
     ) AS prompted WHERE prompted.detail = 'crew'
 );
 
--- name: GetLastWordOfOwner :one
-SELECT max(at)::timestamptz AS at FROM agent_events WHERE session_id = $1 AND kind = 'prompt' AND detail = '' HAVING max(at) IS NOT NULL;
+-- name: IsLastAgentAnswer :one
+SELECT NOT EXISTS (
+    SELECT 1 FROM agent_events
+    WHERE session_id = $1 AND sequence > sqlc.arg('after') AND kind IN ('prompt', 'message', 'tool', 'result')
+);
+
+-- name: ListLinkedAgentForks :many
+SELECT id, title, forked_from, forked_at FROM agent_sessions
+WHERE forked_from = ANY(sqlc.arg('sources')::uuid[]) OR id = ANY(sqlc.arg('origins')::uuid[])
+ORDER BY id;

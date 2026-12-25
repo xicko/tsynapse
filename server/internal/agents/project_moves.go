@@ -70,6 +70,9 @@ func (a *arrangement) begin(ctx context.Context, session store.AgentSession, fou
 	if order.asManager {
 		return placed, a.lead(ctx, placed)
 	}
+	if order.fork.source != nil {
+		return placed, nil
+	}
 	return placed, wrapped(a.queries.SucceedAgentManager(ctx, store.SucceedAgentManagerParams{ID: *placed.ProjectID, Next: placed.ID}), "replace an ended manager")
 }
 

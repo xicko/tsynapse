@@ -31,7 +31,7 @@ const (
 	lostWithResume = lostReason + ", send a message to continue"
 )
 
-var eventKinds = []string{kindPrompt, "message", kindTool, "result", kindState, kindError}
+var eventKinds = []string{kindPrompt, kindMessage, kindTool, "result", kindState, kindError}
 
 type nodeHandlers struct {
 	service *Service
@@ -119,9 +119,11 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 				Kind: kindState, Body: c.session.State, Tool: oneLine(event.Tool, toolLimit), Detail: oneLine(event.Detail, detailLimit), At: c.moment(event.At),
 			})
 		}
+		before := len(c.entries)
 		if err := c.follow(ctx, event.State, oneLine(event.Tool, toolLimit), oneLine(event.Detail, detailLimit)); err != nil {
 			return err
 		}
+		c.placeAnswer(event, before)
 		c.heedLimit(event)
 		if event.Interrupted && event.State == stateFailed {
 			c.goOnAfterRestart(c.moment(event.At))

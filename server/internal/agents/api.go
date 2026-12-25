@@ -21,7 +21,7 @@ type AgentProvider struct {
 	Directories []string     `json:"directories" nullable:"false" doc:"Where sessions may run on this node"`
 	Missing     []string     `json:"missing,omitempty" nullable:"false" doc:"The folders for agents that cannot be opened now, for example on a disk that is not connected"`
 	Efforts     []string     `json:"efforts,omitempty" nullable:"false" doc:"How hard the agent can think with its usual model, the least first"`
-	Offers      []string     `json:"offers,omitempty" nullable:"false" doc:"What the computer can do for a running session: settings, room, commands, files and queue, and auto for a new one. Missing for an older one"`
+	Offers      []string     `json:"offers,omitempty" nullable:"false" doc:"What the computer can do for a running session: settings, room, commands, files and queue, auto for a new one, and fork and fork_earlier to go on in a new session from the newest or from an earlier answer. Missing for an older one"`
 	Limits      []AgentLimit `json:"limits,omitempty" nullable:"false" doc:"How much of the subscription is used, as far as the agent told it since its computer started"`
 	Plans       bool         `json:"plans,omitempty" doc:"True when a session can start with a plan there"`
 }
@@ -90,6 +90,9 @@ type AgentSession struct {
 	ProjectID string `json:"projectId,omitempty" format:"uuid" doc:"The project that the session belongs to. Missing for a moment after an update of the hub"`
 	Role      string `json:"role,omitempty" enum:"manager,worker" doc:"What the session is in its project. Missing for another conversation"`
 	Moved     bool   `json:"moved,omitempty" doc:"The owner moved it to this project, whatever folder it works in"`
+
+	ForkedFrom *AgentForkLink  `json:"forkedFrom,omitempty" doc:"The answer of another session from which this one went on. Missing when that session was deleted"`
+	Forks      []AgentForkLink `json:"forks,omitempty" nullable:"false" doc:"The sessions that went on from an answer of this one, the oldest first"`
 }
 
 type AgentSessionList struct {
@@ -186,6 +189,7 @@ type AgentEvent struct {
 	Attachments []AgentAttachment `json:"attachments,omitempty" nullable:"false" doc:"What went with a prompt, or with a message that was not delivered"`
 	Asked       *AgentAsked       `json:"asked,omitempty" doc:"A question or a plan that no longer waits, with its answer"`
 	HelperID    string            `json:"helperId,omitempty" format:"uuid" doc:"The helper that the agent started with this step"`
+	Forkable    bool              `json:"forkable,omitempty" doc:"Set on the end of a turn whose last answer has a known place in the conversation, so that a new session can go on from it later too"`
 	Shortened   bool              `json:"shortened,omitempty" doc:"True when the text or the detail of a step was cut because short steps were asked for"`
 }
 
@@ -271,6 +275,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	s.registerHelpers(api)
 	s.registerChanges(api)
 	s.registerWorktrees(api)
+	s.registerForks(api)
 	s.registerHandOver(api)
 	s.registerProjects(api)
 	s.registerSkills(api)
