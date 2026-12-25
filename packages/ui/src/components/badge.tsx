@@ -20,8 +20,16 @@ type BadgeProps = {
 export function Badge({ tone = 'neutral', children }: BadgeProps) {
   const { text, surface } = toneOf(tone);
   return (
-    <XStack self="flex-start" items="center" rounded="$round" px="$2" py="$0.5" bg={surface}>
-      <Text fontSize="$1" fontWeight="600" color={text} numberOfLines={1}>
+    <XStack
+      self="flex-start"
+      items="center"
+      maxW="100%"
+      rounded="$round"
+      px="$2"
+      py="$0.5"
+      bg={surface}
+    >
+      <Text shrink={1} fontSize="$1" fontWeight="600" color={text} numberOfLines={1}>
         {children}
       </Text>
     </XStack>

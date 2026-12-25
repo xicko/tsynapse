@@ -1,5 +1,5 @@
 import { Badge } from '@tsynapse/ui';
-import { Text, XStack } from 'tamagui';
+import { Text, XStack, YStack } from 'tamagui';
 
 import { notAnswering, sessionTitle } from '@/features/terminals/tmux/tmux-text';
 import { useOpenTmux } from '@/features/terminals/tmux/use-open-tmux';
@@ -39,8 +39,10 @@ export function TmuxAgentCard({ item, computer, now }: TmuxAgentCardProps) {
       onPress={() => void show()}
     >
       <XStack justify="space-between" items="center" gap="$3">
-        <Badge>{name}</Badge>
-        <Text fontSize="$2" color="$textMuted">
+        <YStack flex={1} minW={0}>
+          <Badge>{name}</Badge>
+        </YStack>
+        <Text shrink={0} fontSize="$2" color="$textMuted">
           {when}
         </Text>
       </XStack>
