@@ -32,9 +32,9 @@ internal fun openedAt(context: Context, data: Map<String, String>): Intent? {
 
 internal fun takeOpenedMessage(intent: Intent?, isFirstTime: (messageId: String) -> Boolean): Map<String, String>? {
   if (intent == null || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
-  val data = messageKeys.mapNotNull { name -> intent.getStringExtra(name)?.let { name to it } }.toMap()
+  val data = messageKeys.mapNotNull { name -> intent.readableText(name)?.let { name to it } }.toMap()
   messageKeys.forEach(intent::removeExtra)
-  val messageId = intent.getStringExtra(MESSAGE_ID)
+  val messageId = intent.readableText(MESSAGE_ID)
   val isUsable = CATEGORY in data && (data.values + messageId.orEmpty()).all { it.length <= LONGEST_VALUE }
   return data.takeIf { isUsable && (messageId == null || isFirstTime(messageId)) }
 }

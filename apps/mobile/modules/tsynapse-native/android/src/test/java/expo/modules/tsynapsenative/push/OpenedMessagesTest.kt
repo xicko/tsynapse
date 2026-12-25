@@ -1,11 +1,20 @@
 package expo.modules.tsynapsenative.push
 
 import android.content.Intent
+import android.os.Parcel
+import android.os.Parcelable
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+private class OnlyAnotherAppKnows : Parcelable {
+  override fun describeContents() = 0
+
+  override fun writeToParcel(target: Parcel, flags: Int) = target.writeInt(1)
+}
 
 @RunWith(RobolectricTestRunner::class)
 class OpenedMessagesTest {
@@ -57,6 +66,23 @@ class OpenedMessagesTest {
   fun `ignores a message that was opened before and comes back from the recent apps`() {
     val intent = opened("category" to "files").addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
     assertNull(take(intent))
+  }
+
+  @Test
+  @Config(sdk = [31, 35])
+  fun `ignores what only another app can read`() {
+    fun received(vararg names: String): Intent {
+      val sent = Intent()
+      names.forEach { sent.putExtra(it, OnlyAnotherAppKnows()) }
+      val parcel = Parcel.obtain()
+      sent.writeToParcel(parcel, 0)
+      parcel.setDataPosition(0)
+      return Intent.CREATOR.createFromParcel(parcel)
+    }
+    assertNull(takeReadMessage(received("unknown")))
+    assertNull(takeReadMessage(received("tsynapse.read-key")))
+    assertNull(take(received("unknown")))
+    assertNull(take(received("category", "google.message_id")))
   }
 
   @Test

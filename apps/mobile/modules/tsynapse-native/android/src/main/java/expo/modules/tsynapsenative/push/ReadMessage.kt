@@ -22,8 +22,8 @@ internal fun Intent.whenRead(message: PushedMessage): Intent =
   message.asRead()?.let { putExtra(KEY, it.key).putExtra(ID, it.id) } ?: this
 
 internal fun takeReadMessage(intent: Intent?): ReadMessage? {
-  val key = intent?.getStringExtra(KEY) ?: return null
-  val read = ReadMessage(key, intent.getStringExtra(ID).orEmpty())
+  val key = intent?.readableText(KEY) ?: return null
+  val read = ReadMessage(key, intent.readableText(ID).orEmpty())
   intent.removeExtra(KEY)
   intent.removeExtra(ID)
   return read
