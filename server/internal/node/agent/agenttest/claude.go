@@ -93,6 +93,9 @@ func runClaude(arguments []string) int {
 		fmt.Println(`{"loggedIn": true, "authMethod": "claude.ai"}`)
 		return 0
 	}
+	if isAside(arguments) {
+		return answerAside(arguments)
+	}
 	flags := flag.NewFlagSet("claude", flag.ContinueOnError)
 	print := flags.Bool("print", false, "")
 	verbose := flags.Bool("verbose", false, "")

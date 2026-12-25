@@ -54,6 +54,7 @@ type fakeCodex struct {
 	planning codexPlanning
 	stiff    bool
 	shelves  []string
+	aside    *codexAside
 }
 
 func runCodex(arguments []string) int {
@@ -141,8 +142,14 @@ func (c *fakeCodex) take(frame codexFrame) {
 	case "thread/compact/start":
 		c.startCompaction(frame, params)
 	case "thread/start", "thread/resume":
-		c.open(frame, params)
+		if !c.opensAside(frame) {
+			c.open(frame, params)
+		}
 	case "turn/start":
+		if c.aside != nil {
+			c.answersAside(frame, params)
+			return
+		}
 		before := c.limits.codexDials
 		if refusal := c.refusesReviewer(params); refusal != "" {
 			c.emit(codexRefusal(frame.ID, refusal))
