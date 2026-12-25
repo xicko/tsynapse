@@ -23,7 +23,8 @@ type Terminal struct {
 	CreatedAt time.Time `json:"createdAt"`
 	Running   string    `json:"running,omitempty" doc:"The program in front of the shell. Absent at a prompt and when the node is too old to say"`
 	Away      bool      `json:"away,omitempty" doc:"The node is not connected, and the terminal waits there"`
-	Ended     bool      `json:"ended,omitempty" doc:"The shell is over. Its last output stays for a while"`
+
+	Tmux *TerminalTmux `json:"tmux,omitempty" doc:"The tmux session that this terminal shows. It goes on when the terminal is closed"`
 }
 
 type TerminalList struct {
@@ -38,6 +39,8 @@ type OpenTerminalInput struct {
 		Directory string   `json:"directory,omitempty" maxLength:"1000" doc:"Only with nodeId"`
 		Columns   uint16   `json:"columns,omitempty" minimum:"1" maximum:"1000" default:"80"`
 		Rows      uint16   `json:"rows,omitempty" minimum:"1" maximum:"1000" default:"24"`
+
+		Tmux *TmuxChoice `json:"tmux,omitempty" doc:"The tmux session to show instead of a new shell. Only with nodeId, and without directory"`
 	}
 }
 
@@ -48,6 +51,9 @@ func (i *OpenTerminalInput) Resolve(huma.Context) []error {
 	}
 	if body.DeviceID == "" && len(body.Arguments) > 0 || body.DeviceID != "" && body.Directory != "" {
 		return []error{&huma.ErrorDetail{Location: "body", Message: "arguments belong to deviceId, and directory to nodeId"}}
+	}
+	if body.Tmux != nil && (body.NodeID == "" || body.Directory != "") {
+		return []error{&huma.ErrorDetail{Location: "body", Message: "tmux belongs to nodeId, and its windows have their own folders"}}
 	}
 	return nil
 }
@@ -61,6 +67,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	huma.Register(api, core.Operation("open-terminal", http.MethodPost, "/terminals", tag, "Open a terminal on a node, or show a phone live", http.StatusCreated), s.openTerminal)
 	huma.Register(api, core.Operation("close-terminal", http.MethodDelete, "/terminals/{terminalId}", tag, "Close a terminal", http.StatusNoContent), s.closeTerminal)
 	huma.Register(api, core.Operation("list-terminal-folders", http.MethodGet, "/terminal-folders", tag, "List the folders of a node that complete a typed path", http.StatusOK), s.listFolders)
+	s.registerTmux(api)
 	sockets.Get("/terminals/{terminalId}/stream", s.stream)
 }
 

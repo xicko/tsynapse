@@ -1654,6 +1654,41 @@ export interface paths {
     readonly delete: operations['close-terminal'];
     readonly options?: never;
     readonly head?: never;
+    /** Choose the tmux window that a terminal shows, and its size */
+    readonly patch: operations['change-terminal'];
+    readonly trace?: never;
+  };
+  readonly '/tmux-sessions': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the tmux sessions that the owner of a computer started there */
+    readonly get: operations['list-tmux-sessions'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/tmux-sessions/{nodeId}/{sessionId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    readonly post?: never;
+    /** End a tmux session with everything that runs in it */
+    readonly delete: operations['end-tmux-session'];
+    readonly options?: never;
+    readonly head?: never;
     readonly patch?: never;
     readonly trace?: never;
   };
@@ -2313,6 +2348,10 @@ export interface components {
     readonly ChangeSessionInputBody: {
       /** @description Keep the session and its output, however old they get */
       readonly kept?: boolean;
+    };
+    readonly ChangeTerminalInputBody: {
+      /** @description Only for a terminal that shows a tmux session */
+      readonly tmux: components['schemas']['TmuxStruct'];
     };
     readonly Commands: {
       /** @description For a shell on Linux or macOS. Options follow after ' -s -- ' */
@@ -3235,6 +3274,8 @@ export interface components {
        * @default 24
        */
       readonly rows: number;
+      /** @description The tmux session to show instead of a new shell. Only with nodeId, and without directory */
+      readonly tmux?: components['schemas']['TmuxChoice'];
     };
     readonly PageAgentApproval: {
       readonly items: readonly components['schemas']['AgentApproval'][];
@@ -3585,6 +3626,8 @@ export interface components {
       readonly nodeId: string;
       /** @description The program in front of the shell. Absent at a prompt and when the node is too old to say */
       readonly running?: string;
+      /** @description The tmux session that this terminal shows. It goes on when the terminal is closed */
+      readonly tmux?: components['schemas']['TerminalTmux'];
     };
     readonly TerminalFolderList: {
       /** @description False when there are more, or when the computer is too old to look */
@@ -3594,6 +3637,76 @@ export interface components {
     };
     readonly TerminalList: {
       readonly items: readonly components['schemas']['Terminal'][];
+    };
+    readonly TerminalTmux: {
+      /** @description Whether the window has the size of this terminal. If not, it keeps the size of another screen */
+      readonly fits: boolean;
+      readonly name: string;
+      /**
+       * Format: int64
+       * @description How many other screens have the session open
+       */
+      readonly others: number;
+      readonly sessionId: string;
+    };
+    readonly TmuxAgent: {
+      readonly directory?: string;
+      /** @description The program, such as claude or codex */
+      readonly name: string;
+      /** @description What the program calls its session, which is the title of the pane */
+      readonly title?: string;
+    };
+    readonly TmuxChoice: {
+      /** @description The window takes the size of this terminal although another screen has it open */
+      readonly fits?: boolean;
+      readonly sessionId: string;
+      /** @description The window to show. Without it, the one that the session shows */
+      readonly windowId?: string;
+    };
+    readonly TmuxSession: {
+      /**
+       * Format: date-time
+       * @description When it last printed something or somebody typed into it
+       */
+      readonly activeAt: string;
+      /**
+       * Format: int64
+       * @description How many screens have it open, without the terminals of tsynapse
+       */
+      readonly attached: number;
+      /** Format: date-time */
+      readonly createdAt: string;
+      /** @description Names the session on its computer until it ends */
+      readonly id: string;
+      readonly name: string;
+      readonly nodeId: string;
+      /** @description The open terminals of the caller that show it */
+      readonly terminalIds: readonly string[];
+      readonly windows: readonly components['schemas']['TmuxWindow'][];
+    };
+    readonly TmuxSessionList: {
+      /** @description False when a computer did not answer in time */
+      readonly complete: boolean;
+      /** @description Of all connected computers that are trusted with terminals, the last used first */
+      readonly items: readonly components['schemas']['TmuxSession'][];
+    };
+    readonly TmuxStruct: {
+      /** @description Whether the window takes the size of this terminal although another screen has it open */
+      readonly fits?: boolean;
+      /** @description The window to show, on every screen that has the session open */
+      readonly windowId?: string;
+    };
+    readonly TmuxWindow: {
+      /** @description The window that the session shows */
+      readonly active?: boolean;
+      /** @description The coding agents that run in its panes. They are not sessions of tsynapse */
+      readonly agents: readonly components['schemas']['TmuxAgent'][];
+      /** @description The folder of its active pane */
+      readonly directory?: string;
+      readonly id: string;
+      readonly name: string;
+      /** @description The program in its active pane */
+      readonly running?: string;
     };
     readonly UnavailableCapability: {
       /** @enum {string} */
@@ -3809,6 +3922,7 @@ export type BroadcastInputBody = components['schemas']['BroadcastInputBody'];
 export type ChangeAgentSettingsInputBody = components['schemas']['ChangeAgentSettingsInputBody'];
 export type ChangePowerInputBody = components['schemas']['ChangePowerInputBody'];
 export type ChangeSessionInputBody = components['schemas']['ChangeSessionInputBody'];
+export type ChangeTerminalInputBody = components['schemas']['ChangeTerminalInputBody'];
 export type Commands = components['schemas']['Commands'];
 export type Connection = components['schemas']['Connection'];
 export type CreateJobInputBody = components['schemas']['CreateJobInputBody'];
@@ -3915,6 +4029,13 @@ export type StartAgentsInputBody = components['schemas']['StartAgentsInputBody']
 export type Terminal = components['schemas']['Terminal'];
 export type TerminalFolderList = components['schemas']['TerminalFolderList'];
 export type TerminalList = components['schemas']['TerminalList'];
+export type TerminalTmux = components['schemas']['TerminalTmux'];
+export type TmuxAgent = components['schemas']['TmuxAgent'];
+export type TmuxChoice = components['schemas']['TmuxChoice'];
+export type TmuxSession = components['schemas']['TmuxSession'];
+export type TmuxSessionList = components['schemas']['TmuxSessionList'];
+export type TmuxStruct = components['schemas']['TmuxStruct'];
+export type TmuxWindow = components['schemas']['TmuxWindow'];
 export type UnavailableCapability = components['schemas']['UnavailableCapability'];
 export type UnlockDeviceInputBody = components['schemas']['UnlockDeviceInputBody'];
 export type UpdateBackupSettingsInputBody = components['schemas']['UpdateBackupSettingsInputBody'];
@@ -7624,6 +7745,100 @@ export interface operations {
       readonly header?: never;
       readonly path: {
         readonly terminalId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'change-terminal': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly terminalId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ChangeTerminalInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['Terminal'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-tmux-sessions': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['TmuxSessionList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'end-tmux-session': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly nodeId: string;
+        readonly sessionId: string;
       };
       readonly cookie?: never;
     };

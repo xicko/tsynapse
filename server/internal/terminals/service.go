@@ -27,6 +27,8 @@ const (
 	terminalsPerLogin = 32
 )
 
+var errNoTerminals = huma.Error503ServiceUnavailable("the node is not connected or does not allow terminals")
+
 type Service struct {
 	dependencies core.Dependencies
 	queries      *store.Queries
@@ -112,7 +114,7 @@ func (s *Service) open(ctx context.Context, owner string, wanted wish) (Terminal
 	_, target := wanted.audited()
 	if !slices.Contains(s.dependencies.Nodes.WithCapability(wanted.way().capability), wanted.nodeID) {
 		s.record(ctx, wanted.action, target, core.Refused)
-		return Terminal{}, huma.Error503ServiceUnavailable("the node is not connected or does not allow terminals")
+		return Terminal{}, errNoTerminals
 	}
 	if !s.reserve(owner) {
 		s.record(ctx, wanted.action, target, core.Refused)
@@ -139,26 +141,26 @@ func (s *Service) start(ctx context.Context, owner string, wanted wish) (*sessio
 	if err != nil {
 		return nil, err
 	}
-	request, at := wanted.request, wanted.place
-	request.KeepAs = id.String()
-	s.expect(request.KeepAs, at.nodeID)
-	defer s.expected(request.KeepAs)
-	stream, err := s.dependencies.Nodes.Open(context.WithoutCancel(ctx), at.nodeID, at.way().open, request)
+	terminalID, at := id.String(), wanted.place
+	method, request := wanted.opening(terminalID)
+	s.expect(terminalID, at.nodeID)
+	defer s.expected(terminalID)
+	stream, err := s.dependencies.Nodes.Open(context.WithoutCancel(ctx), at.nodeID, method, request)
 	if err != nil {
 		return nil, s.explain(ctx, at, err)
 	}
 	first, err := firstOutput(ctx, stream)
 	if err != nil {
 		stream.Close()
-		s.closeLater(at, request.KeepAs)
+		s.closeLater(at, terminalID)
 		return nil, s.explain(ctx, at, err)
 	}
 	now := s.dependencies.Now()
 	opened := newSession(Terminal{
-		ID:        request.KeepAs,
+		ID:        terminalID,
 		NodeID:    at.nodeID,
 		DeviceID:  at.deviceID,
-		Directory: request.Directory,
+		Directory: wanted.request.Directory,
 		CreatedAt: now.UTC(),
 	}, owner, first.Kept != nil, now)
 	current := newLine(stream, false)
@@ -166,13 +168,13 @@ func (s *Service) start(ctx context.Context, owner string, wanted wish) (*sessio
 	if opened.isKept {
 		if err := s.keep(ctx, opened); err != nil {
 			stream.Close()
-			s.closeLater(at, request.KeepAs)
+			s.closeLater(at, terminalID)
 			return nil, err
 		}
 	}
 	if !s.add(opened, current) {
 		stream.Close()
-		s.closeLater(at, request.KeepAs)
+		s.closeLater(at, terminalID)
 		return nil, huma.Error503ServiceUnavailable(errStopping.Error())
 	}
 	return opened, nil

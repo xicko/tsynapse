@@ -3,10 +3,8 @@ package terminals
 import (
 	"context"
 	"errors"
-	"strings"
 	"sync"
 	"time"
-	"unicode"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/scrollback"
@@ -79,6 +77,9 @@ func (s *session) accept(from *line, received nodelink.TerminalOutput) bool {
 	defer func() { from.acknowledge(s.unlockWithAcknowledgements()) }()
 	if received.Running != nil {
 		s.program = programName(*received.Running)
+	}
+	if received.Tmux != nil {
+		s.tmux = tmuxOf(*received.Tmux)
 	}
 	if received.Kept != nil && !s.goOnAt(from, *received.Kept) {
 		return false
@@ -201,11 +202,5 @@ func (s *session) tellWhetherWatched() {
 }
 
 func programName(reported string) string {
-	visible := []rune(strings.Map(func(letter rune) rune {
-		if !unicode.IsPrint(letter) {
-			return -1
-		}
-		return letter
-	}, reported))
-	return string(visible[:min(len(visible), longestProgramName)])
+	return visible(reported, longestProgramName)
 }

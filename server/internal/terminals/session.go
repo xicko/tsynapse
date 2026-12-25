@@ -39,6 +39,7 @@ type session struct {
 	resized   *windowSize
 	output    scrollback.History
 	program   string
+	tmux      *TerminalTmux
 	ending    *ending
 	viewer    *viewer
 	removed   bool
@@ -69,6 +70,7 @@ func (s *session) describe() Terminal {
 	defer s.mutex.Unlock()
 	described := s.terminal
 	described.Running = s.program
+	described.Tmux = s.tmux
 	described.Away = s.isAway()
 	described.Ended = s.ending != nil
 	return described

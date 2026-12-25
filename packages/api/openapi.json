@@ -1567,6 +1567,19 @@
         },
         "type": "object"
       },
+      "ChangeTerminalInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "tmux": {
+            "$ref": "#/components/schemas/TmuxStruct",
+            "description": "Only for a terminal that shows a tmux session"
+          }
+        },
+        "required": [
+          "tmux"
+        ],
+        "type": "object"
+      },
       "Commands": {
         "additionalProperties": false,
         "properties": {
@@ -3876,6 +3889,10 @@
             "maximum": 1000,
             "minimum": 1,
             "type": "integer"
+          },
+          "tmux": {
+            "$ref": "#/components/schemas/TmuxChoice",
+            "description": "The tmux session to show instead of a new shell. Only with nodeId, and without directory"
           }
         },
         "type": "object"
@@ -4928,6 +4945,10 @@
           "running": {
             "description": "The program in front of the shell. Absent at a prompt and when the node is too old to say",
             "type": "string"
+          },
+          "tmux": {
+            "$ref": "#/components/schemas/TerminalTmux",
+            "description": "The tmux session that this terminal shows. It goes on when the terminal is closed"
           }
         },
         "required": [
@@ -4970,6 +4991,202 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "TerminalTmux": {
+        "additionalProperties": false,
+        "properties": {
+          "fits": {
+            "description": "Whether the window has the size of this terminal. If not, it keeps the size of another screen",
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "others": {
+            "description": "How many other screens have the session open",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "name",
+          "others",
+          "fits"
+        ],
+        "type": "object"
+      },
+      "TmuxAgent": {
+        "additionalProperties": false,
+        "properties": {
+          "directory": {
+            "type": "string"
+          },
+          "name": {
+            "description": "The program, such as claude or codex",
+            "type": "string"
+          },
+          "title": {
+            "description": "What the program calls its session, which is the title of the pane",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "TmuxChoice": {
+        "additionalProperties": false,
+        "properties": {
+          "fits": {
+            "description": "The window takes the size of this terminal although another screen has it open",
+            "type": "boolean"
+          },
+          "sessionId": {
+            "pattern": "^[0-9]{1,20}-[0-9]{1,20}-[0-9]{1,20}$",
+            "type": "string"
+          },
+          "windowId": {
+            "description": "The window to show. Without it, the one that the session shows",
+            "pattern": "^[0-9]{1,20}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId"
+        ],
+        "type": "object"
+      },
+      "TmuxSession": {
+        "additionalProperties": false,
+        "properties": {
+          "activeAt": {
+            "description": "When it last printed something or somebody typed into it",
+            "format": "date-time",
+            "type": "string"
+          },
+          "attached": {
+            "description": "How many screens have it open, without the terminals of tsynapse",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "description": "Names the session on its computer until it ends",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "nodeId": {
+            "type": "string"
+          },
+          "terminalIds": {
+            "description": "The open terminals of the caller that show it",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "windows": {
+            "items": {
+              "$ref": "#/components/schemas/TmuxWindow"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "nodeId",
+          "name",
+          "createdAt",
+          "activeAt",
+          "attached",
+          "terminalIds",
+          "windows"
+        ],
+        "type": "object"
+      },
+      "TmuxSessionList": {
+        "additionalProperties": false,
+        "properties": {
+          "complete": {
+            "description": "False when a computer did not answer in time",
+            "type": "boolean"
+          },
+          "items": {
+            "description": "Of all connected computers that are trusted with terminals, the last used first",
+            "items": {
+              "$ref": "#/components/schemas/TmuxSession"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "complete"
+        ],
+        "type": "object"
+      },
+      "TmuxStruct": {
+        "additionalProperties": false,
+        "properties": {
+          "fits": {
+            "description": "Whether the window takes the size of this terminal although another screen has it open",
+            "type": "boolean"
+          },
+          "windowId": {
+            "description": "The window to show, on every screen that has the session open",
+            "pattern": "^[0-9]{1,20}$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "TmuxWindow": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "description": "The window that the session shows",
+            "type": "boolean"
+          },
+          "agents": {
+            "description": "The coding agents that run in its panes. They are not sessions of tsynapse",
+            "items": {
+              "$ref": "#/components/schemas/TmuxAgent"
+            },
+            "type": "array"
+          },
+          "directory": {
+            "description": "The folder of its active pane",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "running": {
+            "description": "The program in its active pane",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "agents"
         ],
         "type": "object"
       },
@@ -10794,6 +11011,131 @@
           }
         },
         "summary": "Close a terminal",
+        "tags": [
+          "terminals"
+        ]
+      },
+      "patch": {
+        "operationId": "change-terminal",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "terminalId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeTerminalInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Terminal"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Choose the tmux window that a terminal shows, and its size",
+        "tags": [
+          "terminals"
+        ]
+      }
+    },
+    "/tmux-sessions": {
+      "get": {
+        "operationId": "list-tmux-sessions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TmuxSessionList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the tmux sessions that the owner of a computer started there",
+        "tags": [
+          "terminals"
+        ]
+      }
+    },
+    "/tmux-sessions/{nodeId}/{sessionId}": {
+      "delete": {
+        "operationId": "end-tmux-session",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "nodeId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9]{1,20}-[0-9]{1,20}-[0-9]{1,20}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "End a tmux session with everything that runs in it",
         "tags": [
           "terminals"
         ]

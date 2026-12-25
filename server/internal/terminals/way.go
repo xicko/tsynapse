@@ -64,6 +64,7 @@ type wish struct {
 	place
 	action  string
 	request nodelink.TerminalOpen
+	tmux    *TmuxChoice
 }
 
 func (s *Service) wishFor(ctx context.Context, input *OpenTerminalInput) (wish, error) {
@@ -71,6 +72,7 @@ func (s *Service) wishFor(ctx context.Context, input *OpenTerminalInput) (wish, 
 		place:   place{nodeID: input.Body.NodeID},
 		action:  openAction,
 		request: nodelink.TerminalOpen{Directory: input.Body.Directory, Columns: input.Body.Columns, Rows: input.Body.Rows},
+		tmux:    input.Body.Tmux,
 	}
 	if input.Body.DeviceID == "" {
 		return wanted, nil
@@ -86,6 +88,9 @@ func (s *Service) wishFor(ctx context.Context, input *OpenTerminalInput) (wish, 
 }
 
 func (s *Service) explain(ctx context.Context, at place, err error) error {
+	if problem := explainResize(err); problem != nil {
+		return problem
+	}
 	if at.deviceID == "" || !nodelink.HasCode(err, nodelink.CodeUnknownMethod) {
 		return core.NodeError(err)
 	}
