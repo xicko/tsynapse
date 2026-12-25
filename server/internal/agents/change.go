@@ -207,6 +207,9 @@ func (s *Service) announce(ctx context.Context, made *change) {
 	if made.touched && made.session.State == stateIdle {
 		s.expectDeliveries()
 	}
+	if made.touched && isTurnOver(made.session) {
+		ring(s.promptsMoved)
+	}
 	if made.touched || made.arrived {
 		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID})
 	}

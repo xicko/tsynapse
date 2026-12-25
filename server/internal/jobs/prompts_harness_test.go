@@ -33,6 +33,7 @@ type agentsStandIn struct {
 	sent      []core.ScheduledPrompt
 	calledOff []string
 	known     map[uuid.UUID]core.PromptProgress
+	moved     chan struct{}
 }
 
 func (a *agentsStandIn) CheckPrompt(_ context.Context, wanted core.ScheduledPrompt) (core.CheckedPrompt, error) {
@@ -86,6 +87,10 @@ func (a *agentsStandIn) CallOffPrompt(_ context.Context, runID uuid.UUID, reason
 	}
 	a.calledOff = append(a.calledOff, reason)
 	return true, nil
+}
+
+func (a *agentsStandIn) PromptsMoved() <-chan struct{} {
+	return a.moved
 }
 
 func (a *agentsStandIn) set(change func()) {

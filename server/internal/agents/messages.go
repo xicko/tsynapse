@@ -343,8 +343,13 @@ func (s *Service) findWaiting(ctx context.Context, sessionID, messageID uuid.UUI
 }
 
 func (s *Service) expectDeliveries() {
+	ring(s.deliveries)
+	ring(s.promptsMoved)
+}
+
+func ring(bell chan struct{}) {
 	select {
-	case s.deliveries <- struct{}{}:
+	case bell <- struct{}{}:
 	default:
 	}
 }

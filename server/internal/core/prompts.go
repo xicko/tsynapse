@@ -64,4 +64,5 @@ type AgentPrompts interface {
 	CheckPrompt(ctx context.Context, wanted ScheduledPrompt) (CheckedPrompt, error)
 	DeliverPrompt(ctx context.Context, wanted ScheduledPrompt) (PromptProgress, error)
 	CallOffPrompt(ctx context.Context, runID uuid.UUID, reason string) (calledOff bool, err error)
+	PromptsMoved() <-chan struct{}
 }

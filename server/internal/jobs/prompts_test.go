@@ -91,6 +91,23 @@ func TestAPromptWaitsForItsComputer(t *testing.T) {
 	})
 }
 
+func TestTheAgentsSayWhenAPromptMoved(t *testing.T) {
+	onPrompts(t, func(hub *harness) {
+		hub.agents.set(func() { hub.agents.away = true })
+		job := hub.create(onceAt("2026-07-01T21:00:00Z", newPrompt(nil)))
+		hub.sleepUntil("2026-07-01T21:01:00Z")
+		hub.wantRun(job.ID, "running", "the computer is not connected")
+		hub.agents.set(func() { hub.agents.away = false })
+		hub.agents.moved <- struct{}{}
+		hub.sleep(time.Second)
+		hub.wantSent("check the logs")
+		hub.agents.finish()
+		hub.agents.moved <- struct{}{}
+		hub.sleep(time.Second)
+		hub.wantRun(job.ID, "succeeded", "")
+	})
+}
+
 func TestAPromptIsSkippedWhileItsComputerIsOff(t *testing.T) {
 	onPrompts(t, func(hub *harness) {
 		hub.agents.set(func() { hub.agents.away = true })

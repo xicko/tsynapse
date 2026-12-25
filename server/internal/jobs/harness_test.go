@@ -183,7 +183,7 @@ func newHarness(t *testing.T, start string) *harness {
 	t.Helper()
 	fixture := coretest.New(databasetest.New(t))
 	hub := &harness{t: t, events: &recorder{}, push: &pushes{}, site: &site{}}
-	hub.agents = &agentsStandIn{known: map[uuid.UUID]core.PromptProgress{}}
+	hub.agents = &agentsStandIn{known: map[uuid.UUID]core.PromptProgress{}, moved: make(chan struct{}, 1)}
 	hub.site.set(true, "answered 200 OK")
 	hub.jump(time.Until(parseTime(t, start)))
 	hub.dependencies = fixture.Dependencies

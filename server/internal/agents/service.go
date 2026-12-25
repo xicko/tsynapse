@@ -65,6 +65,7 @@ type Service struct {
 	limitPushes   limitPushes
 	absences      *absences
 	deliveries    chan struct{}
+	promptsMoved  chan struct{}
 	careful       sync.Map
 	queues        sync.Map
 	withheld      sync.Map
@@ -92,6 +93,7 @@ func New(dependencies core.Dependencies) *Service {
 		longestAnswer: nodelink.LongestAnswer,
 		absences:      newAbsences(),
 		deliveries:    make(chan struct{}, 1),
+		promptsMoved:  make(chan struct{}, 1),
 		live:          newLiveViews(),
 		mayUse:        dependencies.StillAllows,
 	}

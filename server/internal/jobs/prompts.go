@@ -28,6 +28,7 @@ const (
 	overGone     = "gone"
 
 	followInterval = 15 * time.Second
+	followPause    = 200 * time.Millisecond
 	followTimeout  = 2 * time.Minute
 	failuresInRow  = 3
 	doneKeptFor    = 30 * 24 * time.Hour
@@ -62,8 +63,24 @@ func (s *Service) runPrompts(ctx context.Context) {
 		case <-ctx.Done():
 			return
 		case <-s.prompted:
+		case <-s.promptsMoved():
+			pause(ctx, followPause)
 		case <-time.After(wait):
 		}
+	}
+}
+
+func (s *Service) promptsMoved() <-chan struct{} {
+	if s.dependencies.Prompts == nil {
+		return nil
+	}
+	return s.dependencies.Prompts.PromptsMoved()
+}
+
+func pause(ctx context.Context, length time.Duration) {
+	select {
+	case <-ctx.Done():
+	case <-time.After(length):
 	}
 }
 

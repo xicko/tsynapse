@@ -92,6 +92,10 @@ func (s *Service) checkNewSession(ctx context.Context, wanted core.ScheduledProm
 	return core.CheckedPrompt{About: titleFor("", wanted.Provider, wanted.Directory), ApprovalPolicy: policy}, nil
 }
 
+func (s *Service) PromptsMoved() <-chan struct{} {
+	return s.promptsMoved
+}
+
 func (s *Service) DeliverPrompt(ctx context.Context, wanted core.ScheduledPrompt) (core.PromptProgress, error) {
 	ctx = identity.WithCaller(context.WithoutCancel(ctx), wanted.Maker)
 	progress, isKnown, err := s.followScheduled(ctx, wanted.RunID)
