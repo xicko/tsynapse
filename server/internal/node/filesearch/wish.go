@@ -38,11 +38,18 @@ func wishFor(query string) (wish, error) {
 }
 
 func plainly(text string) string {
+	if isASCII(text) {
+		return strings.ToLower(text)
+	}
 	withoutMarks, _, err := transform.String(transform.Chain(norm.NFD, runes.Remove(runes.In(unicode.Mn)), norm.NFC), text)
 	if err != nil {
 		withoutMarks = text
 	}
 	return strings.ToLower(withoutMarks)
+}
+
+func isASCII(text string) bool {
+	return !strings.ContainsFunc(text, func(letter rune) bool { return letter > unicode.MaxASCII })
 }
 
 func (w wish) nearnessOf(name string) nearness {

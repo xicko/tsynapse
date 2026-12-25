@@ -710,7 +710,7 @@ A file can be for one computer. If that computer runs a node with `files`, the s
 - **The order** is the exact name, with or without its ending, then names that begin with the words, then the others. In each group the last changed comes first. At most 100 are answered. While it reads, the node keeps 500 names of each group from the home folder and 500 from elsewhere, so an exact name is not lost behind thousands of others.
 - **`complete` is false** when there are more, when time ran out or when a folder could not be read. The app says so, and also what the system does not know.
 - **Left out** are `.git`, `.worktrees`, `node_modules`, caches and the bin.
-- **The walk goes level by level**, so the folders near the top are seen first, and hidden folders last. It follows no link.
+- **The walk goes level by level**, so the folders near the top are seen first, and hidden folders last. It reads four folders at a time and follows no link.
 - **macOS must not ask in a window that nobody sees.** The walk skips the folders for which it would. Of files that Spotlight names there, the node does not read the size and the date.
 - **Time.** The node stops after 4.5 seconds and the hub after 5. When the app leaves the search or asks for other words, the request ends, and with it the program on the computer.
 - A node that is too old answers `outdated`, and the app says that `tsyn` there needs an update.

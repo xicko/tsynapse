@@ -8,49 +8,82 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
+
+	"golang.org/x/sync/errgroup"
 )
 
-const readAtOnce = 500
+const (
+	readAtOnce    = 500
+	readersAtOnce = 4
+)
 
 var errNotAll = errors.New("not every folder was looked at")
+
+type walker struct {
+	caught *catch
+
+	mutex   sync.Mutex
+	next    []string
+	hidden  []string
+	skipped error
+}
 
 func walk(ctx context.Context, caught *catch) error {
 	ctx, cancel := context.WithTimeout(ctx, walkPatience)
 	defer cancel()
-	var skipped error
-	folders, hidden := []string{filepath.Clean(caught.home)}, []string{}
-	for len(folders)+len(hidden) > 0 {
-		if len(folders) == 0 {
-			folders, hidden = hidden, nil
+	walking := &walker{caught: caught}
+	level := []string{filepath.Clean(caught.home)}
+	for len(level) > 0 && ctx.Err() == nil {
+		var readers errgroup.Group
+		readers.SetLimit(readersAtOnce)
+		for _, folder := range level {
+			readers.Go(func() error {
+				walking.read(ctx, folder)
+				return nil
+			})
 		}
-		folder := folders[0]
-		folders = folders[1:]
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		if slices.Contains(caught.asks, folder) {
-			skipped = errNotAll
-			continue
-		}
-		err := entriesOf(ctx, folder, func(entry os.DirEntry) {
-			path := filepath.Join(folder, entry.Name())
-			caught.take(path)
-			switch {
-			case !entry.IsDir() || isUninteresting(path):
-			case strings.HasPrefix(entry.Name(), "."):
-				hidden = append(hidden, path)
-			default:
-				folders = append(folders, path)
-			}
-		})
-		if err != nil {
-			skipped = errNotAll
+		_ = readers.Wait()
+		level, walking.next = walking.next, nil
+		if len(level) == 0 {
+			level, walking.hidden = walking.hidden, nil
 		}
 	}
-	return skipped
+	return errors.Join(ctx.Err(), walking.skipped)
 }
 
-func entriesOf(ctx context.Context, folder string, each func(entry os.DirEntry)) error {
+func (w *walker) read(ctx context.Context, folder string) {
+	err := errNotAll
+	if !slices.Contains(w.caught.asks, folder) {
+		err = entriesOf(ctx, folder, func(entries []os.DirEntry) { w.take(folder, entries) })
+	}
+	if err != nil {
+		w.mutex.Lock()
+		defer w.mutex.Unlock()
+		w.skipped = errNotAll
+	}
+}
+
+func (w *walker) take(folder string, entries []os.DirEntry) {
+	w.mutex.Lock()
+	defer w.mutex.Unlock()
+	for _, entry := range entries {
+		path := filepath.Join(folder, entry.Name())
+		w.caught.take(path)
+		switch {
+		case !entry.IsDir() || isUninteresting(path):
+		case strings.HasPrefix(entry.Name(), "."):
+			w.hidden = append(w.hidden, path)
+		default:
+			w.next = append(w.next, path)
+		}
+	}
+}
+
+func entriesOf(ctx context.Context, folder string, each func(entries []os.DirEntry)) error {
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
 	root, err := os.OpenRoot(folder)
 	if err != nil {
 		return err
@@ -63,9 +96,7 @@ func entriesOf(ctx context.Context, folder string, each func(entry os.DirEntry))
 	defer func() { _ = opened.Close() }()
 	for ctx.Err() == nil {
 		entries, err := opened.ReadDir(readAtOnce)
-		for _, entry := range entries {
-			each(entry)
-		}
+		each(entries)
 		if errors.Is(err, io.EOF) {
 			return nil
 		}
