@@ -8,6 +8,7 @@ import { PageTitle } from '@/navigation/details/page-title';
 import { QueryView } from '@/queries/query-view';
 import { useNow } from '@/time/use-now';
 
+import { sequenceOf } from '../agent-routes';
 import { ApprovalCard } from '../approvals/approval-card';
 import { useWaitingApprovals } from '../approvals/approval-queries';
 import { AttachArea } from '../attachments/attach-area';
@@ -33,7 +34,9 @@ function WaitingApproval({ sessionId }: { readonly sessionId: string }) {
   return approval ? <ApprovalCard key={approval.id} approval={approval} /> : null;
 }
 
-function LoadedSession({ session }: { readonly session: AgentSession }) {
+type LoadedSessionProps = { readonly session: AgentSession; readonly from: number | undefined };
+
+function LoadedSession({ session, from }: LoadedSessionProps) {
   const computers = useComputers();
   const name = computers.nameOf(session.nodeId);
   const computer = computers.get(session.nodeId);
@@ -47,7 +50,12 @@ function LoadedSession({ session }: { readonly session: AgentSession }) {
         <SuggestionArea session={session} draftName={draftOf(session.id)}>
           <SessionSummary session={session} computer={name} standstill={standstill} now={now} />
           <View flex={1}>
-            <SessionTimeline session={session} standsStill={standstill !== undefined} />
+            <SessionTimeline
+              key={from ?? 'end'}
+              session={session}
+              standsStill={standstill !== undefined}
+              from={from}
+            />
           </View>
           <BottomBar>
             {away ? (
@@ -75,6 +83,7 @@ function LoadedSession({ session }: { readonly session: AgentSession }) {
 }
 
 export function SessionPage({ sessionId }: { readonly sessionId: string }) {
+  const from = sequenceOf(useLocalSearchParams()['at']);
   return (
     <View key={sessionId} flex={1} bg="$background">
       <QueryView
@@ -82,7 +91,7 @@ export function SessionPage({ sessionId }: { readonly sessionId: string }) {
         loading="Loading the session…"
         failed="Could not load the session"
       >
-        {(session) => <LoadedSession session={session} />}
+        {(session) => <LoadedSession session={session} from={from} />}
       </QueryView>
     </View>
   );

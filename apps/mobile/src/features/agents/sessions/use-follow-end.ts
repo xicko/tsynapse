@@ -8,11 +8,9 @@ const slack = 4;
 
 export type ListHandle = { readonly scrollToEnd: () => void };
 
-export type ScrollPlace = {
-  readonly offset: number;
-  readonly viewport: number;
-  readonly content: number;
-};
+export type ListSize = { readonly viewport: number; readonly content: number };
+
+export type ScrollPlace = ListSize & { readonly offset: number };
 
 export function placeOf({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>): ScrollPlace {
   return {
@@ -22,10 +20,10 @@ export function placeOf({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>
   };
 }
 
-export function useFollowEnd() {
+export function useFollowEnd(opensAtEnd = true) {
   const list = useRef<ListHandle>(null);
-  const known = useRef({ offset: 0, following: true, isHeld: false });
-  const [following, setFollowing] = useState(true);
+  const known = useRef({ offset: 0, following: opensAtEnd, isHeld: false });
+  const [following, setFollowing] = useState(opensAtEnd);
 
   const follow = (next: boolean) => {
     known.current.following = next;
@@ -62,7 +60,12 @@ export function useFollowEnd() {
       known.current.isHeld = isHeld;
       goOn();
     },
-    resized: goOn,
+    resized: (size?: ListSize) => {
+      if (size && size.viewport > 0 && size.content > 0 && size.content <= size.viewport) {
+        follow(true);
+      }
+      goOn();
+    },
     jumpToEnd: () => {
       follow(true);
       list.current?.scrollToEnd();

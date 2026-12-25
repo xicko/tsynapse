@@ -29,7 +29,11 @@ const dayChangeCheck = 10 * 60_000;
 const earlierHeight = 76;
 const goingOn: readonly AgentSession['state'][] = ['working', 'waiting'];
 
-type SessionTimelineProps = { readonly session: AgentSession; readonly standsStill: boolean };
+type SessionTimelineProps = {
+  readonly session: AgentSession;
+  readonly standsStill: boolean;
+  readonly from?: number | undefined;
+};
 
 type OutputProps = SessionTimelineProps & {
   readonly timeline: LoadedTimeline;
@@ -121,7 +125,7 @@ function latestLabel(unseen: number, full: boolean): string {
   return full ? `${unseen}+ new` : `${unseen} new`;
 }
 
-function Output({ session, standsStill, timeline, end }: OutputProps) {
+function Output({ session, standsStill, from, timeline, end }: OutputProps) {
   const { events, pageStarts, earlier, caughtUp, full } = timeline;
   const live = useLive(session, events);
   useForgetEarlier(earlier, end);
@@ -155,6 +159,7 @@ function Output({ session, standsStill, timeline, end }: OutputProps) {
       <TimelineList<TimelineRow>
         ref={list}
         rows={timelineRows(events, { newsAfter, pageStarts, live })}
+        opensAt={from === undefined ? 'end' : 'start'}
         keyOf={keyOf}
         renderRow={renderRow}
         header={<EarlierHeader {...earlier} />}
@@ -180,9 +185,9 @@ function Output({ session, standsStill, timeline, end }: OutputProps) {
   );
 }
 
-export function SessionTimeline({ session, standsStill }: SessionTimelineProps) {
-  const end = useFollowEnd();
-  const timeline = useTimeline(session.id, end.isFollowing);
+export function SessionTimeline({ session, standsStill, from }: SessionTimelineProps) {
+  const end = useFollowEnd(from === undefined);
+  const timeline = useTimeline(session.id, end.isFollowing, from);
   const { newest, full } = timeline;
   const { refetch } = newest;
   const mayGoOn = end.following && full;
@@ -193,7 +198,15 @@ export function SessionTimeline({ session, standsStill }: SessionTimelineProps) 
 
   return (
     <QueryView query={newest} loading="Loading output…" failed="Could not load the output">
-      {() => <Output session={session} standsStill={standsStill} timeline={timeline} end={end} />}
+      {() => (
+        <Output
+          session={session}
+          standsStill={standsStill}
+          from={from}
+          timeline={timeline}
+          end={end}
+        />
+      )}
     </QueryView>
   );
 }

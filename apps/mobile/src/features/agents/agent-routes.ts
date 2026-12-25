@@ -8,8 +8,18 @@ type AgentPush = {
   readonly approvalId?: unknown;
 };
 
-export function sessionHref(sessionId: string): Href {
-  return { pathname: '/agents/[sessionId]', params: { sessionId } };
+type SessionPlace = { readonly at?: string };
+
+export function placeAt(sequence: number | undefined): SessionPlace {
+  return sequence === undefined ? {} : { at: String(sequence) };
+}
+
+export function sequenceOf(at: unknown): number | undefined {
+  return typeof at === 'string' && /^\d{1,15}$/.test(at) ? Number(at) : undefined;
+}
+
+export function sessionHref(sessionId: string, sequence?: number): Href {
+  return { pathname: '/agents/[sessionId]', params: { sessionId, ...placeAt(sequence) } };
 }
 
 export function changesHref(sessionId: string): Href {

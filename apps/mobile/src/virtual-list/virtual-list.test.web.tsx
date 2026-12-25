@@ -9,7 +9,11 @@ const rowHeight = 50;
 const mostMounted = (viewport + 2 * 1_500) / rowHeight + 2;
 
 type Row = { readonly id: number; readonly isDay?: boolean };
-type Shown = { readonly rows: readonly Row[]; readonly opensAt: 'start' | 'end' };
+type Shown = {
+  readonly rows: readonly Row[];
+  readonly opensAt: 'start' | 'end';
+  readonly keeps?: 'start' | 'end' | undefined;
+};
 
 const useShown = create<Shown>(() => ({ rows: [], opensAt: 'start' }));
 const nearLastRow = jest.fn();
@@ -21,7 +25,7 @@ const keyOf = ({ id }: Row) => id.toString();
 const renderRow = ({ id }: Row) => <p>{id}</p>;
 
 function Rows() {
-  const { rows, opensAt } = useShown();
+  const { rows, opensAt, keeps } = useShown();
   if (rows.length === 0) return null;
   return (
     <VirtualList
@@ -32,6 +36,7 @@ function Rows() {
       renderRow={renderRow}
       usualHeight={rowHeight}
       opensAt={opensAt}
+      {...(keeps ? { keeps } : {})}
       headings={rows.flatMap(({ isDay }, index) => (isDay ? [index] : []))}
       onNearLastRow={nearLastRow}
     />
@@ -72,7 +77,7 @@ let remove = () => Promise.resolve();
 
 beforeEach(async () => {
   nearLastRow.mockClear();
-  useShown.setState({ rows: [], opensAt: 'start' });
+  useShown.setState({ rows: [], opensAt: 'start', keeps: undefined });
   remove = await drawInBrowser(<Rows />, 1_000, viewport);
   Object.defineProperties(HTMLElement.prototype, {
     offsetHeight: {
@@ -119,6 +124,13 @@ test('keeps what is read in its place when earlier rows come', async () => {
   await show({ rows: rowsFrom(800, 400) });
   expect(before).toBe(100);
   expect(topOf(1_010)).toBe(before);
+});
+
+test('opens at the start and still keeps the place when it is told to', async () => {
+  await show({ rows: rowsFrom(1_000, 200), opensAt: 'start', keeps: 'end' });
+  expect(topOf(1_000)).toBe(0);
+  await show({ rows: rowsFrom(800, 400) });
+  expect(topOf(1_000)).toBe(0);
 });
 
 test('leaves new rows at the start in sight when it opens there', async () => {

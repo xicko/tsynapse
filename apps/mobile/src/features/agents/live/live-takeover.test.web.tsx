@@ -32,6 +32,7 @@ function List() {
         )}
         header={<></>}
         footer={<></>}
+        opensAt="end"
         onMoved={nothing}
         onHeld={held}
         onResized={nothing}

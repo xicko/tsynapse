@@ -4,7 +4,9 @@ export const agentKeys = {
   recentSessions: ['agents', 'sessions', 'recent'],
   session: (sessionId: string) => ['agents', 'session', sessionId],
   waitingMessages: (sessionId: string) => ['agents', 'session', sessionId, 'waiting-messages'],
+  search: (text: string) => ['agents', 'search', text],
   events: (sessionId: string) => ['agents', 'events', sessionId],
+  eventsFrom: (sessionId: string, from: number) => ['agents', 'events', sessionId, 'from', from],
   earlierEvents: (sessionId: string, before: number) => [
     'agents',
     'earlier-events',

@@ -3,11 +3,14 @@ import { router } from 'expo-router';
 import { hasDetails } from '@/navigation/layout-store';
 import { openOnTab } from '@/navigation/places';
 
-import { approvalHref, changesHref, sessionHref } from './agent-routes';
+import { approvalHref, changesHref, placeAt, sessionHref } from './agent-routes';
 
-export function openSession(sessionId: string): void {
-  if (hasDetails()) openOnTab({ pathname: '/agents', params: { show: sessionId } });
-  else router.push(sessionHref(sessionId));
+export function openSession(sessionId: string, sequence?: number): void {
+  if (hasDetails()) {
+    openOnTab({ pathname: '/agents', params: { show: sessionId, ...placeAt(sequence) } });
+  } else {
+    router.push(sessionHref(sessionId, sequence));
+  }
 }
 
 export function openChanges(sessionId: string): void {

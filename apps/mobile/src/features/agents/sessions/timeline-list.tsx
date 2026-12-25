@@ -2,7 +2,7 @@ import { useImperativeHandle, useRef } from 'react';
 import { FlatList } from 'react-native';
 
 import { openingSize } from './timeline';
-import { listContent, type TimelineListProps } from './timeline-list-props';
+import { listContent, useListSize, type TimelineListProps } from './timeline-list-props';
 import { placeOf } from './use-follow-end';
 
 const keepWhatIsRead = { minIndexForVisible: 0 };
@@ -41,8 +41,7 @@ export function TimelineList<Row>({
       onScroll={(event) => onMoved(placeOf(event))}
       onScrollBeginDrag={() => onHeld(true)}
       onScrollEndDrag={() => onHeld(false)}
-      onContentSizeChange={onResized}
-      onLayout={onResized}
+      {...useListSize(onResized)}
     />
   );
 }

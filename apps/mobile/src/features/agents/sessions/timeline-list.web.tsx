@@ -2,7 +2,7 @@ import { useEffect, useEffectEvent, useImperativeHandle, useLayoutEffect, useRef
 
 import { VirtualList, type VirtualListHandle } from '@/virtual-list/virtual-list.web';
 
-import { listContent, type TimelineListProps } from './timeline-list-props';
+import { listContent, useListSize, type TimelineListProps } from './timeline-list-props';
 import { placeOf } from './use-follow-end';
 
 const wheelRest = 150;
@@ -11,6 +11,7 @@ const usualHeight = 160;
 export function TimelineList<Row>({
   ref,
   rows,
+  opensAt,
   keyOf,
   renderRow,
   header,
@@ -42,7 +43,7 @@ export function TimelineList<Row>({
     };
   }, []);
 
-  useLayoutEffect(onResized, [rows, onResized]);
+  useLayoutEffect(() => onResized(), [rows, onResized]);
 
   return (
     <VirtualList
@@ -52,13 +53,13 @@ export function TimelineList<Row>({
       keyOf={keyOf}
       renderRow={renderRow}
       usualHeight={usualHeight}
-      opensAt="end"
+      opensAt={opensAt}
+      keeps="end"
       header={header}
       footer={footer}
       contentContainerStyle={listContent}
       onScroll={(event) => onMoved(placeOf(event))}
-      onContentSizeChange={onResized}
-      onLayout={onResized}
+      {...useListSize(onResized)}
     />
   );
 }

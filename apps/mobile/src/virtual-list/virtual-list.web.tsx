@@ -53,6 +53,7 @@ type VirtualListProps<Row> = Pick<
   readonly renderRow: (row: Row) => ReactElement;
   readonly usualHeight: number;
   readonly opensAt: 'start' | 'end';
+  readonly keeps?: 'start' | 'end';
   readonly gap?: number;
   readonly headings?: readonly number[];
   readonly header?: ReactElement;
@@ -71,6 +72,7 @@ export function VirtualList<Row>({
   renderRow,
   usualHeight,
   opensAt,
+  keeps = opensAt,
   gap = 0,
   headings = noHeadings,
   header,
@@ -101,7 +103,7 @@ export function VirtualList<Row>({
     rangeExtractor: (range) => nearIndexes(range, known.current?.measurementsCache ?? [], headings),
     gap,
     paddingStart: above,
-    anchorTo: opensAt,
+    anchorTo: keeps,
     scrollEndThreshold: -1,
     ...(opensAt === 'end' ? { initialOffset: () => rows.length * usualHeight } : {}),
   });
