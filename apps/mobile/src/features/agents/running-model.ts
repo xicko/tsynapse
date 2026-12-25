@@ -1,6 +1,7 @@
 import type { AgentProvider, AgentSession } from '@tsynapse/api';
 
 import { effortName } from './efforts';
+import { policyInShort, providerName } from './names';
 import { revealHidden } from './text/plain-text';
 
 type Offered = Pick<AgentProvider, 'models'> | undefined;
@@ -60,4 +61,15 @@ export function effortInShort({ effort, runningEffort }: AgentSession): string {
 export function effortOf(session: AgentSession): string {
   const name = effortInShort(session);
   return name && `${name} effort`;
+}
+
+export function agentWords(session: AgentSession, provider?: Offered): string {
+  return [
+    providerName(session.provider),
+    modelOf(session, provider),
+    effortOf(session),
+    policyInShort(session.approvalPolicy),
+  ]
+    .filter(Boolean)
+    .join(', ');
 }

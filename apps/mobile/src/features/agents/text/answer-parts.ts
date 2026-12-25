@@ -6,6 +6,7 @@ import { parseBlocks } from './markdown/parse-blocks';
 export type AnswerPart = {
   readonly blocks: readonly Block[];
   readonly copies: string | undefined;
+  readonly sequence: number | undefined;
 };
 
 const partLength = 3_000;
@@ -17,7 +18,7 @@ export function deservesCopying(blocks: readonly Block[]): boolean {
   return blocks.length > 1 || (first !== undefined && first.source.length > shortAnswer);
 }
 
-function split(text: string): readonly AnswerPart[] {
+function split({ text = '', sequence }: AgentEvent): readonly AnswerPart[] {
   const blocks = parseBlocks(text);
   const parts: Block[][] = [[]];
   let length = 0;
@@ -30,16 +31,20 @@ function split(text: string): readonly AnswerPart[] {
     length += block.source.length;
   }
   const copies = deservesCopying(blocks) ? text : undefined;
-  return parts.map((part, index) => ({
-    blocks: part,
-    copies: index === parts.length - 1 ? copies : undefined,
-  }));
+  return parts.map((part, index) => {
+    const isLast = index === parts.length - 1;
+    return {
+      blocks: part,
+      copies: isLast ? copies : undefined,
+      sequence: isLast ? sequence : undefined,
+    };
+  });
 }
 
 export function answerParts(event: AgentEvent): readonly AnswerPart[] {
   const before = known.get(event);
   if (before) return before;
-  const parts = split(event.text ?? '');
+  const parts = split(event);
   known.set(event, parts);
   return parts;
 }

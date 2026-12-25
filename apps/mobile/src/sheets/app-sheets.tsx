@@ -28,6 +28,7 @@ import { AdbHelpSheet } from '@/features/remote/adb-help-sheet';
 import { CommandHistorySheet } from '@/features/remote/command-history-sheet';
 import { RemoteDeviceSheet } from '@/features/remote/remote-device-sheet';
 import { TurnsSheet } from '@/features/agents/changes/turns-sheet';
+import { ForkSheet } from '@/features/agents/forks/fork-sheet';
 import { SessionNameSheet } from '@/features/agents/organize/session-name-sheet';
 import { JoinProjectSheet } from '@/features/agents/projects/join-project-sheet';
 import { MoveSessionSheet } from '@/features/agents/projects/move-session-sheet';
@@ -61,7 +62,7 @@ export const sheets = {
   'device-control-sheet': DeviceControlSheet,
   'device-name-sheet': DeviceNameSheet,
   'file-sheet': FileSheet,
-  'found-file-sheet': FoundFileSheet,
+  'fork-sheet': ForkSheet,
   'group-sheet': GroupSheet,
   'hub-address-sheet': HubAddressSheet,
   'job-sheet': JobSheet,

@@ -14,10 +14,11 @@ import { ChangedFiles } from '../changes/changed-files';
 import { ComputerButtons } from '../computers/computer-card';
 import { useNamedDevice } from '../computers/named-device';
 import { Fact, Facts } from '../facts';
+import { LinkedSessions } from '../forks/fork-links';
 import { LoadFact } from '../load/load-fact';
-import { folderName, insteadOfAuto, policyInShort, providerName } from '../names';
+import { folderName, insteadOfAuto } from '../names';
 import { openChanges } from '../open-agent';
-import { effortOf, modelOf } from '../running-model';
+import { agentWords } from '../running-model';
 import { SessionState, stateLabel } from '../session-state';
 import { useDeviceName } from '../use-computers';
 import { useSessionProvider } from '../use-providers';
@@ -42,10 +43,7 @@ function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' |
   const device = useDeviceName(session.createdBy);
   const there = useNamedDevice(session.nodeId);
   const now = useNow();
-  const model = modelOf(session, useSessionProvider(session));
-  const agent = [providerName(session.provider), model, effortOf(session)]
-    .filter(Boolean)
-    .join(', ');
+  const agent = agentWords(session, useSessionProvider(session));
   const instead = insteadOfAuto(session);
   return (
     <YStack px="$4" pb="$3">
@@ -55,7 +53,7 @@ function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' |
           {session.directory}
         </Fact>
         <WorktreeFacts session={session} />
-        <Fact label="Agent">{`${agent}, ${policyInShort(session.approvalPolicy)}`}</Fact>
+        <Fact label="Agent">{agent}</Fact>
         {instead ? <Fact label="Now">{instead}</Fact> : null}
         {session.planning ? (
           <Fact label="Plan">Changes nothing before you approve its plan</Fact>
@@ -66,6 +64,7 @@ function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' |
         <LoadFact session={session} />
         <ChangedFiles session={session} />
       </Facts>
+      <LinkedSessions session={session} />
       {there ? (
         <View pt="$2">
           <ComputerButtons device={there} directory={session.directory} />

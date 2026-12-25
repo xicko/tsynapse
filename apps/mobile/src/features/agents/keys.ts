@@ -76,6 +76,8 @@ export const agentKeys = {
   branches: (nodeId: string, directory: string) => ['agents', 'branches', nodeId, directory],
   deviceNames: ['agents', 'device-names'],
   start: ['agents', 'start'],
+  forkPoint: (sessionId: string, sequence: number) => ['agents', 'fork-point', sessionId, sequence],
+  fork: (sessionId: string) => ['agents', 'fork', sessionId],
   send: (sessionId: string) => ['agents', 'send', sessionId],
   sendLater: ['agents', 'send-later'],
   takeBack: (sessionId: string) => ['agents', 'take-back', sessionId],

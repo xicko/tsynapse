@@ -6,6 +6,8 @@ import { View } from 'tamagui';
 import { QueryView } from '@/queries/query-view';
 import { useNow } from '@/time/use-now';
 
+import { AnswerForksOf } from '../forks/answer-forks';
+import { ForkOrigin } from '../forks/fork-links';
 import { useHelpers } from '../helpers/helper-queries';
 import { Activity } from '../live/activity';
 import { LiveMessage } from '../live/live-message';
@@ -117,6 +119,7 @@ function Output({ session, standsStill, from, timeline, end }: OutputProps) {
             earlier={earlier}
             start="The start of the session"
             removed="What happened before was removed because of its age"
+            origin={<ForkOrigin session={session} />}
           />
         }
         footer={
@@ -155,13 +158,15 @@ export function SessionTimeline({ session, standsStill, from }: SessionTimelineP
     <QueryView query={newest} loading="Loading output…" failed="Could not load the output">
       {() => (
         <StepsFrom value={source}>
-          <Output
-            session={session}
-            standsStill={standsStill}
-            from={from}
-            timeline={timeline}
-            end={end}
-          />
+          <AnswerForksOf session={session} events={timeline.events}>
+            <Output
+              session={session}
+              standsStill={standsStill}
+              from={from}
+              timeline={timeline}
+              end={end}
+            />
+          </AnswerForksOf>
         </StepsFrom>
       )}
     </QueryView>

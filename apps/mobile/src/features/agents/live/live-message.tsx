@@ -29,7 +29,9 @@ export const LiveMessage = memo(function LiveMessage({ live, id, block, event }:
   return (
     <Reveal open={!leaves} appears={appears} follows>
       <View style={{ paddingTop: gap }} aria-busy={!event || isBehind}>
-        <AnswerText live={!event || isBehind}>{shown.trimEnd()}</AnswerText>
+        <AnswerText live={!event || isBehind} sequence={event?.sequence}>
+          {shown.trimEnd()}
+        </AnswerText>
       </View>
     </Reveal>
   );
