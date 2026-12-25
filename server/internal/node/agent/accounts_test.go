@@ -63,6 +63,11 @@ func TestTheAccountOfClaudeIsReadWithItsLimits(t *testing.T) {
 	if names := namesOfLimits(account); !slices.Equal(names, []string{"5 hours", "7 days", "7 days, Opus", "7 days, Fable", "7 days, cowork"}) {
 		t.Errorf("the limits are %q", names)
 	}
+	for place, minutes := range []int64{300, 10_080, 10_080, 10_080, 10_080} {
+		if limit := account.Limits[place]; limit.WindowMinutes != minutes {
+			t.Errorf("%s counts for %d minutes", limit.Name, limit.WindowMinutes)
+		}
+	}
 	if weekly := account.Limits[1]; weekly.Used != 67 || weekly.ResetsAt == nil || !weekly.ResetsAt.Equal(resets) {
 		t.Errorf("the weekly limit is %+v", weekly)
 	}
@@ -107,7 +112,7 @@ func TestTheAccountOfCodexIsReadWithItsLimits(t *testing.T) {
 	if names := namesOfLimits(account); !slices.Equal(names, []string{"5 hours", "7 days", "Limit, Small"}) {
 		t.Fatalf("the limits are %q", names)
 	}
-	if monthly := account.Limits[1]; monthly.Used != 34 || monthly.ResetsAt == nil || monthly.ResetsAt.Unix() != resets {
+	if monthly := account.Limits[1]; monthly.Used != 34 || monthly.ResetsAt == nil || monthly.ResetsAt.Unix() != resets || monthly.WindowMinutes != 10_080 || account.Limits[2].WindowMinutes != 0 {
 		t.Errorf("a limit is %+v", monthly)
 	}
 	if account.Credits == nil || account.Credits.Balance == nil || *account.Credits.Balance != 12.5 {

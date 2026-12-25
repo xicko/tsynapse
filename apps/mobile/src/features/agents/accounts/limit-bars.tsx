@@ -3,11 +3,14 @@ import { Text, View, XStack, YStack } from 'tamagui';
 
 import { isNearlyFull } from '../steering/room';
 
+import { paceShown } from './limit-pace';
 import { limitShown, type LimitShown } from './limit-words';
 
 const full = 100;
 
-function LimitBar({ name, percent, used, note }: LimitShown) {
+type LimitBarProps = LimitShown & { readonly pace: string | undefined };
+
+function LimitBar({ name, percent, used, note, pace }: LimitBarProps) {
   const isFull = percent === full;
   const isClose = percent !== undefined && isNearlyFull(percent);
   const color = isFull ? '$dangerText' : isClose ? '$warningText' : '$color';
@@ -32,17 +35,29 @@ function LimitBar({ name, percent, used, note }: LimitShown) {
       <Text fontSize="$2" color="$textMuted">
         {note}
       </Text>
+      {pace ? (
+        <Text fontSize="$2" color="$warningText">
+          {pace}
+        </Text>
+      ) : null}
     </YStack>
   );
 }
 
-type LimitBarsProps = { readonly limits: AgentAccount['limits']; readonly now: number };
+type LimitBarsProps = {
+  readonly account: Pick<AgentAccount, 'limits' | 'measuredAt'>;
+  readonly now: number;
+};
 
-export function LimitBars({ limits, now }: LimitBarsProps) {
+export function LimitBars({ account: { limits, measuredAt }, now }: LimitBarsProps) {
   return (
     <XStack flexWrap="wrap" columnGap="$5" rowGap="$3">
       {limits.map((limit) => (
-        <LimitBar key={limit.name} {...limitShown(limit, now)} />
+        <LimitBar
+          key={limit.name}
+          {...limitShown(limit, now)}
+          pace={paceShown(limit, { measuredAt, now })}
+        />
       ))}
     </XStack>
   );

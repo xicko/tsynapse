@@ -106,7 +106,7 @@ func (b codexBucket) spans(of string) []nodelink.AgentLimit {
 		if of != "" {
 			name += ", " + of
 		}
-		limits = append(limits, nodelink.AgentLimit{Name: name, Used: window.Used, ResetsAt: momentOf(window.ResetsAt)})
+		limits = append(limits, nodelink.AgentLimit{Name: name, Used: window.Used, ResetsAt: momentOf(window.ResetsAt), WindowMinutes: window.Minutes})
 	}
 	return limits
 }

@@ -2441,6 +2441,11 @@ export interface components {
        * @description In percent, 0 to 100
        */
       readonly used: number;
+      /**
+       * Format: int64
+       * @description How long the limit counts before it starts again. It began that long before resetsAt. Missing when the computer did not tell it
+       */
+      readonly windowMinutes?: number;
     };
     readonly AgentAccountList: {
       readonly items: readonly components['schemas']['AgentAccount'][];

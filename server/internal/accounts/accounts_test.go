@@ -70,7 +70,7 @@ func (b *bench) list() AgentAccountList {
 func weekly(provider, name string, used float64) nodelink.AgentAccount {
 	return nodelink.AgentAccount{
 		Provider: provider, State: nodelink.AgentAccountRead, Name: name, Organization: "Example Engines", Plan: "max",
-		Limits: []nodelink.AgentLimit{{Name: "7 days", Used: used}},
+		Limits: []nodelink.AgentLimit{{Name: "7 days", Used: used, WindowMinutes: 10_080}},
 	}
 }
 
@@ -167,7 +167,7 @@ func TestAComputerTellsAChangeByItself(t *testing.T) {
 	if _, err := b.service.LinkHandlers(attic)[nodelink.MethodAgentAccountsTold](t.Context(), body, nil); err != nil {
 		t.Fatal(err)
 	}
-	if list := b.list(); len(list.Items) != 1 || list.Items[0].Limits[0].Used != 55 || !slices.Contains(b.fixture.Events.Published(), events.AgentAccountsUpdated) {
+	if list := b.list(); len(list.Items) != 1 || list.Items[0].Limits[0].Used != 55 || list.Items[0].Limits[0].WindowMinutes != 10_080 || !slices.Contains(b.fixture.Events.Published(), events.AgentAccountsUpdated) {
 		t.Fatalf("the list is %+v, the events are %v", list, b.fixture.Events.Published())
 	}
 }
@@ -177,6 +177,7 @@ func TestWhatAComputerTellsIsChecked(t *testing.T) {
 	b := newBench(t, workshop)
 	odd := weekly("claude", "ada\x00\n"+strings.Repeat("a", 500), 250)
 	odd.AgeMillis = 1 << 62
+	odd.Limits[0].WindowMinutes = -1
 	odd.Limits = append(odd.Limits, nodelink.AgentLimit{Name: "\x00", Used: 1})
 	b.told[workshop] = []nodelink.AgentAccount{odd, weekly("claude", grace, 1), weekly("../etc", grace, 1), {Provider: "codex", State: "wonderful"}}
 	list := b.check()
@@ -184,7 +185,7 @@ func TestWhatAComputerTellsIsChecked(t *testing.T) {
 		t.Fatalf("the list is %+v", list)
 	}
 	account := list.Items[0]
-	if len(account.Name) != nameLimit || len(account.Limits) != 1 || account.Limits[0].Used != 100 || !account.MeasuredAt.Before(b.now) {
+	if len(account.Name) != nameLimit || len(account.Limits) != 1 || account.Limits[0].Used != 100 || account.Limits[0].WindowMinutes != 0 || !account.MeasuredAt.Before(b.now) {
 		t.Fatalf("the account is %+v", account)
 	}
 }

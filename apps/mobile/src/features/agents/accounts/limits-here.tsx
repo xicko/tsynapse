@@ -23,7 +23,7 @@ export function LimitsHere({ nodeId, provider }: LimitsHereProps) {
             <Text fontSize="$2" color={age.isOld ? '$warningText' : '$textMuted'}>
               {`${titleOf(account)} · ${age.text}`}
             </Text>
-            <LimitBars limits={account.limits} now={now} />
+            <LimitBars account={account} now={now} />
           </>
         ) : null}
         {isUnread ? (

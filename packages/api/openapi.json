@@ -213,6 +213,11 @@
             "description": "In percent, 0 to 100",
             "format": "double",
             "type": "number"
+          },
+          "windowMinutes": {
+            "description": "How long the limit counts before it starts again. It began that long before resetsAt. Missing when the computer did not tell it",
+            "format": "int64",
+            "type": "integer"
           }
         },
         "required": [

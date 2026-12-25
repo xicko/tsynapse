@@ -21,10 +21,11 @@ import (
 )
 
 const (
-	nameLimit    = 200
-	mostAccounts = 10
-	mostLimits   = 20
-	idLength     = 32
+	nameLimit     = 200
+	mostAccounts  = 10
+	mostLimits    = 20
+	longestWindow = 366 * 24 * 60
+	idLength      = 32
 )
 
 var providerPattern = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,39}$`)
@@ -97,7 +98,7 @@ func accountFrom(nodeID string, told nodelink.AgentAccount, measuredAt time.Time
 	limits := []AgentAccountLimit{}
 	for _, limit := range told.Limits[:min(len(told.Limits), mostLimits)] {
 		if known := oneLine(limit.Name); known != "" {
-			limits = append(limits, AgentAccountLimit{Name: known, Used: min(max(limit.Used, 0), 100), ResetsAt: inUTC(limit.ResetsAt)})
+			limits = append(limits, AgentAccountLimit{Name: known, Used: min(max(limit.Used, 0), 100), ResetsAt: inUTC(limit.ResetsAt), WindowMinutes: min(max(limit.WindowMinutes, 0), longestWindow)})
 		}
 	}
 	var err error

@@ -29,6 +29,7 @@ const accountOf = (fields: Partial<AgentAccount> = {}): AgentAccount => ({
   limits: [
     { name: '5 hours', used: 42, resetsAt: ahead(90) },
     { name: '7 days', used: 100, resetsAt: ahead(2_000) },
+    { name: '7 days, Fable', used: 60, resetsAt: ahead(5_760), windowMinutes: 10_080 },
   ],
   measuredAt: ahead(0),
   places: [placeOn('desk')],
@@ -64,6 +65,9 @@ test('each account is there once, with its limits and its computers', async () =
   expect(screen.getByText('ada@example.com · Example Engines')).toBeOnTheScreen();
   expect(screen.getByText('42% used')).toBeOnTheScreen();
   expect(screen.getByText('Used up')).toBeOnTheScreen();
+  expect(
+    screen.getByText(/^At this speed it is used up about .*, 2 days before that$/),
+  ).toBeOnTheScreen();
   expect(screen.getByText(/, in 1 h$/)).toBeOnTheScreen();
   expect(screen.getByText('Read just now')).toBeOnTheScreen();
   expect(await screen.findByText('On desk, laptop (not connected)')).toBeOnTheScreen();

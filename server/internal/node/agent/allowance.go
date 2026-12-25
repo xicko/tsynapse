@@ -17,6 +17,8 @@ const (
 	usageInterval = 5 * time.Minute
 	mostLimits    = 8
 	hoursInDay    = 24
+	shortWindow   = 5 * 60
+	longWindow    = 7 * hoursInDay * 60
 )
 
 type limitBoard struct {
@@ -101,11 +103,14 @@ func resetOf(seconds int64) *time.Time {
 	return nil
 }
 
-var claudeWindows = []struct{ key, name string }{
-	{"five_hour", "5 hours"},
-	{"seven_day", "7 days"},
-	{"seven_day_opus", "7 days, Opus"},
-	{"seven_day_sonnet", "7 days, Sonnet"},
+var claudeWindows = []struct {
+	key, name string
+	minutes   int64
+}{
+	{"five_hour", "5 hours", shortWindow},
+	{"seven_day", "7 days", longWindow},
+	{"seven_day_opus", "7 days, Opus", longWindow},
+	{"seven_day_sonnet", "7 days, Sonnet", longWindow},
 }
 
 func (l claudeLimit) window() (limit nodelink.AgentLimit, isKnown bool) {
@@ -114,7 +119,7 @@ func (l claudeLimit) window() (limit nodelink.AgentLimit, isKnown bool) {
 	}
 	for _, window := range claudeWindows {
 		if window.key == l.Info.Type {
-			return nodelink.AgentLimit{Name: window.name, Used: *l.Info.Used * 100, ResetsAt: resetOf(l.Info.ResetsAt)}, true
+			return nodelink.AgentLimit{Name: window.name, Used: *l.Info.Used * 100, ResetsAt: resetOf(l.Info.ResetsAt), WindowMinutes: window.minutes}, true
 		}
 	}
 	return nodelink.AgentLimit{}, false
@@ -126,8 +131,8 @@ type claudeWindow struct {
 	ResetsAt *time.Time `json:"resets_at"`
 }
 
-func (w claudeWindow) limit(name string) nodelink.AgentLimit {
-	return nodelink.AgentLimit{Name: name, Used: *w.Used, ResetsAt: w.ResetsAt}
+func (w claudeWindow) limit(name string, minutes int64) nodelink.AgentLimit {
+	return nodelink.AgentLimit{Name: name, Used: *w.Used, ResetsAt: w.ResetsAt, WindowMinutes: minutes}
 }
 
 type claudeAllowance struct {
@@ -145,13 +150,13 @@ func claudeLimits(answer json.RawMessage) []nodelink.AgentLimit {
 func (u claudeAllowance) known() []nodelink.AgentLimit {
 	var limits []nodelink.AgentLimit
 	for _, known := range claudeWindows {
-		limits = addWindow(limits, known.name, claudeWindowIn(u.Limits[known.key]))
+		limits = addWindow(limits, known.name, known.minutes, claudeWindowIn(u.Limits[known.key]))
 	}
 	var scoped []claudeWindow
 	if json.Unmarshal(u.Limits["model_scoped"], &scoped) == nil {
 		for _, window := range scoped {
 			if window.Name != "" {
-				limits = addWindow(limits, weeklyOf(window.Name), &window)
+				limits = addWindow(limits, weeklyOf(window.Name), longWindow, &window)
 			}
 		}
 	}
@@ -163,7 +168,7 @@ func (u claudeAllowance) beside() []nodelink.AgentLimit {
 	limits := slices.Clone(known)
 	for _, key := range slices.Sorted(maps.Keys(u.Limits)) {
 		if span, isWeekly := strings.CutPrefix(key, "seven_day_"); isWeekly {
-			limits = addWindow(limits, weeklyOf(strings.ReplaceAll(span, "_", " ")), claudeWindowIn(u.Limits[key]))
+			limits = addWindow(limits, weeklyOf(strings.ReplaceAll(span, "_", " ")), longWindow, claudeWindowIn(u.Limits[key]))
 		}
 	}
 	return limits[len(known):]
@@ -173,12 +178,12 @@ func weeklyOf(name string) string {
 	return "7 days, " + name
 }
 
-func addWindow(limits []nodelink.AgentLimit, name string, window *claudeWindow) []nodelink.AgentLimit {
+func addWindow(limits []nodelink.AgentLimit, name string, minutes int64, window *claudeWindow) []nodelink.AgentLimit {
 	isKnown := slices.ContainsFunc(limits, func(limit nodelink.AgentLimit) bool { return strings.EqualFold(limit.Name, name) })
 	if window == nil || window.Used == nil || isKnown {
 		return limits
 	}
-	return append(limits, window.limit(name))
+	return append(limits, window.limit(name, minutes))
 }
 
 func claudeWindowIn(told json.RawMessage) *claudeWindow {
@@ -210,7 +215,7 @@ func (l codexLimit) windows() []nodelink.AgentLimit {
 		if l.Name != "" {
 			name += ", " + l.Name
 		}
-		limits = append(limits, nodelink.AgentLimit{Name: name, Used: window.Used, ResetsAt: resetOf(window.ResetsAt)})
+		limits = append(limits, nodelink.AgentLimit{Name: name, Used: window.Used, ResetsAt: resetOf(window.ResetsAt), WindowMinutes: window.Minutes})
 	}
 	return limits
 }

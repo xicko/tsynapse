@@ -21,7 +21,7 @@ type AccountCardProps = {
 };
 
 export function AccountCard({ account, nodes, now }: AccountCardProps) {
-  const { name = '', organization = '', limits, credits, measuredAt, places } = account;
+  const { name = '', organization = '', credits, measuredAt, places } = account;
   const age = ageShown(measuredAt, now);
   const failed = places.filter(({ state }) => state !== 'read');
   return (
@@ -41,7 +41,7 @@ export function AccountCard({ account, nodes, now }: AccountCardProps) {
             .join(' · ')}
         </PlainText>
       </YStack>
-      <LimitBars limits={limits} now={now} />
+      <LimitBars account={account} now={now} />
       <YStack gap="$1">
         {lacksShortLimit(account) ? (
           <Text fontSize="$2" color="$textMuted">

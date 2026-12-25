@@ -1286,6 +1286,10 @@
           "used": {
             "format": "double",
             "type": "number"
+          },
+          "windowMinutes": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "required": [

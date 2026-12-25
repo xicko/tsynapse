@@ -25,9 +25,10 @@ type AgentAccount struct {
 }
 
 type AgentAccountLimit struct {
-	Name     string     `json:"name" doc:"For example 5 hours, 7 days, or 7 days with the name of a model"`
-	Used     float64    `json:"used" doc:"In percent, 0 to 100"`
-	ResetsAt *time.Time `json:"resetsAt,omitempty" doc:"Once this is in the past, used no longer holds"`
+	Name          string     `json:"name" doc:"For example 5 hours, 7 days, or 7 days with the name of a model"`
+	Used          float64    `json:"used" doc:"In percent, 0 to 100"`
+	ResetsAt      *time.Time `json:"resetsAt,omitempty" doc:"Once this is in the past, used no longer holds"`
+	WindowMinutes int64      `json:"windowMinutes,omitempty" doc:"How long the limit counts before it starts again. It began that long before resetsAt. Missing when the computer did not tell it"`
 }
 
 type AgentAccountCredits struct {

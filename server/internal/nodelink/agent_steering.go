@@ -58,9 +58,10 @@ type AgentRoom struct {
 }
 
 type AgentLimit struct {
-	Name     string     `json:"name"`
-	Used     float64    `json:"used"`
-	ResetsAt *time.Time `json:"resetsAt,omitempty"`
+	Name          string     `json:"name"`
+	Used          float64    `json:"used"`
+	ResetsAt      *time.Time `json:"resetsAt,omitempty"`
+	WindowMinutes int64      `json:"windowMinutes,omitempty"`
 }
 
 type AgentCommandsWanted struct {
