@@ -137,9 +137,10 @@ test('it asks again each minute, when pressed, and takes what a computer tells',
   await open();
   await screen.findByText('42% used');
   await waitFor(() => expect(checks()).toBe(1));
-  await agents.wait(61_000);
+  await agents.wait(30_000);
+  hub.publish({ type: 'heartbeat', data: undefined });
+  await agents.wait(31_000);
   expect(checks()).toBe(2);
-  await hub.connect();
   fireEvent.press(screen.getByRole('button', { name: 'Read again' }));
   await waitFor(() => expect(checks()).toBe(3));
   hub.answer(
