@@ -37,7 +37,7 @@ var loginMethods = map[nodelink.PowerAction]string{
 type loginBus struct {
 	dial        func(ctx context.Context) (*dbus.Conn, error)
 	dialDesktop func(ctx context.Context) (*dbus.Conn, error)
-	user        uint32
+	user        int
 }
 
 type listedSession struct {
@@ -107,7 +107,7 @@ func (b loginBus) Desktops(ctx context.Context) ([]desktopSession, error) {
 	}
 	var desktops []desktopSession
 	for _, session := range listed {
-		if session.User != b.user {
+		if int(session.User) != b.user {
 			continue
 		}
 		found := loginSession{bus: b, path: session.Path}

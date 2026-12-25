@@ -37,9 +37,8 @@ func foreground(shell int) process {
 	if group <= 0 {
 		return process{}
 	}
-	folder := filepath.Join("/proc", strconv.Itoa(group))
-	path, _ := os.Readlink(filepath.Join(folder, "exe"))
-	arguments, _ := os.ReadFile(filepath.Join(folder, "cmdline"))
+	path, _ := os.Readlink(filepath.Join("/proc", strconv.Itoa(group), "exe"))
+	arguments, _ := os.ReadFile(filepath.Join("/proc", strconv.Itoa(group), "cmdline"))
 	return process{path: path, arguments: strings.Split(strings.TrimRight(string(arguments), "\x00"), "\x00")}
 }
 

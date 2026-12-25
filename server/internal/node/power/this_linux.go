@@ -8,7 +8,7 @@ import (
 )
 
 func thisComputer() computer {
-	return linux{manager: loginBus{user: uint32(os.Getuid()), dial: dialSystemBus, dialDesktop: dialSessionBus}}
+	return linux{manager: loginBus{user: os.Getuid(), dial: dialSystemBus, dialDesktop: dialSessionBus}}
 }
 
 func dialSystemBus(ctx context.Context) (*dbus.Conn, error) {
