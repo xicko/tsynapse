@@ -2,17 +2,15 @@ import { Button } from '@tsynapse/ui';
 import type { AgentSession } from '@tsynapse/api';
 import { ArrowDown } from '@tamagui/lucide-icons';
 import { useIsFocused } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { Spinner, Text, View, XStack, YStack } from 'tamagui';
 
-import { useHub } from '@/hub/hub-session';
 import { QueryView } from '@/queries/query-view';
 import { useNow } from '@/time/use-now';
 
 import { Activity } from '../live/activity';
 import { LiveMessage } from '../live/live-message';
 import { useLive } from '../live/use-live';
-import { useSeenStore } from '../overview/seen-store';
 import { AnswerPartText } from '../text/answer-text';
 
 import { EventRow } from './event-row';
@@ -24,6 +22,7 @@ import { timelineRows, type StoredRow, type TimelineRow } from './timeline-rows'
 import { useAppVisible } from './use-app-visible';
 import { useFollowEnd, type ScrollPlace } from './use-follow-end';
 import { useForgetEarlier } from './use-forget-earlier';
+import { useLooking, useNewsLine } from './use-looking';
 
 const dayChangeCheck = 10 * 60_000;
 const earlierHeight = 76;
@@ -103,23 +102,6 @@ function RowView({ session, row, now }: RowViewProps) {
   }
 }
 
-function useNewsLine(sessionId: string, newest: number, caughtUp: boolean) {
-  const { hubUrl } = useHub();
-  const [looked] = useState(() => useSeenStore.getState().byHub[hubUrl]?.sequences[sessionId]);
-  const [newestAtOpening, setNewestAtOpening] = useState<number>();
-  if (caughtUp && newestAtOpening === undefined) setNewestAtOpening(newest);
-  return looked !== undefined && looked < (newestAtOpening ?? newest) ? looked : undefined;
-}
-
-function useLooking(sessionId: string, newest: number, looking: boolean) {
-  const { hubUrl } = useHub();
-  const look = useSeenStore((state) => state.look);
-  useEffect(() => {
-    if (looking) look(hubUrl, sessionId, newest);
-  }, [looking, look, hubUrl, sessionId, newest]);
-  return useSeenStore((state) => state.byHub[hubUrl]?.sequences[sessionId]) ?? newest;
-}
-
 function latestLabel(unseen: number, full: boolean): string {
   if (unseen === 0) return 'Latest';
   return full ? `${unseen}+ new` : `${unseen} new`;
@@ -132,10 +114,10 @@ function Output({ session, standsStill, from, timeline, end }: OutputProps) {
   const { list, following, moved, held, resized, jumpToEnd } = end;
   const newest = events.at(-1)?.sequence ?? 0;
   const now = useNow(dayChangeCheck);
-  const newsAfter = useNewsLine(session.id, newest, caughtUp);
+  const newsAfter = useNewsLine(session, newest, caughtUp);
   const visible = useAppVisible();
   const focused = useIsFocused();
-  const looked = useLooking(session.id, newest, visible && focused && following);
+  const looked = useLooking(session, newest, visible && focused && following);
   const unseen = Math.max(0, newest - looked);
 
   const renderRow = (row: TimelineRow) =>

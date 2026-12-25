@@ -65,8 +65,9 @@ export const useSeenStore = create<SeenState>((set, get) => {
 });
 
 export function hasNews(session: AgentSession, seen: Seen | undefined): boolean {
+  const { id, lastSequence, seenThrough = 0 } = session;
+  const here = seen?.sequences[id];
+  if (here !== undefined || seenThrough > 0) return lastSequence > Math.max(here ?? 0, seenThrough);
   if (!seen) return false;
-  const looked = seen.sequences[session.id];
-  if (looked !== undefined) return session.lastSequence > looked;
   return Date.parse(session.updatedAt) > seen.since;
 }
