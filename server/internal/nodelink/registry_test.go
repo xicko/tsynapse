@@ -41,7 +41,7 @@ func TestEveryMethodBelongsToACapability(t *testing.T) {
 		CapabilityBattery:  {MethodBatteryReport},
 		CapabilityWake:     {MethodWakeSend},
 		CapabilityADB:      {MethodADBDevices, MethodADBConnect, MethodADBRun},
-		CapabilityTerminal: {MethodTerminalOpen},
+		CapabilityTerminal: {MethodTerminalOpen, MethodFileSearch},
 		CapabilityAgent:    {MethodAgentStart, MethodAgentSend, MethodAgentStop, MethodAgentList, MethodAgentEvents, MethodAgentSync, MethodAgentApproval},
 		CapabilityFiles:    {MethodFilesExpect, MethodFilesLook, MethodFilesWaiting, MethodFilesDelivered},
 	} {

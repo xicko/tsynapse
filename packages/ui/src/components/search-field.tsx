@@ -8,10 +8,17 @@ type SearchFieldProps = {
   readonly label: string;
   readonly value: string;
   readonly maxLength?: number;
+  readonly autoFocus?: boolean;
   readonly onChange: (text: string) => void;
 };
 
-export function SearchField({ label, value, maxLength = 200, onChange }: SearchFieldProps) {
+export function SearchField({
+  label,
+  value,
+  maxLength = 200,
+  autoFocus = false,
+  onChange,
+}: SearchFieldProps) {
   return (
     <XStack flex={1} minW={0} items="center">
       <Input
@@ -27,6 +34,7 @@ export function SearchField({ label, value, maxLength = 200, onChange }: SearchF
         placeholder={label}
         value={value}
         maxLength={maxLength}
+        autoFocus={autoFocus}
         onChangeText={onChange}
         returnKeyType="search"
         autoCorrect={false}

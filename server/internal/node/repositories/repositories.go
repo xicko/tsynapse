@@ -34,7 +34,7 @@ type Found struct {
 
 var (
 	uninteresting = []string{"node_modules", "vendor", "Library"}
-	guardedAtHome = []string{"Desktop", "Documents", "Downloads", "Movies", "Music", "Pictures", "Public"}
+	guardedAtHome = []string{"Desktop", "Documents", "Downloads", "Movies", "Music", "Pictures", "Public", "Library"}
 )
 
 func Usual() Limits {
@@ -47,7 +47,7 @@ type place struct {
 }
 
 func Find(ctx context.Context, roots []string, limits Limits) Found {
-	guarded := guardedFolders()
+	guarded := Guarded()
 	found := Found{Complete: true}
 	seen := map[string]bool{}
 	queue := make([]place, 0, len(roots))
@@ -88,7 +88,7 @@ func Find(ctx context.Context, roots []string, limits Limits) Found {
 	return found
 }
 
-func guardedFolders() []string {
+func Guarded() []string {
 	home, err := os.UserHomeDir()
 	if err != nil || runtime.GOOS != "darwin" {
 		return nil

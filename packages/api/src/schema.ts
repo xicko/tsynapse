@@ -1427,6 +1427,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/file-search': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Search one computer for files by name */
+    readonly get: operations['search-files'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/file-space': {
     readonly parameters: {
       readonly query?: never;
@@ -3963,6 +3980,19 @@ export interface components {
        */
       readonly sizeBytes: number;
     };
+    readonly FileSearch: {
+      /** @description False when there are more, or when the computer could not look everywhere it wanted to */
+      readonly complete: boolean;
+      /** @description Exact names first, then names that begin with the words, then the others. The last changed comes first among equals */
+      readonly items: readonly components['schemas']['FoundFile'][];
+      /** @description True when tsynapse on that computer is too old to search */
+      readonly outdated?: boolean;
+      /**
+       * @description Who knew the files: the index of macOS, the index of Windows, which covers only some folders, the list of Linux, which is made once a day, or a short walk through the home folder
+       * @enum {string}
+       */
+      readonly source?: 'spotlight' | 'windows_search' | 'locate' | 'walk';
+    };
     readonly FileSpace: {
       /**
        * Format: int64
@@ -4027,6 +4057,23 @@ export interface components {
       readonly macAddress: string;
       /** @description The hardware address of the router of that network */
       readonly router?: string;
+    };
+    readonly FoundFile: {
+      /**
+       * Format: date-time
+       * @description Absent when the computer may not look at the file
+       */
+      readonly changedAt?: string;
+      /** @description The folder that holds it */
+      readonly folder: string;
+      readonly isFolder: boolean;
+      readonly name: string;
+      readonly path: string;
+      /**
+       * Format: int64
+       * @description Absent for a folder, and when the computer may not look at the file
+       */
+      readonly sizeBytes?: number;
     };
     readonly GivenTrust: {
       /** Format: date-time */
@@ -5616,11 +5663,13 @@ export type FileArrival = components['schemas']['FileArrival'];
 export type FileDeletionInputBody = components['schemas']['FileDeletionInputBody'];
 export type FileEntry = components['schemas']['FileEntry'];
 export type FileGroup = components['schemas']['FileGroup'];
+export type FileSearch = components['schemas']['FileSearch'];
 export type FileSpace = components['schemas']['FileSpace'];
 export type FollowInputBody = components['schemas']['FollowInputBody'];
 export type ForkAgentInputBody = components['schemas']['ForkAgentInputBody'];
 export type FoundAdbPort = components['schemas']['FoundADBPort'];
 export type FoundCard = components['schemas']['FoundCard'];
+export type FoundFile = components['schemas']['FoundFile'];
 export type GivenTrust = components['schemas']['GivenTrust'];
 export type GroupMembership = components['schemas']['GroupMembership'];
 export type HeavyWork = components['schemas']['HeavyWork'];
@@ -8895,6 +8944,40 @@ export interface operations {
         };
         content: {
           readonly 'application/zip': string;
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'search-files': {
+    readonly parameters: {
+      readonly query: {
+        /** @description The computer to ask. Ask each computer on its own, so that a slow one holds nobody up */
+        readonly nodeId: string;
+        /** @description Parts of a file name. Every word must be in the name, in any order */
+        readonly query: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['FileSearch'];
         };
       };
       /** @description Error */

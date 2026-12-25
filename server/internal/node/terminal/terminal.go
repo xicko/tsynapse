@@ -13,6 +13,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/node/filesearch"
 	"github.com/xicko/tsynapse/server/internal/node/tmux"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -100,6 +101,7 @@ func (e *Executor) onlyForShells(hub node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodTerminalFolders: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 			return completeFolder(ctx, body)
 		},
+		nodelink.MethodFileSearch: filesearch.Handle,
 		nodelink.MethodTmuxList: func(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
 			return e.listTmux(ctx, hub)
 		},
