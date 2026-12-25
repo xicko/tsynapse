@@ -1,12 +1,12 @@
-import { Copy, Split } from '@tamagui/lucide-icons';
-import { Button, FadeIn, Reveal } from '@tsynapse/ui';
-import { View, XStack } from 'tamagui';
+import { Copy } from '@tamagui/lucide-icons';
+import { Button, FadeIn } from '@tsynapse/ui';
+import { XStack } from 'tamagui';
 
 import { copyText } from '@/components/copy-text';
 
 import { useAnswerForks } from '../../forks/answer-forks';
 import { ForksMade } from '../../forks/fork-links';
-import { openFork } from '../../forks/open-fork';
+import { GoOnButton } from '../../forks/go-on-button';
 
 const height = 44;
 
@@ -18,27 +18,13 @@ type AnswerFooterProps = {
 
 export function AnswerFooter({ copies, sequence, live = false }: AnswerFooterProps) {
   const forks = useAnswerForks(sequence);
+  const hasRow = copies !== undefined;
   const goOn = forks ? (
-    <Reveal open={forks.canGoOn && !live} inGap={copies === undefined ? '$3' : '$0'}>
-      <View items="flex-start">
-        <Button
-          look="outline"
-          icon={Split}
-          color="$textMuted"
-          aria-label="Go on from here in a new session"
-          aria-haspopup="dialog"
-          onPress={() => openFork(forks)}
-        >
-          Go on from here
-        </Button>
-      </View>
-    </Reveal>
+    <GoOnButton answer={forks} offered={forks.canGoOn && !live} inGap={hasRow ? '$0' : '$3'} />
   ) : null;
   return (
     <>
-      {copies === undefined ? (
-        goOn
-      ) : (
+      {hasRow ? (
         <XStack minH={height} items="flex-start" flexWrap="wrap" gap="$2">
           {live ? null : (
             <FadeIn>
@@ -54,6 +40,8 @@ export function AnswerFooter({ copies, sequence, live = false }: AnswerFooterPro
           )}
           {goOn}
         </XStack>
+      ) : (
+        goOn
       )}
       {forks ? <ForksMade made={forks.made} /> : null}
     </>

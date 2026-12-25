@@ -102,6 +102,19 @@ describe('where a new session can begin', () => {
   });
 });
 
+test('the button of an answer that is no longer the newest keeps its place, disabled', async () => {
+  const session = twoTurns();
+  await open(session);
+  await waitFor(() => expect(buttons()).toHaveLength(1));
+  await hub.connect();
+  agents.write(session, { kind: 'prompt', text: 'And now the next' });
+  agents.change(session, { state: 'working' });
+  agents.announceEvents(session);
+  hub.publish({ type: 'agent.session.updated', data: { sessionId: session.id } });
+  await screen.findByText('And now the next');
+  await waitFor(() => expect(button(goOn)).toBeDisabled());
+});
+
 test('the new session opens and links to the answer, and the old one links to it', async () => {
   const source = twoTurns();
   const received = startsForks(source);
