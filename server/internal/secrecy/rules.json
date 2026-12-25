@@ -1,0 +1,21 @@
+{
+  "secretWords": [
+    " otp ", " totp ", " 2fa ", " mfa ", " one time", " onetime", " two factor", " two step", " 2 step", " passcode", " password", " passphrase",
+    " verification code", " verify code", " security code", " login code", " sign in code", " access code", " auth code", " authenticat",
+    " confirmation code", " activation code", " recovery code", " backup code", " reset code", " secret code", " pin code", " seed phrase", " private key", " your code", " code is ",
+    " нууц үг", " нууц код", " нууц дугаар", " пин код", " таны код", " баталгаажуул", " нэг удаагийн", " nuuts ug", " nuuts kod", " batalgaajuul", " neg udaagiin",
+    " парол", " код подтверждения", " код доступа", " ваш код", " код безопасности", " одноразов", " никому не сообщ",
+    " passwort", " kennwort", " einmal", " bestätigungscode", " sicherheitscode", " verifizierung",
+    " mot de passe", " code de vérification", " code de sécurité", " usage unique", " double authentification",
+    " contraseña", " senha ", " código de verifica", " código de seguridad", " código de segurança", " codice di verifica", " un solo uso", " uso único",
+    " wachtwoord", " verificatiecode", " hasło", " kod weryfikacyjny", " şifre", " doğrulama", " mật khẩu", " mã xác", " kata sandi", " kode verifikasi",
+    "验证码", "驗證碼", "校验码", "动态码", "密码", "密碼", "認証コード", "確認コード", "ワンタイム", "パスワード", "暗証番号",
+    "인증번호", "인증 번호", "인증코드", "비밀번호", "일회용", "رمز التحقق", "كلمة المرور"
+  ],
+  "codeWords": [
+    " code", " pin ", " tan ", " kod ", " kode ", " код", " código", " codice", " verif", " confirm", " authori", " approve",
+    " sign in", " signin", " signing in", " log in", " login", " security", " expires in", " valid for", " do not share", " don't share", " never share",
+    " баталгаа", " нэвтрэ", " хугацаа", " batalgaa", " nevtre", " вход", " подтверд", " не сообщайте", " anmeld", " connexion", " accès",
+    "コード", "코드", "인증", "登录", "登入", "ログイン"
+  ]
+}
