@@ -15,7 +15,6 @@ const answersWithin = 3_000;
 const pcm16 = 2;
 const leastMillisPerSecond = 80;
 const patience = 30_000;
-const settlesWithin = 1_500;
 
 const spoken = {
   lang: english,
@@ -103,17 +102,5 @@ export async function recognize(name: string, signal: AbortSignal): Promise<stri
 
 export function listen(onWords: (words: string, areSettled: boolean) => void): Listening {
   const session = openSession({ ...spoken, interimResults: true, continuous: true }, onWords);
-  let limit: ReturnType<typeof setTimeout> | undefined;
-  return {
-    ended: session.ended.then((failure) => {
-      clearTimeout(limit);
-      removeEmptySounds();
-      return failure === undefined || troubleOf(failure) === 'wordless' ? 'settled' : 'cut';
-    }),
-    settle: () => {
-      session.stop();
-      limit = setTimeout(session.abort, settlesWithin);
-    },
-    abort: session.abort,
-  };
+  return { ended: session.ended.then(removeEmptySounds), abort: session.abort };
 }

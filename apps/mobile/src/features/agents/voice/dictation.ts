@@ -5,8 +5,8 @@ import { addAtCaret } from '@/drafts/caret-store';
 import { throwIfAborted } from '@/features/files/on-device/aborted';
 import { newId } from '@/features/files/transfers/transfer';
 
-import { useLiveStore, wholeText } from './live-store';
-import { followWords, prepareLiveText, type LiveText } from './live-text';
+import { useLiveStore } from './live-store';
+import { followWords, prepareLiveText } from './live-text';
 import { engine } from './on-device/engine';
 import { RecognitionError } from './on-device/recognition-error';
 import type { Microphone, Trouble, VoiceEngine } from './on-device/types';
@@ -18,12 +18,11 @@ import {
   type Recording,
 } from './recording-store';
 import { takeTurn } from './turns';
-import { takesLiveText } from './which-text';
 
 type Running = {
   readonly draft: string;
   readonly microphone: Microphone;
-  readonly live: LiveText | undefined;
+  readonly endLive: (() => Promise<void>) | undefined;
   readonly end: () => void;
   hurry?: () => void;
 };
@@ -113,11 +112,7 @@ function follow(draft: string, microphone: Microphone, earlier: number): () => v
   return () => clearInterval(timer);
 }
 
-async function endPart(
-  draft: string,
-  reason: Reason,
-  endLive: keyof LiveText = 'abort',
-): Promise<void> {
+async function endPart(draft: string, reason: Reason): Promise<void> {
   const ended = running;
   if (ended?.draft !== draft) return;
   running = undefined;
@@ -125,7 +120,7 @@ async function endPart(
   ended.end();
   const before = stateOf().byDraft[draft];
   change(draft, { millis: (before?.millis ?? 0) + millis, reason });
-  await Promise.all([ended.microphone.stop().catch(() => undefined), ended.live?.[endLive]()]);
+  await Promise.all([ended.microphone.stop().catch(() => undefined), ended.endLive?.()]);
 }
 
 export async function interrupt(draft: string, reason: Reason): Promise<void> {
@@ -178,7 +173,7 @@ async function recordPart(
   running = {
     draft,
     microphone,
-    live: followWords(voice, draft),
+    endLive: followWords(voice, draft),
     end: () => {
       unfollow();
       watch.remove();
@@ -269,12 +264,12 @@ export async function turnIntoText(draft: string): Promise<void> {
   }
 }
 
-function hearLastWord(last: Running): Promise<'heard' | 'hurried'> {
+function hearLastWord(last: Running): Promise<void> {
   return new Promise((resolve) => {
-    const timer = setTimeout(() => resolve('heard'), lastWordWithin);
+    const timer = setTimeout(resolve, lastWordWithin);
     last.hurry = () => {
       clearTimeout(timer);
-      resolve('hurried');
+      resolve();
     };
   });
 }
@@ -282,8 +277,8 @@ function hearLastWord(last: Running): Promise<'heard' | 'hurried'> {
 export async function finish(draft: string): Promise<void> {
   if (running?.draft !== draft || running.hurry) return;
   stateOf().tell(draft, { name: 'recognizing' });
-  const lastWord = await hearLastWord(running);
-  await endPart(draft, 'closed', lastWord === 'heard' && takesLiveText() ? 'settle' : 'abort');
+  await hearLastWord(running);
+  await endPart(draft, 'closed');
   const recording = stateOf().byDraft[draft];
   if (!recording || recording.cancelled) {
     stateOf().settle(draft);
@@ -295,14 +290,7 @@ export async function finish(draft: string): Promise<void> {
     showToast({ title: 'Nothing was recorded', message: 'Try again.', tone: 'error' });
     return;
   }
-  const words = takesLiveText() ? wholeText(draft) : undefined;
-  if (words === undefined) {
-    await turnIntoText(draft);
-    return;
-  }
-  addAtCaret(draft, words);
-  drop(draft);
-  stateOf().settle(draft);
+  await turnIntoText(draft);
 }
 
 function takeBack(draft: string, id: string): void {

@@ -35,7 +35,6 @@ export const recognizer = {
   listened: [] as ExpoSpeechRecognitionOptions[],
   startError: undefined as string | undefined,
   liveError: undefined as string | undefined,
-  liveSettles: { words: '', after: 300 },
   hangs: false,
   late: [] as string[],
   events: [] as string[],
@@ -126,12 +125,6 @@ export const ExpoSpeechRecognitionModule = {
       else startLive();
     });
   },
-  stop() {
-    post(() => {
-      const { words, after } = recognizer.liveSettles;
-      timer = setTimeout(() => finish({ segments: words ? [words] : [] }), after);
-    });
-  },
   abort() {
     starts += 1;
     clearTimeout(timer);
@@ -169,7 +162,6 @@ export function resetRecognizer(): void {
     listened: [],
     startError: undefined,
     liveError: undefined,
-    liveSettles: { words: '', after: 300 },
     hangs: false,
     late: [],
     events: [],

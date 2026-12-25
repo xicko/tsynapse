@@ -6,7 +6,6 @@ const unknownWords = '…';
 export type LiveWords = {
   readonly settled: readonly string[];
   readonly open: string;
-  readonly isWhole: boolean;
   readonly comesLater: boolean;
 };
 
@@ -28,7 +27,6 @@ export const useLiveStore = create<LiveState>((set) => ({
         [draft]: byDraft[draft] ?? {
           settled: hasEarlier ? [unknownWords] : [],
           open: '',
-          isWhole: !hasEarlier,
           comesLater: false,
         },
       },
@@ -62,9 +60,4 @@ export function hear(draft: string, words: string, areSettled: boolean): void {
 export function settleOpen(draft: string): void {
   const open = useLiveStore.getState().byDraft[draft]?.open;
   if (open) hear(draft, open, true);
-}
-
-export function wholeText(draft: string): string | undefined {
-  const words = useLiveStore.getState().byDraft[draft];
-  return words?.isWhole && words.settled.length > 0 ? words.settled.join(' ') : undefined;
 }

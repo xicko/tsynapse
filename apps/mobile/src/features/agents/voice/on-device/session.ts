@@ -10,7 +10,6 @@ type Listener = { readonly remove: () => void };
 
 export type Session = {
   readonly ended: Promise<Failure | undefined>;
-  readonly stop: () => void;
   readonly abort: () => void;
 };
 
@@ -74,9 +73,6 @@ export function openSession(
   earlier = Promise.all([earlier, ended]);
   return {
     ended,
-    stop: () => {
-      if (state === 'runs') ExpoSpeechRecognitionModule.stop();
-    },
     abort: () => {
       if (state === 'is over' || limit) return;
       failure = 'aborted';

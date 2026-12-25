@@ -10,8 +10,7 @@ export type Microphone = {
 };
 
 export type Listening = {
-  readonly ended: Promise<'settled' | 'cut'>;
-  readonly settle: () => void;
+  readonly ended: Promise<void>;
   readonly abort: () => void;
 };
 

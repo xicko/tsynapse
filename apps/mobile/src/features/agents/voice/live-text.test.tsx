@@ -167,6 +167,16 @@ test('the file is read only after the live session has ended', async () => {
   expect(recognizer.events).toEqual(['live starts', 'live ends', 'file starts', 'file ends']);
 });
 
+test('the text comes from the file, also when the live words are complete', async () => {
+  recognizer.answers = [{ segments: ['Fix the test.'] }];
+  await openSession();
+  await speakFor(5_000);
+  hearLive('Fix the rest.', { areSettled: true });
+  press(stopButton);
+  await comesAfterwards('Fix the test.');
+  expect(recognizer.started).toHaveLength(1);
+});
+
 test('a live session that never answers holds up the text for two seconds at most', async () => {
   await openSession();
   await speakFor(5_000);
