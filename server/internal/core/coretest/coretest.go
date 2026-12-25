@@ -48,6 +48,7 @@ type Fixture struct {
 	AppNames     AppNames
 	Releases     *Releases
 	Contents     *Contents
+	Accounts     *Accounts
 }
 
 func New(database *pgxpool.Pool) *Fixture {
@@ -65,6 +66,7 @@ func New(database *pgxpool.Pool) *Fixture {
 		AppNames: AppNames{},
 		Releases: &Releases{},
 		Contents: &Contents{},
+		Accounts: &Accounts{},
 	}
 	fixture.Dependencies = core.Dependencies{
 		Database: database,
@@ -81,6 +83,7 @@ func New(database *pgxpool.Pool) *Fixture {
 		AppNames: fixture.AppNames,
 		Releases: fixture.Releases,
 		Contents: fixture.Contents,
+		Accounts: fixture.Accounts,
 		Logger:   slog.New(slog.DiscardHandler),
 		Now:      time.Now,
 	}
@@ -130,6 +133,14 @@ func (p *Phones) ReadyForLive(_ context.Context, _ string, arguments []string) (
 
 func (p *Phones) ReadyForScreen(context.Context, string) (core.LivePhone, error) {
 	return p.Ready, p.Err
+}
+
+type Accounts struct {
+	Room []core.AgentPlace
+}
+
+func (a *Accounts) WithRoom(context.Context) ([]core.AgentPlace, error) {
+	return a.Room, nil
 }
 
 type Places struct {

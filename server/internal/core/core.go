@@ -49,6 +49,7 @@ type Dependencies struct {
 	AppNames AppNames
 	Releases Releases
 	Prompts  AgentPrompts
+	Accounts AgentAccounts
 	Logger   *slog.Logger
 	Now      func() time.Time
 }
@@ -152,6 +153,7 @@ type Message struct {
 	ExcludeDeviceID string
 	AlreadyShownOn  []string
 	QuietOn         []string
+	OnlyIfUnread    bool
 }
 
 type Push interface {
@@ -172,12 +174,23 @@ type SettingsValues struct {
 	MorningAt       string
 	TimeZone        string
 
+	SumUpNotifications bool
+
 	AgentPolicies         map[string]string
 	AgentPolicyExceptions map[string]string
 }
 
 func (v SettingsValues) AgentPolicy(agent, nodeID string) string {
 	return cmp.Or(v.AgentPolicyExceptions[nodeID], v.AgentPolicies[agent])
+}
+
+type AgentPlace struct {
+	NodeID   string
+	Provider string
+}
+
+type AgentAccounts interface {
+	WithRoom(ctx context.Context) ([]AgentPlace, error)
 }
 
 type Settings interface {

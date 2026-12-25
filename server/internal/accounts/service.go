@@ -70,9 +70,15 @@ func (s *Service) list(ctx context.Context, _ *core.Empty) (*core.Output[AgentAc
 }
 
 func (s *Service) check(ctx context.Context, _ *core.Empty) (*core.Output[AgentAccountList], error) {
+	_, problems, err := s.askAll(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return s.answer(ctx, problems)
+}
+
+func (s *Service) askAll(ctx context.Context) (answered []string, problems []AgentAccountProblem, failure error) {
 	var mutex sync.Mutex
-	var problems []AgentAccountProblem
-	var failure error
 	var group sync.WaitGroup
 	for _, nodeID := range s.nodes.WithCapability(nodelink.CapabilityAgent) {
 		group.Go(func() {
@@ -81,6 +87,7 @@ func (s *Service) check(ctx context.Context, _ *core.Empty) (*core.Output[AgentA
 				err = s.take(ctx, nodeID, told)
 				mutex.Lock()
 				defer mutex.Unlock()
+				answered = append(answered, nodeID)
 				failure = errors.Join(failure, err)
 				return
 			}
@@ -90,11 +97,8 @@ func (s *Service) check(ctx context.Context, _ *core.Empty) (*core.Output[AgentA
 		})
 	}
 	group.Wait()
-	if failure != nil {
-		return nil, failure
-	}
 	slices.SortFunc(problems, func(a, b AgentAccountProblem) int { return strings.Compare(a.NodeID, b.NodeID) })
-	return s.answer(ctx, problems)
+	return answered, problems, failure
 }
 
 func (s *Service) ask(ctx context.Context, nodeID string) (told nodelink.AgentAccounts, err error) {
