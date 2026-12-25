@@ -47,7 +47,7 @@ func perform(actor actor, script string) {
 		if actor.isInterrupted() {
 			return
 		}
-		verb, rest, _ := strings.Cut(strings.TrimSpace(line), " ")
+		verb, rest, _ := strings.Cut(strings.TrimSpace(strings.TrimPrefix(line, "> ")), " ")
 		switch verb {
 		case "say":
 			actor.say(rest)
