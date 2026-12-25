@@ -56,7 +56,7 @@ beforeEach(() => {
 });
 
 test('the owner turns the hand-over on and chooses how the other agent works', async () => {
-  await agents.open('/settings');
+  await agents.open('/settings/agents');
   const toggle = await screen.findByRole('switch', { name: label });
   expect(toggle).not.toBeChecked();
   expect(
@@ -84,7 +84,7 @@ test('the owner turns the hand-over on and chooses how the other agent works', a
 
 test('nothing is offered where only one agent is installed', async () => {
   install('claude');
-  await agents.open('/settings');
+  await agents.open('/settings/agents');
   await screen.findByRole('switch', { name: 'Agents go on by themselves' });
   await waitFor(() => expect(hub.countOf('get', '/agent-hand-overs')).toBe(1));
   await act(() => Promise.resolve());

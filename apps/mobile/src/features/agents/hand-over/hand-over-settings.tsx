@@ -19,7 +19,7 @@ function Rule({ rule }: { readonly rule: AgentHandOverRule }) {
     <Group>
       <SwitchRow
         label={`If ${providerName(rule.provider)} reaches its limit, go on with ${target}`}
-        hint={`${readsWords(rule.target)} It works in the same folder, at most 3 times a day for one task`}
+        hint={`${readsWords(rule.target)} At most 3 times a day for one task`}
         value={enabled}
         saving={isPending}
         onChange={(wanted) =>

@@ -1,7 +1,10 @@
-import { ChoiceGroup, Reveal, TextField } from '@tsynapse/ui';
+import { Sunrise } from '@tamagui/lucide-icons';
+import { ChoiceGroup, Group, Reveal, Row, TextField } from '@tsynapse/ui';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
 
+import { awayHref } from '@/features/agents/agent-routes';
 import { formatClock, parseClock } from '@/features/jobs/schedule/clock-time';
 
 const never = '';
@@ -71,6 +74,14 @@ export function MorningTime({ at, waits, onChange }: MorningTimeProps) {
       <Reveal open={isOwn} inGap="$3">
         <OwnTime at={at} onChange={onChange} />
       </Reveal>
+      <Group>
+        <Row
+          title="While you were away"
+          detail="What agents did by themselves since the evening"
+          icon={Sunrise}
+          onPress={() => router.push(awayHref)}
+        />
+      </Group>
     </YStack>
   );
 }

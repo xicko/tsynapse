@@ -6,7 +6,7 @@ import { installFakeHub } from '@/testing/fake-hub';
 import { renderWithHub } from '@/testing/render-with-hub';
 import { sheetToClose } from '@/testing/sheet-to-close';
 
-import { SettingsScreen } from './settings-screen';
+import { AgentSettingsScreen } from './agent-settings-screen';
 import { withChange, type SettingsChange } from './settings-change';
 
 const hub = installFakeHub();
@@ -35,7 +35,7 @@ beforeEach(() => {
 });
 
 async function open() {
-  renderWithHub(hub, <SettingsScreen />);
+  renderWithHub(hub, <AgentSettingsScreen />);
   await screen.findByLabelText('What Claude Code may do');
 }
 
@@ -81,8 +81,9 @@ test('one computer gets an exception, and loses it again', async () => {
 });
 
 test('an older hub shows none of it', async () => {
-  saved = { alertsEnabled: true, wakeEnabled: true, updatedAt: saved.updatedAt };
-  renderWithHub(hub, <SettingsScreen />);
-  await waitFor(() => expect(screen.getByRole('switch', { name: 'Device alerts' })).toBeChecked());
+  const { updatedAt } = saved;
+  saved = { alertsEnabled: true, wakeEnabled: true, agentAnswerMinutes: 60, updatedAt };
+  renderWithHub(hub, <AgentSettingsScreen />);
+  await screen.findByText(/^An agent waits/);
   expect(screen.queryByText('New agent sessions')).toBeNull();
 });

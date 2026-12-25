@@ -1,6 +1,7 @@
 import {
   Activity,
   Bell,
+  Bot,
   Globe,
   HeartPulse,
   PanelBottom,
@@ -55,6 +56,12 @@ export function SettingsScreen() {
               onPress={() => void SheetManager.show('add-device-sheet')}
             />
             <Row title="Computers" icon={Server} onPress={() => openOnTab('/nodes')} />
+            <Row
+              title="Agents"
+              detail="What they may do, limits, and the message in the morning"
+              icon={Bot}
+              onPress={() => router.push('/settings/agents')}
+            />
             {hasSidebar ? null : (
               <Row
                 title="Bottom Bar"

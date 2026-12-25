@@ -1,0 +1,113 @@
+import type { AgentMorning, Settings } from '@tsynapse/api';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+
+import { installFakeAgents } from '@/features/agents/testing/fake-agents';
+
+const agents = installFakeAgents();
+const { hub } = agents;
+const settings: Settings = {
+  alertsEnabled: true,
+  wakeEnabled: true,
+  agentAnswerMinutes: 60,
+  updatedAt: '2026-01-02T03:04:05Z',
+};
+let saved = settings;
+
+const changes = () =>
+  hub.requests
+    .filter(({ method }) => method === 'PATCH')
+    .map(({ body }) => body as object)
+    .filter((body) => !('timeZone' in body));
+
+beforeEach(() => {
+  saved = settings;
+  hub.answer('get', '/settings', () => saved);
+  hub.answer('patch', '/settings', ({ body }) => {
+    saved = { ...saved, ...(body as object) };
+    return saved;
+  });
+});
+
+const open = () => agents.open('/settings/agents');
+
+test('the settings lead to those for agents, and from there to what ran by itself', async () => {
+  saved = { ...settings, morningAt: '07:30', timeZone: 'Asia/Tokyo' };
+  const nothing: AgentMorning = {
+    since: settings.updatedAt,
+    finished: 0,
+    failed: 0,
+    waiting: 0,
+    working: 0,
+    items: [],
+  };
+  hub.answer('get', '/agent-morning', nothing);
+  const app = await agents.open('/settings');
+  fireEvent.press(await screen.findByRole('button', { name: /^Agents, What they may do/ }));
+  fireEvent.press(await screen.findByRole('button', { name: /^While you were away/ }));
+  expect(await screen.findByText('Nothing ran by itself')).toBeOnTheScreen();
+  expect(app.getPathname()).toBe('/agents/away');
+});
+
+test('an older hub says that it needs an update', async () => {
+  const { agentAnswerMinutes: _, ...older } = settings;
+  saved = older;
+  await open();
+  expect(await screen.findByText('The hub needs an update')).toBeOnTheScreen();
+  expect(screen.queryByText(/^An agent waits/)).toBeNull();
+});
+
+test('settings that cannot be loaded are named', async () => {
+  hub.fail('get', '/settings', 500, { detail: 'the database is away' });
+  await open();
+  expect(await screen.findByText('the database is away')).toBeOnTheScreen();
+  expect(screen.queryByText('The hub needs an update')).toBeNull();
+});
+
+test('the time that an agent waits is chosen here', async () => {
+  saved = { ...saved, agentAnswerMinutes: 90 };
+  await open();
+  expect(await screen.findByRole('radio', { name: '90 minutes' })).toBeChecked();
+  fireEvent.press(screen.getByRole('radio', { name: '24 hours' }));
+  await waitFor(() => expect(saved.agentAnswerMinutes).toBe(1_440));
+  await waitFor(() =>
+    expect(screen.queryByRole('radio', { name: '90 minutes' })).not.toBeOnTheScreen(),
+  );
+  expect(screen.getByRole('radio', { name: '24 hours' })).toBeChecked();
+  expect(changes()).toEqual([{ agentAnswerMinutes: 1_440 }]);
+});
+
+test('whether agents go on by themselves is chosen here', async () => {
+  const goOn = () => screen.queryByRole('switch', { name: 'Agents go on by themselves' });
+  saved = { ...saved, agentsGoOn: true };
+  await open();
+  await waitFor(() => expect(goOn()).toBeChecked());
+  fireEvent.press(screen.getByRole('switch', { name: 'Agents go on by themselves' }));
+  await waitFor(() => expect(saved.agentsGoOn).toBe(false));
+});
+
+test('how long the output of agents is chosen here', async () => {
+  saved = { ...saved, agentHistoryDays: 90 };
+  await open();
+  expect(await screen.findByRole('radio', { name: '90 days' })).toBeChecked();
+  fireEvent.press(screen.getByRole('radio', { name: 'For ever' }));
+  await waitFor(() => expect(saved.agentHistoryDays).toBe(0));
+  expect(screen.getByRole('radio', { name: 'For ever' })).toBeChecked();
+  expect(screen.getByText(/Nothing goes by itself/)).toBeOnTheScreen();
+});
+
+test('the owner sets when the morning message comes', async () => {
+  saved = { ...settings, morningAt: '07:30', timeZone: 'Asia/Tokyo' };
+  await open();
+  expect(await screen.findByRole('radio', { name: '07:30' })).toBeChecked();
+  fireEvent.press(screen.getByRole('radio', { name: 'Another time' }));
+  const field = await screen.findByLabelText('Time in the morning');
+  fireEvent.changeText(field, 'later');
+  fireEvent(field, 'blur');
+  expect(await screen.findByText('Enter a time such as 07:30')).toBeOnTheScreen();
+  expect(changes()).toEqual([]);
+  fireEvent.changeText(field, '645');
+  fireEvent(field, 'blur');
+  await waitFor(() => expect(changes()).toEqual([{ morningAt: '06:45' }]));
+  fireEvent.press(screen.getByRole('radio', { name: 'Never' }));
+  await waitFor(() => expect(changes()).toEqual([{ morningAt: '06:45' }, { morningAt: '' }]));
+});
