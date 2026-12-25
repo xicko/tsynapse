@@ -12,18 +12,22 @@ type learnedKeys struct {
 }
 
 func (u *Updater) knownKeys() (release.KeyList, error) {
-	first, err := release.ReadKeys(u.options.Key)
+	known, err := release.ReadKeys(u.options.Key)
 	if err != nil {
 		return release.KeyList{}, err
 	}
+	if learned := u.learnedKeys(); learned.Installed == u.options.Key && learned.Validate() == nil {
+		return learned.KeyList, nil
+	}
+	return known, nil
+}
+
+func (u *Updater) learnedKeys() learnedKeys {
 	learned, err := read[learnedKeys](u.options.LearnedKeys)
 	if err != nil {
 		u.options.Logger.Warn("the keys that this computer learned are lost", "error", err)
 	}
-	if learned.Installed != u.options.Key || learned.Validate() != nil {
-		return first, nil
-	}
-	return learned.KeyList, nil
+	return learned
 }
 
 func (u *Updater) follow(known release.KeyList, lists []release.Signed) (release.KeyList, error) {
