@@ -1,0 +1,134 @@
+package linkcontract
+
+import (
+	"github.com/xicko/tsynapse/server/internal/backuplink"
+	"github.com/xicko/tsynapse/server/internal/livetext"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+type exchange struct {
+	asks    any
+	answers any
+}
+
+type nothing struct{}
+
+type method struct {
+	exchange
+	stream *exchange
+	sunset string
+}
+
+func call(asks, answers any) method {
+	return method{exchange: exchange{asks: asks, answers: answers}}
+}
+
+func (m method) carrying(sent, received any) method {
+	m.stream = &exchange{asks: sent, answers: received}
+	return m
+}
+
+func (m method) until(day string) method {
+	m.sunset = day
+	return m
+}
+
+var methods = map[string]method{
+	nodelink.MethodHello:   call(nodelink.Hello{}, nodelink.Welcome{}),
+	nodelink.MethodOffer:   call(nodelink.Offer{}, nothing{}),
+	nodelink.MethodTrust:   call(nodelink.TrustChanged{}, nothing{}),
+	nodelink.MethodRelease: call(nodelink.HubRelease{}, nothing{}),
+	nodelink.MethodUpdate:  call(nodelink.Update{}, nothing{}),
+
+	nodelink.MethodBatteryReport:            call(nodelink.BatteryReport{}, nothing{}),
+	nodelink.MethodNotificationsMirror:      call(nodelink.MirroredNotification{}, nothing{}).until("2027-06-30"),
+	nodelink.MethodNotificationsMirrorBatch: call(nodelink.MirrorBatch{}, nodelink.MirrorReceipt{}),
+
+	nodelink.MethodFilesWaiting:   call(nodelink.FilesAfter{}, nodelink.WaitingFiles{}),
+	nodelink.MethodFilesDelivered: call(nodelink.FileDelivered{}, nothing{}),
+	nodelink.MethodFilesReceived:  call(nodelink.FileReceived{}, nothing{}),
+	nodelink.MethodFilesExpect:    call(nodelink.FileExpect{}, nodelink.FileExpected{}),
+	nodelink.MethodFilesLook:      call(nothing{}, nothing{}),
+
+	nodelink.MethodWakeCards:     call(nodelink.WakeCards{}, nothing{}),
+	nodelink.MethodWakeReadiness: call(nodelink.WakeReadiness{}, nothing{}),
+	nodelink.MethodWakeSend:      call(nodelink.WakeSend{}, nodelink.WakeSent{}),
+	nodelink.MethodWakeNeighbour: call(nodelink.WakeLook{}, nodelink.WakeFound{}),
+
+	nodelink.MethodPowerOffer:  call(nodelink.PowerOffer{}, nothing{}),
+	nodelink.MethodPowerFailed: call(nodelink.PowerFailed{}, nothing{}),
+	nodelink.MethodPowerChange: call(nodelink.PowerChange{}, nothing{}),
+
+	nodelink.MethodADBDevices: call(nothing{}, nodelink.ADBDevices{}),
+	nodelink.MethodADBConnect: call(nodelink.ADBConnect{}, nodelink.ADBDevice{}),
+	nodelink.MethodADBRun:     call(nodelink.ADBRun{}, nodelink.ADBResult{}),
+	nodelink.MethodADBOpen:    call(nodelink.TerminalOpen{}, nodelink.TerminalExit{}).carrying(nodelink.TerminalInput{}, nodelink.TerminalOutput{}),
+	nodelink.MethodADBJoin:    call(nodelink.TerminalJoin{}, nodelink.TerminalExit{}).carrying(nodelink.TerminalInput{}, nodelink.TerminalOutput{}),
+	nodelink.MethodADBClose:   call(nodelink.TerminalClose{}, nothing{}),
+	nodelink.MethodADBSync:    call(nodelink.TerminalSync{}, nodelink.TerminalSyncResult{}),
+	nodelink.MethodADBScreen:  call(nodelink.ScreenOpen{}, nothing{}).carrying(nodelink.ScreenInput{}, nodelink.ScreenOutput{}),
+
+	nodelink.MethodTerminalOpen:    call(nodelink.TerminalOpen{}, nodelink.TerminalExit{}).carrying(nodelink.TerminalInput{}, nodelink.TerminalOutput{}),
+	nodelink.MethodTerminalJoin:    call(nodelink.TerminalJoin{}, nodelink.TerminalExit{}).carrying(nodelink.TerminalInput{}, nodelink.TerminalOutput{}),
+	nodelink.MethodTerminalClose:   call(nodelink.TerminalClose{}, nothing{}),
+	nodelink.MethodTerminalSync:    call(nodelink.TerminalSync{}, nodelink.TerminalSyncResult{}),
+	nodelink.MethodTerminalFolders: call(nodelink.TerminalFolders{}, nodelink.TerminalFolderList{}),
+	nodelink.MethodTmuxList:        call(nothing{}, nodelink.TmuxList{}),
+	nodelink.MethodTmuxAttach:      call(nodelink.TmuxAttach{}, nodelink.TerminalExit{}).carrying(nodelink.TerminalInput{}, nodelink.TerminalOutput{}),
+	nodelink.MethodTmuxChange:      call(nodelink.TmuxChange{}, nodelink.TmuxView{}),
+	nodelink.MethodTmuxEnd:         call(nodelink.TmuxEnd{}, nothing{}),
+
+	nodelink.MethodAgentList:          call(nothing{}, nodelink.AgentProviders{}),
+	nodelink.MethodAgentFolders:       call(nothing{}, nodelink.AgentFolders{}),
+	nodelink.MethodAgentPlaces:        call(nodelink.AgentPlacesAsk{}, nodelink.AgentPlaces{}),
+	nodelink.MethodAgentStart:         call(nodelink.AgentStart{}, nodelink.AgentStarted{}),
+	nodelink.MethodAgentStartAttached: call(nodelink.AgentStart{}, nodelink.AgentStarted{}),
+	nodelink.MethodAgentStartPlanned:  call(nodelink.AgentStart{}, nodelink.AgentStarted{}),
+	nodelink.MethodAgentStartWorktree: call(nodelink.AgentStart{}, nodelink.AgentStarted{}),
+	nodelink.MethodAgentSend:          call(nodelink.AgentSend{}, nothing{}),
+	nodelink.MethodAgentSendAttached:  call(nodelink.AgentSend{}, nothing{}),
+	nodelink.MethodAgentSendNext:      call(nodelink.AgentSend{}, nothing{}),
+	nodelink.MethodAgentStop:          call(nodelink.AgentStop{}, nothing{}),
+	nodelink.MethodAgentInterrupt:     call(nodelink.AgentInterrupt{}, nothing{}),
+	nodelink.MethodAgentForget:        call(nodelink.AgentForget{}, nothing{}),
+	nodelink.MethodAgentWatch:         call(nodelink.AgentWatch{}, nothing{}).carrying(nothing{}, livetext.Frame{}),
+	nodelink.MethodAgentAdjust:        call(nodelink.AgentAdjust{}, nodelink.AgentAdjusted{}),
+	nodelink.MethodAgentCommands:      call(nodelink.AgentCommandsWanted{}, nodelink.AgentCommands{}),
+	nodelink.MethodAgentFiles:         call(nodelink.AgentFilesWanted{}, nodelink.AgentFiles{}),
+	nodelink.MethodAgentSkills:        call(nodelink.AgentSkillsWanted{}, nodelink.AgentSkills{}),
+	nodelink.MethodAgentAccounts:      call(nothing{}, nodelink.AgentAccounts{}),
+	nodelink.MethodAgentAccountsTold:  call(nodelink.AgentAccounts{}, nothing{}),
+	nodelink.MethodAgentLoad:          call(nothing{}, nodelink.AgentLoad{}),
+	nodelink.MethodAgentLimit:         call(nodelink.AgentLimitChoice{}, nodelink.AgentLimitState{}),
+	nodelink.MethodAgentLimitWanted:   call(nothing{}, nodelink.AgentLimitChoice{}),
+
+	nodelink.MethodAgentChanges:        call(nodelink.AgentChangesAsk{}, nodelink.AgentChanges{}),
+	nodelink.MethodAgentDiff:           call(nodelink.AgentDiff{}, nodelink.AgentChange{}),
+	nodelink.MethodAgentGone:           call(nodelink.AgentGone{}, nothing{}),
+	nodelink.MethodAgentTurns:          call(nodelink.AgentTurnsAsk{}, nodelink.AgentTurns{}),
+	nodelink.MethodAgentTurnChanges:    call(nodelink.AgentTurnChangesAsk{}, nodelink.AgentChanges{}),
+	nodelink.MethodAgentTurnDiff:       call(nodelink.AgentTurnDiff{}, nodelink.AgentChange{}),
+	nodelink.MethodAgentBranches:       call(nodelink.AgentBranchesAsk{}, nodelink.AgentBranches{}),
+	nodelink.MethodAgentRemoveWorktree: call(nodelink.AgentWorktreeRemoval{}, nodelink.AgentWorktreeLeft{}),
+
+	nodelink.MethodAgentEvents:   call(nodelink.AgentEvents{}, nodelink.AgentReceipt{}),
+	nodelink.MethodAgentApproval: call(nodelink.AgentApproval{}, nodelink.AgentDecision{}),
+	nodelink.MethodAgentSync:     call(nodelink.AgentSync{}, nodelink.AgentSyncResult{}),
+	nodelink.MethodAgentCrew:     call(nodelink.AgentCrewAsk{}, nodelink.AgentCrewAnswer{}),
+	nodelink.MethodAgentCrewRole: call(nodelink.AgentCrewRole{}, nothing{}),
+
+	backuplink.MethodNewest: call(nothing{}, backuplink.Newest{}),
+	backuplink.MethodCopied: call(backuplink.Copied{}, nothing{}),
+	backuplink.MethodLook:   call(nothing{}, nothing{}),
+}
+
+var parts = map[string]exchange{
+	"error": {asks: nothing{}, answers: nodelink.Error{}},
+
+	nodelink.MethodAgentCrew + "/" + nodelink.CrewStartWorker:    {asks: nodelink.CrewStart{}, answers: nothing{}},
+	nodelink.MethodAgentCrew + "/" + nodelink.CrewMessageWorker:  {asks: nodelink.CrewMessage{}, answers: nothing{}},
+	nodelink.MethodAgentCrew + "/" + nodelink.CrewReadWorker:     {asks: nodelink.CrewRead{}, answers: nothing{}},
+	nodelink.MethodAgentCrew + "/" + nodelink.CrewWaitForWorkers: {asks: nodelink.CrewWait{}, answers: nothing{}},
+	nodelink.MethodAgentCrew + "/" + nodelink.CrewStopWorker:     {asks: nodelink.CrewStop{}, answers: nothing{}},
+	nodelink.MethodAgentCrew + "/" + nodelink.CrewMessageManager: {asks: nodelink.CrewReport{}, answers: nothing{}},
+}
