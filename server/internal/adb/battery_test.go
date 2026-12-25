@@ -104,6 +104,7 @@ func TestAPhoneThatReportsItselfIsNotRead(t *testing.T) {
 		"offline":          func(device *core.Device) { device.Online = false },
 		"not Android":      func(device *core.Device) { device.OS = "linux" },
 		"without ADB port": func(device *core.Device) { device.ADBPort = 0 },
+		"another person":   func(device *core.Device) { device.BelongsToOther = true },
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

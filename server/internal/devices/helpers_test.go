@@ -28,6 +28,7 @@ const (
 	phoneID  = "n2"
 	serverID = "n3"
 	ownerID  = tailcfg.UserID(7)
+	otherID  = tailcfg.UserID(8)
 )
 
 type published struct {
@@ -100,6 +101,7 @@ func newBench(t *testing.T, peers ...*ipnstate.PeerStatus) *bench {
 	}
 	current.Dependencies.Events = current.events
 	current.Dependencies.Now = current.clock.read
+	current.Dependencies.Config.AllowedLogins = []string{"Me@example.com"}
 	current.start()
 	if len(peers) > 0 {
 		current.sync(peers...)
@@ -168,7 +170,10 @@ func tailnetOf(peers ...*ipnstate.PeerStatus) *ipnstate.Status {
 		BackendState: "Running",
 		Self:         laptop(),
 		Peer:         map[key.NodePublic]*ipnstate.PeerStatus{},
-		User:         map[tailcfg.UserID]tailcfg.UserProfile{ownerID: {LoginName: "me@example.com"}},
+		User: map[tailcfg.UserID]tailcfg.UserProfile{
+			ownerID: {LoginName: "me@example.com"},
+			otherID: {LoginName: "you@example.com"},
+		},
 	}
 	for _, peer := range peers {
 		if string(peer.ID) == laptopID {
@@ -194,6 +199,11 @@ func server() *ipnstate.PeerStatus {
 
 func offline(peer *ipnstate.PeerStatus) *ipnstate.PeerStatus {
 	peer.Online = false
+	return peer
+}
+
+func ofOther(peer *ipnstate.PeerStatus) *ipnstate.PeerStatus {
+	peer.UserID = otherID
 	return peer
 }
 

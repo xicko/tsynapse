@@ -57,12 +57,15 @@ func (s *Service) toDevice(row store.GetDeviceRow, seen view) Device {
 	asleep := sleeper{deviceID: row.Device.ID, cards: cards, places: seen.places}
 	help := s.wakeHelpFor(asleep, row.MacAddress, seen.wakes)
 	device := Device{
-		ID:           row.Device.ID,
-		Name:         row.Device.Name,
-		DisplayName:  toCoreDevice(row).DisplayName(),
-		Hostname:     row.Device.Hostname,
-		OS:           row.Device.Os,
-		OwnerLogin:   row.Device.OwnerLogin,
+		ID:          row.Device.ID,
+		Name:        row.Device.Name,
+		DisplayName: toCoreDevice(row).DisplayName(),
+		Hostname:    row.Device.Hostname,
+		OS:          row.Device.Os,
+		OwnerLogin:  row.Device.OwnerLogin,
+
+		BelongsToOther: s.dependencies.BelongsToOther(row.Device.OwnerLogin),
+
 		Addresses:    make([]string, 0, len(row.Device.Addresses)),
 		Tags:         row.Device.Tags,
 		Online:       row.Device.Online && !s.power.isGone(row.Device.ID),

@@ -70,7 +70,7 @@ func (b *batteries) read(ctx context.Context) {
 }
 
 func (b *batteries) wants(device core.Device, now time.Time) bool {
-	if !strings.EqualFold(device.OS, "android") || !device.Online || !device.BatterySync || now.Sub(device.BatteryAt) < oldBattery {
+	if !strings.EqualFold(device.OS, "android") || !device.Online || !device.BatterySync || device.BelongsToOther || now.Sub(device.BatteryAt) < oldBattery {
 		return false
 	}
 	b.mutex.Lock()

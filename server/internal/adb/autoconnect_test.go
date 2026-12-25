@@ -3,6 +3,7 @@ package adb
 import (
 	"context"
 	"errors"
+	"net/http"
 	"net/netip"
 	"slices"
 	"testing"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/events"
 )
 
@@ -146,6 +148,7 @@ func TestOnlyReachableAndroidDevicesAreAsked(t *testing.T) {
 			variant("offline device", "100.64.0.24", func(device *core.Device) { device.Online = false }),
 			variant("no port", "100.64.0.25", func(device *core.Device) { device.ADBPort = 0 }),
 			variant("computer", "100.64.0.26", func(device *core.Device) { device.OS = "linux" }),
+			variant("of another person", "100.64.0.27", func(device *core.Device) { device.BelongsToOther = true }),
 		)
 		startService(t, service)
 		wantConnects(t, nodes, "a connect 100.64.0.20:5555")
@@ -175,4 +178,15 @@ func TestTheTimerSurvivesADatabaseError(t *testing.T) {
 		time.Sleep(askInterval)
 		wantConnects(t, nodes, "a connect "+phoneSerial)
 	})
+}
+
+func TestAPressStillConnectsThePhoneOfAnotherPerson(t *testing.T) {
+	t.Parallel()
+	theirs := phone
+	theirs.BelongsToOther = true
+	api, _, nodes := serve(t, map[string]*fakeNode{"a": listing().connectsAs(stateReady)}, theirs)
+	coretest.WantStatus(t, api.Post("/devices/phone/adb/connect").Code, http.StatusOK)
+	if got := nodes.calls(); !slices.Contains(got, "a connect "+phoneSerial) {
+		t.Fatalf("calls = %q, want one that connects", got)
+	}
 }

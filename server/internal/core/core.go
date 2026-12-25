@@ -62,6 +62,10 @@ func (d Dependencies) StillAllows(caller identity.Caller) bool {
 	return identity.Policy{Logins: d.Config.AllowedLogins, Tags: d.Config.AllowedTags}.Allows(caller)
 }
 
+func (d Dependencies) BelongsToOther(ownerLogin string) bool {
+	return ownerLogin != "" && !d.StillAllows(identity.Caller{Login: ownerLogin})
+}
+
 type Tailnet interface {
 	Status(ctx context.Context) (*ipnstate.Status, error)
 	WhoIs(ctx context.Context, remoteAddress string) (*apitype.WhoIsResponse, error)
@@ -105,6 +109,8 @@ type Device struct {
 	AppVersion    string
 	HeardAt       time.Time
 	ReceivesFiles bool
+
+	BelongsToOther bool
 }
 
 type Devices interface {

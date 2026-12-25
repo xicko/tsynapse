@@ -8,6 +8,7 @@ import { PageColumn } from '@/components/page-column';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
+import { ownDevices } from './device-groups';
 import { useOutdatedSince } from './devices-queries';
 
 type DevicesHeaderProps = {
@@ -17,14 +18,15 @@ type DevicesHeaderProps = {
 };
 
 export function DevicesHeader({ devices, refreshing, onRefresh }: DevicesHeaderProps) {
-  const online = devices.filter((device) => device.online).length;
+  const own = ownDevices(devices);
+  const online = own.filter((device) => device.online).length;
   const outdatedSince = useOutdatedSince();
   const now = useNow();
   return (
     <PageColumn kind="list" flexDirection="row" items="center" justify="space-between" minH={32}>
       <YStack flex={1} role="status" px="$1">
         <Text fontSize="$2" color="$textMuted">
-          {`${online} online · ${devices.length - online} offline`}
+          {`${online} online · ${own.length - online} offline`}
         </Text>
         {outdatedSince ? (
           <Text fontSize="$2" color="$dangerText">

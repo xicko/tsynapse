@@ -3701,6 +3701,8 @@ export interface components {
     readonly Device: {
       readonly addresses: readonly string[];
       readonly battery?: components['schemas']['Battery'];
+      /** @description True when its owner may not use this hub. The hub does nothing to such a device by itself */
+      readonly belongsToOther?: boolean;
       readonly config: components['schemas']['DeviceConfig'];
       /** @description How the hub reaches it. Only for a caller of its owner, and while it is online */
       readonly connection?: components['schemas']['Connection'];

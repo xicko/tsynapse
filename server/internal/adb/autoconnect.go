@@ -96,7 +96,8 @@ func (s *Service) askNewPhones(ctx context.Context, rested map[string]time.Time)
 	for index, device := range devices {
 		phone, reachable := targetOf(device)
 		serial := phone.serial
-		if !reachable || now.Before(rested[serial]) || device.ADBGuessed || !device.Online || !strings.EqualFold(device.OS, "android") {
+		mayBeAsked := reachable && device.Online && strings.EqualFold(device.OS, "android") && !device.ADBGuessed && !device.BelongsToOther
+		if !mayBeAsked || now.Before(rested[serial]) {
 			continue
 		}
 		asking.Go(func() error {

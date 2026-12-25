@@ -38,7 +38,7 @@ function WakeAction({ device }: DeviceProps) {
 }
 
 export function UsualAction({ device }: DeviceProps) {
-  const { id, displayName, online, current } = device;
+  const { id, displayName, online, current, belongsToOther } = device;
   const mayWake = isComputer(device) && !device.hostsHub && macAddressOf(device) !== undefined;
   const sleeps = mayWake && !online && !current;
   if (sleeps && (!whyNobodyWakes(device) || wakeResultOf(device)?.open || isRestarting(device))) {
@@ -53,7 +53,7 @@ export function UsualAction({ device }: DeviceProps) {
       />
     );
   }
-  const remoteDesktop = online ? remoteDesktopOf(device) : undefined;
+  const remoteDesktop = online && !belongsToOther ? remoteDesktopOf(device) : undefined;
   if (remoteDesktop) {
     return (
       <IconButton

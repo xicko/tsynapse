@@ -32,6 +32,7 @@ The rest of this page is for whoever changes the code, or wants to know it exact
 - Every request and socket is resolved with Tailscale `WhoIs` on the peer address. Forwarding headers are ignored.
 - The caller's login must be in `TSYN_ALLOWED_LOGINS`. Tagged machines must be listed in `TSYN_ALLOWED_TAGS`.
 - Routes that report a device's own state (battery, notifications, push tokens) accept only that device.
+- The hub does nothing by itself to a device whose owner is not in `TSYN_ALLOWED_LOGINS`. It tries no port there and looks for no address. See [devices of other people](architecture.md#devices-of-other-people).
 - A request body has at most 15 seconds to arrive, also when the hub refuses the caller or the route takes no body. After the answer is ready the rest has 5 seconds, then the connection closes. Uploads set their own pace, and a call may run for as long as it needs once its body has arrived.
 
 **A link can only suggest a hub.** `tsynapse://connect` carries an address and nothing else. The app shows that address and the hub in use, and changes nothing before a press. A wrong hub would receive the notifications and files of the phone, so connect only to an address that you know. While the app lock is closed, the link shows nothing.

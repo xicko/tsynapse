@@ -67,6 +67,7 @@ func (s *Service) Find(ctx context.Context, deviceID string) (core.Device, error
 func (s *Service) toCore(row store.GetDeviceRow) core.Device {
 	device := toCoreDevice(row)
 	device.Online = device.Online && !s.power.isGone(device.ID)
+	device.BelongsToOther = s.dependencies.BelongsToOther(row.Device.OwnerLogin)
 	return device
 }
 

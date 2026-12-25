@@ -100,7 +100,7 @@ func (s *Service) soughtComputers(ctx context.Context) ([]SoughtComputer, []stor
 	sought := []SoughtComputer{}
 	for _, row := range devices {
 		address := mainAddress(row.Device.Addresses)
-		if len(sought) == mostSoughtComputers || !address.Is4() || !needsNeighbour(row, cards, s.dependencies.Now()) {
+		if len(sought) == mostSoughtComputers || !address.Is4() || !s.needsNeighbour(row, cards, s.dependencies.Now()) {
 			continue
 		}
 		endpoints, err := s.localEndpoints(ctx, address)

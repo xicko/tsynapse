@@ -29,7 +29,8 @@ function factsOf({ device, usualOwner, now }: DeviceRowProps): string {
     : [systemOf(device), mainAddress(device)];
   const powerState = powerStateOf(device);
   const facts = powerState ? [powerState] : online ? about : [seen];
-  if (usualOwner !== undefined && ownerOf(device) !== usualOwner) facts.push(ownerOf(device));
+  const hasOtherOwner = usualOwner !== undefined && ownerOf(device) !== usualOwner;
+  if (device.belongsToOther || hasOtherOwner) facts.push(ownerOf(device));
   const hasNoBattery = said?.kind === 'desktop' || said?.kind === 'server';
   if (!config.batterySyncEnabled && !hasNoBattery) facts.push('Battery sync off');
   return facts.filter(Boolean).join(' · ');

@@ -70,6 +70,26 @@ test('an owner is named only for a device of somebody else', async () => {
   expect(screen.queryByText(/someone@example\.com/)).toBeNull();
 });
 
+test('devices of other people have a group of their own and are not counted', async () => {
+  const theirs = { ownerLogin: 'friend@example.com', belongsToOther: true };
+  devices = [
+    phone,
+    createDevice({ id: 'their-desk', os: 'windows', ...theirs }),
+    createDevice({ id: 'their-phone', online: false, ...theirs }),
+  ];
+  await openDevices();
+  expect(names()).toEqual([
+    'phone, online, battery 82%, charging. Show details',
+    'their-desk, online. Show details',
+    'their-phone, offline. Show details',
+  ]);
+  expect(screen.getByRole('heading', { name: 'Other people' })).toBeOnTheScreen();
+  expect(screen.getByText('1 online · 0 offline')).toBeOnTheScreen();
+  expect(screen.getAllByText(/friend@example\.com$/)).toHaveLength(2);
+  expect(screen.getByRole('button', { name: 'Control their-desk' })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Open the screen of their-desk' })).toBeNull();
+});
+
 test('a computer without a battery does not say that its battery is left out', async () => {
   const config = { ...phone.config, batterySyncEnabled: false };
   const facts = { model: 'Mac mini', system: 'macOS 15.8', chosenName: 'mini', appVersion: '1' };

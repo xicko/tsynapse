@@ -32,12 +32,15 @@ type DeviceConfig struct {
 }
 
 type Device struct {
-	ID           string       `json:"id" doc:"Tailscale's stable node id"`
-	Name         string       `json:"name" doc:"The MagicDNS name"`
-	DisplayName  string       `json:"displayName" doc:"The name in the config, or the first label of the MagicDNS name"`
-	Hostname     string       `json:"hostname"`
-	OS           string       `json:"os"`
-	OwnerLogin   string       `json:"ownerLogin,omitempty"`
+	ID          string `json:"id" doc:"Tailscale's stable node id"`
+	Name        string `json:"name" doc:"The MagicDNS name"`
+	DisplayName string `json:"displayName" doc:"The name in the config, or the first label of the MagicDNS name"`
+	Hostname    string `json:"hostname"`
+	OS          string `json:"os"`
+	OwnerLogin  string `json:"ownerLogin,omitempty"`
+
+	BelongsToOther bool `json:"belongsToOther,omitempty" doc:"True when its owner may not use this hub. The hub does nothing to such a device by itself"`
+
 	Addresses    []string     `json:"addresses" nullable:"false"`
 	Tags         []string     `json:"tags" nullable:"false"`
 	Online       bool         `json:"online"`

@@ -3373,6 +3373,10 @@
           "battery": {
             "$ref": "#/components/schemas/Battery"
           },
+          "belongsToOther": {
+            "description": "True when its owner may not use this hub. The hub does nothing to such a device by itself",
+            "type": "boolean"
+          },
           "config": {
             "$ref": "#/components/schemas/DeviceConfig"
           },

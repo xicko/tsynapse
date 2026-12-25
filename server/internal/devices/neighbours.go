@@ -51,7 +51,7 @@ func (s *Service) askNeighbours(ctx context.Context, asked map[string]time.Time)
 	}
 	now := s.dependencies.Now()
 	for _, row := range devices {
-		if !needsNeighbour(row, cards, now) || now.Sub(asked[row.Device.ID]).Abs() < neighbourRest {
+		if !s.needsNeighbour(row, cards, now) || now.Sub(asked[row.Device.ID]).Abs() < neighbourRest {
 			continue
 		}
 		asked[row.Device.ID] = now
@@ -75,11 +75,11 @@ func (s *Service) trustedNeighbours() []string {
 	return slices.DeleteFunc(able, func(nodeID string) bool { return !slices.Contains(trusted, nodeID) })
 }
 
-func needsNeighbour(row store.ListDevicesRow, cards []store.DeviceCard, now time.Time) bool {
+func (s *Service) needsNeighbour(row store.ListDevicesRow, cards []store.DeviceCard, now time.Time) bool {
 	isComputer := slices.ContainsFunc([]string{"windows", "macos", "linux"}, func(system string) bool {
 		return strings.EqualFold(system, row.Device.Os)
 	})
-	if !isComputer || !row.Device.Online || len(row.MacAddress) > 0 {
+	if !isComputer || !row.Device.Online || len(row.MacAddress) > 0 || s.dependencies.BelongsToOther(row.Device.OwnerLogin) {
 		return false
 	}
 	return !slices.ContainsFunc(cards, func(card store.DeviceCard) bool {

@@ -84,7 +84,11 @@ func (s *Service) checkUsualPorts(ctx context.Context) error {
 	failures := make([]error, len(rows))
 	var checking sync.WaitGroup
 	for index, listed := range rows {
-		if row := store.GetDeviceRow(listed); mayHaveUsualPort(row) {
+		row := store.GetDeviceRow(listed)
+		switch {
+		case s.dependencies.BelongsToOther(row.Device.OwnerLogin):
+			failures[index] = s.forgetUsualPort(ctx, row)
+		case mayHaveUsualPort(row):
 			checking.Go(func() { failures[index] = s.checkUsualPort(ctx, row) })
 		}
 	}
@@ -102,22 +106,33 @@ func (s *Service) checkUsualPort(ctx context.Context, row store.GetDeviceRow) er
 	if !address.IsValid() {
 		return nil
 	}
-	var changed int64
-	var err error
-	if s.answers(ctx, netip.AddrPortFrom(address, usualADBPort)) {
-		changed, err = s.queries.StoreADBPort(ctx, store.StoreADBPortParams{
-			DeviceID: row.Device.ID,
-			Port:     usualADBPort,
-			Source:   foundByHub,
-			FoundAt:  s.dependencies.Now(),
-		})
-	} else {
-		changed, err = s.queries.ForgetADBPort(ctx, store.ForgetADBPortParams{DeviceID: row.Device.ID, Source: foundByHub})
+	if !s.answers(ctx, netip.AddrPortFrom(address, usualADBPort)) {
+		return s.forgetUsualPort(ctx, row)
 	}
+	changed, err := s.queries.StoreADBPort(ctx, store.StoreADBPortParams{
+		DeviceID: row.Device.ID,
+		Port:     usualADBPort,
+		Source:   foundByHub,
+		FoundAt:  s.dependencies.Now(),
+	})
 	if err != nil {
 		return fmt.Errorf("remember the adb port of a device: %w", err)
 	}
 	if changed > 0 {
+		s.publishUpdate(row.Device.ID)
+	}
+	return nil
+}
+
+func (s *Service) forgetUsualPort(ctx context.Context, row store.GetDeviceRow) error {
+	if row.FoundAdbSource == nil || *row.FoundAdbSource != foundByHub {
+		return nil
+	}
+	forgotten, err := s.queries.ForgetADBPort(ctx, store.ForgetADBPortParams{DeviceID: row.Device.ID, Source: foundByHub})
+	if err != nil {
+		return fmt.Errorf("forget the adb port of a device: %w", err)
+	}
+	if forgotten > 0 {
 		s.publishUpdate(row.Device.ID)
 	}
 	return nil
