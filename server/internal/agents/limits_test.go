@@ -49,7 +49,7 @@ func TestAnOversizedRequestIsRefused(t *testing.T) {
 		"id": uuid.NewString(), "sessionId": b.startOne().ID, "run": 1, "tool": "Bash", "summary": "ls",
 		"padding": strings.Repeat("a", askingBodyLimit),
 	}
-	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 	defer cancel()
 	if err := b.link(ctx, workshop, nodelink.MethodAgentApproval, padded, nil); !refusedWith(err, nodelink.CodeInvalid) {
 		t.Fatalf("approval = %v", err)

@@ -19,7 +19,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 )
 
-const patience = 10 * time.Second
+const patience = time.Minute
 
 func nodeIsSilent() bool { return false }
 

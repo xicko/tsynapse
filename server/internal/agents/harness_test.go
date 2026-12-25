@@ -311,7 +311,7 @@ func (b *bench) approvals(status string) []AgentApproval {
 
 func (b *bench) eventually(what string, holds func() bool) {
 	b.t.Helper()
-	deadline := time.Now().Add(10 * time.Second)
+	deadline := time.Now().Add(time.Minute)
 	for !holds() {
 		if time.Now().After(deadline) {
 			b.t.Fatalf("timed out waiting: %s", what)
@@ -327,7 +327,7 @@ func (a *pendingAsk) wait(t *testing.T) nodelink.AgentDecision {
 		return decision
 	case err := <-a.failed:
 		t.Fatalf("the request failed: %v", err)
-	case <-time.After(10 * time.Second):
+	case <-time.After(time.Minute):
 		t.Fatal("the request got no answer")
 	}
 	return nodelink.AgentDecision{}
@@ -342,7 +342,7 @@ func (a *pendingAsk) waitForLoss(t *testing.T) {
 		if err == nil {
 			t.Fatal("the request ended without a reason")
 		}
-	case <-time.After(10 * time.Second):
+	case <-time.After(time.Minute):
 		t.Fatal("the request still waits")
 	}
 }

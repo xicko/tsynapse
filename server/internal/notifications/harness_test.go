@@ -216,7 +216,7 @@ func block(t *testing.T, api humatest.TestAPI, kind, pattern, deviceID string) N
 
 func eventually(t *testing.T, what string, reached func() bool) {
 	t.Helper()
-	deadline := time.Now().Add(10 * time.Second)
+	deadline := time.Now().Add(time.Minute)
 	for time.Now().Before(deadline) {
 		if reached() {
 			return

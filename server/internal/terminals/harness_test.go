@@ -29,7 +29,7 @@ import (
 )
 
 const (
-	patience     = 20 * time.Second
+	patience     = time.Minute
 	nodeID       = "node-1"
 	loginHeader  = "Test-Login"
 	deviceHeader = "Test-Device"

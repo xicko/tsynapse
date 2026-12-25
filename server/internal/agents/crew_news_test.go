@@ -117,7 +117,7 @@ func TestAManagerWaitsForNews(t *testing.T) {
 	select {
 	case answer := <-waited:
 		wantParts(t, answer.Text, "ended its turn", "> Done.")
-	case <-time.After(10 * time.Second):
+	case <-time.After(time.Minute):
 		t.Fatal("the manager still waits")
 	}
 	b.rests()

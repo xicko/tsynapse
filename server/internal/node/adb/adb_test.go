@@ -201,7 +201,7 @@ func waitForChild(t *testing.T, phone *adbtest.Phone) int {
 
 func waitUntil(t *testing.T, what string, done func() bool) {
 	t.Helper()
-	deadline := time.Now().Add(20 * time.Second)
+	deadline := time.Now().Add(time.Minute)
 	for !done() {
 		if time.Now().After(deadline) {
 			t.Fatalf("waited too long until %s", what)

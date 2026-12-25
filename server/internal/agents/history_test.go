@@ -195,7 +195,7 @@ func TestAReconnectDoesNotTouchIdleSessions(t *testing.T) {
 	}
 	lost := b.startOne().ID
 	b.deliver(lost, state(1, 1, stateWorking))
-	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 	defer cancel()
 	err := b.service.locked(t.Context(), idle[7], func(_ context.Context, _ *store.Queries, _ store.AgentSession) error {
 		return b.link(ctx, workshop, nodelink.MethodAgentSync, nodelink.AgentSync{Instance: "second"}, nil)

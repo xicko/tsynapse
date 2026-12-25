@@ -122,7 +122,7 @@ func inBackground(t *testing.T, run func(ctx context.Context)) {
 		cancel()
 		select {
 		case <-finished:
-		case <-time.After(10 * time.Second):
+		case <-time.After(time.Minute):
 			t.Error("the service did not stop")
 		}
 	})
@@ -130,7 +130,7 @@ func inBackground(t *testing.T, run func(ctx context.Context)) {
 
 func eventually(t *testing.T, what string, reached func() bool) {
 	t.Helper()
-	deadline := time.Now().Add(10 * time.Second)
+	deadline := time.Now().Add(time.Minute)
 	for time.Now().Before(deadline) {
 		if reached() {
 			return

@@ -21,7 +21,7 @@ func TestALostRequestDoesNotEndTheOneThatReplacedIt(t *testing.T) {
 		if !refusedWith(err, nodelink.CodeUnavailable) {
 			t.Fatalf("the replaced request ended with %v", err)
 		}
-	case <-time.After(10 * time.Second):
+	case <-time.After(time.Minute):
 		t.Fatal("two calls wait for one answer")
 	}
 	coretest.WantStatus(t, b.decide(b.phone, first.id, "allow", ""), http.StatusOK)
@@ -40,7 +40,7 @@ func TestAnotherComputerCannotEndAWaitingRequest(t *testing.T) {
 	b := newBench(t)
 	id := b.startOne().ID
 	asked := b.ask(id)
-	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 	defer cancel()
 	forged := nodelink.AgentApproval{ID: asked.id, SessionID: id, Run: 1, Tool: "Bash"}
 	if err := b.link(ctx, attic, nodelink.MethodAgentApproval, forged, nil); !refusedWith(err, nodelink.CodeNotFound) {

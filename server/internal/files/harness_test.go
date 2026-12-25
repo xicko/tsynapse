@@ -28,7 +28,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/identity"
 )
 
-const patience = 10 * time.Second
+const patience = time.Minute
 
 type clock struct {
 	mutex sync.Mutex

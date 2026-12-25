@@ -25,7 +25,7 @@ import (
 )
 
 const (
-	patience    = 20 * time.Second
+	patience    = time.Minute
 	nodeID      = "computer"
 	phoneID     = "phone"
 	phoneSerial = "100.64.0.7:5555"

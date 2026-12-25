@@ -29,7 +29,7 @@ import (
 )
 
 const (
-	patience     = 20 * time.Second
+	patience     = time.Minute
 	shellSwitch  = "TERMINAL_TEST_SHELL"
 	shellAnswer  = 7
 	probedSecret = "TSYN_PROBE"

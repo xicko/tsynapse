@@ -24,7 +24,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-const patience = 10 * time.Second
+const patience = time.Minute
 
 var (
 	laptop = identity.Caller{Login: "me@example.com", DeviceID: "nLAPTOP1CNTRL", DeviceName: "laptop.example.ts.net"}

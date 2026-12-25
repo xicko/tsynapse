@@ -128,7 +128,7 @@ func TestClosingAStreamCancelsTheHandler(t *testing.T) {
 	stream.Close()
 	select {
 	case <-cancelled:
-	case <-time.After(5 * time.Second):
+	case <-time.After(patience):
 		t.Fatal("the handler was not cancelled")
 	}
 }

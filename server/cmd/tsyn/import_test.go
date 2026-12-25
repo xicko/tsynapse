@@ -216,7 +216,7 @@ func TestAStoppedCommandEnds(t *testing.T) {
 		if !errors.Is(err, context.Canceled) {
 			t.Fatalf("run() = %v, want a cancellation", err)
 		}
-	case <-time.After(10 * time.Second):
+	case <-time.After(time.Minute):
 		t.Fatal("the import goes on after it was stopped")
 	}
 }

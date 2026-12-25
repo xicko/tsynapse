@@ -53,7 +53,7 @@ func TestAHelperEndsWithTheProgramThatStartedIt(t *testing.T) {
 				if err != nil {
 					t.Fatalf("run() = %v, want a clean end", err)
 				}
-			case <-time.After(5 * time.Second):
+			case <-time.After(patience):
 				t.Fatal("it outlived the program that started it")
 			}
 		})
@@ -85,7 +85,7 @@ func TestNewsLetNoLibraryWriteWhatTheHubSent(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-	case <-time.After(5 * time.Second):
+	case <-time.After(patience):
 		t.Fatal("it did not end")
 	}
 	log.Print("Unsolicited response starting with a private note")

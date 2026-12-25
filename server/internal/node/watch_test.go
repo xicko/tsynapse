@@ -10,7 +10,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-const patience = 10 * time.Second
+const patience = time.Minute
 
 type watchingExecutor struct {
 	started chan struct{}

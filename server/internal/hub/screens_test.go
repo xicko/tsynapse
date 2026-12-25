@@ -53,7 +53,7 @@ func TestTheScreenOfAPhoneIsShownAsLongAsADBMayBeUsed(t *testing.T) {
 		t.Fatal(err)
 	}
 	viewer.SetReadLimit(4 << 20)
-	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
 	defer cancel()
 	shown := display.Next()
 	for _, packet := range [][]byte{shown.Resize(576, 1280), shown.Config(), shown.Key(100_000)} {

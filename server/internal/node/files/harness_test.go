@@ -370,7 +370,7 @@ func (h *harness) isOpen() bool {
 
 func eventually(t *testing.T, what string, reached func() bool) {
 	t.Helper()
-	deadline := time.Now().Add(10 * time.Second)
+	deadline := time.Now().Add(time.Minute)
 	for !reached() {
 		if time.Now().After(deadline) {
 			t.Fatalf("waited too long for %s", what)

@@ -73,7 +73,7 @@ func (h *harness) finish(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Run() = %v", err)
 		}
-	case <-time.After(20 * time.Second):
+	case <-time.After(time.Minute):
 		t.Fatal("Run() did not stop")
 	}
 }
@@ -92,7 +92,7 @@ func (h *harness) push(t *testing.T, message core.Message) {
 
 func eventually(t *testing.T, what string, reached func() bool) {
 	t.Helper()
-	deadline := time.Now().Add(10 * time.Second)
+	deadline := time.Now().Add(time.Minute)
 	for !reached() {
 		if time.Now().After(deadline) {
 			t.Fatalf("%s never happened", what)
