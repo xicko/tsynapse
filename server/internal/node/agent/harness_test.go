@@ -138,6 +138,16 @@ func (h *standInHub) received(sessionID string) []nodelink.AgentEvent {
 	return slices.Clone(h.events[sessionID])
 }
 
+func (h *standInHub) receivedOnce(holds func(event nodelink.AgentEvent) bool, sessionID string, from int) (events []nodelink.AgentEvent, next int) {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
+	all := h.events[sessionID]
+	if slices.ContainsFunc(all[from:], holds) {
+		events = slices.Clone(all)
+	}
+	return events, len(all)
+}
+
 func (h *standInHub) requests() []nodelink.AgentApproval {
 	h.mutex.Lock()
 	defer h.mutex.Unlock()
@@ -250,9 +260,10 @@ func (b *bench) start(request nodelink.AgentStart) string {
 func (b *bench) waitFor(sessionID, what string, holds func(event nodelink.AgentEvent) bool) []nodelink.AgentEvent {
 	b.t.Helper()
 	var events []nodelink.AgentEvent
+	looked := 0
 	agenttest.Eventually(b.t, what, func() bool {
-		events = b.hub.received(sessionID)
-		return slices.ContainsFunc(events, holds)
+		events, looked = b.hub.receivedOnce(holds, sessionID, looked)
+		return events != nil
 	})
 	return events
 }

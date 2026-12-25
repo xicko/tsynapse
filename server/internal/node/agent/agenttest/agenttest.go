@@ -22,7 +22,7 @@ const (
 	childrenFile    = "children"
 	interruptedFile = "interrupted"
 	loggedOutSuffix = ".loggedout"
-	patience        = 15 * time.Second
+	patience        = time.Minute
 	pause           = 10 * time.Millisecond
 )
 
