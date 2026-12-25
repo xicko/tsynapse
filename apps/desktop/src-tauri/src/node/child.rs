@@ -131,6 +131,7 @@ async fn forward(
 
 #[cfg(test)]
 mod tests {
+    #[cfg(unix)]
     use std::{sync::Barrier, thread};
 
     use tauri::async_runtime::block_on;

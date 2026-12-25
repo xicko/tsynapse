@@ -92,6 +92,10 @@ fn the_real_programs_start_report_and_end() {
             unreachable!();
         };
         assert!(reason.contains("reach the hub"), "{reason}");
+        assert!(
+            bench.messages.try_recv().is_err(),
+            "a message without a hub"
+        );
         let asked = Instant::now();
         block_on(bench.supervisor.end());
         assert!(asked.elapsed() < Duration::from_secs(5), "it was killed");
