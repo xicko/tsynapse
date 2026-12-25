@@ -1,6 +1,7 @@
 import type { MutationOptions } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 
+import { skillChoice } from '@/features/agents/skills/skill-queries';
 import { configChange } from '@/features/devices/device-config';
 import { jobSwitch } from '@/features/jobs/jobs-queries';
 import { noteRemoval } from '@/features/notes/notes-queries';
@@ -21,6 +22,7 @@ function restore(session: HubSession): void {
     if (mutationKey) queryClient.setMutationDefaults(mutationKey, options);
   };
   register(settingsChange(session));
+  register(skillChoice(session));
   register(configChange(session));
   register(jobSwitch(session));
   register(noteRemoval(session));

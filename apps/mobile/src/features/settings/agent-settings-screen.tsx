@@ -56,9 +56,9 @@ export function AgentSettingsScreen() {
         </Reveal>
         <Group>
           <Row
-            title="Accounts and limits"
-            detail="How much of each Claude and Codex account is used, and when it starts again"
-            onPress={() => router.push(limitsHref)}
+            title="Skills"
+            detail="Which of your skills the sessions of Codex know"
+            onPress={() => router.push('/settings/skills')}
           />
         </Group>
         <HandOverSettings goesOn={settings?.agentsGoOn === true} />
