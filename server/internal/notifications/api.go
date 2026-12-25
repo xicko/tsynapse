@@ -29,6 +29,7 @@ type Notification struct {
 	IconURL  string `json:"iconUrl,omitempty" format:"uri"`
 
 	DismissedAt *time.Time `json:"dismissedAt,omitempty" doc:"When it was opened or removed on its device"`
+	Silent      bool       `json:"silent,omitempty" doc:"True when it made no sound on its device, so that no other one shows a message for it"`
 }
 
 type MirrorInput struct {

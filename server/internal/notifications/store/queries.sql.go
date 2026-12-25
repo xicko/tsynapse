@@ -218,6 +218,7 @@ SELECT
     notifications.conversation,
     notifications.posted_at,
     notifications.dismissed_at,
+    notifications.silent,
     app_icons.app_name AS known_app_name,
     app_icons.icon_url,
     app_icons.recheck_at
@@ -245,6 +246,7 @@ type GetNotificationRow struct {
 	Conversation string
 	PostedAt     time.Time
 	DismissedAt  *time.Time
+	Silent       bool
 	KnownAppName *string
 	IconUrl      *string
 	RecheckAt    *time.Time
@@ -264,6 +266,7 @@ func (q *Queries) GetNotification(ctx context.Context, arg GetNotificationParams
 		&i.Conversation,
 		&i.PostedAt,
 		&i.DismissedAt,
+		&i.Silent,
 		&i.KnownAppName,
 		&i.IconUrl,
 		&i.RecheckAt,
@@ -375,6 +378,7 @@ SELECT
     notifications.conversation,
     notifications.posted_at,
     notifications.dismissed_at,
+    notifications.silent,
     app_icons.app_name AS known_app_name,
     app_icons.icon_url,
     app_icons.recheck_at
@@ -439,6 +443,7 @@ type ListNotificationsRow struct {
 	Conversation string
 	PostedAt     time.Time
 	DismissedAt  *time.Time
+	Silent       bool
 	KnownAppName *string
 	IconUrl      *string
 	RecheckAt    *time.Time
@@ -477,6 +482,7 @@ func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsPa
 			&i.Conversation,
 			&i.PostedAt,
 			&i.DismissedAt,
+			&i.Silent,
 			&i.KnownAppName,
 			&i.IconUrl,
 			&i.RecheckAt,

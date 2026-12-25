@@ -145,6 +145,7 @@ SELECT
     notifications.conversation,
     notifications.posted_at,
     notifications.dismissed_at,
+    notifications.silent,
     app_icons.app_name AS known_app_name,
     app_icons.icon_url,
     app_icons.recheck_at
@@ -167,6 +168,7 @@ SELECT
     notifications.conversation,
     notifications.posted_at,
     notifications.dismissed_at,
+    notifications.silent,
     app_icons.app_name AS known_app_name,
     app_icons.icon_url,
     app_icons.recheck_at

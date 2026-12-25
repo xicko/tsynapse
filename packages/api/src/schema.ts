@@ -3829,6 +3829,8 @@ export interface components {
       readonly platform: 'android' | 'windows' | 'macos' | 'linux';
       /** Format: date-time */
       readonly postedAt: string;
+      /** @description True when it made no sound on its device, so that no other one shows a message for it */
+      readonly silent?: boolean;
       readonly title?: string;
     };
     readonly NotificationContent: {

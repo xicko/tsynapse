@@ -40,6 +40,7 @@ type notification struct {
 	Body    string `json:"body"`
 
 	DismissedAt *time.Time `json:"dismissedAt"`
+	Silent      bool       `json:"silent"`
 }
 
 type note struct {
@@ -132,7 +133,8 @@ func (r *reader) notifications() source {
 		},
 		idOf: func(item notification) string { return item.ID },
 		describe: func(ctx context.Context, items []notification) ([]piece, error) {
-			foreign, err := fromOthers(ctx, r, items)
+			audible := slices.DeleteFunc(slices.Clone(items), func(item notification) bool { return item.Silent })
+			foreign, err := fromOthers(ctx, r, audible)
 			if err != nil || len(foreign) == 0 {
 				return nil, err
 			}

@@ -204,6 +204,17 @@ func TestANotificationNamesItsDeviceAndApp(t *testing.T) {
 	d.reads(Message{Title: "com.example.mail", Body: "Only a body"}, Message{Title: "My phone: Chat", Body: "Kim · Hello"})
 }
 
+func TestWhatMadeNoSoundOnItsPhoneIsNotShown(t *testing.T) {
+	t.Parallel()
+	d := newDesktop(t)
+	d.reads()
+	d.hub.answers["/notifications"] = `{"items":[
+		{"id":"2","deviceId":"phone","appId":"com.example.weather","title":"Rain","silent":true},
+		{"id":"1","deviceId":"phone","appId":"com.example.chat","appName":"Chat","title":"Kim","body":"Hello"}]}`
+	d.reads(Message{Title: "My phone: Chat", Body: "Kim · Hello"})
+	d.reads()
+}
+
 func TestAFinishedReminderIsShownOnce(t *testing.T) {
 	t.Parallel()
 	d := newDesktop(t)

@@ -4452,6 +4452,10 @@
             "format": "date-time",
             "type": "string"
           },
+          "silent": {
+            "description": "True when it made no sound on its device, so that no other one shows a message for it",
+            "type": "boolean"
+          },
           "title": {
             "maxLength": 1000,
             "type": "string"

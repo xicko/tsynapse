@@ -126,8 +126,13 @@ func TestWhatMadeNoSoundIsOnlyStored(t *testing.T) {
 	if outcomes(result) != outcomeStored || h.count(t) != 1 || len(h.Events.Published())-h.changes() != 1 {
 		t.Fatalf("answered %+v", result)
 	}
+	h.mirrorBatch(t, api, phone, h.batch(nil, item(2, map[string]any{"body": "Hello"})))
+	if listed := list(t, api, nil).Items; len(listed) != 2 || listed[0].Silent || !listed[1].Silent {
+		t.Fatalf("a computer cannot tell which one made no sound: %+v", listed)
+	}
+	pushed := len(h.Push.Sent())
 	h.removedAt(t, api, phone, 0, "weather")
-	if len(h.Push.Sent()) != 0 || len(h.Push.Withdrawn()) != 0 {
+	if pushed != 1 || len(h.Push.Sent()) != pushed || len(h.Push.Withdrawn()) != 0 {
 		t.Fatal("the other phones heard of it")
 	}
 }
