@@ -11,6 +11,8 @@ import (
 
 type hardwareCard struct {
 	name    string
+	model   string
+	id      string
 	medium  nodelink.CardMedium
 	address net.HardwareAddr
 	links   []int
@@ -49,6 +51,8 @@ type localNetwork struct {
 
 type card struct {
 	name     string
+	model    string
+	id       string
 	medium   nodelink.CardMedium
 	address  net.HardwareAddr
 	networks []localNetwork
@@ -61,7 +65,14 @@ func (s survey) usable() []card {
 			continue
 		}
 		if networks := s.networksOf(hardware); len(networks) > 0 {
-			cards = append(cards, card{name: hardware.name, medium: hardware.medium, address: hardware.address, networks: networks})
+			cards = append(cards, card{
+				name:     hardware.name,
+				model:    hardware.model,
+				id:       hardware.id,
+				medium:   hardware.medium,
+				address:  hardware.address,
+				networks: networks,
+			})
 		}
 	}
 	return cards

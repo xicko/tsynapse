@@ -56,6 +56,20 @@ func readCard(class fs.FS, name string, permanent map[int]net.HardwareAddr) (har
 	return found, true
 }
 
+func linuxChecks(class fs.FS, wired *card) []nodelink.WakeCheck {
+	if wired == nil {
+		return nil
+	}
+	found := nodelink.WakeCheck{Name: nodelink.WakeCheckMagicPacket, State: nodelink.WakeCheckUnknown, Card: wired.name}
+	switch attribute(class, wired.name, "device/power/wakeup") {
+	case "enabled":
+		found.State = nodelink.WakeCheckOK
+	case "disabled":
+		found.State = nodelink.WakeCheckMissing
+	}
+	return []nodelink.WakeCheck{found}
+}
+
 func attribute(class fs.FS, name, file string) string {
 	content, err := fs.ReadFile(class, path.Join(name, file))
 	if err != nil {

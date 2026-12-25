@@ -15,6 +15,7 @@ type view struct {
 	cards  map[string][]store.DeviceCard
 	places map[string]store.DevicePlace
 	known  []store.Device
+	ready  map[string]WakeReadiness
 	wakes  bool
 }
 
@@ -31,12 +32,16 @@ func (s *Service) view(ctx context.Context) (view, error) {
 	if err != nil {
 		return view{}, err
 	}
+	ready, err := s.readinessByDevice(ctx)
+	if err != nil {
+		return view{}, err
+	}
 	wakes, err := s.wakes(ctx)
 	if err != nil {
 		return view{}, err
 	}
 	caller, _ := identity.FromContext(ctx)
-	return view{caller: caller, cards: byDevice(cards), places: places, known: known, wakes: wakes}, nil
+	return view{caller: caller, cards: byDevice(cards), places: places, known: known, ready: ready, wakes: wakes}, nil
 }
 
 func (s *Service) mayLocate(caller identity.Caller, device store.Device) bool {
@@ -92,6 +97,9 @@ func (s *Service) toDevice(row store.GetDeviceRow, seen view) Device {
 	}
 	if row.Device.Os != "" && !isPhone(row.Device.Os) && !device.HostsHub {
 		device.WakeHelp = &help
+		if readiness, isRead := seen.ready[row.Device.ID]; isRead {
+			device.WakeReadiness = &readiness
+		}
 	}
 	return device
 }

@@ -197,6 +197,20 @@ WHERE device_cards.device_id = @device_id
         ))
     );
 
+-- name: ListWakeReadiness :many
+SELECT * FROM device_wake_readiness;
+
+-- name: StoreWakeReadiness :one
+WITH before AS (
+    SELECT checks FROM device_wake_readiness WHERE device_id = @device_id
+)
+INSERT INTO device_wake_readiness AS stored (device_id, checks, read_at)
+SELECT devices.id, @checks, @read_at FROM devices WHERE devices.id = @device_id AND devices.removed_at IS NULL
+ON CONFLICT (device_id) DO UPDATE
+SET checks = excluded.checks,
+    read_at = excluded.read_at
+RETURNING ((SELECT before.checks FROM before) IS DISTINCT FROM stored.checks)::boolean AS is_changed;
+
 -- name: StoreADBPort :execrows
 INSERT INTO device_adb_ports (device_id, port, source, wireless_debugging, found_at)
 VALUES (@device_id, @port, @source, @wireless_debugging, @found_at)

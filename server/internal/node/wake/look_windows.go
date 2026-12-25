@@ -56,6 +56,8 @@ func readHardware() ([]hardwareCard, error) {
 		}
 		cards = append(cards, hardwareCard{
 			name:    windows.UTF16ToString(row.Alias[:]),
+			model:   windows.UTF16ToString(row.Description[:]),
+			id:      row.InterfaceGuid.String(),
 			medium:  medium,
 			address: slices.Clone(net.HardwareAddr(row.PermanentPhysicalAddress[:macAddressLength])),
 			links:   []int{int(row.InterfaceIndex)},

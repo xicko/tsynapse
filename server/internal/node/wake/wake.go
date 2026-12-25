@@ -17,6 +17,7 @@ import (
 type Executor struct {
 	system string
 	look   func(ctx context.Context) (survey, error)
+	read   func(ctx context.Context, wired *card) []nodelink.WakeCheck
 	open   func(ctx context.Context, target outlet) (net.Conn, error)
 	pathTo func(ctx context.Context, address netip.Addr) (directPath, error)
 	logger *slog.Logger
@@ -24,7 +25,7 @@ type Executor struct {
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
 	client := &local.Client{Socket: settings.TailscaleSocket, UseSocketOnly: settings.TailscaleSocket != ""}
-	return &Executor{system: runtime.GOOS, look: look, open: openBroadcast, pathTo: tailnet{client: client}.pathTo, logger: logger}
+	return &Executor{system: runtime.GOOS, look: look, read: readSettings, open: openBroadcast, pathTo: tailnet{client: client}.pathTo, logger: logger}
 }
 
 func (e *Executor) Capability() nodelink.Capability {

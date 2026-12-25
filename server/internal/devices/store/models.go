@@ -58,3 +58,9 @@ type DeviceWake struct {
 	CameOnline  bool
 	Sure        bool
 }
+
+type DeviceWakeReadiness struct {
+	DeviceID string
+	Checks   []byte
+	ReadAt   time.Time
+}

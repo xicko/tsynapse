@@ -4,6 +4,7 @@ import (
 	"context"
 	"reflect"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node"
@@ -20,20 +21,38 @@ const (
 
 func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
 	e.askForLocalNetwork(ctx)
-	reports := reporter{executor: e, hub: hub}
+	cards := reporter{executor: e, hub: hub}
+	var reports sync.WaitGroup
+	reports.Go(func() { e.keepReporting(ctx, "the network cards", lookInterval, cards.report) })
+	reports.Go(func() {
+		e.keepReporting(ctx, "whether this computer can be woken", readInterval, func(ctx context.Context) error {
+			return e.reportReadiness(ctx, hub)
+		})
+	})
+	reports.Wait()
+	return nil
+}
+
+func (e *Executor) keepReporting(ctx context.Context, what string, interval time.Duration, report func(ctx context.Context) error) {
+	problem := ""
 	for {
-		err := reports.report(ctx)
-		if nodelink.HasCode(err, nodelink.CodeUnknownMethod) {
-			return nil
+		err := report(ctx)
+		if ctx.Err() != nil || nodelink.HasCode(err, nodelink.CodeUnknownMethod) {
+			return
 		}
-		reports.log(ctx, err)
-		pause := lookInterval
+		pause := interval
+		current := ""
 		if err != nil {
 			pause = retryInterval
+			current = err.Error()
 		}
+		if current != "" && current != problem {
+			e.logger.Warn("report "+what, "error", err)
+		}
+		problem = current
 		select {
 		case <-ctx.Done():
-			return nil
+			return
 		case <-time.After(pause):
 		}
 	}
@@ -44,7 +63,6 @@ type reporter struct {
 	hub        node.Caller
 	reported   nodelink.WakeCards
 	reportedAt time.Time
-	problem    string
 }
 
 func (r *reporter) report(ctx context.Context) error {
@@ -66,20 +84,6 @@ func (r *reporter) report(ctx context.Context) error {
 	r.reported = current
 	r.reportedAt = time.Now()
 	return nil
-}
-
-func (r *reporter) log(ctx context.Context, err error) {
-	if ctx.Err() != nil {
-		return
-	}
-	problem := ""
-	if err != nil {
-		problem = err.Error()
-	}
-	if problem != "" && problem != r.problem {
-		r.executor.logger.Warn("report the network cards", "error", err)
-	}
-	r.problem = problem
 }
 
 func (s survey) report() nodelink.WakeCards {

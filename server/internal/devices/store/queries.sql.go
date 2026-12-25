@@ -613,6 +613,30 @@ func (q *Queries) ListSyncedDevices(ctx context.Context) ([]Device, error) {
 	return items, nil
 }
 
+const listWakeReadiness = `-- name: ListWakeReadiness :many
+SELECT device_id, checks, read_at FROM device_wake_readiness
+`
+
+func (q *Queries) ListWakeReadiness(ctx context.Context) ([]DeviceWakeReadiness, error) {
+	rows, err := q.db.Query(ctx, listWakeReadiness)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DeviceWakeReadiness{}
+	for rows.Next() {
+		var i DeviceWakeReadiness
+		if err := rows.Scan(&i.DeviceID, &i.Checks, &i.ReadAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockDevice = `-- name: LockDevice :execrows
 SELECT id FROM devices WHERE id = $1 AND removed_at IS NULL FOR NO KEY UPDATE
 `
@@ -955,4 +979,29 @@ func (q *Queries) StorePlace(ctx context.Context, arg StorePlaceParams) error {
 		arg.SeenAt,
 	)
 	return err
+}
+
+const storeWakeReadiness = `-- name: StoreWakeReadiness :one
+WITH before AS (
+    SELECT checks FROM device_wake_readiness WHERE device_id = $3
+)
+INSERT INTO device_wake_readiness AS stored (device_id, checks, read_at)
+SELECT devices.id, $1, $2 FROM devices WHERE devices.id = $3 AND devices.removed_at IS NULL
+ON CONFLICT (device_id) DO UPDATE
+SET checks = excluded.checks,
+    read_at = excluded.read_at
+RETURNING ((SELECT before.checks FROM before) IS DISTINCT FROM stored.checks)::boolean AS is_changed
+`
+
+type StoreWakeReadinessParams struct {
+	Checks   []byte
+	ReadAt   time.Time
+	DeviceID string
+}
+
+func (q *Queries) StoreWakeReadiness(ctx context.Context, arg StoreWakeReadinessParams) (bool, error) {
+	row := q.db.QueryRow(ctx, storeWakeReadiness, arg.Checks, arg.ReadAt, arg.DeviceID)
+	var is_changed bool
+	err := row.Scan(&is_changed)
+	return is_changed, err
 }

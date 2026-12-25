@@ -56,12 +56,13 @@ type Device struct {
 	PowerChange  *PowerChange  `json:"powerChange,omitempty" doc:"The last request to sleep, shut down or restart, until it is back or for fifteen minutes"`
 	NetworkCards []NetworkCard `json:"networkCards,omitempty" nullable:"false" doc:"Found automatically, the best one first. Waking uses them unless config.macAddress is set"`
 
-	Place           *Place      `json:"place,omitempty" doc:"The real network it is on, or was on last while it is off. Only for a caller of its owner"`
-	Connection      *Connection `json:"connection,omitempty" doc:"How the hub reaches it. Only for a caller of its owner, and while it is online"`
-	WakeHelp        *WakeHelp   `json:"wakeHelp,omitempty" doc:"Who would wake it now. Only for a computer, and not for the one that the hub runs on"`
-	ExitNode        bool        `json:"exitNode,omitempty" doc:"Other devices may send all their traffic through it"`
-	OfferedNetworks []string    `json:"offeredNetworks,omitempty" nullable:"false" doc:"Networks that other devices reach through it"`
-	JoinedAt        *time.Time  `json:"joinedAt,omitempty" doc:"Since when it belongs to the tailnet"`
+	Place           *Place         `json:"place,omitempty" doc:"The real network it is on, or was on last while it is off. Only for a caller of its owner"`
+	Connection      *Connection    `json:"connection,omitempty" doc:"How the hub reaches it. Only for a caller of its owner, and while it is online"`
+	WakeHelp        *WakeHelp      `json:"wakeHelp,omitempty" doc:"Who would wake it now. Only for a computer, and not for the one that the hub runs on"`
+	WakeReadiness   *WakeReadiness `json:"wakeReadiness,omitempty" doc:"What its node read about being woken while it was on. Only for a computer, and not for the one that the hub runs on"`
+	ExitNode        bool           `json:"exitNode,omitempty" doc:"Other devices may send all their traffic through it"`
+	OfferedNetworks []string       `json:"offeredNetworks,omitempty" nullable:"false" doc:"Networks that other devices reach through it"`
+	JoinedAt        *time.Time     `json:"joinedAt,omitempty" doc:"Since when it belongs to the tailnet"`
 }
 
 type Wake struct {

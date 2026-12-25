@@ -99,6 +99,7 @@ func (s *Service) LinkHandlers(nodeID string) map[string]nodelink.Handler {
 	return map[string]nodelink.Handler{
 		nodelink.MethodBatteryReport: s.batteryHandler(nodeID),
 		nodelink.MethodWakeCards:     s.cardsHandler(nodeID),
+		nodelink.MethodWakeReadiness: s.readinessHandler(nodeID),
 		nodelink.MethodPowerOffer:    s.offerHandler(nodeID),
 		nodelink.MethodPowerFailed:   s.failureHandler(nodeID),
 	}

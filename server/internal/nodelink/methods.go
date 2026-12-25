@@ -40,7 +40,8 @@ const (
 	MethodNotificationsMirror      = "notifications.mirror"
 	MethodNotificationsMirrorBatch = "notifications.mirrorBatch"
 
-	MethodWakeCards = "wake.cards"
+	MethodWakeCards     = "wake.cards"
+	MethodWakeReadiness = "wake.readiness"
 
 	MethodPowerOffer  = "power.offer"
 	MethodPowerFailed = "power.failed"
@@ -197,6 +198,36 @@ type WakeNetwork struct {
 type WakeCards struct {
 	Cards    []WakeCard    `json:"cards"`
 	Networks []WakeNetwork `json:"networks,omitempty"`
+}
+
+type WakeCheckName string
+
+const (
+	WakeCheckCable         WakeCheckName = "cable"
+	WakeCheckNetworkAccess WakeCheckName = "network-access"
+	WakeCheckMagicPacket   WakeCheckName = "magic-packet"
+	WakeCheckMayWake       WakeCheckName = "may-wake"
+	WakeCheckFastStartup   WakeCheckName = "fast-startup"
+	WakeCheckBattery       WakeCheckName = "battery"
+)
+
+type WakeCheckState string
+
+const (
+	WakeCheckOK      WakeCheckState = "ok"
+	WakeCheckMissing WakeCheckState = "missing"
+	WakeCheckLimited WakeCheckState = "limited"
+	WakeCheckUnknown WakeCheckState = "unknown"
+)
+
+type WakeCheck struct {
+	Name  WakeCheckName  `json:"name"`
+	State WakeCheckState `json:"state"`
+	Card  string         `json:"card,omitempty"`
+}
+
+type WakeReadiness struct {
+	Checks []WakeCheck `json:"checks"`
 }
 
 type WakeSend struct {

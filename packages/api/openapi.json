@@ -2482,6 +2482,10 @@
           "wakeHelp": {
             "$ref": "#/components/schemas/WakeHelp",
             "description": "Who would wake it now. Only for a computer, and not for the one that the hub runs on"
+          },
+          "wakeReadiness": {
+            "$ref": "#/components/schemas/WakeReadiness",
+            "description": "What its node read about being woken while it was on. Only for a computer, and not for the one that the hub runs on"
           }
         },
         "required": [
@@ -6352,6 +6356,34 @@
         ],
         "type": "object"
       },
+      "WakeCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "card": {
+            "description": "The network card that it is about",
+            "type": "string"
+          },
+          "name": {
+            "description": "cable, network-access, magic-packet, may-wake, fast-startup or battery. A newer node may add others",
+            "type": "string"
+          },
+          "state": {
+            "description": "limited when waking works, but not always",
+            "enum": [
+              "ok",
+              "missing",
+              "limited",
+              "unknown"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "state"
+        ],
+        "type": "object"
+      },
       "WakeHelp": {
         "additionalProperties": false,
         "properties": {
@@ -6381,6 +6413,37 @@
         "required": [
           "chance",
           "helpers"
+        ],
+        "type": "object"
+      },
+      "WakeReadiness": {
+        "additionalProperties": false,
+        "properties": {
+          "checks": {
+            "description": "In the order in which they should be put right",
+            "items": {
+              "$ref": "#/components/schemas/WakeCheck"
+            },
+            "type": "array"
+          },
+          "readAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "state": {
+            "description": "not-ready when a check is missing, unknown when a check could not be read",
+            "enum": [
+              "ready",
+              "not-ready",
+              "unknown"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "checks",
+          "readAt"
         ],
         "type": "object"
       },

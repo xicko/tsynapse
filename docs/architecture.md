@@ -317,6 +317,24 @@ A node with `wake` tells the hub which network cards its computer has, with `wak
 - **A rooted phone finds neighbours, too.** At most once an hour it asks `GET /devices/{id}/neighbours` which computers have no address, pings each one that is on the same Wi-Fi through Tailscale, and reads the table of neighbours with root. Tailscale does not tell other programs on Android which way it takes. So the phone looks into the connections of the kernel for one between itself and the port of Tailscale on that computer, and believes a card only then. `PUT` on the same path brings the result. An older hub does not know the path, and the phone asks again an hour later.
 - **macOS asks before a program may use the local network.** The node opens a socket when it starts, without sending anything, so the question comes while somebody is at the computer. If it was refused, waking fails and says where to allow it.
 
+### Whether a computer is ready to wake
+
+While a computer is on, its node reads whether a packet could wake it, at each link and every 15 minutes, and tells the hub with `wake.readiness`. The hub keeps the last answer with its time, also while the computer is off, and sends `device.updated` only when it changed. `wakeReadiness` of a device has the checks in the order in which they should be put right. Each one is `ok`, `missing`, `limited` or `unknown`.
+
+| Check            | System         | What it says                                                       | Where it is read                                                                                     |
+| ---------------- | -------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `cable`          | all            | A wired card is in use. Only Wi-Fi is `limited` on a Mac           | The cards from above                                                                                 |
+| `network-access` | macOS          | "Wake for network access" is on with the power adapter             | `womp` in `pmset -g custom`                                                                          |
+| `battery`        | macOS, laptops | It also wakes on battery. `limited` when it does not               | `womp` below "Battery Power"                                                                         |
+| `magic-packet`   | Linux, Windows | The card listens for the packet                                    | Linux: `/sys/class/net/<card>/device/power/wakeup`. Windows: `*WakeOnMagicPacket` of the card in the registry, or `*ModernStandbyWoLMagicPacket` on a computer with Modern Standby |
+| `may-wake`       | Windows        | "Allow this device to wake the computer" is on                     | `DevicePowerEnumDevices`                                                                             |
+| `fast-startup`   | Windows        | Fast Startup is off, so the computer can be woken after a shutdown | `HiberbootEnabled` in the registry, and its policy. It counts only while there is a hibernation file |
+
+- **The node only reads.** It changes no setting and needs no administrator. The app shows the exact place or the command, and the owner changes it.
+- **What could not be read is `unknown`, and the computer is then never called ready.** One missing check makes it `not-ready`. A limit is only a note.
+- **The firmware is not covered.** No system tells a normal program whether the BIOS or UEFI leaves the card powered. The app says so below the result.
+- **Nothing of this decides about a wake.** The hub sends the packets anyway, because a check can be wrong.
+
 ## Turning computers off
 
 A node with `power` tells the hub with `power.offer` what its computer can do of `sleep`, `shut-down`, `restart` and `lock`, and the reason for each one that is missing. It looks once a minute and tells only changes. An old hub does not know the method, and the node then asks no more until the next link.

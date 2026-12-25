@@ -15,19 +15,34 @@ import (
 )
 
 type hubOfReports struct {
-	mutex   sync.Mutex
-	reports []nodelink.WakeCards
-	answer  error
+	mutex           sync.Mutex
+	reports         []nodelink.WakeCards
+	answer          error
+	readiness       []string
+	readinessAnswer error
 }
 
 func (h *hubOfReports) Call(_ context.Context, method string, parameters, _ any) error {
 	h.mutex.Lock()
 	defer h.mutex.Unlock()
-	if method != nodelink.MethodWakeCards {
+	switch method {
+	case nodelink.MethodWakeCards:
+		h.reports = append(h.reports, parameters.(nodelink.WakeCards))
+		return h.answer
+	case nodelink.MethodWakeReadiness:
+		h.readiness = append(h.readiness, wordsOf(parameters.(nodelink.WakeReadiness).Checks))
+		return h.readinessAnswer
+	default:
 		return errors.New("unexpected method " + method)
 	}
-	h.reports = append(h.reports, parameters.(nodelink.WakeCards))
-	return h.answer
+}
+
+func (h *hubOfReports) takeReadiness(answer error) []string {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
+	taken := h.readiness
+	h.readiness, h.readinessAnswer = nil, answer
+	return taken
 }
 
 func (h *hubOfReports) take(answer error) []nodelink.WakeCards {
@@ -66,7 +81,11 @@ func oneCard(t *testing.T, address string) survey {
 
 func startReporting(t *testing.T, cards *changingCards, hub *hubOfReports) <-chan error {
 	t.Helper()
-	executor := &Executor{look: cards.look, logger: slog.New(slog.DiscardHandler)}
+	executor := &Executor{
+		look:   cards.look,
+		read:   func(context.Context, *card) []nodelink.WakeCheck { return nil },
+		logger: slog.New(slog.DiscardHandler),
+	}
 	ended := make(chan error, 1)
 	go func() { ended <- executor.Run(t.Context(), hub) }()
 	synctest.Wait()
@@ -134,6 +153,7 @@ func TestAnOldHubIsNotAskedAgain(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		cards, hub := &changingCards{found: oneCard(t, "192.0.2.17/24")}, &hubOfReports{}
 		hub.take(nodelink.Errorf(nodelink.CodeUnknownMethod, "unknown method"))
+		hub.takeReadiness(nodelink.Errorf(nodelink.CodeUnknownMethod, "unknown method"))
 		ended := startReporting(t, cards, hub)
 		select {
 		case err := <-ended:

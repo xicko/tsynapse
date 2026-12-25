@@ -2903,6 +2903,8 @@ export interface components {
       readonly tags: readonly string[];
       /** @description Who would wake it now. Only for a computer, and not for the one that the hub runs on */
       readonly wakeHelp?: components['schemas']['WakeHelp'];
+      /** @description What its node read about being woken while it was on. Only for a computer, and not for the one that the hub runs on */
+      readonly wakeReadiness?: components['schemas']['WakeReadiness'];
     };
     readonly DeviceApp: {
       /** @description Known when the app sent a notification to this hub before */
@@ -4384,6 +4386,17 @@ export interface components {
       /** @description True when a computer on the same network sent the packets. Otherwise they may have missed the device */
       readonly sure: boolean;
     };
+    readonly WakeCheck: {
+      /** @description The network card that it is about */
+      readonly card?: string;
+      /** @description cable, network-access, magic-packet, may-wake, fast-startup or battery. A newer node may add others */
+      readonly name: string;
+      /**
+       * @description limited when waking works, but not always
+       * @enum {string}
+       */
+      readonly state: 'ok' | 'missing' | 'limited' | 'unknown';
+    };
     readonly WakeHelp: {
       /**
        * @description likely when a computer on its network is connected now, unsure when only computers elsewhere are, no-card when its network card is not known, no-node when no other computer can send the packets now, turned-off when waking is off in the settings
@@ -4394,6 +4407,17 @@ export interface components {
       readonly helpers: readonly string[];
       /** @description The computer that was last on the network of the device. Only when none there can send the packets now */
       readonly lastBeside?: components['schemas']['LastBeside'];
+    };
+    readonly WakeReadiness: {
+      /** @description In the order in which they should be put right */
+      readonly checks: readonly components['schemas']['WakeCheck'][];
+      /** Format: date-time */
+      readonly readAt: string;
+      /**
+       * @description not-ready when a check is missing, unknown when a check could not be read
+       * @enum {string}
+       */
+      readonly state: 'ready' | 'not-ready' | 'unknown';
     };
     readonly WithheldCapability: {
       /** @enum {string} */
@@ -4598,7 +4622,9 @@ export type WaitingFile = components['schemas']['WaitingFile'];
 export type WaitingMessage = components['schemas']['WaitingMessage'];
 export type WaitingMessageList = components['schemas']['WaitingMessageList'];
 export type Wake = components['schemas']['Wake'];
+export type WakeCheck = components['schemas']['WakeCheck'];
 export type WakeHelp = components['schemas']['WakeHelp'];
+export type WakeReadiness = components['schemas']['WakeReadiness'];
 export type WithheldCapability = components['schemas']['WithheldCapability'];
 export type $defs = Record<string, never>;
 export interface operations {
