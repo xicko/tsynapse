@@ -1186,7 +1186,10 @@ export interface paths {
     };
     readonly get?: never;
     readonly put?: never;
-    /** Mirror a notification from the calling device */
+    /**
+     * Mirror a notification from the calling device
+     * @deprecated
+     */
     readonly post: operations['mirror-notification'];
     readonly delete?: never;
     readonly options?: never;

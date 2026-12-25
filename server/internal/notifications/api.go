@@ -178,7 +178,7 @@ type ChooseSummaryAppInput struct {
 }
 
 func (s *Service) Register(api huma.API, _ chi.Router) {
-	huma.Register(api, core.Operation("mirror-notification", http.MethodPost, "/devices/{deviceId}/notifications", tag, "Mirror a notification from the calling device", http.StatusOK), s.mirror)
+	huma.Register(api, core.ServedUntil("2027-06-30", core.Operation("mirror-notification", http.MethodPost, "/devices/{deviceId}/notifications", tag, "Mirror a notification from the calling device", http.StatusOK)), s.mirror)
 	huma.Register(api, batchOperation(api), s.mirrorBatch)
 	huma.Register(api, core.Operation("remove-notifications", http.MethodPost, "/devices/{deviceId}/notification-removals", tag, "Say which notifications were opened or removed on the calling device", http.StatusNoContent), s.remove)
 	huma.Register(api, core.Operation("list-notifications", http.MethodGet, "/notifications", tag, "List mirrored notifications, the last shown first", http.StatusOK), s.list)

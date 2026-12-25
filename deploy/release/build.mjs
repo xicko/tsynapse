@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { commitName } from '../../scripts/commit-name.cjs';
+import { markRelease } from '../../scripts/last-release.mjs';
 import { buildApps, hasNewKey, planApps, planMacApp, summaryOf } from './apps.mjs';
 import { archiveOptions, writeChecksums, writeManifest } from './contents.mjs';
 import { checkVersion, goBuild, programs } from './programs.mjs';
@@ -67,6 +68,11 @@ async function build({ version, signer, plan, onlyMacos }) {
   return archive;
 }
 
+function tellMark(mark, version) {
+  if (mark) console.log(`Git on this computer marks this commit as ${mark}`);
+  else console.error(`release: Git could not mark ${version}, so pnpm check:contract misses it`);
+}
+
 async function release({ version, install, host: named, unsigned, desktop, ...options }) {
   if (named !== undefined && !install) throw new Error('--host belongs to --install');
   refuseUncommitted();
@@ -92,6 +98,7 @@ async function release({ version, install, host: named, unsigned, desktop, ...op
   if (!host) return 0;
   const status = await installOn(host, archive);
   if (status !== 0) console.error(`release: ${explainStatus(host, status)}`);
+  else if (!onlyMacos) tellMark(markRelease(root, chosen), chosen);
   return status;
 }
 

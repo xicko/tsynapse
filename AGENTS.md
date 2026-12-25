@@ -30,9 +30,9 @@ pnpm check            # everything CI runs that needs no database
 pnpm server:db        # Postgres for development and tests, on 127.0.0.1:54820
 pnpm server:test      # Go tests, with the race detector
 pnpm server:hub       # the hub on 127.0.0.1:7420 with the development identity
-pnpm generate         # sqlc, the OpenAPI document and the TypeScript client
-pnpm verify --quick   # what your change touches, the gate before a merge
-pnpm verify --all     # everything the workflows run, once on main before a release
+pnpm generate         # sqlc, the OpenAPI document, the link of the nodes and the TypeScript client
+pnpm check:contract   # whether the last release still works with both contracts
+pnpm verify           # everything the workflows run, the gate before a merge
 ```
 
 ## Verify
@@ -82,8 +82,8 @@ For both:
 
 ## Server
 
-- **REST is the source of truth.** Every route lives under `/api/v1`, is registered with Huma and appears in the OpenAPI document. A breaking change gets a new version, never an edit to v1.
-- **Contract first.** `api.go` defines the operations and types. Changing it means running `pnpm generate` and committing the result.
+- **REST is the source of truth.** Every route lives under `/api/v1`, is registered with Huma and appears in the OpenAPI document. A breaking change gets a new version, never an edit to v1. Older apps and nodes are served for 90 days, see [docs/versions.md](docs/versions.md).
+- **Contract first.** `api.go` defines the operations and types. Changing it means running `pnpm generate`, committing the result, and `pnpm check:contract`. The messages between a node and the hub have a contract too, in `server/internal/linkcontract`.
 - **Errors are RFC 9457 problem details**, through `huma.Error4xx` helpers.
 - **Lists use cursors**: `limit` and `cursor` in, `items` and `nextCursor` out.
 - **Timestamps are RFC 3339 in UTC.** IDs are UUIDv7, except Tailscale's own device ids.

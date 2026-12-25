@@ -12,6 +12,7 @@
     "check": "pnpm check:scripts && pnpm check:size && pnpm format:check && turbo run lint typecheck test",
     "check:comments": "node scripts/check-comments.mjs",
     "check:size": "node scripts/check-size.mjs",
+    "check:contract": "node scripts/check-contract.mjs",
     "check:scripts": "node --test \"scripts/**/*.test.mjs\" \"deploy/**/*.test.mjs\"",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

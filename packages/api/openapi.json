@@ -11954,6 +11954,7 @@
     },
     "/devices/{deviceId}/notifications": {
       "post": {
+        "deprecated": true,
         "operationId": "mirror-notification",
         "parameters": [
           {
@@ -12001,7 +12002,8 @@
         "summary": "Mirror a notification from the calling device",
         "tags": [
           "notifications"
-        ]
+        ],
+        "x-sunset": "2027-06-30"
       }
     },
     "/devices/{deviceId}/notifications/batch": {
