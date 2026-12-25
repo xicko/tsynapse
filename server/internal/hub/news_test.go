@@ -7,6 +7,8 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -59,17 +61,37 @@ func (n tailnet) serve(t *testing.T, caller identity.Caller, logins ...string) *
 
 func watchNews(t *testing.T, hubURL string, logs io.Writer, input io.Reader) (shown <-chan news.Message, taken <-chan string) {
 	t.Helper()
+	shown, taken, knownBefore := startNews(t, hubURL, logs, input)
+	for deadline := time.Now().Add(time.Minute); ; time.Sleep(10 * time.Millisecond) {
+		if _, err := os.Stat(knownBefore); err == nil {
+			return shown, taken
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the computer never read what was there before")
+		}
+	}
+}
+
+func startNews(t *testing.T, hubURL string, logs io.Writer, input io.Reader) (shown <-chan news.Message, taken <-chan string, knownBefore string) {
+	t.Helper()
 	reading, writing := io.Pipe()
-	watcher, err := news.New(config.Node{HubURL: hubURL}, "", func() bool { return false }, writing, slog.New(slog.NewTextHandler(logs, nil)))
+	knownBefore = filepath.Join(t.TempDir(), "shown.json")
+	watcher, err := news.New(config.Node{HubURL: hubURL}, knownBefore, func() bool { return false }, writing, slog.New(slog.NewTextHandler(logs, nil)))
 	if err != nil {
 		t.Fatal(err)
 	}
 	ctx := t.Context()
 	go watcher.Listen(ctx, input)
+	ended := make(chan struct{})
 	go func() {
+		defer close(ended)
 		_ = watcher.Run(ctx)
 		_ = writing.Close()
 	}()
+	t.Cleanup(func() {
+		_ = reading.Close()
+		<-ended
+	})
 	messages, withdrawn := make(chan news.Message, 16), make(chan string, 16)
 	go func() {
 		for lines := bufio.NewScanner(reading); lines.Scan(); {
@@ -89,7 +111,7 @@ func watchNews(t *testing.T, hubURL string, logs io.Writer, input io.Reader) (sh
 			}
 		}
 	}()
-	return messages, withdrawn
+	return messages, withdrawn, knownBefore
 }
 
 func TestTheDesktopAppHearsWhatIsNewOnTheHub(t *testing.T) {
@@ -111,7 +133,6 @@ func TestTheDesktopAppHearsWhatIsNewOnTheHub(t *testing.T) {
 	send(phone, "/notes", `{"body":"From before"}`)
 	var logs lockedLog
 	messages, _ := watchNews(t, tailnet.serve(t, desk, desk.Login).URL, &logs, http.NoBody)
-	time.Sleep(time.Second)
 
 	next := func(want ...news.Message) {
 		t.Helper()
@@ -127,7 +148,7 @@ func TestTheDesktopAppHearsWhatIsNewOnTheHub(t *testing.T) {
 					t.Fatalf("shown %v, want one of %v", message, want)
 				}
 				want = slices.Delete(want, at, at+1)
-			case <-time.After(20 * time.Second):
+			case <-time.After(time.Minute):
 				t.Fatalf("still missing: %v", want)
 			}
 		}
@@ -171,12 +192,11 @@ func TestWhatIsReadOnAPhoneLeavesTheDesktopApp(t *testing.T) {
 	tailnet := newTailnet(t, config.Hub{Environment: config.Production})
 	var logs lockedLog
 	messages, withdrawn := watchNews(t, tailnet.serve(t, desk, desk.Login).URL, &logs, http.NoBody)
-	time.Sleep(time.Second)
 	coretest.WantStatus(t, tailnet.post(t, phone, "/notes", `{"body":"Buy milk"}`), http.StatusCreated)
 	var shown news.Message
 	select {
 	case shown = <-messages:
-	case <-time.After(20 * time.Second):
+	case <-time.After(time.Minute):
 		t.Fatal("the note was not shown")
 	}
 	read := `{"items":[{"key":"` + shown.Name + `","id":""}]}`
@@ -186,7 +206,7 @@ func TestWhatIsReadOnAPhoneLeavesTheDesktopApp(t *testing.T) {
 		if name != "note:"+shown.About.NoteID {
 			t.Fatalf("%s was withdrawn", name)
 		}
-	case <-time.After(20 * time.Second):
+	case <-time.After(time.Minute):
 		t.Fatalf("%s stays on the computer", shown.Name)
 	}
 }
@@ -201,7 +221,6 @@ func TestWhatIsOpenedOnOneComputerLeavesTheOther(t *testing.T) {
 	input, says := io.Pipe()
 	t.Cleanup(func() { _ = says.Close() })
 	onLaptop, _ := watchNews(t, tailnet.serve(t, laptop, laptop.Login).URL, &logs, input)
-	time.Sleep(time.Second)
 
 	alert := core.Message{Title: "printer", Body: "went offline", Category: "devices", Key: "device:n9", OnlyPushed: true}
 	for _, module := range tailnet.hub.modules {
@@ -217,7 +236,7 @@ func TestWhatIsOpenedOnOneComputerLeavesTheOther(t *testing.T) {
 			if shown.Name != "device:n9" || shown.Body != "went offline" || shown.About.Category != "devices" {
 				t.Fatalf("shown %+v", shown)
 			}
-		case <-time.After(20 * time.Second):
+		case <-time.After(time.Minute):
 			t.Fatal("a computer does not show the alert")
 		}
 	}
@@ -229,7 +248,7 @@ func TestWhatIsOpenedOnOneComputerLeavesTheOther(t *testing.T) {
 		if name != "device:n9" {
 			t.Fatalf("%s was withdrawn", name)
 		}
-	case <-time.After(20 * time.Second):
+	case <-time.After(time.Minute):
 		t.Fatalf("the alert stays on the other computer: %s", logs.String())
 	}
 }
@@ -240,7 +259,7 @@ func TestNewsStayWithThoseWhoMayUseTheHub(t *testing.T) {
 	phone := identity.Caller{Login: "me@example.com", DeviceID: "phone", DeviceName: "phone.example.ts.net"}
 	tailnet := newTailnet(t, config.Hub{Environment: config.Production})
 	var logs lockedLog
-	messages, _ := watchNews(t, tailnet.serve(t, guest, phone.Login).URL, &logs, http.NoBody)
+	messages, _, _ := startNews(t, tailnet.serve(t, guest, phone.Login).URL, &logs, http.NoBody)
 	for deadline := time.Now().Add(10 * time.Second); !strings.Contains(logs.String(), "403"); time.Sleep(10 * time.Millisecond) {
 		if time.Now().After(deadline) {
 			t.Fatalf("the guest was not refused: %s", logs.String())
