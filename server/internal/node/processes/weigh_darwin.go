@@ -13,25 +13,16 @@ const (
 	usageVersion  = 1
 )
 
-type usageOfProcess struct {
-	id                 [16]byte
-	user               uint64
-	system             uint64
-	idleWakeUps        uint64
-	interruptWakeUps   uint64
-	pageIns            uint64
-	wired              uint64
-	resident           uint64
-	footprint          uint64
-	started            uint64
-	exited             uint64
-	reapedUser         uint64
-	reapedSystem       uint64
-	reapedIdleWakeUps  uint64
-	reapedInterrupts   uint64
-	reapedPageIns      uint64
-	reapedElapsedTicks uint64
-}
+const (
+	usedByUser         = 2
+	usedBySystem       = 3
+	usedFootprint      = 9
+	usedByReapedUser   = 12
+	usedByReapedSystem = 13
+	usageFields        = 18
+)
+
+type usageOfProcess [usageFields]uint64
 
 type clockRate struct {
 	numerator   uint32
@@ -39,7 +30,7 @@ type clockRate struct {
 }
 
 type usageReader struct {
-	read func(process, version int32, usage *usageOfProcess) int32
+	read func(process, version int, usage *usageOfProcess) int32
 	rate clockRate
 }
 
@@ -73,11 +64,11 @@ func weigh(process member) (member, bool) {
 		return process, false
 	}
 	var used usageOfProcess
-	if reader.read(int32(process.id), usageVersion, &used) != 0 {
+	if reader.read(process.id, usageVersion, &used) != 0 {
 		return process, false
 	}
-	process.spent = reader.since(used.user + used.system)
-	process.reaped = reader.since(used.reapedUser + used.reapedSystem)
-	process.memory = bounded(used.footprint)
+	process.spent = reader.since(used[usedByUser] + used[usedBySystem])
+	process.reaped = reader.since(used[usedByReapedUser] + used[usedByReapedSystem])
+	process.memory = bounded(used[usedFootprint])
 	return process, true
 }
