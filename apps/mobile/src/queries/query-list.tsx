@@ -18,6 +18,7 @@ const equalShare = { grow: 1, shrink: 1, flexBasis: 0 } as const;
 type QueryListProps<Item> = {
   readonly query: QueryState<readonly Item[]> &
     LoadableQuery & { readonly isFetchNextPageError?: boolean };
+  readonly first?: readonly Item[];
   readonly loading: string;
   readonly failed: string;
   readonly empty: { readonly title: string; readonly message: string };
@@ -55,6 +56,7 @@ export function ListFooter({ loading, failed, onRetry }: FooterProps) {
 
 export function QueryList<Item>({
   query,
+  first = [],
   loading,
   failed,
   empty,
@@ -72,7 +74,11 @@ export function QueryList<Item>({
   const loadNextPage = () =>
     void loadMore({ fetchStatus, hasNextPage, isFetchingNextPage, fetchNextPage, refetch });
   const listError = isFetchNextPageError ? null : error;
-  const { rows, markClosed } = useMovingRows({ rows: data ?? [], keyOf, still: columns > 1 });
+  const { rows, markClosed } = useMovingRows({
+    rows: [...first, ...(data ?? [])],
+    keyOf,
+    still: columns > 1,
+  });
 
   return (
     <QueryView

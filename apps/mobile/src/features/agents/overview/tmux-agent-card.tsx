@@ -1,7 +1,7 @@
 import { Badge } from '@tsynapse/ui';
 import { Text, XStack } from 'tamagui';
 
-import { agentTitle, notAnswering, sessionTitle } from '@/features/terminals/tmux/tmux-text';
+import { notAnswering, sessionTitle } from '@/features/terminals/tmux/tmux-text';
 import { useOpenTmux } from '@/features/terminals/tmux/use-open-tmux';
 import { openOnTab } from '@/navigation/places';
 import { shortTime } from '@/time/format-time';
@@ -9,7 +9,7 @@ import { shortTime } from '@/time/format-time';
 import { CardButton } from '../card-button';
 import { folderName, providerName } from '../names';
 
-import type { TmuxAgent } from './tmux-agents';
+import { nameOfTmuxAgent, type TmuxAgent } from './tmux-agents';
 
 type TmuxAgentCardProps = {
   readonly item: TmuxAgent;
@@ -21,7 +21,7 @@ export function TmuxAgentCard({ item, computer, now }: TmuxAgentCardProps) {
   const { open } = useOpenTmux();
   const { session, windowId, agent } = item;
   const provider = providerName(agent.name);
-  const title = agentTitle(agent.title) || provider;
+  const title = nameOfTmuxAgent(item);
   const place = [computer, agent.directory ? folderName(agent.directory) : '', provider]
     .filter(Boolean)
     .join(' · ');

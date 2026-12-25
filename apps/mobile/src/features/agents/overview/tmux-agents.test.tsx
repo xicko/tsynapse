@@ -106,6 +106,47 @@ test('an agent on a computer that does not answer stays and says so', async () =
   expect(screen.getByRole('button', { name: card })).toBeOnTheScreen();
 });
 
+test('a search finds an agent in tmux by its names, next to the sessions', async () => {
+  const found = agents.session({ title: 'title found' });
+  hub.answer('get', '/agent-search', { items: [{ session: found }] });
+  agents.known.nodes.push(computer(desk.id));
+  await agents.open('/agents?q=WORK%20build');
+  expect(await screen.findByText('title found')).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: card })).toBeOnTheScreen();
+  fireEvent.changeText(screen.getByRole('searchbox', { name: 'Search agents' }), 'build cart');
+  await waitFor(() => expect(screen.queryByRole('button', { name: card })).not.toBeOnTheScreen());
+  expect(screen.getByText('title found')).toBeOnTheScreen();
+});
+
+test('a search with only an agent in tmux is not without a result', async () => {
+  hub.answer('get', '/agent-search', { items: [] });
+  agents.known.nodes.push(computer(desk.id));
+  await agents.open('/agents?q=desk');
+  expect(await screen.findByRole('button', { name: card })).toBeOnTheScreen();
+  expect(screen.queryByText('No agent found')).toBeNull();
+});
+
+test('a found agent of a computer that does not answer says so', async () => {
+  hub.answer('get', '/agent-search', { items: [] });
+  agents.known.nodes.push(computer(desk.id));
+  await agents.open('/agents?q=build');
+  expect(await screen.findByRole('button', { name: card })).toBeOnTheScreen();
+  hub.answer('get', '/tmux-sessions', { items: [], complete: false, silentNodeIds: [desk.id] });
+  await act(() => jest.advanceTimersByTimeAsync(15_000));
+  expect(await screen.findByText('not answering')).toBeOnTheScreen();
+});
+
+test('an agent in tmux cannot be pinned or archived', async () => {
+  agents.session({ title: 'title old', state: 'idle', kept: false });
+  agents.known.nodes.push(computer(desk.id));
+  await agents.open('/agents');
+  const inTmux = await screen.findByRole('button', { name: card });
+  const session = screen.getByRole('button', { name: /^title old/ });
+  const pin: unknown = expect.objectContaining({ label: 'Pin' });
+  expect(session.props['accessibilityActions']).toContainEqual(pin);
+  expect(inTmux.props['accessibilityActions']).toBeUndefined();
+});
+
 test('without tmux the page is as it was', async () => {
   hub.fail('get', '/tmux-sessions', 404);
   await agents.open('/agents');
