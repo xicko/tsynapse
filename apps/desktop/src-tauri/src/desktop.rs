@@ -10,8 +10,8 @@ use tauri::ipc::Channel;
 use crate::{
     error::{Error, Result},
     node::{
-        Event, FoundHub, Launch, Message, News, Obstacle, Report, Status, Supervisor, find_hubs,
-        inherited,
+        Event, FoundHub, Launch, Message, News, Obstacle, Reading, Report, Status, Supervisor,
+        find_hubs, inherited,
     },
     settings::{Settings, SettingsFile},
     update::Step,
@@ -173,6 +173,13 @@ impl Desktop {
 
     pub async fn rest(&self) -> Obstacle {
         self.node.rest().await
+    }
+
+    pub fn say_read(&self, reading: Reading<'_>) {
+        match serde_json::to_string(&reading) {
+            Ok(line) => self.news.say(line),
+            Err(error) => log::warn!("nobody hears that a message was read: {error}"),
+        }
     }
 
     pub fn forget_page(&self) {

@@ -3,6 +3,7 @@ package news
 import (
 	"maps"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 )
@@ -45,6 +46,33 @@ func (b *board) put(name string, marks []mark) {
 	b.shown = slices.DeleteFunc(b.shown, func(one shownMessage) bool { return one.name == name })
 	b.shown = append(b.shown, shownMessage{name: name, marks: marks})
 	b.shown = slices.Delete(b.shown, 0, max(0, len(b.shown)-mostShown))
+}
+
+func (b *board) read(name string) (names []string) {
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
+	place := slices.IndexFunc(b.shown, func(one shownMessage) bool { return one.name == name })
+	if place < 0 {
+		if !strings.HasPrefix(name, bundlePrefix) {
+			names = append(names, name)
+		}
+		return names
+	}
+	for _, mark := range b.shown[place].marks {
+		if !b.isGone(mark) {
+			names = append(names, mark.name)
+		}
+	}
+	b.shown = slices.Delete(b.shown, place, place+1)
+	return names
+}
+
+func (b *board) shows(name string) bool {
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
+	return slices.ContainsFunc(b.shown, func(one shownMessage) bool {
+		return slices.ContainsFunc(one.marks, func(mark mark) bool { return mark.name == name })
+	})
 }
 
 func (b *board) withdraw(items []withdrawal) (names, unknown []string) {

@@ -2,6 +2,8 @@ mod address;
 #[cfg(target_os = "macos")]
 mod center;
 mod click;
+#[cfg(target_os = "macos")]
+mod closing;
 mod comeback;
 mod commands;
 mod desktop;

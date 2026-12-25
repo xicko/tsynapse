@@ -4,7 +4,7 @@ use tauri_plugin_notification::NotificationExt;
 use crate::{
     click,
     error::Result,
-    node::{About, Message},
+    node::{About, Message, Reading},
     shown::{Card, Gone, Shown},
     text::shorten,
     window,
@@ -60,8 +60,8 @@ fn show_message(app: &AppHandle, card: &Card, about: Option<About>) {
         .zip(about.as_ref())
         .is_some_and(|(path, about)| is_on_screen(&path, about));
     let shown = app.state::<Shown>();
-    if is_in_front {
-        shown.end(card);
+    if is_in_front && shown.end(card) {
+        click::say_read(app, Reading::Closed(&card.name));
     }
     if !shown.has(card) {
         return;

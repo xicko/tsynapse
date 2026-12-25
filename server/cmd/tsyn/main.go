@@ -105,13 +105,19 @@ func runNews(ctx context.Context, input io.Reader, output io.Writer) error {
 		return err
 	}
 	settings.StateDir = configFolder()
-	ctx, stop := untilInputEnds(ctx, settings, input)
-	defer stop()
 	log.SetOutput(io.Discard)
 	nodeTellsFiles := func() bool { return settings.ReceiveDir != "" && !seat.ServiceRuns(configFolder()) }
 	watcher, err := news.New(settings, newsMemory(settings.HubURL), nodeTellsFiles, output, newLogger(settings.LogLevel, os.Stderr))
 	if err != nil {
 		return err
+	}
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
+	if settings.StopWithInput {
+		go func() {
+			watcher.Listen(ctx, input)
+			stop()
+		}()
 	}
 	return watcher.Run(ctx)
 }
@@ -131,17 +137,6 @@ func configFolder() string {
 		return ""
 	}
 	return filepath.Join(folder, "tsynapse")
-}
-
-func untilInputEnds(ctx context.Context, settings config.Node, input io.Reader) (context.Context, context.CancelFunc) {
-	ctx, stop := context.WithCancel(ctx)
-	if settings.StopWithInput {
-		go func() {
-			_, _ = io.Copy(io.Discard, input)
-			stop()
-		}()
-	}
-	return ctx, stop
 }
 
 func printDocument(output io.Writer) error {

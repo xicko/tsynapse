@@ -73,8 +73,13 @@ enum Order {
 type Task = Option<JoinHandle<()>>;
 type Question = oneshot::Sender<Obstacle>;
 
+enum Word {
+    Rest(Question),
+    Line(String),
+}
+
 pub struct Supervisor {
-    questions: mpsc::UnboundedSender<Question>,
+    words: mpsc::UnboundedSender<Word>,
     order: watch::Sender<Order>,
     keeper: Arc<Keeper>,
     task: Mutex<Task>,
@@ -91,15 +96,15 @@ impl Supervisor {
         tell: impl Fn(Event) + Send + Sync + 'static,
     ) -> Self {
         let (order, orders) = watch::channel(Order::Rest);
-        let (questions, asked) = mpsc::unbounded_channel();
+        let (words, said) = mpsc::unbounded_channel();
         let keeper = Arc::new(Keeper {
             binary,
             pace,
             tell: Box::new(tell),
-            asked: Turn::new(asked),
+            said: Turn::new(said),
         });
         Self {
-            questions,
+            words,
             order,
             task: Mutex::new(Some(follow(&keeper, orders))),
             keeper,
@@ -112,10 +117,16 @@ impl Supervisor {
 
     pub async fn rest(&self) -> Obstacle {
         let (question, answer) = oneshot::channel();
-        let asked = self.questions.send(question).is_ok();
+        let asked = self.words.send(Word::Rest(question)).is_ok();
         match timeout(self.keeper.pace.answer, answer).await {
             Ok(Ok(obstacle)) if asked => obstacle,
             _ => Some(NO_ANSWER.into()),
+        }
+    }
+
+    pub fn say(&self, line: String) {
+        if self.words.send(Word::Line(line)).is_err() {
+            log::debug!("nobody heard what the app said");
         }
     }
 
@@ -155,12 +166,12 @@ struct Keeper {
     binary: PathBuf,
     pace: Pace,
     tell: Box<dyn Fn(Event) + Send + Sync>,
-    asked: Turn<mpsc::UnboundedReceiver<Question>>,
+    said: Turn<mpsc::UnboundedReceiver<Word>>,
 }
 
 struct Wishes<'a> {
     orders: watch::Receiver<Order>,
-    questions: &'a mut mpsc::UnboundedReceiver<Question>,
+    words: &'a mut mpsc::UnboundedReceiver<Word>,
 }
 
 impl Wishes<'_> {
@@ -168,7 +179,9 @@ impl Wishes<'_> {
         loop {
             tokio::select! {
                 changed = self.orders.changed() => return changed,
-                Some(question) = self.questions.recv() => drop(question.send(None)),
+                Some(word) = self.words.recv() => if let Word::Rest(question) = word {
+                    drop(question.send(None));
+                },
             }
         }
     }
@@ -188,10 +201,10 @@ impl Keeper {
     }
 
     async fn follow(&self, orders: watch::Receiver<Order>) {
-        let mut asked = self.asked.lock().await;
+        let mut said = self.said.lock().await;
         let mut wishes = Wishes {
             orders,
-            questions: &mut asked,
+            words: &mut said,
         };
         loop {
             let order = wishes.orders.borrow_and_update().clone();
@@ -269,10 +282,17 @@ impl Keeper {
                         return ControlFlow::Continue(reader.last_words().unwrap_or(status));
                     }
                 },
-                Some(question) = wishes.questions.recv() => {
-                    let is_told = process.tell(REST).await;
-                    waits_for_rest = is_told.then_some(question);
-                }
+                Some(word) = wishes.words.recv() => match word {
+                    Word::Rest(question) => {
+                        let is_told = process.tell(REST).await;
+                        waits_for_rest = is_told.then_some(question);
+                    }
+                    Word::Line(line) => {
+                        if !process.tell(&line).await {
+                            log::warn!("{} did not hear the app", launch.command());
+                        }
+                    }
+                },
                 changed = wishes.orders.changed() => {
                     let order = changed.ok().map(|()| wishes.orders.borrow_and_update().clone());
                     if let Some(Order::Run(next)) = order

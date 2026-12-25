@@ -3794,9 +3794,10 @@ func (q *Queries) SaveAgentSession(ctx context.Context, arg SaveAgentSessionPara
 	return i, err
 }
 
-const seeAgentSession = `-- name: SeeAgentSession :execrows
+const seeAgentSession = `-- name: SeeAgentSession :one
 UPDATE agent_sessions SET seen_through = LEAST($1::bigint, last_sequence)
 WHERE id = $2 AND seen_through < LEAST($1::bigint, last_sequence)
+RETURNING id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, running_policy, without_auto, begun_by, hands_over, handed_from, handed_for, chain_id
 `
 
 type SeeAgentSessionParams struct {
@@ -3804,12 +3805,72 @@ type SeeAgentSessionParams struct {
 	ID       uuid.UUID
 }
 
-func (q *Queries) SeeAgentSession(ctx context.Context, arg SeeAgentSessionParams) (int64, error) {
-	result, err := q.db.Exec(ctx, seeAgentSession, arg.Sequence, arg.ID)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+func (q *Queries) SeeAgentSession(ctx context.Context, arg SeeAgentSessionParams) (AgentSession, error) {
+	row := q.db.QueryRow(ctx, seeAgentSession, arg.Sequence, arg.ID)
+	var i AgentSession
+	err := row.Scan(
+		&i.ID,
+		&i.GroupID,
+		&i.NodeID,
+		&i.Provider,
+		&i.Directory,
+		&i.Title,
+		&i.Prompt,
+		&i.Model,
+		&i.ApprovalPolicy,
+		&i.State,
+		&i.ResumeToken,
+		&i.Failure,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.EndedAt,
+		&i.Run,
+		&i.NodeInstance,
+		&i.NodeEvent,
+		&i.LastSequence,
+		&i.AgentIdle,
+		&i.Unanswered,
+		&i.LastTool,
+		&i.QuietSince,
+		&i.ToldQuiet,
+		&i.ToldAway,
+		&i.RequestKey,
+		&i.Position,
+		&i.Pinned,
+		&i.RemovedThrough,
+		&i.Continues,
+		&i.ContinueAt,
+		&i.ContinueTold,
+		&i.Background,
+		&i.Attachments,
+		&i.Plan,
+		&i.WorktreeFrom,
+		&i.WorktreeDirectory,
+		&i.WorktreeBranch,
+		&i.WorktreeRemoved,
+		&i.Effort,
+		&i.BegunModel,
+		&i.BegunEffort,
+		&i.BegunPolicy,
+		&i.SettingsEvent,
+		&i.RoomUsed,
+		&i.RoomSize,
+		&i.RunningModel,
+		&i.RunningEffort,
+		&i.QueueHeld,
+		&i.Archived,
+		&i.Tasks,
+		&i.SeenThrough,
+		&i.RunningPolicy,
+		&i.WithoutAuto,
+		&i.BegunBy,
+		&i.HandsOver,
+		&i.HandedFrom,
+		&i.HandedFor,
+		&i.ChainID,
+	)
+	return i, err
 }
 
 const sendAgentMessageNow = `-- name: SendAgentMessageNow :one

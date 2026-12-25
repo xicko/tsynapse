@@ -122,10 +122,10 @@ func (d *desk) run(ctx context.Context) error {
 
 func (d *desk) tell(messages []told) error {
 	for _, message := range messages {
+		d.board.put(message.Name, message.marks)
 		if err := d.show(message.Message); err != nil {
 			return err
 		}
-		d.board.put(message.Name, message.marks)
 	}
 	return nil
 }

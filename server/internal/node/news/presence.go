@@ -29,18 +29,30 @@ type presence struct {
 }
 
 func newPresence(hub *node.HubClient, logger *slog.Logger) *presence {
-	var ownID string
+	ownID := whoAmI(hub)
 	tell := func(ctx context.Context, inUse bool) error {
-		if ownID == "" {
-			var me sender
-			if err := hub.Read(ctx, "/me", nil, &me); err != nil {
-				return err
-			}
-			ownID = me.DeviceID
+		id, err := ownID(ctx)
+		if err != nil {
+			return err
 		}
-		return hub.Put(ctx, fmt.Sprintf(activityRoute, ownID), activity{InUse: inUse})
+		return hub.Put(ctx, fmt.Sprintf(activityRoute, id), activity{InUse: inUse})
 	}
 	return &presence{idleTime: idle.Time, tell: tell, logger: logger}
+}
+
+func whoAmI(hub hub) func(ctx context.Context) (string, error) {
+	var ownID string
+	return func(ctx context.Context) (string, error) {
+		if ownID != "" {
+			return ownID, nil
+		}
+		var me sender
+		if err := hub.Read(ctx, "/me", nil, &me); err != nil {
+			return "", err
+		}
+		ownID = me.DeviceID
+		return ownID, nil
+	}
 }
 
 func (p *presence) run(ctx context.Context) error {

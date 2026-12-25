@@ -15,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/node/idle"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -29,6 +30,7 @@ const (
 type About struct {
 	Category       string `json:"category,omitempty"`
 	ApprovalID     string `json:"approvalId,omitempty"`
+	DeviceID       string `json:"deviceId,omitempty"`
 	FileID         string `json:"fileId,omitempty"`
 	JobID          string `json:"jobId,omitempty"`
 	NoteID         string `json:"noteId,omitempty"`
@@ -56,6 +58,7 @@ type Watcher struct {
 	tailnet  node.Network
 	desk     *desk
 	presence *presence
+	readings *readings
 	logger   *slog.Logger
 }
 
@@ -95,12 +98,17 @@ func New(settings config.Node, memoryFile string, nodeTellsFiles func() bool, ou
 	}
 	reader.goOnAfter(shownBefore.saved, time.Now())
 	watcher.desk = newDesk(reader.read, show)
+	watcher.readings = newReadings(watcher.desk.board, hub, idle.Time, logger)
 	watcher.desk.remember = func() {
 		if err := shownBefore.save(reader.shown()); err != nil {
 			logger.Warn("what was shown may be shown again after a restart", "error", err)
 		}
 	}
 	return watcher, nil
+}
+
+func (w *Watcher) Listen(ctx context.Context, input io.Reader) {
+	w.readings.listen(ctx, input)
 }
 
 func (w *Watcher) Run(ctx context.Context) error {
@@ -132,6 +140,7 @@ func (w *Watcher) stay(ctx context.Context, connection *websocket.Conn) error {
 	group.Go(func() error { return keepAlive(ctx, connection) })
 	group.Go(func() error { return w.desk.run(ctx) })
 	group.Go(func() error { return w.presence.run(ctx) })
+	group.Go(func() error { return w.readings.run(ctx) })
 	return group.Wait()
 }
 

@@ -42,3 +42,21 @@ func TestWhatOneDeviceShowedIsNotNewOnAnother(t *testing.T) {
 	coretest.WantStatus(t, b.phone.Put("/agent-sessions/"+id+"/seen", map[string]any{"sequence": 0}).Code, http.StatusUnprocessableEntity)
 	coretest.WantStatus(t, b.phone.Put("/agent-sessions/0190a1b2-0000-7000-8000-000000000000/seen", map[string]any{"sequence": 1}).Code, http.StatusNotFound)
 }
+
+func TestAnOutcomeThatWasReadLeavesTheOtherDevices(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	id := b.work()
+	b.see(id, b.session(id).LastSequence)
+	b.deliver(id, said(4, "done"), state(5, 1, "idle"))
+	ended := b.wantState(id, stateIdle)
+	b.see(id, ended.LastSequence-1)
+	if taken := b.fixture.Push.Withdrawn(); len(taken) != 0 {
+		t.Fatalf("took back %v before the end was read", taken)
+	}
+	b.see(id, ended.LastSequence)
+	b.see(id, ended.LastSequence)
+	if taken := b.fixture.Push.Withdrawn(); !slices.Equal(taken, []string{"session:" + id}) {
+		t.Fatalf("took back %v", taken)
+	}
+}

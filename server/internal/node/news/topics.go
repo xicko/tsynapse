@@ -19,6 +19,8 @@ const (
 	recentSessions = "20"
 
 	notificationMark = "notification:"
+	approvalMark     = "approval:"
+	arrivalMark      = "arrival:"
 )
 
 var outcomes = map[string]string{"idle": "Finished", "failed": "Failed"}
@@ -237,7 +239,7 @@ func (r *reader) arrivals() source {
 					body = fmt.Sprintf("%d files are on this computer now", count)
 				}
 				message := Message{Title: join(" from ", item.Name, sender), Body: body, About: About{Category: "received"}}
-				return piece{Message: message, mark: mark{name: "arrival:" + item.ID}, source: cmp.Or(sender, "New files"), noun: "files", count: count}
+				return piece{Message: message, mark: mark{name: arrivalMark + item.ID}, source: cmp.Or(sender, "New files"), noun: "files", count: count}
 			}), nil
 		},
 		usefulFor: aWeek,
@@ -316,7 +318,7 @@ func (r *reader) approvals() source {
 			names := r.deviceNamesIfKnown(ctx)
 			return each(items, func(item approval) piece {
 				from := asking[item.SessionID]
-				return piece{urgent: true, mark: mark{name: "approval:" + item.ID}, Message: Message{
+				return piece{urgent: true, mark: mark{name: approvalMark + item.ID}, Message: Message{
 					Title: cmp.Or(from.Title, "An agent needs your approval"),
 					Body:  item.waitsFor(names[from.NodeID]),
 					About: About{Category: "agents", SessionID: item.SessionID, ApprovalID: item.ID},

@@ -48,7 +48,15 @@ func (c *HubClient) Events(ctx context.Context) (*websocket.Conn, string, error)
 	return c.events.dial(ctx)
 }
 
-func (c *HubClient) Put(ctx context.Context, path string, body any) (err error) {
+func (c *HubClient) Put(ctx context.Context, path string, body any) error {
+	return c.send(ctx, http.MethodPut, path, body)
+}
+
+func (c *HubClient) Post(ctx context.Context, path string, body any) error {
+	return c.send(ctx, http.MethodPost, path, body)
+}
+
+func (c *HubClient) send(ctx context.Context, method, path string, body any) (err error) {
 	ctx, cancel := context.WithTimeout(ctx, requestTimeout)
 	defer cancel()
 	content, err := json.Marshal(body)
@@ -57,7 +65,7 @@ func (c *HubClient) Put(ctx context.Context, path string, body any) (err error) 
 	}
 	address := *c.address
 	address.Path += path
-	request, err := http.NewRequestWithContext(ctx, http.MethodPut, address.String(), bytes.NewReader(content))
+	request, err := http.NewRequestWithContext(ctx, method, address.String(), bytes.NewReader(content))
 	if err != nil {
 		return err
 	}

@@ -63,6 +63,28 @@ fn a_node_keeps_its_input_until_it_must_stop() {
 }
 
 #[test]
+fn a_program_hears_every_line_in_turn_and_none_from_before_its_start() {
+    let hears = format!("{LINKED}\nwhile read line; do echo \"$line\" >> \"$0.heard\"; done");
+    let (bench, folder) = script(&hears, QUICK);
+    assert_eq!(block_on(bench.supervisor.rest()), None);
+    bench.supervisor.say("too early".into());
+    assert_eq!(block_on(bench.supervisor.rest()), None);
+    bench.supervisor.want(launch("http://hub.test"));
+    bench.until(linked);
+    for line in ["one", "two", "three"] {
+        bench.supervisor.say(line.into());
+    }
+    let deadline = Instant::now() + SOON;
+    let mut heard = String::new();
+    while heard.lines().count() < 3 && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(20));
+        heard = fs::read_to_string(folder.path().join("tsyn.heard")).unwrap_or_default();
+    }
+    assert_eq!(heard, "one\ntwo\nthree\n");
+    block_on(bench.supervisor.end());
+}
+
+#[test]
 fn a_node_says_what_it_holds_and_stays_as_it_is() {
     let holds =
         r#"echo '{"level":"INFO","msg":"the node cannot rest","reason":"an agent works"}' >&2"#;

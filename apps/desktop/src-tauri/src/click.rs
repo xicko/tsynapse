@@ -3,7 +3,13 @@ use std::sync::Arc;
 use tauri::{AppHandle, Manager};
 use tauri_plugin_opener::OpenerExt;
 
-use crate::{desktop::Desktop, errand::Errands, error::Result, node::About, window};
+use crate::{
+    desktop::Desktop,
+    errand::Errands,
+    error::Result,
+    node::{About, Reading},
+    window,
+};
 
 const RECEIVED: &str = "received";
 const YES: &str = "yes";
@@ -27,6 +33,12 @@ pub fn open_receive_folder(app: &AppHandle) -> Result<()> {
     Ok(())
 }
 
+pub fn say_read(app: &AppHandle, reading: Reading<'_>) {
+    if let Some(desktop) = app.try_state::<Arc<Desktop>>() {
+        desktop.say_read(reading);
+    }
+}
+
 pub fn open(app: &AppHandle, about: Option<About>) {
     if about.as_ref().is_some_and(is_a_received_file) {
         match open_receive_folder(app) {
@@ -46,17 +58,20 @@ fn is_a_received_file(about: &About) -> bool {
 
 #[cfg(target_os = "macos")]
 mod on_a_mac {
+    use std::time::Instant;
+
     use notify_rust::{
         CloseReason, Notification, NotificationResponse, NsNotificationExt, set_application,
     };
     use tauri::{AppHandle, Manager};
     use tokio::sync::Semaphore;
 
-    use super::{Answer, YES, open};
+    use super::{Answer, YES, open, say_read};
     use crate::{
         center,
+        closing::Closing,
         error::Result,
-        node::About,
+        node::{About, Reading},
         notify,
         shown::{Card, Gone, Shown},
     };
@@ -68,6 +83,7 @@ mod on_a_mac {
 
     pub fn listen(app: &AppHandle) {
         app.manage(Places(Semaphore::new(MOST)));
+        app.manage(Closing::default());
         let name = if tauri::is_dev() {
             WHILE_DEVELOPING
         } else {
@@ -86,15 +102,22 @@ mod on_a_mac {
             message.show()?;
             return Ok(());
         };
+        let closing = app.state::<Closing>();
+        let since = Instant::now();
+        closing.begin(since);
         let mut is_clicked = false;
         message
             .show()?
             .wait_for_response(|response: &NotificationResponse| {
                 is_clicked = matches!(response, NotificationResponse::Default);
             })?;
-        app.state::<Shown>().end(card);
+        let is_by_hand = closing.is_by_hand(since, Instant::now());
+        let was_still_there = app.state::<Shown>().end(card);
         if is_clicked {
+            say_read(app, Reading::Opened(&card.name));
             open(app, about);
+        } else if was_still_there && is_by_hand {
+            say_read(app, Reading::Closed(&card.name));
         }
         Ok(())
     }
@@ -153,8 +176,12 @@ mod on_a_mac {
 mod elsewhere {
     use notify_rust::{Notification, NotificationResponse, Timeout};
     use tauri::AppHandle;
+    #[cfg(not(windows))]
+    use tauri::Manager;
     use tauri_plugin_notification::NotificationExt;
 
+    #[cfg(not(windows))]
+    use super::say_read;
     use super::{Answer, YES, open};
     #[cfg(windows)]
     use crate::toast;
@@ -162,18 +189,26 @@ mod elsewhere {
     pub use crate::toast::{show, take_away};
     use crate::{error::Result, notify};
     #[cfg(not(windows))]
-    use crate::{node::About, shown::Card, shown::Gone};
+    use crate::{
+        node::{About, Reading},
+        shown::{Card, Gone, Shown},
+    };
 
     const ABOUT: &str = "about";
+    #[cfg(not(windows))]
+    const NAME: &str = "name";
     const NO: &str = "no";
 
     pub fn listen(app: &AppHandle) {
         let owner = app.clone();
         let heard = app.notification().on_action(move |performed| {
-            let about = performed
-                .notification()
-                .and_then(|message| message.extra().get(ABOUT))
-                .and_then(|about| serde_json::from_value(about.clone()).ok());
+            let extra = |name| performed.notification()?.extra().get(name);
+            #[cfg(not(windows))]
+            if let Some(name) = extra(NAME).and_then(|name| name.as_str()) {
+                owner.state::<Shown>().take(name);
+                say_read(&owner, Reading::Opened(name));
+            }
+            let about = extra(ABOUT).and_then(|about| serde_json::from_value(about.clone()).ok());
             open(&owner, about);
         });
         if let Err(error) = heard {
@@ -191,6 +226,7 @@ mod elsewhere {
             .title(&card.title)
             .body(&card.body)
             .extra(ABOUT, about)
+            .extra(NAME, &card.name)
             .show()?;
         Ok(())
     }

@@ -72,7 +72,7 @@ func TestAHubThatNoLongerAnswersIsLeft(t *testing.T) {
 		var cut atomic.Bool
 		connection := linkToAHub(t, &cut)
 		nothing := func(context.Context, []topic) ([]piece, []topic) { return nil, nil }
-		watcher := &Watcher{desk: newDesk(nothing, func(Message) error { return nil }), presence: nobodyIsHere()}
+		watcher := &Watcher{desk: newDesk(nothing, func(Message) error { return nil }), presence: nobodyIsHere(), readings: nothingWasRead()}
 		const quiet = 8 * time.Hour
 		started := time.Now()
 		time.AfterFunc(quiet, func() { cut.Store(true) })

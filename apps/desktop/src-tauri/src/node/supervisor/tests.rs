@@ -33,7 +33,7 @@ impl Bench {
         let supervisor = Supervisor::with_pace(binary, pace, move |event| match event {
             Event::Report(new) => drop(report.send(new)),
             Event::News(News::Message(new)) => drop(message.send(new)),
-            Event::News(News::Requests { .. }) => {}
+            Event::News(News::Requests { .. } | News::Withdrawn { .. }) => {}
         });
         Self {
             supervisor,

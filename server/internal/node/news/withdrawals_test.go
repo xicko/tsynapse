@@ -119,7 +119,7 @@ func TestAMessageIsTakenAwayWithTheLastThingItIsAbout(t *testing.T) {
 		{mark: mark{name: "session:1", at: now}},
 		{mark: mark{name: "session:1", at: now.Add(time.Second)}},
 	})
-	if len(left) != 2 || left[0].mark.name != "note:2" || !left[1].at.After(now) {
+	if len(left) != 2 || left[0].name != "note:2" || !left[1].at.After(now) {
 		t.Fatalf("still new: %v", left)
 	}
 	for number := range mostShown + 5 {

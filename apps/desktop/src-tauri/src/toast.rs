@@ -8,14 +8,16 @@ use tauri::{AppHandle, Manager};
 use windows::{
     Data::Xml::Dom::XmlDocument,
     Foundation::TypedEventHandler,
-    UI::Notifications::{ToastNotification, ToastNotificationManager},
-    core::HSTRING,
+    UI::Notifications::{
+        ToastDismissalReason, ToastDismissedEventArgs, ToastNotification, ToastNotificationManager,
+    },
+    core::{HSTRING, Ref},
 };
 
 use crate::{
-    click::open,
+    click::{open, say_read},
     error::Result,
-    node::About,
+    node::{About, Reading},
     shown::{Card, Gone, Shown},
 };
 
@@ -49,9 +51,20 @@ pub fn show(app: &AppHandle, card: &Card, about: Option<About>) -> Result<()> {
     let (owner, clicked) = (app.clone(), card.clone());
     toast.Activated(&TypedEventHandler::new(move |_, _| {
         owner.state::<Shown>().end(&clicked);
+        say_read(&owner, Reading::Opened(&clicked.name));
         open(&owner, about.clone());
         Ok(())
     }))?;
+    let (owner, closed) = (app.clone(), card.clone());
+    toast.Dismissed(&TypedEventHandler::new(
+        move |_, dismissed: Ref<'_, ToastDismissedEventArgs>| {
+            let reason = dismissed.ok()?.Reason()?;
+            if reason == ToastDismissalReason::UserCanceled && owner.state::<Shown>().end(&closed) {
+                say_read(&owner, Reading::Closed(&closed.name));
+            }
+            Ok(())
+        },
+    ))?;
     ToastNotificationManager::CreateToastNotifierWithId(&own_id(app))?.Show(&toast)?;
     app.state::<Heard>().keep(toast);
     Ok(())

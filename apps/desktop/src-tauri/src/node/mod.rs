@@ -81,9 +81,33 @@ pub enum News {
     Withdrawn { withdraw: Vec<String> },
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Reading<'a> {
+    Opened(&'a str),
+    Closed(&'a str),
+}
+
 pub type Obstacle = Option<String>;
 
 pub enum Event {
     Report(Report),
     News(News),
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_program_and_the_app_say_what_is_over() {
+        let line = r#"{"withdraw":["note:1","with file:2"]}"#;
+        let News::Withdrawn { withdraw } = serde_json::from_str(line).unwrap() else {
+            unreachable!();
+        };
+        assert_eq!(withdraw, ["note:1", "with file:2"]);
+        let said = |reading| serde_json::to_string(&reading).unwrap();
+        assert_eq!(said(Reading::Opened("note:1")), r#"{"opened":"note:1"}"#);
+        assert_eq!(said(Reading::Closed("note:1")), r#"{"closed":"note:1"}"#);
+    }
 }

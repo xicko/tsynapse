@@ -2,10 +2,12 @@ package agents
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -31,12 +33,20 @@ func (s *Service) seeSession(ctx context.Context, input *SeeSessionInput) (*core
 	if _, err := s.find(ctx, sessionID); err != nil {
 		return nil, problem(err)
 	}
-	moved, err := s.queries.SeeAgentSession(ctx, store.SeeAgentSessionParams{ID: sessionID, Sequence: input.Body.Sequence})
+	session, err := s.queries.SeeAgentSession(ctx, store.SeeAgentSessionParams{ID: sessionID, Sequence: input.Body.Sequence})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return &core.Empty{}, nil
+	}
 	if err != nil {
 		return nil, fmt.Errorf("note how far an agent session was read: %w", err)
 	}
-	if moved > 0 {
-		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID.String()})
+	s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID.String()})
+	if rests(session) && session.SeenThrough == session.LastSequence {
+		s.push.Withdraw(sessionKey(session))
 	}
 	return &core.Empty{}, nil
+}
+
+func rests(session store.AgentSession) bool {
+	return session.State != stateStarting && session.State != stateWorking
 }

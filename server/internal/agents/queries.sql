@@ -155,9 +155,10 @@ ORDER BY id;
 -- name: OrganizeAgentSession :one
 UPDATE agent_sessions SET title = $2, pinned = $3, archived = $4, hands_over = $5 WHERE id = $1 RETURNING *;
 
--- name: SeeAgentSession :execrows
+-- name: SeeAgentSession :one
 UPDATE agent_sessions SET seen_through = LEAST(sqlc.arg('sequence')::bigint, last_sequence)
-WHERE id = sqlc.arg('id') AND seen_through < LEAST(sqlc.arg('sequence')::bigint, last_sequence);
+WHERE id = sqlc.arg('id') AND seen_through < LEAST(sqlc.arg('sequence')::bigint, last_sequence)
+RETURNING *;
 
 -- name: TakeAgentSessionFromArchive :exec
 UPDATE agent_sessions SET archived = false WHERE id = $1 AND archived;
