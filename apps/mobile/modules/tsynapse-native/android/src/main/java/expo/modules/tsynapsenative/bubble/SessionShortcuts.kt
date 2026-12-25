@@ -18,7 +18,6 @@ internal fun personOf(session: BubbledSession, icon: IconCompat): Person = Perso
   .setKey(shortcutIdOf(session.id))
   .setName(session.title)
   .setIcon(icon)
-  .setBot(true)
   .build()
 
 internal class SessionShortcuts(private val context: Context) {

@@ -2,13 +2,16 @@ package expo.modules.tsynapsenative.testing
 
 import android.app.Notification
 import android.app.NotificationManager
+import android.app.Person
 import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.ShortcutManager
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Implementation
 import org.robolectric.annotation.Implements
 import org.robolectric.shadows.ShadowNotificationManager
+import org.robolectric.util.ReflectionHelpers
 
 @Implements(NotificationManager::class)
 class BubblyNotifications : ShadowNotificationManager() {
@@ -24,11 +27,18 @@ class BubblyNotifications : ShadowNotificationManager() {
     if (bubble != null) {
       rings += notification.flags and Notification.FLAG_ONLY_ALERT_ONCE == 0
       val isAllowed = preference == NotificationManager.BUBBLE_PREFERENCE_ALL && showsThem
-      if (isAllowed && notification.shortcutId != null) {
+      if (isAllowed && isConversation(notification)) {
         notification.flags = notification.flags or Notification.FLAG_BUBBLE
       }
     }
     super.notify(tag, id, notification)
+  }
+
+  private fun isConversation(notification: Notification): Boolean {
+    val shortcut = context.getSystemService(ShortcutManager::class.java).dynamicShortcuts
+      .find { it.id == notification.shortcutId } ?: return false
+    val persons = ReflectionHelpers.callInstanceMethod<Array<Person>?>(shortcut, "getPersons").orEmpty()
+    return persons.isEmpty() || persons.any { !it.isBot }
   }
 
   companion object {
