@@ -40,7 +40,9 @@ test('the last release is the newest mark below this commit', (t) => {
   const { folder, git, commit } = repository(t);
   assert.equal(lastRelease(folder), undefined);
   git('update-ref', 'refs/remotes/origin/main', 'HEAD');
-  assert.deepEqual(lastRelease(folder), { name: 'origin/main', isMarked: false });
+  const shared = lastRelease(folder);
+  assert.equal(shared.isMarked, false);
+  assert.match(shared.name, /^[0-9a-f]{12}$/);
 
   assert.equal(markRelease(folder, '2026-12-02-abc'), 'released/2026-12-02-abc');
   commit();
@@ -55,6 +57,18 @@ test('the last release is the newest mark below this commit', (t) => {
   git('tag', 'released/aside');
   git('switch', '--quiet', 'main');
   assert.equal(lastRelease(folder).name, 'v1.0.0');
+});
+
+test('without a mark, what came to main in the meantime does not count', (t) => {
+  const { folder, git, commit } = repository(t);
+  git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+  const before = lastRelease(folder);
+  git('switch', '--quiet', '--create', 'newer');
+  commit();
+  git('update-ref', 'refs/remotes/origin/main', 'HEAD');
+  git('switch', '--quiet', 'main');
+  commit();
+  assert.deepEqual(lastRelease(folder), before);
 });
 
 test('the same version can be marked again', (t) => {

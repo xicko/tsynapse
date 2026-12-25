@@ -32,6 +32,6 @@ A single field has no such mark. When 90 days have passed since the release in w
 
 `pnpm check:contract` compares the contract of the API, `packages/api/openapi.json`, and that of the link, `server/internal/linkcontract/link.json`, with the last release. It needs a few seconds, and `pnpm check:scripts` runs it too. [`oasdiff`](https://github.com/oasdiff/oasdiff) judges both, and the files in `scripts/contract` hold the levels that differ from its own.
 
-- **The last release** is the newest tag `v*` or `released/*` below the present commit. `pnpm release --install` sets `released/<version>` on the computer where it runs. Without any tag, `origin/main` takes its place.
+- **The last release** is the newest tag `v*` or `released/*` below the present commit. `pnpm release --install` sets `released/<version>` on the computer where it runs. Without any tag, the last commit that the branch shares with `origin/main` takes its place.
 - **The link** is described in `methods.go`: what each method asks, answers and streams. `make generate` writes `link.json`, and fails when a method or a type is missing. The fixed words of the link, such as `sleep` or `unavailable`, are in it too.
 - **Not covered:** words that are no constants of the link, such as the kinds of events of an agent, and what the parts do with the same field. The Kotlin code and the Go programs that call the API by hand are not compared with the contract either.
