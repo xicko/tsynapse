@@ -8,14 +8,22 @@ type LaterStart = {
   readonly agent: AgentPrompt;
   readonly targets: readonly AgentTarget[];
   readonly hasFiles: boolean;
+  readonly asManager: boolean;
   readonly onPlanned: () => void;
 };
 
-function problemOf({ targets, hasFiles }: LaterStart) {
+function problemOf({ targets, hasFiles, asManager }: LaterStart) {
   if (hasFiles) {
     return {
       title: 'Pictures and files cannot wait',
       message: 'Remove them first. A prompt for later is only text.',
+    };
+  }
+  if (asManager) {
+    return {
+      title: 'A manager starts now',
+      message:
+        'Turn off "Make it the manager" for a start later. You can choose it in its menu then.',
     };
   }
   if (targets.length === 1) return undefined;

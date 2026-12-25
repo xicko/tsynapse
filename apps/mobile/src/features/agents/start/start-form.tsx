@@ -37,6 +37,7 @@ import {
   type ComputerChoice,
 } from './choices';
 import { useLastStartStore, type LastStart } from './last-start-store';
+import { LeadChoice, useLedProject } from './lead-choice';
 import { asksForPlan, PlanChoice, planProblem } from './plan-choice';
 import { PolicyChoice } from './policy-choice';
 import { PolicyForAll } from './policy-for-all';
@@ -104,6 +105,7 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
   const [settings, setSettings] = useState(initial);
   const [tried, setTried] = useState(false);
   const [retrying, setRetrying] = useState(false);
+  const [wantsLead, setWantsLead] = useState(false);
   const { planFirst: wantsPlan = false } = settings;
   const here = useIsFocused();
   const present = stillPossible(settings.choices, options);
@@ -124,6 +126,8 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
   });
   const choices = stillPossible(settings.choices, options, waking.ids);
   const targets = targetsOf(choices);
+  const led = useLedProject(targets);
+  const asManager = wantsLead && led !== undefined;
   const standing = useStanding(options, choices);
   const policy = chosenPolicy(settings, standing);
   const planWish = {
@@ -167,11 +171,15 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
       return;
     }
     const { ids } = attachments;
-    const more = { ...how, ...(ids.length > 0 ? { attachments: ids } : {}) };
+    const more = {
+      ...how,
+      ...(asManager ? { asManager } : {}),
+      ...(ids.length > 0 ? { attachments: ids } : {}),
+    };
     start.mutate(
       {
         start: { prompt: text, targets, ...more },
-        key: keyFor(text, JSON.stringify([policy, planFirst, targets, ...ids])),
+        key: keyFor(text, JSON.stringify([policy, planFirst, asManager, targets, ...ids])),
       },
       {
         onSuccess: ({ items }) => {
@@ -196,6 +204,7 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
     agent: { text, ...how },
     targets,
     hasFiles: !attachments.isEmpty,
+    asManager,
     onPlanned: () => {
       forgetIfStill(text);
       rememberIt();
@@ -299,6 +308,7 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
               awaited={waking.waiting}
               onChange={(planFirst) => setSettings((before) => ({ ...before, planFirst }))}
             />
+            <LeadChoice project={led} leads={wantsLead} onChange={setWantsLead} />
           </YStack>
           <SuggestionsBelow suggestions={suggestions} fieldAt={pageEdge} />
         </ScrollView>

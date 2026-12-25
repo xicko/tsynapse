@@ -6,6 +6,7 @@ import { CardButton } from '../card-button';
 import { askingHelper } from '../helpers/helper-words';
 import { folderName, providerName } from '../names';
 import { openApproval } from '../open-agent';
+import { useAskingWorker } from '../projects/project-queries';
 import { useSession } from '../sessions/session-queries';
 import { fold } from '../text/plain-text';
 import { PlainText } from '../text/plain-text-view';
@@ -46,12 +47,13 @@ type ApprovalCardProps = {
 export function ApprovalCard({ approval, isClosed = false, shown }: ApprovalCardProps) {
   const { data: session } = useSession(approval.sessionId);
   const { nameOf } = useComputers();
+  const worker = useAskingWorker(approval);
   const place = session
     ? [
-        ...(approval.role === 'worker' ? ['Worker'] : []),
+        ...worker,
         ...(approval.helper ? [askingHelper(approval.helper)] : []),
         nameOf(session.nodeId),
-        folderName(session.directory),
+        ...(worker.length > 0 ? [] : [folderName(session.directory)]),
         providerName(session.provider),
       ].join(' · ')
     : 'Loading where it asks…';

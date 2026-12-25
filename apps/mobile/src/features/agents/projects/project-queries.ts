@@ -1,4 +1,4 @@
-import type { AgentProject, ChangeProjectInputBody } from '@tsynapse/api';
+import type { AgentApproval, AgentProject, ChangeProjectInputBody } from '@tsynapse/api';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
@@ -10,6 +10,7 @@ import { useSingleMutation } from '@/queries/use-single-mutation';
 import { allPages } from '../all-pages';
 import { agentKeys } from '../keys';
 import { usePollingWithoutEvents } from '../polling';
+import { revealHidden } from '../text/plain-text';
 
 const pageSize = 100;
 const checkInterval = 15_000;
@@ -68,6 +69,12 @@ export function useProject(projectId: string | undefined) {
     enabled: projectId !== undefined,
     refetchInterval: usePollingWithoutEvents(checkInterval),
   });
+}
+
+export function useAskingWorker({ projectId, role }: AgentApproval): readonly string[] {
+  const { data: project } = useProject(role === 'worker' ? projectId : undefined);
+  if (role !== 'worker') return [];
+  return [project ? `Worker of ${revealHidden(project.name)}` : 'Worker'];
 }
 
 export function useProjectSessions(projectId: string) {

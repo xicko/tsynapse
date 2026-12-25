@@ -17,6 +17,8 @@ const states = {
 
 const unanswered = { label: 'Stopped, nobody answered', color: '$warningText' } as const;
 
+const rests = { label: 'Rests', color: '$textMuted' } as const;
+
 const interrupted = { label: 'Interrupted, goes on by itself', color: '$warningText' } as const;
 
 const handedOver = { label: 'Usage limit, handed over', color: '$warningText' } as const;
@@ -33,9 +35,11 @@ function limitLabel(resetsAt: string | undefined, now: number): string {
     : `Usage limit, goes on at ${comingTime(resetsAt, now)}`;
 }
 
-function idleLabel({ background = 0 }: AgentSession): string {
-  if (background === 0) return states.idle.label;
-  return `${states.idle.label}, ${background} ${background === 1 ? 'task runs' : 'tasks run'} on`;
+function idleState({ background = 0, role }: AgentSession) {
+  const idle = role === 'worker' ? rests : states.idle;
+  if (background === 0) return idle;
+  const tasks = background === 1 ? 'task runs' : 'tasks run';
+  return { ...idle, label: `${idle.label}, ${background} ${tasks} on` };
 }
 
 function stateOf({ session, standstill, now }: SessionStateProps) {
@@ -46,7 +50,7 @@ function stateOf({ session, standstill, now }: SessionStateProps) {
     return { label: limitLabel(session.continuesAt, now), color: '$warningText' } as const;
   }
   if (session.state !== 'idle') return states[session.state];
-  return session.unanswered ? unanswered : { ...states.idle, label: idleLabel(session) };
+  return session.unanswered ? unanswered : idleState(session);
 }
 
 export function stateLabel(props: SessionStateProps): string {

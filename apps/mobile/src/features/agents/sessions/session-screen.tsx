@@ -1,4 +1,4 @@
-import type { AgentApproval, AgentSession } from '@tsynapse/api';
+import type { AgentSession } from '@tsynapse/api';
 import { useLocalSearchParams } from 'expo-router';
 import { View } from 'tamagui';
 
@@ -12,6 +12,7 @@ import { useNow } from '@/time/use-now';
 
 import { sequenceOf } from '../agent-routes';
 import { useWaitingApprovals } from '../approvals/approval-queries';
+import { isOfWorkerIn } from '../approvals/new-requests';
 import { WaitingCard } from '../approvals/waiting-card';
 import { AttachArea } from '../attachments/attach-area';
 import { BottomBar, PageWithBar } from '../bottom-bar';
@@ -38,11 +39,6 @@ import { WaitingMessages } from './waiting-messages';
 import { useWaitingMessages } from './waiting-queries';
 
 const usualTimeline = 120;
-
-const isOfWorkerIn =
-  (project: string | undefined) =>
-  ({ projectId, role }: AgentApproval) =>
-    role === 'worker' && projectId === project;
 
 type LoadedSessionProps = { readonly session: AgentSession; readonly from: number | undefined };
 

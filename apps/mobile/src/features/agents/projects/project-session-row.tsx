@@ -26,7 +26,7 @@ export function ProjectSessionRow({ session }: { readonly session: AgentSession 
   const title = revealHidden(session.title);
   const place = `${computers.nameOf(session.nodeId)} · ${providerName(session.provider)}`;
   const when = shortTime(session.updatedAt, now);
-  const isNew = !isRunning(session) && hasNews(session, seen);
+  const isNew = session.role !== 'worker' && !isRunning(session) && hasNews(session, seen);
   const label = [title, stateLabel({ session, standstill, now }), place, when, isNew && 'new'];
   return (
     <RowButton
