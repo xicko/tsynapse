@@ -147,7 +147,7 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
                     ? 'Then the files go there by themselves.'
                     : 'Then the file goes there by itself.'
                 }
-                send={{ about: JSON.stringify([keepSeconds, files]), go: () => ready && upload() }}
+                send={{ about: JSON.stringify([keepSeconds, files]), ready, go: upload }}
               />
               <KeepFor
                 label={keepQuestion(target, waiting)}

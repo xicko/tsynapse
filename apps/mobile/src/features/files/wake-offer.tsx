@@ -13,7 +13,7 @@ type WakeOfferProps = {
   readonly computer: Pick<FileTarget, 'id' | 'connected'> | undefined;
   readonly inGap: '$2' | '$4';
   readonly then: string;
-  readonly send?: { readonly about: string; readonly go: () => void };
+  readonly send?: { readonly about: string; readonly ready: boolean; readonly go: () => void };
 };
 
 export function WakeOffer({ computer, inGap, then, send }: WakeOfferProps) {
@@ -22,7 +22,7 @@ export function WakeOffer({ computer, inGap, then, send }: WakeOfferProps) {
   const isThere = computer?.connected === true;
   const waking = useWakeThen({
     computers: device ? [device.id] : [],
-    isReady: () => isThere,
+    isReady: () => isThere && send?.ready !== false,
     about: `${computer?.id} ${send?.about}`,
     here: true,
     then,
