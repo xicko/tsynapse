@@ -49,7 +49,7 @@ function tmuxRows(agents: readonly TmuxAgent[], columns: number): readonly Overv
       kind: 'heading',
       key: 'tmux',
       title: 'In tmux',
-      note: 'Started on the computer. Open one to go on in its terminal.',
+      note: 'Started on the computer, not by tsynapse.',
     },
     ...inRowsOf(columns, agents).map((items) => ({
       kind: 'tmux' as const,
