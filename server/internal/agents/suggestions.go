@@ -5,6 +5,7 @@ import (
 	"math"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -33,10 +34,29 @@ type AgentCommandList struct {
 	Items []AgentCommand `json:"items" nullable:"false"`
 }
 
-type FindAgentFilesInput struct {
-	PathInput
+type AgentFileSearch struct {
 	Query string `query:"query" maxLength:"200" doc:"A part of the name or the path, or its letters in order"`
 	Limit int    `query:"limit" minimum:"1" maximum:"50" default:"20"`
+}
+
+type FindAgentFilesInput struct {
+	PathInput
+	AgentFileSearch
+}
+
+type AgentPlaceInput struct {
+	NodeID    string `query:"nodeId" required:"true" minLength:"1" maxLength:"64"`
+	Provider  string `query:"provider" required:"true" minLength:"1" maxLength:"64"`
+	Directory string `query:"directory" required:"true" minLength:"1" maxLength:"1000"`
+}
+
+type FindAgentPlaceFilesInput struct {
+	AgentPlaceInput
+	AgentFileSearch
+}
+
+func placeOf(session store.AgentSession) AgentPlaceInput {
+	return AgentPlaceInput{NodeID: session.NodeID, Provider: session.Provider, Directory: workFolder(session)}
 }
 
 type AgentFile struct {
@@ -58,9 +78,14 @@ func (s *Service) listCommands(ctx context.Context, input *PathInput) (*core.Out
 	if err != nil {
 		return nil, problem(err)
 	}
+	place := placeOf(session)
+	return s.listPlaceCommands(ctx, &place)
+}
+
+func (s *Service) listPlaceCommands(ctx context.Context, place *AgentPlaceInput) (*core.Output[AgentCommandList], error) {
 	var answer nodelink.AgentCommands
-	wanted := nodelink.AgentCommandsWanted{Provider: session.Provider, Directory: workFolder(session)}
-	if err := s.call(ctx, listTimeout, session.NodeID, nodelink.MethodAgentCommands, wanted, &answer); err != nil {
+	wanted := nodelink.AgentCommandsWanted{Provider: place.Provider, Directory: place.Directory}
+	if err := s.call(ctx, listTimeout, place.NodeID, nodelink.MethodAgentCommands, wanted, &answer); err != nil {
 		return nil, core.NodeError(err)
 	}
 	list := AgentCommandList{Items: []AgentCommand{}}
@@ -83,9 +108,13 @@ func (s *Service) findFiles(ctx context.Context, input *FindAgentFilesInput) (*c
 	if err != nil {
 		return nil, problem(err)
 	}
+	return s.findPlaceFiles(ctx, &FindAgentPlaceFilesInput{AgentPlaceInput: placeOf(session), AgentFileSearch: input.AgentFileSearch})
+}
+
+func (s *Service) findPlaceFiles(ctx context.Context, input *FindAgentPlaceFilesInput) (*core.Output[AgentFileList], error) {
 	var answer nodelink.AgentFiles
-	wanted := nodelink.AgentFilesWanted{Provider: session.Provider, Directory: workFolder(session), Query: storable(input.Query), Limit: input.Limit}
-	if err := s.call(ctx, listTimeout, session.NodeID, nodelink.MethodAgentFiles, wanted, &answer); err != nil {
+	wanted := nodelink.AgentFilesWanted{Provider: input.Provider, Directory: input.Directory, Query: storable(input.Query), Limit: input.Limit}
+	if err := s.call(ctx, listTimeout, input.NodeID, nodelink.MethodAgentFiles, wanted, &answer); err != nil {
 		return nil, core.NodeError(err)
 	}
 	list := AgentFileList{Items: []AgentFile{}, Complete: answer.Complete}

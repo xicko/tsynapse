@@ -189,4 +189,6 @@ func (s *Service) registerSteering(api huma.API) {
 	huma.Register(api, core.Operation("change-agent-settings", http.MethodPatch, "/agent-sessions/{sessionId}/settings", tag, "Change the model, the effort or the approval policy of an agent session", http.StatusOK), s.changeSettings)
 	huma.Register(api, core.Operation("list-agent-commands", http.MethodGet, "/agent-sessions/{sessionId}/commands", tag, "List the commands and skills that the agent offers in the folder of a session", http.StatusOK), s.listCommands)
 	huma.Register(api, core.Operation("find-agent-files", http.MethodGet, "/agent-sessions/{sessionId}/files", tag, "Find files by name in the folder of a session, without what Git ignores", http.StatusOK), s.findFiles)
+	huma.Register(api, core.Operation("list-agent-place-commands", http.MethodGet, "/agent-commands", tag, "List the commands and skills that an agent offers in a folder of a node, for the first prompt of a session", http.StatusOK), s.listPlaceCommands)
+	huma.Register(api, core.Operation("find-agent-place-files", http.MethodGet, "/agent-files", tag, "Find files by name in a folder of a node, without what Git ignores, for the first prompt of a session", http.StatusOK), s.findPlaceFiles)
 }

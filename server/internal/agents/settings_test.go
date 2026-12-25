@@ -281,6 +281,38 @@ func TestCommandsAndFilesComeFromTheFolderOfTheSession(t *testing.T) {
 	coretest.WantStatus(t, b.phone.Get("/agent-sessions/0190a1b2-0000-7000-8000-000000000000/commands").Code, http.StatusNotFound)
 }
 
+func TestCommandsAndFilesForTheFirstPromptComeFromTheChosenFolder(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	place := "?nodeId=" + workshop + "&provider=codex&directory=%2Fwork%2Fmy%20shop"
+	coretest.WantStatus(t, b.phone.Get("/agent-commands"+place).Code, http.StatusServiceUnavailable)
+	coretest.WantStatus(t, b.phone.Get("/agent-files"+place).Code, http.StatusServiceUnavailable)
+	b.fixture.Nodes.Handlers[nodelink.MethodAgentCommands] = func(nodeID string, parameters any) (any, error) {
+		if wanted := (nodelink.AgentCommandsWanted{Provider: "codex", Directory: "/work/my shop"}); nodeID != workshop || parameters != wanted {
+			t.Errorf("%s was asked for %+v", nodeID, parameters)
+		}
+		return nodelink.AgentCommands{Commands: []nodelink.AgentCommand{{Name: "review", Insert: "$review"}}}, nil
+	}
+	b.fixture.Nodes.Handlers[nodelink.MethodAgentFiles] = func(nodeID string, parameters any) (any, error) {
+		if wanted := (nodelink.AgentFilesWanted{Provider: "codex", Directory: "/work/my shop", Query: "a", Limit: 20}); nodeID != workshop || parameters != wanted {
+			t.Errorf("%s was asked for %+v", nodeID, parameters)
+		}
+		return nodelink.AgentFiles{Files: []nodelink.AgentFile{{Path: "a.go", Insert: "a.go"}}, Complete: true}, nil
+	}
+	response := b.phone.Get("/agent-commands" + place)
+	coretest.WantStatus(t, response.Code, http.StatusOK)
+	if list := coretest.Decode[AgentCommandList](t, response.Body.Bytes()).Items; !slices.Equal(list, []AgentCommand{{Name: "review", Insert: "$review"}}) {
+		t.Fatalf("the commands are %+v", list)
+	}
+	response = b.phone.Get("/agent-files" + place + "&query=a")
+	coretest.WantStatus(t, response.Code, http.StatusOK)
+	if list := coretest.Decode[AgentFileList](t, response.Body.Bytes()); !list.Complete || !slices.Equal(list.Items, []AgentFile{{Path: "a.go", Insert: "a.go"}}) {
+		t.Fatalf("the files are %+v", list)
+	}
+	coretest.WantStatus(t, b.phone.Get("/agent-commands?nodeId="+workshop+"&provider=codex").Code, http.StatusUnprocessableEntity)
+	coretest.WantStatus(t, b.phone.Get("/agent-files?directory=%2Fwork").Code, http.StatusUnprocessableEntity)
+}
+
 func settled(number, run int64, policy string) nodelink.AgentEvent {
 	return nodelink.AgentEvent{Number: number, Run: run, Kind: "state", Settings: &nodelink.AgentSettings{Model: "opus", ApprovalPolicy: policy}}
 }
