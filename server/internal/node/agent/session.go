@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/livetext"
-	"github.com/xicko/tsynapse/server/internal/node/agent/crew"
+	"github.com/xicko/tsynapse/server/internal/node/throttle"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -53,6 +53,7 @@ type session struct {
 	tracker       *tracker
 	withoutAuto   string
 	skills        givenSkills
+	limit         *limitKeeper
 
 	box     *outbox
 	hub     *hubLink
@@ -81,7 +82,10 @@ type session struct {
 	process      *process
 	crew         *crew.Desk
 	conversation conversation
-	idleTimer    *time.Timer
+	idleTimer    *pausable
+	paused       bool
+	pausedAt     time.Time
+	resumedAt    time.Time
 	idleSince    time.Time
 	background   int64
 	helpers      map[string]bool
@@ -90,7 +94,7 @@ type session struct {
 	acting       nodelink.AgentActing
 	repeats      map[string]bool
 	halted       string
-	haltTimer    *time.Timer
+	haltTimer    *pausable
 	stopping     chan struct{}
 	turn         context.Context
 	withdraw     context.CancelFunc
@@ -181,6 +185,7 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 		receive:     relay.receive,
 		skipped:     func() { s.problem("a message from the agent was too long to read") },
 		remember:    roster{folder: s.box.folder, sessionID: s.id, logger: s.logger}.save,
+		enter:       func(process int) *throttle.Place { return s.limit.enter(s.context, directory, s.id, process) },
 	})
 	if err != nil {
 		launched.close()
@@ -379,7 +384,7 @@ func (s *session) enter(state string) {
 	}
 	if state == stateIdle {
 		s.idleSince = time.Now()
-		s.idleTimer = time.AfterFunc(s.timing.idle, s.closeIdle)
+		s.idleTimer = s.after(s.timing.idle, s.closeIdle)
 	}
 }
 
@@ -394,7 +399,7 @@ func (s *session) halt(tool string) {
 	defer s.mutex.Unlock()
 	if s.ending == "" && !s.isHalting() && s.state == stateWorking {
 		s.halted = tool
-		s.haltTimer = time.AfterFunc(s.timing.halt, s.closeHalted)
+		s.haltTimer = s.after(s.timing.halt, s.closeHalted)
 	}
 }
 
@@ -425,6 +430,7 @@ func (s *session) fail(reason string) {
 	}
 	if s.ending == "" {
 		s.ending, s.reason = stateFailed, clipped(reason, reasonLimit)
+		s.interrupted = s.interrupted || s.lostWhilePaused()
 	}
 	s.mutex.Unlock()
 	go s.end(stateFailed, reason)

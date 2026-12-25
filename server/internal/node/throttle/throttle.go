@@ -31,11 +31,10 @@ type Throttle struct {
 	logger *slog.Logger
 
 	choose func() (first, spare way)
-	chosen sync.Once
-	first  way
-	spare  way
 
 	mutex   sync.Mutex
+	ways    []way
+	isReady bool
 	percent int
 	problem error
 	places  map[*Place]struct{}
@@ -54,20 +53,39 @@ func with(logger *slog.Logger, choose func() (first, spare way)) *Throttle {
 	return &Throttle{logger: logger, choose: choose, percent: Unlimited, places: map[*Place]struct{}{}}
 }
 
-func (t *Throttle) ways() []way {
-	t.chosen.Do(func() { t.first, t.spare = t.choose() })
-	var known []way
-	for _, one := range []way{t.first, t.spare} {
+func (t *Throttle) prepare(ctx context.Context) {
+	if t.isReady {
+		return
+	}
+	t.isReady = true
+	first, spare := t.choose()
+	for _, one := range []way{first, spare} {
 		if one != nil {
-			known = append(known, one)
+			t.ways = append(t.ways, one)
 		}
 	}
-	return known
+	t.limit(ctx)
 }
 
-func (t *Throttle) IsApproximate() bool {
-	ways := t.ways()
-	return len(ways) > 0 && ways[0].isApproximate()
+func (t *Throttle) limit(ctx context.Context) {
+	if t.percent == Paused {
+		return
+	}
+	var failures []error
+	for _, one := range t.ways {
+		failures = append(failures, one.limit(ctx, t.percent))
+	}
+	t.problem = errors.Join(failures...)
+	if t.problem != nil {
+		t.logger.Warn("what agents take is not limited", "percent", t.percent, "error", t.problem)
+	}
+}
+
+func (t *Throttle) IsApproximate(ctx context.Context) bool {
+	t.mutex.Lock()
+	defer t.mutex.Unlock()
+	t.prepare(ctx)
+	return len(t.ways) > 0 && t.ways[0].isApproximate()
 }
 
 func (t *Throttle) Problem() error {
@@ -77,38 +95,27 @@ func (t *Throttle) Problem() error {
 }
 
 func (t *Throttle) Set(ctx context.Context, percent int) {
-	percent = max(Paused, min(Unlimited, percent))
-	ways := t.ways()
 	t.mutex.Lock()
 	defer t.mutex.Unlock()
-	before := t.percent
-	t.percent = percent
-	if percent == Paused {
-		for place := range t.places {
+	t.prepare(ctx)
+	wasPaused := t.percent == Paused
+	t.percent = max(Paused, min(Unlimited, percent))
+	t.limit(ctx)
+	for place := range t.places {
+		switch {
+		case t.percent == Paused:
 			place.seat.hold()
-		}
-		return
-	}
-	var failures []error
-	for _, one := range ways {
-		failures = append(failures, one.limit(ctx, percent))
-	}
-	t.problem = errors.Join(failures...)
-	if t.problem != nil {
-		t.logger.Warn("what agents take is not limited", "percent", percent, "error", t.problem)
-	}
-	if before == Paused {
-		for place := range t.places {
+		case wasPaused:
 			place.seat.release()
 		}
 	}
 }
 
 func (t *Throttle) Enter(ctx context.Context, project, name string, process int) *Place {
-	ways := t.ways()
 	t.mutex.Lock()
 	defer t.mutex.Unlock()
-	for _, one := range ways {
+	t.prepare(ctx)
+	for _, one := range t.ways {
 		taken, err := one.enter(ctx, project, name, process)
 		if err != nil {
 			t.logger.Warn("an agent has no place under the limit", "session", name, "error", err)

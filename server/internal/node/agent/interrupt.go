@@ -45,7 +45,7 @@ func (s *session) interrupt() error {
 		return nil
 	}
 	s.stopping = make(chan struct{})
-	s.haltTimer = time.AfterFunc(s.timing.halt, s.closeHalted)
+	s.haltTimer = s.after(s.timing.halt, s.closeHalted)
 	s.withdraw()
 	s.turn, s.withdraw = context.WithCancel(s.context)
 	talk := s.conversation

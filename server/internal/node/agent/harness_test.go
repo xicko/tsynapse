@@ -37,6 +37,7 @@ type standInHub struct {
 	deleted   []string
 	contents  contentServer
 	accounts  chan nodelink.AgentAccounts
+	limit     *nodelink.AgentLimitChoice
 	answer    func(asked nodelink.AgentApproval) (nodelink.AgentDecision, error)
 	crew      func(ctx context.Context, asked nodelink.AgentCrewAsk) (nodelink.AgentCrewAnswer, error)
 	failing   error
@@ -57,6 +58,9 @@ func (h *standInHub) refuses() bool {
 func (h *standInHub) Call(ctx context.Context, method string, parameters, result any) error {
 	if h.refuses() {
 		return nodelink.Errorf(nodelink.CodeForbidden, "the hub does not take %s from this node", method)
+	}
+	if h.limit != nil && method == nodelink.MethodAgentLimitWanted {
+		return convert(h.limit, result)
 	}
 	switch request := parameters.(type) {
 	case nodelink.AgentAccounts:

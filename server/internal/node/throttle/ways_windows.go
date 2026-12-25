@@ -65,6 +65,8 @@ func waysOf(logger *slog.Logger) (first, spare way) {
 	return &jobWay{logger: logger, all: all, caps: newCaps(logger)}, nil
 }
 
+func InTurns(logger *slog.Logger) *Throttle { return New(logger) }
+
 func openJob() (windows.Handle, error) {
 	job, err := windows.CreateJobObject(nil, nil)
 	if err != nil {

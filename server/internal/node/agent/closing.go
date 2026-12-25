@@ -17,6 +17,7 @@ func (e *Executor) Close() {
 	e.mutex.Lock()
 	e.closed = true
 	e.mutex.Unlock()
+	e.limit.stop()
 	e.shutDown(e.running(), shutdownReason)
 	if e.tracker != nil {
 		e.tracker.close()

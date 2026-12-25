@@ -40,6 +40,10 @@ type turnSeat struct {
 	stopped map[processes.Member]struct{}
 }
 
+func InTurns(logger *slog.Logger) *Throttle {
+	return with(logger, func() (first, spare way) { return newTurns(logger), nil })
+}
+
 func newTurns(logger *slog.Logger) *turns {
 	return &turns{logger: logger, percent: Unlimited, seats: map[*turnSeat]struct{}{}, wake: make(chan struct{}, 1)}
 }

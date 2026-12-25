@@ -1,0 +1,167 @@
+//go:build darwin || linux
+
+package agent
+
+import (
+	"context"
+	"encoding/json"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
+	"github.com/xicko/tsynapse/server/internal/node/throttle"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+func limited(change func(*Executor)) func(*Executor) {
+	return func(executor *Executor) {
+		executor.limit = newLimitKeeper(true, executor.logger)
+		executor.limit.pause = executor.pauseSessions
+		executor.limit.throttle = throttle.InTurns(executor.logger)
+		executor.limit.idleTime = func(context.Context) (time.Duration, error) { return time.Hour, nil }
+		if change != nil {
+			change(executor)
+		}
+	}
+}
+
+func (b *bench) limit(percent *int) (told nodelink.AgentLimitState) {
+	b.t.Helper()
+	if err := b.call(nodelink.MethodAgentLimit, nodelink.AgentLimitChoice{Percent: percent}, &told); err != nil {
+		b.t.Fatal(err)
+	}
+	return told
+}
+
+func at(percent int) *int { return &percent }
+
+func TestTheLimitComesFromTheHubAndHoldsAfterARestart(t *testing.T) {
+	t.Parallel()
+	b := newBench(t, agenttest.Install(t), limited(nil))
+	if told := b.load().Limit; told == nil || told.Percent != 100 || !told.Automatic || !told.Approximate {
+		t.Fatalf("without a choice the limit is %+v", told)
+	}
+	b.hub.limit = &nodelink.AgentLimitChoice{Percent: at(40)}
+	b.link()
+	agenttest.Eventually(t, "the limit of the hub holds", func() bool {
+		told := b.load().Limit
+		return told.Percent == 40 && !told.Automatic
+	})
+	b.unlink()
+	b.executor.Close()
+	again := newBench(t, b.computer, limited(nil))
+	if told := again.load().Limit; told.Percent != 40 {
+		t.Fatalf("after a restart without the hub the limit is %+v", told)
+	}
+	if told := again.limit(at(250)); told.Percent != 100 || told.Automatic {
+		t.Fatalf("a limit beyond the whole computer became %+v", told)
+	}
+}
+
+func TestAnOwnerAtTheComputerGetsRoom(t *testing.T) {
+	t.Parallel()
+	unused := time.Minute
+	b := newBench(t, agenttest.Install(t), limited(func(executor *Executor) {
+		executor.limit.idleTime = func(context.Context) (time.Duration, error) { return unused, nil }
+	}))
+	if told := b.load().Limit; told.Percent != besideTheOwner || !told.Automatic || !told.InUse {
+		t.Fatalf("beside an owner the limit is %+v", told)
+	}
+	if told := b.limit(at(100)); told.Percent != 100 || told.Automatic || told.InUse {
+		t.Fatalf("the choice of the owner became %+v", told)
+	}
+	if told := b.limit(nil); told.Percent != besideTheOwner {
+		t.Fatalf("back to automatic the limit is %+v", told)
+	}
+	unused = time.Hour
+	b.executor.limit.lookedAt = time.Time{}
+	if told := b.load().Limit; told.Percent != 100 || told.InUse {
+		t.Fatalf("after the owner left the limit is %+v", told)
+	}
+}
+
+func TestAPausedAgentGoesOnWhereItWas(t *testing.T) {
+	t.Parallel()
+	for _, name := range names {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			b := startBench(t, limited(func(executor *Executor) { executor.timing.idle = 700 * time.Millisecond }))
+			folder := b.computer.Folder("app")
+			resting := b.start(b.request(name, b.computer.Folder("calm"), "say done"))
+			b.waitForState(resting, stateIdle)
+			working := b.start(b.request(name, folder, "children\nrun while [ ! -e "+filepath.Join(folder, "go")+" ]; do :; done\nsay finished"))
+			agenttest.Children(t, folder)
+			if told := b.limit(at(0)); told.Percent != 0 {
+				t.Fatalf("the limit is %+v", told)
+			}
+			if reason := b.executor.Busy(); reason != "" {
+				t.Errorf("paused agents keep the computer awake: %s", reason)
+			}
+			if err := b.call(nodelink.MethodAgentSend, nodelink.AgentSend{SessionID: resting, Run: 1, Text: "say more"}, nil); err != nil {
+				t.Fatal(err)
+			}
+			agenttest.Write(t, filepath.Join(folder, "go"), "")
+			time.Sleep(1500 * time.Millisecond)
+			for _, sessionID := range []string{resting, working} {
+				if b.executor.find(sessionID) == nil {
+					t.Fatalf("session %s ended during the pause", sessionID)
+				}
+				for _, line := range outline(b.hub.received(sessionID)) {
+					if line == "message more" || line == "message finished" {
+						t.Fatalf("a paused agent said %q", line)
+					}
+				}
+			}
+			b.limit(at(100))
+			said := func(words string) func(nodelink.AgentEvent) bool {
+				return func(event nodelink.AgentEvent) bool {
+					return event.Kind == "message" && strings.Contains(event.Text, words)
+				}
+			}
+			b.waitFor(resting, "the answer to the message of the pause", said("more"))
+			b.waitFor(working, "the end of the turn", said("finished"))
+		})
+	}
+}
+
+func TestATurnThatLostItsConnectionInAPauseGoesOn(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, limited(nil))
+	folder := b.computer.Folder("app")
+	mark := filepath.Join(folder, "go")
+	sessionID := b.start(b.request(claudeName, folder, "run while [ ! -e "+mark+" ]; do sleep 0.05; done\nfail API Error: Connection error."))
+	b.waitForState(sessionID, stateWorking)
+	b.limit(at(0))
+	agenttest.Write(t, mark, "")
+	b.limit(at(100))
+	events := b.waitForState(sessionID, stateFailed)
+	if ended := latest(events); !ended.Interrupted {
+		t.Fatalf("the hub does not hear that the turn may go on: %+v", ended)
+	}
+}
+
+func TestAnAgentStartedInAPauseWaits(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, limited(nil))
+	b.limit(at(0))
+	sessionID := b.start(b.request(codexName, b.computer.Folder("app"), "say hello"))
+	time.Sleep(time.Second)
+	if lines := outline(b.hub.received(sessionID)); slices.Contains(lines, "message hello") {
+		t.Fatalf("a paused agent did %v", lines)
+	}
+	if err := b.call(nodelink.MethodAgentStop, nodelink.AgentStop{SessionID: sessionID, Run: 1}, nil); err != nil {
+		t.Fatal(err)
+	}
+	b.waitForState(sessionID, stateStopped)
+}
+
+func TestAWrongLimitIsRefused(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, limited(nil))
+	if _, err := b.executor.setLimit(t.Context(), json.RawMessage(`{"percent":"half"}`), nil); !nodelink.HasCode(err, nodelink.CodeInvalid) {
+		t.Fatalf("setLimit() = %v", err)
+	}
+}

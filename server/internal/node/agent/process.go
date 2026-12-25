@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node/processes"
+	"github.com/xicko/tsynapse/server/internal/node/throttle"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -37,11 +38,13 @@ type processOptions struct {
 	receive     func(line []byte)
 	skipped     func()
 	remember    func(processes map[int]int64)
+	enter       func(process int) *throttle.Place
 }
 
 type process struct {
 	command *exec.Cmd
 	tree    *processes.Tree
+	place   *throttle.Place
 	output  *os.File
 	drained chan struct{}
 	leaving atomic.Bool
@@ -86,10 +89,13 @@ func startProcess(ctx context.Context, options processOptions) (*process, error)
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("start the agent: %w", err), output.Close())
 	}
+	started.place = options.enter(command.Process.Pid)
 	started.tree, err = processes.Follow(command, options.sessionID, options.remember)
 	if err != nil {
+		started.place.Leave()
 		return nil, errors.Join(fmt.Errorf("follow the agent's processes: %w", err), command.Process.Kill(), command.Wait(), output.Close())
 	}
+	started.place.Follow(started.tree)
 	go started.feed(input)
 	go started.read(&lines{receive: options.receive, skipped: options.skipped})
 	go func() {
@@ -164,6 +170,7 @@ func (p *process) closeInput() {
 func (p *process) stop() {
 	p.once.Do(func() {
 		p.closeInput()
+		p.place.Leave()
 		p.tree.Look()
 		if !p.hasExited() {
 			p.tree.Terminate()

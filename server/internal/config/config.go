@@ -64,6 +64,7 @@ type Node struct {
 	ReceiveDir      string     `env:"RECEIVE_DIR"`
 	ReceivePort     uint16     `env:"RECEIVE_PORT"`
 	StayAwake       bool       `env:"NODE_STAY_AWAKE" envDefault:"true"`
+	LimitAgents     bool       `env:"NODE_LIMIT_AGENTS" envDefault:"true"`
 	KeepBackups     bool       `env:"NODE_KEEP_BACKUPS" envDefault:"true"`
 	Update          bool       `env:"NODE_UPDATE" envDefault:"true"`
 	ReleaseKey      string     `env:"RELEASE_KEY"`

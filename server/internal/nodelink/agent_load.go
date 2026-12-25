@@ -9,6 +9,7 @@ type AgentLoad struct {
 	Memory      int64              `json:"memory"`
 	MemoryInUse int64              `json:"memoryInUse"`
 	Sessions    []AgentSessionLoad `json:"sessions"`
+	Limit       *AgentLimitState   `json:"limit,omitempty"`
 }
 
 type AgentSessionLoad struct {

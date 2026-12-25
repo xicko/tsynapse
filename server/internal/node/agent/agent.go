@@ -69,6 +69,7 @@ type Executor struct {
 	skillSearch    *answers[skills.Found]
 	skillAbility   *answers[bool]
 	meter          *processes.Meter
+	limit          *limitKeeper
 	news           chan struct{}
 
 	mutex    sync.Mutex
@@ -103,6 +104,7 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		skillSearch:  newSkillSearch(),
 		skillAbility: newSkillAbility(),
 		meter:        &processes.Meter{},
+		limit:        newLimitKeeper(settings.LimitAgents, logger),
 
 		beginPatience: beginPatience,
 		turnLimits:    usualTurnLimits,
@@ -114,6 +116,7 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 	}
 	executor.locate, executor.locateGit = executor.findProgram, executor.findGit
 	executor.listed = newFileLists(executor.listFiles)
+	executor.limit.pause = executor.pauseSessions
 	return executor
 }
 
@@ -156,6 +159,9 @@ func (e *Executor) lacks(ctx context.Context) error {
 }
 
 func (e *Executor) Busy() string {
+	if e.limit.isPaused() {
+		return ""
+	}
 	for _, running := range e.running() {
 		if running.isBusy() {
 			return "an agent works, waits for an answer or still runs something in the background"
@@ -217,6 +223,8 @@ func (e *Executor) recover() error {
 	}
 	e.state, e.boxes, e.attachments, e.tracker, e.worktrees = state, boxes, kept, followed, trees
 	e.skillShelf = shelf
+	e.limit.open(state)
+	go e.limit.keep(e.isBusy)
 	return nil
 }
 
@@ -278,6 +286,7 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodAgentAccounts:  e.listAccounts,
 		nodelink.MethodAgentSkills:    e.skills,
 		nodelink.MethodAgentLoad:      e.load,
+		nodelink.MethodAgentLimit:     e.setLimit,
 
 		nodelink.MethodAgentStartAttached: e.start,
 		nodelink.MethodAgentSendAttached:  e.send,
@@ -367,7 +376,8 @@ func (e *Executor) start(ctx context.Context, body json.RawMessage, _ *nodelink.
 		return nil, err
 	}
 	if opened != nil {
-		opened.attachments, opened.limits = e.attachments, e.limits
+		opened.attachments, opened.limits, opened.limit = e.attachments, e.limits, e.limit
+		opened.setPaused(e.limit.isPaused())
 		opened.skills = e.giveSkills(ctx, provider, request.SkillsOff)
 		opened.withoutAuto = e.withoutAuto(ctx, provider, program, request.ApprovalPolicy)
 		if err := opened.open(provider, program, request, directory, attached); err != nil {
