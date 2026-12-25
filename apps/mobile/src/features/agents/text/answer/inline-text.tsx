@@ -2,13 +2,16 @@ import { memo, useMemo, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { Text } from 'tamagui';
 
+import { openDevice } from '@/features/devices/use-device-menu';
+
+import { useNamedDevice } from '../../computers/named-device';
 import type { Alignment } from '../markdown/blocks';
 import { parseInline } from '../markdown/inline';
 import { codeStyle } from '../monospace';
 import { revealHidden } from '../plain-text';
 
 import { askToOpen } from './ask-to-open';
-import { runGroups, type Run } from './runs';
+import { runGroups, type Run, type RunGroup } from './runs';
 
 const sizes = {
   small: { size: '$2', code: '$1' },
@@ -49,10 +52,9 @@ function RunText({ run, size, weight, isLink }: RunTextProps) {
   );
 }
 
-type LinkProps = { readonly target: string; readonly children: ReactNode };
+type LinkProps = { readonly open: () => void; readonly children: ReactNode };
 
-function LinkText({ target, children }: LinkProps) {
-  const open = () => void askToOpen(target);
+function LinkText({ open, children }: LinkProps) {
   const keys = {
     tabIndex: 0,
     onKeyDown: ({ key }: { readonly key: string }) => {
@@ -70,6 +72,33 @@ function LinkText({ target, children }: LinkProps) {
     >
       {children}
     </Text>
+  );
+}
+
+type GroupProps = Omit<RunTextProps, 'run' | 'isLink'> & { readonly group: RunGroup };
+
+function Runs({ group, isLink, ...look }: GroupProps & Pick<RunTextProps, 'isLink'>) {
+  return group.runs.map((run, at) => <RunText key={at} run={run} isLink={isLink} {...look} />);
+}
+
+function DeviceText({ name, ...group }: GroupProps & { readonly name: string }) {
+  const device = useNamedDevice(name);
+  if (!device) return <Runs isLink={false} {...group} />;
+  return (
+    <LinkText open={() => openDevice(device)}>
+      <Runs isLink {...group} />
+    </LinkText>
+  );
+}
+
+function GroupText(props: GroupProps) {
+  const { target, device } = props.group;
+  if (device !== undefined) return <DeviceText name={device} {...props} />;
+  if (target === undefined) return <Runs isLink={false} {...props} />;
+  return (
+    <LinkText open={() => void askToOpen(target)}>
+      <Runs isLink {...props} />
+    </LinkText>
   );
 }
 
@@ -101,18 +130,9 @@ export const InlineText = memo(function InlineText({
       text={align}
       {...(level === undefined ? {} : { role: 'heading', 'aria-level': level })}
     >
-      {groups.map(({ target, runs }, index) => {
-        const texts = runs.map((run, at) => (
-          <RunText key={at} run={run} size={size} weight={weight} isLink={target !== undefined} />
-        ));
-        return target === undefined ? (
-          texts
-        ) : (
-          <LinkText key={index} target={target}>
-            {texts}
-          </LinkText>
-        );
-      })}
+      {groups.map((group, index) => (
+        <GroupText key={index} group={group} size={size} weight={weight} />
+      ))}
     </Text>
   );
 });

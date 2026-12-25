@@ -3,6 +3,8 @@ export const longestTarget = 600;
 const web = /^https?:\/\//i;
 const mail = 'mailto:';
 const places = ['https://', 'http://', mail] as const;
+const devicePage = 'tsynapse://devices/';
+const deviceName = /^[\w.-]{1,64}$/;
 const forbidden = /[\s<>"\\\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u;
 const strangeInAHost = /[@%]/;
 const punctuation = '.,;:!?\'"*_~';
@@ -20,6 +22,15 @@ export function isOpenable(target: string): boolean {
   const host = hostOf(target);
   if (host !== undefined) return host !== '' && !strangeInAHost.test(host);
   return target.length > mail.length && target.slice(0, mail.length).toLowerCase() === mail;
+}
+
+export function deviceIn(target: string): string | undefined {
+  const name = target.startsWith(devicePage) ? target.slice(devicePage.length) : '';
+  return deviceName.test(name) ? name : undefined;
+}
+
+export function mayNameADevice(text: string): boolean {
+  return text.includes(devicePage);
 }
 
 export function mayBecomeOpenable(start: string): boolean {

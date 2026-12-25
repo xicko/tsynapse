@@ -207,6 +207,26 @@ describe('inline text', () => {
   });
 });
 
+it('knows a link to a device, and nothing else of the app', () => {
+  const inside = (text: string) =>
+    parseInline(text).flatMap((span) => (span.kind === 'device' ? [span.device] : []));
+  expect(inside('Look at [it](tsynapse://devices/nHere1CNTRL).')).toEqual(['nHere1CNTRL']);
+  expect(inside('**[it](tsynapse://devices/work-desk)**')).toEqual([]);
+  expect(inline('**[it](tsynapse://devices/work-desk)**')).toBe('strong(device(it))');
+  expect(inline('[](tsynapse://devices/work-desk)')).toBe('device(work-desk)');
+  for (const target of [
+    'tsynapse://devices/',
+    'tsynapse://devices/a/b',
+    'tsynapse://devices/a?b=c',
+    'tsynapse://devices/a%20b',
+    'tsynapse://settings/agents',
+    `tsynapse://devices/${'a'.repeat(65)}`,
+  ]) {
+    expect(inline(`[a](${target})`)).toBe(`a (${target})`);
+  }
+  expect(inline('![a](tsynapse://devices/mac)')).toBe('Picture: a (tsynapse://devices/mac)');
+});
+
 it('leaves a link alone that is too long for the question about it', () => {
   const target = `https://x.dev/${'a'.repeat(600)}`;
   for (const text of [target, `<${target}>`, `[a](${target})`, `[a](<${target}>)`]) {

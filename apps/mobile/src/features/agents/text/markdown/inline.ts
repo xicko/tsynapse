@@ -1,9 +1,10 @@
-import { bareTargetAt, isOpenable, longestTarget } from './link-targets';
+import { bareTargetAt, deviceIn, isOpenable, longestTarget } from './link-targets';
 
 export type Span =
   | { readonly kind: 'text' | 'code'; readonly text: string }
   | { readonly kind: 'strong' | 'emphasis' | 'deleted'; readonly spans: readonly Span[] }
-  | { readonly kind: 'link'; readonly target: string; readonly spans: readonly Span[] };
+  | { readonly kind: 'link'; readonly target: string; readonly spans: readonly Span[] }
+  | { readonly kind: 'device'; readonly device: string; readonly spans: readonly Span[] };
 
 type Opener = {
   readonly mark: string;
@@ -198,10 +199,15 @@ class InlineReader {
     const named: readonly Span[] = isPicture
       ? merged([{ kind: 'text', text: label === '' ? 'Picture' : 'Picture: ' }, ...spans])
       : spans;
-    if (isOpenable(target)) {
-      const shown: readonly Span[] =
-        plainTextOf(named).trim() === '' ? [{ kind: 'text', text: target }] : named;
-      this.push({ kind: 'link', target, spans: shown }, depthOf(shown));
+    const device = isPicture ? undefined : deviceIn(target);
+    if (device !== undefined || isOpenable(target)) {
+      const unnamed: Span = { kind: 'text', text: device ?? target };
+      const shown = plainTextOf(named).trim() === '' ? [unnamed] : named;
+      const link: Span =
+        device === undefined
+          ? { kind: 'link', target, spans: shown }
+          : { kind: 'device', device, spans: shown };
+      this.push(link, depthOf(shown));
       return;
     }
     for (const span of named) this.push(span, depthOf([span]));

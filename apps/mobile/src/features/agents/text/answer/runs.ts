@@ -8,7 +8,11 @@ export type Look = {
 
 export type Run = Look & { readonly text: string; readonly isCode: boolean };
 
-export type RunGroup = { readonly target: string | undefined; readonly runs: readonly Run[] };
+export type RunGroup = {
+  readonly target?: string;
+  readonly device?: string;
+  readonly runs: readonly Run[];
+};
 
 const added = {
   strong: { isStrong: true },
@@ -18,7 +22,7 @@ const added = {
 
 function runsIn(spans: readonly Span[], look: Look): readonly Run[] {
   return spans.flatMap((span) => {
-    if (span.kind === 'link') return runsIn(span.spans, look);
+    if (span.kind === 'link' || span.kind === 'device') return runsIn(span.spans, look);
     if ('spans' in span) return runsIn(span.spans, { ...look, ...added[span.kind] });
     return [{ ...look, text: span.text, isCode: span.kind === 'code' }];
   });
@@ -27,7 +31,12 @@ function runsIn(spans: readonly Span[], look: Look): readonly Run[] {
 export function runGroups(spans: readonly Span[], look: Look = {}): readonly RunGroup[] {
   return spans.flatMap((span) => {
     if (span.kind === 'link') return [{ target: span.target, runs: runsIn(span.spans, look) }];
+    if (span.kind === 'device') return [{ device: span.device, runs: runsIn(span.spans, look) }];
     if ('spans' in span) return runGroups(span.spans, { ...look, ...added[span.kind] });
-    return [{ target: undefined, runs: runsIn([span], look) }];
+    return [{ runs: runsIn([span], look) }];
   });
+}
+
+export function devicesIn(groups: readonly RunGroup[]): readonly string[] {
+  return [...new Set(groups.flatMap(({ device }) => device ?? []))];
 }

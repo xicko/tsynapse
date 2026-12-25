@@ -10,11 +10,7 @@ import { useWaker } from '@/features/devices/use-wake';
 import { useRecipients } from '@/features/files/use-recipients';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { hostsOf } from '@/features/terminals/hosts';
-import { likelySize } from '@/features/terminals/terminal-store';
-import { useOpenTerminal } from '@/features/terminals/terminals-queries';
-import { showFailure } from '@/hub/show-failure';
-import { useContentSize } from '@/navigation/layout-store';
-import { openOnTab } from '@/navigation/places';
+import { useNewTerminal } from '@/features/terminals/use-new-terminal';
 
 import type { Entry } from './entry';
 import type { Part } from './part';
@@ -79,24 +75,15 @@ export function useDeviceEntries(): Part {
 
 export function useComputerEntries(): Part {
   const { data = [], isPending, isError } = useNodes();
-  const { mutateAsync } = useOpenTerminal();
-  const size = likelySize(useContentSize());
-  const openOn = async (nodeId: string, computer: string) => {
-    try {
-      const { id } = await mutateAsync({ nodeId, ...size });
-      openOnTab({ pathname: '/terminal', params: { id } });
-    } catch (error) {
-      showFailure(`Could not open a terminal on ${computer}`, error);
-    }
-  };
-  const entries = hostsOf(data).map(({ node: { id, displayName }, obstacle }): Entry => ({
-    id: `new terminal ${id}`,
+  const { openOn } = useNewTerminal();
+  const entries = hostsOf(data).map(({ node, obstacle }): Entry => ({
+    id: `new terminal ${node.id}`,
     kind: 'Action',
-    label: `New terminal on ${displayName}`,
+    label: `New terminal on ${node.displayName}`,
     words: 'open shell console',
     icon: SquareTerminal,
     blocked: obstacle?.title,
-    run: () => void openOn(id, displayName),
+    run: () => void openOn(node),
   }));
   return { entries, isPending, isError };
 }

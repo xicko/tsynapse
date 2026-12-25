@@ -58,6 +58,13 @@ class AnswerTextTest {
   }
 
   @Test
+  fun `a computer that the agent names is only its text`() {
+    assertEquals("Look at this computer.", draw("Look at [this computer](tsynapse://devices/nHere1CNTRL).").toString())
+    assertEquals(" (tsynapse://devices/nHere1CNTRL)", draw("[](tsynapse://devices/nHere1CNTRL)").toString())
+    assertEquals("a (tsynapse://pair?code=1)", draw("[a](tsynapse://pair?code=1)").toString())
+  }
+
+  @Test
   fun `HTML stays text, and hidden characters are written out`() {
     assertEquals("<b>no</b>\nnext", draw("<b>no</b>\nnext").toString())
     assertEquals("a\\u{202E}b \\u{200B}", draw("a&#x202E;b `\u200b`").toString())

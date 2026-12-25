@@ -1,15 +1,18 @@
 import { Button, Reveal } from '@tsynapse/ui';
 import type { AgentSession } from '@tsynapse/api';
-import { ChevronDown, ChevronUp, FileDiff } from '@tamagui/lucide-icons';
+import { ChevronDown, ChevronUp, FileDiff, ScreenShare } from '@tamagui/lucide-icons';
 import { useState } from 'react';
 import { Text, View, XStack, YStack } from 'tamagui';
 
 import { GivingWay } from '@/components/giving-way';
 import { PageColumn } from '@/components/page-column';
+import { openRemoteDesktop, remoteDesktopOf } from '@/features/devices/remote-desktop';
 import { fullTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { ChangedFiles } from '../changes/changed-files';
+import { ComputerButtons } from '../computers/computer-card';
+import { useNamedDevice } from '../computers/named-device';
 import { Fact, Facts } from '../facts';
 import { folderName, insteadOfAuto, policyInShort, providerName } from '../names';
 import { openChanges } from '../open-agent';
@@ -31,6 +34,7 @@ type SessionSummaryProps = {
 
 function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' | 'now'>) {
   const device = useDeviceName(session.createdBy);
+  const there = useNamedDevice(session.nodeId);
   const now = useNow();
   const model = modelOf(session, useSessionProvider(session));
   const agent = [providerName(session.provider), model, effortOf(session)]
@@ -57,10 +61,33 @@ function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' |
         </Fact>
         <ChangedFiles session={session} />
       </Facts>
+      {there ? (
+        <View pt="$2">
+          <ComputerButtons device={there} directory={session.directory} />
+        </View>
+      ) : null}
       <EndAgent session={session} computer={computer} />
       <RemoveWorktree session={session} />
       <SessionActions session={session} />
     </YStack>
+  );
+}
+
+function ScreenButton({ nodeId }: { readonly nodeId: string }) {
+  const device = useNamedDevice(nodeId);
+  const screen = device && remoteDesktopOf(device);
+  if (!device || !screen) return null;
+  return (
+    <Button
+      look="ghost"
+      aria-label={`Open the screen of ${device.displayName}`}
+      width={44}
+      height={44}
+      p={0}
+      icon={<ScreenShare size={18} />}
+      disabled={!device.online}
+      onPress={() => void openRemoteDesktop(screen)}
+    />
   );
 }
 
@@ -102,6 +129,7 @@ export function SessionSummary({ session, computer, standstill, now }: SessionSu
               <Chevron size={18} />
             </XStack>
           </Button>
+          <ScreenButton nodeId={session.nodeId} />
           <Button
             look="ghost"
             aria-label="Show what changed"

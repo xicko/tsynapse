@@ -3,9 +3,11 @@ import { memo } from 'react';
 import { Text, View, XStack, YStack } from 'tamagui';
 
 import type { Block, Heading, List, ListItem } from '../markdown/blocks';
+import { mayNameADevice } from '../markdown/link-targets';
 
 import { CodeBlock } from './code-block';
 import { InlineText, type InlineSize } from './inline-text';
+import { NamedComputers } from './named-computers';
 import { TableBlock } from './table-block';
 
 const headingSizes: readonly InlineSize[] = ['normal', 'largest', 'large'];
@@ -75,12 +77,25 @@ function ListBlock({ list: { first, items }, growing }: ListProps) {
   );
 }
 
+type ParagraphProps = { readonly children: string; readonly growing: boolean };
+
+function Paragraph({ children, growing }: ParagraphProps) {
+  const text = <InlineText growing={growing}>{children}</InlineText>;
+  if (!mayNameADevice(children)) return text;
+  return (
+    <YStack minW={0}>
+      {text}
+      <NamedComputers shown={!growing}>{children}</NamedComputers>
+    </YStack>
+  );
+}
+
 type BlockProps = { readonly block: Block; readonly growing: boolean };
 
 const BlockView = memo(function BlockView({ block, growing }: BlockProps) {
   switch (block.kind) {
     case 'paragraph':
-      return <InlineText growing={growing}>{block.text}</InlineText>;
+      return <Paragraph growing={growing}>{block.text}</Paragraph>;
     case 'heading':
       return <HeadingText heading={block} growing={growing} />;
     case 'code':

@@ -36,6 +36,7 @@ private const val MOST_SPANS = 400
 private const val BULLET = "•  "
 private const val RULE = "———"
 private const val PICTURE = "Picture"
+private val DEVICE_PAGE = Regex("tsynapse://devices/[A-Za-z0-9_.-]{1,64}")
 
 private val parser = Parser.builder().maxOpenBlockParsers(MOST_OPEN_BLOCKS).build()
 
@@ -92,7 +93,7 @@ private class AnswerDrawing(private val quoteColor: Int, private val widthOf: (S
       is Emphasis -> mark(StyleSpan(Typeface.ITALIC), start)
       is Code, is FencedCodeBlock, is IndentedCodeBlock -> mark(TypefaceSpan("monospace"), start)
       is BlockQuote -> mark(QuoteSpan(quoteColor), start)
-      is Link -> writeAddress(node.destination, start)
+      is Link -> if (drawn.length == start || !DEVICE_PAGE.matches(node.destination)) writeAddress(node.destination, start)
       is Image -> {
         if (drawn.length == start) drawn.append(PICTURE)
         writeAddress(node.destination, start)
