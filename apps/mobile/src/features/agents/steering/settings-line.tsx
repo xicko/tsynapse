@@ -1,6 +1,7 @@
 import type { AgentSession } from '@tsynapse/api';
 import { ChevronDown } from '@tamagui/lucide-icons';
 import { Button, FadeIn } from '@tsynapse/ui';
+import { useWindowDimensions } from 'react-native';
 import { Text, View, XStack } from 'tamagui';
 
 import { isOffered, useSessionProvider } from '../use-providers';
@@ -11,10 +12,12 @@ import { openRoom } from './session-room-sheet';
 import { openSettings } from './session-settings-sheet';
 import { inShort } from './settings';
 
+const roomForThePercent = 400;
 const small = { fontSize: '$2', color: '$textMuted' } as const;
 
 function RoomButton({ session }: { readonly session: AgentSession }) {
   const { room } = session;
+  const { width } = useWindowDimensions();
   const percent = room ? percentOf(room) : 0;
   const label = room ? `${percent}% of the conversation is used` : 'Room and limits';
   return (
@@ -28,7 +31,9 @@ function RoomButton({ session }: { readonly session: AgentSession }) {
         onPress={() => openRoom(session)}
       >
         <XStack items="center" gap="$2">
-          {room ? <Text {...small} fontVariant={['tabular-nums']}>{`${percent}%`}</Text> : null}
+          {room && width >= roomForThePercent ? (
+            <Text {...small} fontVariant={['tabular-nums']}>{`${percent}%`}</Text>
+          ) : null}
           <RoomRing percent={percent} />
         </XStack>
       </Button>
@@ -46,7 +51,7 @@ export function SettingsLine({ session }: { readonly session: AgentSession }) {
     </Text>
   );
   return (
-    <XStack items="center" justify="space-between" gap="$2" mt={-8} mb={-12} mx={-8}>
+    <XStack items="center" justify="space-between" gap="$1" ml={-8}>
       {isOffered(provider, 'settings') ? (
         <Button
           look="ghost"

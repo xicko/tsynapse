@@ -24,7 +24,7 @@ export const policies = [
   {
     value: 'auto',
     title: 'Auto, with a safety check',
-    short: 'auto with a safety check',
+    short: 'auto',
     explanation:
       'Runs commands without asking you. A safety check of Claude Code or Codex looks at risky ones first, and stops them or asks you. The check can be wrong.',
   },

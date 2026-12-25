@@ -1,7 +1,7 @@
 import type { AgentProvider, AgentSession, ChangeAgentSettingsInputBody } from '@tsynapse/api';
 
 import { insteadOfAutoInShort, policies, policyInShort, type ApprovalPolicy } from '../names';
-import { effortOf, modelOf } from '../running-model';
+import { effortInShort, modelOf } from '../running-model';
 
 export type Settings = {
   readonly model: string;
@@ -48,7 +48,7 @@ export function inShort(session: AgentSession, provider: AgentProvider | undefin
   return [
     instead,
     modelOf(session, provider) || 'Default model',
-    effortOf(session),
+    effortInShort(session),
     instead ? undefined : policyInShort(session.approvalPolicy),
   ]
     .filter(Boolean)

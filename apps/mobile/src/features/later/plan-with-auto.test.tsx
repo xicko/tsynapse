@@ -68,7 +68,7 @@ async function confirm(app: Awaited<ReturnType<typeof planOn>>) {
 
 test('a plan takes the policy of the settings, says it, and leaves the start page alone', async () => {
   const app = await planOn('desk');
-  expect(screen.getByText('desk · code · Claude Code, auto with a safety check')).toBeOnTheScreen();
+  expect(screen.getByText('desk · code · Claude Code, auto')).toBeOnTheScreen();
   expect(screen.queryByText(noAuto)).toBeNull();
   await confirm(app);
   expect(planned()).toMatchObject([{ nodeId: 'desk', approvalPolicy: 'auto' }]);

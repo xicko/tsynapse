@@ -85,37 +85,46 @@ export function Composer({ session, computer }: ComposerProps) {
       <WhenChoice hasMessage={!blank} computer={computer} choice={choice} onLater={sendLater} />
       <YStack gap="$2" onLayout={onLayout}>
         <WithVoice voice={voice} tallest={tallestField}>
-          <XStack gap="$2" items="flex-end" shrink={givesWay.early} minH={44}>
-            <StopButton session={session} turn={turn} ending={ending} />
-            <AttachButton count={attachments.shown.length} onPicked={attachments.add} />
-            <View flex={1} minW={0} self="stretch" justify="flex-end">
-              <MultilineField
-                label="Message to the agent"
-                labelShown={false}
-                placeholder={ended ? 'Message to go on' : 'Message'}
-                value={text}
-                onChangeText={setText}
-                onSubmit={send}
-                takesKey={takesKey}
-                maxLength={messageLimit - size}
-                minH={44}
-                tallest={tallestField}
-                {...(offersVoice ? { pr: 44 } : {})}
-                {...field}
-              />
-              {offersVoice ? <MicrophoneButton voice={voice} /> : null}
-            </View>
-            <SquareButton
-              label="Send the message"
-              icon={ArrowUp}
-              primary
-              busy={message.isPending}
-              disabled={!isReady}
-              onPress={send}
+          <View shrink={givesWay.early} minH={44} justify="flex-end">
+            <MultilineField
+              label="Message to the agent"
+              labelShown={false}
+              placeholder={ended ? 'Message to go on' : 'Message'}
+              value={text}
+              onChangeText={setText}
+              onSubmit={send}
+              takesKey={takesKey}
+              maxLength={messageLimit - size}
+              minH={44}
+              tallest={tallestField}
+              pl={44}
+              {...(offersVoice ? { pr: 44 } : {})}
+              {...field}
             />
-          </XStack>
+            <View position="absolute" l={0} b={0}>
+              <AttachButton
+                look="ghost"
+                count={attachments.shown.length}
+                onPicked={attachments.add}
+              />
+            </View>
+            {offersVoice ? <MicrophoneButton voice={voice} /> : null}
+          </View>
         </WithVoice>
-        <SettingsLine session={session} />
+        <XStack items="center" gap="$2">
+          <View flex={1} minW={0}>
+            <SettingsLine session={session} />
+          </View>
+          <StopButton session={session} turn={turn} ending={ending} />
+          <SquareButton
+            label="Send the message"
+            icon={ArrowUp}
+            primary
+            busy={message.isPending}
+            disabled={!isReady}
+            onPress={send}
+          />
+        </XStack>
       </YStack>
     </>
   );

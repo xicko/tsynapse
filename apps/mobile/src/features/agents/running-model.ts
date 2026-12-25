@@ -52,7 +52,12 @@ export function modelOf({ model, runningModel }: AgentSession, provider?: Offere
   return modelName(runningModel ?? model ?? '', provider);
 }
 
-export function effortOf({ effort, runningEffort }: AgentSession): string {
+export function effortInShort({ effort, runningEffort }: AgentSession): string {
   const known = runningEffort ?? effort ?? '';
-  return known === '' || known === withoutEffort ? '' : `${effortName(known)} effort`;
+  return known === '' || known === withoutEffort ? '' : effortName(known);
+}
+
+export function effortOf(session: AgentSession): string {
+  const name = effortInShort(session);
+  return name && `${name} effort`;
 }

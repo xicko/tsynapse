@@ -60,7 +60,7 @@ test('the model and the effort change without a further question', async () => {
   fireEvent.press(await button('Change'));
   await sheetToClose('Change this session');
   expect(sent('PATCH')).toEqual([{ model: 'opus', effort: 'max' }]);
-  expect(await screen.findByText('Opus · Max effort · asks first')).toBeOnTheScreen();
+  expect(await screen.findByText('Opus · Max · asks first')).toBeOnTheScreen();
 });
 
 test('a model that knows less effort takes its highest', async () => {

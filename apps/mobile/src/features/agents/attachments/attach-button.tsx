@@ -7,13 +7,14 @@ import { offersCamera, pickFiles, pickPhotos, takePhoto } from './on-device/pick
 import type { Picked } from './on-device/types';
 
 type AttachButtonProps = {
+  readonly look?: 'ghost' | 'secondary';
   readonly count: number;
   readonly onPicked: (picked: readonly Picked[]) => void;
 };
 
 const title = 'Add pictures or files';
 
-export function AttachButton({ count, onPicked }: AttachButtonProps) {
+export function AttachButton({ look = 'secondary', count, onPicked }: AttachButtonProps) {
   const room = mostAttachments - count;
   const blocked = room > 0 ? undefined : `Up to ${mostAttachments} go at once`;
   const choose = async (pick: () => Promise<readonly Picked[]>) => {
@@ -41,9 +42,10 @@ export function AttachButton({ count, onPicked }: AttachButtonProps) {
     <Button
       aria-label={title}
       aria-haspopup="menu"
+      look={look}
       width={44}
       p={0}
-      icon={<Paperclip size={20} />}
+      icon={<Paperclip size={20} {...(look === 'ghost' ? { color: '$textMuted' } : {})} />}
       onPress={(event) => showMenu(title, items, event)}
     />
   );
