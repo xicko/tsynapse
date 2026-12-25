@@ -28,8 +28,8 @@ func TestMain(m *testing.M) {
 
 func (c *computer) restartNode() {
 	c.t.Helper()
-	c.executor.Close()
 	c.unlink()
+	c.executor.Close()
 	c.executor = terminal.New(c.settings, slog.New(slog.DiscardHandler))
 	if err := c.executor.Available(c.t.Context()); err != nil {
 		c.t.Fatal(err)
