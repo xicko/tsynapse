@@ -8,6 +8,7 @@ import { usePaletteStore } from './palette-store';
 import {
   useFileEntries,
   useJobEntries,
+  useProjectEntries,
   useSessionEntries,
   useTerminalEntries,
 } from './work-entries';
@@ -21,6 +22,7 @@ export function useEntryGroups(typed: string) {
   const actions = useActionEntries();
   const parts = [
     useDeviceEntries(),
+    useProjectEntries(),
     useSessionEntries(),
     useTerminalEntries(),
     useJobEntries(),

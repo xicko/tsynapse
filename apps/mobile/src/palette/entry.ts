@@ -1,7 +1,15 @@
 import type { X } from '@tamagui/lucide-icons';
 
 export type EntryKind =
-  'Page' | 'Action' | 'Device' | 'Computer' | 'Agent' | 'Terminal' | 'Schedule' | 'File';
+  | 'Page'
+  | 'Action'
+  | 'Device'
+  | 'Computer'
+  | 'Project'
+  | 'Agent'
+  | 'Terminal'
+  | 'Schedule'
+  | 'File';
 
 export type Entry = {
   readonly id: string;

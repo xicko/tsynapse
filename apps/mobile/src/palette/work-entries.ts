@@ -1,8 +1,19 @@
-import { Bot, Clock, File, Folder, Pencil, SquareTerminal, Zap } from '@tamagui/lucide-icons';
+import {
+  Bot,
+  Clock,
+  File,
+  Folder,
+  FolderGit2,
+  Pencil,
+  SquareTerminal,
+  Zap,
+} from '@tamagui/lucide-icons';
 
 import { folderName, providerName } from '@/features/agents/names';
-import { openSession } from '@/features/agents/open-agent';
+import { openProject, openSession } from '@/features/agents/open-agent';
 import { useRecentSessions } from '@/features/agents/overview/overview-queries';
+import { useProjects } from '@/features/agents/projects/project-queries';
+import { isLoneSession } from '@/features/agents/projects/project-words';
 import { revealHidden } from '@/features/agents/text/plain-text';
 import { useComputers } from '@/features/agents/use-computers';
 import { groupCount } from '@/features/files/entry-text';
@@ -24,6 +35,22 @@ import type { Entry } from './entry';
 import type { Part } from './part';
 
 const inOneLine = (...facts: readonly string[]) => facts.filter(Boolean).join(' · ');
+
+export function useProjectEntries(): Part {
+  const { data, isPending, isError } = useProjects();
+  const computers = useComputers();
+  const entries = (data ?? [])
+    .filter((project) => !isLoneSession(project))
+    .map(({ id, name, manager, computers: used }): Entry => ({
+      id: `project ${id}`,
+      kind: 'Project',
+      label: revealHidden(name),
+      detail: used.map(({ nodeId }) => computers.nameOf(nodeId)).join(', '),
+      icon: FolderGit2,
+      run: () => (manager ? openSession(manager.id) : openProject(id)),
+    }));
+  return { entries, isPending, isError };
+}
 
 export function useSessionEntries(): Part {
   const { data = [], isPending, isError } = useRecentSessions();

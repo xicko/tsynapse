@@ -38,7 +38,9 @@ async function labelsFor(typed: string) {
 beforeEach(() => {
   act(() => usePaletteStore.setState({ recent: [] }));
   agents.known.nodes = [computer('office-pc', { connected: false }), computer('server')];
-  agents.session({ title: 'Fix the checkout', nodeId: 'server' });
+  agents.project(agents.session({ title: 'Fix the checkout', nodeId: 'server' }), [], {
+    name: 'The shop',
+  });
   hub.answer('get', '/devices', () => ({ items: [sleeping] }));
   hub.answer('get', '/jobs', () => ({ items: [createJob({ name: 'Water the plants' })] }));
   hub.answer('get', '/file-entries', () => ({ items: [] }));
@@ -58,6 +60,7 @@ test('starts with what was used last, then actions and pages', async () => {
 test.each([
   ['office', ['office-pc', 'Wake office-pc', 'Rename office-pc', 'New terminal on office-pc']],
   ['checkout', ['Fix the checkout']],
+  ['shop server', ['The shop']],
   ['plants', ['Water the plants', 'Run Water the plants now', 'Edit Water the plants']],
   ['terminal on server', ['Terminal on server', 'New terminal on server']],
 ])('"%s" finds %j', async (typed, labels) => {

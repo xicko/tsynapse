@@ -158,7 +158,7 @@ test('a project is renamed, pinned and hidden from its menu, and hiding is undon
   await openMenuOf(/^The shop, Working/);
   await press('Hide');
   await waitFor(() => expect(sent('PATCH').at(-1)).toEqual({ hidden: true }));
-  await waitFor(() => expect(screen.queryByText('The shop')).toBeNull());
+  await waitFor(() => expect(screen.queryByText('The shop')).not.toBeOnTheScreen());
   expect(toast.mock.lastCall?.[0]).toMatchObject({ title: 'Hidden' });
 
   fireEvent.press(screen.getByRole('switch', { name: 'Show the archive' }));
