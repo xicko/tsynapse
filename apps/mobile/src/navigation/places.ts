@@ -10,6 +10,7 @@ export type PageName = (typeof ownPages)[number]['name'];
 export type PlaceName = TabName | PageName;
 
 const parts: Readonly<Record<string, PlaceName>> = {
+  find: 'storage',
   hub: 'settings',
   jobs: 'crons',
   services: 'settings',

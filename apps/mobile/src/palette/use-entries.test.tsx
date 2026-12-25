@@ -107,3 +107,13 @@ test('shows the rest when a part of the hub does not answer', async () => {
   expect(isMissing).toBe(true);
   expect(groups[0]?.entries.length).toBeGreaterThan(0);
 });
+
+test('looks on all computers only after it was chosen, and always comes last', async () => {
+  const { groups } = await entriesFor('office');
+  const entries = groups.flatMap((group) => group.entries);
+  expect(entries.at(-1)?.label).toBe('Search “office” on all computers');
+  expect((await labelsFor('zebra')).at(-1)).toBe('Search “zebra” on all computers');
+  expect(await labelsFor('z')).toEqual([]);
+  expect(await labelsFor('')).toContain('Search files on all computers');
+  expect(hub.countOf('get', '/file-search')).toBe(0);
+});

@@ -10,7 +10,7 @@ import { attachedFrom, type Attached } from '../attachments/attachment';
 import { markOf } from '../policies-for-new';
 import { useSession } from '../sessions/session-queries';
 
-import { choicesOf } from './choices';
+import { choiceIn, choicesOf, type FolderOn } from './choices';
 import { useLastStartStore, type LastStart } from './last-start-store';
 import { startDraft } from './start-draft';
 import { StartForm } from './start-form';
@@ -21,13 +21,20 @@ type StartProps = {
   readonly prompt?: string;
   readonly attached?: readonly Attached[];
   readonly settings: LastStart;
+  readonly place?: FolderOn | undefined;
 };
 
 const nothingChosen: LastStart = { choices: {} };
 const beforeAnySetting = { mark: markOf({}) };
 const nothingAttached: readonly Attached[] = [];
 
-function Start({ draftName, prompt = '', attached = nothingAttached, settings }: StartProps) {
+function Start({
+  draftName,
+  prompt = '',
+  attached = nothingAttached,
+  settings,
+  place,
+}: StartProps) {
   return (
     <QueryView
       query={useStartOptions()}
@@ -46,7 +53,11 @@ function Start({ draftName, prompt = '', attached = nothingAttached, settings }:
             draftName={draftName}
             prompt={prompt}
             attached={attached}
-            initial={settings}
+            initial={
+              place
+                ? { ...settings, choices: choiceIn(place, settings.choices, options) }
+                : settings
+            }
           />
         )
       }
@@ -78,17 +89,21 @@ function StartAgain({ sessionId }: { readonly sessionId: string }) {
   );
 }
 
-function StartNew() {
+function StartNew({ place }: { readonly place?: FolderOn | undefined }) {
   const { hubUrl } = useHub();
   const settings = useLastStartStore((state) => state.byHub[hubUrl]) ?? nothingChosen;
-  return <Start draftName={startDraft()} settings={{ ...beforeAnySetting, ...settings }} />;
+  return (
+    <Start draftName={startDraft()} settings={{ ...beforeAnySetting, ...settings }} place={place} />
+  );
 }
 
 export function StartScreen() {
-  const { from } = useLocalSearchParams<{ from?: string }>();
+  const { from, ...address } = useLocalSearchParams<{ from?: string; on?: string; in?: string }>();
+  const { on: nodeId, in: directory } = address;
+  const place = nodeId && directory ? { nodeId, directory } : undefined;
   return (
     <View flex={1} bg="$background">
-      {from ? <StartAgain sessionId={from} /> : <StartNew />}
+      {from ? <StartAgain sessionId={from} /> : <StartNew place={place} />}
     </View>
   );
 }

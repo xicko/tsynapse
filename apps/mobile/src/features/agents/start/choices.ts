@@ -31,6 +31,20 @@ export function firstChoice({ agents }: StartOption): ComputerChoice {
   };
 }
 
+export type FolderOn = { readonly nodeId: string; readonly directory: string };
+
+export function choiceIn(
+  { nodeId, directory }: FolderOn,
+  remembered: Choices,
+  options: readonly StartOption[],
+): Choices {
+  const option = options.find(({ node }) => node.id === nodeId);
+  if (!option) return {};
+  const { branches: _, ...last } =
+    stillPossible(remembered, options)[nodeId] ?? firstChoice(option);
+  return { [nodeId]: { ...last, directories: [directory] } };
+}
+
 export function choicesOf(sessions: readonly Started[]): Choices {
   const choices: Record<string, ComputerChoice> = {};
   for (const { nodeId, provider, directory, model = '', effort, worktree } of sessions) {

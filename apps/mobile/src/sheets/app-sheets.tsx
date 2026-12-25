@@ -10,6 +10,7 @@ import { MacAddressSheet } from '@/features/devices/mac-address-sheet';
 import { PlaceSheet } from '@/features/devices/place-sheet';
 import { ArrivalsSheet } from '@/features/files/arrivals-sheet';
 import { FileSheet } from '@/features/files/file-sheet';
+import { FoundFileSheet } from '@/features/files/search/found-file-sheet';
 import { GroupSheet } from '@/features/files/group-sheet';
 import { UploadSheet } from '@/features/files/upload-sheet';
 import { JobSheet } from '@/features/jobs/job-sheet';
@@ -59,6 +60,7 @@ export const sheets = {
   'device-control-sheet': DeviceControlSheet,
   'device-name-sheet': DeviceNameSheet,
   'file-sheet': FileSheet,
+  'found-file-sheet': FoundFileSheet,
   'group-sheet': GroupSheet,
   'hub-address-sheet': HubAddressSheet,
   'job-sheet': JobSheet,

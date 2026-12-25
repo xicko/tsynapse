@@ -1,5 +1,6 @@
 import {
   Bot,
+  FileSearch,
   Keyboard,
   Moon,
   PanelLeftClose,
@@ -13,6 +14,7 @@ import { SheetManager } from 'react-native-actions-sheet';
 
 import { startHref } from '@/features/agents/agent-routes';
 import { openUploadSheet } from '@/features/files/open-upload-sheet';
+import { openFileSearch } from '@/features/files/search/open-search';
 import { pageKeyLabel } from '@/keyboard/page-keys';
 import { shortcutLabel } from '@/keyboard/use-shortcut';
 import { useLayoutStore, useSidebar } from '@/navigation/layout-store';
@@ -42,6 +44,16 @@ const themeLabels: Readonly<Record<ThemeChoice, string>> = {
   light: 'Use the light theme',
   dark: 'Use the dark theme',
 };
+
+export function searchEntry(words: string): Entry {
+  return {
+    id: 'search computers',
+    kind: 'Action',
+    label: words ? `Search “${words}” on all computers` : 'Search files on all computers',
+    icon: FileSearch,
+    run: () => openFileSearch(words),
+  };
+}
 
 export function useActionEntries(): readonly Entry[] {
   const pathname = usePathname();

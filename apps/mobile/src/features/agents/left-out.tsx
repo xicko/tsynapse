@@ -5,10 +5,12 @@ import { PlainText } from './text/plain-text-view';
 
 type LeftOutRow = { readonly key: string; readonly title: string; readonly message: string };
 
-export function LeftOut({ rows }: { readonly rows: readonly LeftOutRow[] }) {
+type LeftOutProps = { readonly rows: readonly LeftOutRow[]; readonly label?: string };
+
+export function LeftOut({ rows, label = 'Not shown above' }: LeftOutProps) {
   if (rows.length === 0) return null;
   return (
-    <Section label="Not shown above">
+    <Section label={label}>
       <Card gap="$3">
         {rows.map(({ key, title, message }) => (
           <YStack key={key} gap="$1">

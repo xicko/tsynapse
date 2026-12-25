@@ -53,6 +53,10 @@ function BackToAgents() {
   return <BackOrTo fallback="/agents" />;
 }
 
+function BackToFiles() {
+  return <BackOrTo fallback="/storage" />;
+}
+
 function agentPage(title: string) {
   return { title, headerLeft: BackToAgents };
 }
@@ -90,6 +94,10 @@ export default function HubLayout() {
                   <Stack.Screen name="hub" options={page('Hub')} />
                   <Stack.Screen name="devices/[deviceId]" options={page('Device')} />
                   <Stack.Screen name="jobs/[jobId]" options={page('Schedule')} />
+                  <Stack.Screen
+                    name="find"
+                    options={{ title: 'Search all computers', headerLeft: BackToFiles }}
+                  />
                   <Stack.Screen name="agents/away" options={agentPage('While you were away')} />
                   <Stack.Screen name="agents/limits" options={agentPage('Accounts and limits')} />
                   <Stack.Screen name="agents/load" options={agentPage('What agents take')} />

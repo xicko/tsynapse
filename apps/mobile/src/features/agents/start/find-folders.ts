@@ -5,6 +5,14 @@ const fullPath = /^(?:[/~]|[A-Za-z]:[\\/])/;
 
 export const isFullPath = (text: string) => fullPath.test(text.trim());
 
+export function isWithin(root: string, folder: string): boolean {
+  if (folder === root) return true;
+  const separator = root.includes('\\') ? '\\' : '/';
+  const inside = root.endsWith(separator) ? root : `${root}${separator}`;
+  if (separator === '/') return folder.startsWith(inside);
+  return `${folder}${separator}`.toLowerCase().startsWith(inside.toLowerCase());
+}
+
 export function findFolders(
   folders: readonly AgentFolder[],
   typed: string,

@@ -1,5 +1,5 @@
-import { Upload } from '@tamagui/lucide-icons';
-import { FloatingButton, FloatingButtons, Reveal, SearchField, Swap } from '@tsynapse/ui';
+import { FileSearch, Upload } from '@tamagui/lucide-icons';
+import { Button, FloatingButton, FloatingButtons, Reveal, SearchField, Swap } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View, XStack } from 'tamagui';
@@ -23,6 +23,8 @@ import { useFiles } from './files-queries';
 import { LatestArrival } from './latest-arrival';
 import type { FileOrder } from './keys';
 import { openUploadSheet } from './open-upload-sheet';
+import { openFileSearch } from './search/open-search';
+import { shortestSearch } from './search/search-queries';
 import { TransfersPanel } from './transfers/transfers-panel';
 import { SortedBySize } from './sorted-by-size';
 import { useChosenEntries } from './use-chosen-entries';
@@ -72,6 +74,16 @@ export function FilesScreen() {
               </XStack>
             )}
           </Swap>
+          <Reveal open={search.length >= shortestSearch} inGap="$3">
+            <Button
+              look="outline"
+              self="flex-start"
+              icon={FileSearch}
+              onPress={() => openFileSearch(search)}
+            >
+              Search on all computers
+            </Button>
+          </Reveal>
           <FileSpace onPress={() => setOrder('size')} />
           <Reveal open={order === 'size'} inGap="$3">
             <SortedBySize onClear={() => setOrder('newest')} />
