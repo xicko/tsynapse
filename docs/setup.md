@@ -22,7 +22,9 @@ It takes a few minutes and prints the path of one file, `deploy/dist/tsynapse-<v
 
 **The Android app is in the release** when the Android SDK is on this computer, in its usual place or in `ANDROID_HOME`, together with Java 17 or newer. That build takes several minutes and several GB of disk until it is done. `--without-android` leaves it out. Push messages work only when `apps/mobile/google-services.json` is there during the build.
 
-**The desktop app is in the release** with `pnpm release --desktop`. It needs [Rust](https://rustup.rs). A Mac builds it for Apple silicon and for Intel, after `rustup target add aarch64-apple-darwin x86_64-apple-darwin`, and a Linux computer for itself. Windows is not among them.
+**The desktop app is in the release** with `pnpm release --desktop`. It needs [Rust](https://rustup.rs). A Mac builds it for Apple silicon and for Intel, after `rustup target add aarch64-apple-darwin x86_64-apple-darwin`, and a Linux computer for itself.
+
+**A Mac also builds it for Windows** when it has the tools: `rustup target add x86_64-pc-windows-msvc`, `brew install llvm lld makensis`, `cargo install --locked cargo-xwin` and once `cargo xwin cache xwin`. The last one downloads build files of Microsoft and asks you to accept their licence. Without the tools the release says which command is missing and leaves Windows out.
 
 The end of the output says which apps are in the release, and why one is not. A release without an app for a device leaves the app there as it is.
 
@@ -49,7 +51,7 @@ The hub prints one command for each system. They are also in the app, under **Se
 | --- | --- |
 | Linux | The node starts with the computer. If the command asks for `sudo loginctl enable-linger`, it starts only after you log in until you do that |
 | macOS 12 and newer | The node starts when you log in. The command also puts the app into **Applications** when the release has it, and `| sh -s -- --without-app` leaves it out. If `tailscale` is not found, run `alias tailscale=/Applications/Tailscale.app/Contents/MacOS/Tailscale` first |
-| Windows 10 and newer | Open PowerShell with **Run as administrator**. The node itself runs without those rights |
+| Windows 10 and newer | Open PowerShell with **Run as administrator**. The node itself runs without those rights. The command also installs the app when the release has it, and `--without-app` before the last brace leaves it out. Without the app, "tsynapse in Edge" in the Start menu opens the hub in a window of its own |
 
 The command ends with `linked to http://…`, or says what is wrong. Run it again at any time: it updates `tsyn` and keeps your settings.
 
