@@ -15,6 +15,7 @@ internal class RefusedException(
   val offset: Long? = null,
   val isAboutTheRequest: Boolean = false,
   val isAboutGroups: Boolean = false,
+  val isAboutShelves: Boolean = false,
 ) : TransferException("refused with $status")
 
 internal class UnreachableException(reason: String, cause: IOException? = null) : TransferException(reason, cause)

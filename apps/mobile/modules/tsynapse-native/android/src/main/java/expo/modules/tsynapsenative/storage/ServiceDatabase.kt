@@ -9,7 +9,7 @@ import org.json.JSONObject
 import java.io.File
 
 private const val FILE_NAME = "tsynapse-services.db"
-private const val VERSION = 6
+private const val VERSION = 7
 
 private const val TRANSFERS = """
   CREATE TABLE transfers (
@@ -82,6 +82,16 @@ private const val REMOVALS = """
   )
 """
 
+private const val SENT_SCREENSHOTS = """
+  CREATE TABLE IF NOT EXISTS sent_screenshots (
+    document_id TEXT NOT NULL,
+    taken_at INTEGER NOT NULL,
+    size INTEGER NOT NULL,
+    sent_at INTEGER NOT NULL,
+    PRIMARY KEY (document_id, taken_at, size)
+  )
+"""
+
 internal class ServiceDatabase(private val context: Context) :
   SQLiteOpenHelper(context, File(context.noBackupFilesDir, FILE_NAME).path, null, VERSION) {
 
@@ -96,6 +106,7 @@ internal class ServiceDatabase(private val context: Context) :
     database.execSQL("CREATE TABLE settings (name TEXT PRIMARY KEY, value TEXT NOT NULL)")
     createQueue(database)
     createTransfers(database)
+    database.execSQL(SENT_SCREENSHOTS.trimIndent())
   }
 
   override fun onOpen(database: SQLiteDatabase) {
@@ -112,6 +123,7 @@ internal class ServiceDatabase(private val context: Context) :
       database.execSQL(REMOVALS.trimIndent())
     }
     if (oldVersion in 3..5) sinceVersionSix.forEach(database::execSQL)
+    if (oldVersion < 7) database.execSQL(SENT_SCREENSHOTS.trimIndent())
   }
 
   override fun onDowngrade(database: SQLiteDatabase, oldVersion: Int, newVersion: Int) {

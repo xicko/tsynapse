@@ -297,6 +297,37 @@ export type UploadOptions = {
   readonly group: GroupOfFiles | null;
 };
 
+export type ScreenshotObstacle = {
+  readonly reason:
+    | 'no-access'
+    | 'hub-away'
+    | 'hub-too-old'
+    | 'computer-away'
+    | 'computer-gone'
+    | 'computer-too-old'
+    | 'computer-refuses'
+    | 'wifi';
+  readonly waiting: number;
+  readonly detail: string | null;
+};
+
+export type ScreenshotState = {
+  readonly folder: string;
+  readonly computer: { readonly id: string; readonly name: string };
+  readonly sent: number;
+  readonly lastSentAt: number | null;
+  readonly obstacle: ScreenshotObstacle | null;
+};
+
+export type Screenshots = {
+  readonly read: () => Promise<ScreenshotState | null>;
+  readonly turnOn: (
+    computerId: string,
+    computerName: string,
+  ) => Promise<'on' | 'cancelled' | 'other-folder'>;
+  readonly turnOff: () => Promise<void>;
+};
+
 export type NativeTransfers = {
   readonly list: () => readonly NativeTransfer[];
   readonly onChanged: (listener: (transfers: readonly NativeTransfer[]) => void) => () => void;
@@ -385,6 +416,7 @@ export type TsynapseNative = {
   readonly documents: Documents | null;
   readonly share: ShareTarget | null;
   readonly transfers: NativeTransfers | null;
+  readonly screenshots: Screenshots | null;
   readonly widgets: HomeWidgets | null;
   readonly bubbles: SessionBubbles | null;
   readonly updates: AppUpdates | null;

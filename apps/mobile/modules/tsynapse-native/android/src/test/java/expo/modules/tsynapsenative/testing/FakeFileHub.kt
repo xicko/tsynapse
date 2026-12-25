@@ -39,6 +39,12 @@ internal class FakeFileHub(private val receiverKey: String? = null) : AutoClosea
   val waiting = CopyOnWriteArrayList<JSONObject>()
   val deliveries = CopyOnWriteArrayList<Pair<String, String?>>()
 
+  val computers = CopyOnWriteArrayList<JSONObject>()
+  val shelves = CopyOnWriteArrayList<JSONObject>()
+
+  @Volatile
+  var knowsShelves = true
+
   @Volatile
   var mostPerChunk = 1_000L
 
@@ -120,6 +126,7 @@ internal class FakeFileHub(private val receiverKey: String? = null) : AutoClosea
       "PUT files" -> if (path[2] == "thumbnail") picture(path[1], request) else deliver(path[1], request)
       "GET files" -> files[path[1]]?.let { content(it, request) } ?: problem(404)
       "POST upload-introductions" -> introduce(request)
+      "GET nodes" -> json(JSONObject().put("items", JSONArray(computers.toList())).toString())
       else -> problem(404)
     }
   }
@@ -142,6 +149,7 @@ internal class FakeFileHub(private val receiverKey: String? = null) : AutoClosea
     val body = JSONObject(request.body.readUtf8())
     val key = checkNotNull(request.getHeader("Idempotency-Key"))
     val sha256 = body.optString("sha256").ifBlank { null }
+    body.optJSONObject("shelf")?.let(shelves::add)
     return create(key, body.getString("name"), body.getLong("sizeBytes"), sha256, body.optJSONObject("group"))
   }
 
@@ -155,6 +163,7 @@ internal class FakeFileHub(private val receiverKey: String? = null) : AutoClosea
         .put("senderKey", "sender-key")
         .put("receiverKey", computer.receiverKey)
         .put("expiresAt", "2026-01-02T03:04:05Z")
+        .put("shelved", computer.knowsShelves)
         .toString()
     )
   }

@@ -4,6 +4,7 @@ import type {
   OpenedMessage,
   RootResult,
   RootState,
+  ScreenshotState,
   ServiceState,
   DirectTarget,
   SharedContent,
@@ -82,6 +83,8 @@ export const phone = {
   pageOnScreen: null as string | null,
   calls: [] as string[],
   hasSettingsScreens: true,
+  screenshots: null as ScreenshotState | null,
+  picksFolder: 'on' as 'on' | 'cancelled' | 'other-folder',
   wirelessAdb: null as WirelessAdbState | null,
   root: (): Promise<RootResult> => Promise.resolve('done'),
   rootFinds: magiskAlone,
@@ -113,6 +116,8 @@ export function resetPhone() {
   phone.pageOnScreen = null;
   phone.calls = [];
   phone.hasSettingsScreens = true;
+  phone.screenshots = null;
+  phone.picksFolder = 'on';
   phone.wirelessAdb = null;
   phone.root = () => Promise.resolve('done');
   phone.rootFinds = magiskAlone;
@@ -188,6 +193,21 @@ export const tsynapseNative: TsynapseNative = {
     },
   },
   transfers: null,
+  screenshots: {
+    read: () => Promise.resolve(phone.screenshots),
+    turnOn: (id, name) => {
+      phone.calls.push(`screenshots to ${name}`);
+      if (phone.picksFolder === 'on') {
+        const kept = phone.screenshots ?? { folder: 'DCIM/Screenshots', sent: 0, lastSentAt: null };
+        phone.screenshots = { ...kept, computer: { id, name }, obstacle: null };
+      }
+      return Promise.resolve(phone.picksFolder);
+    },
+    turnOff: () => {
+      phone.screenshots = null;
+      return Promise.resolve();
+    },
+  },
   services: {
     start: () => phone.calls.push('start'),
     readState: () => Promise.resolve(phone.state),

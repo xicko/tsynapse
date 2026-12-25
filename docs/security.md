@@ -305,6 +305,14 @@ A node with `files` in `TSYN_NODE_CAPABILITIES` accepts files from other devices
 - **An app package** is not opened directly. The button leads to the downloads of Android, which ask before anything is installed.
 - **Only a caller can report about its own files.** `GET /waiting-files` and `PUT /files/{fileId}/delivery` take the device from Tailscale, never from the request.
 
+### Screenshots that a phone sends by itself
+
+- **The app can read the folder for screenshots and nothing else.** The owner gives it that folder in the picker of Android, for reading only. The app asks for no access to photos, and it refuses a folder with another name. The access ends when the switch is turned off, when the app leaves the hub, or in the settings of Android.
+- **A screenshot can show anything**, such as a message, a balance or a code. So the switch is off until the owner turns it on, only what is taken afterwards is sent, and the page names the computer that gets it.
+- **They never lie on the hub.** They go through the tailnet to the chosen computer, with the same two keys and the same check of the hash as every file that goes straight. When the computer cannot take them, they wait on the phone.
+- **The computer decides the path.** The name of the phone and of the file lose the same characters as every received file, and the time is ignored when it cannot be right. No existing file is replaced.
+- The audit log has one `file.introduce` for each, with the computer and without the name.
+
 ### What other apps share
 
 - Every app on the phone can open the share screen of tsynapse, with any address. The app takes only `content://` addresses that belong to another app, so nobody can make it send a file of its own. It takes up to 100 files and 100,000 characters at a time.

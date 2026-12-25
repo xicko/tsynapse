@@ -62,6 +62,7 @@ internal class Transfers(
   private val folders: PhoneFolders = PhoneFolders(context),
   artist: Artist = PhoneArtist(context.contentResolver),
   tellLater: () -> Unit = {},
+  isReadElsewhere: (String) -> Boolean = { false },
 ) {
   private val table = TransferTable(database)
   private val board = TransferBoard()
@@ -73,7 +74,7 @@ internal class Transfers(
   private val ends =
     MutableSharedFlow<Ending>(extraBufferCapacity = MOST_ENDINGS, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
-  val held = HeldDocuments(documents, table::reads)
+  val held = HeldDocuments(documents) { table.reads(it) || isReadElsewhere(it) }
   val endings: SharedFlow<Ending> = ends.asSharedFlow()
   val changes: SharedFlow<Unit> = board.changes
 

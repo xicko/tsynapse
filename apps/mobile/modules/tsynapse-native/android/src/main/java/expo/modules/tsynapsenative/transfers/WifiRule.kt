@@ -22,6 +22,8 @@ internal class WifiRule(
 
   fun holdsBack(transfer: Transfer): Boolean = concerns(transfer) && isMetered()
 
+  fun holdsBack(left: Long): Boolean = left > most && !isSwitchedOff() && isMetered()
+
   fun heldBack(concerned: List<Transfer>): List<Transfer> =
     if (concerned.isNotEmpty() && isMetered()) concerned else emptyList()
 }

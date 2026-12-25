@@ -34,7 +34,7 @@ there are no accounts, no passwords and no cloud of ours. one small server of yo
 
 - **devices**: who is online and how full the batteries are, with a message when one goes away or comes back. wake a computer, put it to sleep, restart or lock it.
 - **notifications**: what arrives on your android phone shows on your other devices, with search, block rules and a button for one-time codes. read it once, and it is gone everywhere.
-- **files**: send files and folders from the share sheet, the app or a script with `tsyn send`. they go straight to a computer that is on, and go on after an interruption.
+- **files**: send files and folders from the share sheet, the app or a script with `tsyn send`. they go straight to a computer that is on, and go on after an interruption. an android phone can send its new screenshots to a computer by itself.
 - **terminals**: a shell on every computer, also from the phone. it stays open when the connection breaks, and it knows your `tmux` sessions.
 - **coding agents**: run [claude code](https://code.claude.com) and [codex](https://openai.com/codex/) on your own computers, from anywhere. watch them live, answer when they ask, look through the changes, talk instead of typing, plan work for the night.
 - **android control**: see and touch the screen of a phone, unlock it, open apps and run `adb` commands over the tailnet. more is possible with root, nothing needs it.

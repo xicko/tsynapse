@@ -63,7 +63,9 @@ test('a phone without root shows nothing about it', async () => {
   expect(await screen.findByText('Connection service')).toBeOnTheScreen();
   await act(() => new Promise((done) => setTimeout(done, 50)));
   expect(screen.queryByText(/ADB|root/i)).toBeNull();
-  expect(hub.requests).toEqual([]);
+  const askedForScreenshots = ['/nodes', '/devices'];
+  const others = hub.requests.filter(({ path }) => !askedForScreenshots.includes(path));
+  expect(others).toEqual([]);
 });
 
 test('the port opens only after a yes to what it opens and for whom', async () => {

@@ -9,6 +9,7 @@ import { PageTitle } from '@/navigation/details/page-title';
 import { ConnectionSection } from './connection-section';
 import { IphoneMessages } from './iphone-messages';
 import { PermissionSections } from './permission-sections';
+import { ScreenshotsSection } from './screenshots/screenshots-section';
 import { useServiceState } from './service-state';
 import { RootSection } from './root/root-section';
 import { TailscaleSection } from './tailscale-section';
@@ -29,6 +30,9 @@ function Services({ services }: { readonly services: BackgroundServices }) {
           <PermissionSections services={services} state={state} onChanged={refresh} />
           <ConnectionSection services={services} state={state} onChanged={refresh} />
           <TransfersSection services={services} state={state} onChanged={refresh} />
+          {tsynapseNative.screenshots ? (
+            <ScreenshotsSection screenshots={tsynapseNative.screenshots} />
+          ) : null}
           {tsynapseNative.tailscale ? (
             <TailscaleSection tailscale={tsynapseNative.tailscale} state={state} />
           ) : null}

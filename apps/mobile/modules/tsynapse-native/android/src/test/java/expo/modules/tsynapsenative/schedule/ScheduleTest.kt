@@ -1,18 +1,22 @@
 package expo.modules.tsynapsenative.schedule
 
 import android.content.Intent
+import android.provider.DocumentsContract
+import android.provider.MediaStore
 import androidx.work.ListenableWorker.Result
 import androidx.work.NetworkType
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.testing.TestListenableWorkerBuilder
 import expo.modules.tsynapsenative.storage.ServiceDatabase
+import expo.modules.tsynapsenative.testing.FakeDocuments
 import expo.modules.tsynapsenative.testing.TestHub
 import expo.modules.tsynapsenative.testing.TestServices
 import expo.modules.tsynapsenative.testing.add
 import expo.modules.tsynapsenative.testing.context
 import expo.modules.tsynapsenative.testing.posted
 import expo.modules.tsynapsenative.testing.waitUntil
+import expo.modules.tsynapsenative.transfers.Recipient
 import expo.modules.tsynapsenative.update.UpdateMemory
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
@@ -22,6 +26,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
@@ -57,6 +62,22 @@ class ScheduleTest {
     services.start()
     assertEquals(first, active("battery").single().id)
     assertEquals(1, active("delivery").size)
+  }
+
+  @Test
+  fun `watches the pictures as long as screenshots are sent, and again after each change`() {
+    val storage = "com.android.externalstorage.documents"
+    Robolectric.setupContentProvider(FakeDocuments::class.java, storage)
+    val folder = DocumentsContract.buildTreeDocumentUri(storage, "primary:DCIM/Screenshots")
+    services.settings.useHub(hub.url)
+    assertTrue(runBlocking { services.screenshots.turnOn(folder, Recipient("computer-1", "Mac mini")) })
+    val watching = active("screenshot-watch").single()
+    val pictures = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+    assertEquals(listOf(pictures), watching.constraints.contentUriTriggers.map { it.uri })
+    test.allowToRun(watching)
+    waitUntil("it watches again") { active("screenshot-watch").singleOrNull()?.let { it.id != watching.id } == true }
+    runBlocking { services.screenshots.turnOff() }
+    assertTrue(active("screenshot-watch").isEmpty())
   }
 
   @Test

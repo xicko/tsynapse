@@ -2,6 +2,7 @@ package expo.modules.tsynapsenative.schedule
 
 import android.content.Context
 import android.os.Build
+import android.provider.MediaStore
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -13,13 +14,19 @@ import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import expo.modules.tsynapsenative.screenshots.ScreenshotWatch
 import expo.modules.tsynapsenative.update.LEFT_ALONE_MINUTES
 import expo.modules.tsynapsenative.update.UpdatePlans
 import java.util.concurrent.TimeUnit
 
-internal class WorkSchedule(context: Context) : UpdatePlans {
+internal class WorkSchedule(context: Context) : UpdatePlans, ScreenshotWatch {
   private val work = WorkManager.getInstance(context)
   private val whenConnected = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+  private val whenPicturesChange = Constraints.Builder()
+    .addContentUriTrigger(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true)
+    .setTriggerContentUpdateDelay(1, TimeUnit.SECONDS)
+    .setTriggerContentMaxDelay(10, TimeUnit.SECONDS)
+    .build()
 
   fun start(connectionService: Boolean) {
     repeat(CLEANUP, PeriodicWorkRequest.Builder(CleanupWorker::class.java, 1, TimeUnit.HOURS))
@@ -35,12 +42,21 @@ internal class WorkSchedule(context: Context) : UpdatePlans {
     deliver()
   }
 
-  fun deliver() {
-    val planned = work.getWorkInfosForUniqueWork(DELIVERY)
+  fun deliver() = onceMore(DELIVERY, DeliveryWorker::class.java, whenConnected)
+
+  override fun watchScreenshots(watching: Boolean) {
+    if (watching) return onceMore(SCREENSHOT_WATCH, ScreenshotWatchWorker::class.java, whenPicturesChange)
+    listOf(SCREENSHOT_WATCH, SCREENSHOTS).forEach(work::cancelUniqueWork)
+  }
+
+  override fun sendScreenshots() = onceMore(SCREENSHOTS, ScreenshotWorker::class.java, whenConnected)
+
+  private fun onceMore(name: String, worker: Class<out ListenableWorker>, constraints: Constraints) {
+    val planned = work.getWorkInfosForUniqueWork(name)
     val planUnlessWaiting = Runnable {
       val states = planned.get().map { it.state }
       val policy = if (WorkInfo.State.RUNNING in states) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.KEEP
-      if (states.none { it in notStarted }) once(DELIVERY, DeliveryWorker::class.java, policy)
+      if (states.none { it in notStarted }) once(name, worker, policy, constraints)
     }
     planned.addListener(planUnlessWaiting, Runnable::run)
   }
@@ -137,9 +153,10 @@ internal class WorkSchedule(context: Context) : UpdatePlans {
     name: String,
     worker: Class<out ListenableWorker>,
     policy: ExistingWorkPolicy = ExistingWorkPolicy.KEEP,
+    constraints: Constraints = whenConnected,
   ) {
     val request = OneTimeWorkRequest.Builder(worker)
-      .setConstraints(whenConnected)
+      .setConstraints(constraints)
       .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
       .build()
     work.enqueueUniqueWork(name, policy, request)
@@ -161,6 +178,8 @@ internal class WorkSchedule(context: Context) : UpdatePlans {
     const val WIDGETS = "widgets"
     const val LATE_WIDGETS = "late-widgets"
     const val BUBBLES = "bubbles"
+    const val SCREENSHOTS = "screenshots"
+    const val SCREENSHOT_WATCH = "screenshot-watch"
     const val UPDATE = "update"
     const val UPDATE_NOW = "update-now"
     const val UPDATE_LATER = "update-later"

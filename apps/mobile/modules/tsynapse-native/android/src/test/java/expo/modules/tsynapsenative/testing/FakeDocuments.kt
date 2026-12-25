@@ -19,6 +19,9 @@ internal class FakeDocuments : ContentProvider() {
 
   val stored = mutableMapOf<String, Stored>()
 
+  @Volatile
+  var isClosed = false
+
   fun store(name: String, content: ByteArray): Uri {
     val file = File.createTempFile("document", null).apply {
       deleteOnExit()
@@ -51,13 +54,15 @@ internal class FakeDocuments : ContentProvider() {
         DocumentsContract.Document.COLUMN_DOCUMENT_ID -> id
         DocumentsContract.Document.COLUMN_DISPLAY_NAME -> id.substringAfterLast('/')
         DocumentsContract.Document.COLUMN_MIME_TYPE ->
-          if (id in folders) DocumentsContract.Document.MIME_TYPE_DIR else "video/mp4"
+          if (id in folders) DocumentsContract.Document.MIME_TYPE_DIR else typeOf(id)
         DocumentsContract.Document.COLUMN_SIZE -> document?.size
         DocumentsContract.Document.COLUMN_LAST_MODIFIED -> document?.modifiedAt
         else -> 0
       }
     }.toTypedArray()
   }
+
+  private fun typeOf(id: String) = if (id.endsWith(".png")) "image/png" else "video/mp4"
 
   private fun queryTree(uri: Uri, columns: List<String>): Cursor = MatrixCursor(columns.toTypedArray()).apply {
     val parts = uri.pathSegments
@@ -74,6 +79,7 @@ internal class FakeDocuments : ContentProvider() {
     selectionArgs: Array<out String>?,
     sortOrder: String?,
   ): Cursor {
+    if (isClosed) throw SecurityException("no access")
     if (DocumentsContract.isTreeUri(uri) && projection != null) return queryTree(uri, projection.toList())
     val columns = arrayOf(
       OpenableColumns.DISPLAY_NAME,

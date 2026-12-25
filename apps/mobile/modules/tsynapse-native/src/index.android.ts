@@ -10,6 +10,7 @@ import type {
   OpenedMessage,
   PhoneRoot,
   RootResult,
+  Screenshots,
   ServiceState,
   SessionBubbles,
   ShareTarget,
@@ -97,6 +98,12 @@ declare class RootModule extends NativeModule {
   setUp: PhoneRoot['setUp'];
 }
 
+declare class ScreenshotsModule extends NativeModule {
+  read: Screenshots['read'];
+  turnOn: Screenshots['turnOn'];
+  turnOff: Screenshots['turnOff'];
+}
+
 declare class BubbleModule extends NativeModule {
   isSupported: SessionBubbles['isSupported'];
   open: SessionBubbles['open'];
@@ -119,6 +126,7 @@ const android = requireNativeModule<AndroidModule>('TsynapseNative');
 const documents = requireNativeModule<DocumentsModule>('TsynapseDocuments');
 const share = requireNativeModule<ShareModule>('TsynapseShare');
 const transfers = requireNativeModule<TransfersModule>('TsynapseTransfers');
+const screenshots = requireNativeModule<ScreenshotsModule>('TsynapseScreenshots');
 const root = requireNativeModule<RootModule>('TsynapseRoot');
 const bubbles = requireNativeModule<BubbleModule>('TsynapseBubbles');
 const updates = requireNativeModule<UpdatesModule>('TsynapseUpdates');
@@ -220,6 +228,11 @@ export const tsynapseNative: TsynapseNative = {
     open: (id) => transfers.open(id),
     share: (id) => transfers.share(id),
     cancel: (ids) => transfers.cancel(ids),
+  },
+  screenshots: {
+    read: () => screenshots.read(),
+    turnOn: (computerId, computerName) => screenshots.turnOn(computerId, computerName),
+    turnOff: () => screenshots.turnOff(),
   },
   widgets: {
     canAdd: () => android.canAddWidgets(),

@@ -54,6 +54,8 @@ internal object SettingName {
   const val APP_LOCK = "app-lock"
   const val BUBBLES = "bubbles"
   const val BUBBLE_ANSWERS = "bubble-answers"
+  const val SCREENSHOTS = "screenshots"
+  const val SCREENSHOT_OBSTACLE = "screenshot-obstacle"
 }
 
 internal fun SQLiteDatabase.readSetting(name: String): String? =

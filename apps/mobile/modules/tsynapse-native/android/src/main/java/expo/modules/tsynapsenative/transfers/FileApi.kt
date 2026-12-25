@@ -2,6 +2,7 @@ package expo.modules.tsynapsenative.transfers
 
 import expo.modules.tsynapsenative.hub.TailnetGuard
 import expo.modules.tsynapsenative.hub.answerWith
+import expo.modules.tsynapsenative.hub.timestamp
 import okhttp3.Call
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -22,6 +23,7 @@ private const val ANY_MEDIA_TYPE = "application/octet-stream"
 private const val OFFSET = "Upload-Offset"
 private const val RECEIVER = "Upload-Receiver"
 private const val GROUP = "body.group"
+private const val SHELF = "body.shelf"
 
 private val jsonType = "application/json".toMediaType()
 private val pictureType = "image/jpeg".toMediaType()
@@ -38,7 +40,9 @@ internal data class Peer(val url: String, val senderKey: String? = null, val rec
 
 internal data class Upload(val id: String, val received: Long, val mostPerChunk: Long, val expiresAt: String?)
 
-internal data class Introduction(val computer: Peer, val uploadId: String)
+internal data class Introduction(val computer: Peer, val uploadId: String, val isShelved: Boolean = false)
+
+internal data class Shelf(val kind: String, val takenAt: Long)
 
 internal class FileApi(tailnetGuard: TailnetGuard, limits: Limits = Limits()) {
   private val client = OkHttpClient.Builder()
@@ -108,6 +112,7 @@ internal class FileApi(tailnetGuard: TailnetGuard, limits: Limits = Limits()) {
     recipientId: String,
     key: String,
     sha256: String,
+    shelf: Shelf? = null,
   ): Introduction = withGroup(transfer) { group ->
     val body = JSONObject()
       .put("recipientId", recipientId)
@@ -115,11 +120,12 @@ internal class FileApi(tailnetGuard: TailnetGuard, limits: Limits = Limits()) {
       .put("sizeBytes", transfer.size)
       .put("sha256", sha256)
       .putOpt("group", group)
+      .putOpt("shelf", shelf?.let { JSONObject().put("kind", it.kind).put("takenAt", timestamp(it.takenAt)) })
     client.ask(Peer(transfer.hubUrl), "upload-introductions") {
       header("Idempotency-Key", key).post(body.toString().toRequestBody(jsonType))
     }.reading {
       val computer = Peer(getString("computerUrl"), getString("senderKey"), getString("receiverKey"))
-      Introduction(computer, getString("uploadId"))
+      Introduction(computer, getString("uploadId"), isShelved = optBoolean("shelved"))
     }
   }
 
@@ -216,6 +222,7 @@ internal class FileApi(tailnetGuard: TailnetGuard, limits: Limits = Limits()) {
       offset = response.header(OFFSET)?.toLongOrNull(),
       isAboutTheRequest = places.isNotEmpty(),
       isAboutGroups = GROUP in places,
+      isAboutShelves = SHELF in places,
     )
   }
 

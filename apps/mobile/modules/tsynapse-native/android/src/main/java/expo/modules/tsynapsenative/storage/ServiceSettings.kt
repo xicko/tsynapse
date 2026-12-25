@@ -25,6 +25,8 @@ import expo.modules.tsynapsenative.storage.SettingName.OPENED_SHARE
 import expo.modules.tsynapsenative.storage.SettingName.PUSH_OUTDATED
 import expo.modules.tsynapsenative.storage.SettingName.PUSH_SENT
 import expo.modules.tsynapsenative.storage.SettingName.REPORT_SENT
+import expo.modules.tsynapsenative.storage.SettingName.SCREENSHOTS
+import expo.modules.tsynapsenative.storage.SettingName.SCREENSHOT_OBSTACLE
 import expo.modules.tsynapsenative.storage.SettingName.SHARE_TARGETS
 import expo.modules.tsynapsenative.storage.SettingName.TAILNET_LEFT_OFF
 import expo.modules.tsynapsenative.storage.SettingName.TAKEN_FILES
@@ -57,6 +59,8 @@ private val perHub = listOf(
   SHARE_TARGETS,
   BUBBLES,
   BUBBLE_ANSWERS,
+  SCREENSHOTS,
+  SCREENSHOT_OBSTACLE,
 )
 
 internal class ServiceSettings(

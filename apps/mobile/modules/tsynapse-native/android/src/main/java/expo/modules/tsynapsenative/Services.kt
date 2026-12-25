@@ -15,6 +15,7 @@ import expo.modules.tsynapsenative.connection.TailnetLink
 import expo.modules.tsynapsenative.connection.Tailscale
 import expo.modules.tsynapsenative.device.FactsReporter
 import expo.modules.tsynapsenative.device.PhoneFacts
+import expo.modules.tsynapsenative.documents.Documents
 import expo.modules.tsynapsenative.hub.HubApi
 import expo.modules.tsynapsenative.hub.HubLink
 import expo.modules.tsynapsenative.hub.NetworkNews
@@ -47,6 +48,10 @@ import expo.modules.tsynapsenative.root.RootShell
 import expo.modules.tsynapsenative.root.SelfSetup
 import expo.modules.tsynapsenative.root.SetupStep
 import expo.modules.tsynapsenative.schedule.WorkSchedule
+import expo.modules.tsynapsenative.screenshots.ScreenshotFolder
+import expo.modules.tsynapsenative.screenshots.ScreenshotMemory
+import expo.modules.tsynapsenative.screenshots.ScreenshotSender
+import expo.modules.tsynapsenative.screenshots.Screenshots
 import expo.modules.tsynapsenative.share.ShareTargets
 import expo.modules.tsynapsenative.storage.Connection
 import expo.modules.tsynapsenative.storage.Outbox
@@ -177,6 +182,7 @@ internal class Services(
   )
   private val network: NetworkWatch = NetworkWatch(context, News())
   private val wifi: WifiRule = WifiRule(network::isMetered, settings::largeFilesOverMobileData)
+  private val screenshotMemory = ScreenshotMemory(database)
   val transfers: Transfers = Transfers(
     context = context,
     database = database,
@@ -186,6 +192,17 @@ internal class Services(
     scope = scope,
     wifi = wifi,
     tellLater = schedule::tellAboutGroupsLater,
+    isReadElsewhere = screenshotMemory::reads,
+  )
+  val screenshots = Screenshots(
+    memory = screenshotMemory,
+    folder = ScreenshotFolder(context.contentResolver),
+    sender = ScreenshotSender(FileApi(tailnetGuard), Documents(context)),
+    held = transfers.held,
+    hub = hub,
+    hubUrl = settings::hubUrl,
+    waitsForWifi = wifi::holdsBack,
+    watch = schedule,
   )
   val inbox: Inbox = Inbox(context, settings, hub, transfers)
   val facts = FactsReporter(settings, hub) { PhoneFacts.read(context, receivesFiles = inbox.isOpen) }
@@ -241,6 +258,7 @@ internal class Services(
     schedule.keepUp(withRoot = root.isOn)
     adbReports.start()
     transfers.look()
+    screenshots.start()
   }
 
   fun listenerConnected(active: List<StatusBarNotification>, isSilent: (key: String) -> Boolean = { false }) {
