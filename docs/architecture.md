@@ -42,6 +42,9 @@ Phones are not nodes. The mobile app talks to the hub like any other client. An 
 | `node`                            | the node process; one folder per capability under `node/`                     |
 | `node/idle`                       | when the keyboard or mouse of this computer was last used                     |
 | `node/processes`                  | a program with everything it started: finds it, ends it and measures it        |
+| `node/throttle`                   | holds agents under a limit, shares it between projects and pauses them        |
+| `node/throttle/trial`             | `tsyn try-limit`: tries a limit with a load and prints what it took           |
+| `node/heavy`                      | `tsyn heavy`: the queue that lets heavy commands run one at a time            |
 | `node/news`                       | `tsyn news`: what is new, for the desktop app                                 |
 | `node/update`                     | how a node follows its hub to another version of `tsyn`                       |
 | `importer`                        | `tsyn import-tsync`: copies the data of tsync                                 |
@@ -804,6 +807,38 @@ The field above the list asks the hub (`features/agents/search`) once typing pau
 - **Everything else** is what the whole computer does, without the agents.
 - **What it costs:** a look at 55 processes takes 0.6 ms on Linux, so 10 seconds of measuring cost less than 0.01% of one processor. On a computer without agents nothing is measured.
 - **Older versions:** an older node is named as too old, and with an older hub the app says that the hub needs an update.
+
+### The limit for agents
+
+Each computer has one limit for all its agents together, from 0 to 100 percent of its processors. `PUT /agent-load-limits/{nodeId}` stores the choice and tells the computer at once over `agent.limit`. A computer that is away learns it when it links (`agent.limitWanted`) and keeps the last one in `limit.json`, so it holds after a restart also without the hub. `GET /agent-load` tells in `limit` what holds there now. The code is in `load/limits.go`, `node/agent/limit.go` and `node/throttle`.
+
+- **Without a choice the computer chooses:** 70 percent while somebody used the keyboard or the mouse in the last 5 minutes, no limit otherwise. A computer without a screen has no limit. The app says which of the two holds, and *Automatic* goes back to it.
+- **At 100** nothing is limited, and agents still have a lower priority than what the owner does.
+- **At 0** agents are paused. Nothing is ended: their processes stand still and go on where they were.
+
+| | Linux with systemd | macOS, Linux without it | Windows |
+| --- | --- | --- | --- |
+| How | one scope for each session in `tsynapse-agents.slice` of the user, `cpu.max` | stops and continues all processes in turns of 100 ms | nested jobs with a hard cap |
+| Exact | yes | about, the app says so | yes |
+| Priority | `CPUWeight` 10 of 100 | nice 10 | below normal |
+| Pause | `cgroup.freeze` | `SIGSTOP`, looked at again every second | suspends each process |
+
+- **Projects share it.** A project is a repository, also from its worktrees, and a folder without one counts for itself. What two projects need is divided evenly while both work, and one gets all of it while the other rests. The kernel divides by weight only when every processor is busy, so `caps.go` gives each project its own cap twice a second. In turns `ledger.go` keeps the account.
+- **A build that left its agent** stays under the limit: it is found as for the measuring and brought into the scope of its session.
+- **During a pause** the clocks that end a quiet agent stand still, the computer may fall asleep, and the hub does not report a quiet agent. A message waits. A connection of an agent can run out meanwhile. When its turn fails within 3 minutes after the pause, the hub lets it go on as after a restart, at most twice in an hour.
+- **`tsyn try-limit`** starts a load for two projects, applies 100, 75, 50, 25, 0 and 50 percent, and prints what was reached and how late a small task beside it was. `tsyn try-limit --limits 50 -- pnpm test` holds a real command at 50. `--turns` uses the way of macOS on Linux. It uses its own slice, so the agents of the computer do not notice.
+- `TSYN_NODE_LIMIT_AGENTS=false` in `node.env` turns the limit, the lower priority and the queue off.
+
+### The queue for heavy work
+
+Two full test suites at once make a computer hard to use, and neither is done sooner. An agent runs a heavy command as `tsyn heavy -- <command>`, which waits until no other one runs on this computer, then runs it and gives back its output and its exit code. Whoever starts it says that it is heavy, and nothing is guessed from its name or from what it takes. The node tells each agent about it in the instructions of the session, with the path of the program (`node/agent/heavy.go`). The owner can use it in a terminal, too.
+
+- **The queue is a folder** (`heavy` in the folder of the node, `node/heavy`). Each command holds the lock of its own file, so its place is free when its program ends, also after a crash. It works without the node and the hub.
+- **Heavy inside of heavy** does not wait: a command knows from `TSYN_HEAVY_TURN` that it runs in a turn already.
+- **A command that never ends** does not hold the others forever. After 30 minutes the next one starts beside it.
+- **When the queue cannot be used**, the command says so and runs.
+- `GET /agent-load` tells the queue in `heavy`, and the app shows it below the computer. The first 120 characters of a command are shown and never logged.
+- With the policy that asks, `tsyn heavy -- pnpm test` is another command than `pnpm test`, so it is asked for once more. That is wanted: a rule that allowed everything behind `tsyn heavy` would allow every command.
 
 ### Helpers of an agent
 

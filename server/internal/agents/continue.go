@@ -18,8 +18,9 @@ const (
 	continuesLimit   = "limit"
 
 	automaticPrompt = "automatic"
-	restartPrompt   = "The computer restarted while you worked. Look at what is already done and go on."
-	restartNote     = "Continued after a restart"
+	restartPrompt   = "The computer restarted or stood still while you worked. Look at what is already done and go on."
+	restartNote     = "Continued after a restart or a pause"
+	formerPrompt    = "The computer restarted while you worked. Look at what is already done and go on."
 	limitPrompt     = "The usage limit is reset. Go on."
 	limitReset      = "Continued after the usage limit was reset"
 
@@ -51,7 +52,7 @@ var continuations = map[string]continuation{
 }
 
 func isAutomatic(prompt string) bool {
-	return prompt == restartPrompt || prompt == limitPrompt || prompt == sharedPrompt
+	return prompt == restartPrompt || prompt == formerPrompt || prompt == limitPrompt || prompt == sharedPrompt
 }
 
 func (c *change) goOnAfterRestart(interruptedAt time.Time) {
