@@ -5,6 +5,7 @@ go 1.27.5
 require (
 	github.com/caarlos0/env/v11 v11.4.2
 	github.com/coder/websocket v1.8.17
+	github.com/coreos/go-systemd/v22 v22.8.0
 	github.com/creack/pty v1.1.25-0.20260601142114-9246436fffe8
 	github.com/danielgtaylor/huma/v2 v2.41.0
 	github.com/ebitengine/purego v0.11.3

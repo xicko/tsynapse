@@ -2,6 +2,11 @@
 
 package processes
 
+import (
+	"cmp"
+	"slices"
+)
+
 type Snapshot struct {
 	processes []member
 }
@@ -9,6 +14,28 @@ type Snapshot struct {
 func Look() (Snapshot, error) {
 	processes, err := listProcesses(!hasWatch)
 	return Snapshot{processes: processes}, err
+}
+
+func (t *Tree) Members(seen Snapshot) []Member {
+	t.mutex.Lock()
+	found := t.sort(seen.processes)
+	t.mutex.Unlock()
+	parents := make(map[int]int, len(found))
+	for _, process := range found {
+		parents[process.id] = process.parent
+	}
+	depth := func(process member) (steps int) {
+		for parent, isInside := parents[process.id]; isInside && steps < len(found); parent, isInside = parents[parent] {
+			steps++
+		}
+		return steps
+	}
+	slices.SortStableFunc(found, func(a, b member) int { return cmp.Compare(depth(a), depth(b)) })
+	members := make([]Member, 0, len(found))
+	for _, process := range found {
+		members = append(members, Member{ID: process.id, Started: process.started})
+	}
+	return members
 }
 
 func (t *Tree) Measure(seen Snapshot) Use {

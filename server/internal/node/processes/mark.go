@@ -10,6 +10,11 @@ type Use struct {
 	Processes int
 }
 
+type Member struct {
+	ID      int
+	Started int64
+}
+
 func Mark(name string) string {
 	return markVariable + "=" + name
 }

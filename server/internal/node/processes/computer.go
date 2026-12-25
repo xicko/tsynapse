@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"runtime"
 	"sync"
 	"time"
 
@@ -21,6 +22,14 @@ type Computer struct {
 }
 
 var countProcessors = sync.OnceValues(func() (int, error) { return cpu.Counts(true) })
+
+func Processors() int {
+	count, err := countProcessors()
+	if err != nil || count < 1 {
+		return runtime.NumCPU()
+	}
+	return count
+}
 
 func ReadComputer(ctx context.Context) (Computer, error) {
 	count, err := countProcessors()

@@ -72,15 +72,27 @@ func (t *Tree) Measure(seen Snapshot) Use {
 		return Use{}
 	}
 	used := Use{Processor: time.Duration(account.user+account.system) * jobTick, Processes: int(account.activeProcesses)}
-	var listed jobProcesses
-	err := t.ask(windows.JobObjectBasicProcessIdList, unsafe.Pointer(&listed), unsafe.Sizeof(listed))
-	if err != nil && !errors.Is(err, windows.ERROR_MORE_DATA) {
-		return used
-	}
-	for _, id := range listed.ids[:min(listed.listed, mostIDs)] {
+	for _, id := range t.ids() {
 		used.Memory += seen.memory[id]
 	}
 	return used
+}
+
+func (t *Tree) Members(Snapshot) []Member {
+	var members []Member
+	for _, id := range t.ids() {
+		members = append(members, Member{ID: int(id)})
+	}
+	return members
+}
+
+func (t *Tree) ids() []uintptr {
+	var listed jobProcesses
+	err := t.ask(windows.JobObjectBasicProcessIdList, unsafe.Pointer(&listed), unsafe.Sizeof(listed))
+	if err != nil && !errors.Is(err, windows.ERROR_MORE_DATA) {
+		return nil
+	}
+	return listed.ids[:min(listed.listed, mostIDs)]
 }
 
 func (t *Tree) ask(question int32, answer unsafe.Pointer, size uintptr) error {
