@@ -103,6 +103,7 @@ func TestTheRunningTurnIsComparedWithTheFolder(t *testing.T) {
 	b.expectSpan(id, nodelink.AgentSpan{After: 1}, "change a.txt")
 	agenttest.Write(t, filepath.Join(folder, "b.txt"), "new\n")
 	b.expectSpan(id, nodelink.AgentSpan{Turn: 1}, "change a.txt", "create b.txt")
+	b.executor.tracker.setPace(id, pace{})
 	b.say(id, "run echo three > c.txt")
 	if turns := b.turnsEnd(id, 1); turns[0].Files != 3 {
 		t.Fatalf("a message into the running turn gives %+v", turns)
