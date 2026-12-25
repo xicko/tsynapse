@@ -1,0 +1,60 @@
+package node
+
+import (
+	"context"
+	"sync"
+)
+
+type door struct {
+	mutex  sync.Mutex
+	inside int
+	closed bool
+}
+
+type visit struct {
+	door *door
+	once sync.Once
+}
+
+type visitKey struct{}
+
+func (d *door) enter() (*visit, bool) {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+	if d.closed {
+		return nil, false
+	}
+	d.inside++
+	return &visit{door: d}, true
+}
+
+func (d *door) close(holds func() string) string {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+	if reason := holds(); reason != "" {
+		return reason
+	}
+	if d.inside > 0 {
+		return "the hub uses this computer"
+	}
+	d.closed = true
+	return ""
+}
+
+func (v *visit) leave() {
+	v.once.Do(func() {
+		v.door.mutex.Lock()
+		defer v.door.mutex.Unlock()
+		v.door.inside--
+	})
+}
+
+func (v *visit) within(ctx context.Context) context.Context {
+	return context.WithValue(ctx, visitKey{}, v)
+}
+
+func LetRest(ctx context.Context) {
+	if visiting, isVisit := ctx.Value(visitKey{}).(*visit); isVisit {
+		visiting.leave()
+	}
+}

@@ -6,6 +6,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -32,6 +33,9 @@ type step struct {
 }
 
 func (s *session) serve(ctx context.Context, stream *nodelink.Stream, after int64, watched bool) (any, error) {
+	if s.goesOn() {
+		node.LetRest(ctx)
+	}
 	ctx, leave := context.WithCancelCause(ctx)
 	joined := &line{
 		session: s,

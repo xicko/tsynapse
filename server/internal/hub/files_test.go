@@ -35,6 +35,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/node"
 	nodefiles "github.com/xicko/tsynapse/server/internal/node/files"
+	"github.com/xicko/tsynapse/server/internal/node/tmux"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -46,6 +47,10 @@ var (
 )
 
 func TestMain(m *testing.M) {
+	if len(os.Args) > 1 && os.Args[1] == tmux.LauncherCommand {
+		slog.Error("become a shell", "error", tmux.BecomeShell(os.Args[2:]))
+		os.Exit(1)
+	}
 	home, err := os.MkdirTemp("", "tsyn-hub-test-")
 	if err == nil {
 		err = errors.Join(os.Setenv("HOME", home), os.Setenv("XDG_CONFIG_HOME", ""))

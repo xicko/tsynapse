@@ -155,16 +155,64 @@ type heldExecutor struct {
 	entered chan struct{}
 	leave   chan struct{}
 	reason  string
+	goesOn  bool
 }
 
 func (e *heldExecutor) Holds() string { return e.reason }
 
 func (e *heldExecutor) Handlers(Caller) map[string]nodelink.Handler {
-	return map[string]nodelink.Handler{"terminal.do": func(context.Context, json.RawMessage, *nodelink.Stream) (any, error) {
+	return map[string]nodelink.Handler{"terminal.do": func(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
+		if e.goesOn {
+			LetRest(ctx)
+			LetRest(ctx)
+		}
 		e.entered <- struct{}{}
 		<-e.leave
 		return "done", nil
 	}}
+}
+
+func TestANodeRestsWhileSomethingRunsThatGoesOnWithoutIt(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		held := &heldExecutor{fakeExecutor: fakeExecutor{capability: nodelink.CapabilityTerminal}, goesOn: true, entered: make(chan struct{}), leave: make(chan struct{})}
+		made, err := New(t.Context(), config.Node{HubURL: "http://hub.test", Capabilities: []string{"terminal"}}, []Executor{held}, slog.New(slog.DiscardHandler))
+		if err != nil {
+			t.Fatal(err)
+		}
+		made.begin()
+		synctest.Wait()
+		handle := made.handlers(nil)["terminal.do"]
+		answered := make(chan error, 2)
+		begin := func() {
+			go func() {
+				_, err := handle(t.Context(), nil, nil)
+				answered <- err
+			}()
+			<-held.entered
+		}
+		begin()
+		held.goesOn = false
+		begin()
+		if obstacle := made.Rest(); obstacle == "" {
+			t.Fatal("the node rests during a request that needs it")
+		}
+		held.goesOn = true
+		held.leave <- struct{}{}
+		held.leave <- struct{}{}
+		for range 2 {
+			if err := <-answered; err != nil {
+				t.Fatal(err)
+			}
+		}
+		begin()
+		if obstacle := made.Rest(); obstacle != "" {
+			t.Fatalf("Rest() = %q", obstacle)
+		}
+		held.leave <- struct{}{}
+		if err := <-answered; err != nil {
+			t.Fatal(err)
+		}
+	})
 }
 
 func TestANodeRestsOnlyWhenNothingRuns(t *testing.T) {

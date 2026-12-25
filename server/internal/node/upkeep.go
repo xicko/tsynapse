@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
-	"sync"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -111,41 +110,6 @@ func (r *updateReports) tell(ctx context.Context, now nodelink.Update) error {
 }
 
 var errResting = nodelink.Errorf(nodelink.CodeUnavailable, "this computer changes to a new version of tsyn, try again in a minute")
-
-type door struct {
-	mutex  sync.Mutex
-	inside int
-	closed bool
-}
-
-func (d *door) enter() bool {
-	d.mutex.Lock()
-	defer d.mutex.Unlock()
-	if d.closed {
-		return false
-	}
-	d.inside++
-	return true
-}
-
-func (d *door) leave() {
-	d.mutex.Lock()
-	defer d.mutex.Unlock()
-	d.inside--
-}
-
-func (d *door) close(holds func() string) string {
-	d.mutex.Lock()
-	defer d.mutex.Unlock()
-	if reason := holds(); reason != "" {
-		return reason
-	}
-	if d.inside > 0 {
-		return "the hub uses this computer"
-	}
-	d.closed = true
-	return ""
-}
 
 func (n *Node) Rest() (obstacle string) {
 	return n.door.close(n.holds)

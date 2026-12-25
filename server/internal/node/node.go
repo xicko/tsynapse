@@ -227,11 +227,12 @@ func (n *Node) handlers(hub Caller) map[string]nodelink.Handler {
 			if offer == nil || !n.isAgreed(HubOf(hub)) {
 				return nil, turnedOff(capability)
 			}
-			if !n.door.enter() {
+			visiting, isOpen := n.door.enter()
+			if !isOpen {
 				return nil, errResting
 			}
-			defer n.door.leave()
-			return offer.serve(ctx, hub, method, body, stream)
+			defer visiting.leave()
+			return offer.serve(visiting.within(ctx), hub, method, body, stream)
 		}
 	}
 	return handlers
