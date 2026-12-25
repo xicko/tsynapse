@@ -14,6 +14,7 @@ export { HeaderButton } from './components/header-button';
 export { Group, GroupPart, Row, RowButton, SwitchRow } from './components/list';
 export { PlatformIcon } from './components/platform-icon';
 export { Reveal, SmoothHeight } from './components/reveal';
+export { RollingText } from './components/rolling-text';
 export { ScrollingBody } from './components/scrolling-body';
 export { SearchField } from './components/search-field';
 export { Section } from './components/section';
@@ -24,6 +25,7 @@ export {
   OfflineState,
   StaleNotice,
 } from './components/states';
+export { StateRing } from './components/state-ring';
 export { SteadyCaption } from './components/steady-caption';
 export { SheetButton, SheetButtons } from './components/sheet-buttons';
 export { RowClosed, SwipeAway } from './components/swipe-away';
@@ -35,6 +37,9 @@ export { MenuSheet } from './menu/menu-sheet';
 export { menuTrigger } from './menu/menu-trigger';
 export { type MenuItem } from './menu/open-menu';
 export { showMenu } from './menu/show-menu';
+export { RestsWhen, useAwake } from './motion/awake';
+export { type RingState } from './motion/ring-marks';
+export { createSight, InSight } from './motion/sight';
 export { ScrollbarHost } from './scrollbar/scrollbar-host';
 export { headerFontFamily } from './theme/font';
 export { motion, settle } from './theme/motion';
