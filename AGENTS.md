@@ -40,8 +40,8 @@ pnpm verify --all     # everything the workflows run, once on main before a rele
 `pnpm verify --quick` is the check for a pull request. It compares the branch with `origin/main` and ends with `QUICK CHECK PASSED`, the tested tree and the names of the parts it left out. It runs:
 
 - **always** the rules for commits, comments, file sizes and format, and the search for secrets,
-- **for the server** the linter, a build for every system and the tests of the Go packages you changed,
-- **for the apps** lint and tests of the packages you changed, and the types of all of them. In `apps/mobile` it runs the tests that import a changed file,
+- **for the server** the linter, a build for macOS and Windows, and the tests of the Go packages you changed,
+- **for the apps** lint of the changed files, the types of the app, and the tests that import a changed file and lie in the same folder,
 - **for the contract** `pnpm generate`, which must not change a file, after any change in `server/` or `packages/api/`,
 - the tests of scripts, deployment, Rust and Kotlin, when those are touched. The rules are in `scripts/verify/quick.mjs`.
 

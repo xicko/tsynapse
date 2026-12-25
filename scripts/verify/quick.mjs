@@ -1,109 +1,147 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join, posix } from 'node:path';
 
-const rules = ['commit-messages', 'comments', 'file-size', 'format', 'secrets'];
-const packages = {
+const rules = ['commit-messages', 'comments', 'file-size'];
+const appPackages = {
   'apps/desktop': ['lint', 'test'],
   'apps/mobile': ['lint', 'typecheck', 'test'],
   'packages/api': ['typecheck', 'test'],
   'packages/ui': ['lint', 'typecheck', 'test'],
 };
-const quickTests = ['apps/desktop', 'packages/api'];
-const ofEveryPackage =
+const readOtherFolders = ['apps/desktop', 'packages/api'];
+const otherSystems = 'PLATFORMS=darwin/arm64 windows/amd64';
+const ofAllPackages =
   /^(eslint\.config\.mjs|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json)$/;
-const ofEveryMobileTest = /^apps\/mobile\/(package\.json|[^/]+\.config\.js)$/;
+const ofAllMobileTests = /^apps\/mobile\/(package\.json|[^/]+\.config\.js)$/;
 const mobilePrograms = /^apps\/mobile\/(app\.config\.js|app\.json|(modules|plugins|scripts)\/)/;
-const script = /\.(js|json|jsx|ts|tsx)$/;
-const inMobile = ['pnpm', '--filter', '@tsynapse/mobile', 'exec'];
+const linted = /\.(cjs|js|jsx|mjs|ts|tsx)$/;
+const imported = /\.(js|json|jsx|ts|tsx)$/;
 
-const inFolder = (path) => (file) => file.startsWith(`${path}/`);
-const matches = (pattern) => (file) => pattern.test(file);
-const nameTask = (path, task) => `@tsynapse/${posix.basename(path)}#${task}`;
-const turbo = (tasks) => (tasks.length > 0 ? [['pnpm', 'turbo', 'run', ...tasks]] : []);
+const nameOf = (path) => `@tsynapse/${posix.basename(path)}`;
+const has = (path, task) => appPackages[path].includes(task);
+const inPackage = (path, ...command) => ['pnpm', '--filter', nameOf(path), 'exec', ...command];
 
-function holdsGo(folder) {
-  return existsSync(folder) && readdirSync(folder).some((name) => name.endsWith('.go'));
+function turbo(task, paths) {
+  const tasks = paths.filter((path) => has(path, task)).map((path) => `${nameOf(path)}#${task}`);
+  return tasks.length > 0 ? [['pnpm', 'turbo', 'run', ...tasks]] : [];
 }
 
-export function findGoPackages(changed, root) {
-  const found = new Set();
-  for (const file of changed.filter(inFolder('server'))) {
-    let path = posix.dirname(file.replace(/\/testdata\/.*/, '/testdata'));
-    while (path !== 'server' && !holdsGo(join(root, path))) path = posix.dirname(path);
-    if (path !== 'server') found.add(path.replace('server', '.'));
-  }
-  if (changed.some(inFolder('deploy'))) found.add('./internal/programs');
-  return [...found].sort();
-}
-
-function testMobile(changed, root) {
-  if (changed.some(matches(ofEveryPackage)) || changed.some(matches(ofEveryMobileTest))) {
-    return turbo([nameTask('apps/mobile', 'test')]);
-  }
-  const sources = changed
-    .filter((file) => inFolder('apps/mobile')(file) && script.test(file))
-    .filter((file) => existsSync(join(root, file)))
-    .map((file) => file.replace('apps/mobile/', ''));
-  const programs = ['scripts/*.test.mjs', 'modules/*/*.test.mjs', 'plugins/*.test.mjs'];
-  const commands = [];
-  if (sources.length > 0) {
-    commands.push([...inMobile, 'jest', '--passWithNoTests', '--findRelatedTests', ...sources]);
-  }
-  if (changed.some(matches(mobilePrograms))) {
-    commands.push([...inMobile, 'node', '--test', ...programs]);
-  }
-  return commands;
-}
-
-function checkApps(changed, root) {
-  const everywhere = changed.some(matches(ofEveryPackage));
-  const touched = Object.keys(packages).filter(
-    (path) => everywhere || changed.some(inFolder(path)),
-  );
-  const other = ['.github', 'server'].some((path) => changed.some(inFolder(path)));
-  const having = (task, paths) => paths.filter((path) => packages[path].includes(task));
-  const tested = [...new Set([...touched, ...(other ? quickTests : [])])];
-  const typed = touched.length > 0 ? having('typecheck', Object.keys(packages)) : [];
+function read(files, root) {
+  const present = files.filter((file) => existsSync(join(root, file)));
   return {
-    inspect: turbo([
-      ...having('lint', touched).map((path) => nameTask(path, 'lint')),
-      ...typed.map((path) => nameTask(path, 'typecheck')),
-    ]),
-    test: [
-      ...turbo(
-        tested.filter((path) => path !== 'apps/mobile').map((path) => nameTask(path, 'test')),
-      ),
-      ...testMobile(changed, root),
-    ],
+    present,
+    touches: (...folders) =>
+      folders.some((folder) => files.some((file) => file.startsWith(`${folder}/`))),
+    matches: (pattern) => files.some((file) => pattern.test(file)),
+    inside: (folder, pattern) =>
+      present
+        .filter((file) => file.startsWith(`${folder}/`) && pattern.test(file))
+        .map((file) => file.slice(folder.length + 1)),
   };
 }
 
-export function choosePartsFor(changed, root) {
-  const goPackages = findGoPackages(changed, root);
-  const { inspect, test } = checkApps(changed, root);
-  const server = changed.some(inFolder('server'));
-  const contract = server || changed.some(inFolder('packages/api'));
-  const scripts = ['.github', 'deploy', 'scripts'].some((path) => changed.some(inFolder(path)));
+function findGoPackages(files, root) {
+  const holdsGo = (path) =>
+    existsSync(join(root, path)) &&
+    readdirSync(join(root, path)).some((name) => name.endsWith('.go'));
+  const found = new Set();
+  for (const file of files.filter((path) => path.startsWith('server/'))) {
+    let path = posix.dirname(file.replace(/\/testdata\/.*/, '/testdata'));
+    while (path !== 'server' && !holdsGo(path)) path = posix.dirname(path);
+    if (path !== 'server') found.add(path.replace('server', '.'));
+  }
+  return found;
+}
+
+function checkServer(files, root) {
+  const { touches } = read(files, root);
+  const packages = findGoPackages(files, root);
+  if (touches('deploy')) packages.add('./internal/programs');
+  const chosen = [...packages].sort().join(' ');
+  const make = ['make', '-C', 'server'];
+  return {
+    'server-test': chosen && { commands: [[...make, 'test', `PACKAGES=${chosen}`]], cost: 4 },
+    'server-tidy': touches('server') && {},
+    'server-lint': touches('server') && { cost: 3 },
+    'server-cross': touches('server') && { commands: [[...make, 'cross', otherSystems]], cost: 2 },
+    'server-generated': touches('server', 'packages/api') && {},
+    'client-generated': touches('server', 'packages/api') && {},
+  };
+}
+
+function testMobile({ matches, inside }) {
+  if (matches(ofAllPackages) || matches(ofAllMobileTests)) return turbo('test', ['apps/mobile']);
+  const changed = inside('apps/mobile', imported);
+  const beside = ['--passWithNoTests', '--filter=../../scripts/verify/beside.cjs'];
+  const programs = ['scripts/*.test.mjs', 'modules/*/*.test.mjs', 'plugins/*.test.mjs'];
+  return [
+    changed.length > 0 && ['jest', ...beside, '--findRelatedTests', ...changed],
+    matches(mobilePrograms) && ['node', '--test', ...programs],
+  ]
+    .filter(Boolean)
+    .map((command) => inPackage('apps/mobile', ...command));
+}
+
+function lintApps({ inside }, paths) {
+  return paths
+    .filter((path) => has(path, 'lint'))
+    .map((path) => [path, inside(path, linted)])
+    .filter(([, changed]) => changed.length > 0)
+    .map(([path, changed]) => inPackage(path, 'eslint', '--no-warn-ignored', ...changed));
+}
+
+function checkApps(files, root) {
+  const change = read(files, root);
+  const all = Object.keys(appPackages);
+  const touched = change.matches(ofAllPackages) ? all : all.filter((path) => change.touches(path));
+  const typed = touched.some((path) => has(path, 'typecheck')) ? [...touched, 'apps/mobile'] : [];
+  const others = change.touches('.github', 'server') ? readOtherFolders : [];
+  const small = [...touched, ...others].filter((path) => path !== 'apps/mobile');
   const parts = {
+    'apps-lint': change.matches(ofAllPackages) ? turbo('lint', all) : lintApps(change, touched),
+    'apps-types': turbo('typecheck', [...new Set(typed)]),
+    'apps-test': [...turbo('test', [...new Set(small)]), ...testMobile(change)],
+  };
+  const costs = { 'apps-lint': 2, 'apps-types': 2, 'apps-test': 5 };
+  return Object.fromEntries(
+    Object.entries(parts).map(([name, commands]) => [
+      name,
+      commands.length > 0 && { commands, cost: costs[name] },
+    ]),
+  );
+}
+
+function checkTheRest(files, root, base) {
+  const { present, touches, matches } = read(files, root);
+  const scripts = [
+    touches('.github', 'scripts') && 'node --test scripts/**/*.test.mjs',
+    touches('deploy') && 'node --test deploy/**/*.test.mjs',
+  ].filter(Boolean);
+  const format = ['pnpm', 'exec', 'prettier', '--check', '--ignore-unknown', ...present];
+  return {
     ...Object.fromEntries(rules.map((name) => [name, {}])),
-    'server-tidy': server && {},
-    'server-lint': server && { cost: 3 },
-    'server-cross': server && { cost: 2 },
-    'server-test': goPackages.length > 0 && {
-      commands: [['make', '-C', 'server', 'test', `PACKAGES=${goPackages.join(' ')}`]],
-      cost: 4,
+    format: matches(/^\.prettier/) ? {} : present.length > 0 && { commands: [format] },
+    secrets: {
+      change: (command) => command.replace('--log-opts=HEAD', `--log-opts=${base}..HEAD`),
     },
-    'server-generated': contract && {},
-    'client-generated': contract && {},
-    'apps-lint': inspect.length > 0 && { commands: inspect, cost: 3 },
-    'apps-test': test.length > 0 && { commands: test, cost: 5 },
-    scripts: scripts && {},
-    desktop: changed.some(inFolder('apps/desktop/src-tauri')) && {},
-    android: changed.some(matches(/^apps\/mobile\/modules\/[^/]+\/android\//)) && {},
+    scripts: scripts.length > 0 && { commands: scripts },
+    desktop: touches('apps/desktop/src-tauri') && {},
+    android: matches(/^apps\/mobile\/modules\/[^/]+\/android\//) && {},
+  };
+}
+
+export function choosePartsFor(files, { root, base }) {
+  const parts = {
+    ...checkTheRest(files, root, base),
+    ...checkServer(files, root),
+    ...checkApps(files, root),
   };
   return (check) => {
     const part = parts[check.name];
     if (part === undefined) return { reason: 'only in the full check' };
-    return part ? { check: { ...check, ...part } } : { reason: 'nothing of it has changed' };
+    if (!part) return { reason: 'nothing of it has changed' };
+    const { change, ...others } = part;
+    const commands = change ? check.commands.map(change) : check.commands;
+    return { check: { ...check, commands, ...others } };
   };
 }

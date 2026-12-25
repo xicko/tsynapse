@@ -21,9 +21,15 @@ export function plan({ base, platform }) {
       },
       {
         name: 'apps-lint',
-        commands: ['pnpm turbo run lint typecheck'],
-        environment: { TURBO_CONCURRENCY: '4' },
-        cost: 4,
+        commands: ['pnpm turbo run lint'],
+        environment: { TURBO_CONCURRENCY: '2' },
+        cost: 2,
+      },
+      {
+        name: 'apps-types',
+        commands: ['pnpm turbo run typecheck'],
+        environment: { TURBO_CONCURRENCY: '2' },
+        cost: 2,
       },
       { name: 'format', commands: ['pnpm format:check'] },
       {
