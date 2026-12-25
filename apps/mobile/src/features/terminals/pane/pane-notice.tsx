@@ -2,6 +2,7 @@ import { Button } from '@tsynapse/ui';
 import type { Node } from '@tsynapse/api';
 import { Text, XStack, YStack } from 'tamagui';
 
+import { WakeOffer } from '@/features/files/wake-offer';
 import { useOffline } from '@/hub/use-offline';
 
 import type { ConnectionState } from '../connection/terminal-connection';
@@ -15,6 +16,7 @@ type Notice = {
 
 type PaneNoticeProps = {
   readonly state: ConnectionState;
+  readonly nodeId: Node['id'];
   readonly computer: Node['name'];
   readonly phone: boolean;
   readonly tmux: boolean;
@@ -124,6 +126,13 @@ export function PaneNotice(props: PaneNoticeProps) {
         <Text fontSize="$2" color="$textMuted">
           {message}
         </Text>
+      ) : null}
+      {props.state.kind === 'away' && !props.phone ? (
+        <WakeOffer
+          computer={{ id: props.nodeId, connected: false }}
+          inGap="$2"
+          then="After sleep this terminal goes on."
+        />
       ) : null}
       {actions.length > 0 ? (
         <XStack gap="$2" flexWrap="wrap">

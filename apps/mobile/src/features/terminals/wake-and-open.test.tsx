@@ -13,6 +13,7 @@ import {
   desk,
   laptop,
   openTerminalTab,
+  streamOf,
 } from './testing/open-terminals';
 
 jest.mock('./emulator/emulator-view', () => ({
@@ -253,4 +254,25 @@ test('a computer that offers no terminals is not woken for one', async () => {
   await openTab();
   expect(await screen.findByText('Not connected')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /^Wake/ })).toBeNull();
+});
+
+test.each([
+  ['is offered', {}, true],
+  ['is not offered for the computer of the hub', { hostsHub: true }, false],
+])('waking %s where a terminal waits for its computer', async (_, fields, isOffered) => {
+  change(fields);
+  hub.answer('get', '/terminals', { items: [createTerminal('one')] });
+  await openTerminalTab(hub, 'one');
+  act(() => streamOf('one').receive('{"node":"away"}'));
+  expect(await screen.findByText('desk is away, the terminal waits for it')).toBeOnTheScreen();
+  await act(() => jest.advanceTimersByTimeAsync(1_000));
+  if (!isOffered) {
+    expect(screen.queryByRole('button', { name: /^Wake/ })).toBeNull();
+    return;
+  }
+  fireEvent.press(button('Wake desk'));
+  expect(await screen.findByText(/After sleep this terminal goes on\.$/)).toBeOnTheScreen();
+  expect(wakes()).toBe(1);
+  act(() => streamOf('one').receive('{"node":"linked"}'));
+  expect(screen.queryByText(/After sleep/)).toBeNull();
 });

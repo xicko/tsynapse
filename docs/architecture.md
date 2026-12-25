@@ -337,7 +337,7 @@ While a computer is on, its node reads whether a packet could wake it, at each l
 
 ### Waking and going on
 
-Where the app needs a computer that is off, one press wakes it and then does what was asked: open a terminal, start agents, send files, or load a session again. All of these places use `useWakeThen` in `features/devices/waking`. It follows `lastWake` and the events of the hub, and asks every 5 seconds only while there are no live events. The wish lives in the app only. The hub knows of a wake, not of what comes after it.
+Where the app needs a computer that is off, one press wakes it and then does what was asked: open a terminal, start agents or send files. Where something waits for the computer already, like a session, a request of an agent or a terminal that was open before it slept, the press only wakes it. All of these places use `useWakeThen` in `features/devices/waking`. It follows `lastWake` and the events of the hub, and asks every 5 seconds only while there are no live events. The wish lives in the app only. The hub knows of a wake, not of what comes after it.
 
 | What happens                                                              | How the wish ends                                                                        |
 | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |

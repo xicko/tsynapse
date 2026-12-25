@@ -2,6 +2,7 @@ import type { AgentApproval } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { useLockStore } from '@/lock/lock-store';
+import { createDevice } from '@/testing/device-fixture';
 import { createGate } from '@/testing/gate';
 
 import { agentPushHref } from '../agent-routes';
@@ -251,6 +252,22 @@ describe('allowing', () => {
     expect(button('Allow')).toBeDisabled();
     fireEvent.press(button('Deny'));
     expect(await screen.findByText(/^Denied from/)).toBeOnTheScreen();
+  });
+
+  test('offers to wake the computer that is away, but never the one of the hub', async () => {
+    agents.known.nodes = agents.known.nodes.map((node) => ({ ...node, connected: false }));
+    const desk = createDevice({
+      id: 'desk',
+      online: false,
+      config: { macAddress: '00:00:5e:00:53:01' },
+    });
+    hub.answer('get', '/devices', { items: [desk] });
+    await openApproval(ask().approval);
+    await hub.connect();
+    expect(await screen.findByRole('button', { name: 'Wake desk' })).toBeEnabled();
+    hub.answer('get', '/devices', { items: [{ ...desk, hostsHub: true }] });
+    hub.publish({ type: 'device.updated', data: { deviceId: 'desk' } });
+    await waitFor(() => expect(screen.queryByText('Wake desk')).not.toBeOnTheScreen());
   });
 
   test('says when the computer left just before the answer, and lets the owner repeat', async () => {

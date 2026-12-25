@@ -113,6 +113,7 @@ export function TerminalPane({
   const notice = (
     <PaneNotice
       state={state}
+      nodeId={terminal.nodeId}
       computer={computer}
       phone={Boolean(terminal.deviceId)}
       tmux={Boolean(terminal.tmux)}

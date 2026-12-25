@@ -6,6 +6,7 @@ export function useAsker({ nodeId }: AgentSession) {
   const computers = useComputers();
   const computer = computers.get(nodeId);
   return {
+    computer,
     name: computers.nameOf(nodeId),
     isLoading: computers.loading,
     isUnknown: !computer && !computers.loading,
