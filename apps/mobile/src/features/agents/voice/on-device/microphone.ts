@@ -6,7 +6,7 @@ import {
   type RecordingOptionsAndroid,
 } from 'expo-audio';
 
-import { bitsPerSecond, extension } from './recording-files';
+import { bitsPerSecond, endInSilence, extension } from './recording-files';
 import type { Microphone, MicrophoneAnswer } from './types';
 
 const audio = AudioModule;
@@ -57,6 +57,7 @@ export async function record(name: string, onBroken: () => void): Promise<Microp
       listener.remove();
       try {
         await recorder.stop();
+        endInSilence(name);
       } finally {
         release();
       }

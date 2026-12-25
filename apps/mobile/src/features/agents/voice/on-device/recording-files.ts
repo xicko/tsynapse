@@ -3,6 +3,10 @@ import { Directory, File, Paths } from 'expo-file-system';
 export const extension = '.aac';
 export const bitsPerSecond = 64_000;
 
+const silentFrame = [0xff, 0xf1, 0x60, 0x40, 0x01, 0xbf, 0xfc, 0x00, 0xc8, 0x00, 0x80, 0x23, 0x80];
+const silentFrames = 10;
+const silence = new Uint8Array(Array.from({ length: silentFrames }, () => silentFrame).flat());
+
 const folder = () => new Directory(Paths.document, 'Audio');
 
 export const fileOf = (name: string) => new File(folder(), `${name}${extension}`);
@@ -17,6 +21,10 @@ export function names(): readonly string[] {
 export function holdsSound(name: string): boolean {
   const file = fileOf(name);
   return file.exists && file.size > 0;
+}
+
+export function endInSilence(name: string): void {
+  if (holdsSound(name)) fileOf(name).writeSync(silence, { append: true });
 }
 
 export function remove(name: string): void {

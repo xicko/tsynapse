@@ -7,7 +7,7 @@ type Status = { readonly hasError: boolean };
 type Listener = (status: Status) => void;
 
 const quiet = -50;
-const bytesPerMillisecond = 8;
+export const bytesPerMillisecond = 8;
 const folder = () => new Directory(Paths.document, 'Audio');
 
 export const microphone = {
@@ -109,6 +109,10 @@ export function recordedFiles(): readonly string[] {
         .list()
         .map(({ name }) => name)
     : [];
+}
+
+export function recordedSound(): readonly Uint8Array[] {
+  return recordedFiles().map((name) => new File(folder(), name).bytesSync());
 }
 
 export function resetMicrophone(): void {

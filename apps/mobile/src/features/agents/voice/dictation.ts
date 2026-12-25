@@ -20,9 +20,11 @@ type Running = {
   readonly draft: string;
   readonly microphone: Microphone;
   readonly end: () => void;
+  hurry?: () => void;
 };
 
 const everyTick = 100;
+const lastWordWithin = 500;
 const startsWithin = 2_000;
 const deafAfter = 3_000;
 const silence = -160;
@@ -120,6 +122,10 @@ async function endPart(draft: string, reason: Reason): Promise<void> {
 export async function interrupt(draft: string, reason: Reason): Promise<void> {
   if (stateOf().doing[draft]?.name === 'starting') stateOf().settle(draft);
   if (running?.draft !== draft) return;
+  if (running.hurry) {
+    running.hurry();
+    return;
+  }
   stateOf().tell(draft, { name: 'stopping' });
   await endPart(draft, reason);
   stateOf().settle(draft);
@@ -257,12 +263,27 @@ export async function turnIntoText(draft: string): Promise<void> {
   }
 }
 
+function hearLastWord(last: Running): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, lastWordWithin);
+    last.hurry = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+  });
+}
+
 export async function finish(draft: string): Promise<void> {
-  if (running?.draft !== draft) return;
-  stateOf().tell(draft, { name: 'stopping' });
+  if (running?.draft !== draft || running.hurry) return;
+  stateOf().tell(draft, { name: 'recognizing' });
+  await hearLastWord(running);
   await endPart(draft, 'closed');
   const recording = stateOf().byDraft[draft];
-  if (recording && !partsOf(recording).some((name) => engine?.holdsSound(name))) {
+  if (!recording || recording.cancelled) {
+    stateOf().settle(draft);
+    return;
+  }
+  if (!partsOf(recording).some((name) => engine?.holdsSound(name))) {
     drop(draft);
     stateOf().settle(draft);
     showToast({ title: 'Nothing was recorded', message: 'Try again.', tone: 'error' });

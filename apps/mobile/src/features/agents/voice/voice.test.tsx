@@ -10,8 +10,10 @@ import { installFakeAppState } from '@/testing/fake-app-state';
 import { installFakeAgents } from '../testing/fake-agents';
 import {
   breakMicrophone,
+  bytesPerMillisecond,
   microphone,
   recordedFiles,
+  recordedSound,
   resetMicrophone,
 } from '../testing/fake-microphone';
 import { recognizer, resetRecognizer } from '../testing/fake-recognizer';
@@ -44,6 +46,7 @@ beforeEach(() => {
 });
 
 const minute = 60_000;
+const bytesOfSilentFrame = 13;
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const press = (name: string | RegExp) => fireEvent.press(button(name));
 const field = () => screen.getByLabelText('Message to the agent');
@@ -96,6 +99,69 @@ test('what was said becomes a draft, stays unsent and leaves no sound behind', a
   expect(recordedFiles()).toHaveLength(1);
   press(stopButton);
   await comesAfterwards('Fix the test. Then push.');
+});
+
+test('the last word is still heard after Stop, which shows at once', async () => {
+  await openSession();
+  await speakFor(5_000);
+  press(stopButton);
+  expect(screen.getByText('Turning it into text…')).toBeOnTheScreen();
+  await agents.wait(400);
+  expect(microphone.running).toBeDefined();
+  expect(recognizer.started).toEqual([]);
+  await agents.wait(200);
+  expect(microphone.running).toBeUndefined();
+  expect(recognizer.started).toHaveLength(1);
+  expect(recordedSound()[0]?.length).toBeGreaterThanOrEqual(5_500 * bytesPerMillisecond);
+  await comesAfterwards('Hello.');
+});
+
+test.each<[string, () => unknown]>([
+  ['the app goes to the background', () => appState.change('background')],
+  ['the page is left', () => act(() => router.push('/settings'))],
+  ['the phone ends the recording', breakMicrophone],
+])('after Stop it still becomes text when %s', async (_, happens) => {
+  await openSession();
+  await speakFor(5_000);
+  press(stopButton);
+  await agents.wait(100);
+  await happens();
+  await agents.wait(0);
+  expect(microphone.running).toBeUndefined();
+  await agents.wait(2_000);
+  expect(recognizer.started).toHaveLength(1);
+  expect(recordedFiles()).toEqual([]);
+  expect(Object.values(useDraftStore.getState().texts)).toEqual(['Hello.']);
+});
+
+test('cancel right after Stop turns nothing into text', async () => {
+  await openSession();
+  await speakFor(5_000);
+  press(stopButton);
+  await agents.wait(100);
+  press('Cancel the recording');
+  await agents.wait(1_000);
+  expect(microphone.running).toBeUndefined();
+  expect(recognizer.started).toEqual([]);
+  press('Take back');
+  await agents.wait(minute);
+  press('Turn into text');
+  await comesAfterwards('Hello.');
+});
+
+test('a recording that is interrupted ends in silence, so its last word is found', async () => {
+  await openSession();
+  await speakFor(5_000);
+  appState.change('background');
+  await agents.wait(0);
+  const [sound = new Uint8Array()] = recordedSound();
+  const spoken = 5_000 * bytesPerMillisecond;
+  const frames = Array.from({ length: 10 }, (_, index) => {
+    const start = spoken + index * bytesOfSilentFrame;
+    return [...sound.slice(start, start + bytesOfSilentFrame)];
+  });
+  expect(sound).toHaveLength(spoken + frames.length * bytesOfSilentFrame);
+  for (const frame of frames) expect(frame.slice(0, 2)).toEqual([0xff, 0xf1]);
 });
 
 test('only the recognizer on the phone hears it, in English', async () => {
