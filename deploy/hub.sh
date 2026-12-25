@@ -5,7 +5,8 @@ umask 077
 usage='The tsynapse hub of this computer.
 
   hub.sh install [<login>]     install this release, or update to it. Without a
-                               login it belongs to the owner of this computer
+                               login it belongs to the owner of this computer.
+                               In the folder of an app for Macs, add that app
   hub.sh start                 start the hub, also after a change in hub.env
   hub.sh stop                  stop the hub
   hub.sh status                show what runs and how the hub is doing
@@ -35,9 +36,10 @@ if [ -z "${TSYNAPSE_HOME:-}" ] && [ -f "$here/.env" ]; then
 fi
 settings=$home/.env
 hub_settings=$home/hub.env
-functions=$here/backups.sh
-[ -f "$functions" ] || functions=$home/backups.sh
-. "$functions"
+functions=$here
+[ -f "$functions/macos.sh" ] || functions=$home
+. "$functions/backups.sh"
+. "$functions/macos.sh"
 version=''
 kept=''
 locked=''
@@ -111,8 +113,8 @@ run_once() {
 }
 
 start() {
-  mkdir -p "$home/credentials"
-  chmod -R u=rwX,go=rX "$home/credentials"
+  mkdir -p "$home/credentials" "$home/macos"
+  chmod -R u=rwX,go=rX "$home/credentials" "$home/macos"
   if compose up --detach --wait --wait-timeout 180 --remove-orphans; then
     recovery=''
     return
@@ -177,7 +179,7 @@ prepare_home() {
       *[!0-9A-Za-z@.,_+-]* | '') fail 'name the login that may use the hub, the one you use for Tailscale: hub.sh install me@example.com' ;;
     esac
   fi
-  mkdir -p "$home/releases" "$home/backups"
+  mkdir -p "$home/releases" "$home/backups" "$home/credentials" "$home/macos"
   chmod 700 "$home"
   only_one
   if [ ! -f "$hub_settings" ]; then
@@ -195,9 +197,12 @@ unpack_release() {
   docker build --quiet --build-arg "PROCESSOR=$processor" --tag "tsynapse-hub:$1" "$here" >/dev/null || fail 'the image was not built'
   mkdir -p "$home/releases/$1"
   cp "$here/compose.yml" "$home/releases/$1/compose.yml"
+  cp "$here/programs/programs.json" "$home/releases/$1/programs.json"
   if [ "$here" != "$home" ]; then
-    cp "$here/backups.sh" "$home/backups.sh.new"
-    mv -f "$home/backups.sh.new" "$home/backups.sh"
+    for part in backups.sh macos.sh; do
+      cp "$here/$part" "$home/$part.new"
+      mv -f "$home/$part.new" "$home/$part"
+    done
     cp "$here/hub.sh" "$home/hub.sh.new"
     chmod 700 "$home/hub.sh.new"
     mv -f "$home/hub.sh.new" "$home/hub.sh"
@@ -206,13 +211,18 @@ unpack_release() {
 
 install() {
   [ -f "$here/SHA256SUMS" ] || fail 'run install in the folder of a release'
-  check_computer
   (cd "$here" && sha256sum -c SHA256SUMS >/dev/null) || fail 'the release is damaged, copy it again'
+  if [ ! -f "$here/Dockerfile" ]; then
+    add_mac_app
+    return
+  fi
+  check_computer
   new=$(cat "$here/VERSION")
   prepare_home "${1:-}"
   unpack_release "$new"
   old=$(value_in "$settings" TSYNAPSE_VERSION)
   if [ -n "$old" ] && [ "$old" != "$new" ]; then
+    keep_mac_app "$old"
     version=$old
     recovery=start_again
     compose stop hub
@@ -367,7 +377,7 @@ remove() {
   for folder in "$home"/releases/*; do
     docker image rm "tsynapse-hub:$(basename "$folder")" >/dev/null 2>&1 || true
   done
-  for name in releases backups credentials hub.env hub.sh backups.sh .env .lock; do
+  for name in releases backups credentials macos macos.old hub.env hub.sh backups.sh macos.sh .env .lock; do
     rm -rf "${home:?}/$name"
   done
   rmdir "$home" 2>/dev/null || true

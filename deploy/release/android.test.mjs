@@ -13,7 +13,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { androidKey, checkApk, findBuildTool, findSdk } from './android.mjs';
+import { androidKey, checkAndroidTools, checkApk, findBuildTool, findSdk } from './android.mjs';
 import { planApps, summaryOf } from './apps.mjs';
 import { desktopVersion, minutesSince2026 } from './versions.mjs';
 
@@ -68,6 +68,21 @@ test('the newest build tools check the app', async (t) => {
     writeFileSync(join(sdk, 'build-tools', version, 'aapt2'), '');
   }
   assert.equal(await findBuildTool(sdk, 'aapt2'), join(sdk, 'build-tools', '36.1.0', 'aapt2'));
+});
+
+test('a build of the Android app that would fail at the end does not begin', async (t) => {
+  const sdk = sdkThatSays(t, { signers: '', badging: '' });
+  const javaThatSays = (text) => {
+    const path = join(folderFor(t), 'java');
+    writeFileSync(path, `#!/bin/sh\necho '${text}' >&2\n`, { mode: 0o755 });
+    return path;
+  };
+  await checkAndroidTools(sdk, javaThatSays('openjdk version "17.0.10" 2026-01-20'));
+  await checkAndroidTools(sdk, javaThatSays('openjdk version "21" 2025-09-16'));
+  const old = javaThatSays('java version "1.8.0_401"');
+  await assert.rejects(checkAndroidTools(sdk, old), /Java 17 or newer, and this is Java 1\./);
+  await assert.rejects(checkAndroidTools(sdk, '/no/java'), /there is no Java here/);
+  await assert.rejects(checkAndroidTools(folderFor(t), old), /has no apksigner/);
 });
 
 test(

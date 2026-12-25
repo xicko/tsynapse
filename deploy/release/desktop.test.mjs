@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { desktopKey, desktopSettings, desktopTargets, findPackage } from './desktop.mjs';
+import { desktopKey, desktopSettings, findPackage } from './desktop.mjs';
 import { run } from './run.mjs';
 
 function folderFor(t) {
@@ -12,41 +12,6 @@ function folderFor(t) {
   t.after(() => rmSync(folder, { recursive: true, force: true }));
   return folder;
 }
-
-const triples = (targets) => targets.map(({ triple }) => triple);
-
-const macs = ['aarch64-apple-darwin', 'x86_64-apple-darwin'];
-const windows = 'x86_64-pc-windows-msvc';
-const everything = {
-  isInstalled: () => true,
-  isThere: () => true,
-  hasMicrosoftFiles: () => true,
-};
-
-test('a Mac builds the app for both kinds of Mac and for Windows', () => {
-  const mac = { system: 'darwin', cpu: 'arm64', ...everything };
-  assert.deepEqual(triples(desktopTargets(mac).ready), [...macs, windows]);
-  const one = desktopTargets({ ...mac, isInstalled: (triple) => triple.startsWith('aarch64') });
-  assert.deepEqual(triples(one.ready), ['aarch64-apple-darwin']);
-  assert.deepEqual(one.missing, [
-    { triple: 'x86_64-apple-darwin', command: 'rustup target add x86_64-apple-darwin' },
-    { triple: windows, command: `rustup target add ${windows}` },
-  ]);
-  const linux = desktopTargets({ system: 'linux', cpu: 'x64', isInstalled: () => true });
-  assert.deepEqual(triples(linux.ready), ['x86_64-unknown-linux-gnu']);
-  assert.throws(() => desktopTargets({ system: 'win32', cpu: 'x64' }), /macOS or Linux/);
-});
-
-test('a Mac without the tools for Windows says how to get them', () => {
-  const lackOf = (known) => {
-    const mac = { system: 'darwin', cpu: 'arm64', ...everything, ...known };
-    const { ready, missing } = desktopTargets(mac);
-    assert.deepEqual(triples(ready), macs);
-    return missing.map(({ command }) => command).join();
-  };
-  assert.match(lackOf({ isThere: (name) => name !== 'makensis' }), /^brew install .*makensis/);
-  assert.equal(lackOf({ hasMicrosoftFiles: () => false }), 'cargo xwin cache xwin');
-});
 
 test('the key of the desktop app is made once and signs a version', async (t) => {
   const folder = folderFor(t);

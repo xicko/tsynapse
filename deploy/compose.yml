@@ -49,6 +49,7 @@ services:
       - socket:/var/run/postgresql:ro
       - ${TSYNAPSE_TAILSCALE_DIR:-/var/run/tailscale}:/var/run/tailscale:ro
       - ./credentials:/etc/tsynapse/credentials:ro
+      - ./macos:/etc/tsynapse/macos:ro
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true, label:disable]

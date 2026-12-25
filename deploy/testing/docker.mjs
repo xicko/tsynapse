@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { text } from 'node:stream/consumers';
 import { setTimeout as pause } from 'node:timers/promises';
@@ -16,6 +16,10 @@ function stop(reason) {
 
 function optionAfter(name) {
   return words[words.indexOf(name) + 1];
+}
+
+function programsOf(version) {
+  return join(folder, 'images', version);
 }
 
 function schemaOf(version) {
@@ -122,7 +126,17 @@ if (command === 'info') {
 } else if (command === 'version') {
   console.log(state.engine);
 } else if (command === 'build') {
-  state.images.push(optionAfter('--tag').split(':')[1]);
+  const version = optionAfter('--tag').split(':')[1];
+  state.images.push(version);
+  cpSync(join(words.at(-1), 'programs'), programsOf(version), { recursive: true });
+} else if (command === 'create') {
+  const version = action.split(':')[1];
+  if (state.unreadable) stop(`no image ${version}`);
+  console.log(`container-${version}`);
+} else if (command === 'cp') {
+  const [container, path] = action.split(':');
+  if (path !== '/usr/share/tsynapse/programs') stop(`no ${path}`);
+  cpSync(programsOf(container.replace('container-', '')), words.at(-1), { recursive: true });
 } else if (command === 'image' && action === 'rm') {
   const removed = words.at(-1).split(':')[1];
   state.images = state.images.filter((image) => image !== removed);

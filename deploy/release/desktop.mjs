@@ -1,31 +1,15 @@
-import { spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { chmod, copyFile, readdir, readFile, rename } from 'node:fs/promises';
-import { arch, homedir, platform } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 
 import { root, run } from './run.mjs';
 import { refuseReadable } from './signing.mjs';
+import { languageOf, searchPath } from './targets.mjs';
 import { desktopVersion } from './versions.mjs';
 
 const keyName = 'desktop.key';
 const crate = join(root, 'apps', 'desktop', 'src-tauri');
 const cli = ['--filter', '@tsynapse/desktop', 'exec', 'tauri'];
-
-const targets = [
-  { triple: 'aarch64-apple-darwin', host: 'darwin', os: 'darwin', arch: 'arm64' },
-  { triple: 'x86_64-apple-darwin', host: 'darwin', os: 'darwin', arch: 'amd64' },
-  {
-    triple: 'x86_64-pc-windows-msvc',
-    host: 'darwin',
-    os: 'windows',
-    arch: 'amd64',
-    runner: 'cargo-xwin',
-    programs: ['cargo-xwin', 'makensis', 'lld-link', 'clang-cl', 'llvm-rc'],
-  },
-  { triple: 'aarch64-unknown-linux-gnu', host: 'linux', cpu: 'arm64', os: 'linux', arch: 'arm64' },
-  { triple: 'x86_64-unknown-linux-gnu', host: 'linux', cpu: 'x64', os: 'linux', arch: 'amd64' },
-];
 
 const packages = {
   darwin: [{ bundle: 'app', folder: 'macos', extension: '.app.tar.gz' }],
@@ -35,62 +19,6 @@ const packages = {
     { bundle: 'appimage', folder: 'appimage', extension: '.AppImage' },
   ],
 };
-
-const toolFolders = ['/opt/homebrew/opt/llvm/bin', '/usr/local/opt/llvm/bin'];
-
-function searchPath() {
-  const folders = [...(process.env.PATH ?? '').split(delimiter), ...toolFolders];
-  return folders.filter((folder) => folder && existsSync(folder));
-}
-
-function hasProgram(name) {
-  return searchPath().some((folder) => existsSync(join(folder, name)));
-}
-
-function microsoftFiles() {
-  const folder = process.env.XWIN_CACHE_DIR ?? join(homedir(), 'Library', 'Caches', 'cargo-xwin');
-  return join(folder, 'xwin', 'DONE');
-}
-
-function lackOf({ triple, programs = [], runner }, { isInstalled, isThere, hasMicrosoftFiles }) {
-  if (!isInstalled(triple)) return `rustup target add ${triple}`;
-  if (programs.some((program) => !isThere(program))) {
-    return 'brew install llvm lld makensis && cargo install --locked cargo-xwin';
-  }
-  if (runner && !hasMicrosoftFiles()) return 'cargo xwin cache xwin';
-  return undefined;
-}
-
-export function desktopTargets({
-  system = platform(),
-  cpu = arch(),
-  isInstalled = hasRustFor,
-  isThere = hasProgram,
-  hasMicrosoftFiles = () => existsSync(microsoftFiles()),
-} = {}) {
-  const possible = targets.filter((target) => target.host === system);
-  const own = possible.filter((target) => !target.cpu || target.cpu === cpu);
-  if (own.length === 0) {
-    throw new Error('the desktop app of a release is built on macOS or Linux');
-  }
-  const known = { isInstalled, isThere, hasMicrosoftFiles };
-  const checked = own.map((target) => ({ target, command: lackOf(target, known) }));
-  return {
-    ready: checked.filter(({ command }) => !command).map(({ target }) => target),
-    missing: checked
-      .filter(({ command }) => command)
-      .map(({ target, command }) => ({ triple: target.triple, command })),
-  };
-}
-
-function hasRustFor(triple) {
-  const { stdout, error } = spawnSync('rustc', ['--print', 'target-libdir', '--target', triple], {
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'ignore'],
-  });
-  if (error) throw new Error('the desktop app needs Rust, and rustc was not found');
-  return existsSync(stdout.trim());
-}
 
 export async function desktopKey(folder) {
   const path = join(folder, keyName);
@@ -157,6 +85,7 @@ export async function buildDesktop({ target, key, version, builtAt, folder }) {
     {
       environment: {
         ...key.environment,
+        ...languageOf(),
         PATH: searchPath().join(delimiter),
         TSYN_RELEASE: version,
         TSYN_BUILT_AT: String(builtAt),

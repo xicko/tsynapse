@@ -35,6 +35,7 @@ case "$*" in
     ;;
   *) exit 1 ;;
 esac`;
+const macAppName = 'tsynapse-darwin-arm64.app.tar.gz';
 const tools = {
   uname: 'echo "${FAKE_SYSTEM:-Linux}"',
   tailscale,
@@ -90,11 +91,37 @@ export class Computer {
     this.change({ data: { ...data, notes: [...data.notes, note] } });
   }
 
-  async release(version) {
-    const folder = join(this.folder, `tsynapse-${version}`);
+  writePrograms(folder, version, { signer = 'key', macApp } = {}) {
+    const apps = macApp ? [{ name: macAppName, version: macApp }] : [];
     mkdirSync(join(folder, 'programs'), { recursive: true });
+    const list = JSON.stringify({ version, programs: [], apps, publicKey: signer }, null, 2);
+    writeFileSync(join(folder, 'programs', 'programs.json'), list);
+    if (macApp) writeFileSync(join(folder, 'programs', macAppName), macApp);
+  }
+
+  async macApp(version, made) {
+    const folder = join(this.folder, `tsynapse-macos-${version}`);
+    this.writePrograms(folder, version, { macApp: version, ...made });
+    for (const file of ['hub.sh', 'backups.sh', 'macos.sh']) {
+      copyFileSync(join(deploy, file), join(folder, file));
+    }
+    writeFileSync(join(folder, 'VERSION'), `${version}\n`);
+    chmodSync(join(folder, 'hub.sh'), 0o755);
+    await writeChecksums(folder);
+    return folder;
+  }
+
+  offeredToMacs() {
+    const file = join(this.home, 'macos', macAppName);
+    if (!existsSync(join(this.home, 'macos', 'programs.json'))) return undefined;
+    return readFileSync(file, 'utf8');
+  }
+
+  async release(version, made) {
+    const folder = join(this.folder, `tsynapse-${version}`);
+    this.writePrograms(folder, version, made);
     mkdirSync(join(folder, 'web'));
-    for (const file of ['compose.yml', 'Dockerfile', 'hub.sh', 'backups.sh']) {
+    for (const file of ['compose.yml', 'Dockerfile', 'hub.sh', 'backups.sh', 'macos.sh']) {
       copyFileSync(join(deploy, file), join(folder, file));
     }
     writeFileSync(join(folder, 'VERSION'), `${version}\n`);

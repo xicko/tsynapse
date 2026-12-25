@@ -13,6 +13,9 @@ const applicationId = 'com.xicko.tsynapse';
 const alias = 'tsynapse';
 const passwordVariable = 'TSYN_ANDROID_KEYSTORE_PASSWORD';
 const fileName = 'tsynapse-android-arm64.apk';
+const buildTools = ['apksigner', 'aapt2'];
+const oldestJava = 17;
+const withoutIt = '--without-android leaves the app out';
 const mobile = join(root, 'apps', 'mobile');
 const generated = join(mobile, 'android');
 
@@ -38,8 +41,24 @@ export async function findBuildTool(sdk, name) {
   return newest;
 }
 
+function javaProgram(name) {
+  return process.env.JAVA_HOME ? join(process.env.JAVA_HOME, 'bin', name) : name;
+}
+
+export async function checkAndroidTools(sdk, java = javaProgram('java')) {
+  for (const tool of buildTools) await findBuildTool(sdk, tool);
+  const { stderr, error } = spawnSync(java, ['-version'], { encoding: 'utf8' });
+  const [, version] = /version "(\d+)/.exec(stderr ?? '') ?? [];
+  if (error || Number(version ?? 0) < oldestJava) {
+    const found = version ? `this is Java ${version}` : 'there is no Java here';
+    throw new Error(
+      `the Android app needs Java ${oldestJava} or newer, and ${found}. ${withoutIt}`,
+    );
+  }
+}
+
 function keytool(options, environment) {
-  const program = process.env.JAVA_HOME ? join(process.env.JAVA_HOME, 'bin', 'keytool') : 'keytool';
+  const program = javaProgram('keytool');
   const { status, stdout, stderr, error } = spawnSync(program, options, {
     env: { ...process.env, ...environment },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -47,7 +66,7 @@ function keytool(options, environment) {
   if (error || status !== 0) {
     const reason = error?.message ?? `${stdout}${stderr}`.trim();
     throw new Error(
-      `keytool does not work, so there is no key for the Android app: ${reason}\nInstall Java 17 or newer, or leave the app out with --without-android`,
+      `keytool does not work, so there is no key for the Android app: ${reason}\nInstall Java ${oldestJava} or newer. ${withoutIt}`,
     );
   }
   return stdout;

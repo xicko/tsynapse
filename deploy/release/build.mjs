@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { commitName } from '../../scripts/commit-name.cjs';
-import { buildApps, hasNewKey, planApps, summaryOf } from './apps.mjs';
+import { buildApps, hasNewKey, planApps, planMacApp, summaryOf } from './apps.mjs';
 import { archiveOptions, writeChecksums, writeManifest } from './contents.mjs';
 import { checkVersion, goBuild, programs } from './programs.mjs';
 import { root, run } from './run.mjs';
@@ -13,7 +13,8 @@ import { adviceOn, ownFolder, prepareOwnFolder, signingKey } from './signing.mjs
 
 const releases = join(root, 'deploy', 'dist');
 const server = join(root, 'server');
-const shipped = ['compose.yml', 'Dockerfile', 'hub.sh', 'backups.sh'];
+const scripts = ['hub.sh', 'backups.sh', 'macos.sh'];
+const shipped = ['compose.yml', 'Dockerfile', ...scripts];
 
 function refuseUncommitted() {
   const changes = run('git', ['status', '--porcelain'], { read: true });
@@ -38,20 +39,24 @@ function checkOwnProgram(folder, version) {
   if (answer !== version) throw new Error(`${own.name} says that it is ${answer}`);
 }
 
-async function build({ version, signer, plan }) {
+async function build({ version, signer, plan, onlyMacos }) {
   const builtAt = Math.floor(Date.now() / 1000);
-  const name = `tsynapse-${version}`;
+  const name = onlyMacos ? `tsynapse-macos-${version}` : `tsynapse-${version}`;
   const folder = join(releases, name);
   await rm(folder, { recursive: true, force: true });
   const given = join(folder, 'programs');
   await mkdir(given, { recursive: true });
 
-  run('pnpm', ['turbo', 'run', 'build', '--filter=@tsynapse/mobile']);
-  await cp(join(root, 'apps', 'mobile', 'dist'), join(folder, 'web'), { recursive: true });
-  await buildPrograms(given, version, builtAt);
+  if (!onlyMacos) {
+    run('pnpm', ['turbo', 'run', 'build', '--filter=@tsynapse/mobile']);
+    await cp(join(root, 'apps', 'mobile', 'dist'), join(folder, 'web'), { recursive: true });
+    await buildPrograms(given, version, builtAt);
+  }
   const apps = await buildApps(plan, { version, builtAt, folder: given });
-  await writeManifest({ folder: given, version, builtAt, programs, apps, signer });
-  for (const file of shipped) await cp(join(root, 'deploy', file), join(folder, file));
+  const built = onlyMacos ? [] : programs;
+  await writeManifest({ folder: given, version, builtAt, programs: built, apps, signer });
+  for (const file of onlyMacos ? scripts : shipped)
+    await cp(join(root, 'deploy', file), join(folder, file));
   await writeFile(join(folder, 'VERSION'), `${version}\n`);
   await writeChecksums(folder);
 
@@ -69,7 +74,10 @@ async function release({ version, install, host: named, unsigned, desktop, ...op
   if (install || !unsigned) await prepareOwnFolder(own, root);
   const signer = unsigned ? undefined : await signingKey(own);
   const withoutAndroid = options['without-android'];
-  const plan = await planApps({ own, unsigned, withoutAndroid, desktop });
+  const onlyMacos = options['only-macos'];
+  const plan = onlyMacos
+    ? await planMacApp({ own, unsigned })
+    : await planApps({ own, unsigned, withoutAndroid, desktop });
   const advice = (signer?.isNew || hasNewKey(plan)) && adviceOn(own);
   if (advice) console.log(`${advice}\n`);
   const host = install && (await findHost({ named, folder: own }));
@@ -77,7 +85,8 @@ async function release({ version, install, host: named, unsigned, desktop, ...op
   if (named) await rememberHost(own, host);
 
   const chosen = checkVersion(version ?? commitName() ?? '');
-  const archive = await build({ version: chosen, signer, plan });
+  console.log(`release ${chosen}\n${summaryOf(plan)}\n`);
+  const archive = await build({ version: chosen, signer, plan, onlyMacos });
   if (advice) console.log(`\n${advice}`);
   console.log(`\n${summaryOf(plan)}\n\n${archive}`);
   if (!host) return 0;
@@ -95,6 +104,7 @@ try {
       unsigned: { type: 'boolean' },
       desktop: { type: 'boolean' },
       'without-android': { type: 'boolean' },
+      'only-macos': { type: 'boolean' },
     },
   });
   process.exitCode = await release(values);

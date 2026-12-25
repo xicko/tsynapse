@@ -1,7 +1,19 @@
-import { androidKey, buildAndroid, findSdk, hasPushMessages } from './android.mjs';
-import { buildDesktop, desktopKey, desktopTargets } from './desktop.mjs';
+import {
+  androidKey,
+  buildAndroid,
+  checkAndroidTools,
+  findSdk,
+  hasPushMessages,
+} from './android.mjs';
+import { buildDesktop, desktopKey } from './desktop.mjs';
+import { desktopTargets } from './targets.mjs';
 
 const withoutKeys = 'left out, an unsigned release has no apps';
+
+const withoutMacs = [
+  'Desktop app: left out for macOS, only a Mac can build it. The hub goes on offering the last one',
+  'Desktop app: a Mac with the same keys adds it later with: pnpm release --only-macos --install',
+];
 
 export async function planApps({ own, unsigned, withoutAndroid, desktop }) {
   if (desktop && unsigned) throw new Error('--desktop needs a signed release');
@@ -9,6 +21,21 @@ export async function planApps({ own, unsigned, withoutAndroid, desktop }) {
     android: await planAndroid({ own, unsigned, withoutAndroid }),
     desktop: await planDesktop({ own, unsigned, wanted: desktop }),
   };
+}
+
+export async function planMacApp({ own, unsigned, targets = desktopTargets() }) {
+  if (unsigned) throw new Error('--only-macos needs the keys of the release');
+  if (!targets.buildsForMacs) throw new Error('the app for macOS can only be built on a Mac');
+  const isForMac = ({ os }) => os === 'darwin';
+  const chosen = {
+    ...targets,
+    ready: targets.ready.filter(isForMac),
+    missing: targets.missing.filter(isForMac),
+  };
+  if (chosen.ready.length === 0) {
+    throw new Error(`there is no Rust for a Mac here. Run: ${chosen.missing[0].command}`);
+  }
+  return { android: { summary: [] }, desktop: await planTargets(own, chosen) };
 }
 
 async function planAndroid({ own, unsigned, withoutAndroid }) {
@@ -22,6 +49,7 @@ async function planAndroid({ own, unsigned, withoutAndroid }) {
       ],
     };
   }
+  await checkAndroidTools(sdk);
   const summary = ['Android app: in the release, phones that have it from a release follow'];
   if (!hasPushMessages()) {
     summary.push(
@@ -34,11 +62,15 @@ async function planAndroid({ own, unsigned, withoutAndroid }) {
 async function planDesktop({ own, unsigned, wanted }) {
   if (unsigned) return { summary: [`Desktop app: ${withoutKeys}`] };
   if (!wanted) return { summary: ['Desktop app: left out, --desktop adds it'] };
-  const { ready, missing } = desktopTargets();
+  return planTargets(own, desktopTargets());
+}
+
+async function planTargets(own, { ready, missing, buildsForMacs }) {
   const summary = ready.map(({ triple }) => `Desktop app: in the release for ${triple}`);
   for (const { triple, command } of missing) {
     summary.push(`Desktop app: left out for ${triple}. Run: ${command}`);
   }
+  if (!buildsForMacs) summary.push(...withoutMacs);
   return { targets: ready, key: await desktopKey(own), summary };
 }
 
