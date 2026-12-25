@@ -23,6 +23,7 @@ type Terminal struct {
 	CreatedAt time.Time `json:"createdAt"`
 	Running   string    `json:"running,omitempty" doc:"The program in front of the shell. Absent at a prompt and when the node is too old to say"`
 	Away      bool      `json:"away,omitempty" doc:"The node is not connected, and the terminal waits there"`
+	Ended     bool      `json:"ended,omitempty" doc:"The shell is over. Its last output stays for a while"`
 
 	Tmux *TerminalTmux `json:"tmux,omitempty" doc:"The tmux session that this terminal shows. It goes on when the terminal is closed"`
 }

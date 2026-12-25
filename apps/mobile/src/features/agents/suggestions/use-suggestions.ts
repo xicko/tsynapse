@@ -1,4 +1,3 @@
-import type { AgentSession } from '@tsynapse/api';
 import { useId, useState } from 'react';
 import { Platform, type LayoutChangeEvent } from 'react-native';
 
@@ -17,8 +16,12 @@ const hasKeys = Platform.OS === 'web';
 type Selection = { readonly start: number; readonly end: number };
 type SelectionEvent = { readonly nativeEvent: { readonly selection: Selection } };
 
-export function useSuggestions(session: AgentSession, draftName: string) {
-  const { key, text, setText } = useDraft(draftName);
+export function useSuggestions(
+  where: SuggestionPlace | undefined,
+  draftName: string,
+  initial?: string,
+) {
+  const { key, text, setText } = useDraft(draftName, initial);
   const [caret, setCaret] = useState(0);
   const [isFocused, setFocused] = useState(false);
   const [dismissedAt, setDismissedAt] = useState<number>();

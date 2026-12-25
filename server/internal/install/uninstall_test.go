@@ -58,8 +58,8 @@ func TestUninstallingTakesTheHubOutOfTheStartMenu(t *testing.T) {
 	laptop := newMachine(t, "windows")
 	laptop.mustInstall(t, ourHub)
 	menu := filepath.Join(laptop.configs, "Microsoft", "Windows", "Start Menu", "Programs")
-	made := []string{filepath.Join(menu, "tsynapse.lnk"), filepath.Join(laptop.programs, "tsynapse.ico")}
-	kept := filepath.Join(menu, "another.lnk")
+	made := []string{filepath.Join(menu, "tsynapse in Edge.lnk"), filepath.Join(laptop.programs, "tsynapse.ico")}
+	kept := filepath.Join(menu, "tsynapse.lnk")
 	if err := os.MkdirAll(menu, 0o700); err != nil {
 		t.Fatal(err)
 	}

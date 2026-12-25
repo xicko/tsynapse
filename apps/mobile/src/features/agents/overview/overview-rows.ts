@@ -1,6 +1,7 @@
 import type { AgentApproval, AgentSession } from '@tsynapse/api';
 
 import type { ListedSession } from './arrange-sessions';
+import type { TmuxAgent } from './tmux-agents';
 import type { Overview } from './use-overview';
 
 export type OverviewRow =
@@ -39,11 +40,32 @@ function sessionRows(
   ];
 }
 
+function tmuxRows(agents: readonly TmuxAgent[], columns: number): readonly OverviewRow[] {
+  if (agents.length === 0) return [];
+  return [
+    {
+      kind: 'heading',
+      key: 'tmux',
+      title: 'In tmux',
+      note: 'Started on the computer, not by tsynapse.',
+    },
+    ...inRowsOf(columns, agents).map((items) => ({
+      kind: 'tmux' as const,
+      key: `tmux ${items.map(({ key }) => key).join()}`,
+      items,
+    })),
+  ];
+}
+
 function all(sessions: readonly AgentSession[], news: boolean): readonly ListedSession[] {
   return sessions.map((session) => ({ session, news }));
 }
 
-export function overviewRows(overview: Overview, columns: number): readonly OverviewRow[] {
+export function overviewRows(
+  overview: Overview,
+  tmuxAgents: readonly TmuxAgent[],
+  columns: number,
+): readonly OverviewRow[] {
   const { approvals, pinned, still, running, news, earlier } = overview;
   const approvalRows = inRowsOf(columns, approvals).map((items) => ({
     kind: 'approvals' as const,
@@ -59,6 +81,7 @@ export function overviewRows(overview: Overview, columns: number): readonly Over
     ...sessionRows('Stands still', all(still, false), columns),
     ...sessionRows('Working now', all(running, false), columns),
     ...sessionRows('Since you looked', all(news, true), columns),
+    ...tmuxRows(tmuxAgents, columns),
     ...sessionRows('Earlier', all(earlier, false), columns),
   ];
 }

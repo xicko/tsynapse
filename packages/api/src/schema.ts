@@ -2335,6 +2335,24 @@ export interface components {
       /** @description Make a Git worktree with a new branch for the session, which begins from this branch. Without it the agent works in the folder itself */
       readonly worktreeFrom?: string;
     };
+    readonly AgentTask: {
+      /** @enum {string} */
+      readonly state: 'pending' | 'working' | 'done';
+      readonly text: string;
+    };
+    readonly AgentTasks: {
+      /**
+       * Format: int64
+       * @description How many tasks are done
+       */
+      readonly done: number;
+      /** @description In the order of the agent. Only when one session is read */
+      readonly items?: readonly components['schemas']['AgentTask'][];
+      /** @description The task that the agent works on */
+      readonly now?: string;
+      /** Format: int64 */
+      readonly total: number;
+    };
     readonly AgentTurn: {
       /** Format: int64 */
       readonly added: number;
@@ -4147,6 +4165,8 @@ export type AgentSearchHit = components['schemas']['AgentSearchHit'];
 export type AgentSession = components['schemas']['AgentSession'];
 export type AgentSessionList = components['schemas']['AgentSessionList'];
 export type AgentTarget = components['schemas']['AgentTarget'];
+export type AgentTask = components['schemas']['AgentTask'];
+export type AgentTasks = components['schemas']['AgentTasks'];
 export type AgentTurn = components['schemas']['AgentTurn'];
 export type AgentTurnList = components['schemas']['AgentTurnList'];
 export type AgentWorktree = components['schemas']['AgentWorktree'];

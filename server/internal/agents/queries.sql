@@ -94,6 +94,8 @@ SET state = $2,
     running_model = $29,
     running_effort = $30,
     queue_held = $31,
+    tasks = $32,
+    archived = archived AND $2 IN ('idle', 'stopped', 'failed'),
     quiet_since = NULL
 WHERE id = $1
 RETURNING *;

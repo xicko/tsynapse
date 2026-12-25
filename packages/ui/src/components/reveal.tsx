@@ -55,7 +55,7 @@ function afterTwoFrames(then: () => void): () => void {
 
 function useFollowing(duration: number, onSettled: () => void) {
   const tellAround = use(InsideMoves);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const cancel = useRef<() => void>(undefined);
   const isMoving = useRef(false);
   const [following, setFollowing] = useState(false);
 
@@ -63,10 +63,10 @@ function useFollowing(duration: number, onSettled: () => void) {
 
   const follow = useCallback(() => {
     tellAround();
-    clearTimeout(timer.current);
+    cancel.current?.();
     isMoving.current = true;
     setFollowing(true);
-    timer.current = setTimeout(() => {
+    const settle = () => {
       isMoving.current = false;
       onSettled();
       setFollowing(false);

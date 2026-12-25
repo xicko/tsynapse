@@ -22,6 +22,7 @@ import { AdbHelpSheet } from '@/features/remote/adb-help-sheet';
 import { CommandHistorySheet } from '@/features/remote/command-history-sheet';
 import { RemoteDeviceSheet } from '@/features/remote/remote-device-sheet';
 import { TurnsSheet } from '@/features/agents/changes/turns-sheet';
+import { SessionNameSheet } from '@/features/agents/organize/session-name-sheet';
 import { QueuedMessageSheet } from '@/features/agents/queue/queued-message-sheet';
 import { SessionRoomSheet } from '@/features/agents/steering/session-room-sheet';
 import { SessionSettingsSheet } from '@/features/agents/steering/session-settings-sheet';
@@ -70,6 +71,7 @@ export const sheets = {
   'terminal-options-sheet': TerminalOptionsSheet,
   'terminals-sheet': TerminalsSheet,
   'turns-sheet': TurnsSheet,
+  'update-sheet': UpdateSheet,
   'upload-sheet': UploadSheet,
 };
 

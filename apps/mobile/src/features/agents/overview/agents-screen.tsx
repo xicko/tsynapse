@@ -1,6 +1,6 @@
 import { Archive, Plus } from '@tamagui/lucide-icons';
 import { Button, EmptyState, SearchField, Swap } from '@tsynapse/ui';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactElement } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
 import { Text, View, XStack, YStack } from 'tamagui';

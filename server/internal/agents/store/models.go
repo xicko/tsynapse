@@ -123,4 +123,7 @@ type AgentSession struct {
 	RunningModel      string
 	RunningEffort     string
 	QueueHeld         string
+	Archived          bool
+	Tasks             []byte
+	SeenThrough       int64
 }
