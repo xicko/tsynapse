@@ -41,9 +41,13 @@ func (v *view) account(input nodelink.ScreenInput) {
 }
 
 func (v *view) watch(isWatched bool) {
+	v.turn(isWatched)
 	if !isWatched {
 		v.lift()
 	}
+}
+
+func (v *view) turn(isWatched bool) {
 	v.mutex.Lock()
 	defer v.mutex.Unlock()
 	v.isWatched = isWatched
