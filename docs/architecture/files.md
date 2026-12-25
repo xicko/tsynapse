@@ -135,3 +135,16 @@ A file can be for one computer. If that computer runs a node with `files`, the s
 - A node that is too old answers `outdated`, and the app says that `tsyn` there needs an update.
 
 In the app the page *Search all computers* asks after a pause of 400 ms. The search with ⌘K never asks a computer: its last entry opens this page with the same words.
+
+### A file that somebody asks for
+
+`POST /file-requests` asks a computer to send a file that lies there: with `nodeId`, `path` and, for another device than the calling one, `to`. In the app this is *Get it here* at a file that the search found.
+
+- **The computer looks first and answers at once.** The file must be a normal one. A link is followed, and the file it leads to must be a normal one too. A folder, a file that is gone and a file that `tsyn` may not read are refused with the reason. The answer has the name and the size.
+- **A large file is not sent unasked.** With `largestBytes` a larger file is only measured, and the answer says `sent: false`. The app asks above 1 GB, and sends the request again without a limit after a yes. A file above 64 GB is always refused.
+- **Then it goes like `tsyn send`**, through `node/send`: straight to a computer that is on, and otherwise through the hub, whose limits hold as for every upload. The computer sends two such files at once and lets up to 100 wait.
+- **A device that does not receive files** gets it through the list of files, where every device sees it. The hub deletes it after a week. A file for one device stays on the hub for a week after it was delivered.
+- **The same request sends once.** The node remembers the `Idempotency-Key` for an hour, and the key of the upload is made from it as well, so a request that comes again after a restart of the node finds the upload that it began. Another request for the same file sends it again.
+- **What fails later is told.** The node reports `terminal.fileNotSent` with the reason, and every device gets a message. The report waits in memory while the hub is away. A request that was not finished is forgotten when the node ends, so an update of `tsyn` waits for it, and a computer does not go to sleep over it.
+- **It ends with the trust.** When the hub no longer trusts the computer with `terminal`, or the computer turns it off, what is being sent stops.
+- **macOS must not ask in a window that nobody sees.** In Desktop, Documents and the other folders that it protects, the node refuses unless `tsyn` has full disk access. It finds out by opening a file that needs this access, for which macOS never asks.

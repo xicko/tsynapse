@@ -29,7 +29,7 @@ Each larger part has a file of its own:
 | [devices.md](architecture/devices.md) | what a device is, places, batteries, waking computers and turning them off |
 | [notifications.md](architecture/notifications.md) | notifications that come from phones and computers |
 | [push.md](architecture/push.md) | messages that the hub sends, widgets and bubbles |
-| [files.md](architecture/files.md) | uploads, bundles, previews, transfers to computers and phones, and the search on every computer |
+| [files.md](architecture/files.md) | uploads, bundles, previews, transfers to computers and phones, the search on every computer, and files that somebody asks for |
 | [terminals.md](architecture/terminals.md) | terminals and `tmux` |
 | [phone-control.md](architecture/phone-control.md) | ADB, commands, the screen of a phone, and a phone for tests by agents |
 | [agents.md](architecture/agents.md) | sessions of coding agents, their limits and the queue for heavy work |
@@ -62,12 +62,14 @@ Each larger part has a file of its own:
 | `node/throttle/trial`             | `tsyn try-limit`: tries a limit with a load and prints what it took           |
 | `node/heavy`                      | `tsyn heavy`: the queue that lets heavy commands run one at a time            |
 | `node/filesearch`                 | asks this computer's own list of files, or walks through the home folder      |
+| `node/filerequests`               | sends a file of this computer that somebody asks for, with `node/send`        |
 | `node/news`                       | `tsyn news`: what is new, for the desktop app                                 |
 | `node/update`                     | how a node follows its hub to another version of `tsyn`                       |
 | `importer`                        | `tsyn import-tsync`: copies the data of tsync                                 |
 | `testphones`                      | which phones agents may use for tests, and which session holds one            |
 | `settings`, `devices`, `nodes`, … | one feature each                                                              |
 | `filesearch`                      | the feature that searches one computer for files by name, and keeps nothing   |
+| `filerequests`                    | the feature that asks a computer to send a file                               |
 | `care`                            | the list of problems that the hub finds by itself, and the messages about them |
 | `status`                          | how the hub is doing: version, disk, database, push, computers, devices       |
 | `programs`                        | the feature that gives new computers `tsyn` and the script that installs it   |

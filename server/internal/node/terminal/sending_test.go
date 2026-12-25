@@ -4,6 +4,7 @@ package terminal
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -19,7 +20,9 @@ func TestAFileStopsWhenTheHubNoLongerTrustsThisComputer(t *testing.T) {
 	t.Parallel()
 	begun := make(chan struct{}, 1)
 	silent := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, request *http.Request) {
-		begun <- struct{}{}
+		if _, err := io.Copy(io.Discard, request.Body); err == nil {
+			begun <- struct{}{}
+		}
 		<-request.Context().Done()
 	}))
 	t.Cleanup(silent.Close)
