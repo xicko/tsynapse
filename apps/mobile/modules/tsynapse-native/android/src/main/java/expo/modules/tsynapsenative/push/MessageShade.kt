@@ -7,10 +7,12 @@ import android.text.format.DateUtils
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.tsynapsenative.R
+import expo.modules.tsynapsenative.bubble.answerAction
 import expo.modules.tsynapsenative.connection.mayNotify
 
 private const val PUSHED = 0
 private const val MOST_SHOWN = 40
+private const val GOODBYE = 4_000L
 private const val ID = "tsynapse.id"
 private const val GIVES_WAY = "tsynapse.gives-way"
 private const val SENT_AT = "tsynapse.sent-at"
@@ -33,6 +35,25 @@ internal class MessageShade(private val context: Context) {
     notifications.activeNotifications
       .filter { it.id == PUSHED && it.tag in withdrawal.keys && withdrawal.covers(it.notification.sentAt) }
       .forEach { notifications.cancel(it.tag, it.id) }
+  }
+
+  fun follow(key: String, text: String, again: NotificationCompat.Action?) {
+    val shown = notifications.activeNotifications.find { it.tag == key && it.id == PUSHED }?.notification
+    if (shown == null || !mayNotify(context)) return
+    val builder = NotificationCompat.Builder(context, NotificationCompat.getChannelId(shown) ?: Channels.DEFAULT)
+      .setSmallIcon(R.drawable.tsynapse_notification)
+      .setContentTitle(shown.extras.getCharSequence(Notification.EXTRA_TITLE))
+      .setContentText(text)
+      .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+      .setContentIntent(shown.contentIntent)
+      .setDeleteIntent(shown.deleteIntent)
+      .setOnlyAlertOnce(true)
+      .setAutoCancel(true)
+    if (again == null) builder.setTimeoutAfter(GOODBYE) else builder.addAction(again)
+    builder.extras.putString(ID, shown.extras.getString(ID))
+    builder.extras.putBoolean(GIVES_WAY, shown.givesWay)
+    builder.extras.putLong(SENT_AT, shown.sentAt)
+    notifications.notify(key, PUSHED, builder.build())
   }
 
   fun remove(key: String) = notifications.cancel(key, PUSHED)
@@ -78,6 +99,7 @@ internal class MessageShade(private val context: Context) {
     message.period?.let { (since, until) -> builder.setSubText(periodText(since, until)) }
     message.endsIn?.let { builder.setTimeoutAfter(it) }
     copyAction(context, message)?.let(builder::addAction)
+    answerAction(context, message)?.let(builder::addAction)
     builder.extras.putString(ID, message.id)
     builder.extras.putBoolean(GIVES_WAY, message.givesWay)
     builder.extras.putLong(SENT_AT, message.sentAt)

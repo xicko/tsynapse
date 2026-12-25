@@ -82,6 +82,10 @@
       android:exported="false" />
 
     <receiver
+      android:name=".bubble.QuickAnswer"
+      android:exported="false" />
+
+    <receiver
       android:name=".update.InstallAnswer"
       android:exported="false" />
 
