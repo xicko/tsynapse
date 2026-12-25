@@ -1,4 +1,4 @@
-import { Archive, Plus } from '@tamagui/lucide-icons';
+import { Archive, Gauge, Plus } from '@tamagui/lucide-icons';
 import { Button, EmptyState, SearchField, Swap } from '@tsynapse/ui';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactElement } from 'react';
@@ -20,7 +20,7 @@ import { useMovingRows } from '@/queries/use-moving-rows';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
 import { useNow } from '@/time/use-now';
 
-import { startHref } from '../agent-routes';
+import { limitsHref, startHref } from '../agent-routes';
 import { ApprovalCard } from '../approvals/approval-card';
 import { ApprovalPage } from '../approvals/approval-screen';
 import { HelperPage } from '../helpers/helper-screen';
@@ -248,6 +248,14 @@ export function AgentsScreen() {
               look={archive ? 'selected' : 'secondary'}
               icon={Archive}
               onPress={() => setArchive(!archive)}
+            />
+            <Button
+              width={44}
+              height={44}
+              p={0}
+              aria-label="Accounts and limits"
+              icon={Gauge}
+              onPress={() => router.push(limitsHref)}
             />
           </XStack>
         </PageColumn>

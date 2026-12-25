@@ -7,6 +7,7 @@ import { Text, XStack, YStack } from 'tamagui';
 import { sentence, type Obstacle } from '@/features/nodes/capabilities';
 import type { Answer } from '@/hub/unwrap';
 
+import { LimitsHere } from '../accounts/limits-here';
 import { effortsFor } from '../efforts';
 import { providerName } from '../names';
 import { Notice } from '../notice';
@@ -194,6 +195,7 @@ export function ComputerCard({ option, recent, choice, onChange }: ComputerCardP
                 message={sentence(agent.problem)}
               />
             ) : null}
+            <LimitsHere nodeId={node.id} provider={agent.name} />
             <FolderChoice agent={agent} recent={recent} choice={choice} onChange={onChange} />
           </YStack>
         ) : null}

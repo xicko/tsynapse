@@ -1,8 +1,10 @@
-import { EmptyState, Group, Reveal, StaleNotice, SwitchRow } from '@tsynapse/ui';
+import { EmptyState, Group, Reveal, Row, StaleNotice, SwitchRow } from '@tsynapse/ui';
+import { router } from 'expo-router';
 import { ScrollView } from 'tamagui';
 
 import { switchState } from '@/changes/switch-state';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
+import { limitsHref } from '@/features/agents/agent-routes';
 import { HandOverSettings } from '@/features/agents/hand-over/hand-over-settings';
 import { useProblem } from '@/queries/use-problem';
 
@@ -52,6 +54,13 @@ export function AgentSettingsScreen() {
             />
           </Group>
         </Reveal>
+        <Group>
+          <Row
+            title="Accounts and limits"
+            detail="How much of each Claude and Codex account is used, and when it starts again"
+            onPress={() => router.push(limitsHref)}
+          />
+        </Group>
         <HandOverSettings goesOn={settings?.agentsGoOn === true} />
         <Reveal open={settings?.morningAt !== undefined} inGap="$5">
           {settings?.morningAt === undefined ? null : (

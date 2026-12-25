@@ -1,4 +1,5 @@
 import type {
+  AgentAccountList,
   AgentApproval,
   AgentEvent,
   AgentFolderChanges,
@@ -38,6 +39,8 @@ export const usualRules: readonly AgentHandOverRule[] = [
   { provider: 'claude', target: 'codex', enabled: false },
   { provider: 'codex', target: 'claude', enabled: false },
 ];
+
+const noAccounts: AgentAccountList = { items: [], without: [], problems: [] };
 
 const start = Date.parse('2026-01-02T03:04:05Z');
 
@@ -276,6 +279,8 @@ export function installFakeAgents() {
     });
     hub.answer('get', '/devices', { items: [] });
     hub.answer('get', '/jobs', { items: [] });
+    hub.answer('get', '/agent-accounts', noAccounts);
+    hub.answer('post', '/agent-account-checks', noAccounts);
     hub.answer('get', '/agent-hand-overs', () => ({ items: known.rules }));
     hub.answer('get', '/nodes', () => ({ items: known.nodes }));
     hub.answer('get', '/agent-providers', () => known.providers);
