@@ -1,4 +1,4 @@
-import type { AgentSession } from '@tsynapse/api';
+import type { AgentApproval, AgentSession } from '@tsynapse/api';
 import { useLocalSearchParams } from 'expo-router';
 import { View } from 'tamagui';
 
@@ -15,6 +15,7 @@ import { useWaitingApprovals } from '../approvals/approval-queries';
 import { WaitingCard } from '../approvals/waiting-card';
 import { AttachArea } from '../attachments/attach-area';
 import { BottomBar, PageWithBar } from '../bottom-bar';
+import { ProjectLine } from '../projects/project-line';
 import { SharedTask } from '../hand-over/session-hand-over';
 import { Notice } from '../notice';
 import { hasEnded } from '../overview/arrange-sessions';
@@ -38,6 +39,11 @@ import { useWaitingMessages } from './waiting-queries';
 
 const usualTimeline = 120;
 
+const isOfWorkerIn =
+  (project: string | undefined) =>
+  ({ projectId, role }: AgentApproval) =>
+    role === 'worker' && projectId === project;
+
 type LoadedSessionProps = { readonly session: AgentSession; readonly from: number | undefined };
 
 function LoadedSession({ session, from }: LoadedSessionProps) {
@@ -49,7 +55,10 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
   const hasWaiting = Boolean(useWaitingMessages(session.id).data?.items.length);
   const now = useNow();
   const standstill = standstillOf(session, computer, now);
-  const approval = useWaitingApprovals().data?.find((waiting) => waiting.sessionId === session.id);
+  const approvals = useWaitingApprovals().data ?? [];
+  const approval =
+    approvals.find(({ sessionId }) => sessionId === session.id) ??
+    (session.role === 'manager' ? approvals.find(isOfWorkerIn(session.projectId)) : undefined);
   return (
     <RestsUnseen>
       <AttachArea draftName={sessionDraft(session.id)}>
@@ -57,6 +66,7 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
           <PageTitle>{revealHidden(session.title)}</PageTitle>
           <SuggestionArea session={session} draftName={sessionDraft(session.id)}>
             <SessionSummary session={session} computer={name} standstill={standstill} now={now} />
+            <ProjectLine session={session} />
             <SessionTasks tasks={session.tasks} rests={session.state !== 'working'} />
             <View grow={1} shrink={givesWay.early} flexBasis={usualTimeline} minH={0}>
               <SessionTimeline

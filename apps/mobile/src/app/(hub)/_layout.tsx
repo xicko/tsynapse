@@ -99,6 +99,7 @@ export default function HubLayout() {
                     name="agents/helpers/[sessionId]/[helperId]"
                     options={agentPage('Helper')}
                   />
+                  <Stack.Screen name="agents/projects/[projectId]" options={agentPage('Project')} />
                   <Stack.Screen
                     name="agents/approvals/[approvalId]"
                     options={agentPage('Request')}

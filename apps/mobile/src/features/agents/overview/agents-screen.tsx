@@ -25,12 +25,17 @@ import { ApprovalCard } from '../approvals/approval-card';
 import { ApprovalPage } from '../approvals/approval-screen';
 import { HelperPage } from '../helpers/helper-screen';
 import { ChangesPage } from '../changes/changes-screen';
+import { HiddenProjects } from '../projects/hidden-projects';
+import { ProjectCard } from '../projects/project-card';
+import { ProjectPage } from '../projects/project-screen';
+import { isLoneSession } from '../projects/project-words';
 import { ArchivedSessions } from '../organize/archived-sessions';
 import { FoundSessions } from '../search/found-sessions';
 import { SessionPage } from '../sessions/session-screen';
 import { standstillOf } from '../standstill';
 import { useComputers } from '../use-computers';
 
+import type { ListedProject } from './arrange-projects';
 import { overviewRows, type OverviewRow } from './overview-rows';
 import { useSeenStore } from './seen-store';
 import { SessionCard } from './session-card';
@@ -62,9 +67,41 @@ type RowProps = {
   readonly now: number;
   readonly requests: ShownItem;
   readonly sessions: ShownItem;
+  readonly projects: ShownItem;
 };
 
-function Row({ row, columns, now, requests, sessions }: RowProps) {
+type ProjectInListProps = Pick<RowProps, 'now' | 'sessions' | 'projects'> & ListedProject;
+
+function ProjectInList({ project, news, now, sessions, projects }: ProjectInListProps) {
+  const computers = useComputers();
+  const { manager } = project;
+  const standstill = manager && standstillOf(manager, computers.get(manager.nodeId), now);
+  if (manager && isLoneSession(project)) {
+    return (
+      <SessionCard
+        session={manager}
+        computer={computers.nameOf(manager.nodeId)}
+        standstill={standstill}
+        news={news}
+        now={now}
+        shown={sessions.isShown(manager.id)}
+      />
+    );
+  }
+  const isShown = projects.isShown(project.id);
+  const part = isShown ? 'project' : manager && sessions.isShown(manager.id) ? 'manager' : 'none';
+  return (
+    <ProjectCard
+      project={project}
+      standstill={standstill}
+      news={news}
+      now={now}
+      shown={isShown === undefined ? undefined : part}
+    />
+  );
+}
+
+function Row({ row, columns, now, requests, sessions, projects }: RowProps) {
   const computers = useComputers();
   if (row.kind === 'heading') {
     return (
@@ -104,15 +141,13 @@ function Row({ row, columns, now, requests, sessions }: RowProps) {
               shown={requests.isShown(approval.id)}
             />
           ))
-        : row.items.map(({ session, news }) => (
-            <SessionCard
-              key={session.id}
-              session={session}
-              computer={computers.nameOf(session.nodeId)}
-              standstill={standstillOf(session, computers.get(session.nodeId), now)}
-              news={news}
+        : row.items.map((item) => (
+            <ProjectInList
+              key={item.project.id}
+              {...item}
               now={now}
-              shown={sessions.isShown(session.id)}
+              sessions={sessions}
+              projects={projects}
             />
           ))}
     </CardRow>
@@ -144,9 +179,9 @@ function StartBar() {
 
 const keyOf = ({ key }: OverviewRow) => key;
 
-type OverviewListProps = { readonly requests: ShownItem; readonly sessions: ShownItem };
+type OverviewListProps = Pick<RowProps, 'requests' | 'sessions' | 'projects'>;
 
-function OverviewList({ requests, sessions }: OverviewListProps) {
+function OverviewList({ requests, sessions, projects }: OverviewListProps) {
   const { width } = useContentSize();
   const now = useNow(minute);
   const { query, recent, loadNextPage } = useOverview(now, sessions.shown);
@@ -174,6 +209,7 @@ function OverviewList({ requests, sessions }: OverviewListProps) {
                 now={now}
                 requests={requests}
                 sessions={sessions}
+                projects={projects}
               />
             </MovingRowView>
           )}
@@ -210,9 +246,11 @@ export function AgentsScreen() {
   const requests = useShownItem('request');
   const changes = useShownItem('changes');
   const helper = useShownItem('helper').shown;
+  const projects = useShownItem('project');
   const chosen = useShownItem();
   const sessions = changes.shown ? changes : chosen;
   const changesKey = changes.shown && `changes ${changes.shown}`;
+  const projectKey = projects.shown && `project ${projects.shown}`;
   const helperKey = helper && chosen.shown && `helper ${chosen.shown} ${helper}`;
   const address = useLocalSearchParams();
   const [typed, setTyped] = useState(() => textIn(address, 'q') ?? '');
@@ -225,12 +263,13 @@ export function AgentsScreen() {
   return (
     <>
       <ListAndDetails
-        shown={requests.shown ?? changesKey ?? helperKey ?? sessions.shown}
+        shown={requests.shown ?? projectKey ?? changesKey ?? helperKey ?? sessions.shown}
         nothing={noAgent}
         details={(id) => {
           if (id === requests.shown) return <ApprovalPage approvalId={id} />;
           if (id === changesKey) return <ChangesPage sessionId={id.slice('changes '.length)} />;
           const [kind, sessionId = '', helperId = ''] = id.split(' ');
+          if (kind === 'project') return <ProjectPage projectId={sessionId} />;
           if (kind === 'helper') return <HelperPage sessionId={sessionId} helperId={helperId} />;
           return <SessionPage sessionId={id} />;
         }}
@@ -263,9 +302,9 @@ export function AgentsScreen() {
           {search ? (
             <FoundSessions search={search} sessions={sessions} />
           ) : archive ? (
-            <ArchivedSessions sessions={sessions} />
+            <ArchivedSessions sessions={sessions} above={<HiddenProjects />} />
           ) : (
-            <OverviewList requests={requests} sessions={sessions} />
+            <OverviewList requests={requests} sessions={sessions} projects={projects} />
           )}
         </Swap>
       </ListAndDetails>

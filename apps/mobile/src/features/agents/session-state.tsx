@@ -53,8 +53,16 @@ export function stateLabel(props: SessionStateProps): string {
   return stateOf(props).label;
 }
 
+type StateLineProps = {
+  readonly label: string;
+  readonly color: '$infoText' | '$warningText' | '$successText' | '$dangerText' | '$textMuted';
+};
+
 export function SessionState(props: SessionStateProps) {
-  const { label, color } = stateOf(props);
+  return <StateLine {...stateOf(props)} />;
+}
+
+export function StateLine({ label, color }: StateLineProps) {
   return (
     <XStack items="center" gap="$2" shrink={1} minW={0}>
       <View width={8} height={8} rounded="$round" bg={color} />

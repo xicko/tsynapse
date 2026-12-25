@@ -48,6 +48,7 @@ export function ApprovalCard({ approval, isClosed = false, shown }: ApprovalCard
   const { nameOf } = useComputers();
   const place = session
     ? [
+        ...(approval.role === 'worker' ? ['Worker'] : []),
         ...(approval.helper ? [askingHelper(approval.helper)] : []),
         nameOf(session.nodeId),
         folderName(session.directory),

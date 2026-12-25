@@ -42,6 +42,15 @@ export function useOrganizing(session: AgentSession) {
         );
       }
     },
+    move: () =>
+      void SheetManager.show('move-session-sheet', { payload: { sessionId: session.id } }),
+    lead: () =>
+      change({ role: 'manager' }, () =>
+        showToast({
+          title: 'It is the manager now',
+          message: 'The one before stays on the page of the project.',
+        }),
+      ),
     rename: () =>
       void SheetManager.show('session-name-sheet', { payload: { sessionId: session.id } }),
   };

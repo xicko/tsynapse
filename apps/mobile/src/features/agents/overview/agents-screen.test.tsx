@@ -7,7 +7,9 @@ import { resizeWindow, restoreWindow } from '@/testing/resize-window';
 
 import { installFakeAgents } from '../testing/fake-agents';
 
-import { arrangeSessions } from './arrange-sessions';
+import { projectOf } from '../projects/project-words';
+
+import { arrangeProjects, type ListedProject } from './arrange-projects';
 import { savedSeen, useSeenStore } from './seen-store';
 
 const agents = installFakeAgents();
@@ -153,7 +155,7 @@ test('without a hub it says so instead of showing an empty list', async () => {
 
 describe('what is new', () => {
   const session = (fields: Partial<AgentSession>) => agents.session({ state: 'idle', ...fields });
-  const names = (sessions: readonly AgentSession[]) => sessions.map(({ title }) => title);
+  const names = (items: readonly ListedProject[]) => items.map(({ project }) => project.name);
 
   test('nothing is new the first time the list is opened', async () => {
     session({ title: 'title before' });
@@ -167,7 +169,7 @@ describe('what is new', () => {
     const before = session({ title: 'before', updatedAt: '2026-01-02T03:04:10.49Z' });
     const after = session({ title: 'after', updatedAt: '2026-01-02T03:04:11Z' });
     const known = session({ title: 'known', lastSequence: 7, updatedAt: '2027-01-02T03:04:05Z' });
-    const { news, earlier } = arrangeSessions([before, after, known], {
+    const { news, earlier } = arrangeProjects([before, after, known].map(projectOf), {
       ...seen,
       sequences: { [known.id]: 7 },
     });
@@ -183,7 +185,10 @@ describe('what is new', () => {
       state: 'working',
       updatedAt: '2026-01-02T03:04:05.5Z',
     };
-    const { running, earlier } = arrangeSessions([older, newer as AgentSession, older], undefined);
+    const { running, earlier } = arrangeProjects(
+      [older, newer as AgentSession, older].map(projectOf),
+      undefined,
+    );
     expect(names(running)).toEqual(['newer']);
     expect(earlier).toEqual([]);
   });

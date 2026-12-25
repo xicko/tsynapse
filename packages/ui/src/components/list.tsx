@@ -87,6 +87,7 @@ export function GroupPart({ first, last, children }: GroupPartProps) {
 
 type RowButtonProps = {
   readonly title: string;
+  readonly label?: string;
   readonly shown?: boolean | undefined;
   readonly chosen?: boolean | undefined;
   readonly onPress: (event: GestureResponderEvent) => void;
@@ -96,6 +97,7 @@ type RowButtonProps = {
 
 export function RowButton({
   title,
+  label,
   shown,
   chosen,
   onPress,
@@ -107,6 +109,7 @@ export function RowButton({
       {...reachable}
       {...menuTrigger(title, actions)}
       {...stateOf(shown, chosen)}
+      {...(label ? { 'aria-label': label } : {})}
       items="flex-start"
       onPress={onPress}
     >

@@ -1,4 +1,4 @@
-import type { AgentSession } from '@tsynapse/api';
+import type { AgentProject, AgentSession } from '@tsynapse/api';
 import {
   useQuery,
   useQueryClient,
@@ -25,7 +25,9 @@ function knownSession(queryClient: QueryClient, sessionId: string): AgentSession
   const recent = listedItems(
     queryClient.getQueriesData<Pages<AgentSession>>({ queryKey: agentKeys.recentSessions }),
   );
-  return [...(running ?? []), ...recent].find(({ id }) => id === sessionId);
+  const projects = queryClient.getQueryData<readonly AgentProject[] | null>(agentKeys.projectList);
+  const managers = (projects ?? []).flatMap(({ manager }) => manager ?? []);
+  return [...(running ?? []), ...managers, ...recent].find(({ id }) => id === sessionId);
 }
 
 export function useSession(sessionId: string, enabled = true) {

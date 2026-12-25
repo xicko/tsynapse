@@ -1,0 +1,71 @@
+import type { AgentProject, AgentSession } from '@tsynapse/api';
+import { ChevronRight } from '@tamagui/lucide-icons';
+import { Button, Reveal } from '@tsynapse/ui';
+import { Text, View, XStack } from 'tamagui';
+
+import { PageColumn } from '@/components/page-column';
+
+import { openProject } from '../open-agent';
+import { revealHidden } from '../text/plain-text';
+import { useComputers } from '../use-computers';
+
+import { computersText, namedComputers, ProjectComputers } from './project-computers';
+import { useProject } from './project-queries';
+import { crewText, hasOthers, isLoneSession } from './project-words';
+
+type LineProps = { readonly project: AgentProject; readonly role: AgentSession['role'] };
+
+function Line({ project, role }: LineProps) {
+  const computers = namedComputers(project.computers, useComputers());
+  const name = revealHidden(project.name);
+  const place = role === 'worker' ? `Worker of ${name}` : `In ${name}`;
+  const isManager = role === 'manager';
+  const label = isManager
+    ? [`Manager of ${name}`, computersText(computers), crewText(project)]
+    : [place];
+  return (
+    <>
+      <PageColumn kind="text" px={0}>
+        <Button
+          look="ghost"
+          width="100%"
+          height="auto"
+          minH={44}
+          px="$4"
+          justify="flex-start"
+          aria-label={`About the project. ${label.filter(Boolean).join(', ')}`}
+          onPress={() => openProject(project.id)}
+        >
+          <XStack flex={1} minW={0} items="center" gap="$3">
+            {isManager ? (
+              <>
+                <ProjectComputers computers={computers} most={3} />
+                <Text shrink={0} fontSize="$2" color="$textMuted">
+                  {crewText(project)}
+                </Text>
+              </>
+            ) : (
+              <Text flex={1} minW={0} text="left" fontSize="$2" color="$color" numberOfLines={1}>
+                {place}
+              </Text>
+            )}
+            <ChevronRight size={16} color="$textFaint" />
+          </XStack>
+        </Button>
+      </PageColumn>
+      <View height={1} bg="$borderColor" />
+    </>
+  );
+}
+
+export function ProjectLine({ session }: { readonly session: AgentSession }) {
+  const { projectId, role } = session;
+  const { data: project } = useProject(projectId);
+  const isWorthIt =
+    project !== undefined && !isLoneSession(project) && (role !== 'manager' || hasOthers(project));
+  return (
+    <Reveal open={isWorthIt}>
+      {project && isWorthIt ? <Line project={project} role={role} /> : null}
+    </Reveal>
+  );
+}

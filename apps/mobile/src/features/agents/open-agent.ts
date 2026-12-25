@@ -3,7 +3,14 @@ import { router } from 'expo-router';
 import { hasDetails } from '@/navigation/layout-store';
 import { openOnTab } from '@/navigation/places';
 
-import { approvalHref, changesHref, helperHref, placeAt, sessionHref } from './agent-routes';
+import {
+  approvalHref,
+  changesHref,
+  helperHref,
+  placeAt,
+  projectHref,
+  sessionHref,
+} from './agent-routes';
 
 export function openSession(sessionId: string, sequence?: number): void {
   if (hasDetails()) {
@@ -24,6 +31,11 @@ export function openHelper(sessionId: string, helperId: string): void {
   } else {
     router.push(helperHref(sessionId, helperId));
   }
+}
+
+export function openProject(projectId: string): void {
+  if (hasDetails()) openOnTab({ pathname: '/agents', params: { project: projectId } });
+  else router.push(projectHref(projectId));
 }
 
 export function openApproval(approvalId: string): void {

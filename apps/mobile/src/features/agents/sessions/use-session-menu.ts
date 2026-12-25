@@ -3,10 +3,12 @@ import {
   Archive,
   ArchiveRestore,
   CalendarClock,
+  FolderInput,
   PenLine,
   Pin,
   PinOff,
   Trash2,
+  UserCheck,
   type X,
 } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
@@ -31,6 +33,18 @@ export function archiveWords(archived: boolean): Words {
     : { label: 'Archive', icon: Archive };
 }
 
+type Placing = Pick<ReturnType<typeof useOrganizing>, 'move' | 'lead'>;
+
+export function projectItems(session: AgentSession, { move, lead }: Placing): readonly MenuItem[] {
+  if (session.projectId === undefined) return [];
+  return [
+    ...(session.role === 'manager'
+      ? []
+      : [{ name: 'lead', label: 'Make it the manager', icon: UserCheck, run: lead }]),
+    { name: 'move', label: 'Move to a project', icon: FolderInput, run: move },
+  ];
+}
+
 export function useSessionMenu(session: AgentSession, shown = false): readonly MenuItem[] {
   const { possible, blocked, askAndRemove } = useSessionRemoval(session);
   const organizing = useOrganizing(session);
@@ -52,6 +66,7 @@ export function useSessionMenu(session: AgentSession, shown = false): readonly M
           },
         ]
       : []),
+    ...projectItems(session, organizing),
     {
       name: 'delete',
       label: 'Delete',

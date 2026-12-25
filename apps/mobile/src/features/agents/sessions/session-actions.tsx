@@ -11,7 +11,7 @@ import { bubbleItems } from '../bubbles/open-bubble';
 import { useOrganizing } from '../organize/use-organizing';
 import { useSendLater } from '../queue/use-send-later';
 
-import { archiveWords, pinWords } from './use-session-menu';
+import { archiveWords, pinWords, projectItems } from './use-session-menu';
 import { useSessionRemoval } from './use-session-removal';
 
 const placeTexts = {
@@ -64,11 +64,13 @@ export function SessionActions({ session }: { readonly session: AgentSession }) 
             </Button>
           </>
         ) : null}
-        {bubbleItems(session).map(({ name, label, icon, run }) => (
-          <Button key={name} {...(icon ? { icon } : {})} onPress={run}>
-            {label}
-          </Button>
-        ))}
+        {[...projectItems(session, organizing), ...bubbleItems(session)].map(
+          ({ name, label, icon, run }) => (
+            <Button key={name} {...(icon ? { icon } : {})} onPress={run}>
+              {label}
+            </Button>
+          ),
+        )}
         <Button
           icon={Trash2}
           busy={removing}

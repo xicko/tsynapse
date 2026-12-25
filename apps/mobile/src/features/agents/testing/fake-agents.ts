@@ -5,6 +5,7 @@ import type {
   AgentFolderChanges,
   AgentHandOverRule,
   AgentHelper,
+  AgentProject,
   AgentProviderList,
   AgentSession,
   DecideApprovalInputBody,
@@ -81,6 +82,7 @@ export function installFakeAgents() {
     approvals: [] as AgentApproval[],
     events: new Map<string, AgentEvent[]>(),
     helpers: new Map<string, AgentHelper[]>(),
+    projects: undefined as AgentProject[] | undefined,
   };
 
   const sessionIn = ({ path }: FakeRequest) => {
@@ -92,6 +94,13 @@ export function installFakeAgents() {
     const approval = known.approvals.find(({ id }) => id === path.split('/')[2]);
     if (!approval) throw new Error(`No approval for ${path}`);
     return approval;
+  };
+
+  const projectIn = ({ path }: FakeRequest) => {
+    const project = known.projects?.find(({ id }) => id === path.split('/')[2]);
+    if (!project) throw new Error(`No project for ${path}`);
+    const manager = known.sessions.find(({ id }) => id === project.manager?.id);
+    return { ...project, ...(manager ? { manager } : {}) };
   };
 
   const helpersIn = (request: FakeRequest) => known.helpers.get(sessionIn(request).id) ?? [];
@@ -130,6 +139,58 @@ export function installFakeAgents() {
       known.sessions.unshift(session);
       known.events.set(session.id, []);
       return session;
+    },
+
+    project(
+      manager: AgentSession | undefined,
+      others: readonly AgentSession[] = [],
+      fields: Partial<AgentProject> = {},
+    ): AgentProject {
+      count += 1;
+      const id = idOf(count);
+      const sessions = manager ? [manager, ...others] : others;
+      const role = ({ id: sessionId, role: given }: AgentSession) =>
+        sessionId === manager?.id ? 'manager' : given;
+      for (const session of sessions) {
+        const known = role(session);
+        agents.change(session, { projectId: id, ...(known ? { role: known } : {}) });
+      }
+      const isAtWork = ({ state }: AgentSession) => state === 'working' || state === 'waiting';
+      const countOf = (counted: readonly AgentSession[]) => ({
+        total: counted.length,
+        atWork: counted.filter(isAtWork).length,
+      });
+      const project: AgentProject = {
+        id,
+        kind: 'repository',
+        name: 'shop',
+        ...(manager ? { manager: { ...manager, projectId: id, role: 'manager' } } : {}),
+        workers: countOf(others.filter((session) => session.role === 'worker')),
+        others: countOf(others.filter((session) => session.role !== 'worker')),
+        computers: [...new Set(sessions.map(({ nodeId }) => nodeId))].map((nodeId) => {
+          const there = sessions.filter((session) => session.nodeId === nodeId);
+          return {
+            nodeId,
+            folders: [...new Set(there.map(({ directory }) => directory))],
+            agents: there.length,
+            atWork: there.filter(isAtWork).length,
+            updatedAt: new Date(start).toISOString(),
+          };
+        }),
+        updatedAt: new Date(start + count * 1_000).toISOString(),
+        ...fields,
+      };
+      known.projects = [project, ...(known.projects ?? [])];
+      hub.answer('get', '/agent-projects', ({ query }) =>
+        pageOf(
+          (known.projects ?? []).filter(
+            ({ hidden = false }) => hidden === (query['hidden'] === 'true'),
+          ),
+          query,
+        ),
+      );
+      hub.answer('get', '/agent-projects/{projectId}', projectIn);
+      return project;
     },
 
     approval(session: AgentSession, fields: Partial<AgentApproval> = {}): AgentApproval {
@@ -261,6 +322,7 @@ export function installFakeAgents() {
       approvals: [],
       events: new Map(),
       helpers: new Map(),
+      projects: undefined,
     });
     useSeenStore.setState({ byHub: savedSeen() });
     useLastStartStore.setState({ byHub: savedStarts() });
@@ -288,8 +350,9 @@ export function installFakeAgents() {
     hub.answer('get', '/agent-branches', { obstacle: 'no_repository', items: [] });
     hub.answer('get', '/agent-sessions', ({ query }) => {
       const sessions = known.sessions.filter(
-        ({ state, archived }) =>
+        ({ state, archived, projectId }) =>
           (!query['state'] || state === query['state']) &&
+          (!query['projectId'] || projectId === query['projectId']) &&
           (archived === undefined || archived === (query['archived'] === 'true')),
       );
       if (query['order'] === 'updated') {
@@ -297,6 +360,7 @@ export function installFakeAgents() {
       }
       return pageOf(sessions, query);
     });
+    hub.fail('get', '/agent-projects', 404, { detail: 'nothing is here' });
     hub.answer('get', '/agent-sessions/{sessionId}', sessionIn);
     hub.answer('get', '/agent-sessions/{sessionId}/messages', { items: [] });
     hub.answer('get', '/agent-sessions/{sessionId}/changes', noChanges);

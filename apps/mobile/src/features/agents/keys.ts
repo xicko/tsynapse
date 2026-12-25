@@ -9,6 +9,7 @@ export const agentKeys = {
   project: (projectId: string) => ['agents', 'sessions', 'projects', 'one', projectId],
   projectSessions: (projectId: string) => ['agents', 'sessions', 'projects', 'of', projectId],
   changeProject: (projectId: string) => ['agents', 'change-project', projectId],
+  joinProject: (projectId: string) => ['agents', 'join-project', projectId],
   openSessions: ['agents', 'session'],
   session: (sessionId: string) => ['agents', 'session', sessionId],
   waitingMessages: (sessionId: string) => ['agents', 'session', sessionId, 'waiting-messages'],

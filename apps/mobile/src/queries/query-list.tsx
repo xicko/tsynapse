@@ -19,6 +19,7 @@ type QueryListProps<Item> = {
   readonly query: QueryState<readonly Item[]> &
     LoadableQuery & { readonly isFetchNextPageError?: boolean };
   readonly first?: readonly Item[];
+  readonly header?: ReactElement;
   readonly loading: string;
   readonly failed: string;
   readonly empty: { readonly title: string; readonly message: string };
@@ -57,6 +58,7 @@ export function ListFooter({ loading, failed, onRetry }: FooterProps) {
 export function QueryList<Item>({
   query,
   first = [],
+  header,
   loading,
   failed,
   empty,
@@ -110,6 +112,7 @@ export function QueryList<Item>({
           }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
           onEndReached={isFetchNextPageError ? undefined : loadNextPage}
+          ListHeaderComponent={header}
           ListEmptyComponent={<EmptyState title={empty.title} message={empty.message} />}
           ListFooterComponent={
             <ListFooter

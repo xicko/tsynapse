@@ -25,6 +25,9 @@ import { CommandHistorySheet } from '@/features/remote/command-history-sheet';
 import { RemoteDeviceSheet } from '@/features/remote/remote-device-sheet';
 import { TurnsSheet } from '@/features/agents/changes/turns-sheet';
 import { SessionNameSheet } from '@/features/agents/organize/session-name-sheet';
+import { JoinProjectSheet } from '@/features/agents/projects/join-project-sheet';
+import { MoveSessionSheet } from '@/features/agents/projects/move-session-sheet';
+import { ProjectNameSheet } from '@/features/agents/projects/project-name-sheet';
 import { QueuedMessageSheet } from '@/features/agents/queue/queued-message-sheet';
 import { SessionRoomSheet } from '@/features/agents/steering/session-room-sheet';
 import { SessionSettingsSheet } from '@/features/agents/steering/session-settings-sheet';
@@ -56,15 +59,18 @@ export const sheets = {
   'group-sheet': GroupSheet,
   'hub-address-sheet': HubAddressSheet,
   'job-sheet': JobSheet,
+  'join-project-sheet': JoinProjectSheet,
   'hand-over-sheet': HandOverSheet,
   'later-sheet': LaterSheet,
   'mac-address-sheet': MacAddressSheet,
   'menu-sheet': MenuSheet,
+  'move-session-sheet': MoveSessionSheet,
   'note-text-sheet': NoteTextSheet,
   'notification-filter-sheet': NotificationFilterSheet,
   'notification-rule-sheet': NotificationRuleSheet,
   'notification-rules-sheet': NotificationRulesSheet,
   'notification-sheet': NotificationSheet,
+  'project-name-sheet': ProjectNameSheet,
   'queued-message-sheet': QueuedMessageSheet,
   'remote-device-sheet': RemoteDeviceSheet,
   'session-name-sheet': SessionNameSheet,

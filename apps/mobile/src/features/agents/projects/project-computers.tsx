@@ -1,0 +1,74 @@
+import type { AgentProject } from '@tsynapse/api';
+import { Text, View, XStack } from 'tamagui';
+
+import type { Computers } from '../use-computers';
+
+type ProjectComputer = AgentProject['computers'][number];
+
+type NamedComputer = { readonly name: string; readonly isAtWork: boolean; readonly nodeId: string };
+
+export function namedComputers(
+  computers: readonly ProjectComputer[],
+  { nameOf }: Computers,
+): readonly NamedComputer[] {
+  return computers.map(({ nodeId, atWork }) => ({
+    nodeId,
+    name: nameOf(nodeId),
+    isAtWork: atWork > 0,
+  }));
+}
+
+export function computersText(computers: readonly NamedComputer[]): string {
+  const names = (atWork: boolean) =>
+    computers.filter(({ isAtWork }) => isAtWork === atWork).map(({ name }) => name);
+  const [busy, resting] = [names(true).join(', '), names(false).join(', ')];
+  return [busy && `at work on ${busy}`, resting && `rests on ${resting}`]
+    .filter(Boolean)
+    .join(', ');
+}
+
+export function WorkDot({ isAtWork }: { readonly isAtWork: boolean }) {
+  return (
+    <View
+      width={8}
+      height={8}
+      rounded="$round"
+      borderWidth={1.5}
+      borderColor={isAtWork ? '$infoText' : '$borderStrong'}
+      bg={isAtWork ? '$infoText' : 'transparent'}
+    />
+  );
+}
+
+type ProjectComputersProps = {
+  readonly computers: readonly NamedComputer[];
+  readonly most?: number;
+};
+
+export function ProjectComputers({ computers, most = 4 }: ProjectComputersProps) {
+  const shown = computers.length > most ? computers.slice(0, most - 1) : computers;
+  const hidden = computers.length - shown.length;
+  return (
+    <XStack flex={1} minW={0} flexWrap="wrap" columnGap="$3" rowGap="$1" items="center">
+      {shown.map(({ nodeId, name, isAtWork }) => (
+        <XStack key={nodeId} items="center" gap="$1.5" maxW="100%">
+          <WorkDot isAtWork={isAtWork} />
+          <Text
+            shrink={1}
+            fontSize="$2"
+            fontWeight={isAtWork ? '500' : '400'}
+            color={isAtWork ? '$color' : '$textMuted'}
+            numberOfLines={1}
+          >
+            {name}
+          </Text>
+        </XStack>
+      ))}
+      {hidden > 0 ? (
+        <Text fontSize="$2" color="$textMuted">
+          {`+${hidden}`}
+        </Text>
+      ) : null}
+    </XStack>
+  );
+}

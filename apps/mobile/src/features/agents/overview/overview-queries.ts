@@ -13,7 +13,7 @@ const pageSize = 100;
 const checkInterval = 15_000;
 const runningStates = ['waiting', 'working', 'starting'] as const;
 
-export function useRunningSessions() {
+export function useRunningSessions(enabled = true) {
   const { api } = useHub();
   return useQuery({
     queryKey: agentKeys.runningSessions,
@@ -32,6 +32,7 @@ export function useRunningSessions() {
       );
       return lists.flat();
     },
+    enabled,
     refetchInterval: usePollingWithoutEvents(checkInterval),
   });
 }
@@ -45,10 +46,11 @@ export const recentSessionsOptions = (api: Api) =>
       ),
   });
 
-export function useRecentSessions() {
+export function useRecentSessions(enabled = true) {
   const { api } = useHub();
   return useInfiniteQuery({
     ...recentSessionsOptions(api),
+    enabled,
     refetchInterval: usePollingWithoutEvents(checkInterval),
   });
 }
