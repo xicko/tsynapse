@@ -19,6 +19,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/node/heavy"
 	"github.com/xicko/tsynapse/server/internal/node/processes"
 	"github.com/xicko/tsynapse/server/internal/node/skills"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -70,6 +71,8 @@ type Executor struct {
 	skillAbility   *answers[bool]
 	meter          *processes.Meter
 	limit          *limitKeeper
+	queue          *heavy.Queue
+	queueProgram   string
 	news           chan struct{}
 
 	mutex    sync.Mutex
@@ -117,6 +120,9 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 	executor.locate, executor.locateGit = executor.findProgram, executor.findGit
 	executor.listed = newFileLists(executor.listFiles)
 	executor.limit.pause = executor.pauseSessions
+	if settings.LimitAgents {
+		executor.offerQueue(settings.StateDir)
+	}
 	return executor
 }
 

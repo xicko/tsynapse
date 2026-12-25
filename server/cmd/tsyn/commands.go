@@ -38,6 +38,7 @@ var commands = map[string]command{
 	"status":       runStatus,
 	"find-hub":     runFindHub,
 	"send":         runSend,
+	"heavy":        runHeavy,
 	"try-limit":    runTryLimit,
 
 	tmux.LauncherCommand: becomeShell,

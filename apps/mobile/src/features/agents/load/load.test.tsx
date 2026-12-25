@@ -1,6 +1,8 @@
 import type { AgentLoadList, ComputerLoad } from '@tsynapse/api';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
+import { clockTime } from '@/time/format-time';
+
 import { computer, idOf, installFakeAgents } from '../testing/fake-agents';
 
 import { memoryShown, percentShown, takenBy, takenShown } from './load-words';
@@ -50,6 +52,33 @@ test('each computer says what agents, everything else and nobody takes', async (
   fireEvent.press(
     await screen.findByRole('button', {
       name: 'Fix the checkout, shop, 23% of the processor, 1.5 GB of memory',
+    }),
+  );
+  await waitFor(() => expect(app.getPathname()).not.toBe('/agents/load'));
+});
+
+test('heavy work stands in its queue and leads to its session', async () => {
+  known.nodes = [computer('desk')];
+  const session = agents.session({ title: 'Fix the checkout' });
+  const since = new Date(Date.now() - 60_000).toISOString();
+  answer({
+    items: [
+      loadOf('desk', {
+        heavy: [
+          { sessionId: session.id, command: 'pnpm verify', state: 'running', since },
+          { command: 'make test', state: 'waiting', since },
+        ],
+      }),
+    ],
+  });
+  const app = await open();
+  const queue = within(await screen.findByTestId('heavy-queue'));
+  const at = clockTime(since, Date.now());
+  expect(queue.getByText('make test')).toBeOnTheScreen();
+  expect(queue.getByText(`Waits since ${at} · Not from an agent`)).toBeOnTheScreen();
+  fireEvent.press(
+    await queue.findByRole('button', {
+      name: `pnpm verify, Runs since ${at} · Fix the checkout`,
     }),
   );
   await waitFor(() => expect(app.getPathname()).not.toBe('/agents/load'));

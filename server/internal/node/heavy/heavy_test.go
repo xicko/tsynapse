@@ -1,0 +1,225 @@
+package heavy
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+const actVariable = "TSYN_HEAVY_TEST"
+
+func TestMain(m *testing.M) {
+	switch os.Getenv(actVariable) {
+	case "":
+		os.Exit(m.Run())
+	case "inside":
+		fmt.Print(os.Getenv(insideVariable))
+	case "fail":
+		os.Exit(7)
+	case "hold":
+		if _, err := In(os.Args[1]).Wait(context.Background(), Work{Command: "hold"}, func([]Work) {}); err != nil {
+			os.Exit(1)
+		}
+		fmt.Println("holds")
+		time.Sleep(time.Hour)
+	}
+}
+
+func quick(t *testing.T) *Queue {
+	t.Helper()
+	queue := In(t.TempDir())
+	queue.lookAgain = 5 * time.Millisecond
+	return queue
+}
+
+func unheard([]Work) {}
+
+func TestHeavyWorkRunsOneAtATimeInItsOrder(t *testing.T) {
+	t.Parallel()
+	queue := quick(t)
+	var running, done atomic.Int32
+	var order []int
+	var group sync.WaitGroup
+	for index := range 6 {
+		turn, err := queue.join(t.Context(), Work{Command: fmt.Sprint(index)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		group.Go(func() {
+			for {
+				ahead, err := queue.begin(t.Context(), turn, Work{Command: fmt.Sprint(index)})
+				if err != nil {
+					t.Error(err)
+					return
+				}
+				if len(ahead) == 0 {
+					break
+				}
+				time.Sleep(queue.lookAgain)
+			}
+			if running.Add(1) != 1 {
+				t.Error("two heavy things ran at once")
+			}
+			order = append(order, index)
+			time.Sleep(10 * time.Millisecond)
+			running.Add(-1)
+			done.Add(1)
+			if err := turn.End(); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	group.Wait()
+	if fmt.Sprint(order) != "[0 1 2 3 4 5]" {
+		t.Errorf("they ran in the order %v", order)
+	}
+	if works, err := queue.List(); err != nil || len(works) != 0 {
+		t.Errorf("%v are left, %v", works, err)
+	}
+	if files, _ := filepath.Glob(filepath.Join(queue.folder, "*")); len(files) != 1 {
+		t.Errorf("%v are left", files)
+	}
+}
+
+func TestTheQueueTellsWhatRunsAndWhatWaits(t *testing.T) {
+	t.Parallel()
+	queue := quick(t)
+	if works, err := queue.List(); err != nil || works != nil {
+		t.Errorf("before the first one the queue is %v, %v", works, err)
+	}
+	first, err := queue.Wait(t.Context(), Work{SessionID: "a", Command: "build"}, unheard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	told := make(chan []Work, 5)
+	ctx, stop := context.WithCancel(t.Context())
+	left := make(chan error)
+	go func() {
+		_, err := queue.Wait(ctx, Work{SessionID: "b", Command: "test"}, func(ahead []Work) { told <- ahead })
+		left <- err
+	}()
+	if ahead := <-told; len(ahead) != 1 || ahead[0].Command != "build" || !ahead[0].Runs() {
+		t.Errorf("the second one was told %+v", ahead)
+	}
+	works, err := queue.List()
+	if err != nil || len(works) != 2 || !works[0].Runs() || works[1].Runs() || works[1].SessionID != "b" {
+		t.Errorf("the queue is %+v, %v", works, err)
+	}
+	stop()
+	if err := <-left; !errors.Is(err, context.Canceled) {
+		t.Errorf("leaving gave %v", err)
+	}
+	if works, _ := queue.List(); len(works) != 1 {
+		t.Errorf("after one left the queue is %+v", works)
+	}
+	if err := first.End(); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestWorkThatNeverEndsDoesNotHoldTheQueueForever(t *testing.T) {
+	t.Parallel()
+	queue := quick(t)
+	server, err := queue.Wait(t.Context(), Work{Command: "serve"}, unheard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = server.End() }()
+	queue.longest = 40 * time.Millisecond
+	next, err := queue.Wait(t.Context(), Work{Command: "build"}, unheard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	queue.longest = time.Hour
+	third, err := queue.join(t.Context(), Work{Command: "test"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ahead, err := queue.begin(t.Context(), third, Work{}); err != nil || len(ahead) != 2 {
+		t.Errorf("the third one waits for %v, %v", ahead, err)
+	}
+	if err := errors.Join(third.End(), next.End()); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestShownIsOneShortLine(t *testing.T) {
+	t.Parallel()
+	for wanted, arguments := range map[string][]string{
+		"make test":                    {"make", "test"},
+		"sh -c a b":                    {"sh", "-c", "a\n\tb\x1b\u202e"},
+		strings.Repeat("ä", 119) + "…": {strings.Repeat("ä", 500)},
+	} {
+		if got := Shown(arguments); got != wanted {
+			t.Errorf("%q is shown as %q", arguments, got)
+		}
+	}
+}
+
+func TestRunGivesBackWhatTheCommandSaid(t *testing.T) {
+	queue := quick(t)
+	program, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var output, problems bytes.Buffer
+	streams := Streams{Output: &output, Errors: &problems}
+	t.Setenv(actVariable, "inside")
+	if err := queue.Run(t.Context(), "a", []string{program}, streams); err != nil || output.String() != "1" || problems.Len() != 0 {
+		t.Errorf("the command said %q and %q, %v", output.String(), problems.String(), err)
+	}
+	t.Setenv(actVariable, "fail")
+	var ended Ended
+	if err := queue.Run(t.Context(), "a", []string{program}, streams); !errors.As(err, &ended) || ended.Code != 7 {
+		t.Errorf("a command that fails gave %v", err)
+	}
+	if err := queue.Run(t.Context(), "a", nil, streams); !errors.Is(err, ErrNoCommand) {
+		t.Errorf("no command gave %v", err)
+	}
+	if err := queue.Run(t.Context(), "a", []string{"no such program"}, streams); err == nil {
+		t.Error("a command that does not exist ran")
+	}
+	if works, err := queue.List(); err != nil || len(works) != 0 {
+		t.Errorf("%v are left, %v", works, err)
+	}
+}
+
+func TestRunSaysThatItWaits(t *testing.T) {
+	queue := quick(t)
+	program, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := queue.Wait(t.Context(), Work{Command: "make build"}, unheard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.AfterFunc(150*time.Millisecond, func() { _ = first.End() })
+	t.Setenv(actVariable, "inside")
+	var problems bytes.Buffer
+	if err := queue.Run(t.Context(), "", []string{program}, Streams{Errors: &problems}); err != nil {
+		t.Fatal(err)
+	}
+	for _, part := range []string{"waits. Now: make build, since ", "It starts now, after "} {
+		if !strings.Contains(problems.String(), part) {
+			t.Errorf("it said %q, want %q in it", problems.String(), part)
+		}
+	}
+	held, err := queue.Wait(t.Context(), Work{Command: "outer"}, unheard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = held.End() }()
+	t.Setenv(insideVariable, "1")
+	if err := queue.Run(t.Context(), "", []string{program}, Streams{}); err != nil {
+		t.Errorf("heavy work inside of heavy work gave %v", err)
+	}
+}

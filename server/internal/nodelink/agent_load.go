@@ -10,6 +10,14 @@ type AgentLoad struct {
 	MemoryInUse int64              `json:"memoryInUse"`
 	Sessions    []AgentSessionLoad `json:"sessions"`
 	Limit       *AgentLimitState   `json:"limit,omitempty"`
+	Heavy       []AgentHeavyWork   `json:"heavy,omitempty"`
+}
+
+type AgentHeavyWork struct {
+	SessionID string `json:"sessionId,omitempty"`
+	Command   string `json:"command"`
+	Runs      bool   `json:"runs,omitempty"`
+	ForMillis int64  `json:"forMillis"`
 }
 
 type AgentSessionLoad struct {

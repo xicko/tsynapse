@@ -1,6 +1,9 @@
 package processes
 
-import "time"
+import (
+	"os"
+	"time"
+)
 
 const markVariable = "AGENT_SESSION_ID"
 
@@ -18,3 +21,5 @@ type Member struct {
 func Mark(name string) string {
 	return markVariable + "=" + name
 }
+
+func OwnMark() string { return os.Getenv(markVariable) }

@@ -54,6 +54,9 @@ type run struct {
 	goOn        bool
 	asks        bool
 	deviceID    string
+
+	queueProgram string
+
 	withoutAuto string
 	planning    *atomic.Bool
 	attachments string

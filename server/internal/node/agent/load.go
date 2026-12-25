@@ -32,6 +32,7 @@ func (e *Executor) load(ctx context.Context, _ json.RawMessage, _ *nodelink.Stre
 		MemoryInUse: reading.Computer.MemoryInUse,
 		Sessions:    make([]nodelink.AgentSessionLoad, 0, len(reading.Shares)),
 		Limit:       e.limit.state(ctx),
+		Heavy:       e.heavyWork(),
 	}
 	for sessionID, share := range reading.Shares {
 		answer.Sessions = append(answer.Sessions, nodelink.AgentSessionLoad{

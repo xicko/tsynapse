@@ -16,7 +16,12 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-const askTimeout = 6 * time.Second
+const (
+	askTimeout = 6 * time.Second
+
+	heavyRuns  = "running"
+	heavyWaits = "waiting"
+)
 
 type Service struct {
 	queries *store.Queries
@@ -89,6 +94,14 @@ func (s *Service) describe(nodeID string, told nodelink.AgentLoad) ComputerLoad 
 	if told.Limit != nil {
 		held := HeldLimit(*told.Limit)
 		computer.Limit = &held
+	}
+	for _, work := range told.Heavy {
+		state := heavyWaits
+		if work.Runs {
+			state = heavyRuns
+		}
+		since := s.now().UTC().Add(-time.Duration(work.ForMillis) * time.Millisecond)
+		computer.Heavy = append(computer.Heavy, HeavyWork{SessionID: work.SessionID, Command: work.Command, State: state, Since: since})
 	}
 	computer.Processor.Agents = tenths(min(100, computer.Processor.Agents))
 	computer.Processor.Others = tenths(min(100-computer.Processor.Agents, max(0, told.Busy-computer.Processor.Agents)))

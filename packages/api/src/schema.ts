@@ -3372,6 +3372,8 @@ export interface components {
       readonly windows: string;
     };
     readonly ComputerLoad: {
+      /** @description The queue of heavy commands of that computer in its order, one of them runs at a time. Missing when it is empty */
+      readonly heavy?: readonly components['schemas']['HeavyWork'][];
       /** @description What holds there now. Missing when that computer does not limit agents */
       readonly limit?: components['schemas']['HeldLimit'];
       /** Format: date-time */
@@ -3849,6 +3851,22 @@ export interface components {
       readonly key: string;
       /** @description The same for every file of the group */
       readonly name: string;
+    };
+    readonly HeavyWork: {
+      /** @description The first words of it */
+      readonly command: string;
+      /**
+       * Format: uuid
+       * @description Missing when somebody started it outside of a session
+       */
+      readonly sessionId?: string;
+      /**
+       * Format: date-time
+       * @description When it began to run or to wait
+       */
+      readonly since: string;
+      /** @enum {string} */
+      readonly state: 'running' | 'waiting';
     };
     readonly HeldLimit: {
       /** @description True when the system has no exact limit, so agents work in short turns */
@@ -5306,6 +5324,7 @@ export type FoundAdbPort = components['schemas']['FoundADBPort'];
 export type FoundCard = components['schemas']['FoundCard'];
 export type GivenTrust = components['schemas']['GivenTrust'];
 export type GroupMembership = components['schemas']['GroupMembership'];
+export type HeavyWork = components['schemas']['HeavyWork'];
 export type HeldLimit = components['schemas']['HeldLimit'];
 export type HubComputer = components['schemas']['HubComputer'];
 export type HubDatabase = components['schemas']['HubDatabase'];

@@ -9,6 +9,7 @@ import { revealHidden } from '../text/plain-text';
 
 import { ComputerLimit } from './computer-limit';
 import { DivisionBar } from './division-bar';
+import { HeavyQueue } from './heavy-queue';
 import { memoryDivision, memoryShown, percentShown, processorDivision } from './load-words';
 
 function SessionRow({ sessionId, processor, memory }: SessionLoad) {
@@ -80,6 +81,7 @@ export function ComputerLoad({ name, load }: ComputerLoadProps) {
           ))}
         </Group>
       ) : null}
+      <HeavyQueue works={load.heavy ?? []} />
     </Section>
   );
 }

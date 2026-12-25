@@ -78,7 +78,7 @@ func (claude) launch(run run) (launch, error) {
 		"--settings", string(encoded),
 		"--permission-mode", run.claudeMode(),
 		"--disallowedTools", strings.Join(run.claudeOff(), ","),
-		"--append-system-prompt", joined(claudeInstructions, run.aboutComputers()),
+		"--append-system-prompt", joined(claudeInstructions, run.aboutComputers(), run.aboutHeavyWork()),
 	}
 	arguments = append(arguments, run.claudeCrew()...)
 	arguments = append(arguments, run.claudeOptions()...)

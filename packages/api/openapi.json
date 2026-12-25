@@ -2927,6 +2927,13 @@
       "ComputerLoad": {
         "additionalProperties": false,
         "properties": {
+          "heavy": {
+            "description": "The queue of heavy commands of that computer in its order, one of them runs at a time. Missing when it is empty",
+            "items": {
+              "$ref": "#/components/schemas/HeavyWork"
+            },
+            "type": "array"
+          },
           "limit": {
             "$ref": "#/components/schemas/HeldLimit",
             "description": "What holds there now. Missing when that computer does not limit agents"
@@ -4087,6 +4094,38 @@
           "key",
           "name",
           "count"
+        ],
+        "type": "object"
+      },
+      "HeavyWork": {
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "description": "The first words of it",
+            "type": "string"
+          },
+          "sessionId": {
+            "description": "Missing when somebody started it outside of a session",
+            "format": "uuid",
+            "type": "string"
+          },
+          "since": {
+            "description": "When it began to run or to wait",
+            "format": "date-time",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "running",
+              "waiting"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "command",
+          "state",
+          "since"
         ],
         "type": "object"
       },

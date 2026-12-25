@@ -49,6 +49,7 @@ func TestEachComputerTellsWhatItsAgentsAndEverythingElseTake(t *testing.T) {
 				{SessionID: build, Processor: 40.3, Memory: 3 * gigabyte, Processes: 12},
 				{SessionID: chat, Processor: 0.4, Memory: gigabyte, Processes: 1},
 			},
+			Heavy: []nodelink.AgentHeavyWork{{SessionID: build, Command: "make", Runs: true, ForMillis: 60_000}, {Command: "make test", ForMillis: 5000}},
 		},
 		attic: {Processors: 4, OverMillis: 500, Busy: 10, Memory: 8 * gigabyte, MemoryInUse: 2 * gigabyte},
 	}, map[string]error{cellar: nodelink.Errorf(nodelink.CodeUnknownMethod, "agent.load is not supported here")})
@@ -64,6 +65,12 @@ func TestEachComputerTellsWhatItsAgentsAndEverythingElseTake(t *testing.T) {
 	}
 	if want := (SessionLoad{SessionID: build, Processor: 40.3, Memory: 3 * gigabyte, Processes: 12}); busy.Sessions[0] != want {
 		t.Fatalf("a busy session is told as %+v", busy.Sessions[0])
+	}
+	if want := []HeavyWork{
+		{SessionID: build, Command: "make", State: "running", Since: now.Add(-time.Minute)},
+		{Command: "make test", State: "waiting", Since: now.Add(-5 * time.Second)},
+	}; !slices.Equal(busy.Heavy, want) || list.Items[1].Heavy != nil {
+		t.Fatalf("the heavy work is told as %+v", busy.Heavy)
 	}
 	if len(list.Problems) != 1 || list.Problems[0].NodeID != cellar || !list.Problems[0].Outdated {
 		t.Fatalf("the problems are %+v", list.Problems)

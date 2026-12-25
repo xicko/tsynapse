@@ -32,7 +32,7 @@ func joined(paragraphs ...string) string {
 }
 
 func (c *codexConversation) learnInstructions(then func()) {
-	about := c.run.aboutComputers()
+	about := joined(c.run.aboutComputers(), c.run.aboutHeavyWork())
 	if about == "" {
 		then()
 		return

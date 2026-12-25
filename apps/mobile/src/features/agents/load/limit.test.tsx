@@ -35,7 +35,7 @@ beforeEach(() => {
     ],
     problems: [],
   }));
-  hub.answer('put', '/agent-load-limits/desk', ({ body }) => {
+  hub.answer('put', '/agent-load-limits/{nodeId}', ({ body }) => {
     const { percent } = body as { percent?: number };
     const limit = { nodeId: 'desk', changedAt, ...(percent === undefined ? {} : { percent }) };
     limits = [limit];
@@ -105,7 +105,7 @@ test('it says where a limit is approximate and why it does not hold', async () =
 });
 
 test('a choice that the hub does not take goes back and says why', async () => {
-  hub.fail('put', '/agent-load-limits/desk', 500);
+  hub.fail('put', '/agent-load-limits/{nodeId}', 500);
   await open();
   fireEvent.press(await screen.findByRole('button', { name: 'Less for the agents of desk' }));
   expect(await screen.findByRole('alert')).toBeOnTheScreen();

@@ -1,0 +1,64 @@
+import type { HeavyWork } from '@tsynapse/api';
+import { Group, Row } from '@tsynapse/ui';
+import { Text, YStack } from 'tamagui';
+
+import { clockTime } from '@/time/format-time';
+import { useNow } from '@/time/use-now';
+
+import { openSession } from '../open-agent';
+import { useSession } from '../sessions/session-queries';
+import { revealHidden } from '../text/plain-text';
+
+const states = { running: 'Runs since', waiting: 'Waits since' } as const;
+
+type WorkRowProps = { readonly work: HeavyWork; readonly now: number };
+
+function SessionWork({ work, now, sessionId }: WorkRowProps & { readonly sessionId: string }) {
+  const { data: session } = useSession(sessionId);
+  const detail = [stateOf({ work, now }), session && revealHidden(session.title)];
+  return (
+    <Row
+      title={revealHidden(work.command)}
+      titleLines={2}
+      detail={detail.filter(Boolean).join(' · ')}
+      onPress={() => openSession(sessionId)}
+    />
+  );
+}
+
+const stateOf = ({ work: { state, since }, now }: WorkRowProps) =>
+  `${states[state]} ${clockTime(since, now)}`;
+
+function OwnWork({ work, now }: WorkRowProps) {
+  return (
+    <YStack px="$4" py="$2.5" gap="$0.5" borderTopWidth={1} borderColor="$borderColor">
+      <Text fontSize="$3" fontWeight="500" numberOfLines={2}>
+        {revealHidden(work.command)}
+      </Text>
+      <Text fontSize="$2" color="$textMuted">
+        {`${stateOf({ work, now })} · Not from an agent`}
+      </Text>
+    </YStack>
+  );
+}
+
+export function HeavyQueue({ works }: { readonly works: readonly HeavyWork[] }) {
+  const now = useNow();
+  if (works.length === 0) return null;
+  return (
+    <YStack gap="$2" testID="heavy-queue">
+      <Text px="$1" fontSize="$2" color="$textMuted">
+        Heavy work, one at a time
+      </Text>
+      <Group>
+        {works.map((work, place) =>
+          work.sessionId ? (
+            <SessionWork key={place} work={work} now={now} sessionId={work.sessionId} />
+          ) : (
+            <OwnWork key={place} work={work} now={now} />
+          ),
+        )}
+      </Group>
+    </YStack>
+  );
+}

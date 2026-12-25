@@ -54,6 +54,7 @@ type session struct {
 	withoutAuto   string
 	skills        givenSkills
 	limit         *limitKeeper
+	queueProgram  string
 
 	box     *outbox
 	hub     *hubLink
@@ -155,17 +156,15 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 		goOn:        request.GoOn,
 		asks:        request.Asks || request.Plans,
 		deviceID:    request.DeviceID,
-		planning:    planning,
-		report:      s,
-		live:        s,
-		limits:      s.limits,
-		skills:      s.skills,
-		decide:      s.decide,
-		crew:        s.openCrew(request),
-	}
-	release := func() {
-		s.closeCrew()
-		s.skills.giveBack()
+
+		queueProgram: s.queueProgram,
+
+		planning: planning,
+		report:   s,
+		live:     s,
+		limits:   s.limits,
+		skills:   s.skills,
+		decide:   s.decide,
 	}
 	settings.requests = newClaudeRequests(s.timing.hook, settings.consents)
 	launched, err := provider.launch(settings)
