@@ -1,6 +1,6 @@
 import type { AgentSession } from '@tsynapse/api';
 import { useIsFocused } from 'expo-router';
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { View } from 'tamagui';
 
 import { QueryView } from '@/queries/query-view';
@@ -16,6 +16,7 @@ import { ArrivingRow } from './arriving-row';
 import { EarlierHeader } from './earlier-header';
 import { LatestButton } from './latest-button';
 import { isStep, statusOf, type Step } from './steps/step';
+import { StepsFrom } from './steps/whole-step';
 import { useTimeline, type LoadedTimeline } from './timeline';
 import { TimelineList } from './timeline-list';
 import { gap } from './timeline-list-props';
@@ -108,6 +109,7 @@ function Output({ session, standsStill, from, timeline, end }: OutputProps) {
         ref={list}
         rows={rows}
         opensAt={from === undefined ? 'end' : 'start'}
+        follows={following}
         keyOf={keyOf}
         renderRow={renderRow}
         header={
@@ -139,7 +141,8 @@ function Output({ session, standsStill, from, timeline, end }: OutputProps) {
 
 export function SessionTimeline({ session, standsStill, from }: SessionTimelineProps) {
   const end = useFollowEnd(from === undefined);
-  const timeline = useTimeline(eventsOfSession(session.id), end.isFollowing, from);
+  const source = useMemo(() => eventsOfSession(session.id), [session.id]);
+  const timeline = useTimeline(source, end.isFollowing, from);
   const { newest, full } = timeline;
   const { refetch } = newest;
   const mayGoOn = end.following && full;
@@ -151,13 +154,15 @@ export function SessionTimeline({ session, standsStill, from }: SessionTimelineP
   return (
     <QueryView query={newest} loading="Loading output…" failed="Could not load the output">
       {() => (
-        <Output
-          session={session}
-          standsStill={standsStill}
-          from={from}
-          timeline={timeline}
-          end={end}
-        />
+        <StepsFrom value={source}>
+          <Output
+            session={session}
+            standsStill={standsStill}
+            from={from}
+            timeline={timeline}
+            end={end}
+          />
+        </StepsFrom>
       )}
     </QueryView>
   );

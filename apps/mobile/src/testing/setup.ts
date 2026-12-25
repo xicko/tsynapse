@@ -14,6 +14,7 @@ import { resetBattery } from './fake-battery';
 import { resetNetwork } from './fake-network';
 import { resetTailscaleCheck } from './fake-tailscale-check';
 
+jest.mock('@legendapp/list/react-native', () => jest.requireActual<object>('./fake-legend-list'));
 jest.mock('expo-battery', () => jest.requireActual<object>('./fake-battery'));
 jest.mock('expo-network', () => jest.requireActual<object>('./fake-network'));
 jest.mock('expo-tailscale-check', () => ({

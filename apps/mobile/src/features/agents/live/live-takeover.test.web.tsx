@@ -19,7 +19,9 @@ const live = createLiveBlocks();
 function List() {
   const [isStored, setIsStored] = useState(false);
   const { blocks } = useSyncExternalStore(live.subscribe, live.getState);
-  const row = isStored ? { live: 'a', event: stored } : { live: 'a', block: blocks[0] };
+  const row = isStored
+    ? { kind: 'live', live: 'a', event: stored }
+    : { kind: 'live', live: 'a', block: blocks[0] };
   return (
     <>
       <button onClick={() => setIsStored(true)} />
@@ -33,6 +35,7 @@ function List() {
         header={<></>}
         footer={<></>}
         opensAt="end"
+        follows
         onMoved={nothing}
         onHeld={held}
         onResized={nothing}

@@ -5,7 +5,11 @@ import { unwrap } from '@/hub/unwrap';
 
 import { agentKeys } from '../keys';
 
-type Range = { readonly after: number; readonly limit: number };
+type Range = {
+  readonly after: number;
+  readonly limit: number;
+  readonly steps: 'short' | 'whole';
+};
 
 type Kept = { readonly lastSequence: number; readonly removedThrough?: number };
 

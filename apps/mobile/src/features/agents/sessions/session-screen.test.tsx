@@ -171,7 +171,9 @@ describe('following a session', () => {
     agents.writeMany(session, 2 * catchUpSize + 40);
     await agents.wait(5_000);
     await hub.connect();
-    await waitFor(() => expect(sequences()).toEqual(range(11, 60 + 2 * catchUpSize + 40)));
+    await waitFor(() => expect(sequences().at(-1)).toBe(60 + 2 * catchUpSize + 40));
+    const first = 60 + 2 * catchUpSize - keptEvents + 1;
+    expect(sequences()).toEqual(range(first, 60 + 2 * catchUpSize + 40));
   });
 
   test('a page that fails in the middle of catching up leaves no gap', async () => {
@@ -193,7 +195,8 @@ describe('following a session', () => {
       return { items: events.slice(after, after + Number(query['limit'])) };
     });
     agents.announceEvents(session);
-    await waitFor(() => expect(sequences()).toEqual(range(11, 60 + 2 * catchUpSize)));
+    await waitFor(() => expect(sequences().at(-1)).toBe(60 + 2 * catchUpSize));
+    expect(sequences()).toEqual(range(60 + 2 * catchUpSize - keptEvents + 1, 60 + 2 * catchUpSize));
     expect(failures).toBe(1);
     const twice = `${60 + catchUpSize}+${catchUpSize}`;
     expect(askedRanges().slice(asked, asked + 3)).toEqual([`60+${catchUpSize}`, twice, twice]);

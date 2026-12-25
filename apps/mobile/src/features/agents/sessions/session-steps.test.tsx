@@ -132,6 +132,25 @@ describe('what an agent did', () => {
     expect(screen.getByText('fine')).toBeOnTheScreen();
   });
 
+  test('long output is asked for when the step is opened, and again after a failure', async () => {
+    const session = agents.session();
+    const output = { text: 'the start', shortened: true };
+    await show(session, started('a', 'run', 'make one'), ended('a', 'run', 'make one', output));
+    const reads = () => hub.requests.filter(({ query }) => query['steps'] === 'whole');
+    expect(reads()).toHaveLength(0);
+    hub.fail('get', '/agent-sessions/{sessionId}/events', 422, { detail: 'no' });
+    fireEvent.press(row(/Ran make one/));
+    expect(screen.getByText('the start')).toBeOnTheScreen();
+    expect(await screen.findByText('Could not load the rest.')).toBeOnTheScreen();
+    const [, stored] = agents.known.events.get(session.id) ?? [];
+    hub.answer('get', '/agent-sessions/{sessionId}/events', () => ({
+      items: stored ? [{ ...stored, text: 'the start and the end', shortened: false }] : [],
+    }));
+    fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('the start and the end')).toBeOnTheScreen();
+    expect(reads().at(-1)?.query).toMatchObject({ after: '1', limit: '1' });
+  });
+
   test('says which tool waits for a yes, and keeps who gave it', async () => {
     const session = agents.session({ state: 'waiting' });
     const asked = {

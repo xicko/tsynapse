@@ -8,6 +8,7 @@ import { useNow } from '@/time/use-now';
 
 import { EarlierHeader } from '../sessions/earlier-header';
 import { LatestButton } from '../sessions/latest-button';
+import { StepsFrom } from '../sessions/steps/whole-step';
 import { useTimeline, type LoadedTimeline } from '../sessions/timeline';
 import { TimelineList } from '../sessions/timeline-list';
 import { gap } from '../sessions/timeline-list-props';
@@ -91,6 +92,7 @@ function Steps({ sessionId, helper, task, helpers, timeline, end }: StepsProps) 
         ref={list}
         rows={timelineRows(events, { pageStarts })}
         opensAt="end"
+        follows={following}
         keyOf={keyOf}
         renderRow={renderRow}
         header={
@@ -135,7 +137,11 @@ export function HelperTimeline(props: HelperTimelineProps) {
 
   return (
     <QueryView query={newest} loading="Loading its steps…" failed="Could not load its steps">
-      {() => <Steps {...props} timeline={timeline} end={end} />}
+      {() => (
+        <StepsFrom value={source}>
+          <Steps {...props} timeline={timeline} end={end} />
+        </StepsFrom>
+      )}
     </QueryView>
   );
 }

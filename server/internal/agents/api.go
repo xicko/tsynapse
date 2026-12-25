@@ -179,6 +179,7 @@ type AgentEvent struct {
 	Attachments []AgentAttachment `json:"attachments,omitempty" nullable:"false" doc:"What went with a prompt, or with a message that was not delivered"`
 	Asked       *AgentAsked       `json:"asked,omitempty" doc:"A question or a plan that no longer waits, with its answer"`
 	HelperID    string            `json:"helperId,omitempty" format:"uuid" doc:"The helper that the agent started with this step"`
+	Shortened   bool              `json:"shortened,omitempty" doc:"True when the text or the detail of a step was cut because short steps were asked for"`
 }
 
 type AgentEventList struct {
@@ -189,6 +190,11 @@ type EventsInput struct {
 	PathInput
 	After int64 `query:"after" minimum:"0" doc:"Return events after this sequence"`
 	Limit int   `query:"limit" minimum:"1" maximum:"500" default:"200"`
+	StepsInput
+}
+
+type StepsInput struct {
+	Steps string `query:"steps" enum:"whole,short" default:"whole" doc:"With short, the input and the output of a tool end after 200 characters. Prompts and messages stay whole"`
 }
 
 type AgentApproval struct {

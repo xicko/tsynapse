@@ -5,40 +5,50 @@ import { useFollowEnd } from './use-follow-end';
 const place = (offset: number, content = 2_000) => ({ offset, viewport: 600, content });
 
 function followed() {
-  const scrollToEnd = jest.fn();
+  const stayAtEnd = jest.fn();
   const { result } = renderHook(() => useFollowEnd());
-  result.current.list.current = { scrollToEnd };
-  return { end: result, scrollToEnd };
+  result.current.list.current = { scrollToEnd: jest.fn(), stayAtEnd };
+  return { end: result, stayAtEnd };
 }
 
 test('what grows at the end is followed until the reader goes up', () => {
-  const { end, scrollToEnd } = followed();
+  const { end, stayAtEnd } = followed();
   act(() => void end.current.moved(place(1_400)));
   end.current.resized();
-  expect(scrollToEnd).toHaveBeenCalledTimes(1);
+  expect(stayAtEnd).toHaveBeenCalledTimes(1);
   act(() => void end.current.moved(place(1_300)));
   end.current.resized();
-  expect(scrollToEnd).toHaveBeenCalledTimes(1);
+  expect(stayAtEnd).toHaveBeenCalledTimes(1);
   expect(end.current.following).toBe(false);
 });
 
 test('a finger on the list is never pulled away', () => {
-  const { end, scrollToEnd } = followed();
+  const { end, stayAtEnd } = followed();
   act(() => void end.current.moved(place(1_400)));
   end.current.held(true);
   end.current.resized();
-  expect(scrollToEnd).not.toHaveBeenCalled();
+  expect(stayAtEnd).not.toHaveBeenCalled();
   act(() => void end.current.moved(place(1_390)));
   end.current.held(false);
   end.current.resized();
-  expect(scrollToEnd).not.toHaveBeenCalled();
+  expect(stayAtEnd).not.toHaveBeenCalled();
 });
 
 test('a list that was only touched goes on following', () => {
-  const { end, scrollToEnd } = followed();
+  const { end, stayAtEnd } = followed();
   act(() => void end.current.moved(place(1_400)));
   end.current.held(true);
   end.current.resized();
   end.current.held(false);
-  expect(scrollToEnd).toHaveBeenCalledTimes(1);
+  expect(stayAtEnd).toHaveBeenCalledTimes(1);
+});
+
+test('rows above that turn out smaller than expected are not taken for a reader who goes up', () => {
+  const { end, stayAtEnd } = followed();
+  act(() => void end.current.moved(place(39_400, 40_000)));
+  act(() => expect(end.current.moved(place(21_400, 22_000))).toBe(false));
+  act(() => expect(end.current.moved(place(400, 1_000))).toBe(false));
+  expect(end.current.following).toBe(true);
+  end.current.resized();
+  expect(stayAtEnd).toHaveBeenCalledTimes(1);
 });

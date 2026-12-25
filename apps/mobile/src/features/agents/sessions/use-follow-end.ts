@@ -6,7 +6,10 @@ import { useUnfoldedStore } from '../text/unfolded-store';
 const endZone = 40;
 const slack = 4;
 
-export type ListHandle = { readonly scrollToEnd: () => void };
+export type ListHandle = {
+  readonly scrollToEnd: () => void;
+  readonly stayAtEnd: () => void;
+};
 
 export type ListSize = { readonly viewport: number; readonly content: number };
 
@@ -22,7 +25,7 @@ export function placeOf({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>
 
 export function useFollowEnd(opensAtEnd = true) {
   const list = useRef<ListHandle>(null);
-  const known = useRef({ offset: 0, following: opensAtEnd, isHeld: false });
+  const known = useRef({ offset: 0, left: 0, following: opensAtEnd, isHeld: false });
   const [following, setFollowing] = useState(opensAtEnd);
 
   const follow = (next: boolean) => {
@@ -41,7 +44,7 @@ export function useFollowEnd(opensAtEnd = true) {
 
   const goOn = () => {
     const { following: isFollowing, isHeld } = known.current;
-    if (isFollowing && !isHeld) list.current?.scrollToEnd();
+    if (isFollowing && !isHeld) list.current?.stayAtEnd();
   };
 
   return {
@@ -50,8 +53,9 @@ export function useFollowEnd(opensAtEnd = true) {
     isFollowing: () => known.current.following,
     moved: ({ offset, viewport, content }: ScrollPlace): boolean => {
       const left = content - viewport - offset;
-      const movedUp = offset < known.current.offset - 1;
+      const movedUp = offset < known.current.offset - 1 && left > known.current.left + 1;
       known.current.offset = offset;
+      known.current.left = left;
       if (movedUp) follow(left <= slack);
       else if (left <= endZone) follow(true);
       return movedUp;

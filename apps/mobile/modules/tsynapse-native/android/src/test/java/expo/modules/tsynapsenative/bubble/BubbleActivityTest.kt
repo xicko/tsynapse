@@ -37,6 +37,8 @@ import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowSystemClock
 import java.time.Duration
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 private const val PATIENCE = 5_000L
 
@@ -110,8 +112,14 @@ class BubbleActivityTest {
   @Test
   fun `shows the newest messages and says that they were seen`() {
     sessions.says("prompt", "fix it").says("message", "Done \u202Eall")
+    val mayAnswer = CountDownLatch(1)
+    sessions.disturb = {
+      mayAnswer.await(PATIENCE, TimeUnit.MILLISECONDS)
+      null
+    }
     val bubble = expand()
     assertTrue(bubble.shows("Loading"))
+    mayAnswer.countDown()
     eventually("the messages are there") { bubble.shows("Done \\u{202E}all") }
     assertTrue(bubble.shows("fix it") && bubble.shows("You"))
     assertTrue(bubble.shows("Fix the tests") && bubble.shows("Finished, your turn"))

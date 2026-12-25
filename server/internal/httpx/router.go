@@ -8,13 +8,17 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humachi"
 	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/chi/v5/middleware"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/httperror"
 	"github.com/xicko/tsynapse/server/internal/identity"
 )
 
-const BasePath = "/api/v1"
+const (
+	BasePath         = "/api/v1"
+	compressionLevel = 5
+)
 
 type Options struct {
 	Version        string
@@ -46,6 +50,7 @@ func NewRouter(options Options) (http.Handler, huma.API) {
 			noteCallers(options.Heard),
 		)
 		guarded.Route(BasePath, func(versioned chi.Router) {
+			versioned.Use(middleware.Compress(compressionLevel, "application/json", "application/problem+json"))
 			api = humachi.New(versioned, apiConfig(options.Version, options.Logger))
 			if options.Events != nil {
 				versioned.Method(http.MethodGet, "/events", options.Events)

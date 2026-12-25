@@ -60,6 +60,7 @@ type HelperEventsInput struct {
 	HelperPathInput
 	After int64 `query:"after" minimum:"0" doc:"Return events after this sequence"`
 	Limit int   `query:"limit" minimum:"1" maximum:"500" default:"200"`
+	StepsInput
 }
 
 func (s *Service) registerHelpers(api huma.API) {
@@ -129,7 +130,7 @@ func (s *Service) listHelperEvents(ctx context.Context, input *HelperEventsInput
 	if err != nil {
 		return nil, err
 	}
-	return &core.Output[AgentEventList]{Body: AgentEventList{Items: items}}, nil
+	return &core.Output[AgentEventList]{Body: AgentEventList{Items: input.apply(items)}}, nil
 }
 
 func toHelper(row store.AgentHelper) AgentHelper {

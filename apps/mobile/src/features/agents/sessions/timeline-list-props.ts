@@ -13,6 +13,7 @@ export type TimelineListProps<Row> = {
   readonly ref: Ref<ListHandle>;
   readonly rows: readonly Row[];
   readonly opensAt: 'start' | 'end';
+  readonly follows: boolean;
   readonly keyOf: (row: Row) => string;
   readonly renderRow: (row: Row) => ReactElement;
   readonly header: ReactElement;

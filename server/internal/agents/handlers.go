@@ -224,6 +224,7 @@ func (s *Service) listEvents(ctx context.Context, input *EventsInput) (*core.Out
 		}
 		list.Items = append(list.Items, event)
 	}
+	list.Items = input.apply(list.Items)
 	return &core.Output[AgentEventList]{Body: list}, nil
 }
 

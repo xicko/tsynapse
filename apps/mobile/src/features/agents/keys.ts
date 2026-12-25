@@ -9,6 +9,8 @@ export const agentKeys = {
   search: (text: string) => ['agents', 'search', text],
   events: (sessionId: string) => ['agents', 'events', sessionId],
   eventsFrom: (sessionId: string, from: number) => ['agents', 'events', sessionId, 'from', from],
+  allEarlierEvents: (sessionId: string) => ['agents', 'earlier-events', sessionId],
+  step: (id: string, sequence: number) => ['agents', 'step', id, sequence],
   earlierEvents: (sessionId: string, before: number) => [
     'agents',
     'earlier-events',

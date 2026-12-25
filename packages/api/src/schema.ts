@@ -2340,6 +2340,8 @@ export interface components {
       readonly kind: 'prompt' | 'message' | 'tool' | 'result' | 'state' | 'error';
       /** Format: int64 */
       readonly sequence: number;
+      /** @description True when the text or the detail of a step was cut because short steps were asked for */
+      readonly shortened?: boolean;
       readonly text?: string;
       readonly tool?: string;
     };
@@ -5882,6 +5884,8 @@ export interface operations {
         /** @description Return events after this sequence */
         readonly after?: number;
         readonly limit?: number;
+        /** @description With short, the input and the output of a tool end after 200 characters. Prompts and messages stay whole */
+        readonly steps?: 'whole' | 'short';
       };
       readonly header?: never;
       readonly path: {
@@ -6019,6 +6023,8 @@ export interface operations {
         /** @description Return events after this sequence */
         readonly after?: number;
         readonly limit?: number;
+        /** @description With short, the input and the output of a tool end after 200 characters. Prompts and messages stay whole */
+        readonly steps?: 'whole' | 'short';
       };
       readonly header?: never;
       readonly path: {

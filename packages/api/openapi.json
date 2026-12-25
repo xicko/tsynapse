@@ -763,6 +763,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "shortened": {
+            "description": "True when the text or the detail of a step was cut because short steps were asked for",
+            "type": "boolean"
+          },
           "text": {
             "type": "string"
           },
@@ -8470,6 +8474,21 @@
               "minimum": 1,
               "type": "integer"
             }
+          },
+          {
+            "description": "With short, the input and the output of a tool end after 200 characters. Prompts and messages stay whole",
+            "explode": false,
+            "in": "query",
+            "name": "steps",
+            "schema": {
+              "default": "whole",
+              "description": "With short, the input and the output of a tool end after 200 characters. Prompts and messages stay whole",
+              "enum": [
+                "whole",
+                "short"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -8726,6 +8745,21 @@
               "maximum": 500,
               "minimum": 1,
               "type": "integer"
+            }
+          },
+          {
+            "description": "With short, the input and the output of a tool end after 200 characters. Prompts and messages stay whole",
+            "explode": false,
+            "in": "query",
+            "name": "steps",
+            "schema": {
+              "default": "whole",
+              "description": "With short, the input and the output of a tool end after 200 characters. Prompts and messages stay whole",
+              "enum": [
+                "whole",
+                "short"
+              ],
+              "type": "string"
             }
           }
         ],

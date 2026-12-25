@@ -27,6 +27,7 @@
     }
   },
   "dependencies": {
+    "@legendapp/list": "3.10.0",
     "@noble/hashes": "^2.5.1",
     "@tamagui/lucide-icons": "catalog:",
     "@tanstack/react-query": "^5.108.9",

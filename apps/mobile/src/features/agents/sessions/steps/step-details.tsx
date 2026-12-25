@@ -1,5 +1,6 @@
 import type { AgentEvent } from '@tsynapse/api';
-import { Text, YStack } from 'tamagui';
+import { Button } from '@tsynapse/ui';
+import { Text, XStack, YStack } from 'tamagui';
 
 import { clockTime } from '@/time/format-time';
 
@@ -8,6 +9,7 @@ import { PlainText } from '../../text/plain-text-view';
 
 import { DiffView } from './diff-view';
 import { changesOf, describe, statusOf, type Step } from './step';
+import { useWholeStep } from './whole-step';
 
 export function NoteLine({ note, now }: { readonly note: AgentEvent; readonly now: number }) {
   return (
@@ -56,7 +58,8 @@ function Part({ id, title, children }: PartProps) {
 
 type StepDetailsProps = { readonly id: string; readonly step: Step; readonly now: number };
 
-export function StepDetails({ id, step, now }: StepDetailsProps) {
+export function StepDetails({ id, step: known, now }: StepDetailsProps) {
+  const { step, failed: isCut, retry } = useWholeStep(known);
   const failed = statusOf(step) === 'failed';
   const changes = changesOf(step);
   return (
@@ -86,6 +89,16 @@ export function StepDetails({ id, step, now }: StepDetailsProps) {
       <Part id={`${id}:out`} title={failed ? 'Failed with' : 'Answer'}>
         {outputOf(step)}
       </Part>
+      {isCut ? (
+        <XStack items="center" gap="$2">
+          <Text role="alert" flex={1} fontSize="$1" color="$dangerText">
+            Could not load the rest.
+          </Text>
+          <Button look="ghost" onPress={retry}>
+            Try again
+          </Button>
+        </XStack>
+      ) : null}
     </YStack>
   );
 }

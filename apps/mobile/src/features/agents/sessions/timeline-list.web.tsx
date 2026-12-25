@@ -22,7 +22,10 @@ export function TimelineList<Row>({
 }: TimelineListProps<Row>) {
   const list = useRef<VirtualListHandle>(null);
 
-  useImperativeHandle(ref, () => ({ scrollToEnd: () => list.current?.scrollToEnd() }));
+  useImperativeHandle(ref, () => {
+    const scrollToEnd = () => list.current?.scrollToEnd();
+    return { scrollToEnd, stayAtEnd: scrollToEnd };
+  });
 
   const hold = useEffectEvent(onHeld);
 

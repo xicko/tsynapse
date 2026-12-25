@@ -25,12 +25,14 @@ function scrollTo(offset: number) {
 async function readEarlierEvents() {
   const session = agents.session();
   agents.writeMany(session, 1_000);
-  await agents.open(`/agents/${session.id}`);
+  await agents.open('/agents');
+  act(() => router.push(`/agents/${session.id}`));
   await screen.findByText('event 1000');
   await agents.hub.connect();
   scrollTo(end);
   scrollTo(300);
   await waitFor(() => expect(loadedEvents()).toBe(openingSize + earlierSize));
+  return session;
 }
 
 test('earlier events stay as long as somebody reads them', async () => {
@@ -59,5 +61,15 @@ test('they go some minutes after the page was left, which then shows its end', a
   await waitFor(() => expect(loadedEvents()).toBe(openingSize));
   act(() => router.back());
   expect(await screen.findByRole('button', { name: 'Show earlier' })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /new|Latest/ })).toBeNull();
+});
+
+test('a session that was left opens small and at its end', async () => {
+  const session = await readEarlierEvents();
+  act(() => router.back());
+  await agents.wait(1_000);
+  act(() => router.push(`/agents/${session.id}`));
+  await screen.findByText('event 1000');
+  expect(loadedEvents()).toBe(openingSize);
   expect(screen.queryByRole('button', { name: /new|Latest/ })).toBeNull();
 });

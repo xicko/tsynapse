@@ -1,4 +1,5 @@
 import type { AgentEvent, Api } from '@tsynapse/api';
+import { useEffect } from 'react';
 import {
   useInfiniteQuery,
   useQuery,
@@ -16,8 +17,8 @@ import type { TimelineSource } from './timeline-sources';
 export const openingSize = 50;
 export const earlierSize = 200;
 export const catchUpSize = 500;
-export const mostEvents = 2_000;
-export const keptEvents = 1_000;
+export const mostEvents = 600;
+export const keptEvents = 200;
 const checkInterval = 5_000;
 const earlierKeptFor = 60_000;
 
@@ -35,7 +36,7 @@ type Reader = {
 };
 
 async function readEvents({ api, source, signal }: Reader, after: number, limit: number) {
-  const { items } = await source.read(api, { after, limit }, signal);
+  const { items } = await source.read(api, { after, limit, steps: 'short' }, signal);
   return items;
 }
 
@@ -62,8 +63,8 @@ function isFull({ events }: Timeline, from: number | undefined): boolean {
   return events.length >= (from === undefined ? mostEvents : catchUpSize);
 }
 
-function newestOf({ before, removed, events }: Timeline): Timeline {
-  const kept = events.slice(-keptEvents);
+function newestOf({ before, removed, events }: Timeline, most = keptEvents): Timeline {
+  const kept = events.slice(-most);
   return { before: before + events.length - kept.length, removed, events: kept };
 }
 
@@ -129,8 +130,24 @@ function useEarlierEvents(source: TimelineSource, before: number, removed: numbe
   });
 }
 
+function useSmallAfterwards({ id, keyFrom }: TimelineSource, from: number | undefined) {
+  const queryClient = useQueryClient();
+  useEffect(
+    () => () => {
+      queryClient.removeQueries({ queryKey: agentKeys.allEarlierEvents(id) });
+      if (from !== undefined) return;
+      queryClient.setQueryData<Timeline>(
+        keyFrom(from),
+        (timeline) => timeline && newestOf(timeline, openingSize),
+      );
+    },
+    [queryClient, id, keyFrom, from],
+  );
+}
+
 export function useTimeline(source: TimelineSource, isFollowing: () => boolean, from?: number) {
   const queryClient = useQueryClient();
+  useSmallAfterwards(source, from);
   const newest = useNewestEvents(source, isFollowing, from);
   const { before = 0, removed = 0 } = newest.data ?? {};
   const earlier = useEarlierEvents(source, before, removed);
