@@ -18,11 +18,13 @@ export function LevelMeter() {
   const level = useSharedValue(0);
 
   useEffect(() => {
+    let shown: number | undefined;
     let loudest = 0;
     let heard = 0;
     return onLevel((share) => {
       if (!isCalm) {
-        level.set(withTiming(share, glide));
+        if (share !== shown) level.set(withTiming(share, glide));
+        shown = share;
         return;
       }
       loudest = Math.max(loudest, share);
