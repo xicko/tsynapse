@@ -1,0 +1,32 @@
+package agent
+
+import "sync"
+
+func (e *Executor) shutDown(running []*session, reason string) {
+	var group sync.WaitGroup
+	for _, session := range running {
+		group.Go(func() {
+			session.shutDown(reason)
+			<-session.done
+		})
+	}
+	group.Wait()
+}
+
+func (e *Executor) Close() {
+	e.mutex.Lock()
+	e.closed = true
+	e.mutex.Unlock()
+	e.shutDown(e.running(), shutdownReason)
+	if e.tracker != nil {
+		e.tracker.close()
+	}
+	e.mutex.Lock()
+	defer e.mutex.Unlock()
+	for _, box := range e.boxes {
+		box.close()
+	}
+	if e.state != nil {
+		_ = e.state.Close()
+	}
+}

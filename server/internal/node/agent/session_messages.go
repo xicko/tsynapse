@@ -98,6 +98,39 @@ func (s *session) isAtRest() bool {
 }
 
 func (s *session) send(said prompt) error {
+	s.beginTurn(said.text)
+	err := s.hand(said)
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	if s.state != stateWorking {
+		s.noteTurn(false)
+	}
+	return err
+}
+
+func (s *session) beginTurn(prompt string) {
+	s.mutex.Lock()
+	begins := !s.inTurn && s.ending == "" && s.conversation != nil && !s.isHalting()
+	s.inTurn = s.inTurn || begins
+	s.mutex.Unlock()
+	if begins {
+		s.tracker.turnBegins(s.id, prompt, true)
+	}
+}
+
+func (s *session) noteTurn(isOn bool) {
+	if s.inTurn == isOn {
+		return
+	}
+	s.inTurn = isOn
+	if isOn {
+		s.tracker.turnBegins(s.id, "", false)
+		return
+	}
+	s.tracker.turnEnds(s.id)
+}
+
+func (s *session) hand(said prompt) error {
 	s.mutex.Lock()
 	if s.ending != "" || s.conversation == nil {
 		s.mutex.Unlock()

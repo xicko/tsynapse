@@ -38,6 +38,7 @@ type File struct {
 	Binary  bool
 	Large   bool
 	Now     Mark
+	Content string
 }
 
 type Changes struct {
@@ -50,6 +51,7 @@ func (p Program) Changes(ctx context.Context, directory string, baseline Baselin
 	if err != nil {
 		return Changes{}, err
 	}
+	defer view.leave()
 	created, nested, large, err := view.created(ctx, baseline)
 	if err != nil {
 		return Changes{}, err
@@ -100,10 +102,15 @@ func isRefusal(err error) bool {
 func (p Program) view(directory string, baseline Baseline) (private, error) {
 	inside := p.inPrivate(directory, baseline.Folder, baseline.Top)
 	view := inside.viewing()
+	view.leave()
 	if err := copyIndex(inside.indexPath(), view.indexPath()); err != nil {
 		return private{}, err
 	}
 	return view, nil
+}
+
+func (p private) leave() {
+	_ = errors.Join(dropIndex(p.indexPath()), dropIndex(p.indexPath()+lockEnding))
 }
 
 func (p private) created(ctx context.Context, baseline Baseline, only ...string) (created, nested []string, large []File, err error) {
@@ -159,7 +166,7 @@ func (p private) complete(file *File, baseline Baseline) bool {
 	}
 	before, wasLarge := baseline.Large[file.Path]
 	switch {
-	case err == nil && wasLarge && before == file.Now:
+	case err == nil && wasLarge && before.isSame(file.Now):
 		return false
 	case wasLarge:
 		file.Added, file.Removed, file.Large = 0, 0, true
@@ -191,7 +198,7 @@ func parseChanges(fields []string) ([]File, error) {
 			if len(parts) != 5 {
 				return nil, errors.New("git listed changes in an unknown way")
 			}
-			file := File{Path: take(), Kind: kindOf(parts[4])}
+			file := File{Path: take(), Kind: kindOf(parts[4]), Content: parts[3]}
 			if file.Kind == Moved {
 				file.From, file.Path = file.Path, take()
 			}
@@ -236,14 +243,11 @@ func kindOf(status string) Kind {
 }
 
 func (p Program) Diff(ctx context.Context, directory string, baseline Baseline, path, from string) ([]string, error) {
-	paths := []string{path}
-	if from != "" {
-		paths = append(paths, from)
+	paths, err := pathsOf(path, from)
+	if err != nil {
+		return nil, err
 	}
 	for _, asked := range paths {
-		if asked == "." || strings.ContainsRune(asked, 0) || !filepath.IsLocal(filepath.FromSlash(asked)) {
-			return nil, ErrPath
-		}
 		details, err := os.Lstat(filepath.Join(baseline.Folder, filepath.FromSlash(asked)))
 		_, wasLarge := baseline.Large[asked]
 		if wasLarge || (err == nil && (details.IsDir() || details.Size() > FileLimit)) {
@@ -254,6 +258,7 @@ func (p Program) Diff(ctx context.Context, directory string, baseline Baseline, 
 	if err != nil {
 		return nil, err
 	}
+	defer view.leave()
 	created, _, _, err := view.created(ctx, baseline, paths...)
 	if err != nil {
 		return nil, err
@@ -267,6 +272,19 @@ func (p Program) Diff(ctx context.Context, directory string, baseline Baseline, 
 		return nil, fmt.Errorf("compare a file with its beginning: %w", err)
 	}
 	return hunks(string(output)), nil
+}
+
+func pathsOf(path, from string) ([]string, error) {
+	paths := []string{path}
+	if from != "" {
+		paths = append(paths, from)
+	}
+	for _, asked := range paths {
+		if asked == "." || strings.ContainsRune(asked, 0) || !filepath.IsLocal(filepath.FromSlash(asked)) {
+			return nil, ErrPath
+		}
+	}
+	return paths, nil
 }
 
 func hunks(patch string) []string {

@@ -264,6 +264,10 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodAgentDiff:    e.diff,
 		nodelink.MethodAgentGone:    e.gone,
 
+		nodelink.MethodAgentTurns:       e.turns,
+		nodelink.MethodAgentTurnChanges: e.turnChanges,
+		nodelink.MethodAgentTurnDiff:    e.turnDiff,
+
 		nodelink.MethodAgentBranches:       e.branches,
 		nodelink.MethodAgentStartWorktree:  e.start,
 		nodelink.MethodAgentRemoveWorktree: e.removeWorktree,
@@ -432,7 +436,7 @@ func (e *Executor) register(request nodelink.AgentStart, directory string) (*ses
 	}
 	box.startAfter(request.LastEvent)
 	opened := newSession(request.SessionID, request.Run, box, e.hub, e.timing.with(request.AnswerSeconds), e.logger)
-	opened.directory = directory
+	opened.directory, opened.tracker = directory, e.tracker
 	opened.answerSeconds = request.AnswerSeconds
 	board, leave := e.live.join(request.SessionID)
 	opened.live = board
@@ -512,30 +516,4 @@ func (e *Executor) running() []*session {
 	e.mutex.Lock()
 	defer e.mutex.Unlock()
 	return slices.Collect(maps.Values(e.sessions))
-}
-
-func (e *Executor) shutDown(running []*session, reason string) {
-	var group sync.WaitGroup
-	for _, session := range running {
-		group.Go(func() {
-			session.shutDown(reason)
-			<-session.done
-		})
-	}
-	group.Wait()
-}
-
-func (e *Executor) Close() {
-	e.mutex.Lock()
-	e.closed = true
-	e.mutex.Unlock()
-	e.shutDown(e.running(), shutdownReason)
-	e.mutex.Lock()
-	defer e.mutex.Unlock()
-	for _, box := range e.boxes {
-		box.close()
-	}
-	if e.state != nil {
-		_ = e.state.Close()
-	}
 }

@@ -42,10 +42,17 @@ type tracker struct {
 	program  func(ctx context.Context) (git.Program, error)
 	patience time.Duration
 	logger   *slog.Logger
-	turns    chan struct{}
+	lanes    chan struct{}
 
-	mutex sync.Mutex
-	held  map[string]chan struct{}
+	background context.Context
+	cancel     context.CancelFunc
+	group      sync.WaitGroup
+
+	mutex  sync.Mutex
+	held   map[string]chan struct{}
+	noting map[string]chan struct{}
+	paces  map[string]pace
+	closed bool
 }
 
 func openTracker(state *os.Root, directory string, program func(ctx context.Context) (git.Program, error), patience time.Duration, logger *slog.Logger) (*tracker, error) {
@@ -56,9 +63,11 @@ func openTracker(state *os.Root, directory string, program func(ctx context.Cont
 	if err != nil {
 		return nil, fmt.Errorf("find the folder for changes: %w", err)
 	}
+	background, cancel := context.WithCancel(context.Background())
 	return &tracker{
 		state: state, base: base, program: program, patience: patience, logger: logger,
-		turns: make(chan struct{}, comparedAtOnce), held: map[string]chan struct{}{},
+		lanes: make(chan struct{}, comparedAtOnce), background: background, cancel: cancel,
+		held: map[string]chan struct{}{}, noting: map[string]chan struct{}{}, paces: map[string]pace{},
 	}, nil
 }
 
@@ -91,11 +100,11 @@ func (t *tracker) hold(ctx context.Context, sessionID string) (release func(), e
 	if err := enter(ctx, lock); err != nil {
 		return nil, err
 	}
-	if err := enter(ctx, t.turns); err != nil {
+	if err := enter(ctx, t.lanes); err != nil {
 		<-lock
 		return nil, err
 	}
-	return func() { <-t.turns; <-lock }, nil
+	return func() { <-t.lanes; <-lock }, nil
 }
 
 func (t *tracker) begin(ctx context.Context, sessionID, folder string) {
@@ -123,6 +132,10 @@ func (t *tracker) begin(ctx context.Context, sessionID, folder string) {
 	}
 	if err := t.save(sessionID, begun); err != nil {
 		t.logger.Warn("the beginning of a session is not kept", "session", sessionID, "error", withoutPath(err))
+	} else if begun.Obstacle == "" {
+		if err := t.firstSnapshot(sessionID, begun.Baseline); err != nil {
+			t.logger.Warn("the turns of a session are not kept apart", "session", sessionID, "error", withoutPath(err))
+		}
 	}
 	t.tidy(sessionID)
 }
@@ -242,5 +255,6 @@ func (t *tracker) forget(ctx context.Context, sessionID string) error {
 	t.mutex.Lock()
 	defer t.mutex.Unlock()
 	delete(t.held, sessionID)
+	delete(t.paces, sessionID)
 	return nil
 }

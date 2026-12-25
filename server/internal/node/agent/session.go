@@ -49,6 +49,7 @@ type session struct {
 	answerSeconds int64
 	attachments   *attachments
 	limits        *limitBoard
+	tracker       *tracker
 
 	box     *outbox
 	hub     *hubLink
@@ -69,6 +70,7 @@ type session struct {
 
 	mutex        sync.Mutex
 	state        string
+	inTurn       bool
 	ending       string
 	reason       string
 	interrupted  bool
@@ -226,6 +228,7 @@ func (s *session) conclude(process *process) {
 		s.add(nodelink.AgentEvent{Kind: "error", Text: missingReason}, true)
 	}
 	s.tellOfLostWork()
+	s.noteTurn(false)
 	ending, reason := s.ending, s.reason
 	if ending == "" && s.state != stateIdle {
 		ending, reason = stateFailed, endedReason
@@ -327,6 +330,7 @@ func (s *session) enter(state string) {
 		return
 	}
 	s.state = state
+	s.noteTurn(state == stateWorking)
 	event := nodelink.AgentEvent{Kind: "state", State: state}
 	if state == stateIdle && !s.isHalting() && !s.limited.IsZero() {
 		until := s.limited

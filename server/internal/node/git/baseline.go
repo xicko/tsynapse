@@ -14,6 +14,7 @@ import (
 const (
 	storedLimit = 100 << 20
 	folderMark  = "/"
+	newMark     = "? "
 )
 
 var ErrIgnored = errors.New("the repository ignores the folder")
@@ -31,10 +32,15 @@ type Baseline struct {
 type Mark struct {
 	Size    int64 `json:"size"`
 	Changed int64 `json:"changed"`
+	Known   bool  `json:"known,omitempty"`
 }
 
 func markOf(details fs.FileInfo) Mark {
 	return Mark{Size: details.Size(), Changed: details.ModTime().UnixNano()}
+}
+
+func (m Mark) isSame(other Mark) bool {
+	return m.Size == other.Size && m.Changed == other.Changed
 }
 
 func (p Program) Begin(ctx context.Context, directory, folder string) (Baseline, error) {
@@ -59,12 +65,18 @@ func (p Program) Begin(ctx context.Context, directory, folder string) (Baseline,
 	}
 	baseline := Baseline{
 		Folder: place.Folder, Top: place.Top, Prefix: place.prefix, Format: place.format,
-		Taken: time.Now().UTC().Truncate(time.Second), Large: map[string]Mark{},
+		Taken: time.Now().UTC().Truncate(time.Second),
 	}
-	if err := inside.store(ctx, &baseline); err != nil {
+	left, err := inside.store(ctx)
+	if err != nil {
 		return Baseline{}, err
 	}
-	return baseline, nil
+	if err := inside.settle(ctx); err != nil {
+		return Baseline{}, err
+	}
+	baseline.Large = left.large
+	baseline.Tree, err = inside.writeTree(ctx)
+	return baseline, err
 }
 
 func onlyIf(holds bool, err error) error {
@@ -99,21 +111,34 @@ func (p private) ignoresFolder(ctx context.Context) (bool, error) {
 	return err == nil, err
 }
 
-func (p private) store(ctx context.Context, baseline *Baseline) error {
-	output, err := p.run(ctx, nil, "ls-files", "-z", "--modified", "--deleted", "--others", "--exclude-standard")
+type leftOut struct {
+	large  map[string]Mark
+	nested []string
+}
+
+func (p private) store(ctx context.Context) (leftOut, error) {
+	output, err := p.run(ctx, nil, "ls-files", "-z", "-t", "--modified", "--deleted", "--others", "--exclude-standard")
 	if err != nil {
-		return fmt.Errorf("look for changed files: %w", err)
+		return leftOut{}, fmt.Errorf("look for changed files: %w", err)
 	}
+	left := leftOut{large: map[string]Mark{}}
 	var kept []string
 	stored := int64(0)
-	for _, path := range distinct(records(output)) {
-		if strings.HasSuffix(path, folderMark) {
+	for _, record := range distinct(records(output)) {
+		path, isNew := strings.CutPrefix(record, newMark)
+		if !isNew {
+			_, path, _ = strings.Cut(record, " ")
+		}
+		if folder, isFolder := strings.CutSuffix(path, folderMark); isFolder {
+			left.nested = append(left.nested, folder)
 			continue
 		}
 		details, err := os.Lstat(filepath.Join(p.folder, filepath.FromSlash(path)))
 		if err == nil && details.Mode().IsRegular() {
 			if details.Size() > FileLimit || stored+details.Size() > storedLimit {
-				baseline.Large[path] = markOf(details)
+				mark := markOf(details)
+				mark.Known = !isNew
+				left.large[path] = mark
 				continue
 			}
 			stored += details.Size()
@@ -121,19 +146,19 @@ func (p private) store(ctx context.Context, baseline *Baseline) error {
 		kept = append(kept, path)
 	}
 	if len(kept) > 0 {
-		if _, err := p.run(ctx, joined(kept), "update-index", "-z", "--add", "--remove", "--replace", "--stdin"); err != nil {
-			return fmt.Errorf("keep the state of changed files: %w", err)
+		if _, err := p.run(ctx, joined(distinct(kept)), "update-index", "-z", "--add", "--remove", "--replace", "--stdin"); err != nil {
+			return leftOut{}, fmt.Errorf("keep the state of changed files: %w", err)
 		}
 	}
-	if err := p.settle(ctx); err != nil {
-		return err
-	}
+	return left, nil
+}
+
+func (p private) writeTree(ctx context.Context) (string, error) {
 	tree, err := p.run(ctx, nil, "write-tree", "--missing-ok")
 	if err != nil {
-		return fmt.Errorf("keep the state of a folder: %w", err)
+		return "", fmt.Errorf("keep the state of a folder: %w", err)
 	}
-	baseline.Tree = strings.TrimSpace(string(tree))
-	return nil
+	return strings.TrimSpace(string(tree)), nil
 }
 
 func (p private) settle(ctx context.Context) error {

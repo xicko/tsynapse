@@ -28,19 +28,29 @@ var kindNames = map[git.Kind]string{
 	git.Moved:   kindMove,
 }
 
-var errSlow = nodelink.Errorf(nodelink.CodeUnavailable, "the repository of this session answers too slowly")
+var (
+	errSlow      = nodelink.Errorf(nodelink.CodeUnavailable, "the repository of this session answers too slowly")
+	errNoSession = nodelink.Errorf(nodelink.CodeInvalid, "the session is not valid")
+)
 
 func (e *Executor) changes(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 	var asked nodelink.AgentChangesAsk
 	if err := json.Unmarshal(body, &asked); err != nil || !isPlainID(asked.SessionID) {
-		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the session is not valid")
+		return nil, errNoSession
 	}
+	return e.compared(ctx, asked.SessionID, func(ctx context.Context, program git.Program, baseline git.Baseline) (git.Changes, time.Time, error) {
+		found, err := program.Changes(ctx, e.tracker.folderOf(asked.SessionID), baseline)
+		return found, baseline.Taken, err
+	})
+}
+
+func (e *Executor) compared(ctx context.Context, sessionID string, compare func(ctx context.Context, program git.Program, baseline git.Baseline) (git.Changes, time.Time, error)) (any, error) {
 	ctx, cancel := context.WithTimeout(ctx, comparePatience)
 	defer cancel()
 	var found git.Changes
-	known, err := e.compareFolder(ctx, asked.SessionID, func(program git.Program, baseline git.Baseline) error {
-		changes, err := program.Changes(ctx, e.tracker.folderOf(asked.SessionID), baseline)
-		found = changes
+	var since time.Time
+	known, err := e.compareFolder(ctx, sessionID, func(program git.Program, baseline git.Baseline) (err error) {
+		found, since, err = compare(ctx, program, baseline)
 		return err
 	})
 	var refused *nodelink.Error
@@ -48,11 +58,11 @@ func (e *Executor) changes(ctx context.Context, body json.RawMessage, _ *nodelin
 	case errors.As(err, &refused):
 		return nil, refused
 	case err != nil:
-		return nodelink.AgentChanges{Obstacle: e.obstacle(asked.SessionID, err), Since: known.Baseline.Taken}, nil
+		return nodelink.AgentChanges{Obstacle: e.obstacle(sessionID, err), Since: known.Baseline.Taken}, nil
 	case known.Obstacle != "":
 		return nodelink.AgentChanges{Obstacle: known.Obstacle}, nil
 	}
-	return listed(found, known.Baseline.Taken), nil
+	return listed(found, since), nil
 }
 
 func (e *Executor) obstacle(sessionID string, err error) string {
@@ -107,7 +117,7 @@ func listed(found git.Changes, since time.Time) nodelink.AgentChanges {
 		}
 		shown := nodelink.AgentChangedFile{
 			Kind: kindNames[file.Kind], Path: file.Path, From: file.From, Added: file.Added, Removed: file.Removed,
-			Version: fmt.Sprintf("%x.%x", file.Now.Changed, file.Now.Size),
+			Version: versionOf(file),
 		}
 		switch {
 		case file.Large:
@@ -120,17 +130,29 @@ func listed(found git.Changes, since time.Time) nodelink.AgentChanges {
 	return answer
 }
 
+func versionOf(file git.File) string {
+	if file.Now == (git.Mark{}) {
+		return file.Content
+	}
+	return fmt.Sprintf("%x.%x", file.Now.Changed, file.Now.Size)
+}
+
 func (e *Executor) diff(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 	var asked nodelink.AgentDiff
 	if err := json.Unmarshal(body, &asked); err != nil || !isPlainID(asked.SessionID) {
-		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the session is not valid")
+		return nil, errNoSession
 	}
+	return e.comparedFile(ctx, asked, func(ctx context.Context, program git.Program, baseline git.Baseline) ([]string, error) {
+		return program.Diff(ctx, e.tracker.folderOf(asked.SessionID), baseline, asked.Path, asked.From)
+	})
+}
+
+func (e *Executor) comparedFile(ctx context.Context, asked nodelink.AgentDiff, compare func(ctx context.Context, program git.Program, baseline git.Baseline) ([]string, error)) (any, error) {
 	ctx, cancel := context.WithTimeout(ctx, comparePatience)
 	defer cancel()
 	var lines []string
-	known, err := e.compareFolder(ctx, asked.SessionID, func(program git.Program, baseline git.Baseline) error {
-		found, err := program.Diff(ctx, e.tracker.folderOf(asked.SessionID), baseline, asked.Path, asked.From)
-		lines = found
+	known, err := e.compareFolder(ctx, asked.SessionID, func(program git.Program, baseline git.Baseline) (err error) {
+		lines, err = compare(ctx, program, baseline)
 		return err
 	})
 	var refused *nodelink.Error
