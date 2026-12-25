@@ -38,6 +38,7 @@ type Summary struct {
 	Files     int
 	Lost      []uuid.UUID
 	Unsaved   []string
+	LeftOut   []string
 }
 
 type snapshot struct {
@@ -144,7 +145,11 @@ func (s *snapshot) describe(ctx context.Context) error {
 	if len(applied) == 0 {
 		return errors.New("the database is empty, start the hub once before the first backup")
 	}
-	if err := database.CheckVersions(applied); err != nil {
+	breaking, err := database.BreakingVersions(ctx, s)
+	if err != nil {
+		return err
+	}
+	if err := database.CheckVersions(applied, breaking); err != nil {
 		return err
 	}
 	queries := store.New(s)
@@ -164,6 +169,7 @@ func (s *snapshot) describe(ctx context.Context) error {
 		Version:     s.summary.Version,
 		CreatedAt:   s.summary.CreatedAt,
 		Migrations:  applied,
+		Breaking:    breaking,
 		FileStoreID: storeID.String(),
 		Tables:      tables,
 		Unsaved:     s.summary.Unsaved,

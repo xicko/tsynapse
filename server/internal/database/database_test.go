@@ -84,11 +84,37 @@ func TestADatabaseOfANewerVersionIsRecognised(t *testing.T) {
 	if err := database.CheckFits(t.Context(), url); err != nil {
 		t.Fatalf("CheckFits() = %v for the database of this version", err)
 	}
-	newer := fstest.MapFS{"29990101000100_newer.sql": {Data: []byte("-- +goose Up\nSELECT 1;\n")}}
-	if err := database.Apply(t.Context(), url, newer); err != nil {
+	apply := func(name, statement string) {
+		t.Helper()
+		if err := database.Apply(t.Context(), url, fstest.MapFS{name: {Data: []byte("-- +goose Up\n" + statement)}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	apply("29990101000100_harmless.sql", "CREATE TABLE later (id integer);\n")
+	if err := errors.Join(database.CheckFits(t.Context(), url), database.Migrate(t.Context(), url)); err != nil {
+		t.Fatalf("a migration that only adds stops this version: %v", err)
+	}
+	apply("29990101000200_breaking.sql", "INSERT INTO breaking_migrations (version) VALUES (29990101000200);\n")
+	if err := database.CheckFits(t.Context(), url); !errors.Is(err, database.ErrNewer) {
+		t.Fatalf("CheckFits() = %v, want ErrNewer", err)
+	}
+}
+
+func TestADatabaseWithAnotherHistoryIsRefused(t *testing.T) {
+	t.Parallel()
+	const joined = 29990101000000
+	if err := database.CheckVersions([]int64{joined}, nil); !errors.Is(err, database.ErrNewer) {
+		t.Fatalf("CheckVersions() = %v, want ErrNewer for a database that lacks every known migration", err)
+	}
+}
+
+func TestADatabaseWithoutMarksCountsEveryMigrationAsBreaking(t *testing.T) {
+	t.Parallel()
+	pool := databasetest.New(t)
+	if _, err := pool.Exec(t.Context(), "DROP TABLE breaking_migrations; INSERT INTO goose_db_version (version_id, is_applied) VALUES (29990101000000, true)"); err != nil {
 		t.Fatal(err)
 	}
-	if err := database.CheckFits(t.Context(), url); !errors.Is(err, database.ErrNewer) {
+	if err := database.CheckFits(t.Context(), pool.Config().ConnString()); !errors.Is(err, database.ErrNewer) {
 		t.Fatalf("CheckFits() = %v, want ErrNewer", err)
 	}
 }

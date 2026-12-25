@@ -47,6 +47,7 @@ type manifest struct {
 	Version     string    `json:"version"`
 	CreatedAt   time.Time `json:"createdAt"`
 	Migrations  []int64   `json:"migrations"`
+	Breaking    []int64   `json:"breaking,omitempty"`
 	FileStoreID string    `json:"fileStoreId"`
 	Tables      []table   `json:"tables"`
 	Contents    string    `json:"contents,omitempty"`

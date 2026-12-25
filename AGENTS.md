@@ -73,7 +73,7 @@ pnpm verify           # everything the workflows run, the gate before a merge
 - **Lists use cursors**: `limit` and `cursor` in, `items` and `nextCursor` out.
 - **Timestamps are RFC 3339 in UTC.** IDs are UUIDv7, except Tailscale's own device ids.
 - **The caller is whoever Tailscale says it is.** Take it from `identity.FromContext`. Never trust a forwarding header, a body field or a query parameter for identity.
-- **The schema changes only through migrations** in `server/internal/database/migrations`, named `<timestamp>_<feature>_<what>.sql`. Never edit a migration that is on `main`.
+- **The schema changes only through migrations** in `server/internal/database/migrations`, named `<timestamp>_<feature>_<what>.sql`. Never edit a migration that is on `main`. When the version before cannot run after it, because it drops, renames or tightens something, it also has `INSERT INTO breaking_migrations (version) VALUES (<its own timestamp>);`. A test finds the usual cases. Better: add now, and drop when no served version needs it any more.
 - **SQL goes through sqlc.** Queries live in the feature's `queries.sql`.
 - **A feature package imports no other feature package.** It takes a small interface from `internal/core` instead, and `internal/hub` wires them.
 - **Tests run against real Postgres** through `databasetest.New(t)`. External services sit behind an interface with a fake.

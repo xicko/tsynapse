@@ -191,7 +191,7 @@ An iPhone only says that it is older than the hub.
 ~/tsynapse/hub.sh back
 ```
 
-This starts the version before the last update and keeps the data. The computers go back too, to the program that each of them kept. If the update changed the database, the older version cannot read it. The script says so and changes nothing. Then you can go back together with the data from before the update:
+This starts the version before the last update and keeps the data. The computers go back too, to the program that each of them kept. Most updates only add something to the database, and the older version works with that. If an update changed what the older version needs, the script says so and changes nothing. Then you can go back together with the data from before the update:
 
 ```bash
 ~/tsynapse/hub.sh back --restore

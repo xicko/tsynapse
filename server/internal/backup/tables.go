@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"slices"
-	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -12,11 +11,7 @@ import (
 )
 
 func (t table) identifier() string {
-	columns := make([]string, 0, len(t.Columns))
-	for _, column := range t.Columns {
-		columns = append(columns, pgx.Identifier{column}.Sanitize())
-	}
-	return pgx.Identifier{"public", t.Name}.Sanitize() + " (" + strings.Join(columns, ", ") + ")"
+	return t.sanitized() + " (" + t.eachColumn("", "") + ")"
 }
 
 func connectionSettings(url string) (*pgx.ConnConfig, error) {

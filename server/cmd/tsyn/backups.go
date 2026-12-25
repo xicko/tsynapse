@@ -160,6 +160,9 @@ func tellRestored(restored backup.Summary) {
 	if len(restored.Lost) > 0 {
 		tell("%d files are not back, because their content is gone or damaged", len(restored.Lost))
 	}
+	if len(restored.LeftOut) > 0 {
+		tell("a newer version saved this backup. What this version does not know is left out: %s", strings.Join(restored.LeftOut, ", "))
+	}
 	if len(restored.Unsaved) > 0 {
 		tell("a backup never holds the settings in hub.env and the keys. The hub that saved this one had these, check that this one has them too: %s", strings.Join(restored.Unsaved, ", "))
 	}

@@ -109,6 +109,12 @@ func TestMigrateRefusesADatabaseOfANewerVersion(t *testing.T) {
 	if _, err := connection.Exec(t.Context(), "INSERT INTO goose_db_version (version_id, is_applied) VALUES (29990101000000, true)"); err != nil {
 		t.Fatal(err)
 	}
+	if err := migrate(); err != nil {
+		t.Fatalf("migrate = %v after a migration that says nothing", err)
+	}
+	if _, err := connection.Exec(t.Context(), "INSERT INTO breaking_migrations (version) VALUES (29990101000000)"); err != nil {
+		t.Fatal(err)
+	}
 	if err := migrate(); !errors.Is(err, database.ErrNewer) {
 		t.Fatalf("migrate = %v", err)
 	}

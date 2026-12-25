@@ -369,7 +369,7 @@ func TestABackupOfANewerVersionIsRefused(t *testing.T) {
 	t.Parallel()
 	target := newEmptyPlace(t)
 	var output bytes.Buffer
-	described := manifest{Format: formatVersion, Migrations: []int64{29990101000000}, FileStoreID: finishedID.String()}
+	described := manifest{Format: formatVersion, Migrations: []int64{29990101000000}, Breaking: []int64{29990101000000}, FileStoreID: finishedID.String()}
 	archive, err := newArchiveWriter(&output, described)
 	if err != nil {
 		t.Fatal(err)

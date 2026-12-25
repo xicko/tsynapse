@@ -104,7 +104,7 @@ JOIN pg_catalog.pg_namespace namespace ON namespace.oid = class.relnamespace
 JOIN pg_catalog.pg_attribute attribute ON attribute.attrelid = class.oid
 WHERE namespace.nspname = 'public'
     AND class.relkind = 'r'
-    AND class.relname <> 'goose_db_version'
+    AND class.relname NOT IN ('goose_db_version', 'breaking_migrations')
     AND attribute.attnum > 0
     AND NOT attribute.attisdropped
     AND attribute.attgenerated = ''

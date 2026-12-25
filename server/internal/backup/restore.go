@@ -36,7 +36,7 @@ func Restore(ctx context.Context, into Place, input io.Reader, options Options) 
 	if err != nil {
 		return summary, fmt.Errorf("%w: it does not name its files folder", ErrDamaged)
 	}
-	if err := database.CheckVersions(described.Migrations); err != nil {
+	if err := database.CheckVersions(described.Migrations, described.Breaking); err != nil {
 		return summary, err
 	}
 	staged, err := stageFiles(into.FilesDir)
@@ -84,6 +84,16 @@ func (l *loader) run(ctx context.Context, transaction pgx.Tx) error {
 	if err != nil {
 		return err
 	}
+	newer, err := findNewerParts(present, l.described)
+	if err != nil {
+		return err
+	}
+	if err := newer.add(ctx, transaction); err != nil {
+		return err
+	}
+	if present, err = tablesInOrder(ctx, queries); err != nil {
+		return err
+	}
 	if err := sameTables(present, l.described.Tables); err != nil {
 		return err
 	}
@@ -93,6 +103,10 @@ func (l *loader) run(ctx context.Context, transaction pgx.Tx) error {
 	for {
 		name, content, err := l.archive.next()
 		if errors.Is(err, io.EOF) {
+			if err := newer.drop(ctx, transaction); err != nil {
+				return err
+			}
+			l.summary.LeftOut = newer.names()
 			return l.finish(ctx, queries)
 		}
 		if err != nil {
@@ -190,6 +204,7 @@ func (e *MissingError) Error() string {
 }
 
 func sameTables(present, saved []table) error {
+	present, saved = byName(present), byName(saved)
 	if len(present) != len(saved) {
 		return fmt.Errorf("%w: its tables are not those of its version", ErrDamaged)
 	}
@@ -199,6 +214,10 @@ func sameTables(present, saved []table) error {
 		}
 	}
 	return nil
+}
+
+func byName(tables []table) []table {
+	return slices.SortedFunc(slices.Values(tables), func(one, other table) int { return strings.Compare(one.Name, other.Name) })
 }
 
 func sameColumns(present, saved table) bool {
