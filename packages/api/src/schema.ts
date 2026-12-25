@@ -3819,7 +3819,7 @@ export interface components {
       readonly conversation?: string;
       /**
        * Format: uuid
-       * @description The first notification about the same message, when another device or another copy of the app showed it before
+       * @description The first notification about the same message, when another device or another copy of the app showed it before. It can be deleted already
        */
       readonly copyOf?: string;
       readonly deviceId: string;

@@ -113,9 +113,9 @@ LIMIT sqlc.arg('row_limit')::bigint;
 WITH wanted AS (
     SELECT unnest(sqlc.arg('copies')::uuid[]) AS id, unnest(sqlc.arg('originals')::uuid[]) AS original_id
 ), found AS (
-    SELECT wanted.id, coalesce(originals.copy_of, originals.id) AS original_id
+    SELECT wanted.id, coalesce(originals.copy_of, wanted.original_id) AS original_id
     FROM wanted
-    JOIN notifications AS originals ON originals.id = wanted.original_id
+    LEFT JOIN notifications AS originals ON originals.id = wanted.original_id
 )
 UPDATE notifications SET copy_of = found.original_id
 FROM found

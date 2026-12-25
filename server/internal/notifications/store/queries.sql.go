@@ -748,9 +748,9 @@ const markCopies = `-- name: MarkCopies :exec
 WITH wanted AS (
     SELECT unnest($1::uuid[]) AS id, unnest($2::uuid[]) AS original_id
 ), found AS (
-    SELECT wanted.id, coalesce(originals.copy_of, originals.id) AS original_id
+    SELECT wanted.id, coalesce(originals.copy_of, wanted.original_id) AS original_id
     FROM wanted
-    JOIN notifications AS originals ON originals.id = wanted.original_id
+    LEFT JOIN notifications AS originals ON originals.id = wanted.original_id
 )
 UPDATE notifications SET copy_of = found.original_id
 FROM found

@@ -1,5 +1,5 @@
 -- +goose Up
-ALTER TABLE notifications ADD COLUMN copy_of uuid REFERENCES notifications (id) ON DELETE SET NULL;
+ALTER TABLE notifications ADD COLUMN copy_of uuid;
 CREATE INDEX notifications_copy_of_idx ON notifications (copy_of) WHERE copy_of IS NOT NULL;
 
 CREATE TABLE notification_sharers (

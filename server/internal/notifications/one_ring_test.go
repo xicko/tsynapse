@@ -215,8 +215,14 @@ func TestTheListKnowsWhichOnesAreTheSameMessage(t *testing.T) {
 		t.Errorf("%d copies are listed", copies)
 	}
 	h.execute(t, "DELETE FROM notifications WHERE id = $1", original.ID)
-	if left := list(t, api, nil).Items; len(left) != 5 || left[1].CopyOf != "" {
-		t.Errorf("without the first one the others are %+v", left)
+	left := list(t, api, nil).Items
+	if len(left) != 5 {
+		t.Fatalf("without the first one %d are left", len(left))
+	}
+	for _, one := range left {
+		if one.Body != "Alone" && (one.CopyOf != original.ID || len(one.AlsoOn) != 3) {
+			t.Errorf("without the first one the others are no longer one message: %+v", one)
+		}
 	}
 }
 

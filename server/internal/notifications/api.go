@@ -39,7 +39,7 @@ type Notification struct {
 	DismissedAt *time.Time `json:"dismissedAt,omitempty" doc:"When it was opened or removed on its device"`
 	Silent      bool       `json:"silent,omitempty" doc:"True when it made no sound on its device, so that no other one shows a message for it"`
 
-	CopyOf string             `json:"copyOf,omitempty" format:"uuid" doc:"The first notification about the same message, when another device or another copy of the app showed it before"`
+	CopyOf string             `json:"copyOf,omitempty" format:"uuid" doc:"The first notification about the same message, when another device or another copy of the app showed it before. It can be deleted already"`
 	AlsoOn []NotificationCopy `json:"alsoOn,omitempty" doc:"The other notifications about the same message, on other devices or from another copy of the app"`
 }
 
