@@ -1,20 +1,24 @@
 import { parseHubEvent, type HubEvent } from '@tsynapse/api';
 
 import { retryDelay } from '@/hub/retry-delay';
+import { openSocket } from '@/hub/traffic';
 
 const readyTimeout = 10_000;
-const quietLimit = 60_000;
+const usualHeartbeat = 30;
+const missedHeartbeats = 2;
 
 export type EventsStatus = 'stopped' | 'connecting' | 'open' | 'waiting';
 
 export type Ready = {
   readonly resumed: boolean;
   readonly release: string | undefined;
+  readonly hubId: string | undefined;
 };
 
 type Handlers = {
   readonly onEvent: (event: HubEvent) => void;
   readonly onReady: (ready: Ready) => void;
+  readonly onQuiet?: () => void;
 };
 
 export type EventsConnection = {
@@ -27,7 +31,10 @@ export type EventsConnection = {
   readonly subscribe: (listener: () => void) => () => void;
 };
 
-export function createEventsConnection(url: string, handlers: Handlers): EventsConnection {
+export function createEventsConnection(
+  addressOf: () => string,
+  handlers: Handlers,
+): EventsConnection {
   const listeners = new Set<() => void>();
   let status: EventsStatus = 'stopped';
   let socket: WebSocket | undefined;
@@ -35,6 +42,7 @@ export function createEventsConnection(url: string, handlers: Handlers): EventsC
   let failures = 0;
   let resumed = false;
   let heardAt = 0;
+  let quietLimit = usualHeartbeat * missedHeartbeats * 1_000;
 
   function setStatus(next: EventsStatus) {
     if (status === next) return;
@@ -65,14 +73,17 @@ export function createEventsConnection(url: string, handlers: Handlers): EventsC
   function replaceWhenQuiet() {
     heardAt = Date.now();
     clearTimeout(timer);
-    timer = setTimeout(connect, quietLimit);
+    timer = setTimeout(() => {
+      handlers.onQuiet?.();
+      connect();
+    }, quietLimit);
   }
 
   function connect() {
     release();
     let opened: WebSocket;
     try {
-      opened = new WebSocket(url);
+      opened = openSocket(addressOf());
     } catch {
       lose();
       return;
@@ -86,10 +97,14 @@ export function createEventsConnection(url: string, handlers: Handlers): EventsC
     opened.onerror = loseThis;
     opened.onmessage = ({ data }: MessageEvent<unknown>) => {
       if (socket !== opened) return;
-      replaceWhenQuiet();
       const event = typeof data === 'string' ? parseHubEvent(data) : undefined;
       if (event?.type === 'ready') {
-        const ready = { resumed, release: event.data?.release };
+        const { heartbeatSeconds = usualHeartbeat } = event.data ?? {};
+        quietLimit = heartbeatSeconds * missedHeartbeats * 1_000;
+      }
+      replaceWhenQuiet();
+      if (event?.type === 'ready') {
+        const ready = { resumed, release: event.data?.release, hubId: event.data?.hubId };
         failures = 0;
         resumed = false;
         setStatus('open');

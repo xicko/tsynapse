@@ -1,4 +1,5 @@
 import { retryDelay } from '@/hub/retry-delay';
+import { openSocket } from '@/hub/traffic';
 
 import { readPacket } from './packets';
 import { createPace, type Quality, type QualityChoice } from './quality';
@@ -18,7 +19,7 @@ export type ConnectionState =
   | { readonly kind: 'idle' | 'opening' | 'live' | 'taken'; readonly error?: never }
   | { readonly kind: 'waiting' | 'failed'; readonly error: unknown };
 
-export type OpenedScreen = { readonly id: string; readonly address: string };
+export type OpenedScreen = { readonly id: string; readonly addressOf: () => string };
 
 type Handlers = {
   readonly open: (quality: Quality, isDark: boolean) => Promise<OpenedScreen>;
@@ -164,8 +165,8 @@ export function createScreenConnection({
     lose(new LostScreen(problem));
   }
 
-  function join({ address }: OpenedScreen) {
-    const joined = new WebSocket(address);
+  function join({ addressOf }: OpenedScreen) {
+    const joined = openSocket(addressOf());
     let problem: unknown;
     socket = joined;
     joined.binaryType = 'arraybuffer';

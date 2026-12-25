@@ -6,7 +6,7 @@ import { Platform, useWindowDimensions } from 'react-native';
 import { View } from 'tamagui';
 
 import { reachable } from '@/components/reachable';
-import { useHub } from '@/hub/hub-session';
+import { useHubAddress } from '@/hub/use-hub-address';
 import { openAddress } from '@/features/notes/open-address';
 
 import { thumbnailAddress, viewAddress } from './addresses';
@@ -72,7 +72,7 @@ function PictureView({ file, address, height, onFailed }: ShownProps) {
 type PlayedProps = ShownProps & { readonly kind: 'video' | 'sound' };
 
 function PlayedView({ file, address, height, kind, side, onFailed }: PlayedProps) {
-  const { hubUrl } = useHub();
+  const hubAddress = useHubAddress();
   const [playing, setPlaying] = useState(false);
   const [pictured, setPictured] = useState(file.hasThumbnail ?? false);
   if (kind === 'sound' && !playing) {
@@ -97,7 +97,7 @@ function PlayedView({ file, address, height, kind, side, onFailed }: PlayedProps
         <>
           {pictured ? (
             <Picture
-              address={thumbnailAddress(hubUrl, file.id)}
+              address={thumbnailAddress(hubAddress, file.id)}
               label=""
               fit="contain"
               onFailed={() => setPictured(false)}
@@ -115,16 +115,18 @@ function PlayedView({ file, address, height, kind, side, onFailed }: PlayedProps
 type FileViewProps = { readonly file: HubFile; readonly inRow: boolean };
 
 export function FileView({ file, inRow }: FileViewProps) {
-  const { hubUrl } = useHub();
+  const hubAddress = useHubAddress();
   const { height: windowHeight } = useWindowDimensions();
-  const [failed, setFailed] = useState(false);
+  const [failedAt, setFailedAt] = useState<string>();
   const kind = viewKindOf(file);
-  const address = viewAddress(hubUrl, file.id);
+  const address = viewAddress(hubAddress, file.id);
   if (!kind) return null;
-  if (failed) return <NotShown what={kind} onRetry={() => setFailed(false)} />;
+  if (failedAt === address) {
+    return <NotShown what={kind} onRetry={() => setFailedAt(undefined)} />;
+  }
   const height = Math.min(highest, windowHeight * shareOfWindow);
   const side: ShownProps['side'] = inRow ? 'flex-start' : 'stretch';
-  const shown = { file, address, height, side, onFailed: () => setFailed(true) };
+  const shown = { file, address, height, side, onFailed: () => setFailedAt(address) };
   switch (kind) {
     case 'picture':
       return <PictureView {...shown} />;

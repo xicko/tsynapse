@@ -3,19 +3,18 @@ import { AppState, Platform, type AppStateStatus } from 'react-native';
 
 import type { EventsConnection } from '@/events/events-connection';
 
-import { isLoopback } from './address';
-import { watchNetwork } from './network';
+import type { NetworkHandlers } from './network';
 import { watchTailnet } from './tailnet';
 
 const socketPatience = 3_000;
 
 type FollowedSession = {
-  readonly hubUrl: string;
+  readonly watchWay: (handlers: NetworkHandlers) => () => void;
   readonly events: EventsConnection;
   readonly queryClient: QueryClient;
 };
 
-export function followAppLifecycle({ hubUrl, events, queryClient }: FollowedSession): () => void {
+export function followAppLifecycle({ watchWay, events, queryClient }: FollowedSession): () => void {
   const tailnet = watchTailnet({ onLost: events.interrupt, onBack: events.reconnect });
   let withoutSocket: ReturnType<typeof setTimeout> | undefined;
   const readWithoutSocket = () => {
@@ -37,10 +36,8 @@ export function followAppLifecycle({ hubUrl, events, queryClient }: FollowedSess
     if (state === 'background') events.stop();
   };
   const appState = AppState.addEventListener('change', onAppState);
-  const stopWatching = watchNetwork({
-    onLost: () => {
-      if (!isLoopback(hubUrl)) events.interrupt();
-    },
+  const stopWatching = watchWay({
+    onLost: events.interrupt,
     onChanged: () => {
       tailnet.networkChanged();
       events.reconnect();

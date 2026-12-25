@@ -11,8 +11,18 @@ export class FakeSocket {
   readonly sent: unknown[] = [];
   closed = false;
 
+  private readonly settled: (() => void)[] = [];
+
   constructor(readonly url: string) {
     FakeSocket.opened.push(this);
+  }
+
+  addEventListener(_: 'open' | 'close', listener: () => void) {
+    this.settled.push(listener);
+  }
+
+  private settle() {
+    for (const listener of this.settled) listener();
   }
 
   send(data: unknown) {
@@ -22,13 +32,16 @@ export class FakeSocket {
 
   close() {
     this.closed = true;
+    this.settle();
   }
 
   accept() {
+    this.settle();
     this.onopen?.({});
   }
 
   receive(data: unknown) {
+    this.settle();
     this.onmessage?.({ data });
   }
 
@@ -43,6 +56,7 @@ export class FakeSocket {
 
   end(code: number) {
     this.closed = true;
+    this.settle();
     this.onclose?.({ code });
   }
 }

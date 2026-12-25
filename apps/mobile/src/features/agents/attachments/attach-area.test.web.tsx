@@ -2,6 +2,7 @@ import { createApi } from '@tsynapse/api';
 import { MenuHost } from '@tsynapse/ui';
 import { useState } from 'react';
 
+import { createHubRoute } from '@/hub/hub-route';
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';
 
 import { installBrowserUploads, uploads } from '../testing/fake-browser-upload';
@@ -12,7 +13,11 @@ import { AttachedStrip } from './attached-strip';
 import { useAttachmentStore } from './attachment-store';
 import { useAttachments } from './use-attachments';
 
-const mockHub = { hubUrl: 'http://hub.test', api: createApi({ hubUrl: 'http://hub.test' }) };
+const mockHub = {
+  hubUrl: 'http://hub.test',
+  api: createApi({ hubUrl: 'http://hub.test' }),
+  route: createHubRoute('http://hub.test'),
+};
 let mockFocused = true;
 
 jest.mock('@/hub/hub-session', () => ({ useHub: () => mockHub }));

@@ -33,14 +33,20 @@ async function readProblem(response: Response): Promise<ErrorModel | undefined> 
 }
 
 export type ApiOptions = {
-  readonly hubUrl: string;
+  readonly hubUrl: string | (() => string);
   readonly fetch?: (request: Request) => Promise<Response>;
 };
 
-export function createApi(options: ApiOptions) {
+export function createApi({ hubUrl, fetch }: ApiOptions) {
+  const addressNow = typeof hubUrl === 'function' ? hubUrl : () => hubUrl;
+  class RequestToHub extends Request {
+    constructor(path: string, init?: RequestInit) {
+      super(`${apiUrl(addressNow())}${path}`, init);
+    }
+  }
   const client = createFetchClient<paths>({
-    baseUrl: apiUrl(options.hubUrl),
-    ...(options.fetch ? { fetch: options.fetch } : {}),
+    Request: RequestToHub as typeof Request,
+    ...(fetch ? { fetch } : {}),
   });
   client.use(rejectProblems);
   return client;

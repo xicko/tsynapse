@@ -1,6 +1,7 @@
 import { createApi, socketUrl, type Api, type HubEvent } from '@tsynapse/api';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
+import { Platform } from 'react-native';
 
 import { forgetDeleted, staleQueries } from '@/events/event-queries';
 import {
@@ -11,10 +12,14 @@ import {
 import { createQueryRefresher } from '@/events/query-refresher';
 import { keepSaving, restoreQueries } from '@/saved/saved-queries';
 
+import { isLoopback } from './address';
 import { hubFetch } from './hub-fetch';
+import { createHubRoute, type HubRoute } from './hub-route';
 import { rememberHeard } from './last-heard';
 import { followAppLifecycle } from './lifecycle';
+import { watchNetwork, type NetworkHandlers } from './network';
 import { createQueryClient } from './query-client';
+import { unwrap } from './unwrap';
 
 type HubListener = {
   readonly onEvent: (event: HubEvent) => void;
@@ -23,23 +28,39 @@ type HubListener = {
 
 export type HubSession = {
   readonly hubUrl: string;
+  readonly route: HubRoute;
   readonly api: Api;
   readonly events: EventsConnection;
   readonly queryClient: QueryClient;
   readonly listen: (listener: HubListener) => () => void;
+  readonly watchWay: (handlers: NetworkHandlers) => () => void;
   readonly isOver: () => boolean;
   readonly begin: () => () => void;
 };
 
+const eventsPath = Platform.OS === 'web' ? '/events?heartbeat=5' : '/events';
+
 const HubContext = createContext<HubSession | null>(null);
 
 function createSession(hubUrl: string): HubSession {
+  const route = createHubRoute(hubUrl);
+  const api = createApi({ hubUrl: route.address, fetch: hubFetch });
   const queryClient = createQueryClient(hubUrl);
   restoreQueries(queryClient, hubUrl);
   const refresher = createQueryRefresher(queryClient);
   const listeners = new Set<HubListener>();
-  const events = createEventsConnection(socketUrl(hubUrl, '/events'), {
+  let over = false;
+  const learnRoute = () =>
+    unwrap(api.GET('/me')).then(
+      (me) => {
+        if (!over) route.learn(me);
+      },
+      () => undefined,
+    );
+  const events = createEventsConnection(() => socketUrl(route.address(), eventsPath), {
+    onQuiet: route.doubt,
     onReady: (ready) => {
+      if (ready.hubId) void learnRoute();
       if (ready.resumed) void queryClient.invalidateQueries();
       else refresher.refreshAll();
       rememberHeard(hubUrl);
@@ -52,26 +73,36 @@ function createSession(hubUrl: string): HubSession {
     },
   });
   let connected = false;
-  let over = false;
   events.subscribe(() => {
     if (connected) rememberHeard(hubUrl);
     connected = events.getStatus() === 'open';
+    if (events.getStatus() === 'waiting') route.doubt();
   });
   return {
     hubUrl,
-    api: createApi({ hubUrl, fetch: hubFetch }),
+    route,
+    api,
     events,
     queryClient,
     listen: (listener) => {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    watchWay: ({ onLost, onChanged }) => {
+      const ends = [
+        route.subscribe(onChanged),
+        watchNetwork({ onLost: () => (isLoopback(hubUrl) ? undefined : onLost()), onChanged }),
+      ];
+      return () => ends.forEach((end) => end());
+    },
     isOver: () => over,
     begin: () => {
       over = false;
+      const stopWatching = route.watch();
       events.start();
       return () => {
         over = true;
+        stopWatching();
         events.stop();
         queryClient.clear();
       };

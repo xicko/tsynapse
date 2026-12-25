@@ -1,14 +1,12 @@
 import { useEffect } from 'react';
 import { AppState, Platform, type AppStateStatus } from 'react-native';
 
-import { isLoopback } from '@/hub/address';
 import { useHub } from '@/hub/hub-session';
-import { watchNetwork } from '@/hub/network';
 
 import type { TerminalConnection } from './terminal-connection';
 
 export function useLifecycle(connection: TerminalConnection) {
-  const { hubUrl, listen } = useHub();
+  const { listen, watchWay } = useHub();
 
   useEffect(() => {
     const onAppState = (state: AppStateStatus) => {
@@ -19,10 +17,8 @@ export function useLifecycle(connection: TerminalConnection) {
       }
     };
     const appState = AppState.addEventListener('change', onAppState);
-    const stopWatching = watchNetwork({
-      onLost: () => {
-        if (!isLoopback(hubUrl)) connection.interrupt();
-      },
+    const stopWatching = watchWay({
+      onLost: connection.interrupt,
       onChanged: connection.refresh,
     });
     const stopListening = listen({ onReady: connection.checkNow, onEvent: () => undefined });
@@ -31,5 +27,5 @@ export function useLifecycle(connection: TerminalConnection) {
       stopWatching();
       stopListening();
     };
-  }, [connection, hubUrl, listen]);
+  }, [connection, listen, watchWay]);
 }

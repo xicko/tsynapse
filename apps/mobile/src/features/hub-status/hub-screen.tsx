@@ -4,6 +4,7 @@ import { ScrollView, Text, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { ExitNodeNote } from '@/events/exit-node-note';
+import { OtherAddressNote } from '@/events/other-address-note';
 import { CopyButton } from '@/features/devices/copy-button';
 import { FactRow, FactSection } from '@/features/devices/fact-section';
 import { formatBytes } from '@/features/files/file-facts';
@@ -46,6 +47,7 @@ function Report({ status }: { readonly status: HubStatus }) {
     <ScrollView bg="$background">
       <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$5">
         <ExitNodeNote inGap="$5" px="$1" fontSize="$3" />
+        <OtherAddressNote inGap="$5" px="$1" fontSize="$3" />
         <FactSection title="This hub">
           <FactRow label="Version" value={version} />
           <FactRow label="Running since" value={fullTime(startedAt, now)} />

@@ -6,7 +6,7 @@ const url = 'ws://hub.test:7420/api/v1/events';
 const original = globalThis.WebSocket;
 const handlers = { onEvent: jest.fn(), onReady: jest.fn() };
 
-const connect = () => createEventsConnection(url, handlers);
+const connect = () => createEventsConnection(() => url, handlers);
 const socketAt = (index: number) => {
   const socket = FakeSocket.opened[index];
   if (!socket) throw new Error(`Socket ${index} was not opened`);
@@ -263,4 +263,18 @@ test('subscribers hear each change once and none after leaving', () => {
   leave();
   connection.stop();
   expect(heard).toHaveBeenCalledTimes(2);
+});
+
+test('a hub that speaks every 5 seconds is asked again after 10 seconds of silence', () => {
+  const onQuiet = jest.fn();
+  const connection = createEventsConnection(() => url, { ...handlers, onQuiet });
+  connection.start();
+  lastSocket().receiveEvent('ready', { heartbeatSeconds: 5 });
+  jest.advanceTimersByTime(9_000);
+  lastSocket().receiveEvent('heartbeat');
+  jest.advanceTimersByTime(9_999);
+  expect(FakeSocket.opened).toHaveLength(1);
+  jest.advanceTimersByTime(1);
+  expect(FakeSocket.opened).toHaveLength(2);
+  expect(onQuiet).toHaveBeenCalledTimes(1);
 });

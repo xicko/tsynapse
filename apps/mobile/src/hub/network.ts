@@ -1,7 +1,7 @@
 import { onlineManager } from '@tanstack/react-query';
 import { addNetworkStateListener, getNetworkStateAsync, type NetworkState } from 'expo-network';
 
-type NetworkHandlers = {
+export type NetworkHandlers = {
   readonly onLost: () => void;
   readonly onChanged: () => void;
 };

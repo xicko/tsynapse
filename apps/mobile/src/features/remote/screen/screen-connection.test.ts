@@ -10,7 +10,8 @@ function createRig() {
   let count = 0;
   const open = jest.fn(() => {
     count += 1;
-    return Promise.resolve({ id: `s${count}`, address: `ws://hub/screens/s${count}/stream` });
+    const id = `s${count}`;
+    return Promise.resolve({ id, addressOf: () => `ws://hub/screens/${id}/stream` });
   });
   const close = jest.fn();
   const onPacket = jest.fn();

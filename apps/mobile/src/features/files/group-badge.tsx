@@ -3,7 +3,7 @@ import { Folder } from '@tamagui/lucide-icons';
 import { useState } from 'react';
 import { View } from 'tamagui';
 
-import { useHub } from '@/hub/hub-session';
+import { useHubAddress } from '@/hub/use-hub-address';
 
 import { badgeSize } from './file-badge';
 import { thumbnailAddress } from './view/addresses';
@@ -26,9 +26,12 @@ function SmallPicture({ address, alone, onFailed }: SmallPictureProps) {
 }
 
 export function GroupBadge({ previews }: Pick<FileGroup, 'previews'>) {
-  const { hubUrl } = useHub();
+  const hubAddress = useHubAddress();
   const [failed, setFailed] = useState<readonly string[]>([]);
-  const shown = previews.filter((fileId) => !failed.includes(fileId)).slice(0, 4);
+  const shown = previews
+    .map((fileId) => thumbnailAddress(hubAddress, fileId))
+    .filter((address) => !failed.includes(address))
+    .slice(0, 4);
   const rows = [shown.slice(0, 2), shown.slice(2)].filter((row) => row.length > 0);
   return (
     <View
@@ -44,12 +47,12 @@ export function GroupBadge({ previews }: Pick<FileGroup, 'previews'>) {
       {rows.length === 0 ? <Folder size={20} color="$infoText" /> : null}
       {rows.map((row) => (
         <View key={row[0]} flexDirection="row" width="100%" height={shares[shown.length]}>
-          {row.map((fileId) => (
+          {row.map((address) => (
             <SmallPicture
-              key={fileId}
-              address={thumbnailAddress(hubUrl, fileId)}
+              key={address}
+              address={address}
               alone={row.length === 1}
-              onFailed={() => setFailed((before) => [...before, fileId])}
+              onFailed={() => setFailed((before) => [...before, address])}
             />
           ))}
         </View>

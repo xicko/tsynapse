@@ -4,6 +4,7 @@ import {
   hubFetchWithin,
   UnreachableError,
 } from './hub-fetch';
+import { onLate, tellMoved } from './traffic';
 
 const original = globalThis.fetch;
 const url = 'http://hub.test:7420/api/v1/settings';
@@ -171,4 +172,64 @@ test('a cancellation still ends the contents of a file that are being read', asy
   expect(given?.aborted).toBe(false);
   controller.abort();
   expect(given?.aborted).toBe(true);
+});
+
+describe('when the hub is reached at another address', () => {
+  const usual = 'http://hub.test:7420';
+  const other = 'http://[fd7a:115c:a1e0::1]:7420';
+
+  function useDeadAddress() {
+    const asked: string[] = [];
+    globalThis.fetch = ((request: Request, init?: RequestInit) => {
+      asked.push(`${request.method} ${request.url} ${request.headers.get('range')}`);
+      if (request.url.startsWith(other)) return Promise.resolve(Response.json({ moved: true }));
+      return rejectWhenAborted(new Error('aborted'))(init?.signal ?? request.signal);
+    }) as typeof fetch;
+    return asked;
+  }
+
+  test('a read that waits goes on there', async () => {
+    const asked = useDeadAddress();
+    const answer = hubFetch(new Request(url, { headers: { range: 'bytes=0-9' } }));
+    await jest.advanceTimersByTimeAsync(3_000);
+    tellMoved(usual, other);
+    expect(await (await answer).json()).toEqual({ moved: true });
+    expect(asked).toEqual([`GET ${url} bytes=0-9`, `GET ${other}/api/v1/settings bytes=0-9`]);
+  });
+
+  test('a change is not sent twice, because it may have arrived', async () => {
+    const asked = useDeadAddress();
+    const failure = failureOf(hubFetch(new Request(url, { method: 'POST', body: '{}' })));
+    tellMoved(usual, other);
+    expect(await failure).toBeInstanceOf(UnreachableError);
+    expect(asked).toHaveLength(1);
+  });
+
+  test('a request to another computer stays where it is', async () => {
+    const asked = useDeadAddress();
+    const failure = failureOf(hubFetch(new Request(url)));
+    tellMoved('http://other.test:7420', other);
+    await jest.advanceTimersByTimeAsync(20_000);
+    expect(await failure).toBeInstanceOf(UnreachableError);
+    expect(asked).toHaveLength(1);
+  });
+
+  test('an answer that takes long and one that fails raise a doubt, a quick one does not', async () => {
+    const doubt = jest.fn();
+    const stop = onLate(() => usual, doubt);
+    useFetch(() => Promise.resolve(Response.json({})));
+    await hubFetch(new Request(url));
+    await jest.advanceTimersByTimeAsync(3_000);
+    expect(doubt).not.toHaveBeenCalled();
+    useFetch(() => Promise.reject(new TypeError('network error')));
+    await failureOf(hubFetch(new Request(url)));
+    expect(doubt).toHaveBeenCalledTimes(1);
+    useDeadAddress();
+    const failure = failureOf(hubFetch(new Request(url)));
+    await jest.advanceTimersByTimeAsync(2_500);
+    expect(doubt).toHaveBeenCalledTimes(2);
+    await jest.advanceTimersByTimeAsync(20_000);
+    await failure;
+    stop();
+  });
 });

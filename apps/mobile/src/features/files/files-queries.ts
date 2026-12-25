@@ -129,18 +129,18 @@ export function useFile(fileId: string) {
 }
 
 export function useBrowserDownload() {
-  const { api, hubUrl } = useHub();
+  const { api, route } = useHub();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (entryId: string) => {
       const groupId = groupIdOf(entryId);
       if (groupId === undefined) {
         await api.GET('/files/{fileId}', { params: { path: { fileId: entryId } } });
-        downloadInBrowser?.(`${apiUrl(hubUrl)}/files/${entryId}/content`);
+        downloadInBrowser?.(`${apiUrl(route.address())}/files/${entryId}/content`);
         return;
       }
       await api.GET('/file-groups/{groupId}', { params: { path: { groupId } } });
-      downloadInBrowser?.(`${apiUrl(hubUrl)}/file-groups/${groupId}/content`);
+      downloadInBrowser?.(`${apiUrl(route.address())}/file-groups/${groupId}/content`);
     },
     onError: (_, entryId) => {
       const groupId = groupIdOf(entryId);

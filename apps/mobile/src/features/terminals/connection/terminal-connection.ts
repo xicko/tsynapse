@@ -1,4 +1,5 @@
 import { retryDelay } from '@/hub/retry-delay';
+import { openSocket } from '@/hub/traffic';
 
 import type { Bytes } from './bytes';
 import { createInputQueue } from './input-queue';
@@ -169,7 +170,7 @@ export function createTerminalConnection(
     become({ kind: 'connecting' });
     let opened: WebSocket;
     try {
-      opened = new WebSocket(addressOf({ takeover }));
+      opened = openSocket(addressOf({ takeover }));
     } catch {
       lose();
       return;

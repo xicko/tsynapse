@@ -1,3 +1,5 @@
+import { expectAnswer, onMoved, reportLate } from './traffic';
+
 const readLimit = 20_000;
 const writeLimit = 60_000;
 const fileContents = 'application/octet-stream';
@@ -23,7 +25,13 @@ async function withBody(response: Response): Promise<Response> {
   return new Response(text || null, { status, statusText, headers });
 }
 
-async function send(request: Request, limit: number, init?: RequestInit): Promise<Response> {
+type Sending = {
+  readonly limit: number;
+  readonly init: RequestInit | undefined;
+  readonly noteMove: (movedUrl: string) => void;
+};
+
+async function sendOnce(request: Request, { limit, init, noteMove }: Sending): Promise<Response> {
   const { signal } = request;
   const controller = new AbortController();
   let end: (reason: string) => void = () => undefined;
@@ -35,6 +43,11 @@ async function send(request: Request, limit: number, init?: RequestInit): Promis
   });
   const cancel = () => end('The request was cancelled.');
   const release = () => signal.removeEventListener('abort', cancel);
+  const stopExpecting = expectAnswer(request.url);
+  const stopFollowing = onMoved(request.url, (movedUrl) => {
+    noteMove(movedUrl);
+    end('The hub is reached at another address now.');
+  });
   const timer = setTimeout(() => end(`No answer within ${limit} ms.`), limit);
   signal.addEventListener('abort', cancel);
   if (signal.aborted) cancel();
@@ -46,9 +59,26 @@ async function send(request: Request, limit: number, init?: RequestInit): Promis
   } catch (cause) {
     release();
     if (signal.aborted) throw cause;
+    reportLate(request.url);
     throw new UnreachableError(request.method, cause);
   } finally {
     clearTimeout(timer);
+    stopExpecting();
+    stopFollowing();
+  }
+}
+
+async function send(request: Request, limit: number, init?: RequestInit): Promise<Response> {
+  const { method, headers, signal } = request;
+  let movedUrl: string | undefined;
+  const noteMove = (url: string) => {
+    movedUrl = url;
+  };
+  try {
+    return await sendOnce(request, { limit, init, noteMove });
+  } catch (error) {
+    if (movedUrl === undefined || method !== 'GET' || signal.aborted) throw error;
+    return send(new Request(movedUrl, { method, headers, signal }), limit, init);
   }
 }
 

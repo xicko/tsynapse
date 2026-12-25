@@ -4,11 +4,9 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState, Platform, type AppStateStatus } from 'react-native';
 
 import { decodeBase64, encodeBase64, type Bytes } from '@/features/terminals/connection/bytes';
-import { isLoopback } from '@/hub/address';
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub } from '@/hub/hub-session';
 import { ignoreMissing } from '@/hub/ignore-missing';
-import { watchNetwork } from '@/hub/network';
 import { unwrap } from '@/hub/unwrap';
 
 import { useRemoteStore } from '../remote-store';
@@ -21,7 +19,7 @@ const openLimit = 45_000;
 const hiddenLimit = 30_000;
 
 function useStream(connection: ScreenConnection) {
-  const { hubUrl } = useHub();
+  const { watchWay } = useHub();
   const isFocused = useIsFocused();
 
   useEffect(() => {
@@ -40,10 +38,8 @@ function useStream(connection: ScreenConnection) {
       else if (state === 'background') connection.stop();
     };
     const appState = AppState.addEventListener('change', onAppState);
-    const stopWatching = watchNetwork({
-      onLost: () => {
-        if (!isLoopback(hubUrl)) connection.interrupt();
-      },
+    const stopWatching = watchWay({
+      onLost: connection.interrupt,
       onChanged: connection.interrupt,
     });
     return () => {
@@ -51,11 +47,11 @@ function useStream(connection: ScreenConnection) {
       appState.remove();
       stopWatching();
     };
-  }, [connection, hubUrl, isFocused]);
+  }, [connection, isFocused, watchWay]);
 }
 
 export function useScreen(device: Device) {
-  const { api, hubUrl } = useHub();
+  const { api, route } = useHub();
   const { id: deviceId } = device;
   const quality = useRemoteStore((state) => state.quality);
   const player = useRef<PlayerHandle>(null);
@@ -73,7 +69,7 @@ export function useScreen(device: Device) {
             fetch: hubFetchWithin(openLimit),
           }),
         );
-        return { id, address: socketUrl(hubUrl, `/screens/${id}/stream`) };
+        return { id, addressOf: () => socketUrl(route.address(), `/screens/${id}/stream`) };
       },
       close: (screenId) => {
         const path = { screenId };

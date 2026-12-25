@@ -87,6 +87,7 @@ export class FakeHub {
   readonly url = 'http://hub.test:7420';
   readonly requests: FakeRequest[] = [];
   readonly computers = new Map<string, FakeHub>();
+  readonly silentAddresses = new Set<string>();
   reachable = true;
   private routes: Route[] = [];
   private unanswered = new Set<Request>();
@@ -128,6 +129,7 @@ export class FakeHub {
   readonly fetch = async (request: Request, init?: RequestInit): Promise<Response> => {
     const computer = this.computers.get(new URL(request.url).origin);
     if (computer) return computer.fetch(request, init);
+    if (this.silentAddresses.has(new URL(request.url).origin)) return untilAborted(init?.signal);
     const { unanswered } = this;
     unanswered.add(request);
     try {
@@ -151,6 +153,7 @@ export class FakeHub {
   reset() {
     this.routes = [];
     this.computers.clear();
+    this.silentAddresses.clear();
     this.requests.length = 0;
     this.unanswered = new Set();
     this.reachable = true;

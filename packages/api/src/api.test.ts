@@ -18,6 +18,26 @@ test('requests go to the versioned API', async () => {
   assert.deepEqual(seen, ['GET http://hub:7420/api/v1/devices']);
 });
 
+test('each request goes to the address that the hub has then', async () => {
+  const seen: string[] = [];
+  let hubUrl = 'http://100.64.0.1:7420';
+  const api = createApi({
+    hubUrl: () => hubUrl,
+    fetch: async (request) => {
+      seen.push(`${request.url} ${await request.text()}`);
+      return new Response(null, { status: 204 });
+    },
+  });
+  const change = { params: { path: { deviceId: 'a b' } }, body: { name: 'desk' } } as const;
+  await api.PATCH('/devices/{deviceId}/config', change);
+  hubUrl = 'http://[fd7a:115c:a1e0::1]:7420';
+  await api.PATCH('/devices/{deviceId}/config', change);
+  assert.deepEqual(seen, [
+    'http://100.64.0.1:7420/api/v1/devices/a%20b/config {"name":"desk"}',
+    'http://[fd7a:115c:a1e0::1]:7420/api/v1/devices/a%20b/config {"name":"desk"}',
+  ]);
+});
+
 test('a problem becomes an error with its status', async () => {
   const api = createApi({
     hubUrl: 'http://hub:7420',

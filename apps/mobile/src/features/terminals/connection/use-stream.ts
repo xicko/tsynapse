@@ -11,10 +11,10 @@ import { viewerName } from './viewer-name';
 const outputWindow = 256 * 1024;
 
 export function useStreamAddress(terminalId: string): StreamAddress {
-  const { hubUrl } = useHub();
+  const { route } = useHub();
   return ({ takeover }) => {
     const options = `window=${outputWindow}&viewer=${viewerName}&takeover=${takeover}`;
-    return socketUrl(hubUrl, `/terminals/${terminalId}/stream?${options}`);
+    return socketUrl(route.address(), `/terminals/${terminalId}/stream?${options}`);
   };
 }
 

@@ -5,15 +5,15 @@ import { Linking } from 'react-native';
 import { Text } from 'tamagui';
 
 import { formatBytes } from '@/features/files/file-facts';
-import { useHub } from '@/hub/hub-session';
+import { useHubAddress } from '@/hub/use-hub-address';
 import { useReleasedApps } from '@/releases/released-apps';
 
 export function AndroidApp() {
-  const { hubUrl } = useHub();
+  const hubAddress = useHubAddress();
   const { data } = useReleasedApps();
   const app = data?.apps?.find(({ os, bundle }) => os === 'android' && bundle === 'apk');
   if (!data || !app) return null;
-  const address = `${apiUrl(hubUrl)}/programs/${encodeURIComponent(app.name)}`;
+  const address = `${apiUrl(hubAddress)}/programs/${encodeURIComponent(app.name)}`;
   return (
     <Section label="Android app">
       <Group>

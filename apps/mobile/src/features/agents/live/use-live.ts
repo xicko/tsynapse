@@ -2,9 +2,7 @@ import { socketUrl, type AgentEvent, type AgentSession } from '@tsynapse/api';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 
-import { isLoopback } from '@/hub/address';
 import { useHub } from '@/hub/hub-session';
-import { watchNetwork } from '@/hub/network';
 
 import { useAppVisible } from '../sessions/use-app-visible';
 
@@ -20,15 +18,13 @@ export type Live = {
 };
 
 function useConnected(connection: LiveConnection, isWatched: boolean) {
-  const { hubUrl, listen } = useHub();
+  const { listen, watchWay } = useHub();
 
   useEffect(() => {
     if (!isWatched) return undefined;
     connection.start();
-    const stopWatching = watchNetwork({
-      onLost: () => {
-        if (!isLoopback(hubUrl)) connection.interrupt();
-      },
+    const stopWatching = watchWay({
+      onLost: connection.interrupt,
       onChanged: connection.refresh,
     });
     const stopListening = listen({ onReady: connection.checkNow, onEvent: () => undefined });
@@ -37,16 +33,17 @@ function useConnected(connection: LiveConnection, isWatched: boolean) {
       stopListening();
       connection.stop();
     };
-  }, [connection, isWatched, hubUrl, listen]);
+  }, [connection, isWatched, listen, watchWay]);
 }
 
 export function useLive(session: AgentSession, events: readonly AgentEvent[]): Live {
-  const { hubUrl } = useHub();
+  const { route } = useHub();
   const [{ blocks, connection }] = useState(() => {
     const shown = createLiveBlocks();
-    const url = socketUrl(hubUrl, `/agent-sessions/${encodeURIComponent(session.id)}/live`);
+    const path = `/agent-sessions/${encodeURIComponent(session.id)}/live`;
+    const addressOf = () => socketUrl(route.address(), path);
     const handlers = { onFrame: shown.show, onLost: shown.lose };
-    return { blocks: shown, connection: createLiveConnection(url, handlers) };
+    return { blocks: shown, connection: createLiveConnection(addressOf, handlers) };
   });
   const isFocused = useIsFocused();
   const isVisible = useAppVisible();

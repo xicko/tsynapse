@@ -7,7 +7,7 @@ import { Text, View, XStack, YStack } from 'tamagui';
 
 import { reachable } from '@/components/reachable';
 import { ProgressBar } from '@/features/files/progress-bar';
-import { useHub } from '@/hub/hub-session';
+import { useHubAddress } from '@/hub/use-hub-address';
 
 import { attachmentAddress } from './attachment';
 import { AttachmentTile } from './attachment-tile';
@@ -45,9 +45,9 @@ function RemoveButton({ name, onPress }: { readonly name: string; readonly onPre
 }
 
 function AttachedTile({ item, onRemove }: TileProps) {
-  const { hubUrl } = useHub();
+  const hubAddress = useHubAddress();
   const { key, id, name, progress } = item;
-  const address = addressOfCopy(key) ?? (id && attachmentAddress(hubUrl, id));
+  const address = addressOfCopy(key) ?? (id && attachmentAddress(hubAddress, id));
   const share = progress?.name === 'uploading' ? progress.share : 0;
   return (
     <AttachmentTile

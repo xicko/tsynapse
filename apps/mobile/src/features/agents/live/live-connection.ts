@@ -1,4 +1,5 @@
 import { retryDelay } from '@/hub/retry-delay';
+import { openSocket } from '@/hub/traffic';
 
 import { parseLiveFrame, type LiveFrame } from './live-frames';
 
@@ -24,7 +25,10 @@ export type LiveConnection = {
 
 type State = 'idle' | 'connecting' | 'open' | 'waiting' | 'unavailable';
 
-export function createLiveConnection(url: string, { onFrame, onLost }: Handlers): LiveConnection {
+export function createLiveConnection(
+  addressOf: () => string,
+  { onFrame, onLost }: Handlers,
+): LiveConnection {
   let state: State = 'idle';
   let socket: WebSocket | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -62,7 +66,7 @@ export function createLiveConnection(url: string, { onFrame, onLost }: Handlers)
     state = 'connecting';
     let opened: WebSocket;
     try {
-      opened = new WebSocket(url);
+      opened = openSocket(addressOf());
     } catch {
       lose();
       return;

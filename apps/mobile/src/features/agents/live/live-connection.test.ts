@@ -7,7 +7,7 @@ const onFrame = jest.fn();
 const onLost = jest.fn();
 
 const connect = () => {
-  const connection = createLiveConnection('ws://hub.test/live', { onFrame, onLost });
+  const connection = createLiveConnection(() => 'ws://hub.test/live', { onFrame, onLost });
   connection.start();
   return connection;
 };

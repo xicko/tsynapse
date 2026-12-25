@@ -10,6 +10,7 @@ import { useHub } from '@/hub/hub-session';
 import { useTailnetStore } from '@/hub/tailnet';
 
 import { ExitNodeNote } from './exit-node-note';
+import { OtherAddressNote } from './other-address-note';
 import { useEventsStatus } from './use-events-status';
 import { useReach, type Reach } from './use-reach';
 
@@ -56,6 +57,7 @@ export function ConnectionSheet() {
         {message}
       </Text>
       <ExitNodeNote inGap="$4" />
+      <OtherAddressNote inGap="$4" />
       <Group>
         {tailscale && reach === 'no-tailnet' && canConnect ? (
           <Row
