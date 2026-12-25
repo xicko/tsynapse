@@ -109,6 +109,10 @@ func ConversationIn(program, conversation string) string {
 	return claudeMemory(conversation).path
 }
 
+func ConversationsOf(program string) string {
+	return filepath.Dir(ConversationIn(program, "any"))
+}
+
 func (c *fakeClaude) recalls() memory {
 	return claudeMemory(c.sessionID)
 }

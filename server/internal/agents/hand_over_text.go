@@ -47,22 +47,30 @@ func (s *Service) handOverText(ctx context.Context, next store.AgentSession) (st
 	if err != nil {
 		return "", err
 	}
+	work, err := s.earlierWork(ctx, next, before)
+	opening := handOverOpening + ", " + nameOf(before.Provider) + ". It stopped in the middle, because its usage limit is reached. What it did is in the files here, so look at them first and then finish what is open. A program put the rest of this message together from the earlier session."
+	return paragraphs(append([]string{opening}, work...)...), err
+}
+
+func (s *Service) earlierWork(ctx context.Context, next, before store.AgentSession) ([]string, error) {
 	words, err := s.queries.ListAgentWords(ctx, store.ListAgentWordsParams{SessionID: before.ID, RowLimit: wordsLookedAt})
 	if err != nil {
-		return "", fmt.Errorf("read what an agent was told and answered: %w", err)
+		return nil, fmt.Errorf("read what an agent was told and answered: %w", err)
 	}
 	slices.Reverse(words)
 	name := nameOf(before.Provider)
-	parts := []string{
-		handOverOpening + ", " + name + ". It stopped in the middle, because its usage limit is reached. What it did is in the files here, so look at them first and then finish what is open. A program put the rest of this message together from the earlier session.",
+	return []string{
 		s.firstPrompt(ctx, next, before),
 		section("What the owner wrote later", strings.Join(lastWords(words, kindPrompt, requestsPassed), "\n\n")),
 		section("What the manager of the project, another agent, wrote later", strings.Join(lastWords(words, managerPrompt, requestsPassed), "\n\n")),
 		section("The last answers of "+name, strings.Join(lastWords(words, "message", answersPassed), "\n\n")),
 		section("The list of tasks of "+name, taskLines(keptTasks(before))),
 		section("Files that changed since "+name+" began", s.changedFiles(ctx, before)),
-	}
-	return strings.Join(slices.DeleteFunc(parts, func(part string) bool { return part == "" }), "\n\n"), nil
+	}, nil
+}
+
+func paragraphs(parts ...string) string {
+	return strings.Join(slices.DeleteFunc(parts, func(part string) bool { return part == "" }), "\n\n")
 }
 
 func section(title, text string) string {

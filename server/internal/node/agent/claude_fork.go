@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/google/uuid"
+
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -33,6 +35,8 @@ func (c claude) opens(run run) ([]string, error) {
 		return nil, errOnlyNewest
 	case run.resumeToken != "":
 		return []string{"--resume", run.resumeToken}, nil
+	case run.startsAnew:
+		return []string{"--session-id", uuid.NewString()}, nil
 	default:
 		return []string{"--session-id", run.sessionID}, nil
 	}

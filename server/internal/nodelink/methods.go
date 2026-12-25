@@ -400,6 +400,8 @@ type AgentStart struct {
 
 	Fork *AgentFork `json:"fork,omitempty"`
 
+	Recap string `json:"recap,omitempty"`
+
 	SkillsOff []string `json:"skillsOff,omitempty"`
 
 	Crew   string `json:"crew,omitempty"`

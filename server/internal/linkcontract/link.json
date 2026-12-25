@@ -1835,6 +1835,9 @@
           "provider": {
             "type": "string"
           },
+          "recap": {
+            "type": "string"
+          },
           "resumeToken": {
             "type": "string"
           },
@@ -6657,6 +6660,7 @@
                   "finished",
                   "folder",
                   "forbidden",
+                  "forgotten",
                   "fork",
                   "fork_earlier",
                   "give_back_phone",

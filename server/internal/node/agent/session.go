@@ -153,6 +153,7 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 		effort:      request.Effort,
 		policy:      request.ApprovalPolicy,
 		resumeToken: request.ResumeToken,
+		startsAnew:  request.Recap != "",
 		withoutAuto: s.withoutAuto,
 		patience:    s.timing.answer,
 		goOn:        request.GoOn,

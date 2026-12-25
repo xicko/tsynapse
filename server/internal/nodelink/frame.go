@@ -33,6 +33,7 @@ const (
 	CodeUnavailable   Code = "unavailable"
 	CodeInternal      Code = "internal"
 	CodeWouldResize   Code = "would_resize"
+	CodeForgotten     Code = "forgotten"
 )
 
 type Error struct {

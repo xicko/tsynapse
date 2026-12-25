@@ -103,6 +103,9 @@ func (e *Executor) addWorktree(ctx context.Context, program git.Program, wish no
 }
 
 func prefaceFor(request nodelink.AgentStart, directory string) string {
+	if request.Recap != "" {
+		return request.Recap
+	}
 	if request.Fork == nil || strings.HasPrefix(strings.TrimSpace(request.Prompt), "/") {
 		return ""
 	}

@@ -53,6 +53,7 @@ type run struct {
 	policy      string
 	resumeToken string
 	fork        *nodelink.AgentFork
+	startsAnew  bool
 	patience    time.Duration
 	goOn        bool
 	asks        bool

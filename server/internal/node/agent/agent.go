@@ -331,6 +331,9 @@ func (e *Executor) start(ctx context.Context, body json.RawMessage, _ *nodelink.
 	if err != nil {
 		return nil, err
 	}
+	if err := e.checkMemory(ctx, provider, program, request.ResumeToken); err != nil {
+		return nil, err
+	}
 	directory, worktree, err := e.workplace(ctx, request)
 	if err != nil {
 		return nil, err
