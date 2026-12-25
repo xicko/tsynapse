@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -169,9 +170,12 @@ func TestWithoutGitOnlyOneWritesInAFolder(t *testing.T) {
 func TestTheRoleIsToldWhenItChanges(t *testing.T) {
 	t.Parallel()
 	b := newCrewBench(t)
+	var mutex sync.Mutex
 	var told []nodelink.AgentCrewRole
 	b.fixture.Nodes.Handlers[nodelink.MethodAgentCrewRole] = func(_ string, parameters any) (any, error) {
 		role, _ := parameters.(nodelink.AgentCrewRole)
+		mutex.Lock()
+		defer mutex.Unlock()
 		told = append(told, role)
 		return nil, nil
 	}
