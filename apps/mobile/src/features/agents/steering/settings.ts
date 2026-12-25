@@ -1,6 +1,6 @@
 import type { AgentProvider, AgentSession, ChangeAgentSettingsInputBody } from '@tsynapse/api';
 
-import { policies, policyInShort, type ApprovalPolicy } from '../names';
+import { insteadOfAutoInShort, policies, policyInShort, type ApprovalPolicy } from '../names';
 import { effortOf, modelOf } from '../running-model';
 
 export type Settings = {
@@ -9,7 +9,7 @@ export type Settings = {
   readonly policy: ApprovalPolicy;
 };
 
-const fromLeastToMost: readonly ApprovalPolicy[] = ['read_only', 'ask', 'edit'];
+const fromLeastToMost: readonly ApprovalPolicy[] = ['read_only', 'ask', 'edit', 'auto'];
 
 export function settingsOf({ model = '', effort = '', approvalPolicy }: AgentSession): Settings {
   return { model, effort, policy: approvalPolicy };
@@ -44,10 +44,12 @@ export function questionBefore(policy: ApprovalPolicy, begun: ApprovalPolicy) {
 }
 
 export function inShort(session: AgentSession, provider: AgentProvider | undefined): string {
+  const instead = insteadOfAutoInShort(session);
   return [
+    instead,
     modelOf(session, provider) || 'Default model',
     effortOf(session),
-    policyInShort(session.approvalPolicy),
+    instead ? undefined : policyInShort(session.approvalPolicy),
   ]
     .filter(Boolean)
     .join(' · ');

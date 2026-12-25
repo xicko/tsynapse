@@ -21,6 +21,13 @@ export const policies = [
       'Changes files in its folder without asking and asks you before anything beyond that.',
   },
   {
+    value: 'auto',
+    title: 'Auto, with a safety check',
+    short: 'auto with a safety check',
+    explanation:
+      'Runs commands without asking you. A safety check of Claude Code or Codex looks at risky ones first, and stops them or asks you. The check can be wrong.',
+  },
+  {
     value: 'read_only',
     title: 'Only read',
     short: 'only reads',
@@ -39,6 +46,43 @@ export function providerName(provider: string): string {
 
 export function policyInShort(policy: ApprovalPolicy): string {
   return policies.find(({ value }) => value === policy)?.short ?? policy;
+}
+
+type Running = Pick<AgentSession, 'approvalPolicy' | 'provider' | 'runningPolicy' | 'withoutAuto'>;
+
+function whyNotAuto({ provider, withoutAuto }: Running): string {
+  switch (withoutAuto) {
+    case 'model':
+      return 'this model has no Auto';
+    case 'program':
+      return `${providerName(provider)} on this computer needs an update for Auto`;
+    case 'computer':
+      return 'tsyn on this computer needs an update for Auto';
+    case 'refused':
+    case undefined:
+      return `${providerName(provider)} offers no Auto here`;
+  }
+}
+
+export function insteadOfAuto(session: Running): string | undefined {
+  const { runningPolicy } = session;
+  if (!runningPolicy) return undefined;
+  const does = { ask: 'Asks', edit: 'Asks beyond its folder', read_only: 'Only reads' } as const;
+  return `${does[runningPolicy]}, because ${whyNotAuto(session)}`;
+}
+
+const shortReasons = {
+  model: () => 'this model has no Auto',
+  program: ({ provider }: Running) => `${providerName(provider)} needs an update`,
+  computer: () => 'tsyn needs an update',
+  refused: () => 'no Auto here',
+} as const;
+
+export function insteadOfAutoInShort(session: Running): string | undefined {
+  const { runningPolicy, withoutAuto = 'refused' } = session;
+  if (!runningPolicy) return undefined;
+  const does = { ask: 'Asks', edit: 'Changes files', read_only: 'Only reads' } as const;
+  return `${does[runningPolicy]}: ${shortReasons[withoutAuto](session)}`;
 }
 
 export function folderName(directory: string): string {

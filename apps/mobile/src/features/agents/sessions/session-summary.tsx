@@ -11,7 +11,7 @@ import { useNow } from '@/time/use-now';
 
 import { ChangedFiles } from '../changes/changed-files';
 import { Fact, Facts } from '../facts';
-import { folderName, policyInShort, providerName } from '../names';
+import { folderName, insteadOfAuto, policyInShort, providerName } from '../names';
 import { openChanges } from '../open-agent';
 import { effortOf, modelOf } from '../running-model';
 import { SessionState, stateLabel } from '../session-state';
@@ -36,6 +36,7 @@ function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' |
   const agent = [providerName(session.provider), model, effortOf(session)]
     .filter(Boolean)
     .join(', ');
+  const instead = insteadOfAuto(session);
   return (
     <YStack px="$4" pb="$3">
       <Facts>
@@ -45,6 +46,7 @@ function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' |
         </Fact>
         <WorktreeFacts session={session} />
         <Fact label="Agent">{`${agent}, ${policyInShort(session.approvalPolicy)}`}</Fact>
+        {instead ? <Fact label="Now">{instead}</Fact> : null}
         {session.planning ? (
           <Fact label="Plan">Changes nothing before you approve its plan</Fact>
         ) : null}

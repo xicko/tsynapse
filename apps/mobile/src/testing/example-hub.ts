@@ -118,5 +118,11 @@ export const answers = {
   [`/agent-sessions/${sessionId}/turns`]: { items: [] },
   '/jobs': { items: jobs },
   '/backup-state': backups,
-  '/settings': { alertsEnabled: true, wakeEnabled: true, updatedAt: at },
+  '/settings': {
+    alertsEnabled: true,
+    wakeEnabled: true,
+    agentPolicies: { claude: 'auto' },
+    agentPolicyExceptions: { laptop: 'ask' },
+    updatedAt: at,
+  },
 };

@@ -5,7 +5,9 @@ import { useProblem } from '@/queries/use-problem';
 
 import { AnswerTime } from './answer-time';
 import { HistoryTime } from './history-time';
-import { useChangeSettings, useSettings, type SettingsChange } from './settings-queries';
+import { NewAgents } from './new-agents';
+import type { SettingsChange } from './settings-change';
+import { useChangeSettings, useSettings } from './settings-queries';
 
 export function HubSettings() {
   const { settings, unsaved, waits, error, refetch } = useSettings();
@@ -52,6 +54,15 @@ export function HubSettings() {
           />
         </Reveal>
       </Group>
+      <Reveal open={settings?.agentPolicies !== undefined} inGap="$5">
+        {settings ? (
+          <NewAgents
+            settings={settings}
+            waits={unsaved.agentPolicies !== undefined && waits}
+            onChange={save}
+          />
+        ) : null}
+      </Reveal>
       <Reveal open={Boolean(settings?.agentAnswerMinutes)} inGap="$5">
         {settings?.agentAnswerMinutes ? (
           <AnswerTime

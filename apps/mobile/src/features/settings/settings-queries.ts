@@ -1,4 +1,4 @@
-import type { Settings, UpdateSettingsInputBody } from '@tsynapse/api';
+import type { Settings } from '@tsynapse/api';
 import { useMutation, useQuery } from '@tanstack/react-query';
 
 import { usePendingChanges } from '@/changes/use-pending-changes';
@@ -9,18 +9,9 @@ import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
 
 import { settingsKeys } from './keys';
+import { withChange, type SettingsChange } from './settings-change';
 
 const saveLimit = 20_000;
-
-export type SettingsChange = Pick<
-  UpdateSettingsInputBody,
-  | 'agentAnswerMinutes'
-  | 'agentHistoryDays'
-  | 'agentsGoOn'
-  | 'alertsEnabled'
-  | 'quietWhileInUse'
-  | 'wakeEnabled'
->;
 
 export function useSettings() {
   const { api } = useHub();
@@ -30,7 +21,8 @@ export function useSettings() {
   });
   const changes = usePendingChanges<SettingsChange>(settingsKeys.change);
   const unsaved = changes.reduce<SettingsChange>((all, { values }) => ({ ...all, ...values }), {});
-  const settings: Settings | undefined = query.data && { ...query.data, ...unsaved };
+  const settings: Settings | undefined =
+    query.data && changes.reduce((all, { values }) => withChange(all, values), query.data);
   return { ...query, settings, unsaved, waits: changes.some(({ waits }) => waits) };
 }
 

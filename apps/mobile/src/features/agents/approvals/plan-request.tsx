@@ -15,6 +15,7 @@ const shorterPlan = 'This plan is too long for me to read. Make it shorter.';
 const afterwards = {
   ask: 'After that it works on, and asks before it changes anything.',
   edit: 'After that it changes files in its folder on its own.',
+  auto: 'After that it works on without asking you, with a safety check.',
   read_only: 'After that it works on.',
 } as const;
 
@@ -46,7 +47,7 @@ export function PlanRequest({ approval, session }: RequestProps) {
           decide={decide}
           ready={ready}
           blocked={blocked()}
-          afterwards={afterwards[session.approvalPolicy]}
+          afterwards={afterwards[session.runningPolicy ?? session.approvalPolicy]}
           suggestedChange={cut ? shorterPlan : ''}
         />
       }

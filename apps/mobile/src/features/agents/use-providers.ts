@@ -8,7 +8,7 @@ import { agentKeys } from './keys';
 
 const offersLastFor = 5 * 60_000;
 
-type Offer = 'settings' | 'room' | 'commands' | 'files' | 'queue';
+type Offer = 'settings' | 'room' | 'commands' | 'files' | 'queue' | 'auto';
 
 export function useProviders(freshFor = 0) {
   const { api } = useHub();

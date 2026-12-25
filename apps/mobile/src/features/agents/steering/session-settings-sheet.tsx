@@ -11,13 +11,13 @@ import { useSheetForm } from '@/components/use-sheet-form';
 
 import { effortsFor, fittingEffort } from '../efforts';
 import { isInTurn } from '../live/in-turn';
-import type { ApprovalPolicy } from '../names';
+import { insteadOfAuto, providerName, type ApprovalPolicy } from '../names';
 import { effortOf, modelOf } from '../running-model';
 import { useSession } from '../sessions/session-queries';
 import { EffortChoice } from '../start/effort-choice';
 import { ModelChoice } from '../start/model-choice';
 import { PolicyChoice } from '../start/policy-choice';
-import { useSessionProvider } from '../use-providers';
+import { isOffered, useSessionProvider } from '../use-providers';
 
 import { changesTo, goesBeyond, policiesFor, questionBefore, settingsOf } from './settings';
 import { useChangeSettings } from './use-change-settings';
@@ -44,14 +44,17 @@ async function isAllowed(policy: ApprovalPolicy | undefined, { begunPolicy }: Ag
 function RunsNow({ session }: SettingsRequest) {
   const provider = useSessionProvider(session);
   const { data = session } = useSession(session.id);
-  if (!data.runningModel) return null;
-  const words = [modelOf(data, provider), effortOf(data)].filter(Boolean).join(' · ');
+  const instead = insteadOfAuto(data);
+  if (!data.runningModel && !instead) return null;
+  const model = data.runningModel ? modelOf(data, provider) : undefined;
+  const words = [model, model && effortOf(data)].filter(Boolean).join(' · ');
   return (
     <YStack gap="$1">
       <Text fontSize="$2" color="$textMuted">
         Runs now
       </Text>
-      <Text fontWeight="600">{words}</Text>
+      {words ? <Text fontWeight="600">{words}</Text> : null}
+      {instead ? <Text>{`${instead}.`}</Text> : null}
     </YStack>
   );
 }
@@ -99,7 +102,12 @@ function SettingsForm({ session }: SettingsRequest) {
           <PolicyChoice
             policy={wanted.policy}
             offered={policiesFor(session)}
-            onChange={(policy) => setWanted({ ...wanted, policy })}
+            onChange={(policy) => setWanted({ ...wanted, policy: policy ?? wanted.policy })}
+            problem={
+              wanted.policy === 'auto' && !isOffered(provider, 'auto')
+                ? `Not possible yet here. Update tsyn and ${providerName(session.provider)} on this computer.`
+                : undefined
+            }
           />
         </YStack>
       </SheetScroll>

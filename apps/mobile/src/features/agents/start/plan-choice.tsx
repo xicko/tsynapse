@@ -9,8 +9,11 @@ function agentsThatPlan(options: readonly StartOption[]) {
   return options.flatMap(({ agents }) => agents.filter(({ plans }) => plans));
 }
 
-export function canPlanFirst(policy: ApprovalPolicy, options: readonly StartOption[]): boolean {
-  return policy !== 'read_only' && agentsThatPlan(options).length > 0;
+export function canPlanFirst(
+  policies: readonly ApprovalPolicy[],
+  options: readonly StartOption[],
+): boolean {
+  return !policies.includes('read_only') && agentsThatPlan(options).length > 0;
 }
 
 function cannotPlan(options: readonly StartOption[], choices: Choices): string | undefined {
@@ -24,16 +27,16 @@ function cannotPlan(options: readonly StartOption[], choices: Choices): string |
 }
 
 type PlanChoiceProps = {
-  readonly policy: ApprovalPolicy;
+  readonly policies: readonly ApprovalPolicy[];
   readonly options: readonly StartOption[];
   readonly choices: Choices;
   readonly planFirst: boolean;
   readonly onChange: (planFirst: boolean) => void;
 };
 
-export function PlanChoice({ policy, options, choices, planFirst, onChange }: PlanChoiceProps) {
+export function PlanChoice({ policies, options, choices, planFirst, onChange }: PlanChoiceProps) {
   return (
-    <Reveal open={canPlanFirst(policy, options)} inGap="$4">
+    <Reveal open={canPlanFirst(policies, options)} inGap="$4">
       <Group>
         <SwitchRow
           label="Plan first"

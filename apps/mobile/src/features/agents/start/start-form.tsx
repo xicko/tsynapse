@@ -19,6 +19,7 @@ import { isAttachmentGone } from '../attachments/gone';
 import { useAttachments } from '../attachments/use-attachments';
 import { BottomBar, PageWithBar } from '../bottom-bar';
 import { MultilineField } from '../multiline-field';
+import type { ApprovalPolicy } from '../names';
 import { Notice } from '../notice';
 import { useRecentSessions } from '../overview/overview-queries';
 import { wasRefused } from '../refused';
@@ -37,8 +38,17 @@ import { ComputerCard } from './computer-card';
 import { useLastStartStore, type LastStart } from './last-start-store';
 import { canPlanFirst, PlanChoice } from './plan-choice';
 import { PolicyChoice } from './policy-choice';
+import { PolicyForAll } from './policy-for-all';
 import { recentFolders } from './recent-folders';
 import type { StartOption } from './start-options';
+import {
+  agentsOf,
+  cannotBeAuto,
+  chosenPolicy,
+  isKeptByHub,
+  policyToRemember,
+  useStanding,
+} from './standing-policy';
 import { useStart } from './start-queries';
 import { StartResults } from './start-results';
 
@@ -97,6 +107,9 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
   const { planFirst: wantsPlan = false } = settings;
   const choices = stillPossible(settings.choices, options);
   const targets = targetsOf(choices);
+  const standing = useStanding(options, choices);
+  const policy = chosenPolicy(settings, standing);
+  const allowed = policy ? [policy] : standing.policies;
   const suggestions = useSuggestions(targets[0], draftName, prompt);
   const { field, takesKey, onLayout } = suggestions.forField;
   const blank = text.trim() === '' && attachments.isEmpty;
@@ -111,24 +124,34 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
         : withoutChoice(before.choices, nodeId),
     }));
 
+  const choosePolicy = (chosen: ApprovalPolicy | undefined) =>
+    setSettings(({ planFirst = false, choices: before }) => ({
+      ...(chosen ? { policy: chosen } : {}),
+      planFirst,
+      choices: before,
+    }));
+
   const submit = () => {
     setTried(true);
     if (promptError || targetError || !attachments.isUploaded || start.isPending) return;
-    const { policy } = settings;
-    const planFirst = wantsPlan && canPlanFirst(policy, options);
+    const planFirst = wantsPlan && canPlanFirst(allowed, options);
     const { ids } = attachments;
     const more = {
+      ...(policy ? { approvalPolicy: policy } : {}),
       ...(ids.length > 0 ? { attachments: ids } : {}),
       ...(planFirst ? { planFirst } : {}),
     };
     start.mutate(
       {
-        start: { prompt: text, approvalPolicy: policy, targets, ...more },
+        start: { prompt: text, targets, ...more },
         key: keyFor(text, JSON.stringify([policy, planFirst, targets, ...ids])),
       },
       {
         onSuccess: ({ items }) => {
-          if (!retrying) remember(hubUrl, { policy, planFirst: wantsPlan, choices });
+          if (!retrying) {
+            const kept = policyToRemember(policy, standing);
+            remember(hubUrl, { ...kept, planFirst: wantsPlan, choices });
+          }
           const [only] = items;
           if (items.length === 1 && only && only.state !== 'failed') {
             router.replace(sessionHref(only.id));
@@ -213,11 +236,23 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
               </YStack>
             </Section>
             <PolicyChoice
-              policy={settings.policy}
-              onChange={(policy) => setSettings((before) => ({ ...before, policy }))}
-            />
+              policy={policy}
+              onChange={choosePolicy}
+              canDiffer={standing.policies.length > 1}
+              problem={cannotBeAuto(policy, standing, options, choices)}
+            >
+              <Reveal open={policy !== undefined && isKeptByHub(standing)} inGap="$2">
+                {policy ? (
+                  <PolicyForAll
+                    policy={policy}
+                    agents={agentsOf(options, choices)}
+                    settings={standing.settings}
+                  />
+                ) : null}
+              </Reveal>
+            </PolicyChoice>
             <PlanChoice
-              policy={settings.policy}
+              policies={allowed}
               options={options}
               choices={choices}
               planFirst={wantsPlan}

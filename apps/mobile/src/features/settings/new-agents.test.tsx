@@ -1,0 +1,87 @@
+import type { Settings } from '@tsynapse/api';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+
+import { computer } from '@/features/agents/testing/fake-agents';
+import { installFakeHub } from '@/testing/fake-hub';
+import { renderWithHub } from '@/testing/render-with-hub';
+import { sheetToClose } from '@/testing/sheet-to-close';
+
+import { SettingsScreen } from './settings-screen';
+import { withChange, type SettingsChange } from './settings-change';
+
+const hub = installFakeHub();
+let saved: Settings;
+
+const group = (name: string) => within(screen.getByLabelText(name));
+const sheet = () => within(screen.getByTestId('computer-policy-sheet'));
+const sent = () => hub.requests.filter(({ method }) => method === 'PATCH').map(({ body }) => body);
+
+beforeEach(() => {
+  saved = {
+    alertsEnabled: true,
+    wakeEnabled: true,
+    updatedAt: '2026-01-02T03:04:05Z',
+    agentPolicies: {},
+    agentPolicyExceptions: {},
+  };
+  hub.answer('get', '/settings', () => saved);
+  hub.answer('patch', '/settings', ({ body }) => {
+    saved = withChange(saved, body as SettingsChange);
+    return saved;
+  });
+  hub.answer('get', '/nodes', {
+    items: [computer('desk'), computer('laptop'), computer('media', { capabilities: ['battery'] })],
+  });
+});
+
+async function open() {
+  renderWithHub(hub, <SettingsScreen />);
+  await screen.findByLabelText('What Claude Code may do');
+}
+
+test('Auto takes one press for each agent, and the other one keeps its own', async () => {
+  await open();
+  const claude = () => group('What Claude Code may do');
+  const codex = () => group('What Codex may do');
+  expect(claude().getByRole('radio', { name: 'Ask me first' })).toBeChecked();
+  fireEvent.press(claude().getByRole('radio', { name: 'Auto, with a safety check' }));
+  fireEvent.press(codex().getByRole('radio', { name: 'Change files on its own' }));
+  await waitFor(() =>
+    expect(sent()).toEqual([
+      { agentPolicies: { claude: 'auto' } },
+      { agentPolicies: { codex: 'edit' } },
+    ]),
+  );
+  expect(claude().getByRole('radio', { name: 'Auto, with a safety check' })).toBeChecked();
+  expect(codex().getByRole('radio', { name: 'Change files on its own' })).toBeChecked();
+  expect(claude().getByText(/The check can be wrong\.$/)).toBeOnTheScreen();
+});
+
+test('one computer gets an exception, and loses it again', async () => {
+  await open();
+  fireEvent.press(screen.getByRole('button', { name: 'Another choice for one computer' }));
+  await screen.findByTestId('computer-policy-sheet');
+  expect(sheet().queryByRole('radio', { name: 'media' })).toBeNull();
+  fireEvent.press(sheet().getByRole('radio', { name: 'laptop' }));
+  fireEvent.press(sheet().getByRole('radio', { name: /^Only read/ }));
+  fireEvent.press(sheet().getByRole('button', { name: 'Save' }));
+  await sheetToClose('New sessions on one computer');
+  expect(sent()).toEqual([{ agentPolicyExceptions: { laptop: 'read_only' } }]);
+
+  fireEvent.press(await screen.findByRole('button', { name: /^laptop/ }));
+  await screen.findByTestId('computer-policy-sheet');
+  expect(sheet().getByRole('radio', { name: /^Only read/ })).toBeChecked();
+  fireEvent.press(sheet().getByRole('radio', { name: /^Like all others/ }));
+  fireEvent.press(sheet().getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(saved.agentPolicyExceptions).toEqual({}));
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: /^laptop/ })).not.toBeOnTheScreen(),
+  );
+});
+
+test('an older hub shows none of it', async () => {
+  saved = { alertsEnabled: true, wakeEnabled: true, updatedAt: saved.updatedAt };
+  renderWithHub(hub, <SettingsScreen />);
+  await waitFor(() => expect(screen.getByRole('switch', { name: 'Device alerts' })).toBeChecked());
+  expect(screen.queryByText('New agent sessions')).toBeNull();
+});

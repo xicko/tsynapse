@@ -33,7 +33,7 @@ async function openStart(url = '/agents/start') {
 
 function answerStarts(fieldsOf: (index: number) => Partial<AgentSession> = () => ({})) {
   hub.answer('post', '/agent-sessions', ({ body }) => {
-    const { targets, approvalPolicy } = body as StartAgentsInputBody;
+    const { targets, approvalPolicy = 'ask' } = body as StartAgentsInputBody;
     return {
       items: (targets ?? []).map(({ nodeId, provider, directory }, index) =>
         agents.session({

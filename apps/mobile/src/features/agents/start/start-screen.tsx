@@ -7,6 +7,7 @@ import { useHub } from '@/hub/hub-session';
 import { QueryView } from '@/queries/query-view';
 
 import { attachedFrom, type Attached } from '../attachments/attachment';
+import { markOf } from '../policies-for-new';
 import { useSession } from '../sessions/session-queries';
 
 import { choicesOf } from './choices';
@@ -22,7 +23,8 @@ type StartProps = {
   readonly settings: LastStart;
 };
 
-const nothingChosen: LastStart = { policy: 'ask', choices: {} };
+const nothingChosen: LastStart = { choices: {} };
+const beforeAnySetting = { mark: markOf({}) };
 const nothingAttached: readonly Attached[] = [];
 
 function Start({ draftName, prompt = '', attached = nothingAttached, settings }: StartProps) {
@@ -79,7 +81,7 @@ function StartAgain({ sessionId }: { readonly sessionId: string }) {
 function StartNew() {
   const { hubUrl } = useHub();
   const settings = useLastStartStore((state) => state.byHub[hubUrl]) ?? nothingChosen;
-  return <Start draftName={startDraft()} settings={settings} />;
+  return <Start draftName={startDraft()} settings={{ ...beforeAnySetting, ...settings }} />;
 }
 
 export function StartScreen() {

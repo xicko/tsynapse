@@ -27,6 +27,7 @@ import { QueuedMessageSheet } from '@/features/agents/queue/queued-message-sheet
 import { SessionRoomSheet } from '@/features/agents/steering/session-room-sheet';
 import { SessionSettingsSheet } from '@/features/agents/steering/session-settings-sheet';
 import { BackupSheet } from '@/features/settings/backups/backup-sheet';
+import { ComputerPolicySheet } from '@/features/settings/computer-policy-sheet';
 import { HubAddressSheet } from '@/features/settings/hub-address-sheet';
 import { TerminalFolderSheet } from '@/features/terminals/terminal-folder-sheet';
 import { TerminalOptionsSheet } from '@/features/terminals/terminal-options-sheet';
@@ -44,6 +45,7 @@ export const sheets = {
   'arrivals-sheet': ArrivalsSheet,
   'backup-sheet': BackupSheet,
   'command-history-sheet': CommandHistorySheet,
+  'computer-policy-sheet': ComputerPolicySheet,
   'confirm-sheet': ConfirmSheet,
   'connection-sheet': ConnectionSheet,
   'device-control-sheet': DeviceControlSheet,
