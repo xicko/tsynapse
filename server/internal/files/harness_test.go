@@ -90,6 +90,7 @@ type harness struct {
 	directory string
 	service   *Service
 	url       string
+	client    *http.Client
 	shelf     *shelf
 }
 
@@ -127,7 +128,7 @@ func (h *harness) callAs(deviceID string) {
 	caller.DeviceID = deviceID
 	server := httptest.NewServer(h.handlerFor(caller))
 	h.t.Cleanup(server.Close)
-	h.url = server.URL + httpx.BasePath
+	h.url, h.client = server.URL+httpx.BasePath, server.Client()
 }
 
 func (h *harness) handlerFor(caller identity.Caller) http.Handler {
@@ -164,7 +165,7 @@ func (h *harness) send(ctx context.Context, method, path string, headers map[str
 	for name, value := range headers {
 		request.Header.Set(name, value)
 	}
-	response, err := http.DefaultClient.Do(request)
+	response, err := h.client.Do(request)
 	if err != nil {
 		return answer{}, err
 	}

@@ -84,6 +84,7 @@ func TestTheDeskAnswersOnlyItsAgent(t *testing.T) {
 		"no tool":       {http.MethodPost, deskPath, `{"hook_event_name":"PermissionRequest"}`, nil, http.StatusBadRequest},
 		"a huge body":   {http.MethodPost, deskPath, valid + strings.Repeat(" ", deskBodyLimit), nil, http.StatusBadRequest},
 	}
+	client := &http.Client{Transport: &http.Transport{}}
 	for name, test := range tests {
 		request, err := http.NewRequestWithContext(t.Context(), test.method, "http://"+opened.host+test.path, strings.NewReader(test.body))
 		if err != nil {
@@ -93,7 +94,7 @@ func TestTheDeskAnswersOnlyItsAgent(t *testing.T) {
 		if test.change != nil {
 			test.change(request)
 		}
-		response, err := http.DefaultClient.Do(request)
+		response, err := client.Do(request)
 		if err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}

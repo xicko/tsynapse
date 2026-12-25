@@ -50,7 +50,7 @@ func (h *harness) askWith(caller identity.Caller, method, path, content string) 
 		request.Header.Set("Content-Type", "application/json")
 	}
 	request.Header.Set("Test-Caller", caller.DeviceID)
-	response, err := http.DefaultClient.Do(request)
+	response, err := h.client.Do(request)
 	if err != nil {
 		h.t.Fatal(err)
 	}

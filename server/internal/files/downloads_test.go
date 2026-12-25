@@ -157,7 +157,7 @@ func TestDeleteFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	download, err := http.DefaultClient.Do(request)
+	download, err := h.client.Do(request)
 	if err != nil {
 		t.Fatal(err)
 	}

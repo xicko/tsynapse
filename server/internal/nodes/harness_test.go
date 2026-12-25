@@ -56,6 +56,7 @@ type harness struct {
 	registry *nodelink.Registry
 	modules  []core.LinkModule
 	url      string
+	client   *http.Client
 	callers  sync.Map
 }
 
@@ -83,7 +84,7 @@ func (h *harness) restart() {
 	h.service.Register(humachi.New(router, huma.DefaultConfig("test", "1")), router)
 	running := httptest.NewServer(router)
 	h.t.Cleanup(running.Close)
-	h.url = running.URL
+	h.url, h.client = running.URL, running.Client()
 }
 
 func (h *harness) trust(pairs string) {
@@ -167,7 +168,7 @@ func (h *harness) list() []Node {
 	if err != nil {
 		h.t.Fatal(err)
 	}
-	response, err := http.DefaultClient.Do(request)
+	response, err := h.client.Do(request)
 	if err != nil {
 		h.t.Fatal(err)
 	}

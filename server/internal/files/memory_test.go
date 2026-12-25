@@ -40,7 +40,7 @@ func TestLargeUploadStaysOutOfMemory(t *testing.T) {
 		request.ContentLength = maxChunk
 		request.Header.Set("Content-Type", chunkType)
 		request.Header.Set("Upload-Offset", fmt.Sprint(offset))
-		response, err := http.DefaultClient.Do(request)
+		response, err := h.client.Do(request)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -58,7 +58,7 @@ func TestLargeUploadStaysOutOfMemory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	response, err := http.DefaultClient.Do(request)
+	response, err := h.client.Do(request)
 	if err != nil {
 		t.Fatal(err)
 	}

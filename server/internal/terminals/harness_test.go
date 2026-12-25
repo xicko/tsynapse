@@ -44,6 +44,7 @@ type rig struct {
 	registry *nodelink.Registry
 	service  *Service
 	address  string
+	client   *http.Client
 	shells   chan *shell
 	node     *linkedNode
 	device   string
@@ -96,7 +97,7 @@ func (r *rig) startHub() {
 	})
 	server := httptest.NewServer(router)
 	r.t.Cleanup(server.Close)
-	r.address = server.URL
+	r.address, r.client = server.URL, server.Client()
 }
 
 func (r *rig) run(alone, ping, silence time.Duration) (stop func()) {
@@ -190,7 +191,7 @@ func (r *rig) call(ctx context.Context, login, method, path string, body any) (i
 	request.Header.Set(loginHeader, login)
 	request.Header.Set(deviceHeader, r.device)
 	request.Header.Set("Content-Type", "application/json")
-	response, err := http.DefaultClient.Do(request)
+	response, err := r.client.Do(request)
 	if err != nil {
 		return 0, nil, nil, err
 	}

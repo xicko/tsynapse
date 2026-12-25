@@ -204,6 +204,8 @@ func (c computer) introduce(t *testing.T, content []byte, key string) files.Intr
 	return coretest.Decode[files.Introduction](t, got.body)
 }
 
+var anotherComputer = &http.Client{Transport: &http.Transport{}}
+
 func sendTo(t *testing.T, introduced files.Introduction, content []byte, offset int) (answered, error) {
 	t.Helper()
 	end := min(offset+chunkSize, len(content))
@@ -215,7 +217,7 @@ func sendTo(t *testing.T, introduced files.Introduction, content []byte, offset 
 	request.Header.Set("Authorization", "Bearer "+introduced.SenderKey)
 	request.Header.Set("Content-Type", "application/offset+octet-stream")
 	request.Header.Set("Upload-Offset", strconv.Itoa(offset))
-	response, err := http.DefaultClient.Do(request)
+	response, err := anotherComputer.Do(request)
 	if err != nil {
 		return answered{}, err
 	}

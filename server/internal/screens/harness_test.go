@@ -40,6 +40,7 @@ type rig struct {
 	fixture *coretest.Fixture
 	service *Service
 	address string
+	client  *http.Client
 	shown   chan *shownPhone
 }
 
@@ -90,7 +91,7 @@ func (r *rig) build(handlers map[string]nodelink.Handler) *rig {
 		r.service.Register(humachi.New(guarded, huma.DefaultConfig("test", "1")), guarded)
 	})
 	server := httptest.NewServer(router)
-	r.address = server.URL
+	r.address, r.client = server.URL, server.Client()
 	r.t.Cleanup(server.Close)
 	r.t.Cleanup(func() {
 		cancel()
@@ -177,7 +178,7 @@ func (r *rig) request(login, method, path string, body any, want int) []byte {
 	}
 	request.Header.Set(loginHeader, login)
 	request.Header.Set("Content-Type", "application/json")
-	response, err := http.DefaultClient.Do(request)
+	response, err := r.client.Do(request)
 	if err != nil {
 		r.t.Fatal(err)
 	}

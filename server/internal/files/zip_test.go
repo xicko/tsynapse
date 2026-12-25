@@ -119,7 +119,7 @@ func (h *harness) downloadSparse(path string) (*os.File, error) {
 	if err != nil {
 		h.t.Fatal(err)
 	}
-	response, err := http.DefaultClient.Do(request)
+	response, err := h.client.Do(request)
 	if err != nil {
 		h.t.Fatal(err)
 	}
@@ -224,7 +224,7 @@ func TestAZipNeverLooksCompleteWithoutAFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	response, err := http.DefaultClient.Do(request)
+	response, err := h.client.Do(request)
 	if err != nil {
 		t.Fatal(err)
 	}

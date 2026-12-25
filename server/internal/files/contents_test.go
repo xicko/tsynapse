@@ -206,7 +206,7 @@ func (h *harness) shelveSlowly(size int64, last io.Reader) (id string, body *slo
 	request.ContentLength = size
 	request.Header.Set("Content-Type", chunkType)
 	go func() {
-		response, err := http.DefaultClient.Do(request)
+		response, err := h.client.Do(request)
 		if err != nil {
 			result <- 0
 			return
