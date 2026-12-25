@@ -9,9 +9,9 @@ const RECEIVED: &str = "received";
 const YES: &str = "yes";
 
 #[cfg(not(target_os = "macos"))]
-pub use elsewhere::{ask, listen, show};
+pub use elsewhere::{ask, listen, show, take_away};
 #[cfg(target_os = "macos")]
-pub use on_a_mac::{ask, listen, show};
+pub use on_a_mac::{ask, listen, show, take_away};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Answer {
@@ -27,7 +27,7 @@ pub fn open_receive_folder(app: &AppHandle) -> Result<()> {
     Ok(())
 }
 
-fn open(app: &AppHandle, about: Option<About>) {
+pub fn open(app: &AppHandle, about: Option<About>) {
     if about.as_ref().is_some_and(is_a_received_file) {
         match open_receive_folder(app) {
             Ok(()) => return,
@@ -53,7 +53,13 @@ mod on_a_mac {
     use tokio::sync::Semaphore;
 
     use super::{Answer, YES, open};
-    use crate::{error::Result, node::About, notify};
+    use crate::{
+        center,
+        error::Result,
+        node::About,
+        notify,
+        shown::{Card, Gone, Shown},
+    };
 
     const MOST: usize = 20;
     const WHILE_DEVELOPING: &str = "com.apple.Terminal";
@@ -72,13 +78,30 @@ mod on_a_mac {
         }
     }
 
-    pub fn show(app: &AppHandle, title: &str, body: &str, about: Option<About>) -> Result<()> {
+    pub fn show(app: &AppHandle, card: &Card, about: Option<About>) -> Result<()> {
+        let mut message = Notification::new();
+        message.summary(&card.title).body(&card.body);
         let places = app.state::<Places>();
         let Ok(_place) = places.0.try_acquire() else {
-            return notify::show(app, title, body);
+            message.show()?;
+            return Ok(());
         };
-        if is_clicked(title, body)? {
+        let mut is_clicked = false;
+        message
+            .show()?
+            .wait_for_response(|response: &NotificationResponse| {
+                is_clicked = matches!(response, NotificationResponse::Default);
+            })?;
+        app.state::<Shown>().end(card);
+        if is_clicked {
             open(app, about);
+        }
+        Ok(())
+    }
+
+    pub fn take_away(_app: &AppHandle, _name: &str, gone: Option<&Gone>) -> Result<()> {
+        if let Some(gone) = gone {
+            center::remove(gone);
         }
         Ok(())
     }
@@ -110,19 +133,6 @@ mod on_a_mac {
         }
     }
 
-    fn is_clicked(title: &str, body: &str) -> Result<bool> {
-        let (title, body) = notify::texts(title, body);
-        let mut clicked = false;
-        Notification::new()
-            .summary(&title)
-            .body(&body)
-            .show()?
-            .wait_for_response(|response: &NotificationResponse| {
-                clicked = matches!(response, NotificationResponse::Default);
-            })?;
-        Ok(clicked)
-    }
-
     #[cfg(test)]
     mod tests {
         use super::*;
@@ -146,7 +156,13 @@ mod elsewhere {
     use tauri_plugin_notification::NotificationExt;
 
     use super::{Answer, YES, open};
-    use crate::{error::Result, node::About, notify};
+    #[cfg(windows)]
+    use crate::toast;
+    #[cfg(windows)]
+    pub use crate::toast::{show, take_away};
+    use crate::{error::Result, notify};
+    #[cfg(not(windows))]
+    use crate::{node::About, shown::Card, shown::Gone};
 
     const ABOUT: &str = "about";
     const NO: &str = "no";
@@ -163,12 +179,27 @@ mod elsewhere {
         if let Err(error) = heard {
             log::error!("a click on a message is not heard: {error}");
         }
+        #[cfg(windows)]
+        toast::listen(app);
     }
 
-    pub fn show(app: &AppHandle, title: &str, body: &str, about: Option<About>) -> Result<()> {
-        notify::builder(app, title, body)
+    #[cfg(not(windows))]
+    pub fn show(app: &AppHandle, card: &Card, about: Option<About>) -> Result<()> {
+        app.notification()
+            .builder()
+            .id(card.number)
+            .title(&card.title)
+            .body(&card.body)
             .extra(ABOUT, about)
             .show()?;
+        Ok(())
+    }
+
+    #[cfg(not(windows))]
+    pub fn take_away(app: &AppHandle, _name: &str, gone: Option<&Gone>) -> Result<()> {
+        if let Some(gone) = gone {
+            app.notification().remove_active(vec![gone.card.number])?;
+        }
         Ok(())
     }
 

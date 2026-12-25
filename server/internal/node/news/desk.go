@@ -26,6 +26,7 @@ type desk struct {
 	read     func(ctx context.Context, topics []topic) (pieces []piece, failed []topic)
 	show     func(message Message) error
 	remember func()
+	board    *board
 	broken   error
 
 	wake    chan struct{}
@@ -35,7 +36,7 @@ type desk struct {
 }
 
 func newDesk(read func(context.Context, []topic) ([]piece, []topic), show func(Message) error) *desk {
-	return &desk{read: read, show: show, remember: func() {}, wake: make(chan struct{}, 1), unread: map[topic]bool{}, resting: map[topic]rest{}}
+	return &desk{read: read, show: show, remember: func() {}, board: newBoard(), wake: make(chan struct{}, 1), unread: map[topic]bool{}, resting: map[topic]rest{}}
 }
 
 func (d *desk) receive(event events.Type) {
@@ -107,7 +108,7 @@ func (d *desk) run(ctx context.Context) error {
 		if d.broken != nil {
 			return d.broken
 		}
-		if err := d.tell(digest(pieces)); err != nil {
+		if err := d.tell(digest(d.board.stillNew(pieces))); err != nil {
 			d.broken = fmt.Errorf("pass on what is new: %w", err)
 			return d.broken
 		}
@@ -119,11 +120,12 @@ func (d *desk) run(ctx context.Context) error {
 	}
 }
 
-func (d *desk) tell(messages []Message) error {
+func (d *desk) tell(messages []told) error {
 	for _, message := range messages {
-		if err := d.show(message); err != nil {
+		if err := d.show(message.Message); err != nil {
 			return err
 		}
+		d.board.put(message.Name, message.marks)
 	}
 	return nil
 }

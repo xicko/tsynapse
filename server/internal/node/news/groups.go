@@ -39,7 +39,7 @@ func (g fileGroup) isSettled(now time.Time) bool {
 }
 
 func (g fileGroup) asFile() file {
-	told := file{sender: g.sender, ID: g.ID, Name: g.Name, RecipientID: g.RecipientID, count: g.Arrived, title: amountOf(g.Arrived, g.Count)}
+	told := file{sender: g.sender, ID: g.ID, Name: g.Name, RecipientID: g.RecipientID, count: g.Arrived, groupID: g.ID, title: amountOf(g.Arrived, g.Count)}
 	if g.Arrived < g.Count {
 		told.ID += " with " + told.title
 	}

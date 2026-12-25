@@ -783,7 +783,7 @@ The desktop app holds the hub address, the switches for this computer and both p
 
 `TSYN_NODE_STOP_WITH_INPUT` ties `tsyn node` and `tsyn news` to the program that started them: they end when their standard input closes. The desktop app sets it, so nothing is left behind when the app is killed.
 
-Its notifications come from `tsyn news`, not from the page, because the system stops a hidden page. The program follows the hub's events, but the events only say when to look. It then reads the newest entries of each list and prints what was not there before, as one line of JSON for each message. It also looks after every `ready`, so nothing is missed while the socket was closed. After each look it writes the id of the newest entry of each list to `tsynapse/news-<hash of the hub address>.json` in the folder for settings of the user, and the next start goes on from there. The file has no text. The app shows a message unless its window is in front. It writes no text of a message to its log.
+Its notifications come from `tsyn news`, not from the page, because the system stops a hidden page. The program follows the hub's events, but the events only say when to look. It then reads the newest entries of each list and prints what was not there before, as one line of JSON for each message. Every message has a name, such as `note:<id>`, and a line with names under `withdraw` takes messages away. It also looks after every `ready`, so nothing is missed while the socket was closed. After each look it writes the id of the newest entry of each list to `tsynapse/news-<hash of the hub address>.json` in the folder for settings of the user, and the next start goes on from there. The file has no text. The app shows a message unless its window is in front. It writes no text of a message to its log.
 
 A page that nobody looked at for 10 minutes is closed and its memory given back. The app first sends it a `beforeunload` event, and a page that would lose something prevents that event, also while a terminal is open in it. `apps/desktop/src-tauri/src/page.rs` decides when, and `stage.rs` does it.
 
@@ -889,6 +889,19 @@ A feature calls `core.Push.Send` and goes on. The message waits in memory, and `
 | `TSYN_NTFY_MIRRORED`               | mirrored notifications for ntfy: `some`, `all`, `none` |
 
 With none of these set, `Send` does nothing and `POST /broadcasts` answers 503.
+
+### Taking messages back
+
+What was read, answered or deleted on one device leaves the others.
+
+- **A feature names what is over** with `core.Push.Withdraw`: a request that was answered, a note that was deleted, a problem that is gone. A phone names what was opened or swiped away with `POST /devices/{deviceId}/read-messages`. A request of an agent only leaves when it is answered, runs out or is withdrawn, and the hub refuses to take it back because somebody read it.
+- **Phones** get the keys in a data message without a text. The hub remembers for 7 days, in memory, which phone got which key, and gathers withdrawals, so a phone hears of up to 60 keys at once.
+- **Computers** ask. The hub keeps each key with a new id in `push_withdrawn` for 7 days, publishes `message.withdrawn`, and lists them in `GET /withdrawn-messages`. A computer that slept reads on from the last id it knows. This also works on a hub without Firebase.
+- **One message can show several items.** A chat is one message on a phone and one for each line on a computer. The feature names the items in `Shows`. When the phone message is read, the computers hear of every item, and when the last item is read or deleted, the phone message leaves, too. The hub knows this in memory only, so after a restart the lines of an older chat leave one by one.
+- **A withdrawal without its message does nothing.** `tsyn news` remembers what was withdrawn for as long as the hub does, so a note that was read while the computer was off is not shown when it is back.
+- **A notification that was dismissed on its phone** leaves the computers with `dismissedAt` in the list, so this works with an older hub, too.
+
+What each system lets the desktop app do is in [its README](../apps/desktop/README.md#taking-messages-away).
 
 ## Running it
 

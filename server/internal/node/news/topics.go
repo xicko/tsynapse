@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"net/url"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -17,8 +16,9 @@ import (
 
 const (
 	aWeek          = 7 * 24 * time.Hour
-	halfADay       = 12 * time.Hour
 	recentSessions = "20"
+
+	notificationMark = "notification:"
 )
 
 var outcomes = map[string]string{"idle": "Finished", "failed": "Failed"}
@@ -36,6 +36,8 @@ type notification struct {
 	AppName string `json:"appName"`
 	Title   string `json:"title"`
 	Body    string `json:"body"`
+
+	DismissedAt *time.Time `json:"dismissedAt"`
 }
 
 type note struct {
@@ -52,6 +54,14 @@ type file struct {
 	RecipientID string `json:"recipientId"`
 	title       string
 	count       int
+	groupID     string
+}
+
+func (f file) mark() mark {
+	if f.groupID != "" {
+		return mark{name: "group:" + f.groupID}
+	}
+	return mark{name: "file:" + f.ID}
 }
 
 type arrival struct {
@@ -64,29 +74,14 @@ type arrival struct {
 	Group *arrivedGroup `json:"group"`
 }
 
-type job struct {
-	ID         string `json:"id"`
-	Name       string `json:"name"`
-	Kind       string `json:"kind"`
-	Parameters struct {
-		Message string `json:"message"`
-	} `json:"parameters"`
-	Healthy *bool `json:"healthy"`
-	LastRun *struct {
-		ID         string     `json:"id"`
-		Status     string     `json:"status"`
-		Message    string     `json:"message"`
-		FinishedAt *time.Time `json:"finishedAt"`
-	} `json:"lastRun"`
-}
-
 type session struct {
 	ID     string `json:"id"`
 	NodeID string `json:"nodeId"`
 	Title  string `json:"title"`
 	State  string `json:"state"`
 
-	Unanswered string `json:"unanswered"`
+	Unanswered string    `json:"unanswered"`
+	UpdatedAt  time.Time `json:"updatedAt"`
 }
 
 func (s session) outcome(device string) string {
@@ -126,8 +121,13 @@ func newestItems() url.Values {
 }
 
 func (r *reader) notifications() source {
+	newestOnes := list[notification](r.hub, "/notifications", newestItems())
 	return &feed[notification]{
-		list: list[notification](r.hub, "/notifications", newestItems()),
+		list: func(ctx context.Context) (page[notification], error) {
+			listed, err := newestOnes(ctx)
+			r.dismiss(dismissedAmong(listed.Items))
+			return listed, err
+		},
 		idOf: func(item notification) string { return item.ID },
 		describe: func(ctx context.Context, items []notification) ([]piece, error) {
 			foreign, err := fromOthers(ctx, r, items)
@@ -146,7 +146,7 @@ func (r *reader) notifications() source {
 				source := join(": ", names[item.DeviceID], app)
 				return piece{Message: Message{
 					Title: source, Body: join(" · ", item.Title, item.Body), About: About{Category: "notification", NotificationID: item.ID},
-				}, source: source, noun: "messages"}
+				}, mark: mark{name: notificationMark + item.ID}, source: source, noun: "messages"}
 			}), nil
 		},
 		usefulFor: aWeek,
@@ -166,7 +166,7 @@ func (r *reader) notes() source {
 			return each(foreign, func(item note) piece {
 				return piece{Message: Message{
 					Title: cmp.Or(names[item.DeviceID], firstLabel(item.DeviceName)), Body: item.Body, About: About{Category: "note", NoteID: item.ID},
-				}}
+				}, mark: mark{name: "note:" + item.ID}}
 			}), nil
 		},
 		usefulFor: aWeek,
@@ -199,7 +199,7 @@ func (r *reader) files() source {
 					about.FileID = item.ID
 				}
 				message := Message{Title: cmp.Or(item.title, "New file"), Body: item.Name, About: about}
-				return piece{Message: message, source: source, noun: "files", count: item.count}
+				return piece{Message: message, mark: item.mark(), source: source, noun: "files", count: item.count}
 			}), nil
 		},
 		usefulFor: aWeek,
@@ -237,63 +237,10 @@ func (r *reader) arrivals() source {
 					body = fmt.Sprintf("%d files are on this computer now", count)
 				}
 				message := Message{Title: join(" from ", item.Name, sender), Body: body, About: About{Category: "received"}}
-				return piece{Message: message, source: cmp.Or(sender, "New files"), noun: "files", count: count}
+				return piece{Message: message, mark: mark{name: "arrival:" + item.ID}, source: cmp.Or(sender, "New files"), noun: "files", count: count}
 			}), nil
 		},
 		usefulFor: aWeek,
-	}
-}
-
-func (r *reader) jobs() source {
-	everyJob := list[job](r.hub, "/jobs", newestItems())
-	return &feed[job]{
-		list: func(ctx context.Context) (page[job], error) {
-			listed, err := everyJob(ctx)
-			var finished []job
-			for _, item := range listed.Items {
-				if item.LastRun != nil && item.LastRun.FinishedAt != nil {
-					finished = append(finished, item)
-				}
-			}
-			listed.Items = finished
-			return listed, err
-		},
-		idOf: func(item job) string { return item.LastRun.ID },
-		describe: func(_ context.Context, items []job) ([]piece, error) {
-			var pieces []piece
-			for _, item := range items {
-				if body := messageOf(item); body != "" {
-					pieces = append(pieces, piece{Message: Message{Title: item.Name, Body: body, About: aboutJob(item)}})
-				}
-			}
-			return pieces, nil
-		},
-		usefulFor: halfADay,
-	}
-}
-
-func (r *reader) health() source {
-	return &states[job]{
-		list: list[job](r.hub, "/jobs", newestItems()),
-		idOf: func(item job) string { return item.ID },
-		stateOf: func(item job) string {
-			if item.Healthy == nil {
-				return ""
-			}
-			return strconv.FormatBool(*item.Healthy)
-		},
-		describe: func(_ context.Context, changed []job) ([]piece, error) {
-			return each(changed, func(item job) piece {
-				text := "Not healthy"
-				if *item.Healthy {
-					text = "Healthy again"
-				}
-				if item.LastRun != nil {
-					text = join(": ", text, item.LastRun.Message)
-				}
-				return piece{Message: Message{Title: item.Name, Body: text, About: aboutJob(item)}, urgent: true}
-			}), nil
-		},
 	}
 }
 
@@ -329,25 +276,23 @@ func (r *reader) sessions() source {
 			}
 			return each(changed, func(item session) piece {
 				text := item.outcome(names[item.NodeID])
-				return piece{Message: Message{Title: item.Title, Body: text, About: About{Category: "agents", SessionID: item.ID}}}
+				return piece{
+					Message: Message{Title: item.Title, Body: text, About: About{Category: "agents", SessionID: item.ID}},
+					mark:    mark{name: "session:" + item.ID, at: item.UpdatedAt},
+				}
 			}), nil
 		},
 	}
 }
 
-func aboutJob(item job) About {
-	return About{Category: "jobs", JobID: item.ID}
-}
-
-func messageOf(finished job) string {
-	switch {
-	case finished.Kind == "reminder":
-		return finished.Parameters.Message
-	case finished.Kind == "day_count" && finished.LastRun.Status == "succeeded":
-		return finished.LastRun.Message
-	default:
-		return ""
+func dismissedAmong(items []notification) []withdrawal {
+	var dismissed []withdrawal
+	for _, item := range items {
+		if item.DismissedAt != nil {
+			dismissed = append(dismissed, withdrawal{Key: notificationMark + item.ID, WithdrawnAt: *item.DismissedAt})
+		}
 	}
+	return dismissed
 }
 
 func (r *reader) approvals() source {
@@ -371,7 +316,7 @@ func (r *reader) approvals() source {
 			names := r.deviceNamesIfKnown(ctx)
 			return each(items, func(item approval) piece {
 				from := asking[item.SessionID]
-				return piece{urgent: true, Message: Message{
+				return piece{urgent: true, mark: mark{name: "approval:" + item.ID}, Message: Message{
 					Title: cmp.Or(from.Title, "An agent needs your approval"),
 					Body:  item.waitsFor(names[from.NodeID]),
 					About: About{Category: "agents", SessionID: item.SessionID, ApprovalID: item.ID},

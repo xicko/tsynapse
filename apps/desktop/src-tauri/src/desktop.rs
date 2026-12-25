@@ -42,6 +42,7 @@ pub struct Desktop {
     tsyn: PathBuf,
     state: Mutex<State>,
     show_message: Box<dyn Fn(Message) + Send + Sync>,
+    withdraw_messages: Box<dyn Fn(Vec<String>) + Send + Sync>,
     show_requests: Box<dyn Fn(usize) + Send + Sync>,
     start_by_itself: Box<dyn Fn() -> bool + Send + Sync>,
     linked: Box<dyn Fn() + Send + Sync>,
@@ -64,6 +65,7 @@ pub struct Setup {
     pub version: String,
     pub release: Option<&'static str>,
     pub show_message: Box<dyn Fn(Message) + Send + Sync>,
+    pub withdraw_messages: Box<dyn Fn(Vec<String>) + Send + Sync>,
     pub show_requests: Box<dyn Fn(usize) + Send + Sync>,
     pub start_by_itself: Box<dyn Fn() -> bool + Send + Sync>,
     pub linked: Box<dyn Fn() + Send + Sync>,
@@ -92,6 +94,7 @@ impl Desktop {
                     watcher: None,
                 }),
                 show_message: setup.show_message,
+                withdraw_messages: setup.withdraw_messages,
                 show_requests: setup.show_requests,
                 start_by_itself: setup.start_by_itself,
                 linked: setup.linked,
@@ -205,6 +208,7 @@ impl Desktop {
                 }
             }
             Event::News(News::Requests { waiting }) => (self.show_requests)(waiting),
+            Event::News(News::Withdrawn { withdraw }) => (self.withdraw_messages)(withdraw),
             Event::News(News::Message(message)) => {
                 if self.settings().notifications {
                     (self.show_message)(message);

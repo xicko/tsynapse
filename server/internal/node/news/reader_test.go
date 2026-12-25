@@ -51,15 +51,16 @@ type desktop struct {
 func newDesktop(t *testing.T) *desktop {
 	t.Helper()
 	d := &desktop{t: t, hub: &fakeHub{unknown: []string{"/file-entries"}, answers: map[string]string{
-		"/me":              me,
-		"/devices":         `{"items":[{"id":"phone","displayName":"My phone"}]}`,
-		"/notifications":   empty,
-		"/notes":           empty,
-		"/files":           empty,
-		"/file-arrivals":   empty,
-		"/jobs":            empty,
-		"/agent-approvals": empty,
-		"/agent-sessions":  empty,
+		"/me":                 me,
+		"/withdrawn-messages": empty,
+		"/devices":            `{"items":[{"id":"phone","displayName":"My phone"}]}`,
+		"/notifications":      empty,
+		"/notes":              empty,
+		"/files":              empty,
+		"/file-arrivals":      empty,
+		"/jobs":               empty,
+		"/agent-approvals":    empty,
+		"/agent-sessions":     empty,
 	}}}
 	count := func(requests int) { d.counts = append(d.counts, requests) }
 	d.reader = newReader(d.hub, slog.New(slog.NewTextHandler(&d.logs, nil)), count)
@@ -431,7 +432,7 @@ func TestFilesOfOneDeviceAreJoinedUnderItsName(t *testing.T) {
 	}
 	d.hub.answers["/files"] = `{"items":[` + strings.Join(items, ",") + `]}`
 	pieces, _ := d.reader.read(t.Context(), topics)
-	if got := digest(pieces); !slices.Equal(got, []Message{{Title: "My phone", Body: "12 new files", About: About{Category: "files"}}}) {
+	if got := shown(digest(pieces)); !slices.Equal(got, []Message{{Name: "with file:12", Title: "My phone", Body: "12 new files", About: About{Category: "files"}}}) {
 		t.Fatalf("shown %v", got)
 	}
 }

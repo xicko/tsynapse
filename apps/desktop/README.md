@@ -23,7 +23,9 @@ To build it you need Go, Rust 1.94 or newer and the [system packages of Tauri](h
 | `scripts/build-node.mjs` | builds `tsyn` for the target of the app |
 | `scripts/check-minimum.mjs` | reads the oldest macOS out of the finished app and `tsyn` |
 | `src-tauri/src/node/` | starts, watches and ends `tsyn node` and `tsyn news` |
-| `src-tauri/src/notify.rs` | shows a message |
+| `src-tauri/src/notify.rs`, `click.rs` | shows a message, takes it away, and hears a click |
+| `src-tauri/src/shown.rs` | which messages are on the screen |
+| `src-tauri/src/center.rs`, `toast.rs` | what the libraries leave out on macOS and on Windows |
 | `src-tauri/src/page.rs`, `stage.rs` | when a hidden page is closed, and how |
 | `src-tauri/src/desktop.rs` | the settings and the state that the page shows |
 | `src-tauri/src/commands.rs` | everything that the page may ask for |
@@ -56,6 +58,16 @@ A command has five places: `commands.rs`, `lib.rs`, `build.rs`, `capabilities/ma
   - **macOS** does not let any app read the notifications of other apps. The app says so and shows no switch.
 - **A hub that moves to another computer** under the same address is refused while the shell, agents, receiving files or mirroring are on, by the node and for messages: "another computer answers at the address of the hub". Switch them off, which needs the switch of the node to be on, wait for the connection, and switch them on again.
 - **Files.** Settings are in `settings.json` in the config folder of the app, `com.xicko.tsynapse.desktop`. Logs are in its log folder, at most 1 MB.
+
+## Taking messages away
+
+A message that was read, answered or deleted on another device leaves this computer, also from the list of the system.
+
+| System | How | What it cannot do |
+|---|---|---|
+| macOS | The app looks in the notification center for its message and removes it. macOS gives such messages no name that the library passes on, so the app finds one by its text, and by the order when several look alike | A message from before a restart of the app stays |
+| Windows | Every message carries a short tag made from its name, and the app removes what has the tag. This also works after a restart of the app | |
+| Linux | The app closes the message by its number | A message from before a restart of the app stays. Some desktops keep a list of their own, and only they decide what happens to an entry whose message was closed |
 
 ## Notifications on Windows
 

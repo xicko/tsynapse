@@ -1,4 +1,6 @@
 mod address;
+#[cfg(target_os = "macos")]
+mod center;
 mod click;
 mod comeback;
 mod commands;
@@ -14,10 +16,13 @@ mod notify;
 mod page;
 mod permission;
 mod settings;
+mod shown;
 mod stage;
 #[cfg(test)]
 mod testing;
 mod text;
+#[cfg(windows)]
+mod toast;
 mod tray;
 mod update;
 mod window;
@@ -155,6 +160,7 @@ fn set_up(app: &App) -> error::Result<()> {
         version: app.package_info().version.to_string(),
         release: option_env!("TSYN_RELEASE").filter(|release| !release.is_empty()),
         show_message: Box::new(notify::about(app.clone())),
+        withdraw_messages: Box::new(notify::withdraw(app.clone())),
         show_requests: Box::new(tray::about_requests(app.clone())),
         start_by_itself: Box::new(login::by_itself(app.clone(), Arc::clone(&choice))),
         linked: Box::new(update::about(app.clone())),

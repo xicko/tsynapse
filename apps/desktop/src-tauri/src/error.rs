@@ -14,6 +14,9 @@ pub enum Error {
     Notification(#[from] tauri_plugin_notification::Error),
     #[error("the message could not be shown: {0}")]
     Message(#[from] notify_rust::error::Error),
+    #[cfg(windows)]
+    #[error("Windows did not take the message: {0}")]
+    Toast(#[from] windows::core::Error),
     #[error("the update failed: {0}")]
     Update(#[from] tauri_plugin_updater::Error),
     #[error("this computer must be connected to the hub first")]

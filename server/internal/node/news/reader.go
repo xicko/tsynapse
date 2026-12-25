@@ -13,6 +13,7 @@ import (
 type topic string
 
 const (
+	withdrawn     topic = "withdrawn"
 	approvals     topic = "approvals"
 	health        topic = "health"
 	notes         topic = "notes"
@@ -23,17 +24,19 @@ const (
 	arrivals      topic = "arrivals"
 )
 
-var topics = []topic{approvals, health, notes, jobs, sessions, notifications, arrivals, files}
+var topics = []topic{withdrawn, approvals, health, notes, jobs, sessions, notifications, arrivals, files}
 
 var topicsOf = map[events.Type][]topic{
-	events.NotificationCreated:  {notifications},
-	events.NoteCreated:          {notes},
-	events.FileCreated:          {files},
-	events.FileGroupUpdated:     {files},
-	events.FileArrived:          {arrivals},
-	events.JobUpdated:           {jobs, health},
-	events.AgentApprovalUpdated: {approvals},
-	events.AgentSessionUpdated:  {sessions},
+	events.MessageWithdrawn:      {withdrawn},
+	events.NotificationCreated:   {notifications},
+	events.NotificationDismissed: {notifications},
+	events.NoteCreated:           {notes},
+	events.FileCreated:           {files},
+	events.FileGroupUpdated:      {files},
+	events.FileArrived:           {arrivals},
+	events.JobUpdated:            {jobs, health},
+	events.AgentApprovalUpdated:  {approvals},
+	events.AgentSessionUpdated:   {sessions},
 }
 
 const (
@@ -63,12 +66,16 @@ type reader struct {
 	ownID   string
 
 	waiting        func(requests int)
+	withdraw       func(items []withdrawal)
+	dismiss        func(items []withdrawal)
 	nodeTellsFiles func() bool
 }
 
 func newReader(hub hub, logger *slog.Logger, waiting func(requests int)) *reader {
 	r := &reader{hub: hub, logger: logger, waiting: waiting, nodeTellsFiles: func() bool { return false }}
+	r.withdraw, r.dismiss = func([]withdrawal) {}, func([]withdrawal) {}
 	r.sources = map[topic]source{
+		withdrawn:     &withdrawals{hub: hub, withdraw: func(items []withdrawal) { r.withdraw(items) }},
 		notifications: r.notifications(),
 		notes:         r.notes(),
 		files:         r.files(),

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/coder/websocket"
@@ -36,9 +37,14 @@ type About struct {
 }
 
 type Message struct {
+	Name  string `json:"name,omitempty"`
 	Title string `json:"title"`
 	Body  string `json:"body"`
 	About About  `json:"about,omitzero"`
+}
+
+type Withdrawal struct {
+	Names []string `json:"withdraw"`
 }
 
 type Waiting struct {
@@ -68,6 +74,21 @@ func New(settings config.Node, memoryFile string, nodeTellsFiles func() bool, ou
 		}
 	})
 	reader.nodeTellsFiles = nodeTellsFiles
+	takeAway := func(names []string) {
+		for lot := range slices.Chunk(names, namesInLine) {
+			if err := encoder.Encode(Withdrawal{Names: lot}); err != nil {
+				watcher.desk.broken = fmt.Errorf("pass on what was withdrawn: %w", err)
+			}
+		}
+	}
+	reader.withdraw = func(items []withdrawal) {
+		names, unknown := watcher.desk.board.withdraw(items)
+		takeAway(slices.Concat(names, unknown))
+	}
+	reader.dismiss = func(items []withdrawal) {
+		names, _ := watcher.desk.board.withdraw(items)
+		takeAway(names)
+	}
 	shownBefore, err := openMemory(memoryFile)
 	if err != nil {
 		logger.Warn("start without knowing what was shown before", "error", err)

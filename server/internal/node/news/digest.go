@@ -16,10 +16,16 @@ const (
 
 type piece struct {
 	Message
+	mark
 	urgent bool
 	source string
 	noun   string
 	count  int
+}
+
+type told struct {
+	Message
+	marks []mark
 }
 
 type bundle struct {
@@ -27,7 +33,7 @@ type bundle struct {
 	pieces []piece
 }
 
-func digest(pieces []piece) []Message {
+func digest(pieces []piece) []told {
 	var alone, joined []piece
 	for _, one := range pieces {
 		if one.source == "" {
@@ -39,25 +45,38 @@ func digest(pieces []piece) []Message {
 	return append(oneByOne(alone), bySource(joined)...)
 }
 
-func oneByOne(pieces []piece) []Message {
-	var messages []Message
+func (p piece) alone() told {
+	p.Name = p.mark.name
+	return told{Message: p.Message, marks: []mark{p.mark}}
+}
+
+func together(pieces []piece, message Message) told {
+	if first := pieces[0].mark.name; first != "" {
+		message.Name = "with " + first
+	}
+	message.About = commonPage(pieces)
+	return told{Message: message, marks: each(pieces, func(one piece) mark { return one.mark })}
+}
+
+func oneByOne(pieces []piece) []told {
+	var messages []told
 	var left []piece
 	for _, one := range pieces {
 		if one.urgent || len(messages) < mostAlone {
-			messages = append(messages, one.Message)
+			messages = append(messages, one.alone())
 		} else {
 			left = append(left, one)
 		}
 	}
 	if len(left) > 0 {
-		messages = append(messages, Message{Title: ownTitle, Body: fmt.Sprintf(manyMessages, len(left)), About: commonPage(left)})
+		messages = append(messages, together(left, Message{Title: ownTitle, Body: fmt.Sprintf(manyMessages, len(left))}))
 	}
 	return messages
 }
 
-func bySource(pieces []piece) []Message {
+func bySource(pieces []piece) []told {
 	if len(pieces) <= mostSingly {
-		return each(pieces, func(one piece) Message { return one.Message })
+		return each(pieces, piece.alone)
 	}
 	bundles := bundled(pieces)
 	var others []piece
@@ -70,7 +89,7 @@ func bySource(pieces []piece) []Message {
 	}
 	messages := each(bundles, bundle.message)
 	if len(others) > 0 {
-		messages = append(messages, Message{Title: ownTitle, Body: fmt.Sprintf(manyMessages, len(others)), About: commonPage(others)})
+		messages = append(messages, together(others, Message{Title: ownTitle, Body: fmt.Sprintf(manyMessages, len(others))}))
 	}
 	return messages
 }
@@ -88,15 +107,15 @@ func bundled(pieces []piece) []bundle {
 	return bundles
 }
 
-func (b bundle) message() Message {
+func (b bundle) message() told {
 	if len(b.pieces) == 1 {
-		return b.pieces[0].Message
+		return b.pieces[0].alone()
 	}
 	total := 0
 	for _, one := range b.pieces {
 		total += max(1, one.count)
 	}
-	return Message{Title: b.source, Body: fmt.Sprintf("%d new %s", total, b.pieces[0].noun), About: commonPage(b.pieces)}
+	return together(b.pieces, Message{Title: b.source, Body: fmt.Sprintf("%d new %s", total, b.pieces[0].noun)})
 }
 
 func uncounted(pieces []piece) []piece {

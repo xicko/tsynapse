@@ -67,6 +67,7 @@ impl About {
 
 #[derive(Clone, PartialEq, Eq, Deserialize)]
 pub struct Message {
+    pub name: Option<String>,
     pub title: String,
     pub body: String,
     pub about: Option<About>,
@@ -77,6 +78,7 @@ pub struct Message {
 pub enum News {
     Message(Message),
     Requests { waiting: usize },
+    Withdrawn { withdraw: Vec<String> },
 }
 
 pub type Obstacle = Option<String>;

@@ -14,11 +14,15 @@ func chats(source string, count int) []piece {
 	return made
 }
 
+func shown(messages []told) []Message {
+	return each(messages, func(one told) Message { return one.Message })
+}
+
 func TestARequestIsNeverHiddenInACount(t *testing.T) {
 	t.Parallel()
 	ask := piece{Message: Message{Title: "An agent needs your approval", Body: "It wants to use Bash"}, urgent: true}
 	note := piece{Message: Message{Title: "phone", Body: "Buy milk"}}
-	got := digest(slices.Concat([]piece{ask, note}, chats("phone: WhatsApp", 6)))
+	got := shown(digest(slices.Concat([]piece{ask, note}, chats("phone: WhatsApp", 6))))
 	want := []Message{ask.Message, note.Message, {Title: "phone: WhatsApp", Body: "6 new messages"}}
 	if !slices.Equal(got, want) {
 		t.Fatalf("shown %v, want %v", got, want)
@@ -31,15 +35,15 @@ func TestARequestIsNeverHiddenInACount(t *testing.T) {
 	for range mostAlone + 5 {
 		requests = append(requests, ask)
 	}
-	got = digest(requests)
-	shown := 0
+	got = shown(digest(requests))
+	asked := 0
 	for _, message := range got {
 		if message == ask.Message {
-			shown++
+			asked++
 		}
 	}
-	if last := got[len(got)-1]; shown != mostAlone+5 || last != (Message{Title: "tsynapse", Body: "5 more messages from your devices"}) {
-		t.Fatalf("%d requests are shown and the last message is %v", shown, last)
+	if last := got[len(got)-1]; asked != mostAlone+5 || last != (Message{Title: "tsynapse", Body: "5 more messages from your devices"}) {
+		t.Fatalf("%d requests are shown and the last message is %v", asked, last)
 	}
 }
 
@@ -58,7 +62,7 @@ func TestMirroredNotificationsAreJoinedWithTheirSource(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			if got := digest(test.pieces); !slices.Equal(got, test.want) {
+			if got := shown(digest(test.pieces)); !slices.Equal(got, test.want) {
 				t.Fatalf("shown %v, want %v", got, test.want)
 			}
 		})

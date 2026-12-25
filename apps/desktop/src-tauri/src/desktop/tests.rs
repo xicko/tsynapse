@@ -30,6 +30,7 @@ fn start_with(
         version: "1.2.3".into(),
         release: Some("2026-12-22-0123456789ab"),
         show_message: Box::new(show_message),
+        withdraw_messages: Box::new(|_| {}),
         show_requests: Box::new(show_requests),
         start_by_itself: Box::new(|| true),
         linked: Box::new(|| {}),

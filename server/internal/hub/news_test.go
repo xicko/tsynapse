@@ -55,7 +55,7 @@ func (n tailnet) serve(t *testing.T, caller identity.Caller, logins ...string) *
 	return server
 }
 
-func watchNews(t *testing.T, hubURL string, logs io.Writer) <-chan news.Message {
+func watchNews(t *testing.T, hubURL string, logs io.Writer) (shown <-chan news.Message, taken <-chan string) {
 	t.Helper()
 	reading, writing := io.Pipe()
 	watcher, err := news.New(config.Node{HubURL: hubURL}, "", func() bool { return false }, writing, slog.New(slog.NewTextHandler(logs, nil)))
@@ -67,19 +67,26 @@ func watchNews(t *testing.T, hubURL string, logs io.Writer) <-chan news.Message 
 		_ = watcher.Run(ctx)
 		_ = writing.Close()
 	}()
-	messages := make(chan news.Message, 16)
+	messages, withdrawn := make(chan news.Message, 16), make(chan string, 16)
 	go func() {
 		for lines := bufio.NewScanner(reading); lines.Scan(); {
 			var line struct {
 				news.Message
+				news.Withdrawal
 				Waiting *int `json:"waiting"`
 			}
-			if json.Unmarshal(lines.Bytes(), &line) == nil && line.Waiting == nil {
+			if json.Unmarshal(lines.Bytes(), &line) != nil || line.Waiting != nil {
+				continue
+			}
+			if len(line.Names) == 0 {
 				messages <- line.Message
+			}
+			for _, name := range line.Names {
+				withdrawn <- name
 			}
 		}
 	}()
-	return messages
+	return messages, withdrawn
 }
 
 func TestTheDesktopAppHearsWhatIsNewOnTheHub(t *testing.T) {
@@ -100,7 +107,7 @@ func TestTheDesktopAppHearsWhatIsNewOnTheHub(t *testing.T) {
 	}
 	send(phone, "/notes", `{"body":"From before"}`)
 	var logs lockedLog
-	messages := watchNews(t, tailnet.serve(t, desk, desk.Login).URL, &logs)
+	messages, _ := watchNews(t, tailnet.serve(t, desk, desk.Login).URL, &logs)
 	time.Sleep(time.Second)
 
 	next := func(want ...news.Message) {
@@ -111,7 +118,7 @@ func TestTheDesktopAppHearsWhatIsNewOnTheHub(t *testing.T) {
 				if message.About.Category == "" {
 					t.Errorf("%v does not say what it is about", message)
 				}
-				message.About = news.About{}
+				message.About, message.Name = news.About{}, ""
 				at := slices.Index(want, message)
 				if at < 0 {
 					t.Fatalf("shown %v, want one of %v", message, want)
@@ -154,13 +161,40 @@ func TestTheDesktopAppHearsWhatIsNewOnTheHub(t *testing.T) {
 	}
 }
 
+func TestWhatIsReadOnAPhoneLeavesTheDesktopApp(t *testing.T) {
+	t.Parallel()
+	desk := identity.Caller{Login: "me@example.com", DeviceID: "nDESK1CNTRL", DeviceName: "desk.example.ts.net"}
+	phone := identity.Caller{Login: "me@example.com", DeviceID: "phone", DeviceName: "phone.example.ts.net"}
+	tailnet := newTailnet(t, config.Hub{Environment: config.Production})
+	var logs lockedLog
+	messages, withdrawn := watchNews(t, tailnet.serve(t, desk, desk.Login).URL, &logs)
+	time.Sleep(time.Second)
+	coretest.WantStatus(t, tailnet.post(t, phone, "/notes", `{"body":"Buy milk"}`), http.StatusCreated)
+	var shown news.Message
+	select {
+	case shown = <-messages:
+	case <-time.After(20 * time.Second):
+		t.Fatal("the note was not shown")
+	}
+	read := `{"items":[{"key":"` + shown.Name + `","id":""}]}`
+	coretest.WantStatus(t, tailnet.post(t, phone, "/devices/phone/read-messages", read), http.StatusNoContent)
+	select {
+	case name := <-withdrawn:
+		if name != "note:"+shown.About.NoteID {
+			t.Fatalf("%s was withdrawn", name)
+		}
+	case <-time.After(20 * time.Second):
+		t.Fatalf("%s stays on the computer", shown.Name)
+	}
+}
+
 func TestNewsStayWithThoseWhoMayUseTheHub(t *testing.T) {
 	t.Parallel()
 	guest := identity.Caller{Login: "guest@example.com", DeviceID: "nGUEST3CNTRL", DeviceName: "guest.example.ts.net"}
 	phone := identity.Caller{Login: "me@example.com", DeviceID: "phone", DeviceName: "phone.example.ts.net"}
 	tailnet := newTailnet(t, config.Hub{Environment: config.Production})
 	var logs lockedLog
-	messages := watchNews(t, tailnet.serve(t, guest, phone.Login).URL, &logs)
+	messages, _ := watchNews(t, tailnet.serve(t, guest, phone.Login).URL, &logs)
 	for deadline := time.Now().Add(10 * time.Second); !strings.Contains(logs.String(), "403"); time.Sleep(10 * time.Millisecond) {
 		if time.Now().After(deadline) {
 			t.Fatalf("the guest was not refused: %s", logs.String())

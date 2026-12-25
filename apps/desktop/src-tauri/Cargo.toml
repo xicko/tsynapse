@@ -35,9 +35,19 @@ thiserror = "2"
 tokio = { version = "1", features = ["io-util", "macros", "net", "process", "rt", "sync", "time"] }
 url = "2"
 
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-foundation = { version = "0.3.2", default-features = false, features = [
+  "std",
+  "NSArray",
+  "NSDate",
+  "NSString",
+  "NSUserNotification",
+] }
+
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62.2", features = [
   "ApplicationModel",
+  "Data_Xml_Dom",
   "Foundation",
   "Foundation_Collections",
   "UI_Notifications",
