@@ -1,0 +1,55 @@
+import { Badge } from '@tsynapse/ui';
+import { Text, XStack } from 'tamagui';
+
+import { agentTitle, sessionTitle } from '@/features/terminals/tmux/tmux-text';
+import { useOpenTmux } from '@/features/terminals/tmux/use-open-tmux';
+import { openOnTab } from '@/navigation/places';
+import { shortTime } from '@/time/format-time';
+
+import { CardButton } from '../card-button';
+import { folderName, providerName } from '../names';
+
+import type { TmuxAgent } from './tmux-agents';
+
+type TmuxAgentCardProps = {
+  readonly item: TmuxAgent;
+  readonly computer: string;
+  readonly now: number;
+};
+
+export function TmuxAgentCard({ item, computer, now }: TmuxAgentCardProps) {
+  const { open } = useOpenTmux();
+  const { session, windowId, agent } = item;
+  const provider = providerName(agent.name);
+  const title = agentTitle(agent.title) || provider;
+  const place = [computer, agent.directory ? folderName(agent.directory) : '', provider]
+    .filter(Boolean)
+    .join(' · ');
+  const when = shortTime(session.activeAt, now);
+  const name = `tmux ${sessionTitle(session)}`;
+
+  const show = async () => {
+    const id = await open({ session, windowId });
+    if (id !== undefined) openOnTab({ pathname: '/terminal', params: { id } });
+  };
+
+  return (
+    <CardButton
+      label={['Open in a terminal', title, place, name, when].join(', ')}
+      onPress={() => void show()}
+    >
+      <XStack justify="space-between" items="center" gap="$3">
+        <Badge>{name}</Badge>
+        <Text fontSize="$2" color="$textMuted">
+          {when}
+        </Text>
+      </XStack>
+      <Text fontWeight="600" numberOfLines={2}>
+        {title}
+      </Text>
+      <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
+        {place}
+      </Text>
+    </CardButton>
+  );
+}

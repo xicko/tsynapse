@@ -14,6 +14,7 @@ import EmulatorView from '../emulator/emulator-view';
 import { KeyBar } from '../key-bar/key-bar';
 import { useTerminalStore } from '../terminal-store';
 import { useTerminalExists } from '../terminals-queries';
+import { SizeBar } from '../tmux/size-bar';
 import { usesTouch } from '../uses-touch';
 
 import { canReadClipboard, readClipboard, writeClipboard } from './clipboard';
@@ -114,6 +115,7 @@ export function TerminalPane({
       state={state}
       computer={computer}
       phone={Boolean(terminal.deviceId)}
+      tmux={Boolean(terminal.tmux)}
       floats={!hasEnded}
       onRetry={connection.checkNow}
       onTakeBack={connection.takeBack}
@@ -125,7 +127,7 @@ export function TerminalPane({
   return (
     <View flex={1} display={shown ? 'flex' : 'none'}>
       <KeyboardFrame>
-        {hasEnded ? notice : null}
+        {hasEnded ? notice : <SizeBar terminal={terminal} />}
         <View flex={1} minH={0} overflow="hidden">
           <EmulatorView
             ref={view}

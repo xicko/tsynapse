@@ -1,3 +1,4 @@
+import type { TmuxSession } from '@tsynapse/api';
 import { BottomSheet } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 
@@ -5,12 +6,14 @@ import { SheetScroll } from '@/components/sheet-scroll';
 
 import { TerminalChoices, type TerminalTitles } from './terminal-choices';
 import { useTerminals } from './terminals-queries';
+import { useTmuxSessions } from './tmux/tmux-queries';
 
 const sheetId = 'terminals-sheet';
 
 type TerminalChoice =
   | { readonly kind: 'show' | 'closed'; readonly terminalId: string }
-  | { readonly kind: 'open' | 'folder'; readonly nodeId: string };
+  | { readonly kind: 'open' | 'folder'; readonly nodeId: string }
+  | { readonly kind: 'tmux'; readonly session: TmuxSession };
 
 type TerminalsRequest = { readonly activeId: string | undefined; readonly titles: TerminalTitles };
 
@@ -29,12 +32,14 @@ export function chooseTerminal(request: TerminalsRequest): Promise<TerminalChoic
 
 export function TerminalsSheet({ payload }: SheetProps<'terminals-sheet'>) {
   const terminals = useTerminals(true).data ?? [];
+  const tmuxSessions = useTmuxSessions(true);
   const answer = (choice: TerminalChoice) => void SheetManager.hide(sheetId, { payload: choice });
   return (
     <BottomSheet id={sheetId} title="Terminals">
       <SheetScroll>
         <TerminalChoices
           terminals={terminals}
+          tmuxSessions={tmuxSessions}
           titles={payload?.titles ?? {}}
           activeId={payload?.activeId}
           onShow={(terminalId) => answer({ kind: 'show', terminalId })}
@@ -43,6 +48,7 @@ export function TerminalsSheet({ payload }: SheetProps<'terminals-sheet'>) {
           }}
           onOpen={(nodeId) => answer({ kind: 'open', nodeId })}
           onChooseFolder={(nodeId) => answer({ kind: 'folder', nodeId })}
+          onOpenTmux={(session) => answer({ kind: 'tmux', session })}
         />
       </SheetScroll>
     </BottomSheet>

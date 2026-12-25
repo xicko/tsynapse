@@ -1,0 +1,67 @@
+import type { TmuxSession } from '@tsynapse/api';
+import { X } from '@tamagui/lucide-icons';
+import { Button } from '@tsynapse/ui';
+import { Text, XStack, YStack } from 'tamagui';
+
+import { showFailure } from '@/hub/show-failure';
+import { useNow } from '@/time/use-now';
+
+import { confirmEnd } from './confirm-end';
+import { useEndTmux } from './tmux-queries';
+import { sessionDetails, sessionTitle } from './tmux-text';
+
+type TmuxRowProps = {
+  readonly session: TmuxSession;
+  readonly computer: string;
+  readonly busy: boolean;
+  readonly onOpen: () => void;
+};
+
+export function TmuxRow({ session, computer, busy, onOpen }: TmuxRowProps) {
+  const ending = useEndTmux(session);
+  const name = sessionTitle(session);
+  const details = sessionDetails(session, useNow());
+
+  const end = async () => {
+    if (!(await confirmEnd({ name, computer, session }))) return;
+    ending.mutate(undefined, {
+      onError: (error) => showFailure(`Could not end “${name}”`, error),
+    });
+  };
+
+  return (
+    <XStack gap="$2">
+      <Button
+        flex={1}
+        minW={0}
+        height="auto"
+        minH={52}
+        px="$3"
+        py="$2"
+        justify="flex-start"
+        aria-label={`Open the tmux session ${name} on ${computer}, ${details}`}
+        busy={busy}
+        onPress={onOpen}
+      >
+        <YStack flex={1} minW={0} gap={2}>
+          <Text fontWeight="600" text="left" numberOfLines={1}>
+            {busy ? `Opening ${name}…` : name}
+          </Text>
+          <Text fontSize="$2" color="$textMuted" text="left" numberOfLines={2}>
+            {details}
+          </Text>
+        </YStack>
+      </Button>
+      <Button
+        width={52}
+        height="auto"
+        minH={52}
+        p={0}
+        icon={X}
+        aria-label={`End the tmux session ${name} on ${computer}`}
+        busy={ending.isPending}
+        onPress={() => void end()}
+      />
+    </XStack>
+  );
+}

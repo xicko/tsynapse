@@ -1,0 +1,74 @@
+import { ApiError, type TerminalList, type TmuxSession } from '@tsynapse/api';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+
+import { useHub } from '@/hub/hub-session';
+import { ignoreMissing } from '@/hub/ignore-missing';
+import { isMissing } from '@/hub/is-missing';
+import { unwrap } from '@/hub/unwrap';
+import { useSingleMutation } from '@/queries/use-single-mutation';
+
+import { terminalKeys } from '../keys';
+import { withTerminal } from '../with-terminal';
+
+const lookEvery = 15_000;
+const wouldResize = 'urn:tsynapse:terminals:would-resize';
+
+export function useTmuxSessions(watched: boolean): readonly TmuxSession[] {
+  const { api } = useHub();
+  const { data } = useQuery({
+    queryKey: terminalKeys.tmux,
+    queryFn: ({ signal }) => unwrap(api.GET('/tmux-sessions', { signal })),
+    select: ({ items }) => items,
+    enabled: watched,
+    refetchInterval: ({ state }) => !isMissing(state.error) && lookEvery,
+  });
+  return data ?? [];
+}
+
+export const wouldShrink = (error: unknown): boolean =>
+  error instanceof ApiError && error.problem?.type === wouldResize;
+
+type TmuxChange = {
+  readonly terminalId: string;
+  readonly windowId?: string;
+  readonly fits?: boolean;
+};
+
+export function useChangeTmux() {
+  const { api } = useHub();
+  const queryClient = useQueryClient();
+  return useSingleMutation({
+    mutationKey: terminalKeys.change,
+    mutationFn: ({ terminalId, ...tmux }: TmuxChange) =>
+      unwrap(
+        api.PATCH('/terminals/{terminalId}', { params: { path: { terminalId } }, body: { tmux } }),
+      ),
+    onSuccess: async (changed) => {
+      await queryClient.cancelQueries({ queryKey: terminalKeys.list });
+      queryClient.setQueryData<TerminalList>(terminalKeys.list, (list) =>
+        withTerminal(list, changed),
+      );
+    },
+  });
+}
+
+type Ending = Pick<TmuxSession, 'nodeId' | 'id'>;
+
+export function useEndTmux({ nodeId, id }: Ending) {
+  const { api } = useHub();
+  const queryClient = useQueryClient();
+  return useSingleMutation({
+    mutationKey: [...terminalKeys.endTmux, nodeId, id],
+    mutationFn: () =>
+      ignoreMissing(
+        api.DELETE('/tmux-sessions/{nodeId}/{sessionId}', {
+          params: { path: { nodeId, sessionId: id } },
+        }),
+      ),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: terminalKeys.tmux }),
+        queryClient.invalidateQueries({ queryKey: terminalKeys.list }),
+      ]),
+  });
+}

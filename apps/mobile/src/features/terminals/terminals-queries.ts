@@ -1,4 +1,4 @@
-import type { Device, Node, Terminal, TerminalList } from '@tsynapse/api';
+import type { Device, Node, TerminalList } from '@tsynapse/api';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useSettled } from '@/components/use-settled';
@@ -10,10 +10,20 @@ import { useSingleMutation } from '@/queries/use-single-mutation';
 import type { TerminalSize } from './connection/terminal-connection';
 import { terminalKeys } from './keys';
 import { useLiveArguments } from './live-arguments';
+import { withTerminal } from './with-terminal';
 
 const listLastsFor = 15_000;
 
-export type OnComputer = { readonly nodeId: Node['id']; readonly directory?: string };
+export type OnTmux = {
+  readonly sessionId: string;
+  readonly windowId?: string | undefined;
+  readonly fits?: boolean | undefined;
+};
+export type OnComputer = {
+  readonly nodeId: Node['id'];
+  readonly directory?: string;
+  readonly tmux?: OnTmux;
+};
 export type OnPhone = { readonly deviceId: Device['id']; readonly words: readonly string[] };
 export type NewTerminal = TerminalSize & (OnComputer | OnPhone);
 
@@ -21,8 +31,8 @@ const isShell = (words: readonly string[]) => words.length === 1 && words[0] ===
 
 function placeOf(wanted: OnComputer | OnPhone) {
   if ('nodeId' in wanted) {
-    const { nodeId, directory } = wanted;
-    return { nodeId, ...(directory ? { directory } : {}) };
+    const { nodeId, directory, tmux } = wanted;
+    return { nodeId, ...(directory ? { directory } : {}), ...(tmux ? { tmux } : {}) };
   }
   const { deviceId, words } = wanted;
   return { deviceId, ...(isShell(words) ? {} : { arguments: words }) };
@@ -75,11 +85,6 @@ export function useFolderCompletion(nodeId: Node['id'] | undefined, typed: strin
     select: ({ items }) => items,
     retry: false,
   });
-}
-
-function withTerminal(list: TerminalList | undefined, opened: Terminal): TerminalList {
-  const others = (list?.items ?? []).filter(({ id }) => id !== opened.id);
-  return { items: [...others, opened] };
 }
 
 export function useOpenTerminal() {

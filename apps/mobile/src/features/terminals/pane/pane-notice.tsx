@@ -17,12 +17,18 @@ type PaneNoticeProps = {
   readonly state: ConnectionState;
   readonly computer: Node['name'];
   readonly phone: boolean;
+  readonly tmux: boolean;
   readonly floats: boolean;
   readonly onRetry: () => void;
   readonly onTakeBack: () => void;
   readonly onReplace: (() => void) | undefined;
   readonly onLeave: () => void;
 };
+
+const tmuxGoesOn = 'The tmux session goes on, unless it was ended or its last program was done.';
+
+const againLabel = (phone: boolean, tmux: boolean) =>
+  phone ? 'Start again' : tmux ? 'Open it again' : 'Open a new one';
 
 const floating = {
   position: 'absolute',
@@ -34,11 +40,11 @@ const floating = {
 } as const;
 
 function noticeOf(
-  { state, computer, phone, onRetry, onTakeBack, onReplace, onLeave }: PaneNoticeProps,
+  { state, computer, phone, tmux, onRetry, onTakeBack, onReplace, onLeave }: PaneNoticeProps,
   offline: boolean,
 ): Notice | undefined {
   const endings = [
-    ...(onReplace ? [{ label: phone ? 'Start again' : 'Open a new one', onPress: onReplace }] : []),
+    ...(onReplace ? [{ label: againLabel(phone, tmux), onPress: onReplace }] : []),
     { label: 'Leave', onPress: onLeave },
   ];
   const what = phone ? 'live view' : 'terminal';
@@ -80,6 +86,7 @@ function noticeOf(
         ],
       };
     case 'gone':
+      if (tmux) return { title: 'This terminal is gone', message: tmuxGoesOn, actions: endings };
       return {
         title: `This ${what} is gone`,
         message: phone
@@ -89,6 +96,7 @@ function noticeOf(
         actions: endings,
       };
     case 'exited':
+      if (tmux) return { title: 'Left tmux', message: tmuxGoesOn, actions: endings };
       return {
         title: `The ${phone ? 'live view' : 'shell'} ended${state.exitCode === 0 ? '' : ` with code ${state.exitCode}`}`,
         actions: endings,

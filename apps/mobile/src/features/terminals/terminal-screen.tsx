@@ -1,4 +1,4 @@
-import type { Terminal } from '@tsynapse/api';
+import type { Terminal, TmuxSession } from '@tsynapse/api';
 import { ChevronDown, Settings2 } from '@tamagui/lucide-icons';
 import { Button, HeaderButton } from '@tsynapse/ui';
 import { Tabs, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
@@ -21,6 +21,9 @@ import { TerminalKeeper } from './terminal-keeper';
 import { showOptions } from './terminal-options-sheet';
 import { likelySize } from './terminal-store';
 import { chooseTerminal } from './terminals-sheet';
+import { useTmuxSessions } from './tmux/tmux-queries';
+import { sessionTitle } from './tmux/tmux-text';
+import { useOpenTmux } from './tmux/use-open-tmux';
 import {
   useOpenTerminal,
   useRefreshTerminals,
@@ -80,7 +83,9 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
   const open = useOpenTerminal();
   const refresh = useRefreshTerminals();
   const opening = open.isPending ? open.variables : undefined;
-  const openingOn = opening && 'nodeId' in opening ? opening.nodeId : undefined;
+  const openingOn = opening && 'nodeId' in opening && !opening.tmux ? opening.nodeId : undefined;
+  const tmuxSessions = useTmuxSessions(useIsFocused());
+  const { open: openTmux, openingId: openingTmux } = useOpenTmux();
 
   if (leaving !== undefined && leaving !== activeId) setLeaving(undefined);
   const wanted = terminals.find(({ id }) => id === activeId && id !== leaving);
@@ -115,10 +120,21 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
     );
   const openOn = (nodeId: string) => openAt({ nodeId });
 
-  const placeAgain = ({ id, nodeId, deviceId }: Terminal): OnComputer | OnPhone | undefined => {
+  const placeAgain = ({
+    id,
+    nodeId,
+    deviceId,
+    tmux,
+  }: Terminal): OnComputer | OnPhone | undefined => {
+    if (tmux) return { nodeId, tmux: { sessionId: tmux.sessionId } };
     if (!deviceId) return { nodeId };
     const words = wordsOf[id];
     return words && { deviceId, words };
+  };
+
+  const showTmux = async (session: TmuxSession) => {
+    const terminalId = await openTmux({ session });
+    if (terminalId !== undefined) showTerminal(terminalId);
   };
 
   const returnToTerminal = () => setReturns((count) => count + 1);
@@ -133,6 +149,7 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
     if (choice?.kind === 'show') showTerminal(choice.terminalId);
     else if (choice?.kind === 'closed') leave(choice.terminalId);
     else if (choice?.kind === 'open') openOn(choice.nodeId);
+    else if (choice?.kind === 'tmux') void showTmux(choice.session);
     if (choice?.kind === 'folder') await openInFolder(choice.nodeId);
     else returnToTerminal();
   };
@@ -144,7 +161,11 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
   };
 
   const nameOf = ({ terminal, title }: Pane) =>
-    [nameOfPlace(terminal), title || (terminal.deviceId ? terminal.running : '')]
+    [
+      nameOfPlace(terminal),
+      terminal.tmux ? sessionTitle(terminal.tmux) : '',
+      title || (terminal.deviceId ? terminal.running : ''),
+    ]
       .filter(Boolean)
       .join(' · ');
 
@@ -179,10 +200,13 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
               terminals={terminals}
               titles={titles}
               openingOn={openingOn}
+              tmuxSessions={tmuxSessions}
+              openingTmux={openingTmux}
               onShow={showTerminal}
               onClosed={leave}
               onOpen={openOn}
               onChooseFolder={(nodeId) => void openInFolder(nodeId)}
+              onOpenTmux={(session) => void showTmux(session)}
             />
           </PageColumn>
         </ScrollView>
@@ -193,10 +217,11 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
       {viewed.map((pane) => {
         const { id } = pane.terminal;
         const again = placeAgain(pane.terminal);
+        const terminal = terminals.find((known) => known.id === id) ?? pane.terminal;
         return (
           <TerminalPane
             key={id}
-            terminal={pane.terminal}
+            terminal={terminal}
             computer={nameOfPlace(pane.terminal)}
             shown={pane === active}
             returns={returns}

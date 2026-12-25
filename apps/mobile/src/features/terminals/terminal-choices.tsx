@@ -1,6 +1,6 @@
-import type { Terminal } from '@tsynapse/api';
+import type { Terminal, TmuxSession } from '@tsynapse/api';
 import { EmptyState, Section } from '@tsynapse/ui';
-import { YStack } from 'tamagui';
+import { View, YStack } from 'tamagui';
 
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { QueryView } from '@/queries/query-view';
@@ -9,6 +9,7 @@ import { hostsOf, newestFirst } from './hosts';
 import { usePlaceName } from './places';
 import { StartRow } from './start-row';
 import { TerminalRow } from './terminal-row';
+import { TmuxList } from './tmux/tmux-list';
 
 export type TerminalTitles = Readonly<Record<string, string>>;
 
@@ -17,10 +18,13 @@ type TerminalChoicesProps = {
   readonly titles: TerminalTitles;
   readonly activeId?: string | undefined;
   readonly openingOn?: string | undefined;
+  readonly tmuxSessions: readonly TmuxSession[];
+  readonly openingTmux?: string | undefined;
   readonly onShow: (terminalId: string) => void;
   readonly onClosed: (terminalId: string) => void;
   readonly onOpen: (nodeId: string) => void;
   readonly onChooseFolder: (nodeId: string) => void;
+  readonly onOpenTmux: (session: TmuxSession) => void;
 };
 
 export function TerminalChoices({
@@ -28,12 +32,17 @@ export function TerminalChoices({
   titles,
   activeId,
   openingOn,
+  tmuxSessions,
+  openingTmux,
   onShow,
   onClosed,
   onOpen,
   onChooseFolder,
+  onOpenTmux,
 }: TerminalChoicesProps) {
   const nameOfPlace = usePlaceName();
+  const shown = new Set(terminals.map(({ tmux }) => tmux?.sessionId));
+  const notShown = tmuxSessions.filter(({ id }) => !shown.has(id));
   return (
     <YStack gap="$5">
       {terminals.length > 0 ? (
@@ -66,13 +75,20 @@ export function TerminalChoices({
           ) : (
             <Section label="Open a new one on">
               {hostsOf(nodes).map((host) => (
-                <StartRow
-                  key={host.node.id}
-                  host={host}
-                  busy={openingOn === host.node.id}
-                  onOpen={() => onOpen(host.node.id)}
-                  onChooseFolder={() => onChooseFolder(host.node.id)}
-                />
+                <View key={host.node.id}>
+                  <StartRow
+                    host={host}
+                    busy={openingOn === host.node.id}
+                    onOpen={() => onOpen(host.node.id)}
+                    onChooseFolder={() => onChooseFolder(host.node.id)}
+                  />
+                  <TmuxList
+                    sessions={notShown.filter(({ nodeId }) => nodeId === host.node.id)}
+                    computer={host.node.displayName}
+                    openingId={openingTmux}
+                    onOpen={onOpenTmux}
+                  />
+                </View>
               ))}
             </Section>
           )

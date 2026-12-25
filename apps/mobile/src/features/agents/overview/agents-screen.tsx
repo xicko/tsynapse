@@ -1,6 +1,6 @@
 import { Plus } from '@tamagui/lucide-icons';
 import { Button, EmptyState } from '@tsynapse/ui';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useEffect, type ReactElement } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
 import { Text, View, XStack, YStack } from 'tamagui';
@@ -29,6 +29,8 @@ import { useComputers } from '../use-computers';
 import { overviewRows, type OverviewRow } from './overview-rows';
 import { useSeenStore } from './seen-store';
 import { SessionCard } from './session-card';
+import { TmuxAgentCard } from './tmux-agent-card';
+import { useTmuxAgents } from './tmux-agents';
 import { useOverview } from './use-overview';
 
 const gap = 12;
@@ -61,9 +63,30 @@ function Row({ row, columns, now, requests, sessions }: RowProps) {
   const computers = useComputers();
   if (row.kind === 'heading') {
     return (
-      <Text role="heading" px="$1" fontSize="$2" fontWeight="600" color="$textMuted" mt="$2">
-        {row.title}
-      </Text>
+      <YStack px="$1" mt="$2" gap="$1">
+        <Text role="heading" fontSize="$2" fontWeight="600" color="$textMuted">
+          {row.title}
+        </Text>
+        {row.note ? (
+          <Text fontSize="$2" color="$textMuted">
+            {row.note}
+          </Text>
+        ) : null}
+      </YStack>
+    );
+  }
+  if (row.kind === 'tmux') {
+    return (
+      <CardRow columns={columns}>
+        {row.items.map((item) => (
+          <TmuxAgentCard
+            key={item.key}
+            item={item}
+            computer={computers.nameOf(item.session.nodeId)}
+            now={now}
+          />
+        ))}
+      </CardRow>
     );
   }
   return (
@@ -122,10 +145,11 @@ function OverviewList({ requests, sessions }: OverviewListProps) {
   const { width } = useContentSize();
   const now = useNow(minute);
   const { query, recent, loadNextPage } = useOverview(now, sessions.shown);
+  const tmuxAgents = useTmuxAgents(useIsFocused());
   const { refreshing, refresh } = useManualRefresh(query.refetch);
   const columns = Math.max(1, Math.floor(width / minColumnWidth));
   const { rows, markClosed } = useMovingRows({
-    rows: query.data ? overviewRows(query.data, columns) : [],
+    rows: query.data ? overviewRows(query.data, tmuxAgents, columns) : [],
     keyOf,
     listId: String(columns),
   });

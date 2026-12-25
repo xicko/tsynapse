@@ -9,6 +9,7 @@ import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { useCloseTerminal } from './terminals-queries';
+import { sessionTitle } from './tmux/tmux-text';
 
 type TerminalRowProps = {
   readonly terminal: Terminal;
@@ -40,12 +41,12 @@ export function TerminalRow({
   onClosed,
 }: TerminalRowProps) {
   const closing = useCloseTerminal(terminal.id);
-  const { directory, createdAt, running, away } = terminal;
+  const { directory, createdAt, running, away, tmux } = terminal;
   const since = `since ${clockTime(createdAt, useNow())}`;
   const details = [
     terminal.deviceId ? 'live over ADB' : '',
     away ? 'computer away' : '',
-    title,
+    tmux ? `tmux ${sessionTitle(tmux)}` : title,
     running ? `${revealHidden(running)} runs` : '',
     since,
     directory ? revealHidden(directory) : '',
@@ -54,7 +55,7 @@ export function TerminalRow({
     .join(' · ');
 
   const close = async () => {
-    if (!(await confirmClose({ computer, running }))) return;
+    if (!tmux && !(await confirmClose({ computer, running }))) return;
     closing.mutate(undefined, {
       onSuccess: onClosed,
       onError: (error) => showFailure('Could not close the terminal', error),
@@ -91,7 +92,11 @@ export function TerminalRow({
         minH={52}
         p={0}
         icon={X}
-        aria-label={`Close the terminal on ${computer}, ${since}`}
+        aria-label={
+          tmux
+            ? `Leave the tmux session ${sessionTitle(tmux)} on ${computer}`
+            : `Close the terminal on ${computer}, ${since}`
+        }
         busy={closing.isPending}
         onPress={() => void close()}
       />

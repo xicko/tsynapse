@@ -1,4 +1,5 @@
-import { AArrowDown, AArrowUp, Trash2 } from '@tamagui/lucide-icons';
+import type { Terminal } from '@tsynapse/api';
+import { AArrowDown, AArrowUp, LogOut, Trash2 } from '@tamagui/lucide-icons';
 import { BottomSheet, Button, Section, SwitchRow } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 import { Text, XStack, YStack } from 'tamagui';
@@ -10,6 +11,9 @@ import { canDetectScreenReader } from './pane/use-screen-reader';
 import { confirmClose } from './terminal-row';
 import { largestText, smallestText, useTerminalStore } from './terminal-store';
 import { useCloseTerminal, useTerminals } from './terminals-queries';
+import { confirmEnd } from './tmux/confirm-end';
+import { useEndTmux, useTmuxSessions } from './tmux/tmux-queries';
+import { sessionTitle } from './tmux/tmux-text';
 import { usesTouch } from './uses-touch';
 
 const sheetId = 'terminal-options-sheet';
@@ -95,17 +99,54 @@ function Shortcuts() {
   );
 }
 
+type EndSessionProps = {
+  readonly nodeId: string;
+  readonly tmux: NonNullable<Terminal['tmux']>;
+  readonly computer: string;
+};
+
+function EndSession({ nodeId, tmux, computer }: EndSessionProps) {
+  const ending = useEndTmux({ nodeId, id: tmux.sessionId });
+  const session = useTmuxSessions(true).find(
+    (known) => known.nodeId === nodeId && known.id === tmux.sessionId,
+  );
+  const name = sessionTitle(tmux);
+  const end = async () => {
+    if (!(await confirmEnd({ name, computer, session }))) return;
+    ending.mutate(undefined, {
+      onSuccess: () => void SheetManager.hide(sheetId, { payload: undefined }),
+      onError: (error) => showFailure(`Could not end “${name}”`, error),
+    });
+  };
+  return (
+    <Button icon={Trash2} busy={ending.isPending} onPress={() => void end()}>
+      {ending.isPending ? 'Ending…' : 'End the session'}
+    </Button>
+  );
+}
+
 function CloseTerminal({ terminalId, computer }: OptionsRequest) {
   const closing = useCloseTerminal(terminalId);
   const { data: terminals } = useTerminals(true);
-  const running = terminals?.find(({ id }) => id === terminalId)?.running;
+  const terminal = terminals?.find(({ id }) => id === terminalId);
+  const { running, tmux } = terminal ?? {};
   const close = async () => {
-    if (!(await confirmClose({ computer, running }))) return;
+    if (!tmux && !(await confirmClose({ computer, running }))) return;
     closing.mutate(undefined, {
       onSuccess: () => void SheetManager.hide(sheetId, { payload: 'closed' }),
       onError: (error) => showFailure('Could not close the terminal', error),
     });
   };
+  if (terminal && tmux) {
+    return (
+      <Section label={`tmux · ${sessionTitle(tmux)}`}>
+        <Button icon={LogOut} busy={closing.isPending} onPress={() => void close()}>
+          Leave, the session goes on
+        </Button>
+        <EndSession nodeId={terminal.nodeId} tmux={tmux} computer={computer} />
+      </Section>
+    );
+  }
   return (
     <Button icon={Trash2} busy={closing.isPending} onPress={() => void close()}>
       {closing.isPending ? 'Closing…' : 'Close the terminal'}
