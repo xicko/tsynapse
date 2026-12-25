@@ -88,7 +88,7 @@ test('adds a run when the hub tells that it ended', async () => {
 });
 
 test('follows a run that has not ended', async () => {
-  runs = [createRun({ id: 'run-3', status: 'running' })];
+  runs = [createRun({ id: 'run-3', status: 'running', startedAt: new Date().toISOString() })];
   await open();
   await screen.findByText('Running…');
   runs = [createRun({ id: 'run-3', status: 'succeeded', message: 'done' })];
@@ -159,8 +159,9 @@ test('tells what the job does and when it runs next, here and in its own zone', 
 
 test('runs a job once and follows it until it ends, without an event', async () => {
   hub.respond('post', '/jobs/{jobId}/runs', () => {
-    job = createJob({ lastRun: createRun({ status: 'running' }) });
-    return Response.json(createRun({ status: 'running' }), { status: 202 });
+    const run = createRun({ status: 'running', startedAt: new Date().toISOString() });
+    job = createJob({ lastRun: run });
+    return Response.json(run, { status: 202 });
   });
   await open();
   const run = button('Run Stand up now');

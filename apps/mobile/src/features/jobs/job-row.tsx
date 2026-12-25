@@ -1,22 +1,30 @@
 import type { Job } from '@tsynapse/api';
-import { Activity, Bell, CalendarDays } from '@tamagui/lucide-icons';
+import { Activity, Bell, Bot, CalendarDays } from '@tamagui/lucide-icons';
 import { Row } from '@tsynapse/ui';
 import { View, XStack } from 'tamagui';
 
 import { deviceTimeZone, timeAgo, timeUntil } from '@/time/format-time';
 
+import { whenWords } from '../later/moments';
+
 import { JobSwitch } from './job-switch';
 import { isFailing } from './job-text';
-import { describeSchedule } from './schedule/schedule';
+import { isDone, overText, waitText } from './prompt-text';
 import { openJob, useJobMenu } from './use-job-menu';
 
-const icons = { reminder: Bell, day_count: CalendarDays, health_check: Activity } as const;
+const icons = {
+  reminder: Bell,
+  day_count: CalendarDays,
+  health_check: Activity,
+  agent_prompt: Bot,
+} as const;
 
-function planOf({ enabled, nextRunAt, schedule, timeZone, lastRun }: Job, now: number): string {
-  const zone = timeZone === deviceTimeZone() ? '' : ` (${timeZone})`;
-  const next = enabled && nextRunAt ? `next ${timeUntil(nextRunAt, now)}` : undefined;
-  const state = lastRun?.status === 'running' ? 'running now' : next;
-  return [`${describeSchedule(schedule)}${zone}`, state].filter(Boolean).join(' · ');
+function planOf(job: Job, now: number): string {
+  const { enabled, nextRunAt, runAt, timeZone, lastRun } = job;
+  const zone = runAt || timeZone === deviceTimeZone() ? '' : ` (${timeZone})`;
+  const next = enabled && nextRunAt ? `next ${timeUntil(nextRunAt, now)}` : overText(job);
+  const state = (lastRun && waitText(lastRun)) ?? next;
+  return [`${whenWords(job, now)}${zone}`, state].filter(Boolean).join(' · ');
 }
 
 function failureOf(job: Job, now: number): string | undefined {
@@ -46,9 +54,11 @@ export function JobRow({ job, now, shown }: JobRowProps) {
           onPress={() => openJob(job)}
         />
       </View>
-      <View px="$2">
-        <JobSwitch job={job} />
-      </View>
+      {isDone(job) ? null : (
+        <View px="$2">
+          <JobSwitch job={job} />
+        </View>
+      )}
     </XStack>
   );
 }

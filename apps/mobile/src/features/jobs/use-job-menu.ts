@@ -8,7 +8,10 @@ import { leaveShown } from '@/navigation/details/leave-shown';
 import { hasDetails } from '@/navigation/layout-store';
 import { openOnTab } from '@/navigation/places';
 
+import { openLater } from '../later/open-later';
+
 import { useDeleteJob, useJobSwitch, useRunJob } from './jobs-queries';
+import { canRun, isDone } from './prompt-text';
 
 export function openJob({ id }: Pick<Job, 'id'>): void {
   if (hasDetails()) openOnTab({ pathname: '/crons', params: { show: id } });
@@ -18,7 +21,8 @@ export function openJob({ id }: Pick<Job, 'id'>): void {
 export const isRunning = ({ lastRun }: Pick<Job, 'lastRun'>) => lastRun?.status === 'running';
 
 export function editJob(job: Job): void {
-  void SheetManager.show('job-sheet', { payload: { job } });
+  if (job.kind === 'agent_prompt') openLater({ kind: 'job', job });
+  else void SheetManager.show('job-sheet', { payload: { job } });
 }
 
 export function useJobActions(job: Job) {
@@ -47,14 +51,18 @@ export function useJobMenu(job: Job, shown = false): readonly MenuItem[] {
   const blocked = running ? 'It is running' : undefined;
   return [
     { name: 'open', label: 'History', icon: History, run: () => openJob(job) },
-    { name: 'run', label: 'Run now', icon: Zap, blocked, run },
+    ...(canRun(job) ? [{ name: 'run', label: 'Run now', icon: Zap, blocked, run }] : []),
     { name: 'edit', label: 'Edit', icon: Pencil, run: () => editJob(job) },
-    {
-      name: 'switch',
-      label: enabled ? 'Pause' : 'Turn on',
-      icon: enabled ? Pause : Play,
-      run: toggle,
-    },
+    ...(isDone(job)
+      ? []
+      : [
+          {
+            name: 'switch',
+            label: enabled ? 'Pause' : 'Turn on',
+            icon: enabled ? Pause : Play,
+            run: toggle,
+          },
+        ]),
     {
       name: 'delete',
       label: 'Delete',

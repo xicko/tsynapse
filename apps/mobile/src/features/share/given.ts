@@ -7,7 +7,7 @@ import type { Picked } from '@/features/agents/attachments/on-device/types';
 import { attach } from '@/features/agents/attachments/uploads';
 import { startHref } from '@/features/agents/agent-routes';
 import { openSession } from '@/features/agents/open-agent';
-import { draftOf } from '@/features/agents/sessions/composer';
+import { sessionDraft } from '@/features/agents/sessions/session-draft';
 import { startDraft } from '@/features/agents/start/start-draft';
 import { chosenFrom } from '@/features/files/on-device/picked-file';
 import { openUploadSheet } from '@/features/files/open-upload-sheet';
@@ -43,7 +43,7 @@ export function giveToDevices(hubUrl: string, { files, text }: Given): void {
 }
 
 export function giveToAgent({ api, hubUrl }: Hub, given: Given, sessionId?: string): void {
-  const draft = sessionId === undefined ? startDraft() : draftOf(sessionId);
+  const draft = sessionId === undefined ? startDraft() : sessionDraft(sessionId);
   const text = [given.text, given.caption].filter(Boolean).join('\n');
   if (text) addToDraft(hubUrl, draft, text);
   if (given.files.length > 0) {

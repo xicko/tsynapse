@@ -1,0 +1,34 @@
+import type { Job, JobRun } from '@tsynapse/api';
+
+const overTexts = {
+  done: 'Done',
+  ended: 'Over, because its last day is past',
+  runs: 'Over, because it ran as often as you wanted',
+  failures: 'Stopped, because 3 runs in a row failed',
+  gone: 'Over, because its session was deleted',
+} as const;
+
+export function overText({ over }: Pick<Job, 'over'>): string | undefined {
+  return over && overTexts[over];
+}
+
+export function isDone({ over }: Pick<Job, 'over'>): boolean {
+  return over === 'done';
+}
+
+export function canRun({ kind, parameters }: Pick<Job, 'kind' | 'parameters'>): boolean {
+  return kind !== 'agent_prompt' || Boolean(parameters.agent?.text);
+}
+
+export function waitText({ status, message }: Pick<JobRun, 'status' | 'message'>) {
+  if (status !== 'running') return undefined;
+  return message ? `waits, because ${message}` : 'running now';
+}
+
+export function limitText({ limits, runsMade = 0 }: Pick<Job, 'limits' | 'runsMade'>) {
+  const { endsAt, mostRuns } = limits ?? {};
+  if (mostRuns) return `Ran ${runsMade} of ${mostRuns} times`;
+  if (endsAt)
+    return `Until ${new Date(endsAt).toLocaleDateString('en-GB', { dateStyle: 'medium' })}`;
+  return undefined;
+}

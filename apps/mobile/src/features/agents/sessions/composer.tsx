@@ -15,6 +15,7 @@ import { useComments } from '../changes/use-comments';
 import { MultilineField } from '../multiline-field';
 import { hasEnded } from '../overview/arrange-sessions';
 import { useWhen, WhenChoice } from '../queue/when-choice';
+import { useSendLater } from '../queue/use-send-later';
 import { SettingsLine } from '../steering/settings-line';
 import { useSuggestionField } from '../suggestions/suggestion-area';
 import { MicrophoneButton } from '../voice/microphone-button';
@@ -22,6 +23,7 @@ import { offersVoice, useVoice } from '../voice/use-voice';
 import { WithVoice } from '../voice/voice-strip';
 
 import { Failure } from './failure';
+import { sessionDraft } from './session-draft';
 import { useSendMessage } from './session-queries';
 import { SquareButton } from './square-button';
 import { StopButton, useStoppedTurn } from './stop-button';
@@ -30,8 +32,6 @@ import { useEndingAgent } from './use-ending-agent';
 const messageLimit = 100_000;
 const tallestField = 160;
 
-export const draftOf = (sessionId: string) => `agent/${sessionId}`;
-
 function keyOf(ids: readonly string[], comments: readonly LineComment[]): string {
   return comments.length === 0 ? ids.join() : JSON.stringify([ids, comments]);
 }
@@ -39,8 +39,8 @@ function keyOf(ids: readonly string[], comments: readonly LineComment[]): string
 type ComposerProps = { readonly session: AgentSession; readonly computer: string };
 
 export function Composer({ session, computer }: ComposerProps) {
-  const { text, setText, forgetIfStill, keyFor } = useDraft(draftOf(session.id));
-  const attachments = useAttachments(draftOf(session.id));
+  const { text, setText, forgetIfStill, keyFor } = useDraft(sessionDraft(session.id));
+  const attachments = useAttachments(sessionDraft(session.id));
   const { comments, remove, forgetSent, size } = useComments(session.id);
   const message = useSendMessage(session.id, (sent) => {
     forgetIfStill(sent.text);
@@ -52,7 +52,7 @@ export function Composer({ session, computer }: ComposerProps) {
   const { field, takesKey, onLayout } = useSuggestionField();
   const ended = hasEnded(session);
   const choice = useWhen(session);
-  const voice = useVoice(draftOf(session.id));
+  const sendLater = useSendLater(session);
   const blank = text.trim() === '' && attachments.isEmpty && comments.length === 0;
   const isReady = !blank && attachments.isUploaded;
 
@@ -82,7 +82,7 @@ export function Composer({ session, computer }: ComposerProps) {
         onTryAgain={attachments.tryAgain}
       />
       <CommentStrip comments={comments} onRemove={remove} />
-      <WhenChoice computer={computer} choice={choice} />
+      <WhenChoice computer={computer} choice={choice} onLater={sendLater} />
       <YStack gap="$2" onLayout={onLayout}>
         <WithVoice voice={voice} tallest={tallestField}>
           <XStack gap="$2" items="flex-end" shrink={givesWay.early} minH={44}>

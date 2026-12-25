@@ -2,6 +2,7 @@ import type { CreateJobInputBody, Job, JobParameters, UpdateJobInputBody } from 
 
 import { deviceTimeZone } from '@/time/format-time';
 
+import { realDate } from './real-date';
 import { defaultSchedule, toDraft, toExpression, type ScheduleDraft } from './schedule/schedule';
 
 export type JobKind = Job['kind'];
@@ -57,13 +58,6 @@ export function draftOf({ name, kind, parameters, timeZone, schedule }: Job): Jo
   return { name, kind, message, since, url, timeZone, schedule: toDraft(schedule) };
 }
 
-function realDate(text: string): string | undefined {
-  const date = text.trim().replaceAll(/[/.]/g, '-');
-  const time = /^\d{4}-\d{2}-\d{2}$/.test(date) ? new Date(`${date}T00:00:00Z`) : undefined;
-  if (!time || Number.isNaN(time.getTime())) return undefined;
-  return time.toISOString().startsWith(date) ? date : undefined;
-}
-
 function parametersOf(draft: JobDraft, problems: JobProblems): JobParameters {
   const message = draft.message.trim();
   switch (draft.kind) {
@@ -80,6 +74,8 @@ function parametersOf(draft: JobDraft, problems: JobProblems): JobParameters {
       if (!url) problems['parameters.url'] = 'Enter an address.';
       return { url };
     }
+    case 'agent_prompt':
+      return {};
   }
 }
 

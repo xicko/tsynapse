@@ -5,11 +5,11 @@ import { mostAttachments, type Attached } from '../attachments/attachment';
 import { useAttachmentStore } from '../attachments/attachment-store';
 import { attachedIn } from '../attachments/uploads';
 import { usePlace } from '../attachments/use-attachments';
-import { draftOf } from '../sessions/composer';
+import { sessionDraft } from '../sessions/session-draft';
 
 export function useComposerDraft(sessionId: string) {
   const { hubUrl } = useHub();
-  const name = draftOf(sessionId);
+  const name = sessionDraft(sessionId);
   const place = usePlace(name);
   return (text: string, attached: readonly Attached[]) => {
     if (text.trim() !== '') addToDraft(hubUrl, name, text);

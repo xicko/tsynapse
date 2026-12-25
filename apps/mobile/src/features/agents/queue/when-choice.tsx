@@ -23,10 +23,11 @@ export function useWhen(session: AgentSession) {
 
 type WhenChoiceProps = {
   readonly computer: string;
+  readonly onLater: () => void;
   readonly choice: ReturnType<typeof useWhen>;
 };
 
-export function WhenChoice({ computer, choice }: WhenChoiceProps) {
+export function WhenChoice({ computer, choice, onLater }: WhenChoiceProps) {
   const { when, choose, inTurn, lacksQueue } = choice;
   const hint = lacksQueue
     ? `${computer} runs an older version of tsyn, so a message always goes into the running turn. Update it to queue messages.`
@@ -50,6 +51,16 @@ export function WhenChoice({ computer, choice }: WhenChoiceProps) {
               {label}
             </Button>
           ))}
+          <Button
+            aria-label="Send later"
+            flex={1}
+            height={44}
+            px="$2"
+            aria-haspopup="dialog"
+            onPress={onLater}
+          >
+            Later…
+          </Button>
         </XStack>
         <FieldNote hint={hint} />
       </YStack>

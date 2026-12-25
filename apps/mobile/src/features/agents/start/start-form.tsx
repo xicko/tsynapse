@@ -1,4 +1,5 @@
 import type { AgentSession } from '@tsynapse/api';
+import { CalendarClock } from '@tamagui/lucide-icons';
 import { Button, FieldNote, Reveal, Section } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -50,6 +51,7 @@ import {
   useStanding,
 } from './standing-policy';
 import { useStart } from './start-queries';
+import { useStartLater } from './use-start-later';
 import { StartResults } from './start-results';
 
 const promptLimit = 100_000;
@@ -162,6 +164,20 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
     );
   };
 
+  const planIt = useStartLater({
+    agent: {
+      text,
+      approvalPolicy: settings.policy,
+      ...(wantsPlan && canPlanFirst(settings.policy, options) ? { planFirst: true } : {}),
+    },
+    targets,
+    hasFiles: !attachments.isEmpty,
+    onPlanned: () => {
+      forgetIfStill(text);
+      remember(hubUrl, { policy: settings.policy, planFirst: wantsPlan, choices });
+    },
+  });
+
   const tryAgain = (failed: readonly AgentSession[]) => {
     if (start.variables) setText(start.variables.start.prompt);
     attachments.replace(attachedFrom(failed[0]?.attachments ?? []));
@@ -263,16 +279,21 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
         </ScrollView>
         <BottomBar>
           <StartFailure error={start.error} />
-          <Button
-            look="primary"
-            width="100%"
-            maxW={420}
-            self="center"
-            busy={start.isPending}
-            onPress={submit}
-          >
-            {start.isPending ? 'Starting…' : startLabel(targets.length)}
-          </Button>
+          <XStack gap="$2" width="100%" maxW={420} self="center">
+            <Button
+              aria-label="Plan for later"
+              aria-haspopup="dialog"
+              width={44}
+              height={44}
+              p={0}
+              icon={CalendarClock}
+              disabled={start.isPending}
+              onPress={planIt}
+            />
+            <Button look="primary" flex={1} busy={start.isPending} onPress={submit}>
+              {start.isPending ? 'Starting…' : startLabel(targets.length)}
+            </Button>
+          </XStack>
         </BottomBar>
       </PageWithBar>
     </AttachArea>

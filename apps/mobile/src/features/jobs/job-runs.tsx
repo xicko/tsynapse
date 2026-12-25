@@ -14,6 +14,7 @@ import { useProblem } from '@/queries/use-problem';
 
 import { runLabel, runLength, runState, runTime } from './job-text';
 import { useJobRuns } from './jobs-queries';
+import { SessionLink } from './prompt-target';
 
 const shortWait = 200;
 const keyOf = ({ id }: JobRun) => id;
@@ -35,6 +36,7 @@ function RunRow({ run, now }: { readonly run: JobRun; readonly now: number }) {
         {runTime(run, now)}
       </Text>
       {run.message ? <Text select="text">{run.message}</Text> : null}
+      {run.sessionId ? <SessionLink sessionId={run.sessionId} /> : null}
     </YStack>
   );
 }

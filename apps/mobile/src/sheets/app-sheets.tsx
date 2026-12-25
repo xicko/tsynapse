@@ -12,6 +12,7 @@ import { FileSheet } from '@/features/files/file-sheet';
 import { GroupSheet } from '@/features/files/group-sheet';
 import { UploadSheet } from '@/features/files/upload-sheet';
 import { JobSheet } from '@/features/jobs/job-sheet';
+import { LaterSheet } from '@/features/later/later-sheet';
 import { AddComputerSheet } from '@/features/nodes/add-computer-sheet';
 import { NoteTextSheet } from '@/features/notes/note-text-sheet';
 import { NotificationFilterSheet } from '@/features/notifications/notification-filter-sheet';
@@ -54,6 +55,7 @@ export const sheets = {
   'group-sheet': GroupSheet,
   'hub-address-sheet': HubAddressSheet,
   'job-sheet': JobSheet,
+  'later-sheet': LaterSheet,
   'mac-address-sheet': MacAddressSheet,
   'menu-sheet': MenuSheet,
   'note-text-sheet': NoteTextSheet,

@@ -198,6 +198,7 @@ export function installFakeAgents() {
       updatedAt: '2026-01-02T03:04:05Z',
     });
     hub.answer('get', '/devices', { items: [] });
+    hub.answer('get', '/jobs', { items: [] });
     hub.answer('get', '/nodes', () => ({ items: known.nodes }));
     hub.answer('get', '/agent-providers', () => known.providers);
     hub.answer('get', '/agent-folders', { items: [], complete: false });

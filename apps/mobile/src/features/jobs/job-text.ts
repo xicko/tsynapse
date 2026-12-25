@@ -8,12 +8,14 @@ export const jobKinds = [
   { value: 'reminder', label: 'Reminder' },
   { value: 'day_count', label: 'Day count' },
   { value: 'health_check', label: 'Health check' },
+  { value: 'agent_prompt', label: 'Prompt for an agent' },
 ] as const satisfies readonly { readonly value: JobKind; readonly label: string }[];
 
 const runStates = {
   running: { label: 'Running…', color: '$textMuted' },
   succeeded: { label: 'Succeeded', color: '$successText' },
   failed: { label: 'Failed', color: '$dangerText' },
+  skipped: { label: 'Not sent', color: '$warningText' },
 } as const;
 
 export function kindLabel(kind: JobKind): string {
@@ -42,7 +44,8 @@ export function jobGroups(jobs: readonly Job[]) {
   return [
     { label: 'Failing', items: jobs.filter(isFailing) },
     { label: 'On', items: jobs.filter((job) => job.enabled && !isFailing(job)) },
-    { label: 'Off', items: jobs.filter(({ enabled }) => !enabled) },
+    { label: 'Off', items: jobs.filter(({ enabled, over }) => !enabled && !over) },
+    { label: 'Over', items: jobs.filter(({ enabled, over }) => !enabled && over) },
   ];
 }
 
@@ -50,6 +53,7 @@ export function subjectOf({ kind, parameters }: Pick<Job, 'kind' | 'parameters'>
   const { message = '', since = '', url = '' } = parameters;
   if (kind === 'health_check') return url;
   if (kind === 'reminder') return message;
+  if (kind === 'agent_prompt') return parameters.agent?.text ?? '';
   return message ? `Since ${since}: ${message}` : `Since ${since}`;
 }
 

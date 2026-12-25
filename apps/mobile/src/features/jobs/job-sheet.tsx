@@ -1,6 +1,7 @@
 import type { Job } from '@tsynapse/api';
-import { Check, Plus } from '@tamagui/lucide-icons';
+import { ArrowRight, Check, Plus } from '@tamagui/lucide-icons';
 import { BottomSheet, ChoiceGroup, Reveal, SmoothHeight, Swap, TextField } from '@tsynapse/ui';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 import { Text, YStack } from 'tamagui';
@@ -9,6 +10,8 @@ import { FormButtons } from '@/components/form-buttons';
 import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { timeHereAndIn } from '@/time/format-time';
+
+import { startHref } from '../agents/agent-routes';
 
 import {
   changesOf,
@@ -59,7 +62,14 @@ function JobForm({ job }: { readonly job: Job | undefined }) {
     form.forget(...fields);
   };
 
+  const isPrompt = draft.kind === 'agent_prompt';
+
   const submit = () => {
+    if (isPrompt) {
+      form.cancel();
+      router.push(startHref());
+      return;
+    }
     const checked = checkDraft(draft);
     if ('problems' in checked) {
       form.report(checked.problems);
@@ -91,14 +101,16 @@ function JobForm({ job }: { readonly job: Job | undefined }) {
       subtitle={job ? kindLabel(job.kind) : undefined}
     >
       <SheetScroll>
-        <TextField
-          label={fieldLabels.name}
-          placeholder="My reminder"
-          error={form.problems.name}
-          value={draft.name}
-          onChangeText={(name) => change({ name }, 'name')}
-          maxLength={100}
-        />
+        <Reveal open={!isPrompt} inGap="$4">
+          <TextField
+            label={fieldLabels.name}
+            placeholder="My reminder"
+            error={form.problems.name}
+            value={draft.name}
+            onChangeText={(name) => change({ name }, 'name')}
+            maxLength={100}
+          />
+        </Reveal>
         {job ? null : (
           <ChoiceGroup
             label="What it does"
@@ -116,26 +128,30 @@ function JobForm({ job }: { readonly job: Job | undefined }) {
             </YStack>
           </Swap>
         </SmoothHeight>
-        <ScheduleFields
-          schedule={draft.schedule}
-          problems={form.problems}
-          onChange={(schedule, fields) => change({ schedule }, ...fields)}
-        />
-        <TimeZoneField
-          value={draft.timeZone}
-          error={form.problems.timeZone}
-          onChange={(timeZone) => change({ timeZone }, 'timeZone')}
-        />
-        <Reveal open={runs !== undefined} follows inGap="$4">
-          <Text role="status" color="$textMuted">
-            {runs}
-          </Text>
+        <Reveal open={!isPrompt} follows inGap="$4">
+          <YStack gap="$4">
+            <ScheduleFields
+              schedule={draft.schedule}
+              problems={form.problems}
+              onChange={(schedule, fields) => change({ schedule }, ...fields)}
+            />
+            <TimeZoneField
+              value={draft.timeZone}
+              error={form.problems.timeZone}
+              onChange={(timeZone) => change({ timeZone }, 'timeZone')}
+            />
+            <Reveal open={runs !== undefined} follows inGap="$4">
+              <Text role="status" color="$textMuted">
+                {runs}
+              </Text>
+            </Reveal>
+          </YStack>
         </Reveal>
       </SheetScroll>
       <FormButtons
-        submitLabel={job ? 'Save' : 'Create job'}
+        submitLabel={isPrompt ? 'Go on' : job ? 'Save' : 'Create job'}
         busyLabel={job ? 'Saving…' : 'Creating…'}
-        icon={job ? Check : Plus}
+        icon={isPrompt ? ArrowRight : job ? Check : Plus}
         busy={form.busy}
         problem={
           form.formProblem ??

@@ -1,0 +1,181 @@
+import type { AgentPrompt, Job } from '@tsynapse/api';
+import { CalendarClock, Check } from '@tamagui/lucide-icons';
+import { BottomSheet, Reveal } from '@tsynapse/ui';
+import { useState } from 'react';
+import type { SheetProps } from 'react-native-actions-sheet';
+import { Text } from 'tamagui';
+
+import { FormButtons } from '@/components/form-buttons';
+import { SheetScroll } from '@/components/sheet-scroll';
+import { useSheetForm } from '@/components/use-sheet-form';
+import { useNow } from '@/time/use-now';
+
+import { MultilineField } from '../agents/multiline-field';
+import { folderName, providerName } from '../agents/names';
+import { useSession } from '../agents/sessions/session-queries';
+import { revealHidden } from '../agents/text/plain-text';
+import { useComputers } from '../agents/use-computers';
+import { useProviderAt } from '../agents/use-providers';
+import { useChangeJob, useCreateJob } from '../jobs/jobs-queries';
+
+import {
+  changesIn,
+  checkLater,
+  laterFields,
+  laterOf,
+  newLater,
+  promptWith,
+  type LaterDraft,
+  type LaterField,
+} from './later-draft';
+import { momentWords, resetOf, whenWords } from './moments';
+import { laterSheetId, type LaterRequest } from './open-later';
+import { WhenFields } from './when-fields';
+import { WhenOffChoice } from './when-off-choice';
+
+const promptLimit = 100_000;
+
+function agentOf(request: LaterRequest): AgentPrompt {
+  switch (request.kind) {
+    case 'session':
+      return { text: request.text, sessionId: request.session.id };
+    case 'start':
+      return request.agent;
+    case 'job':
+      return request.job.parameters.agent ?? { text: '' };
+  }
+}
+
+function useReset({ sessionId, nodeId, provider }: AgentPrompt, now: number) {
+  const { data: session } = useSession(sessionId ?? '', sessionId !== undefined);
+  const where = session ?? (nodeId && provider ? { nodeId, provider } : undefined);
+  return resetOf(useProviderAt(where), now, session);
+}
+
+function Target({ agent }: { readonly agent: AgentPrompt }) {
+  const { sessionId, nodeId = '', provider = '', directory = '' } = agent;
+  const { data: session } = useSession(sessionId ?? '', sessionId !== undefined);
+  const computers = useComputers();
+  const words = sessionId
+    ? revealHidden(session?.title ?? 'A session that is there already')
+    : [computers.nameOf(nodeId), folderName(directory), providerName(provider)].join(' · ');
+  return (
+    <Text fontSize="$2" color="$textMuted" numberOfLines={2}>
+      {words}
+    </Text>
+  );
+}
+
+function planned(job: Job, now: number): string {
+  if (job.runAt) return `Goes out ${momentWords(job.runAt, now).toLowerCase()}`;
+  const next = job.nextRunAt ? `, first ${momentWords(job.nextRunAt, now).toLowerCase()}` : '';
+  return `${whenWords(job, now)}${next}`;
+}
+
+function LaterForm({ request }: { readonly request: LaterRequest }) {
+  const job = request.kind === 'job' ? request.job : undefined;
+  const agent = agentOf(request);
+  const now = useNow();
+  const reset = useReset(agent, now);
+  const [draft, setDraft] = useState<LaterDraft>(() =>
+    job ? laterOf(job, Date.now()) : newLater(agent.text, Date.now()),
+  );
+  const { mutateAsync: create } = useCreateJob();
+  const { mutateAsync: change } = useChangeJob(job?.id ?? '');
+  const form = useSheetForm({
+    sheetId: laterSheetId,
+    fields: laterFields,
+    failed: job ? 'The prompt was not changed' : 'Nothing is planned',
+  });
+
+  const update = (part: Partial<LaterDraft>, ...fields: readonly LaterField[]) => {
+    setDraft((current) => ({ ...current, ...part }));
+    form.forget(...fields);
+  };
+
+  const save = async () => {
+    const checked = checkLater(draft, Date.now(), reset);
+    if ('problems' in checked) {
+      form.report(checked.problems);
+      return;
+    }
+    const { plan } = checked;
+    await form.save(async () => {
+      if (job) {
+        const changes = changesIn(job, plan);
+        if (Object.keys(changes).length === 0) return { title: 'Nothing changed' };
+        const changed = await change(changes);
+        return { title: 'Saved', message: planned(changed, Date.now()) };
+      }
+      const { timeZone, times } = plan;
+      const parameters = { agent: promptWith(agent, plan) };
+      const made = await create({
+        kind: 'agent_prompt',
+        enabled: true,
+        timeZone,
+        parameters,
+        ...times,
+      });
+      if (request.kind !== 'job') request.onPlanned?.(agent.text);
+      return { title: 'Planned', message: planned(made, Date.now()) };
+    });
+  };
+
+  return (
+    <>
+      <SheetScroll>
+        <Target agent={agent} />
+        <MultilineField
+          label="What should it do?"
+          value={draft.text}
+          onChangeText={(text) => update({ text }, 'text')}
+          onSubmit={() => void save()}
+          error={form.problems.text}
+          maxLength={promptLimit}
+          minH={88}
+          tallest={200}
+        />
+        <WhenFields
+          draft={draft}
+          now={now}
+          reset={reset}
+          problems={form.problems}
+          onChange={update}
+        />
+        <WhenOffChoice whenOff={draft.whenOff} onChange={(whenOff) => update({ whenOff })} />
+        <Reveal open={draft.moment === 'repeat'} follows inGap="$4">
+          <Text fontSize="$2" color="$textMuted">
+            It stops by itself when 3 runs in a row fail, and tells you once.
+          </Text>
+        </Reveal>
+      </SheetScroll>
+      <FormButtons
+        submitLabel={job ? 'Save' : 'Plan it'}
+        busyLabel={job ? 'Saving…' : 'Planning…'}
+        icon={job ? Check : CalendarClock}
+        busy={form.busy}
+        problem={form.formProblem}
+        onCancel={form.cancel}
+        onSubmit={() => void save()}
+      />
+    </>
+  );
+}
+
+const titles = {
+  session: 'Send later',
+  start: 'Start later',
+  job: 'Change a planned prompt',
+} as const;
+
+export function LaterSheet({ payload }: SheetProps<'later-sheet'>) {
+  return (
+    <BottomSheet
+      id={laterSheetId}
+      inWideWindow="wide"
+      title={payload ? titles[payload.kind] : titles.session}
+    >
+      {payload ? <LaterForm request={payload} /> : null}
+    </BottomSheet>
+  );
+}

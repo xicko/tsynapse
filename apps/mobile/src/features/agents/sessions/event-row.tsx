@@ -20,11 +20,16 @@ const stateTexts: Readonly<Record<string, string>> = {
   failed: 'Failed',
 };
 
+const senders: Readonly<Record<string, string>> = {
+  automatic: 'Sent by the hub',
+  scheduled: 'Sent at its time, as you planned',
+};
+
 function Prompt({ id, event, now }: EventProps) {
   return (
     <YStack self="flex-end" maxW="90%" p="$3" gap="$1" rounded="$4" bg="$field">
       <Text fontSize="$1" color="$textMuted">
-        {`${event.detail === 'automatic' ? 'Sent by the hub' : 'You'}, ${clockTime(event.at, now)}`}
+        {`${senders[event.detail ?? ''] ?? 'You'}, ${clockTime(event.at, now)}`}
       </Text>
       <AttachmentsShown attachments={event.attachments} />
       {event.text ? (

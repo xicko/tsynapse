@@ -12,6 +12,7 @@ import { useFiles } from '@/features/files/files-queries';
 import { openEntry } from '@/features/files/use-entry-menu';
 import { kindLabel } from '@/features/jobs/job-text';
 import { useJobRunner, useJobs } from '@/features/jobs/jobs-queries';
+import { canRun } from '@/features/jobs/prompt-text';
 import { editJob, isRunning, openJob } from '@/features/jobs/use-job-menu';
 import { newestFirst } from '@/features/terminals/hosts';
 import { useTerminals } from '@/features/terminals/terminals-queries';
@@ -68,15 +69,19 @@ export function useJobEntries(): Part {
       icon: Clock,
       run: () => openJob(job),
     },
-    {
-      id: `run ${job.id}`,
-      kind: 'Action',
-      label: `Run ${job.name} now`,
-      icon: Zap,
-      blocked: isRunning(job) ? 'It is running' : undefined,
-      staysHere: true,
-      run: () => runNow(job),
-    },
+    ...(canRun(job)
+      ? [
+          {
+            id: `run ${job.id}`,
+            kind: 'Action' as const,
+            label: `Run ${job.name} now`,
+            icon: Zap,
+            blocked: isRunning(job) ? 'It is running' : undefined,
+            staysHere: true,
+            run: () => runNow(job),
+          },
+        ]
+      : []),
     {
       id: `edit ${job.id}`,
       kind: 'Action',

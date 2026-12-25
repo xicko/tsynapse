@@ -50,7 +50,11 @@ function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' |
         {session.planning ? (
           <Fact label="Plan">Changes nothing before you approve its plan</Fact>
         ) : null}
-        <Fact label="Started">{`${fullTime(session.createdAt, now)} from ${device}`}</Fact>
+        <Fact label="Started">
+          {session.begunBy === 'schedule'
+            ? `${fullTime(session.createdAt, now)} at its time, planned from ${device}`
+            : `${fullTime(session.createdAt, now)} from ${device}`}
+        </Fact>
         <ChangedFiles session={session} />
       </Facts>
       <EndAgent session={session} computer={computer} />

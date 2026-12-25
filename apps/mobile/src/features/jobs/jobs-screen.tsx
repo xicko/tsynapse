@@ -43,7 +43,8 @@ export function JobsScreen() {
         failed="Could not load jobs"
         empty={{
           title: 'No jobs yet',
-          message: 'A job sends a reminder, counts days or checks an address on a schedule.',
+          message:
+            'A job sends a reminder, counts days, checks an address or gives an agent its prompt.',
         }}
         keyOf={(job) => job.id}
         groupsOf={jobGroups}

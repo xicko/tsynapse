@@ -4,9 +4,12 @@ import { Text, XStack, YStack } from 'tamagui';
 
 import { fullTime, timeAgo, timeHereAndIn, timeUntil } from '@/time/format-time';
 
+import { whenWords } from '../later/moments';
+
 import { JobSwitch } from './job-switch';
 import { kindLabel, runState, subjectOf } from './job-text';
-import { describeSchedule } from './schedule/schedule';
+import { canRun, isDone, limitText, overText } from './prompt-text';
+import { PromptTarget } from './prompt-target';
 import { editJob, useJobActions } from './use-job-menu';
 
 type JobCardProps = {
@@ -15,8 +18,9 @@ type JobCardProps = {
   readonly onDelete?: () => () => void;
 };
 
-function nextRun({ enabled, nextRunAt, timeZone }: Job, now: number): string {
-  if (!enabled) return 'Paused';
+function nextRun(job: Job, now: number): string {
+  const { enabled, nextRunAt, timeZone } = job;
+  if (!enabled) return overText(job) ?? 'Paused';
   if (!nextRunAt) return 'No next run';
   return `Next: ${timeHereAndIn(nextRunAt, timeZone, now)}, ${timeUntil(nextRunAt, now)}`;
 }
@@ -30,7 +34,7 @@ function LastRun({ job: { lastRun }, now }: { readonly job: Job; readonly now: n
     );
   }
   const { label, color } = runState(lastRun);
-  const { startedAt, message } = lastRun;
+  const { startedAt, message, status } = lastRun;
   return (
     <YStack>
       <XStack gap="$2" flexWrap="wrap">
@@ -43,7 +47,7 @@ function LastRun({ job: { lastRun }, now }: { readonly job: Job; readonly now: n
       </XStack>
       {message ? (
         <Text fontSize="$2" color="$textMuted" numberOfLines={3}>
-          {message}
+          {status === 'running' ? `Waits, because ${message}` : message}
         </Text>
       ) : null}
     </YStack>
@@ -59,14 +63,17 @@ export function JobCard({ job, now, onDelete }: JobCardProps) {
         <Text role="heading" flex={1} fontWeight="700" fontSize="$5" numberOfLines={3}>
           {job.name}
         </Text>
-        <JobSwitch job={job} />
+        {isDone(job) ? null : <JobSwitch job={job} />}
       </XStack>
-      <Text color="$textMuted">{`${kindLabel(job.kind)} · ${describeSchedule(job.schedule)}`}</Text>
+      <Text color="$textMuted">{`${kindLabel(job.kind)} · ${whenWords(job, now)}`}</Text>
+      {subjectOf(job) ? (
+        <Text fontSize="$2" color="$textMuted" numberOfLines={12}>
+          {subjectOf(job)}
+        </Text>
+      ) : null}
+      {job.parameters.agent ? <PromptTarget agent={job.parameters.agent} /> : null}
       <Text fontSize="$2" color="$textMuted">
-        {subjectOf(job)}
-      </Text>
-      <Text fontSize="$2" color="$textMuted">
-        {nextRun(job, now)}
+        {[nextRun(job, now), limitText(job)].filter(Boolean).join(' · ')}
       </Text>
       <LastRun job={job} now={now} />
       <XStack justify="flex-end" flexWrap="wrap" gap="$2" mt="$2">
@@ -82,15 +89,17 @@ export function JobCard({ job, now, onDelete }: JobCardProps) {
         <Button look="ghost" px="$3" aria-label={`Edit ${job.name}`} onPress={() => editJob(job)}>
           Edit
         </Button>
-        <Button
-          look="primary"
-          px="$3"
-          aria-label={`Run ${job.name} now`}
-          busy={running}
-          onPress={running ? undefined : run}
-        >
-          {running ? 'Running…' : 'Run now'}
-        </Button>
+        {canRun(job) ? (
+          <Button
+            look="primary"
+            px="$3"
+            aria-label={`Run ${job.name} now`}
+            busy={running}
+            onPress={running ? undefined : run}
+          >
+            {running ? 'Running…' : 'Run now'}
+          </Button>
+        ) : null}
       </XStack>
     </Card>
   );

@@ -2,6 +2,7 @@ import type { AgentSession } from '@tsynapse/api';
 import {
   Archive,
   ArchiveRestore,
+  CalendarClock,
   PenLine,
   Pin,
   PinOff,
@@ -13,6 +14,7 @@ import type { MenuItem } from '@tsynapse/ui';
 import { leaveShown } from '@/navigation/details/leave-shown';
 
 import { useOrganizing } from '../organize/use-organizing';
+import { useSendLater } from '../queue/use-send-later';
 
 import { useSessionRemoval } from './use-session-removal';
 
@@ -32,8 +34,10 @@ export function useSessionMenu(session: AgentSession, shown = false): readonly M
   const { possible, blocked, askAndRemove } = useSessionRemoval(session);
   const organizing = useOrganizing(session);
   const { pinned, archived, knowsArchive, archiveBlocked } = organizing;
+  const sendLater = useSendLater(session);
   if (!possible) return [];
   return [
+    { name: 'later', label: 'Send later', icon: CalendarClock, run: sendLater },
     { name: 'pin', ...pinWords(pinned), run: organizing.togglePinned },
     ...(knowsArchive
       ? [

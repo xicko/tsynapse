@@ -28,7 +28,7 @@ function knownSession(queryClient: QueryClient, sessionId: string): AgentSession
   return [...(running ?? []), ...recent].find(({ id }) => id === sessionId);
 }
 
-export function useSession(sessionId: string) {
+export function useSession(sessionId: string, enabled = true) {
   const { api } = useHub();
   const queryClient = useQueryClient();
   return useQuery({
@@ -37,6 +37,7 @@ export function useSession(sessionId: string) {
       unwrap(api.GET('/agent-sessions/{sessionId}', { params: { path: { sessionId } }, signal })),
     initialData: () => knownSession(queryClient, sessionId),
     initialDataUpdatedAt: 0,
+    enabled,
     refetchInterval: usePollingWithoutEvents(checkInterval),
   });
 }

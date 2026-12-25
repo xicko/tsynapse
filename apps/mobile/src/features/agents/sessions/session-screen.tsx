@@ -4,6 +4,7 @@ import { View } from 'tamagui';
 
 import { givesWay } from '@/components/giving-way';
 import { WakeOffer } from '@/features/files/wake-offer';
+import { PlannedPrompts } from '@/features/later/planned-prompts';
 import { BesideList } from '@/navigation/details/beside-list';
 import { PageTitle } from '@/navigation/details/page-title';
 import { QueryView } from '@/queries/query-view';
@@ -25,7 +26,8 @@ import { useComputers } from '../use-computers';
 import { WorktreeGone } from '../worktrees/worktree-details';
 
 import { AskAgain } from './ask-again';
-import { Composer, draftOf } from './composer';
+import { Composer } from './composer';
+import { sessionDraft } from './session-draft';
 import { useSession } from './session-queries';
 import { SessionSummary } from './session-summary';
 import { SessionTimeline } from './session-timeline';
@@ -44,10 +46,10 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
   const standstill = standstillOf(session, computer, now);
   const approval = useWaitingApprovals().data?.find((waiting) => waiting.sessionId === session.id);
   return (
-    <AttachArea draftName={draftOf(session.id)}>
+    <AttachArea draftName={sessionDraft(session.id)}>
       <PageWithBar>
         <PageTitle>{revealHidden(session.title)}</PageTitle>
-        <SuggestionArea session={session} draftName={draftOf(session.id)}>
+        <SuggestionArea session={session} draftName={sessionDraft(session.id)}>
           <SessionSummary session={session} computer={name} standstill={standstill} now={now} />
           <SessionTasks tasks={session.tasks} />
           <View grow={1} shrink={givesWay.early} flexBasis={usualTimeline} minH={0}>
@@ -74,6 +76,7 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
                 <AskAgain session={session} />
                 <WaitingMessages session={session} computer={name} />
                 <QueuedMessages session={session} computer={name} away={away} />
+                <PlannedPrompts session={session} />
               </>
             }
           >

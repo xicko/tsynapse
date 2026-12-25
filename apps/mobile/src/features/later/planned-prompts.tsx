@@ -1,0 +1,79 @@
+import type { AgentSession, Job } from '@tsynapse/api';
+import { CalendarClock, X } from '@tamagui/lucide-icons';
+import { Button, FadeIn, Reveal } from '@tsynapse/ui';
+import { Text, XStack, YStack } from 'tamagui';
+
+import { useNow } from '@/time/use-now';
+
+import { revealHidden } from '../agents/text/plain-text';
+import { PlainText } from '../agents/text/plain-text-view';
+import { useDeleteJob, useJobs } from '../jobs/jobs-queries';
+
+import { whenWords } from './moments';
+import { openLater } from './open-later';
+
+function PlannedRow({ job, now }: { readonly job: Job; readonly now: number }) {
+  const { mutate: remove, isPending } = useDeleteJob(job);
+  const text = job.parameters.agent?.text ?? '';
+  const name = revealHidden(text.slice(0, 80));
+  return (
+    <XStack items="center" gap="$1">
+      <Button
+        look="ghost"
+        aria-label={`Edit: ${name}, ${whenWords(job, now)}`}
+        flex={1}
+        minW={0}
+        height="auto"
+        minH={44}
+        px="$2"
+        py="$1"
+        justify="flex-start"
+        disabled={isPending}
+        onPress={() => openLater({ kind: 'job', job })}
+      >
+        <XStack flex={1} minW={0} items="center" gap="$2">
+          <CalendarClock size={14} color="$textMuted" />
+          <YStack grow={1} shrink={1} flexBasis={0} minW={0}>
+            <Text text="left" fontSize="$2" fontWeight="600" color="$textMuted">
+              {whenWords(job, now)}
+            </Text>
+            <PlainText text="left" fontSize="$2" color="$color" numberOfLines={1}>
+              {text}
+            </PlainText>
+          </YStack>
+        </XStack>
+      </Button>
+      <Button
+        look="ghost"
+        aria-label={`Remove: ${name}`}
+        width={44}
+        height={44}
+        p={0}
+        icon={<X size={18} />}
+        busy={isPending}
+        disabled={isPending}
+        onPress={() => remove(undefined)}
+      />
+    </XStack>
+  );
+}
+
+export function PlannedPrompts({ session }: { readonly session: AgentSession }) {
+  const { data = [] } = useJobs();
+  const now = useNow();
+  const planned = data.filter(
+    ({ enabled, nextRunAt, parameters }) =>
+      enabled && nextRunAt && parameters.agent?.sessionId === session.id,
+  );
+  return (
+    <Reveal open={planned.length > 0} appears follows inGap="$2">
+      <YStack gap="$1" p="$1" rounded="$4" borderWidth={1} borderColor="$borderColor">
+        {planned.map((job) => (
+          <FadeIn key={job.id}>
+            <PlannedRow job={job} now={now} />
+          </FadeIn>
+        ))}
+      </YStack>
+    </Reveal>
+  );
+}

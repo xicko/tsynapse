@@ -1,5 +1,5 @@
 import type { AgentSession } from '@tsynapse/api';
-import { PenLine, Trash2 } from '@tamagui/lucide-icons';
+import { CalendarClock, PenLine, Trash2 } from '@tamagui/lucide-icons';
 import { Button, Reveal } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { Text, XStack, YStack } from 'tamagui';
@@ -8,6 +8,7 @@ import { leaveShown } from '@/navigation/details/leave-shown';
 import { hasDetails } from '@/navigation/layout-store';
 
 import { useOrganizing } from '../organize/use-organizing';
+import { useSendLater } from '../queue/use-send-later';
 
 import { archiveWords, pinWords } from './use-session-menu';
 import { useSessionRemoval } from './use-session-removal';
@@ -35,12 +36,16 @@ export function SessionActions({ session }: { readonly session: AgentSession }) 
   const { possible, blocked, askAndRemove, removing } = useSessionRemoval(session);
   const { pinned, archived, knowsArchive, changing, archiveBlocked, ...organizing } =
     useOrganizing(session);
+  const sendLater = useSendLater(session);
   if (!possible) return null;
   const pin = pinWords(pinned);
   const archive = archiveWords(archived);
   return (
     <YStack gap="$2" pt="$2">
       <XStack gap="$2" flexWrap="wrap">
+        <Button icon={CalendarClock} aria-haspopup="dialog" onPress={sendLater}>
+          Send later
+        </Button>
         <Button icon={pin.icon} disabled={changing} onPress={organizing.togglePinned}>
           {pin.label}
         </Button>

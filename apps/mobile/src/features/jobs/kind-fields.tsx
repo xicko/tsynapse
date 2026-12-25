@@ -1,4 +1,5 @@
 import { TextField } from '@tsynapse/ui';
+import { Text } from 'tamagui';
 
 import { fieldLabels, type JobDraft, type JobProblems } from './job-draft';
 
@@ -60,6 +61,13 @@ export function KindFields({ draft, problems, onChange }: KindFieldsProps) {
           autoCorrect={false}
           autoCapitalize="none"
         />
+      );
+    case 'agent_prompt':
+      return (
+        <Text color="$textMuted">
+          Choose the computer, the folder and the agent on the next page. The button with the
+          calendar there plans it for later.
+        </Text>
       );
   }
 }

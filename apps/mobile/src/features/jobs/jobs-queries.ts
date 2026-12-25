@@ -1,4 +1,4 @@
-import type { Api, CreateJobInputBody, Job, UpdateJobInputBody } from '@tsynapse/api';
+import type { Api, CreateJobInputBody, Job, JobRun, UpdateJobInputBody } from '@tsynapse/api';
 import {
   useInfiniteQuery,
   useMutation,
@@ -22,12 +22,15 @@ import { useSingleMutation } from '@/queries/use-single-mutation';
 import { jobKeys } from './keys';
 
 const pageSize = 100;
-const whileRunning = 2_000;
+const whileItBegins = 2_000;
+const whileItLasts = 30_000;
+const beginning = 60_000;
 
-type Runnable = { readonly lastRun?: { readonly status: string } };
-
-function isRunning({ lastRun }: Runnable): boolean {
-  return lastRun?.status === 'running';
+function lookAgainAfter(runs: readonly (JobRun | undefined)[]): number | false {
+  const open = runs.filter((run) => run?.status === 'running');
+  if (open.length === 0) return false;
+  const newest = Math.max(...open.map((run) => Date.parse(run?.startedAt ?? '')));
+  return Date.now() - newest < beginning ? whileItBegins : whileItLasts;
 }
 
 function refreshJobs(queryClient: QueryClient): void {
@@ -61,7 +64,9 @@ export function useJobs() {
         unwrap(api.GET('/jobs', { params: { query: { limit: pageSize, cursor } }, signal })),
     }),
     refetchInterval: ({ state }) =>
-      state.data?.pages.some((page) => page.items.some(isRunning)) ? whileRunning : false,
+      lookAgainAfter(
+        state.data?.pages.flatMap(({ items }) => items.map(({ lastRun }) => lastRun)) ?? [],
+      ),
   });
 }
 
@@ -79,7 +84,7 @@ export function useJob(jobId: string) {
       unwrap(api.GET('/jobs/{jobId}', { params: { path: { jobId } }, signal })),
     initialData: () => knownJob(queryClient, jobId),
     initialDataUpdatedAt: 0,
-    refetchInterval: ({ state }) => (state.data && isRunning(state.data) ? whileRunning : false),
+    refetchInterval: ({ state }) => lookAgainAfter([state.data?.lastRun]),
   });
 }
 
@@ -96,8 +101,7 @@ export function useJobRuns(jobId: string) {
           }),
         ),
     }),
-    refetchInterval: ({ state }) =>
-      state.data?.pages[0]?.items[0]?.status === 'running' ? whileRunning : false,
+    refetchInterval: ({ state }) => lookAgainAfter([state.data?.pages[0]?.items[0]]),
   });
 }
 
