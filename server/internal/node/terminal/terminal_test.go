@@ -207,7 +207,7 @@ func TestALostLinkEndsEveryProcess(t *testing.T) {
 
 func TestLeavingTheShellEndsWhatItLeftBehind(t *testing.T) {
 	t.Parallel()
-	opened := connect(t, config.Node{}).script(t, family+"exit 5")
+	opened := connect(t, config.Node{}).script(t, family+"exit 5; exit 5")
 	exitCode, err := opened.finish()
 	if err != nil || exitCode != 5 {
 		t.Fatalf("exit code = %d, %v, want 5", exitCode, err)
