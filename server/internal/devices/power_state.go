@@ -83,6 +83,11 @@ func (p *powerChanges) isGone(deviceID string) bool {
 	return found != nil && found.state == powerGone
 }
 
+func (p *powerChanges) isLeaving(deviceID string) bool {
+	found := p.of(deviceID)
+	return found != nil && (found.state == powerLeaving || found.state == powerGone)
+}
+
 func (p *powerChanges) isOpen() bool {
 	p.mutex.Lock()
 	defer p.mutex.Unlock()

@@ -17,6 +17,7 @@ import { ownerOf, systemOf } from './device-facts';
 import { keyWarning, machinesPage } from './device-key';
 import { DeviceMark } from './device-mark';
 import { FactRow, FactSection } from './fact-section';
+import { LostLineNote } from './lost-line-note';
 import { NetworkSection } from './network-section';
 import { Problem } from './problem';
 import { SenderSection } from './sender-section';
@@ -103,6 +104,7 @@ export function DeviceDetails({ device }: DeviceProps) {
           </YStack>
           <OnlineBadge online={device.online} />
         </XStack>
+        <LostLineNote device={device} />
         <DeviceControls device={device} />
         <Facts device={device} />
         <Button look="outline" aria-expanded={raw} onPress={() => setRaw(!raw)}>

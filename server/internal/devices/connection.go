@@ -18,10 +18,10 @@ type Connection struct {
 	Relay string        `json:"relay,omitempty" doc:"The relay of Tailscale that it is nearest to, like fra"`
 }
 
-func connectionsOf(status *ipnstate.Status) *map[string]Connection {
+func connectionsOf(status *ipnstate.Status, online isOnline) *map[string]Connection {
 	connections := make(map[string]Connection, len(status.Peer))
 	for _, peer := range status.Peer {
-		if peer.Online {
+		if online(peer) {
 			connections[string(peer.ID)] = Connection{Way: wayTo(peer), Relay: peer.Relay}
 		}
 	}

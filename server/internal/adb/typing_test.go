@@ -30,6 +30,10 @@ type executorNodes struct {
 	logger   *slog.Logger
 }
 
+func (e executorNodes) NodeIDs() []string {
+	return []string{"server"}
+}
+
 func (e executorNodes) WithCapability(nodelink.Capability) []string {
 	return []string{"server"}
 }

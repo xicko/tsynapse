@@ -72,6 +72,7 @@ type Tailnet interface {
 }
 
 type Nodes interface {
+	NodeIDs() []string
 	WithCapability(capability nodelink.Capability) []string
 	Call(ctx context.Context, nodeID, method string, parameters, result any) error
 	Open(ctx context.Context, nodeID, method string, parameters any) (*nodelink.Stream, error)

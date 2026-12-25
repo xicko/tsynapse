@@ -3752,12 +3752,15 @@ export interface components {
       readonly lastSeenAt?: string;
       /** @description The last attempt to wake it, for an hour */
       readonly lastWake?: components['schemas']['Wake'];
+      /** @description True when Tailscale has called it offline for more than 5 minutes while its node is connected to the hub, so it is online. Tailscale on it has lost its line to its own server then, and a restart of Tailscale there brings it back */
+      readonly lostLine?: boolean;
       /** @description The MagicDNS name */
       readonly name: string;
       /** @description Found automatically, the best one first. Waking uses them unless config.macAddress is set */
       readonly networkCards?: readonly components['schemas']['NetworkCard'][];
       /** @description Networks that other devices reach through it */
       readonly offeredNetworks?: readonly string[];
+      /** @description True when Tailscale sees it or its node is connected to the hub, unless it said that it goes to sleep or shuts down */
       readonly online: boolean;
       readonly os: string;
       readonly ownerLogin?: string;

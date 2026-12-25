@@ -73,6 +73,10 @@ func (f *fakeNodes) forget() {
 	f.history = nil
 }
 
+func (f *fakeNodes) NodeIDs() []string {
+	return f.WithCapability(nodelink.CapabilityADB)
+}
+
 func (f *fakeNodes) WithCapability(capability nodelink.Capability) []string {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()

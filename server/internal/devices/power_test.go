@@ -36,7 +36,9 @@ func (b *powerBench) link(isLinked bool) {
 	b.t.Helper()
 	b.linked = isLinked
 	delete(b.Nodes.Capable, nodelink.CapabilityPower)
+	b.Nodes.Linked = nil
 	if isLinked {
+		b.Nodes.Linked = []string{laptopID, serverID}
 		b.Nodes.Capable[nodelink.CapabilityPower] = []string{laptopID, serverID}
 	}
 }

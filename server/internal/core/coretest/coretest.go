@@ -240,8 +240,13 @@ func (r *Releases) Release() string {
 type NodeHandler func(nodeID string, parameters any) (any, error)
 
 type Nodes struct {
+	Linked   []string
 	Capable  map[nodelink.Capability][]string
 	Handlers map[string]NodeHandler
+}
+
+func (n *Nodes) NodeIDs() []string {
+	return slices.Clone(n.Linked)
 }
 
 func (n *Nodes) WithCapability(capability nodelink.Capability) []string {

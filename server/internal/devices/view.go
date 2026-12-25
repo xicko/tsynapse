@@ -69,6 +69,7 @@ func (s *Service) toDevice(row store.GetDeviceRow, seen view) Device {
 		Addresses:    make([]string, 0, len(row.Device.Addresses)),
 		Tags:         row.Device.Tags,
 		Online:       row.Device.Online && !s.power.isGone(row.Device.ID),
+		LostLine:     s.lostLines.has(row.Device.ID),
 		Current:      row.Device.ID == seen.caller.DeviceID,
 		LastSeenAt:   row.Device.LastSeenAt,
 		KeyExpiresAt: row.Device.KeyExpiresAt,

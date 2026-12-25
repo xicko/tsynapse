@@ -18,7 +18,7 @@ const (
 	mullvadSuffix = ".mullvad.ts.net"
 )
 
-func readTailnet(status *ipnstate.Status, now time.Time) ([]store.Device, error) {
+func readTailnet(status *ipnstate.Status, online isOnline, now time.Time) ([]store.Device, error) {
 	if status.BackendState != runningState {
 		return nil, fmt.Errorf("tailscale is not running, its state is %q", status.BackendState)
 	}
@@ -28,10 +28,10 @@ func readTailnet(status *ipnstate.Status, now time.Time) ([]store.Device, error)
 	if !status.Self.Online {
 		return nil, errors.New("tailscale is not connected to its control server")
 	}
-	devices := []store.Device{toStored(status, status.Self, now)}
+	devices := []store.Device{toStored(status, status.Self, online, now)}
 	seen := map[string]bool{devices[0].ID: true}
 	for _, key := range status.Peers() {
-		device := toStored(status, status.Peer[key], now)
+		device := toStored(status, status.Peer[key], online, now)
 		if seen[device.ID] || !isDevice(status.Peer[key], device) {
 			continue
 		}
@@ -45,7 +45,7 @@ func isDevice(peer *ipnstate.PeerStatus, device store.Device) bool {
 	return device.ID != "" && !peer.ShareeNode && !strings.HasSuffix(device.Name, mullvadSuffix)
 }
 
-func toStored(status *ipnstate.Status, peer *ipnstate.PeerStatus, now time.Time) store.Device {
+func toStored(status *ipnstate.Status, peer *ipnstate.PeerStatus, online isOnline, now time.Time) store.Device {
 	device := store.Device{
 		ID:         string(peer.ID),
 		Name:       strings.TrimSuffix(peer.DNSName, "."),
@@ -53,7 +53,7 @@ func toStored(status *ipnstate.Status, peer *ipnstate.PeerStatus, now time.Time)
 		Os:         peer.OS,
 		Addresses:  append([]netip.Addr{}, peer.TailscaleIPs...),
 		Tags:       []string{},
-		Online:     peer.Online,
+		Online:     online(peer),
 		LastSeenAt: storedTime(peer.LastSeen),
 		JoinedAt:   storedTime(peer.Created),
 		IsExitNode: peer.ExitNodeOption,
@@ -68,7 +68,7 @@ func toStored(status *ipnstate.Status, peer *ipnstate.PeerStatus, now time.Time)
 	} else {
 		device.OwnerLogin = status.User[peer.UserID].LoginName
 	}
-	if peer.Online {
+	if device.Online {
 		device.LastSeenAt = storedTime(now)
 	}
 	if peer.KeyExpiry != nil {

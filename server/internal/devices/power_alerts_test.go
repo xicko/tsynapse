@@ -141,6 +141,7 @@ func TestARequestThatFailsLateGivesTheAlertBack(t *testing.T) {
 	if err := bench.tell(nodelink.MethodPowerFailed, nodelink.PowerFailed{Action: nodelink.PowerShutDown, Reason: "no"}); err != nil {
 		t.Fatal(err)
 	}
+	bench.link(false)
 	bench.seen(1, false)
 	bench.wantAlerts(serverOffline)
 }

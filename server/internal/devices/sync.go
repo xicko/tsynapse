@@ -113,11 +113,13 @@ func (s *Service) observe(ctx context.Context) ([]store.Device, error) {
 	if err != nil {
 		return nil, fmt.Errorf("ask tailscale for the devices: %w", err)
 	}
-	devices, err := readTailnet(status, s.dependencies.Now())
+	online := s.isOnlineNow()
+	devices, err := readTailnet(status, online, s.dependencies.Now())
 	if err != nil {
 		return nil, err
 	}
-	s.connections.Store(connectionsOf(status))
+	s.connections.Store(connectionsOf(status, online))
+	s.noteLostLines(status, online)
 	return devices, nil
 }
 

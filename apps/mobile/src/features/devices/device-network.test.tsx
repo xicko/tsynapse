@@ -112,6 +112,16 @@ test('a device elsewhere says how the hub reaches it, and nothing about a place'
   expect(screen.queryByText('On the same network')).toBeNull();
 });
 
+test('a computer whose Tailscale lost its own server says so while that lasts', async () => {
+  const note = /Tailscale has lost its line to its own server/;
+  devices = [mini, { ...server, lostLine: true }];
+  await openApp(hub, '/devices/server');
+  expect(await screen.findByText(note)).toBeOnTheScreen();
+  devices = [mini, server];
+  hub.publish({ type: 'device.updated', data: { deviceId: 'server' } });
+  await waitFor(() => expect(screen.queryByText(note)).toBeNull());
+});
+
 test('the owner names a place and says that it is home', async () => {
   devices = [
     mini,

@@ -40,6 +40,7 @@ type Service struct {
 	startedAt      time.Time
 	heard          heard
 	online         core.Lasting
+	lostLines      lostLines
 }
 
 func New(dependencies core.Dependencies) *Service {
