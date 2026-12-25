@@ -4130,7 +4130,7 @@
             "type": "boolean"
           },
           "reason": {
-            "description": "What it waits for or why it failed, for a person to read",
+            "description": "What it does, what it waits for or why it failed, for a person to read",
             "type": "string"
           },
           "state": {

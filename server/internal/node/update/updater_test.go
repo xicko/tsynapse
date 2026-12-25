@@ -53,6 +53,22 @@ func TestNothingIsReplacedWhileSomethingRuns(t *testing.T) {
 	laptop.mustLeave(t, left)
 }
 
+func TestADownloadSaysThatItInterruptsNothing(t *testing.T) {
+	t.Parallel()
+	laptop := newLaptop(t)
+	laptop.release(t, newRelease, oldTime+1, works)
+	open := laptop.hub.keepWaiting()
+	defer open()
+	left := laptop.care(t, nothingRuns)
+	laptop.Linked(nodelink.HubRelease{Version: newRelease})
+	laptop.waitFor(t, nodelink.UpdateRunning, onlyDownloads)
+	open()
+	laptop.mustLeave(t, left)
+	if now := laptop.Update(); now != (nodelink.Update{State: nodelink.UpdateRunning}) {
+		t.Fatalf("the node leaves and says %+v", now)
+	}
+}
+
 func TestAComputerTakesNothingItCannotTrust(t *testing.T) {
 	t.Parallel()
 	content := programThat(newRelease, works)

@@ -56,6 +56,7 @@ type fakeHub struct {
 	content  string
 	cutAfter int
 	isAway   bool
+	opens    chan struct{}
 	asked    []string
 }
 
@@ -95,10 +96,13 @@ func (h *fakeHub) programs(response http.ResponseWriter, _ *http.Request) {
 
 func (h *fakeHub) program(response http.ResponseWriter, request *http.Request) {
 	h.mutex.Lock()
-	content, cut := h.content, h.cutAfter
+	content, cut, opens := h.content, h.cutAfter, h.opens
 	h.cutAfter = 0
 	h.asked = append(h.asked, strings.TrimSpace("program "+request.Header.Get("Range")))
 	h.mutex.Unlock()
+	if opens != nil {
+		<-opens
+	}
 	if cut > 0 {
 		response.Header().Set("Content-Length", strconv.Itoa(len(content)))
 		_, _ = response.Write([]byte(content[:cut]))
@@ -118,6 +122,13 @@ func (h *fakeHub) setAway(isAway bool) {
 	h.mutex.Lock()
 	defer h.mutex.Unlock()
 	h.isAway = isAway
+}
+
+func (h *fakeHub) keepWaiting() (open func()) {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
+	h.opens = make(chan struct{})
+	return sync.OnceFunc(func() { close(h.opens) })
 }
 
 func checksum(content string) string {

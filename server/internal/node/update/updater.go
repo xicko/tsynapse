@@ -18,12 +18,13 @@ import (
 const (
 	mostAttempts = 3
 
-	installAgain = "Run the command of “Add a computer” there once more"
-	noRelease    = "this tsyn does not come from a release. " + installAgain
-	noKey        = "this computer does not know the key of your releases yet. " + installAgain
-	otherKey     = "the version of the hub is not signed with the key that this computer knows. " + installAgain + " if you made a new key"
-	noSignature  = "the version of the hub is not signed"
-	tooOld       = "the hub has an older version, and this computer kept no program of it. " + installAgain
+	installAgain  = "Run the command of “Add a computer” there once more"
+	onlyDownloads = "it downloads the new version, and what runs there goes on"
+	noRelease     = "this tsyn does not come from a release. " + installAgain
+	noKey         = "this computer does not know the key of your releases yet. " + installAgain
+	otherKey      = "the version of the hub is not signed with the key that this computer knows. " + installAgain + " if you made a new key"
+	noSignature   = "the version of the hub is not signed"
+	tooOld        = "the hub has an older version, and this computer kept no program of it. " + installAgain
 )
 
 type Options struct {
@@ -256,7 +257,7 @@ func (u *Updater) obtain(ctx context.Context, wanted string) (Program, error) {
 		return Program{}, err
 	}
 	if program.Name != "" && !u.bringBack(target) {
-		u.say(nodelink.UpdateRunning, "")
+		u.say(nodelink.UpdateRunning, onlyDownloads)
 		u.options.Logger.Info("a new version of tsyn is downloaded", "version", target.Release)
 		if err := u.fetch(ctx, program); err != nil {
 			return Program{}, err

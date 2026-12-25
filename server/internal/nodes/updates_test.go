@@ -71,6 +71,7 @@ func TestANodeLearnsTheReleaseAndTheListShowsHowItFollows(t *testing.T) {
 		want, wantText string
 	}{
 		{nodelink.UpdateWaiting, "a terminal\nis open", updateWaiting, "a terminal is open"},
+		{nodelink.UpdateRunning, "it downloads", updateRunning, "it downloads"},
 		{nodelink.UpdateRunning, "", updateRunning, ""},
 		{nodelink.UpdateFailed, "panic: " + strings.Repeat("ө", 1000), updateFailed, "panic: ө"},
 		{nodelink.UpdateImpossible, "no key", updateManual, "no key"},

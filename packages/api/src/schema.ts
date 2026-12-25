@@ -3602,7 +3602,7 @@ export interface components {
     readonly NodeUpdate: {
       /** @description Whether it follows the hub by itself. Absent when that cannot be chosen here */
       readonly automatic?: boolean;
-      /** @description What it waits for or why it failed, for a person to read */
+      /** @description What it does, what it waits for or why it failed, for a person to read */
       readonly reason?: string;
       /**
        * @description waiting until nothing runs there or until it is connected, manual when a person has to install the version there

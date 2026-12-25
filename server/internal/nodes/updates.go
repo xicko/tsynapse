@@ -39,7 +39,7 @@ var updateStates = []nodelink.UpdateState{
 
 type NodeUpdate struct {
 	State     string `json:"state" enum:"current,waiting,updating,failed,manual,off" doc:"waiting until nothing runs there or until it is connected, manual when a person has to install the version there"`
-	Reason    string `json:"reason,omitempty" doc:"What it waits for or why it failed, for a person to read"`
+	Reason    string `json:"reason,omitempty" doc:"What it does, what it waits for or why it failed, for a person to read"`
 	Automatic *bool  `json:"automatic,omitempty" doc:"Whether it follows the hub by itself. Absent when that cannot be chosen here"`
 }
 
@@ -87,7 +87,7 @@ func updateOf(row store.Node, release string, isLinked bool, now time.Time) *Nod
 	case state == nodelink.UpdateImpossible:
 		return &NodeUpdate{State: updateManual, Reason: row.UpdateReason}
 	case state == nodelink.UpdateRunning && (isLinked || row.DisconnectedAt != nil && now.Sub(*row.DisconnectedAt) < longestChange):
-		return &NodeUpdate{State: updateRunning, Automatic: &isAutomatic}
+		return &NodeUpdate{State: updateRunning, Reason: row.UpdateReason, Automatic: &isAutomatic}
 	case isCurrent:
 		return &NodeUpdate{State: updateCurrent, Automatic: &isAutomatic}
 	case row.UpdatesHeld:
