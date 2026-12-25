@@ -213,3 +213,28 @@ func TestWhatIsReadOnOneDeviceLeavesTheOthers(t *testing.T) {
 		t.Fatalf("taken back: %v", got)
 	}
 }
+
+func TestABetterTextDoesNotBringBackWhatWasRead(t *testing.T) {
+	t.Parallel()
+	running := newHarness(t)
+	running.registerDrawing(t, map[string]string{"n1": "phone"})
+	running.start(t)
+	for _, key := range []string{"catch-up:1", "catch-up:2"} {
+		running.push(t, core.Message{Title: "Plain", Key: key})
+	}
+	eventually(t, "both messages", func() bool { return len(running.shown()) == 2 })
+	running.Withdraw("catch-up:1")
+	for _, key := range []string{"catch-up:1", "catch-up:2"} {
+		running.push(t, core.Message{Title: "Better", Key: key, OnlyIfUnread: true})
+	}
+	running.push(t, core.Message{Title: "News", Key: "catch-up:1"})
+	running.push(t, core.Message{Title: "Newer", Key: "catch-up:1", OnlyIfUnread: true})
+	running.finish(t)
+	var titles []string
+	for _, one := range running.shown()[2:] {
+		titles = append(titles, one.Data[titleKey]+" "+one.Data["key"])
+	}
+	if slices.Contains(titles, "Better catch-up:1") || !slices.Contains(titles, "Better catch-up:2") || !slices.Contains(titles, "Newer catch-up:1") {
+		t.Fatalf("sent %q", titles)
+	}
+}

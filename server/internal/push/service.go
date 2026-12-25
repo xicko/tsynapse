@@ -111,6 +111,9 @@ func (s *Service) Send(ctx context.Context, outgoing core.Message) error {
 	if s.stopped {
 		return errStopped
 	}
+	if outgoing.OnlyIfUnread && s.ledger.isWithdrawn(outgoing.Key) {
+		return nil
+	}
 	s.ledger.expect(outgoing.Key, id.String(), outgoing.Shows, outgoing.Data[approvalData] != "")
 	pushedOut, accepted := s.waiting.add(message{Message: outgoing, id: id.String()})
 	for _, left := range pushedOut {

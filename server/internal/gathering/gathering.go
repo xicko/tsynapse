@@ -57,6 +57,19 @@ func (g *Gatherer[Tally]) Add(key string, change func(tally *Tally) (settle time
 	g.after(left, kept, func() { g.finish(key, kept) })
 }
 
+func (g *Gatherer[Tally]) Amend(key string, change func(tally *Tally)) {
+	g.mutex.Lock()
+	defer g.mutex.Unlock()
+	kept := g.open[key]
+	if kept == nil {
+		return
+	}
+	change(&kept.tally)
+	if !kept.unsent {
+		g.finish(key, kept)
+	}
+}
+
 func (g *Gatherer[Tally]) End() {
 	g.mutex.Lock()
 	defer g.mutex.Unlock()
