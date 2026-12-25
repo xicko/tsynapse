@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"slices"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -53,6 +54,26 @@ func TestManyFilesRingOnce(t *testing.T) {
 		}
 		if sent[0].Key != last.Key || sent[1].Key != last.Key || sent[2].Key == last.Key || last.ExcludeDeviceID != "pixel" {
 			t.Errorf("the messages do not replace each other: %+v", sent)
+		}
+	})
+}
+
+func TestAMessageNamesTheFilesThatItShows(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		service, pushed := arrivals(t)
+		first, second := complete(service, "pixel", 1), complete(service, "pixel", 2)
+		time.Sleep(settleFiles)
+		synctest.Wait()
+		if shows := pushed.Sent()[1].Shows; !slices.Equal(shows, []string{"file:" + first.ID.String(), "file:" + second.ID.String()}) {
+			t.Fatalf("the message shows %v", shows)
+		}
+		for number := range mostItems {
+			complete(service, "pixel", number)
+		}
+		service.arrived.End()
+		sent := pushed.Sent()
+		if last := sent[len(sent)-1]; last.Shows != nil {
+			t.Fatalf("a message about too many files names %d of them", len(last.Shows))
 		}
 	})
 }

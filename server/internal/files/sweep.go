@@ -41,6 +41,7 @@ func (s *Service) expire(ctx context.Context) error {
 			s.publishDeleted(file.ID)
 		}
 	}
+	s.takeMessagesBack(ctx, expired)
 	s.tellUndelivered(ctx, s.expired, expired)
 	if err := s.tellSettled(ctx, now); err != nil {
 		return err

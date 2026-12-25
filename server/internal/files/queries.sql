@@ -277,6 +277,11 @@ DELETE FROM file_groups
 WHERE file_groups.created_at < sqlc.arg('created_before')
   AND NOT EXISTS (SELECT 1 FROM files WHERE files.group_id = file_groups.id);
 
+-- name: ListEmptyGroups :many
+SELECT id FROM file_groups
+WHERE id = ANY(sqlc.arg('ids')::uuid[])
+  AND NOT EXISTS (SELECT 1 FROM files WHERE files.group_id = file_groups.id);
+
 -- name: ListGroupFiles :many
 SELECT * FROM files
 WHERE group_id = sqlc.arg('group_id')::uuid

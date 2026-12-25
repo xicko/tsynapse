@@ -64,5 +64,31 @@ func (s *Service) removeTogether(ctx context.Context, fileIDs, groupIDs []uuid.U
 	for _, id := range groups {
 		s.publishGroupDeleted(id)
 	}
+	s.takeMessagesBack(ctx, files)
 	return len(files), nil
+}
+
+func (s *Service) takeMessagesBack(ctx context.Context, deleted []store.File) {
+	var items []string
+	var groups []uuid.UUID
+	for _, file := range deleted {
+		switch {
+		case file.GroupID == nil && file.CompletedAt != nil:
+			items = append(items, fileItem(file.ID))
+		case file.GroupID != nil && !slices.Contains(groups, *file.GroupID):
+			groups = append(groups, *file.GroupID)
+		}
+	}
+	if len(groups) > 0 {
+		empty, err := s.queries.ListEmptyGroups(ctx, groups)
+		if err != nil {
+			s.dependencies.Logger.Warn("the messages about deleted files stay on the screens", "groups", len(groups), "error", err)
+		}
+		for _, id := range empty {
+			items = append(items, groupItem(id))
+		}
+	}
+	if len(items) > 0 {
+		s.dependencies.Push.WithdrawItems(items...)
+	}
 }

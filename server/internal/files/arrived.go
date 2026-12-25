@@ -3,6 +3,7 @@ package files
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -18,11 +19,16 @@ import (
 const (
 	pushCategory  = "files"
 	namedInPush   = 3
+	mostItems     = 500
 	settleFiles   = 5 * time.Second
 	missingAfter  = 10 * time.Minute
 	tellTimeout   = 10 * time.Second
 	fileKeyPrefix = "files:"
 )
+
+func fileItem(id uuid.UUID) string { return "file:" + id.String() }
+
+func groupItem(id uuid.UUID) string { return "group:" + id.String() }
 
 var filesPace = gathering.Pace{Longest: time.Minute, Keep: 10 * time.Minute}
 
@@ -31,12 +37,14 @@ type arrivedFiles struct {
 	files   int64
 	entries int
 	names   []string
+	items   []string
 	groups  map[uuid.UUID]int64
 	only    arrivedEntry
 }
 
 type arrivedEntry struct {
 	name     string
+	item     string
 	files    int64
 	expected int64
 	data     map[string]string
@@ -46,7 +54,7 @@ func (s *Service) tellAbout(ctx context.Context, sender identity.Caller, file st
 	name := core.CallerName(ctx, s.dependencies.Devices, sender)
 	s.arrived.Add(file.DeviceID, func(tally *arrivedFiles) time.Duration {
 		tally.sender = name
-		tally.add(arrivedEntry{name: file.Name, files: 1, data: map[string]string{"fileId": file.ID.String()}})
+		tally.add(arrivedEntry{name: file.Name, item: fileItem(file.ID), files: 1, data: map[string]string{"fileId": file.ID.String()}})
 		return tally.pause()
 	})
 }
@@ -89,6 +97,9 @@ func (a *arrivedFiles) add(entry arrivedEntry) {
 	if len(a.names) < namedInPush {
 		a.names = append(a.names, entry.name)
 	}
+	if len(a.items) <= mostItems {
+		a.items = append(a.items, entry.item)
+	}
 	if a.entries == 1 {
 		a.only = entry
 	}
@@ -97,6 +108,7 @@ func (a *arrivedFiles) add(entry arrivedEntry) {
 func (a *arrivedFiles) addGroup(group store.FileGroup) {
 	entry := arrivedEntry{
 		name:     group.Name,
+		item:     groupItem(group.ID),
 		files:    int64(group.ArrivedCount),
 		expected: int64(group.ExpectedCount),
 		data:     map[string]string{"groupId": group.ID.String()},
@@ -130,6 +142,9 @@ func (s *Service) sendArrived(deviceID string, tally *arrivedFiles) {
 	message.Key = fileKeyPrefix + deviceID
 	message.ExcludeDeviceID = deviceID
 	message.OnComputers = true
+	if len(tally.items) <= mostItems {
+		message.Shows = slices.Clone(tally.items)
+	}
 	if err := s.dependencies.Push.Send(ctx, message); err != nil {
 		s.dependencies.Logger.Error("announce files", "device", deviceID, "files", tally.files, "error", err)
 	}

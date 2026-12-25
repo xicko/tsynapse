@@ -764,6 +764,32 @@ func (q *Queries) ListArrivals(ctx context.Context, arg ListArrivalsParams) ([]L
 	return items, nil
 }
 
+const listEmptyGroups = `-- name: ListEmptyGroups :many
+SELECT id FROM file_groups
+WHERE id = ANY($1::uuid[])
+  AND NOT EXISTS (SELECT 1 FROM files WHERE files.group_id = file_groups.id)
+`
+
+func (q *Queries) ListEmptyGroups(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listEmptyGroups, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listFileIDs = `-- name: ListFileIDs :many
 SELECT id FROM files WHERE id > $1 ORDER BY id LIMIT $2::bigint
 `
