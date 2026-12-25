@@ -851,21 +851,25 @@ All changes of the arrangement run one after another in one transaction, so a pr
 
 ### The tools of a manager
 
-The node offers the tools to the agent as an MCP server (`node/agent/crew`, with the official Go library), because Claude Code and Codex both speak MCP. It is a page on loopback with a token for each run, like the desk for permissions. The node checks nothing but the token and passes every call to the hub (`agent.crew`). The hub knows from the link which computer asks and from the token which session, and decides alone (`agents/crew*.go`).
+The node offers the tools to the agent as an MCP server (`node/agent/crew`, with the official Go library), because Claude Code and Codex both speak MCP. It is a page on loopback with a token for each run, like the desk for permissions. The node checks nothing but the token and passes every call to the hub (`agent.crew`). The hub knows from the link which computer asks and from the node which session, and decides alone (`agents/crew*.go`).
 
 | Who | Tools |
 | --- | --- |
 | Manager | `list_computers`, `list_workers`, `start_worker`, `message_worker`, `read_worker`, `wait_for_workers`, `stop_worker` |
-| Worker | `message_manager` |
-| Everyone else, and every session that may only read | none |
+| Worker of a project with a manager | `message_manager` |
+| Everyone else, every session that may only read, and one in a folder that holds many repositories | none |
 
-- **Only its own project.** A tool names a computer or a worker, never a folder or a project. The hub takes the folder from what the computer told about this project, and a worker of another project does not exist for the manager.
-- **Only where the owner allowed agents.** A computer without that trust is not in the list. One without the repository is in it with the reason.
-- **Permissions never grow.** A worker gets the narrower one of the policy of the manager, the one that was asked for and the one that the settings have for its computer. The hub looks again before each message, so a manager that may do less than a worker cannot use it. A worker asks the owner for its permissions like any other session. No tool answers a request, and a message is never an answer to one.
-- **A worker writes in a worktree of its own,** so two of them never share a folder.
-- **A text of an agent is marked by the hub.** It says who wrote it, and has each line quoted, so no text can end the quote and go on as the owner. The app draws it under the name of the agent, never as a message of the owner.
-- **The manager hears of its workers.** When a worker ends its turn, stops, fails or waits for the owner, the hub keeps a notice for the manager. It comes with the next turn, or starts one when the manager rests. Several notices are one message, and what `wait_for_workers` already returned is left out.
-- **Limits stop loops.** A project has at most 12 workers that did not end, and starts at most 30 in an hour. Its agents send each other at most 60 messages in an hour. A message of the owner to the manager starts both counts anew. At the limit the tool says so, and one push tells the owner.
+The hub tells the node the role at the start, and again when the owner changes it (`agent.crewRole`), so a session that becomes the manager gets its tools while it runs.
+
+- **Only its own project.** A tool names a computer or a worker, never a folder or a project. The hub takes the folder from what the computer told about this project. When a computer has no session of the project yet, the hub looks for the same repository in the list of folders there. A worker of another project does not exist for the manager.
+- **Only where the owner allowed agents.** A computer without that trust is not in the list. One without the repository, or without a program that can work, is in it with the reason.
+- **Permissions never grow.** A worker gets the narrowest of the policy of the manager, the one that was asked for, and the one that the owner chose in the settings for that agent and computer, if there is one. The hub looks again before each message, so a manager cannot use a worker that may do more than it. A manager whose plan is not approved starts nobody. A worker asks the owner for its permissions like any other session. No tool answers a request.
+- **A worker writes in a worktree of its own,** so two of them never share a folder. Without Git only one of them at a time may change files in the folder. A new branch is only on the computer of the worker until somebody pushes it.
+- **A text of an agent is marked by the hub** (`crew_text.go`). It begins with a fixed sentence that says who wrote it, and has `> ` before each line, so no text can end the quote and go on as the owner. The events keep it that way, so an older app shows the marks, too. The app draws it under the name of its sender, and the search does not call it a message of the owner.
+- **Messages between agents are passed on at once.** They never wait in the queue of the owner. When the computer is away, or the worker waits for an answer of the owner, the tool says so. A worker that rests goes on with the message, except when the owner stopped it: then only the owner lets it go on.
+- **The manager hears of its workers.** When a worker ends its turn, stops, fails, waits in vain for the owner or writes to its manager, the hub keeps a line in `agent_crew_notes`. The news start a turn when the manager rests, and wait when it works, is away, or a message of the owner is on its way. Several are one message, and what `wait_for_workers` already returned is left out. A manager that the owner stopped is not woken.
+- **Limits stop loops.** A project has at most 12 workers at work at the same time, and starts at most 30 in an hour. Its agents send each other at most 60 messages in an hour. A message of the owner to the manager starts the counts of the hour anew. At the limit the tool says so, and one push tells the owner about the messages.
+- **Push messages.** A request of a worker always reaches the owner. The end of a worker does not when its manager hears it, and neither does a turn of the manager that only took such news while other workers go on. Without a manager at work, a worker is told like any other session.
 - **Older versions:** an older node gets no tools, so a manager there has none until its computer is updated. A worker can run there, because a start and a message are the same as before. An older hub tells no role, and the node offers nothing.
 
 ## Apps
