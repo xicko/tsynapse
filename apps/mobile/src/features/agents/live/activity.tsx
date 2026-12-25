@@ -63,7 +63,7 @@ function Line({ work: { sign, caption, isShown }, thoughts }: LineProps) {
           >
             <StateRing state={sign} />
             <View flex={1} minW={0} aria-live={sign === 'working' ? 'off' : 'polite'}>
-              <RollingText fontSize="$2" color="$textMuted" parts={caption} />
+              <RollingText by="phrases" fontSize="$2" color="$textMuted" parts={caption} />
             </View>
             {thoughts ? (
               <FadeIn>
