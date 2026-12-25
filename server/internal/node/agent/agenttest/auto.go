@@ -4,7 +4,6 @@ package agenttest
 
 import (
 	"encoding/json"
-	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -57,24 +56,24 @@ func helpOfClaude() string {
 	return claudeHelp
 }
 
-func (c *fakeClaude) refusesAuto() error {
+func (c *fakeClaude) refusesAuto() string {
 	switch {
 	case isMarked(managedSuffix), c.settings.DisableAutoMode == "disable":
-		return errors.New(noAutoAtAll)
+		return noAutoAtAll
 	case c.dials.Model == ModelWithoutAuto:
-		return errors.New(noAutoForModel)
+		return noAutoForModel
 	}
-	return nil
+	return ""
 }
 
 func (c *fakeClaude) startsIn() {
-	if c.dials.Mode == claudeAuto && c.refusesAuto() != nil {
+	if c.dials.Mode == claudeAuto && c.refusesAuto() != "" {
 		c.dials.Mode = "default"
 	}
 }
 
 func (c *fakeClaude) leavesAuto() bool {
-	if c.dials.Mode != claudeAuto || c.refusesAuto() == nil {
+	if c.dials.Mode != claudeAuto || c.refusesAuto() == "" {
 		return false
 	}
 	c.dials.Mode = "default"

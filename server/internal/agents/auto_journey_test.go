@@ -72,3 +72,22 @@ func TestAnAutomaticAgentStaysAutomaticAfterARestart(t *testing.T) {
 		})
 	}
 }
+
+func TestAQueuedMessageKeepsAnAgentInAuto(t *testing.T) {
+	s := newSystem(t)
+	computer := agenttest.Install(t)
+	s.startNode("workshop", computer)
+	for _, provider := range []string{"claude", "codex"} {
+		folder := computer.Folder(provider)
+		id := s.startAuto("say one\nawait", target("workshop", provider, folder)).ID
+		s.waitForMessage(id, "one")
+		s.queue(id, "queued-auto-"+provider, "use Bash {\"command\":\"make\"}\nsay two")
+		coretest.WantStatus(t, s.say(id, "say go on"), http.StatusAccepted)
+		s.waitForMessage(id, "two")
+		s.waitForState(id, "idle")
+		if !agenttest.Used(t, folder, "Bash") {
+			t.Fatalf("%s did not run the command of the queued message", provider)
+		}
+	}
+	s.pending(0)
+}

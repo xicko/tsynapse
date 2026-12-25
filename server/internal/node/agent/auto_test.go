@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -350,5 +351,45 @@ func TestEveryOtherPolicyIsStricterThanAuto(t *testing.T) {
 		if !isStricter(policy, policyAuto) || isStricter(policyAuto, policy) {
 			t.Errorf("%s keeps what was allowed in Auto", policy)
 		}
+	}
+}
+
+func TestAYesForTheSessionInAutoEndsWithAStricterPolicy(t *testing.T) {
+	t.Parallel()
+	const push = "use Bash {\"command\":\"risky push\"}"
+	b := startBench(t, nil)
+	b.answerWith(func(nodelink.AgentApproval) nodelink.AgentDecision {
+		return nodelink.AgentDecision{Allowed: true, ForSession: true}
+	})
+	untilItAsks := strings.Repeat(push+"\n", 4)
+	id := b.start(b.requestAuto(claudeName, b.computer.Folder("app"), untilItAsks))
+	b.waitForRests(id, 1)
+	b.say(id, untilItAsks)
+	b.waitForRests(id, 2)
+	if asked := len(b.hub.requests()); asked != 1 || len(b.stops(id)) != 6 {
+		t.Fatalf("the hub was asked %d times about the same command, after %q", asked, b.stops(id))
+	}
+	if err := b.adjust(id, choices{policy: policyEdit}); err != nil {
+		t.Fatal(err)
+	}
+	b.say(id, push)
+	b.waitForRests(id, 3)
+	if asked := len(b.hub.requests()); asked != 2 {
+		t.Fatalf("after the stricter policy the hub was asked %d times", asked)
+	}
+}
+
+func TestAutoOutlivesAUsageLimit(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	folder := b.computer.Folder("app")
+	request := b.patient(claudeName, folder, inHours(3)+"\nsettings\n"+harmless+"\nsay done")
+	request.ApprovalPolicy = policyAuto
+	id := b.start(request)
+	b.waitsUntil(id, stateWorking, 3*time.Hour)
+	agenttest.Lift(t, folder)
+	b.waitForMessage(id, "done")
+	if !slices.Contains(messagesOf(b.hub.received(id)), "  auto") || !agenttest.Used(t, folder, "Bash") || len(b.hub.requests()) > 0 {
+		t.Fatalf("after the limit the agent said %q", messagesOf(b.hub.received(id)))
 	}
 }

@@ -149,8 +149,8 @@ func (c *fakeClaude) carryOut(id string, order claudeOrder) {
 	case order.Subtype == "set_model":
 		c.dials.Model = order.Model
 		hasLeft = c.leavesAuto()
-	case order.Subtype == "set_permission_mode" && order.Mode == claudeAuto && c.refusesAuto() != nil:
-		refusal = c.refusesAuto().Error()
+	case order.Subtype == "set_permission_mode" && order.Mode == claudeAuto && c.refusesAuto() != "":
+		refusal = c.refusesAuto()
 	case order.Subtype == "set_permission_mode" && order.Mode != "":
 		c.dials.Mode = order.Mode
 		answer = map[string]any{"mode": order.Mode}
