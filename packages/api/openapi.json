@@ -3861,6 +3861,11 @@
               "null"
             ]
           },
+          "background": {
+            "description": "The colour behind the text on this screen, for programs that ask for it",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "type": "string"
+          },
           "columns": {
             "default": 80,
             "format": "int32",
@@ -3878,6 +3883,11 @@
             "maxLength": 1000,
             "type": "string"
           },
+          "foreground": {
+            "description": "The colour of plain text on this screen, for programs that ask for it",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "type": "string"
+          },
           "nodeId": {
             "description": "The computer whose shell to open. Either this or deviceId is needed",
             "maxLength": 64,
@@ -3893,6 +3903,10 @@
           "tmux": {
             "$ref": "#/components/schemas/TmuxChoice",
             "description": "The tmux session to show instead of a new shell. Only with nodeId, and without directory"
+          },
+          "withoutTmux": {
+            "description": "Let the new shell end with the node of its computer. Without this, a shell runs in a tmux of tsynapse where tmux 3.3 or newer is installed, so that it goes on when the node restarts",
+            "type": "boolean"
           }
         },
         "type": "object"

@@ -40,6 +40,10 @@ type OpenTerminalInput struct {
 		Columns   uint16   `json:"columns,omitempty" minimum:"1" maximum:"1000" default:"80"`
 		Rows      uint16   `json:"rows,omitempty" minimum:"1" maximum:"1000" default:"24"`
 
+		WithoutTmux bool   `json:"withoutTmux,omitempty" doc:"Let the new shell end with the node of its computer. Without this, a shell runs in a tmux of tsynapse where tmux 3.3 or newer is installed, so that it goes on when the node restarts"`
+		Foreground  string `json:"foreground,omitempty" pattern:"^#[0-9a-fA-F]{6}$" doc:"The colour of plain text on this screen, for programs that ask for it"`
+		Background  string `json:"background,omitempty" pattern:"^#[0-9a-fA-F]{6}$" doc:"The colour behind the text on this screen, for programs that ask for it"`
+
 		Tmux *TmuxChoice `json:"tmux,omitempty" doc:"The tmux session to show instead of a new shell. Only with nodeId, and without directory"`
 	}
 }

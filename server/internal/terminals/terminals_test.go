@@ -20,7 +20,10 @@ import (
 func TestOpenListAndClose(t *testing.T) {
 	t.Parallel()
 	rig := newRig(t)
-	body := map[string]any{"nodeId": nodeID, "directory": "~/work", "columns": 100, "rows": 30}
+	body := map[string]any{
+		"nodeId": nodeID, "directory": "~/work", "columns": 100, "rows": 30,
+		"withoutTmux": true, "foreground": "#102030", "background": "#F0E0D0",
+	}
 	status, header, answer, err := rig.call(t.Context(), me, http.MethodPost, "/terminals", body)
 	if err != nil {
 		t.Fatal(err)
@@ -31,6 +34,10 @@ func TestOpenListAndClose(t *testing.T) {
 	if got := shell.request; got.Directory != "~/work" || got.Columns != 100 || got.Rows != 30 || len(got.Command) != 0 {
 		t.Fatalf("the node was asked for %+v", got)
 	}
+	if got := shell.request; !got.WithoutTmux || got.Foreground != "#102030" || got.Background != "#F0E0D0" {
+		t.Fatalf("the node was told %+v of the screen", got)
+	}
+	rig.request(me, http.MethodPost, "/terminals", map[string]any{"nodeId": nodeID, "background": "red;#(id)"}, http.StatusUnprocessableEntity)
 	if opened.NodeID != nodeID || opened.Directory != "~/work" || time.Since(opened.CreatedAt) > time.Minute {
 		t.Fatalf("unexpected terminal %+v", opened)
 	}

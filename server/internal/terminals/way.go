@@ -69,10 +69,17 @@ type wish struct {
 
 func (s *Service) wishFor(ctx context.Context, input *OpenTerminalInput) (wish, error) {
 	wanted := wish{
-		place:   place{nodeID: input.Body.NodeID},
-		action:  openAction,
-		request: nodelink.TerminalOpen{Directory: input.Body.Directory, Columns: input.Body.Columns, Rows: input.Body.Rows},
-		tmux:    input.Body.Tmux,
+		place:  place{nodeID: input.Body.NodeID},
+		action: openAction,
+		request: nodelink.TerminalOpen{
+			Directory:   input.Body.Directory,
+			Columns:     input.Body.Columns,
+			Rows:        input.Body.Rows,
+			WithoutTmux: input.Body.WithoutTmux,
+			Foreground:  input.Body.Foreground,
+			Background:  input.Body.Background,
+		},
+		tmux: input.Body.Tmux,
 	}
 	if input.Body.DeviceID == "" {
 		return wanted, nil

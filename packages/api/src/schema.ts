@@ -3258,6 +3258,8 @@ export interface components {
     readonly OpenTerminalInputBody: {
       /** @description What to run after adb, such as logcat. Only with deviceId. Without it, the shell of the phone */
       readonly arguments?: readonly string[] | null;
+      /** @description The colour behind the text on this screen, for programs that ask for it */
+      readonly background?: string;
       /**
        * Format: int32
        * @default 80
@@ -3267,6 +3269,8 @@ export interface components {
       readonly deviceId?: string;
       /** @description Only with nodeId */
       readonly directory?: string;
+      /** @description The colour of plain text on this screen, for programs that ask for it */
+      readonly foreground?: string;
       /** @description The computer whose shell to open. Either this or deviceId is needed */
       readonly nodeId?: string;
       /**
@@ -3276,6 +3280,8 @@ export interface components {
       readonly rows: number;
       /** @description The tmux session to show instead of a new shell. Only with nodeId, and without directory */
       readonly tmux?: components['schemas']['TmuxChoice'];
+      /** @description Let the new shell end with the node of its computer. Without this, a shell runs in a tmux of tsynapse where tmux 3.3 or newer is installed, so that it goes on when the node restarts */
+      readonly withoutTmux?: boolean;
     };
     readonly PageAgentApproval: {
       readonly items: readonly components['schemas']['AgentApproval'][];

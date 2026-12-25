@@ -36,19 +36,25 @@ echo child=$!
 
 type computer struct {
 	*rig
+	settings config.Node
 	executor *terminal.Executor
 	phones   *adb.Executor
 }
 
 func newComputer(t *testing.T, script string) *computer {
 	t.Helper()
+	return newComputerWith(t, script, "")
+}
+
+func newComputerWith(t *testing.T, script, stateFolder string) *computer {
+	t.Helper()
 	path := filepath.Join(t.TempDir(), "shell")
 	if err := os.WriteFile(path, []byte("#!/bin/sh\n"+script), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	executor := terminal.New(config.Node{Shell: path}, slog.New(slog.DiscardHandler))
-	t.Cleanup(executor.Close)
-	built := &computer{rig: &rig{t: t}, executor: executor}
+	settings := config.Node{Shell: path, StateDir: stateFolder}
+	built := &computer{rig: &rig{t: t}, settings: settings, executor: terminal.New(settings, slog.New(slog.DiscardHandler))}
+	t.Cleanup(func() { built.executor.Close() })
 	built.fixture = coretest.New(databasetest.New(t))
 	built.fixture.Dependencies.Config.Environment = config.Development
 	built.startHub()
