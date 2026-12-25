@@ -63,6 +63,7 @@ export const sheets = {
   'device-name-sheet': DeviceNameSheet,
   'file-sheet': FileSheet,
   'fork-sheet': ForkSheet,
+  'found-file-sheet': FoundFileSheet,
   'group-sheet': GroupSheet,
   'hub-address-sheet': HubAddressSheet,
   'job-sheet': JobSheet,

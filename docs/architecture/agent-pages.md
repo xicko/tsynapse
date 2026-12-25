@@ -12,6 +12,8 @@ Steps that follow each other are one row (`sessions/timeline-rows.ts`). A row ha
 
 A helper is one row of its own (`features/agents/helpers`), with its newest step, the number of its steps and its time. The app asks for helpers that changed after the last `revision` it has, so a session with hundreds of helpers costs one small answer for each change. A press opens the page of the helper, which uses the same list, the same rows and the same way to load as the session. A prompt in it is drawn as a task from the agent, never as a message of the owner. The line at the end of the session says how many helpers work, also between two turns.
 
+Below an answer the app offers to go on from it in a new session (`features/agents/forks`), when the turn is over and `offers` names it: at the newest answer while the agent rests, and at each `forkable` one with `fork_earlier`. A button that was shown and is no longer offered dims in its place, because its row would close a moment before the next message opens. The sheet asks the computer when it opens. A first message that was not sent stays as a draft of that answer, and a second try carries the same `Idempotency-Key`. The new session links to the answer at its start, the old one to the new session below the answer, and both in their details. How the hub does it is in [agents.md](agents.md#sessions).
+
 What moves on the page of an agent is told by its data and stops by itself:
 
 - **One sign for a state.** `StateRing` in `packages/ui` turns while something works, closes when it ends and gets a check, a cross or a square in the same drawing. Rings that turn at the same time turn in step. After a second and a half it is a plain picture.
