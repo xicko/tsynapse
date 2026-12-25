@@ -398,6 +398,7 @@ func (s *Service) restore(ctx context.Context, before store.AgentSession, run in
 			return nil
 		}
 		made.session.Run++
+		made.session.Tasks = before.Tasks
 		if isActive(before.State) && before.State != stateIdle {
 			return made.end(ctx, stateFailed, lostWithResume)
 		}

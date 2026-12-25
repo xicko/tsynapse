@@ -407,3 +407,4 @@ Settled choices with the reason. Do not reopen one without a new reason. Add a r
 | 2026-12-24 | "Since I last looked" is counted in turns and remembered on the device | It costs no snapshot. A moment inside a turn would need one more state for each look. It shows rather too much than too little |
 | 2026-12-24 | Everything since the start stays the first view of the changes | It is the only one that every version knows, and the question before a commit |
 | 2026-12-24 | A comment on a turn names the turn in its text | The number of a line is right only for the file as it was then |
+| 2026-12-24 | A finished list of tasks goes with the next turn from the queue too, and stays when the computer refuses the message | The next message is another job. Without a new turn the list still tells what was done last |

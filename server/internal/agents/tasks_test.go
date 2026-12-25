@@ -1,9 +1,12 @@
 package agents
 
 import (
+	"net/http"
 	"reflect"
 	"strconv"
 	"testing"
+
+	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -132,4 +135,43 @@ func TestOnlyChangedTasksAreAnnouncedAndTheirNumberIsBounded(t *testing.T) {
 	if got := told() - before; got != 1 {
 		t.Fatalf("the clients were told %d times", got)
 	}
+}
+
+func (b *bench) runOf(id string) int64 {
+	b.t.Helper()
+	session, err := b.service.find(b.t.Context(), uuid.MustParse(id))
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	return session.Run
+}
+
+func TestTheTaskListFollowsTheTurnsOfTheQueue(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	id := b.inTurn()
+	b.queue(b.phone, id, "first")
+	b.queue(b.phone, id, "second")
+	b.deliver(id, listed(2, true, nodelink.AgentTask{Text: "Look around", State: nodelink.TaskDone}), state(3, 1, stateIdle))
+	finished := &AgentTasks{Done: 1, Total: 1, Items: []AgentTask{{Text: "Look around", State: "done"}}}
+	b.wantTasks(id, finished)
+
+	b.refuseNext(nodelink.Errorf(nodelink.CodeNotFound, "not running"))
+	b.node.startErr = func(string) error { return nodelink.Errorf(nodelink.CodeInvalid, "no such folder") }
+	b.deliverAll()
+	b.wantHeld(id, heldRefused)
+	b.wantTasks(id, finished)
+
+	b.refuseNext(nil)
+	b.node.startErr = nil
+	b.sendNow(id, b.waiting(id)[0], http.StatusAccepted)
+	b.deliver(id, nodelink.AgentEvent{Number: 4, Run: b.runOf(id), Kind: "state", State: stateWorking})
+	b.wantTasks(id, nil)
+	b.deliver(id,
+		nodelink.AgentEvent{Number: 5, Run: b.runOf(id), Kind: "state", Tasks: &nodelink.AgentTasks{Whole: true, Items: []nodelink.AgentTask{{Text: "Fix it", State: nodelink.TaskPending}}}},
+		nodelink.AgentEvent{Number: 6, Run: b.runOf(id), Kind: "state", State: stateIdle},
+	)
+	b.deliverAll()
+	b.deliver(id, nodelink.AgentEvent{Number: 7, Run: b.runOf(id), Kind: "state", State: stateWorking})
+	b.wantTasks(id, &AgentTasks{Total: 1, Items: []AgentTask{{Text: "Fix it", State: "pending"}}})
 }
