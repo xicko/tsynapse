@@ -114,6 +114,7 @@ fn a_change_that_is_refused_or_cannot_be_saved_changes_nothing() {
 fn a_hub_can_only_be_agreed_to_while_it_is_connected() {
     let folder = tempfile::tempdir().unwrap();
     let desktop = start(folder.path());
+    block_on(desktop.end_programs());
     let status = |device: &str| Report {
         status: Status::Linked {
             device: device.into(),
