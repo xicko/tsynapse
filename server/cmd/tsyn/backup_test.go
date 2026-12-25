@@ -11,6 +11,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/database"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
@@ -56,6 +57,9 @@ func upload(t *testing.T, address, content string) string {
 }
 
 func TestAHubOnARestoredBackupHasEverything(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	const letter = "the content of a file"
 	old := emptyHub(t)
 	address, stop := startHub(t, old)
@@ -89,6 +93,9 @@ func TestAHubOnARestoredBackupHasEverything(t *testing.T) {
 }
 
 func TestMigrateRefusesADatabaseOfANewerVersion(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	settings := emptyHub(t)
 	settings.Environment = config.Production
 	t.Setenv("TSYN_ALLOWED_LOGINS", "me@example.com")
@@ -121,6 +128,9 @@ func TestMigrateRefusesADatabaseOfANewerVersion(t *testing.T) {
 }
 
 func TestHealthSaysWhetherTheHubAnswers(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	settings := emptyHub(t)
 	useSettings(t, settings)
 	if err := run(t.Context(), []string{"health"}, strings.NewReader(""), io.Discard); err == nil {

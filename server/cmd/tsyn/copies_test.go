@@ -11,11 +11,15 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/backup"
 	"github.com/xicko/tsynapse/server/internal/node/copies"
 )
 
 func TestACopyOnAnotherComputerBringsBackTheHub(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	const letter = "the content of a file"
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("XDG_CONFIG_HOME", "")

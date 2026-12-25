@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/agents"
+	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
@@ -25,6 +26,9 @@ func (s *system) startAuto(prompt string, to agents.AgentTarget) agents.AgentSes
 }
 
 func TestAnAutomaticAgentReachesTheOwnerOnlyWhenItsProgramAsks(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	s.startNode("workshop", computer)
@@ -56,6 +60,9 @@ func TestAnAutomaticAgentReachesTheOwnerOnlyWhenItsProgramAsks(t *testing.T) {
 }
 
 func TestAnAutomaticAgentStaysAutomaticAfterARestart(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	for provider, settled := range map[string]string{"claude": "  auto", "codex": "  on-request workspace-write auto_review"} {
 		t.Run(provider, func(t *testing.T) {
 			s := newSystem(t)
@@ -75,6 +82,9 @@ func TestAnAutomaticAgentStaysAutomaticAfterARestart(t *testing.T) {
 }
 
 func TestAQueuedMessageKeepsAnAgentInAuto(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	s.startNode("workshop", computer)
@@ -94,6 +104,9 @@ func TestAQueuedMessageKeepsAnAgentInAuto(t *testing.T) {
 }
 
 func TestAPlanInAutoAsksWhereTheProgramHasNoAuto(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	computer.Outdate("claude")
@@ -115,6 +128,9 @@ func TestAPlanInAutoAsksWhereTheProgramHasNoAuto(t *testing.T) {
 }
 
 func TestAHandOverInAutoAsksWhereTheProgramHasNoAuto(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	for from, next := range map[string]struct{ provider, runs string }{"claude": {"codex", "edit"}, "codex": {"claude", "ask"}} {
 		t.Run(from, func(t *testing.T) {
 			s := newSystem(t)

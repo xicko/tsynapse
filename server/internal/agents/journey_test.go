@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/agents"
+	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
@@ -28,6 +29,9 @@ func target(nodeID, provider, folder string) agents.AgentTarget {
 }
 
 func TestAPhoneFollowsAgentsOnSeveralComputers(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	workshop, attic := agenttest.Install(t), agenttest.Install(t)
 	s.startNode("workshop", workshop)
@@ -71,6 +75,9 @@ func TestAPhoneFollowsAgentsOnSeveralComputers(t *testing.T) {
 }
 
 func TestARequestExpiresOnTheComputerToo(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	s.stopHub()
 	s.window = 300 * time.Millisecond
@@ -96,6 +103,9 @@ func TestARequestExpiresOnTheComputerToo(t *testing.T) {
 }
 
 func TestAHubRestartLosesNothing(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	s.startNode("workshop", computer)
@@ -124,6 +134,9 @@ func TestAHubRestartLosesNothing(t *testing.T) {
 }
 
 func TestANodeRestartEndsTheRunAndTheSessionGoesOn(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	stop := s.startNode("workshop", computer)
@@ -152,6 +165,9 @@ func TestANodeRestartEndsTheRunAndTheSessionGoesOn(t *testing.T) {
 }
 
 func TestAnInterruptedTurnLeavesTheSessionIdle(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	s.startNode("workshop", computer)
@@ -172,6 +188,9 @@ func TestAnInterruptedTurnLeavesTheSessionIdle(t *testing.T) {
 }
 
 func TestStoppingFromAPhoneEndsEveryChild(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	s.startNode("workshop", computer)
@@ -193,6 +212,9 @@ func TestStoppingFromAPhoneEndsEveryChild(t *testing.T) {
 }
 
 func TestAStopWhileTheComputerIsAwayTakesEffectLater(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	s.startNode("workshop", computer)
@@ -209,6 +231,9 @@ func TestAStopWhileTheComputerIsAwayTakesEffectLater(t *testing.T) {
 }
 
 func TestALinkOutOfTheAllowedFoldersIsRefused(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	s.startNode("workshop", computer)
@@ -220,6 +245,9 @@ func TestALinkOutOfTheAllowedFoldersIsRefused(t *testing.T) {
 }
 
 func TestAComputerThatIsNotTrustedRunsNothing(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	s.startNode("workshop", computer)
@@ -250,6 +278,9 @@ func TestAComputerThatIsNotTrustedRunsNothing(t *testing.T) {
 }
 
 func TestAPhoneSeesWhatWasChanged(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	s.startNode("workshop", computer)

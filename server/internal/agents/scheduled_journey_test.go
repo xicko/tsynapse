@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/agents"
+	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/jobs"
@@ -52,6 +53,9 @@ func (s *system) waitLonger(what string, holds func() bool) {
 }
 
 func TestAPromptForLaterStartsOnceThoughTheHubWasOff(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	s.startNode("workshop", computer)
@@ -80,6 +84,9 @@ func TestAPromptForLaterStartsOnceThoughTheHubWasOff(t *testing.T) {
 }
 
 func TestAPromptForASessionThatWorksComesAfterItsTurn(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	s.startNode("workshop", computer)
@@ -95,6 +102,9 @@ func TestAPromptForASessionThatWorksComesAfterItsTurn(t *testing.T) {
 }
 
 func TestAPromptWaitsUntilItsComputerIsBack(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	stop := s.startNode("workshop", computer)

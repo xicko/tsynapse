@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/config"
 )
 
@@ -22,6 +23,9 @@ func tsyn(t *testing.T, settings config.Hub, arguments ...string) (string, error
 }
 
 func TestABackupThatTheHubKeepsIsRestoredByItsName(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	const letter = "the content of a file"
 	settings := emptyHub(t)
 	address, stop := startHub(t, settings)
@@ -51,6 +55,9 @@ func TestABackupThatTheHubKeepsIsRestoredByItsName(t *testing.T) {
 }
 
 func TestTheSizeOfABackupIsKnownBefore(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	settings := emptyHub(t)
 	address, stop := startHub(t, settings)
 	upload(t, address, strings.Repeat("a file ", 1000))

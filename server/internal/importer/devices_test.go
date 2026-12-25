@@ -14,6 +14,7 @@ import (
 )
 
 func TestAddresses(t *testing.T) {
+	t.Parallel()
 	if address, err := parseAddress(" 00005E005301 "); address.String() != "00:00:5e:00:53:01" {
 		t.Errorf("parseAddress() with spaces = %v, %v", address, err)
 	}
@@ -30,6 +31,7 @@ func TestAddresses(t *testing.T) {
 }
 
 func TestSettingsOfDevicesReachTheHub(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	w.insert(tsync.DeviceConfigs,
 		bson.M{"_id": laptop, "batterySync": "no", "windowsConfig": bson.M{"macAddress": "broken"}, "androidConfig": bson.M{"adb": bson.M{"port": 70000}}},
@@ -52,6 +54,7 @@ func TestSettingsOfDevicesReachTheHub(t *testing.T) {
 }
 
 func TestADeviceThatLeavesDuringTheImportIsSkipped(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	current, err := w.importer.prepare(t.Context())
 	if err != nil {
@@ -69,6 +72,7 @@ func TestADeviceThatLeavesDuringTheImportIsSkipped(t *testing.T) {
 }
 
 func TestAMissingSettingCountsLikeInTsync(t *testing.T) {
+	t.Parallel()
 	for name, test := range map[string]struct {
 		document     bson.M
 		want         counts
@@ -110,6 +114,7 @@ func TestAMissingSettingCountsLikeInTsync(t *testing.T) {
 }
 
 func TestRulesKeepTheirReach(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	for id, document := range map[string]bson.M{
 		"everywhere": {"type": "text", "text": " Sale\x00 "},

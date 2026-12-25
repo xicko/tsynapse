@@ -10,11 +10,15 @@ import (
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/agents"
+	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 )
 
 func TestTwoSessionsOfOneRepositoryWorkSideBySide(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	workshop := agenttest.Install(t)
 	s.startNode("workshop", workshop)
@@ -54,6 +58,9 @@ func TestTwoSessionsOfOneRepositoryWorkSideBySide(t *testing.T) {
 }
 
 func TestCommandsAndFilesComeFromTheWorktree(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	workshop := agenttest.Install(t)
 	s.startNode("workshop", workshop)

@@ -18,6 +18,7 @@ func job(id, kind, schedule string, data any) bson.M {
 }
 
 func TestImportedJobsAreOffAndCanBeSwitchedOn(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	zone, err := time.LoadLocation("Asia/Tokyo")
 	if err != nil {
@@ -62,6 +63,7 @@ func TestImportedJobsAreOffAndCanBeSwitchedOn(t *testing.T) {
 }
 
 func TestJobsThatCannotBeImported(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	future := time.Now().Add(72 * time.Hour).Format("2006/01/02")
 	reasons := map[string]string{}
@@ -103,6 +105,7 @@ func TestJobsThatCannotBeImported(t *testing.T) {
 }
 
 func TestTheHubAcceptsEveryAddressThatIsImported(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	hosts := []string{
 		"0.0.0.0", "0.1.2.3", "1.0.0.0", "126.255.255.255", "127.0.0.1", "127.255.255.254", "128.0.0.0",
@@ -150,6 +153,7 @@ func (w *world) wantReason(report Report, kind, reason string) {
 }
 
 func TestNamesOfJobs(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	long := strings.Repeat("ö", 150)
 	for _, name := range []any{"Drink", " Drink ", "Drink\x00", long, long, nil, 7} {
@@ -172,6 +176,7 @@ func TestNamesOfJobs(t *testing.T) {
 }
 
 func TestANameThatIsTakenDuringTheImport(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	current, err := w.importer.prepare(t.Context())
 	if err != nil {
@@ -189,6 +194,7 @@ func TestANameThatIsTakenDuringTheImport(t *testing.T) {
 }
 
 func TestOnlySoManyJobsFit(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	w.execute("INSERT INTO jobs (name, kind, schedule) SELECT 'job ' || number, 'reminder', '0 9 * * *' FROM generate_series(1, $1::integer) AS number", jobLimit-1)
 	w.insert(tsync.Jobs, job("a", "REMINDER", "0 9 * * *", bson.M{}), job("b", "REMINDER", "0 9 * * *", bson.M{}))

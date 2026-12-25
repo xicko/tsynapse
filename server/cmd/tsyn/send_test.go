@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
 	"github.com/xicko/tsynapse/server/internal/files"
 )
@@ -23,6 +24,9 @@ func sendWith(t *testing.T, input string, arguments ...string) (string, error) {
 }
 
 func TestSendPutsFilesOnTheHub(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	hub, _ := startHub(t, hubSettings(t, databasetest.New(t).Config().ConnString(), t.TempDir()))
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())

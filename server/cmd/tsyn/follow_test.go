@@ -22,6 +22,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
 	"github.com/xicko/tsynapse/server/internal/hub"
@@ -194,6 +195,9 @@ func (c newComputer) wantInstalled(t *testing.T, version string) {
 }
 
 func TestAnInstalledComputerFollowsItsHubAndGoesBackWithIt(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	if os.Geteuid() == 0 {
 		t.Skip("a node does not run as root")
 	}

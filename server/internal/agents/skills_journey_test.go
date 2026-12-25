@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/agents"
+	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 )
@@ -21,6 +22,9 @@ func (s *system) skills(nodeID string) agents.AgentSkillList {
 }
 
 func TestTheOwnerChoosesTheSkillsOfCodex(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	workshop := agenttest.Install(t)
 	workshop.Skill("tidy", "name: tidy", "description: Tidies up")

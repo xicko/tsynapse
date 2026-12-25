@@ -93,6 +93,7 @@ For both:
 - **SQL goes through sqlc.** Queries live in the feature's `queries.sql`.
 - **A feature package imports no other feature package.** It takes a small interface from `internal/core` instead, and `internal/hub` wires them.
 - **Tests run against real Postgres** through `databasetest.New(t)`. External services sit behind an interface with a fake.
+- **Tests run in parallel** with `t.Parallel()`. A test that needs its own `HOME`, `PATH` or other environment begins with `if apart.Ran(t) { return }` and runs in a process of its own.
 
 ## Apps
 

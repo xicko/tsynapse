@@ -46,6 +46,7 @@ func (w *world) drafts() int {
 }
 
 func TestImportedFilesCanBeDownloaded(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	created := time.Date(2026, 2, 3, 4, 5, 6, 0, time.UTC)
 	expires := time.Now().Add(time.Hour).UTC().Truncate(time.Millisecond)
@@ -81,6 +82,7 @@ func TestImportedFilesCanBeDownloaded(t *testing.T) {
 }
 
 func TestFilesThatCannotBeImported(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	if err := os.WriteFile(filepath.Join(filepath.Dir(w.storage), "outside.txt"), []byte("outside"), 0o600); err != nil {
 		t.Fatal(err)
@@ -136,6 +138,7 @@ func TestFilesThatCannotBeImported(t *testing.T) {
 }
 
 func TestUntidyFiles(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	long := strings.Repeat("é", 300) + ".tar.gz"
 	for id, document := range map[string]bson.M{
@@ -204,6 +207,7 @@ func (s *slowContent) Read(buffer []byte) (int, error) {
 }
 
 func TestAStopInTheMiddleOfAFile(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	w.insert(tsync.Files, w.stored("large.bin", strings.Repeat("0123456789", 1000)))
 	ctx, cancel := context.WithCancel(t.Context())
@@ -253,6 +257,7 @@ func (broken) Read([]byte) (int, error) {
 }
 
 func TestAFileThatBreaksOffIsSkipped(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	w.insert(tsync.Files, changed(w.stored("a.txt", "content"), bson.M{"_id": "a"}))
 	whole := w.importer.Contents.Host
@@ -270,6 +275,7 @@ func TestAFileThatBreaksOffIsSkipped(t *testing.T) {
 }
 
 func TestTheHubCleansUpWhileFilesArrive(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	const count = 60
 	for index := range count {
@@ -304,6 +310,7 @@ func TestTheHubCleansUpWhileFilesArrive(t *testing.T) {
 }
 
 func TestFilesOnSupabase(t *testing.T) {
+	t.Parallel()
 	const key = "key-for-the-test"
 	asked := 0
 	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
@@ -344,6 +351,7 @@ func TestFilesOnSupabase(t *testing.T) {
 }
 
 func TestAFullDiskIsNotFilled(t *testing.T) {
+	t.Parallel()
 	name := filepath.Join(t.TempDir(), "content")
 	if err := os.WriteFile(name, []byte("12345"), 0o600); err != nil {
 		t.Fatal(err)

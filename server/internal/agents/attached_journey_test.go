@@ -17,6 +17,7 @@ import (
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/agents"
+	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/httpx"
 	"github.com/xicko/tsynapse/server/internal/node"
@@ -67,6 +68,9 @@ func (s *system) hears(id, text string) {
 }
 
 func TestAScreenshotFromThePhoneReachesBothAgents(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	s.startNode("workshop", computer)
@@ -129,6 +133,9 @@ func holds(t *testing.T, folder, name string) bool {
 }
 
 func TestAScreenshotWaitsForAComputerThatIsAway(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	stop := s.startNode("workshop", computer)
@@ -179,6 +186,9 @@ func (e olderExecutor) Handlers(caller node.Caller) map[string]nodelink.Handler 
 }
 
 func TestAnOlderNodeSaysThatItCannotTakePictures(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	s.adapt = func(executor node.Executor) node.Executor { return olderExecutor{executor} }
 	computer := agenttest.Install(t)

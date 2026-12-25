@@ -12,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/config"
 )
 
@@ -71,6 +72,9 @@ func (a desktopApp) says(t *testing.T, words string) int {
 }
 
 func TestTheDesktopAppAndTheInstalledNodeShareOneComputer(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	if os.Geteuid() == 0 {
 		t.Skip("a node does not run as root")
 	}
@@ -103,6 +107,9 @@ func TestTheDesktopAppAndTheInstalledNodeShareOneComputer(t *testing.T) {
 }
 
 func TestTheDesktopAppChangesASettingWithoutANewLink(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	if os.Geteuid() == 0 {
 		t.Skip("a node does not run as root")
 	}

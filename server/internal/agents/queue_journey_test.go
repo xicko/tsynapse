@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/agents"
+	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/httpx"
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
@@ -66,6 +67,9 @@ func states(events []agents.AgentEvent) []string {
 }
 
 func TestTheQueueGoesOutByItselfTurnByTurn(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	s.startNode("workshop", computer)
@@ -97,6 +101,9 @@ func TestTheQueueGoesOutByItselfTurnByTurn(t *testing.T) {
 }
 
 func TestAStoppedTurnHoldsTheQueue(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	s.startNode("workshop", computer)
@@ -120,6 +127,9 @@ func TestAStoppedTurnHoldsTheQueue(t *testing.T) {
 }
 
 func TestAQueueSurvivesRestartsAndArrivesOnce(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	stop := s.startNode("workshop", computer)

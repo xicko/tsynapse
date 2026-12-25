@@ -12,6 +12,7 @@ import (
 )
 
 func TestSchedules(t *testing.T) {
+	t.Parallel()
 	for given, want := range map[string]schedule{
 		"0 9 * * *":                    {"0 9 * * *", false},
 		"  0   9 * *  1-5 ":            {"0 9 * * 1-5", false},
@@ -67,6 +68,7 @@ func TestSchedules(t *testing.T) {
 }
 
 func TestSchedulesKeepTheirTimes(t *testing.T) {
+	t.Parallel()
 	const seed = 23
 	random := rand.New(rand.NewPCG(seed, seed))
 	start := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)

@@ -79,6 +79,7 @@ func (w *world) download(id string) (status int, content string) {
 }
 
 func TestAFileThatIsDeletedDuringTheImportStaysDeleted(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	w.insert(tsync.Files, w.stored("a.txt", "a"), w.stored("b.txt", "private content"))
 	w.insert(tsync.Notifications, notification(w.importer.Now(), "a title", "a text"))
@@ -101,6 +102,7 @@ func TestAFileThatIsDeletedDuringTheImportStaysDeleted(t *testing.T) {
 }
 
 func TestACleanupBetweenTwoStepsLosesNothing(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	current := w.prepared()
 	draft, id := w.linked("content")
@@ -123,6 +125,7 @@ func TestACleanupBetweenTwoStepsLosesNothing(t *testing.T) {
 }
 
 func TestTheContentIsThereBeforeTheHubSeesTheFile(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	w.insert(tsync.Files, w.stored("a.txt", "content"))
 	const gate = 7
@@ -164,6 +167,7 @@ func TestTheContentIsThereBeforeTheHubSeesTheFile(t *testing.T) {
 }
 
 func TestTheNextRunFinishesWhatACrashLeft(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	for _, name := range []string{"linked", "stored", "deleted"} {
 		w.insert(tsync.Files, changed(w.stored(name, name), map[string]any{"_id": name}))
@@ -191,6 +195,7 @@ func TestTheNextRunFinishesWhatACrashLeft(t *testing.T) {
 }
 
 func TestARowThatTheDatabaseRefusesLeavesNothing(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	w.insert(tsync.Files, w.stored("a.txt", "content"))
 	w.execute(`CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'no'; END $$`)
@@ -205,6 +210,7 @@ func TestARowThatTheDatabaseRefusesLeavesNothing(t *testing.T) {
 }
 
 func TestAFileWaitsWhenTheDatabaseGivesNoAnswer(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	w.insert(tsync.Files, w.stored("a.txt", "content"))
 	item := tsync.File{ID: "x", StoredIn: tsync.OnHost, Path: w.stored("a.txt", "content")["path"].(string)}
@@ -228,6 +234,7 @@ func TestAFileWaitsWhenTheDatabaseGivesNoAnswer(t *testing.T) {
 }
 
 func TestOnlyAnAnswerOfTheDatabaseDecidesAboutAFile(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	current := w.prepared()
 	for name, test := range map[string]struct {
@@ -249,6 +256,7 @@ func TestOnlyAnAnswerOfTheDatabaseDecidesAboutAFile(t *testing.T) {
 }
 
 func TestLinksOfOthersAreLeftAlone(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	w.insert(tsync.Files, w.stored("a.txt", "content"))
 	own := uuid.NewString()

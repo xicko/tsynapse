@@ -15,6 +15,7 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/xicko/tsynapse/server/internal/agents"
+	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/httpx"
@@ -65,6 +66,9 @@ func (s *system) waitForTurn(id string) {
 }
 
 func TestThePhoneReadsWordsSoonAfterTheAgentWroteThem(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	s.startNode("workshop", computer)
@@ -108,6 +112,9 @@ func delaysOf(t *testing.T, screen *livetexttest.Screen) []time.Duration {
 }
 
 func TestAnAnswerGoesOnAfterALostConnection(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	stopNode := s.startNode("workshop", computer)
@@ -144,6 +151,9 @@ func TestAnAnswerGoesOnAfterALostConnection(t *testing.T) {
 }
 
 func TestATurnIsStoppedFromThePhone(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	s.startNode("workshop", computer)

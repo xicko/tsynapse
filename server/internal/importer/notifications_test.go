@@ -26,6 +26,7 @@ func (w *world) executeWithSource(deviceID, appID, statement string, arguments .
 }
 
 func TestImportedNotificationsAreListedWhereTheyBelong(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	now := time.Now().UTC().Truncate(time.Millisecond)
 	w.executeWithSource(phoneID, "org.example.mail", `INSERT INTO notifications (source_id, id, title, posted_at, created_at) VALUES ($1, $2, 'between', $3, $3)`,
@@ -55,6 +56,7 @@ func TestImportedNotificationsAreListedWhereTheyBelong(t *testing.T) {
 }
 
 func TestANotificationThatBothSystemsHaveIsNotDoubled(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	posted := time.Now().Add(-time.Hour).UTC().Truncate(time.Millisecond)
 	long := strings.Repeat("é", 300)
@@ -97,6 +99,7 @@ func TestAnImpossibleTimeDoesNotBreakTheList(t *testing.T) {
 }
 
 func TestUntidyNotifications(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	at := time.Now().Add(-time.Hour).UTC().Truncate(time.Millisecond)
 	with := func(id string, changes bson.M) bson.M {

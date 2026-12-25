@@ -14,6 +14,7 @@ import (
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/agents"
+	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
@@ -29,6 +30,9 @@ func (s *system) waitForMessage(id, text string) {
 }
 
 func TestAChangeOfTheSettingsOutlivesTheAgent(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	s.startNode("workshop", computer)
@@ -66,6 +70,9 @@ func TestAChangeOfTheSettingsOutlivesTheAgent(t *testing.T) {
 }
 
 func TestAPhoneSeesTheRoomTheCommandsAndTheFiles(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	s.startNode("workshop", computer)
@@ -121,6 +128,9 @@ func (e speechlessExecutor) Handlers(caller node.Caller) map[string]nodelink.Han
 }
 
 func TestAChangeWhoseAnswerIsLostShowsAfterTheLinkIsBack(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	for provider, want := range map[string]string{"claude": "opus high acceptEdits", "codex": "opus high on-request workspace-write"} {
 		t.Run(provider, func(t *testing.T) {
 			s := newSystem(t)

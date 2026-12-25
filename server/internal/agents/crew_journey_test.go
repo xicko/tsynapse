@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/agents"
+	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
@@ -33,6 +34,9 @@ func (s *system) projects() []agents.AgentProject {
 }
 
 func TestAManagerLeadsAWorkerOnAnotherComputer(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	folders := map[string]string{}
 	for _, name := range []string{"workshop", "attic"} {

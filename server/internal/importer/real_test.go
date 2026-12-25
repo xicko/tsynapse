@@ -92,6 +92,7 @@ func (r *realServer) state() any {
 }
 
 func TestAgainstARealServer(t *testing.T) {
+	t.Parallel()
 	server := newRealServer(t)
 	w := newWorldWith(t, server, reader)
 	w.fill()
@@ -125,6 +126,7 @@ func TestAgainstARealServer(t *testing.T) {
 }
 
 func TestARealServerThatRefusesTheLogin(t *testing.T) {
+	t.Parallel()
 	server := newRealServer(t)
 	source, err := tsync.Open(server.Address("nobody"), "")
 	if err != nil {

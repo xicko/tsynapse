@@ -50,6 +50,7 @@ func (w *world) wantRows() {
 }
 
 func TestTheCountsMatchOnBothSides(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	w.fill()
 	report := w.run()
@@ -68,6 +69,7 @@ func TestTheCountsMatchOnBothSides(t *testing.T) {
 }
 
 func TestASecondRunChangesNothing(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	w.fill()
 	w.run()
@@ -85,6 +87,7 @@ func TestASecondRunChangesNothing(t *testing.T) {
 }
 
 func TestWithoutTheFlagNothingChanges(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	w.fill()
 	before := w.snapshot()
@@ -98,6 +101,7 @@ func TestWithoutTheFlagNothingChanges(t *testing.T) {
 }
 
 func TestTheOldSideOnlySeesReads(t *testing.T) {
+	t.Parallel()
 	server := tsynctest.New(t)
 	w := newWorldWith(t, server, "")
 	w.fill()
@@ -111,6 +115,7 @@ func TestTheOldSideOnlySeesReads(t *testing.T) {
 }
 
 func TestWhatChangedInTsynapseStays(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	w.fill()
 	w.run()
@@ -139,6 +144,7 @@ func TestWhatChangedInTsynapseStays(t *testing.T) {
 }
 
 func TestWhatWasSetInTsynapseBeforeStays(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	w.execute("INSERT INTO device_configs (device_id, mac_address, adb_port) VALUES ($1, '02:00:00:00:00:01', 4444)", laptopID)
 	w.execute("INSERT INTO notification_rules (kind, pattern) VALUES ('text', 'LOW battery')")
@@ -184,6 +190,7 @@ func (i *interrupted) Each(ctx context.Context, collection tsync.Collection, vis
 }
 
 func TestAStoppedImportGoesOn(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	w.fill()
 	now := time.Now()
@@ -212,6 +219,7 @@ func TestAStoppedImportGoesOn(t *testing.T) {
 }
 
 func TestTwoImportsAtOnce(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	w.fill()
 	results := make(chan error, 6)
@@ -239,6 +247,7 @@ func TestTwoImportsAtOnce(t *testing.T) {
 }
 
 func TestAnImportNeedsTheRightSurroundings(t *testing.T) {
+	t.Parallel()
 	for name, test := range map[string]struct {
 		prepare func(w *world)
 		want    error
@@ -268,6 +277,7 @@ func TestAnImportNeedsTheRightSurroundings(t *testing.T) {
 }
 
 func TestAnEmptyOldSideIsAProblem(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	for _, world := range []*world{w, w.dry()} {
 		if _, err := world.importer.Run(t.Context()); !errors.Is(err, errEmpty) {
@@ -277,6 +287,7 @@ func TestAnEmptyOldSideIsAProblem(t *testing.T) {
 }
 
 func TestADeviceCanBeNamed(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	w.insert(tsync.DeviceConfigs, bson.M{"_id": stranger, "batterySync": false}, bson.M{"_id": "555", "batterySync": false})
 	w.importer.Options.Devices = map[string]string{stranger: "nNobodyCNTRL"}
@@ -297,6 +308,7 @@ func TestADeviceCanBeNamed(t *testing.T) {
 }
 
 func TestTheReportShowsNoPrivateText(t *testing.T) {
+	t.Parallel()
 	w := newWorld(t)
 	w.fill()
 	for _, world := range []*world{w.dry(), w, w} {

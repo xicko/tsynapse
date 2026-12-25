@@ -111,7 +111,7 @@ func (w *world) sweep() {
 
 func eventually(t *testing.T, isDone func() bool) {
 	t.Helper()
-	for range 500 {
+	for deadline := time.Now().Add(time.Minute); time.Now().Before(deadline); {
 		if isDone() {
 			return
 		}

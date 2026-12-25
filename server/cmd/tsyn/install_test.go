@@ -19,6 +19,7 @@ import (
 	"syscall"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
 	"github.com/xicko/tsynapse/server/internal/node/executabletest"
 )
@@ -132,6 +133,9 @@ func (c newComputer) linkedNodes(t *testing.T) []linkedNode {
 }
 
 func TestOneCommandLinksANewComputerAndAnotherOneUndoesIt(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	if os.Geteuid() == 0 {
 		t.Skip("a node does not run as root")
 	}
@@ -174,6 +178,9 @@ func TestOneCommandLinksANewComputerAndAnotherOneUndoesIt(t *testing.T) {
 }
 
 func TestTheInstallationSaysWhyFilesAreOff(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	if os.Geteuid() == 0 {
 		t.Skip("a node does not run as root")
 	}
@@ -193,6 +200,9 @@ func TestTheInstallationSaysWhyFilesAreOff(t *testing.T) {
 }
 
 func TestAnotherLevelAndPlaceOfTheLogDoNotLookLikeAFailure(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	if os.Geteuid() == 0 {
 		t.Skip("a node does not run as root")
 	}
@@ -241,6 +251,9 @@ func TestANodeSaysOnceWhyItStopped(t *testing.T) {
 }
 
 func TestAWrongOptionStartsNoNode(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	if os.Geteuid() == 0 {
 		t.Skip("a node does not run as root")
 	}

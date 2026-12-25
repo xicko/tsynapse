@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/agents"
+	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
@@ -41,6 +42,9 @@ func askedIn(events []agents.AgentEvent) []agents.AgentAsked {
 }
 
 func TestAPhoneAnswersTheQuestionsOfAnAgent(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	s.startNode("workshop", computer)
@@ -68,6 +72,9 @@ func TestAPhoneAnswersTheQuestionsOfAnAgent(t *testing.T) {
 }
 
 func TestAPhoneApprovesAPlan(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	computer := agenttest.Install(t)
 	s.startNode("workshop", computer)
@@ -106,6 +113,9 @@ func TestAPhoneApprovesAPlan(t *testing.T) {
 }
 
 func TestAnOlderNodeSaysThatItCannotPlanFirst(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
 	s := newSystem(t)
 	s.adapt = func(executor node.Executor) node.Executor { return olderExecutor{executor} }
 	computer := agenttest.Install(t)
