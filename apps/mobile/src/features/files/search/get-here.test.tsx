@@ -67,7 +67,7 @@ test('a file that cannot come says why', async () => {
   await openSheet();
   press('Get it here');
   expect(await screen.findByText('Could not get “plan.txt”')).toBeOnTheScreen();
-  expect(screen.getByText('The file is no longer there.')).toBeOnTheScreen();
+  expect(screen.getByText('the file is no longer there')).toBeOnTheScreen();
 });
 
 test.each([
