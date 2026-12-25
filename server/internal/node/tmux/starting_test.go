@@ -13,7 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"github.com/xicko/tsynapse/server/internal/executabletest"
+	"github.com/xicko/tsynapse/server/internal/node/executabletest"
 )
 
 func (k *Keeper) runsInstead(t *testing.T, script string) (folder string) {

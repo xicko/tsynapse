@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/xicko/tsynapse/server/internal/executabletest"
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
+	"github.com/xicko/tsynapse/server/internal/node/executabletest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 

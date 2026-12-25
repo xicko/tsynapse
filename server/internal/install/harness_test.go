@@ -15,7 +15,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/config"
-	"github.com/xicko/tsynapse/server/internal/executabletest"
+	"github.com/xicko/tsynapse/server/internal/node/executabletest"
 )
 
 const (

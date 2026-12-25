@@ -20,7 +20,7 @@ import (
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
-	"github.com/xicko/tsynapse/server/internal/executabletest"
+	"github.com/xicko/tsynapse/server/internal/node/executabletest"
 )
 
 type newComputer struct {

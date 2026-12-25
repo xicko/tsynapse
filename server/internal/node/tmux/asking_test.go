@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/xicko/tsynapse/server/internal/executabletest"
+	"github.com/xicko/tsynapse/server/internal/node/executabletest"
 )
 
 func answeringWith(t *testing.T, script string) Server {

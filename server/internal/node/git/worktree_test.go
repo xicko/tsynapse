@@ -11,7 +11,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/xicko/tsynapse/server/internal/executabletest"
+	"github.com/xicko/tsynapse/server/internal/node/executabletest"
 )
 
 func (b *bench) worktree(base string) (Worktree, error) {

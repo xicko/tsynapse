@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/xicko/tsynapse/server/internal/executabletest"
+	"github.com/xicko/tsynapse/server/internal/node/executabletest"
 )
 
 func TestChangesNameEveryFileThatIsDifferent(t *testing.T) {
