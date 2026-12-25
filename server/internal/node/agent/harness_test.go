@@ -19,6 +19,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
+	"github.com/xicko/tsynapse/server/internal/node/skills"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -194,6 +195,7 @@ func newBench(t *testing.T, computer *agenttest.Computer, change func(*Executor)
 		return path, nil
 	}
 	executor.stateDirectory = filepath.Join(computer.Home, "state")
+	executor.skillPlaces = func() (skills.Places, error) { return skills.PlacesIn(computer.Home), nil }
 	executor.turnLimits = turnLimits{prompt: time.Minute, snapshot: time.Minute}
 	hub := newStandInHub()
 	executor.fetch = hub.contents.fetch

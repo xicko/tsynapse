@@ -64,8 +64,9 @@ type AgentLimit struct {
 }
 
 type AgentCommandsWanted struct {
-	Provider  string `json:"provider"`
-	Directory string `json:"directory"`
+	Provider  string   `json:"provider"`
+	Directory string   `json:"directory"`
+	SkillsOff []string `json:"skillsOff,omitempty"`
 }
 
 type AgentCommand struct {

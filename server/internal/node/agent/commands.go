@@ -40,7 +40,7 @@ func newCommands() *answers[[]nodelink.AgentCommand] {
 
 func (e *Executor) commands(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 	var request nodelink.AgentCommandsWanted
-	if err := json.Unmarshal(body, &request); err != nil {
+	if err := json.Unmarshal(body, &request); err != nil || len(request.SkillsOff) > nodelink.MostSkillsTurnedOff {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the request for commands is not valid")
 	}
 	provider, program, err := e.providerFor(ctx, request.Provider)
@@ -53,8 +53,10 @@ func (e *Executor) commands(ctx context.Context, body json.RawMessage, _ *nodeli
 	}
 	ctx, cancel := context.WithTimeout(ctx, commandsPatience)
 	defer cancel()
-	found, err := e.offered.get(ctx, provider.name()+" "+program+"\x00"+directory, func(ctx context.Context) ([]nodelink.AgentCommand, error) {
-		return provider.commands(ctx, program, directory)
+	found, err := e.offered.get(ctx, strings.Join(append([]string{provider.name(), program, directory}, request.SkillsOff...), "\x00"), func(ctx context.Context) ([]nodelink.AgentCommand, error) {
+		given := e.giveSkills(ctx, provider, request.SkillsOff)
+		defer given.giveBack()
+		return provider.commands(ctx, program, directory, given.folders)
 	})
 	if err != nil {
 		e.logger.Warn("an agent does not list its commands", "provider", provider.name(), "error", withoutPath(err))
@@ -84,7 +86,7 @@ type claudeCommand struct {
 	Hint  string `json:"argumentHint"`
 }
 
-func (claude) commands(ctx context.Context, program, directory string) ([]nodelink.AgentCommand, error) {
+func (claude) commands(ctx context.Context, program, directory string, _ []string) ([]nodelink.AgentCommand, error) {
 	var answer struct {
 		Commands []claudeCommand `json:"commands"`
 	}
@@ -101,7 +103,7 @@ func (claude) commands(ctx context.Context, program, directory string) ([]nodeli
 	return tidyCommands(found), nil
 }
 
-func (codex) commands(ctx context.Context, program, directory string) ([]nodelink.AgentCommand, error) {
+func (codex) commands(ctx context.Context, program, directory string, skillFolders []string) ([]nodelink.AgentCommand, error) {
 	var answer struct {
 		Data []struct {
 			Skills []struct {
@@ -115,7 +117,16 @@ func (codex) commands(ctx context.Context, program, directory string) ([]nodelin
 			} `json:"skills"`
 		} `json:"data"`
 	}
-	if err := askCodex(ctx, program, directory, "skills/list", map[string]any{"cwds": []string{directory}}, &answer); err != nil {
+	err := talkToCodex(ctx, program, directory, func(asked probe) error {
+		if len(skillFolders) > 0 {
+			err := asked.call(2, giveSkills, codexSkillFolders{Folders: skillFolders}, &struct{}{})
+			if err != nil && !errors.Is(err, errCodexRefused) {
+				return err
+			}
+		}
+		return asked.call(3, "skills/list", map[string]any{"cwds": []string{directory}}, &answer)
+	})
+	if err != nil {
 		return nil, err
 	}
 	found := []nodelink.AgentCommand{{Name: strings.TrimPrefix(compactMessage, "/"), About: "Shorten the conversation to make room", Insert: compactMessage}}

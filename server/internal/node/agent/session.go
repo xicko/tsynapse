@@ -51,6 +51,7 @@ type session struct {
 	limits        *limitBoard
 	tracker       *tracker
 	withoutAuto   string
+	skills        givenSkills
 
 	box     *outbox
 	hub     *hubLink
@@ -126,6 +127,7 @@ func newSession(id string, number int64, box *outbox, hub *hubLink, timing timin
 		live:     livetext.NewBoard(),
 		turn:     turn,
 		withdraw: withdraw,
+		skills:   noSkills(),
 	}
 }
 
@@ -151,11 +153,13 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 		report:      s,
 		live:        s,
 		limits:      s.limits,
+		skills:      s.skills,
 		decide:      s.decide,
 	}
 	settings.requests = newClaudeRequests(s.timing.hook, settings.consents)
 	launched, err := provider.launch(settings)
 	if err != nil {
+		s.skills.giveBack()
 		s.cancel()
 		close(s.done)
 		return fmt.Errorf("prepare the agent: %w", err)
@@ -173,6 +177,7 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 	})
 	if err != nil {
 		launched.close()
+		s.skills.giveBack()
 		s.cancel()
 		close(s.done)
 		return err
@@ -183,7 +188,10 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 	s.mutex.Unlock()
 	err = s.send(prompt{text: request.Prompt, attached: attached, messageID: request.MessageID})
 	relay.connect(talk)
-	go s.follow(process, launched.close)
+	go s.follow(process, func() {
+		launched.close()
+		s.skills.giveBack()
+	})
 	if err != nil {
 		s.end(stateFailed, "the agent did not take the prompt")
 	}

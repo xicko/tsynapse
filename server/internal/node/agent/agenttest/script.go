@@ -110,6 +110,8 @@ func perform(actor actor, script string) {
 			steer(actor, verb, rest)
 		case "tasks":
 			listTasks(actor, json.RawMessage(rest))
+		case "skills":
+			reciteSkills(actor)
 		case "delegate":
 			delegate(actor)
 		case "switch", "helper":

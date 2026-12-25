@@ -19,6 +19,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/node/skills"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -62,6 +63,10 @@ type Executor struct {
 	accounts       *accountBoard
 	repositories   *answers[nodelink.AgentFolders]
 	chosen         map[string]string
+	skillPlaces    func() (skills.Places, error)
+	skillShelf     *skills.Shelf
+	skillSearch    *answers[skills.Found]
+	skillAbility   *answers[bool]
 	news           chan struct{}
 
 	mutex    sync.Mutex
@@ -92,6 +97,9 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		accounts:     newAccountBoard(),
 		repositories: newRepositories(),
 		gits:         newGitFinder(),
+		skillPlaces:  skills.UsualPlaces,
+		skillSearch:  newSkillSearch(),
+		skillAbility: newSkillAbility(),
 
 		beginPatience: beginPatience,
 		turnLimits:    usualTurnLimits,
@@ -193,6 +201,10 @@ func (e *Executor) recover() error {
 	if err != nil {
 		return errors.Join(err, state.Close())
 	}
+	shelf, err := skills.OpenShelf(state, e.stateDirectory)
+	if err != nil {
+		e.logger.Warn("the folder for the links to skills cannot be used", "error", withoutPath(err))
+	}
 	boxes, err := e.openLeft(state)
 	if err != nil {
 		for _, box := range boxes {
@@ -201,6 +213,7 @@ func (e *Executor) recover() error {
 		return errors.Join(err, state.Close())
 	}
 	e.state, e.boxes, e.attachments, e.tracker, e.worktrees = state, boxes, kept, followed, trees
+	e.skillShelf = shelf
 	return nil
 }
 
@@ -258,7 +271,7 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodAgentAdjust:    e.adjust,
 		nodelink.MethodAgentCommands:  e.commands,
 		nodelink.MethodAgentFiles:     e.files,
-		nodelink.MethodAgentAccounts:  e.listAccounts,
+		nodelink.MethodAgentSkills:    e.skills,
 
 		nodelink.MethodAgentStartAttached: e.start,
 		nodelink.MethodAgentSendAttached:  e.send,
@@ -349,6 +362,7 @@ func (e *Executor) start(ctx context.Context, body json.RawMessage, _ *nodelink.
 	}
 	if opened != nil {
 		opened.attachments, opened.limits = e.attachments, e.limits
+		opened.skills = e.giveSkills(ctx, provider, request.SkillsOff)
 		opened.withoutAuto = e.withoutAuto(ctx, provider, program, request.ApprovalPolicy)
 		if err := opened.open(provider, program, request, directory, attached); err != nil {
 			e.logger.Error("start an agent", "session", request.SessionID, "provider", request.Provider, "error", err)
@@ -390,6 +404,8 @@ func checkStart(request nodelink.AgentStart) error {
 		return nodelink.Errorf(nodelink.CodeInvalid, "the session is not valid")
 	case strings.TrimSpace(request.Prompt) == "" && len(request.Attachments) == 0:
 		return nodelink.Errorf(nodelink.CodeInvalid, "the prompt is blank")
+	case len(request.SkillsOff) > nodelink.MostSkillsTurnedOff:
+		return errBadSkillChoice
 	case request.Plans && request.ApprovalPolicy == policyReadOnly:
 		return nodelink.Errorf(nodelink.CodeInvalid, "a session that may only read has no plan to approve")
 	}

@@ -282,9 +282,11 @@ func (c *fakeCodex) skills(params codexParams) map[string]any {
 	skill := func(name, about string, isEnabled bool) map[string]any {
 		return map[string]any{"name": name, "description": about, "enabled": isEnabled, "path": folder, "scope": "user", "interface": nil}
 	}
-	return map[string]any{"data": []map[string]any{{"cwd": folder, "errors": []any{}, "skills": []map[string]any{
-		skill("review", "Look at the last change", true), skill("asleep", "Turned off", false), skill("only-"+filepath.Base(folder), "", true),
-	}}}}
+	listed := []map[string]any{skill("review", "Look at the last change", true), skill("asleep", "Turned off", false), skill("only-"+filepath.Base(folder), "", true)}
+	for _, name := range c.shelved() {
+		listed = append(listed, skill(name, "Given to codex", true))
+	}
+	return map[string]any{"data": []map[string]any{{"cwd": folder, "errors": []any{}, "skills": listed}}}
 }
 
 func codexEfforts(names ...string) []map[string]any {

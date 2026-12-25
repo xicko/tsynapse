@@ -53,6 +53,7 @@ type fakeCodex struct {
 	trust    map[string]string
 	planning codexPlanning
 	stiff    bool
+	shelves  []string
 }
 
 func runCodex(arguments []string) int {
@@ -133,6 +134,8 @@ func (c *fakeCodex) take(frame codexFrame) {
 			{"id": "gpt-secret", "model": "gpt-secret", "displayName": "GPT Secret", "hidden": true},
 			{"id": "bad", "model": "not a model", "displayName": "Bad", "hidden": false},
 		}}})
+	case giveSkills:
+		c.takeSkills(frame)
 	case "skills/list":
 		c.emit(map[string]any{"id": frame.ID, "result": c.skills(params)})
 	case "thread/compact/start":
