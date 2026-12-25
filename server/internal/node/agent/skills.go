@@ -98,8 +98,11 @@ func (e *Executor) skills(ctx context.Context, body json.RawMessage, _ *nodelink
 		return nothingToChoose(nodelink.SkillsWithoutCodex), nil
 	}
 	program, err := e.locate(ctx, e.providers[index].name())
-	if err != nil {
+	if errors.Is(err, errNotInstalled) {
 		return nothingToChoose(nodelink.SkillsWithoutCodex), nil
+	}
+	if err != nil {
+		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "%s", err)
 	}
 	choices, isComplete, err := e.chooseSkills(ctx, request.Off)
 	switch {

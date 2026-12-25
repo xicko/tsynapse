@@ -32,7 +32,7 @@ export function obstacleWords(
         title: `Codex on ${computer} needs an update`,
         message: 'Its version takes no skills from tsynapse. Its sessions work without them.',
       };
-    default:
+    case 'unreadable':
       return {
         title: `The skills on ${computer} cannot be read`,
         message: 'Look at the folder .claude/skills there. Codex works without them until then.',

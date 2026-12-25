@@ -3,6 +3,7 @@
 package agent
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -34,9 +35,9 @@ func (b *bench) shelves() []string {
 	return names
 }
 
-func (b *bench) startWithout(provider, prompt string, off ...string) nodelink.AgentStart {
+func (b *bench) reciteWithout(provider string, off ...string) nodelink.AgentStart {
 	b.t.Helper()
-	request := b.request(provider, b.computer.Folder("app"), prompt)
+	request := b.request(provider, b.computer.Folder("app"), recite)
 	request.SkillsOff = off
 	b.start(request)
 	return request
@@ -70,8 +71,8 @@ func TestCodexKnowsTheSkillsThatAreOn(t *testing.T) {
 	b.computer.Skill("tidy")
 	b.computer.Skill(secret)
 	b.computer.Skill("mine", "description: a", "disable-model-invocation: true")
-	first := b.startWithout(codexName, recite)
-	second := b.startWithout(codexName, recite, secret)
+	first := b.reciteWithout(codexName)
+	second := b.reciteWithout(codexName, secret)
 	b.wantSaid(first.SessionID, secret+" tidy")
 	b.wantSaid(second.SessionID, "tidy")
 	if len(b.shelves()) != 2 {
@@ -110,7 +111,7 @@ func TestASkillCanGoWhileASessionRuns(t *testing.T) {
 	b := startBench(t, nil)
 	b.computer.Skill("tidy")
 	gone := b.computer.Skill("short")
-	session := b.startWithout(codexName, recite)
+	session := b.reciteWithout(codexName)
 	b.wantSaid(session.SessionID, "short tidy")
 	b.waitForState(session.SessionID, stateIdle)
 	if err := os.RemoveAll(gone); err != nil {
@@ -120,7 +121,7 @@ func TestASkillCanGoWhileASessionRuns(t *testing.T) {
 		t.Fatal(err)
 	}
 	b.wantSaid(session.SessionID, "tidy")
-	later := b.startWithout(codexName, recite)
+	later := b.reciteWithout(codexName)
 	b.wantSaid(later.SessionID, "tidy")
 	if len(b.shelves()) != 2 {
 		t.Fatalf("the folders are %q", b.shelves())
@@ -132,7 +133,7 @@ func TestAnOlderCodexGoesOnWithoutSkills(t *testing.T) {
 	b := startBench(t, nil)
 	b.computer.Skill(secret)
 	b.computer.MakeCodexOlder()
-	session := b.startWithout(codexName, recite)
+	session := b.reciteWithout(codexName)
 	b.wantSaid(session.SessionID, noneGiven)
 	b.waitForState(session.SessionID, stateIdle)
 	log := b.log.String()
@@ -151,8 +152,8 @@ func TestSessionsThatGetNoSkills(t *testing.T) {
 	t.Parallel()
 	b := startBench(t, nil)
 	b.computer.Skill("tidy")
-	b.wantSaid(b.startWithout(claudeName, recite).SessionID, noneGiven)
-	b.wantSaid(b.startWithout(codexName, recite, "tidy").SessionID, noneGiven)
+	b.wantSaid(b.reciteWithout(claudeName).SessionID, noneGiven)
+	b.wantSaid(b.reciteWithout(codexName, "tidy").SessionID, noneGiven)
 	if len(b.shelves()) != 0 || strings.Contains(b.log.String(), "without the skills") {
 		t.Fatalf("the folders are %q, the log is %s", b.shelves(), b.log.String())
 	}
@@ -163,14 +164,14 @@ func TestSkillsNeverStopASession(t *testing.T) {
 	b := startBench(t, func(executor *Executor) {
 		executor.skillPlaces = func() (skills.Places, error) { return skills.Places{}, errors.New("no home at /" + secret) }
 	})
-	b.wantSaid(b.startWithout(codexName, recite).SessionID, noneGiven)
+	b.wantSaid(b.reciteWithout(codexName).SessionID, noneGiven)
 	if answer := b.list(); answer.Obstacle != nodelink.SkillsCannotBeRead {
 		t.Fatalf("the skills are %+v", answer)
 	}
 	b.executor.skillPlaces = func() (skills.Places, error) { return skills.PlacesIn(b.computer.Home), nil }
 	b.executor.skillShelf = nil
 	b.computer.Skill("tidy")
-	b.wantSaid(b.startWithout(codexName, recite).SessionID, "tidy")
+	b.wantSaid(b.reciteWithout(codexName).SessionID, "tidy")
 }
 
 func TestTheListOfSkills(t *testing.T) {
@@ -200,9 +201,13 @@ func TestTheListOfSkills(t *testing.T) {
 	if err := b.call(nodelink.MethodAgentSkills, nodelink.AgentSkillsWanted{Off: tooMany}, nil); !nodelink.HasCode(err, nodelink.CodeInvalid) {
 		t.Errorf("too long a choice: %v", err)
 	}
-	b.executor.providers = []provider{claude{}}
+	b.executor.locate = func(context.Context, string) (string, error) { return "", errNotInstalled }
 	if answer := b.list(); answer.Obstacle != nodelink.SkillsWithoutCodex {
 		t.Errorf("without codex the answer is %+v", answer)
+	}
+	b.executor.locate = func(context.Context, string) (string, error) { return "", errors.New("the path is wrong") }
+	if err := b.call(nodelink.MethodAgentSkills, nodelink.AgentSkillsWanted{}, nil); !nodelink.HasCode(err, nodelink.CodeUnavailable) {
+		t.Errorf("a wrong path of codex: %v", err)
 	}
 }
 
