@@ -372,7 +372,7 @@ An agent runs with the rights of the user who runs the node. `agent` works only 
 - A push message for a note carries at most 200 characters of it, which FCM and ntfy can read.
 - The hub keeps for each device at which [place](architecture.md#places) it is, or was last: a random id, its address in the private network there and the time. It keeps the last one only, no history, and forgets it 90 days after the device was last online, or when the device leaves the tailnet.
   - The public address and the public IPv6 addresses say roughly where somebody is. They are compared in memory and never stored, answered or logged.
-  - `place`, `connection` and the helpers in `wakeHelp` are answered only to a login that owns the device. Another login of the tailnet and a tagged machine do not get them. A device with a tag has no owner, so every login that may call the hub gets them.
+  - `place`, `connection` and the helpers and `lastBeside` in `wakeHelp` are answered only to a login that owns the device. Another login of the tailnet and a tagged machine do not get them. A device with a tag has no owner, so every login that may call the hub gets them.
   - The log names a device but never its place or address, and events and push messages have nothing of it.
 - A message about a problem names the device and what to do, never the content of a note, file or notification. Who muted a kind of problem is in the audit log as `problems.mute`.
 - The log of the hub names the device and the app of each request, or the address of a caller that Tailscale does not know. It has no query and no body. `GET /hub/status` has the names of devices and no address or login.

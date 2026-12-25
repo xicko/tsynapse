@@ -335,6 +335,25 @@ While a computer is on, its node reads whether a packet could wake it, at each l
 - **The firmware is not covered.** No system tells a normal program whether the BIOS or UEFI leaves the card powered. The app says so below the result.
 - **Nothing of this decides about a wake.** The hub sends the packets anyway, because a check can be wrong.
 
+### Waking and going on
+
+Where the app needs a computer that is off, one press wakes it and then does what was asked: open a terminal, start agents, send files, or load a session again. All of these places use `useWakeThen` in `features/devices/waking`. It follows `lastWake` and the events of the hub, and asks every 5 seconds only while there are no live events. The wish lives in the app only. The hub knows of a wake, not of what comes after it.
+
+| What happens                                                              | How the wish ends                                                                        |
+| ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| The computer and what is needed on it answer                              | The app does what was asked, once. It does not matter who or what turned the computer on |
+| Another press, or somebody else already woke it                           | The press joins the wake that runs. No second one is sent                                |
+| "Cancel", or the page is left or the sheet is closed                      | It ends without a word. The computer still wakes up                                      |
+| Something that was asked is changed, like the task or the folder          | It ends and asks for another press. What was typed stays                                 |
+| The hub says that the computer did not come                               | It ends with the reason of the hub                                                       |
+| The computer is on, but its node or its agent does not answer in a minute | It ends and says what is missing                                                         |
+| The app comes back from the background within 5 minutes of the press      | It goes on                                                                               |
+| It comes back later                                                       | Nothing starts. The app says whether the computer is on and asks for another press       |
+
+- **A computer that is off is offered only when a wake makes sense**: the hub knows its address and it is not the computer of the hub.
+- **An agent starts on a computer that is off as it did last time**, with the program and the folders of the last start or of its newest session. The app cannot ask such a computer for more. One that was never used is woken first and then chosen.
+- **Files and messages do not need the wait.** The hub keeps them for the computer, so "Send" stays beside "Wake and send". The wait only lets files go straight there and not through the hub.
+
 ## Turning computers off
 
 A node with `power` tells the hub with `power.offer` what its computer can do of `sleep`, `shut-down`, `restart` and `lock`, and the reason for each one that is missing. It looks once a minute and tells only changes. An old hub does not know the method, and the node then asks no more until the next link.
@@ -347,7 +366,7 @@ A node with `power` tells the hub with `power.offer` what its computer can do of
 | macOS   | `pmset sleepnow` | Missing. macOS asks on the screen of the Mac before a program may do it | The function of the login window behind Control-Command-Q, called through `osascript` |
 | Linux   | `Suspend` of systemd-logind | `PowerOff` and `Reboot` of systemd-logind, only when polkit allows them to this user without a password | `Lock` of the user's desktop sessions, until they say that they are locked |
 
-- **The computer of the hub has none of this.** It always stays on: the hub refuses with 409, sends neither `power` nor `wakeHelp` for it, and refuses to wake it.
+- **The computer of the hub has none of this.** It always stays on: the hub refuses with 409, sends neither `power` nor `wakeHelp` nor `wakeReadiness` for it, and refuses to wake it.
 - **Nobody is logged in.** Sleep, shutdown and restart work all the same on Windows and Linux. A lock is missing then, because there is nothing to lock.
 - **A program with unsaved work may stop it.** Windows asks on its own screen and waits. On Linux, programs that hold a block at systemd-logind and those that tell a GNOME, Cinnamon or MATE session about unsaved work are asked before anything ends. Other Linux programs are not asked.
 - **Force is always a second request.** The app offers it only after the first one was stopped. On Windows a shutdown that already waits takes no second one, so the node then ends the programs in the session of its user, and the waiting shutdown goes on.
