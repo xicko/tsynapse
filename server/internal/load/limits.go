@@ -5,6 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
+	"sync"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -69,6 +72,39 @@ func (s *Service) setLimit(ctx context.Context, input *limitInput) (*core.Output
 	changed.Holds, changed.Problem = s.tell(ctx, input.NodeID, input.Body.Percent)
 	s.events.Publish(events.AgentLimitsUpdated, nil)
 	return &core.Output[ChangedAgentLoadLimit]{Body: changed}, nil
+}
+
+func (s *Service) pauseAll(ctx context.Context, _ *core.Empty) (*core.Output[ChangedAgentLoadLimitList], error) {
+	paused, err := s.queries.PauseAll(ctx, store.PauseAllParams{PausedAt: s.now().UTC(), Capability: string(nodelink.CapabilityAgent)})
+	if err != nil {
+		return nil, fmt.Errorf("pause the agents of all computers: %w", err)
+	}
+	return s.tellAll(ctx, paused), nil
+}
+
+func (s *Service) resumeAll(ctx context.Context, _ *core.Empty) (*core.Output[ChangedAgentLoadLimitList], error) {
+	resumed, err := s.queries.ResumeAll(ctx, s.now().UTC())
+	if err != nil {
+		return nil, fmt.Errorf("let the agents of all computers go on: %w", err)
+	}
+	return s.tellAll(ctx, resumed), nil
+}
+
+func (s *Service) tellAll(ctx context.Context, limits []store.AgentLimit) *core.Output[ChangedAgentLoadLimitList] {
+	changed := make([]ChangedAgentLoadLimit, len(limits))
+	var group sync.WaitGroup
+	for place, limit := range limits {
+		group.Go(func() {
+			changed[place].AgentLoadLimit = AgentLoadLimit(limit)
+			changed[place].Holds, changed[place].Problem = s.tell(ctx, limit.NodeID, limit.Percent)
+		})
+	}
+	group.Wait()
+	slices.SortFunc(changed, func(a, b ChangedAgentLoadLimit) int { return strings.Compare(a.NodeID, b.NodeID) })
+	if len(changed) > 0 {
+		s.events.Publish(events.AgentLimitsUpdated, nil)
+	}
+	return &core.Output[ChangedAgentLoadLimitList]{Body: ChangedAgentLoadLimitList{Items: changed}}
 }
 
 func (s *Service) tell(ctx context.Context, nodeID string, percent *int32) (holds bool, problem string) {

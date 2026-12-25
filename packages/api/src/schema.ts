@@ -316,6 +316,24 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-pause': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    /** Pause the agents of every computer. Nothing is ended, and a computer that was paused before stays as it is */
+    readonly put: operations['pause-all-agents'];
+    readonly post?: never;
+    /** Let the agents go on that were paused together, each computer with the limit it had before */
+    readonly delete: operations['resume-all-agents'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-projects': {
     readonly parameters: {
       readonly query?: never;
@@ -2976,7 +2994,17 @@ export interface components {
     readonly AgentLoadLimit: {
       /** Format: date-time */
       readonly changedAt: string;
+      /**
+       * Format: int32
+       * @description What it goes back to when all agents go on. Missing when it was not paused with the others, or when the computer chose by itself
+       */
+      readonly formerPercent?: number;
       readonly nodeId: string;
+      /**
+       * Format: date-time
+       * @description Since when it is 0 because all agents were paused at once. Missing when it was chosen for this computer alone
+       */
+      readonly pausedAt?: string;
       /**
        * Format: int32
        * @description Missing when the computer chooses by itself
@@ -3728,9 +3756,19 @@ export interface components {
     readonly ChangedAgentLoadLimit: {
       /** Format: date-time */
       readonly changedAt: string;
+      /**
+       * Format: int32
+       * @description What it goes back to when all agents go on. Missing when it was not paused with the others, or when the computer chose by itself
+       */
+      readonly formerPercent?: number;
       /** @description True when the computer took it at once. Otherwise it holds as soon as the computer connects */
       readonly holds: boolean;
       readonly nodeId: string;
+      /**
+       * Format: date-time
+       * @description Since when it is 0 because all agents were paused at once. Missing when it was chosen for this computer alone
+       */
+      readonly pausedAt?: string;
       /**
        * Format: int32
        * @description Missing when the computer chooses by itself
@@ -3738,6 +3776,10 @@ export interface components {
       readonly percent?: number;
       /** @description Why the computer did not take it */
       readonly problem?: string;
+    };
+    readonly ChangedAgentLoadLimitList: {
+      /** @description The computers whose limit changed */
+      readonly items: readonly components['schemas']['ChangedAgentLoadLimit'][];
     };
     readonly ChooseAgentSkillsInputBody: {
       /** @description Changes only the skills that it names, by their id. It counts from the next start of an agent */
@@ -5918,6 +5960,7 @@ export type ChangeProjectInputBody = components['schemas']['ChangeProjectInputBo
 export type ChangeSessionInputBody = components['schemas']['ChangeSessionInputBody'];
 export type ChangeTerminalInputBody = components['schemas']['ChangeTerminalInputBody'];
 export type ChangedAgentLoadLimit = components['schemas']['ChangedAgentLoadLimit'];
+export type ChangedAgentLoadLimitList = components['schemas']['ChangedAgentLoadLimitList'];
 export type ChooseAgentSkillsInputBody = components['schemas']['ChooseAgentSkillsInputBody'];
 export type ChooseSummaryAppInputBody = components['schemas']['ChooseSummaryAppInputBody'];
 export type Commands = components['schemas']['Commands'];
@@ -6658,6 +6701,64 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentMorning'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'pause-all-agents': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ChangedAgentLoadLimitList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'resume-all-agents': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ChangedAgentLoadLimitList'];
         };
       };
       /** @description Error */

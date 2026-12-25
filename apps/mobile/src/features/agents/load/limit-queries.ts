@@ -1,4 +1,4 @@
-import type { AgentLoadLimitList } from '@tsynapse/api';
+import type { AgentLoadLimit, AgentLoadLimitList } from '@tsynapse/api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
@@ -20,6 +20,14 @@ export function useLoadLimits() {
   });
 }
 
+export function withChanged(
+  list: AgentLoadLimitList | undefined,
+  changed: readonly AgentLoadLimit[],
+): AgentLoadLimitList {
+  const ids = new Set(changed.map(({ nodeId }) => nodeId));
+  return { items: [...(list?.items ?? []).filter(({ nodeId }) => !ids.has(nodeId)), ...changed] };
+}
+
 export type LimitChoice = { readonly percent?: number };
 
 export function useChooseLoadLimit(nodeId: string) {
@@ -32,9 +40,9 @@ export function useChooseLoadLimit(nodeId: string) {
       unwrap(api.PUT('/agent-load-limits/{nodeId}', { params: { path: { nodeId } }, body })),
     onSuccess: ({ percent, changedAt }) => {
       const chosen = percent === undefined ? { nodeId, changedAt } : { nodeId, percent, changedAt };
-      queryClient.setQueryData<AgentLoadLimitList>(agentKeys.loadLimits, (list) => ({
-        items: [...(list?.items ?? []).filter((limit) => limit.nodeId !== nodeId), chosen],
-      }));
+      queryClient.setQueryData<AgentLoadLimitList>(agentKeys.loadLimits, (list) =>
+        withChanged(list, [chosen]),
+      );
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: agentKeys.loadLimits });

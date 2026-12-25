@@ -12,6 +12,7 @@ import { useComputers } from '../use-computers';
 
 import { ComputerLoad } from './computer-load';
 import { useAgentLoad } from './load-queries';
+import { PauseAll } from './pause-all';
 
 const lookInterval = 3_000;
 
@@ -43,6 +44,7 @@ export function LoadScreen() {
         return (
           <ScrollView bg="$background" contentContainerStyle={{ grow: 1 }}>
             <PageColumn kind="text" pt="$3" pb={spaceBelow} gap="$5">
+              {isEmpty ? null : <PauseAll />}
               {items.map((load) => (
                 <ComputerLoad key={load.nodeId} name={nameOf(load.nodeId)} load={load} />
               ))}

@@ -47,6 +47,9 @@ type AgentLoadLimit struct {
 	NodeID    string    `json:"nodeId"`
 	Percent   *int32    `json:"percent,omitempty" doc:"Missing when the computer chooses by itself"`
 	ChangedAt time.Time `json:"changedAt"`
+
+	PausedAt      *time.Time `json:"pausedAt,omitempty" doc:"Since when it is 0 because all agents were paused at once. Missing when it was chosen for this computer alone"`
+	FormerPercent *int32     `json:"formerPercent,omitempty" doc:"What it goes back to when all agents go on. Missing when it was not paused with the others, or when the computer chose by itself"`
 }
 
 type AgentLoadLimitList struct {
@@ -96,8 +99,14 @@ type loadInput struct {
 	NodeID string `query:"nodeId" maxLength:"200" doc:"Ask only this computer"`
 }
 
+type ChangedAgentLoadLimitList struct {
+	Items []ChangedAgentLoadLimit `json:"items" nullable:"false" doc:"The computers whose limit changed"`
+}
+
 func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("get-agent-load", http.MethodGet, "/agent-load", tag, "Ask the connected computers what their agents take of the processor and the memory now", http.StatusOK), s.read)
 	huma.Register(api, core.Operation("list-agent-load-limits", http.MethodGet, "/agent-load-limits", tag, "List how much agents may take of each computer", http.StatusOK), s.listLimits)
 	huma.Register(api, core.Operation("set-agent-load-limit", http.MethodPut, "/agent-load-limits/{nodeId}", tag, "Choose how much all agents of a computer may take of its processors together", http.StatusOK), s.setLimit)
+	huma.Register(api, core.Operation("pause-all-agents", http.MethodPut, "/agent-pause", tag, "Pause the agents of every computer. Nothing is ended, and a computer that was paused before stays as it is", http.StatusOK), s.pauseAll)
+	huma.Register(api, core.Operation("resume-all-agents", http.MethodDelete, "/agent-pause", tag, "Let the agents go on that were paused together, each computer with the limit it had before", http.StatusOK), s.resumeAll)
 }

@@ -22,7 +22,7 @@ func (q *Queries) FindLimit(ctx context.Context, nodeID string) (*int32, error) 
 }
 
 const listLimits = `-- name: ListLimits :many
-SELECT node_id, percent, changed_at FROM agent_limits WHERE percent IS NOT NULL ORDER BY node_id
+SELECT node_id, percent, changed_at, paused_at, former_percent FROM agent_limits WHERE percent IS NOT NULL ORDER BY node_id
 `
 
 func (q *Queries) ListLimits(ctx context.Context) ([]AgentLimit, error) {
@@ -34,7 +34,88 @@ func (q *Queries) ListLimits(ctx context.Context) ([]AgentLimit, error) {
 	items := []AgentLimit{}
 	for rows.Next() {
 		var i AgentLimit
-		if err := rows.Scan(&i.NodeID, &i.Percent, &i.ChangedAt); err != nil {
+		if err := rows.Scan(
+			&i.NodeID,
+			&i.Percent,
+			&i.ChangedAt,
+			&i.PausedAt,
+			&i.FormerPercent,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const pauseAll = `-- name: PauseAll :many
+INSERT INTO agent_limits (node_id, percent, changed_at, paused_at)
+SELECT nodes.id, 0, $1::timestamptz, $1::timestamptz
+FROM nodes
+WHERE $2::text = ANY (nodes.capabilities) AND nodes.removed_at IS NULL
+ON CONFLICT (node_id) DO UPDATE
+SET former_percent = agent_limits.percent, percent = 0, changed_at = excluded.changed_at, paused_at = excluded.paused_at
+WHERE agent_limits.percent IS DISTINCT FROM 0
+RETURNING node_id, percent, changed_at, paused_at, former_percent
+`
+
+type PauseAllParams struct {
+	PausedAt   time.Time
+	Capability string
+}
+
+func (q *Queries) PauseAll(ctx context.Context, arg PauseAllParams) ([]AgentLimit, error) {
+	rows, err := q.db.Query(ctx, pauseAll, arg.PausedAt, arg.Capability)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentLimit{}
+	for rows.Next() {
+		var i AgentLimit
+		if err := rows.Scan(
+			&i.NodeID,
+			&i.Percent,
+			&i.ChangedAt,
+			&i.PausedAt,
+			&i.FormerPercent,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const resumeAll = `-- name: ResumeAll :many
+UPDATE agent_limits
+SET percent = former_percent, former_percent = NULL, paused_at = NULL, changed_at = $1::timestamptz
+WHERE paused_at IS NOT NULL
+RETURNING node_id, percent, changed_at, paused_at, former_percent
+`
+
+func (q *Queries) ResumeAll(ctx context.Context, changedAt time.Time) ([]AgentLimit, error) {
+	rows, err := q.db.Query(ctx, resumeAll, changedAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentLimit{}
+	for rows.Next() {
+		var i AgentLimit
+		if err := rows.Scan(
+			&i.NodeID,
+			&i.Percent,
+			&i.ChangedAt,
+			&i.PausedAt,
+			&i.FormerPercent,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -50,8 +131,9 @@ INSERT INTO agent_limits (node_id, percent, changed_at)
 SELECT nodes.id, $1::integer, $2::timestamptz
 FROM nodes
 WHERE nodes.id = $3
-ON CONFLICT (node_id) DO UPDATE SET percent = excluded.percent, changed_at = excluded.changed_at
-RETURNING node_id, percent, changed_at
+ON CONFLICT (node_id) DO UPDATE
+SET percent = excluded.percent, changed_at = excluded.changed_at, paused_at = NULL, former_percent = NULL
+RETURNING node_id, percent, changed_at, paused_at, former_percent
 `
 
 type SaveLimitParams struct {
@@ -63,6 +145,12 @@ type SaveLimitParams struct {
 func (q *Queries) SaveLimit(ctx context.Context, arg SaveLimitParams) (AgentLimit, error) {
 	row := q.db.QueryRow(ctx, saveLimit, arg.Percent, arg.ChangedAt, arg.NodeID)
 	var i AgentLimit
-	err := row.Scan(&i.NodeID, &i.Percent, &i.ChangedAt)
+	err := row.Scan(
+		&i.NodeID,
+		&i.Percent,
+		&i.ChangedAt,
+		&i.PausedAt,
+		&i.FormerPercent,
+	)
 	return i, err
 }

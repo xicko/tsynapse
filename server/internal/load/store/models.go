@@ -9,7 +9,9 @@ import (
 )
 
 type AgentLimit struct {
-	NodeID    string
-	Percent   *int32
-	ChangedAt time.Time
+	NodeID        string
+	Percent       *int32
+	ChangedAt     time.Time
+	PausedAt      *time.Time
+	FormerPercent *int32
 }

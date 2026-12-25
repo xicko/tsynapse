@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"slices"
+	"sync"
 	"testing"
 	"time"
 
@@ -20,6 +21,7 @@ type limitBench struct {
 	fixture *coretest.Fixture
 	service *Service
 	api     humatest.TestAPI
+	mutex   sync.Mutex
 	told    []nodelink.AgentLimitChoice
 	answer  func() (any, error)
 }
@@ -38,7 +40,9 @@ func newLimitBench(t *testing.T, nodes ...string) *limitBench {
 	b.fixture.Nodes.Handlers = map[string]coretest.NodeHandler{
 		nodelink.MethodAgentLimit: func(_ string, parameters any) (any, error) {
 			choice, _ := parameters.(nodelink.AgentLimitChoice)
+			b.mutex.Lock()
 			b.told = append(b.told, choice)
+			b.mutex.Unlock()
 			if b.answer != nil {
 				return b.answer()
 			}
@@ -128,5 +132,72 @@ func TestALimitThatDoesNotHoldSaysWhy(t *testing.T) {
 			percent = 101
 		}
 		coretest.WantStatus(t, b.api.Put(path, map[string]any{"percent": percent}).Code, want)
+	}
+}
+
+func (b *limitBench) all(method string) []ChangedAgentLoadLimit {
+	b.t.Helper()
+	response := b.api.Do(method, "/agent-pause")
+	coretest.WantStatus(b.t, response.Code, http.StatusOK)
+	return coretest.Decode[ChangedAgentLoadLimitList](b.t, response.Body.Bytes()).Items
+}
+
+func TestAllAgentsArePausedAndGoOnWithTheirFormerLimits(t *testing.T) {
+	t.Parallel()
+	const barn, server = "n10", "n11"
+	b := newLimitBench(t, workshop, attic, cellar, barn, server)
+	if _, err := b.fixture.Dependencies.Database.Exec(t.Context(), "UPDATE nodes SET capabilities = '{wake}' WHERE id = $1", server); err != nil {
+		t.Fatal(err)
+	}
+	b.set(workshop, map[string]any{"percent": 40})
+	b.set(cellar, map[string]any{"percent": 0})
+
+	if paused := b.all(http.MethodPut); len(paused) != 3 || !paused[0].Holds || *paused[0].Percent != 0 || paused[0].PausedAt == nil {
+		t.Fatalf("the pause changed %+v", paused)
+	}
+	if again := b.all(http.MethodPut); len(again) != 0 {
+		t.Fatalf("a second pause changed %+v", again)
+	}
+	for _, node := range []string{workshop, attic, cellar, barn} {
+		if percent := b.wanted(node).Percent; percent == nil || *percent != 0 {
+			t.Fatalf("%s is to have the limit %v during the pause", node, percent)
+		}
+	}
+	if b.wanted(server).Percent != nil {
+		t.Fatal("a computer without agents was paused")
+	}
+
+	b.set(barn, map[string]any{"percent": 0})
+	if resumed := b.all(http.MethodDelete); len(resumed) != 2 {
+		t.Fatalf("going on changed %+v", resumed)
+	}
+	if percent := b.wanted(workshop).Percent; percent == nil || *percent != 40 {
+		t.Fatalf("the chosen limit came back as %v", percent)
+	}
+	if b.wanted(attic).Percent != nil {
+		t.Fatal("a computer that chose by itself has a limit after the pause")
+	}
+	for _, node := range []string{cellar, barn} {
+		if percent := b.wanted(node).Percent; percent == nil || *percent != 0 {
+			t.Fatalf("%s was paused by hand and goes on with %v", node, percent)
+		}
+	}
+	if resumed := b.all(http.MethodDelete); len(resumed) != 0 {
+		t.Fatalf("going on twice changed %+v", resumed)
+	}
+}
+
+func TestAPauseReachesAComputerThatIsAway(t *testing.T) {
+	t.Parallel()
+	b := newLimitBench(t, workshop)
+	b.answer = func() (any, error) { return nil, nodelink.ErrDisconnected }
+	if paused := b.all(http.MethodPut); len(paused) != 1 || paused[0].Holds || paused[0].Problem != "" {
+		t.Fatalf("the pause says %+v", paused)
+	}
+	if percent := b.wanted(workshop).Percent; percent == nil || *percent != 0 {
+		t.Fatalf("a computer that comes back is told %v", percent)
+	}
+	if limits := b.list(); len(limits) != 1 || limits[0].PausedAt == nil {
+		t.Fatalf("the limits are %+v", limits)
 	}
 }

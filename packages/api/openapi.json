@@ -1344,7 +1344,17 @@
             "format": "date-time",
             "type": "string"
           },
+          "formerPercent": {
+            "description": "What it goes back to when all agents go on. Missing when it was not paused with the others, or when the computer chose by itself",
+            "format": "int32",
+            "type": "integer"
+          },
           "nodeId": {
+            "type": "string"
+          },
+          "pausedAt": {
+            "description": "Since when it is 0 because all agents were paused at once. Missing when it was chosen for this computer alone",
+            "format": "date-time",
             "type": "string"
           },
           "percent": {
@@ -3122,11 +3132,21 @@
             "format": "date-time",
             "type": "string"
           },
+          "formerPercent": {
+            "description": "What it goes back to when all agents go on. Missing when it was not paused with the others, or when the computer chose by itself",
+            "format": "int32",
+            "type": "integer"
+          },
           "holds": {
             "description": "True when the computer took it at once. Otherwise it holds as soon as the computer connects",
             "type": "boolean"
           },
           "nodeId": {
+            "type": "string"
+          },
+          "pausedAt": {
+            "description": "Since when it is 0 because all agents were paused at once. Missing when it was chosen for this computer alone",
+            "format": "date-time",
             "type": "string"
           },
           "percent": {
@@ -3143,6 +3163,22 @@
           "holds",
           "nodeId",
           "changedAt"
+        ],
+        "type": "object"
+      },
+      "ChangedAgentLoadLimitList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "The computers whose limit changed",
+            "items": {
+              "$ref": "#/components/schemas/ChangedAgentLoadLimit"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },
@@ -9426,6 +9462,66 @@
           }
         },
         "summary": "Tell what agents did by themselves since the evening before",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-pause": {
+      "delete": {
+        "operationId": "resume-all-agents",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangedAgentLoadLimitList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Let the agents go on that were paused together, each computer with the limit it had before",
+        "tags": [
+          "agents"
+        ]
+      },
+      "put": {
+        "operationId": "pause-all-agents",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangedAgentLoadLimitList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Pause the agents of every computer. Nothing is ended, and a computer that was paused before stays as it is",
         "tags": [
           "agents"
         ]
