@@ -4518,6 +4518,40 @@ func (q *Queries) ListUncountedAgentProjects(ctx context.Context, since time.Tim
 	return items, nil
 }
 
+const listUnknownAgentMessages = `-- name: ListUnknownAgentMessages :many
+SELECT node_id, provider, kind, version, count, first_at, last_at FROM agent_unknown_messages
+WHERE last_at >= $1
+ORDER BY provider, node_id, kind
+`
+
+func (q *Queries) ListUnknownAgentMessages(ctx context.Context, since time.Time) ([]AgentUnknownMessage, error) {
+	rows, err := q.db.Query(ctx, listUnknownAgentMessages, since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentUnknownMessage{}
+	for rows.Next() {
+		var i AgentUnknownMessage
+		if err := rows.Scan(
+			&i.NodeID,
+			&i.Provider,
+			&i.Kind,
+			&i.Version,
+			&i.Count,
+			&i.FirstAt,
+			&i.LastAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listUnlaunchedAgentSessions = `-- name: ListUnlaunchedAgentSessions :many
 SELECT id, node_id FROM agent_sessions
 WHERE state = 'starting' AND begun_by <> '' AND run = 1 AND node_event = 0 AND node_instance = ''
@@ -6095,6 +6129,20 @@ type SucceedAgentManagerParams struct {
 func (q *Queries) SucceedAgentManager(ctx context.Context, arg SucceedAgentManagerParams) error {
 	_, err := q.db.Exec(ctx, succeedAgentManager, arg.ID, arg.Next)
 	return err
+}
+
+const sumAgentPages = `-- name: SumAgentPages :one
+SELECT coalesce(sum(content.size_bytes), 0)::bigint AS size_bytes
+FROM agent_pages AS page
+JOIN agent_attachments AS content ON content.id = page.id
+WHERE page.session_id = $1
+`
+
+func (q *Queries) SumAgentPages(ctx context.Context, sessionID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, sumAgentPages, sessionID)
+	var size_bytes int64
+	err := row.Scan(&size_bytes)
+	return size_bytes, err
 }
 
 const sumTokensOfAgentProjects = `-- name: SumTokensOfAgentProjects :many

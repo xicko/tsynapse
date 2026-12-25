@@ -1110,3 +1110,18 @@ ORDER BY session.project_id, session.node_id, session.provider;
 SELECT DISTINCT project_id::uuid AS project_id, node_id FROM agent_sessions
 WHERE tokens_counted_at IS NULL AND resume_token <> '' AND project_id IS NOT NULL AND updated_at >= sqlc.arg('since')
 ORDER BY project_id, node_id;
+-- name: CountUnknownAgentMessages :exec
+INSERT INTO agent_unknown_messages AS known (node_id, provider, kind, version, count, first_at, last_at)
+VALUES ($1, $2, $3, $4, $5, sqlc.arg('now'), sqlc.arg('now'))
+ON CONFLICT (node_id, provider, kind) DO UPDATE SET
+    version = CASE WHEN excluded.version = '' THEN known.version ELSE excluded.version END,
+    count = known.count + excluded.count,
+    last_at = greatest(known.last_at, excluded.last_at);
+
+-- name: ForgetUnknownAgentMessages :exec
+DELETE FROM agent_unknown_messages WHERE last_at < sqlc.arg('before');
+
+-- name: ListUnknownAgentMessages :many
+SELECT * FROM agent_unknown_messages
+WHERE last_at >= sqlc.arg('since')
+ORDER BY provider, node_id, kind;
