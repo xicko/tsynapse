@@ -5,8 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"net/url"
-	"strconv"
 	"strings"
 	"time"
 	_ "time/tzdata"
@@ -15,6 +13,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/jobs/cron"
 	"github.com/xicko/tsynapse/server/internal/jobs/store"
+	"github.com/xicko/tsynapse/server/internal/webaddress"
 )
 
 const (
@@ -136,7 +135,7 @@ func (d definition) checkParameters(found *problems, now time.Time) {
 	case kindHealthCheck:
 		found.add(message, refuseUnused(given.Message))
 		found.add(since, refuseUnused(given.Since))
-		found.add(address, refuseURL(given.URL))
+		found.add(address, webaddress.Problem(given.URL))
 	}
 }
 
@@ -161,25 +160,6 @@ func refuseDate(value string, now time.Time) string {
 	}
 	if days < 0 {
 		return "expected a date that is not in the future"
-	}
-	return ""
-}
-
-func refuseURL(value string) string {
-	parsed, err := url.Parse(value)
-	if err != nil || !isWebScheme(parsed.Scheme) || parsed.Hostname() == "" {
-		return "expected an http or https address"
-	}
-	if parsed.User != nil {
-		return "a user name or password in the address is not allowed"
-	}
-	if port := parsed.Port(); port != "" {
-		if number, err := strconv.ParseUint(port, 10, 16); err != nil || number == 0 {
-			return "expected a port from 1 to 65535"
-		}
-	}
-	if isRefusedHost(parsed.Hostname()) {
-		return "loopback, link-local, multicast, cloud metadata and Tailscale service addresses are not allowed"
 	}
 	return ""
 }

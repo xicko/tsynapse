@@ -13,12 +13,13 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/webaddress"
 )
 
 const (
 	checkTimeout  = 10 * time.Second
 	redirectLimit = 3
-	headerLimit   = 64 << 10
 	userAgent     = "tsynapse"
 )
 
@@ -26,14 +27,6 @@ var (
 	errTooManyRedirects = fmt.Errorf("more than %d redirects", redirectLimit)
 	errRedirectScheme   = errors.New("redirected to an address that is not http or https")
 )
-
-type refusedAddressError struct {
-	address netip.Addr
-}
-
-func (e refusedAddressError) Error() string {
-	return fmt.Sprintf("the address %s is not allowed", e.address)
-}
 
 type health struct {
 	healthy bool
@@ -45,26 +38,10 @@ type checker struct {
 }
 
 func newChecker(isRefused func(netip.Addr) bool, timeout time.Duration) *checker {
-	dialer := &net.Dialer{
-		Control: func(_, address string, _ syscall.RawConn) error {
-			dialled, err := netip.ParseAddrPort(address)
-			if err != nil {
-				return fmt.Errorf("read the dialled address: %w", err)
-			}
-			if isRefused(dialled.Addr()) {
-				return refusedAddressError{address: dialled.Addr().WithZone("")}
-			}
-			return nil
-		},
-	}
 	return &checker{client: &http.Client{
 		Timeout:       timeout,
 		CheckRedirect: checkRedirect,
-		Transport: &http.Transport{
-			DialContext:            dialer.DialContext,
-			DisableKeepAlives:      true,
-			MaxResponseHeaderBytes: headerLimit,
-		},
+		Transport:     webaddress.NewTransport(isRefused),
 	}}
 }
 
@@ -72,15 +49,11 @@ func checkRedirect(request *http.Request, via []*http.Request) error {
 	if len(via) > redirectLimit {
 		return errTooManyRedirects
 	}
-	if !isWebScheme(request.URL.Scheme) {
+	if !webaddress.IsWeb(request.URL.Scheme) {
 		return errRedirectScheme
 	}
 	request.Header.Del("Referer")
 	return nil
-}
-
-func isWebScheme(scheme string) bool {
-	return scheme == "http" || scheme == "https"
 }
 
 func (c *checker) check(ctx context.Context, address string) health {
@@ -105,7 +78,7 @@ func (c *checker) explain(err error) string {
 	if errors.As(err, &failed) {
 		err = failed.Err
 	}
-	var refused refusedAddressError
+	var refused webaddress.RefusedError
 	var lookup *net.DNSError
 	var slow net.Error
 	var certificate *tls.CertificateVerificationError

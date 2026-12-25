@@ -1,8 +1,10 @@
-package jobs
+package webaddress
 
 import (
 	"net/netip"
+	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -52,7 +54,7 @@ func contains(list []netip.Prefix, address netip.Addr) bool {
 	return slices.ContainsFunc(list, func(prefix netip.Prefix) bool { return prefix.Contains(address) })
 }
 
-func isRefusedAddress(address netip.Addr) bool {
+func IsRefused(address netip.Addr) bool {
 	address = address.WithZone("").Unmap()
 	return contains(refusedAddresses, address) || contains(refusedAddresses, unwrap(address))
 }
@@ -73,5 +75,28 @@ func isRefusedHost(host string) bool {
 		return true
 	}
 	address, err := netip.ParseAddr(host)
-	return err == nil && isRefusedAddress(address)
+	return err == nil && IsRefused(address)
+}
+
+func IsWeb(scheme string) bool {
+	return scheme == "http" || scheme == "https"
+}
+
+func Problem(value string) string {
+	parsed, err := url.Parse(value)
+	if err != nil || !IsWeb(parsed.Scheme) || parsed.Hostname() == "" {
+		return "expected an http or https address"
+	}
+	if parsed.User != nil {
+		return "a user name or password in the address is not allowed"
+	}
+	if port := parsed.Port(); port != "" {
+		if number, err := strconv.ParseUint(port, 10, 16); err != nil || number == 0 {
+			return "expected a port from 1 to 65535"
+		}
+	}
+	if isRefusedHost(parsed.Hostname()) {
+		return "loopback, link-local, multicast, cloud metadata and Tailscale service addresses are not allowed"
+	}
+	return ""
 }

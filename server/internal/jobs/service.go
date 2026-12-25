@@ -12,6 +12,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/jobs/store"
+	"github.com/xicko/tsynapse/server/internal/webaddress"
 )
 
 const (
@@ -43,7 +44,7 @@ func New(dependencies core.Dependencies) *Service {
 	return &Service{
 		dependencies: dependencies,
 		queries:      store.New(dependencies.Database),
-		probe:        newChecker(isRefusedAddress, checkTimeout).check,
+		probe:        newChecker(webaddress.IsRefused, checkTimeout).check,
 		checking:     make(chan struct{}, simultaneousChecks),
 		active:       activeRuns{cancels: map[uuid.UUID]context.CancelCauseFunc{}},
 		changed:      make(chan struct{}, 1),
