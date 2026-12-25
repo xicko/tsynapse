@@ -52,3 +52,15 @@ test('rows above that turn out smaller than expected are not taken for a reader 
   end.current.resized();
   expect(stayAtEnd).toHaveBeenCalledTimes(1);
 });
+
+test('a list that gets shorter while something opens above it goes on following', () => {
+  const { end, stayAtEnd } = followed();
+  act(() => void end.current.moved(place(1_400)));
+  act(() =>
+    expect(end.current.moved({ offset: 1_396, viewport: 580, content: 1_996 })).toBe(false),
+  );
+  end.current.resized();
+  expect(stayAtEnd).toHaveBeenCalledTimes(1);
+  act(() => expect(end.current.moved({ offset: 1_300, viewport: 580, content: 1_990 })).toBe(true));
+  expect(end.current.following).toBe(false);
+});
