@@ -41,7 +41,7 @@ export function presenceSentence(
     case 'away':
       return time ? `${phone} has been away since ${time}.` : `${phone} is away.`;
     case 'unknown':
-      return `tsynapse ${time ? `has not known where ${phone} is since ${time}` : `does not know where ${phone} is`}. It may be offline, or the internet at home failed.`;
+      return `It is not clear where ${phone} is. It may be offline, or the internet at home failed.`;
   }
 }
 

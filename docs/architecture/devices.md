@@ -52,6 +52,15 @@ Two devices are at the same place when they are on the same real network, like t
 - **A place that all devices left is recognised** when a device comes back to the address that it had there. The hub remembers these addresses only for home and for places with a name or a choice of the owner. Any other place gets a new id.
 - **Devices of another login** say nothing about where the home of the hub is.
 
+**At home, away or unknown.** `GET /presence` says where the phone is that the owner carries, and since when. The hub decides it with each look at the places. `presence.updated` announces a change and says nothing about it.
+
+- **Home counts at once**, as soon as the phone is at a place that is home.
+- **Away counts after 3 minutes** at another place or on mobile data, so a short loss of the Wi-Fi is no leaving.
+- **A phone that is offline** keeps its state for 30 minutes. Then it is `unknown`. The same is true when the hub hears nothing from Tailscale for so long.
+- **When the internet at home fails,** the phone goes to mobile data without leaving. So when at least two other devices at home went offline within 5 minutes of the phone, and none is left, the answer is `unknown` and not `away`. With one other device this looks like somebody who closes the laptop and leaves, and counts as `away`.
+- **A phone that still has its address of home** is never `away`. A computer beside it that sends everything through another VPN has another public address, and then the two seem to be apart.
+- **Which phone:** the one that last left or came home, so a spare phone that stays at home is never taken. A tablet is only taken when the owner says so. With a single phone it is that one. `PATCH /presence` chooses one by hand, and an empty id gives it back to the hub.
+
 **What it cannot tell apart:** two homes of the same owner behind one shared public address, with the same numbers, no node and no IPv6. A computer without a node that sends everything through another VPN loses its place after 5 minutes, because its public address is then the one of the VPN. A device that is itself the router has an address that ends in `.1` and is not found without a node.
 
 ## Batteries

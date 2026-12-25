@@ -35,7 +35,7 @@ test('the sentence names the phone and says when nothing is known', () => {
   );
   expect(presenceSentence({ state: 'away' }, 'Phone', now)).toBe('Phone is away.');
   expect(presenceSentence({ state: 'unknown', since }, 'Phone', now)).toMatch(
-    /^tsynapse has not known where Phone is since/,
+    /^It is not clear where Phone is/,
   );
   expect(presenceSentence({ state: 'unknown' }, undefined, now)).toMatch(/choose your phone here/);
 });

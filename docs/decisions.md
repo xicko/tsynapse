@@ -10,7 +10,7 @@ Settled choices with the reason. Do not reopen one without a new reason. The cha
 | [phones.md](decisions/phones.md) | ADB, root and the screen of a phone. |
 | [notifications.md](decisions/notifications.md) | Notifications that phones and computers hand over. |
 | [push.md](decisions/push.md) | What the hub sends, what it looks like, how it goes away, widgets and bubbles. |
-| [files.md](decisions/files.md) | Uploads, downloads, groups of files and the way to a computer or a phone. |
+| [files.md](decisions/files.md) | Uploads, downloads, groups of files, the way to a computer or a phone, and the search on every computer. |
 | [terminals.md](decisions/terminals.md) | Shells, `tmux` and the terminal in the app. |
 | [agents.md](decisions/agents.md) | How agents are started, what they may do, how they wait, and how several work together. |
 | [agent-pages.md](decisions/agent-pages.md) | How the app shows an agent, reads its answers and takes messages and speech. |
