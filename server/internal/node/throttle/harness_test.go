@@ -16,6 +16,8 @@ const (
 	busyLoop = "while :; do :; done"
 	detached = `trap '' HUP; "$SHELL_OF_TEST" -c 'set -m; (` + busyLoop + `) & (` + busyLoop + `) &' ; ` + busyLoop
 
+	withDetached = 3
+
 	busyPatience = 45 * time.Second
 	busyLooks    = 8
 )
@@ -95,6 +97,15 @@ func waitForWork(t *testing.T, amount time.Duration, workers ...*worker) {
 	}
 }
 
+func waitForDetached(t *testing.T, one *worker) {
+	t.Helper()
+	for began := time.Now(); one.use().Processes < withDetached; time.Sleep(20 * time.Millisecond) {
+		if time.Since(began) > busyPatience {
+			t.Fatalf("%d processes work after %s, want the detached ones, too", one.use().Processes, busyPatience)
+		}
+	}
+}
+
 func percentFor(processorsWanted float64) (percent int, reached float64) {
 	percent = max(1, int(processorsWanted*Unlimited/float64(processes.Processors())))
 	return percent, float64(percent*processes.Processors()) / Unlimited
@@ -105,10 +116,7 @@ func checkLimit(t *testing.T, throttle *Throttle) {
 	percent, wanted := percentFor(1)
 	throttle.Set(t.Context(), percent)
 	one := work(t, throttle, "shop", "one", detached)
-	time.Sleep(700 * time.Millisecond)
-	if members := one.use().Processes; members < 3 {
-		t.Fatalf("%d processes work, want the detached ones, too", members)
-	}
+	waitForDetached(t, one)
 	if got := processorsOf(3*time.Second, one)[0]; got > 1.2*wanted {
 		t.Errorf("%d%% let through %.2f processors, want %.2f", percent, got, wanted)
 	}
@@ -163,14 +171,14 @@ func checkPause(t *testing.T, throttle *Throttle) {
 	percent, _ := percentFor(1)
 	throttle.Set(t.Context(), percent)
 	before := work(t, throttle, "shop", "one", detached)
-	time.Sleep(700 * time.Millisecond)
+	waitForDetached(t, before)
 	throttle.Set(t.Context(), Paused)
 	during := work(t, throttle, "shop", "two", busyLoop)
 	time.Sleep(200 * time.Millisecond)
 	if got := processorsOf(1500*time.Millisecond, before, during); got[0]+got[1] > 0.05 {
 		t.Errorf("paused agents took %.2f and %.2f processors", got[0], got[1])
 	}
-	if count := before.use().Processes; count < 3 {
+	if count := before.use().Processes; count < withDetached {
 		t.Errorf("%d processes are left after the pause began", count)
 	}
 	throttle.Set(t.Context(), percent)
