@@ -230,7 +230,7 @@ When the owner turned on `sumUpNotifications`, an agent on one of their computer
 - **Who:** `accounts.WithRoom` asks the connected computers for their limits and names the accounts that have used at most 80 percent of each limit, the emptiest first. A limit for a single model does not count. An account without limits, for example with an API key, is not used, because each question would cost money. When one agent fails, the next one is asked, up to three.
 - **What:** the newest texts that were not dismissed, at most 150 and 16 KB, one JSON object in each line with the app, the sender, the chat, the text and the time. [What is never sent](security.md#notifications-that-an-agent-sums-up) is decided on the hub.
 - **The answer** is cut to three sentences and 400 characters. The line below it says which agent read how many of them, and what came since.
-- **Apps:** `GET /notification-summary-apps` lists the apps that sent something and why one is left out. `PATCH` changes one. The category of an Android app comes from the page of Google Play that the hub reads for its name and icon.
+- **Apps:** `GET /notification-summary-apps` lists the apps that sent something and why one is left out. `PATCH` changes one. The app shows both in its settings, below the switch. The category of an Android app comes from the page of Google Play that the hub reads for its name and icon.
 
 On the computer this is `agent.aside`: one text, one answer, one at a time and 45 seconds at most. It is no session. It is in no list, and nothing of it is stored.
 

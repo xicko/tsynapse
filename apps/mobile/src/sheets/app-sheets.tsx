@@ -20,6 +20,7 @@ import { NotificationFilterSheet } from '@/features/notifications/notification-f
 import { NotificationRuleSheet } from '@/features/notifications/notification-rule-sheet';
 import { NotificationRulesSheet } from '@/features/notifications/notification-rules-sheet';
 import { NotificationSheet } from '@/features/notifications/notification-sheet';
+import { SummaryAppsSheet } from '@/features/notifications/summary-apps-sheet';
 import { AdbHelpSheet } from '@/features/remote/adb-help-sheet';
 import { CommandHistorySheet } from '@/features/remote/command-history-sheet';
 import { RemoteDeviceSheet } from '@/features/remote/remote-device-sheet';
@@ -78,6 +79,7 @@ export const sheets = {
   'session-settings-sheet': SessionSettingsSheet,
   'share-sheet': ShareSheet,
   'shortcuts-sheet': ShortcutsSheet,
+  'summary-apps-sheet': SummaryAppsSheet,
   'tab-order-sheet': TabOrderSheet,
   'terminal-folder-sheet': TerminalFolderSheet,
   'terminal-options-sheet': TerminalOptionsSheet,

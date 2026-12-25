@@ -1,0 +1,76 @@
+import type { ChooseSummaryAppInputBody, SummaryApp, SummaryAppList } from '@tsynapse/api';
+import { useMutation, useQuery } from '@tanstack/react-query';
+
+import { usePendingChanges } from '@/changes/use-pending-changes';
+import { waitForHub } from '@/changes/waiting-change';
+import { hubFetchWithin } from '@/hub/hub-fetch';
+import { useHub, type HubSession } from '@/hub/hub-session';
+import { showFailure } from '@/hub/show-failure';
+import { unwrap } from '@/hub/unwrap';
+
+import { notificationKeys } from './keys';
+
+const saveLimit = 20_000;
+
+type SummaryChoice = Omit<ChooseSummaryAppInputBody, '$schema'>;
+
+export type ShownSummaryApp = SummaryApp & {
+  readonly key: string;
+  readonly unsaved: boolean;
+  readonly waits: boolean;
+};
+
+const keyOf = ({ platform, appId }: Pick<SummaryApp, 'platform' | 'appId'>) =>
+  `${platform}/${appId}`;
+
+export function useSummaryApps() {
+  const { api } = useHub();
+  const query = useQuery({
+    queryKey: notificationKeys.summaryApps,
+    queryFn: ({ signal }) => unwrap(api.GET('/notification-summary-apps', { signal })),
+  });
+  const changes = usePendingChanges<SummaryChoice>(notificationKeys.chooseSummaryApp);
+  const chosen = new Map(changes.map(({ values, waits }) => [keyOf(values), { ...values, waits }]));
+  const data: readonly ShownSummaryApp[] | undefined = query.data?.items.map((app) => {
+    const key = keyOf(app);
+    const change = chosen.get(key);
+    return {
+      ...app,
+      key,
+      sent: change?.sent ?? app.sent,
+      unsaved: change !== undefined,
+      waits: change?.waits ?? false,
+    };
+  });
+  return { ...query, data };
+}
+
+export function summaryAppChoice(session: HubSession) {
+  const { api, queryClient } = session;
+  const queryKey = notificationKeys.summaryApps;
+  return waitForHub(session, {
+    mutationKey: notificationKeys.chooseSummaryApp,
+    scope: { id: 'summary-apps' },
+    mutationFn: (choice: SummaryChoice) =>
+      api.PATCH('/notification-summary-apps', { body: choice, fetch: hubFetchWithin(saveLimit) }),
+    onSuccess: async (_, choice) => {
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<SummaryAppList>(
+        queryKey,
+        (before) =>
+          before && {
+            ...before,
+            items: before.items.map((app) =>
+              keyOf(app) === keyOf(choice) ? { ...app, sent: choice.sent } : app,
+            ),
+          },
+      );
+    },
+    onError: (error) => showFailure('Not saved', error),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey }),
+  });
+}
+
+export function useChooseSummaryApp() {
+  return useMutation(summaryAppChoice(useHub()));
+}

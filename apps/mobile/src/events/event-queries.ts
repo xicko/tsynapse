@@ -56,7 +56,12 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
     case 'job.updated':
       return [jobKeys.list, jobKeys.detail(event.data.jobId), jobKeys.runs(event.data.jobId)];
     case 'settings.updated':
-      return [settingsKeys.current, agentKeys.handOvers, agentKeys.skills];
+      return [
+        settingsKeys.current,
+        agentKeys.handOvers,
+        agentKeys.skills,
+        notificationKeys.summaryApps,
+      ];
     case 'file.created':
       return [...listsOfFiles, fileKeys.space];
     case 'file.arrived':

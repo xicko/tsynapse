@@ -6,6 +6,7 @@ import { configChange } from '@/features/devices/device-config';
 import { jobSwitch } from '@/features/jobs/jobs-queries';
 import { noteRemoval } from '@/features/notes/notes-queries';
 import { ruleRemoval } from '@/features/notifications/rules-queries';
+import { summaryAppChoice } from '@/features/notifications/summary-apps-queries';
 import { notificationRemoval } from '@/features/notifications/use-put-away';
 import { muteChange } from '@/features/problems/problems-queries';
 import { settingsChange } from '@/features/settings/settings-queries';
@@ -28,6 +29,7 @@ function restore(session: HubSession): void {
   register(noteRemoval(session));
   register(notificationRemoval(session));
   register(ruleRemoval(session));
+  register(summaryAppChoice(session));
   register(muteChange(session));
   restoreChanges(queryClient, hubUrl);
 }

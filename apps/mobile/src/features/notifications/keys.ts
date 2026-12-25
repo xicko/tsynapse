@@ -8,4 +8,6 @@ export const notificationKeys = {
   senders: ['notifications', 'senders'],
   rules: ['notifications', 'rules'],
   removeRule: ['notifications', 'remove-rule'],
+  summaryApps: ['notifications', 'summary-apps'],
+  chooseSummaryApp: ['notifications', 'choose-summary-app'],
 } as const;

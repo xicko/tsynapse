@@ -10,6 +10,7 @@ export type SettingsChange = Pick<
   | 'alertsEnabled'
   | 'morningAt'
   | 'quietWhileInUse'
+  | 'sumUpNotifications'
   | 'wakeEnabled'
 >;
 

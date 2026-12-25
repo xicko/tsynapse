@@ -60,6 +60,7 @@ const everyKey = {
   loadLimits: agentKeys.loadLimits,
   terminals: terminalKeys.list,
   backups: settingsKeys.backups,
+  summaryApps: notificationKeys.summaryApps,
   problems: problemKeys.list,
 } satisfies Record<string, QueryKey>;
 
@@ -92,7 +93,7 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   'note.created': ['notes'],
   'note.deleted': ['notes'],
   'job.updated': ['jobs', 'job', 'jobRuns'],
-  'settings.updated': ['settings', 'handOvers', 'skills'],
+  'settings.updated': ['settings', 'handOvers', 'skills', 'summaryApps'],
   'file.created': ['files', 'fileGroup', 'inFileGroup', 'space'],
   'file.updated': ['files', 'fileGroup', 'inFileGroup', 'file'],
   'file.group.updated': ['files', 'fileGroup'],
