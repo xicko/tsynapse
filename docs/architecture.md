@@ -113,7 +113,7 @@ The methods and their types are in `nodelink/methods.go`, and their limits in `n
 - The one that waits says who works and for which hub, in its log and in the settings of the desktop app. It does nothing else.
 - Nodes of two accounts on one computer do not see each other's locks, and older programs take none. The hub counts when a link takes the place of one that was heard in the last 10 seconds. From the third time within 10 minutes on, `GET /nodes` returns a `problem` for that computer.
 
-**Tools are found in the same places, whoever starts the node.** `node/tools` looks for `adb`, `claude`, `codex` and the command of a terminal:
+**Tools are found in the same places, whoever starts the node.** `node/tools` looks for `adb`, `claude`, `codex`, `tmux` and the command of a terminal:
 
 1. A full path in `TSYN_ADB_PATH`, `TSYN_CLAUDE_PATH` or `TSYN_CODEX_PATH` always wins. For an installed node it goes into the settings file, which a new install keeps.
 2. The `PATH` of the node. The install command keeps the one of its shell in `TSYN_NODE_PATH`.
@@ -434,6 +434,20 @@ A terminal ends when:
 - nobody looked at it for an hour while the shell waits at its prompt, or for 24 hours while a program runs. A job in the background counts as a program. The node measures this with the clock on the wall, so the time in which a laptop sleeps counts. The hub gives up a terminal whose computer is away for 24 hours.
 
 **Older versions.** A node that does not know `keepAs` answers without `kept`. Its terminals end with the link and with the hub, and the hub closes them after 24 hours without a socket. A node that keeps terminals behaves like an older one when the hub does not send `keepAs`. If a hub goes back to a version that does not know `terminal.sync`, the node ends what it kept, because nobody could reach it any more.
+
+### The tmux sessions of a computer
+
+A node that offers `terminal` finds `tmux` like its other tools and lists the sessions of the account's own server, the one that `tmux` without options uses. `node/tmux` runs the program and hands its arguments over as a list, without a shell. Without `tmux`, without a server, on Windows and with an older node the list is empty, and nothing is logged.
+
+- `GET /tmux-sessions` asks every connected computer that is trusted with `terminal`: name, windows, what runs in front, last activity, and how many other screens have the session open. `complete` is false when a computer did not answer. The app asks every 15 seconds while the page is open, and there is no event.
+- One call of `tmux` reads everything. A mark that is random for each call stands between the fields, so a name, a title or a folder cannot pretend to be another field. The text that `tmux` prints for people is never read.
+- A session is named by the process id and the start of the server and by its number in it, a window by its number. A name never chooses anything, and an id of a server that ended is `404`.
+- `agents` of a window names the known coding agents in its panes, found by the program in front of the pane and not by what is on its screen. `title` is what the program called its pane. The Agents page shows them in a part of its own, without approvals and without a timeline, because the hub did not start them.
+- `POST /terminals` with `tmux` opens a terminal that runs `tmux attach-session` instead of a shell. Closing it, leaving it for an hour or stopping the node only detaches. `terminalIds` names the terminals that show a session already, also one in which somebody typed `tmux attach`, so the app shows that one again instead of opening a second.
+- `PATCH /terminals/{id}` shows another window or changes who decides about the size. A session has one current window for everybody, so another window changes on the other screens too.
+- `DELETE /tmux-sessions/{nodeId}/{sessionId}` ends a session with everything in it. The app asks first and names what runs there.
+
+**The size of a window.** `tmux` gives a window one size for all screens. A terminal of tsynapse attaches with `ignore-size` while another screen has the same session open, so nothing shrinks there, and takes its own size when it is the only one. The node looks at this when the terminal opens, when somebody starts or stops looking at it, and every 15 seconds while somebody looks. "Fit to this screen" takes the size anyway until the person gives it back or leaves. The flag belongs to the client, so no option and no setting of the owner changes. `tmux` before 3.2 does not know it: the hub then answers 409 with `terminals:would-resize` when another screen has the session open, and the app asks before it goes on.
 
 ### A phone, live
 
