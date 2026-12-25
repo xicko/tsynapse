@@ -90,8 +90,7 @@ async function enter(port, ports, holder) {
   leave();
 }
 
-export async function takeTurn({ ports, holder, onWait }) {
-  const began = Date.now();
+export async function takeTurn({ ports, holder, onWait, began = Date.now() }) {
   const announced = new Set();
   let refused = 0;
   const waitFor = async (seen) => {
@@ -123,10 +122,11 @@ export async function takeTurn({ ports, holder, onWait }) {
 }
 
 export async function takeAllTurns({ ports, holder, onWait }) {
+  const began = Date.now();
   const releases = [];
   for (const port of ports) {
     const own = { ...holder, all: true };
-    releases.push(await takeTurn({ ports: [port], holder: own, onWait }));
+    releases.push(await takeTurn({ ports: [port], holder: own, onWait, began }));
   }
   return () => releases.forEach((leave) => leave());
 }

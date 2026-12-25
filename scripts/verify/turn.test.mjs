@@ -8,10 +8,11 @@ import { placesOf, takeAllTurns, takeTurn } from './turn.mjs';
 
 let lastRun = 0;
 
-function start(take, ports, folder) {
+function start(take, ports, folder, began) {
   const run = { waitsFor: [] };
   const holder = { folder, pid: (lastRun += 1) };
-  run.turn = take({ ports, holder, onWait: (other) => run.waitsFor.push(other.folder) });
+  const onWait = (other) => run.waitsFor.push(other.folder);
+  run.turn = take({ ports, holder, onWait, began });
   run.turn.then((leave) => (run.leave = leave));
   return run;
 }
@@ -79,6 +80,22 @@ test('a full check waits for all others and nobody passes it', async () => {
   await wait(200);
   assert.equal(later.leave, undefined);
   full.leave();
+  await works(later);
+  later.leave();
+});
+
+test('who waits longest is next', async () => {
+  const ports = await freePorts(1);
+  const first = start(takeTurn, ports, 'first');
+  await works(first);
+  const minutesAgo = (minutes) => Date.now() - minutes * 60_000;
+  const later = start(takeTurn, ports, 'later', minutesAgo(1));
+  const longest = start(takeTurn, ports, 'longest', minutesAgo(20));
+  await Promise.all([waits(later), waits(longest)]);
+  first.leave();
+  await works(longest);
+  assert.equal(later.leave, undefined);
+  longest.leave();
   await works(later);
   later.leave();
 });
