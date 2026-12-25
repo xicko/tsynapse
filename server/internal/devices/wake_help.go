@@ -15,8 +15,9 @@ const (
 )
 
 type WakeHelp struct {
-	Chance  WakeUp   `json:"chance" enum:"likely,unsure,no-card,no-node,turned-off" doc:"likely when a computer on its network is connected now, unsure when only computers elsewhere are, no-card when its network card is not known, no-node when no other computer can send the packets now, turned-off when waking is off in the settings"`
-	Helpers []string `json:"helpers" nullable:"false" doc:"The ids of the computers that would send the packets now. Empty for a caller that may not know where the device is"`
+	Chance     WakeUp      `json:"chance" enum:"likely,unsure,no-card,no-node,turned-off" doc:"likely when a computer on its network is connected now, unsure when only computers elsewhere are, no-card when its network card is not known, no-node when no other computer can send the packets now, turned-off when waking is off in the settings"`
+	Helpers    []string    `json:"helpers" nullable:"false" doc:"The ids of the computers that would send the packets now. Empty for a caller that may not know where the device is"`
+	LastBeside *LastBeside `json:"lastBeside,omitempty" doc:"The computer that was last on the network of the device. Only when none there can send the packets now"`
 }
 
 func (s *Service) wakeHelpFor(asleep sleeper, typed net.HardwareAddr, wakes bool) WakeHelp {

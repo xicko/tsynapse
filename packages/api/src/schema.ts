@@ -3434,6 +3434,16 @@ export interface components {
        */
       readonly sizeBytes: number;
     };
+    readonly LastBeside: {
+      readonly deviceId: string;
+      /**
+       * Format: date-time
+       * @description When it was last there
+       */
+      readonly seenAt: string;
+      /** @description It is on and there, but its node cannot send the packets */
+      readonly stillThere: boolean;
+    };
     readonly Me: {
       readonly deviceId: string;
       readonly deviceName: string;
@@ -4382,6 +4392,8 @@ export interface components {
       readonly chance: 'likely' | 'unsure' | 'no-card' | 'no-node' | 'turned-off';
       /** @description The ids of the computers that would send the packets now. Empty for a caller that may not know where the device is */
       readonly helpers: readonly string[];
+      /** @description The computer that was last on the network of the device. Only when none there can send the packets now */
+      readonly lastBeside?: components['schemas']['LastBeside'];
     };
     readonly WithheldCapability: {
       /** @enum {string} */
@@ -4500,6 +4512,7 @@ export type JobLimits = components['schemas']['JobLimits'];
 export type JobParameters = components['schemas']['JobParameters'];
 export type JobRun = components['schemas']['JobRun'];
 export type LastBackup = components['schemas']['LastBackup'];
+export type LastBeside = components['schemas']['LastBeside'];
 export type Me = components['schemas']['Me'];
 export type MirrorBatch = components['schemas']['MirrorBatch'];
 export type MirrorBatchItem = components['schemas']['MirrorBatchItem'];

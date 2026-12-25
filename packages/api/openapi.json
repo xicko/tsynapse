@@ -3710,6 +3710,29 @@
         ],
         "type": "object"
       },
+      "LastBeside": {
+        "additionalProperties": false,
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "seenAt": {
+            "description": "When it was last there",
+            "format": "date-time",
+            "type": "string"
+          },
+          "stillThere": {
+            "description": "It is on and there, but its node cannot send the packets",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "deviceId",
+          "seenAt",
+          "stillThere"
+        ],
+        "type": "object"
+      },
       "Me": {
         "additionalProperties": false,
         "properties": {
@@ -6349,6 +6372,10 @@
               "type": "string"
             },
             "type": "array"
+          },
+          "lastBeside": {
+            "$ref": "#/components/schemas/LastBeside",
+            "description": "The computer that was last on the network of the device. Only when none there can send the packets now"
           }
         },
         "required": [

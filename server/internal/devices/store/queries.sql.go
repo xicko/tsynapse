@@ -470,6 +470,48 @@ func (q *Queries) ListDevices(ctx context.Context) ([]ListDevicesRow, error) {
 	return items, nil
 }
 
+const listKnownDevices = `-- name: ListKnownDevices :many
+SELECT id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, first_synced_at, synced_at, removed_at, key_expired, joined_at, is_exit_node, offered_networks FROM devices WHERE removed_at IS NULL ORDER BY name, id
+`
+
+func (q *Queries) ListKnownDevices(ctx context.Context) ([]Device, error) {
+	rows, err := q.db.Query(ctx, listKnownDevices)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Device{}
+	for rows.Next() {
+		var i Device
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Hostname,
+			&i.Os,
+			&i.OwnerLogin,
+			&i.Addresses,
+			&i.Tags,
+			&i.Online,
+			&i.LastSeenAt,
+			&i.KeyExpiresAt,
+			&i.FirstSyncedAt,
+			&i.SyncedAt,
+			&i.RemovedAt,
+			&i.KeyExpired,
+			&i.JoinedAt,
+			&i.IsExitNode,
+			&i.OfferedNetworks,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listOpenWakes = `-- name: ListOpenWakes :many
 SELECT device_id, attempted_at, finished_at, came_online, sure FROM device_wakes WHERE finished_at IS NULL ORDER BY attempted_at
 `

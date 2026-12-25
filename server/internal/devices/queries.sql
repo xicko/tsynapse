@@ -35,6 +35,9 @@ LEFT JOIN device_places ON device_places.device_id = devices.id
 WHERE devices.removed_at IS NULL
 ORDER BY devices.name, devices.id;
 
+-- name: ListKnownDevices :many
+SELECT * FROM devices WHERE removed_at IS NULL ORDER BY name, id;
+
 -- name: GetDevice :one
 SELECT sqlc.embed(devices),
     coalesce(device_configs.battery_sync_enabled, true)::boolean AS battery_sync_enabled,

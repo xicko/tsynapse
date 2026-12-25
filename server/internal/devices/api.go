@@ -150,7 +150,7 @@ func (s *Service) listDevices(ctx context.Context, _ *core.Empty) (*core.Output[
 	if err != nil {
 		return nil, err
 	}
-	seen, err := s.view(ctx, "")
+	seen, err := s.view(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -170,7 +170,7 @@ func (s *Service) getDevice(ctx context.Context, input *PathInput) (*core.Output
 	if err != nil {
 		return nil, toProblem(err)
 	}
-	seen, err := s.view(ctx, row.Device.ID)
+	seen, err := s.view(ctx)
 	if err != nil {
 		return nil, err
 	}

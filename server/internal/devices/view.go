@@ -14,11 +14,16 @@ type view struct {
 	caller identity.Caller
 	cards  map[string][]store.DeviceCard
 	places map[string]store.DevicePlace
+	known  []store.Device
 	wakes  bool
 }
 
-func (s *Service) view(ctx context.Context, deviceID string) (view, error) {
-	cards, err := s.queries.ListCards(ctx, deviceID)
+func (s *Service) view(ctx context.Context) (view, error) {
+	known, err := s.queries.ListKnownDevices(ctx)
+	if err != nil {
+		return view{}, fmt.Errorf("list the known devices: %w", err)
+	}
+	cards, err := s.queries.ListCards(ctx, "")
 	if err != nil {
 		return view{}, fmt.Errorf("read the network cards: %w", err)
 	}
@@ -31,7 +36,7 @@ func (s *Service) view(ctx context.Context, deviceID string) (view, error) {
 		return view{}, err
 	}
 	caller, _ := identity.FromContext(ctx)
-	return view{caller: caller, cards: byDevice(cards), places: places, wakes: wakes}, nil
+	return view{caller: caller, cards: byDevice(cards), places: places, known: known, wakes: wakes}, nil
 }
 
 func (s *Service) mayLocate(caller identity.Caller, device store.Device) bool {
@@ -44,7 +49,8 @@ func (s *Service) mayLocate(caller identity.Caller, device store.Device) bool {
 
 func (s *Service) toDevice(row store.GetDeviceRow, seen view) Device {
 	cards := seen.cards[row.Device.ID]
-	help := s.wakeHelpFor(sleeper{deviceID: row.Device.ID, cards: cards, places: seen.places}, row.MacAddress, seen.wakes)
+	asleep := sleeper{deviceID: row.Device.ID, cards: cards, places: seen.places}
+	help := s.wakeHelpFor(asleep, row.MacAddress, seen.wakes)
 	device := Device{
 		ID:           row.Device.ID,
 		Name:         row.Device.Name,
@@ -80,6 +86,7 @@ func (s *Service) toDevice(row store.GetDeviceRow, seen view) Device {
 	if s.mayLocate(seen.caller, row.Device) {
 		device.Place = toPlace(row)
 		device.Connection = s.connectionTo(row.Device.ID)
+		help.LastBeside = s.lastBeside(asleep, help.Chance, seen)
 	} else {
 		help.Helpers = []string{}
 	}
