@@ -11,8 +11,8 @@ import { QueryView } from '@/queries/query-view';
 import { useNow } from '@/time/use-now';
 
 import { sequenceOf } from '../agent-routes';
-import { ApprovalCard } from '../approvals/approval-card';
 import { useWaitingApprovals } from '../approvals/approval-queries';
+import { WaitingCard } from '../approvals/waiting-card';
 import { AttachArea } from '../attachments/attach-area';
 import { BottomBar, PageWithBar } from '../bottom-bar';
 import { SharedTask } from '../hand-over/session-hand-over';
@@ -67,7 +67,7 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
               />
             </View>
             <BottomBar
-              urgent={approval ? <ApprovalCard key={approval.id} approval={approval} /> : null}
+              urgent={<WaitingCard approval={approval} />}
               above={
                 <>
                   {away ? (

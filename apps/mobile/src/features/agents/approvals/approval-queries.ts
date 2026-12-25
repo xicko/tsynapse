@@ -44,7 +44,7 @@ export function useWaitingApprovals() {
   });
 }
 
-export function useApproval(approvalId: string) {
+export function useApproval(approvalId: string, enabled = true) {
   const { api } = useHub();
   const queryClient = useQueryClient();
   return useQuery({
@@ -57,6 +57,7 @@ export function useApproval(approvalId: string) {
       queryClient
         .getQueryData<readonly AgentApproval[]>(agentKeys.waitingApprovals)
         ?.find(({ id }) => id === approvalId),
+    enabled,
     refetchOnMount: 'always',
     refetchInterval: ({ state }) => (state.data?.status === 'pending' ? checkInterval : false),
   });

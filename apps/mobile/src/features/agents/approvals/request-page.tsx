@@ -1,6 +1,6 @@
 import { Button, Swap } from '@tsynapse/ui';
 import type { AgentApproval, AgentSession } from '@tsynapse/api';
-import type { ComponentProps, ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import { Platform, ScrollView } from 'react-native';
 import { View, YStack } from 'tamagui';
 
@@ -38,6 +38,7 @@ export function RequestPage({
   children,
 }: RequestPageProps) {
   const pending = approval.status === 'pending';
+  const [wasPending] = useState(pending);
   return (
     <PageWithBar>
       <PageTitle>{title}</PageTitle>
@@ -68,6 +69,7 @@ export function RequestPage({
             <OutcomeBar
               approval={approval}
               session={session}
+              isNew={wasPending}
               tooLate={wasAnsweredBefore(decide.error) ? failureMessage(decide.error) : undefined}
             />
           )}

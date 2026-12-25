@@ -1,0 +1,45 @@
+import type { AgentApproval } from '@tsynapse/api';
+import type { RingState } from '@tsynapse/ui';
+
+import { kindOf } from './asked-kind';
+
+const expiredTexts = {
+  permission: 'Nobody answered in time, which is a no',
+  question: 'Nobody answered in time',
+  plan: 'Nobody answered in time, so nothing was changed',
+} as const;
+
+function decisionOf(approval: AgentApproval): string {
+  const { status, reason, forSession } = approval;
+  const isYes = status === 'allowed';
+  switch (kindOf(approval)) {
+    case 'question':
+      return isYes ? 'Answered' : 'Left to the agent';
+    case 'plan':
+      if (isYes) return 'Approved';
+      return reason ? 'A change was asked for' : 'Rejected';
+    case 'permission':
+      if (!isYes) return 'Denied';
+      return forSession ? 'Allowed for this session' : 'Allowed';
+  }
+}
+
+export function outcomeOf(approval: AgentApproval, device: string): string {
+  if (approval.status === 'expired') return expiredTexts[kindOf(approval)];
+  if (!approval.decidedBy) return 'Closed without an answer';
+  return `${decisionOf(approval)} from ${device}`;
+}
+
+export function outcomeInShort(approval: AgentApproval): string | undefined {
+  if (approval.status === 'pending') return undefined;
+  if (approval.status === 'expired') return 'Not answered in time';
+  return approval.decidedBy ? decisionOf(approval) : 'Closed';
+}
+
+type OutcomeSign = { readonly state: RingState; readonly tone?: 'textMuted' };
+
+export function signOfOutcome({ status, decidedBy }: AgentApproval): OutcomeSign {
+  if (status === 'allowed') return { state: 'done' };
+  if (status === 'denied' && decidedBy) return { state: 'failed', tone: 'textMuted' };
+  return { state: 'stopped' };
+}

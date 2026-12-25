@@ -1,4 +1,5 @@
 import type { AgentApproval } from '@tsynapse/api';
+import { StateRing, Swap } from '@tsynapse/ui';
 import { Text, XStack } from 'tamagui';
 
 import { CardButton } from '../card-button';
@@ -11,17 +12,38 @@ import { PlainText } from '../text/plain-text-view';
 import { useComputers } from '../use-computers';
 
 import { kindOf, previewOf, whatWaits } from './asked-kind';
+import { outcomeInShort, signOfOutcome } from './decided';
 import { TimeLeft } from './time-left';
 
 const preview = { lines: 2, characters: 200 };
 const actions = { permission: 'Review', question: 'Answer', plan: 'Read' } as const;
 
+function Action({ approval }: { readonly approval: AgentApproval }) {
+  const outcome = outcomeInShort(approval);
+  if (outcome === undefined) {
+    return (
+      <Text fontSize="$2" fontWeight="600" color="$warningText">
+        {actions[kindOf(approval)]}
+      </Text>
+    );
+  }
+  return (
+    <XStack items="center" gap="$1.5">
+      <StateRing {...signOfOutcome(approval)} draws />
+      <Text fontSize="$2" fontWeight="600" color="$color">
+        {outcome}
+      </Text>
+    </XStack>
+  );
+}
+
 type ApprovalCardProps = {
   readonly approval: AgentApproval;
+  readonly isClosed?: boolean;
   readonly shown?: boolean | undefined;
 };
 
-export function ApprovalCard({ approval, shown }: ApprovalCardProps) {
+export function ApprovalCard({ approval, isClosed = false, shown }: ApprovalCardProps) {
   const { data: session } = useSession(approval.sessionId);
   const { nameOf } = useComputers();
   const place = session
@@ -39,12 +61,17 @@ export function ApprovalCard({ approval, shown }: ApprovalCardProps) {
       ? `Review the request for ${title}, ${place}`
       : `${actions[kind]} ${title.toLowerCase()}, ${place}`;
   return (
-    <CardButton urgent label={label} shown={shown} onPress={() => openApproval(approval.id)}>
+    <CardButton
+      urgent={!isClosed}
+      label={label}
+      shown={shown}
+      onPress={isClosed ? undefined : () => openApproval(approval.id)}
+    >
       <XStack justify="space-between" items="center" gap="$3">
         <PlainText fontWeight="600" shrink={1} numberOfLines={1} select="none">
           {title}
         </PlainText>
-        <TimeLeft until={approval.expiresAt} />
+        {isClosed ? null : <TimeLeft until={approval.expiresAt} />}
       </XStack>
       <PlainText code={kind === 'permission'} fontSize="$2" numberOfLines={2} select="none">
         {fold(previewOf(approval), preview).shown}
@@ -53,9 +80,9 @@ export function ApprovalCard({ approval, shown }: ApprovalCardProps) {
         <PlainText fontSize="$2" color="$textMuted" numberOfLines={1} shrink={1} select="none">
           {place}
         </PlainText>
-        <Text fontSize="$2" fontWeight="600" color="$warningText">
-          {actions[kind]}
-        </Text>
+        <Swap at={approval.status} quick>
+          <Action approval={approval} />
+        </Swap>
       </XStack>
     </CardButton>
   );
