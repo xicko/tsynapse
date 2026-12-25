@@ -1,9 +1,10 @@
 import type { Device } from '@tsynapse/api';
+import { SheetManager } from 'react-native-actions-sheet';
 
 import { fullTime } from '@/time/format-time';
 
 import { adbAddress, isAndroid, isComputer, mainAddress, tailnetNameOf } from './device-facts';
-import { besideOf, wayTo } from './device-place';
+import { besideOf, placeName, wayTo } from './device-place';
 import { useDevices } from './devices-queries';
 import { FactRow, FactSection } from './fact-section';
 import { macAddressOf, originOfMacAddress } from './mac-address';
@@ -13,11 +14,19 @@ type NetworkProps = DeviceProps & { readonly now: number };
 
 function Place({ device, now }: NetworkProps) {
   const { data: devices } = useDevices();
-  const { place, online } = device;
+  const { id: deviceId, place, online } = device;
   if (!place) return null;
   const beside = devices && besideOf(device, devices).join(', ');
+  const name = placeName(place);
   return (
     <>
+      {name ? (
+        <FactRow
+          label={online ? 'Place' : 'Last place'}
+          value={name}
+          onChange={() => void SheetManager.show('place-sheet', { payload: { deviceId } })}
+        />
+      ) : null}
       <FactRow
         canCopy
         label={online ? 'Local address' : 'Last local address'}

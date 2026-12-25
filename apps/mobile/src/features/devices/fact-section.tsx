@@ -1,4 +1,5 @@
-import { Card, Section } from '@tsynapse/ui';
+import { Pencil } from '@tamagui/lucide-icons';
+import { Button, Card, Section } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { Text, XStack } from 'tamagui';
 
@@ -23,11 +24,12 @@ type FactRowProps = {
   readonly label: string;
   readonly value: string | undefined;
   readonly canCopy?: boolean;
+  readonly onChange?: () => void;
 };
 
-export function FactRow({ label, value, canCopy = false }: FactRowProps) {
+export function FactRow({ label, value, canCopy = false, onChange }: FactRowProps) {
   return (
-    <XStack items="center" gap="$2" minH={canCopy ? 44 : 28}>
+    <XStack items="center" gap="$2" minH={canCopy || onChange ? 44 : 28}>
       <Text flex={1} fontSize="$3" color="$textMuted">
         {label}
       </Text>
@@ -35,6 +37,17 @@ export function FactRow({ label, value, canCopy = false }: FactRowProps) {
         {value || '—'}
       </Text>
       {canCopy && value ? <CopyButton iconOnly label={`Copy ${label}`} text={value} /> : null}
+      {onChange ? (
+        <Button
+          look="ghost"
+          width={44}
+          height={44}
+          p={0}
+          icon={Pencil}
+          aria-label={`Change ${label}`}
+          onPress={onChange}
+        />
+      ) : null}
     </XStack>
   );
 }

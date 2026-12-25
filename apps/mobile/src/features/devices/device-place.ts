@@ -1,6 +1,23 @@
-import type { Device } from '@tsynapse/api';
+import type { Device, UpdatePlaceInputBody } from '@tsynapse/api';
 
 type Placed = Pick<Device, 'id' | 'displayName' | 'place'>;
+type Place = NonNullable<Device['place']>;
+
+export type HomeChoice = NonNullable<UpdatePlaceInputBody['home']>;
+
+export function placeName({ name, isHome }: Pick<Place, 'name' | 'isHome'>): string | undefined {
+  if (isHome === undefined) return undefined;
+  if (!name) return isHome ? 'Home' : 'Not home';
+  return isHome ? `${name} (home)` : name;
+}
+
+export function homeChoiceOf({
+  isHome,
+  homeChosen,
+}: Pick<Place, 'isHome' | 'homeChosen'>): HomeChoice {
+  if (!homeChosen) return 'automatic';
+  return isHome ? 'yes' : 'no';
+}
 
 export function besideOf(device: Placed, devices: readonly Placed[]): readonly string[] {
   const { id, place } = device;

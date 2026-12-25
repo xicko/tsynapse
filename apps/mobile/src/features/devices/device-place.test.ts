@@ -2,7 +2,7 @@ import type { Connection } from '@tsynapse/api';
 
 import { createDevice } from '@/testing/device-fixture';
 
-import { besideOf, wayTo } from './device-place';
+import { besideOf, homeChoiceOf, placeName, wayTo } from './device-place';
 
 const at = (id: string, place?: string) =>
   createDevice({
@@ -29,4 +29,15 @@ test.each<[Connection | undefined, string | undefined]>([
   [undefined, undefined],
 ])('%j reads as %s', (connection, text) => {
   expect(wayTo(connection ? { connection } : {})).toBe(text);
+});
+
+test.each([
+  [{ isHome: true }, 'Home', 'automatic'],
+  [{ isHome: true, homeChosen: true, name: 'The flat' }, 'The flat (home)', 'yes'],
+  [{ isHome: false, homeChosen: true }, 'Not home', 'no'],
+  [{ isHome: false, name: 'Office' }, 'Office', 'automatic'],
+  [{}, undefined, 'automatic'],
+])('the place %j is called %s', (place, name, choice) => {
+  expect(placeName(place)).toBe(name);
+  expect(homeChoiceOf(place)).toBe(choice);
 });

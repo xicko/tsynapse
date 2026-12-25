@@ -112,6 +112,28 @@ test('a device elsewhere says how the hub reaches it, and nothing about a place'
   expect(screen.queryByText('On the same network')).toBeNull();
 });
 
+test('the owner names a place and says that it is home', async () => {
+  devices = [
+    mini,
+    { ...desk, place: { id: home, address: '192.168.7.40', seenAt, isHome: false } },
+  ];
+  let asked: unknown;
+  hub.answer('patch', '/places/{placeId}', ({ path, body }) => {
+    asked = { path, body };
+    const named = { id: home, address: '192.168.7.40', seenAt, isHome: true, name: 'The flat' };
+    devices = [mini, { ...desk, place: named }];
+    return undefined;
+  });
+  await openApp(hub, '/devices/desk');
+  expect(await screen.findByText('Not home')).toBeOnTheScreen();
+  fireEvent.press(button('Change Last place'));
+  fireEvent.changeText(await screen.findByLabelText('Name'), ' The flat ');
+  fireEvent.press(screen.getByRole('radio', { name: 'Yes' }));
+  fireEvent.press(button('Save'));
+  expect(await screen.findByText('The flat (home)')).toBeOnTheScreen();
+  expect(asked).toEqual({ path: `/places/${home}`, body: { name: 'The flat', home: 'yes' } });
+});
+
 test('an old hub leaves out what it does not know', async () => {
   devices = [createDevice({ id: 'desk', os: 'windows', online: false })];
   await openApp(hub, '/devices/desk');
