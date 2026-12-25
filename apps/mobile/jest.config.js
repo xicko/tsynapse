@@ -7,17 +7,20 @@ const moduleNameMapper = {
 
 const app = {
   ...base,
+  id: 'app',
   displayName: 'app',
   moduleNameMapper,
   setupFilesAfterEnv: [...base.setupFilesAfterEnv, '<rootDir>/src/testing/setup.ts'],
 };
 
+const scripts = '\\.[jt]sx?$';
 const compileForWeb = {
   presets: [require.resolve('expo/internal/babel-preset')],
   caller: { name: 'metro', bundler: 'jest', platform: 'web' },
 };
 
 const browser = {
+  id: 'browser',
   preset: 'jest-expo/web',
   displayName: 'browser',
   setupFiles: ['<rootDir>/src/testing/browser.js'],
@@ -27,7 +30,7 @@ const browser = {
     '^@react-native/assets-registry/registry$': 'react-native-web/dist/modules/AssetRegistry',
   },
   testMatch: ['<rootDir>/src/**/*.test.web.ts?(x)'],
-  transform: { '\\.[jt]sx?$': ['babel-jest', compileForWeb] },
+  transform: { [scripts]: [base.transform[scripts][0], compileForWeb] },
   transformIgnorePatterns: base.transformIgnorePatterns,
 };
 
