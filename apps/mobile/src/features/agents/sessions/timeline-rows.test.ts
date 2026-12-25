@@ -1,5 +1,7 @@
 import type { AgentEvent } from '@tsynapse/api';
 
+import { growthOf, surelyNotLinear } from '@/testing/growth-of';
+
 import { isStep, statusOf } from './steps/step';
 import { summaryOf, titleOf } from './steps/words';
 import { timelineRows, type TimelineOptions } from './timeline-rows';
@@ -289,15 +291,15 @@ describe('the words for steps', () => {
   });
 });
 
-it('builds the rows of a long session quickly', () => {
-  const events = numbered(
-    Array.from({ length: 1_000 }, (_, index) => {
-      const call = index.toString();
-      return [tool('Bash', call), index % 5 === 0 ? message : result('Bash', call)];
-    }).flat(),
-  );
-  timelineRows(events);
-  const before = performance.now();
-  timelineRows(events);
-  expect(performance.now() - before).toBeLessThan(100);
+it('takes no more time for each event of a long session', () => {
+  const growth = growthOf(8_000, (count) => {
+    const events = numbered(
+      Array.from({ length: count / 2 }, (_, index) => {
+        const call = index.toString();
+        return [tool('Bash', call), index % 5 === 0 ? message : result('Bash', call)];
+      }).flat(),
+    );
+    expect(timelineRows(events).length).toBeGreaterThan(0);
+  });
+  expect(growth).toBeLessThan(surelyNotLinear);
 });
