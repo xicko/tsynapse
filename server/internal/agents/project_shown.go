@@ -84,13 +84,14 @@ type describedProjects struct {
 	managers map[uuid.UUID]AgentSession
 	saying   map[uuid.UUID]string
 	waiting  map[uuid.UUID]int64
+	pinned   map[uuid.UUID]bool
 	counts   map[uuid.UUID][]store.CountAgentProjectSessionsRow
 	folders  map[uuid.UUID][]store.ListAgentProjectFoldersRow
 }
 
 func (s *Service) describeProjects(ctx context.Context, projects ...store.AgentProject) (describedProjects, error) {
 	known := describedProjects{
-		managers: map[uuid.UUID]AgentSession{}, saying: map[uuid.UUID]string{}, waiting: map[uuid.UUID]int64{},
+		managers: map[uuid.UUID]AgentSession{}, saying: map[uuid.UUID]string{}, waiting: map[uuid.UUID]int64{}, pinned: map[uuid.UUID]bool{},
 		counts: map[uuid.UUID][]store.CountAgentProjectSessionsRow{}, folders: map[uuid.UUID][]store.ListAgentProjectFoldersRow{},
 	}
 	if len(projects) == 0 {
@@ -112,6 +113,13 @@ func (s *Service) describeProjects(ctx context.Context, projects ...store.AgentP
 	}
 	for _, row := range waiting {
 		known.waiting[row.ProjectID] = row.Waiting
+	}
+	pinned, err := s.queries.ListPinnedAgentProjects(ctx, ids)
+	if err != nil {
+		return known, fmt.Errorf("list the pinned projects: %w", err)
+	}
+	for _, id := range pinned {
+		known.pinned[id] = true
 	}
 	counts, err := s.queries.CountAgentProjectSessions(ctx, ids)
 	if err != nil {
@@ -157,7 +165,7 @@ func (s *Service) describeManagers(ctx context.Context, known describedProjects,
 
 func (d describedProjects) project(row store.AgentProject) AgentProject {
 	project := AgentProject{
-		ID: row.ID.String(), Kind: row.Kind, Name: cmp.Or(row.Title, row.Name), Repository: row.Repository, Hidden: row.Hidden,
+		ID: row.ID.String(), Kind: row.Kind, Name: cmp.Or(row.Title, row.Name), Repository: row.Repository, Hidden: row.Hidden, Pinned: d.pinned[row.ID],
 		Waiting: d.waiting[row.ID], UpdatedAt: row.CreatedAt, Computers: []AgentProjectComputer{},
 	}
 	if row.ManagerID != nil {

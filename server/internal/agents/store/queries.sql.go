@@ -2221,7 +2221,7 @@ func (q *Queries) ListAgentProjectFolders(ctx context.Context, ids []uuid.UUID) 
 
 const listAgentProjects = `-- name: ListAgentProjects :many
 WITH listed AS (
-    SELECT project.id, max(session.updated_at)::timestamptz AS changed_at, bool_or(session.pinned AND session.id = project.manager_id)::boolean AS pinned
+    SELECT project.id, max(session.updated_at)::timestamptz AS changed_at, bool_or(session.pinned)::boolean AS pinned
     FROM agent_projects AS project
     JOIN agent_sessions AS session ON session.project_id = project.id AND NOT session.archived
     WHERE project.hidden = $3::boolean
@@ -3187,6 +3187,31 @@ func (q *Queries) ListPendingAgentApprovals(ctx context.Context, sessionID uuid.
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPinnedAgentProjects = `-- name: ListPinnedAgentProjects :many
+SELECT DISTINCT project_id::uuid AS project_id FROM agent_sessions
+WHERE project_id = ANY($1::uuid[]) AND pinned AND NOT archived
+`
+
+func (q *Queries) ListPinnedAgentProjects(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listPinnedAgentProjects, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var project_id uuid.UUID
+		if err := rows.Scan(&project_id); err != nil {
+			return nil, err
+		}
+		items = append(items, project_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -5101,4 +5126,13 @@ func (q *Queries) UnlinkUnusedAgentAttachments(ctx context.Context, linkedBefore
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const unpinAgentProject = `-- name: UnpinAgentProject :exec
+UPDATE agent_sessions SET pinned = false WHERE project_id = $1::uuid AND pinned
+`
+
+func (q *Queries) UnpinAgentProject(ctx context.Context, projectID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, unpinAgentProject, projectID)
+	return err
 }

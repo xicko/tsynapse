@@ -2677,6 +2677,8 @@ export interface components {
       readonly name: string;
       /** @description The sessions that are neither the manager nor a worker */
       readonly others: components['schemas']['AgentCount'];
+      /** @description On top of the list, because one of its sessions is pinned */
+      readonly pinned?: boolean;
       /** @description The remote address of the repository, without a login */
       readonly repository?: string;
       /** @description The beginning of the last thing the manager said */
@@ -3243,6 +3245,8 @@ export interface components {
       readonly managerId?: string;
       /** @description Empty gives back the name of the repository or the folder */
       readonly name?: string;
+      /** @description Pins the manager. False takes the pin of every session of the project away */
+      readonly pinned?: boolean;
     };
     readonly ChangeSessionInputBody: {
       /** @description Archive the session, which takes its pin away. Refused while the agent works or messages wait in the session, and over as soon as somebody sends it a message */

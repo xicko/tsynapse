@@ -790,7 +790,7 @@ WHERE (project.kind = 'session' OR project.title = '' AND NOT project.hidden)
 
 -- name: ListAgentProjects :many
 WITH listed AS (
-    SELECT project.id, max(session.updated_at)::timestamptz AS changed_at, bool_or(session.pinned AND session.id = project.manager_id)::boolean AS pinned
+    SELECT project.id, max(session.updated_at)::timestamptz AS changed_at, bool_or(session.pinned)::boolean AS pinned
     FROM agent_projects AS project
     JOIN agent_sessions AS session ON session.project_id = project.id AND NOT session.archived
     WHERE project.hidden = sqlc.arg('hidden')::boolean
@@ -804,6 +804,13 @@ WHERE sqlc.arg('before')::uuid = 'ffffffff-ffff-ffff-ffff-ffffffffffff' OR (list
 )
 ORDER BY listed.pinned DESC, listed.changed_at DESC, listed.id DESC
 LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: ListPinnedAgentProjects :many
+SELECT DISTINCT project_id::uuid AS project_id FROM agent_sessions
+WHERE project_id = ANY(sqlc.arg('ids')::uuid[]) AND pinned AND NOT archived;
+
+-- name: UnpinAgentProject :exec
+UPDATE agent_sessions SET pinned = false WHERE project_id = sqlc.arg('project_id')::uuid AND pinned;
 
 -- name: FindAgentProjects :many
 SELECT * FROM agent_projects WHERE id = ANY(sqlc.arg('ids')::uuid[]);

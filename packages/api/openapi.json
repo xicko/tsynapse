@@ -1397,6 +1397,10 @@
             "$ref": "#/components/schemas/AgentCount",
             "description": "The sessions that are neither the manager nor a worker"
           },
+          "pinned": {
+            "description": "On top of the list, because one of its sessions is pinned",
+            "type": "boolean"
+          },
           "repository": {
             "description": "The remote address of the repository, without a login",
             "type": "string"
@@ -2723,6 +2727,10 @@
             "description": "Empty gives back the name of the repository or the folder",
             "maxLength": 200,
             "type": "string"
+          },
+          "pinned": {
+            "description": "Pins the manager. False takes the pin of every session of the project away",
+            "type": "boolean"
           }
         },
         "type": "object"

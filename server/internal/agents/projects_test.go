@@ -278,7 +278,10 @@ func TestPinnedProjectsComeFirstAndPagesDoNotRepeat(t *testing.T) {
 			pinned = session.ID
 		}
 	}
-	b.organized(pinned, map[string]any{"pinned": true}, http.StatusOK)
+	project := "/agent-projects/" + b.session(pinned).ProjectID
+	coretest.WantStatus(t, b.phone.Patch(project, map[string]any{"pinned": true}).Code, http.StatusOK)
+	b.startAt(workshop, "/work/b", map[string]any{"asManager": true})
+	b.clock.advance(-time.Minute)
 	var names []string
 	for cursor := ""; ; {
 		response := b.phone.Get("/agent-projects?limit=2&cursor=" + cursor)
@@ -293,6 +296,13 @@ func TestPinnedProjectsComeFirstAndPagesDoNotRepeat(t *testing.T) {
 	}
 	if want := []string{"b", "e", "d", "c", "a"}; !slices.Equal(names, want) {
 		t.Fatalf("the projects are %q, want %q", names, want)
+	}
+	if !b.projects()[0].Pinned || !b.session(pinned).Pinned {
+		t.Fatal("the project does not say that it is pinned")
+	}
+	coretest.WantStatus(t, b.phone.Patch(project, map[string]any{"pinned": false}).Code, http.StatusOK)
+	if b.projects()[0].Pinned || b.session(pinned).Pinned {
+		t.Fatal("the project is still pinned")
 	}
 }
 

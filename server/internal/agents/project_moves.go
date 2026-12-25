@@ -163,6 +163,7 @@ func (a *arrangement) give(ctx context.Context, session store.AgentSession, role
 type projectWishes struct {
 	title   *string
 	hidden  *bool
+	pinned  *bool
 	manager *uuid.UUID
 }
 
@@ -179,21 +180,50 @@ func (s *Service) reshape(ctx context.Context, id uuid.UUID, wanted projectWishe
 		if wanted.hidden != nil {
 			shaped.Hidden = *wanted.hidden
 		}
-		if err := made.save(ctx, project, shaped); err != nil || wanted.manager == nil {
+		if err := made.save(ctx, project, shaped); err != nil {
 			return err
 		}
-		session, err := lockSession(ctx, made.queries, *wanted.manager)
-		if err != nil {
-			return err
+		if wanted.manager != nil {
+			if err := made.appoint(ctx, shaped, *wanted.manager); err != nil {
+				return err
+			}
+			shaped.ManagerID = wanted.manager
 		}
-		if session.ProjectID == nil || *session.ProjectID != id {
-			return errNotInProject
+		if wanted.pinned != nil {
+			return made.pin(ctx, shaped, *wanted.pinned)
 		}
-		if _, err := made.queries.OrganizeAgentSession(ctx, wishes{role: new(roleManager)}.in(session)); err != nil {
-			return fmt.Errorf("take a manager from the archive: %w", err)
-		}
-		return made.give(ctx, session, roleManager)
+		return nil
 	})
+}
+
+func (a *arrangement) appoint(ctx context.Context, project store.AgentProject, sessionID uuid.UUID) error {
+	session, err := lockSession(ctx, a.queries, sessionID)
+	if err != nil {
+		return err
+	}
+	if session.ProjectID == nil || *session.ProjectID != project.ID {
+		return errNotInProject
+	}
+	if _, err := a.queries.OrganizeAgentSession(ctx, wishes{role: new(roleManager)}.in(session)); err != nil {
+		return fmt.Errorf("take a manager from the archive: %w", err)
+	}
+	return a.give(ctx, session, roleManager)
+}
+
+func (a *arrangement) pin(ctx context.Context, project store.AgentProject, pinned bool) error {
+	a.changed[project.ID] = true
+	if !pinned {
+		return wrapped(a.queries.UnpinAgentProject(ctx, project.ID), "unpin a project")
+	}
+	if project.ManagerID == nil {
+		return errNeedsManager
+	}
+	manager, err := lockSession(ctx, a.queries, *project.ManagerID)
+	if err != nil {
+		return err
+	}
+	_, err = a.queries.OrganizeAgentSession(ctx, wishes{pinned: &pinned}.in(manager))
+	return wrapped(err, "pin a manager")
 }
 
 func (s *Service) merge(ctx context.Context, from, into uuid.UUID) error {

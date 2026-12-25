@@ -19,6 +19,7 @@ type AgentProject struct {
 	Kind       string        `json:"kind" enum:"repository,folder,session" doc:"A Git repository, a folder without one, or a single session in a folder with several repositories. Nothing can be moved to the last"`
 	Name       string        `json:"name" doc:"The name that the owner gave, or else that of the repository, the folder or the session"`
 	Repository string        `json:"repository,omitempty" doc:"The remote address of the repository, without a login"`
+	Pinned     bool          `json:"pinned,omitempty" doc:"On top of the list, because one of its sessions is pinned"`
 	Hidden     bool          `json:"hidden,omitempty" doc:"Not in the list, until the owner starts a session in it or shows it again"`
 	Manager    *AgentSession `json:"manager,omitempty" doc:"The session that the owner talks to. Missing when all sessions of the project are archived"`
 	Saying     string        `json:"saying,omitempty" doc:"The beginning of the last thing the manager said"`
@@ -57,6 +58,7 @@ type ChangeProjectInput struct {
 	ProjectPathInput
 	Body struct {
 		Name      *string `json:"name,omitempty" maxLength:"200" doc:"Empty gives back the name of the repository or the folder"`
+		Pinned    *bool   `json:"pinned,omitempty" doc:"Pins the manager. False takes the pin of every session of the project away"`
 		Hidden    *bool   `json:"hidden,omitempty"`
 		ManagerID *string `json:"managerId,omitempty" format:"uuid" doc:"The session of the project that becomes its manager. The one before stays as another conversation"`
 	}
@@ -118,7 +120,7 @@ func (s *Service) changeProject(ctx context.Context, input *ChangeProjectInput) 
 	if err != nil {
 		return nil, err
 	}
-	wanted := projectWishes{title: input.Body.Name, hidden: input.Body.Hidden}
+	wanted := projectWishes{title: input.Body.Name, hidden: input.Body.Hidden, pinned: input.Body.Pinned}
 	if input.Body.ManagerID != nil {
 		managerID, err := sessionIDFrom(&PathInput{SessionID: *input.Body.ManagerID})
 		if err != nil {
