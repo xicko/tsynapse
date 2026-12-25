@@ -16,6 +16,8 @@ type DesktopVersionProps = {
 
 const howToGet =
   'The hub has no newer app for this computer. Its release needs one for this system: run “pnpm release --desktop” on such a computer, or install the new app as you installed this one.';
+const newestForMacs =
+  'This is the newest app for a Mac that the hub has. Only a Mac can build it, so it may come later than the rest of a release. It works with this hub, and the next one arrives by itself.';
 const cannotFollow =
   'This copy was built without the key for updates, so it cannot take the app of the hub. Install an app that “pnpm release --desktop” built once, and it follows from then on.';
 
@@ -79,7 +81,10 @@ function Line({
 export function DesktopVersion({ shell, state }: DesktopVersionProps) {
   const hub = useHubStatus().data?.version;
   const age = compareReleases(state.release ?? undefined, hub);
-  const different = ageText(age);
+  const hasNothingNewer = state.updates && state.update.step === 'nothing-newer';
+  const isBehind = age === 'older' || age === 'other';
+  const waitsForMac = hasNothingNewer && isBehind && state.system === 'macos';
+  const different = waitsForMac ? undefined : ageText(age);
   const told = progress(state.update);
   const followsByItself = state.updates && state.system === 'macos';
   return (
@@ -98,9 +103,8 @@ export function DesktopVersion({ shell, state }: DesktopVersionProps) {
       {different ? <Line warns>{different}</Line> : null}
       {told ? <Line warns={state.update.step === 'failed'}>{told}</Line> : null}
       {age === 'older' && !state.updates ? <Line>{cannotFollow}</Line> : null}
-      {age === 'older' && state.updates && state.update.step === 'nothing-newer' ? (
-        <Line>{howToGet}</Line>
-      ) : null}
+      {waitsForMac ? <Line>{newestForMacs}</Line> : null}
+      {age === 'older' && hasNothingNewer && !waitsForMac ? <Line>{howToGet}</Line> : null}
     </Section>
   );
 }

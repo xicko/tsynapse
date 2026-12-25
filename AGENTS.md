@@ -42,7 +42,7 @@ pnpm verify           # everything the workflows run, the gate before a merge
 - **One run at a time on a computer.** Port 7429 on loopback keeps runs apart, and a second one waits.
 - **On a computer in use,** `pnpm verify --gentle` runs the same checks with fewer of them side by side.
 - **To add or change a check,** edit the workflow and `scripts/verify/plan.mjs`. A test compares them.
-- **It does not cover** the title of a pull request, which `node scripts/check-commit.mjs --title "<title>"` checks, and the other systems: a Mac compiles the server for Linux and Windows but does not test it there, and builds the desktop app only for itself.
+- **It does not cover** the title of a pull request, which `node scripts/check-commit.mjs --title "<title>"` checks, and the other systems: a computer compiles the server for all of them but tests it only on its own, and builds the desktop app only for itself. The linter also reads only the files of its own system.
 
 ## Code
 

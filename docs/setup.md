@@ -22,11 +22,30 @@ It takes a few minutes and prints the path of one file, `deploy/dist/tsynapse-<v
 
 **The Android app is in the release** when the Android SDK is on this computer, in its usual place or in `ANDROID_HOME`, together with Java 17 or newer. That build takes several minutes and several GB of disk until it is done. `--without-android` leaves it out. Push messages work only when `apps/mobile/google-services.json` is there during the build.
 
-**The desktop app is in the release** with `pnpm release --desktop`. It needs [Rust](https://rustup.rs). A Mac builds it for Apple silicon and for Intel, after `rustup target add aarch64-apple-darwin x86_64-apple-darwin`, and a Linux computer for itself.
+**The desktop app is in the release** with `pnpm release --desktop`. It needs [Rust](https://rustup.rs).
 
-**A Mac also builds it for Windows** when it has the tools: `rustup target add x86_64-pc-windows-msvc`, `brew install llvm lld makensis`, `cargo install --locked cargo-xwin` and once `cargo xwin cache xwin`. The last one downloads build files of Microsoft and asks you to accept their licence. Without the tools the release says which command is missing and leaves Windows out.
+| Built on | For | What it needs |
+| --- | --- | --- |
+| Linux | itself and Windows | The [system packages of Tauri](https://v2.tauri.app/start/prerequisites/#linux). For Windows `sudo apt install clang lld llvm nsis` and the three commands below |
+| A Mac | Apple silicon, Intel and Windows | `rustup target add aarch64-apple-darwin x86_64-apple-darwin`. For Windows `brew install llvm lld makensis` and the three commands below |
 
-The end of the output says which apps are in the release, and why one is not. A release without an app for a device leaves the app there as it is.
+```bash
+rustup target add x86_64-pc-windows-msvc
+cargo install --locked cargo-xwin
+cargo xwin cache xwin
+```
+
+The last one downloads build files of Microsoft and asks you to accept their licence.
+
+**The build says first what will be missing,** and again at the end: an app whose tools are not there, with the command that brings them, and push messages without `google-services.json`. Stop it with Ctrl+C if you did not want that. A release without an app for a device leaves the app there as it is.
+
+**The app for macOS can only be built on a Mac.** After a release from Linux the hub goes on offering the last one that it has, and the Macs work with the new hub. A Mac adds a new one whenever it suits, from the same commit and with the same folder of keys:
+
+```bash
+pnpm release --only-macos --install
+```
+
+The hub does not stop for that. Without `ssh`, leave out `--install`, copy the file `tsynapse-macos-<version>.tar.gz` to the hub, unpack it there and run `hub.sh install` in it. A release that brings its own app for macOS takes its place again.
 
 ## 2. The hub
 
@@ -162,7 +181,7 @@ An open page of the web app loads itself again. With typed text, an upload or an
 - Press **Allow this app to install its updates** there once. Without it, and on Android 11 and older, each update needs one press on a notification.
 - **An app that was installed with a cable has another key**, and Android does not let one key replace the other. Move once: uninstall the app, then install it as in step 4. The app forgets its settings, and what waited to be sent is lost, so look at **Files** and **Notes** first.
 
-**The desktop app follows by itself on a Mac** when `pnpm release --desktop` built it. It downloads in the background and installs while its window is closed and no terminal, agent or transfer runs on that computer. **Settings > Desktop app** shows what it waits for. The version before stays until the new one has reached the hub, and comes back when the new one does not start. On Linux it takes one press there, because it could not go back by itself. On a Mac, the command that adds a computer installs the app the first time.
+**The desktop app follows by itself on a Mac** when `pnpm release` built it with `--desktop` or `--only-macos`. It downloads in the background and installs while its window is closed and no terminal, agent or transfer runs on that computer. **Settings > Desktop app** shows what it waits for. The version before stays until the new one has reached the hub, and comes back when the new one does not start. On Linux it takes one press there, because it could not go back by itself. On a Mac, the command that adds a computer installs the app the first time.
 
 An iPhone only says that it is older than the hub.
 
@@ -252,6 +271,8 @@ This brings back all devices, also when the old server is gone. Nothing changes 
 6. **Wait a minute.** Phones, browsers and computers come back by themselves, and what you allowed on your phone still counts. A computer checks that the new server has the key of your hub, which is in the backup, and writes `the hub moved to another computer` in its log. One that is off now does so when it is on again. The computer that keeps copies goes on in the same folder and fetches only what is new.
 
 If a computer writes `another computer answers at the address of the hub` instead, it never got the key, because the backup or its `tsyn` is from an older version. Run the command from [step 3](#3-a-computer) there again, with the same `--capabilities` as before. In the desktop app, turn off what the hub may do there and turn it on again.
+
+**An app for macOS that was added later** is not in a backup. Copy the folder `~/tsynapse/macos` as well, or add the app once more from a Mac.
 
 **Check it** in the app: **Settings > Computers** shows every computer as connected, and **Settings** shows a new backup after some minutes and a new copy after that.
 

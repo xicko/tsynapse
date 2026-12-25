@@ -55,17 +55,29 @@ test('the app says that it is older than the hub, and installs with one press', 
 });
 
 test('a hub without an app for this system says how to get one', async () => {
-  await open({ update: { step: 'nothing-newer' } });
+  await open({ system: 'linux', update: { step: 'nothing-newer' } });
   expect(await screen.findByText(/The hub has no newer app for this computer/)).toBeOnTheScreen();
+  expect(screen.getByText('This app is older than the hub.')).toBeOnTheScreen();
   fireEvent.press(screen.getByText('Look for an update'));
   await waitFor(() => expect(shell.calls.checkForUpdate).toHaveBeenCalledTimes(1));
+});
+
+test('a Mac takes it for normal that its app comes later than the rest', async () => {
+  for (const version of [next, own.replace(/\w{12}$/, 'ba9876543210')]) {
+    hubRuns(version);
+    await open({ update: { step: 'nothing-newer' } });
+    expect(await screen.findByText(`Hub: ${version}`)).toBeOnTheScreen();
+    expect(screen.getByText(/newest app for a Mac that the hub has/)).toBeOnTheScreen();
+    expect(screen.queryByText(/older than the hub|not the same version|no newer/)).toBeNull();
+    screen.unmount();
+  }
 });
 
 test('the same version needs no words, and a failed one says why', async () => {
   hubRuns(own);
   await open({ update: { step: 'nothing-newer' } });
   expect(await screen.findByText(`Hub: ${own}`)).toBeOnTheScreen();
-  expect(screen.queryByText(/older|no newer/)).toBeNull();
+  expect(screen.queryByText(/older|no newer|newest/)).toBeNull();
   await shell.show({ update: { step: 'failed', release: next, reason: 'it did not start' } });
   expect(
     screen.getByText(`Version ${next} was not installed: it did not start.`),

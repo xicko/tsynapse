@@ -94,7 +94,7 @@ The code should not need a change for that.
 
 ## Updates
 
-The app follows its hub when it was built with `pnpm release --desktop`. That command makes the key once, builds the app with the public half of it and puts the signed bundle into the release, see [setup.md](../../docs/setup.md#1-build-a-release). An app from `pnpm app` has no key. It says when it is older than the hub and offers no update.
+The app follows its hub when it was built with `pnpm release --desktop`, or with `--only-macos` on a Mac. That command makes the key once, builds the app with the public half of it and puts the signed bundle into the release, see [setup.md](../../docs/setup.md#1-build-a-release). An app from `pnpm app` has no key. It says when it is older than the hub and offers no update.
 
 - **It asks its own hub** a minute after the start, after each link and once a day. Over plain http it asks only inside the tailnet or on this computer.
 - **On macOS it installs by itself** while the window is closed, the page holds nothing unfinished and the node agrees to rest. The switch **Update by itself** turns that off. It needs a place where it may replace itself without a password, such as Applications for an administrator. Otherwise it waits for a press.

@@ -156,6 +156,7 @@ The same rule holds for the app on a phone and on a desktop: the hub hands out f
 - **A test build follows nobody.** It is signed with the debug key of Android, which is public, so everybody could sign an app for it. A release refuses to contain such an app.
 - **The app may install apps** only after the owner allowed it in the settings of Android, or [with root](#root-on-android). It uses that for its own package alone, and names it in the request.
 - **The desktop app** checks the signature with the key that was built into it. The signature also holds the version, so a hub cannot offer an old app under a new number. The file always comes from the address of the hub, whatever the answer names.
+- **An app for macOS that is older than the release** comes from a second signed list, and the hub offers it only when the key is that of the release. `hub.sh` refuses to add one with another key. The Mac checks the signature of the app itself, as always.
 - **Plain http** is used only when the address of the hub leads to the tailnet or to the same computer. Any other hub needs https.
 - **The version before** is a copy of the app that ran, in the settings folder of the app. Whoever can write there can also change the app itself.
 - **What a hub in wrong hands can still do:** keep updates from the apps. The page with **Get the Android app** can also offer another app to a phone that has none yet. So install the first one while you trust the hub.
