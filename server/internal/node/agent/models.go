@@ -85,17 +85,27 @@ func validEfforts(names []string) []string {
 	return efforts
 }
 
+type codexModel struct {
+	Model     string `json:"model"`
+	Name      string `json:"displayName"`
+	Hidden    bool   `json:"hidden"`
+	IsDefault bool   `json:"isDefault"`
+	Efforts   []struct {
+		Name string `json:"reasoningEffort"`
+	} `json:"supportedReasoningEfforts"`
+}
+
+func (m codexModel) efforts() []string {
+	names := make([]string, 0, len(m.Efforts))
+	for _, effort := range m.Efforts {
+		names = append(names, effort.Name)
+	}
+	return validEfforts(names)
+}
+
 func (codex) models(ctx context.Context, program, _ string) (offered, error) {
 	var answer struct {
-		Data []struct {
-			Model     string `json:"model"`
-			Name      string `json:"displayName"`
-			Hidden    bool   `json:"hidden"`
-			IsDefault bool   `json:"isDefault"`
-			Efforts   []struct {
-				Name string `json:"reasoningEffort"`
-			} `json:"supportedReasoningEfforts"`
-		} `json:"data"`
+		Data []codexModel `json:"data"`
 	}
 	if err := askCodex(ctx, program, os.TempDir(), "model/list", map[string]any{"limit": modelLimit}, &answer); err != nil {
 		return offered{auto: true}, err
@@ -105,11 +115,7 @@ func (codex) models(ctx context.Context, program, _ string) (offered, error) {
 		if model.Hidden || !modelPattern.MatchString(model.Model) || len(known.models) >= modelLimit {
 			continue
 		}
-		names := make([]string, 0, len(model.Efforts))
-		for _, effort := range model.Efforts {
-			names = append(names, effort.Name)
-		}
-		efforts := validEfforts(names)
+		efforts := model.efforts()
 		known.models = append(known.models, nodelink.AgentModel{ID: model.Model, Name: cut(visible(model.Name), nameLimit), Efforts: efforts})
 		if model.IsDefault {
 			known.efforts = efforts

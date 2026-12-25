@@ -74,6 +74,7 @@ type Executor struct {
 	queue          *heavy.Queue
 	queueProgram   string
 	news           chan struct{}
+	answering      sync.Mutex
 
 	mutex    sync.Mutex
 	wanted   []string
@@ -290,6 +291,7 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodAgentCommands:  e.commands,
 		nodelink.MethodAgentFiles:     e.files,
 		nodelink.MethodAgentAccounts:  e.listAccounts,
+		nodelink.MethodAgentAside:     e.aside,
 		nodelink.MethodAgentSkills:    e.skills,
 		nodelink.MethodAgentLoad:      e.load,
 		nodelink.MethodAgentLimit:     e.setLimit,

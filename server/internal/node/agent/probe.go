@@ -51,15 +51,27 @@ func outputOf(ctx context.Context, program string, arguments ...string) ([]byte,
 	return output[:min(len(output), probeOutput)], nil
 }
 
+type visit struct {
+	program   string
+	folder    string
+	arguments []string
+	variables []string
+	patience  time.Duration
+}
+
 func lookInto(ctx context.Context, program, folder string, arguments []string, work func(asked probe) error) error {
-	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
+	return visit{program: program, folder: folder, arguments: arguments, patience: probeTimeout}.make(ctx, work)
+}
+
+func (v visit) make(ctx context.Context, work func(asked probe) error) error {
+	ctx, cancel := context.WithTimeout(ctx, v.patience)
 	defer cancel()
-	command, err := commandFor(ctx, program, arguments)
+	command, err := commandFor(ctx, v.program, v.arguments)
 	if err != nil {
 		return err
 	}
-	command.Dir = folder
-	command.Env = environment(os.Environ(), program)
+	command.Dir = v.folder
+	command.Env = append(environment(os.Environ(), v.program), v.variables...)
 	command.WaitDelay = time.Second
 	input, err := command.StdinPipe()
 	if err != nil {
@@ -113,15 +125,21 @@ func askCodex(ctx context.Context, program, folder, method string, params, resul
 }
 
 func consultCodex(ctx context.Context, program, folder string, work func(asked probe) error) error {
-	distrust, err := codexDistrust(folder)
+	return visitCodex(ctx, visit{program: program, folder: folder, patience: probeTimeout}, nil, work)
+}
+
+func visitCodex(ctx context.Context, wanted visit, capabilities map[string]bool, work func(asked probe) error) error {
+	distrust, err := codexDistrust(wanted.folder)
 	if err != nil {
 		return err
 	}
-	return lookInto(ctx, program, folder, []string{"app-server", "--config", distrust}, func(asked probe) error {
-		err := asked.call(1, "initialize", map[string]any{
-			"clientInfo": map[string]string{"name": "tsynapse", "title": "tsynapse", "version": version.Current()},
-		}, &struct{}{})
-		if err != nil {
+	wanted.arguments = []string{"app-server", "--config", distrust}
+	hello := map[string]any{"clientInfo": map[string]string{"name": "tsynapse", "title": "tsynapse", "version": version.Current()}}
+	if capabilities != nil {
+		hello["capabilities"] = capabilities
+	}
+	return wanted.make(ctx, func(asked probe) error {
+		if err := asked.call(1, "initialize", hello, &struct{}{}); err != nil {
 			return err
 		}
 		if err := asked.write.Encode(map[string]any{"method": "initialized", "params": struct{}{}}); err != nil {
