@@ -248,6 +248,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-load': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Ask the connected computers what their agents take of the processor and the memory now */
+    readonly get: operations['get-agent-load'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-morning': {
     readonly parameters: {
       readonly query?: never;
@@ -2616,6 +2633,12 @@ export interface components {
        */
       readonly used: number;
     };
+    readonly AgentLoadList: {
+      /** @description The connected computers that offer agents and answered */
+      readonly items: readonly components['schemas']['ComputerLoad'][];
+      /** @description The connected computers that did not */
+      readonly problems: readonly components['schemas']['ComputerLoadProblem'][];
+    };
     readonly AgentMessageInputBody: {
       /** @description The ids of the uploaded pictures and files that go with the message */
       readonly attachments?: readonly string[];
@@ -3285,6 +3308,26 @@ export interface components {
       readonly unix: string;
       /** @description For a PowerShell that was opened as administrator. Options go before the last brace */
       readonly windows: string;
+    };
+    readonly ComputerLoad: {
+      /** Format: date-time */
+      readonly measuredAt: string;
+      readonly memory: components['schemas']['MemoryLoad'];
+      readonly nodeId: string;
+      readonly processor: components['schemas']['ProcessorLoad'];
+      /**
+       * Format: double
+       * @description How long the time is that the shares of the processor are the mean of. It ends at measuredAt
+       */
+      readonly seconds: number;
+      /** @description The agent sessions whose program runs there */
+      readonly sessions: readonly components['schemas']['SessionLoad'][];
+    };
+    readonly ComputerLoadProblem: {
+      readonly message: string;
+      readonly nodeId: string;
+      /** @description True when tsynapse on that computer is too old to measure */
+      readonly outdated?: boolean;
     };
     readonly Connection: {
       /** @description The relay of Tailscale that it is nearest to, like fra */
@@ -3987,12 +4030,22 @@ export interface components {
       readonly hubId: string;
       readonly login: string;
     };
-    readonly MergeProjectInputBody: {
+    readonly MemoryLoad: {
       /**
-       * Format: uuid
-       * @description The project that stays, with its name and its manager
+       * Format: int64
+       * @description Only what belongs to the agents alone, not what they share with other programs
        */
-      readonly into: string;
+      readonly agents: number;
+      /**
+       * Format: int64
+       * @description What everything else holds, without what the system can give back at once
+       */
+      readonly others: number;
+      /**
+       * Format: int64
+       * @description In bytes, like the other two
+       */
+      readonly total: number;
     };
     readonly MirrorBatch: {
       /** @description Oldest first. A text that is too long is cut. An empty list only reports the state */
@@ -4466,6 +4519,23 @@ export interface components {
       /** @description Everything the hub looks for */
       readonly kinds: readonly components['schemas']['ProblemKind'][];
     };
+    readonly ProcessorLoad: {
+      /**
+       * Format: double
+       * @description In percent of the whole computer: 100 is every processor at work
+       */
+      readonly agents: number;
+      /**
+       * Format: int64
+       * @description How many threads the processors run at once, as the system counts them
+       */
+      readonly count: number;
+      /**
+       * Format: double
+       * @description What everything else takes, in percent of the whole computer
+       */
+      readonly others: number;
+    };
     readonly Program: {
       /** @enum {string} */
       readonly arch: 'amd64' | 'arm64';
@@ -4624,6 +4694,22 @@ export interface components {
     readonly SentMessage: {
       /** @description The message waits in the hub, until the computer is back or the turn has ended */
       readonly queued: boolean;
+    };
+    readonly SessionLoad: {
+      /**
+       * Format: int64
+       * @description In bytes, with everything that the agent started
+       */
+      readonly memory: number;
+      /** Format: int64 */
+      readonly processes: number;
+      /**
+       * Format: double
+       * @description In percent of the whole computer, with everything that the agent started
+       */
+      readonly processor: number;
+      /** Format: uuid */
+      readonly sessionId: string;
     };
     readonly Settings: {
       /**
@@ -5058,6 +5144,7 @@ export type AgentHelperList = components['schemas']['AgentHelperList'];
 export type AgentHelperName = components['schemas']['AgentHelperName'];
 export type AgentHelperStep = components['schemas']['AgentHelperStep'];
 export type AgentLimit = components['schemas']['AgentLimit'];
+export type AgentLoadList = components['schemas']['AgentLoadList'];
 export type AgentMessageInputBody = components['schemas']['AgentMessageInputBody'];
 export type AgentModel = components['schemas']['AgentModel'];
 export type AgentMorning = components['schemas']['AgentMorning'];
@@ -5098,6 +5185,8 @@ export type ChangeSessionInputBody = components['schemas']['ChangeSessionInputBo
 export type ChangeTerminalInputBody = components['schemas']['ChangeTerminalInputBody'];
 export type ChooseAgentSkillsInputBody = components['schemas']['ChooseAgentSkillsInputBody'];
 export type Commands = components['schemas']['Commands'];
+export type ComputerLoad = components['schemas']['ComputerLoad'];
+export type ComputerLoadProblem = components['schemas']['ComputerLoadProblem'];
 export type Connection = components['schemas']['Connection'];
 export type CreateJobInputBody = components['schemas']['CreateJobInputBody'];
 export type CreateNoteInputBody = components['schemas']['CreateNoteInputBody'];
@@ -5143,7 +5232,7 @@ export type JobRun = components['schemas']['JobRun'];
 export type LastBackup = components['schemas']['LastBackup'];
 export type LastBeside = components['schemas']['LastBeside'];
 export type Me = components['schemas']['Me'];
-export type MergeProjectInputBody = components['schemas']['MergeProjectInputBody'];
+export type MemoryLoad = components['schemas']['MemoryLoad'];
 export type MirrorBatch = components['schemas']['MirrorBatch'];
 export type MirrorBatchItem = components['schemas']['MirrorBatchItem'];
 export type MirrorBatchOutcome = components['schemas']['MirrorBatchOutcome'];
@@ -5188,6 +5277,7 @@ export type PowerChange = components['schemas']['PowerChange'];
 export type Problem = components['schemas']['Problem'];
 export type ProblemKind = components['schemas']['ProblemKind'];
 export type ProblemList = components['schemas']['ProblemList'];
+export type ProcessorLoad = components['schemas']['ProcessorLoad'];
 export type Program = components['schemas']['Program'];
 export type ProgramList = components['schemas']['ProgramList'];
 export type Proof = components['schemas']['Proof'];
@@ -5206,6 +5296,7 @@ export type Screen = components['schemas']['Screen'];
 export type ScreenQuality = components['schemas']['ScreenQuality'];
 export type SeeSessionInputBody = components['schemas']['SeeSessionInputBody'];
 export type SentMessage = components['schemas']['SentMessage'];
+export type SessionLoad = components['schemas']['SessionLoad'];
 export type Settings = components['schemas']['Settings'];
 export type SoughtComputer = components['schemas']['SoughtComputer'];
 export type SoughtComputerList = components['schemas']['SoughtComputerList'];
@@ -5679,6 +5770,38 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentHandOverRule'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-agent-load': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description Ask only this computer */
+        readonly nodeId?: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentLoadList'];
         };
       };
       /** @description Error */

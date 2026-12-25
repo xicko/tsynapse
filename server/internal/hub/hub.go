@@ -31,6 +31,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/httpx"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/jobs"
+	"github.com/xicko/tsynapse/server/internal/load"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/nodes"
 	"github.com/xicko/tsynapse/server/internal/notes"
@@ -126,6 +127,7 @@ func (h *Hub) buildModules() []core.Module {
 		screens.New(dependencies),
 		agentsService,
 		accountsService,
+		load.New(dependencies),
 		programsService,
 		backupsService,
 		h.care,
