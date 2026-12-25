@@ -6,9 +6,12 @@ import { showFailure } from '@/hub/show-failure';
 import { withoutItem } from '@/queries/pages';
 
 import { agentKeys } from '../keys';
+import { discard } from '../voice/dictation';
+
+import { draftOf } from './composer';
 
 export function useDeleteSession({ id: sessionId }: Pick<AgentSession, 'id'>) {
-  const { api } = useHub();
+  const { api, hubUrl } = useHub();
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: agentKeys.remove(sessionId),
@@ -20,9 +23,8 @@ export function useDeleteSession({ id: sessionId }: Pick<AgentSession, 'id'>) {
       }
     },
     onSuccess: (_, goOn) => {
-      for (const queryKey of [agentKeys.recentSessions, agentKeys.archivedSessions]) {
-        queryClient.setQueriesData({ queryKey }, withoutItem(sessionId));
-      }
+      discard(`${hubUrl}/${draftOf(sessionId)}`);
+      queryClient.setQueriesData({ queryKey: agentKeys.recentSessions }, withoutItem(sessionId));
       goOn?.();
       queryClient.removeQueries({ queryKey: agentKeys.session(sessionId) });
       queryClient.removeQueries({ queryKey: agentKeys.events(sessionId) });

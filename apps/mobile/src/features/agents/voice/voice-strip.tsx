@@ -1,0 +1,160 @@
+import { Button, FieldNote, Reveal, Swap } from '@tsynapse/ui';
+import { useState, type ReactNode } from 'react';
+import { Linking } from 'react-native';
+import { Spinner, Text, View, XStack, YStack } from 'tamagui';
+
+import { LevelMeter } from './level-meter';
+import type { Note, Reason, Recording } from './recording-store';
+import type { Voice } from './use-voice';
+
+const deaf =
+  'Nothing is heard. A call or another app may be using the microphone, or it is switched off for this phone.';
+
+const reasons: Record<Reason, string> = {
+  away: 'Paused, because this page was not in front. What you said is still here.',
+  closed: 'The app was closed. What you said is still here.',
+  broken: 'The phone ended the recording. What you said until then is still here.',
+  taken_back: 'What you said is still here.',
+  wordless: 'No words were found. The recording is still here.',
+  cut: 'The phone stopped listening before the end, so no text was taken over. The recording is still here.',
+  busy: 'The speech recognition of the phone is busy. The recording is still here.',
+  no_english:
+    'The speech recognition of the phone has no English yet. The recording is still here.',
+  failed: 'The phone could not turn it into text. The recording is still here.',
+};
+
+const triesFirst = new Set<Reason>(['away', 'closed', 'broken', 'taken_back']);
+
+const notes: Record<Note, string> = {
+  impossible:
+    'Speaking needs Android 13 or newer with speech recognition on the phone itself. The microphone of your keyboard works here.',
+  needs_english:
+    'Your voice stays on this phone, so it needs English for its speech recognition. It is downloaded once. Until then the microphone of your keyboard works.',
+  refused: 'tsynapse may not use the microphone. Press the microphone to be asked again.',
+  blocked: 'tsynapse may not use the microphone. You can allow it in the settings of this phone.',
+};
+
+function clock(seconds: number): string {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+function Words({ children }: { readonly children: ReactNode }) {
+  return (
+    <Text aria-live="polite" fontSize="$2" color="$color">
+      {children}
+    </Text>
+  );
+}
+
+function RecordingPart({ voice }: { readonly voice: Voice }) {
+  const { doing, recording, finish, cancel } = voice;
+  const now =
+    doing?.name === 'recording'
+      ? doing
+      : { seconds: Math.floor((recording?.millis ?? 0) / 1_000), isDeaf: false };
+  const isOff = doing?.name !== 'recording';
+  return (
+    <YStack gap="$2" role="group" aria-label="Recording">
+      <XStack items="center" gap="$2" minH={44}>
+        <Text role="timer" minW={44} fontVariant={['tabular-nums']} color="$color">
+          {clock(now.seconds)}
+        </Text>
+        <View flex={1}>
+          <LevelMeter />
+        </View>
+        <Button aria-label="Cancel the recording" disabled={isOff} onPress={cancel}>
+          Cancel
+        </Button>
+        <Button aria-label="Stop the recording" disabled={isOff} onPress={finish}>
+          Stop
+        </Button>
+      </XStack>
+      <FieldNote hint={now.isDeaf ? deaf : undefined} />
+    </YStack>
+  );
+}
+
+function RecognizingPart({ voice }: { readonly voice: Voice }) {
+  return (
+    <XStack items="center" gap="$2" minH={44}>
+      <Spinner size="small" color="$textMuted" />
+      <View flex={1}>
+        <Words>Turning it into text…</Words>
+      </View>
+      <Button aria-label="Cancel the recording" onPress={voice.cancel}>
+        Cancel
+      </Button>
+    </XStack>
+  );
+}
+
+type KeptPartProps = { readonly voice: Voice; readonly recording: Recording };
+
+function KeptPart({ voice, recording: { reason, millis } }: KeptPartProps) {
+  const length = millis > 0 ? ` ${clock(Math.floor(millis / 1_000))}` : '';
+  return (
+    <YStack gap="$2" role="group" aria-label={`Kept recording${length}`}>
+      <Words>{reasons[reason]}</Words>
+      <XStack gap="$2" flexWrap="wrap" justify="flex-end">
+        <Button aria-label="Delete the recording" onPress={voice.cancel}>
+          Delete
+        </Button>
+        <Button aria-label="Go on recording" onPress={voice.speak}>
+          Go on
+        </Button>
+        <Button onPress={voice.turnIntoText}>
+          {triesFirst.has(reason) ? 'Turn into text' : 'Try again'}
+        </Button>
+      </XStack>
+    </YStack>
+  );
+}
+
+function NotePart({ voice, note }: { readonly voice: Voice; readonly note: Note }) {
+  const [isLoading, setLoading] = useState(false);
+  const load = async () => {
+    setLoading(true);
+    await voice.getEnglish();
+    setLoading(false);
+  };
+  return (
+    <YStack gap="$2">
+      <Words>{notes[note]}</Words>
+      <XStack gap="$2" flexWrap="wrap" justify="flex-end">
+        <Button onPress={voice.closeNote}>
+          {note === 'needs_english' || note === 'blocked' ? 'Not now' : 'OK'}
+        </Button>
+        {note === 'needs_english' ? (
+          <Button busy={isLoading} onPress={() => void load()}>
+            Get English
+          </Button>
+        ) : null}
+        {note === 'blocked' ? (
+          <Button onPress={() => void Linking.openSettings()}>Open settings</Button>
+        ) : null}
+      </XStack>
+    </YStack>
+  );
+}
+
+function partOf(voice: Voice): { readonly at: string; readonly part: ReactNode } | undefined {
+  const { doing, note, recording } = voice;
+  if (note) return { at: note, part: <NotePart voice={voice} note={note} /> };
+  if (!recording || (doing?.name === 'starting' && doing.isNew)) return undefined;
+  if (doing && doing.name !== 'recognizing') {
+    return { at: 'recording', part: <RecordingPart voice={voice} /> };
+  }
+  if (doing) {
+    return { at: 'recognizing', part: <RecognizingPart voice={voice} /> };
+  }
+  return { at: 'kept', part: <KeptPart voice={voice} recording={recording} /> };
+}
+
+export function VoiceStrip({ voice }: { readonly voice: Voice }) {
+  const shown = partOf(voice);
+  return (
+    <Reveal open={shown !== undefined} follows inGap="$2">
+      {shown ? <Swap at={shown.at}>{shown.part}</Swap> : null}
+    </Reveal>
+  );
+}

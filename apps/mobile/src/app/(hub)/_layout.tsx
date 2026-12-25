@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WaitingChanges } from '@/changes/waiting-changes';
 import { ConnectionWatch } from '@/events/connection-watch';
 import { NewRequestWatch } from '@/features/agents/approvals/new-requests';
+import { LeftRecordings } from '@/features/agents/voice/left-recordings';
 import { ConnectScreen } from '@/features/connect/connect-screen';
 import { OwnBattery } from '@/features/devices/own-battery';
 import { DropAnywhere } from '@/features/files/drop-anywhere/drop-anywhere';
@@ -68,6 +69,7 @@ export default function HubLayout() {
           <SheetProvider>
             <TransferRunner />
             <NoteRunner />
+            <LeftRecordings />
             <ConnectionWatch>
               <WithSidebar>
                 <Stack

@@ -1,6 +1,8 @@
-import { useEffect, useId, useState } from 'react';
+import type { AgentSession } from '@tsynapse/api';
+import { useId, useState } from 'react';
 import { Platform, type LayoutChangeEvent } from 'react-native';
 
+import { placeCaret, rememberCaret, usePlacedCaret } from '@/drafts/caret-store';
 import { useDraft } from '@/drafts/use-draft';
 
 import { caretIn, type ChangeEvent } from './caret-in';
@@ -15,30 +17,17 @@ const hasKeys = Platform.OS === 'web';
 type Selection = { readonly start: number; readonly end: number };
 type SelectionEvent = { readonly nativeEvent: { readonly selection: Selection } };
 
-function usePlacedCaret() {
-  const [placed, setPlaced] = useState<Selection>();
-  useEffect(() => {
-    if (!placed) return undefined;
-    const timer = setTimeout(() => setPlaced(undefined), 0);
-    return () => clearTimeout(timer);
-  }, [placed]);
-  return { placed, place: (caret: number) => setPlaced({ start: caret, end: caret }) };
-}
-
-export function useSuggestions(
-  where: SuggestionPlace | undefined,
-  draftName: string,
-  initial?: string,
-) {
-  const { text, setText } = useDraft(draftName, initial);
+export function useSuggestions(session: AgentSession, draftName: string) {
+  const { key, text, setText } = useDraft(draftName);
   const [caret, setCaret] = useState(0);
   const [isFocused, setFocused] = useState(false);
   const [dismissedAt, setDismissedAt] = useState<number>();
   const [marked, setMarked] = useState({ query: '', index: 0 });
   const [fieldHeight, setFieldHeight] = useState(0);
-  const { placed, place } = usePlacedCaret();
+  const placed = usePlacedCaret(key);
   const listId = useId();
 
+  if (placed && placed.end !== caret) setCaret(placed.end);
   const token = isFocused ? tokenAt(text, caret) : undefined;
   if (dismissedAt !== undefined && isFocused && token?.start !== dismissedAt) {
     setDismissedAt(undefined);
@@ -53,8 +42,7 @@ export function useSuggestions(
     if (!token) return;
     const written = complete(text, token, insert);
     setText(written.text);
-    setCaret(written.caret);
-    place(written.caret);
+    placeCaret(key, written.caret);
   };
 
   const mark = (at: number) => {
@@ -92,7 +80,10 @@ export function useSuggestions(
     onFocus: () => setFocused(true),
     onBlur: () => setFocused(false),
     onChange: (event: ChangeEvent) => setCaret((before) => caretIn(event) ?? before),
-    onSelectionChange: ({ nativeEvent }: SelectionEvent) => setCaret(nativeEvent.selection.end),
+    onSelectionChange: ({ nativeEvent: { selection } }: SelectionEvent) => {
+      setCaret(selection.end);
+      rememberCaret(key, selection.end);
+    },
     ...(placed ? { selection: placed } : {}),
     ...asCombobox,
   };

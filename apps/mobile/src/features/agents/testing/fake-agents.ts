@@ -19,6 +19,7 @@ import { savedSeen, useSeenStore } from '../overview/seen-store';
 import { savedWhen, useWhenStore } from '../queue/when-store';
 import { savedStarts, useLastStartStore } from '../start/last-start-store';
 import { useUnfoldedStore } from '../text/unfolded-store';
+import { savedRecordings, useRecordingStore } from '../voice/recording-store';
 
 type Query = FakeRequest['query'];
 
@@ -189,6 +190,7 @@ export function installFakeAgents() {
     useLastLookStore.setState({ looks: savedLooks() });
     useWhenStore.setState({ wanted: savedWhen() });
     useUnfoldedStore.setState(useUnfoldedStore.getInitialState(), true);
+    useRecordingStore.setState({ byDraft: savedRecordings(), doing: {}, notes: {} });
 
     hub.answer('get', '/settings', {
       alertsEnabled: true,

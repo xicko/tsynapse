@@ -16,6 +16,9 @@ import { hasEnded } from '../overview/arrange-sessions';
 import { useWhen, WhenChoice } from '../queue/when-choice';
 import { SettingsLine } from '../steering/settings-line';
 import { useSuggestionField } from '../suggestions/suggestion-area';
+import { MicrophoneButton } from '../voice/microphone-button';
+import { offersVoice, useVoice } from '../voice/use-voice';
+import { VoiceStrip } from '../voice/voice-strip';
 
 import { Failure } from './failure';
 import { useSendMessage } from './session-queries';
@@ -47,6 +50,7 @@ export function Composer({ session, computer }: ComposerProps) {
   const { field, takesKey, onLayout } = useSuggestionField();
   const ended = hasEnded(session);
   const choice = useWhen(session);
+  const voice = useVoice(draftOf(session.id));
   const blank = text.trim() === '' && attachments.isEmpty && comments.length === 0;
   const isReady = !blank && attachments.isUploaded;
 
@@ -77,6 +81,7 @@ export function Composer({ session, computer }: ComposerProps) {
       />
       <CommentStrip comments={comments} onRemove={remove} />
       <WhenChoice computer={computer} choice={choice} />
+      <VoiceStrip voice={voice} />
       <YStack gap="$2" onLayout={onLayout}>
         <XStack gap="$2" items="flex-end">
           <StopButton session={session} turn={turn} ending={ending} />
@@ -85,7 +90,7 @@ export function Composer({ session, computer }: ComposerProps) {
             <MultilineField
               label="Message to the agent"
               labelShown={false}
-              placeholder={ended ? 'Send a message to go on' : 'Message'}
+              placeholder={ended ? 'Message to go on' : 'Message'}
               value={text}
               onChangeText={setText}
               onSubmit={send}
@@ -93,8 +98,10 @@ export function Composer({ session, computer }: ComposerProps) {
               maxLength={messageLimit - size}
               minH={44}
               tallest={160}
+              {...(offersVoice ? { pr: 44 } : {})}
               {...field}
             />
+            {offersVoice ? <MicrophoneButton voice={voice} /> : null}
           </View>
           <SquareButton
             label="Send the message"
