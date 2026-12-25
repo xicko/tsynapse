@@ -85,15 +85,16 @@ func TestAnOwnerAtTheComputerGetsRoom(t *testing.T) {
 
 func TestAPausedAgentGoesOnWhereItWas(t *testing.T) {
 	t.Parallel()
+	const idle = 3 * time.Second
 	for _, name := range names {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			b := startBench(t, limited(func(executor *Executor) { executor.timing.idle = 700 * time.Millisecond }))
+			b := startBench(t, limited(func(executor *Executor) { executor.timing.idle = idle }))
 			folder := b.computer.Folder("app")
-			resting := b.start(b.request(name, b.computer.Folder("calm"), "say done"))
-			b.waitForState(resting, stateIdle)
 			working := b.start(b.request(name, folder, "children\nrun while [ ! -e "+filepath.Join(folder, "go")+" ]; do :; done\nsay finished"))
 			agenttest.Children(t, folder)
+			resting := b.start(b.request(name, b.computer.Folder("calm"), "say done"))
+			b.waitForState(resting, stateIdle)
 			if told := b.limit(at(0)); told.Percent != 0 {
 				t.Fatalf("the limit is %+v", told)
 			}
@@ -104,7 +105,7 @@ func TestAPausedAgentGoesOnWhereItWas(t *testing.T) {
 				t.Fatal(err)
 			}
 			agenttest.Write(t, filepath.Join(folder, "go"), "")
-			time.Sleep(1500 * time.Millisecond)
+			time.Sleep(idle + time.Second)
 			for _, sessionID := range []string{resting, working} {
 				if b.executor.find(sessionID) == nil {
 					t.Fatalf("session %s ended during the pause", sessionID)
