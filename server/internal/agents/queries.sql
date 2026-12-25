@@ -633,3 +633,20 @@ WHERE updated_at >= sqlc.arg('since') AND (
 )
 ORDER BY updated_at DESC, id DESC
 LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: ListAgentSkillsOff :many
+SELECT skill FROM agent_skills_off WHERE node_id = $1 ORDER BY skill LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: TurnAgentSkillsOff :exec
+INSERT INTO agent_skills_off (node_id, skill)
+SELECT sqlc.arg('node_id'), unnest(sqlc.arg('skills')::text[])
+ON CONFLICT DO NOTHING;
+
+-- name: TurnAgentSkillsOn :exec
+DELETE FROM agent_skills_off WHERE node_id = sqlc.arg('node_id') AND skill = ANY(sqlc.arg('skills')::text[]);
+
+-- name: GetLastAgentRoom :one
+SELECT room_size FROM agent_sessions
+WHERE provider = sqlc.arg('provider') AND room_size > 0
+ORDER BY node_id = sqlc.arg('node_id') DESC, updated_at DESC
+LIMIT 1;

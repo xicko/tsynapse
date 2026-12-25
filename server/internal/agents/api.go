@@ -255,6 +255,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	s.registerChanges(api)
 	s.registerWorktrees(api)
 	s.registerHandOver(api)
+	s.registerSkills(api)
 	s.registerMorning(api)
 	huma.Register(api, uploadOperation(), s.uploadAttachment)
 	huma.Register(api, attachmentOperation(), s.getAttachmentContent)

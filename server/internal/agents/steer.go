@@ -220,6 +220,10 @@ func (s *Service) failStart(ctx context.Context, session store.AgentSession, pro
 
 func (s *Service) launch(ctx context.Context, session store.AgentSession, asked request) (store.AgentSession, error) {
 	asked.planning, asked.worktree = session.Plan == planWanted, worktreeFor(session)
+	skillsOff, err := s.skillsOff(ctx, session.NodeID)
+	if err != nil {
+		return session, err
+	}
 	timeout := startTimeout
 	if asked.worktree != nil {
 		timeout += makingTimeout
@@ -243,6 +247,7 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 		Plans:          asked.planning,
 		DeviceID:       session.NodeID,
 		Worktree:       asked.worktree,
+		SkillsOff:      skillsOff,
 	})
 	if err != nil {
 		if mayHaveStarted(err) && !isUnlaunched(session) {

@@ -254,6 +254,7 @@ func TestCommandsAndFilesComeFromTheFolderOfTheSession(t *testing.T) {
 	var commandsOf nodelink.AgentCommandsWanted
 	var filesOf nodelink.AgentFilesWanted
 	commands, files := "/agent-sessions/"+id+"/commands", "/agent-sessions/"+id+"/files"
+	coretest.WantStatus(t, b.choose(workshop, map[string]bool{"loud": false}), http.StatusNoContent)
 	coretest.WantStatus(t, b.phone.Get(commands).Code, http.StatusServiceUnavailable)
 	coretest.WantStatus(t, b.phone.Get(files).Code, http.StatusServiceUnavailable)
 	b.fixture.Nodes.Handlers[nodelink.MethodAgentCommands] = func(_ string, parameters any) (any, error) {
@@ -274,7 +275,7 @@ func TestCommandsAndFilesComeFromTheFolderOfTheSession(t *testing.T) {
 	if list := coretest.Decode[AgentFileList](t, response.Body.Bytes()); !list.Complete || !slices.Equal(list.Items, []AgentFile{{Path: "a.go", Insert: "@a.go"}, {Path: "b.go", Insert: "@b.go"}}) {
 		t.Fatalf("the files are %+v", list)
 	}
-	if commandsOf != (nodelink.AgentCommandsWanted{Provider: "claude", Directory: "/work/app"}) || filesOf != (nodelink.AgentFilesWanted{Provider: "claude", Directory: "/work/app", Query: ".go", Limit: 2}) {
+	if !reflect.DeepEqual(commandsOf, nodelink.AgentCommandsWanted{Provider: "claude", Directory: "/work/app", SkillsOff: []string{"loud"}}) || filesOf != (nodelink.AgentFilesWanted{Provider: "claude", Directory: "/work/app", Query: ".go", Limit: 2}) {
 		t.Fatalf("the node was asked %+v and %+v", commandsOf, filesOf)
 	}
 	coretest.WantStatus(t, b.phone.Get("/agent-sessions/0190a1b2-0000-7000-8000-000000000000/files").Code, http.StatusNotFound)
@@ -285,10 +286,12 @@ func TestCommandsAndFilesForTheFirstPromptComeFromTheChosenFolder(t *testing.T) 
 	t.Parallel()
 	b := newBench(t)
 	place := "?nodeId=" + workshop + "&provider=codex&directory=%2Fwork%2Fmy%20shop"
+	coretest.WantStatus(t, b.choose(workshop, map[string]bool{"loud": false}), http.StatusNoContent)
 	coretest.WantStatus(t, b.phone.Get("/agent-commands"+place).Code, http.StatusServiceUnavailable)
 	coretest.WantStatus(t, b.phone.Get("/agent-files"+place).Code, http.StatusServiceUnavailable)
 	b.fixture.Nodes.Handlers[nodelink.MethodAgentCommands] = func(nodeID string, parameters any) (any, error) {
-		if wanted := (nodelink.AgentCommandsWanted{Provider: "codex", Directory: "/work/my shop"}); nodeID != workshop || parameters != wanted {
+		wanted := nodelink.AgentCommandsWanted{Provider: "codex", Directory: "/work/my shop", SkillsOff: []string{"loud"}}
+		if nodeID != workshop || !reflect.DeepEqual(parameters, wanted) {
 			t.Errorf("%s was asked for %+v", nodeID, parameters)
 		}
 		return nodelink.AgentCommands{Commands: []nodelink.AgentCommand{{Name: "review", Insert: "$review"}}}, nil

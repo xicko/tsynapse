@@ -83,8 +83,12 @@ func (s *Service) listCommands(ctx context.Context, input *PathInput) (*core.Out
 }
 
 func (s *Service) listPlaceCommands(ctx context.Context, place *AgentPlaceInput) (*core.Output[AgentCommandList], error) {
+	skillsOff, err := s.skillsOff(ctx, place.NodeID)
+	if err != nil {
+		return nil, err
+	}
 	var answer nodelink.AgentCommands
-	wanted := nodelink.AgentCommandsWanted{Provider: place.Provider, Directory: place.Directory}
+	wanted := nodelink.AgentCommandsWanted{Provider: place.Provider, Directory: place.Directory, SkillsOff: skillsOff}
 	if err := s.call(ctx, listTimeout, place.NodeID, nodelink.MethodAgentCommands, wanted, &answer); err != nil {
 		return nil, core.NodeError(err)
 	}

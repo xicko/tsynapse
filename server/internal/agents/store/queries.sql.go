@@ -989,6 +989,25 @@ func (q *Queries) GetAgentSession(ctx context.Context, id uuid.UUID) (AgentSessi
 	return i, err
 }
 
+const getLastAgentRoom = `-- name: GetLastAgentRoom :one
+SELECT room_size FROM agent_sessions
+WHERE provider = $1 AND room_size > 0
+ORDER BY node_id = $2 DESC, updated_at DESC
+LIMIT 1
+`
+
+type GetLastAgentRoomParams struct {
+	Provider string
+	NodeID   string
+}
+
+func (q *Queries) GetLastAgentRoom(ctx context.Context, arg GetLastAgentRoomParams) (int64, error) {
+	row := q.db.QueryRow(ctx, getLastAgentRoom, arg.Provider, arg.NodeID)
+	var room_size int64
+	err := row.Scan(&room_size)
+	return room_size, err
+}
+
 const getRepeatedAgentMessage = `-- name: GetRepeatedAgentMessage :one
 SELECT id, session_id, request_key, body, digest, status, created_by, login, tags, created_at, attachments, after_turn, revision, edited_until FROM agent_messages WHERE created_by = $1 AND request_key = $2
 `
@@ -1911,6 +1930,35 @@ func (q *Queries) ListAgentSessionsWithOldOutput(ctx context.Context, changedBef
 			return nil, err
 		}
 		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAgentSkillsOff = `-- name: ListAgentSkillsOff :many
+SELECT skill FROM agent_skills_off WHERE node_id = $1 ORDER BY skill LIMIT $2::bigint
+`
+
+type ListAgentSkillsOffParams struct {
+	NodeID   string
+	RowLimit int64
+}
+
+func (q *Queries) ListAgentSkillsOff(ctx context.Context, arg ListAgentSkillsOffParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, listAgentSkillsOff, arg.NodeID, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var skill string
+		if err := rows.Scan(&skill); err != nil {
+			return nil, err
+		}
+		items = append(items, skill)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -3968,6 +4016,36 @@ UPDATE agent_sessions SET archived = false WHERE id = $1 AND archived
 
 func (q *Queries) TakeAgentSessionFromArchive(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, takeAgentSessionFromArchive, id)
+	return err
+}
+
+const turnAgentSkillsOff = `-- name: TurnAgentSkillsOff :exec
+INSERT INTO agent_skills_off (node_id, skill)
+SELECT $1, unnest($2::text[])
+ON CONFLICT DO NOTHING
+`
+
+type TurnAgentSkillsOffParams struct {
+	NodeID string
+	Skills []string
+}
+
+func (q *Queries) TurnAgentSkillsOff(ctx context.Context, arg TurnAgentSkillsOffParams) error {
+	_, err := q.db.Exec(ctx, turnAgentSkillsOff, arg.NodeID, arg.Skills)
+	return err
+}
+
+const turnAgentSkillsOn = `-- name: TurnAgentSkillsOn :exec
+DELETE FROM agent_skills_off WHERE node_id = $1 AND skill = ANY($2::text[])
+`
+
+type TurnAgentSkillsOnParams struct {
+	NodeID string
+	Skills []string
+}
+
+func (q *Queries) TurnAgentSkillsOn(ctx context.Context, arg TurnAgentSkillsOnParams) error {
+	_, err := q.db.Exec(ctx, turnAgentSkillsOn, arg.NodeID, arg.Skills)
 	return err
 }
 

@@ -627,21 +627,22 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
-  readonly '/announcements': {
+  readonly '/agent-skills': {
     readonly parameters: {
       readonly query?: never;
       readonly header?: never;
       readonly path?: never;
       readonly cookie?: never;
     };
-    /** List the push messages that no other list has, such as device alerts and problems, so that a computer can show them, as long as they are useful, newest first */
-    readonly get: operations['list-announcements'];
+    /** List the skills of the owner on a node, which its Codex sessions get */
+    readonly get: operations['list-agent-skills'];
     readonly put?: never;
     readonly post?: never;
     readonly delete?: never;
     readonly options?: never;
     readonly head?: never;
-    readonly patch?: never;
+    /** Choose which skills of a node its next Codex sessions get */
+    readonly patch: operations['choose-agent-skills'];
     readonly trace?: never;
   };
   readonly '/audit-entries': {
@@ -2779,6 +2780,49 @@ export interface components {
     readonly AgentSessionList: {
       readonly items: readonly components['schemas']['AgentSession'][];
     };
+    readonly AgentSkill: {
+      /** @description What the skill says about itself, as plain text */
+      readonly about?: string;
+      /** @description The next session gets it */
+      readonly enabled: boolean;
+      /** @description It names hooks, which only Claude Code runs */
+      readonly hooks: boolean;
+      /** @description The name of its folder */
+      readonly id: string;
+      /**
+       * @description Why no session gets it, whatever the owner chose: its file or its name cannot be used, it says nothing about itself, only the owner may call it, it holds more skills inside, or another skill has this name
+       * @enum {string}
+       */
+      readonly leftOut?:
+        'unreadable' | 'name' | 'no_description' | 'owner_only' | 'nested' | 'taken';
+      readonly name: string;
+      /** @description The folder holds more than the computer looked at, so it is larger */
+      readonly partial?: boolean;
+      /** @description It holds files that can run */
+      readonly scripts: boolean;
+      /** Format: int64 */
+      readonly sizeBytes: number;
+      /**
+       * Format: int64
+       * @description About how much room it takes in the list of skills that the agent reads
+       */
+      readonly tokens: number;
+    };
+    readonly AgentSkillList: {
+      /** @description False when the computer has more skills than it could look at */
+      readonly complete: boolean;
+      readonly items: readonly components['schemas']['AgentSkill'][];
+      /**
+       * @description Why there is nothing to choose: the computer has no Codex, its Codex takes no skills from others, or the folder cannot be read
+       * @enum {string}
+       */
+      readonly obstacle?: 'no_codex' | 'old_codex' | 'unreadable';
+      /**
+       * Format: int64
+       * @description About how many tokens Codex keeps for its list of skills, which is 2 percent of the conversation size that its last session told. Missing before the first one
+       */
+      readonly room?: number;
+    };
     readonly AgentTarget: {
       readonly directory: string;
       /** @description One of the efforts that the agent offers for the model. Without it the agent decides */
@@ -3043,6 +3087,12 @@ export interface components {
     readonly ChangeTerminalInputBody: {
       /** @description Only for a terminal that shows a tmux session */
       readonly tmux: components['schemas']['TmuxStruct'];
+    };
+    readonly ChooseAgentSkillsInputBody: {
+      /** @description Changes only the skills that it names, by their id. It counts from the next start of an agent */
+      readonly enabled: {
+        readonly [key: string]: boolean;
+      };
     };
     readonly Commands: {
       /** @description For a shell on Linux or macOS. Options follow after ' -s -- ' */
@@ -4819,6 +4869,8 @@ export type AgentRoom = components['schemas']['AgentRoom'];
 export type AgentSearchHit = components['schemas']['AgentSearchHit'];
 export type AgentSession = components['schemas']['AgentSession'];
 export type AgentSessionList = components['schemas']['AgentSessionList'];
+export type AgentSkill = components['schemas']['AgentSkill'];
+export type AgentSkillList = components['schemas']['AgentSkillList'];
 export type AgentTarget = components['schemas']['AgentTarget'];
 export type AgentTask = components['schemas']['AgentTask'];
 export type AgentTasks = components['schemas']['AgentTasks'];
@@ -4840,6 +4892,7 @@ export type ChangeHandOverRuleInputBody = components['schemas']['ChangeHandOverR
 export type ChangePowerInputBody = components['schemas']['ChangePowerInputBody'];
 export type ChangeSessionInputBody = components['schemas']['ChangeSessionInputBody'];
 export type ChangeTerminalInputBody = components['schemas']['ChangeTerminalInputBody'];
+export type ChooseAgentSkillsInputBody = components['schemas']['ChooseAgentSkillsInputBody'];
 export type Commands = components['schemas']['Commands'];
 export type Connection = components['schemas']['Connection'];
 export type CreateJobInputBody = components['schemas']['CreateJobInputBody'];
@@ -6340,13 +6393,10 @@ export interface operations {
       };
     };
   };
-  readonly 'list-announcements': {
+  readonly 'list-agent-skills': {
     readonly parameters: {
-      readonly query?: {
-        /** @description How many items to return */
-        readonly limit?: number;
-        /** @description The nextCursor of the previous page */
-        readonly cursor?: string;
+      readonly query: {
+        readonly nodeId: string;
       };
       readonly header?: never;
       readonly path?: never;
@@ -6357,11 +6407,45 @@ export interface operations {
       /** @description OK */
       readonly 200: {
         headers: {
+          readonly 'Cache-Control'?: string;
           readonly [name: string]: unknown;
         };
         content: {
-          readonly 'application/json': components['schemas']['PageAnnouncement'];
+          readonly 'application/json': components['schemas']['AgentSkillList'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'choose-agent-skills': {
+    readonly parameters: {
+      readonly query: {
+        readonly nodeId: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ChooseAgentSkillsInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {
