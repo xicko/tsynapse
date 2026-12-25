@@ -40,15 +40,23 @@ func (s *Service) locked(ctx context.Context, sessionID uuid.UUID, work func(ctx
 	defer cancel()
 	return pgx.BeginFunc(ctx, s.database, func(tx pgx.Tx) error {
 		queries := s.queries.WithTx(tx)
-		session, err := queries.LockAgentSession(ctx, sessionID)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return errUnknownSession
-		}
+		session, err := lockSession(ctx, queries, sessionID)
 		if err != nil {
-			return fmt.Errorf("lock an agent session: %w", err)
+			return err
 		}
 		return work(ctx, queries, session)
 	})
+}
+
+func lockSession(ctx context.Context, queries *store.Queries, sessionID uuid.UUID) (store.AgentSession, error) {
+	session, err := queries.LockAgentSession(ctx, sessionID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return store.AgentSession{}, errUnknownSession
+	}
+	if err != nil {
+		return store.AgentSession{}, fmt.Errorf("lock an agent session: %w", err)
+	}
+	return session, nil
 }
 
 func (s *Service) change(ctx context.Context, sessionID uuid.UUID, apply func(ctx context.Context, made *change) error) (store.AgentSession, error) {
@@ -219,6 +227,9 @@ func (s *Service) announce(ctx context.Context, made *change) {
 	}
 	if made.touched && isTurnOver(made.session) {
 		ring(s.promptsMoved)
+	}
+	if made.touched && made.session.ChainID != nil {
+		ring(s.projectsMoved)
 	}
 	if made.touched || made.arrived {
 		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID})

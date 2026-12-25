@@ -24,4 +24,5 @@ type AgentPlace struct {
 	Kind   string `json:"kind"`
 	Main   string `json:"main,omitempty"`
 	Remote string `json:"remote,omitempty"`
+	Apart  bool   `json:"apart,omitempty"`
 }

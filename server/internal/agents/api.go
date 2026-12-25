@@ -86,6 +86,10 @@ type AgentSession struct {
 	Tasks       *AgentTasks       `json:"tasks,omitempty" doc:"The list of tasks that the agent keeps for itself. Missing without one, and from an older computer. A finished list is gone with the next turn"`
 	HandOver    *AgentHandOver    `json:"handOver,omitempty" doc:"What happens at a usage limit, and the sessions that share the task because of one"`
 	Worktree    *AgentWorktree    `json:"worktree,omitempty" doc:"The Git worktree of its own in which the agent works, instead of in the folder"`
+
+	ProjectID string `json:"projectId,omitempty" format:"uuid" doc:"The project that the session belongs to. Missing for a moment after an update of the hub"`
+	Role      string `json:"role,omitempty" enum:"manager,worker" doc:"What the session is in its project. Missing for another conversation"`
+	Moved     bool   `json:"moved,omitempty" doc:"The owner moved it to this project, whatever folder it works in"`
 }
 
 type AgentSessionList struct {
@@ -113,6 +117,7 @@ type StartAgentsInput struct {
 		Attachments []string `json:"attachments,omitempty" nullable:"false" maxItems:"20" uniqueItems:"true" doc:"The ids of the uploaded pictures and files that go with the prompt"`
 
 		PlanFirst bool `json:"planFirst,omitempty" doc:"The agent changes nothing before its plan is approved. Not together with read_only"`
+		AsManager bool `json:"asManager,omitempty" doc:"The session becomes the manager of its project. Without it that happens only when the project has no manager, or one that ended"`
 	}
 }
 
@@ -123,6 +128,8 @@ type ListInput struct {
 	Order   string `query:"order" enum:"started,updated" default:"started" doc:"What comes first: the session that started last or the one that changed last, after the pinned ones. A session that changes between two pages can appear on both"`
 
 	Archived bool `query:"archived" doc:"Only what is in the archive. Without this the archive is left out"`
+
+	ProjectID string `query:"projectId" format:"uuid" doc:"Only the sessions of this project"`
 }
 
 type PathInput struct {
@@ -216,11 +223,15 @@ type AgentApproval struct {
 	Answers   []AgentAnswer   `json:"answers,omitempty" nullable:"false" doc:"One for each question"`
 
 	Helper *AgentHelperName `json:"helper,omitempty" doc:"The helper that asks. Missing when the agent itself does"`
+
+	ProjectID string `json:"projectId,omitempty" format:"uuid" doc:"The project of the session that asks"`
+	Role      string `json:"role,omitempty" enum:"manager,worker" doc:"What that session is in its project"`
 }
 
 type ApprovalsInput struct {
 	core.PageInput
-	Status string `query:"status" enum:"pending,allowed,denied,expired"`
+	Status    string `query:"status" enum:"pending,allowed,denied,expired"`
+	ProjectID string `query:"projectId" format:"uuid" doc:"Only what the sessions of this project ask"`
 }
 
 type ApprovalPathInput struct {
@@ -261,6 +272,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	s.registerChanges(api)
 	s.registerWorktrees(api)
 	s.registerHandOver(api)
+	s.registerProjects(api)
 	s.registerSkills(api)
 	s.registerMorning(api)
 	huma.Register(api, uploadOperation(), s.uploadAttachment)

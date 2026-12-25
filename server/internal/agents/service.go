@@ -66,6 +66,7 @@ type Service struct {
 	absences      *absences
 	deliveries    chan struct{}
 	promptsMoved  chan struct{}
+	projectsMoved chan struct{}
 	careful       sync.Map
 	queues        sync.Map
 	withheld      sync.Map
@@ -94,6 +95,7 @@ func New(dependencies core.Dependencies) *Service {
 		absences:      newAbsences(),
 		deliveries:    make(chan struct{}, 1),
 		promptsMoved:  make(chan struct{}, 1),
+		projectsMoved: make(chan struct{}, 1),
 		live:          newLiveViews(),
 		mayUse:        dependencies.StillAllows,
 	}
@@ -106,6 +108,7 @@ func (s *Service) Run(ctx context.Context) error {
 	group.Go(func() { s.deliver(ctx) })
 	group.Go(func() { s.forgetOld(ctx) })
 	group.Go(func() { s.watchMornings(ctx) })
+	group.Go(func() { s.keepPlaced(ctx) })
 	ticker, silences := time.NewTicker(sweepInterval), time.NewTicker(silenceInterval)
 	defer ticker.Stop()
 	defer silences.Stop()

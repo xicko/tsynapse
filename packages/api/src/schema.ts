@@ -265,6 +265,58 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-projects': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the projects that agents work on, the pinned ones first and then the last changed */
+    readonly get: operations['list-agent-projects'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-projects/{projectId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Read a project */
+    readonly get: operations['get-agent-project'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    /** Rename or hide a project, or choose its manager */
+    readonly patch: operations['change-agent-project'];
+    readonly trace?: never;
+  };
+  readonly '/agent-projects/{projectId}/merge': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Join a project with another one, which gets its sessions and folders */
+    readonly post: operations['merge-agent-project'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-providers': {
     readonly parameters: {
       readonly query?: never;
@@ -2202,10 +2254,20 @@ export interface components {
        * @enum {string}
        */
       readonly kind?: 'permission' | 'question' | 'plan';
+      /**
+       * Format: uuid
+       * @description The project of the session that asks
+       */
+      readonly projectId?: string;
       readonly questions?: readonly components['schemas']['AgentQuestion'][];
       readonly reason?: string;
       /** @description True when a yes can also cover exactly the same command until the program of the session ends */
       readonly repeatable?: boolean;
+      /**
+       * @description What that session is in its project
+       * @enum {string}
+       */
+      readonly role?: 'manager' | 'worker';
       /** Format: uuid */
       readonly sessionId: string;
       /** @enum {string} */
@@ -2311,6 +2373,23 @@ export interface components {
     };
     readonly AgentCommandList: {
       readonly items: readonly components['schemas']['AgentCommand'][];
+    };
+    readonly AgentCount: {
+      /**
+       * Format: int64
+       * @description How many of them work now, wait for an answer, or go on by themselves
+       */
+      readonly atWork: number;
+      /**
+       * Format: int64
+       * @description Without the archived ones
+       */
+      readonly total: number;
+      /**
+       * Format: int64
+       * @description How many of the others rest and did something since a device of the owner showed them last
+       */
+      readonly unseen?: number;
     };
     readonly AgentEvent: {
       /** @description One line: the command, the path in the folder of the session, or what was looked for */
@@ -2580,6 +2659,61 @@ export interface components {
        */
       readonly working: number;
     };
+    readonly AgentProject: {
+      /** @description Where the sessions of the project work, those with an agent at work first */
+      readonly computers: readonly components['schemas']['AgentProjectComputer'][];
+      /** @description Not in the list, until the owner starts a session in it or shows it again */
+      readonly hidden?: boolean;
+      /** Format: uuid */
+      readonly id: string;
+      /**
+       * @description A Git repository, a folder without one, or a single session in a folder with several repositories. Nothing can be moved to the last
+       * @enum {string}
+       */
+      readonly kind: 'repository' | 'folder' | 'session';
+      /** @description The session that the owner talks to. Missing when all sessions of the project are archived */
+      readonly manager?: components['schemas']['AgentSession'];
+      /** @description The name that the owner gave, or else that of the repository, the folder or the session */
+      readonly name: string;
+      /** @description The sessions that are neither the manager nor a worker */
+      readonly others: components['schemas']['AgentCount'];
+      /** @description The remote address of the repository, without a login */
+      readonly repository?: string;
+      /** @description The beginning of the last thing the manager said */
+      readonly saying?: string;
+      /**
+       * Format: date-time
+       * @description When a session of the project changed last
+       */
+      readonly updatedAt: string;
+      /**
+       * Format: int64
+       * @description How many requests of the manager, the workers and the other sessions wait for the owner
+       */
+      readonly waiting?: number;
+      /** @description The sessions that work for the manager */
+      readonly workers: components['schemas']['AgentCount'];
+    };
+    readonly AgentProjectComputer: {
+      /**
+       * Format: int64
+       * @description How many sessions the project has there
+       */
+      readonly agents: number;
+      /**
+       * Format: int64
+       * @description How many of them work now
+       */
+      readonly atWork: number;
+      /** @description The folders of the project there */
+      readonly folders: readonly string[];
+      readonly nodeId: string;
+      /**
+       * Format: date-time
+       * @description When a session there changed last
+       */
+      readonly updatedAt: string;
+    };
     readonly AgentPrompt: {
       /**
        * @description For a new session. Without it the prompt gets the one of the settings when it is planned, and keeps it when they change. A session that exists keeps its own
@@ -2743,11 +2877,18 @@ export interface components {
       /** @description The tool that the agent used last in this turn */
       readonly lastTool?: string;
       readonly model?: string;
+      /** @description The owner moved it to this project, whatever folder it works in */
+      readonly moved?: boolean;
       readonly nodeId: string;
       /** @description On top of the list and never removed because of its age */
       readonly pinned?: boolean;
       /** @description True until a plan of the agent is approved, for a session that started with one. Until then the agent changes nothing */
       readonly planning?: boolean;
+      /**
+       * Format: uuid
+       * @description The project that the session belongs to. Missing for a moment after an update of the hub
+       */
+      readonly projectId?: string;
       readonly prompt: string;
       readonly provider: string;
       /**
@@ -2760,6 +2901,11 @@ export interface components {
        * @description The events up to this sequence were removed, because the session did not change for a long time
        */
       readonly removedThrough?: number;
+      /**
+       * @description What the session is in its project. Missing for another conversation
+       * @enum {string}
+       */
+      readonly role?: 'manager' | 'worker';
       /** @description How full the conversation is. Missing until the agent told it */
       readonly room?: components['schemas']['AgentRoom'];
       /** @description How hard that model thinks, none for a model without such a setting. Missing while the agent did not tell it */
@@ -3088,6 +3234,16 @@ export interface components {
        */
       readonly includingHub?: boolean;
     };
+    readonly ChangeProjectInputBody: {
+      readonly hidden?: boolean;
+      /**
+       * Format: uuid
+       * @description The session of the project that becomes its manager. The one before stays as another conversation
+       */
+      readonly managerId?: string;
+      /** @description Empty gives back the name of the repository or the folder */
+      readonly name?: string;
+    };
     readonly ChangeSessionInputBody: {
       /** @description Archive the session, which takes its pin away. Refused while the agent works or messages wait in the session, and over as soon as somebody sends it a message */
       readonly archived?: boolean;
@@ -3100,6 +3256,13 @@ export interface components {
       readonly kept?: boolean;
       /** @description Pin the session, which takes it out of the archive */
       readonly pinned?: boolean;
+      /** @description Move the session to this project, whatever folder it works in. Empty gives it back to the project of its folder */
+      readonly projectId?: string;
+      /**
+       * @description What the session is in its project. A new manager takes the place of the one before, which stays as another conversation. To replace a manager choose the next one, not none
+       * @enum {string}
+       */
+      readonly role?: 'manager' | 'worker' | 'none';
       /** @description The name of the owner. An empty one brings back the name made of the agent and the folder */
       readonly title?: string;
     };
@@ -3820,6 +3983,13 @@ export interface components {
       readonly hubId: string;
       readonly login: string;
     };
+    readonly MergeProjectInputBody: {
+      /**
+       * Format: uuid
+       * @description The project that stays, with its name and its manager
+       */
+      readonly into: string;
+    };
     readonly MirrorBatch: {
       /** @description Oldest first. A text that is too long is cut. An empty list only reports the state */
       readonly items: readonly components['schemas']['MirrorBatchItem'][];
@@ -4140,6 +4310,11 @@ export interface components {
     };
     readonly PageAgentApproval: {
       readonly items: readonly components['schemas']['AgentApproval'][];
+      /** @description Absent on the last page */
+      readonly nextCursor?: string;
+    };
+    readonly PageAgentProject: {
+      readonly items: readonly components['schemas']['AgentProject'][];
       /** @description Absent on the last page */
       readonly nextCursor?: string;
     };
@@ -4496,6 +4671,8 @@ export interface components {
        * @enum {string}
        */
       readonly approvalPolicy?: 'ask' | 'read_only' | 'edit' | 'auto';
+      /** @description The session becomes the manager of its project. Without it that happens only when the project has no manager, or one that ended */
+      readonly asManager?: boolean;
       /** @description The ids of the uploaded pictures and files that go with the prompt */
       readonly attachments?: readonly string[];
       /** @description The agent changes nothing before its plan is approved. Not together with read_only */
@@ -4860,6 +5037,7 @@ export type AgentChangedFile = components['schemas']['AgentChangedFile'];
 export type AgentChoice = components['schemas']['AgentChoice'];
 export type AgentCommand = components['schemas']['AgentCommand'];
 export type AgentCommandList = components['schemas']['AgentCommandList'];
+export type AgentCount = components['schemas']['AgentCount'];
 export type AgentEvent = components['schemas']['AgentEvent'];
 export type AgentEventList = components['schemas']['AgentEventList'];
 export type AgentExcerpt = components['schemas']['AgentExcerpt'];
@@ -4879,6 +5057,8 @@ export type AgentLimit = components['schemas']['AgentLimit'];
 export type AgentMessageInputBody = components['schemas']['AgentMessageInputBody'];
 export type AgentModel = components['schemas']['AgentModel'];
 export type AgentMorning = components['schemas']['AgentMorning'];
+export type AgentProject = components['schemas']['AgentProject'];
+export type AgentProjectComputer = components['schemas']['AgentProjectComputer'];
 export type AgentPrompt = components['schemas']['AgentPrompt'];
 export type AgentProvider = components['schemas']['AgentProvider'];
 export type AgentProviderList = components['schemas']['AgentProviderList'];
@@ -4909,6 +5089,7 @@ export type BroadcastInputBody = components['schemas']['BroadcastInputBody'];
 export type ChangeAgentSettingsInputBody = components['schemas']['ChangeAgentSettingsInputBody'];
 export type ChangeHandOverRuleInputBody = components['schemas']['ChangeHandOverRuleInputBody'];
 export type ChangePowerInputBody = components['schemas']['ChangePowerInputBody'];
+export type ChangeProjectInputBody = components['schemas']['ChangeProjectInputBody'];
 export type ChangeSessionInputBody = components['schemas']['ChangeSessionInputBody'];
 export type ChangeTerminalInputBody = components['schemas']['ChangeTerminalInputBody'];
 export type ChooseAgentSkillsInputBody = components['schemas']['ChooseAgentSkillsInputBody'];
@@ -4958,6 +5139,7 @@ export type JobRun = components['schemas']['JobRun'];
 export type LastBackup = components['schemas']['LastBackup'];
 export type LastBeside = components['schemas']['LastBeside'];
 export type Me = components['schemas']['Me'];
+export type MergeProjectInputBody = components['schemas']['MergeProjectInputBody'];
 export type MirrorBatch = components['schemas']['MirrorBatch'];
 export type MirrorBatchItem = components['schemas']['MirrorBatchItem'];
 export type MirrorBatchOutcome = components['schemas']['MirrorBatchOutcome'];
@@ -4981,6 +5163,7 @@ export type NotificationSenderList = components['schemas']['NotificationSenderLi
 export type OpenScreenInputBody = components['schemas']['OpenScreenInputBody'];
 export type OpenTerminalInputBody = components['schemas']['OpenTerminalInputBody'];
 export type PageAgentApproval = components['schemas']['PageAgentApproval'];
+export type PageAgentProject = components['schemas']['PageAgentProject'];
 export type PageAgentSearchHit = components['schemas']['PageAgentSearchHit'];
 export type PageAgentSession = components['schemas']['PageAgentSession'];
 export type PageAnnouncement = components['schemas']['PageAnnouncement'];
@@ -5147,6 +5330,8 @@ export interface operations {
         /** @description The nextCursor of the previous page */
         readonly cursor?: string;
         readonly status?: 'pending' | 'allowed' | 'denied' | 'expired';
+        /** @description Only what the sessions of this project ask */
+        readonly projectId?: string;
       };
       readonly header?: never;
       readonly path?: never;
@@ -5532,6 +5717,143 @@ export interface operations {
       };
     };
   };
+  readonly 'list-agent-projects': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description How many items to return */
+        readonly limit?: number;
+        /** @description The nextCursor of the previous page */
+        readonly cursor?: string;
+        /** @description Only the hidden projects. Without this they are left out */
+        readonly hidden?: boolean;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['PageAgentProject'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-agent-project': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly projectId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentProject'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'change-agent-project': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly projectId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ChangeProjectInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentProject'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'merge-agent-project': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly projectId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['MergeProjectInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentProject'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'list-agent-providers': {
     readonly parameters: {
       readonly query?: never;
@@ -5611,6 +5933,8 @@ export interface operations {
         readonly order?: 'started' | 'updated';
         /** @description Only what is in the archive. Without this the archive is left out */
         readonly archived?: boolean;
+        /** @description Only the sessions of this project */
+        readonly projectId?: string;
       };
       readonly header?: never;
       readonly path?: never;

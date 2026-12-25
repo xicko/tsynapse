@@ -32,6 +32,13 @@ func (s *Service) listSessions(ctx context.Context, input *ListInput) (*core.Out
 		}
 		query.GroupID = &groupID
 	}
+	if input.ProjectID != "" {
+		projectID, err := projectIDFrom(input.ProjectID)
+		if err != nil {
+			return nil, err
+		}
+		query.ProjectID = &projectID
+	}
 	list := s.queries.ListAgentSessions
 	if input.Order == orderUpdated {
 		list = s.recentSessions
@@ -75,6 +82,7 @@ func (s *Service) startSessions(ctx context.Context, input *StartAgentsInput) (*
 
 		attachments: attachments,
 		planFirst:   input.Body.PlanFirst,
+		asManager:   input.Body.AsManager,
 	})
 	if err != nil {
 		return nil, problem(err)
@@ -233,13 +241,25 @@ func (s *Service) listApprovals(ctx context.Context, input *ApprovalsInput) (*co
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.queries.ListAgentApprovals(ctx, store.ListAgentApprovalsParams{Before: before, Status: input.Status, RowLimit: int64(input.Limit) + 1})
+	query := store.ListAgentApprovalsParams{Before: before, Status: input.Status, RowLimit: int64(input.Limit) + 1}
+	if input.ProjectID != "" {
+		projectID, err := projectIDFrom(input.ProjectID)
+		if err != nil {
+			return nil, err
+		}
+		query.ProjectID = &projectID
+	}
+	rows, err := s.queries.ListAgentApprovals(ctx, query)
 	if err != nil {
 		return nil, fmt.Errorf("list agent approvals: %w", err)
 	}
+	known, err := s.askersOf(ctx, rows...)
+	if err != nil {
+		return nil, err
+	}
 	var failure error
 	page := core.NewPage(rows, input.Limit, func(row store.AgentApproval) AgentApproval {
-		approval, err := toApproval(row)
+		approval, err := known.approval(row)
 		failure = errors.Join(failure, err)
 		return approval
 	}, func(row store.AgentApproval) uuid.UUID { return row.ID })
@@ -255,7 +275,7 @@ func (s *Service) getApproval(ctx context.Context, input *ApprovalPathInput) (*c
 	if err != nil {
 		return nil, problem(err)
 	}
-	return answerWithApproval(approval)
+	return s.answerWithApproval(ctx, approval)
 }
 
 func (s *Service) decideApproval(ctx context.Context, input *DecideApprovalInput) (*core.Output[AgentApproval], error) {
@@ -276,7 +296,7 @@ func (s *Service) decideApproval(ctx context.Context, input *DecideApprovalInput
 	if err != nil {
 		return nil, problem(err)
 	}
-	return answerWithApproval(approval)
+	return s.answerWithApproval(ctx, approval)
 }
 
 func (s *Service) recordOutcome(ctx context.Context, action string, sessionID uuid.UUID, err error) {
@@ -320,18 +340,20 @@ func problem(err error) error {
 	switch {
 	case errors.Is(err, errNoQueue):
 		return core.Problem(http.StatusConflict, olderNode, err.Error()+".")
-	case errors.Is(err, errUnknownSession), errors.Is(err, errUnknownApproval), errors.Is(err, errUnknownMessage), errors.Is(err, errUnknownHelper):
+	case errors.Is(err, errUnknownSession), errors.Is(err, errUnknownApproval), errors.Is(err, errUnknownMessage), errors.Is(err, errUnknownHelper),
+		errors.Is(err, errUnknownProject):
 		return huma.Error404NotFound(err.Error())
 	case errors.Is(err, errDecided), errors.Is(err, errTooLate), errors.Is(err, errCannotContinue), errors.Is(err, errChanged),
 		errors.Is(err, errReused), errors.Is(err, errDropped), errors.Is(err, errFull), errors.Is(err, errStillRuns), errors.Is(err, errWorksOn), errors.Is(err, errStillWaits), errors.Is(err, errNoTurn), errors.Is(err, errOlderNode), errors.Is(err, errCannotPlan),
 		errors.Is(err, errNoWorktrees), errors.Is(err, errWorktreeRemoved), errors.Is(err, errWorktreeInUse), errors.Is(err, errNoWorktree), errors.Is(err, errWorktreeShared),
-		errors.Is(err, errEdited), errors.Is(err, errNotQueued):
+		errors.Is(err, errEdited), errors.Is(err, errNotQueued), errors.Is(err, errNeedsManager), errors.Is(err, errNoProjectYet):
 		return huma.Error409Conflict(err.Error())
 	case errors.Is(err, errAttachmentGone):
 		return core.Problem(http.StatusUnprocessableEntity, attachmentGone, err.Error())
 	case errors.Is(err, errUnknownAttachment):
 		return huma.Error404NotFound(err.Error())
-	case errors.Is(err, errNotRepeatable), errors.Is(err, errNeedsAnswers), errors.Is(err, errWrongAnswers), errors.Is(err, errNothingToPlan):
+	case errors.Is(err, errNotRepeatable), errors.Is(err, errNeedsAnswers), errors.Is(err, errWrongAnswers), errors.Is(err, errNothingToPlan),
+		errors.Is(err, errOneSession), errors.Is(err, errSameProject), errors.Is(err, errStaysManager), errors.Is(err, errNotInProject):
 		return huma.Error422UnprocessableEntity(err.Error())
 	case errors.Is(err, errNotAsking), errors.Is(err, errStopping):
 		return huma.Error503ServiceUnavailable(err.Error())
@@ -388,8 +410,12 @@ func toSession(row store.AgentSession) AgentSession {
 	return session
 }
 
-func answerWithApproval(row store.AgentApproval) (*core.Output[AgentApproval], error) {
-	approval, err := toApproval(row)
+func (s *Service) answerWithApproval(ctx context.Context, row store.AgentApproval) (*core.Output[AgentApproval], error) {
+	known, err := s.askersOf(ctx, row)
+	if err != nil {
+		return nil, err
+	}
+	approval, err := known.approval(row)
 	if err != nil {
 		return nil, err
 	}

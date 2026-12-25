@@ -61,17 +61,21 @@ func (s *Service) remove(ctx context.Context, sessionID uuid.UUID) error {
 
 func (s *Service) removeIf(ctx context.Context, sessionID uuid.UUID, check func(session store.AgentSession) error) (removed store.AgentSession, attached bool, err error) {
 	var attachments []uuid.UUID
-	err = s.locked(ctx, sessionID, func(ctx context.Context, queries *store.Queries, session store.AgentSession) error {
+	err = s.arrange(ctx, func(ctx context.Context, made *arrangement) error {
+		session, err := lockSession(ctx, made.queries, sessionID)
+		if err != nil {
+			return err
+		}
 		if err := check(session); err != nil {
 			return err
 		}
 		removed = session
-		linked, err := queries.ListLinkedAgentAttachments(ctx, sessionID)
+		linked, err := made.queries.ListLinkedAgentAttachments(ctx, sessionID)
 		if err != nil {
 			return fmt.Errorf("list the attachments of an agent session: %w", err)
 		}
 		attachments = linked
-		return queries.DeleteAgentSession(ctx, sessionID)
+		return made.queries.DeleteAgentSession(ctx, sessionID)
 	})
 	if err != nil {
 		return store.AgentSession{}, false, err

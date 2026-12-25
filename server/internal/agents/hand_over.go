@@ -176,6 +176,9 @@ func (s *Service) handTo(ctx context.Context, session store.AgentSession, next h
 	if err != nil {
 		return store.AgentSession{}, err
 	}
+	if err := s.rearrange(ctx); err != nil {
+		return store.AgentSession{}, err
+	}
 	s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: created.ID.String()})
 	return created, nil
 }
@@ -197,6 +200,7 @@ func (c *change) handTo(ctx context.Context, next heir) (store.AgentSession, err
 		Title: titleFor(title, next.rule.Target, folder), Prompt: shortHandOver(c.session.Provider),
 		Model: next.rule.Model, Effort: next.rule.Effort, ApprovalPolicy: next.policy, Plan: plan,
 		CreatedBy: c.session.CreatedBy, Now: c.now, Attachments: next.attachments, BegunBy: begunByHandOver,
+		ProjectID: c.session.ProjectID, ProjectChosen: c.session.ProjectChosen, IsWorker: c.session.IsWorker,
 	})
 	if err != nil {
 		return store.AgentSession{}, fmt.Errorf("store the session of the next agent: %w", err)

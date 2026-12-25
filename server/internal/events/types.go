@@ -28,6 +28,7 @@ const (
 	AgentHelperUpdated    Type = "agent.helper.updated"
 	AgentApprovalUpdated  Type = "agent.approval.updated"
 	AgentAccountsUpdated  Type = "agent.accounts.updated"
+	AgentProjectUpdated   Type = "agent.project.updated"
 	BackupsUpdated        Type = "backups.updated"
 	ProblemUpdated        Type = "problem.updated"
 	TerminalsUpdated      Type = "terminals.updated"
@@ -86,4 +87,8 @@ type AgentHelperData struct {
 type AgentApprovalData struct {
 	ApprovalID string `json:"approvalId"`
 	SessionID  string `json:"sessionId"`
+}
+
+type AgentProjectData struct {
+	ProjectID string `json:"projectId"`
 }

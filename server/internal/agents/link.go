@@ -313,6 +313,7 @@ func (n *nodeHandlers) sync(ctx context.Context, body json.RawMessage, _ *nodeli
 	n.service.careful.Store(n.nodeID, report.KnowsMessages)
 	n.service.queues.Store(n.nodeID, report.KnowsQueue)
 	n.service.expectDeliveries()
+	ring(n.service.projectsMoved)
 	n.service.live.wake(n.nodeID)
 	return result, nil
 }

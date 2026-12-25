@@ -377,6 +377,11 @@
             ],
             "type": "string"
           },
+          "projectId": {
+            "description": "The project of the session that asks",
+            "format": "uuid",
+            "type": "string"
+          },
           "questions": {
             "items": {
               "$ref": "#/components/schemas/AgentQuestion"
@@ -389,6 +394,14 @@
           "repeatable": {
             "description": "True when a yes can also cover exactly the same command until the program of the session ends",
             "type": "boolean"
+          },
+          "role": {
+            "description": "What that session is in its project",
+            "enum": [
+              "manager",
+              "worker"
+            ],
+            "type": "string"
           },
           "sessionId": {
             "format": "uuid",
@@ -691,6 +704,31 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "AgentCount": {
+        "additionalProperties": false,
+        "properties": {
+          "atWork": {
+            "description": "How many of them work now, wait for an answer, or go on by themselves",
+            "format": "int64",
+            "type": "integer"
+          },
+          "total": {
+            "description": "Without the archived ones",
+            "format": "int64",
+            "type": "integer"
+          },
+          "unseen": {
+            "description": "How many of the others rest and did something since a device of the owner showed them last",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "atWork"
         ],
         "type": "object"
       },
@@ -1320,6 +1358,117 @@
         ],
         "type": "object"
       },
+      "AgentProject": {
+        "additionalProperties": false,
+        "properties": {
+          "computers": {
+            "description": "Where the sessions of the project work, those with an agent at work first",
+            "items": {
+              "$ref": "#/components/schemas/AgentProjectComputer"
+            },
+            "type": "array"
+          },
+          "hidden": {
+            "description": "Not in the list, until the owner starts a session in it or shows it again",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "description": "A Git repository, a folder without one, or a single session in a folder with several repositories. Nothing can be moved to the last",
+            "enum": [
+              "repository",
+              "folder",
+              "session"
+            ],
+            "type": "string"
+          },
+          "manager": {
+            "$ref": "#/components/schemas/AgentSession",
+            "description": "The session that the owner talks to. Missing when all sessions of the project are archived"
+          },
+          "name": {
+            "description": "The name that the owner gave, or else that of the repository, the folder or the session",
+            "type": "string"
+          },
+          "others": {
+            "$ref": "#/components/schemas/AgentCount",
+            "description": "The sessions that are neither the manager nor a worker"
+          },
+          "repository": {
+            "description": "The remote address of the repository, without a login",
+            "type": "string"
+          },
+          "saying": {
+            "description": "The beginning of the last thing the manager said",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "When a session of the project changed last",
+            "format": "date-time",
+            "type": "string"
+          },
+          "waiting": {
+            "description": "How many requests of the manager, the workers and the other sessions wait for the owner",
+            "format": "int64",
+            "type": "integer"
+          },
+          "workers": {
+            "$ref": "#/components/schemas/AgentCount",
+            "description": "The sessions that work for the manager"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "workers",
+          "others",
+          "updatedAt",
+          "computers"
+        ],
+        "type": "object"
+      },
+      "AgentProjectComputer": {
+        "additionalProperties": false,
+        "properties": {
+          "agents": {
+            "description": "How many sessions the project has there",
+            "format": "int64",
+            "type": "integer"
+          },
+          "atWork": {
+            "description": "How many of them work now",
+            "format": "int64",
+            "type": "integer"
+          },
+          "folders": {
+            "description": "The folders of the project there",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "nodeId": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "When a session there changed last",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "folders",
+          "agents",
+          "atWork",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
       "AgentPrompt": {
         "additionalProperties": false,
         "properties": {
@@ -1689,6 +1838,10 @@
           "model": {
             "type": "string"
           },
+          "moved": {
+            "description": "The owner moved it to this project, whatever folder it works in",
+            "type": "boolean"
+          },
           "nodeId": {
             "type": "string"
           },
@@ -1699,6 +1852,11 @@
           "planning": {
             "description": "True until a plan of the agent is approved, for a session that started with one. Until then the agent changes nothing",
             "type": "boolean"
+          },
+          "projectId": {
+            "description": "The project that the session belongs to. Missing for a moment after an update of the hub",
+            "format": "uuid",
+            "type": "string"
           },
           "prompt": {
             "type": "string"
@@ -1715,6 +1873,14 @@
             "description": "The events up to this sequence were removed, because the session did not change for a long time",
             "format": "int64",
             "type": "integer"
+          },
+          "role": {
+            "description": "What the session is in its project. Missing for another conversation",
+            "enum": [
+              "manager",
+              "worker"
+            ],
+            "type": "string"
           },
           "room": {
             "$ref": "#/components/schemas/AgentRoom",
@@ -2542,6 +2708,25 @@
         ],
         "type": "object"
       },
+      "ChangeProjectInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "hidden": {
+            "type": "boolean"
+          },
+          "managerId": {
+            "description": "The session of the project that becomes its manager. The one before stays as another conversation",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "Empty gives back the name of the repository or the folder",
+            "maxLength": 200,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "ChangeSessionInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -2565,6 +2750,20 @@
           "pinned": {
             "description": "Pin the session, which takes it out of the archive",
             "type": "boolean"
+          },
+          "projectId": {
+            "description": "Move the session to this project, whatever folder it works in. Empty gives it back to the project of its folder",
+            "pattern": "^([0-9a-fA-F-]{36})?$",
+            "type": "string"
+          },
+          "role": {
+            "description": "What the session is in its project. A new manager takes the place of the one before, which stays as another conversation. To replace a manager choose the next one, not none",
+            "enum": [
+              "manager",
+              "worker",
+              "none"
+            ],
+            "type": "string"
           },
           "title": {
             "description": "The name of the owner. An empty one brings back the name made of the agent and the folder",
@@ -4275,6 +4474,20 @@
         ],
         "type": "object"
       },
+      "MergeProjectInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "into": {
+            "description": "The project that stays, with its name and its manager",
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "into"
+        ],
+        "type": "object"
+      },
       "MirrorBatch": {
         "additionalProperties": true,
         "properties": {
@@ -5115,6 +5328,25 @@
           "items": {
             "items": {
               "$ref": "#/components/schemas/AgentApproval"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "description": "Absent on the last page",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "PageAgentProject": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AgentProject"
             },
             "type": "array"
           },
@@ -6191,6 +6423,10 @@
             ],
             "type": "string"
           },
+          "asManager": {
+            "description": "The session becomes the manager of its project. Without it that happens only when the project has no manager, or one that ended",
+            "type": "boolean"
+          },
           "attachments": {
             "description": "The ids of the uploaded pictures and files that go with the prompt",
             "items": {
@@ -7232,6 +7468,17 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "description": "Only what the sessions of this project ask",
+            "explode": false,
+            "in": "query",
+            "name": "projectId",
+            "schema": {
+              "description": "Only what the sessions of this project ask",
+              "format": "uuid",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -7833,6 +8080,218 @@
         ]
       }
     },
+    "/agent-projects": {
+      "get": {
+        "operationId": "list-agent-projects",
+        "parameters": [
+          {
+            "description": "How many items to return",
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 30,
+              "description": "How many items to return",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The nextCursor of the previous page",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "The nextCursor of the previous page",
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only the hidden projects. Without this they are left out",
+            "explode": false,
+            "in": "query",
+            "name": "hidden",
+            "schema": {
+              "description": "Only the hidden projects. Without this they are left out",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageAgentProject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the projects that agents work on, the pinned ones first and then the last changed",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-projects/{projectId}": {
+      "get": {
+        "operationId": "get-agent-project",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentProject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read a project",
+        "tags": [
+          "agents"
+        ]
+      },
+      "patch": {
+        "operationId": "change-agent-project",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeProjectInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentProject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Rename or hide a project, or choose its manager",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-projects/{projectId}/merge": {
+      "post": {
+        "operationId": "merge-agent-project",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeProjectInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentProject"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Join a project with another one, which gets its sessions and folders",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
     "/agent-providers": {
       "get": {
         "operationId": "list-agent-providers",
@@ -8019,6 +8478,17 @@
             "schema": {
               "description": "Only what is in the archive. Without this the archive is left out",
               "type": "boolean"
+            }
+          },
+          {
+            "description": "Only the sessions of this project",
+            "explode": false,
+            "in": "query",
+            "name": "projectId",
+            "schema": {
+              "description": "Only the sessions of this project",
+              "format": "uuid",
+              "type": "string"
             }
           }
         ],

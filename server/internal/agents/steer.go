@@ -56,6 +56,7 @@ type order struct {
 
 	attachments []uuid.UUID
 	planFirst   bool
+	asManager   bool
 	begunBy     string
 	runID       *uuid.UUID
 }
@@ -103,9 +104,10 @@ func (s *Service) create(ctx context.Context, order order, policies []string) ([
 	if order.planFirst {
 		plan = planWanted
 	}
+	sites := s.sitesFor(ctx, order.targets)
 	sessions := make([]store.AgentSession, 0, len(order.targets))
-	err := pgx.BeginFunc(ctx, s.database, func(tx pgx.Tx) error {
-		queries := s.queries.WithTx(tx)
+	err := s.arrange(ctx, func(ctx context.Context, made *arrangement) error {
+		queries := made.queries
 		for position, target := range order.targets {
 			id, err := uuid.NewV7()
 			if err != nil {
@@ -141,6 +143,9 @@ func (s *Service) create(ctx context.Context, order order, policies []string) ([
 				return err
 			}
 			if err := s.noteScheduled(ctx, queries, order.runID, id, resultWorking); err != nil {
+				return err
+			}
+			if session, err = made.begin(ctx, session, siteOf(sites, session), order); err != nil {
 				return err
 			}
 			sessions = append(sessions, session)

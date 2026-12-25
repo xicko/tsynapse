@@ -85,7 +85,9 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
     case 'agent.helper.updated':
       return [agentKeys.helpers(event.data.sessionId)];
     case 'agent.approval.updated':
-      return [agentKeys.approvals];
+      return [agentKeys.approvals, agentKeys.projects];
+    case 'agent.project.updated':
+      return [agentKeys.sessions, agentKeys.openSessions];
     case 'agent.accounts.updated':
       return [agentKeys.accounts];
     case 'backups.updated':

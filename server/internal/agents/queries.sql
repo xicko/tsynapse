@@ -4,6 +4,7 @@ WHERE id < sqlc.arg('before')
     AND archived = sqlc.arg('archived')::boolean
     AND (sqlc.arg('state')::text = '' OR state = sqlc.arg('state')::text)
     AND (sqlc.narg('group_id')::uuid IS NULL OR group_id = sqlc.narg('group_id')::uuid)
+    AND (sqlc.narg('project_id')::uuid IS NULL OR project_id = sqlc.narg('project_id')::uuid)
 ORDER BY id DESC
 LIMIT sqlc.arg('row_limit')::bigint;
 
@@ -15,6 +16,7 @@ WHERE (sqlc.arg('before')::uuid = 'ffffffff-ffff-ffff-ffff-ffffffffffff' OR (pin
     AND archived = sqlc.arg('archived')::boolean
     AND (sqlc.arg('state')::text = '' OR state = sqlc.arg('state')::text)
     AND (sqlc.narg('group_id')::uuid IS NULL OR group_id = sqlc.narg('group_id')::uuid)
+    AND (sqlc.narg('project_id')::uuid IS NULL OR project_id = sqlc.narg('project_id')::uuid)
 ORDER BY pinned DESC, updated_at DESC, id DESC
 LIMIT sqlc.arg('row_limit')::bigint;
 
@@ -47,12 +49,14 @@ UPDATE agent_sessions SET quiet_since = $2, told_quiet = $3, told_away = $4 WHER
 -- name: CreateAgentSession :one
 INSERT INTO agent_sessions (
     id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, created_by, created_at, updated_at,
-    request_key, position, attachments, effort, begun_model, begun_effort, begun_policy, plan, worktree_from, begun_by
+    request_key, position, attachments, effort, begun_model, begun_effort, begun_policy, plan, worktree_from, begun_by,
+    project_id, project_chosen, is_worker
 ) VALUES (
     sqlc.arg('id'), sqlc.narg('group_id'), sqlc.arg('node_id'), sqlc.arg('provider'), sqlc.arg('directory'), sqlc.arg('title'),
     sqlc.arg('prompt'), sqlc.arg('model'), sqlc.arg('approval_policy'), 'starting', sqlc.arg('created_by'), sqlc.arg('now'), sqlc.arg('now'),
     sqlc.narg('request_key'), sqlc.arg('position'), sqlc.arg('attachments'), sqlc.arg('effort'), sqlc.arg('model'), sqlc.arg('effort'),
-    sqlc.arg('approval_policy'), sqlc.arg('plan'), sqlc.arg('worktree_from'), sqlc.arg('begun_by')
+    sqlc.arg('approval_policy'), sqlc.arg('plan'), sqlc.arg('worktree_from'), sqlc.arg('begun_by'),
+    sqlc.narg('project_id'), sqlc.arg('project_chosen'), sqlc.arg('is_worker')
 )
 ON CONFLICT (created_by, request_key, position) WHERE request_key IS NOT NULL DO NOTHING
 RETURNING *;
@@ -294,6 +298,9 @@ WHERE (sqlc.arg('before')::uuid = 'ffffffff-ffff-ffff-ffff-ffffffffffff' OR (cre
         SELECT earlier.created_at, earlier.id FROM agent_approvals AS earlier WHERE earlier.id = sqlc.arg('before')::uuid
     ))
     AND (sqlc.arg('status')::text = '' OR status = sqlc.arg('status')::text)
+    AND (sqlc.narg('project_id')::uuid IS NULL OR session_id IN (
+        SELECT session.id FROM agent_sessions AS session WHERE session.project_id = sqlc.narg('project_id')::uuid
+    ))
 ORDER BY created_at DESC, id DESC
 LIMIT sqlc.arg('row_limit')::bigint;
 
@@ -650,3 +657,206 @@ SELECT room_size FROM agent_sessions
 WHERE provider = sqlc.arg('provider') AND room_size > 0
 ORDER BY node_id = sqlc.arg('node_id') DESC, updated_at DESC
 LIMIT 1;
+
+-- name: LockAgentProjects :exec
+SELECT pg_advisory_xact_lock(hashtext('agent_projects'));
+
+-- name: CreateAgentProject :one
+INSERT INTO agent_projects (id, kind, name, repository, created_at) VALUES ($1, $2, $3, $4, $5) RETURNING *;
+
+-- name: GetAgentProject :one
+SELECT * FROM agent_projects WHERE id = $1;
+
+-- name: SaveAgentProject :exec
+UPDATE agent_projects SET kind = $2, name = $3, title = $4, repository = $5, hidden = $6, manager_id = $7, manager_chosen = $8 WHERE id = $1;
+
+-- name: DeleteAgentProject :exec
+DELETE FROM agent_projects WHERE id = $1;
+
+-- name: FindAgentProjectKeys :many
+SELECT * FROM agent_project_keys WHERE key = ANY(sqlc.arg('keys')::text[]);
+
+-- name: KeepAgentProjectKey :exec
+INSERT INTO agent_project_keys (key, project_id) VALUES ($1, $2)
+ON CONFLICT (key) DO UPDATE SET project_id = excluded.project_id;
+
+-- name: CountAgentProjectKeys :one
+SELECT count(*) FROM agent_project_keys WHERE project_id = $1;
+
+-- name: MoveAgentProjectKeys :exec
+UPDATE agent_project_keys SET project_id = sqlc.arg('into') WHERE project_id = sqlc.arg('from');
+
+-- name: GetAgentProjectFolder :one
+SELECT * FROM agent_project_folders WHERE node_id = $1 AND directory = $2;
+
+-- name: KeepAgentProjectFolder :exec
+INSERT INTO agent_project_folders (node_id, directory, kind, project_id, main, apart, told_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+ON CONFLICT (node_id, directory) DO UPDATE
+SET kind = excluded.kind, project_id = excluded.project_id, main = excluded.main, apart = excluded.apart, told_at = excluded.told_at;
+
+-- name: NoteToldAgentProjectFolder :exec
+UPDATE agent_project_folders SET told_at = sqlc.arg('told_at')::timestamptz WHERE node_id = $1 AND directory = $2;
+
+-- name: MoveAgentProjectFolders :exec
+UPDATE agent_project_folders SET project_id = sqlc.arg('into')::uuid WHERE project_id = sqlc.arg('from')::uuid;
+
+-- name: ListAgentFoldersWithoutProject :many
+SELECT DISTINCT node_id, directory FROM agent_sessions WHERE project_id IS NULL ORDER BY node_id, directory;
+
+-- name: ListAgentFoldersToAskFor :many
+SELECT session.directory FROM agent_sessions AS session
+LEFT JOIN agent_project_folders AS folder ON folder.node_id = session.node_id AND folder.directory = session.directory
+WHERE session.node_id = sqlc.arg('node_id') AND (folder.told_at IS NULL OR folder.told_at < sqlc.arg('told_before')::timestamptz)
+GROUP BY session.directory
+ORDER BY max(session.updated_at) DESC
+LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: PlaceAgentSessions :exec
+UPDATE agent_sessions SET project_id = sqlc.arg('project_id')::uuid
+WHERE node_id = sqlc.arg('node_id') AND directory = sqlc.arg('directory') AND NOT project_chosen
+    AND project_id IS DISTINCT FROM sqlc.arg('project_id')::uuid;
+
+-- name: ListAgentSessionsToSetApart :many
+SELECT session.id FROM agent_sessions AS session
+LEFT JOIN agent_projects AS project ON project.id = session.project_id
+WHERE session.node_id = $1 AND session.directory = $2 AND NOT session.project_chosen AND project.kind IS DISTINCT FROM 'session'
+ORDER BY session.id;
+
+-- name: PlaceAgentSession :exec
+UPDATE agent_sessions SET project_id = sqlc.arg('project_id')::uuid, project_chosen = $2, is_worker = $3 WHERE id = $1;
+
+-- name: LetGoOfAgentSession :exec
+UPDATE agent_sessions SET project_chosen = false, is_worker = false WHERE id = $1;
+
+-- name: MoveAgentSessions :exec
+UPDATE agent_sessions SET project_id = sqlc.arg('into')::uuid, project_chosen = project_chosen OR sqlc.arg('chosen')::boolean
+WHERE project_id = sqlc.arg('from')::uuid;
+
+-- name: ShowAgentProject :exec
+UPDATE agent_projects SET hidden = false WHERE id = $1 AND hidden;
+
+-- name: ChooseAgentManager :exec
+UPDATE agent_projects SET manager_id = sqlc.arg('manager')::uuid, manager_chosen = true WHERE id = $1;
+
+-- name: SucceedAgentManager :exec
+UPDATE agent_projects AS project SET manager_id = sqlc.arg('next')::uuid, manager_chosen = false
+WHERE project.id = $1 AND NOT EXISTS (
+    SELECT 1 FROM agent_sessions AS manager
+    WHERE manager.id = project.manager_id AND NOT manager.archived
+        AND (manager.state NOT IN ('stopped', 'failed') OR manager.continues <> '')
+        AND (project.manager_chosen OR manager.begun_by <> 'schedule')
+);
+
+-- name: FollowAgentChains :many
+UPDATE agent_projects AS project SET manager_id = member.id
+FROM agent_sessions AS manager
+JOIN agent_sessions AS member ON member.chain_id = manager.chain_id AND member.id <> manager.id
+WHERE manager.id = project.manager_id AND manager.state IN ('idle', 'stopped', 'failed')
+    AND member.state IN ('starting', 'working', 'waiting') AND member.project_id = project.id AND NOT member.archived AND NOT member.is_worker
+RETURNING project.id;
+
+-- name: ElectAgentManagers :many
+WITH vacant AS (
+    SELECT project.id FROM agent_projects AS project
+    WHERE NOT EXISTS (
+        SELECT 1 FROM agent_sessions AS manager
+        WHERE manager.id = project.manager_id AND manager.project_id = project.id AND NOT manager.archived AND NOT manager.is_worker
+    )
+), best AS (
+    SELECT DISTINCT ON (session.project_id) session.project_id, session.id
+    FROM agent_sessions AS session
+    JOIN vacant ON vacant.id = session.project_id
+    LEFT JOIN agent_project_folders AS folder ON folder.node_id = session.node_id AND folder.directory = session.directory
+    WHERE NOT session.archived AND NOT session.is_worker
+    ORDER BY session.project_id,
+        session.begun_by <> 'schedule' DESC,
+        (session.state NOT IN ('stopped', 'failed') OR session.continues <> '') DESC,
+        session.pinned DESC,
+        (session.worktree_from = '' AND folder.apart IS NOT TRUE) DESC,
+        session.updated_at DESC,
+        session.id DESC
+)
+UPDATE agent_projects AS project SET manager_id = best.id, manager_chosen = false
+FROM vacant
+LEFT JOIN best ON best.project_id = vacant.id
+WHERE project.id = vacant.id AND project.manager_id IS DISTINCT FROM best.id
+RETURNING project.id;
+
+-- name: RemoveEmptyAgentProjects :exec
+DELETE FROM agent_projects AS project
+WHERE (project.kind = 'session' OR project.title = '' AND NOT project.hidden)
+    AND NOT EXISTS (SELECT 1 FROM agent_sessions AS session WHERE session.project_id = project.id);
+
+-- name: ListAgentProjects :many
+WITH listed AS (
+    SELECT project.id, max(session.updated_at)::timestamptz AS changed_at, bool_or(session.pinned AND session.id = project.manager_id)::boolean AS pinned
+    FROM agent_projects AS project
+    JOIN agent_sessions AS session ON session.project_id = project.id AND NOT session.archived
+    WHERE project.hidden = sqlc.arg('hidden')::boolean
+    GROUP BY project.id
+)
+SELECT sqlc.embed(agent_projects), listed.changed_at
+FROM listed
+JOIN agent_projects ON agent_projects.id = listed.id
+WHERE sqlc.arg('before')::uuid = 'ffffffff-ffff-ffff-ffff-ffffffffffff' OR (listed.pinned, listed.changed_at, listed.id) < (
+    SELECT earlier.pinned, earlier.changed_at, earlier.id FROM listed AS earlier WHERE earlier.id = sqlc.arg('before')::uuid
+)
+ORDER BY listed.pinned DESC, listed.changed_at DESC, listed.id DESC
+LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: FindAgentProjects :many
+SELECT * FROM agent_projects WHERE id = ANY(sqlc.arg('ids')::uuid[]);
+
+-- name: ListNamedAgentSessions :many
+SELECT * FROM agent_sessions WHERE id = ANY(sqlc.arg('ids')::uuid[]);
+
+-- name: CountAgentProjectSessions :many
+SELECT
+    session.project_id::uuid AS project_id,
+    session.node_id,
+    count(*) AS agents,
+    count(*) FILTER (WHERE session.state IN ('starting', 'working', 'waiting') OR session.continues <> '') AS at_work,
+    count(*) FILTER (WHERE session.is_worker) AS workers,
+    count(*) FILTER (WHERE session.is_worker AND (session.state IN ('starting', 'working', 'waiting') OR session.continues <> '')) AS workers_at_work,
+    count(*) FILTER (WHERE NOT session.is_worker AND session.id IS DISTINCT FROM project.manager_id) AS others,
+    count(*) FILTER (WHERE NOT session.is_worker AND session.id IS DISTINCT FROM project.manager_id AND (session.state IN ('starting', 'working', 'waiting') OR session.continues <> '')) AS others_at_work,
+    count(*) FILTER (
+        WHERE NOT session.is_worker AND session.id IS DISTINCT FROM project.manager_id AND session.seen_through > 0
+            AND session.last_sequence > session.seen_through AND session.state IN ('idle', 'stopped', 'failed') AND session.continues = ''
+    ) AS others_unseen,
+    max(session.updated_at)::timestamptz AS changed_at
+FROM agent_sessions AS session
+JOIN agent_projects AS project ON project.id = session.project_id
+WHERE session.project_id = ANY(sqlc.arg('ids')::uuid[]) AND NOT session.archived
+GROUP BY session.project_id, session.node_id
+ORDER BY session.project_id, session.node_id;
+
+-- name: ListAgentProjectFolders :many
+SELECT DISTINCT session.project_id::uuid AS project_id, session.node_id,
+    (CASE WHEN folder.project_id = session.project_id AND folder.main <> '' THEN folder.main ELSE session.directory END)::text AS main
+FROM agent_sessions AS session
+LEFT JOIN agent_project_folders AS folder ON folder.node_id = session.node_id AND folder.directory = session.directory
+WHERE session.project_id = ANY(sqlc.arg('ids')::uuid[]) AND NOT session.archived
+ORDER BY 1, 2, 3;
+
+-- name: ListAgentManagers :many
+SELECT manager_id::uuid AS manager_id FROM agent_projects WHERE manager_id = ANY(sqlc.arg('ids')::uuid[]);
+
+-- name: CountWaitingAgentProjects :many
+SELECT session.project_id::uuid AS project_id, count(*) AS waiting
+FROM agent_approvals AS approval
+JOIN agent_sessions AS session ON session.id = approval.session_id
+WHERE approval.status = 'pending' AND session.project_id = ANY(sqlc.arg('ids')::uuid[])
+GROUP BY session.project_id;
+
+-- name: ListLastAgentMessages :many
+SELECT session.id, said.body
+FROM agent_sessions AS session
+JOIN LATERAL (
+    SELECT left(agent_events.body, 2000)::text AS body FROM agent_events
+    WHERE agent_events.session_id = session.id AND agent_events.kind = 'message'
+    ORDER BY agent_events.sequence DESC
+    LIMIT 1
+) AS said ON true
+WHERE session.id = ANY(sqlc.arg('ids')::uuid[]);

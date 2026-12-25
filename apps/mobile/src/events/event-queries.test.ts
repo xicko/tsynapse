@@ -44,6 +44,8 @@ const everyKey = {
   runningSessions: agentKeys.runningSessions,
   recentSessions: agentKeys.recentSessions,
   morning: agentKeys.morning,
+  projects: agentKeys.projectList,
+  project: agentKeys.project('a'),
   session: agentKeys.session('a'),
   otherSession: agentKeys.session('b'),
   sessionEvents: agentKeys.events('a'),
@@ -58,6 +60,14 @@ const everyKey = {
   backups: settingsKeys.backups,
   problems: problemKeys.list,
 } satisfies Record<string, QueryKey>;
+
+const sessionLists = [
+  'runningSessions',
+  'recentSessions',
+  'morning',
+  'projects',
+  'project',
+] as const;
 
 const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = {
   ready: [],
@@ -88,12 +98,13 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   'file.arrived': ['arrivals'],
   'file.arrivals.cleared': ['arrivals'],
   'file.deleted': ['files', 'fileGroup', 'inFileGroup', 'file', 'space'],
-  'agent.session.updated': ['runningSessions', 'recentSessions', 'morning', 'session'],
-  'agent.session.deleted': ['runningSessions', 'recentSessions', 'morning', 'session'],
+  'agent.session.updated': [...sessionLists, 'session'],
+  'agent.session.deleted': [...sessionLists, 'session'],
   'agent.event.created': ['sessionEvents'],
   'agent.helper.updated': ['sessionHelpers', 'helperEvents'],
-  'agent.approval.updated': ['approvals', 'approval'],
+  'agent.approval.updated': ['approvals', 'approval', 'projects', 'project'],
   'agent.accounts.updated': ['accounts'],
+  'agent.project.updated': [...sessionLists, 'session', 'otherSession'],
   'backups.updated': ['backups'],
   'problem.updated': ['problems'],
   'terminals.updated': ['terminals'],
@@ -113,6 +124,7 @@ function eventOf(type: HubEvent['type']): HubEvent {
     groupId: id,
     sessionId: id,
     approvalId: id,
+    projectId: id,
   };
   return { id: 'event-1', type, at: '2026-01-02T03:04:05Z', data } as unknown as HubEvent;
 }

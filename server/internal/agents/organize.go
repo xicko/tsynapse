@@ -28,14 +28,19 @@ type ChangeSessionInput struct {
 		Archived *bool   `json:"archived,omitempty" doc:"Archive the session, which takes its pin away. Refused while the agent works or messages wait in the session, and over as soon as somebody sends it a message"`
 		Kept     *bool   `json:"kept,omitempty" doc:"The same as pinned, for apps that know only this word"`
 		HandOver *string `json:"handOver,omitempty" enum:"default,on,off" doc:"Whether another agent goes on with the task at a usage limit. With default the setting for the agent counts"`
+
+		ProjectID *string `json:"projectId,omitempty" pattern:"^([0-9a-fA-F-]{36})?$" doc:"Move the session to this project, whatever folder it works in. Empty gives it back to the project of its folder"`
+		Role      *string `json:"role,omitempty" enum:"manager,worker,none" doc:"What the session is in its project. A new manager takes the place of the one before, which stays as another conversation. To replace a manager choose the next one, not none"`
 	}
 }
 
-type arrangement struct {
+type wishes struct {
 	title    *string
 	pinned   *bool
 	archived *bool
 	handOver *string
+	project  *string
+	role     *string
 }
 
 func (s *Service) changeSession(ctx context.Context, input *ChangeSessionInput) (*core.Output[AgentSession], error) {
@@ -43,37 +48,47 @@ func (s *Service) changeSession(ctx context.Context, input *ChangeSessionInput) 
 	if err != nil {
 		return nil, err
 	}
-	wanted := arrangement{title: input.Body.Title, pinned: cmp.Or(input.Body.Pinned, input.Body.Kept), archived: input.Body.Archived, handOver: input.Body.HandOver}
-	if says(wanted.pinned, true) && says(wanted.archived, true) {
+	wanted := wishes{title: input.Body.Title, pinned: cmp.Or(input.Body.Pinned, input.Body.Kept), archived: input.Body.Archived, handOver: input.Body.HandOver, project: input.Body.ProjectID, role: input.Body.Role}
+	if wants(wanted.pinned) && wants(wanted.archived) {
 		return nil, huma.Error422UnprocessableEntity("a session is pinned or archived, not both")
 	}
+	if wanted.leads() && wants(wanted.archived) {
+		return nil, huma.Error422UnprocessableEntity("a manager is not archived")
+	}
 	session, err := s.organize(ctx, sessionID, wanted)
+	if wanted.project != nil || wanted.role != nil {
+		s.recordOutcome(ctx, placeAction, sessionID, err)
+	}
 	if err != nil {
 		return nil, problem(err)
 	}
 	return s.answerWith(ctx, session)
 }
 
-func (s *Service) organize(ctx context.Context, sessionID uuid.UUID, wanted arrangement) (store.AgentSession, error) {
+func (s *Service) organize(ctx context.Context, sessionID uuid.UUID, wanted wishes) (store.AgentSession, error) {
 	var before, after store.AgentSession
-	err := s.locked(ctx, sessionID, func(ctx context.Context, queries *store.Queries, session store.AgentSession) error {
-		if says(wanted.archived, true) {
-			if err := mayArchive(ctx, queries, session); err != nil {
+	err := s.arrange(ctx, func(ctx context.Context, made *arrangement) error {
+		session, err := lockSession(ctx, made.queries, sessionID)
+		if err != nil {
+			return err
+		}
+		if wants(wanted.archived) {
+			if err := mayArchive(ctx, made.queries, session); err != nil {
 				return err
 			}
 		}
 		before = session
-		saved, err := queries.OrganizeAgentSession(ctx, wanted.in(session))
-		if err != nil {
+		if _, err := made.queries.OrganizeAgentSession(ctx, wanted.in(session)); err != nil {
 			return fmt.Errorf("organize an agent session: %w", err)
 		}
-		after = saved
-		return nil
+		after, err = made.move(ctx, session, wanted)
+		return err
 	})
 	if err != nil {
 		return store.AgentSession{}, err
 	}
-	if after.Title != before.Title || after.Pinned != before.Pinned || after.Archived != before.Archived || after.HandsOver != before.HandsOver {
+	if after.Title != before.Title || after.Pinned != before.Pinned || after.Archived != before.Archived || after.HandsOver != before.HandsOver ||
+		after.IsWorker != before.IsWorker || !samePlace(after, before) {
 		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID.String()})
 		s.expectDeliveries()
 	}
@@ -94,25 +109,28 @@ func mayArchive(ctx context.Context, queries *store.Queries, session store.Agent
 	return nil
 }
 
-func (a arrangement) in(session store.AgentSession) store.OrganizeAgentSessionParams {
+func (w wishes) in(session store.AgentSession) store.OrganizeAgentSessionParams {
 	placed := store.OrganizeAgentSessionParams{ID: session.ID, Title: session.Title, Pinned: session.Pinned, Archived: session.Archived, HandsOver: session.HandsOver}
-	if a.title != nil {
-		placed.Title = titleFor(*a.title, session.Provider, session.Directory)
+	if w.title != nil {
+		placed.Title = titleFor(*w.title, session.Provider, session.Directory)
 	}
-	if a.pinned != nil {
-		placed.Pinned = *a.pinned
-		placed.Archived = placed.Archived && !*a.pinned
+	if w.pinned != nil {
+		placed.Pinned = *w.pinned
+		placed.Archived = placed.Archived && !*w.pinned
 	}
-	if a.handOver != nil {
-		placed.HandsOver = strings.TrimPrefix(*a.handOver, asInTheRules)
+	if w.handOver != nil {
+		placed.HandsOver = strings.TrimPrefix(*w.handOver, asInTheRules)
 	}
-	if a.archived != nil {
-		placed.Archived = *a.archived
-		placed.Pinned = placed.Pinned && !*a.archived
+	if w.leads() {
+		placed.Archived = false
+	}
+	if w.archived != nil {
+		placed.Archived = *w.archived
+		placed.Pinned = placed.Pinned && !*w.archived
 	}
 	return placed
 }
 
-func says(choice *bool, value bool) bool {
-	return choice != nil && *choice == value
+func wants(choice *bool) bool {
+	return choice != nil && *choice
 }

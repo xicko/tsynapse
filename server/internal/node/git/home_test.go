@@ -50,8 +50,8 @@ func TestAWorktreeBelongsToItsRepository(t *testing.T) {
 	b.repository(map[string]string{"app/a.txt": "one\n"})
 	beside := filepath.Join(filepath.Dir(b.folder), "beside")
 	b.git(b.folder, "worktree", "add", "-q", beside)
-	for _, folder := range []string{b.folder, filepath.Join(b.folder, "app"), beside, filepath.Join(beside, "app")} {
-		if home := b.homeOf(folder); home != (Home{Main: b.folder}) {
+	for folder, isApart := range map[string]bool{b.folder: false, filepath.Join(b.folder, "app"): false, beside: true, filepath.Join(beside, "app"): true} {
+		if home := b.homeOf(folder); home != (Home{Main: b.folder, IsApart: isApart}) {
 			t.Errorf("%s belongs to %+v", folder, home)
 		}
 	}
@@ -74,7 +74,7 @@ func TestAWorktreeOfABareRepositoryBelongsToIt(t *testing.T) {
 	bare, tree := filepath.Join(base, "shop.git"), filepath.Join(base, "tree")
 	b.git(base, "clone", "-q", "--bare", b.folder, bare)
 	b.git(bare, "worktree", "add", "-q", tree, "main")
-	if home := b.homeOf(tree); home != (Home{Main: bare}) {
+	if home := b.homeOf(tree); home != (Home{Main: bare, IsApart: true}) {
 		t.Errorf("it belongs to %+v", home)
 	}
 }

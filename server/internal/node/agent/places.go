@@ -56,7 +56,7 @@ func placeOf(ctx context.Context, program git.Program, roots []string, folder st
 	home, err := program.Home(ctx, directory)
 	switch {
 	case err == nil:
-		return nodelink.AgentPlace{Folder: folder, Kind: nodelink.PlaceRepository, Main: home.Main, Remote: home.Remote}, true
+		return nodelink.AgentPlace{Folder: folder, Kind: nodelink.PlaceRepository, Main: home.Main, Remote: home.Remote, Apart: home.IsApart}, true
 	case !errors.Is(err, git.ErrNoRepository):
 		return nodelink.AgentPlace{}, false
 	case !isThere:

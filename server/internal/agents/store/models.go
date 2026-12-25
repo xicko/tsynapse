@@ -128,6 +128,33 @@ type AgentMessage struct {
 	EditedUntil *time.Time
 }
 
+type AgentProject struct {
+	ID            uuid.UUID
+	Kind          string
+	Name          string
+	Title         string
+	Repository    string
+	Hidden        bool
+	ManagerID     *uuid.UUID
+	ManagerChosen bool
+	CreatedAt     time.Time
+}
+
+type AgentProjectFolder struct {
+	NodeID    string
+	Directory string
+	Kind      string
+	ProjectID *uuid.UUID
+	Main      string
+	Apart     bool
+	ToldAt    *time.Time
+}
+
+type AgentProjectKey struct {
+	Key       string
+	ProjectID uuid.UUID
+}
+
 type AgentSession struct {
 	ID                uuid.UUID
 	GroupID           *uuid.UUID
@@ -191,4 +218,7 @@ type AgentSession struct {
 	ChainID           *uuid.UUID
 	Helpers           int64
 	HelpersRevision   int64
+	ProjectID         *uuid.UUID
+	ProjectChosen     bool
+	IsWorker          bool
 }
