@@ -1,4 +1,6 @@
-import type { Job, JobRun } from '@tsynapse/api';
+import type { AgentPrompt, Job, JobRun } from '@tsynapse/api';
+
+import { folderName, policyInShort, providerName } from '../agents/names';
 
 const overTexts = {
   done: 'Done',
@@ -7,6 +9,14 @@ const overTexts = {
   failures: 'Stopped, because 3 runs in a row failed',
   gone: 'Over, because its session was deleted',
 } as const;
+
+export function newSessionText(
+  { nodeId = '', provider = '', directory = '', approvalPolicy }: AgentPrompt,
+  nameOf: (nodeId: string) => string,
+): string {
+  const agent = [providerName(provider), approvalPolicy && policyInShort(approvalPolicy)];
+  return [nameOf(nodeId), folderName(directory), agent.filter(Boolean).join(' ')].join(' · ');
+}
 
 export function overText({ over }: Pick<Job, 'over'>): string | undefined {
   return over && overTexts[over];

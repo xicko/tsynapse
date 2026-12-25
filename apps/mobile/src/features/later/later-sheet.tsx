@@ -3,20 +3,21 @@ import { CalendarClock, Check } from '@tamagui/lucide-icons';
 import { BottomSheet, Reveal } from '@tsynapse/ui';
 import { useState } from 'react';
 import type { SheetProps } from 'react-native-actions-sheet';
-import { Text } from 'tamagui';
+import { Text, YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
 import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { useNow } from '@/time/use-now';
 
+import { useNoAutoAtNight } from '../agents/auto-at-night';
 import { MultilineField } from '../agents/multiline-field';
-import { folderName, providerName } from '../agents/names';
 import { useSession } from '../agents/sessions/session-queries';
 import { revealHidden } from '../agents/text/plain-text';
 import { useComputers } from '../agents/use-computers';
 import { useProviderAt } from '../agents/use-providers';
 import { useChangeJob, useCreateJob } from '../jobs/jobs-queries';
+import { newSessionText } from '../jobs/prompt-text';
 
 import {
   changesIn,
@@ -53,16 +54,24 @@ function useReset({ sessionId, nodeId, provider }: AgentPrompt, now: number) {
 }
 
 function Target({ agent }: { readonly agent: AgentPrompt }) {
-  const { sessionId, nodeId = '', provider = '', directory = '' } = agent;
+  const { sessionId } = agent;
   const { data: session } = useSession(sessionId ?? '', sessionId !== undefined);
   const computers = useComputers();
+  const withoutAuto = useNoAutoAtNight(agent, session);
   const words = sessionId
     ? revealHidden(session?.title ?? 'A session that is there already')
-    : [computers.nameOf(nodeId), folderName(directory), providerName(provider)].join(' · ');
+    : newSessionText(agent, computers.nameOf);
   return (
-    <Text fontSize="$2" color="$textMuted" numberOfLines={2}>
-      {words}
-    </Text>
+    <YStack>
+      <Text fontSize="$2" color="$textMuted" numberOfLines={2}>
+        {words}
+      </Text>
+      <Reveal open={withoutAuto !== undefined}>
+        <Text role="alert" pt="$1" fontSize="$2" color="$warningText">
+          {withoutAuto}
+        </Text>
+      </Reveal>
+    </YStack>
   );
 }
 

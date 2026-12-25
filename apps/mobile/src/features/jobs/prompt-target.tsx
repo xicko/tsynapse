@@ -2,9 +2,10 @@ import type { AgentPrompt } from '@tsynapse/api';
 import { Button } from '@tsynapse/ui';
 import { Text } from 'tamagui';
 
-import { folderName, policyInShort, providerName } from '../agents/names';
 import { openSession } from '../agents/open-agent';
 import { useComputers } from '../agents/use-computers';
+
+import { newSessionText } from './prompt-text';
 
 export function SessionLink({ sessionId }: { readonly sessionId: string }) {
   return (
@@ -15,17 +16,12 @@ export function SessionLink({ sessionId }: { readonly sessionId: string }) {
 }
 
 export function PromptTarget({ agent }: { readonly agent: AgentPrompt }) {
-  const { sessionId, nodeId = '', provider = '', directory = '', approvalPolicy = 'ask' } = agent;
+  const { sessionId } = agent;
   const computers = useComputers();
   if (sessionId) return <SessionLink sessionId={sessionId} />;
-  const words = [
-    computers.nameOf(nodeId),
-    folderName(directory),
-    `${providerName(provider)} ${policyInShort(approvalPolicy)}`,
-  ];
   return (
     <Text fontSize="$2" color="$textMuted">
-      {words.join(' · ')}
+      {newSessionText(agent, computers.nameOf)}
     </Text>
   );
 }

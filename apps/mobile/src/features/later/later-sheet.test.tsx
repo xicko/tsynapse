@@ -152,7 +152,7 @@ test('an agent for one folder can start later', async () => {
   fireEvent.press(screen.getByRole('checkbox', { name: /^desk/ }));
   fireEvent.press(button('Plan for later'));
   await sheet();
-  expect(screen.getByText('desk · projects · Claude Code')).toBeOnTheScreen();
+  expect(screen.getByText('desk · projects · Claude Code asks first')).toBeOnTheScreen();
   fireEvent.press(radio('Repeat'));
   fireEvent.press(await screen.findByRole('radio', { name: 'A number of times' }));
   fireEvent.changeText(await screen.findByLabelText('How many times'), '3');
