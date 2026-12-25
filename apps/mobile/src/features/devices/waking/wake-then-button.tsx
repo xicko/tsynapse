@@ -1,27 +1,26 @@
 import { Power } from '@tamagui/lucide-icons';
-import { Button, type ButtonProps } from '@tsynapse/ui';
+import { Button } from '@tsynapse/ui';
 
 import type { Waking } from './use-wake-then';
 
-type WakeThenButtonProps = Pick<ButtonProps, 'look'> & {
+type WakeThenButtonProps = {
   readonly waking: Waking;
   readonly wake: string;
-  readonly join: string;
+  readonly join?: string | undefined;
   readonly label?: string;
 };
 
-export function captionOf({ waiting, open, names }: Waking, wake: string, join: string): string {
-  if (waiting) return `Waking ${names}…`;
-  return open ? join : wake;
+export function captionOf({ waiting, open, names }: Waking, wake: string, join?: string): string {
+  if (waiting || (open && !join)) return `Waking ${names}…`;
+  return open && join ? join : wake;
 }
 
-export function WakeThenButton({ waking, wake, join, label, ...rest }: WakeThenButtonProps) {
+export function WakeThenButton({ waking, wake, join, label }: WakeThenButtonProps) {
   const caption = captionOf(waking, wake, join);
   return (
     <Button
-      {...rest}
       icon={Power}
-      busy={waking.waiting}
+      busy={waking.waiting || (waking.open && !join)}
       aria-label={label ? `${caption}. ${label}` : undefined}
       onPress={waking.begin}
     >

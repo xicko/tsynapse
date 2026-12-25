@@ -27,9 +27,9 @@ export type Errand = {
   readonly isReady: (deviceId: string) => boolean;
   readonly about: string;
   readonly here: boolean;
-  readonly then: string;
+  readonly then?: string;
   readonly missing?: string;
-  readonly go: () => void;
+  readonly go?: () => void;
 };
 
 export type WakingNote = {
@@ -54,18 +54,23 @@ function useFreshWhile(waiting: boolean) {
   }, [waiting, isBlind, queryClient]);
 }
 
-type Around = Pick<Errand, 'computers' | 'isReady' | 'then'> & {
+type Around = Pick<Errand, 'computers' | 'isReady' | 'then' | 'go'> & {
   readonly devices: readonly Device[];
   readonly open: boolean;
   readonly now: number;
 };
 
 function noteOf({ wish, ending }: WishState, around: Around): WakingNote | undefined {
-  const { computers, isReady, open, then, now } = around;
+  const { computers, isReady, open, then, go, now } = around;
   if (wish) {
     const passed = timePassed(wish.since, now);
-    return { tone: 'calm', text: `${progressOf(wish, around)} ${then}`, passed };
+    return {
+      tone: 'calm',
+      text: [progressOf(wish, around), then].filter(Boolean).join(' '),
+      passed,
+    };
   }
+  if (ending?.tone === 'late' && !go) return undefined;
   if (ending?.tone === 'late') return { tone: 'hint', text: lateText(ending.ids, around) };
   if (ending && (ending.tone === 'hint' || !ending.ids.every(isReady))) return ending;
   return open ? { tone: 'calm', text: progressOf({ ids: computers }, around) } : undefined;
@@ -93,7 +98,7 @@ export function useWakeThen(errand: Errand) {
     const away = computers.filter((id) => !isReady(id));
     if (away.length === 0) {
       keeper.forget();
-      go();
+      go?.();
       return;
     }
     const next = makeWish(away, { now: Date.now(), about, devices });
@@ -105,7 +110,7 @@ export function useWakeThen(errand: Errand) {
   };
 
   const look = useEffectEvent(() => {
-    if (keeper.look({ now: Date.now(), about, here, devices, isReady, missing })) go();
+    if (keeper.look({ now: Date.now(), about, here, devices, isReady, missing })) go?.();
   });
   useEffect(() => {
     if (visible) look();
@@ -122,7 +127,7 @@ export function useWakeThen(errand: Errand) {
     names: nameThem(wish ? wish.ids : computers, devices),
     waiting: wish !== undefined,
     open,
-    note: noteOf({ wish, ending }, { computers, devices, isReady, open, then, now }),
+    note: noteOf({ wish, ending }, { computers, devices, isReady, open, then, go, now }),
     begin,
     cancel: keeper.forget,
   };

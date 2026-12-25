@@ -1,10 +1,11 @@
 import type { AgentSession } from '@tsynapse/api';
-import { screen, waitFor, within } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
+import { createDevice } from '@/testing/device-fixture';
 import { clockTime } from '@/time/format-time';
 
 import { standstillOf } from './standstill';
-import { computer, installFakeAgents } from './testing/fake-agents';
+import { computer, idOf, installFakeAgents } from './testing/fake-agents';
 
 const agents = installFakeAgents();
 const { hub } = agents;
@@ -66,6 +67,38 @@ test('the page of a session says it too, and offers to wake the computer', async
   expect(await screen.findByText(/^Computer away since /)).toBeOnTheScreen();
   expect(screen.getByText('desk is not connected')).toBeOnTheScreen();
   expect(await screen.findByRole('button', { name: 'Wake desk' })).toBeOnTheScreen();
+  hub.respond('post', '/devices/{deviceId}/wake', () => new Response(null, { status: 202 }));
+  fireEvent.press(screen.getByRole('button', { name: 'Wake desk' }));
+  expect(
+    await screen.findByText(
+      'Waiting for desk. It can take up to 3 minutes. What you send meanwhile waits for it.',
+    ),
+  ).toBeOnTheScreen();
+});
+
+test.each([
+  ['with a message that waits', 1, true],
+  ['without one', 0, false],
+])('an ended session %s offers the wake: %s', async (_, count, isOffered) => {
+  agents.known.nodes = [asleep(12)];
+  const session = agents.session({ state: 'stopped' });
+  const message = { id: idOf(90), text: 'go on', createdAt: minutesAgo(1), createdBy: 'phone' };
+  hub.answer('get', '/agent-sessions/{sessionId}/messages', {
+    items: Array.from({ length: count }, () => message),
+  });
+  hub.answer('get', '/devices', {
+    items: [
+      createDevice({ id: 'desk', online: false, config: { macAddress: '00:00:5e:00:53:01' } }),
+    ],
+  });
+  await agents.open(`/agents/${session.id}`);
+  await screen.findByLabelText('Message to the agent');
+  if (isOffered) {
+    expect(await screen.findByRole('button', { name: 'Wake desk' })).toBeOnTheScreen();
+  } else {
+    await agents.wait(1_000);
+    expect(screen.queryByRole('button', { name: 'Wake desk' })).toBeNull();
+  }
 });
 
 test('only an agent that should be working stands still, and a short break is not told', () => {

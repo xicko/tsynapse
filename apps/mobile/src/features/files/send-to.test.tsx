@@ -256,28 +256,63 @@ test('does not promise more than an older hub keeps', async () => {
   expect(screen.getByLabelText('Delete from the hub after')).toBeOnTheScreen();
 });
 
-test('offers to wake a computer that is off when the hub can', async () => {
-  const card = {
-    macAddress: '00:00:5e:00:53:01',
-    medium: 'wired',
-    source: 'computer',
-    lastSeenAt: '2026-01-02T03:04:05Z',
-  } as const;
+const card = {
+  macAddress: '00:00:5e:00:53:01',
+  medium: 'wired',
+  source: 'computer',
+  lastSeenAt: '2026-01-02T03:04:05Z',
+} as const;
+
+function answerDevices(changes: Parameters<typeof createDevice>[0] = {}) {
   hub.answer('get', '/devices', {
     items: [
       createDevice({ id: 'desk', networkCards: [card] }),
-      createDevice({ id: 'attic', online: false, networkCards: [card] }),
+      createDevice({ id: 'attic', online: false, networkCards: [card], ...changes }),
     ],
   });
+}
+
+test('wakes a computer that is off and sends once it is there', async () => {
+  answerDevices();
   hub.respond('post', '/devices/{deviceId}/wake', () => new Response(null, { status: 202 }));
   await openWith('film.mp4');
   await screen.findByLabelText('Send to');
   choose('desk');
   expect(screen.queryByRole('button', { name: /^Wake/ })).toBeNull();
   choose('attic');
-  press('Wake attic');
-  expect(await screen.findByText('Waking attic')).toBeOnTheScreen();
+  press('Wake attic and send');
+  expect(await screen.findByRole('button', { name: 'Waking attic…' })).toBeBusy();
+  expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled();
   expect(hub.countOf('post', '/devices/{deviceId}/wake')).toBe(1);
+  expect(hub.countOf('post', '/upload-introductions')).toBe(0);
+
+  answerDevices({ online: true });
+  hub.answer('get', '/nodes', { items: [nodeOf('desk'), nodeOf('attic'), nodeOf('phone')] });
+  expect(await screen.findByText('Arrived on attic. It went straight there.')).toBeOnTheScreen();
+  expect(hub.countOf('post', '/upload-introductions')).toBe(1);
+  expect(hub.countOf('post', '/devices/{deviceId}/wake')).toBe(1);
+});
+
+test('another recipient ends the wait, and nothing is sent by itself', async () => {
+  answerDevices();
+  hub.respond('post', '/devices/{deviceId}/wake', () => new Response(null, { status: 202 }));
+  await openWith('film.mp4');
+  await screen.findByLabelText('Send to');
+  choose('attic');
+  press('Wake attic and send');
+  await screen.findByRole('button', { name: 'Waking attic…' });
+  choose('desk');
+  expect(await screen.findByText(/^You changed something/)).toBeOnTheScreen();
+  expect(hub.countOf('post', '/upload-introductions')).toBe(0);
+});
+
+test('the computer of the hub is not offered for waking', async () => {
+  answerDevices({ hostsHub: true });
+  await openWith('film.mp4');
+  await screen.findByLabelText('Send to');
+  choose('attic');
+  expect(await screen.findByText(/^attic is not connected/)).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /^Wake/ })).toBeNull();
 });
 
 describe('a file for one computer', () => {

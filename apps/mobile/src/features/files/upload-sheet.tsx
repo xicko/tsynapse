@@ -139,7 +139,12 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
                 waiting={waiting}
                 onSelect={choose}
               />
-              <WakeOffer computer={target} inGap="$4" />
+              <WakeOffer
+                computer={target}
+                inGap="$4"
+                then="Then they go there by themselves."
+                send={{ about: JSON.stringify([keepSeconds, files]), go: () => ready && upload() }}
+              />
               <KeepFor
                 label={keepQuestion(target, waiting)}
                 value={keepSeconds}

@@ -33,6 +33,7 @@ import { useSession } from './session-queries';
 import { SessionSummary } from './session-summary';
 import { SessionTimeline } from './session-timeline';
 import { WaitingMessages } from './waiting-messages';
+import { useWaitingMessages } from './waiting-queries';
 
 const usualTimeline = 120;
 
@@ -42,7 +43,9 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
   const computers = useComputers();
   const name = computers.nameOf(session.nodeId);
   const computer = computers.get(session.nodeId);
-  const away = computer?.connected === false && !hasEnded(session);
+  const isOff = computer?.connected === false;
+  const away = isOff && !hasEnded(session);
+  const hasWaiting = Boolean(useWaitingMessages(session.id).data?.items.length);
   const now = useNow();
   const standstill = standstillOf(session, computer, now);
   const approval = useWaitingApprovals().data?.find((waiting) => waiting.sessionId === session.id);
@@ -66,13 +69,17 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
             above={
               <>
                 {away ? (
-                  <>
-                    <Notice
-                      title={`${name} is not connected`}
-                      message="The agent may still work there. What it does shows up when the computer is back."
-                    />
-                    <WakeOffer computer={computer} inGap="$2" />
-                  </>
+                  <Notice
+                    title={`${name} is not connected`}
+                    message="The agent may still work there. What it does shows up when the computer is back."
+                  />
+                ) : null}
+                {isOff && (away || hasWaiting) ? (
+                  <WakeOffer
+                    computer={computer}
+                    inGap="$2"
+                    then="What you send meanwhile waits for it."
+                  />
                 ) : null}
                 <SharedTask session={session} />
                 <AskAgain session={session} />

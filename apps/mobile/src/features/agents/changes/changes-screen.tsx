@@ -36,6 +36,7 @@ import { aboutRange, nothingIn } from './range-text';
 import { everything, keyOf, turnIn, viewOf, type Range } from './ranges';
 import { useComments } from './use-comments';
 import { useLastLook } from './use-last-look';
+import { useLookAgainWhenBack } from './use-look-again';
 
 const none: ReadonlySet<string> = new Set();
 const noTurns: readonly AgentTurn[] = [];
@@ -194,6 +195,7 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
   const problem = query.data
     ? undefined
     : problemText({ error: query.error, range, computer: name, away });
+  useLookAgainWhenBack(away, query);
   const close = () => setPicked(undefined);
   const before = picked && comments.find((comment) => isSameLine(comment, picked));
   const isFull = comments.length >= mostComments && !before;
@@ -223,7 +225,7 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
       {problem ? (
         <View flex={1} items="center" pb={spaceBelow}>
           <EmptyState {...problem} />
-          <WakeOffer computer={computer} inGap="$4" />
+          <WakeOffer computer={computer} inGap="$4" then="Then the changes show up here." />
         </View>
       ) : (
         <QueryView

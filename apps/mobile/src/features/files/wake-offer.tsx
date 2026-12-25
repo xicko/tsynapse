@@ -1,37 +1,46 @@
-import { Power } from '@tamagui/lucide-icons';
-import { Button, Reveal } from '@tsynapse/ui';
+import { Reveal } from '@tsynapse/ui';
+import { YStack } from 'tamagui';
 
 import { useDevices } from '@/features/devices/devices-queries';
-import { macAddressOf } from '@/features/devices/mac-address';
-import { useWake, type Sleeper } from '@/features/devices/use-wake';
-import { whyNobodyWakes } from '@/features/devices/wake-help';
-import { wakeResultOf } from '@/features/devices/wake-result';
+import { canBeWoken } from '@/features/devices/waking/can-be-woken';
+import { useWakeThen } from '@/features/devices/waking/use-wake-then';
+import { WakeThenButton } from '@/features/devices/waking/wake-then-button';
+import { WakingNote } from '@/features/devices/waking/waking-note';
 
 import type { FileTarget } from './use-recipients';
-
-function WakeButton({ device }: { readonly device: Sleeper }) {
-  const { wake, waking } = useWake(device);
-  return (
-    <Button icon={Power} busy={waking} onPress={wake}>
-      {waking ? `Waking ${device.displayName}…` : `Wake ${device.displayName}`}
-    </Button>
-  );
-}
 
 type WakeOfferProps = {
   readonly computer: Pick<FileTarget, 'id' | 'connected'> | undefined;
   readonly inGap: '$2' | '$4';
+  readonly then: string;
+  readonly send?: { readonly about: string; readonly go: () => void };
 };
 
-export function WakeOffer({ computer, inGap }: WakeOfferProps) {
+export function WakeOffer({ computer, inGap, then, send }: WakeOfferProps) {
   const { data: devices } = useDevices();
   const device = devices?.find(({ id }) => id === computer?.id);
-  const mayWake = device && !device.hostsHub && macAddressOf(device);
-  const sleeps = mayWake && !computer?.connected && !device.online;
-  const offered = sleeps && (!whyNobodyWakes(device) || wakeResultOf(device)?.open);
+  const isThere = computer?.connected === true;
+  const waking = useWakeThen({
+    computers: device ? [device.id] : [],
+    isReady: () => isThere,
+    about: `${computer?.id} ${send?.about}`,
+    here: true,
+    then,
+    ...(send ? { go: send.go } : {}),
+  });
+  const offered = waking.waiting || (canBeWoken(device) && !isThere);
   return (
-    <Reveal open={Boolean(offered)} inGap={inGap}>
-      {device ? <WakeButton device={device} /> : null}
+    <Reveal open={offered || waking.note !== undefined} inGap={inGap}>
+      <YStack>
+        {offered ? (
+          <WakeThenButton
+            waking={waking}
+            wake={`Wake ${waking.names}${send ? ' and send' : ''}`}
+            join={send && 'Send when it is on'}
+          />
+        ) : null}
+        <WakingNote waking={waking} />
+      </YStack>
     </Reveal>
   );
 }

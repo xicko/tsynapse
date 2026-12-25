@@ -221,6 +221,11 @@ test('a computer that is away has the changes', async () => {
   const session = agents.session({ state: 'idle' });
   await agents.open(`/agents/changes/${session.id}`);
   expect(await screen.findByText('desk is not connected')).toBeOnTheScreen();
+  await hub.connect();
+  agents.known.nodes = [computer('desk')];
+  hub.answer('get', changesPath, changes);
+  hub.publish({ type: 'node.updated', data: { nodeId: 'desk' } });
+  expect(await screen.findByText('5 files in shop on desk')).toBeOnTheScreen();
 });
 
 test('the session counts its changed files and leads to them', async () => {
