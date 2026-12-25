@@ -4,21 +4,34 @@ package tmux
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
 )
 
-func TestAnAnswerIsReadToItsEndOnABusyComputer(t *testing.T) {
+func answeringWith(t *testing.T, script string) Server {
+	t.Helper()
 	program := filepath.Join(t.TempDir(), "tmux")
-	if err := os.WriteFile(program, []byte("#!/bin/sh\nsleep 1 &\necho answered\n"), 0o700); err != nil {
+	if err := os.WriteFile(program, []byte("#!/bin/sh\n"+script+"\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	server := Server{
+	return Server{
 		find:  func(context.Context) (string, error) { return program, nil },
 		where: func() []string { return []string{"-L", "none"} },
 	}
-	if answer, err := server.run(t.Context(), "list-sessions"); err != nil || answer != "answered\n" {
+}
+
+func TestOnlyATmuxThatSaysSoHasNoServer(t *testing.T) {
+	for script, isMissing := range map[string]bool{"exit 1": true, "kill -9 $$": false, "exec yes": false} {
+		if _, err := answeringWith(t, script).List(t.Context()); err == nil || errors.Is(err, ErrNotRunning) != isMissing {
+			t.Errorf("%s: %v", script, err)
+		}
+	}
+}
+
+func TestAnAnswerIsReadToItsEndOnABusyComputer(t *testing.T) {
+	if answer, err := answeringWith(t, "sleep 1 &\necho answered").run(t.Context(), "list-sessions"); err != nil || answer != "answered\n" {
 		t.Fatalf("the answer is %q, %v", answer, err)
 	}
 }

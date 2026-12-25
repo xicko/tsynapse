@@ -99,7 +99,7 @@ func ask(ctx context.Context, program string, arguments []string) (string, error
 	asked.WaitDelay = ClosesWithin
 	if err := asked.Run(); err != nil {
 		var exit *exec.ExitError
-		if ctx.Err() == nil && errors.As(err, &exit) {
+		if ctx.Err() == nil && errors.As(err, &exit) && exit.Exited() {
 			return "", ErrNotRunning
 		}
 		return "", fmt.Errorf("ask tmux: %w", err)
