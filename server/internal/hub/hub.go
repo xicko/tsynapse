@@ -80,10 +80,10 @@ func (h *Hub) buildModules() []core.Module {
 		Logger:   h.logger,
 		Now:      time.Now,
 	}
-	settingsService := settings.New(dependencies)
-	dependencies.Settings = settingsService
 	auditService := audit.New(dependencies)
 	dependencies.Audit = auditService
+	settingsService := settings.New(dependencies)
+	dependencies.Settings = settingsService
 	pushService := push.New(dependencies)
 	dependencies.Push = pushService
 	devicesService := devices.New(dependencies)

@@ -57,13 +57,11 @@ export function skillChoice(session: HubSession) {
     mutationKey: agentKeys.chooseSkills,
     scope: { id: 'agent-skills' },
     mutationFn: ({ nodeId, enabled }: SkillChoice) =>
-      unwrap(
-        api.PATCH('/agent-skills', {
-          params: { query: { nodeId } },
-          body: { enabled },
-          fetch: hubFetchWithin(saveLimit),
-        }),
-      ),
+      api.PATCH('/agent-skills', {
+        params: { query: { nodeId } },
+        body: { enabled },
+        fetch: hubFetchWithin(saveLimit),
+      }),
     onSuccess: async (_, { nodeId, enabled }) => {
       const queryKey = agentKeys.skillsOf(nodeId);
       await queryClient.cancelQueries({ queryKey });

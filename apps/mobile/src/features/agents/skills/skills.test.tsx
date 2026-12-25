@@ -74,6 +74,7 @@ test('the owner finds the page in the settings and turns a skill off', async () 
   expect(await screen.findByText('1 of 2 skills are on')).toBeOnTheScreen();
   await waitFor(() => expect(toggle('tidy')).not.toBeBusy());
   expect(toggle('quick')).toBeChecked();
+  expect(screen.queryByText('Not saved')).not.toBeOnTheScreen();
 });
 
 test('a skill that no session gets says why and has no switch', async () => {
