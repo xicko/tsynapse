@@ -12,7 +12,6 @@ pub enum Error {
     StartAtLogin(#[from] tauri_plugin_autostart::Error),
     #[error("the notification could not be shown: {0}")]
     Notification(#[from] tauri_plugin_notification::Error),
-    #[cfg(target_os = "macos")]
     #[error("the message could not be shown: {0}")]
     Message(#[from] notify_rust::error::Error),
     #[error("the update failed: {0}")]

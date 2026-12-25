@@ -6,6 +6,7 @@ use tauri_plugin_opener::OpenerExt;
 use crate::{desktop::Desktop, errand::Errands, error::Result, node::About, window};
 
 const RECEIVED: &str = "received";
+const YES: &str = "yes";
 
 #[cfg(not(target_os = "macos"))]
 pub use elsewhere::{ask, listen, show};
@@ -51,11 +52,10 @@ mod on_a_mac {
     use tauri::{AppHandle, Manager};
     use tokio::sync::Semaphore;
 
-    use super::{Answer, open};
+    use super::{Answer, YES, open};
     use crate::{error::Result, node::About, notify};
 
     const MOST: usize = 20;
-    const YES: &str = "yes";
     const WHILE_DEVELOPING: &str = "com.apple.Terminal";
 
     struct Places(Semaphore);
@@ -141,13 +141,15 @@ mod on_a_mac {
 
 #[cfg(not(target_os = "macos"))]
 mod elsewhere {
+    use notify_rust::{Notification, NotificationResponse, Timeout};
     use tauri::AppHandle;
     use tauri_plugin_notification::NotificationExt;
 
-    use super::{Answer, open};
+    use super::{Answer, YES, open};
     use crate::{error::Result, node::About, notify};
 
     const ABOUT: &str = "about";
+    const NO: &str = "no";
 
     pub fn listen(app: &AppHandle) {
         let owner = app.clone();
@@ -170,9 +172,62 @@ mod elsewhere {
         Ok(())
     }
 
-    pub fn ask(app: &AppHandle, title: &str, body: &str, _: &str, _: &str) -> Result<Answer> {
-        show(app, title, body, None)?;
-        Ok(Answer::Nothing)
+    pub fn ask(app: &AppHandle, title: &str, body: &str, yes: &str, no: &str) -> Result<Answer> {
+        let (title, body) = notify::texts(title, body);
+        let mut answer = Answer::Nothing;
+        signed_by(app, &mut Notification::new())
+            .summary(&title)
+            .body(&body)
+            .action(YES, yes)
+            .action(NO, no)
+            .timeout(Timeout::Never)
+            .show()?
+            .wait_for_response(|response: &NotificationResponse| answer = meaning_of(response))?;
+        Ok(answer)
+    }
+
+    #[cfg(windows)]
+    fn signed_by<'a>(app: &AppHandle, message: &'a mut Notification) -> &'a mut Notification {
+        if tauri::is_dev() {
+            return message;
+        }
+        message.app_id(&app.config().identifier)
+    }
+
+    #[cfg(not(windows))]
+    fn signed_by<'a>(app: &AppHandle, message: &'a mut Notification) -> &'a mut Notification {
+        message.appname(&app.package_info().name)
+    }
+
+    fn meaning_of(response: &NotificationResponse) -> Answer {
+        match response {
+            NotificationResponse::Action(button) if button == YES => Answer::Yes,
+            NotificationResponse::Action(button) if button == NO => Answer::No,
+            NotificationResponse::Default => Answer::Open,
+            _ => Answer::Nothing,
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use notify_rust::CloseReason;
+
+        use super::*;
+
+        #[test]
+        fn only_a_button_is_a_yes_or_a_no() {
+            let action = |button: &str| meaning_of(&NotificationResponse::Action(button.into()));
+            assert_eq!(action(YES), Answer::Yes);
+            assert_eq!(action(NO), Answer::No);
+            assert_eq!(action("other"), Answer::Nothing);
+            assert_eq!(meaning_of(&NotificationResponse::Default), Answer::Open);
+            for reason in [CloseReason::Dismissed, CloseReason::Expired] {
+                assert_eq!(
+                    meaning_of(&NotificationResponse::Closed(reason)),
+                    Answer::Nothing
+                );
+            }
+        }
     }
 }
 
