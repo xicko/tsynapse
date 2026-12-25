@@ -27,6 +27,7 @@ const (
 	AgentEventCreated     Type = "agent.event.created"
 	AgentHelperUpdated    Type = "agent.helper.updated"
 	AgentApprovalUpdated  Type = "agent.approval.updated"
+	AgentAccountsUpdated  Type = "agent.accounts.updated"
 	BackupsUpdated        Type = "backups.updated"
 	ProblemUpdated        Type = "problem.updated"
 	TerminalsUpdated      Type = "terminals.updated"

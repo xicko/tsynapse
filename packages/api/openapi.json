@@ -112,6 +112,203 @@
         ],
         "type": "object"
       },
+      "AgentAccount": {
+        "additionalProperties": false,
+        "properties": {
+          "credits": {
+            "$ref": "#/components/schemas/AgentAccountCredits",
+            "description": "What can be used beyond the limits. Missing when it is off or not told"
+          },
+          "id": {
+            "description": "Made from the agent, the name and the organization, so the same account has it on every computer",
+            "type": "string"
+          },
+          "limits": {
+            "description": "Only what the agent told. A limit that is not here was not told, which is not the same as unused",
+            "items": {
+              "$ref": "#/components/schemas/AgentAccountLimit"
+            },
+            "type": "array"
+          },
+          "measuredAt": {
+            "description": "When a computer asked the agent for these values, the newest of all computers",
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "description": "What the agent calls the account, usually an email address. Missing when it does not say",
+            "type": "string"
+          },
+          "organization": {
+            "type": "string"
+          },
+          "places": {
+            "description": "The computers that use this account",
+            "items": {
+              "$ref": "#/components/schemas/AgentAccountPlace"
+            },
+            "type": "array"
+          },
+          "plan": {
+            "description": "As the agent names it",
+            "type": "string"
+          },
+          "provider": {
+            "description": "For example claude or codex",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "provider",
+          "limits",
+          "measuredAt",
+          "places"
+        ],
+        "type": "object"
+      },
+      "AgentAccountCredits": {
+        "additionalProperties": false,
+        "properties": {
+          "balance": {
+            "description": "What is left of the credits that were bought",
+            "format": "double",
+            "type": "number"
+          },
+          "limit": {
+            "format": "double",
+            "type": "number"
+          },
+          "resetsAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "unit": {
+            "description": "A currency such as USD, or credit",
+            "type": "string"
+          },
+          "unlimited": {
+            "type": "boolean"
+          },
+          "used": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "AgentAccountLimit": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "For example 5 hours, 7 days, or 7 days with the name of a model",
+            "type": "string"
+          },
+          "resetsAt": {
+            "description": "Once this is in the past, used no longer holds",
+            "format": "date-time",
+            "type": "string"
+          },
+          "used": {
+            "description": "In percent, 0 to 100",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "used"
+        ],
+        "type": "object"
+      },
+      "AgentAccountList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AgentAccount"
+            },
+            "type": "array"
+          },
+          "problems": {
+            "description": "The connected computers that did not answer. Only a check fills it",
+            "items": {
+              "$ref": "#/components/schemas/AgentAccountProblem"
+            },
+            "type": "array"
+          },
+          "without": {
+            "description": "The agents on computers whose account is not known, and why",
+            "items": {
+              "$ref": "#/components/schemas/AgentAccountPlace"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "without",
+          "problems"
+        ],
+        "type": "object"
+      },
+      "AgentAccountPlace": {
+        "additionalProperties": false,
+        "properties": {
+          "checkedAt": {
+            "description": "When the computer asked the agent last",
+            "format": "date-time",
+            "type": "string"
+          },
+          "nodeId": {
+            "type": "string"
+          },
+          "problem": {
+            "description": "Why the limits could not be read",
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          },
+          "state": {
+            "description": "read: the agent told its limits. logged_out: nobody logged in to it there. without_limits: it has no subscription, for example because it uses an API key. unreadable: it did not answer, so the values of the account are older",
+            "enum": [
+              "read",
+              "logged_out",
+              "without_limits",
+              "unreadable"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "provider",
+          "state",
+          "checkedAt"
+        ],
+        "type": "object"
+      },
+      "AgentAccountProblem": {
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "nodeId": {
+            "type": "string"
+          },
+          "outdated": {
+            "description": "True when tsynapse on that computer is too old to ask",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "nodeId",
+          "message"
+        ],
+        "type": "object"
+      },
       "AgentAnswer": {
         "additionalProperties": false,
         "properties": {
@@ -6809,6 +7006,68 @@
         "summary": "List ADB connections across nodes",
         "tags": [
           "adb"
+        ]
+      }
+    },
+    "/agent-account-checks": {
+      "post": {
+        "operationId": "check-agent-accounts",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentAccountList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Ask every connected computer for the limits of its accounts, and list them. No agent does any work for it. A computer asks its agents at most once a minute",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-accounts": {
+      "get": {
+        "operationId": "list-agent-accounts",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentAccountList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the accounts of the coding agents with their limits, as the hub knows them",
+        "tags": [
+          "agents"
         ]
       }
     },

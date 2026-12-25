@@ -21,6 +21,40 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-account-checks': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Ask every connected computer for the limits of its accounts, and list them. No agent does any work for it. A computer asks its agents at most once a minute */
+    readonly post: operations['check-agent-accounts'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-accounts': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the accounts of the coding agents with their limits, as the hub knows them */
+    readonly get: operations['list-agent-accounts'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-approvals': {
     readonly parameters: {
       readonly query?: never;
@@ -2038,6 +2072,87 @@ export interface components {
     readonly ActivityInputBody: {
       /** @description Somebody works at the calling computer now, and it shows messages. Holds for two and a half minutes, so say it again every minute */
       readonly inUse: boolean;
+    };
+    readonly AgentAccount: {
+      /** @description What can be used beyond the limits. Missing when it is off or not told */
+      readonly credits?: components['schemas']['AgentAccountCredits'];
+      /** @description Made from the agent, the name and the organization, so the same account has it on every computer */
+      readonly id: string;
+      /** @description Only what the agent told. A limit that is not here was not told, which is not the same as unused */
+      readonly limits: readonly components['schemas']['AgentAccountLimit'][];
+      /**
+       * Format: date-time
+       * @description When a computer asked the agent for these values, the newest of all computers
+       */
+      readonly measuredAt: string;
+      /** @description What the agent calls the account, usually an email address. Missing when it does not say */
+      readonly name?: string;
+      readonly organization?: string;
+      /** @description The computers that use this account */
+      readonly places: readonly components['schemas']['AgentAccountPlace'][];
+      /** @description As the agent names it */
+      readonly plan?: string;
+      /** @description For example claude or codex */
+      readonly provider: string;
+    };
+    readonly AgentAccountCredits: {
+      /**
+       * Format: double
+       * @description What is left of the credits that were bought
+       */
+      readonly balance?: number;
+      /** Format: double */
+      readonly limit?: number;
+      /** Format: date-time */
+      readonly resetsAt?: string;
+      /** @description A currency such as USD, or credit */
+      readonly unit?: string;
+      readonly unlimited?: boolean;
+      /** Format: double */
+      readonly used?: number;
+    };
+    readonly AgentAccountLimit: {
+      /** @description For example 5 hours, 7 days, or 7 days with the name of a model */
+      readonly name: string;
+      /**
+       * Format: date-time
+       * @description Once this is in the past, used no longer holds
+       */
+      readonly resetsAt?: string;
+      /**
+       * Format: double
+       * @description In percent, 0 to 100
+       */
+      readonly used: number;
+    };
+    readonly AgentAccountList: {
+      readonly items: readonly components['schemas']['AgentAccount'][];
+      /** @description The connected computers that did not answer. Only a check fills it */
+      readonly problems: readonly components['schemas']['AgentAccountProblem'][];
+      /** @description The agents on computers whose account is not known, and why */
+      readonly without: readonly components['schemas']['AgentAccountPlace'][];
+    };
+    readonly AgentAccountPlace: {
+      /**
+       * Format: date-time
+       * @description When the computer asked the agent last
+       */
+      readonly checkedAt: string;
+      readonly nodeId: string;
+      /** @description Why the limits could not be read */
+      readonly problem?: string;
+      readonly provider: string;
+      /**
+       * @description read: the agent told its limits. logged_out: nobody logged in to it there. without_limits: it has no subscription, for example because it uses an API key. unreadable: it did not answer, so the values of the account are older
+       * @enum {string}
+       */
+      readonly state: 'read' | 'logged_out' | 'without_limits' | 'unreadable';
+    };
+    readonly AgentAccountProblem: {
+      readonly message: string;
+      readonly nodeId: string;
+      /** @description True when tsynapse on that computer is too old to ask */
+      readonly outdated?: boolean;
     };
     readonly AgentAnswer: {
       /** @description The positions of the taken choices. The first is 0 */
@@ -4659,6 +4774,12 @@ export type AdbConnectionList = components['schemas']['ADBConnectionList'];
 export type AdbResult = components['schemas']['ADBResult'];
 export type ActOnAppInputBody = components['schemas']['ActOnAppInputBody'];
 export type ActivityInputBody = components['schemas']['ActivityInputBody'];
+export type AgentAccount = components['schemas']['AgentAccount'];
+export type AgentAccountCredits = components['schemas']['AgentAccountCredits'];
+export type AgentAccountLimit = components['schemas']['AgentAccountLimit'];
+export type AgentAccountList = components['schemas']['AgentAccountList'];
+export type AgentAccountPlace = components['schemas']['AgentAccountPlace'];
+export type AgentAccountProblem = components['schemas']['AgentAccountProblem'];
 export type AgentAnswer = components['schemas']['AgentAnswer'];
 export type AgentApproval = components['schemas']['AgentApproval'];
 export type AgentAsked = components['schemas']['AgentAsked'];
@@ -4875,6 +4996,64 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['ADBConnectionList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'check-agent-accounts': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentAccountList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-agent-accounts': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentAccountList'];
         };
       };
       /** @description Error */
