@@ -77,6 +77,7 @@ func (n *scriptedNode) handlers() map[string]coretest.NodeHandler {
 		handlers[nodelink.MethodAgentStartPlanned] = handlers[nodelink.MethodAgentStart]
 		handlers[nodelink.MethodAgentStartAttached] = handlers[nodelink.MethodAgentStart]
 		handlers[nodelink.MethodAgentSendAttached] = handlers[nodelink.MethodAgentSend]
+		handlers[nodelink.MethodAgentSendNext] = handlers[nodelink.MethodAgentSend]
 		handlers[nodelink.MethodAgentForget] = func(_ string, parameters any) (any, error) {
 			request, _ := parameters.(nodelink.AgentForget)
 			n.mutex.Lock()

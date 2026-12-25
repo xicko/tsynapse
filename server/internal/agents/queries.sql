@@ -93,8 +93,7 @@ SET state = $2,
     settings_event = $28,
     running_model = $29,
     running_effort = $30,
-    tasks = $31,
-    archived = archived AND $2 IN ('idle', 'stopped', 'failed'),
+    queue_held = $31,
     quiet_since = NULL
 WHERE id = $1
 RETURNING *;
@@ -215,8 +214,8 @@ ORDER BY id;
 UPDATE agent_approvals SET reminded = $2 WHERE id = $1 RETURNING *;
 
 -- name: KeepAgentMessage :one
-INSERT INTO agent_messages (id, session_id, request_key, body, digest, created_by, login, tags, created_at, attachments)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+INSERT INTO agent_messages (id, session_id, request_key, body, digest, created_by, login, tags, created_at, attachments, after_turn)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 ON CONFLICT (created_by, request_key) DO NOTHING
 RETURNING *;
 
@@ -229,10 +228,11 @@ WHERE session_id = $1 AND status = 'waiting'
 ORDER BY id;
 
 -- name: ListSessionsWithWaitingMessages :many
-SELECT agent_messages.session_id, agent_sessions.node_id, min(agent_messages.created_at)::timestamptz AS oldest
+SELECT agent_messages.session_id, agent_sessions.node_id, bool_or(NOT agent_messages.after_turn AND agent_messages.created_at <= sqlc.arg('too_old'))::boolean AS outlived
 FROM agent_messages
 JOIN agent_sessions ON agent_sessions.id = agent_messages.session_id
 WHERE agent_messages.status = 'waiting'
+    AND (NOT agent_messages.after_turn OR (agent_sessions.state = 'idle' AND agent_sessions.queue_held = '' AND agent_sessions.continues = ''))
 GROUP BY agent_messages.session_id, agent_sessions.node_id
 ORDER BY agent_messages.session_id;
 
@@ -247,7 +247,25 @@ WHERE id = sqlc.arg('id') AND status = 'waiting';
 DELETE FROM agent_messages WHERE id = $1;
 
 -- name: DropWaitingAgentMessages :exec
-UPDATE agent_messages SET status = 'dropped', body = '', attachments = '{}' WHERE session_id = $1 AND status = 'waiting';
+UPDATE agent_messages SET status = 'dropped', body = '', attachments = '{}' WHERE session_id = $1 AND status = 'waiting' AND NOT after_turn;
+
+-- name: NoteArrivedAgentMessage :execrows
+UPDATE agent_messages SET status = 'delivered', body = ''
+WHERE id = $1 AND session_id = $2 AND status = 'waiting' AND after_turn;
+
+-- name: EditAgentMessage :one
+UPDATE agent_messages SET body = $2, attachments = $3, revision = revision + 1, edited_until = NULL
+WHERE id = $1
+RETURNING *;
+
+-- name: HoldAgentMessage :one
+UPDATE agent_messages SET edited_until = $2 WHERE id = $1 RETURNING *;
+
+-- name: SendAgentMessageNow :one
+UPDATE agent_messages SET after_turn = false, edited_until = NULL, created_at = sqlc.arg('now') WHERE id = $1 RETURNING *;
+
+-- name: QueueAgentMessage :exec
+UPDATE agent_messages SET after_turn = true WHERE id = $1 AND status = 'waiting';
 
 -- name: ListUsedAgentFolders :many
 SELECT directory, max(created_at)::timestamptz AS used_at FROM agent_sessions

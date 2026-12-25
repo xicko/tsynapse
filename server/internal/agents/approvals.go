@@ -310,7 +310,7 @@ func (c *change) expire(ctx context.Context, approval store.AgentApproval) (stor
 		return store.AgentApproval{}, err
 	}
 	if waited && c.session.State == stateIdle {
-		c.session.Unanswered = approval.Tool
+		c.session.Unanswered, c.session.QueueHeld = approval.Tool, heldUnanswered
 	}
 	return expired, nil
 }

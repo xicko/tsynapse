@@ -147,12 +147,15 @@ func (s *Service) sendMessage(ctx context.Context, input *AgentMessageInput) (*c
 	if err != nil {
 		return nil, err
 	}
-	asked := request{text: storable(input.Body.Text)}
+	asked := request{text: storable(input.Body.Text), afterTurn: input.Body.When == whenAfterTurn}
 	if asked.attachments, err = core.ParseIDs("body.attachments", input.Body.Attachments); err != nil {
 		return nil, err
 	}
 	if strings.TrimSpace(asked.text) == "" && len(asked.attachments) == 0 {
 		return nil, blank("body.text")
+	}
+	if asked.afterTurn && input.IdempotencyKey == "" {
+		return nil, huma.Error422UnprocessableEntity("a message for after the turn needs an Idempotency-Key")
 	}
 	queued := false
 	if input.IdempotencyKey == "" {
@@ -172,7 +175,8 @@ func (s *Service) listMessages(ctx context.Context, input *PathInput) (*core.Out
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.find(ctx, sessionID); err != nil {
+	session, err := s.find(ctx, sessionID)
+	if err != nil {
 		return nil, problem(err)
 	}
 	rows, err := s.queries.ListWaitingAgentMessages(ctx, sessionID)
@@ -183,7 +187,7 @@ func (s *Service) listMessages(ctx context.Context, input *PathInput) (*core.Out
 	if err != nil {
 		return nil, err
 	}
-	list := WaitingMessageList{Items: make([]WaitingMessage, 0, len(rows))}
+	list := WaitingMessageList{Items: make([]WaitingMessage, 0, len(rows)), Held: s.queueHeld(session, rows)}
 	for _, row := range rows {
 		list.Items = append(list.Items, known.message(row))
 	}
@@ -191,13 +195,9 @@ func (s *Service) listMessages(ctx context.Context, input *PathInput) (*core.Out
 }
 
 func (s *Service) removeMessage(ctx context.Context, input *WaitingMessageInput) (*core.Empty, error) {
-	sessionID, err := sessionIDFrom(&input.PathInput)
+	sessionID, messageID, err := input.ids()
 	if err != nil {
 		return nil, err
-	}
-	messageID, err := uuid.Parse(input.MessageID)
-	if err != nil {
-		return nil, problem(errUnknownMessage)
 	}
 	return nil, problem(s.takeBack(ctx, sessionID, messageID))
 }
@@ -319,11 +319,14 @@ func blank(location string) error {
 
 func problem(err error) error {
 	switch {
+	case errors.Is(err, errNoQueue):
+		return core.Problem(http.StatusConflict, olderNode, err.Error()+".")
 	case errors.Is(err, errUnknownSession), errors.Is(err, errUnknownApproval), errors.Is(err, errUnknownMessage):
 		return huma.Error404NotFound(err.Error())
 	case errors.Is(err, errDecided), errors.Is(err, errTooLate), errors.Is(err, errCannotContinue), errors.Is(err, errChanged),
-		errors.Is(err, errReused), errors.Is(err, errDropped), errors.Is(err, errFull), errors.Is(err, errStillRuns), errors.Is(err, errWorksOn), errors.Is(err, errNoTurn), errors.Is(err, errOlderNode), errors.Is(err, errCannotPlan),
-		errors.Is(err, errNoWorktrees), errors.Is(err, errWorktreeRemoved), errors.Is(err, errWorktreeInUse), errors.Is(err, errNoWorktree):
+		errors.Is(err, errReused), errors.Is(err, errDropped), errors.Is(err, errFull), errors.Is(err, errStillRuns), errors.Is(err, errNoTurn), errors.Is(err, errOlderNode), errors.Is(err, errCannotPlan),
+		errors.Is(err, errNoWorktrees), errors.Is(err, errWorktreeRemoved), errors.Is(err, errWorktreeInUse), errors.Is(err, errNoWorktree),
+		errors.Is(err, errEdited), errors.Is(err, errNotQueued):
 		return huma.Error409Conflict(err.Error())
 	case errors.Is(err, errAttachmentGone):
 		return core.Problem(http.StatusUnprocessableEntity, attachmentGone, err.Error())

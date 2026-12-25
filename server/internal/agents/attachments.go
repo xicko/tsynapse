@@ -127,6 +127,8 @@ func (s *Service) callCarrying(ctx context.Context, timeout time.Duration, nodeI
 
 func (r request) methodFor(plain string) (method string, refusal error) {
 	switch {
+	case r.afterTurn && plain == nodelink.MethodAgentSend:
+		return nodelink.MethodAgentSendNext, errNoQueue
 	case r.worktree != nil:
 		return nodelink.MethodAgentStartWorktree, errNoWorktrees
 	case r.planning:

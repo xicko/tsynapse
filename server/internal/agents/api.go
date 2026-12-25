@@ -21,7 +21,7 @@ type AgentProvider struct {
 	Directories []string     `json:"directories" nullable:"false" doc:"Where sessions may run on this node"`
 	Missing     []string     `json:"missing,omitempty" nullable:"false" doc:"The folders for agents that cannot be opened now, for example on a disk that is not connected"`
 	Efforts     []string     `json:"efforts,omitempty" nullable:"false" doc:"How hard the agent can think with its usual model, the least first"`
-	Offers      []string     `json:"offers,omitempty" nullable:"false" doc:"What the computer can do for a running session: settings, room, commands and files. Missing for an older one"`
+	Offers      []string     `json:"offers,omitempty" nullable:"false" doc:"What the computer can do for a running session: settings, room, commands, files and queue. Missing for an older one"`
 	Limits      []AgentLimit `json:"limits,omitempty" nullable:"false" doc:"How much of the subscription is used, as far as the agent told it since its computer started"`
 	Plans       bool         `json:"plans,omitempty" doc:"True when a session can start with a plan there"`
 }
@@ -130,11 +130,12 @@ type AgentMessageInput struct {
 	Body           struct {
 		Text        string   `json:"text" maxLength:"100000" doc:"Empty only together with attachments"`
 		Attachments []string `json:"attachments,omitempty" nullable:"false" maxItems:"20" uniqueItems:"true" doc:"The ids of the uploaded pictures and files that go with the message"`
+		When        string   `json:"when,omitempty" enum:"now,after_turn" doc:"now without it. after_turn waits in the hub until the turn of the agent has ended, behind the messages that wait already, and needs an Idempotency-Key. While no turn runs and nothing waits it goes out at once"`
 	}
 }
 
 type SentMessage struct {
-	Queued bool `json:"queued" doc:"The message waits in the hub until the computer is back"`
+	Queued bool `json:"queued" doc:"The message waits in the hub, until the computer is back or the turn has ended"`
 }
 
 type WaitingMessage struct {
@@ -144,10 +145,13 @@ type WaitingMessage struct {
 	CreatedAt time.Time `json:"createdAt"`
 
 	Attachments []AgentAttachment `json:"attachments,omitempty" nullable:"false"`
+	AfterTurn   bool              `json:"afterTurn,omitempty" doc:"It waits for the end of the turn. Without this it waits for the computer"`
+	Revision    int64             `json:"revision,omitempty" doc:"Goes up with every change of the text or the attachments"`
 }
 
 type WaitingMessageList struct {
 	Items []WaitingMessage `json:"items" nullable:"false"`
+	Held  string           `json:"held,omitempty" enum:"stopped,failed,unanswered,limit,refused,old,editing,outdated" doc:"Why the next message after the turn does not go out by itself although no turn runs: how the last turn ended, or that the computer refused the message, that it is older than 24 hours, that somebody edits it, or that the computer needs an update"`
 }
 
 type WaitingMessageInput struct {
@@ -235,8 +239,9 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	s.registerSearch(api)
 	s.registerSeen(api)
 	huma.Register(api, core.Operation("send-agent-message", http.MethodPost, "/agent-sessions/{sessionId}/messages", tag, "Send a message to an agent session", http.StatusAccepted), s.sendMessage)
-	huma.Register(api, core.Operation("list-waiting-agent-messages", http.MethodGet, "/agent-sessions/{sessionId}/messages", tag, "List the messages that wait for the computer of a session, oldest first", http.StatusOK), s.listMessages)
+	huma.Register(api, core.Operation("list-waiting-agent-messages", http.MethodGet, "/agent-sessions/{sessionId}/messages", tag, "List the messages that wait for the computer or for the end of the turn, oldest first", http.StatusOK), s.listMessages)
 	huma.Register(api, core.Operation("take-back-agent-message", http.MethodDelete, "/agent-sessions/{sessionId}/messages/{messageId}", tag, "Take back a message that still waits", http.StatusNoContent), s.removeMessage)
+	s.registerQueue(api)
 	huma.Register(api, core.Operation("list-agent-events", http.MethodGet, "/agent-sessions/{sessionId}/events", tag, "List what an agent session did, oldest first", http.StatusOK), s.listEvents)
 	s.registerChanges(api)
 	s.registerWorktrees(api)

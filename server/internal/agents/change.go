@@ -30,6 +30,7 @@ type change struct {
 	mayGoOn   bool
 	limited   bool
 	touched   bool
+	arrived   bool
 }
 
 func (s *Service) locked(ctx context.Context, sessionID uuid.UUID, work func(ctx context.Context, queries *store.Queries, session store.AgentSession) error) error {
@@ -77,7 +78,7 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		before.QuietSince != nil || c.session.Continues != before.Continues || !sameMoment(c.session.ContinueAt, before.ContinueAt) || c.session.Background != before.Background ||
 		settingsOf(c.session) != settingsOf(before) || c.session.RoomUsed != before.RoomUsed || c.session.RoomSize != before.RoomSize ||
 		c.session.WorktreeDirectory != before.WorktreeDirectory || c.session.RunningModel != before.RunningModel || c.session.RunningEffort != before.RunningEffort ||
-		!bytes.Equal(c.session.Tasks, before.Tasks)
+		c.session.QueueHeld != before.QueueHeld
 	saved, err := c.queries.SaveAgentSession(ctx, store.SaveAgentSessionParams{
 		ID:           c.session.ID,
 		State:        c.session.State,
@@ -110,7 +111,7 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		WorktreeBranch:    c.session.WorktreeBranch,
 		RunningModel:      c.session.RunningModel,
 		RunningEffort:     c.session.RunningEffort,
-		Tasks:             c.session.Tasks,
+		QueueHeld:         c.session.QueueHeld,
 	})
 	if err != nil {
 		return fmt.Errorf("save an agent session: %w", err)
@@ -149,6 +150,7 @@ func (c *change) end(ctx context.Context, state, detail string) error {
 	c.note(state, "", detail)
 	c.session.EndedAt = &c.now
 	c.session.Failure, c.session.Unanswered, c.session.Background = "", "", 0
+	c.session.QueueHeld = state
 	c.goOnNever()
 	c.outcome = outcome{text: stoppedOutcome}
 	if state == stateFailed {
@@ -195,7 +197,10 @@ func (c *change) settle(ctx context.Context, approvalID uuid.UUID, given answer)
 func (s *Service) announce(ctx context.Context, made *change) {
 	sessionID := made.session.ID.String()
 	s.live.stored(made.session, made.places)
-	if made.touched {
+	if made.touched && made.session.State == stateIdle {
+		s.expectDeliveries()
+	}
+	if made.touched || made.arrived {
 		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID})
 	}
 	if len(made.entries) > 0 {

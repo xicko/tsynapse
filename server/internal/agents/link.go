@@ -75,13 +75,16 @@ func (n *nodeHandlers) events(ctx context.Context, body json.RawMessage, _ *node
 			}
 			made.keepPlace(event.Number, len(made.entries) > stored)
 		}
-		return nil
+		return n.service.finishQuietly(ctx, made)
 	})
 	if errors.Is(err, errUnknownSession) {
 		return nil, nodelink.Errorf(nodelink.CodeNotFound, "the session does not exist")
 	}
 	if err != nil {
 		return nil, fmt.Errorf("store the events of session %s: %w", sessionID, err)
+	}
+	if session.State == stateIdle {
+		n.service.expectDeliveries()
 	}
 	return nodelink.AgentReceipt{LastEvent: session.NodeEvent}, nil
 }
@@ -124,6 +127,7 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 		if event.Interrupted && event.State == stateIdle {
 			c.outcome = outcome{}
 		}
+		c.holdQueue(event)
 		return nil
 	}
 	if !slices.Contains(eventKinds, event.Kind) || event.IsTask {
@@ -144,6 +148,11 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 			return err
 		}
 		attachments = attached
+		if messageID, err := uuid.Parse(event.MessageID); err == nil && current {
+			if err := c.noteArrival(ctx, messageID); err != nil {
+				return err
+			}
+		}
 	}
 	entry := store.CreateAgentEventsParams{
 		Kind:   event.Kind,
@@ -252,6 +261,7 @@ func (n *nodeHandlers) sync(ctx context.Context, body json.RawMessage, _ *nodeli
 	}
 	result.Forget, result.Gone = forget, gone
 	n.service.careful.Store(n.nodeID, report.KnowsMessages)
+	n.service.queues.Store(n.nodeID, report.KnowsQueue)
 	n.service.expectDeliveries()
 	n.service.live.wake(n.nodeID)
 	return result, nil

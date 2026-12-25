@@ -116,7 +116,7 @@ func (s *Service) continueOne(ctx context.Context, sessionID uuid.UUID) error {
 	if err != nil {
 		return fmt.Errorf("list waiting agent messages: %w", err)
 	}
-	if len(waiting) > 0 || !s.isLinked(session.NodeID) {
+	if _, isExpected := firstForNow(waiting); isExpected || !s.isLinked(session.NodeID) {
 		return s.tellInterrupted(ctx, sessionID)
 	}
 	kind := continuations[session.Continues]

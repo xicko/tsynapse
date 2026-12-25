@@ -67,6 +67,9 @@ type AgentMessage struct {
 	Tags        []string
 	CreatedAt   time.Time
 	Attachments []uuid.UUID
+	AfterTurn   bool
+	Revision    int64
+	EditedUntil *time.Time
 }
 
 type AgentSession struct {
@@ -119,7 +122,5 @@ type AgentSession struct {
 	RoomSize          int64
 	RunningModel      string
 	RunningEffort     string
-	Archived          bool
-	Tasks             []byte
-	SeenThrough       int64
+	QueueHeld         string
 }

@@ -43,7 +43,10 @@ func (d described) session(row store.AgentSession) AgentSession {
 }
 
 func (d described) message(row store.AgentMessage) WaitingMessage {
-	return WaitingMessage{ID: row.ID.String(), Text: row.Body, CreatedBy: row.CreatedBy, CreatedAt: row.CreatedAt, Attachments: d.of(row.Attachments)}
+	return WaitingMessage{
+		ID: row.ID.String(), Text: row.Body, CreatedBy: row.CreatedBy, CreatedAt: row.CreatedAt, Attachments: d.of(row.Attachments),
+		AfterTurn: row.AfterTurn, Revision: row.Revision,
+	}
 }
 
 func (d described) event(row store.AgentEvent) (AgentEvent, error) {

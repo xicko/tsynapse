@@ -360,7 +360,7 @@ export interface paths {
       readonly path?: never;
       readonly cookie?: never;
     };
-    /** List the messages that wait for the computer of a session, oldest first */
+    /** List the messages that wait for the computer or for the end of the turn, oldest first */
     readonly get: operations['list-waiting-agent-messages'];
     readonly put?: never;
     /** Send a message to an agent session */
@@ -383,6 +383,24 @@ export interface paths {
     readonly post?: never;
     /** Take back a message that still waits */
     readonly delete: operations['take-back-agent-message'];
+    readonly options?: never;
+    readonly head?: never;
+    /** Change a message that waits for the end of the turn */
+    readonly patch: operations['edit-agent-message'];
+    readonly trace?: never;
+  };
+  readonly '/agent-sessions/{sessionId}/messages/{messageId}/send': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Send a message now that waits for the end of the turn */
+    readonly post: operations['send-agent-message-now'];
+    readonly delete?: never;
     readonly options?: never;
     readonly head?: never;
     readonly patch?: never;
@@ -2122,6 +2140,11 @@ export interface components {
       readonly attachments?: readonly string[];
       /** @description Empty only together with attachments */
       readonly text: string;
+      /**
+       * @description now without it. after_turn waits in the hub until the turn of the agent has ended, behind the messages that wait already, and needs an Idempotency-Key. While no turn runs and nothing waits it goes out at once
+       * @enum {string}
+       */
+      readonly when?: 'now' | 'after_turn';
     };
     readonly AgentModel: {
       /** @description How hard the agent can think with this model, the least first */
@@ -2143,7 +2166,7 @@ export interface components {
       /** @description For example claude or codex */
       readonly name: string;
       readonly nodeId: string;
-      /** @description What the computer can do for a running session: settings, room, commands and files. Missing for an older one */
+      /** @description What the computer can do for a running session: settings, room, commands, files and queue. Missing for an older one */
       readonly offers?: readonly string[];
       /** @description True when a session can start with a plan there */
       readonly plans?: boolean;
@@ -2683,6 +2706,19 @@ export interface components {
        * @description When Tailscale last told the hub about the devices
        */
       readonly syncedAt?: string;
+    };
+    readonly EditMessageInputBody: {
+      /** @description The ids of all pictures and files that go with the new text */
+      readonly attachments?: readonly string[];
+      /** @description Without a text: true keeps the message back for two minutes, because somebody edits it, and false lets it go again */
+      readonly editing?: boolean;
+      /**
+       * Format: int64
+       * @description As it was read. When the message has another one by now, the answer is 409 and nothing changes
+       */
+      readonly revision: number;
+      /** @description The new text, which also replaces the attachments. Empty only together with attachments */
+      readonly text?: string;
     };
     readonly ErrorDetail: {
       /** @description Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id' */
@@ -3698,7 +3734,7 @@ export interface components {
       readonly sequence: number;
     };
     readonly SentMessage: {
-      /** @description The message waits in the hub until the computer is back */
+      /** @description The message waits in the hub, until the computer is back or the turn has ended */
       readonly queued: boolean;
     };
     readonly Settings: {
@@ -3970,15 +4006,28 @@ export interface components {
       readonly viewType?: string;
     };
     readonly WaitingMessage: {
+      /** @description It waits for the end of the turn. Without this it waits for the computer */
+      readonly afterTurn?: boolean;
       readonly attachments?: readonly components['schemas']['AgentAttachment'][];
       /** Format: date-time */
       readonly createdAt: string;
       readonly createdBy: string;
       /** Format: uuid */
       readonly id: string;
+      /**
+       * Format: int64
+       * @description Goes up with every change of the text or the attachments
+       */
+      readonly revision?: number;
       readonly text: string;
     };
     readonly WaitingMessageList: {
+      /**
+       * @description Why the next message after the turn does not go out by itself although no turn runs: how the last turn ended, or that the computer refused the message, that it is older than 24 hours, that somebody edits it, or that the computer needs an update
+       * @enum {string}
+       */
+      readonly held?:
+        'stopped' | 'failed' | 'unanswered' | 'limit' | 'refused' | 'old' | 'editing' | 'outdated';
       readonly items: readonly components['schemas']['WaitingMessage'][];
     };
     readonly Wake: {
@@ -4084,6 +4133,7 @@ export type DeviceConfig = components['schemas']['DeviceConfig'];
 export type DeviceFacts = components['schemas']['DeviceFacts'];
 export type DeviceInputInputBody = components['schemas']['DeviceInputInputBody'];
 export type DeviceList = components['schemas']['DeviceList'];
+export type EditMessageInputBody = components['schemas']['EditMessageInputBody'];
 export type ErrorDetail = components['schemas']['ErrorDetail'];
 export type ErrorModel = components['schemas']['ErrorModel'];
 export type File = components['schemas']['File'];
@@ -5050,6 +5100,74 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'edit-agent-message': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+        readonly messageId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['EditMessageInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['WaitingMessage'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'send-agent-message-now': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+        readonly messageId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description Accepted */
+      readonly 202: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['SentMessage'];
+        };
       };
       /** @description Error */
       readonly default: {

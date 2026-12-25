@@ -40,6 +40,7 @@ type request struct {
 	because     string
 	attachments []uuid.UUID
 	carried     []nodelink.AgentAttachment
+	afterTurn   bool
 	planning    bool
 	worktree    *nodelink.AgentWorktreeWish
 }
@@ -291,7 +292,7 @@ func explain(err error) string {
 	var refused *nodelink.Error
 	switch {
 	case errors.Is(err, errCannotContinue), errors.Is(err, errOlderNode), errors.Is(err, errAttachmentGone), errors.Is(err, errCannotPlan),
-		errors.Is(err, errNoWorktrees), errors.Is(err, errWorktreeRemoved):
+		errors.Is(err, errNoWorktrees), errors.Is(err, errWorktreeRemoved), errors.Is(err, errNoQueue):
 		return err.Error()
 	case errors.As(err, &refused) && refused.Code == nodelink.CodeUnknownMethod:
 		return "this computer does not run coding agents"

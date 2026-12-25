@@ -36,7 +36,7 @@ const (
 var (
 	errReused         = errors.New("this Idempotency-Key belongs to another request")
 	errDropped        = errors.New("this message was taken back or never delivered")
-	errFull           = fmt.Errorf("%d messages already wait for this computer", waitingMessages)
+	errFull           = fmt.Errorf("%d messages already wait for this agent", waitingMessages)
 	errUnknownMessage = errors.New("no such message waits")
 )
 
@@ -55,7 +55,7 @@ func (s *Service) say(ctx context.Context, caller identity.Caller, sessionID uui
 	if err != nil || message.Status == messageDelivered {
 		return false, err
 	}
-	if err := s.deliverWaiting(ctx, sessionID, message.ID); err != nil {
+	if _, err := s.deliverWaiting(ctx, sessionID, expected{message: message.ID, isNew: true}); err != nil {
 		return false, err
 	}
 	return s.isWaiting(ctx, message)
@@ -92,6 +92,9 @@ func (s *Service) keepMessage(ctx context.Context, caller identity.Caller, sessi
 	if err != nil {
 		return store.AgentMessage{}, fmt.Errorf("list waiting agent messages: %w", err)
 	}
+	if asked.afterTurn && !s.knowsQueue(session.NodeID) {
+		return store.AgentMessage{}, errNoQueue
+	}
 	if len(waiting) >= waitingMessages {
 		return store.AgentMessage{}, errFull
 	}
@@ -110,6 +113,7 @@ func (s *Service) keepMessage(ctx context.Context, caller identity.Caller, sessi
 		Tags:        append([]string{}, caller.Tags...),
 		CreatedAt:   s.now(),
 		Attachments: append([]uuid.UUID{}, asked.attachments...),
+		AfterTurn:   asked.afterTurn,
 	})
 }
 
@@ -144,60 +148,98 @@ func sameMessage(earlier store.AgentMessage, sessionID uuid.UUID, digest []byte)
 	}
 }
 
-func (s *Service) deliverWaiting(running context.Context, sessionID, askedFor uuid.UUID) error {
-	for running.Err() == nil {
-		goesOn, err := s.deliverNext(context.WithoutCancel(running), sessionID, askedFor)
-		if err != nil || !goesOn {
-			return err
-		}
-	}
-	return running.Err()
+type expected struct {
+	message uuid.UUID
+	isNew   bool
 }
 
-func (s *Service) deliverNext(ctx context.Context, sessionID, askedFor uuid.UUID) (goesOn bool, err error) {
+type delivery int
+
+const (
+	nothingLeft delivery = iota
+	turnBegun
+	mayGoOn
+)
+
+func (s *Service) deliverWaiting(running context.Context, sessionID uuid.UUID, asked expected) (delivered bool, err error) {
+	for running.Err() == nil {
+		done, err := s.deliverNext(context.WithoutCancel(running), sessionID, asked)
+		delivered = delivered || done != nothingLeft
+		if err != nil || done != mayGoOn {
+			return delivered, err
+		}
+	}
+	return delivered, running.Err()
+}
+
+func (s *Service) deliverNext(ctx context.Context, sessionID uuid.UUID, asked expected) (delivery, error) {
 	session, err := s.find(ctx, sessionID)
 	if err != nil {
-		return false, err
+		return nothingLeft, err
 	}
 	waiting, err := s.queries.ListWaitingAgentMessages(ctx, sessionID)
 	if err != nil {
-		return false, fmt.Errorf("list waiting agent messages: %w", err)
+		return nothingLeft, fmt.Errorf("list waiting agent messages: %w", err)
 	}
-	if len(waiting) == 0 {
-		return false, nil
+	message, isExpected := firstForNow(waiting)
+	if !isExpected {
+		return s.deliverQueued(ctx, session, waiting, asked)
 	}
-	message := waiting[0]
 	if reason := s.outlived(message); reason != "" {
-		return true, s.giveUp(ctx, session, message, reason)
+		return mayGoOn, s.giveUp(ctx, session, message, reason)
 	}
 	if !s.isLinked(session.NodeID) {
-		return false, nil
+		return nothingLeft, nil
 	}
-	refusal := s.pass(ctx, session, request{text: message.Body, messageID: message.ID.String(), attachments: message.Attachments})
+	refusal := s.pass(ctx, session, requestOf(message))
 	switch {
 	case refusal == nil:
-		_, err := s.queries.SettleAgentMessage(ctx, store.SettleAgentMessageParams{ID: message.ID, Status: messageDelivered})
-		return true, err
+		return mayGoOn, s.settle(ctx, message)
 	case isAway(refusal) && s.isCareful(session.NodeID):
-		return false, nil
-	case message.ID == askedFor:
-		return false, errors.Join(refusal, s.queries.ForgetAgentMessage(ctx, message.ID))
+		return nothingLeft, nil
+	case message.ID == asked.message:
+		return nothingLeft, errors.Join(refusal, s.forgetNew(ctx, asked))
 	case mayWorkLater(refusal):
-		return false, nil
+		return nothingLeft, nil
 	default:
-		return true, s.giveUp(ctx, session, message, explain(refusal))
+		return mayGoOn, s.giveUp(ctx, session, message, explain(refusal))
 	}
+}
+
+func requestOf(message store.AgentMessage) request {
+	return request{text: message.Body, messageID: message.ID.String(), attachments: message.Attachments, afterTurn: message.AfterTurn}
+}
+
+func (s *Service) settle(ctx context.Context, message store.AgentMessage) error {
+	if _, err := s.queries.SettleAgentMessage(ctx, store.SettleAgentMessageParams{ID: message.ID, Status: messageDelivered}); err != nil {
+		return fmt.Errorf("note that an agent message arrived: %w", err)
+	}
+	return nil
+}
+
+func (s *Service) forgetNew(ctx context.Context, asked expected) error {
+	if !asked.isNew {
+		return nil
+	}
+	if err := s.queries.ForgetAgentMessage(ctx, asked.message); err != nil {
+		return fmt.Errorf("forget a refused agent message: %w", err)
+	}
+	return nil
 }
 
 func (s *Service) outlived(message store.AgentMessage) string {
 	switch {
 	case s.now().Sub(message.CreatedAt) >= messageKeptFor:
 		return tooOldReason
-	case !s.mayUse(identity.Caller{Login: message.Login, Tags: message.Tags}):
+	case !s.isAllowed(message):
 		return notAllowedReason
 	default:
 		return ""
 	}
+}
+
+func (s *Service) isAllowed(message store.AgentMessage) bool {
+	return s.mayUse(identity.Caller{Login: message.Login, Tags: message.Tags})
 }
 
 func (s *Service) isCareful(nodeID string) bool {
@@ -257,18 +299,27 @@ func (s *Service) takeBack(ctx context.Context, sessionID, messageID uuid.UUID) 
 	}
 	defer release()
 	ctx = context.WithoutCancel(ctx)
-	waiting, err := s.queries.ListWaitingAgentMessages(ctx, sessionID)
-	if err != nil {
-		return fmt.Errorf("list waiting agent messages: %w", err)
-	}
-	if !slices.ContainsFunc(waiting, func(message store.AgentMessage) bool { return message.ID == messageID }) {
-		return errUnknownMessage
+	if _, err := s.findWaiting(ctx, sessionID, messageID); err != nil {
+		return err
 	}
 	if _, err := s.queries.SettleAgentMessage(ctx, store.SettleAgentMessageParams{ID: messageID, Status: messageDropped}); err != nil {
 		return fmt.Errorf("take back an agent message: %w", err)
 	}
 	s.announceMessages(sessionID)
+	s.expectDeliveries()
 	return nil
+}
+
+func (s *Service) findWaiting(ctx context.Context, sessionID, messageID uuid.UUID) (store.AgentMessage, error) {
+	waiting, err := s.queries.ListWaitingAgentMessages(ctx, sessionID)
+	if err != nil {
+		return store.AgentMessage{}, fmt.Errorf("list waiting agent messages: %w", err)
+	}
+	index := slices.IndexFunc(waiting, func(message store.AgentMessage) bool { return message.ID == messageID })
+	if index < 0 {
+		return store.AgentMessage{}, errUnknownMessage
+	}
+	return waiting[index], nil
 }
 
 func (s *Service) expectDeliveries() {
@@ -298,14 +349,14 @@ func (s *Service) deliver(ctx context.Context) {
 }
 
 func (s *Service) deliverAll(ctx context.Context) error {
-	sessions, err := s.queries.ListSessionsWithWaitingMessages(ctx)
+	sessions, err := s.queries.ListSessionsWithWaitingMessages(ctx, s.now().Add(-messageKeptFor))
 	if err != nil {
 		return fmt.Errorf("list sessions with waiting messages: %w", err)
 	}
 	group := errgroup.Group{}
 	group.SetLimit(deliveriesAtOnce)
 	for _, session := range sessions {
-		if !s.isLinked(session.NodeID) && s.now().Sub(session.Oldest) < messageKeptFor {
+		if !s.isLinked(session.NodeID) && !session.Outlived {
 			continue
 		}
 		group.Go(func() error {
@@ -314,10 +365,13 @@ func (s *Service) deliverAll(ctx context.Context) error {
 				return err
 			}
 			defer release()
-			if err := s.deliverWaiting(ctx, session.SessionID, uuid.Nil); err != nil {
+			delivered, err := s.deliverWaiting(ctx, session.SessionID, expected{})
+			if delivered {
+				s.announceMessages(session.SessionID)
+			}
+			if err != nil {
 				return fmt.Errorf("deliver the messages of session %s: %w", session.SessionID, err)
 			}
-			s.announceMessages(session.SessionID)
 			return nil
 		})
 	}

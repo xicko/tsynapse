@@ -802,6 +802,14 @@
             "description": "Empty only together with attachments",
             "maxLength": 100000,
             "type": "string"
+          },
+          "when": {
+            "description": "now without it. after_turn waits in the hub until the turn of the agent has ended, behind the messages that wait already, and needs an Idempotency-Key. While no turn runs and nothing waits it goes out at once",
+            "enum": [
+              "now",
+              "after_turn"
+            ],
+            "type": "string"
           }
         },
         "required": [
@@ -878,7 +886,7 @@
             "type": "string"
           },
           "offers": {
-            "description": "What the computer can do for a running session: settings, room, commands and files. Missing for an older one",
+            "description": "What the computer can do for a running session: settings, room, commands, files and queue. Missing for an older one",
             "items": {
               "type": "string"
             },
@@ -2292,6 +2300,39 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "EditMessageInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "attachments": {
+            "description": "The ids of all pictures and files that go with the new text",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array",
+            "uniqueItems": true
+          },
+          "editing": {
+            "description": "Without a text: true keeps the message back for two minutes, because somebody edits it, and false lets it go again",
+            "type": "boolean"
+          },
+          "revision": {
+            "description": "As it was read. When the message has another one by now, the answer is 409 and nothing changes",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "text": {
+            "description": "The new text, which also replaces the attachments. Empty only together with attachments",
+            "maxLength": 100000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision"
         ],
         "type": "object"
       },
@@ -4950,7 +4991,7 @@
         "additionalProperties": false,
         "properties": {
           "queued": {
-            "description": "The message waits in the hub until the computer is back",
+            "description": "The message waits in the hub, until the computer is back or the turn has ended",
             "type": "boolean"
           }
         },
@@ -5669,6 +5710,10 @@
       "WaitingMessage": {
         "additionalProperties": false,
         "properties": {
+          "afterTurn": {
+            "description": "It waits for the end of the turn. Without this it waits for the computer",
+            "type": "boolean"
+          },
           "attachments": {
             "items": {
               "$ref": "#/components/schemas/AgentAttachment"
@@ -5686,6 +5731,11 @@
             "format": "uuid",
             "type": "string"
           },
+          "revision": {
+            "description": "Goes up with every change of the text or the attachments",
+            "format": "int64",
+            "type": "integer"
+          },
           "text": {
             "type": "string"
           }
@@ -5701,6 +5751,20 @@
       "WaitingMessageList": {
         "additionalProperties": false,
         "properties": {
+          "held": {
+            "description": "Why the next message after the turn does not go out by itself although no turn runs: how the last turn ended, or that the computer refused the message, that it is older than 24 hours, that somebody edits it, or that the computer needs an update",
+            "enum": [
+              "stopped",
+              "failed",
+              "unanswered",
+              "limit",
+              "refused",
+              "old",
+              "editing",
+              "outdated"
+            ],
+            "type": "string"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/WaitingMessage"
@@ -7118,7 +7182,7 @@
             "description": "Error"
           }
         },
-        "summary": "List the messages that wait for the computer of a session, oldest first",
+        "summary": "List the messages that wait for the computer or for the end of the turn, oldest first",
         "tags": [
           "agents"
         ]
@@ -7223,6 +7287,116 @@
           }
         },
         "summary": "Take back a message that still waits",
+        "tags": [
+          "agents"
+        ]
+      },
+      "patch": {
+        "operationId": "edit-agent-message",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "messageId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditMessageInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaitingMessage"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change a message that waits for the end of the turn",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-sessions/{sessionId}/messages/{messageId}/send": {
+      "post": {
+        "operationId": "send-agent-message-now",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "messageId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SentMessage"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Send a message now that waits for the end of the turn",
         "tags": [
           "agents"
         ]
