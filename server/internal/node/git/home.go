@@ -1,0 +1,97 @@
+package git
+
+import (
+	"context"
+	"net/url"
+	"path/filepath"
+	"slices"
+	"strings"
+)
+
+const (
+	usualRemote  = "origin"
+	gitFolder    = ".git"
+	addressLimit = 300
+)
+
+var remoteSchemes = []string{"ssh", "git", "https", "http", "git+ssh", "ssh+git"}
+
+type Home struct {
+	Main   string
+	Remote string
+}
+
+func (p Program) Home(ctx context.Context, folder string) (Home, error) {
+	output, err := p.read(ctx, call{folder: folder, arguments: []string{"rev-parse", "--show-toplevel", "--git-dir", "--git-common-dir"}})
+	if err != nil {
+		return Home{}, unreadable(err)
+	}
+	lines := strings.Split(strings.TrimRight(string(output), "\r\n"), "\n")
+	if len(lines) != 3 {
+		return Home{}, ErrUnreadable
+	}
+	for index, line := range lines {
+		path := filepath.FromSlash(strings.TrimRight(line, "\r"))
+		if !filepath.IsAbs(path) {
+			path = filepath.Join(folder, path)
+		}
+		lines[index] = path
+	}
+	home := Home{Main: mainFolder(lines[0], lines[1], lines[2])}
+	home.Remote, err = p.remoteOf(ctx, folder)
+	return home, err
+}
+
+func mainFolder(top, own, common string) string {
+	switch {
+	case own == common:
+		return top
+	case filepath.Base(common) == gitFolder:
+		return filepath.Dir(common)
+	default:
+		return common
+	}
+}
+
+func (p Program) remoteOf(ctx context.Context, folder string) (string, error) {
+	output, err := p.read(ctx, call{folder: folder, arguments: []string{"remote"}})
+	if err != nil {
+		return "", unreadable(err)
+	}
+	names := strings.Fields(string(output))
+	if len(names) == 0 {
+		return "", nil
+	}
+	name := names[0]
+	if slices.Contains(names, usualRemote) {
+		name = usualRemote
+	}
+	output, err = p.read(ctx, call{folder: folder, arguments: []string{"remote", "get-url", "--", name}})
+	if err != nil {
+		return "", unreadable(err)
+	}
+	remote, _, _ := strings.Cut(string(output), "\n")
+	return addressOf(remote), nil
+}
+
+func addressOf(remote string) string {
+	remote = strings.TrimSpace(remote)
+	host, path, isShort := strings.Cut(remote, ":")
+	if isShort && len(host) > 1 && !strings.Contains(host, "/") && !strings.HasPrefix(path, "//") && !strings.HasPrefix(path, ":") {
+		remote = "ssh://" + host + "/" + strings.TrimPrefix(path, "/")
+	}
+	parsed, err := url.Parse(remote)
+	if err != nil || !slices.Contains(remoteSchemes, strings.ToLower(parsed.Scheme)) {
+		return ""
+	}
+	path = strings.Trim(strings.TrimSuffix(strings.TrimRight(parsed.Path, "/"), ".git"), "/")
+	address := strings.ToLower(parsed.Hostname()) + "/" + path
+	if parsed.Hostname() == "" || path == "" || len(address) > addressLimit || strings.ContainsFunc(address, isStrange) {
+		return ""
+	}
+	return address
+}
+
+func isStrange(letter rune) bool {
+	return letter <= ' ' || letter == '\u007f' || letter == '\\'
+}

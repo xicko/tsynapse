@@ -263,6 +263,7 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 	return map[string]nodelink.Handler{
 		nodelink.MethodAgentList:      e.list,
 		nodelink.MethodAgentFolders:   e.folders,
+		nodelink.MethodAgentPlaces:    e.places,
 		nodelink.MethodAgentStart:     e.start,
 		nodelink.MethodAgentSend:      e.send,
 		nodelink.MethodAgentStop:      e.stop,
