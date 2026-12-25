@@ -40,6 +40,8 @@ type TmuxAgent struct {
 type TmuxSessionList struct {
 	Items    []TmuxSession `json:"items" nullable:"false" doc:"Of all connected computers that are trusted with terminals, the last used first"`
 	Complete bool          `json:"complete" doc:"False when a computer did not answer in time"`
+
+	SilentNodeIDs []string `json:"silentNodeIds,omitempty" nullable:"false" doc:"The computers that did not answer in time. Their sessions are missing, not ended"`
 }
 
 type TmuxChoice struct {

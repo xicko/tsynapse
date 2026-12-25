@@ -124,7 +124,7 @@ func TestTmuxSessionsOfTheComputersAreListed(t *testing.T) {
 	r := newTmuxRig(t, computer)
 	r.linkAs("older", nil)
 	list := r.tmuxSessions()
-	if !list.Complete || len(list.Items) != 2 || list.Items[0].ID != workSession || list.Items[1].Attached != 0 || list.Items[1].Windows == nil {
+	if !list.Complete || len(list.SilentNodeIDs) != 0 || len(list.Items) != 2 || list.Items[0].ID != workSession || list.Items[1].Attached != 0 || list.Items[1].Windows == nil {
 		t.Fatalf("the list is %+v", list)
 	}
 	work := list.Items[0]
@@ -149,7 +149,7 @@ func TestASilentComputerLeavesTheOthersInTheList(t *testing.T) {
 			return nil, nodelink.Errorf(nodelink.CodeInternal, "something broke")
 		},
 	})
-	if list := r.tmuxSessions(); list.Complete || len(list.Items) != 1 {
+	if list := r.tmuxSessions(); list.Complete || len(list.Items) != 1 || !slices.Equal(list.SilentNodeIDs, []string{"broken"}) {
 		t.Fatalf("the list is %+v", list)
 	}
 }

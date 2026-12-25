@@ -21,7 +21,7 @@ const (
 	endTmuxAction = "tmux.end"
 	wouldResize   = "terminals:would-resize"
 
-	tmuxTimeout      = 5 * time.Second
+	tmuxTimeout      = nodelink.TmuxAnswersWithin + 3*time.Second
 	mostTmuxSessions = 100
 	longestTmuxName  = 200
 	longestFolder    = 1000
@@ -46,6 +46,7 @@ func (s *Service) tmuxSessions(ctx context.Context, owner string) TmuxSessionLis
 	for place, err := range failures {
 		if err != nil {
 			list.Complete = false
+			list.SilentNodeIDs = append(list.SilentNodeIDs, nodes[place])
 			s.dependencies.Logger.Info("a node does not name its tmux sessions", "node", nodes[place], "error", err)
 		}
 	}

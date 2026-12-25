@@ -5131,6 +5131,13 @@
               "$ref": "#/components/schemas/TmuxSession"
             },
             "type": "array"
+          },
+          "silentNodeIds": {
+            "description": "The computers that did not answer in time. Their sessions are missing, not ended",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           }
         },
         "required": [

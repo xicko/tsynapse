@@ -3689,6 +3689,8 @@ export interface components {
       readonly complete: boolean;
       /** @description Of all connected computers that are trusted with terminals, the last used first */
       readonly items: readonly components['schemas']['TmuxSession'][];
+      /** @description The computers that did not answer in time. Their sessions are missing, not ended */
+      readonly silentNodeIds?: readonly string[];
     };
     readonly TmuxStruct: {
       /** @description Whether the window takes the size of this terminal although another screen has it open */
