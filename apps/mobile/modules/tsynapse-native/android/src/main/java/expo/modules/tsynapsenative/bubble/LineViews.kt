@@ -38,7 +38,7 @@ internal class LineViews(private val list: LinearLayout) {
     val view = LayoutInflater.from(list.context).inflate(R.layout.tsynapse_bubble_line, list, false) as ViewGroup
     val from = view.findViewById<TextView>(R.id.tsynapse_bubble_line_from)
     val text = view.findViewById<TextView>(R.id.tsynapse_bubble_line_text)
-    text.text = revealHidden(line.text)
+    text.text = if (line.kind == LineKind.AGENT) text.drawAnswer(line.text) else revealHidden(line.text)
     from.showIf(line.kind == LineKind.OWNER || line.kind == LineKind.HUB)
     when (line.kind) {
       LineKind.OWNER, LineKind.HUB -> {
@@ -54,6 +54,9 @@ internal class LineViews(private val list: LinearLayout) {
     }
     return view
   }
+
+  private fun TextView.drawAnswer(answer: String): CharSequence =
+    drawAnswer(answer, context.getColor(R.color.tsynapse_bubble_muted), paint::measureText)
 
   private fun TextView.frame(background: Int) {
     setBackgroundResource(background)
