@@ -48,6 +48,7 @@ Phones are not nodes. The mobile app talks to the hub like any other client. An 
 | `node/news`                       | `tsyn news`: what is new, for the desktop app                                 |
 | `node/update`                     | how a node follows its hub to another version of `tsyn`                       |
 | `importer`                        | `tsyn import-tsync`: copies the data of tsync                                 |
+| `testphones`                      | which phones agents may use for tests, and which session holds one            |
 | `settings`, `devices`, `nodes`, … | one feature each                                                              |
 | `care`                            | the list of problems that the hub finds by itself, and the messages about them |
 | `status`                          | how the hub is doing: version, disk, database, push, computers, devices       |
@@ -943,6 +944,26 @@ The hub tells the node the role at the start, and again when the owner changes i
 - **Limits stop loops.** A project has at most 12 workers at work at the same time, and starts at most 30 in an hour. Its agents send each other at most 60 messages in an hour. A message of the owner to the manager starts the counts of the hour anew. At the limit the tool says so, and one push tells the owner about the messages.
 - **Push messages.** A request of a worker always reaches the owner. The end of a worker does not when its manager hears it, and neither does a turn of the manager that only took such news while other workers go on. When the manager does not run, is away or waits at its usage limit, a worker is told like any other session.
 - **Older versions:** an older node gets no tools, so a manager there has none until its computer is updated. A worker can run there, because a start and a message are the same as before. An older hub tells no role, and the node offers nothing.
+
+### A phone for tests by agents
+
+The owner can mark a phone as **for tests by agents**. No phone is marked at first. While at least one is, every session that may do more than read gets tools for it, over the same MCP server and the same call (`agent.crew`) as the tools of a manager. `testphones` has the rules, `agents` knows the session, and `adb` drives the phone through a node, as for the owner.
+
+| Tool | What it does |
+| --- | --- |
+| `list_phones` | the phones for tests, and which session holds which |
+| `take_phone`, `give_back_phone` | begin and end the use of a phone. `take_phone` can wait up to 4 minutes for one that is taken |
+| `look_at_phone` | a picture of the screen and the elements on it |
+| `open_app`, `tap`, `type_text`, `swipe`, `press_key` | one step each. The answer is the screen after it |
+| `read_app_log` | the last lines in the log of one app |
+
+- **One session holds a phone, and a session holds one phone.** The database keeps this (`test_phone_uses`), so it holds after a restart of the hub and when two sessions ask at the same moment. Actions name no phone, because there is only the one that the session holds.
+- **A use has an end:** the session gives the phone back, the session ends, nobody used the phone for 10 minutes, or the owner takes it back. A session that asks for a taken phone hears who has it and since when.
+- **The owner takes it back at once.** The call that runs is stopped. That session gets no phone until the owner writes to it, and the phone rests for 10 minutes, so that the next session does not take it out of the hand of the owner. The owner can let agents use it earlier.
+- **A picture and names.** Each answer has a JPEG with 1,200 pixels on its longer side and the elements as lines, such as `e7 [button] "Save" #save at 270,1104`. A model taps `e7`, and the hub knows where that was in the last answer. This costs few tokens and hits better than coordinates read from a picture. Where an app names nothing, coordinates in the picture work too.
+- **How the screen is read.** `uiautomator dump` fails while something on the screen moves. The node carries the snapshot helper of [agent-device](https://github.com/callstack/agent-device), an app of 57 kB that reads the tree of the accessibility service, and installs it on the phone the first time (`node/adb/look`). Without it a picture still comes, and no elements.
+- **Limits:** only letters, digits and signs of ASCII can be typed, because `input text` knows no others. There is no tool to unlock a phone with a PIN. A phone for tests should have none.
+- **Older versions:** an older node offers its agents no such tools. One that drives the phone and is older says that it needs an update.
 
 ## Apps
 

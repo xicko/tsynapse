@@ -413,28 +413,19 @@ An agent runs with the rights of the user who runs the node. `agent` works only 
 - To list its commands, the program of the agent runs for a moment in the folder, with the same settings as a session: nothing from the project folder is loaded that could allow something. Hooks and MCP servers are off, and there is no prompt. Names and descriptions are cut, and the app shows them as plain text.
 - Prompts, output and arguments are stored in Postgres and, until the hub has them, in the user's configuration folder with access for that user only. The list of an agent's process ids is kept next to them on macOS. They are never logged and never part of an event or a push message, and neither are the names of attached files, the questions of an agent and the answers to them. A push message names the session, the computer, the tool and the device that answered. The output of a session goes 90 days after its last change, or after the time that the owner chose, and with it the text of its requests, its pictures and its files. A picture or a file that went with no prompt is deleted after 24 hours. The first prompt, the title, the folder and the result stay for a year. A session can be deleted at once, for example when a tool printed a password, and one can be kept for ever. What was deleted stays in the backups that were made before.
 
-## Notifications that an agent sums up
+### Phones for tests
 
-This is off until the owner turns it on. Then texts of notifications leave the tailnet: they go to Anthropic or OpenAI, with the account that the agent on a computer of the owner uses. The switch says so, and the audit log has each change as `settings.sum_up_notifications`.
+An agent never gets a phone by itself. The owner marks one as for tests by agents, and only such phones exist for agents. The rules are in the hub (`testphones`), so a node or an agent cannot pass them by.
 
-**What is never sent.** The hub decides it before anything leaves, and when in doubt a text is left out.
-
-- **One-time codes and passwords.** A text is left out when it has a word such as OTP, password or verification code, in 17 languages. For a weaker word, such as code, PIN or login, a number or something that looks like a code is enough. Full-width digits, digits of other scripts, hidden characters and gaps between the digits do not help a code through. The app has another rule for its Copy button, which rather misses a code than offers a wrong one, so the two are not the same.
-- **Banks and wallets.** An Android app that Google Play lists under finance, an app or a sender with a name such as bank or wallet, a sender that is only a short number, and a text about a balance, a payment or a transfer with a number in it. The owner cannot allow these.
-- **Android apps that Google Play does not list**, or that were not looked up yet, because nobody can tell whether one is a bank. The owner can allow one by hand.
-- **Apps that the owner leaves out.**
-- **In every other text** a number with four digits or more becomes `[number]`, and an address on the web or of a mailbox becomes `[link]`. Times such as 18:30 stay. The name of the device is not sent.
-
-This finds words, not meaning. A code or a bank message without any of these words is sent, with its long numbers taken out.
-
-**The text is data.** Others write it, so it can hold instructions for the agent.
-
-- The agent has no tools, no MCP servers, no hooks, no memory and no files of a project. It runs in an empty folder, and the node refuses an answer from a process that has a tool. Only the text of the answer is used.
-- Claude Code reads a file that a text names with `@`, also without any tool. The node turns that off with `CLAUDE_CODE_DISABLE_ATTACHMENTS` and replaces the sign. This was tried with version 2.1.358 against a stand-in for the API.
-- A text can still lead the agent to write something wrong. The answer has no links, no long numbers and at most three sentences, and the message says that an agent wrote it. It can open nothing but the list of notifications.
-- The message with the summary goes to the phones like any other, through Google or ntfy.
-
-Neither the texts nor the summary are in a log. The hub stores a summary only when it stops while the message still waits for a phone, like any other push message. The audit log has `notifications.sum_up` with the number of texts, the agent and the computer. What Anthropic or OpenAI keep is a matter of the account.
+- **Who marks a phone:** the devices that may [trust a computer](#trust-from-the-app). An agent runs on a computer and could call the hub from there, so a computer with a node cannot mark one. Every device of the owner may turn it off or take the phone back.
+- **What the owner gives:** the whole phone, as if the agent held it in its hand. It sees what is on the screen, also notifications that arrive, and can press everything, also in apps with an account. The app says so before the first yes. A phone with private accounts is no phone for tests.
+- **The yes for the phone counts for all its tools.** They ask for no further permission in `ask`, `edit` and `auto`. A session with `read_only` gets none, and one whose plan is not approved can only look at the list. The hub checks the policy again at each use.
+- **No shell, no root, no files.** The hub makes every command itself. A name of an app has only letters, digits, underscores and dots, a key comes from a list, positions are numbers, and a text goes through standard input. Nothing the agent writes becomes part of a command.
+- **No PIN.** A phone that stays locked is said to be locked.
+- **Not on a guessed port:** as for the screen, because another app could be what answers there.
+- **What the phone shows is data.** The hub puts `> ` before each line of it, under a fixed sentence that says that it comes from the phone and is never a wish of the owner. The picture has the same sentence. A model can still believe what it reads, so a phone for tests should hold nothing that must not be pressed.
+- **Kept:** the audit log has `test_phone.allow`, `.forbid`, `.take_back` and one entry for each tool, with the phone. It never has a text, a picture, an app or a position. Pictures and what the phone shows stay in memory and go to the agent. The session shows which step was taken. The program of the agent keeps its own record on its computer, as for everything it reads.
+- **The helper** that reads the screen is built into `tsyn`, and a test compares its checksum with the one in its release. Android gives it no permission of its own: it works only while ADB starts it. It stays on the phone until somebody uninstalls it.
 
 ## Data
 
