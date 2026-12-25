@@ -410,7 +410,7 @@ This finds words, not meaning. A code or a bank message without any of these wor
 - A text can still lead the agent to write something wrong. The answer has no links, no long numbers and at most three sentences, and the message says that an agent wrote it. It can open nothing but the list of notifications.
 - The message with the summary goes to the phones like any other, through Google or ntfy.
 
-Neither the texts nor the summary are in a log or stored. The audit log has `notifications.sum_up` with the number of texts, the agent and the computer. What Anthropic or OpenAI keep is a matter of the account.
+Neither the texts nor the summary are in a log. The hub stores a summary only when it stops while the message still waits for a phone, like any other push message. The audit log has `notifications.sum_up` with the number of texts, the agent and the computer. What Anthropic or OpenAI keep is a matter of the account.
 
 ## Data
 
