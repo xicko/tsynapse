@@ -22,6 +22,7 @@
       "package": "com.xicko.tsynapse",
       "allowBackup": false,
       "blockedPermissions": [
+        "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
       ],
@@ -68,7 +69,7 @@
         {
           "photosPermission": "Allow tsynapse to open your photos, so that you can send them to an agent.",
           "cameraPermission": "Allow tsynapse to take photos that you send to an agent.",
-          "microphonePermission": false
+          "microphonePermission": "Allow tsynapse to record your voice, so that you can speak a message to an agent."
         }
       ]
     ],
