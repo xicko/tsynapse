@@ -6,7 +6,7 @@ type Words = { readonly title: string; readonly message: string };
 
 const reasons: Readonly<Record<NonNullable<AgentSkill['leftOut']>, string>> = {
   unreadable: 'Its SKILL.md cannot be read.',
-  name: 'Codex takes no such name. It needs at most 64 characters, without a slash.',
+  name: 'Codex takes only names of at most 64 characters, without a slash.',
   no_description: 'It has no description, so Codex could not tell when to use it.',
   owner_only: 'Only you may call it, and Codex would call it by itself.',
   nested: 'It holds more skills inside, and Codex would list each of them.',

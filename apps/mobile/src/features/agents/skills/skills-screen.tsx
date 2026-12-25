@@ -2,7 +2,6 @@ import type { Node } from '@tsynapse/api';
 import { Button, EmptyState, SearchField } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView } from 'react-native';
 import { View, XStack } from 'tamagui';
 
 import { textIn, useKeepInAddress } from '@/components/keep-in-address';
@@ -27,14 +26,7 @@ type ComputersProps = {
 
 function Computers({ nodes, chosen, onChoose }: ComputersProps) {
   return (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
-      style={{ flexGrow: 0 }}
-      contentContainerStyle={{ gap: 8 }}
-      role="radiogroup"
-      aria-label="Computer"
-    >
+    <XStack role="radiogroup" aria-label="Computer" flexWrap="wrap" gap="$2">
       {nodes.map(({ id, displayName }) => (
         <Button
           key={id}
@@ -51,7 +43,7 @@ function Computers({ nodes, chosen, onChoose }: ComputersProps) {
           </Button.Text>
         </Button>
       ))}
-    </ScrollView>
+    </XStack>
   );
 }
 
