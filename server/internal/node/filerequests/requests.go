@@ -57,7 +57,7 @@ func New(settings config.Node, logger *slog.Logger) *Requests {
 	made := &Requests{
 		logger:  logger,
 		send:    sendingWith(settings),
-		guarded: guardedNow,
+		guarded: repositories.Protected,
 		lanes:   semaphore.NewWeighted(atOnce),
 		news:    make(chan struct{}, 1),
 		taken:   map[string]*taken{},
@@ -80,13 +80,6 @@ func sendingWith(settings config.Node) func(ctx context.Context, parcel send.Par
 		_, err = sender.Send(ctx, parcel)
 		return err
 	}
-}
-
-func guardedNow() []string {
-	if repositories.MayReadAll() {
-		return nil
-	}
-	return repositories.Guarded()
 }
 
 func (r *Requests) Take(ctx context.Context, hub string, body json.RawMessage) (nodelink.FilePromised, error) {

@@ -15,7 +15,7 @@ import (
 
 const (
 	tag      = "files"
-	patience = 5 * time.Second
+	patience = 10 * time.Second
 )
 
 type FileSearchInput struct {

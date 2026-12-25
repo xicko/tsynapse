@@ -2,7 +2,9 @@ package filesearch
 
 import (
 	"fmt"
+	"slices"
 	"strings"
+	"unicode"
 )
 
 const mostFromIndex = 1_000
@@ -28,15 +30,29 @@ func spotlightQuery(words []string) string {
 	return strings.Join(parts, " && ")
 }
 
-func windowsQuery(words []string) string {
-	escape := strings.NewReplacer(`[`, `[[]`, `%`, `[%]`, `_`, `[_]`, `'`, `''`)
-	var query strings.Builder
-	fmt.Fprintf(&query, "SELECT TOP %d System.ItemUrl FROM SYSTEMINDEX WHERE scope='file:'", mostFromIndex)
+func windowsQueries(words []string) []string {
+	quoted := strings.NewReplacer(`'`, `''`)
+	escaped := strings.NewReplacer(`[`, `[[]`, `%`, `[%]`, `_`, `[_]`, `'`, `''`)
+	var begins, contains []string
 	for _, word := range words {
-		query.WriteString(" AND System.FileName LIKE '%" + escape.Replace(word) + "%'")
+		if !strings.Contains(word, `"`) && strings.ContainsFunc(word, isLetterOrDigit) {
+			begins = append(begins, `CONTAINS(System.FileName, '"`+quoted.Replace(word)+`*"')`)
+		}
+		contains = append(contains, "System.FileName LIKE '%"+escaped.Replace(word)+"%'")
 	}
-	query.WriteString(" ORDER BY System.DateModified DESC")
-	return query.String()
+	queries := []string{windowsQuery(contains)}
+	if len(begins) > 0 {
+		queries = slices.Insert(queries, 0, windowsQuery(begins))
+	}
+	return queries
+}
+
+func windowsQuery(conditions []string) string {
+	return fmt.Sprintf("SELECT TOP %d System.ItemUrl FROM SYSTEMINDEX WHERE scope='file:' AND %s ORDER BY System.DateModified DESC", mostFromIndex, strings.Join(conditions, " AND "))
+}
+
+func isLetterOrDigit(letter rune) bool {
+	return unicode.IsLetter(letter) || unicode.IsDigit(letter)
 }
 
 func windowsPath(address string) (string, bool) {

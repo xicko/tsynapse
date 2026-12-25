@@ -13,8 +13,8 @@ import (
 )
 
 const (
-	patience       = 4500 * time.Millisecond
-	searchPatience = 4 * time.Second
+	patience       = 9500 * time.Millisecond
+	searchPatience = 9 * time.Second
 	walkPatience   = 3 * time.Second
 )
 
@@ -37,7 +37,7 @@ func Handle(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any,
 	defer cancel()
 	answers := make(chan nodelink.FoundFiles, 1)
 	go func() {
-		answers <- search(ctx, newCatch(wanted, account.HomeDir, repositories.Guarded()), systemList())
+		answers <- search(ctx, newCatch(wanted, account.HomeDir, repositories.Protected()), systemList())
 	}()
 	select {
 	case answer := <-answers:

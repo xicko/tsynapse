@@ -56,13 +56,13 @@ func TestWordsReachEachSystemOnlyAsText(t *testing.T) {
 		words     []string
 		globs     []string
 		spotlight string
-		windows   string
+		windows   []string
 	}{
-		{[]string{"it's", "50%"}, []string{"it's", "50%"}, `kMDItemFSName == "*it\'s*"cd && kMDItemFSName == "*50%*"cd`, `'%it''s%' AND System.FileName LIKE '%50[%]%'`},
-		{[]string{"a_b", "[x]"}, []string{"a_b", `*\[x\]*`}, `kMDItemFSName == "*a_b*"cd && kMDItemFSName == "*[x]*"cd`, `'%a[_]b%' AND System.FileName LIKE '%[[]x]%'`},
-		{[]string{"-rf", "a*b?"}, []string{"-rf", `*a\*b\?*`}, `kMDItemFSName == "*-rf*"cd && kMDItemFSName == "*a\*b\?*"cd`, `'%-rf%' AND System.FileName LIKE '%a*b?%'`},
-		{[]string{`"x\`}, []string{`*"x\\*`}, `kMDItemFSName == "*\"x\\*"cd`, `'%"x\%'`},
-		{[]string{`');--`}, []string{`');--`}, `kMDItemFSName == "*\');--*"cd`, `'%'');--%'`},
+		{[]string{"it's", "50%"}, []string{"it's", "50%"}, `kMDItemFSName == "*it\'s*"cd && kMDItemFSName == "*50%*"cd`, []string{`CONTAINS(System.FileName, '"it''s*"') AND CONTAINS(System.FileName, '"50%*"')`, `System.FileName LIKE '%it''s%' AND System.FileName LIKE '%50[%]%'`}},
+		{[]string{"a_b", "[x]"}, []string{"a_b", `*\[x\]*`}, `kMDItemFSName == "*a_b*"cd && kMDItemFSName == "*[x]*"cd`, []string{`CONTAINS(System.FileName, '"a_b*"') AND CONTAINS(System.FileName, '"[x]*"')`, `System.FileName LIKE '%a[_]b%' AND System.FileName LIKE '%[[]x]%'`}},
+		{[]string{"-rf", "a*b?"}, []string{"-rf", `*a\*b\?*`}, `kMDItemFSName == "*-rf*"cd && kMDItemFSName == "*a\*b\?*"cd`, []string{`CONTAINS(System.FileName, '"-rf*"') AND CONTAINS(System.FileName, '"a*b?*"')`, `System.FileName LIKE '%-rf%' AND System.FileName LIKE '%a*b?%'`}},
+		{[]string{`"x\`}, []string{`*"x\\*`}, `kMDItemFSName == "*\"x\\*"cd`, []string{`System.FileName LIKE '%"x\%'`}},
+		{[]string{`');--`}, []string{`');--`}, `kMDItemFSName == "*\');--*"cd`, []string{`System.FileName LIKE '%'');--%'`}},
 	} {
 		if got := globsFor(test.words); !slices.Equal(got, test.globs) {
 			t.Errorf("the globs for %q are %q", test.words, got)
@@ -70,9 +70,11 @@ func TestWordsReachEachSystemOnlyAsText(t *testing.T) {
 		if got := spotlightQuery(test.words); got != test.spotlight {
 			t.Errorf("Spotlight is asked %s", got)
 		}
-		want := "SELECT TOP 1000 System.ItemUrl FROM SYSTEMINDEX WHERE scope='file:' AND System.FileName LIKE " + test.windows + " ORDER BY System.DateModified DESC"
-		if got := windowsQuery(test.words); got != want {
-			t.Errorf("Windows is asked %s, want %s", got, want)
+		for index, conditions := range test.windows {
+			test.windows[index] = "SELECT TOP 1000 System.ItemUrl FROM SYSTEMINDEX WHERE scope='file:' AND " + conditions + " ORDER BY System.DateModified DESC"
+		}
+		if got := windowsQueries(test.words); !slices.Equal(got, test.windows) {
+			t.Errorf("Windows is asked %q, want %q", got, test.windows)
 		}
 	}
 }

@@ -1,12 +1,15 @@
 package filesearch
 
 import (
+	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -58,6 +61,35 @@ func TestWhatTheListDoesNotKnowIsLookedUp(t *testing.T) {
 		if found, names := lookFor(t, home, "yesterday", system); len(names) != 0 || found.Source != source || !found.Complete {
 			t.Errorf("%s found %q by %s, complete %v, want nothing by %s", script, names, found.Source, found.Complete, source)
 		}
+	}
+}
+
+func TestWhatASlowListSaidInTimeIsKept(t *testing.T) {
+	t.Parallel()
+	home := t.TempDir()
+	place(t, home, "plan.txt")
+	said := filepath.Join(home, "said")
+	system, _ := standIn(t, `printf '%s\0' "`+home+`/plan.txt"; touch "`+said+`"; exec sleep 60`)
+	wanted, err := wishFor("plan")
+	if err != nil {
+		t.Fatal(err)
+	}
+	caught := newCatch(wanted, home, nil)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	go func() {
+		for ctx.Err() == nil {
+			if _, err := os.Stat(said); err == nil {
+				cancel()
+			}
+			time.Sleep(5 * time.Millisecond)
+		}
+	}()
+	if err := system.ask(ctx, caught); !errors.Is(err, context.Canceled) {
+		t.Fatalf("a list that was stopped = %v", err)
+	}
+	if files, _ := caught.files(t.Context()); len(files) != 1 || files[0].Name != "plan.txt" {
+		t.Fatalf("what it said before is %+v", files)
 	}
 }
 

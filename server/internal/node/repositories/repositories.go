@@ -47,7 +47,7 @@ type place struct {
 }
 
 func Find(ctx context.Context, roots []string, limits Limits) Found {
-	guarded := Guarded()
+	guarded := guardedFolders()
 	found := Found{Complete: true}
 	seen := map[string]bool{}
 	queue := make([]place, 0, len(roots))
@@ -88,7 +88,14 @@ func Find(ctx context.Context, roots []string, limits Limits) Found {
 	return found
 }
 
-func Guarded() []string {
+func Protected() []string {
+	if mayReadAll() {
+		return nil
+	}
+	return guardedFolders()
+}
+
+func guardedFolders() []string {
 	home, err := os.UserHomeDir()
 	if err != nil || runtime.GOOS != "darwin" {
 		return nil
@@ -100,7 +107,7 @@ func Guarded() []string {
 	return guarded
 }
 
-func MayReadAll() bool {
+func mayReadAll() bool {
 	home, err := os.UserHomeDir()
 	if err != nil || runtime.GOOS != "darwin" {
 		return err == nil

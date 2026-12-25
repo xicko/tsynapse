@@ -16,6 +16,7 @@ import (
 const (
 	readAtOnce    = 500
 	readersAtOnce = 4
+	filesOfMacOS  = "Library"
 )
 
 var errNotAll = errors.New("not every folder was looked at")
@@ -25,7 +26,7 @@ type walker struct {
 
 	mutex   sync.Mutex
 	next    []string
-	hidden  []string
+	late    []string
 	skipped error
 }
 
@@ -46,7 +47,7 @@ func walk(ctx context.Context, caught *catch) error {
 		_ = readers.Wait()
 		level, walking.next = walking.next, nil
 		if len(level) == 0 {
-			level, walking.hidden = walking.hidden, nil
+			level, walking.late = walking.late, nil
 		}
 	}
 	return errors.Join(ctx.Err(), walking.skipped)
@@ -72,8 +73,8 @@ func (w *walker) take(folder string, entries []os.DirEntry) {
 		w.caught.take(path)
 		switch {
 		case !entry.IsDir() || isUninteresting(path):
-		case strings.HasPrefix(entry.Name(), "."):
-			w.hidden = append(w.hidden, path)
+		case strings.HasPrefix(entry.Name(), "."), entry.Name() == filesOfMacOS:
+			w.late = append(w.late, path)
 		default:
 			w.next = append(w.next, path)
 		}
