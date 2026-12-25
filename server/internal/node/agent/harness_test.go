@@ -23,8 +23,7 @@ import (
 )
 
 func TestMain(m *testing.M) {
-	agenttest.Intercept()
-	os.Exit(m.Run())
+	os.Exit(agenttest.Run(m))
 }
 
 type standInHub struct {

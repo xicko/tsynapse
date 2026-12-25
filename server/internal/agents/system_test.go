@@ -38,8 +38,7 @@ import (
 const owner = "me@example.com"
 
 func TestMain(m *testing.M) {
-	agenttest.Intercept()
-	os.Exit(m.Run())
+	os.Exit(agenttest.Run(m))
 }
 
 type system struct {

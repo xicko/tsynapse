@@ -35,6 +35,19 @@ func Intercept() {
 	}
 }
 
+func Run(m *testing.M) int {
+	Intercept()
+	home, err := os.MkdirTemp("", "agent-home-")
+	must(err)
+	defer func() { _ = os.RemoveAll(home) }()
+	for name, value := range map[string]string{
+		"HOME": home, "XDG_CONFIG_HOME": filepath.Join(home, ".config"), "CLAUDE_CONFIG_DIR": "", "CODEX_HOME": "",
+	} {
+		must(os.Setenv(name, value))
+	}
+	return m.Run()
+}
+
 type Computer struct {
 	Home     string
 	Root     string
@@ -92,6 +105,8 @@ func (c *Computer) Use() {
 	c.t.Helper()
 	c.t.Setenv("HOME", c.Home)
 	c.t.Setenv("XDG_CONFIG_HOME", filepath.Join(c.Home, ".config"))
+	c.t.Setenv("CLAUDE_CONFIG_DIR", "")
+	c.t.Setenv("CODEX_HOME", "")
 	c.t.Setenv("PATH", c.Programs+string(os.PathListSeparator)+"/usr/bin"+string(os.PathListSeparator)+"/bin")
 }
 
