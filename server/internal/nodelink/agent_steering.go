@@ -13,6 +13,13 @@ const (
 	AgentOffersRoom     = "room"
 	AgentOffersCommands = "commands"
 	AgentOffersFiles    = "files"
+	AgentOffersAuto     = "auto"
+)
+
+const (
+	AgentModelHasNoAuto   = "model"
+	AgentProgramHasNoAuto = "program"
+	AgentRefusesAuto      = "refused"
 )
 
 const AgentWithoutEffort = "none"
@@ -38,6 +45,11 @@ type AgentAdjusted struct {
 type AgentRunning struct {
 	Model  string `json:"model"`
 	Effort string `json:"effort,omitempty"`
+}
+
+type AgentActing struct {
+	Policy  string `json:"policy"`
+	Because string `json:"because,omitempty"`
 }
 
 type AgentRoom struct {

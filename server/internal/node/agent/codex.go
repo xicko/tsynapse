@@ -25,6 +25,7 @@ const (
 	codexNetwork  = "network access"
 	codexSearch   = "web search"
 	codexReviewer = "user"
+	codexReviews  = "auto_review"
 
 	codexUnsupported = -32601
 	codexQueueLength = 20
@@ -39,6 +40,7 @@ var codexPolicies = map[string]codexLimits{
 	policyAsk:      {Approval: "on-request", Sandbox: "read-only"},
 	policyEdit:     {Approval: "on-request", Sandbox: "workspace-write"},
 	policyReadOnly: {Approval: "never", Sandbox: "read-only"},
+	policyAuto:     {Approval: "on-request", Sandbox: "workspace-write"},
 }
 
 type codex struct{}
@@ -145,6 +147,7 @@ type codexConversation struct {
 
 	hasNewPolicy bool
 	compacting   bool
+	review       codexReview
 }
 
 type codexMessage struct {
@@ -184,11 +187,16 @@ func (c *codexConversation) initialized(_ json.RawMessage, failure error) {
 	if err := c.write(map[string]any{"method": "initialized", "params": struct{}{}}); err != nil {
 		return
 	}
+	c.openThread()
+}
+
+func (c *codexConversation) openThread() {
 	limits := codexPolicies[c.run.policy]
+	reviewer := c.reviewer(c.run.policy)
 	params := map[string]any{
 		"cwd":               c.run.directory,
 		"approvalPolicy":    limits.Approval,
-		"approvalsReviewer": codexReviewer,
+		"approvalsReviewer": reviewer,
 		"sandbox":           limits.Sandbox,
 	}
 	if c.run.model != "" {
@@ -203,7 +211,13 @@ func (c *codexConversation) initialized(_ json.RawMessage, failure error) {
 		params["threadId"] = c.run.resumeToken
 		params["excludeTurns"] = true
 	}
-	c.call(method, params, c.opened)
+	c.call(method, params, func(result json.RawMessage, failure error) {
+		if c.losesReviewer(reviewer, failure) {
+			c.openThread()
+			return
+		}
+		c.opened(result, failure)
+	})
 }
 
 func (c *codexConversation) opened(result json.RawMessage, failure error) {
@@ -226,6 +240,7 @@ func (c *codexConversation) opened(result json.RawMessage, failure error) {
 	c.threadID = answer.Thread.ID
 	c.run.report.resumeWith(c.threadID)
 	c.opensWith(result)
+	c.isReviewedBy(result)
 	c.advance()
 }
 
@@ -261,7 +276,7 @@ func (c *codexConversation) advance() {
 		c.choose(params)
 		c.guide(params)
 		c.expects(params)
-		c.call("turn/start", params, c.started)
+		c.begin(said, params)
 		return
 	}
 	params["expectedTurnId"] = c.turnID
@@ -413,8 +428,15 @@ func (c *codexConversation) notice(message codexMessage) {
 		}
 		return
 	}
-	if message.Method == "account/rateLimits/updated" {
+	switch message.Method {
+	case "account/rateLimits/updated":
 		c.allows(message.Params)
+		return
+	case codexReviewed:
+		c.wasReviewed(message.Params)
+		return
+	case codexReviewWarning:
+		c.warns(message.Params)
 		return
 	}
 	c.mutex.Lock()
@@ -435,6 +457,7 @@ func (c *codexConversation) notice(message codexMessage) {
 		c.spends(message.Params)
 	case message.Method == "thread/settings/updated" && own:
 		c.settled(message.Params)
+		c.isReviewedNow(message.Params)
 	case message.Method == "turn/plan/updated" && own:
 		c.lists(message.Params)
 	case message.Method == "model/rerouted" && own:

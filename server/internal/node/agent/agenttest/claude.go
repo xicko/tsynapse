@@ -42,6 +42,7 @@ type fakeClaude struct {
 	ended    bool
 
 	hosted  bool
+	blocked int
 	ways    []string
 	replies map[string]chan claudeReplied
 }
@@ -81,7 +82,7 @@ func runClaude(arguments []string) int {
 		return 0
 	}
 	if len(arguments) == 1 && arguments[0] == "--help" {
-		fmt.Print(claudeHelp)
+		fmt.Print(helpOfClaude())
 		return 0
 	}
 	if slices.Equal(arguments, []string{"auth", "status"}) {
@@ -128,6 +129,11 @@ func runClaude(arguments []string) int {
 	}
 	agent.allowed = userRules()
 	must(json.Unmarshal([]byte(*settings), &agent.settings))
+	if *mode == claudeAuto && isMarked(outdatedSuffix) {
+		fmt.Fprintln(os.Stderr, "error: option '--permission-mode <mode>' argument 'auto' is invalid")
+		return 1
+	}
+	agent.startsIn()
 	if !*unsaved && !agent.remember(*fresh, *resumed) {
 		fmt.Fprintln(os.Stderr, "No conversation found with session ID: "+*resumed)
 		return 1
@@ -307,6 +313,10 @@ func (c *fakeClaude) permitted(asked claudeAsked) (bool, string) {
 	case slices.Contains(taskTools, tool), mode == "bypassPermissions", tool == "Read" && c.reaches(tool, input), slices.Contains(c.allowed, tool),
 		mode == "acceptEdits" && (tool == "Edit" || tool == "Write") && c.reaches(tool, input):
 		return true, ""
+	case mode == claudeAuto && (tool == "Edit" || tool == "Write") && c.reaches(tool, input):
+		return true, ""
+	case mode == claudeAuto:
+		return c.classifies(asked)
 	case mode == "plan" && !c.hosted:
 		return false, "plan mode does not allow " + tool
 	}

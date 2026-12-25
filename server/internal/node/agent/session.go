@@ -50,6 +50,7 @@ type session struct {
 	attachments   *attachments
 	limits        *limitBoard
 	tracker       *tracker
+	withoutAuto   string
 
 	box     *outbox
 	hub     *hubLink
@@ -82,6 +83,7 @@ type session struct {
 	background   int64
 	told         nodelink.AgentRoom
 	running      nodelink.AgentRunning
+	acting       nodelink.AgentActing
 	repeats      map[string]bool
 	halted       string
 	haltTimer    *time.Timer
@@ -139,6 +141,7 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 		effort:      request.Effort,
 		policy:      request.ApprovalPolicy,
 		resumeToken: request.ResumeToken,
+		withoutAuto: s.withoutAuto,
 		patience:    s.timing.answer,
 		goOn:        request.GoOn,
 		asks:        request.Asks || request.Plans,

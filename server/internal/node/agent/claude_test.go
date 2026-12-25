@@ -17,8 +17,8 @@ import (
 
 func TestNoPolicySkipsPermissionChecks(t *testing.T) {
 	t.Parallel()
-	forbidden := []string{"bypassPermissions", "dontAsk", "dangerously", "auto\"", "danger-full-access", "auto_review", "acceptForSession"}
-	for _, policy := range []string{policyAsk, policyEdit, policyReadOnly} {
+	forbidden := []string{"bypassPermissions", "dontAsk", "dangerously", "danger-full-access", "acceptForSession", `"defaultMode"`}
+	for _, policy := range policies {
 		launched, err := claude{}.launch(run{sessionID: "id", program: "/bin/claude", policy: policy, requests: newClaudeRequests(time.Hour, nil)})
 		if err != nil {
 			t.Fatal(err)
@@ -112,6 +112,7 @@ type notedReport struct {
 	live    []string
 	steps   []step
 	changes []nodelink.AgentChange
+	stops   []string
 }
 
 func (n *notedReport) opens(kind, tool string) string {
@@ -156,6 +157,10 @@ func (n *notedReport) room(used, size int64) {
 func (n *notedReport) runs(model, effort string) {
 	n.noted = append(n.noted, strings.TrimSpace("runs "+model+" "+effort))
 }
+func (n *notedReport) acts(policy, because string) {
+	n.noted = append(n.noted, strings.TrimSpace("acts "+policy+" "+because))
+}
+func (n *notedReport) stoppedBy(agent, reason string) { n.stops = append(n.stops, agent+" "+reason) }
 func (n *notedReport) tasks(told nodelink.AgentTasks) {
 	n.noted = append(n.noted, fmt.Sprintf("tasks %v", told.Items))
 }

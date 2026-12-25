@@ -294,13 +294,13 @@ func (e *Executor) list(ctx context.Context, _ json.RawMessage, _ *nodelink.Stre
 				return
 			}
 			answer := &nodelink.AgentProvider{
-				Name: provider.name(), Version: version, Plans: true, Offers: abilities, Limits: e.limits.of(provider.name()),
+				Name: provider.name(), Version: version, Plans: true, Limits: e.limits.of(provider.name()),
 			}
 			var details sync.WaitGroup
 			details.Go(func() { answer.Problem = e.loginProblem(ctx, provider, program, version) })
 			details.Go(func() {
-				known := e.modelsOf(ctx, provider, program, version)
-				answer.Models, answer.Efforts = known.models, known.efforts
+				known, _ := e.modelsOf(ctx, provider, program, version)
+				answer.Models, answer.Efforts, answer.Offers = known.models, known.efforts, known.offers()
 			})
 			details.Wait()
 			found[index] = answer
@@ -343,6 +343,7 @@ func (e *Executor) start(ctx context.Context, body json.RawMessage, _ *nodelink.
 	}
 	if opened != nil {
 		opened.attachments, opened.limits = e.attachments, e.limits
+		opened.withoutAuto = e.withoutAuto(ctx, provider, program, request.ApprovalPolicy)
 		if err := opened.open(provider, program, request, directory, attached); err != nil {
 			e.logger.Error("start an agent", "session", request.SessionID, "provider", request.Provider, "error", err)
 			e.release(opened)

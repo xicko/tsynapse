@@ -19,7 +19,7 @@ const (
 )
 
 var (
-	claudeModes = map[string]string{policyAsk: "default", policyEdit: "acceptEdits", policyReadOnly: "plan"}
+	claudeModes = map[string]string{policyAsk: "default", policyEdit: "acceptEdits", policyReadOnly: "plan", policyAuto: claudeAuto}
 
 	claudeAlwaysOff     = []string{"EnterPlanMode"}
 	claudeReadOnlyOff   = []string{"Bash", "PowerShell", "Monitor", "Edit", "Write", "NotebookEdit", "mcp__*"}
@@ -38,9 +38,13 @@ func (claude) launch(run run) (launch, error) {
 	}
 	variables := append(environment(os.Environ(), run.program), "CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS=1")
 	settings := map[string]any{
-		"disableAutoMode":       "disable",
 		"useAutoModeDuringPlan": false,
 		"permissions":           claudePermissions(run.attachments),
+	}
+	if run.isClaudeAuto() {
+		variables = append(variables, claudeUnchecked)
+	} else {
+		settings["disableAutoMode"] = "disable"
 	}
 	release := func() {}
 	if run.policy != policyReadOnly {
@@ -110,6 +114,7 @@ type claudeConversation struct {
 	chosen choices
 
 	running claudeRunning
+	acting  claudeActing
 
 	mutex       sync.Mutex
 	hearings    map[string]claudeHearing
@@ -208,6 +213,7 @@ func (c *claudeConversation) receive(line []byte) {
 		switch event.Subtype {
 		case "init":
 			c.begins(line)
+			c.tellsMode(line, true)
 		case "api_retry":
 			c.retries(line)
 			return
@@ -215,6 +221,9 @@ func (c *claudeConversation) receive(line []byte) {
 			c.compacted(line)
 		case "status":
 			c.tellsStatus(line)
+			c.tellsMode(line, false)
+		case "permission_denied":
+			c.wasDenied(line)
 		}
 		c.tasks.follow(event.Subtype, line, c.report)
 		c.system(event)
@@ -222,6 +231,7 @@ func (c *claudeConversation) receive(line []byte) {
 		c.limited(line)
 	case "assistant", "user":
 		c.content(event)
+		c.makesSureOfAuto()
 	case "result":
 		var result claudeResult
 		if json.Unmarshal(line, &result) == nil {

@@ -139,8 +139,12 @@ func (c *fakeCodex) take(frame codexFrame) {
 		c.open(frame, params)
 	case "turn/start":
 		before := c.limits.codexDials
+		if refusal := c.refusesReviewer(params); refusal != "" {
+			c.emit(codexRefusal(frame.ID, refusal))
+			return
+		}
 		if err := c.guided(params); err != nil {
-			c.emit(map[string]any{"id": frame.ID, "error": map[string]any{"code": -32600, "message": err.Error()}})
+			c.emit(codexRefusal(frame.ID, err.Error()))
 			return
 		}
 		c.turnTo(params)
@@ -176,8 +180,12 @@ func (c *fakeCodex) beginTurn(script string) {
 func (c *fakeCodex) open(frame codexFrame, params codexParams) {
 	folder, err := os.Getwd()
 	must(err)
-	if params.Reviewer != "user" || params.Folder != folder {
-		c.emit(map[string]any{"id": frame.ID, "error": map[string]any{"code": -32602, "message": "unexpected thread settings"}})
+	if params.Reviewer == "" || params.Folder != folder {
+		c.emit(codexRefusal(frame.ID, "unexpected thread settings"))
+		return
+	}
+	if refusal := c.refusesReviewer(params); refusal != "" {
+		c.emit(codexRefusal(frame.ID, refusal))
 		return
 	}
 	home, err := os.UserHomeDir()
@@ -199,7 +207,7 @@ func (c *fakeCodex) open(frame codexFrame, params codexParams) {
 	}
 	c.emit(map[string]any{"id": frame.ID, "result": map[string]any{
 		"thread": map[string]any{"id": c.threadID}, "model": cmp.Or(params.Model, codexModel), "reasoningEffort": cmp.Or(params.Effort, codexEffort),
-		"sandbox": map[string]any{"type": codexSandboxes[params.Sandbox]},
+		"sandbox": map[string]any{"type": codexSandboxes[params.Sandbox]}, "approvalsReviewer": c.reviewer(),
 	}})
 }
 
@@ -304,6 +312,8 @@ func (c *fakeCodex) permitted(tool, itemID string, edits bool, command string) b
 		return true
 	case c.limits.Approval != "on-request":
 		return false
+	case c.reviewer() == codexReviews:
+		return c.reviews(itemID, command)
 	}
 	params := map[string]any{"itemId": itemID, "threadId": c.threadID, "turnId": c.turnID, "reason": "needs to leave the sandbox"}
 	method := "item/fileChange/requestApproval"

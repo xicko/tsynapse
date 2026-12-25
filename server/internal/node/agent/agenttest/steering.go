@@ -26,6 +26,10 @@ Options:
                                         (low, medium, high, xhigh, max)
   --model <model>                       Model for the current session (e.g.
                                         'opus')
+  --permission-mode <mode>              Permission mode to use for the session
+                                        (choices: "acceptEdits", "auto", "manual",
+                                        "plan")
+  --permission-prompts <target>         Who answers permission prompts
 `
 )
 
@@ -91,6 +95,7 @@ func (c *fakeClaude) turnMode(mode string) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	c.dials.Mode = mode
+	c.leavesAuto()
 }
 
 func (c *fakeClaude) refuseChanges() {
@@ -130,6 +135,7 @@ func (c *fakeClaude) compact() {
 func (c *fakeClaude) carryOut(id string, order claudeOrder) {
 	var answer map[string]any
 	var refusal string
+	hasLeft := false
 	c.mutex.Lock()
 	switch {
 	case order.Subtype == "initialize":
@@ -142,6 +148,9 @@ func (c *fakeClaude) carryOut(id string, order claudeOrder) {
 		refusal = "Unsupported control request subtype: " + order.Subtype
 	case order.Subtype == "set_model":
 		c.dials.Model = order.Model
+		hasLeft = c.leavesAuto()
+	case order.Subtype == "set_permission_mode" && order.Mode == claudeAuto && c.refusesAuto() != nil:
+		refusal = c.refusesAuto().Error()
 	case order.Subtype == "set_permission_mode" && order.Mode != "":
 		c.dials.Mode = order.Mode
 		answer = map[string]any{"mode": order.Mode}
@@ -151,6 +160,9 @@ func (c *fakeClaude) carryOut(id string, order claudeOrder) {
 		must(fmt.Errorf("unexpected control request %q", order.Subtype))
 	}
 	c.mutex.Unlock()
+	if hasLeft {
+		c.emit(map[string]any{"type": "system", "subtype": "status", "status": nil, "permissionMode": "default"})
+	}
 	response := map[string]any{"subtype": "success", "request_id": id, "response": answer}
 	if refusal != "" {
 		response = map[string]any{"subtype": "error", "request_id": id, "error": refusal}
@@ -202,9 +214,12 @@ func (c *fakeCodex) turnTo(wanted codexParams) {
 	if wanted.Approval != "" {
 		c.limits.Approval = wanted.Approval
 	}
+	if wanted.Reviewer != "" {
+		c.limits.Reviewer = wanted.Reviewer
+	}
 	if sandbox := wanted.Policy; sandbox != nil {
 		c.limits.Sandbox = codexSandboxNames[sandbox.Type]
-		if c.limits.Sandbox == "" || wanted.Approval != "" && wanted.Reviewer != "user" {
+		if c.limits.Sandbox == "" || wanted.Approval != "" && wanted.Reviewer == "" {
 			must(errors.New("unexpected settings for a turn"))
 		}
 	}
@@ -213,7 +228,11 @@ func (c *fakeCodex) turnTo(wanted codexParams) {
 func (c *fakeCodex) current() string {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
-	return strings.Join([]string{c.limits.Model, c.limits.Effort, c.limits.Approval, c.limits.Sandbox}, " ")
+	known := []string{c.limits.Model, c.limits.Effort, c.limits.Approval, c.limits.Sandbox}
+	if c.reviewer() == codexReviews {
+		known = append(known, codexReviews)
+	}
+	return strings.Join(known, " ")
 }
 
 func (c *fakeCodex) refuseChanges() {

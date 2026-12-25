@@ -85,6 +85,7 @@ func (c *codexConversation) presents() {
 		defer c.mutex.Unlock()
 		if decision.Allowed {
 			c.run.mayChange()
+			c.hasNewPolicy = c.hasNewPolicy || c.chosen.policy == policyAuto
 		}
 		if ctx.Err() != nil {
 			return

@@ -3,6 +3,7 @@ package agent
 import (
 	"context"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -21,6 +22,14 @@ const (
 type offered struct {
 	models  []nodelink.AgentModel
 	efforts []string
+	auto    bool
+}
+
+func (o offered) offers() []string {
+	if !o.auto {
+		return abilities
+	}
+	return append(slices.Clone(abilities), nodelink.AgentOffersAuto)
 }
 
 func newModels() *answers[offered] {
@@ -32,13 +41,12 @@ func newModels() *answers[offered] {
 	})
 }
 
-func (e *Executor) modelsOf(ctx context.Context, provider provider, program, version string) offered {
+func (e *Executor) modelsOf(ctx context.Context, provider provider, program, version string) (offered, error) {
 	ctx, cancel := context.WithTimeout(ctx, modelsPatience)
 	defer cancel()
-	known, _ := e.models.get(ctx, provider.name()+" "+version+" "+program, func(ctx context.Context) (offered, error) {
+	return e.models.get(ctx, provider.name()+" "+version+" "+program, func(ctx context.Context) (offered, error) {
 		return provider.models(ctx, program, version)
 	})
-	return known
 }
 
 func (claude) models(ctx context.Context, program, version string) (offered, error) {
@@ -54,7 +62,7 @@ func (claude) models(ctx context.Context, program, version string) (offered, err
 	for index := range known {
 		known[index].Efforts = efforts
 	}
-	return offered{models: known, efforts: efforts}, nil
+	return offered{models: known, efforts: efforts, auto: hasClaudeAuto(string(help))}, nil
 }
 
 func effortsIn(help string) []string {
@@ -90,9 +98,9 @@ func (codex) models(ctx context.Context, program, _ string) (offered, error) {
 		} `json:"data"`
 	}
 	if err := askCodex(ctx, program, os.TempDir(), "model/list", map[string]any{"limit": modelLimit}, &answer); err != nil {
-		return offered{}, err
+		return offered{auto: true}, err
 	}
-	var known offered
+	known := offered{auto: true}
 	for _, model := range answer.Data {
 		if model.Hidden || !modelPattern.MatchString(model.Model) || len(known.models) >= modelLimit {
 			continue

@@ -59,7 +59,7 @@ func (r run) claudeMode() string {
 	if r.isPlanning() {
 		return claudePlanning
 	}
-	return claudeModes[r.policy]
+	return r.claudeModeOf(r.policy)
 }
 
 func (r run) claudeOff() []string {
@@ -224,7 +224,7 @@ func (c *claudeConversation) presents(call claudeCall) {
 		case decision.Allowed:
 			c.run.mayChange()
 			return claudeVerdict{Behavior: "allow", Input: call.Request.Input, Permissions: []claudePermission{
-				{Type: "setMode", Mode: claudeModes[c.chosen.policy], Destination: "session"},
+				{Type: "setMode", Mode: c.run.claudeModeOf(c.chosen.policy), Destination: "session"},
 			}}
 		case ctx.Err() != nil:
 			return claudeVerdict{Behavior: "deny", Message: superseded}

@@ -24,7 +24,7 @@ var (
 	errNoAnswer     = errors.New("the agent did not answer a request to change")
 
 	effortPattern = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,39}$`)
-	policies      = []string{policyReadOnly, policyAsk, policyEdit}
+	policies      = []string{policyReadOnly, policyAsk, policyEdit, policyAuto}
 )
 
 var abilities = []string{nodelink.AgentOffersSettings, nodelink.AgentOffersRoom, nodelink.AgentOffersCommands, nodelink.AgentOffersFiles, nodelink.AgentOffersQueue}
@@ -217,9 +217,13 @@ func (c *claudeConversation) adjust(ctx context.Context, wanted choices) error {
 	switch {
 	case isPolicyChange && (wanted.policy == policyReadOnly || now.policy == policyReadOnly):
 		return errNeedsRestart
+	case isPolicyChange && wanted.policy == policyAuto && c.run.policy != policyAuto:
+		return errNeedsRestart
 	case wanted.model == "" && now.model != "", wanted.effort == "" && now.effort != "":
 		return errNeedsRestart
 	}
+	c.changesAuto(true)
+	defer c.changesAuto(false)
 	if wanted.model != now.model {
 		if c.demand(ctx, map[string]any{"subtype": "set_model", "model": wanted.model}) != nil {
 			return errNeedsRestart
@@ -233,9 +237,12 @@ func (c *claudeConversation) adjust(ctx context.Context, wanted choices) error {
 		}
 		c.choose(func(chosen *choices) { chosen.effort = wanted.effort })
 	}
+	if wanted.policy == policyAuto && (isPolicyChange || wanted.model != now.model) {
+		return c.entersAuto(ctx)
+	}
 	if isPolicyChange && !c.keepsForThePlan(wanted.policy) {
-		if c.demand(ctx, claudeModeRequest(wanted.policy)) != nil {
-			_ = c.ask(claudeModeRequest(now.policy), func(json.RawMessage, error) {})
+		if c.demand(ctx, claudeModeRequest(claudeModes[wanted.policy])) != nil {
+			_ = c.ask(claudeModeRequest(c.run.claudeModeOf(now.policy)), func(json.RawMessage, error) {})
 			return errNeedsRestart
 		}
 		c.choose(func(chosen *choices) { chosen.policy = wanted.policy })
@@ -243,8 +250,8 @@ func (c *claudeConversation) adjust(ctx context.Context, wanted choices) error {
 	return nil
 }
 
-func claudeModeRequest(policy string) map[string]any {
-	return map[string]any{"subtype": "set_permission_mode", "mode": claudeModes[policy]}
+func claudeModeRequest(mode string) map[string]any {
+	return map[string]any{"subtype": "set_permission_mode", "mode": mode}
 }
 
 var codexSandboxes = map[string]string{"read-only": "readOnly", "workspace-write": "workspaceWrite"}
@@ -279,7 +286,7 @@ func (c *codexConversation) choose(params map[string]any) {
 	if c.hasNewPolicy {
 		limits := codexPolicies[c.chosen.policy]
 		params["approvalPolicy"] = limits.Approval
-		params["approvalsReviewer"] = codexReviewer
+		params["approvalsReviewer"] = c.reviewer(c.chosen.policy)
 		params["sandboxPolicy"] = map[string]any{"type": codexSandboxes[limits.Sandbox]}
 	}
 }

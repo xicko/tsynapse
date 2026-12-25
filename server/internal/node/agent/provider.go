@@ -12,6 +12,7 @@ const (
 	policyAsk      = "ask"
 	policyReadOnly = "read_only"
 	policyEdit     = "edit"
+	policyAuto     = "auto"
 )
 
 type provider interface {
@@ -49,6 +50,7 @@ type run struct {
 	patience    time.Duration
 	goOn        bool
 	asks        bool
+	withoutAuto string
 	planning    *atomic.Bool
 	attachments string
 	report      reporter
@@ -90,6 +92,8 @@ type reporter interface {
 	room(used, size int64)
 	shortened()
 	runs(model, effort string)
+	acts(policy, because string)
+	stoppedBy(agent, reason string)
 	tasks(told nodelink.AgentTasks)
 }
 
