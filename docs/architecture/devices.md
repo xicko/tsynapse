@@ -1,6 +1,6 @@
 # Devices
 
-What the hub knows about a device, and how a computer is woken and turned off.
+What the hub knows about a device, where it is, and how a computer is woken and turned off.
 
 ## What a device is
 
@@ -17,6 +17,32 @@ The owner can give each device a name of its own in the app. It is `name` in the
 What Tailscale says about a device, and what the hub does with each field, is in [tailscale-fields.md](../tailscale-fields.md).
 
 The app marks the computer that the hub runs on with **Hub** in the list, and says it in the details.
+
+## Places
+
+Two devices are at the same place when they are on the same real network, like the Wi-Fi and the cables of one home. The hub finds that out by itself, once a minute, from the endpoints that Tailscale knows of each device. Nobody types anything. `place` of a device has the id of the place, the address there and the time when it was last there. Wake on LAN picks its helper by it, ADB its computer, and the details show which other devices are there.
+
+**What proves it.** Almost every home has the same private addresses, so they alone prove nothing. Two devices are together when one is in the private network of the other, and one of these is also true:
+
+1. Both have the same router, by its hardware address. A node reports that with its network cards. Different routers are proof against it, whatever else fits.
+2. Both have a public IPv6 address in the same /64.
+3. Both have the same public IPv4 address.
+
+- **Strangers can share a public IPv4 address** when the provider puts many homes behind one. When the hub sees two routers, or two separate IPv6 networks, behind the same public address and with the same private one, it stops believing the public address there.
+- **Addresses of virtual networks make no place.** With the network cards of a computer the hub knows which address is real. Without them it leaves out the usual networks of Docker, Podman, VirtualBox, Parallels, libvirt and macOS, and every address that ends in `.1`, because that is the host of such a network. An address that two devices at one public address both have is left out as well. Tailscale itself never tells its own addresses here.
+- **A phone in a network of its provider** often has an address in `10.0.0.0/8`. Such an address counts only when a computer is in the same network.
+- **A new public address changes nothing.** Providers change it often. A device that keeps its private address keeps its place, and the others that are there follow. Two groups that claim the same place for 5 minutes, both online, are two places with the same numbers, and the larger one keeps the id.
+- **A device that is off keeps its last place**, for 90 days. Its endpoints can be older than what the hub saw itself, so they never replace that. A device that is on and at no known place has none, like a phone on mobile data or a server in a data centre.
+
+**Home is one of these places.** The hub finds out which one, and `place` of each device there has `isHome`. Nobody has to say it.
+
+- **Home is where the hub and a phone are together.** A hub runs on a computer that always stays on, at home or in a data centre, and a phone is never in a data centre. This is found again within a minute when the router changes.
+- **For a hub elsewhere** it is the place with a phone and the most computers, on a tie the older one. It stays home while the owner is away, until all devices were gone from it for 90 days.
+- **What the owner says wins.** `PATCH /places/{placeId}` gives a place a name and says whether it is home: `yes`, `no`, or `automatic` to give that back to the hub. More than one place can be home, for a guest Wi-Fi or a second router. While a place that the owner chose is in use, the hub looks for no other.
+- **A place that all devices left is recognised** when a device comes back to the address that it had there. The hub remembers these addresses only for home and for places with a name or a choice of the owner. Any other place gets a new id.
+- **Devices of another login** say nothing about where the home of the hub is.
+
+**What it cannot tell apart:** two homes of the same owner behind one shared public address, with the same numbers, no node and no IPv6. A computer without a node that sends everything through another VPN loses its place after 5 minutes, because its public address is then the one of the VPN. A device that is itself the router has an address that ends in `.1` and is not found without a node.
 
 ## Batteries
 
@@ -41,9 +67,9 @@ A node with `wake` tells the hub which network cards its computer has, with `wak
 - **An address that somebody chose is refused**, by the node and by the hub. Private Wi-Fi addresses and those of virtual machines are chosen by software and change.
 - **The node looks at every link and every 5 minutes**, and sends its cards when something changed or an hour has passed. The hub keeps up to 8 cards of a computer, also while it is off, and forgets one that was not seen for 90 days. An old hub does not know the method, and the node then asks no more until the next link.
 - **A typed address always wins.** It stays in the config of the device, and what was found is stored beside it. Without a typed one the hub wakes the best 4 cards: wired before wireless, and one with a router before one without.
-- **The hub picks the nodes that share the network of the computer.** With its cards a node also reports its networks, each with the hardware address of the router. Two homes often use the same addresses, but not the same router. A node that reports no network that fits still counts when it is at the same [place](../architecture.md#places), unless its router is another one. When no node shares the network, every node sends into all of its networks, and the app says that the packets may not have arrived.
+- **The hub picks the nodes that share the network of the computer.** With its cards a node also reports its networks, each with the hardware address of the router. Two homes often use the same addresses, but not the same router. A node that reports no network that fits still counts when it is at the same [place](#places), unless its router is another one. When no node shares the network, every node sends into all of its networks, and the app says that the packets may not have arrived.
 - **The app says before the press who will send the packets**, or why nobody can. `wakeHelp` of a computer has the chance and the ids of the helpers, from the same rules as the wake itself. It changes when a node connects, leaves or moves to another network.
-- **When nobody on the network of the computer can send, `lastBeside` names the one that was there last**, and when. So the owner knows which computer to turn on. It comes from the cards that computers report and from the [places](../architecture.md#places). `stillThere` is true when that computer is on and only its node does not answer. A phone is never named, and only the owner reads it.
+- **When nobody on the network of the computer can send, `lastBeside` names the one that was there last**, and when. So the owner knows which computer to turn on. It comes from the cards that computers report and from the [places](#places). `stillThere` is true when that computer is on and only its node does not answer. A phone is never named, and only the owner reads it.
 - **A packet into a virtual network does not count.** A node sends only through a real card, or through an interface that has a router behind it, like the one of a container.
 - **One press repeats the packets every 5 seconds for a minute**, because a sleeping card can miss one. The hub then watches the tailnet for up to 3 minutes and shows for an hour how it ended. It continues after a restart. The minute of rest between two presses starts only when something was sent.
 - **A computer without a node is found by a neighbour.** The hub asks each trusted node once an hour about computers that are online and have no address yet. The node pings the computer through Tailscale and reads the address from its table of neighbours. It answers only when Tailscale reached the computer directly on the same network, at an address that the computer itself told Tailscale, and when that card answers for no other address. So a virtual machine never gets the address of its host. What a computer reports about itself replaces it.
@@ -70,7 +96,7 @@ While a computer is on, its node reads whether a packet could wake it, at each l
 
 ### Waking and going on
 
-Where the app needs a computer that is off, one press wakes it and then does what was asked: open a terminal, start agents or send files. Where something waits for the computer already, like a session, a request of an agent or a terminal that was open before it slept, the press only wakes it. All of these places use `useWakeThen` in `features/devices/waking`. It follows `lastWake` and the events of the hub, and asks every 5 seconds only while there are no live events. The wish lives in the app only. The hub knows of a wake, not of what comes after it.
+Where the app needs a computer that is off, one press wakes it and then does what was asked: open a terminal, start agents, send files or open its screen in the remote desktop app of the phone. Where something waits for the computer already, like a session, a request of an agent or a terminal that was open before it slept, the press only wakes it. All of these places use `useWakeThen` in `features/devices/waking`. It follows `lastWake` and the events of the hub, and asks every 5 seconds only while there are no live events. The wish lives in the app only. The hub knows of a wake, not of what comes after it.
 
 | What happens                                                              | How the wish ends                                                                        |
 | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -85,6 +111,7 @@ Where the app needs a computer that is off, one press wakes it and then does wha
 
 - **A computer that is off is offered only when a wake makes sense**: the hub knows its address and it is not the computer of the hub.
 - **An agent starts on a computer that is off as it did last time**, with the program and the folders of the last start or of its newest session. The app cannot ask such a computer for more. One that was never used is woken first and then chosen.
+- **Opening the screen waits in the sheet of the device**, also when it was asked for in a menu or in a session, so that it can be seen and cancelled. It opens as soon as the computer is on. Whether its remote desktop is turned on is not known before.
 - **Files and messages do not need the wait.** The hub keeps them for the computer, so "Send" stays beside "Wake and send". The wait only lets files go straight there and not through the hub.
 
 ## Turning computers off

@@ -17,7 +17,7 @@ The ADB feature needs one number for each phone. It comes from the first of thes
 **Which computer is used.** Of those that the phone has allowed, the hub takes
 
 1. its own computer, when that one offers `adb`, because it is on whenever the hub is,
-2. a computer at the same [place](../architecture.md#places) as the phone,
+2. a computer at the same [place](devices.md#places) as the phone,
 3. any other.
 
 - The [screen of a phone](#the-screen-of-a-phone) takes the second one before the first, because its video is large.
@@ -87,3 +87,23 @@ scrcpy server  -- ADB -->  node/screen  -- adb.screen -->  screens  -- socket --
 | text | `acknowledged`, `quality`, `dark`, `again` for a full picture | `skipped`, or `problem` with the reason before the socket closes |
 
 The socket closes with 4001 when it was opened elsewhere and with 4004 when the view is over.
+
+## A phone for tests by agents
+
+The owner can mark a phone as **for tests by agents**. No phone is marked at first. While at least one is, every session that may do more than read gets tools for it, over the same MCP server and the same call (`agent.crew`) as the tools of a manager. `testphones` has the rules, `agents` knows the session, and `adb` drives the phone through a node, as for the owner.
+
+| Tool | What it does |
+| --- | --- |
+| `list_phones` | the phones for tests, and which session holds which |
+| `take_phone`, `give_back_phone` | begin and end the use of a phone. `take_phone` can wait up to 4 minutes for one that is taken |
+| `look_at_phone` | a picture of the screen and the elements on it |
+| `open_app`, `tap`, `type_text`, `swipe`, `press_key` | one step each. The answer is the screen after it |
+| `read_app_log` | the last lines in the log of one app |
+
+- **One session holds a phone, and a session holds one phone.** The database keeps this (`test_phone_uses`), so it holds after a restart of the hub and when two sessions ask at the same moment. Actions name no phone, because there is only the one that the session holds.
+- **A use has an end:** the session gives the phone back, the session ends, nobody used the phone for 10 minutes, or the owner takes it back. A session that asks for a taken phone hears who has it and since when.
+- **The owner takes it back at once.** The call that runs is stopped. That session gets no phone until the owner writes to it, and the phone rests for 10 minutes, so that the next session does not take it out of the hand of the owner. The owner can let agents use it earlier.
+- **A picture and names.** Each answer has a JPEG with 1,200 pixels on its longer side and the elements as lines, such as `e7 [button] "Save" #save at 270,1104`. A model taps `e7`, and the hub knows where that was in the last answer. This costs few tokens and hits better than coordinates read from a picture. Where an app names nothing, coordinates in the picture work too.
+- **How the screen is read.** `uiautomator dump` fails while something on the screen moves. The node carries the snapshot helper of [agent-device](https://github.com/callstack/agent-device), an app of 57 kB that reads the tree of the accessibility service, and installs it on the phone the first time (`node/adb/look`). Without it a picture still comes, and no elements.
+- **Limits:** only letters, digits and signs of ASCII can be typed, because `input text` knows no others. There is no tool to unlock a phone with a PIN. A phone for tests should have none.
+- **Older versions:** an older node offers its agents no such tools. One that drives the phone and is older says that it needs an update.

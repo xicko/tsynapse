@@ -50,6 +50,36 @@ A computer sends its notifications with `notifications.mirrorBatch` over the nod
 - **A page in a browser** is shown with its site in `conversation`, so a rule for text can block one site. Nothing else is taken out of a text.
 - **Aliases of apps** join copies of an Android app and do not apply here.
 
+## What is pushed
+
+`notifications/announcer.go` decides which of the stored notifications ring on the other devices. The list has all of them.
+
+- **Fresh ones** are pushed one by one, 3 at once and one more every 15 seconds for each device they come from. Fresh means that the device had to keep it for 30 seconds at most. A single one that comes without others may be up to 10 minutes old.
+- **What had to wait** longer, and the fresh ones above that limit, are gathered until nothing came for 5 seconds, or for 30 while the device still has more, but at most for a minute. Up to 3 are then pushed one by one. More become one message with the number for each app. What follows within 10 minutes is counted on in the same message. It names up to 3 apps and who wrote there. The first message rings once if something in it is newer than 10 minutes, and everything after it is quiet.
+- **One message on several devices** rings once. `notifications/occurrences.go` joins what has the same title and text within 2 minutes, whatever phone or copy of the app shows it. For two apps that never showed the same before it is 10 seconds. A number in brackets in the title, such as "(3 messages)", and signs that nobody sees do not count. A device that shows the same words again with the same app shows another message.
+- **Copies of an app need no setup.** The hub remembers in `notification_sharers` which devices show what an app shows, also with another package name, for 7 days after the last time. `TSYN_APP_ALIASES` still joins apps by hand, for the block rules and the names as well, and is applied first.
+- **A device that shows the message itself gets no copy,** also when it made no sound there, was dismissed at once or is blocked from there. When other devices usually show the same, the first one waits 3 seconds, so that they can say so. Such a device that says nothing in that time, because it sleeps, gets its copy without a sound. When its own notification comes later, `core.Push.WithdrawFrom` takes the copy away from that device alone. This holds for fresh ones, for a burst and for a summary.
+- **After a restart** the hub reads the notifications of the last day before it takes new ones, so it knows what it has told.
+- **The list has all of them.** A copy names the first one in `copyOf`, and each names the others in `alsoOn`. The app shows one row with all devices and deletes all of them together, and `tsyn news` shows one message.
+- **What the owner had dismissed** on the device it came from is not pushed.
+- **A copy is useful for 4 hours.** A phone that was off for longer finds the older ones in the list.
+
+## A summary by an agent
+
+When the owner turned on `sumUpNotifications`, an agent on one of their computers sums up what came while a device was away. `notifications/summed.go` joins it to the message, `notifications/summarizing.go` asks for it, and `notifications/summary` holds the rules for texts, which touch neither the database nor the network.
+
+- **The plain message comes at once.** The summary takes the place of its text later, with the same key and without a sound. When nobody answers within a minute, the plain text stays. When the message was read or swiped away in the meantime, `OnlyIfUnread` in `core.Message` keeps the summary from bringing it back.
+- **When:** the device has nothing more to send, something is older than 10 minutes, and at least 10 texts may be sent. At most 4 summaries begin in 24 hours, for all devices together. `notification_summaries` counts them before a text leaves, so a failed one counts, too.
+- **Who:** `accounts.WithRoom` asks the connected computers for their limits and names the accounts that have used at most 80 percent of each limit, the emptiest first. A limit for a single model does not count. An account without limits, for example with an API key, is not used, because each question would cost money. When one agent fails, the next one is asked, up to three.
+- **What:** the newest texts that were not dismissed, at most 150 and 16 KB, one JSON object in each line with the app, the sender, the chat, the text and the time. [What is never sent](../security.md#notifications-that-an-agent-sums-up) is decided on the hub.
+- **The answer** is cut to three sentences and 400 characters. The line below it says which agent read how many of them, and what came since.
+- **Apps:** `GET /notification-summary-apps` lists the apps that sent something and why one is left out. `PATCH` changes one. The app shows both in its settings, below the switch. The category of an Android app comes from the page of Google Play that the hub reads for its name and icon.
+
+On the computer this is `agent.aside`: one text, one answer, one at a time and 45 seconds at most. It is no session. It is in no list, and nothing of it is stored.
+
+- **Claude Code** runs with the model `haiku`, low effort and its own system prompt. The node reads the `init` event and takes no answer from a process that has a tool.
+- **Codex** needs 0.179.0. The thread is started with `isolatedDynamicTools` and no environment, and the node sends the text only after Codex has confirmed that. It takes the smallest model that the account offers, by the names nano, mini and luna, or the usual one.
+
 ## Whether a device still sends
 
 Each batch also says how the device is: `state` (`ok`, `no-access` or `reader-failed`), how many of its queue will never come (`leftOut`), and since when the oldest one waits. A device whose state or count changed sends an empty batch, and at least one every 12 hours. An older hub ignores these fields.
