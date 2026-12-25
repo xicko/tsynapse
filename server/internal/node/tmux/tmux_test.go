@@ -20,6 +20,10 @@ const awkward = "a|b #{pid} 'x' $(id) ; é✳"
 
 func TestMain(m *testing.M) {
 	tmuxtest.Intercept()
+	if len(os.Args) > 1 && os.Args[1] == LauncherCommand {
+		_, _ = os.Stderr.WriteString(BecomeShell(os.Args[2:]).Error())
+		os.Exit(1)
+	}
 	os.Exit(m.Run())
 }
 

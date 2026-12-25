@@ -17,6 +17,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/install"
 	"github.com/xicko/tsynapse/server/internal/node/files"
 	"github.com/xicko/tsynapse/server/internal/node/find"
+	"github.com/xicko/tsynapse/server/internal/node/tmux"
 )
 
 type command func(ctx context.Context, arguments []string, input io.Reader, output io.Writer) error
@@ -35,6 +36,8 @@ var commands = map[string]command{
 	"status":       runStatus,
 	"find-hub":     runFindHub,
 	"send":         runSend,
+
+	tmux.LauncherCommand: becomeShell,
 }
 
 var errStrayArgument = errors.New("does not belong here, see --help")
@@ -88,6 +91,10 @@ func runUninstall(ctx context.Context, arguments []string, _ io.Reader, output i
 	return computer.Uninstall(ctx, output, func() error {
 		return files.ForgetEverything(newLogger(slog.LevelWarn, os.Stderr))
 	})
+}
+
+func becomeShell(_ context.Context, arguments []string, _ io.Reader, _ io.Writer) error {
+	return tmux.BecomeShell(arguments)
 }
 
 func runMigrate(ctx context.Context, arguments []string, _ io.Reader, output io.Writer) error {

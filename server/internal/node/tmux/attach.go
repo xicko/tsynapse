@@ -3,9 +3,7 @@ package tmux
 import (
 	"context"
 	"fmt"
-	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 )
 
@@ -14,8 +12,6 @@ const (
 	windowMark  = "@"
 	ignoreSize  = "ignore-size"
 )
-
-var firstNumbers = regexp.MustCompile(`^(?:next-)?(\d+)\.(\d+)`)
 
 func (s Session) number() string {
 	return s.ID[strings.LastIndexByte(s.ID, '-')+1:]
@@ -26,13 +22,8 @@ func (s Session) HasWindow(id string) bool {
 }
 
 func (s Session) CanSpareSize() bool {
-	parts := firstNumbers.FindStringSubmatch(s.version)
-	if parts == nil {
-		return true
-	}
-	major, _ := strconv.Atoi(parts[1])
-	minor, _ := strconv.Atoi(parts[2])
-	return major > 3 || major == 3 && minor >= 2
+	running, isKnown := versionOf(s.version)
+	return !isKnown || running.isAtLeast(3, 2)
 }
 
 func (s Server) Attach(ctx context.Context, to Session, windowID string, sparesSize bool) (program string, arguments []string, err error) {

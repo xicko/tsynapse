@@ -3,16 +3,35 @@ package tmux
 import (
 	"bytes"
 	"encoding/binary"
+	"errors"
 
 	"golang.org/x/sys/unix"
 )
 
-func foreground(shell int) process {
+const isZombie = 5
+
+func hasEnded(process int) bool {
+	details, err := unix.SysctlKinfoProc("kern.proc.pid", process)
+	if err != nil {
+		return errors.Is(unix.Kill(process, 0), unix.ESRCH)
+	}
+	return details.Proc.P_stat == isZombie
+}
+
+func ForegroundGroup(shell int) int {
 	details, err := unix.SysctlKinfoProc("kern.proc.pid", shell)
-	if err != nil || details.Eproc.Tpgid <= 0 {
+	if err != nil {
+		return 0
+	}
+	return int(details.Eproc.Tpgid)
+}
+
+func foreground(shell int) process {
+	group := ForegroundGroup(shell)
+	if group <= 0 {
 		return process{}
 	}
-	launched, err := unix.SysctlRaw("kern.procargs2", int(details.Eproc.Tpgid))
+	launched, err := unix.SysctlRaw("kern.procargs2", group)
 	if err != nil {
 		return process{}
 	}

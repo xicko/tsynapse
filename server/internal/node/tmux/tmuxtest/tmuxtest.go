@@ -2,6 +2,7 @@ package tmuxtest
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -38,13 +39,7 @@ func Intercept() {
 
 func New(t testing.TB) *Computer {
 	t.Helper()
-	if runtime.GOOS == "windows" {
-		t.Skip("tmux does not run on Windows")
-	}
-	program, err := tools.Find(t.Context(), "tmux")
-	if err != nil {
-		t.Skip("NOT TESTED: tmux is not installed on this computer")
-	}
+	program := installed(t)
 	folder, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -61,6 +56,41 @@ func New(t testing.TB) *Computer {
 		}
 	})
 	return computer
+}
+
+func StateFolder(t testing.TB) string {
+	t.Helper()
+	program := installed(t)
+	if version, err := ask(program, []string{"tmux", "-V"}); err != nil || isOld(version) {
+		t.Skipf("NOT TESTED: %q is older than 3.3, %v", version, err)
+	}
+	folder := filepath.Join("/tmp", "tsyn-test-"+uuid.NewString()[:8])
+	if err := os.Mkdir(folder, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_, _ = ask(program, []string{"tmux", "-S", filepath.Join(folder, "terminals", "tmux"), "kill-server"})
+		_ = os.RemoveAll(folder)
+	})
+	return folder
+}
+
+func isOld(version string) bool {
+	var major, minor int
+	_, err := fmt.Sscanf(strings.TrimPrefix(strings.TrimPrefix(version, "tmux "), "next-"), "%d.%d", &major, &minor)
+	return err == nil && (major < 3 || major == 3 && minor < 3)
+}
+
+func installed(t testing.TB) string {
+	t.Helper()
+	if runtime.GOOS == "windows" {
+		t.Skip("tmux does not run on Windows")
+	}
+	program, err := tools.Find(t.Context(), "tmux")
+	if err != nil {
+		t.Skip("NOT TESTED: tmux is not installed on this computer")
+	}
+	return program
 }
 
 func (c *Computer) try(arguments ...string) (string, error) {
