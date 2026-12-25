@@ -13,10 +13,7 @@ internal class SystemScreens(private val context: Context) {
 
   fun openAppInfo(): Boolean = openFirst(appInfo())
 
-  fun openNotificationSettings(): Boolean = openFirst(
-    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName),
-    appInfo(),
-  )
+  fun openNotificationSettings(): Boolean = openFirst(notificationSettings(), appInfo())
 
   fun openChannelSettings(channel: String): Boolean {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return openNotificationSettings()
@@ -26,6 +23,13 @@ internal class SystemScreens(private val context: Context) {
         .putExtra(Settings.EXTRA_CHANNEL_ID, channel),
       appInfo(),
     )
+  }
+
+  fun openBubbleSettings(): Boolean {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return openNotificationSettings()
+    val bubbles = Intent(Settings.ACTION_APP_NOTIFICATION_BUBBLE_SETTINGS)
+      .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+    return openFirst(bubbles, notificationSettings(), appInfo())
   }
 
   fun openMirrorSettings(): Boolean {
@@ -52,6 +56,9 @@ internal class SystemScreens(private val context: Context) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
     return openFirst(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, thisApp), appInfo())
   }
+
+  private fun notificationSettings() =
+    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
 
   private fun appInfo() = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, thisApp)
 

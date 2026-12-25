@@ -1,12 +1,13 @@
 package expo.modules.tsynapsenative.share
 
-import android.content.ComponentName
-import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.ShortcutManager
+import expo.modules.tsynapsenative.bubble.BubbledSession
+import expo.modules.tsynapsenative.bubble.SessionShortcuts
 import expo.modules.tsynapsenative.storage.ServiceDatabase
 import expo.modules.tsynapsenative.storage.ServiceSettings
+import expo.modules.tsynapsenative.testing.LongLivedShortcuts
 import expo.modules.tsynapsenative.testing.context
+import expo.modules.tsynapsenative.testing.installAppScreen
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,8 +18,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
+@Config(shadows = [LongLivedShortcuts::class])
 class ShareTargetsTest {
   private val database = ServiceDatabase(context)
   private val settings = ServiceSettings(database)
@@ -31,13 +34,7 @@ class ShareTargetsTest {
 
   @Before
   fun installScreen() {
-    val packages = shadowOf(context.packageManager)
-    val screen = ComponentName(context, "Screen")
-    packages.addActivityIfNotPresent(screen)
-    packages.addIntentFilterForActivity(
-      screen,
-      IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) },
-    )
+    installAppScreen()
     settings.useHub("http://hub.test")
   }
 
@@ -75,6 +72,20 @@ class ShareTargetsTest {
     assertNull(targets.find(token))
     targets.clear()
     assertTrue(shown.isEmpty())
+  }
+
+  @Test
+  fun `leaves the shortcuts of other features alone and makes room for them`() {
+    val sessions = SessionShortcuts(context)
+    val manager = context.getSystemService(ShortcutManager::class.java)
+    shadowOf(manager).setMaxShortcutCountPerActivity(5)
+    listOf("1", "2").forEach { sessions.show(BubbledSession(it, "Session $it", usedAt = 0)) }
+    targets.replace(List(8) { ShareTarget("desk-$it", "Desk $it", isPhone = false) })
+    assertEquals(3, shown.count { it.shortLabel.toString().startsWith("Desk") })
+    targets.replace(listOf(desk))
+    targets.clear()
+    assertEquals(setOf("Session 1", "Session 2"), shown.map { it.shortLabel.toString() }.toSet())
+    assertEquals(setOf("1", "2"), sessions.sessionIds.toSet())
   }
 
   @Test

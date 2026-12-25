@@ -17,12 +17,17 @@ internal fun openAppIntent(
   messageId: String? = null,
   change: Intent.() -> Unit = {},
 ): PendingIntent? {
-  val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
-  data.filterKeys { it in messageKeys }.forEach { (name, value) -> intent.putExtra(name, value) }
+  val intent = openedAt(context, data) ?: return null
   messageId?.let { intent.putExtra(MESSAGE_ID, it) }
   intent.change()
   val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
   return PendingIntent.getActivity(context, tag.hashCode(), intent, flags)
+}
+
+internal fun openedAt(context: Context, data: Map<String, String>): Intent? {
+  val intent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
+  data.filterKeys { it in messageKeys }.forEach { (name, value) -> intent.putExtra(name, value) }
+  return intent
 }
 
 internal fun takeOpenedMessage(intent: Intent?, isFirstTime: (messageId: String) -> Boolean): Map<String, String>? {

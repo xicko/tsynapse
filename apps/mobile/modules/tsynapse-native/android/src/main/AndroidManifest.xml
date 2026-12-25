@@ -64,6 +64,23 @@
       android:name=".push.CopyText"
       android:exported="false" />
 
+    <activity
+      android:name=".bubble.BubbleActivity"
+      android:allowEmbedded="true"
+      android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize"
+      android:documentLaunchMode="always"
+      android:excludeFromRecents="true"
+      android:exported="false"
+      android:label="@string/tsynapse_bubble_session"
+      android:resizeableActivity="true"
+      android:taskAffinity=""
+      android:theme="@style/TsynapseBubble"
+      android:windowSoftInputMode="adjustResize" />
+
+    <receiver
+      android:name=".bubble.BubbleClosed"
+      android:exported="false" />
+
     <receiver
       android:name=".update.InstallAnswer"
       android:exported="false" />

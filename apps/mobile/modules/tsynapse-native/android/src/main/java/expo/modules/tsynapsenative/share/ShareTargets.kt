@@ -33,7 +33,9 @@ internal class ShareTargets(
   fun replace(targets: List<ShareTarget>) {
     if (!areShown) return
     val known = published()
-    val most = minOf(MOST_TARGETS, ShortcutManagerCompat.getMaxShortcutCountPerActivity(context))
+    val others = shortcuts().count { !it.isShareTarget }
+    val room = ShortcutManagerCompat.getMaxShortcutCountPerActivity(context) - others
+    val most = room.coerceIn(1, MOST_TARGETS)
     val next = targets.take(most).map { target ->
       Published(known.find { it.target.id == target.id }?.token ?: newToken(), target)
     }
@@ -51,13 +53,18 @@ internal class ShareTargets(
 
   fun find(token: String): ShareTarget? = published().find { it.token == token }?.target
 
-  private fun shownTokens(): Set<String> = ShortcutManagerCompat.getDynamicShortcuts(context).map { it.id }.toSet()
+  private fun shortcuts(): List<ShortcutInfoCompat> = ShortcutManagerCompat.getDynamicShortcuts(context)
+
+  private val ShortcutInfoCompat.isShareTarget: Boolean
+    get() = CATEGORY in categories.orEmpty()
+
+  private fun shownTokens(): Set<String> = shortcuts().filter { it.isShareTarget }.map { it.id }.toSet()
 
   private fun show(targets: List<Published>) {
     try {
       val gone = shownTokens() - targets.map { it.token }.toSet()
       if (gone.isNotEmpty()) ShortcutManagerCompat.removeLongLivedShortcuts(context, gone.toList())
-      ShortcutManagerCompat.setDynamicShortcuts(context, targets.mapIndexed(::shortcutOf))
+      if (targets.isNotEmpty()) ShortcutManagerCompat.addDynamicShortcuts(context, targets.mapIndexed(::shortcutOf))
     } catch (failure: RuntimeException) {
       logFailure("showing where files can be sent", failure)
     }

@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+
+import { neutrals, tones, white } from '../../../../packages/ui/src/theme/palette.ts';
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const resources = 'android/src/main/res';
+
+function bubbleColors(folder) {
+  const file = read(`${resources}/${folder}/bubble.xml`);
+  const colors = file.matchAll(/<color name="tsynapse_bubble_(\w+)">(#\w+)<\/color>/g);
+  return Object.fromEntries([...colors].map(([, name, color]) => [name, color.toLowerCase()]));
+}
+
+for (const [theme, folder] of [
+  ['light', 'values'],
+  ['dark', 'values-night'],
+]) {
+  test(`a bubble has the ${theme} colors of the app`, () => {
+    const neutral = neutrals[theme];
+    const { accent, danger } = tones[theme];
+    assert.deepEqual(bubbleColors(folder), {
+      surface: neutral.surface,
+      raised: neutral.surfaceHover,
+      field: neutral.field,
+      control: neutral.control,
+      press: neutral.controlPress,
+      line: neutral.line,
+      text: neutral.text,
+      muted: neutral.textMuted,
+      accent: accent.solid,
+      danger: danger.text,
+      danger_surface: danger.surface,
+      danger_line: danger.border,
+      on_accent: white,
+    });
+  });
+}
+
+test('the icons have solid colors of the app that a white letter can be read on', () => {
+  const icons = [...read(`${resources}/values/bubble.xml`).matchAll(/<item>(#\w+)<\/item>/g)];
+  const { accent, info, success, warning, violet, cyan } = tones.light;
+  assert.deepEqual(
+    icons.map(([, color]) => color.toLowerCase()),
+    [accent, info, success, warning, violet, cyan].map(({ solid }) => solid),
+  );
+});
+
+test('a bubble writes out the same hidden characters as the app', () => {
+  const app = read('../../src/features/agents/text/plain-text.ts');
+  const bubble = read('android/src/main/java/expo/modules/tsynapsenative/bubble/HiddenText.kt');
+  for (const name of ['hiddenRanges', 'keycapRanges', 'emojiRanges']) {
+    const inApp = app.slice(app.indexOf(`const ${name}`), app.indexOf('];', app.indexOf(name)));
+    const start = bubble.indexOf(`val ${name}`);
+    const end = bubble.indexOf('\n\n', start);
+    const ranges = [...inApp.matchAll(/\[(0x\w+), (0x\w+)\]/g)].map(([, ...range]) => range);
+    const ported = bubble.slice(start, end).matchAll(/(0x\w+)\.\.(0x\w+)/g);
+    assert.ok(ranges.length > 0);
+    assert.deepEqual(
+      [...ported].map(([, ...range]) => range),
+      ranges,
+    );
+  }
+});

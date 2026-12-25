@@ -18,14 +18,20 @@ internal class PushService : FirebaseMessagingService() {
     if (message.data[NUDGE] == FILES) return services.lookForFiles()
     when (val withdrawal = readWithdrawal(message)) {
       null -> readPushed(message, now)?.let { show(it, services) }
-      else -> MessageShade(this).takeBack(withdrawal)
+      else -> {
+        MessageShade(this).takeBack(withdrawal)
+        services.bubbles.takeBack(withdrawal)
+      }
     }
     services.refreshWidgets()
   }
 
   private fun show(message: PushedMessage, services: Services) {
-    if (!OnScreen.shows(message)) return MessageShade(this).show(message)
-    message.asRead()?.let(services::messageRead)
+    val isOnScreen = services.bubbles.isOnPage(message) || OnScreen.shows(message)
+    when {
+      isOnScreen -> message.asRead()?.let(services::messageRead)
+      !services.bubbles.show(message) -> MessageShade(this).show(message)
+    }
   }
 
   override fun onDeletedMessages() = MessageShade(this).tellAboutLostMessages()

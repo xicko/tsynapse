@@ -1,0 +1,82 @@
+<resources>
+  <color name="tsynapse_bubble_surface">#FFFFFF</color>
+  <color name="tsynapse_bubble_raised">#F7F8FC</color>
+  <color name="tsynapse_bubble_field">#ECEEF5</color>
+  <color name="tsynapse_bubble_control">#E6E8F1</color>
+  <color name="tsynapse_bubble_press">#D0D4E3</color>
+  <color name="tsynapse_bubble_line">#E0E3EC</color>
+  <color name="tsynapse_bubble_text">#14151B</color>
+  <color name="tsynapse_bubble_muted">#545869</color>
+  <color name="tsynapse_bubble_accent">#4A58DE</color>
+  <color name="tsynapse_bubble_danger">#AB2B20</color>
+  <color name="tsynapse_bubble_danger_surface">#FDEBE9</color>
+  <color name="tsynapse_bubble_danger_line">#F3B8B1</color>
+  <color name="tsynapse_bubble_on_accent">#FFFFFF</color>
+
+  <style name="TsynapseBubble" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@color/tsynapse_bubble_surface</item>
+    <item name="android:colorAccent">@color/tsynapse_bubble_accent</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
+    <item name="android:navigationBarColor">@android:color/transparent</item>
+    <item name="android:windowSoftInputMode">adjustResize</item>
+  </style>
+
+  <array name="tsynapse_bubble_icons">
+    <item>#4A58DE</item>
+    <item>#0B6BCB</item>
+    <item>#1A7F45</item>
+    <item>#A35A00</item>
+    <item>#7A45D1</item>
+    <item>#0B7A8C</item>
+  </array>
+
+  <style name="TsynapseBubbleText">
+    <item name="android:layout_width">wrap_content</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:textColor">@color/tsynapse_bubble_text</item>
+    <item name="android:textSize">15sp</item>
+    <item name="android:lineSpacingMultiplier">1.15</item>
+  </style>
+
+  <style name="TsynapseBubbleText.Title">
+    <item name="android:layout_width">match_parent</item>
+    <item name="android:ellipsize">end</item>
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:maxLines">1</item>
+    <item name="android:textSize">16sp</item>
+  </style>
+
+  <style name="TsynapseBubbleText.Muted">
+    <item name="android:textColor">@color/tsynapse_bubble_muted</item>
+    <item name="android:textSize">13sp</item>
+  </style>
+
+  <style name="TsynapseBubbleText.Heading">
+    <item name="android:fontFamily">sans-serif-medium</item>
+  </style>
+
+  <style name="TsynapseBubbleButton">
+    <item name="android:layout_width">wrap_content</item>
+    <item name="android:layout_height">wrap_content</item>
+    <item name="android:background">@drawable/tsynapse_bubble_button</item>
+    <item name="android:ellipsize">end</item>
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:gravity">center</item>
+    <item name="android:maxLines">2</item>
+    <item name="android:minWidth">64dp</item>
+    <item name="android:minHeight">48dp</item>
+    <item name="android:paddingStart">14dp</item>
+    <item name="android:paddingEnd">14dp</item>
+    <item name="android:paddingTop">6dp</item>
+    <item name="android:paddingBottom">6dp</item>
+    <item name="android:stateListAnimator">@null</item>
+    <item name="android:textAllCaps">false</item>
+    <item name="android:textColor">@color/tsynapse_bubble_text</item>
+    <item name="android:textSize">14sp</item>
+  </style>
+
+  <style name="TsynapseBubbleButton.Main">
+    <item name="android:background">@drawable/tsynapse_bubble_main_button</item>
+    <item name="android:textColor">@color/tsynapse_bubble_send_text</item>
+  </style>
+</resources>

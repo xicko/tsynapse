@@ -54,6 +54,15 @@ class SystemScreensTest {
   }
 
   @Test
+  fun `opens the page of Android for the bubbles of this app, or the next best one`() {
+    assertEquals(
+      context.packageName,
+      assertOpens(Settings.ACTION_APP_NOTIFICATION_BUBBLE_SETTINGS, screens::openBubbleSettings)
+        .getStringExtra(Settings.EXTRA_APP_PACKAGE),
+    )
+  }
+
+  @Test
   fun `opens the screen where USB debugging is turned on`() {
     assertOpens(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS, screens::openDeveloperOptions)
   }

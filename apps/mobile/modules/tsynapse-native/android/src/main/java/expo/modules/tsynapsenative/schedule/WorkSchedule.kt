@@ -87,6 +87,13 @@ internal class WorkSchedule(context: Context) : UpdatePlans {
     work.enqueueUniqueWork(LATE_WIDGETS, ExistingWorkPolicy.REPLACE, request)
   }
 
+  fun settleBubblesLater(delayMillis: Long) {
+    val request = OneTimeWorkRequest.Builder(BubbleWorker::class.java)
+      .setInitialDelay(delayMillis, TimeUnit.MILLISECONDS)
+      .build()
+    work.enqueueUniqueWork(BUBBLES, ExistingWorkPolicy.REPLACE, request)
+  }
+
   override fun lookNow() = lookForUpdate(delayMinutes = 0)
 
   override fun lookWhenLeftAlone() = lookForUpdate(delayMinutes = LEFT_ALONE_MINUTES + 1)
@@ -153,6 +160,7 @@ internal class WorkSchedule(context: Context) : UpdatePlans {
     const val UPKEEP_NOW = "upkeep-now"
     const val WIDGETS = "widgets"
     const val LATE_WIDGETS = "late-widgets"
+    const val BUBBLES = "bubbles"
     const val UPDATE = "update"
     const val UPDATE_NOW = "update-now"
     const val UPDATE_LATER = "update-later"

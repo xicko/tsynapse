@@ -7,6 +7,7 @@ private const val LONG_PATIENCE = 120_000L
 private const val LONGEST_INSTALL = 300_000L
 
 private const val LAST_PORT = 65_535
+private const val ALL_CONVERSATIONS = "1"
 
 private val packageShape = Regex("^[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+$")
 private val digestShape = Regex("^[0-9a-f]{64}$")
@@ -67,6 +68,9 @@ internal class RootCommand private constructor(
 
     fun allowBackgroundData(app: AppOnPhone) =
       RootCommand(listOf("cmd", "netpolicy", "add", "restrict-background-whitelist", app.uid.toString()))
+
+    fun allowBubbles(app: AppOnPhone) =
+      RootCommand(listOf("cmd", "notification", "set_bubbles", app.packageName, ALL_CONVERSATIONS, app.user))
 
     fun showCodes(app: AppOnPhone) = change(app, "RECEIVE_SENSITIVE_NOTIFICATIONS", "allow")
 

@@ -5,6 +5,10 @@ import android.os.Process
 import android.service.notification.StatusBarNotification
 import expo.modules.tsynapsenative.battery.Battery
 import expo.modules.tsynapsenative.battery.BatteryReporter
+import expo.modules.tsynapsenative.bubble.Answers
+import expo.modules.tsynapsenative.bubble.AppLock
+import expo.modules.tsynapsenative.bubble.Bubbles
+import expo.modules.tsynapsenative.bubble.SessionApi
 import expo.modules.tsynapsenative.connection.ConnectionNotice
 import expo.modules.tsynapsenative.connection.HubWatch
 import expo.modules.tsynapsenative.connection.TailnetLink
@@ -36,7 +40,9 @@ import expo.modules.tsynapsenative.push.ReadMessage
 import expo.modules.tsynapsenative.root.AppOnPhone
 import expo.modules.tsynapsenative.root.RootAccess
 import expo.modules.tsynapsenative.root.RootCommand
+import expo.modules.tsynapsenative.root.RootDeed
 import expo.modules.tsynapsenative.root.RootMemory
+import expo.modules.tsynapsenative.root.RootResult
 import expo.modules.tsynapsenative.root.RootShell
 import expo.modules.tsynapsenative.root.SelfSetup
 import expo.modules.tsynapsenative.root.SetupStep
@@ -185,6 +191,19 @@ internal class Services(
   val facts = FactsReporter(settings, hub) { PhoneFacts.read(context, receivesFiles = inbox.isOpen) }
   val shareTargets = ShareTargets(context, settings)
   val widgets = Widgets(context, settings, hub)
+  val appLock = AppLock(settings)
+  val sessions = SessionApi(tailnetGuard, settings::hubUrl)
+  val answers = Answers(settings, sessions, scope)
+  val bubbles = Bubbles(
+    context = context,
+    settings = settings,
+    api = sessions,
+    answers = answers,
+    scope = scope,
+    tellRead = ::tellRead,
+    settleLater = schedule::settleBubblesLater,
+    allowWithRoot = ::allowBubbles,
+  )
   val rest = Rest(transfers.engine::isMoving)
   val updates = Updates(
     context = context,
@@ -207,6 +226,7 @@ internal class Services(
     if (settings.useHub(hubUrl)) {
       notice.hide()
       shareTargets.clear()
+      bubbles.clear()
       widgets.paint()
     }
     start()
@@ -229,6 +249,11 @@ internal class Services(
   }
 
   fun messageRead(message: ReadMessage) {
+    tellRead(message)
+    bubbles.wasRead(message)
+  }
+
+  private fun tellRead(message: ReadMessage) {
     if (removals.add(RemovalKind.PUSHED, message.key, message.id)) schedule.deliver()
   }
 
@@ -243,6 +268,7 @@ internal class Services(
   fun appIsInFront(inFront: Boolean) {
     updates.appIsInFront(inFront)
     transfers.appIsInFront(inFront)
+    if (inFront) bubbles.appCameToFront()
   }
 
   fun startAfterRestart() {
@@ -250,6 +276,12 @@ internal class Services(
     updates.phoneStarted()
     transfers.tellAgain()
     start()
+  }
+
+  private suspend fun allowBubbles() {
+    if (!root.isOn) return
+    val result = RootResult.of(root.run(RootCommand.allowBubbles(thisApp)))
+    if (result == RootResult.DONE) rootMemory.note(RootDeed.BUBBLES_ALLOWED)
   }
 
   private fun openAgain() {

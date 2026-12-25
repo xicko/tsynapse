@@ -121,3 +121,10 @@ internal class LateDeliveryWorker(context: Context, parameters: WorkerParameters
 
   override suspend fun run(services: Services): Boolean = services.deliver()
 }
+
+internal class BubbleWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
+  override suspend fun run(services: Services): Boolean {
+    services.bubbles.settle()
+    return true
+  }
+}

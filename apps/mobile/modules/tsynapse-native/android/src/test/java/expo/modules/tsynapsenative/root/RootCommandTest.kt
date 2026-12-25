@@ -16,6 +16,7 @@ class RootCommandTest {
     val expected = mapOf(
       RootCommand.allowListener(app, listener) to "cmd notification allow_listener com.example.app/com.example.app.Listener",
       RootCommand.allowMessages(app) to "pm grant --user 0 com.example.app android.permission.POST_NOTIFICATIONS",
+      RootCommand.allowBubbles(app) to "cmd notification set_bubbles com.example.app 1 0",
       RootCommand.allowBackgroundWork(app) to "cmd deviceidle whitelist +com.example.app",
       RootCommand.allowBackgroundData(app) to "cmd netpolicy add restrict-background-whitelist 10354",
       RootCommand.showCodes(app) to "cmd appops set --user 0 com.example.app RECEIVE_SENSITIVE_NOTIFICATIONS allow",
