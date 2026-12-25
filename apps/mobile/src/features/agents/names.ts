@@ -3,6 +3,7 @@ import type { AgentSession } from '@tsynapse/api';
 import { revealHidden } from './text/plain-text';
 
 const providerNames: Readonly<Record<string, string>> = { claude: 'Claude Code', codex: 'Codex' };
+const companyNames: Readonly<Record<string, string>> = { claude: 'Anthropic', codex: 'OpenAI' };
 
 export type ApprovalPolicy = AgentSession['approvalPolicy'];
 
@@ -42,6 +43,10 @@ export const policies = [
 
 export function providerName(provider: string): string {
   return providerNames[provider] ?? provider;
+}
+
+export function companyName(provider: string): string {
+  return companyNames[provider] ?? 'its maker';
 }
 
 export function policyInShort(policy: ApprovalPolicy): string {

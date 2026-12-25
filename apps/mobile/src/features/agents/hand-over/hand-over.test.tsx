@@ -59,11 +59,17 @@ test('the owner turns the hand-over on and chooses how the other agent works', a
   await agents.open('/settings');
   const toggle = await screen.findByRole('switch', { name: label });
   expect(toggle).not.toBeChecked();
+  expect(
+    screen.getByText(
+      /^Codex then reads the prompts, the attachments and the last answers of the session, so they go to OpenAI\./,
+    ),
+  ).toBeOnTheScreen();
   fireEvent.press(toggle);
   await waitFor(() => expect(rulesSent()).toEqual([{ target: 'codex', enabled: true }]));
   fireEvent.press(await screen.findByRole('button', { name: /^How Codex works, Default model/ }));
   fireEvent.press(await screen.findByRole('radio', { name: 'codex large' }));
   fireEvent.press(await screen.findByRole('radio', { name: 'High' }));
+  expect(radio('Auto, with a safety check')).toBeOnTheScreen();
   fireEvent.press(radio('Only read'));
   fireEvent.press(button('Save'));
   await waitFor(() => expect(rulesSent()).toHaveLength(2));
@@ -98,6 +104,7 @@ test('one session can hand over although the settings say no', async () => {
   expect(await screen.findByText('In the settings, it waits for the reset.')).toBeOnTheScreen();
   expect(radio('As in the settings')).toBeChecked();
   fireEvent.press(radio('Codex goes on'));
+  expect(screen.getByText(/last answers of this session, so they go to OpenAI/)).toBeOnTheScreen();
   fireEvent.press(button('Change'));
   await waitFor(() => expect(changes).toEqual([{ handOver: 'on' }]));
 });

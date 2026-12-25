@@ -7,7 +7,7 @@ import { providerName } from '../names';
 import { openSession } from '../open-agent';
 
 import { useSessionRule } from './hand-over-queries';
-import { handOverChoices, usualWords, type HandOverChoice } from './hand-over-words';
+import { handOverChoices, limitWords, type HandOverChoice } from './hand-over-words';
 
 type LimitChoiceProps = {
   readonly session: AgentSession;
@@ -25,11 +25,7 @@ export function LimitChoice({ session, choice, onChange }: LimitChoiceProps) {
           choices={handOverChoices(rule.target)}
           selected={choice}
           onSelect={onChange}
-          hint={
-            choice === 'default'
-              ? usualWords(rule)
-              : 'At most 3 times a day for one task, and never two agents at once.'
-          }
+          hint={limitWords(choice, rule)}
         />
       ) : null}
     </Reveal>
