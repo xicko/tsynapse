@@ -117,16 +117,18 @@ export function StartRow({ here, outlook, ...rest }: StartRowProps) {
   const shown = waking.waiting || sleeps ? 'asleep' : obstacle ? 'unusable' : 'usable';
   return (
     <SmoothHeight>
-      <Swap at={shown}>
-        {shown === 'asleep' ? (
-          <SleepingHost node={node} outlook={outlook} waking={waking} />
-        ) : obstacle ? (
-          <UnusableHost node={node} obstacle={obstacle} outlook={outlook} />
-        ) : (
-          <UsableHost {...rest} />
-        )}
-      </Swap>
-      {shown === 'asleep' ? null : <WakingNote waking={waking} />}
+      <YStack gap="$2">
+        <Swap at={shown}>
+          {shown === 'asleep' ? (
+            <SleepingHost node={node} outlook={outlook} waking={waking} />
+          ) : obstacle ? (
+            <UnusableHost node={node} obstacle={obstacle} outlook={outlook} />
+          ) : (
+            <UsableHost {...rest} />
+          )}
+        </Swap>
+        {shown === 'asleep' ? null : <WakingNote waking={waking} />}
+      </YStack>
     </SmoothHeight>
   );
 }

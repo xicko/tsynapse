@@ -31,7 +31,7 @@ export function WakeOffer({ computer, inGap, then, send }: WakeOfferProps) {
   const offered = waking.waiting || (canBeWoken(device) && !isThere);
   return (
     <Reveal open={offered || waking.note !== undefined} inGap={inGap}>
-      <YStack>
+      <YStack gap="$2">
         {offered ? (
           <WakeThenButton
             waking={waking}

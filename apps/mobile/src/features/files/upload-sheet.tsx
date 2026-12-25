@@ -142,7 +142,11 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
               <WakeOffer
                 computer={target}
                 inGap="$4"
-                then="Then they go there by themselves."
+                then={
+                  files.length > 1
+                    ? 'Then the files go there by themselves.'
+                    : 'Then the file goes there by itself.'
+                }
                 send={{ about: JSON.stringify([keepSeconds, files]), go: () => ready && upload() }}
               />
               <KeepFor

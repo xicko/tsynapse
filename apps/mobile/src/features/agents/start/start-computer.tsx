@@ -143,28 +143,30 @@ export function StartComputer(props: StartComputerProps) {
   const isOff = option.sleeps === true || awaited || waking.waiting;
   return (
     <SmoothHeight>
-      <Swap at={isOff ? 'off' : 'on'}>
-        {!isOff ? (
-          <ComputerCard
-            option={withOutlook(option, outlook)}
-            recent={recent}
-            choice={choice}
-            onChange={onChange}
-          />
-        ) : last ? (
-          <LikeLastTime
-            option={option}
-            state={state}
-            last={last}
-            recent={recent}
-            choice={choice}
-            onChange={onChange}
-          />
-        ) : (
-          <NeverUsed option={option} state={state} waking={waking} />
-        )}
-      </Swap>
-      {isOff ? null : <WakingNote waking={waking} />}
+      <YStack gap="$2">
+        <Swap at={isOff ? 'off' : 'on'}>
+          {!isOff ? (
+            <ComputerCard
+              option={withOutlook(option, outlook)}
+              recent={recent}
+              choice={choice}
+              onChange={onChange}
+            />
+          ) : last ? (
+            <LikeLastTime
+              option={option}
+              state={state}
+              last={last}
+              recent={recent}
+              choice={choice}
+              onChange={onChange}
+            />
+          ) : (
+            <NeverUsed option={option} state={state} waking={waking} />
+          )}
+        </Swap>
+        {isOff ? null : <WakingNote waking={waking} />}
+      </YStack>
     </SmoothHeight>
   );
 }
