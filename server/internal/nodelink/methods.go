@@ -350,17 +350,6 @@ type AgentModel struct {
 	Efforts []string `json:"efforts,omitempty"`
 }
 
-type AgentFolder struct {
-	Path      string    `json:"path"`
-	ChangedAt time.Time `json:"changedAt"`
-}
-
-type AgentFolders struct {
-	Roots    []string      `json:"roots"`
-	Folders  []AgentFolder `json:"folders"`
-	Complete bool          `json:"complete"`
-}
-
 type TerminalFolders struct {
 	Prefix string `json:"prefix"`
 }
