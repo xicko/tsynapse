@@ -12,6 +12,7 @@ import (
 type describedSessions struct {
 	known  described
 	goesOn map[uuid.UUID]bool
+	chains chains
 }
 
 func (s *Service) describeSessions(ctx context.Context, rows ...store.AgentSession) (describedSessions, error) {
@@ -20,7 +21,11 @@ func (s *Service) describeSessions(ctx context.Context, rows ...store.AgentSessi
 		return describedSessions{}, err
 	}
 	goesOn, err := s.betweenTurns(ctx, rows)
-	return describedSessions{known: known, goesOn: goesOn}, err
+	if err != nil {
+		return describedSessions{}, err
+	}
+	linked, err := s.chainsOf(ctx, rows...)
+	return describedSessions{known: known, goesOn: goesOn, chains: linked}, err
 }
 
 func (s *Service) betweenTurns(ctx context.Context, rows []store.AgentSession) (map[uuid.UUID]bool, error) {
@@ -51,6 +56,7 @@ func (s *Service) betweenTurns(ctx context.Context, rows []store.AgentSession) (
 func (d describedSessions) session(row store.AgentSession) AgentSession {
 	session := toSession(row)
 	session.Attachments = d.known.of(row.Attachments)
+	session.HandOver = d.chains.describe(row)
 	if d.goesOn[row.ID] {
 		session.State = stateWorking
 	}

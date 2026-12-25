@@ -63,6 +63,15 @@ type AgentEvent struct {
 	Asked       []byte
 }
 
+type AgentHandOverRule struct {
+	Provider       string
+	Target         string
+	Enabled        bool
+	Model          string
+	Effort         string
+	ApprovalPolicy string
+}
+
 type AgentMessage struct {
 	ID          uuid.UUID
 	SessionID   uuid.UUID
@@ -135,4 +144,8 @@ type AgentSession struct {
 	Tasks             []byte
 	SeenThrough       int64
 	BegunBy           string
+	HandsOver         string
+	HandedFrom        *uuid.UUID
+	HandedFor         *time.Time
+	ChainID           *uuid.UUID
 }

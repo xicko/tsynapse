@@ -180,6 +180,40 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-hand-overs': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List which agent goes on when another one reaches its usage limit */
+    readonly get: operations['list-agent-hand-overs'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-hand-overs/{provider}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    /** Choose which agent goes on when this one reaches its usage limit */
+    readonly put: operations['change-agent-hand-over'];
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-providers': {
     readonly parameters: {
       readonly query?: never;
@@ -2141,6 +2175,47 @@ export interface components {
       /** @description The last used or changed first */
       readonly items: readonly components['schemas']['AgentFolder'][];
     };
+    readonly AgentHandOver: {
+      /**
+       * @description What the owner chose for this session. Without it the setting for its agent counts
+       * @enum {string}
+       */
+      readonly choice?: 'on' | 'off';
+      /**
+       * Format: uuid
+       * @description The session whose task this one took over
+       */
+      readonly fromId?: string;
+      readonly fromProvider?: string;
+      /**
+       * Format: uuid
+       * @description The session that took over the task of this one last
+       */
+      readonly toId?: string;
+      readonly toProvider?: string;
+      /** @description The other session works on the task now, so this one does not go on before it is done */
+      readonly waits?: boolean;
+    };
+    readonly AgentHandOverRule: {
+      /**
+       * @description What the target may do at most. The policy of the session that stopped counts when it allows less, and always without this
+       * @enum {string}
+       */
+      readonly approvalPolicy?: 'ask' | 'read_only' | 'edit';
+      /** @description How hard the target thinks. Without it the agent decides */
+      readonly effort?: string;
+      /** @description For every session that has no choice of its own. Off until the owner turns it on */
+      readonly enabled: boolean;
+      /** @description The model of the target. Without it the agent decides */
+      readonly model?: string;
+      /** @description The agent that reached its usage limit */
+      readonly provider: string;
+      /** @description The agent that goes on with the task */
+      readonly target: string;
+    };
+    readonly AgentHandOverRuleList: {
+      readonly items: readonly components['schemas']['AgentHandOverRule'][];
+    };
     readonly AgentLimit: {
       /** @description For example 5 hours */
       readonly name: string;
@@ -2313,6 +2388,8 @@ export interface components {
        * @description Shared by sessions started together
        */
       readonly groupId?: string;
+      /** @description What happens at a usage limit, and the sessions that share the task because of one */
+      readonly handOver?: components['schemas']['AgentHandOver'];
       /** Format: uuid */
       readonly id: string;
       /** @description The same as pinned, for apps that know only this word */
@@ -2592,6 +2669,14 @@ export interface components {
       readonly effort?: string;
       readonly model?: string;
     };
+    readonly ChangeHandOverRuleInputBody: {
+      /** @enum {string} */
+      readonly approvalPolicy?: 'ask' | 'read_only' | 'edit';
+      readonly effort?: string;
+      readonly enabled: boolean;
+      readonly model?: string;
+      readonly target: string;
+    };
     readonly ChangePowerInputBody: {
       /** @enum {string} */
       readonly action: 'sleep' | 'shut-down' | 'restart' | 'lock';
@@ -2606,6 +2691,11 @@ export interface components {
     readonly ChangeSessionInputBody: {
       /** @description Archive the session, which takes its pin away. Refused while the agent works or messages wait in the session, and over as soon as somebody sends it a message */
       readonly archived?: boolean;
+      /**
+       * @description Whether another agent goes on with the task at a usage limit. With default the setting for the agent counts
+       * @enum {string}
+       */
+      readonly handOver?: 'default' | 'on' | 'off';
       /** @description The same as pinned, for apps that know only this word */
       readonly kept?: boolean;
       /** @description Pin the session, which takes it out of the archive */
@@ -4281,6 +4371,9 @@ export type AgentFileList = components['schemas']['AgentFileList'];
 export type AgentFolder = components['schemas']['AgentFolder'];
 export type AgentFolderChanges = components['schemas']['AgentFolderChanges'];
 export type AgentFolderList = components['schemas']['AgentFolderList'];
+export type AgentHandOver = components['schemas']['AgentHandOver'];
+export type AgentHandOverRule = components['schemas']['AgentHandOverRule'];
+export type AgentHandOverRuleList = components['schemas']['AgentHandOverRuleList'];
 export type AgentLimit = components['schemas']['AgentLimit'];
 export type AgentMessageInputBody = components['schemas']['AgentMessageInputBody'];
 export type AgentModel = components['schemas']['AgentModel'];
@@ -4309,6 +4402,7 @@ export type BackupState = components['schemas']['BackupState'];
 export type Battery = components['schemas']['Battery'];
 export type BroadcastInputBody = components['schemas']['BroadcastInputBody'];
 export type ChangeAgentSettingsInputBody = components['schemas']['ChangeAgentSettingsInputBody'];
+export type ChangeHandOverRuleInputBody = components['schemas']['ChangeHandOverRuleInputBody'];
 export type ChangePowerInputBody = components['schemas']['ChangePowerInputBody'];
 export type ChangeSessionInputBody = components['schemas']['ChangeSessionInputBody'];
 export type ChangeTerminalInputBody = components['schemas']['ChangeTerminalInputBody'];
@@ -4761,6 +4855,70 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentFolderList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-agent-hand-overs': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentHandOverRuleList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'change-agent-hand-over': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly provider: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ChangeHandOverRuleInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentHandOverRule'];
         };
       };
       /** @description Error */

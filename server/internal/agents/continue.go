@@ -51,7 +51,7 @@ var continuations = map[string]continuation{
 }
 
 func isAutomatic(prompt string) bool {
-	return prompt == restartPrompt || prompt == limitPrompt
+	return prompt == restartPrompt || prompt == limitPrompt || prompt == sharedPrompt
 }
 
 func (c *change) goOnAfterRestart(interruptedAt time.Time) {
@@ -102,8 +102,21 @@ func (s *Service) continueOne(ctx context.Context, sessionID uuid.UUID) error {
 	if err != nil {
 		return err
 	}
-	if session.Continues == "" || session.ContinueAt == nil || !isResting(session.State) || s.now().Before(dueAt(session)) {
+	if session.Continues == "" || session.ContinueAt == nil || !isResting(session.State) {
 		return nil
+	}
+	shared, err := s.turnOf(ctx, session)
+	if err != nil || shared.waits || shared.settled || s.now().Before(dueAt(session)) {
+		return err
+	}
+	if shared.shared {
+		handedOver, err := s.countHandOvers(ctx, session)
+		if err != nil {
+			return err
+		}
+		if handedOver >= handOversADay {
+			return s.giveWay(ctx, session, "", handedOverMore)
+		}
 	}
 	obstacle, err := s.whyNot(ctx, session)
 	if err != nil {
@@ -119,8 +132,11 @@ func (s *Service) continueOne(ctx context.Context, sessionID uuid.UUID) error {
 	if _, isExpected := firstForNow(waiting); isExpected || !s.isLinked(session.NodeID) {
 		return s.tellInterrupted(ctx, sessionID)
 	}
-	kind := continuations[session.Continues]
+	kind, reason := continuations[session.Continues], session.Continues
 	asked := request{text: kind.prompt, because: kind.note}
+	if shared.shared {
+		asked.text, reason = sharedPrompt, begunByHandOver
+	}
 	if session.Continues == continuesLimit {
 		asked.messageID = limitMessageID(session)
 	}
@@ -134,7 +150,7 @@ func (s *Service) continueOne(ctx context.Context, sessionID uuid.UUID) error {
 	if refusal != nil && session.Continues == continuesLimit {
 		return s.tellInterrupted(ctx, sessionID)
 	}
-	note := store.NoteAgentContinuationParams{SessionID: sessionID, Reason: session.Continues, At: s.now()}
+	note := store.NoteAgentContinuationParams{SessionID: sessionID, Reason: reason, At: s.now()}
 	if err := s.queries.NoteAgentContinuation(ctx, note); err != nil {
 		return fmt.Errorf("note that an agent went on: %w", err)
 	}

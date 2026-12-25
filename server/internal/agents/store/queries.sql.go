@@ -49,6 +49,24 @@ func (q *Queries) CountAgentContinuations(ctx context.Context, arg CountAgentCon
 	return count, err
 }
 
+const countAgentHandOvers = `-- name: CountAgentHandOvers :one
+SELECT count(*) FROM agent_continuations
+JOIN agent_sessions ON agent_sessions.id = agent_continuations.session_id
+WHERE agent_sessions.chain_id = $1 AND agent_continuations.reason = 'hand_over' AND agent_continuations.at > $2
+`
+
+type CountAgentHandOversParams struct {
+	ChainID *uuid.UUID
+	After   time.Time
+}
+
+func (q *Queries) CountAgentHandOvers(ctx context.Context, arg CountAgentHandOversParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countAgentHandOvers, arg.ChainID, arg.After)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createAgentApproval = `-- name: CreateAgentApproval :one
 INSERT INTO agent_approvals (id, session_id, tool, summary, created_at, expires_at, repeatable, kind, questions)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
@@ -167,7 +185,7 @@ INSERT INTO agent_sessions (
     $9, $16, $17, $18
 )
 ON CONFLICT (created_by, request_key, position) WHERE request_key IS NOT NULL DO NOTHING
-RETURNING id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, begun_by
+RETURNING id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, begun_by, hands_over, handed_from, handed_for, chain_id
 `
 
 type CreateAgentSessionParams struct {
@@ -268,6 +286,10 @@ func (q *Queries) CreateAgentSession(ctx context.Context, arg CreateAgentSession
 		&i.Tasks,
 		&i.SeenThrough,
 		&i.BegunBy,
+		&i.HandsOver,
+		&i.HandedFrom,
+		&i.HandedFor,
+		&i.ChainID,
 	)
 	return i, err
 }
@@ -426,7 +448,7 @@ func (q *Queries) FindAgentAttachments(ctx context.Context, ids []uuid.UUID) ([]
 
 const findAgentSessions = `-- name: FindAgentSessions :many
 SELECT
-    agent_sessions.id, agent_sessions.group_id, agent_sessions.node_id, agent_sessions.provider, agent_sessions.directory, agent_sessions.title, agent_sessions.prompt, agent_sessions.model, agent_sessions.approval_policy, agent_sessions.state, agent_sessions.resume_token, agent_sessions.failure, agent_sessions.created_by, agent_sessions.created_at, agent_sessions.updated_at, agent_sessions.ended_at, agent_sessions.run, agent_sessions.node_instance, agent_sessions.node_event, agent_sessions.last_sequence, agent_sessions.agent_idle, agent_sessions.unanswered, agent_sessions.last_tool, agent_sessions.quiet_since, agent_sessions.told_quiet, agent_sessions.told_away, agent_sessions.request_key, agent_sessions.position, agent_sessions.pinned, agent_sessions.removed_through, agent_sessions.continues, agent_sessions.continue_at, agent_sessions.continue_told, agent_sessions.background, agent_sessions.attachments, agent_sessions.plan, agent_sessions.worktree_from, agent_sessions.worktree_directory, agent_sessions.worktree_branch, agent_sessions.worktree_removed, agent_sessions.effort, agent_sessions.begun_model, agent_sessions.begun_effort, agent_sessions.begun_policy, agent_sessions.settings_event, agent_sessions.room_used, agent_sessions.room_size, agent_sessions.running_model, agent_sessions.running_effort, agent_sessions.queue_held, agent_sessions.archived, agent_sessions.tasks, agent_sessions.seen_through, agent_sessions.begun_by,
+    agent_sessions.id, agent_sessions.group_id, agent_sessions.node_id, agent_sessions.provider, agent_sessions.directory, agent_sessions.title, agent_sessions.prompt, agent_sessions.model, agent_sessions.approval_policy, agent_sessions.state, agent_sessions.resume_token, agent_sessions.failure, agent_sessions.created_by, agent_sessions.created_at, agent_sessions.updated_at, agent_sessions.ended_at, agent_sessions.run, agent_sessions.node_instance, agent_sessions.node_event, agent_sessions.last_sequence, agent_sessions.agent_idle, agent_sessions.unanswered, agent_sessions.last_tool, agent_sessions.quiet_since, agent_sessions.told_quiet, agent_sessions.told_away, agent_sessions.request_key, agent_sessions.position, agent_sessions.pinned, agent_sessions.removed_through, agent_sessions.continues, agent_sessions.continue_at, agent_sessions.continue_told, agent_sessions.background, agent_sessions.attachments, agent_sessions.plan, agent_sessions.worktree_from, agent_sessions.worktree_directory, agent_sessions.worktree_branch, agent_sessions.worktree_removed, agent_sessions.effort, agent_sessions.begun_model, agent_sessions.begun_effort, agent_sessions.begun_policy, agent_sessions.settings_event, agent_sessions.room_used, agent_sessions.room_size, agent_sessions.running_model, agent_sessions.running_effort, agent_sessions.queue_held, agent_sessions.archived, agent_sessions.tasks, agent_sessions.seen_through, agent_sessions.begun_by, agent_sessions.hands_over, agent_sessions.handed_from, agent_sessions.handed_for, agent_sessions.chain_id,
     coalesce(hit.sequence, 0)::bigint AS hit_sequence,
     coalesce(hit.kind, '')::text AS hit_kind,
     coalesce(hit.body, '')::text AS hit_body
@@ -553,6 +575,10 @@ func (q *Queries) FindAgentSessions(ctx context.Context, arg FindAgentSessionsPa
 			&i.AgentSession.Tasks,
 			&i.AgentSession.SeenThrough,
 			&i.AgentSession.BegunBy,
+			&i.AgentSession.HandsOver,
+			&i.AgentSession.HandedFrom,
+			&i.AgentSession.HandedFor,
+			&i.AgentSession.ChainID,
 			&i.HitSequence,
 			&i.HitKind,
 			&i.HitBody,
@@ -565,6 +591,26 @@ func (q *Queries) FindAgentSessions(ctx context.Context, arg FindAgentSessionsPa
 		return nil, err
 	}
 	return items, nil
+}
+
+const findLastPromptedAgentSession = `-- name: FindLastPromptedAgentSession :one
+SELECT agent_sessions.id FROM agent_sessions
+JOIN LATERAL (
+    SELECT agent_events.at FROM agent_events
+    WHERE agent_events.session_id = agent_sessions.id AND agent_events.kind = 'prompt'
+    ORDER BY agent_events.sequence DESC
+    LIMIT 1
+) AS prompted ON true
+WHERE agent_sessions.chain_id = $1
+ORDER BY prompted.at DESC, agent_sessions.id DESC
+LIMIT 1
+`
+
+func (q *Queries) FindLastPromptedAgentSession(ctx context.Context, chainID *uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, findLastPromptedAgentSession, chainID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const findLinkedAgentAttachments = `-- name: FindLinkedAgentAttachments :many
@@ -683,7 +729,7 @@ func (q *Queries) GetAgentMessage(ctx context.Context, id uuid.UUID) (AgentMessa
 }
 
 const getAgentSession = `-- name: GetAgentSession :one
-SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, begun_by FROM agent_sessions WHERE id = $1
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, begun_by, hands_over, handed_from, handed_for, chain_id FROM agent_sessions WHERE id = $1
 `
 
 func (q *Queries) GetAgentSession(ctx context.Context, id uuid.UUID) (AgentSession, error) {
@@ -744,6 +790,10 @@ func (q *Queries) GetAgentSession(ctx context.Context, id uuid.UUID) (AgentSessi
 		&i.Tasks,
 		&i.SeenThrough,
 		&i.BegunBy,
+		&i.HandsOver,
+		&i.HandedFrom,
+		&i.HandedFor,
+		&i.ChainID,
 	)
 	return i, err
 }
@@ -794,6 +844,26 @@ func (q *Queries) GetScheduledAgentWork(ctx context.Context, runID uuid.UUID) (A
 		&i.Result,
 	)
 	return i, err
+}
+
+const hasLimitedAgentSession = `-- name: HasLimitedAgentSession :one
+SELECT EXISTS (
+    SELECT 1 FROM agent_sessions
+    WHERE node_id = $1 AND provider = $2 AND continues = 'limit' AND continue_at > $3::timestamptz
+)
+`
+
+type HasLimitedAgentSessionParams struct {
+	NodeID   string
+	Provider string
+	Now      time.Time
+}
+
+func (q *Queries) HasLimitedAgentSession(ctx context.Context, arg HasLimitedAgentSessionParams) (bool, error) {
+	row := q.db.QueryRow(ctx, hasLimitedAgentSession, arg.NodeID, arg.Provider, arg.Now)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const holdAgentAttachments = `-- name: HoldAgentAttachments :many
@@ -952,6 +1022,82 @@ func (q *Queries) LinkAgentAttachments(ctx context.Context, arg LinkAgentAttachm
 	return err
 }
 
+const linkAgentHeir = `-- name: LinkAgentHeir :one
+UPDATE agent_sessions SET handed_from = $2::uuid, chain_id = $3::uuid WHERE id = $1 RETURNING id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, begun_by, hands_over, handed_from, handed_for, chain_id
+`
+
+type LinkAgentHeirParams struct {
+	ID         uuid.UUID
+	HandedFrom uuid.UUID
+	ChainID    uuid.UUID
+}
+
+func (q *Queries) LinkAgentHeir(ctx context.Context, arg LinkAgentHeirParams) (AgentSession, error) {
+	row := q.db.QueryRow(ctx, linkAgentHeir, arg.ID, arg.HandedFrom, arg.ChainID)
+	var i AgentSession
+	err := row.Scan(
+		&i.ID,
+		&i.GroupID,
+		&i.NodeID,
+		&i.Provider,
+		&i.Directory,
+		&i.Title,
+		&i.Prompt,
+		&i.Model,
+		&i.ApprovalPolicy,
+		&i.State,
+		&i.ResumeToken,
+		&i.Failure,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.EndedAt,
+		&i.Run,
+		&i.NodeInstance,
+		&i.NodeEvent,
+		&i.LastSequence,
+		&i.AgentIdle,
+		&i.Unanswered,
+		&i.LastTool,
+		&i.QuietSince,
+		&i.ToldQuiet,
+		&i.ToldAway,
+		&i.RequestKey,
+		&i.Position,
+		&i.Pinned,
+		&i.RemovedThrough,
+		&i.Continues,
+		&i.ContinueAt,
+		&i.ContinueTold,
+		&i.Background,
+		&i.Attachments,
+		&i.Plan,
+		&i.WorktreeFrom,
+		&i.WorktreeDirectory,
+		&i.WorktreeBranch,
+		&i.WorktreeRemoved,
+		&i.Effort,
+		&i.BegunModel,
+		&i.BegunEffort,
+		&i.BegunPolicy,
+		&i.SettingsEvent,
+		&i.RoomUsed,
+		&i.RoomSize,
+		&i.RunningModel,
+		&i.RunningEffort,
+		&i.QueueHeld,
+		&i.Archived,
+		&i.Tasks,
+		&i.SeenThrough,
+		&i.BegunBy,
+		&i.HandsOver,
+		&i.HandedFrom,
+		&i.HandedFor,
+		&i.ChainID,
+	)
+	return i, err
+}
+
 const listAgentApprovals = `-- name: ListAgentApprovals :many
 SELECT id, session_id, tool, summary, status, reason, decided_by, created_at, decided_at, expires_at, reminded, repeatable, for_session, kind, questions, answers FROM agent_approvals
 WHERE ($1::uuid = 'ffffffff-ffff-ffff-ffff-ffffffffffff' OR (created_at, id) < (
@@ -1034,6 +1180,91 @@ func (q *Queries) ListAgentAttachmentIDs(ctx context.Context, arg ListAgentAttac
 	return items, nil
 }
 
+const listAgentChains = `-- name: ListAgentChains :many
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, begun_by, hands_over, handed_from, handed_for, chain_id FROM agent_sessions
+WHERE chain_id = ANY($1::uuid[])
+ORDER BY updated_at DESC, id DESC
+`
+
+func (q *Queries) ListAgentChains(ctx context.Context, chainIds []uuid.UUID) ([]AgentSession, error) {
+	rows, err := q.db.Query(ctx, listAgentChains, chainIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentSession{}
+	for rows.Next() {
+		var i AgentSession
+		if err := rows.Scan(
+			&i.ID,
+			&i.GroupID,
+			&i.NodeID,
+			&i.Provider,
+			&i.Directory,
+			&i.Title,
+			&i.Prompt,
+			&i.Model,
+			&i.ApprovalPolicy,
+			&i.State,
+			&i.ResumeToken,
+			&i.Failure,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.EndedAt,
+			&i.Run,
+			&i.NodeInstance,
+			&i.NodeEvent,
+			&i.LastSequence,
+			&i.AgentIdle,
+			&i.Unanswered,
+			&i.LastTool,
+			&i.QuietSince,
+			&i.ToldQuiet,
+			&i.ToldAway,
+			&i.RequestKey,
+			&i.Position,
+			&i.Pinned,
+			&i.RemovedThrough,
+			&i.Continues,
+			&i.ContinueAt,
+			&i.ContinueTold,
+			&i.Background,
+			&i.Attachments,
+			&i.Plan,
+			&i.WorktreeFrom,
+			&i.WorktreeDirectory,
+			&i.WorktreeBranch,
+			&i.WorktreeRemoved,
+			&i.Effort,
+			&i.BegunModel,
+			&i.BegunEffort,
+			&i.BegunPolicy,
+			&i.SettingsEvent,
+			&i.RoomUsed,
+			&i.RoomSize,
+			&i.RunningModel,
+			&i.RunningEffort,
+			&i.QueueHeld,
+			&i.Archived,
+			&i.Tasks,
+			&i.SeenThrough,
+			&i.BegunBy,
+			&i.HandsOver,
+			&i.HandedFrom,
+			&i.HandedFor,
+			&i.ChainID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAgentEvents = `-- name: ListAgentEvents :many
 SELECT session_id, sequence, kind, body, tool, detail, at, attachments, call, action, about, changes, asked FROM agent_events
 WHERE session_id = $1 AND sequence > $2
@@ -1081,8 +1312,39 @@ func (q *Queries) ListAgentEvents(ctx context.Context, arg ListAgentEventsParams
 	return items, nil
 }
 
+const listAgentHandOverRules = `-- name: ListAgentHandOverRules :many
+SELECT provider, target, enabled, model, effort, approval_policy FROM agent_hand_over_rules ORDER BY provider
+`
+
+func (q *Queries) ListAgentHandOverRules(ctx context.Context) ([]AgentHandOverRule, error) {
+	rows, err := q.db.Query(ctx, listAgentHandOverRules)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentHandOverRule{}
+	for rows.Next() {
+		var i AgentHandOverRule
+		if err := rows.Scan(
+			&i.Provider,
+			&i.Target,
+			&i.Enabled,
+			&i.Model,
+			&i.Effort,
+			&i.ApprovalPolicy,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAgentSessions = `-- name: ListAgentSessions :many
-SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, begun_by FROM agent_sessions
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, begun_by, hands_over, handed_from, handed_for, chain_id FROM agent_sessions
 WHERE id < $1
     AND archived = $2::boolean
     AND ($3::text = '' OR state = $3::text)
@@ -1169,6 +1431,10 @@ func (q *Queries) ListAgentSessions(ctx context.Context, arg ListAgentSessionsPa
 			&i.Tasks,
 			&i.SeenThrough,
 			&i.BegunBy,
+			&i.HandsOver,
+			&i.HandedFrom,
+			&i.HandedFor,
+			&i.ChainID,
 		); err != nil {
 			return nil, err
 		}
@@ -1230,6 +1496,44 @@ func (q *Queries) ListAgentSessionsWithOldOutput(ctx context.Context, changedBef
 			return nil, err
 		}
 		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAgentWords = `-- name: ListAgentWords :many
+SELECT kind, body, detail FROM agent_events
+WHERE session_id = $1 AND kind IN ('prompt', 'message')
+ORDER BY sequence DESC
+LIMIT $2::bigint
+`
+
+type ListAgentWordsParams struct {
+	SessionID uuid.UUID
+	RowLimit  int64
+}
+
+type ListAgentWordsRow struct {
+	Kind   string
+	Body   string
+	Detail string
+}
+
+func (q *Queries) ListAgentWords(ctx context.Context, arg ListAgentWordsParams) ([]ListAgentWordsRow, error) {
+	rows, err := q.db.Query(ctx, listAgentWords, arg.SessionID, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAgentWordsRow{}
+	for rows.Next() {
+		var i ListAgentWordsRow
+		if err := rows.Scan(&i.Kind, &i.Body, &i.Detail); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -1364,6 +1668,95 @@ func (q *Queries) ListForgottenAgentSessions(ctx context.Context, changedBefore 
 			return nil, err
 		}
 		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listLimitedAgentSessions = `-- name: ListLimitedAgentSessions :many
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, begun_by, hands_over, handed_from, handed_for, chain_id FROM agent_sessions
+WHERE continues = 'limit'
+    AND state IN ('idle', 'working')
+    AND resume_token <> ''
+    AND continue_at > $1::timestamptz
+    AND handed_for IS DISTINCT FROM continue_at
+ORDER BY id
+`
+
+func (q *Queries) ListLimitedAgentSessions(ctx context.Context, resetsAfter time.Time) ([]AgentSession, error) {
+	rows, err := q.db.Query(ctx, listLimitedAgentSessions, resetsAfter)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentSession{}
+	for rows.Next() {
+		var i AgentSession
+		if err := rows.Scan(
+			&i.ID,
+			&i.GroupID,
+			&i.NodeID,
+			&i.Provider,
+			&i.Directory,
+			&i.Title,
+			&i.Prompt,
+			&i.Model,
+			&i.ApprovalPolicy,
+			&i.State,
+			&i.ResumeToken,
+			&i.Failure,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.EndedAt,
+			&i.Run,
+			&i.NodeInstance,
+			&i.NodeEvent,
+			&i.LastSequence,
+			&i.AgentIdle,
+			&i.Unanswered,
+			&i.LastTool,
+			&i.QuietSince,
+			&i.ToldQuiet,
+			&i.ToldAway,
+			&i.RequestKey,
+			&i.Position,
+			&i.Pinned,
+			&i.RemovedThrough,
+			&i.Continues,
+			&i.ContinueAt,
+			&i.ContinueTold,
+			&i.Background,
+			&i.Attachments,
+			&i.Plan,
+			&i.WorktreeFrom,
+			&i.WorktreeDirectory,
+			&i.WorktreeBranch,
+			&i.WorktreeRemoved,
+			&i.Effort,
+			&i.BegunModel,
+			&i.BegunEffort,
+			&i.BegunPolicy,
+			&i.SettingsEvent,
+			&i.RoomUsed,
+			&i.RoomSize,
+			&i.RunningModel,
+			&i.RunningEffort,
+			&i.QueueHeld,
+			&i.Archived,
+			&i.Tasks,
+			&i.SeenThrough,
+			&i.BegunBy,
+			&i.HandsOver,
+			&i.HandedFrom,
+			&i.HandedFor,
+			&i.ChainID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -1552,7 +1945,7 @@ func (q *Queries) ListQueuedAgentMessages(ctx context.Context, sessionIds []uuid
 }
 
 const listRecentAgentSessions = `-- name: ListRecentAgentSessions :many
-SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, begun_by FROM agent_sessions
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, begun_by, hands_over, handed_from, handed_for, chain_id FROM agent_sessions
 WHERE ($1::uuid = 'ffffffff-ffff-ffff-ffff-ffffffffffff' OR (pinned, updated_at, id) < (
         SELECT earlier.pinned, earlier.updated_at, earlier.id FROM agent_sessions AS earlier WHERE earlier.id = $1::uuid
     ))
@@ -1641,6 +2034,10 @@ func (q *Queries) ListRecentAgentSessions(ctx context.Context, arg ListRecentAge
 			&i.Tasks,
 			&i.SeenThrough,
 			&i.BegunBy,
+			&i.HandsOver,
+			&i.HandedFrom,
+			&i.HandedFor,
+			&i.ChainID,
 		); err != nil {
 			return nil, err
 		}
@@ -1653,7 +2050,7 @@ func (q *Queries) ListRecentAgentSessions(ctx context.Context, arg ListRecentAge
 }
 
 const listRepeatedAgentSessions = `-- name: ListRepeatedAgentSessions :many
-SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, begun_by FROM agent_sessions
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, begun_by, hands_over, handed_from, handed_for, chain_id FROM agent_sessions
 WHERE created_by = $1 AND request_key = $2::text
 ORDER BY position
 `
@@ -1727,6 +2124,10 @@ func (q *Queries) ListRepeatedAgentSessions(ctx context.Context, arg ListRepeate
 			&i.Tasks,
 			&i.SeenThrough,
 			&i.BegunBy,
+			&i.HandsOver,
+			&i.HandedFrom,
+			&i.HandedFor,
+			&i.ChainID,
 		); err != nil {
 			return nil, err
 		}
@@ -1984,7 +2385,7 @@ func (q *Queries) ListWaitingAgentMessages(ctx context.Context, sessionID uuid.U
 }
 
 const listWorkingAgentSessions = `-- name: ListWorkingAgentSessions :many
-SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, begun_by FROM agent_sessions
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, begun_by, hands_over, handed_from, handed_for, chain_id FROM agent_sessions
 WHERE state IN ('starting', 'working')
 ORDER BY id
 `
@@ -2053,6 +2454,10 @@ func (q *Queries) ListWorkingAgentSessions(ctx context.Context) ([]AgentSession,
 			&i.Tasks,
 			&i.SeenThrough,
 			&i.BegunBy,
+			&i.HandsOver,
+			&i.HandedFrom,
+			&i.HandedFor,
+			&i.ChainID,
 		); err != nil {
 			return nil, err
 		}
@@ -2065,7 +2470,7 @@ func (q *Queries) ListWorkingAgentSessions(ctx context.Context) ([]AgentSession,
 }
 
 const listWritingAgentSessions = `-- name: ListWritingAgentSessions :many
-SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, begun_by FROM agent_sessions
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, begun_by, hands_over, handed_from, handed_for, chain_id FROM agent_sessions
 WHERE node_id = $1
     AND approval_policy <> 'read_only'
     AND (state IN ('starting', 'working', 'waiting') OR (state = 'idle' AND queue_held = '' AND continues = '' AND EXISTS (
@@ -2145,6 +2550,10 @@ func (q *Queries) ListWritingAgentSessions(ctx context.Context, arg ListWritingA
 			&i.Tasks,
 			&i.SeenThrough,
 			&i.BegunBy,
+			&i.HandsOver,
+			&i.HandedFrom,
+			&i.HandedFor,
+			&i.ChainID,
 		); err != nil {
 			return nil, err
 		}
@@ -2169,7 +2578,7 @@ func (q *Queries) LockAgentAttachments(ctx context.Context, ids []uuid.UUID) err
 }
 
 const lockAgentSession = `-- name: LockAgentSession :one
-SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, begun_by FROM agent_sessions WHERE id = $1 FOR UPDATE
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, begun_by, hands_over, handed_from, handed_for, chain_id FROM agent_sessions WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockAgentSession(ctx context.Context, id uuid.UUID) (AgentSession, error) {
@@ -2230,6 +2639,10 @@ func (q *Queries) LockAgentSession(ctx context.Context, id uuid.UUID) (AgentSess
 		&i.Tasks,
 		&i.SeenThrough,
 		&i.BegunBy,
+		&i.HandsOver,
+		&i.HandedFrom,
+		&i.HandedFor,
+		&i.ChainID,
 	)
 	return i, err
 }
@@ -2246,6 +2659,35 @@ type NoteAgentContinuationParams struct {
 
 func (q *Queries) NoteAgentContinuation(ctx context.Context, arg NoteAgentContinuationParams) error {
 	_, err := q.db.Exec(ctx, noteAgentContinuation, arg.SessionID, arg.Reason, arg.At)
+	return err
+}
+
+const noteAgentHandOver = `-- name: NoteAgentHandOver :exec
+UPDATE agent_sessions SET handed_for = $2::timestamptz, chain_id = $3::uuid WHERE id = $1
+`
+
+type NoteAgentHandOverParams struct {
+	ID        uuid.UUID
+	HandedFor time.Time
+	ChainID   uuid.UUID
+}
+
+func (q *Queries) NoteAgentHandOver(ctx context.Context, arg NoteAgentHandOverParams) error {
+	_, err := q.db.Exec(ctx, noteAgentHandOver, arg.ID, arg.HandedFor, arg.ChainID)
+	return err
+}
+
+const noteAgentHeirAtWork = `-- name: NoteAgentHeirAtWork :exec
+INSERT INTO agent_continuations (session_id, reason, at, result) VALUES ($1, 'hand_over', $2, 'working')
+`
+
+type NoteAgentHeirAtWorkParams struct {
+	SessionID uuid.UUID
+	At        time.Time
+}
+
+func (q *Queries) NoteAgentHeirAtWork(ctx context.Context, arg NoteAgentHeirAtWorkParams) error {
+	_, err := q.db.Exec(ctx, noteAgentHeirAtWork, arg.SessionID, arg.At)
 	return err
 }
 
@@ -2333,14 +2775,15 @@ func (q *Queries) NoteScheduledAgentWork(ctx context.Context, arg NoteScheduledA
 }
 
 const organizeAgentSession = `-- name: OrganizeAgentSession :one
-UPDATE agent_sessions SET title = $2, pinned = $3, archived = $4 WHERE id = $1 RETURNING id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, begun_by
+UPDATE agent_sessions SET title = $2, pinned = $3, archived = $4, hands_over = $5 WHERE id = $1 RETURNING id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, begun_by, hands_over, handed_from, handed_for, chain_id
 `
 
 type OrganizeAgentSessionParams struct {
-	ID       uuid.UUID
-	Title    string
-	Pinned   bool
-	Archived bool
+	ID        uuid.UUID
+	Title     string
+	Pinned    bool
+	Archived  bool
+	HandsOver string
 }
 
 func (q *Queries) OrganizeAgentSession(ctx context.Context, arg OrganizeAgentSessionParams) (AgentSession, error) {
@@ -2349,6 +2792,7 @@ func (q *Queries) OrganizeAgentSession(ctx context.Context, arg OrganizeAgentSes
 		arg.Title,
 		arg.Pinned,
 		arg.Archived,
+		arg.HandsOver,
 	)
 	var i AgentSession
 	err := row.Scan(
@@ -2406,6 +2850,10 @@ func (q *Queries) OrganizeAgentSession(ctx context.Context, arg OrganizeAgentSes
 		&i.Tasks,
 		&i.SeenThrough,
 		&i.BegunBy,
+		&i.HandsOver,
+		&i.HandedFrom,
+		&i.HandedFor,
+		&i.ChainID,
 	)
 	return i, err
 }
@@ -2520,6 +2968,44 @@ func (q *Queries) RemoveLooseAgentAttachments(ctx context.Context, ids []uuid.UU
 	return items, nil
 }
 
+const saveAgentHandOverRule = `-- name: SaveAgentHandOverRule :one
+INSERT INTO agent_hand_over_rules (provider, target, enabled, model, effort, approval_policy)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (provider) DO UPDATE
+SET target = excluded.target, enabled = excluded.enabled, model = excluded.model, effort = excluded.effort, approval_policy = excluded.approval_policy
+RETURNING provider, target, enabled, model, effort, approval_policy
+`
+
+type SaveAgentHandOverRuleParams struct {
+	Provider       string
+	Target         string
+	Enabled        bool
+	Model          string
+	Effort         string
+	ApprovalPolicy string
+}
+
+func (q *Queries) SaveAgentHandOverRule(ctx context.Context, arg SaveAgentHandOverRuleParams) (AgentHandOverRule, error) {
+	row := q.db.QueryRow(ctx, saveAgentHandOverRule,
+		arg.Provider,
+		arg.Target,
+		arg.Enabled,
+		arg.Model,
+		arg.Effort,
+		arg.ApprovalPolicy,
+	)
+	var i AgentHandOverRule
+	err := row.Scan(
+		&i.Provider,
+		&i.Target,
+		&i.Enabled,
+		&i.Model,
+		&i.Effort,
+		&i.ApprovalPolicy,
+	)
+	return i, err
+}
+
 const saveAgentSession = `-- name: SaveAgentSession :one
 UPDATE agent_sessions
 SET state = $2,
@@ -2558,7 +3044,7 @@ SET state = $2,
     archived = archived AND $2 IN ('idle', 'stopped', 'failed'),
     quiet_since = NULL
 WHERE id = $1
-RETURNING id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, begun_by
+RETURNING id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, begun_by, hands_over, handed_from, handed_for, chain_id
 `
 
 type SaveAgentSessionParams struct {
@@ -2691,6 +3177,10 @@ func (q *Queries) SaveAgentSession(ctx context.Context, arg SaveAgentSessionPara
 		&i.Tasks,
 		&i.SeenThrough,
 		&i.BegunBy,
+		&i.HandsOver,
+		&i.HandedFrom,
+		&i.HandedFor,
+		&i.ChainID,
 	)
 	return i, err
 }

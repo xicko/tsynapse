@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
@@ -26,6 +27,7 @@ type ChangeSessionInput struct {
 		Pinned   *bool   `json:"pinned,omitempty" doc:"Pin the session, which takes it out of the archive"`
 		Archived *bool   `json:"archived,omitempty" doc:"Archive the session, which takes its pin away. Refused while the agent works or messages wait in the session, and over as soon as somebody sends it a message"`
 		Kept     *bool   `json:"kept,omitempty" doc:"The same as pinned, for apps that know only this word"`
+		HandOver *string `json:"handOver,omitempty" enum:"default,on,off" doc:"Whether another agent goes on with the task at a usage limit. With default the setting for the agent counts"`
 	}
 }
 
@@ -33,6 +35,7 @@ type arrangement struct {
 	title    *string
 	pinned   *bool
 	archived *bool
+	handOver *string
 }
 
 func (s *Service) changeSession(ctx context.Context, input *ChangeSessionInput) (*core.Output[AgentSession], error) {
@@ -40,7 +43,7 @@ func (s *Service) changeSession(ctx context.Context, input *ChangeSessionInput) 
 	if err != nil {
 		return nil, err
 	}
-	wanted := arrangement{title: input.Body.Title, pinned: cmp.Or(input.Body.Pinned, input.Body.Kept), archived: input.Body.Archived}
+	wanted := arrangement{title: input.Body.Title, pinned: cmp.Or(input.Body.Pinned, input.Body.Kept), archived: input.Body.Archived, handOver: input.Body.HandOver}
 	if says(wanted.pinned, true) && says(wanted.archived, true) {
 		return nil, huma.Error422UnprocessableEntity("a session is pinned or archived, not both")
 	}
@@ -70,8 +73,9 @@ func (s *Service) organize(ctx context.Context, sessionID uuid.UUID, wanted arra
 	if err != nil {
 		return store.AgentSession{}, err
 	}
-	if after.Title != before.Title || after.Pinned != before.Pinned || after.Archived != before.Archived {
+	if after.Title != before.Title || after.Pinned != before.Pinned || after.Archived != before.Archived || after.HandsOver != before.HandsOver {
 		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID.String()})
+		s.expectDeliveries()
 	}
 	return after, nil
 }
@@ -91,13 +95,16 @@ func mayArchive(ctx context.Context, queries *store.Queries, session store.Agent
 }
 
 func (a arrangement) in(session store.AgentSession) store.OrganizeAgentSessionParams {
-	placed := store.OrganizeAgentSessionParams{ID: session.ID, Title: session.Title, Pinned: session.Pinned, Archived: session.Archived}
+	placed := store.OrganizeAgentSessionParams{ID: session.ID, Title: session.Title, Pinned: session.Pinned, Archived: session.Archived, HandsOver: session.HandsOver}
 	if a.title != nil {
 		placed.Title = titleFor(*a.title, session.Provider, session.Directory)
 	}
 	if a.pinned != nil {
 		placed.Pinned = *a.pinned
 		placed.Archived = placed.Archived && !*a.pinned
+	}
+	if a.handOver != nil {
+		placed.HandsOver = strings.TrimPrefix(*a.handOver, asInTheRules)
 	}
 	if a.archived != nil {
 		placed.Archived = *a.archived

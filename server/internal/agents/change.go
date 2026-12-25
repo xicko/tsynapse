@@ -226,8 +226,11 @@ func (s *Service) announce(ctx context.Context, made *change) {
 	if made.reminded != nil {
 		s.pushReminder(ctx, made.session, *made.reminded)
 	}
-	if made.limited && isHeld(made.session, made.now) && s.limitPushes.isNews(made.session, *made.session.ContinueAt) {
-		made.outcome = limitOutcome(*made.session.ContinueAt, made.now)
+	if made.limited && isHeld(made.session, made.now) {
+		s.expectDeliveries()
+		if !s.mayHandOver(ctx, made.session) && s.limitPushes.isNews(made.session, *made.session.ContinueAt) {
+			made.outcome = limitOutcome(*made.session.ContinueAt, made.now)
+		}
 	}
 	if made.outcome.text != "" {
 		s.pushOutcome(ctx, made.session, made.outcome)

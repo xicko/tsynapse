@@ -1,0 +1,129 @@
+package agents
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/agents/store"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const (
+	handOverOpening = "You take over a task in this folder from another coding agent"
+
+	wordsLookedAt   = 200
+	requestsPassed  = 5
+	answersPassed   = 3
+	filesPassed     = 200
+	firstTextLimit  = 20_000
+	laterTextLimit  = 4_000
+	workedElsewhere = "Another agent worked on this task in the meantime and did not finish it. The files in this folder are different now, so look at them before you go on."
+	sharedPrompt    = limitPrompt + " " + workedElsewhere
+)
+
+var taskMarks = map[string]string{nodelink.TaskPending: "[ ]", nodelink.TaskWorking: "[~]", nodelink.TaskDone: "[x]"}
+
+func shortHandOver(provider string) string {
+	return "Go on with the task of " + nameOf(provider) + ", which stopped at its usage limit."
+}
+
+func isHandOver(event nodelink.AgentEvent) bool {
+	return event.Kind == kindPrompt && strings.HasPrefix(event.Text, handOverOpening)
+}
+
+func (s *Service) handOverText(ctx context.Context, next store.AgentSession) (string, error) {
+	if next.HandedFrom == nil {
+		return next.Prompt, nil
+	}
+	before, err := s.find(ctx, *next.HandedFrom)
+	if errors.Is(err, errUnknownSession) {
+		return next.Prompt, nil
+	}
+	if err != nil {
+		return "", err
+	}
+	words, err := s.queries.ListAgentWords(ctx, store.ListAgentWordsParams{SessionID: before.ID, RowLimit: wordsLookedAt})
+	if err != nil {
+		return "", fmt.Errorf("read what an agent was told and answered: %w", err)
+	}
+	slices.Reverse(words)
+	name := nameOf(before.Provider)
+	parts := []string{
+		handOverOpening + ", " + name + ". It stopped in the middle, because its usage limit is reached. What it did is in the files here, so look at them first and then finish what is open. A program put the rest of this message together from the earlier session.",
+		section("What the owner asked for first", s.firstPrompt(ctx, next, before)),
+		section("What the owner wrote later", strings.Join(lastWords(words, kindPrompt, requestsPassed), "\n\n")),
+		section("The last answers of "+name, strings.Join(lastWords(words, "message", answersPassed), "\n\n")),
+		section("The list of tasks of "+name, taskLines(keptTasks(before))),
+		section("Files that changed since "+name+" began", s.changedFiles(ctx, before)),
+	}
+	return strings.Join(slices.DeleteFunc(parts, func(part string) bool { return part == "" }), "\n\n"), nil
+}
+
+func section(title, text string) string {
+	if strings.TrimSpace(text) == "" {
+		return ""
+	}
+	return "# " + title + "\n\n" + text
+}
+
+func (s *Service) firstPrompt(ctx context.Context, next, before store.AgentSession) string {
+	first := before
+	if next.ChainID != nil && *next.ChainID != before.ID {
+		if origin, err := s.find(ctx, *next.ChainID); err == nil {
+			first = origin
+		}
+	}
+	return clipped(first.Prompt, firstTextLimit)
+}
+
+func lastWords(words []store.ListAgentWordsRow, kind string, count int) []string {
+	var found []string
+	for index, said := range words {
+		isFirst := kind == kindPrompt && index == 0
+		if said.Kind != kind || isFirst || said.Detail == automaticPrompt || said.Detail == handOverPrompt || strings.TrimSpace(said.Body) == "" {
+			continue
+		}
+		found = append(found, clipped(said.Body, laterTextLimit))
+	}
+	return found[max(0, len(found)-count):]
+}
+
+func taskLines(tasks []nodelink.AgentTask) string {
+	lines := make([]string, 0, len(tasks))
+	for _, task := range tasks {
+		lines = append(lines, "- "+taskMarks[task.State]+" "+task.Text)
+	}
+	return strings.Join(lines, "\n")
+}
+
+func (s *Service) changedFiles(ctx context.Context, session store.AgentSession) string {
+	var found nodelink.AgentChanges
+	err := s.call(ctx, changesTimeout, session.NodeID, nodelink.MethodAgentChanges, nodelink.AgentChangesAsk{SessionID: session.ID.String()}, &found)
+	if err != nil {
+		s.logger.Info("a hand-over does not name the changed files", "session", session.ID, "error", err)
+		return ""
+	}
+	lines := make([]string, 0, len(found.Files))
+	for _, file := range found.Files[:min(len(found.Files), filesPassed)] {
+		lines = append(lines, "- "+oneLine(file.Path, detailLimit))
+	}
+	if left := int64(len(found.Files)-len(lines)) + found.Unlisted; left > 0 {
+		lines = append(lines, fmt.Sprintf("- and %d more", left))
+	}
+	return strings.Join(lines, "\n")
+}
+
+func (s *Service) firstRequest(ctx context.Context, session store.AgentSession) (request, error) {
+	asked := request{text: session.Prompt, attachments: append([]uuid.UUID{}, session.Attachments...)}
+	if session.BegunBy != begunByHandOver {
+		return asked, nil
+	}
+	text, err := s.handOverText(ctx, session)
+	asked.text = text
+	return asked, err
+}

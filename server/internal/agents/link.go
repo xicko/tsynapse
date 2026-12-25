@@ -138,7 +138,7 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 	if event.Kind == kindTool && current {
 		c.session.LastTool = oneLine(event.Tool, toolLimit)
 	}
-	limit, detail := eventTextLimit, event.Detail
+	limit, text, detail := eventTextLimit, event.Text, event.Detail
 	var attachments []uuid.UUID
 	if event.Kind == kindPrompt {
 		limit = promptLimit
@@ -147,10 +147,13 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 			return err
 		}
 		detail, attachments = cmp.Or(sender, detail), attached
+		if isHandOver(event) {
+			text = c.session.Prompt
+		}
 	}
 	entry := store.CreateAgentEventsParams{
 		Kind:   event.Kind,
-		Body:   clipped(storable(event.Text), limit),
+		Body:   clipped(storable(text), limit),
 		Tool:   oneLine(event.Tool, toolLimit),
 		Detail: clipped(storable(detail), eventToolDetail),
 		At:     c.moment(event.At),
@@ -170,6 +173,9 @@ func (c *change) takePrompt(ctx context.Context, event nodelink.AgentEvent, curr
 	}
 	if c.session.BegunBy == begunBySchedule && c.session.LastSequence == 0 {
 		sender = scheduledPrompt
+	}
+	if isHandOver(event) {
+		sender = handOverPrompt
 	}
 	if attachments, err = c.attachedTo(ctx, event); err != nil {
 		return "", nil, err

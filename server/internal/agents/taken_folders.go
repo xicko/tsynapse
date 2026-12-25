@@ -12,7 +12,10 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 )
 
-var errFolderTaken = errors.New("another agent works in this folder")
+var (
+	errFolderTaken    = errors.New("another agent works in this folder")
+	errWorktreeShared = errors.New("another agent works in the worktree of this session, stop it first")
+)
 
 func (s *Service) holdFolder(ctx context.Context, nodeID, folder string, except ...uuid.UUID) (release func(), err error) {
 	release, err = s.locks.acquire(ctx, uuid.NewSHA1(uuid.NameSpaceURL, []byte("folders of "+nodeID)))
@@ -38,6 +41,17 @@ func (s *Service) writersIn(ctx context.Context, nodeID, folder string, except .
 	return slices.DeleteFunc(busy, func(session store.AgentSession) bool {
 		return slices.Contains(except, session.ID) || !shareFolder(session, folder)
 	}), nil
+}
+
+func (s *Service) keepsNoWriter(ctx context.Context, session store.AgentSession) error {
+	if session.WorktreeDirectory == "" || session.WorktreeRemoved {
+		return nil
+	}
+	writers, err := s.writersIn(ctx, session.NodeID, session.WorktreeDirectory, session.ID)
+	if err == nil && len(writers) > 0 {
+		return errWorktreeShared
+	}
+	return err
 }
 
 func shareFolder(session store.AgentSession, folder string) bool {

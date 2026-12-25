@@ -33,6 +33,13 @@ func (s *Service) remove(ctx context.Context, sessionID uuid.UUID) error {
 	}
 	defer release()
 	ctx = context.WithoutCancel(ctx)
+	session, err := s.find(ctx, sessionID)
+	if err != nil {
+		return err
+	}
+	if err := s.keepsNoWriter(ctx, session); err != nil {
+		return err
+	}
 	removed, attached, err := s.removeIf(ctx, sessionID, func(session store.AgentSession) error {
 		if !isResting(session.State) {
 			return errStillRuns

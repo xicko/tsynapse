@@ -761,6 +761,95 @@
         ],
         "type": "object"
       },
+      "AgentHandOver": {
+        "additionalProperties": false,
+        "properties": {
+          "choice": {
+            "description": "What the owner chose for this session. Without it the setting for its agent counts",
+            "enum": [
+              "on",
+              "off"
+            ],
+            "type": "string"
+          },
+          "fromId": {
+            "description": "The session whose task this one took over",
+            "format": "uuid",
+            "type": "string"
+          },
+          "fromProvider": {
+            "type": "string"
+          },
+          "toId": {
+            "description": "The session that took over the task of this one last",
+            "format": "uuid",
+            "type": "string"
+          },
+          "toProvider": {
+            "type": "string"
+          },
+          "waits": {
+            "description": "The other session works on the task now, so this one does not go on before it is done",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "AgentHandOverRule": {
+        "additionalProperties": false,
+        "properties": {
+          "approvalPolicy": {
+            "description": "What the target may do at most. The policy of the session that stopped counts when it allows less, and always without this",
+            "enum": [
+              "ask",
+              "read_only",
+              "edit"
+            ],
+            "type": "string"
+          },
+          "effort": {
+            "description": "How hard the target thinks. Without it the agent decides",
+            "type": "string"
+          },
+          "enabled": {
+            "description": "For every session that has no choice of its own. Off until the owner turns it on",
+            "type": "boolean"
+          },
+          "model": {
+            "description": "The model of the target. Without it the agent decides",
+            "type": "string"
+          },
+          "provider": {
+            "description": "The agent that reached its usage limit",
+            "type": "string"
+          },
+          "target": {
+            "description": "The agent that goes on with the task",
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "target",
+          "enabled"
+        ],
+        "type": "object"
+      },
+      "AgentHandOverRuleList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AgentHandOverRule"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "AgentLimit": {
         "additionalProperties": false,
         "properties": {
@@ -1178,6 +1267,10 @@
             "description": "Shared by sessions started together",
             "format": "uuid",
             "type": "string"
+          },
+          "handOver": {
+            "$ref": "#/components/schemas/AgentHandOver",
+            "description": "What happens at a usage limit, and the sessions that share the task because of one"
           },
           "id": {
             "format": "uuid",
@@ -1851,6 +1944,39 @@
         },
         "type": "object"
       },
+      "ChangeHandOverRuleInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "approvalPolicy": {
+            "enum": [
+              "ask",
+              "read_only",
+              "edit"
+            ],
+            "type": "string"
+          },
+          "effort": {
+            "pattern": "^[a-z][a-z0-9_-]{0,39}$",
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "model": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "target": {
+            "pattern": "^[a-z][a-z0-9_-]{0,39}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target",
+          "enabled"
+        ],
+        "type": "object"
+      },
       "ChangePowerInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -1884,6 +2010,15 @@
           "archived": {
             "description": "Archive the session, which takes its pin away. Refused while the agent works or messages wait in the session, and over as soon as somebody sends it a message",
             "type": "boolean"
+          },
+          "handOver": {
+            "description": "Whether another agent goes on with the task at a usage limit. With default the setting for the agent counts",
+            "enum": [
+              "default",
+              "on",
+              "off"
+            ],
+            "type": "string"
           },
           "kept": {
             "description": "The same as pinned, for apps that know only this word",
@@ -6743,6 +6878,89 @@
           }
         },
         "summary": "List the folders of a node where agents may work and that hold a Git repository or were used",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-hand-overs": {
+      "get": {
+        "operationId": "list-agent-hand-overs",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentHandOverRuleList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List which agent goes on when another one reaches its usage limit",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-hand-overs/{provider}": {
+      "put": {
+        "operationId": "change-agent-hand-over",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z][a-z0-9_-]{0,39}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeHandOverRuleInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentHandOverRule"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Choose which agent goes on when this one reaches its usage limit",
         "tags": [
           "agents"
         ]

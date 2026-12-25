@@ -83,6 +83,7 @@ type AgentSession struct {
 	Attachments []AgentAttachment `json:"attachments,omitempty" nullable:"false" doc:"What went with the prompt"`
 	Planning    bool              `json:"planning,omitempty" doc:"True until a plan of the agent is approved, for a session that started with one. Until then the agent changes nothing"`
 	Tasks       *AgentTasks       `json:"tasks,omitempty" doc:"The list of tasks that the agent keeps for itself. Missing without one, and from an older computer. A finished list is gone with the next turn"`
+	HandOver    *AgentHandOver    `json:"handOver,omitempty" doc:"What happens at a usage limit, and the sessions that share the task because of one"`
 	Worktree    *AgentWorktree    `json:"worktree,omitempty" doc:"The Git worktree of its own in which the agent works, instead of in the folder"`
 }
 
@@ -248,6 +249,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	huma.Register(api, core.Operation("list-agent-events", http.MethodGet, "/agent-sessions/{sessionId}/events", tag, "List what an agent session did, oldest first", http.StatusOK), s.listEvents)
 	s.registerChanges(api)
 	s.registerWorktrees(api)
+	s.registerHandOver(api)
 	huma.Register(api, uploadOperation(), s.uploadAttachment)
 	huma.Register(api, attachmentOperation(), s.getAttachmentContent)
 	huma.Register(api, core.Operation("list-agent-approvals", http.MethodGet, "/agent-approvals", tag, "List approval requests, newest first", http.StatusOK), s.listApprovals)

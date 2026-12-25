@@ -50,7 +50,13 @@ func (s *Service) openLate(ctx context.Context, sessionID uuid.UUID) error {
 	if err != nil || !isUnlaunched(session) || !s.isReady(session.NodeID) {
 		return err
 	}
-	asked, problem := s.carry(ctx, request{text: session.Prompt, attachments: session.Attachments})
+	if isFree, err := s.standDown(ctx, session); err != nil || !isFree {
+		return err
+	}
+	asked, problem := s.firstRequest(ctx, session)
+	if problem == nil {
+		asked, problem = s.carry(ctx, asked)
+	}
 	if problem == nil {
 		_, problem = s.launch(ctx, session, asked)
 	}

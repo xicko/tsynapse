@@ -359,6 +359,9 @@ func (s *Service) deliver(ctx context.Context) {
 		if err := s.launchLate(ctx); err != nil && !errors.Is(err, context.Canceled) {
 			s.logger.Error("start the agents that wait for their computer", "error", err)
 		}
+		if err := s.handOver(ctx); err != nil && !errors.Is(err, context.Canceled) {
+			s.logger.Error("hand over the tasks of agents at their usage limit", "error", err)
+		}
 		if err := s.goOn(ctx); err != nil && !errors.Is(err, context.Canceled) {
 			s.logger.Error("let interrupted agents go on", "error", err)
 		}

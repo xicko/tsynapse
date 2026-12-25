@@ -151,7 +151,7 @@ WHERE node_id = sqlc.arg('node_id')
 ORDER BY id;
 
 -- name: OrganizeAgentSession :one
-UPDATE agent_sessions SET title = $2, pinned = $3, archived = $4 WHERE id = $1 RETURNING *;
+UPDATE agent_sessions SET title = $2, pinned = $3, archived = $4, hands_over = $5 WHERE id = $1 RETURNING *;
 
 -- name: SeeAgentSession :execrows
 UPDATE agent_sessions SET seen_through = LEAST(sqlc.arg('sequence')::bigint, last_sequence)
@@ -470,4 +470,66 @@ WHERE (cardinality(missing.patterns) = 0 OR hit.sequence IS NOT NULL)
         SELECT earlier.updated_at, earlier.id FROM agent_sessions AS earlier WHERE earlier.id = sqlc.arg('before')::uuid
     ))
 ORDER BY agent_sessions.updated_at DESC, agent_sessions.id DESC
+LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: ListAgentHandOverRules :many
+SELECT * FROM agent_hand_over_rules ORDER BY provider;
+
+-- name: SaveAgentHandOverRule :one
+INSERT INTO agent_hand_over_rules (provider, target, enabled, model, effort, approval_policy)
+VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (provider) DO UPDATE
+SET target = excluded.target, enabled = excluded.enabled, model = excluded.model, effort = excluded.effort, approval_policy = excluded.approval_policy
+RETURNING *;
+
+-- name: ListLimitedAgentSessions :many
+SELECT * FROM agent_sessions
+WHERE continues = 'limit'
+    AND state IN ('idle', 'working')
+    AND resume_token <> ''
+    AND continue_at > sqlc.arg('resets_after')::timestamptz
+    AND handed_for IS DISTINCT FROM continue_at
+ORDER BY id;
+
+-- name: HasLimitedAgentSession :one
+SELECT EXISTS (
+    SELECT 1 FROM agent_sessions
+    WHERE node_id = $1 AND provider = $2 AND continues = 'limit' AND continue_at > sqlc.arg('now')::timestamptz
+);
+
+-- name: CountAgentHandOvers :one
+SELECT count(*) FROM agent_continuations
+JOIN agent_sessions ON agent_sessions.id = agent_continuations.session_id
+WHERE agent_sessions.chain_id = $1 AND agent_continuations.reason = 'hand_over' AND agent_continuations.at > sqlc.arg('after');
+
+-- name: LinkAgentHeir :one
+UPDATE agent_sessions SET handed_from = sqlc.arg('handed_from')::uuid, chain_id = sqlc.arg('chain_id')::uuid WHERE id = $1 RETURNING *;
+
+-- name: NoteAgentHandOver :exec
+UPDATE agent_sessions SET handed_for = sqlc.arg('handed_for')::timestamptz, chain_id = sqlc.arg('chain_id')::uuid WHERE id = $1;
+
+-- name: NoteAgentHeirAtWork :exec
+INSERT INTO agent_continuations (session_id, reason, at, result) VALUES ($1, 'hand_over', $2, 'working');
+
+-- name: ListAgentChains :many
+SELECT * FROM agent_sessions
+WHERE chain_id = ANY(sqlc.arg('chain_ids')::uuid[])
+ORDER BY updated_at DESC, id DESC;
+
+-- name: FindLastPromptedAgentSession :one
+SELECT agent_sessions.id FROM agent_sessions
+JOIN LATERAL (
+    SELECT agent_events.at FROM agent_events
+    WHERE agent_events.session_id = agent_sessions.id AND agent_events.kind = 'prompt'
+    ORDER BY agent_events.sequence DESC
+    LIMIT 1
+) AS prompted ON true
+WHERE agent_sessions.chain_id = $1
+ORDER BY prompted.at DESC, agent_sessions.id DESC
+LIMIT 1;
+
+-- name: ListAgentWords :many
+SELECT kind, body, detail FROM agent_events
+WHERE session_id = $1 AND kind IN ('prompt', 'message')
+ORDER BY sequence DESC
 LIMIT sqlc.arg('row_limit')::bigint;
