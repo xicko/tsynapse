@@ -18,6 +18,16 @@ What Tailscale says about a device, and what the hub does with each field, is in
 
 The app marks the computer that the hub runs on with **Hub** in the list, and says it in the details.
 
+## Devices of other people
+
+A tailnet can hold devices of people who do not use this hub. `belongsToOther` of a device is true when it has an owner whose login is not in `TSYN_ALLOWED_LOGINS`. A device with a tag has no owner, so it never counts as one.
+
+- **Nothing happens to such a device by itself.** The hub does not try its ADB port, does not make it ask whether it allows ADB, does not read its battery over ADB, and lets no node or phone look for its network card. A port that the hub found before is forgotten.
+- **What somebody does by hand still works.** A typed ADB port or MAC address is used when a command, a PIN or a wake is asked for.
+- **The app lists them last**, under "Other people", with the owner. They do not count as online or offline.
+
+A hub that allows only tags knows no person, so there every device with an owner belongs to somebody else. A hub for development has no logins, and there no device does.
+
 ## Places
 
 Two devices are at the same place when they are on the same real network, like the Wi-Fi and the cables of one home. The hub finds that out by itself, once a minute, from the endpoints that Tailscale knows of each device. Nobody types anything. `place` of a device has the id of the place, the address there and the time when it was last there. Wake on LAN picks its helper by it, ADB its computer, and the details show which other devices are there.
