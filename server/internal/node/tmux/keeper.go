@@ -26,6 +26,7 @@ const (
 	hubNote       = "@hub"
 	leftNote      = "@left"
 	leaderNote    = "@leader"
+	readsToTheEnd = "exec cat >/dev/null"
 )
 
 var (
@@ -163,6 +164,7 @@ func (k *Keeper) beginning(wanted Shell, names []string, mark string) []string {
 			"new-session", "-f", waitsAtMost, "-P", "-F", mark + "#{pane_pid}", "-s", wanted.Name,
 			"-x", strconv.Itoa(int(wanted.Columns)), "-y", strconv.Itoa(int(wanted.Rows)),
 		}, k.launcher, []string{wanted.Path}, wanted.Arguments),
+		{"pipe-pane", "-t", target, readsToTheEnd},
 		{"set-option", "-t", target, hubNote, wanted.Hub},
 		{"set-option", "-F", "-t", target, leaderNote, "#{pane_pid}"},
 	}
