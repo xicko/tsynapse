@@ -1,11 +1,12 @@
 import type { AgentSession, WaitingMessage } from '@tsynapse/api';
 import { ArrowUp, Pencil, X } from '@tamagui/lucide-icons';
-import { Button, FadeIn, Reveal, showToast, Swap } from '@tsynapse/ui';
+import { Button, FadeIn, Reveal, showToast } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { showFailure } from '@/hub/show-failure';
 
 import { attachedFrom, describeAttachments } from '../attachments/attachment';
+import { FoldedList } from '../folded-list';
 import { revealHidden } from '../text/plain-text';
 import { PlainText } from '../text/plain-text-view';
 import { Failure } from '../sessions/failure';
@@ -119,40 +120,29 @@ export function QueuedMessages({ session, computer, away }: QueuedMessagesProps)
   };
 
   const next =
-    queued.length === 1 ? 'Goes out after this turn' : 'Go out one by one, each after a turn';
+    queued.length === 1
+      ? 'Goes out after this turn'
+      : `${queued.length} messages, one after each turn`;
   const expected = away && session.state === 'idle' ? `Waits until ${computer} is back` : next;
   const note = data?.held ? describeHeld(data.held, computer) : expected;
 
   return (
     <>
       <Reveal open={queued.length > 0} appears follows inGap="$2">
-        <YStack gap="$1" p="$1" pt="$2" rounded="$4" borderWidth={1} borderColor="$borderColor">
-          <Swap at={note}>
-            <Text
-              role="status"
-              px="$2"
-              fontSize="$2"
-              fontWeight="600"
-              color={data?.held ? '$warningText' : '$textMuted'}
-            >
-              {note}
-            </Text>
-          </Swap>
-          <YStack gap="$1">
-            {queued.map((message) => (
-              <FadeIn key={message.id}>
-                <QueuedRow
-                  message={message}
-                  isSending={sendNow.isPending && sendNow.variables === message.id}
-                  isRemoving={takeBack.isPending && takeBack.variables === message.id}
-                  onEdit={() => openQueuedMessage(session, message)}
-                  onSend={() => sendNow.mutate(message.id)}
-                  onRemove={() => remove(message)}
-                />
-              </FadeIn>
-            ))}
-          </YStack>
-        </YStack>
+        <FoldedList title={note} count={queued.length} urgent={data?.held !== undefined}>
+          {queued.map((message) => (
+            <FadeIn key={message.id}>
+              <QueuedRow
+                message={message}
+                isSending={sendNow.isPending && sendNow.variables === message.id}
+                isRemoving={takeBack.isPending && takeBack.variables === message.id}
+                onEdit={() => openQueuedMessage(session, message)}
+                onSend={() => sendNow.mutate(message.id)}
+                onRemove={() => remove(message)}
+              />
+            </FadeIn>
+          ))}
+        </FoldedList>
       </Reveal>
       <Failure what="Sending now" error={sendNow.error} />
     </>

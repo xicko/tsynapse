@@ -255,6 +255,7 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
               policy={policy}
               onChange={choosePolicy}
               canDiffer={standing.policies.length > 1}
+              folded
               problem={cannotBeAuto(policy, standing, options, choices)}
             >
               <Reveal open={policy !== undefined && isKeptByHub(standing)} inGap="$2">

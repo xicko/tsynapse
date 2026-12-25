@@ -11,8 +11,6 @@ const agents = installFakeAgents();
 const { hub } = agents;
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
-const radio = (name: string | RegExp) => screen.getByRole('radio', { name });
-const auto = /^Auto, with a safety check/;
 const noAuto = 'This computer has no Auto. It would wait for your answer at night.';
 const noAutoHere = 'This model has no Auto. It would wait for your answer at night.';
 
@@ -70,19 +68,22 @@ async function confirm(app: Awaited<ReturnType<typeof planOn>>) {
 
 test('a plan takes the policy of the settings, says it, and leaves the start page alone', async () => {
   const app = await planOn('desk');
-  expect(screen.getByText('desk · code · Claude Code auto with a safety check')).toBeOnTheScreen();
+  expect(screen.getByText('desk · code · Claude Code, auto with a safety check')).toBeOnTheScreen();
   expect(screen.queryByText(noAuto)).toBeNull();
   await confirm(app);
   expect(planned()).toMatchObject([{ nodeId: 'desk', approvalPolicy: 'auto' }]);
   settings = { ...settings, agentPolicies: {} };
   await agents.open('/agents/start');
-  await waitFor(() => expect(radio(/^Ask me first/)).toBeChecked());
-  expect(radio(auto)).not.toBeChecked();
+  expect(
+    await screen.findByRole('button', { name: /^What it may do: Ask me first/ }),
+  ).toBeOnTheScreen();
 });
 
 test('a computer with a choice of its own plans with that one', async () => {
   const app = await planOn('attic');
-  expect(screen.getByText('attic · code · Claude Code changes files on its own')).toBeOnTheScreen();
+  expect(
+    screen.getByText('attic · code · Claude Code, changes files on its own'),
+  ).toBeOnTheScreen();
   await confirm(app);
   expect(planned()).toMatchObject([{ nodeId: 'attic', approvalPolicy: 'edit' }]);
 });

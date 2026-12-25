@@ -15,6 +15,10 @@ const pick = (name: string | RegExp) => fireEvent.press(screen.getByRole('checkb
 const auto = /^Auto, with a safety check/;
 const differs = /^As set for each computer and agent/;
 
+const chosen = (title: string) =>
+  screen.getByRole('button', { name: new RegExp(`^What it may do: ${title}`) });
+const showAll = () => press(/^What it may do/);
+
 let saved: Settings;
 
 function agentOn(nodeId: string, name: string, offers: readonly string[] = ['settings', 'auto']) {
@@ -65,13 +69,16 @@ async function start(app: Awaited<ReturnType<typeof openStart>>, count = 1) {
 test('Auto takes one press, says what checks it, and comes back the next time', async () => {
   const first = await openStart();
   pick(/^desk/);
+  expect(chosen('Ask me first')).toBeOnTheScreen();
+  expect(screen.queryByRole('radio', { name: auto })).toBeNull();
+  showAll();
   expect(radio(/^Ask me first/)).toBeChecked();
   fireEvent.press(radio(auto));
   expect(radio(/safety check of Claude Code or Codex .* The check can be wrong\.$/)).toBeChecked();
   await start(first);
   expect(started()[0]?.approvalPolicy).toBe('auto');
   const again = await openStart();
-  expect(radio(auto)).toBeChecked();
+  expect(chosen('Auto')).toBeOnTheScreen();
   await start(again, 2);
   expect(started()[1]?.approvalPolicy).toBe('auto');
 });
@@ -79,6 +86,7 @@ test('Auto takes one press, says what checks it, and comes back the next time', 
 test('the choice for every new session is kept on the hub for that agent', async () => {
   await openStart();
   pick(/^desk/);
+  showAll();
   expect(screen.getByText('Every new session of Claude Code starts this way.')).toBeOnTheScreen();
   fireEvent.press(radio(auto));
   press('Use this for every new session of Claude Code');
@@ -93,11 +101,12 @@ test('the choice for every new session is kept on the hub for that agent', async
 test('the settings decide what is chosen first, and go before an older choice', async () => {
   const first = await openStart();
   pick(/^desk/);
+  showAll();
   fireEvent.press(radio(/^Change files on its own/));
   await start(first);
   saved = { ...saved, agentPolicies: { claude: 'auto' } };
   const second = await openStart();
-  await waitFor(() => expect(radio(auto)).toBeChecked());
+  await waitFor(() => expect(chosen('Auto')).toBeOnTheScreen());
   await start(second, 2);
   expect(started().map(({ approvalPolicy }) => approvalPolicy)).toEqual(['edit', 'auto']);
   expect(savedStarts()[hub.url]).not.toHaveProperty('policy');
@@ -107,7 +116,12 @@ test('computers with different settings each get their own, unless one choice is
   saved = { ...saved, agentPolicies: { claude: 'auto' }, agentPolicyExceptions: { laptop: 'ask' } };
   await openStart();
   pick(/^desk/);
-  await waitFor(() => expect(radio(auto)).toBeChecked());
+  await waitFor(() => expect(chosen('Auto')).toBeOnTheScreen());
+  pick(/^laptop/);
+  expect(chosen('As set for each computer and agent')).toBeOnTheScreen();
+  pick(/^laptop/);
+  showAll();
+  expect(radio(auto)).toBeChecked();
   expect(
     screen.getByText(/^Every new session of Claude Code .* except on computers with a choice/),
   ).toBeOnTheScreen();
@@ -128,6 +142,7 @@ test('a computer without Auto is named, with what helps', async () => {
   };
   await openStart();
   pick(/^laptop/);
+  showAll();
   fireEvent.press(radio(auto));
   expect(screen.queryByText(/^Not possible yet/)).toBeNull();
   pick(/^desk/);
@@ -142,6 +157,7 @@ test('an older hub offers nothing that it cannot keep', async () => {
   saved = { alertsEnabled: true, wakeEnabled: true, updatedAt };
   await openStart();
   pick(/^desk/);
+  showAll();
   fireEvent.press(radio(/^Change files on its own/));
   await agents.wait(500);
   expect(screen.queryByText(/every new session/i)).toBeNull();

@@ -16,6 +16,8 @@ const { hub } = agents;
 
 const prompt = 'Fix the checkout test and nothing else';
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
+const chosen = (title: string) =>
+  screen.getByRole('button', { name: new RegExp(`^What it may do: ${title}`) });
 const choice = (role: 'checkbox' | 'radio', name: string | RegExp) =>
   screen.getByRole(role, { name });
 const pick = (name: string | RegExp) => fireEvent.press(choice('checkbox', name));
@@ -53,7 +55,7 @@ describe('starting', () => {
   test('one agent asks before it changes anything unless told otherwise, and opens', async () => {
     answerStarts();
     const app = await openStart();
-    expect(choice('radio', /^Ask me first/)).toBeChecked();
+    expect(chosen('Ask me first')).toBeOnTheScreen();
     fireEvent.changeText(field(), prompt);
     pick(/^desk/);
     expect(choice('checkbox', '/home/me/projects')).toBeChecked();
@@ -103,6 +105,7 @@ describe('starting', () => {
     pick(/^laptop/);
     pick('/code');
     pick('/sites');
+    fireEvent.press(chosen('Ask me first'));
     fireEvent.press(choice('radio', /^Only read/));
     press('Start 3 agents');
     expect(await screen.findByText('2 of 3 started')).toBeOnTheScreen();
@@ -362,6 +365,7 @@ describe('a plan first', () => {
     letPlan('desk');
     const app = await openStart();
     fireEvent.press(planSwitch());
+    fireEvent.press(chosen('Ask me first'));
     fireEvent.press(choice('radio', /^Only read/));
     await agents.wait(1_000);
     expect(screen.queryByRole('switch', { name: 'Plan first' })).toBeNull();
@@ -394,6 +398,7 @@ describe('the last choices', () => {
     fireEvent.changeText(field(), prompt);
     pick(/^laptop/);
     pick('/sites');
+    fireEvent.press(chosen('Ask me first'));
     fireEvent.press(choice('radio', /^Change files on its own/));
     press('Start');
     await waitFor(() => expect(app.getPathname()).not.toBe('/agents/start'));
@@ -407,7 +412,7 @@ describe('the last choices', () => {
     expect(field().props['value']).toBe('');
     expect(choice('checkbox', '/sites')).toBeChecked();
     expect(choice('checkbox', '/code')).not.toBeChecked();
-    expect(choice('radio', /^Change files on its own/)).toBeChecked();
+    expect(chosen('Change files on its own')).toBeOnTheScreen();
   });
 
   test('leave out a computer or agent that is gone', async () => {

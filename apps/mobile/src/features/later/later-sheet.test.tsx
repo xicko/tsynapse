@@ -81,8 +81,10 @@ test('a message for a session that works can go out later, and shows on its page
 
 test('what is missing is said, and a refusal of the hub keeps the text', async () => {
   await openSession();
+  fireEvent.changeText(composer(), 'go');
   fireEvent.press(await screen.findByRole('button', { name: 'Send later' }));
   await sheet();
+  fireEvent.changeText(screen.getByLabelText('What should it do?'), '');
   fireEvent.press(radio(/ 07:00$/));
   fireEvent.press(button('Plan it'));
   expect(await screen.findByText('Write what the agent should do.')).toBeOnTheScreen();
@@ -116,6 +118,21 @@ test('offers the reset of the usage limit that the hub knows', async () => {
   fireEvent.press(button('Plan it'));
   await waitFor(() => expect(created()).toHaveLength(1));
   expect(created()[0]?.runAt).toBe(new Date(Date.parse(resetsAt) + 60_000).toISOString());
+});
+
+test('several planned prompts are one line that names the next one', async () => {
+  const session = agents.session();
+  const at = (hours: number) => new Date(Date.now() + hours * 3_600_000).toISOString();
+  const plan = planFor(session);
+  jobs = [
+    { ...plan, id: 'plan-late', nextRunAt: at(50) },
+    { ...plan, id: 'plan-soon', nextRunAt: at(1) },
+  ];
+  await agents.open(`/agents/${session.id}`);
+  const line = await screen.findByRole('button', { name: /^Show them\. 2 planned, next: To/ });
+  expect(screen.queryByRole('button', { name: /^Edit: / })).toBeNull();
+  fireEvent.press(line);
+  expect(await screen.findAllByRole('button', { name: /^Edit: / })).toHaveLength(2);
 });
 
 test('a planned prompt can be changed and taken away on the page of its session', async () => {
@@ -152,7 +169,7 @@ test('an agent for one folder can start later', async () => {
   fireEvent.press(screen.getByRole('checkbox', { name: /^desk/ }));
   fireEvent.press(button('Plan for later'));
   await sheet();
-  expect(screen.getByText('desk · projects · Claude Code asks first')).toBeOnTheScreen();
+  expect(screen.getByText('desk · projects · Claude Code, asks first')).toBeOnTheScreen();
   fireEvent.press(radio('Repeat'));
   fireEvent.press(await screen.findByRole('radio', { name: 'A number of times' }));
   fireEvent.changeText(await screen.findByLabelText('How many times'), '3');

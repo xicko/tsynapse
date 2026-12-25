@@ -5,11 +5,12 @@ import { Text, XStack, YStack } from 'tamagui';
 
 import { useNow } from '@/time/use-now';
 
+import { FoldedList } from '../agents/folded-list';
 import { revealHidden } from '../agents/text/plain-text';
 import { PlainText } from '../agents/text/plain-text-view';
 import { useDeleteJob, useJobs } from '../jobs/jobs-queries';
 
-import { whenWords } from './moments';
+import { momentWords, whenWords } from './moments';
 import { openLater } from './open-later';
 
 function PlannedRow({ job, now }: { readonly job: Job; readonly now: number }) {
@@ -61,19 +62,26 @@ function PlannedRow({ job, now }: { readonly job: Job; readonly now: number }) {
 export function PlannedPrompts({ session }: { readonly session: AgentSession }) {
   const { data = [] } = useJobs();
   const now = useNow();
-  const planned = data.filter(
-    ({ enabled, nextRunAt, parameters }) =>
-      enabled && nextRunAt && parameters.agent?.sessionId === session.id,
-  );
+  const planned = data
+    .filter(
+      ({ enabled, nextRunAt, parameters }) =>
+        enabled && nextRunAt && parameters.agent?.sessionId === session.id,
+    )
+    .sort((a, b) => Date.parse(a.nextRunAt ?? '') - Date.parse(b.nextRunAt ?? ''));
+  const [next] = planned;
+  const title =
+    next?.nextRunAt && planned.length > 1
+      ? `${planned.length} planned, next: ${momentWords(next.nextRunAt, now)}`
+      : undefined;
   return (
     <Reveal open={planned.length > 0} appears follows inGap="$2">
-      <YStack gap="$1" p="$1" rounded="$4" borderWidth={1} borderColor="$borderColor">
+      <FoldedList title={title} count={planned.length}>
         {planned.map((job) => (
           <FadeIn key={job.id}>
             <PlannedRow job={job} now={now} />
           </FadeIn>
         ))}
-      </YStack>
+      </FoldedList>
     </Reveal>
   );
 }

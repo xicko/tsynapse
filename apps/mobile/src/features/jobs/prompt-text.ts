@@ -15,7 +15,7 @@ export function newSessionText(
   nameOf: (nodeId: string) => string,
 ): string {
   const agent = [providerName(provider), approvalPolicy && policyInShort(approvalPolicy)];
-  return [nameOf(nodeId), folderName(directory), agent.filter(Boolean).join(' ')].join(' · ');
+  return [nameOf(nodeId), folderName(directory), agent.filter(Boolean).join(', ')].join(' · ');
 }
 
 export function overText({ over }: Pick<Job, 'over'>): string | undefined {

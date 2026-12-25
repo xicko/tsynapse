@@ -22,18 +22,19 @@ export function useWhen(session: AgentSession) {
 }
 
 type WhenChoiceProps = {
+  readonly hasMessage: boolean;
   readonly computer: string;
   readonly onLater: () => void;
   readonly choice: ReturnType<typeof useWhen>;
 };
 
-export function WhenChoice({ computer, choice, onLater }: WhenChoiceProps) {
+export function WhenChoice({ hasMessage, computer, choice, onLater }: WhenChoiceProps) {
   const { when, choose, inTurn, lacksQueue } = choice;
   const hint = lacksQueue
     ? `${computer} runs an older version of tsyn, so a message always goes into the running turn. Update it to queue messages.`
     : undefined;
   return (
-    <Reveal open={inTurn} follows inGap="$2">
+    <Reveal open={inTurn && hasMessage} follows inGap="$2">
       <YStack gap="$2" role="radiogroup" aria-label="When the agent gets the message">
         <XStack gap="$2">
           {choices.map(({ value, label }) => (

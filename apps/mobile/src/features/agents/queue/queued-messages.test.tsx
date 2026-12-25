@@ -26,7 +26,7 @@ const messagesPath = '/agent-sessions/{sessionId}/messages';
 const messagePath = '/agent-sessions/{sessionId}/messages/{messageId}';
 const sendPath = '/agent-sessions/{sessionId}/messages/{messageId}/send';
 const one = 'Goes out after this turn';
-const several = 'Go out one by one, each after a turn';
+const several = (count: number) => `${count} messages, one after each turn`;
 
 let list: { items: WaitingMessage[]; held?: WaitingMessageList['held'] };
 
@@ -45,7 +45,7 @@ const queued = (
 });
 
 const field = () => screen.findByLabelText('Message to the agent');
-const button = (name: string) => screen.getByRole('button', { name });
+const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const choice = (name: string) => screen.findByRole('radio', { name });
 
 function bodiesOf<Body>(method: string, end: RegExp): Body[] {
@@ -82,9 +82,15 @@ async function openSession(fields: Partial<AgentSession> = {}) {
 const announce = (session: AgentSession) =>
   act(() => hub.publish({ type: 'agent.session.updated', data: { sessionId: session.id } }));
 
+const type = async (text: string) => fireEvent.changeText(await field(), text);
+
 async function write(text: string) {
-  fireEvent.changeText(await field(), text);
+  await type(text);
   fireEvent.press(button('Send the message'));
+}
+
+async function unfold() {
+  fireEvent.press(await screen.findByRole('button', { name: /^Show them\./ }));
 }
 
 beforeEach(() => {
@@ -109,14 +115,18 @@ test('a message goes into the running turn, or after it when the owner says so',
     if (when === 'after_turn') list.items = [...list.items, queued(901, text)];
     return { queued: when === 'after_turn' };
   });
+  expect(screen.queryByRole('radio', { name: 'Now' })).toBeNull();
+  await type('Use the other port');
   expect(await choice('Now')).toBeChecked();
-  await write('Use the other port');
+  fireEvent.press(button('Send the message'));
   await waitFor(() => expect(sent()).toEqual([{ text: 'Use the other port' }]));
   await waitFor(async () => expect((await field()).props['value']).toBe(''));
+  await waitFor(() => expect(screen.queryByRole('radio', { name: 'Now' })).not.toBeOnTheScreen());
 
+  await type('Then write the tests');
   fireEvent.press(await choice('After this turn'));
   expect(await choice('After this turn')).toBeChecked();
-  await write('Then write the tests');
+  fireEvent.press(button('Send the message'));
   await waitFor(() =>
     expect(sent()[1]).toEqual({ text: 'Then write the tests', when: 'after_turn' }),
   );
@@ -144,9 +154,11 @@ test('queued messages stand in their order, apart from those for an absent compu
     ],
   };
   await openSession({ state: 'working' });
-  expect(await screen.findByText(several)).toBeOnTheScreen();
+  expect(await screen.findByText(several(2))).toBeOnTheScreen();
   expect(screen.getByText('Waits until desk is back, for at most 24 hours')).toBeOnTheScreen();
   expect(button('Take back: right away')).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: /^Edit: / })).toBeNull();
+  await unfold();
   const names = screen
     .getAllByRole('button', { name: /^Edit: / })
     .map(({ props }) => (props as { 'aria-label': string })['aria-label']);
@@ -160,7 +172,8 @@ test('a queued message can be sent now', async () => {
     list = { items: list.items.filter(({ id }) => !path.includes(id)) };
     return { queued: false };
   });
-  fireEvent.press(await screen.findByRole('button', { name: 'Send now: second' }));
+  await unfold();
+  fireEvent.press(button('Send now: second'));
   await waitFor(() => expect(screen.queryByText('second')).not.toBeOnTheScreen());
   expect(screen.getByText('first')).toBeOnTheScreen();
   expect(hub.countOf('post', sendPath)).toBe(1);
@@ -204,6 +217,15 @@ test.each([
   await openSession({ state: 'idle' });
   expect(await screen.findByText(reason)).toBeOnTheScreen();
   expect(screen.queryByText(one)).not.toBeOnTheScreen();
+});
+
+test('a queue that is held shows its messages, and can be folded', async () => {
+  list = { items: [queued(901, 'first'), queued(902, 'second')], held: 'stopped' };
+  await openSession({ state: 'idle' });
+  expect(await screen.findByRole('button', { name: 'Send now: first' })).toBeOnTheScreen();
+  fireEvent.press(button(/^Hide them\. Waits, because the turn was stopped/));
+  await waitFor(() => expect(screen.queryByText('second')).not.toBeOnTheScreen());
+  expect(screen.getByText(/because the turn was stopped/)).toBeOnTheScreen();
 });
 
 async function openEditor(name: string) {
@@ -288,9 +310,10 @@ test('an older computer says that it cannot queue, and gets the message now', as
   useWhenStore.setState({ wanted: 'after_turn' });
   await openSession();
   hub.answer('post', messagesPath, { queued: false });
+  await type('Go on');
   expect(await screen.findByText(/desk runs an older version of tsyn/)).toBeOnTheScreen();
   expect(await choice('Now')).toBeChecked();
-  await write('Go on');
+  fireEvent.press(button('Send the message'));
   await waitFor(() => expect(sent()).toEqual([{ text: 'Go on' }]));
 });
 
@@ -314,8 +337,9 @@ test('the next instruction can be queued beside the changes', async () => {
     list = { items: [queued(901, (body as AgentMessageInputBody).text)] };
     return { queued: true };
   });
+  await type('Now the tests');
   fireEvent.press(await choice('After this turn'));
-  await write('Now the tests');
+  fireEvent.press(button('Send the message'));
   expect(await screen.findByRole('button', { name: 'Edit: Now the tests' })).toBeOnTheScreen();
   expect(sent()).toEqual([{ text: 'Now the tests', when: 'after_turn' }]);
 });

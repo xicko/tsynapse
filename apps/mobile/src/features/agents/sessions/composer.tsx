@@ -82,7 +82,7 @@ export function Composer({ session, computer }: ComposerProps) {
         onTryAgain={attachments.tryAgain}
       />
       <CommentStrip comments={comments} onRemove={remove} />
-      <WhenChoice computer={computer} choice={choice} onLater={sendLater} />
+      <WhenChoice hasMessage={!blank} computer={computer} choice={choice} onLater={sendLater} />
       <YStack gap="$2" onLayout={onLayout}>
         <WithVoice voice={voice} tallest={tallestField}>
           <XStack gap="$2" items="flex-end" shrink={givesWay.early} minH={44}>
