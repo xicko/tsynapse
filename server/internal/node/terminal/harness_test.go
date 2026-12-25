@@ -279,14 +279,11 @@ func tail(text string) string {
 	return text[max(0, len(text)-400):]
 }
 
-const (
-	mostDroppedByTmux = 128 << 10
-	mostNeverRead     = 64 << 10
-)
+const mostNeverRead = 64 << 10
 
 var numberInALine = regexp.MustCompile(`\d{5,}`)
 
-func wantAll(t *testing.T, executor *Executor, got, want string, last int) {
+func wantAll(t *testing.T, executor *Executor, got, want string, inTime, last int) {
 	t.Helper()
 	if executor.keeper == nil || got == want {
 		wantSame(t, got, want)
@@ -296,10 +293,26 @@ func wantAll(t *testing.T, executor *Executor, got, want string, last int) {
 	for same < min(len(got), len(want)) && got[same] == want[same] {
 		same++
 	}
-	if missing := len(want) - same; missing > mostDroppedByTmux {
-		t.Fatalf("%d bytes are missing at the end", missing)
+	if same < inTime {
+		t.Fatalf("the output is wrong after %d bytes, and %d arrived before the reader was slow", same, inTime)
 	}
+	wantNoOtherGap(t, got[same:])
 	wantAlmostTheEnd(t, got, last, len(strconv.Itoa(last))+1)
+}
+
+func wantNoOtherGap(t *testing.T, afterTheGap string) {
+	t.Helper()
+	before := 0
+	for place, printed := range numberInALine.FindAllString(afterTheGap, -1) {
+		number, err := strconv.Atoi(printed)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if place > 1 && number != before+1 {
+			t.Fatalf("%d comes after %d", number, before)
+		}
+		before = number
+	}
 }
 
 func wantAlmostTheEnd(t *testing.T, got string, last, width int) {

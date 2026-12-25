@@ -20,13 +20,23 @@ const (
 )
 
 var (
-	outputLine = []byte("%output ")
+	outputLine = []byte("%extended-output ")
+	outputData = []byte(" : ")
+	pauseLine  = []byte("%pause ")
 	beginLine  = []byte("%begin ")
 	endLine    = []byte("%end ")
 	errorLine  = []byte("%error ")
 
 	errRefused = errors.New("tmux refused a command")
 )
+
+type fellBehind struct {
+	pane string
+}
+
+func (f fellBehind) Error() string {
+	return "tmux dropped the output of pane " + f.pane + ", because it waited too long"
+}
 
 type control struct {
 	client  *exec.Cmd
@@ -135,8 +145,11 @@ func (c *control) output() ([]byte, error) {
 			}
 			continue
 		}
+		if pane, isPaused := bytes.CutPrefix(line, pauseLine); isPaused {
+			return nil, fellBehind{pane: string(pane)}
+		}
 		if printed, isOutput := bytes.CutPrefix(line, outputLine); isOutput {
-			if _, data, isWhole := bytes.Cut(printed, []byte(" ")); isWhole {
+			if _, data, isWhole := bytes.Cut(printed, outputData); isWhole {
 				return unescaped(data), nil
 			}
 		}

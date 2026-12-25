@@ -21,6 +21,7 @@ const (
 
 	longestSocket = 100
 	linesKept     = 3000
+	waitsAtMost   = "pause-after=2"
 	startAttempts = 2
 	hubNote       = "@hub"
 	leftNote      = "@left"
@@ -158,7 +159,7 @@ func (k *Keeper) beginning(wanted Shell, names []string, mark string) []string {
 		{"set-option", "-g", "update-environment", strings.Join(names, " ")},
 		{"set-hook", "-g", "pane-died", `run-shell -b -C "detach-client -s '#{session_name}'"`},
 		slices.Concat([]string{
-			"new-session", "-P", "-F", mark + "#{pane_pid}", "-s", wanted.Name,
+			"new-session", "-f", waitsAtMost, "-P", "-F", mark + "#{pane_pid}", "-s", wanted.Name,
 			"-x", strconv.Itoa(int(wanted.Columns)), "-y", strconv.Itoa(int(wanted.Rows)),
 		}, k.launcher, []string{wanted.Path}, wanted.Arguments),
 		{"set-option", "-t", target, hubNote, wanted.Hub},
@@ -227,7 +228,7 @@ func (k *Keeper) TakeUp(ctx context.Context, name string) (found *KeptShell, sho
 }
 
 func (k *Keeper) attach(ctx context.Context, name string) (*control, paneScreen, error) {
-	program, arguments, err := k.server.command(ctx, "-C", "attach-session", "-t", exactly(name))
+	program, arguments, err := k.server.command(ctx, "-C", "attach-session", "-f", waitsAtMost, "-t", exactly(name))
 	if err != nil {
 		return nil, paneScreen{}, err
 	}

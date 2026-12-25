@@ -2,6 +2,7 @@ package tmux
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"strconv"
@@ -178,11 +179,26 @@ func (s *KeptShell) forward(from *control) {
 	defer from.wait()
 	for {
 		output, err := from.output()
+		output = s.questions.without(output)
+		var behind fellBehind
+		if errors.As(err, &behind) {
+			output, err = s.catchUp(from, behind.pane)
+		}
 		if err != nil {
 			return
 		}
-		s.print(s.questions.without(output))
+		s.print(output)
 	}
+}
+
+func (s *KeptShell) catchUp(from *control, pane string) ([]byte, error) {
+	from.tell("refresh-client -A " + quoted(pane+":continue"))
+	shown, err := from.look(s.name)
+	if err != nil {
+		return nil, err
+	}
+	s.questions.rest()
+	return append([]byte(startOver), shown.redrawn()...), nil
 }
 
 func (s *KeptShell) comeBack() bool {
