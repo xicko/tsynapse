@@ -32,8 +32,10 @@ current: generate
 
 generate:
 	$(SQLC) generate
-	go run ./cmd/tsyn openapi > ../packages/api/openapi.json
-	go run ./cmd/link-contract > internal/linkcontract/link.json
+	go run ./cmd/tsyn openapi > ../packages/api/openapi.json.new
+	mv ../packages/api/openapi.json.new ../packages/api/openapi.json
+	go run ./cmd/link-contract > internal/linkcontract/link.json.new
+	mv internal/linkcontract/link.json.new internal/linkcontract/link.json
 
 hub: export TSYN_ENV ?= development
 hub: export TSYN_DATABASE_URL ?= postgres://tsynapse:tsynapse@127.0.0.1:54820/tsynapse
