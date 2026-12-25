@@ -750,6 +750,15 @@ Steps that follow each other are one row (`sessions/timeline-rows.ts`). A row ha
 
 A helper is one row of its own (`features/agents/helpers`), with its newest step, the number of its steps and its time. The app asks for helpers that changed after the last `revision` it has, so a session with hundreds of helpers costs one small answer for each change. A press opens the page of the helper, which uses the same list, the same rows and the same way to load as the session. A prompt in it is drawn as a task from the agent, never as a message of the owner. The line at the end of the session says how many helpers work, also between two turns.
 
+What moves on the page of an agent is told by its data and stops by itself:
+
+- **One sign for a state.** `StateRing` in `packages/ui` turns while something works, closes when it ends and gets a check, a cross or a square in the same drawing. After a second and a half it is a plain picture.
+- **Words and numbers roll in their line** (`RollingText`). The new text is in the line at once, for a screen reader and for the layout. Only pictures of the old and the new words move above it.
+- **The line at the end** (`live/use-work.ts`) says what the agent does, from the state of the session, the live text and the newest step that runs. At the end of a turn it says how long the turn took, from the events of the turn. A session that ended before it was opened has no line.
+- **A row at the end opens its height only while you look** (`sessions/arrivals.ts`). Rows of a page that loads, and more than three rows at once, are drawn at once.
+- **An answered request** (`approvals/waiting-card.tsx`) can no longer be pressed from the moment the answer is known. It says what was decided and folds away. The next request is there at once.
+- **Nothing turns that nobody sees**: not in another tab or app, not outside of the screen, and not after the turn. With reduced motion only fades are left.
+
 While an agent works and there is something to send, buttons above the message field choose between "Now", "After this turn" and "Later…" (`features/agents/queue`, `features/later`). The device remembers the choice, and an agent that rests always gets a message at once. The queue is in a box above, in its order, with the reason when it does not go on. More than one message, or more than one planned prompt, is one line that opens (`folded-list.tsx`). A queue that is held is open by itself, because it waits for a press. A press on a message opens it to change its text and pictures. When it went out in the meantime, the changed text goes into the message field. A message that was removed can stay there as a draft too.
 
 Below the message field is a line with the model, the effort and the policy, and a ring for the room (`features/agents/steering`). After `/` and `@` a list opens above the field (`features/agents/suggestions`). It lies over the conversation, so nothing moves, and it takes only the space that the keyboard leaves. In a browser the field is a combobox while the list is open: the arrows, Enter, Tab and Escape belong to the list, and the shortcut to send still sends.
