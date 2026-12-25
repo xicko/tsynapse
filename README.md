@@ -139,4 +139,4 @@ pnpm --filter @tsynapse/mobile web    # the app in the browser
 
 ## license
 
-[MIT](LICENSE). the font, the logos and the server part of scrcpy [belong to others](THIRD_PARTY.md).
+[MIT](LICENSE). the font, the logos, the server part of scrcpy and the snapshot helper of agent-device [belong to others](THIRD_PARTY.md).

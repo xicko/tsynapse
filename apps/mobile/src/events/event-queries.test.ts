@@ -12,6 +12,7 @@ import { problemKeys } from '@/features/problems/keys';
 import { remoteKeys } from '@/features/remote/keys';
 import { settingsKeys } from '@/features/settings/keys';
 import { terminalKeys } from '@/features/terminals/keys';
+import { testPhoneKeys } from '@/features/test-phones/keys';
 import type { Page } from '@/queries/pages';
 
 import { forgetDeleted, staleQueries } from './event-queries';
@@ -59,6 +60,7 @@ const everyKey = {
   load: agentKeys.loadOf('desk'),
   loadLimits: agentKeys.loadLimits,
   terminals: terminalKeys.list,
+  testPhones: testPhoneKeys.list,
   backups: settingsKeys.backups,
   summaryApps: notificationKeys.summaryApps,
   problems: problemKeys.list,
@@ -109,6 +111,7 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   'agent.accounts.updated': ['accounts'],
   'agent.limits.updated': ['load', 'loadLimits'],
   'agent.project.updated': [...sessionLists, 'session', 'otherSession'],
+  'test-phones.updated': ['testPhones'],
   'backups.updated': ['backups'],
   'problem.updated': ['problems'],
   'terminals.updated': ['terminals'],

@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"os"
 	"slices"
 	"strings"
@@ -20,6 +21,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/xicko/tsynapse/server/internal/adb"
 	"github.com/xicko/tsynapse/server/internal/agents"
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -33,6 +35,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/nodes"
+	"github.com/xicko/tsynapse/server/internal/testphones"
 )
 
 const owner = "me@example.com"
@@ -107,8 +110,11 @@ func (s *system) serve(device identity.Caller) *httptest.Server {
 func (s *system) startHub() {
 	registry := nodelink.NewRegistry()
 	fixture := coretest.New(s.pool)
-	fixture.Devices.Items = []core.Device{{ID: "workshop", Name: "workshop.example.ts.net"}, {ID: "attic", Name: "attic.example.ts.net"}}
-	fixture.Dependencies.Config.TrustedNodes = config.TrustedNodes{nodelink.CapabilityAgent: {IDs: s.trusted}}
+	fixture.Devices.Items = []core.Device{
+		{ID: "workshop", Name: "workshop.example.ts.net"}, {ID: "attic", Name: "attic.example.ts.net"},
+		{ID: "phone", Name: "phone.example.ts.net", OS: "android", Online: true, Address: netip.MustParseAddr("100.64.0.7"), ADBPort: 5555},
+	}
+	fixture.Dependencies.Config.TrustedNodes = config.TrustedNodes{nodelink.CapabilityAgent: {IDs: s.trusted}, nodelink.CapabilityADB: {IDs: s.trusted}}
 	fixture.Dependencies.Nodes = registry
 	fixture.Dependencies.Logger = s.logger
 	fixture.Contents.Directory = s.folder
@@ -116,7 +122,11 @@ func (s *system) startHub() {
 	service := agents.New(fixture.Dependencies)
 	agents.AnswerWithin(service, s.window)
 	fixture.Dependencies.Prompts = service
-	modules := []core.Module{nodes.New(fixture.Dependencies, registry, []core.LinkModule{service}), service, jobs.New(fixture.Dependencies)}
+	computers := nodes.New(fixture.Dependencies, registry, []core.LinkModule{service})
+	phones := testphones.New(fixture.Dependencies, adb.New(fixture.Dependencies), service)
+	phones.UseGivers(computers)
+	service.UsePhones(phones)
+	modules := []core.Module{computers, service, jobs.New(fixture.Dependencies), phones}
 	ctx, cancel := context.WithCancel(context.Background())
 	var group sync.WaitGroup
 	for _, module := range modules {

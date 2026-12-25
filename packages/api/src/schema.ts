@@ -2053,6 +2053,58 @@ export interface paths {
     readonly patch: operations['change-terminal'];
     readonly trace?: never;
   };
+  readonly '/test-phones': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the phones that agents may use for tests, and which session uses one now */
+    readonly get: operations['list-test-phones'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/test-phones/{deviceId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    /** Let agents use a phone for tests, also before its rest is over */
+    readonly put: operations['allow-test-phone'];
+    readonly post?: never;
+    /** Let no agent use a phone any more, and end the use of it at once */
+    readonly delete: operations['forbid-test-phone'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/test-phones/{deviceId}/use': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    readonly post?: never;
+    /** Take a phone back from the agent that uses it. For 10 minutes no agent gets it */
+    readonly delete: operations['take-back-test-phone'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/tmux-sessions': {
     readonly parameters: {
       readonly query?: never;
@@ -4582,6 +4634,21 @@ export interface components {
       /** @description Absent on the last page */
       readonly nextCursor?: string;
     };
+    readonly PhoneUse: {
+      /** @description The computer on which the session runs */
+      readonly nodeId: string;
+      /** Format: uuid */
+      readonly sessionId: string;
+      /** Format: date-time */
+      readonly since: string;
+      /** @description The title of the session */
+      readonly title: string;
+      /**
+       * Format: date-time
+       * @description When the agent did the last thing on the phone
+       */
+      readonly usedAt: string;
+    };
     readonly Place: {
       /** @description Its address on that network */
       readonly address: string;
@@ -4972,6 +5039,26 @@ export interface components {
        */
       readonly others: number;
       readonly sessionId: string;
+    };
+    readonly TestPhone: {
+      /** Format: date-time */
+      readonly allowedAt: string;
+      /** @description The name of the device on which somebody marked it */
+      readonly allowedBy: string;
+      readonly deviceId: string;
+      /**
+       * Format: date-time
+       * @description Until then no agent gets the phone, because the owner took it back
+       */
+      readonly restsUntil?: string;
+      /** @description Missing while no agent uses the phone */
+      readonly use?: components['schemas']['PhoneUse'];
+    };
+    readonly TestPhoneList: {
+      /** @description The phones that agents may use for tests */
+      readonly items: readonly components['schemas']['TestPhone'][];
+      /** @description Why the calling device cannot mark a phone. Missing when it can */
+      readonly refusal?: string;
     };
     readonly TmuxAgent: {
       readonly directory?: string;
@@ -5442,6 +5529,7 @@ export type PageNotification = components['schemas']['PageNotification'];
 export type PageNotificationRule = components['schemas']['PageNotificationRule'];
 export type PageWaitingFile = components['schemas']['PageWaitingFile'];
 export type PageWithdrawnMessage = components['schemas']['PageWithdrawnMessage'];
+export type PhoneUse = components['schemas']['PhoneUse'];
 export type Place = components['schemas']['Place'];
 export type Power = components['schemas']['Power'];
 export type PowerChange = components['schemas']['PowerChange'];
@@ -5478,6 +5566,8 @@ export type Terminal = components['schemas']['Terminal'];
 export type TerminalFolderList = components['schemas']['TerminalFolderList'];
 export type TerminalList = components['schemas']['TerminalList'];
 export type TerminalTmux = components['schemas']['TerminalTmux'];
+export type TestPhone = components['schemas']['TestPhone'];
+export type TestPhoneList = components['schemas']['TestPhoneList'];
 export type TmuxAgent = components['schemas']['TmuxAgent'];
 export type TmuxChoice = components['schemas']['TmuxChoice'];
 export type TmuxSession = components['schemas']['TmuxSession'];
@@ -10146,6 +10236,122 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['Terminal'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-test-phones': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['TestPhoneList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'allow-test-phone': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'forbid-test-phone': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'take-back-test-phone': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

@@ -65,6 +65,7 @@ func (r *recordedEvents) Publish(eventType events.Type, data any) {
 
 type phoneTest struct {
 	humatest.TestAPI
+	service *Service
 	phone   *adbtest.Phone
 	fixture *coretest.Fixture
 	events  *recordedEvents
@@ -88,6 +89,7 @@ func servePhone(t *testing.T, adbPath string) *phoneTest {
 	dependencies.Nodes = executorNodes{handlers: executor.Handlers(nil), logger: logger}
 	service := New(dependencies)
 	service.permissions = newPermissions(&rememberedGrants{})
+	test.service = service
 	test.TestAPI = coretest.Serve(t, service, coretest.Caller)
 	return test
 }

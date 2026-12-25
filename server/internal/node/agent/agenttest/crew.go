@@ -5,6 +5,7 @@ package agenttest
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"os"
 	"slices"
@@ -85,15 +86,20 @@ func useCrew(actor actor, wanted string) {
 		actor.tell("refused: " + err.Error())
 		return
 	}
-	text, isText := result.Content[0].(*mcp.TextContent)
-	switch {
-	case !isText:
-		actor.tell("the answer is no text")
-	case result.IsError:
-		actor.tell("failed: " + text.Text)
-	default:
-		actor.tell("answered: " + text.Text)
+	told := make([]string, 0, len(result.Content))
+	for _, content := range result.Content {
+		switch content := content.(type) {
+		case *mcp.TextContent:
+			told = append(told, content.Text)
+		case *mcp.ImageContent:
+			told = append(told, fmt.Sprintf("[%s of %d bytes]", content.MIMEType, len(content.Data)))
+		}
 	}
+	outcome := "answered: "
+	if result.IsError {
+		outcome = "failed: "
+	}
+	actor.tell(outcome + strings.Join(told, "\n"))
 }
 
 func crewTools(ctx context.Context, session *mcp.ClientSession) string {

@@ -40,6 +40,22 @@ shell)
   fi
   PATH="$tools:$PATH" exec sh -c "$*"
   ;;
+exec-out)
+  shift
+  if [ "$*" = "screencap -p" ] && [ -f "$FAKE_PHONE/screen.png" ]; then
+    cat "$FAKE_PHONE/screen.png"
+  fi
+  ;;
+install)
+  for file; do :; done
+  if [ -f "$FAKE_PHONE/install-failure" ]; then
+    cat "$FAKE_PHONE/install-failure"
+    exit 1
+  fi
+  cat "$file" >"$FAKE_PHONE/helper"
+  echo "Performing Streamed Install"
+  echo "Success"
+  ;;
 logcat)
   echo "$$" >"$FAKE_PHONE/logcat"
   line=0

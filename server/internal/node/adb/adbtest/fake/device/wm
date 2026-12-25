@@ -1,3 +1,9 @@
 #!/bin/sh
+if [ "$1" = dismiss-keyguard ]; then
+  if [ -f "$FAKE_PHONE/keyguard-after-dismiss" ]; then
+    mv "$FAKE_PHONE/keyguard-after-dismiss" "$FAKE_PHONE/keyguard"
+  fi
+  exit
+fi
 echo "Physical size: 1440x3200"
 echo "Override size: 1080x2400"

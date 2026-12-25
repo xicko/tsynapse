@@ -1,4 +1,14 @@
 #!/bin/sh
+if [ "$1" = instrument ]; then
+  if [ -f "$FAKE_PHONE/helper" ]; then
+    cat "$FAKE_PHONE/tree"
+  else
+    echo "INSTRUMENTATION_STATUS: Error=Unable to find instrumentation info for: ComponentInfo{helper}"
+    echo "INSTRUMENTATION_STATUS_CODE: -1"
+    exit 1
+  fi
+  exit
+fi
 echo "am $*" >>"$FAKE_PHONE/started"
 if [ -f "$FAKE_PHONE/start-failure" ]; then
   echo "Error: Activity class does not exist."

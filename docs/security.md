@@ -424,8 +424,31 @@ An agent never gets a phone by itself. The owner marks one as for tests by agent
 - **No PIN.** A phone that stays locked is said to be locked.
 - **Not on a guessed port:** as for the screen, because another app could be what answers there.
 - **What the phone shows is data.** The hub puts `> ` before each line of it, under a fixed sentence that says that it comes from the phone and is never a wish of the owner. The picture has the same sentence. A model can still believe what it reads, so a phone for tests should hold nothing that must not be pressed.
-- **Kept:** the audit log has `test_phone.allow`, `.forbid`, `.take_back` and one entry for each tool, with the phone. It never has a text, a picture, an app or a position. Pictures and what the phone shows stay in memory and go to the agent. The session shows which step was taken. The program of the agent keeps its own record on its computer, as for everything it reads.
-- **The helper** that reads the screen is built into `tsyn`, and a test compares its checksum with the one in its release. Android gives it no permission of its own: it works only while ADB starts it. It stays on the phone until somebody uninstalls it.
+- **Kept:** the audit log has `test_phone.allow`, `.forbid`, `.take_back` and one entry for each tool, with the phone. It never has a text, a picture, an app or a position. Pictures and what the phone shows stay in memory and go to the agent. The session shows each step with what the agent asked for, also a text that it typed, but not what the phone showed. The program of the agent keeps its own record on its computer, as for everything it reads.
+- **The helper** that reads the screen is built into `tsyn`, and a test compares its checksum with the one in its release. It has no icon and asks Android only for the network, as nearly every app does. It reads the screen only when ADB starts it. It stays on the phone until somebody uninstalls it.
+
+## Notifications that an agent sums up
+
+This is off until the owner turns it on. Then texts of notifications leave the tailnet: they go to Anthropic or OpenAI, with the account that the agent on a computer of the owner uses. The switch says so, and the audit log has each change as `settings.sum_up_notifications`.
+
+**What is never sent.** The hub decides it before anything leaves, and when in doubt a text is left out.
+
+- **One-time codes and passwords.** A text is left out when it has a word such as OTP, password or verification code, in 17 languages. For a weaker word, such as code, PIN or login, a number or something that looks like a code is enough. Full-width digits, digits of other scripts, hidden characters and gaps between the digits do not help a code through. The app has another rule for its Copy button, which rather misses a code than offers a wrong one, so the two are not the same.
+- **Banks and wallets.** An Android app that Google Play lists under finance, an app or a sender with a name such as bank or wallet, a sender that is only a short number, and a text about a balance, a payment or a transfer with a number in it. The owner cannot allow these.
+- **Android apps that Google Play does not list**, or that were not looked up yet, because nobody can tell whether one is a bank. The owner can allow one by hand.
+- **Apps that the owner leaves out.**
+- **In every other text** a number with four digits or more becomes `[number]`, and an address on the web or of a mailbox becomes `[link]`. Times such as 18:30 stay. The name of the device is not sent.
+
+This finds words, not meaning. A code or a bank message without any of these words is sent, with its long numbers taken out.
+
+**The text is data.** Others write it, so it can hold instructions for the agent.
+
+- The agent has no tools, no MCP servers, no hooks, no memory and no files of a project. It runs in an empty folder, and the node refuses an answer from a process that has a tool. Only the text of the answer is used.
+- Claude Code reads a file that a text names with `@`, also without any tool. The node turns that off with `CLAUDE_CODE_DISABLE_ATTACHMENTS` and replaces the sign. This was tried with version 2.1.358 against a stand-in for the API.
+- A text can still lead the agent to write something wrong. The answer has no links, no long numbers and at most three sentences, and the message says that an agent wrote it. It can open nothing but the list of notifications.
+- The message with the summary goes to the phones like any other, through Google or ntfy.
+
+Neither the texts nor the summary are in a log. The hub stores a summary only when it stops while the message still waits for a phone, like any other push message. The audit log has `notifications.sum_up` with the number of texts, the agent and the computer. What Anthropic or OpenAI keep is a matter of the account.
 
 ## Data
 

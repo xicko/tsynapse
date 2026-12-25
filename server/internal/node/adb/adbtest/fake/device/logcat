@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "logcat $*" >>"$FAKE_PHONE/started"
+cat "$FAKE_PHONE/log"

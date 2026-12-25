@@ -13,6 +13,7 @@ import { problemKeys } from '@/features/problems/keys';
 import { remoteKeys } from '@/features/remote/keys';
 import { settingsKeys } from '@/features/settings/keys';
 import { terminalKeys } from '@/features/terminals/keys';
+import { testPhoneKeys } from '@/features/test-phones/keys';
 import { withoutItem } from '@/queries/pages';
 
 const listsOfFiles = [fileKeys.lists, fileKeys.groups, fileKeys.contents];
@@ -97,6 +98,8 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
       return [agentKeys.accounts];
     case 'agent.limits.updated':
       return [agentKeys.loadLimits, agentKeys.load];
+    case 'test-phones.updated':
+      return [testPhoneKeys.list];
     case 'backups.updated':
       return [settingsKeys.backups];
     case 'problem.updated':

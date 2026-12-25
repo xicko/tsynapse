@@ -6,8 +6,9 @@ tsynapse is under the [MIT license](LICENSE). These parts of the repository belo
 | --- | --- | --- |
 | [Inter](https://github.com/rsms/inter) 4.1, a typeface | `packages/ui/assets/fonts` | [SIL Open Font License 1.1](packages/ui/assets/fonts/LICENSE) |
 | The server part of [scrcpy](https://github.com/Genymobile/scrcpy) 5.2, unchanged | `server/internal/node/screen/scrcpy` | [Apache License 2.0](server/internal/node/screen/scrcpy/LICENSE) |
+| The snapshot helper of [agent-device](https://github.com/callstack/agent-device) 0.22.14, unchanged | `server/internal/node/adb/look/helper` | [MIT license](server/internal/node/adb/look/helper/LICENSE) |
 
-`tsyn licenses` prints the license of scrcpy, because every `tsyn` contains it.
+`tsyn licenses` prints the licenses of scrcpy and of the helper, because every `tsyn` contains them.
 
 ## Logos
 
