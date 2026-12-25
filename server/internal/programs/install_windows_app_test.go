@@ -39,15 +39,21 @@ func newWindowsFolders(t *testing.T) windowsFolders {
 
 func (f windowsFolders) install(t *testing.T, directory, options string) (output string, machine windowsComputer) {
 	t.Helper()
+	machine = newWindowsComputer(t)
+	output = f.installOn(t, machine, directory, options)
+	machine.wantClean(t)
+	return output, machine
+}
+
+func (f windowsFolders) installOn(t *testing.T, machine windowsComputer, directory, options string) string {
+	t.Helper()
 	server := httptest.NewServer(serveFrom(t, directory))
 	defer server.Close()
-	machine = newWindowsComputer(t)
 	output, err := machine.install(t, download(t, server, "/install.ps1"), options, "LOCALAPPDATA="+f.settings, "APPDATA="+f.settings)
 	if err != nil {
 		t.Fatalf("%v: %s", err, output)
 	}
-	machine.wantClean(t)
-	return output, machine
+	return output
 }
 
 func (f windowsFolders) installed(t *testing.T) string {
@@ -66,7 +72,7 @@ func TestAWindowsComputerGetsTheAppWithTheSameCommand(t *testing.T) {
 		options string
 		want    string
 	}{
-		"the app":               {[]ReleasedApp{macApp("amd64", "12.0"), windowsApp("arm64"), windowsApp("amd64")}, "", "/S /NS"},
+		"the app":               {[]ReleasedApp{macApp("amd64", "12.0"), windowsApp("arm64"), windowsApp("amd64")}, "", "/S"},
 		"without the app":       {[]ReleasedApp{windowsApp("amd64")}, "--without-app", ""},
 		"another processor":     {[]ReleasedApp{windowsApp("arm64")}, "", ""},
 		"no app in the release": {nil, "", ""},
@@ -87,6 +93,20 @@ func TestAWindowsComputerGetsTheAppWithTheSameCommand(t *testing.T) {
 				t.Fatalf("ran %q", ran)
 			}
 		})
+	}
+}
+
+func TestAnIconThatWasOnTheDesktopStays(t *testing.T) {
+	t.Parallel()
+	folders, machine := newWindowsFolders(t), newWindowsComputer(t)
+	if err := os.Mkdir(filepath.Dir(machine.desktopIcon()), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	write(t, machine.desktopIcon(), []byte("mine"), 0o600)
+	directory, _ := releaseWithApps(t, []ReleasedApp{windowsApp("amd64")})
+	output := folders.installOn(t, machine, directory, "")
+	if _, err := os.Stat(machine.desktopIcon()); err != nil || folders.installed(t) != "/S" {
+		t.Fatalf("%v: %s", err, output)
 	}
 }
 

@@ -65,11 +65,18 @@ function Install-App {
   Write-Host 'tsynapse: downloading the app'
   $setup = Join-Path $Folder 'tsynapse-setup.exe'
   Save-Checked -Chosen $Chosen -Path $setup
-  $run = Start-Process -FilePath $setup -ArgumentList '/S', '/NS' -Wait -PassThru
+  $icon = Get-DesktopIcon
+  $had_icon = Test-Path $icon
+  $run = Start-Process -FilePath $setup -ArgumentList '/S' -Wait -PassThru
   if ($run.ExitCode -ne 0 -or -not (Test-Path $app)) { throw 'tsynapse: the app was not installed' }
+  if (-not $had_icon -and (Test-Path $icon)) { Remove-Item -Path $icon }
   $entry = Get-StartMenuEntry
   if (Test-Path $entry) { Remove-Item -Path $entry }
   Write-Host 'tsynapse: the app is installed, open tsynapse in the Start menu'
+}
+
+function Get-DesktopIcon {
+  Join-Path ([Environment]::GetFolderPath('DesktopDirectory', 'DoNotVerify')) 'tsynapse.lnk'
 }
 
 function Find-Edge {

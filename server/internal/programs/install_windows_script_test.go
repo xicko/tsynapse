@@ -46,6 +46,7 @@ func (c windowsComputer) install(t *testing.T, script, options string, variables
 	command := exec.CommandContext(t.Context(), c.shell, "-NoProfile", "-NonInteractive", "-Command", line)
 	command.Env = append([]string{
 		"HOME=" + c.home,
+		"CFFIXED_USER_HOME=" + c.home,
 		"TMPDIR=" + c.temporary,
 		"XDG_CACHE_HOME=" + t.TempDir(),
 		"XDG_DATA_HOME=" + t.TempDir(),
@@ -58,8 +59,15 @@ func (c windowsComputer) install(t *testing.T, script, options string, variables
 	return string(output), err
 }
 
+func (c windowsComputer) desktopIcon() string {
+	return filepath.Join(c.home, "Desktop", "tsynapse.lnk")
+}
+
 func (c windowsComputer) wantClean(t *testing.T) {
 	t.Helper()
+	if err := os.Remove(filepath.Dir(c.desktopIcon())); err != nil && !os.IsNotExist(err) {
+		t.Errorf("the desktop is not empty: %v", err)
+	}
 	c.computer.wantClean(t)
 	if left, err := filepath.Glob(filepath.Join(c.temporary, "tsynapse-*")); err != nil || len(left) > 0 {
 		t.Errorf("left behind: %q, %v", left, err)
