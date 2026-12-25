@@ -936,6 +936,9 @@
           "tool": {
             "type": "string"
           },
+          "unknown": {
+            "$ref": "#/components/schemas/AgentUnknown"
+          },
           "waitsUntil": {
             "format": "date-time",
             "type": "string"
@@ -2141,6 +2144,44 @@
         },
         "required": [
           "sessionId"
+        ],
+        "type": "object"
+      },
+      "AgentUnknown": {
+        "additionalProperties": true,
+        "properties": {
+          "kinds": {
+            "items": {
+              "$ref": "#/components/schemas/AgentUnknownKind"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kinds"
+        ],
+        "type": "object"
+      },
+      "AgentUnknownKind": {
+        "additionalProperties": true,
+        "properties": {
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "count"
         ],
         "type": "object"
       },

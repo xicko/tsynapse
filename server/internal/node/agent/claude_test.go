@@ -162,6 +162,12 @@ func (n *notedReport) helper(id string, told nodelink.AgentHelper, text, reason 
 func (n *notedReport) helperSays(id, text string) {
 	n.noted = append(n.noted, "helper "+id+" says "+text)
 }
+func (n *notedReport) madeBy(string) {}
+func (n *notedReport) meets(known []string, kind, prefix string) {
+	if !slices.Contains(known, kind) {
+		n.noted = append(n.noted, "unknown "+prefix+kind)
+	}
+}
 func (n *notedReport) problem(text string)     { n.noted = append(n.noted, "problem "+text) }
 func (n *notedReport) resumeWith(token string) { n.noted = append(n.noted, "resume "+token) }
 func (n *notedReport) working()                { n.noted = append(n.noted, "working") }

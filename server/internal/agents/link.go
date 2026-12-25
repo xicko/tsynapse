@@ -100,6 +100,9 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 			return err
 		}
 	}
+	if err := c.countUnknown(ctx, event.Unknown); err != nil {
+		return err
+	}
 	if event.Kind == kindState {
 		if !current {
 			return nil

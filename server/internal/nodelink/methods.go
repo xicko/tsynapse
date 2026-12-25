@@ -481,6 +481,8 @@ type AgentEvent struct {
 	Helper   *AgentHelper `json:"helper,omitempty"`
 
 	Place *AgentAnswerPlace `json:"place,omitempty"`
+
+	Unknown *AgentUnknown `json:"unknown,omitempty"`
 }
 
 type AgentEvents struct {

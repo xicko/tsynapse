@@ -278,6 +278,36 @@ func (q *Queries) CountAgentProjectSessions(ctx context.Context, ids []uuid.UUID
 	return items, nil
 }
 
+const countUnknownAgentMessages = `-- name: CountUnknownAgentMessages :exec
+INSERT INTO agent_unknown_messages AS known (node_id, provider, kind, version, count, first_at, last_at)
+VALUES ($1, $2, $3, $4, $5, $6, $6)
+ON CONFLICT (node_id, provider, kind) DO UPDATE SET
+    version = CASE WHEN excluded.version = '' THEN known.version ELSE excluded.version END,
+    count = known.count + excluded.count,
+    last_at = greatest(known.last_at, excluded.last_at)
+`
+
+type CountUnknownAgentMessagesParams struct {
+	NodeID   string
+	Provider string
+	Kind     string
+	Version  string
+	Count    int64
+	Now      time.Time
+}
+
+func (q *Queries) CountUnknownAgentMessages(ctx context.Context, arg CountUnknownAgentMessagesParams) error {
+	_, err := q.db.Exec(ctx, countUnknownAgentMessages,
+		arg.NodeID,
+		arg.Provider,
+		arg.Kind,
+		arg.Version,
+		arg.Count,
+		arg.Now,
+	)
+	return err
+}
+
 const countWaitingAgentProjects = `-- name: CountWaitingAgentProjects :many
 SELECT session.project_id::uuid AS project_id, count(*) AS waiting
 FROM agent_approvals AS approval
@@ -1222,6 +1252,15 @@ DELETE FROM agent_messages WHERE id = $1
 
 func (q *Queries) ForgetAgentMessage(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, forgetAgentMessage, id)
+	return err
+}
+
+const forgetUnknownAgentMessages = `-- name: ForgetUnknownAgentMessages :exec
+DELETE FROM agent_unknown_messages WHERE last_at < $1
+`
+
+func (q *Queries) ForgetUnknownAgentMessages(ctx context.Context, before time.Time) error {
+	_, err := q.db.Exec(ctx, forgetUnknownAgentMessages, before)
 	return err
 }
 
@@ -4187,6 +4226,40 @@ func (q *Queries) ListSessionsWithWaitingMessages(ctx context.Context, tooOld ti
 	for rows.Next() {
 		var i ListSessionsWithWaitingMessagesRow
 		if err := rows.Scan(&i.SessionID, &i.NodeID, &i.Outlived); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUnknownAgentMessages = `-- name: ListUnknownAgentMessages :many
+SELECT node_id, provider, kind, version, count, first_at, last_at FROM agent_unknown_messages
+WHERE last_at >= $1
+ORDER BY provider, node_id, kind
+`
+
+func (q *Queries) ListUnknownAgentMessages(ctx context.Context, since time.Time) ([]AgentUnknownMessage, error) {
+	rows, err := q.db.Query(ctx, listUnknownAgentMessages, since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentUnknownMessage{}
+	for rows.Next() {
+		var i AgentUnknownMessage
+		if err := rows.Scan(
+			&i.NodeID,
+			&i.Provider,
+			&i.Kind,
+			&i.Version,
+			&i.Count,
+			&i.FirstAt,
+			&i.LastAt,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

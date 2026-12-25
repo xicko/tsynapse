@@ -235,3 +235,13 @@ type AgentSession struct {
 	ForkedFrom        *uuid.UUID
 	ForkedAt          int64
 }
+
+type AgentUnknownMessage struct {
+	NodeID   string
+	Provider string
+	Kind     string
+	Version  string
+	Count    int64
+	FirstAt  time.Time
+	LastAt   time.Time
+}

@@ -100,6 +100,7 @@ type session struct {
 	haltTimer    *pausable
 	stopping     chan struct{}
 	turn         context.Context
+	unknown      unknownKinds
 	withdraw     context.CancelFunc
 }
 
@@ -258,7 +259,7 @@ func (s *session) conclude(process *process) {
 		}
 	}
 	if ending == stateStopped || ending == stateFailed {
-		s.add(nodelink.AgentEvent{Kind: "state", State: ending, Detail: reason, Interrupted: s.interrupted}, true)
+		s.add(nodelink.AgentEvent{Kind: "state", State: ending, Detail: reason, Interrupted: s.interrupted, Unknown: s.unknown.take()}, true)
 	}
 	s.logger.Info("an agent ended", "session", s.id, "run", s.run, "state", ending)
 }
@@ -370,6 +371,7 @@ func (s *session) enter(state string) {
 	if state == stateIdle {
 		s.rest(&event)
 		s.tellPlace(&event)
+		event.Unknown = s.unknown.take()
 		s.live.Clear()
 	}
 	s.add(event, true)

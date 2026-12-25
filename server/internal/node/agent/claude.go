@@ -172,6 +172,7 @@ type claudeEvent struct {
 	Subtype   string          `json:"subtype"`
 	SessionID string          `json:"session_id"`
 	State     string          `json:"state"`
+	Version   string          `json:"claude_code_version"`
 	Parent    *string         `json:"parent_tool_use_id"`
 	Message   json.RawMessage `json:"message"`
 	Told      json.RawMessage `json:"tool_use_result"`
@@ -179,6 +180,13 @@ type claudeEvent struct {
 	AgentID     string `json:"agent_id"`
 	Kind        string `json:"subagent_type"`
 	Description string `json:"task_description"`
+}
+
+func (e claudeEvent) kind() string {
+	if e.Type == "system" {
+		return e.Type + "/" + e.Subtype
+	}
+	return e.Type
 }
 
 func (e claudeEvent) helper() string {
@@ -219,8 +227,13 @@ type claudeBlock struct {
 func (c *claudeConversation) receive(line []byte) {
 	var event claudeEvent
 	if json.Unmarshal(line, &event) != nil {
+		cannotRead(c.report, line)
 		return
 	}
+	if event.Version != "" {
+		c.report.madeBy(event.Version)
+	}
+	c.report.meets(knownClaudeMessages, event.kind(), "")
 	switch event.Type {
 	case "stream_event":
 		c.drafts.stream(line)

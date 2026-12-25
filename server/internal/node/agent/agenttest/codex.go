@@ -102,6 +102,10 @@ func (c *fakeCodex) emit(message map[string]any) {
 	must(err)
 }
 
+func (c *fakeCodex) invent(kind string) {
+	c.send(map[string]any{"method": kind, "params": map[string]any{"threadId": c.threadID}})
+}
+
 func (c *fakeCodex) send(message map[string]any) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
@@ -123,7 +127,7 @@ func (c *fakeCodex) take(frame codexFrame) {
 		}
 	case "initialize":
 		c.planning.experimental = params.Capabilities.Experimental
-		c.emit(map[string]any{"id": frame.ID, "result": map[string]any{"userAgent": "fake"}})
+		c.emit(map[string]any{"id": frame.ID, "result": map[string]any{"userAgent": "tsyn/" + CodexVersion + " (Linux)"}})
 	case "initialized":
 	case "account/read":
 		c.emit(map[string]any{"id": frame.ID, "result": codexAccount()})

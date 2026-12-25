@@ -238,6 +238,10 @@ func (c *fakeClaude) emit(message map[string]any) {
 	must(err)
 }
 
+func (c *fakeClaude) invent(kind string) {
+	c.emit(map[string]any{"type": "system", "subtype": kind})
+}
+
 func (c *fakeClaude) turn(message claudeUserMessage) {
 	c.answered = []string{message.UUID}
 	c.ended = false

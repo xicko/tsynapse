@@ -40,6 +40,10 @@ type interruptible interface {
 	interrupt(command string)
 }
 
+type inventor interface {
+	invent(kind string)
+}
+
 var defiant atomic.Bool
 
 func perform(actor actor, script string) {
@@ -128,6 +132,12 @@ func perform(actor actor, script string) {
 			for number := range count {
 				actor.tell("message " + strconv.Itoa(number+1))
 			}
+		case "emits":
+			inventive, able := actor.(inventor)
+			if !able {
+				must(errors.New("this agent has no messages of its own"))
+			}
+			inventive.invent(rest)
 		case "variables":
 			actor.say(strings.Join(variableNames(), " "))
 		case "arguments":

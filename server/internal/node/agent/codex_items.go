@@ -69,6 +69,7 @@ func (c *codexConversation) itemCompleted(encoded json.RawMessage, helper string
 		return
 	}
 	report := c.run.report
+	report.meets(knownCodexItems, item.Type, "item/")
 	ends := func(used step, done stepResult) {
 		used.helper = helper
 		report.result(used, done)
@@ -200,6 +201,7 @@ func (c *codexConversation) request(message codexMessage) {
 		c.run.report.problem("a tool server asked a question, which is always declined")
 		c.respond(message.ID, map[string]any{"action": "decline", "content": nil})
 	default:
+		c.run.report.meets(knownCodexRequests, message.Method, "")
 		c.refuse(message.ID)
 	}
 }

@@ -983,3 +983,19 @@ ORDER BY id;
 
 -- name: GetLastWordOfOwner :one
 SELECT max(at)::timestamptz AS at FROM agent_events WHERE session_id = $1 AND kind = 'prompt' AND detail = '' HAVING max(at) IS NOT NULL;
+
+-- name: CountUnknownAgentMessages :exec
+INSERT INTO agent_unknown_messages AS known (node_id, provider, kind, version, count, first_at, last_at)
+VALUES ($1, $2, $3, $4, $5, sqlc.arg('now'), sqlc.arg('now'))
+ON CONFLICT (node_id, provider, kind) DO UPDATE SET
+    version = CASE WHEN excluded.version = '' THEN known.version ELSE excluded.version END,
+    count = known.count + excluded.count,
+    last_at = greatest(known.last_at, excluded.last_at);
+
+-- name: ForgetUnknownAgentMessages :exec
+DELETE FROM agent_unknown_messages WHERE last_at < sqlc.arg('before');
+
+-- name: ListUnknownAgentMessages :many
+SELECT * FROM agent_unknown_messages
+WHERE last_at >= sqlc.arg('since')
+ORDER BY provider, node_id, kind;

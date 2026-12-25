@@ -111,6 +111,8 @@ type reporter interface {
 	tasks(told nodelink.AgentTasks)
 	helper(id string, told nodelink.AgentHelper, text, reason string)
 	helperSays(id, text string)
+	madeBy(program string)
+	meets(known []string, kind, prefix string)
 }
 
 func (r run) choices() choices {

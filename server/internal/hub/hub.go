@@ -121,7 +121,7 @@ func (h *Hub) buildModules() []core.Module {
 	backupsService.UseTrust(nodesService)
 	testPhonesService.UseGivers(nodesService)
 	h.care = care.New(dependencies, slices.Concat(
-		devicesService.Checks(), nodesService.Checks(), filesService.Checks(), pushService.Checks(), backupsService.Checks(),
+		devicesService.Checks(), nodesService.Checks(), filesService.Checks(), pushService.Checks(), backupsService.Checks(), agentsService.Checks(),
 	))
 	h.heard = devicesService.Heard
 

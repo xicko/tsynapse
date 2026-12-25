@@ -154,10 +154,16 @@ func (c *codexConversation) call(method string, params any, reply codexReply) {
 	}
 }
 
-func (c *codexConversation) initialized(_ json.RawMessage, failure error) {
+func (c *codexConversation) initialized(result json.RawMessage, failure error) {
 	if failure != nil {
 		c.run.report.fail("codex did not start: " + failure.Error())
 		return
+	}
+	var program struct {
+		Name string `json:"userAgent"`
+	}
+	if json.Unmarshal(result, &program) == nil {
+		c.run.report.madeBy(program.Name)
 	}
 	if err := c.write(map[string]any{"method": "initialized", "params": struct{}{}}); err != nil {
 		return
@@ -338,13 +344,17 @@ func (c *codexConversation) rest() {
 func (c *codexConversation) receive(line []byte) {
 	var message codexMessage
 	if json.Unmarshal(line, &message) != nil {
+		cannotRead(c.run.report, line)
 		return
 	}
 	switch {
 	case message.Method != "" && len(message.ID) > 0:
 		c.request(message)
 	case message.Method != "":
+		c.run.report.meets(knownCodexMessages, message.Method, "")
 		c.notice(message)
+	case len(message.ID) == 0:
+		c.run.report.meets(nil, "", "")
 	default:
 		c.answered(message)
 	}
