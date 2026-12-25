@@ -1,6 +1,7 @@
 package jobs
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"net/http"
@@ -28,19 +29,22 @@ type agentsStandIn struct {
 	gone      bool
 	failure   error
 	result    core.PromptState
+	standing  string
 	sent      []core.ScheduledPrompt
 	calledOff []string
 	known     map[uuid.UUID]core.PromptProgress
 }
 
-func (a *agentsStandIn) CheckPrompt(_ context.Context, wanted core.ScheduledPrompt) (string, error) {
+func (a *agentsStandIn) CheckPrompt(_ context.Context, wanted core.ScheduledPrompt) (core.CheckedPrompt, error) {
 	if wanted.SessionID != "" && wanted.SessionID != knownSession {
-		return "", &core.RefusedPrompt{Field: "sessionId", Reason: "there is no such session"}
+		return core.CheckedPrompt{}, &core.RefusedPrompt{Field: "sessionId", Reason: "there is no such session"}
 	}
 	if wanted.SessionID != "" {
-		return "Tidy up", nil
+		return core.CheckedPrompt{About: "Tidy up"}, nil
 	}
-	return "claude in app", nil
+	a.mutex.Lock()
+	defer a.mutex.Unlock()
+	return core.CheckedPrompt{About: "claude in app", ApprovalPolicy: cmp.Or(wanted.ApprovalPolicy, a.standing, "ask")}, nil
 }
 
 func (a *agentsStandIn) DeliverPrompt(_ context.Context, wanted core.ScheduledPrompt) (core.PromptProgress, error) {

@@ -45,12 +45,15 @@ const (
 	failedReason   = "the agent failed"
 )
 
-var policies = []string{"read_only", "ask", "edit"}
-
-func (s *Service) CheckPrompt(ctx context.Context, wanted core.ScheduledPrompt) (about string, err error) {
+func (s *Service) CheckPrompt(ctx context.Context, wanted core.ScheduledPrompt) (core.CheckedPrompt, error) {
 	if wanted.SessionID == "" {
-		return titleFor("", wanted.Provider, wanted.Directory), checkNewSession(wanted)
+		return s.checkNewSession(ctx, wanted)
 	}
+	about, err := s.checkSession(ctx, wanted)
+	return core.CheckedPrompt{About: about}, err
+}
+
+func (s *Service) checkSession(ctx context.Context, wanted core.ScheduledPrompt) (title string, err error) {
 	sessionID, err := uuid.Parse(wanted.SessionID)
 	if err != nil {
 		return "", &core.RefusedPrompt{Field: "sessionId", Reason: "there is no such session"}
@@ -69,23 +72,24 @@ func (s *Service) CheckPrompt(ctx context.Context, wanted core.ScheduledPrompt) 
 	return session.Title, nil
 }
 
-func checkNewSession(wanted core.ScheduledPrompt) error {
+func (s *Service) checkNewSession(ctx context.Context, wanted core.ScheduledPrompt) (core.CheckedPrompt, error) {
 	for _, needed := range []struct{ field, value, reason string }{
 		{"nodeId", wanted.NodeID, "expected a computer"},
 		{"provider", wanted.Provider, "expected an agent, such as claude or codex"},
 		{"directory", wanted.Directory, "expected a folder"},
 	} {
 		if strings.TrimSpace(needed.value) == "" {
-			return &core.RefusedPrompt{Field: needed.field, Reason: needed.reason}
+			return core.CheckedPrompt{}, &core.RefusedPrompt{Field: needed.field, Reason: needed.reason}
 		}
 	}
-	if !slices.Contains(policies, wanted.ApprovalPolicy) {
-		return &core.RefusedPrompt{Field: "approvalPolicy", Reason: "expected one of " + strings.Join(policies, ", ")}
+	policy := s.policiesFor(ctx, order{policy: wanted.ApprovalPolicy, targets: []AgentTarget{{NodeID: wanted.NodeID, Provider: wanted.Provider}}})[0]
+	if !slices.Contains(policiesByReach, policy) {
+		return core.CheckedPrompt{}, &core.RefusedPrompt{Field: "approvalPolicy", Reason: "expected one of " + strings.Join(policiesByReach, ", ")}
 	}
-	if wanted.PlanFirst && wanted.ApprovalPolicy == readOnlyPolicy {
-		return &core.RefusedPrompt{Field: "planFirst", Reason: errNothingToPlan.Error()}
+	if wanted.PlanFirst && policy == readOnlyPolicy {
+		return core.CheckedPrompt{}, &core.RefusedPrompt{Field: "planFirst", Reason: errNothingToPlan.Error()}
 	}
-	return nil
+	return core.CheckedPrompt{About: titleFor("", wanted.Provider, wanted.Directory), ApprovalPolicy: policy}, nil
 }
 
 func (s *Service) DeliverPrompt(ctx context.Context, wanted core.ScheduledPrompt) (core.PromptProgress, error) {
@@ -141,7 +145,8 @@ func (s *Service) startScheduled(ctx context.Context, wanted core.ScheduledPromp
 }
 
 func (s *Service) createScheduled(ctx context.Context, wanted core.ScheduledPrompt) (store.AgentSession, error) {
-	if wanted.WorktreeFrom == "" && wanted.ApprovalPolicy != readOnlyPolicy {
+	policy := policiesByReach[reachOf(wanted.ApprovalPolicy)]
+	if wanted.WorktreeFrom == "" && policy != readOnlyPolicy {
 		release, err := s.holdFolder(ctx, wanted.NodeID, wanted.Directory)
 		if err != nil {
 			return store.AgentSession{}, err
@@ -152,7 +157,7 @@ func (s *Service) createScheduled(ctx context.Context, wanted core.ScheduledProm
 		caller:  wanted.Maker,
 		prompt:  storable(wanted.Text),
 		title:   wanted.Title,
-		policy:  wanted.ApprovalPolicy,
+		policy:  policy,
 		key:     wanted.RunID.String(),
 		begunBy: begunBySchedule,
 
@@ -164,7 +169,7 @@ func (s *Service) createScheduled(ctx context.Context, wanted core.ScheduledProm
 			NodeID: wanted.NodeID, Provider: wanted.Provider, Directory: wanted.Directory,
 			Model: wanted.Model, Effort: wanted.Effort, WorktreeFrom: wanted.WorktreeFrom,
 		}},
-	})
+	}, []string{policy})
 	if err != nil {
 		return store.AgentSession{}, err
 	}

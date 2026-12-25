@@ -1,6 +1,7 @@
 package jobs
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -16,7 +17,6 @@ import (
 )
 
 const (
-	defaultPolicy    = "ask"
 	whenAwayWait     = "wait"
 	whenAwaySkip     = "skip"
 	defaultWaitHours = 12
@@ -90,9 +90,6 @@ func (p AgentPrompt) isForNew() bool {
 }
 
 func (p AgentPrompt) withDefaults() *AgentPrompt {
-	if p.SessionID == "" && p.ApprovalPolicy == "" {
-		p.ApprovalPolicy = defaultPolicy
-	}
 	if p.WhenAway == "" {
 		p.WhenAway = whenAwayWait
 	}
@@ -112,7 +109,7 @@ func (s *Service) planned(ctx context.Context, wanted *definition, now time.Time
 	}
 	plan := planned{maker: maker}
 	wanted.parameters.Agent = wanted.parameters.Agent.withDefaults()
-	about, err := s.dependencies.Prompts.CheckPrompt(ctx, promptOf(*wanted, uuid.UUID{}, maker))
+	checked, err := s.dependencies.Prompts.CheckPrompt(ctx, promptOf(*wanted, uuid.UUID{}, maker))
 	var refused *core.RefusedPrompt
 	if errors.As(err, &refused) {
 		var found problems
@@ -122,8 +119,9 @@ func (s *Service) planned(ctx context.Context, wanted *definition, now time.Time
 	if err != nil {
 		return planned{}, fmt.Errorf("check a prompt for an agent: %w", err)
 	}
+	wanted.parameters.Agent.ApprovalPolicy = checked.ApprovalPolicy
 	if wanted.name == "" {
-		wanted.name = shortName(about)
+		wanted.name = shortName(checked.About)
 	}
 	if !wanted.enabled {
 		return plan, nil
@@ -135,9 +133,23 @@ func (s *Service) planned(ctx context.Context, wanted *definition, now time.Time
 	return plan, nil
 }
 
+func (d *definition) keepsPolicyOf(current store.Job) error {
+	before, err := parametersOf(current)
+	if err != nil || before.Agent == nil {
+		return err
+	}
+	if agent := d.parameters.Agent; agent.SessionID == "" {
+		agent.ApprovalPolicy = cmp.Or(agent.ApprovalPolicy, before.Agent.ApprovalPolicy)
+	}
+	return nil
+}
+
 func (s *Service) plannedAgain(ctx context.Context, wanted *definition, current store.Job, input *UpdateJobInput, now time.Time) (planned, error) {
 	if wanted.kind != kindAgentPrompt {
 		return planned{maker: identity.Caller{DeviceID: current.CreatedBy, Login: current.Login, Tags: current.Tags}}, nil
+	}
+	if err := wanted.keepsPolicyOf(current); err != nil {
+		return planned{}, err
 	}
 	plan, err := s.planned(ctx, wanted, now)
 	if err != nil {

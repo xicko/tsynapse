@@ -397,11 +397,11 @@ func TestAPromptIsCheckedBeforeItsTime(t *testing.T) {
 	b := newBench(t)
 	b.planner()
 	id := b.startOne().ID
-	if about, err := b.service.CheckPrompt(t.Context(), scheduledFor(id)); err != nil || about != b.session(id).Title {
-		t.Fatalf("the prompt is about %q, %v", about, err)
+	if checked, err := b.service.CheckPrompt(t.Context(), scheduledFor(id)); err != nil || checked != (core.CheckedPrompt{About: b.session(id).Title}) {
+		t.Fatalf("the prompt is %+v, %v", checked, err)
 	}
-	if about, err := b.service.CheckPrompt(t.Context(), scheduledFor("")); err != nil || about == "" {
-		t.Fatalf("the prompt is about %q, %v", about, err)
+	if checked, err := b.service.CheckPrompt(t.Context(), scheduledFor("")); err != nil || checked != (core.CheckedPrompt{About: "claude in app", ApprovalPolicy: "ask"}) {
+		t.Fatalf("the prompt is %+v, %v", checked, err)
 	}
 	for field, wrong := range map[string]core.ScheduledPrompt{
 		"nodeId":         {Provider: "claude", Directory: "/work/app", ApprovalPolicy: "ask"},

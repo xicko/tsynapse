@@ -2289,7 +2289,7 @@ export interface components {
     };
     readonly AgentPrompt: {
       /**
-       * @description For a new session, ask without it. A session that exists keeps its own
+       * @description For a new session. Without it the prompt gets the one of the settings when it is planned, and keeps it when they change. A session that exists keeps its own
        * @enum {string}
        */
       readonly approvalPolicy?: 'ask' | 'read_only' | 'edit';

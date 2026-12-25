@@ -249,3 +249,32 @@ func TestAPromptThatWentOutLongAgoIsForgotten(t *testing.T) {
 		coretest.WantStatus(t, hub.api.Get("/jobs/"+job.ID).Code, http.StatusNotFound)
 	})
 }
+
+func TestAPromptKeepsThePolicyItWasPlannedWith(t *testing.T) {
+	onPrompts(t, func(hub *harness) {
+		nightly := func(agent map[string]any) Job { return hub.create(often("0 23 * * *", agent, nil)) }
+		standing := func(policy string) { hub.agents.set(func() { hub.agents.standing = policy }) }
+		wantPolicy := func(job Job, want string) {
+			if got := job.Parameters.Agent.ApprovalPolicy; got != want {
+				t.Fatalf("the prompt is planned with %q, want %q", got, want)
+			}
+		}
+		standing("auto")
+		job := nightly(newPrompt(nil))
+		wantPolicy(job, "auto")
+		standing("ask")
+		wantPolicy(hub.change(job.ID, map[string]any{"parameters": map[string]any{"agent": newPrompt(map[string]any{"text": "check the disks"})}}), "auto")
+		wantPolicy(nightly(newPrompt(nil)), "ask")
+		wantPolicy(nightly(newPrompt(map[string]any{"approvalPolicy": "auto"})), "auto")
+		wantPolicy(hub.create(onceAt("2026-07-01T22:00:00Z", sessionPrompt())), "")
+		hub.sleepUntil("2026-07-01T23:00:01Z")
+		for _, sent := range hub.agents.sent {
+			if sent.Text == "check the disks" && sent.ApprovalPolicy != "auto" {
+				t.Fatalf("the prompt went out with %q", sent.ApprovalPolicy)
+			}
+		}
+		if len(hub.agents.sent) != 4 {
+			t.Fatalf("sent %q", hub.agents.texts())
+		}
+	})
+}

@@ -11,7 +11,7 @@ type AgentPrompt struct {
 	Directory      string `json:"directory,omitempty" maxLength:"1000" doc:"For a new session"`
 	Model          string `json:"model,omitempty" maxLength:"100" doc:"For a new session. Without it the agent decides"`
 	Effort         string `json:"effort,omitempty" pattern:"^[a-z][a-z0-9_-]{0,39}$" doc:"For a new session. Without it the agent decides"`
-	ApprovalPolicy string `json:"approvalPolicy,omitempty" enum:"ask,read_only,edit" doc:"For a new session, ask without it. A session that exists keeps its own"`
+	ApprovalPolicy string `json:"approvalPolicy,omitempty" enum:"ask,read_only,edit,auto" doc:"For a new session. Without it the prompt gets the one of the settings when it is planned, and keeps it when they change. A session that exists keeps its own"`
 	WorktreeFrom   string `json:"worktreeFrom,omitempty" maxLength:"250" doc:"For a new session: make a Git worktree with a new branch for each run, which begins from this branch"`
 	PlanFirst      bool   `json:"planFirst,omitempty" doc:"For a new session: the agent changes nothing before its plan is approved. Not together with read_only"`
 

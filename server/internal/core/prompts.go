@@ -27,6 +27,11 @@ type ScheduledPrompt struct {
 	PlanFirst      bool
 }
 
+type CheckedPrompt struct {
+	About          string
+	ApprovalPolicy string
+}
+
 type PromptState string
 
 const (
@@ -56,7 +61,7 @@ func (r *RefusedPrompt) Error() string {
 }
 
 type AgentPrompts interface {
-	CheckPrompt(ctx context.Context, wanted ScheduledPrompt) (about string, err error)
+	CheckPrompt(ctx context.Context, wanted ScheduledPrompt) (CheckedPrompt, error)
 	DeliverPrompt(ctx context.Context, wanted ScheduledPrompt) (PromptProgress, error)
 	CallOffPrompt(ctx context.Context, runID uuid.UUID, reason string) (calledOff bool, err error)
 }
