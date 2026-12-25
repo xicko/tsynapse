@@ -139,6 +139,14 @@ type AgentMessage struct {
 	EditedUntil *time.Time
 }
 
+type AgentPage struct {
+	ID        uuid.UUID
+	SessionID uuid.UUID
+	Title     string
+	Address   string
+	CreatedAt time.Time
+}
+
 type AgentProject struct {
 	ID            uuid.UUID
 	Kind          string

@@ -1,0 +1,8 @@
+<!doctype html><script>
+{
+  const shown = parent;
+  const writeText = async (text) => shown.postMessage({ reply: String(text) }, '*');
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: Object.freeze({ writeText }) });
+  document.currentScript.remove();
+}
+</script>

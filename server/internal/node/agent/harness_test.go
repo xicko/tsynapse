@@ -219,7 +219,8 @@ func newBench(t *testing.T, computer *agenttest.Computer, change func(*Executor)
 	executor.skillPlaces = func() (skills.Places, error) { return skills.PlacesIn(computer.Home), nil }
 	executor.turnLimits = turnLimits{prompt: time.Minute, snapshot: time.Minute}
 	hub := newStandInHub()
-	executor.fetch = hub.contents.fetch
+	executor.fetch, executor.upload = hub.contents.fetch, hub.contents.take
+	executor.pageShelves = func() []string { return []string{filepath.Join(computer.Home, pagesFolder)} }
 	if change != nil {
 		change(executor)
 	}

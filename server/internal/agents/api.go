@@ -176,7 +176,7 @@ type WaitingMessageInput struct {
 
 type AgentEvent struct {
 	Sequence int64         `json:"sequence"`
-	Kind     string        `json:"kind" enum:"prompt,message,tool,result,state,error"`
+	Kind     string        `json:"kind" enum:"prompt,message,tool,result,state,error,page" doc:"page is an HTML page that the agent shows. Its title is the text, and it is the one attachment. A new kind can come, show its text"`
 	Text     string        `json:"text,omitempty"`
 	Tool     string        `json:"tool,omitempty"`
 	Detail   string        `json:"detail,omitempty"`
@@ -186,7 +186,7 @@ type AgentEvent struct {
 	Changes  []AgentChange `json:"changes,omitempty" nullable:"false" doc:"What a result changed in files"`
 	At       time.Time     `json:"at"`
 
-	Attachments []AgentAttachment `json:"attachments,omitempty" nullable:"false" doc:"What went with a prompt, or with a message that was not delivered"`
+	Attachments []AgentAttachment `json:"attachments,omitempty" nullable:"false" doc:"What went with a prompt, or with a message that was not delivered, or the page that the agent shows"`
 	Asked       *AgentAsked       `json:"asked,omitempty" doc:"A question or a plan that no longer waits, with its answer"`
 	HelperID    string            `json:"helperId,omitempty" format:"uuid" doc:"The helper that the agent started with this step"`
 	Forkable    bool              `json:"forkable,omitempty" doc:"Set on the end of a turn whose last answer has a known place in the conversation, so that a new session can go on from it later too"`
@@ -274,7 +274,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	huma.Register(api, core.Operation("list-agent-events", http.MethodGet, "/agent-sessions/{sessionId}/events", tag, "List what an agent session did, oldest first", http.StatusOK), s.listEvents)
 	s.registerHelpers(api)
 	s.registerChanges(api)
-	s.registerBranch(api)
+	s.registerPages(api)
 	s.registerWorktrees(api)
 	s.registerForks(api)
 	s.registerHandOver(api)

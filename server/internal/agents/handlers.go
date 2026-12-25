@@ -341,12 +341,12 @@ func problem(err error) error {
 	case errors.Is(err, errNoQueue), errors.Is(err, errNoForks):
 		return core.Problem(http.StatusConflict, olderNode, err.Error()+".")
 	case errors.Is(err, errUnknownSession), errors.Is(err, errUnknownApproval), errors.Is(err, errUnknownMessage), errors.Is(err, errUnknownHelper),
-		errors.Is(err, errUnknownProject), errors.Is(err, errNoAnswer):
+		errors.Is(err, errUnknownProject), errors.Is(err, errUnknownPage), errors.Is(err, errNotNamed):
 		return huma.Error404NotFound(err.Error())
 	case errors.Is(err, errDecided), errors.Is(err, errTooLate), errors.Is(err, errCannotContinue), errors.Is(err, errChanged),
 		errors.Is(err, errReused), errors.Is(err, errDropped), errors.Is(err, errFull), errors.Is(err, errStillRuns), errors.Is(err, errWorksOn), errors.Is(err, errStillWaits), errors.Is(err, errNoTurn), errors.Is(err, errOlderNode), errors.Is(err, errCannotPlan),
 		errors.Is(err, errNoWorktrees), errors.Is(err, errWorktreeRemoved), errors.Is(err, errWorktreeInUse), errors.Is(err, errNoWorktree), errors.Is(err, errWorktreeShared),
-		errors.Is(err, errEdited), errors.Is(err, errNotQueued), errors.Is(err, errNeedsManager), errors.Is(err, errNoProjectYet):
+		errors.Is(err, errEdited), errors.Is(err, errNotQueued), errors.Is(err, errNeedsManager), errors.Is(err, errNoProjectYet), errors.Is(err, errManyPages):
 		return huma.Error409Conflict(err.Error())
 	case errors.Is(err, errAttachmentGone):
 		return core.Problem(http.StatusUnprocessableEntity, attachmentGone, err.Error())

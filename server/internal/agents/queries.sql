@@ -473,6 +473,10 @@ WHERE link.created_at < sqlc.arg('linked_before')
     AND NOT EXISTS (
         SELECT 1 FROM agent_events AS event
         WHERE event.session_id = link.session_id AND event.attachments <> '{}' AND link.attachment_id = ANY(event.attachments)
+    )
+    AND NOT EXISTS (
+        SELECT 1 FROM agent_pages AS page
+        WHERE page.session_id = link.session_id AND page.id = link.attachment_id
     );
 
 -- name: ListLooseAgentAttachments :many
@@ -510,6 +514,50 @@ SELECT id FROM agent_attachments WHERE id = ANY(sqlc.arg('ids')::uuid[]);
 
 -- name: UnlinkLostAgentAttachment :exec
 DELETE FROM agent_session_attachments WHERE attachment_id = $1;
+
+-- name: IsAddressInAnswer :one
+SELECT (count(*) > 0)::boolean AS is_named
+FROM (
+    SELECT event.body FROM agent_events AS event
+    WHERE event.session_id = sqlc.arg('session_id') AND event.kind = 'message'
+    UNION ALL
+    SELECT helped.body FROM agent_helper_events AS helped
+    JOIN agent_helpers AS helper ON helper.id = helped.helper_id
+    WHERE helper.session_id = sqlc.arg('session_id') AND helped.kind = 'message'
+) AS answer
+WHERE strpos(answer.body, sqlc.arg('address')) > 0 OR strpos(answer.body, sqlc.arg('unescaped')) > 0;
+
+-- name: GetAgentPage :one
+SELECT sqlc.embed(page), sqlc.embed(content)
+FROM agent_pages AS page
+JOIN agent_attachments AS content ON content.id = page.id
+WHERE page.id = $1;
+
+-- name: FindAgentPage :one
+SELECT sqlc.embed(page), sqlc.embed(content)
+FROM agent_pages AS page
+JOIN agent_attachments AS content ON content.id = page.id
+WHERE page.session_id = $1 AND page.address = $2;
+
+-- name: SumAgentPages :one
+SELECT coalesce(sum(content.size_bytes), 0)::bigint AS size_bytes
+FROM agent_pages AS page
+JOIN agent_attachments AS content ON content.id = page.id
+WHERE page.session_id = $1;
+
+-- name: CreateAgentPage :one
+INSERT INTO agent_pages (id, session_id, title, address, created_at)
+VALUES ($1, $2, $3, $4, $5)
+RETURNING *;
+
+-- name: RemoveAgentPageAt :many
+DELETE FROM agent_pages WHERE session_id = $1 AND address = $2
+RETURNING id;
+
+-- name: NameAgentAttachment :one
+UPDATE agent_attachments SET name = $2, media_type = $3
+WHERE id = $1
+RETURNING *;
 
 -- name: FindAgentSessions :many
 SELECT

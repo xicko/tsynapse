@@ -1,0 +1,260 @@
+package agents
+
+import (
+	"bytes"
+	"context"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"path"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"golang.org/x/net/html"
+
+	"github.com/xicko/tsynapse/server/internal/agents/store"
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const (
+	kindPage     = "page"
+	pageType     = "text/html"
+	pageEnding   = ".html"
+	untitledPage = "Page"
+
+	openPageAction = "agent.page"
+	pageTimeout    = 45 * time.Second
+	titledWithin   = 256 << 10
+	pageTitleLimit = 120
+
+	pagesOfSession = 100 << 20
+)
+
+var (
+	errUnknownPage = errors.New("this page is no longer on the hub")
+	errNotNamed    = errors.New("the agent named no such page in this session")
+	errManyPages   = errors.New("this session already has 100 MB of pages")
+
+	errCannotShowPages = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which cannot show pages. Update it.")
+)
+
+const (
+	errPageRefused   = crewRefusal("The hub did not get this page. Show it again.")
+	errOnlyReading   = crewRefusal("A session that may only read shows no pages.")
+	errTooManyPages  = crewRefusal("This session has shown 100 MB of pages, and the hub keeps no more. Say it in text.")
+	errSessionPassed = crewRefusal("This session is over.")
+)
+
+type keptPage struct {
+	store.AgentPage
+	content store.AgentAttachment
+}
+
+func (s *Service) showPage(ctx context.Context, asking seat, shown nodelink.AgentPageShown) (string, error) {
+	if asking.session.ApprovalPolicy == readOnlyPolicy {
+		return "", errOnlyReading
+	}
+	content, found, err := s.arrivedPage(ctx, asking.session.NodeID, shown.AttachmentID)
+	if errors.Is(err, errUnknownPage) {
+		return "", errPageRefused
+	}
+	if err != nil {
+		return "", err
+	}
+	title := pageTitle(shown.Title, found, "")
+	_, err = s.change(ctx, asking.session.ID, func(ctx context.Context, made *change) error {
+		if made.session.Run != asking.session.Run || !isActive(made.session.State) {
+			return errSessionPassed
+		}
+		if _, err := s.keepPage(ctx, made.queries, made.session.ID, content, title, ""); err != nil {
+			return err
+		}
+		made.add(store.CreateAgentEventsParams{Kind: kindPage, Body: title, Attachments: []uuid.UUID{content.ID}, At: made.now})
+		return nil
+	})
+	if errors.Is(err, errManyPages) {
+		return "", errTooManyPages
+	}
+	if err != nil {
+		return "", err
+	}
+	return "The owner sees the page as a card in the chat and can open it there.", nil
+}
+
+func (s *Service) arrivedPage(ctx context.Context, nodeID, name string) (content store.AgentAttachment, title string, err error) {
+	id, err := uuid.Parse(name)
+	if err != nil {
+		return content, "", errUnknownPage
+	}
+	content, err = s.findAttachment(ctx, id)
+	if errors.Is(err, errUnknownAttachment) || err == nil && (content.CreatedBy != nodeID || content.MediaType != plainType || content.SizeBytes > nodelink.PageLimit) {
+		return content, "", errUnknownPage
+	}
+	if err != nil {
+		return content, "", err
+	}
+	written, err := s.contents.Open(ctx, id)
+	if err != nil {
+		return content, "", err
+	}
+	defer written.Close()
+	return content, titleIn(io.LimitReader(written, titledWithin)), nil
+}
+
+func (s *Service) keepPage(ctx context.Context, queries *store.Queries, sessionID uuid.UUID, content store.AgentAttachment, title, address string) (keptPage, error) {
+	used, err := queries.SumAgentPages(ctx, sessionID)
+	if err != nil {
+		return keptPage{}, fmt.Errorf("measure the pages of a session: %w", err)
+	}
+	if used+content.SizeBytes > pagesOfSession {
+		return keptPage{}, errManyPages
+	}
+	if err := s.attach(ctx, queries, sessionID, []uuid.UUID{content.ID}); err != nil {
+		return keptPage{}, err
+	}
+	named, err := queries.NameAgentAttachment(ctx, store.NameAgentAttachmentParams{ID: content.ID, Name: title + pageEnding, MediaType: pageType})
+	if err != nil {
+		return keptPage{}, fmt.Errorf("name a page: %w", err)
+	}
+	page, err := queries.CreateAgentPage(ctx, store.CreateAgentPageParams{ID: content.ID, SessionID: sessionID, Title: title, Address: address, CreatedAt: s.now()})
+	if err != nil {
+		return keptPage{}, fmt.Errorf("store a page: %w", err)
+	}
+	return keptPage{AgentPage: page, content: named}, nil
+}
+
+func (s *Service) fetchPage(ctx context.Context, session store.AgentSession, address string) (page keptPage, isOlder bool, err error) {
+	isNamed, err := s.queries.IsAddressInAnswer(ctx, store.IsAddressInAnswerParams{SessionID: session.ID, Address: address, Unescaped: unescaped(address)})
+	if err != nil {
+		return page, false, fmt.Errorf("look for the address of a page: %w", err)
+	}
+	if !isNamed {
+		return page, false, errNotNamed
+	}
+	kept, err := findPage(ctx, s.queries, session.ID, address)
+	isKept := err == nil
+	if err != nil && !errors.Is(err, errUnknownPage) {
+		return page, false, err
+	}
+	wanted := nodelink.AgentPageWanted{Directory: workFolder(session), Address: address, Known: hex.EncodeToString(kept.content.Sha256)}
+	var found nodelink.AgentPageFound
+	err = s.call(ctx, pageTimeout, session.NodeID, nodelink.MethodAgentPage, wanted, &found)
+	switch {
+	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
+		return page, false, errCannotShowPages
+	case isKept && isAway(err):
+		return kept, true, nil
+	case err != nil:
+		return page, false, core.NodeError(err)
+	case found.Unchanged && isKept:
+		return kept, false, nil
+	}
+	page, err = s.replacePage(ctx, session, address, found.AttachmentID)
+	return page, false, err
+}
+
+func (s *Service) replacePage(ctx context.Context, session store.AgentSession, address, attachmentID string) (page keptPage, err error) {
+	content, title, err := s.arrivedPage(ctx, session.NodeID, attachmentID)
+	if err != nil {
+		return page, err
+	}
+	var older []uuid.UUID
+	err = s.locked(ctx, session.ID, func(ctx context.Context, queries *store.Queries, _ store.AgentSession) error {
+		kept, err := findPage(ctx, queries, session.ID, address)
+		if err == nil && bytes.Equal(kept.content.Sha256, content.Sha256) {
+			page = kept
+			return nil
+		}
+		if err != nil && !errors.Is(err, errUnknownPage) {
+			return err
+		}
+		if older, err = queries.RemoveAgentPageAt(ctx, store.RemoveAgentPageAtParams{SessionID: session.ID, Address: address}); err != nil {
+			return fmt.Errorf("remove an older page: %w", err)
+		}
+		for _, id := range older {
+			if err := queries.UnlinkLostAgentAttachment(ctx, id); err != nil {
+				return fmt.Errorf("let go of an older page: %w", err)
+			}
+		}
+		page, err = s.keepPage(ctx, queries, session.ID, content, pageTitle("", title, address), address)
+		return err
+	})
+	if err != nil {
+		return page, err
+	}
+	s.discardLoose(ctx, older)
+	return page, nil
+}
+
+func findPage(ctx context.Context, queries *store.Queries, sessionID uuid.UUID, address string) (keptPage, error) {
+	row, err := queries.FindAgentPage(ctx, store.FindAgentPageParams{SessionID: sessionID, Address: address})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return keptPage{}, errUnknownPage
+	}
+	if err != nil {
+		return keptPage{}, fmt.Errorf("find a page: %w", err)
+	}
+	return keptPage{AgentPage: row.AgentPage, content: row.AgentAttachment}, nil
+}
+
+func (s *Service) pageWith(ctx context.Context, input *PagePathInput) (keptPage, error) {
+	id, err := uuid.Parse(input.PageID)
+	if err != nil {
+		return keptPage{}, errUnknownPage
+	}
+	row, err := s.queries.GetAgentPage(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return keptPage{}, errUnknownPage
+	}
+	if err != nil {
+		return keptPage{}, fmt.Errorf("read a page: %w", err)
+	}
+	return keptPage{AgentPage: row.AgentPage, content: row.AgentAttachment}, nil
+}
+
+func unescaped(address string) string {
+	written, err := url.PathUnescape(address)
+	if err != nil {
+		return address
+	}
+	return storable(written)
+}
+
+func pageTitle(given, found, address string) string {
+	name, _, _ := strings.Cut(unescaped(address), "#")
+	name = path.Base(strings.ReplaceAll(name, `\`, "/"))
+	for _, title := range []string{given, found, strings.TrimSuffix(name, path.Ext(name))} {
+		if title = oneLine(title, pageTitleLimit); title != "" {
+			return title
+		}
+	}
+	return untitledPage
+}
+
+func titleIn(page io.Reader) string {
+	tokens := html.NewTokenizer(page)
+	for isTitle := false; ; {
+		switch kind := tokens.Next(); kind {
+		case html.ErrorToken:
+			return ""
+		case html.TextToken:
+			if isTitle {
+				return string(tokens.Text())
+			}
+		case html.StartTagToken, html.SelfClosingTagToken:
+			name, _ := tokens.TagName()
+			if string(name) == "body" || string(name) == "svg" {
+				return ""
+			}
+			isTitle = string(name) == "title"
+		case html.EndTagToken:
+			isTitle = false
+		}
+	}
+}

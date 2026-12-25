@@ -76,7 +76,7 @@ type Service struct {
 	contents      core.Contents
 	mayUse        func(caller identity.Caller) bool
 	pauses        core.Pauses
-	phones        core.TestPhones
+	origins       []string
 }
 
 func New(dependencies core.Dependencies) *Service {
@@ -103,6 +103,7 @@ func New(dependencies core.Dependencies) *Service {
 		live:          newLiveViews(),
 		crew:          newCrewBoard(),
 		mayUse:        dependencies.StillAllows,
+		origins:       dependencies.Config.Origins(),
 	}
 }
 

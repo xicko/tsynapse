@@ -124,7 +124,7 @@ func inFolder(folders []string, path string) string {
 func readFrom(places []string, path string) ([]byte, error) {
 	resolved, err := filepath.EvalSymlinks(path)
 	if err != nil {
-		resolved = path
+		resolved = whereItWas(path)
 	}
 	index := slices.IndexFunc(places, func(place string) bool { return contains(place, resolved) })
 	switch {
@@ -138,6 +138,14 @@ func readFrom(places []string, path string) ([]byte, error) {
 		return nil, errNotAPage
 	}
 	return readWithin(places[index], resolved)
+}
+
+func whereItWas(path string) string {
+	folder, err := filepath.EvalSymlinks(filepath.Dir(path))
+	if err != nil {
+		return path
+	}
+	return filepath.Join(folder, filepath.Base(path))
 }
 
 func readWithin(place, path string) ([]byte, error) {

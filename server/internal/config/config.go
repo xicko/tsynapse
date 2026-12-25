@@ -21,6 +21,8 @@ const (
 	Production  Environment = "production"
 )
 
+var developmentOrigins = []string{"http://localhost:8081", "http://localhost:1420"}
+
 type Hub struct {
 	Environment           Environment   `env:"ENV" envDefault:"production"`
 	Listen                string        `env:"LISTEN" envDefault:"127.0.0.1:7420"`
@@ -45,6 +47,13 @@ type Hub struct {
 	NtfyMirrored          string        `env:"NTFY_MIRRORED" envDefault:"some"`
 	FCMCredentialsFile    string        `env:"FCM_CREDENTIALS_FILE"`
 	CredentialsDir        string        `env:"CREDENTIALS_DIR"`
+}
+
+func (h Hub) Origins() []string {
+	if h.Environment == Development {
+		return slices.Concat(h.AllowedOrigins, developmentOrigins)
+	}
+	return h.AllowedOrigins
 }
 
 type Node struct {

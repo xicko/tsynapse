@@ -792,7 +792,7 @@
             "type": "string"
           },
           "attachments": {
-            "description": "What went with a prompt, or with a message that was not delivered",
+            "description": "What went with a prompt, or with a message that was not delivered, or the page that the agent shows",
             "items": {
               "$ref": "#/components/schemas/AgentAttachment"
             },
@@ -822,13 +822,15 @@
             "type": "string"
           },
           "kind": {
+            "description": "page is an HTML page that the agent shows. Its title is the text, and it is the one attachment. A new kind can come, show its text",
             "enum": [
               "prompt",
               "message",
               "tool",
               "result",
               "state",
-              "error"
+              "error",
+              "page"
             ],
             "type": "string"
           },
@@ -1505,6 +1507,43 @@
           "waiting",
           "working",
           "items"
+        ],
+        "type": "object"
+      },
+      "AgentPage": {
+        "additionalProperties": false,
+        "properties": {
+          "createdAt": {
+            "description": "When the hub got the page",
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kept": {
+            "description": "True when the computer cannot be reached now and this is the copy from the last time. The file may have changed since",
+            "type": "boolean"
+          },
+          "sessionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sizeBytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "sessionId",
+          "title",
+          "sizeBytes",
+          "createdAt"
         ],
         "type": "object"
       },
@@ -6018,6 +6057,21 @@
         ],
         "type": "object"
       },
+      "OpenAgentPageInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "description": "The address of the page as the agent wrote it in an answer: file:///home/me/pages/plan.html, a path, or a path in the folder of the session",
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "address"
+        ],
+        "type": "object"
+      },
       "OpenScreenInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -9467,19 +9521,37 @@
         ]
       }
     },
-    "/agent-pause": {
-      "delete": {
-        "operationId": "resume-all-agents",
+    "/agent-pages/{pageId}": {
+      "get": {
+        "operationId": "get-agent-page",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pageId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ChangedAgentLoadLimitList"
+                  "$ref": "#/components/schemas/AgentPage"
                 }
               }
             },
-            "description": "OK"
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "default": {
             "content": {
@@ -9492,23 +9564,54 @@
             "description": "Error"
           }
         },
-        "summary": "Let the agents go on that were paused together, each computer with the limit it had before",
+        "summary": "Read what is known about a page of an agent",
         "tags": [
           "agents"
         ]
-      },
-      "put": {
-        "operationId": "pause-all-agents",
+      }
+    },
+    "/agent-pages/{pageId}/document": {
+      "get": {
+        "description": "The page may run its own scripts. It reaches no network, no storage, not the hub and not the app.",
+        "operationId": "get-agent-page-document",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pageId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never sends it by itself",
+            "explode": false,
+            "in": "query",
+            "name": "replies",
+            "schema": {
+              "description": "With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never sends it by itself",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Sec-Fetch-Dest",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
-              "application/json": {
+              "text/html": {
                 "schema": {
-                  "$ref": "#/components/schemas/ChangedAgentLoadLimitList"
+                  "type": "string"
                 }
               }
             },
-            "description": "OK"
+            "description": "A page for a browser"
           },
           "default": {
             "content": {
@@ -9521,7 +9624,67 @@
             "description": "Error"
           }
         },
-        "summary": "Pause the agents of every computer. Nothing is ended, and a computer that was paused before stays as it is",
+        "summary": "Get the page of an agent for that frame",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-pages/{pageId}/view": {
+      "get": {
+        "description": "The page may run its own scripts. It reaches no network, no storage, not the hub and not the app.",
+        "operationId": "view-agent-page",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pageId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never sends it by itself",
+            "explode": false,
+            "in": "query",
+            "name": "replies",
+            "schema": {
+              "description": "With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never sends it by itself",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Sec-Fetch-Dest",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A page for a browser"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Show a page of an agent in a locked frame",
         "tags": [
           "agents"
         ]
@@ -11166,6 +11329,66 @@
           }
         },
         "summary": "Send a message now that waits for the end of the turn",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-sessions/{sessionId}/pages": {
+      "post": {
+        "description": "The computer of the session gives the page to the hub. It gives only HTML files of at most 4 MB in the folder of the session and in the folder of the skill answer-me-with-html, and only when an answer of this session has the address.",
+        "operationId": "open-agent-page",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenAgentPageInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPage"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Open an HTML page that an agent named in an answer",
         "tags": [
           "agents"
         ]

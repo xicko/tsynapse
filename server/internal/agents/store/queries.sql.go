@@ -526,6 +526,39 @@ type CreateAgentHelperEventsParams struct {
 	Starts   *uuid.UUID
 }
 
+const createAgentPage = `-- name: CreateAgentPage :one
+INSERT INTO agent_pages (id, session_id, title, address, created_at)
+VALUES ($1, $2, $3, $4, $5)
+RETURNING id, session_id, title, address, created_at
+`
+
+type CreateAgentPageParams struct {
+	ID        uuid.UUID
+	SessionID uuid.UUID
+	Title     string
+	Address   string
+	CreatedAt time.Time
+}
+
+func (q *Queries) CreateAgentPage(ctx context.Context, arg CreateAgentPageParams) (AgentPage, error) {
+	row := q.db.QueryRow(ctx, createAgentPage,
+		arg.ID,
+		arg.SessionID,
+		arg.Title,
+		arg.Address,
+		arg.CreatedAt,
+	)
+	var i AgentPage
+	err := row.Scan(
+		&i.ID,
+		&i.SessionID,
+		&i.Title,
+		&i.Address,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const createAgentProject = `-- name: CreateAgentProject :one
 INSERT INTO agent_projects (id, kind, name, repository, created_at) VALUES ($1, $2, $3, $4, $5) RETURNING id, kind, name, title, repository, hidden, manager_id, manager_chosen, created_at
 `
@@ -945,6 +978,43 @@ func (q *Queries) FindAgentHelper(ctx context.Context, arg FindAgentHelperParams
 		&i.Revision,
 		&i.StartedAt,
 		&i.EndedAt,
+	)
+	return i, err
+}
+
+const findAgentPage = `-- name: FindAgentPage :one
+SELECT page.id, page.session_id, page.title, page.address, page.created_at, content.id, content.name, content.media_type, content.size_bytes, content.sha256, content.created_by, content.created_at
+FROM agent_pages AS page
+JOIN agent_attachments AS content ON content.id = page.id
+WHERE page.session_id = $1 AND page.address = $2
+`
+
+type FindAgentPageParams struct {
+	SessionID uuid.UUID
+	Address   string
+}
+
+type FindAgentPageRow struct {
+	AgentPage       AgentPage
+	AgentAttachment AgentAttachment
+}
+
+func (q *Queries) FindAgentPage(ctx context.Context, arg FindAgentPageParams) (FindAgentPageRow, error) {
+	row := q.db.QueryRow(ctx, findAgentPage, arg.SessionID, arg.Address)
+	var i FindAgentPageRow
+	err := row.Scan(
+		&i.AgentPage.ID,
+		&i.AgentPage.SessionID,
+		&i.AgentPage.Title,
+		&i.AgentPage.Address,
+		&i.AgentPage.CreatedAt,
+		&i.AgentAttachment.ID,
+		&i.AgentAttachment.Name,
+		&i.AgentAttachment.MediaType,
+		&i.AgentAttachment.SizeBytes,
+		&i.AgentAttachment.Sha256,
+		&i.AgentAttachment.CreatedBy,
+		&i.AgentAttachment.CreatedAt,
 	)
 	return i, err
 }
@@ -1374,6 +1444,38 @@ func (q *Queries) GetAgentMessage(ctx context.Context, id uuid.UUID) (AgentMessa
 	return i, err
 }
 
+const getAgentPage = `-- name: GetAgentPage :one
+SELECT page.id, page.session_id, page.title, page.address, page.created_at, content.id, content.name, content.media_type, content.size_bytes, content.sha256, content.created_by, content.created_at
+FROM agent_pages AS page
+JOIN agent_attachments AS content ON content.id = page.id
+WHERE page.id = $1
+`
+
+type GetAgentPageRow struct {
+	AgentPage       AgentPage
+	AgentAttachment AgentAttachment
+}
+
+func (q *Queries) GetAgentPage(ctx context.Context, id uuid.UUID) (GetAgentPageRow, error) {
+	row := q.db.QueryRow(ctx, getAgentPage, id)
+	var i GetAgentPageRow
+	err := row.Scan(
+		&i.AgentPage.ID,
+		&i.AgentPage.SessionID,
+		&i.AgentPage.Title,
+		&i.AgentPage.Address,
+		&i.AgentPage.CreatedAt,
+		&i.AgentAttachment.ID,
+		&i.AgentAttachment.Name,
+		&i.AgentAttachment.MediaType,
+		&i.AgentAttachment.SizeBytes,
+		&i.AgentAttachment.Sha256,
+		&i.AgentAttachment.CreatedBy,
+		&i.AgentAttachment.CreatedAt,
+	)
+	return i, err
+}
+
 const getAgentProject = `-- name: GetAgentProject :one
 SELECT id, kind, name, title, repository, hidden, manager_id, manager_chosen, created_at FROM agent_projects WHERE id = $1
 `
@@ -1668,23 +1770,30 @@ func (q *Queries) HoldAgentMessage(ctx context.Context, arg HoldAgentMessagePara
 	return i, err
 }
 
-const isLastAgentAnswer = `-- name: IsLastAgentAnswer :one
-SELECT NOT EXISTS (
-    SELECT 1 FROM agent_events
-    WHERE session_id = $1 AND sequence > $2 AND kind IN ('prompt', 'message', 'tool', 'result')
-)
+const isAddressInAnswer = `-- name: IsAddressInAnswer :one
+SELECT (count(*) > 0)::boolean AS is_named
+FROM (
+    SELECT event.body FROM agent_events AS event
+    WHERE event.session_id = $1 AND event.kind = 'message'
+    UNION ALL
+    SELECT helped.body FROM agent_helper_events AS helped
+    JOIN agent_helpers AS helper ON helper.id = helped.helper_id
+    WHERE helper.session_id = $1 AND helped.kind = 'message'
+) AS answer
+WHERE strpos(answer.body, $2) > 0 OR strpos(answer.body, $3) > 0
 `
 
-type IsLastAgentAnswerParams struct {
+type IsAddressInAnswerParams struct {
 	SessionID uuid.UUID
-	After     int64
+	Address   string
+	Unescaped string
 }
 
-func (q *Queries) IsLastAgentAnswer(ctx context.Context, arg IsLastAgentAnswerParams) (bool, error) {
-	row := q.db.QueryRow(ctx, isLastAgentAnswer, arg.SessionID, arg.After)
-	var not_exists bool
-	err := row.Scan(&not_exists)
-	return not_exists, err
+func (q *Queries) IsAddressInAnswer(ctx context.Context, arg IsAddressInAnswerParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isAddressInAnswer, arg.SessionID, arg.Address, arg.Unescaped)
+	var is_named bool
+	err := row.Scan(&is_named)
+	return is_named, err
 }
 
 const keepAgentMessage = `-- name: KeepAgentMessage :one
@@ -4801,6 +4910,33 @@ func (q *Queries) MoveAgentSessions(ctx context.Context, arg MoveAgentSessionsPa
 	return err
 }
 
+const nameAgentAttachment = `-- name: NameAgentAttachment :one
+UPDATE agent_attachments SET name = $2, media_type = $3
+WHERE id = $1
+RETURNING id, name, media_type, size_bytes, sha256, created_by, created_at
+`
+
+type NameAgentAttachmentParams struct {
+	ID        uuid.UUID
+	Name      string
+	MediaType string
+}
+
+func (q *Queries) NameAgentAttachment(ctx context.Context, arg NameAgentAttachmentParams) (AgentAttachment, error) {
+	row := q.db.QueryRow(ctx, nameAgentAttachment, arg.ID, arg.Name, arg.MediaType)
+	var i AgentAttachment
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.MediaType,
+		&i.SizeBytes,
+		&i.Sha256,
+		&i.CreatedBy,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const noteAgentContinuation = `-- name: NoteAgentContinuation :exec
 INSERT INTO agent_continuations (session_id, reason, at) VALUES ($1, $2, $3)
 `
@@ -5217,6 +5353,36 @@ DELETE FROM agent_helpers WHERE session_id = $1
 func (q *Queries) RemoveAgentHelpers(ctx context.Context, sessionID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, removeAgentHelpers, sessionID)
 	return err
+}
+
+const removeAgentPageAt = `-- name: RemoveAgentPageAt :many
+DELETE FROM agent_pages WHERE session_id = $1 AND address = $2
+RETURNING id
+`
+
+type RemoveAgentPageAtParams struct {
+	SessionID uuid.UUID
+	Address   string
+}
+
+func (q *Queries) RemoveAgentPageAt(ctx context.Context, arg RemoveAgentPageAtParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, removeAgentPageAt, arg.SessionID, arg.Address)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const removeEmptyAgentProjects = `-- name: RemoveEmptyAgentProjects :exec
@@ -5772,6 +5938,20 @@ func (q *Queries) SucceedAgentManager(ctx context.Context, arg SucceedAgentManag
 	return err
 }
 
+const sumAgentPages = `-- name: SumAgentPages :one
+SELECT coalesce(sum(content.size_bytes), 0)::bigint AS size_bytes
+FROM agent_pages AS page
+JOIN agent_attachments AS content ON content.id = page.id
+WHERE page.session_id = $1
+`
+
+func (q *Queries) SumAgentPages(ctx context.Context, sessionID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, sumAgentPages, sessionID)
+	var size_bytes int64
+	err := row.Scan(&size_bytes)
+	return size_bytes, err
+}
+
 const takeAgentSessionFromArchive = `-- name: TakeAgentSessionFromArchive :exec
 UPDATE agent_sessions SET archived = false WHERE id = $1 AND archived
 `
@@ -5864,6 +6044,10 @@ WHERE link.created_at < $1
     AND NOT EXISTS (
         SELECT 1 FROM agent_events AS event
         WHERE event.session_id = link.session_id AND event.attachments <> '{}' AND link.attachment_id = ANY(event.attachments)
+    )
+    AND NOT EXISTS (
+        SELECT 1 FROM agent_pages AS page
+        WHERE page.session_id = link.session_id AND page.id = link.attachment_id
     )
 `
 

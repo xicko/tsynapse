@@ -58,7 +58,7 @@ func (e *Executor) page(ctx context.Context, body json.RawMessage, _ *nodelink.S
 		folders = append([]string{directory}, folders...)
 	}
 	content, err := readPage(folders, wanted.Address)
-	if errors.Is(err, errPageElsewhere) && away != nil {
+	if away != nil && (errors.Is(err, errPageElsewhere) || errors.Is(err, errPageGone)) {
 		return nil, away
 	}
 	if err != nil {

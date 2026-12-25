@@ -94,14 +94,9 @@ func (s *Service) useTool(ctx context.Context, nodeID string, ask nodelink.Agent
 	if err != nil {
 		return nodelink.AgentCrewAnswer{}, err
 	}
-	if nodelink.IsPhoneTool(ask.Tool) {
-		return s.usePhone(ctx, asking.session, ask)
+	if ask.Tool == nodelink.ShowPage {
+		return asked((*Service).showPage)(s, ctx, asking, ask.Arguments)
 	}
-	text, err := s.useCrewTool(ctx, asking, ask)
-	return nodelink.AgentCrewAnswer{Text: text}, err
-}
-
-func (s *Service) useCrewTool(ctx context.Context, asking seat, ask nodelink.AgentCrewAsk) (string, error) {
 	tool, isKnown := crewTools[ask.Tool]
 	switch {
 	case !isKnown:

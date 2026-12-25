@@ -162,7 +162,7 @@ func (h *Hub) Handler(ctx context.Context) (http.Handler, huma.API, error) {
 	options := httpx.Options{
 		Version:        version.Current(),
 		Logger:         h.logger,
-		AllowedOrigins: h.config.AllowedOrigins,
+		AllowedOrigins: h.config.Origins(),
 		AllowedHosts:   h.config.AllowedHosts,
 		Events:         h.events,
 		Health:         health.Routes(func(ctx context.Context) error { return h.database.Ping(ctx) }, h.logger),
@@ -177,7 +177,6 @@ func (h *Hub) Handler(ctx context.Context) (http.Handler, huma.API, error) {
 		options.Resolver = identity.Fixed{Caller: me}
 		options.Policy = identity.Policy{Logins: []string{me.Login}}
 		options.AllowedHosts = append(options.AllowedHosts, "127.0.0.1", "localhost")
-		options.AllowedOrigins = append(options.AllowedOrigins, "http://localhost:8081", "http://localhost:1420")
 	} else {
 		options.Resolver = identity.NewTailscale(h.tailnet)
 		options.Policy = identity.Policy{Logins: h.config.AllowedLogins, Tags: h.config.AllowedTags}
