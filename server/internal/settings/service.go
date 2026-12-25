@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"time"
+	_ "time/tzdata"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
@@ -42,28 +43,8 @@ func (s *Service) Current(ctx context.Context) (core.SettingsValues, error) {
 		QuietWhileInUse: row.QuietWhileInUse,
 		AgentHistory:    time.Duration(row.AgentHistoryDays) * 24 * time.Hour,
 		AgentsGoOn:      row.AgentsGoOn,
-
-		AgentPolicies:         plainPolicies(byAgent),
-		AgentPolicyExceptions: plainPolicies(byNode),
-	}, nil
-}
-
-func toSettings(row store.Setting) (Settings, error) {
-	byAgent, byNode, err := readPolicies(row)
-	if err != nil {
-		return Settings{}, err
-	}
-	return Settings{
-		AlertsEnabled:      row.AlertsEnabled,
-		WakeEnabled:        row.WakeEnabled,
-		AgentAnswerMinutes: row.AgentAnswerMinutes,
-		QuietWhileInUse:    row.QuietWhileInUse,
-		AgentHistoryDays:   row.AgentHistoryDays,
-		AgentsGoOn:         row.AgentsGoOn,
-		UpdatedAt:          row.UpdatedAt,
-
-		AgentPolicies:         byAgent,
-		AgentPolicyExceptions: byNode,
+		MorningAt:       row.MorningAt,
+		TimeZone:        row.TimeZone,
 	}, nil
 }
 

@@ -21,6 +21,8 @@ type Settings struct {
 	QuietWhileInUse    bool      `json:"quietWhileInUse" required:"false" doc:"While somebody works at a computer that shows a message too, it reaches the phones without a sound"`
 	AgentHistoryDays   int32     `json:"agentHistoryDays" required:"false" doc:"How long the output of an agent session is kept after its last change, 0 for ever"`
 	AgentsGoOn         bool      `json:"agentsGoOn" required:"false" doc:"An agent that was interrupted by a restart of its computer, or that waits for a usage limit, goes on by itself"`
+	MorningAt          string    `json:"morningAt" required:"false" doc:"When one message tells what agents did by themselves since the evening before, in the time zone of the owner. Empty means never"`
+	TimeZone           string    `json:"timeZone" required:"false" doc:"The IANA time zone of the owner. The app on the phone keeps it up to date, and it is empty until an app said it"`
 	UpdatedAt          time.Time `json:"updatedAt"`
 
 	AgentPolicies         map[string]AgentPolicy `json:"agentPolicies" required:"false" doc:"The approval policy of a new agent session for which nobody chose one, by the name of the agent. An agent that is missing asks"`
@@ -29,15 +31,14 @@ type Settings struct {
 
 type UpdateSettingsInput struct {
 	Body struct {
-		AlertsEnabled      *bool  `json:"alertsEnabled,omitempty"`
-		WakeEnabled        *bool  `json:"wakeEnabled,omitempty"`
-		AgentAnswerMinutes *int32 `json:"agentAnswerMinutes,omitempty" minimum:"10" maximum:"1440"`
-		QuietWhileInUse    *bool  `json:"quietWhileInUse,omitempty"`
-		AgentHistoryDays   *int32 `json:"agentHistoryDays,omitempty" minimum:"0" maximum:"3650"`
-		AgentsGoOn         *bool  `json:"agentsGoOn,omitempty"`
-
-		AgentPolicies         map[string]WantedPolicy `json:"agentPolicies,omitempty" maxProperties:"20" doc:"Changes only the agents that it names. default takes the choice back"`
-		AgentPolicyExceptions map[string]WantedPolicy `json:"agentPolicyExceptions,omitempty" maxProperties:"100" doc:"Changes only the nodes that it names. default takes the exception back"`
+		AlertsEnabled      *bool   `json:"alertsEnabled,omitempty"`
+		WakeEnabled        *bool   `json:"wakeEnabled,omitempty"`
+		AgentAnswerMinutes *int32  `json:"agentAnswerMinutes,omitempty" minimum:"10" maximum:"1440"`
+		QuietWhileInUse    *bool   `json:"quietWhileInUse,omitempty"`
+		AgentHistoryDays   *int32  `json:"agentHistoryDays,omitempty" minimum:"0" maximum:"3650"`
+		AgentsGoOn         *bool   `json:"agentsGoOn,omitempty"`
+		MorningAt          *string `json:"morningAt,omitempty" pattern:"^(([01][0-9]|2[0-3]):[0-5][0-9])?$"`
+		TimeZone           *string `json:"timeZone,omitempty" minLength:"1" maxLength:"64"`
 	}
 }
 
@@ -59,13 +60,8 @@ func (s *Service) get(ctx context.Context, _ *core.Empty) (*core.Output[Settings
 }
 
 func (s *Service) update(ctx context.Context, input *UpdateSettingsInput) (*core.Output[Settings], error) {
-	byAgent, err := changeOf(input.Body.AgentPolicies)
-	if err != nil {
-		return nil, err
-	}
-	byNode, err := changeOf(input.Body.AgentPolicyExceptions)
-	if err != nil {
-		return nil, err
+	if zone := input.Body.TimeZone; zone != nil && !isTimeZone(*zone) {
+		return nil, huma.Error422UnprocessableEntity("this time zone is not known")
 	}
 	updated, err := s.change(ctx, store.UpdateSettingsParams{
 		AlertsEnabled:      input.Body.AlertsEnabled,
@@ -74,13 +70,17 @@ func (s *Service) update(ctx context.Context, input *UpdateSettingsInput) (*core
 		QuietWhileInUse:    input.Body.QuietWhileInUse,
 		AgentHistoryDays:   input.Body.AgentHistoryDays,
 		AgentsGoOn:         input.Body.AgentsGoOn,
-
-		AgentPolicies:         byAgent,
-		AgentPolicyExceptions: byNode,
+		MorningAt:          input.Body.MorningAt,
+		TimeZone:           input.Body.TimeZone,
 	})
 	if err != nil {
 		return nil, err
 	}
 	s.recordPolicies(ctx, input.Body.AgentPolicies, input.Body.AgentPolicyExceptions)
 	return &core.Output[Settings]{Body: updated}, nil
+}
+
+func isTimeZone(name string) bool {
+	_, err := time.LoadLocation(name)
+	return err == nil && name != "Local"
 }

@@ -160,13 +160,8 @@ type SettingsValues struct {
 	QuietWhileInUse bool
 	AgentHistory    time.Duration
 	AgentsGoOn      bool
-
-	AgentPolicies         map[string]string
-	AgentPolicyExceptions map[string]string
-}
-
-func (v SettingsValues) AgentPolicy(agent, nodeID string) string {
-	return cmp.Or(v.AgentPolicyExceptions[nodeID], v.AgentPolicies[agent])
+	MorningAt       string
+	TimeZone        string
 }
 
 type Settings interface {

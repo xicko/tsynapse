@@ -117,3 +117,26 @@ func TestTheOwnerChoosesHowLongAgentsAreRemembered(t *testing.T) {
 		wantDays(days)
 	}
 }
+
+func TestTheMorningHasATimeAndAZone(t *testing.T) {
+	t.Parallel()
+	fixture := coretest.New(databasetest.New(t))
+	service := New(fixture.Dependencies)
+	api := coretest.Serve(t, service, coretest.Caller)
+	wantMorning := func(at, zone string) {
+		t.Helper()
+		current, err := service.Current(t.Context())
+		if err != nil || current.MorningAt != at || current.TimeZone != zone {
+			t.Fatalf("Current() = %+v, %v", current, err)
+		}
+	}
+	wantMorning("07:30", "")
+	coretest.WantStatus(t, api.Patch("/settings", map[string]any{"timeZone": "Asia/Tokyo"}).Code, http.StatusOK)
+	coretest.WantStatus(t, api.Patch("/settings", map[string]any{"morningAt": "06:05"}).Code, http.StatusOK)
+	wantMorning("06:05", "Asia/Tokyo")
+	for _, wrong := range []map[string]any{{"morningAt": "24:00"}, {"morningAt": "7:30"}, {"timeZone": "Local"}, {"timeZone": "Moon/Base"}, {"timeZone": ""}} {
+		coretest.WantStatus(t, api.Patch("/settings", wrong).Code, http.StatusUnprocessableEntity)
+	}
+	coretest.WantStatus(t, api.Patch("/settings", map[string]any{"morningAt": ""}).Code, http.StatusOK)
+	wantMorning("", "Asia/Tokyo")
+}

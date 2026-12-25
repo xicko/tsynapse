@@ -83,6 +83,8 @@ func pageOf(about core.Message) string {
 		return cmp.Or(one("/storage?open=", "fileId"), "/storage")
 	case "jobs":
 		return cmp.Or(one("/jobs/", "jobId"), "/crons")
+	case "morning":
+		return "/agents/away"
 	case "note":
 		return "/message"
 	case "notification":

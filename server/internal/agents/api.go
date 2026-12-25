@@ -250,6 +250,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	s.registerChanges(api)
 	s.registerWorktrees(api)
 	s.registerHandOver(api)
+	s.registerMorning(api)
 	huma.Register(api, uploadOperation(), s.uploadAttachment)
 	huma.Register(api, attachmentOperation(), s.getAttachmentContent)
 	huma.Register(api, core.Operation("list-agent-approvals", http.MethodGet, "/agent-approvals", tag, "List approval requests, newest first", http.StatusOK), s.listApprovals)

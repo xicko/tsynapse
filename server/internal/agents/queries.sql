@@ -533,3 +533,28 @@ SELECT kind, body, detail FROM agent_events
 WHERE session_id = $1 AND kind IN ('prompt', 'message')
 ORDER BY sequence DESC
 LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: BeginAgentMorning :execrows
+INSERT INTO agent_morning (told_on) VALUES ($1)
+ON CONFLICT (only_row) DO UPDATE SET told_on = excluded.told_on WHERE agent_morning.told_on < excluded.told_on;
+
+-- name: ListAgentSessionsThatRanByThemselves :many
+SELECT * FROM agent_sessions
+WHERE updated_at >= sqlc.arg('since') AND (
+    EXISTS (
+        SELECT 1 FROM agent_continuations
+        WHERE agent_continuations.session_id = agent_sessions.id
+            AND agent_continuations.at >= sqlc.arg('since')
+            AND agent_continuations.result NOT IN ('waiting', 'dropped')
+    )
+    OR continues = '' AND EXISTS (
+        SELECT 1 FROM agent_events
+        WHERE agent_events.session_id = agent_sessions.id
+            AND agent_events.at >= sqlc.arg('since')
+            AND agent_events.kind = 'state'
+            AND agent_events.body = 'working'
+            AND agent_events.detail = sqlc.arg('limit_note')
+    )
+)
+ORDER BY updated_at DESC, id DESC
+LIMIT sqlc.arg('row_limit')::bigint;

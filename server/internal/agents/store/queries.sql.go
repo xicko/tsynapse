@@ -12,6 +12,19 @@ import (
 	"github.com/google/uuid"
 )
 
+const beginAgentMorning = `-- name: BeginAgentMorning :execrows
+INSERT INTO agent_morning (told_on) VALUES ($1)
+ON CONFLICT (only_row) DO UPDATE SET told_on = excluded.told_on WHERE agent_morning.told_on < excluded.told_on
+`
+
+func (q *Queries) BeginAgentMorning(ctx context.Context, toldOn string) (int64, error) {
+	result, err := q.db.Exec(ctx, beginAgentMorning, toldOn)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const beginScheduledAgentWork = `-- name: BeginScheduledAgentWork :execrows
 UPDATE agent_continuations SET result = 'working', at = $1
 WHERE run_id = $2::uuid AND session_id = $3 AND result = 'waiting'
@@ -1465,6 +1478,113 @@ func (q *Queries) ListAgentSessionsThatGoOn(ctx context.Context) ([]uuid.UUID, e
 			return nil, err
 		}
 		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAgentSessionsThatRanByThemselves = `-- name: ListAgentSessionsThatRanByThemselves :many
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, begun_by, hands_over, handed_from, handed_for, chain_id FROM agent_sessions
+WHERE updated_at >= $1 AND (
+    EXISTS (
+        SELECT 1 FROM agent_continuations
+        WHERE agent_continuations.session_id = agent_sessions.id
+            AND agent_continuations.at >= $1
+            AND agent_continuations.result NOT IN ('waiting', 'dropped')
+    )
+    OR continues = '' AND EXISTS (
+        SELECT 1 FROM agent_events
+        WHERE agent_events.session_id = agent_sessions.id
+            AND agent_events.at >= $1
+            AND agent_events.kind = 'state'
+            AND agent_events.body = 'working'
+            AND agent_events.detail = $2
+    )
+)
+ORDER BY updated_at DESC, id DESC
+LIMIT $3::bigint
+`
+
+type ListAgentSessionsThatRanByThemselvesParams struct {
+	Since     time.Time
+	LimitNote string
+	RowLimit  int64
+}
+
+func (q *Queries) ListAgentSessionsThatRanByThemselves(ctx context.Context, arg ListAgentSessionsThatRanByThemselvesParams) ([]AgentSession, error) {
+	rows, err := q.db.Query(ctx, listAgentSessionsThatRanByThemselves, arg.Since, arg.LimitNote, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentSession{}
+	for rows.Next() {
+		var i AgentSession
+		if err := rows.Scan(
+			&i.ID,
+			&i.GroupID,
+			&i.NodeID,
+			&i.Provider,
+			&i.Directory,
+			&i.Title,
+			&i.Prompt,
+			&i.Model,
+			&i.ApprovalPolicy,
+			&i.State,
+			&i.ResumeToken,
+			&i.Failure,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.EndedAt,
+			&i.Run,
+			&i.NodeInstance,
+			&i.NodeEvent,
+			&i.LastSequence,
+			&i.AgentIdle,
+			&i.Unanswered,
+			&i.LastTool,
+			&i.QuietSince,
+			&i.ToldQuiet,
+			&i.ToldAway,
+			&i.RequestKey,
+			&i.Position,
+			&i.Pinned,
+			&i.RemovedThrough,
+			&i.Continues,
+			&i.ContinueAt,
+			&i.ContinueTold,
+			&i.Background,
+			&i.Attachments,
+			&i.Plan,
+			&i.WorktreeFrom,
+			&i.WorktreeDirectory,
+			&i.WorktreeBranch,
+			&i.WorktreeRemoved,
+			&i.Effort,
+			&i.BegunModel,
+			&i.BegunEffort,
+			&i.BegunPolicy,
+			&i.SettingsEvent,
+			&i.RoomUsed,
+			&i.RoomSize,
+			&i.RunningModel,
+			&i.RunningEffort,
+			&i.QueueHeld,
+			&i.Archived,
+			&i.Tasks,
+			&i.SeenThrough,
+			&i.BegunBy,
+			&i.HandsOver,
+			&i.HandedFrom,
+			&i.HandedFor,
+			&i.ChainID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

@@ -214,6 +214,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-morning': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Tell what agents did by themselves since the evening before */
+    readonly get: operations['get-agent-morning'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-providers': {
     readonly parameters: {
       readonly query?: never;
@@ -2244,6 +2261,32 @@ export interface components {
       readonly id: string;
       readonly name: string;
     };
+    readonly AgentMorning: {
+      /** Format: int64 */
+      readonly failed: number;
+      /**
+       * Format: int64
+       * @description How many tasks are done. Sessions that handed a task over count as one
+       */
+      readonly finished: number;
+      /** @description What a schedule, a hand-over, a restart or the reset of a usage limit started or continued, the last changed first */
+      readonly items: readonly components['schemas']['AgentSession'][];
+      /**
+       * Format: date-time
+       * @description 18:00 of the day before, in the time zone of the phone
+       */
+      readonly since: string;
+      /**
+       * Format: int64
+       * @description The agents that wait for an answer, or stopped because nobody gave one
+       */
+      readonly waiting: number;
+      /**
+       * Format: int64
+       * @description The agents that are not done yet
+       */
+      readonly working: number;
+    };
     readonly AgentPrompt: {
       /**
        * @description For a new session, ask without it. A session that exists keeps its own
@@ -4019,8 +4062,12 @@ export interface components {
       readonly agentsGoOn?: boolean;
       /** @description Send push alerts when devices come and go */
       readonly alertsEnabled: boolean;
+      /** @description When one message tells what agents did by themselves since the evening before, in the time zone of the owner. Empty means never */
+      readonly morningAt?: string;
       /** @description While somebody works at a computer that shows a message too, it reaches the phones without a sound */
       readonly quietWhileInUse?: boolean;
+      /** @description The IANA time zone of the owner. The app on the phone keeps it up to date, and it is empty until an app said it */
+      readonly timeZone?: string;
       /** Format: date-time */
       readonly updatedAt: string;
       /** @description Allow wake-on-LAN */
@@ -4226,7 +4273,9 @@ export interface components {
       };
       readonly agentsGoOn?: boolean;
       readonly alertsEnabled?: boolean;
+      readonly morningAt?: string;
       readonly quietWhileInUse?: boolean;
+      readonly timeZone?: string;
       readonly wakeEnabled?: boolean;
     };
     readonly Upload: {
@@ -4377,6 +4426,7 @@ export type AgentHandOverRuleList = components['schemas']['AgentHandOverRuleList
 export type AgentLimit = components['schemas']['AgentLimit'];
 export type AgentMessageInputBody = components['schemas']['AgentMessageInputBody'];
 export type AgentModel = components['schemas']['AgentModel'];
+export type AgentMorning = components['schemas']['AgentMorning'];
 export type AgentPrompt = components['schemas']['AgentPrompt'];
 export type AgentProvider = components['schemas']['AgentProvider'];
 export type AgentProviderList = components['schemas']['AgentProviderList'];
@@ -4919,6 +4969,35 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentHandOverRule'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-agent-morning': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentMorning'];
         };
       };
       /** @description Error */

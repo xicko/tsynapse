@@ -103,6 +103,7 @@ func (s *Service) Run(ctx context.Context) error {
 	defer s.live.stop()
 	group.Go(func() { s.deliver(ctx) })
 	group.Go(func() { s.forgetOld(ctx) })
+	group.Go(func() { s.watchMornings(ctx) })
 	ticker, silences := time.NewTicker(sweepInterval), time.NewTicker(silenceInterval)
 	defer ticker.Stop()
 	defer silences.Stop()
