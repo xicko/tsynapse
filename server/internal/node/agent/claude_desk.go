@@ -72,6 +72,9 @@ type permissionRequest struct {
 	Input  json.RawMessage `json:"tool_input"`
 	Folder string          `json:"cwd"`
 	UseID  string          `json:"tool_use_id"`
+
+	AgentID   string `json:"agent_id"`
+	AgentType string `json:"agent_type"`
 }
 
 type permissionAnswer struct {

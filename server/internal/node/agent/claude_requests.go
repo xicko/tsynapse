@@ -21,6 +21,7 @@ const (
 type claudeRequests struct {
 	patience time.Duration
 	consent  func(ctx context.Context, asked asking) nodelink.AgentDecision
+	helpers  *claudeHelpers
 
 	mutex   sync.Mutex
 	open    []*claudeRequest
@@ -95,6 +96,7 @@ func (c *claudeRequests) calls(request permissionRequest, callID string, answer 
 }
 
 func (c *claudeRequests) hooks(ctx context.Context, request permissionRequest) (decision nodelink.AgentDecision, isDecided bool) {
+	c.awaitsName(ctx, request)
 	opened := c.hooked(request)
 	if opened == nil {
 		return nodelink.AgentDecision{}, false
@@ -125,7 +127,7 @@ func (c *claudeRequests) hooked(request permissionRequest) *claudeRequest {
 		opened = c.add(request, identity)
 	}
 	if !opened.isRinging {
-		opened.asked = claudeAsking(request)
+		opened.asked = c.asking(request)
 	}
 	opened.isHooked, opened.listens = true, true
 	return opened
@@ -141,9 +143,32 @@ func (c *claudeRequests) find(identity claudeIdentity, fits func(known *claudeRe
 
 func (c *claudeRequests) add(request permissionRequest, identity claudeIdentity) *claudeRequest {
 	ctx, withdraw := context.WithCancel(context.Background())
-	opened := &claudeRequest{claudeIdentity: identity, asked: claudeAsking(request), context: ctx, withdraw: withdraw, decided: make(chan struct{})}
+	opened := &claudeRequest{claudeIdentity: identity, asked: c.asking(request), context: ctx, withdraw: withdraw, decided: make(chan struct{})}
 	c.open = append(c.open, opened)
 	return opened
+}
+
+func (c *claudeRequests) knows(helpers *claudeHelpers) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	c.helpers = helpers
+}
+
+func (c *claudeRequests) awaitsName(ctx context.Context, request permissionRequest) {
+	c.mutex.Lock()
+	helpers := c.helpers
+	c.mutex.Unlock()
+	if helpers != nil {
+		helpers.awaits(ctx, request.AgentID)
+	}
+}
+
+func (c *claudeRequests) asking(request permissionRequest) asking {
+	asked := claudeAsking(request)
+	if c.helpers != nil {
+		asked.helper = c.helpers.asking(request.AgentID, request.AgentType, request.UseID)
+	}
+	return asked
 }
 
 func (c *claudeRequests) remove(done *claudeRequest) {

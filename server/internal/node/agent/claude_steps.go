@@ -51,7 +51,7 @@ type claudePatch struct {
 	Hunks   *[]hunk `json:"structuredPatch"`
 }
 
-func (c *claudeConversation) starts(block claudeBlock, isHelper bool) {
+func (c *claudeConversation) starts(block claudeBlock, helper string) {
 	if slices.Contains(claudeTalks, block.Name) {
 		c.tools[block.ID] = claudeStep{quiet: true}
 		return
@@ -61,8 +61,14 @@ func (c *claudeConversation) starts(block claudeBlock, isHelper bool) {
 		action = actionOther
 	}
 	fields := fieldsOf(block.Input)
-	started := claudeStep{step: c.run.describe(block.ID, block.Name, action, fields), arguments: clipped(render(fields), outputLimit)}
-	started.lists = slices.Contains(claudeTaskTools, block.Name) && (!isHelper || block.Name != claudeTodos)
+	started := claudeStep{step: c.run.describe(block.ID, block.Name, action, fields)}
+	started.helper = helper
+	if action == actionTask {
+		started.starts = c.helpers.begins(block)
+	}
+	c.helpers.uses(helper, block.ID)
+	started.arguments = clipped(render(fields), started.limit())
+	started.lists = slices.Contains(claudeTaskTools, block.Name) && (helper == "" || block.Name != claudeTodos)
 	started.waits = started.lists
 	if started.lists || slices.Contains(claudeEditors, block.Name) {
 		started.input = block.Input
@@ -73,16 +79,16 @@ func (c *claudeConversation) starts(block claudeBlock, isHelper bool) {
 	}
 }
 
-func (c *claudeConversation) ends(block claudeBlock, told json.RawMessage) {
+func (c *claudeConversation) ends(block claudeBlock, told json.RawMessage, helper string) {
 	started, known := c.tools[block.ToolUseID]
 	delete(c.tools, block.ToolUseID)
 	if started.quiet {
 		return
 	}
 	if !known {
-		started.call = block.ToolUseID
+		started.call, started.helper = block.ToolUseID, helper
 	}
-	done := stepResult{output: claudeOutput(block.Content), failed: block.IsError}
+	done := c.helpers.returns(block.ToolUseID, told, stepResult{output: claudeOutput(block.Content), failed: block.IsError})
 	if started.lists {
 		c.endsList(started, told, done)
 		return

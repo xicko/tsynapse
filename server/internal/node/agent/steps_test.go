@@ -47,6 +47,9 @@ func TestClaudeStepsSayWhatTheyAreAbout(t *testing.T) {
 		talk.receive([]byte(`{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"` + test.tool + `","input":` + test.input + `}]}}`))
 		talk.receive([]byte(`{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t1","content":"fine"}]}}`))
 		want := step{call: "t1", tool: test.tool, action: test.action, about: test.about}
+		if test.action == actionTask {
+			want.starts = nodelink.AgentHelper{ID: "t1", Description: test.about, Task: "long"}
+		}
 		if len(report.steps) != 2 || report.steps[0] != want || report.steps[1] != want {
 			t.Errorf("%s: steps = %+v, want %+v twice", name, report.steps, want)
 		}

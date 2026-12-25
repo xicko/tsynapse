@@ -36,7 +36,7 @@ func (claude) launch(run run) (launch, error) {
 	if _, known := claudeModes[run.policy]; !known {
 		return launch{}, fmt.Errorf("the approval policy %q is not known", run.policy)
 	}
-	variables := append(environment(os.Environ(), run.program), "CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS=1")
+	variables := append(environment(os.Environ(), run.program), "CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS=1", claudeForwards)
 	settings := map[string]any{
 		"useAutoModeDuringPlan": false,
 		"permissions":           claudePermissions(run.attachments),
@@ -93,10 +93,14 @@ func (claude) launch(run run) (launch, error) {
 }
 
 func (claude) converse(run run, write func(message any) error) conversation {
+	helpers := newClaudeHelpers(run.report)
+	if run.requests != nil {
+		run.requests.knows(helpers)
+	}
 	return &claudeConversation{
 		run: run, report: run.report, goOn: run.goOn, write: write, drafts: claudeDrafts{live: run.live}, chosen: run.choices(),
 		unanswered: map[string]bool{}, tools: map[string]claudeStep{}, asked: map[string]context.CancelFunc{}, supersede: func() {},
-		hearings: map[string]claudeHearing{},
+		hearings: map[string]claudeHearing{}, helpers: helpers,
 	}
 }
 
@@ -112,6 +116,8 @@ type claudeConversation struct {
 	tasks  claudeTasks
 	room   claudeRoom
 	chosen choices
+
+	helpers *claudeHelpers
 
 	running claudeRunning
 	acting  claudeActing
@@ -165,6 +171,17 @@ type claudeEvent struct {
 	Parent    *string         `json:"parent_tool_use_id"`
 	Message   json.RawMessage `json:"message"`
 	Told      json.RawMessage `json:"tool_use_result"`
+
+	AgentID     string `json:"agent_id"`
+	Kind        string `json:"subagent_type"`
+	Description string `json:"task_description"`
+}
+
+func (e claudeEvent) helper() string {
+	if e.Parent == nil {
+		return ""
+	}
+	return *e.Parent
 }
 
 type claudeResult struct {
@@ -226,6 +243,7 @@ func (c *claudeConversation) receive(line []byte) {
 			c.wasDenied(line)
 		}
 		c.tasks.follow(event.Subtype, line, c.report)
+		c.helpers.follow(event.Subtype, line)
 		c.system(event)
 	case "rate_limit_event":
 		c.limited(line)
@@ -279,15 +297,21 @@ func (c *claudeConversation) content(event claudeEvent) {
 		c.room.spend(message.Model, message.Usage)
 		c.room.tell(c.report)
 	}
+	if event.Parent != nil && len(blocks) > 0 {
+		_, isCalled := c.tools[*event.Parent]
+		c.helpers.meets(event, claudeTexts(blocks), isCalled)
+	}
 	for _, block := range blocks {
 		switch {
-		case block.Type == "text" && event.Type == "assistant" && event.Parent == nil:
+		case block.Type == "text" && event.Type == "assistant" && event.Parent != nil:
+			c.helpers.says(*event.Parent, block.Text)
+		case block.Type == "text" && event.Type == "assistant":
 			c.spoke = true
 			c.run.lands(c.drafts.take(message.ID), func() { c.report.message(block.Text) })
 		case block.Type == "tool_use":
-			c.starts(block, event.Parent != nil)
+			c.starts(block, event.helper())
 		case block.Type == "tool_result":
-			c.ends(block, event.Told)
+			c.ends(block, event.Told, event.helper())
 		}
 	}
 }
@@ -362,6 +386,7 @@ func (c *claudeConversation) settleAll() {
 func (c *claudeConversation) settle() {
 	if c.sawResult && (len(c.unanswered) == 0 || c.sawIdleness) {
 		clear(c.unanswered)
+		c.helpers.rest()
 		c.report.idle()
 	}
 }

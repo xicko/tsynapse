@@ -100,15 +100,16 @@ func TestWordsThatNobodyKnowsBecomeANormalStepAndTheListStays(t *testing.T) {
 
 func taskTalk() (*claudeConversation, *notedReport) {
 	report := &notedReport{}
-	return &claudeConversation{run: run{report: report}, report: report, tools: map[string]claudeStep{}}, report
+	return &claudeConversation{run: run{report: report}, report: report, tools: map[string]claudeStep{}, helpers: newClaudeHelpers(report)}, report
 }
 
 func TestTheListOfAHelperStaysAStep(t *testing.T) {
 	t.Parallel()
-	for _, isHelper := range []bool{true, false} {
+	for _, helper := range []string{"t1", ""} {
+		isHelper := helper != ""
 		talk, report := taskTalk()
-		talk.starts(claudeBlock{ID: "a", Name: claudeTodos, Input: json.RawMessage(`{"todos":[{"content":"Mine","status":"pending"}]}`)}, isHelper)
-		talk.ends(claudeBlock{ToolUseID: "a", Content: json.RawMessage(`"ok"`)}, nil)
+		talk.starts(claudeBlock{ID: "a", Name: claudeTodos, Input: json.RawMessage(`{"todos":[{"content":"Mine","status":"pending"}]}`)}, helper)
+		talk.ends(claudeBlock{ToolUseID: "a", Content: json.RawMessage(`"ok"`)}, nil, helper)
 		if hasList := slices.Contains(report.noted, "tasks [{ Mine pending}]"); hasList == isHelper || report.steps[0].event("tool").IsTask == isHelper {
 			t.Fatalf("for a helper (%t) the step is %+v and the report %q", isHelper, report.steps[0], report.noted)
 		}
@@ -118,13 +119,13 @@ func TestTheListOfAHelperStaysAStep(t *testing.T) {
 func TestATaskToolWithoutAnAnswerIsShownWhenTheTurnEnds(t *testing.T) {
 	t.Parallel()
 	talk, report := taskTalk()
-	talk.starts(claudeBlock{ID: "a", Name: claudeTodos, Input: json.RawMessage(`{"todos":[{"content":"Mine","status":"pending"}]}`)}, false)
+	talk.starts(claudeBlock{ID: "a", Name: claudeTodos, Input: json.RawMessage(`{"todos":[{"content":"Mine","status":"pending"}]}`)}, "")
 	if len(report.steps) != 0 {
 		t.Fatalf("the step was told before its answer: %q", report.noted)
 	}
 	talk.showsWaiting()
 	talk.showsWaiting()
-	talk.ends(claudeBlock{ToolUseID: "a", Content: json.RawMessage(`"ok"`)}, nil)
+	talk.ends(claudeBlock{ToolUseID: "a", Content: json.RawMessage(`"ok"`)}, nil, "")
 	kinds := make([]string, len(report.noted))
 	for index, noted := range report.noted {
 		kinds[index], _, _ = strings.Cut(noted, " ")

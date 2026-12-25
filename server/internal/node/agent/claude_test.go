@@ -142,6 +142,19 @@ func (n *notedReport) result(used step, done stepResult) {
 	n.steps = append(n.steps, used)
 	n.changes = append(n.changes, done.changes...)
 }
+func (n *notedReport) helper(id string, told nodelink.AgentHelper, text, reason string) {
+	parts := []string{"helper", id, told.State}
+	for name, value := range map[string]string{"description": told.Description, "kind": told.Kind, "task": told.Task, "answer": text, "reason": reason} {
+		if value != "" {
+			parts = append(parts, name+"="+value)
+		}
+	}
+	slices.Sort(parts[3:])
+	n.noted = append(n.noted, strings.Join(parts, " "))
+}
+func (n *notedReport) helperSays(id, text string) {
+	n.noted = append(n.noted, "helper "+id+" says "+text)
+}
 func (n *notedReport) problem(text string)     { n.noted = append(n.noted, "problem "+text) }
 func (n *notedReport) resumeWith(token string) { n.noted = append(n.noted, "resume "+token) }
 func (n *notedReport) working()                { n.noted = append(n.noted, "working") }
@@ -208,7 +221,8 @@ func TestClaudeOutputBecomesEvents(t *testing.T) {
 	} {
 		talk.receive([]byte(line))
 	}
-	wantNoted(t, report, "resume abc", "message Hello", "tool Bash command: ls", "tool Read file_path: a", "result Read one\n[image]", "result Bash no such file failed")
+	wantNoted(t, report, "resume abc", "message Hello", "tool Bash command: ls", "helper t1 working", "helper t1 says from a helper",
+		"tool Read file_path: a", "result Read one\n[image]", "helper t1 failed reason=no such file", "result Bash no such file failed")
 }
 
 func TestClaudeIsIdleOnlyWhenEveryMessageIsAnswered(t *testing.T) {

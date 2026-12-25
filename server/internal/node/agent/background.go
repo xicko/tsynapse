@@ -98,9 +98,19 @@ type claudeTasks struct {
 }
 
 type claudeTask struct {
-	ID         string `json:"task_id"`
-	Ambient    bool   `json:"ambient"`
-	Background *bool  `json:"is_backgrounded"`
+	ID          string `json:"task_id"`
+	UseID       string `json:"tool_use_id"`
+	Type        string `json:"task_type"`
+	Description string `json:"description"`
+	Prompt      string `json:"prompt"`
+	Status      string `json:"status"`
+	Summary     string `json:"summary"`
+	Ambient     bool   `json:"ambient"`
+	Background  *bool  `json:"is_backgrounded"`
+}
+
+func (t claudeTask) isBehind() bool {
+	return t.Background != nil && *t.Background
 }
 
 func (t *claudeTasks) follow(subtype string, line []byte, report reporter) {

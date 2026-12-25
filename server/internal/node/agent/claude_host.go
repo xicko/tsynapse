@@ -26,6 +26,7 @@ type claudeCall struct {
 		Tool    string          `json:"tool_name"`
 		Input   json.RawMessage `json:"input"`
 		UseID   string          `json:"tool_use_id"`
+		AgentID string          `json:"agent_id"`
 	} `json:"request"`
 }
 
@@ -114,7 +115,7 @@ func (c *claudeConversation) hosts(line []byte) {
 }
 
 func (c *claudeConversation) permits(call claudeCall) {
-	request := permissionRequest{Tool: call.Request.Tool, Input: call.Request.Input, UseID: call.Request.UseID}
+	request := permissionRequest{Tool: call.Request.Tool, Input: call.Request.Input, UseID: call.Request.UseID, AgentID: call.Request.AgentID}
 	c.run.requests.calls(request, call.ID, func(decision nodelink.AgentDecision) {
 		if !decision.Allowed {
 			c.rules(call.ID, claudeVerdict{Behavior: "deny", Message: denial(decision.Reason), Interrupt: decision.Expired})

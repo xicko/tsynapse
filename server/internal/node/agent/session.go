@@ -81,6 +81,7 @@ type session struct {
 	idleTimer    *time.Timer
 	idleSince    time.Time
 	background   int64
+	helpers      map[string]bool
 	told         nodelink.AgentRoom
 	running      nodelink.AgentRunning
 	acting       nodelink.AgentActing
@@ -232,6 +233,7 @@ func (s *session) conclude(process *process) {
 		s.add(nodelink.AgentEvent{Kind: "error", Text: missingReason}, true)
 	}
 	s.tellOfLostWork()
+	s.tellOfLostHelpers()
 	s.noteTurn(false)
 	ending, reason := s.ending, s.reason
 	if ending == "" && s.state != stateIdle {
@@ -289,14 +291,25 @@ func (s *session) message(text string) {
 
 func (s *session) tool(used step, arguments string) {
 	s.goesOn()
+	if s.leavesOut(used) {
+		return
+	}
+	if used.starts.ID != "" {
+		s.mutex.Lock()
+		s.noteHelper(used.starts.ID, true)
+		s.mutex.Unlock()
+	}
 	event := used.event("tool")
 	event.Detail = arguments
 	s.add(event, false)
 }
 
 func (s *session) result(used step, done stepResult) {
+	if s.leavesOut(used) {
+		return
+	}
 	event := used.event("result")
-	event.Text, event.Changes = clipped(done.output, outputLimit), done.changes
+	event.Text, event.Changes = clipped(done.output, used.limit()), done.changes
 	if done.failed {
 		event.Detail = "failed"
 	}
@@ -443,7 +456,7 @@ func (s *session) decide(ctx context.Context, asked asking) nodelink.AgentDecisi
 	}
 	decision, err := s.hub.ask(ctx, nodelink.AgentApproval{
 		ID: approvalID, SessionID: s.id, Run: s.run, Tool: tool, Summary: asked.summary, AnswerSeconds: s.answerSeconds, Repeatable: asked.repeat != "",
-		Kind: asked.kind, Questions: asked.questions,
+		Kind: asked.kind, Questions: asked.questions, Helper: asked.helper,
 	})
 	if err == nil {
 		if decision.Expired {
