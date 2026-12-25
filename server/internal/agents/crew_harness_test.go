@@ -157,6 +157,15 @@ func (b *crewBench) finishes(session AgentSession, text string) {
 	b.reports(session.NodeID, session, state(1, 1, stateWorking), said(2, text), state(3, 1, stateIdle))
 }
 
+func (b *crewBench) notes(which string) int {
+	b.t.Helper()
+	count := 0
+	if err := b.fixture.Dependencies.Database.QueryRow(b.t.Context(), "SELECT count(*) FROM agent_crew_notes WHERE "+which).Scan(&count); err != nil {
+		b.t.Fatal(err)
+	}
+	return count
+}
+
 func (b *crewBench) rests() {
 	b.t.Helper()
 	b.deliver(b.manager.ID, state(2, 1, stateIdle))

@@ -52,7 +52,7 @@ func TestNewsWaitForAManagerThatCannotHear(t *testing.T) {
 	b.node.sendErr = nodelink.Errorf(nodelink.CodeUnavailable, "not now")
 	b.connected(workshop, attic)
 	b.tells()
-	if told := b.tableCount("SELECT count(*) FROM agent_crew_notes WHERE told_at IS NOT NULL"); told != 0 {
+	if told := b.notes("told_at IS NOT NULL"); told != 0 {
 		t.Fatalf("%d news count as told", told)
 	}
 	b.node.sendErr = nil
@@ -196,9 +196,12 @@ func TestWhatWorkersWroteGoesWithTheirOutput(t *testing.T) {
 		t.Fatal(answer.Text)
 	}
 	b.ends(worker.ID)
+	if kept := b.notes("body = 'a secret'"); kept != 1 {
+		t.Fatalf("%d notes hold the message", kept)
+	}
 	b.clock.advance(91 * day)
 	b.forget()
-	if left := b.tableCount("SELECT count(*) FROM agent_crew_notes"); left != 0 {
+	if left := b.notes("true"); left != 0 {
 		t.Fatalf("%d notes stay", left)
 	}
 }

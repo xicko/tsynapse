@@ -5,6 +5,7 @@ import (
 	"net/url"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -16,8 +17,11 @@ import (
 )
 
 func (b *bench) answerWith(method string, answer any, failure error) *[]any {
+	var mutex sync.Mutex
 	var asked []any
 	b.fixture.Nodes.Handlers[method] = func(_ string, parameters any) (any, error) {
+		mutex.Lock()
+		defer mutex.Unlock()
 		asked = append(asked, parameters)
 		return answer, failure
 	}
