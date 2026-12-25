@@ -46,6 +46,10 @@ class Watcher implements Partial<IntersectionObserver> {
   unobserve() {}
 }
 
+const untilTheSoftEdgeLeft = async () => {
+  for (let waited = 0; waited < 400; waited += 100) await doing(nothing);
+};
+
 const shown = () =>
   [...document.querySelectorAll('span, div')].filter(
     ({ children, textContent }) => children.length === 0 && textContent.startsWith('The checkout'),
@@ -59,6 +63,7 @@ test('the stored message is drawn by the same element that showed it live', asyn
     live.show({ type: 'snapshot', blocks: [], ended: [] });
     live.show({ type: 'open', block: { id: 'a', kind: 'message', text } });
   });
+  await untilTheSoftEdgeLeft();
   const [before, ...others] = shown();
   expect(before?.textContent).toBe(text);
   expect(others).toEqual([]);

@@ -4,29 +4,40 @@ import { Platform, View } from 'react-native';
 import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
 import { useTheme } from 'tamagui';
 
-const width = 96;
+const widest = 96;
+const widthOfLetter = 0.32;
 const belowBaseline = 0.27;
 const restsAfter = 60;
 const curve = cubicBezier(...settle);
-const unselectable = Platform.OS === 'web' ? { userSelect: 'none' as const } : {};
+const inTheLine =
+  Platform.OS === 'web' ? ({ userSelect: 'none', display: 'inline-flex' } as object) : {};
 
 const nextOf = { fresh: 'leaving', leaving: 'gone' } as const;
 const lasts = { fresh: restsAfter, leaving: motion.standard + 40 } as const;
 
-type Edge = { readonly at: string; readonly phase: 'fresh' | 'leaving' | 'gone' };
+type Edge = {
+  readonly at: string;
+  readonly from: number;
+  readonly phase: 'fresh' | 'leaving' | 'gone';
+};
 
-function useEdge(at: string, grows: boolean): Edge['phase'] {
-  const [edge, setEdge] = useState<Edge>({ at, phase: 'gone' });
-  if (edge.at !== at) setEdge({ at, phase: grows ? 'fresh' : edge.phase });
+function moveTo(at: string, edge: Edge, grows: boolean): Edge {
+  if (!grows) return { ...edge, at };
+  return { at, from: edge.phase === 'fresh' ? edge.from : edge.at.length, phase: 'fresh' };
+}
+
+function useEdge(at: string, grows: boolean): Edge {
+  const [edge, setEdge] = useState<Edge>({ at, from: 0, phase: grows ? 'fresh' : 'gone' });
+  if (edge.at !== at) setEdge(moveTo(at, edge, grows));
 
   useEffect(() => {
     if (edge.phase === 'gone') return undefined;
-    const next = { at: edge.at, phase: nextOf[edge.phase] };
+    const next = { ...edge, phase: nextOf[edge.phase] };
     const timer = setTimeout(() => setEdge(next), lasts[edge.phase]);
     return () => clearTimeout(timer);
   }, [edge]);
 
-  return edge.phase;
+  return edge;
 }
 
 type SoftEdgeProps = {
@@ -38,17 +49,18 @@ type SoftEdgeProps = {
 export function SoftEdge({ at, grows, lineHeight }: SoftEdgeProps) {
   const { background } = useTheme();
   const isCalm = useReducedMotion();
-  const phase = useEdge(at, grows);
+  const { from, phase } = useEdge(at, grows);
   if (isCalm || phase === 'gone') return null;
   const paper = background.val;
+  const newWidth = Math.max(0, at.length - from) * widthOfLetter * lineHeight;
   return (
-    <View aria-hidden pointerEvents="none" style={{ width: 0, height: 1, ...unselectable }}>
+    <View aria-hidden pointerEvents="none" style={{ width: 0, height: 1, ...inTheLine }}>
       <Animated.View
         style={{
           position: 'absolute',
           right: 0,
           bottom: -belowBaseline * lineHeight,
-          width,
+          width: Math.min(widest, newWidth),
           height: lineHeight,
           backgroundImage: `linear-gradient(to right, ${paper}00, ${paper}d9)`,
           opacity: phase === 'fresh' ? 1 : 0,
