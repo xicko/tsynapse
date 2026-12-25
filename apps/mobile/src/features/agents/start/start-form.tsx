@@ -39,10 +39,12 @@ import {
 import { useLastStartStore, type LastStart } from './last-start-store';
 import { asksForPlan, PlanChoice, planProblem } from './plan-choice';
 import { PolicyChoice } from './policy-choice';
+import { PolicyForAll } from './policy-for-all';
 import { StartComputer } from './start-computer';
 import type { StartOption } from './start-options';
 import {
   agentsOf,
+  allowedPolicies,
   cannotBeAuto,
   chosenPolicy,
   isKeptByHub,
@@ -104,12 +106,18 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
   const [retrying, setRetrying] = useState(false);
   const { planFirst: wantsPlan = false } = settings;
   const here = useIsFocused();
-  const planWish = { ...settings, options, planFirst: wantsPlan };
-  const noPlan = planProblem(planWish);
+  const present = stillPossible(settings.choices, options);
+  const known = useStanding(options, present);
+  const noPlan = planProblem({
+    policies: allowedPolicies(settings, known),
+    options,
+    choices: present,
+    planFirst: wantsPlan,
+  });
   const waking = useWakeAndStart({
     options,
     choices: settings.choices,
-    asked: [text, settings.policy, wantsPlan, attachments.ids],
+    asked: [text, settings.policy, known.mark, wantsPlan, attachments.ids],
     here,
     hindrance: noPlan && `Plan first: ${noPlan}`,
     go: () => launch(),
@@ -118,7 +126,12 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
   const targets = targetsOf(choices);
   const standing = useStanding(options, choices);
   const policy = chosenPolicy(settings, standing);
-  const allowed = policy ? [policy] : standing.policies;
+  const planWish = {
+    policies: allowedPolicies(settings, standing),
+    options,
+    choices,
+    planFirst: wantsPlan,
+  };
   const suggestions = useSuggestions(targets[0], draftName, prompt);
   const { field, takesKey, onLayout } = suggestions.forField;
   const blank = text.trim() === '' && attachments.isEmpty;
@@ -133,13 +146,26 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
         : withoutChoice(before.choices, nodeId),
     }));
 
+  const choosePolicy = (chosen: ApprovalPolicy | undefined) =>
+    setSettings(({ planFirst = false, choices: before }) => ({
+      ...(chosen ? { policy: chosen } : {}),
+      planFirst,
+      choices: before,
+    }));
+
+  const planFirst = asksForPlan(planWish);
+  const how = {
+    ...(policy ? { approvalPolicy: policy } : {}),
+    ...(planFirst ? { planFirst } : {}),
+  };
+  const rememberIt = () =>
+    remember(hubUrl, { ...policyToRemember(policy, standing), planFirst: wantsPlan, choices });
+
   const launch = () => {
     if (waking.needed) {
       waking.begin();
       return;
     }
-    const { policy } = settings;
-    const planFirst = asksForPlan(planWish);
     const { ids } = attachments;
     const more = { ...how, ...(ids.length > 0 ? { attachments: ids } : {}) };
     start.mutate(
@@ -160,11 +186,21 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
     );
   };
 
+  const isBusy = start.isPending || waking.waiting;
   const submit = () => {
     setTried(true);
-    const isBusy = start.isPending || waking.waiting;
     if (!promptError && !targetError && attachments.isUploaded && !isBusy) launch();
   };
+
+  const planIt = useStartLater({
+    agent: { text, ...how },
+    targets,
+    hasFiles: !attachments.isEmpty,
+    onPlanned: () => {
+      forgetIfStill(text);
+      rememberIt();
+    },
+  });
 
   const tryAgain = (failed: readonly AgentSession[]) => {
     if (start.variables) setText(start.variables.start.prompt);
@@ -269,16 +305,21 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
         <BottomBar>
           <StartFailure error={start.error} />
           <WakingNote waking={waking} />
-          <Button
-            look="primary"
-            width="100%"
-            maxW={420}
-            self="center"
-            busy={start.isPending || waking.waiting}
-            onPress={submit}
-          >
-            {start.isPending ? 'Starting…' : startCaption(waking, targets.length)}
-          </Button>
+          <XStack gap="$2" width="100%" maxW={420} self="center">
+            <Button
+              aria-label="Plan for later"
+              aria-haspopup="dialog"
+              width={44}
+              height={44}
+              p={0}
+              icon={CalendarClock}
+              disabled={isBusy}
+              onPress={planIt}
+            />
+            <Button look="primary" flex={1} busy={isBusy} onPress={submit}>
+              {start.isPending ? 'Starting…' : startCaption(waking, targets.length)}
+            </Button>
+          </XStack>
         </BottomBar>
       </PageWithBar>
     </AttachArea>

@@ -5,9 +5,12 @@ import { providerName, type ApprovalPolicy } from '../names';
 import type { Choices } from './choices';
 import type { StartOption } from './start-options';
 
-function canPlanFirst(policy: ApprovalPolicy, options: readonly StartOption[]): boolean {
+function canPlanFirst(
+  policies: readonly ApprovalPolicy[],
+  options: readonly StartOption[],
+): boolean {
   return (
-    policy !== 'read_only' &&
+    !policies.includes('read_only') &&
     options.some(({ agents, sleeps }) => sleeps || agents.some(({ plans }) => plans))
   );
 }
@@ -23,20 +26,20 @@ function cannotPlan(options: readonly StartOption[], choices: Choices): string |
 }
 
 type PlanWish = {
-  readonly policy: ApprovalPolicy;
+  readonly policies: readonly ApprovalPolicy[];
   readonly options: readonly StartOption[];
   readonly choices: Choices;
   readonly planFirst: boolean;
 };
 
 export function planProblem(wish: PlanWish): string | undefined {
-  const { policy, options, choices, planFirst } = wish;
-  return planFirst && policy !== 'read_only' ? cannotPlan(options, choices) : undefined;
+  const { policies, options, choices, planFirst } = wish;
+  return planFirst && !policies.includes('read_only') ? cannotPlan(options, choices) : undefined;
 }
 
 export function asksForPlan(wish: PlanWish): boolean {
-  const { policy, options, planFirst } = wish;
-  return planFirst && (canPlanFirst(policy, options) || planProblem(wish) !== undefined);
+  const { policies, options, planFirst } = wish;
+  return planFirst && (canPlanFirst(policies, options) || planProblem(wish) !== undefined);
 }
 
 type PlanChoiceProps = PlanWish & {
@@ -45,9 +48,9 @@ type PlanChoiceProps = PlanWish & {
 };
 
 export function PlanChoice({ awaited, onChange, ...wish }: PlanChoiceProps) {
-  const { policy, options, planFirst } = wish;
-  const staysWhileAwaited = awaited && policy !== 'read_only';
-  const open = canPlanFirst(policy, options) || asksForPlan(wish) || staysWhileAwaited;
+  const { policies, options, planFirst } = wish;
+  const staysWhileAwaited = awaited && !policies.includes('read_only');
+  const open = canPlanFirst(policies, options) || asksForPlan(wish) || staysWhileAwaited;
   return (
     <Reveal open={open} inGap="$4">
       <Group>

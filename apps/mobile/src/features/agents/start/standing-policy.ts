@@ -64,6 +64,11 @@ export function chosenPolicy(
   return standing.policies.length === 1 ? standing.policies[0] : undefined;
 }
 
+export function allowedPolicies(chosen: LastStart, standing: Standing): readonly ApprovalPolicy[] {
+  const policy = chosenPolicy(chosen, standing);
+  return policy ? [policy] : standing.policies;
+}
+
 export function policyToRemember(
   policy: ApprovalPolicy | undefined,
   { policies, mark }: Standing,

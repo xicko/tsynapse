@@ -25,7 +25,7 @@ export function useDeleteSession({ id: sessionId }: Pick<AgentSession, 'id'>) {
     },
     onSuccess: (_, goOn) => {
       removeBubble(sessionId, true);
-      discard(`${hubUrl}/${draftOf(sessionId)}`);
+      discard(`${hubUrl}/${sessionDraft(sessionId)}`);
       for (const queryKey of [agentKeys.recentSessions, agentKeys.archivedSessions]) {
         queryClient.setQueriesData({ queryKey }, withoutItem(sessionId));
       }

@@ -38,6 +38,7 @@ export function useSessionMenu(session: AgentSession, shown = false): readonly M
   const sendLater = useSendLater(session);
   if (!possible) return [];
   return [
+    { name: 'later', label: 'Send later', icon: CalendarClock, run: sendLater },
     ...bubbleItems(session),
     { name: 'pin', ...pinWords(pinned), run: organizing.togglePinned },
     ...(knowsArchive
