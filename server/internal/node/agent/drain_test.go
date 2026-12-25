@@ -46,13 +46,17 @@ func TestAStopWithoutRoomForTheOutputSaysSo(t *testing.T) {
 	b.unlink()
 	id := b.start(b.request(claudeName, b.computer.Folder("app"), "flood 20000"))
 	running := b.executor.find(id)
-	deadline := time.Now().Add(30 * time.Second)
-	for full := false; !full; time.Sleep(10 * time.Millisecond) {
+	grown := time.Now()
+	for waiting := 0; waiting < outboxEvents; time.Sleep(10 * time.Millisecond) {
 		running.box.mutex.Lock()
-		full = len(running.box.pending) >= outboxEvents
+		before := waiting
+		waiting = len(running.box.pending)
 		running.box.mutex.Unlock()
-		if time.Now().After(deadline) {
-			t.Fatal("the outbox never filled")
+		if waiting > before {
+			grown = time.Now()
+		}
+		if time.Since(grown) > 30*time.Second {
+			t.Fatalf("the outbox stopped growing at %d events", waiting)
 		}
 	}
 	if err := b.call(nodelink.MethodAgentStop, nodelink.AgentStop{SessionID: id, Run: 1}, nil); err != nil {
