@@ -23,7 +23,7 @@ type Shift = { readonly x: number; readonly y: number } | 'other line';
 const curve = cubicBezier(...settle);
 const comesAfter = 50;
 const seenShift = 0.5;
-const widthOfSpace = 0.28;
+const widthOfSpace = 0.2688;
 
 export const rollTakes = comesAfter + motion.relaxed + 20;
 export const tabular = { fontVariant: ['tabular-nums'] } satisfies TextProps;
