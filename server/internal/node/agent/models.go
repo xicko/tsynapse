@@ -87,6 +87,24 @@ func validEfforts(names []string) []string {
 	return efforts
 }
 
+type codexModel struct {
+	Model     string `json:"model"`
+	Name      string `json:"displayName"`
+	Hidden    bool   `json:"hidden"`
+	IsDefault bool   `json:"isDefault"`
+	Efforts   []struct {
+		Name string `json:"reasoningEffort"`
+	} `json:"supportedReasoningEfforts"`
+}
+
+func (m codexModel) efforts() []string {
+	names := make([]string, 0, len(m.Efforts))
+	for _, effort := range m.Efforts {
+		names = append(names, effort.Name)
+	}
+	return validEfforts(names)
+}
+
 func (codex) models(ctx context.Context, program, version string) (offered, error) {
 	var answer struct {
 		Data []codexModel `json:"data"`

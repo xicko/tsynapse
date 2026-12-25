@@ -142,7 +142,9 @@ func (c *fakeCodex) take(frame codexFrame) {
 	case "thread/compact/start":
 		c.startCompaction(frame, params)
 	case "thread/start", "thread/resume", "thread/fork":
-		c.open(frame, params)
+		if !c.opensAside(frame) {
+			c.open(frame, params)
+		}
 	case "thread/read":
 		if !codexMemory(params.ThreadID).exists() {
 			c.emit(codexRefusal(frame.ID, "thread not found"))

@@ -980,3 +980,6 @@ SELECT NOT EXISTS (
 SELECT id, title, forked_from, forked_at FROM agent_sessions
 WHERE forked_from = ANY(sqlc.arg('sources')::uuid[]) OR id = ANY(sqlc.arg('origins')::uuid[])
 ORDER BY id;
+
+-- name: GetLastWordOfOwner :one
+SELECT max(at)::timestamptz AS at FROM agent_events WHERE session_id = $1 AND kind = 'prompt' AND detail = '' HAVING max(at) IS NOT NULL;
