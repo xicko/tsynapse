@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
 
-const lastsFor = 60_000;
+const keptFor = 60_000;
 
 export const shortestSearch = 2;
 
@@ -14,9 +14,8 @@ export function useFileSearch(nodeId: Node['id'], words: string) {
     queryKey: ['file-search', nodeId, words],
     queryFn: ({ signal }) =>
       unwrap(api.GET('/file-search', { params: { query: { nodeId, query: words } }, signal })),
-    staleTime: lastsFor,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    staleTime: 'static',
+    gcTime: keptFor,
     retry: false,
   });
 }
