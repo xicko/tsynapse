@@ -16,6 +16,10 @@ import { useThemeStore } from '@/theme/theme-store';
 import { NotesScreen } from './notes-screen';
 import { savedWaiting, useWaitingStore } from './waiting/waiting-store';
 
+jest.mock('expo-router', () => ({
+  ...jest.requireActual<object>('expo-router'),
+  useIsFocused: () => true,
+}));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
 
 const hub = installFakeHub();
@@ -102,6 +106,27 @@ test('follows notes that other devices write and delete', async () => {
   hub.publish({ type: 'note.deleted', data: { noteId: '4' } });
   await waitFor(() => expect(screen.queryByText('Note 4')).not.toBeOnTheScreen());
   expect(screen.getByText('Note 5')).toBeOnTheScreen();
+});
+
+test('tells the hub once which fresh notes of other devices were on the screen', async () => {
+  const createdAt = new Date().toISOString();
+  stored = [
+    written('9', { createdAt }),
+    written('8', { createdAt, deviceId: 'desk' }),
+    written('7', { deviceId: 'desk' }),
+  ];
+  const told = jest.fn();
+  hub.answer('post', '/devices/{deviceId}/read-messages', ({ body }) => void told(body));
+  hub.answer('get', '/notes', () => ({ items: stored }));
+  renderWithHub(hub, <NotesScreen />);
+  await waitFor(() => expect(told).toHaveBeenCalledWith({ items: [{ key: 'note:8', id: '' }] }));
+  await hub.connect();
+  stored = [written('91', { createdAt, deviceId: 'desk' }), ...stored];
+  hub.publish({ type: 'note.created', data: { noteId: '91', deviceId: 'desk' } });
+  await waitFor(() =>
+    expect(told).toHaveBeenLastCalledWith({ items: [{ key: 'note:91', id: '' }] }),
+  );
+  expect(told).toHaveBeenCalledTimes(2);
 });
 
 test('sends a note once, as it was typed, and empties the field', async () => {

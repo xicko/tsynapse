@@ -10,6 +10,11 @@ import { storage } from '@/storage/storage';
 import { installFakeHub } from '@/testing/fake-hub';
 import { renderWithHub } from '@/testing/render-with-hub';
 
+jest.mock('expo-router', () => ({
+  ...jest.requireActual<object>('expo-router'),
+  useIsFocused: () => true,
+}));
+
 const hub = installFakeHub();
 const written = '2026-01-02T03:04:05Z';
 let saved: Settings;

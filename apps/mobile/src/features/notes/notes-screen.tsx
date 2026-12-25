@@ -6,6 +6,7 @@ import { useHub } from '@/hub/hub-session';
 import { KeyboardFrame } from '@/keyboard/keyboard-frame';
 import { FeedList } from '@/queries/feed-list';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
+import { useToldAsRead } from '@/reading/use-told-as-read';
 import { useNow } from '@/time/use-now';
 
 import { NoteComposer } from './note-composer';
@@ -40,6 +41,7 @@ export function NotesScreen() {
   const sentAs = useWaitingStore((state) => state.sentAs);
   const { current, devices } = useTailnetDevices();
   const now = useNow();
+  useToldAsRead('note', notes.items, current?.id);
   const nameOf = (deviceId: string) => devices.find(({ id }) => id === deviceId)?.displayName;
 
   const send = (body: string) => {
