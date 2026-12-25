@@ -25,9 +25,13 @@ export function useSuggestions(session: AgentSession, draftName: string) {
   const [marked, setMarked] = useState({ query: '', index: 0 });
   const [fieldHeight, setFieldHeight] = useState(0);
   const placed = usePlacedCaret(key);
+  const [followed, setFollowed] = useState<typeof placed>();
   const listId = useId();
 
-  if (placed && placed.end !== caret) setCaret(placed.end);
+  if (placed !== followed) {
+    setFollowed(placed);
+    if (placed) setCaret(placed.end);
+  }
   const token = isFocused ? tokenAt(text, caret) : undefined;
   if (dismissedAt !== undefined && isFocused && token?.start !== dismissedAt) {
     setDismissedAt(undefined);
