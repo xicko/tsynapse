@@ -1,18 +1,32 @@
-import { Layers } from '@tamagui/lucide-icons';
-import { Button, Reveal, Swap } from '@tsynapse/ui';
-import { memo, useEffect, useRef } from 'react';
-import { Text, XStack, YStack } from 'tamagui';
+import type { AgentEvent } from '@tsynapse/api';
+import { Button, FadeIn, Reveal, StateRing } from '@tsynapse/ui';
+import { memo, useLayoutEffect, useRef } from 'react';
+import { XStack, YStack } from 'tamagui';
 
+import { useLate } from '../../live/use-late';
 import { useUnfoldedStore } from '../../text/unfolded-store';
 import { useShare } from '../../text/use-share';
 import type { StepsRow } from '../timeline-rows';
 
 import { firstEventOf, isStep, statusOf, type Entry, type Step } from './step';
-import { NoteLine } from './step-details';
-import { FailedMark, FoldButton, stepId, StepRow, TitleText } from './step-row';
+import { hasDetails, NoteLine, StepDetails } from './step-details';
+import { FailedMark, FoldButton, stepId, StepMark, StepRow } from './step-row';
+import { signOf, signOfGroup } from './step-sign';
+import { TitleLine, titleParts } from './step-title';
 import { summaryOf, titleOf } from './words';
 
+const calmBeforeSign = 600;
 const entriesAtOnce = 40;
+
+type StrayNoteProps = { readonly note: AgentEvent; readonly now: number };
+
+function StrayNote(props: StrayNoteProps) {
+  return (
+    <XStack px="$2" py="$1">
+      <NoteLine {...props} />
+    </XStack>
+  );
+}
 
 type EntriesProps = {
   readonly id: string;
@@ -36,9 +50,7 @@ function Entries({ id, sessionId, entries, now }: EntriesProps) {
             now={now}
           />
         ) : (
-          <XStack key={entry.note.sequence} px="$2" py="$1">
-            <NoteLine note={entry.note} now={now} />
-          </XStack>
+          <StrayNote key={entry.note.sequence} note={entry.note} now={now} />
         ),
       )}
       {left > 0 ? (
@@ -62,11 +74,9 @@ function Highlight(props: HighlightProps) {
   return (
     <Reveal open={step !== undefined}>
       {step ? (
-        <Swap at={`${stepId('', step)} ${statusOf(step)}`} quick>
-          <XStack height={20} pl={32} pr="$2">
-            <TitleText {...titleOf(step)} />
-          </XStack>
-        </Swap>
+        <XStack height={20} pl={32} pr="$2">
+          <TitleLine parts={titleParts(titleOf(step))} />
+        </XStack>
       ) : null}
     </Reveal>
   );
@@ -76,10 +86,28 @@ function useStaysOpen(id: string, first: string | undefined, isGroup: boolean) {
   const isFirstOpen = useUnfoldedStore((state) => first !== undefined && state.unfolded.has(first));
   const toggle = useUnfoldedStore((state) => state.toggle);
   const wasRead = useRef(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (isGroup && wasRead.current) toggle(id);
     wasRead.current = !isGroup && isFirstOpen;
   }, [isGroup, isFirstOpen, toggle, id]);
+}
+
+function FailedCount({ steps }: { readonly steps: readonly Step[] }) {
+  const failed = steps.filter((step) => statusOf(step) === 'failed').length;
+  if (failed === 0) return null;
+  return (
+    <FadeIn quick>
+      <FailedMark>{`${failed.toLocaleString('en')} failed`}</FailedMark>
+    </FadeIn>
+  );
+}
+
+type NotesProps = { readonly entries: readonly Entry[]; readonly now: number };
+
+function Notes({ entries, now }: NotesProps) {
+  return entries.map((entry) =>
+    isStep(entry) ? null : <StrayNote key={entry.note.sequence} note={entry.note} now={now} />,
+  );
 }
 
 type StepsRowViewProps = {
@@ -90,35 +118,53 @@ type StepsRowViewProps = {
 };
 
 function StepsRowContent({ sessionId, row, isGoingOn, now }: StepsRowViewProps) {
-  const id = `${sessionId}:steps:${row.key}`;
-  const steps = row.entries.filter(isStep);
+  const { entries } = row;
+  const groupId = `${sessionId}:steps:${row.key}`;
+  const steps = entries.filter(isStep);
   const [first] = steps;
+  const firstId = first && stepId(sessionId, first);
   const isGroup = steps.length > 1;
+  const id = isGroup ? groupId : (firstId ?? groupId);
   const open = useUnfoldedStore((state) => state.unfolded.has(id));
   const toggle = useUnfoldedStore((state) => state.toggle);
-  useStaysOpen(id, first && stepId(sessionId, first), isGroup);
-  const entries = <Entries id={id} sessionId={sessionId} entries={row.entries} now={now} />;
-  if (!isGroup) return <YStack mx="$-2">{entries}</YStack>;
-
-  const failed = steps.filter((step) => statusOf(step) === 'failed').length;
+  useStaysOpen(groupId, firstId, isGroup);
+  const goesOn = row.isLast && isGoingOn;
+  const signNow = isGroup ? signOfGroup(steps) : first && signOf(first);
+  const mayRunAgain = isGroup && goesOn && signNow?.state === 'done';
+  const sign = useLate(signNow, mayRunAgain ? calmBeforeSign : 0);
+  if (!first || !sign) {
+    return (
+      <YStack mx="$-2">
+        <Notes entries={entries} now={now} />
+      </YStack>
+    );
+  }
+  const at = entries.indexOf(first);
   return (
     <YStack mx="$-2">
+      {isGroup ? null : <Notes entries={entries.slice(0, at)} now={now} />}
       <FoldButton
-        open={open}
-        icon={<Layers size={16} color="$textMuted" />}
+        open={isGroup || hasDetails(first) ? open : undefined}
+        sign={<StateRing {...sign} cools />}
         onPress={() => toggle(id)}
       >
-        <Text flex={1} minW={0} text="left" fontSize="$2" color="$textMuted" numberOfLines={2}>
-          {summaryOf(steps)}
-        </Text>
-        {failed > 0 ? <FailedMark>{`${failed.toLocaleString('en')} failed`}</FailedMark> : null}
+        <TitleLine
+          parts={isGroup ? summaryOf(steps) : titleParts(titleOf(first))}
+          lines={isGroup ? 2 : 1}
+        />
+        {isGroup ? <FailedCount steps={steps} /> : <StepMark step={first} />}
       </FoldButton>
-      <Highlight steps={open ? [] : steps} isGoingOn={row.isLast && isGoingOn} />
+      <Highlight steps={open || !isGroup ? [] : steps} isGoingOn={goesOn} />
       <Reveal open={open}>
-        <YStack pl="$2" ml="$2" borderLeftWidth={2} borderColor="$borderColor">
-          {entries}
-        </YStack>
+        {isGroup ? (
+          <YStack pl="$2" ml="$2" borderLeftWidth={2} borderColor="$borderColor">
+            <Entries id={id} sessionId={sessionId} entries={entries} now={now} />
+          </YStack>
+        ) : (
+          <StepDetails id={id} step={first} now={now} />
+        )}
       </Reveal>
+      {isGroup ? null : <Notes entries={entries.slice(at + 1)} now={now} />}
     </YStack>
   );
 }

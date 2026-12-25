@@ -5,7 +5,7 @@ import { memo, type ReactNode } from 'react';
 import { Spinner, Text, View, XStack, YStack } from 'tamagui';
 
 import { openHelper } from '../open-agent';
-import { TitleText } from '../sessions/steps/step-row';
+import { TitleLine, titleParts } from '../sessions/steps/step-title';
 import type { HelperStart } from '../sessions/timeline-rows';
 import { revealHidden } from '../text/plain-text';
 
@@ -51,7 +51,7 @@ function Doing({ helper }: { readonly helper: AgentHelper }) {
     <View flex={1} minW={0} height={lineHeight} overflow="hidden">
       <Swap quick at={title ? `${title.word} ${title.about}` : state}>
         <XStack height={lineHeight} items="center">
-          {title ? <TitleText {...title} small /> : <Ending helper={helper} />}
+          {title ? <TitleLine parts={titleParts(title)} small /> : <Ending helper={helper} />}
         </XStack>
       </Swap>
     </View>
@@ -94,10 +94,12 @@ export const HelperRow = memo(function HelperRow({ sessionId, start, helper }: H
           <Bot size={markSize} color="$textMuted" />
         </Side>
         <YStack flex={1} minW={0}>
-          <TitleText
-            word={revealHidden(kindOfHelper(named))}
-            about={named.description ?? ''}
-            isCode={false}
+          <TitleLine
+            parts={titleParts({
+              word: revealHidden(kindOfHelper(named)),
+              about: named.description ?? '',
+              isCode: false,
+            })}
           />
           <XStack height={lineHeight} items="center" gap="$2">
             {helper ? (

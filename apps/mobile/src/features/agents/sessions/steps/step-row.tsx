@@ -1,55 +1,29 @@
-import {
-  Bot,
-  ChevronDown,
-  ChevronUp,
-  CircleAlert,
-  FilePenLine,
-  FileText,
-  Globe,
-  Search,
-  SquareTerminal,
-  Wrench,
-} from '@tamagui/lucide-icons';
-import { Button, FadeIn, Reveal } from '@tsynapse/ui';
+import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
+import { Button, FadeIn, Reveal, StateRing } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
-import { Platform } from 'react-native';
-import { Spinner, Text, View, XStack, YStack } from 'tamagui';
+import { Text, View, XStack, YStack } from 'tamagui';
 
-import { codeStyle } from '../../text/monospace';
-import { revealHidden } from '../../text/plain-text';
 import { useUnfoldedStore } from '../../text/unfolded-store';
 
 import { LineCounts } from './diff-view';
-import { changesOf, describe, firstEventOf, statusOf, type Step } from './step';
-import type { StepAction } from './step-actions';
+import { changesOf, firstEventOf, statusOf, type Step } from './step';
 import { hasDetails, StepDetails } from './step-details';
-import { titleOf, type StepTitle } from './words';
-
-const icons = {
-  run: SquareTerminal,
-  read: FileText,
-  edit: FilePenLine,
-  search: Search,
-  fetch: Globe,
-  task: Bot,
-  other: Wrench,
-} as const satisfies Record<StepAction, unknown>;
+import { signOf } from './step-sign';
+import { TitleLine, titleParts } from './step-title';
+import { titleOf } from './words';
 
 export function FailedMark({ children }: { readonly children: string }) {
   return (
-    <XStack items="center" gap="$1">
-      <CircleAlert size={14} color="$dangerText" />
-      <Text fontSize="$1" fontWeight="600" color="$dangerText">
-        {children}
-      </Text>
-    </XStack>
+    <Text fontSize="$1" fontWeight="600" color="$dangerText">
+      {children}
+    </Text>
   );
 }
 
-function StepMark({ step }: { readonly step: Step }) {
+function Mark({ step }: { readonly step: Step }) {
   switch (statusOf(step)) {
     case 'running':
-      return <Spinner size="small" color="$textMuted" aria-label="Still running" />;
+      return null;
     case 'waiting':
       return (
         <Text fontSize="$1" fontWeight="600" color="$warningText">
@@ -73,61 +47,43 @@ function StepMark({ step }: { readonly step: Step }) {
   }
 }
 
-const staysOnOneLine = Platform.OS === 'web' ? ({ whiteSpace: 'inherit' } as const) : {};
-
-type TitleTextProps = StepTitle & { readonly small?: boolean };
-
-export function TitleText({ word, about, isCode, small = false }: TitleTextProps) {
-  const size = small ? '$1' : '$2';
+export function StepMark({ step }: { readonly step: Step }) {
   return (
-    <Text flex={1} minW={0} text="left" fontSize={size} color="$textMuted" numberOfLines={1}>
-      {word}{' '}
-      <Text
-        color="$color"
-        {...staysOnOneLine}
-        {...(isCode ? { style: codeStyle, fontSize: '$1' } : { fontSize: size })}
-      >
-        {revealHidden(about)}
-      </Text>
-    </Text>
+    <FadeIn key={statusOf(step)} quick>
+      <Mark step={step} />
+    </FadeIn>
   );
 }
 
+const still = { role: 'none', tabIndex: -1, cursor: 'default', pressStyle: {} } as const;
+
 type FoldButtonProps = {
   readonly open: boolean | undefined;
-  readonly icon: ReactNode;
+  readonly sign: ReactNode;
   readonly onPress: () => void;
   readonly children: ReactNode;
 };
 
-export function FoldButton({ open, icon, onPress, children }: FoldButtonProps) {
+export function FoldButton({ open, sign, onPress, children }: FoldButtonProps) {
   const Chevron = open ? ChevronUp : ChevronDown;
-  const inside = (
-    <XStack flex={1} minW={0} items="center" gap="$2">
-      {icon}
-      {children}
-      <View width={16}>{open === undefined ? null : <Chevron size={16} color="$textMuted" />}</View>
-    </XStack>
-  );
-  if (open === undefined) {
-    return (
-      <XStack minH={44} px="$2">
-        {inside}
-      </XStack>
-    );
-  }
   return (
     <Button
       look="ghost"
+      tag="button"
       height="auto"
       minH={44}
       px="$2"
-      py="$1"
+      py={0}
       justify="flex-start"
-      aria-expanded={open}
-      onPress={onPress}
+      {...(open === undefined ? still : { 'aria-expanded': open, onPress })}
     >
-      {inside}
+      <XStack flex={1} minW={0} items="center" gap="$2">
+        {sign}
+        {children}
+        <View width={16}>
+          {open === undefined ? null : <Chevron size={16} color="$textMuted" />}
+        </View>
+      </XStack>
     </Button>
   );
 }
@@ -142,18 +98,15 @@ export function StepRow({ sessionId, step, now }: StepRowProps) {
   const id = stepId(sessionId, step);
   const open = useUnfoldedStore((state) => state.unfolded.has(id));
   const toggle = useUnfoldedStore((state) => state.toggle);
-  const Icon = icons[describe(step).action];
   return (
     <YStack>
       <FoldButton
         open={hasDetails(step) ? open : undefined}
-        icon={<Icon size={16} color="$textMuted" />}
+        sign={<StateRing {...signOf(step)} cools />}
         onPress={() => toggle(id)}
       >
-        <TitleText {...titleOf(step)} />
-        <FadeIn key={statusOf(step)} quick>
-          <StepMark step={step} />
-        </FadeIn>
+        <TitleLine parts={titleParts(titleOf(step))} />
+        <StepMark step={step} />
       </FoldButton>
       <Reveal open={open}>
         <StepDetails id={id} step={step} now={now} />

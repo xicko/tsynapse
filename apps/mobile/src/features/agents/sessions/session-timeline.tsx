@@ -1,6 +1,6 @@
 import type { AgentSession } from '@tsynapse/api';
 import { useIsFocused } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { View } from 'tamagui';
 
 import { QueryView } from '@/queries/query-view';
@@ -11,6 +11,8 @@ import { Activity } from '../live/activity';
 import { LiveMessage } from '../live/live-message';
 import { useLive } from '../live/use-live';
 
+import { createArrivals } from './arrivals';
+import { ArrivingRow } from './arriving-row';
 import { EarlierHeader } from './earlier-header';
 import { LatestButton } from './latest-button';
 import { isStep, statusOf, type Step } from './steps/step';
@@ -68,21 +70,29 @@ function Output({ session, standsStill, from, timeline, end }: OutputProps) {
   const { data: helpers } = useHelpers(session.id, hasHelpers);
 
   const rows = timelineRows(events, { newsAfter, pageStarts, live });
+  const [arrivals] = useState(createArrivals);
+  const keys = rows.map(keyOf);
+  const newKeys = arrivals.newIn(keys);
+  const lastKey = keys.at(-1);
+  const sawRows = useEffectEvent(() => arrivals.saw(keys));
+  useEffect(() => sawRows(), [lastKey]);
 
   const renderRow = (row: TimelineRow) =>
     row.kind === 'live' ? (
       <LiveMessage live={live.blocks} id={row.id} block={row.block} event={row.event} />
     ) : (
-      <View pt={row.kind === 'helper' && row.isBelowAnother ? 0 : gap}>
-        <TimelineRowView
-          id={session.id}
-          sessionId={session.id}
-          row={row}
-          helpers={helpers}
-          isGoingOn={goingOn.includes(session.state)}
-          now={now}
-        />
-      </View>
+      <ArrivingRow id={row.key} arrivals={arrivals} isNew={newKeys.includes(row.key)}>
+        <View pt={row.kind === 'helper' && row.isBelowAnother ? 0 : gap}>
+          <TimelineRowView
+            id={session.id}
+            sessionId={session.id}
+            row={row}
+            helpers={helpers}
+            isGoingOn={goingOn.includes(session.state)}
+            now={now}
+          />
+        </View>
+      </ArrivingRow>
     );
 
   const onMoved = (place: ScrollPlace) => {

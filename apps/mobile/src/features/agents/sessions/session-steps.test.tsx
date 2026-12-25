@@ -1,6 +1,6 @@
 import type { AgentChange, AgentEvent, AgentSession } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import { tamaguiConfig } from '@tsynapse/ui';
+import { StateRing, tamaguiConfig } from '@tsynapse/ui';
 
 import { paintedText } from '@/testing/painted-text';
 import { useThemeStore } from '@/theme/theme-store';
@@ -97,6 +97,28 @@ describe('what an agent did', () => {
     await agents.wait(1_000);
     expect(screen.queryByText(/make two/)).toBeNull();
     expect(row(/Ran 2 commands/)).toBeOnTheScreen();
+  });
+
+  test('a step is one row from its start to its end, and its ring closes in place', async () => {
+    const session = agents.session();
+    await show(session, started('a', 'run', 'make one'));
+    await hub.connect();
+    const [ring] = screen.UNSAFE_getAllByType(StateRing);
+    expect(ring?.props.state).toBe('working');
+    expect(screen.queryByRole('button', { name: /make one/ })).toBeNull();
+    agents.write(session, ended('a', 'run', 'make one'));
+    agents.announceEvents(session);
+    await waitFor(() => expect(row(/Ran make one/)).toBeOnTheScreen());
+    expect(ring?.props.state).toBe('done');
+    agents.write(session, started('b', 'run', 'make two'));
+    agents.announceEvents(session);
+    await waitFor(() => expect(row(/Ran 1 command/)).toBeOnTheScreen());
+    expect(ring?.props.state).toBe('working');
+    agents.write(session, ended('b', 'run', 'make two', { detail: 'failed' }));
+    agents.write(session, { kind: 'message', text: 'Ready' });
+    agents.announceEvents(session);
+    await waitFor(() => expect(ring?.props.state).toBe('done'));
+    expect(within(row(/Ran 1 command/)).getByText('1 failed')).toBeOnTheScreen();
   });
 
   test('a row that is open stays open when a second one joins it', async () => {
