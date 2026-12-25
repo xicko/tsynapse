@@ -21,6 +21,7 @@ import { NetworkSection } from './network-section';
 import { Problem } from './problem';
 import { SenderSection } from './sender-section';
 import { TailnetSection } from './tailnet-section';
+import { ReadinessSection } from './waking/readiness-section';
 
 type DeviceProps = { readonly device: Device };
 
@@ -61,6 +62,7 @@ function Facts({ device }: DeviceProps) {
     <YStack gap="$5">
       <KeyWarning device={device} now={now} />
       <NetworkSection device={device} now={now} />
+      <ReadinessSection device={device} now={now} />
       <FactSection title="Device">
         {facts?.model ? <FactRow canCopy label="Model" value={facts.model} /> : null}
         <FactRow label="System" value={systemOf(device)} />

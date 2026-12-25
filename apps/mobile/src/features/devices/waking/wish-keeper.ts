@@ -22,7 +22,10 @@ export class WishKeeper {
   }
 
   giveUp(since: number, text: string) {
-    if (this.state.wish?.since === since) this.change({ ending: { tone: 'problem', text } });
+    const { wish } = this.state;
+    if (wish?.since === since) {
+      this.change({ ending: { ids: wish.ids, tone: 'problem', text } });
+    }
   }
 
   look(seen: Seen): boolean {

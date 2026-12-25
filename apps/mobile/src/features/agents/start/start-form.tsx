@@ -1,13 +1,14 @@
 import type { AgentSession } from '@tsynapse/api';
 import { CalendarClock } from '@tamagui/lucide-icons';
 import { Button, FieldNote, Reveal, Section } from '@tsynapse/ui';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
 import { Text, View, XStack, YStack } from 'tamagui';
 
 import { columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
 import { useDraft } from '@/drafts/use-draft';
+import { WakingNote } from '@/features/devices/waking/waking-note';
 import { failureMessage, fieldErrors } from '@/hub/failure';
 import { useHub } from '@/hub/hub-session';
 
@@ -35,12 +36,10 @@ import {
   withoutChoice,
   type ComputerChoice,
 } from './choices';
-import { ComputerCard } from './computer-card';
 import { useLastStartStore, type LastStart } from './last-start-store';
 import { canPlanFirst, PlanChoice } from './plan-choice';
 import { PolicyChoice } from './policy-choice';
-import { PolicyForAll } from './policy-for-all';
-import { recentFolders } from './recent-folders';
+import { StartComputer } from './start-computer';
 import type { StartOption } from './start-options';
 import {
   agentsOf,
@@ -53,6 +52,7 @@ import {
 import { useStart } from './start-queries';
 import { useStartLater } from './use-start-later';
 import { StartResults } from './start-results';
+import { startCaption, useWakeAndStart } from './use-wake-and-start';
 
 const promptLimit = 100_000;
 
@@ -89,10 +89,6 @@ function StartFailure({ error }: { readonly error: unknown }) {
   );
 }
 
-function startLabel(count: number): string {
-  return count > 1 ? `Start ${count} agents` : 'Start';
-}
-
 export function StartForm({ options, draftName, prompt, attached, initial }: StartFormProps) {
   const { hubUrl } = useHub();
   const remember = useLastStartStore((state) => state.remember);
@@ -107,7 +103,15 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
   const [tried, setTried] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const { planFirst: wantsPlan = false } = settings;
-  const choices = stillPossible(settings.choices, options);
+  const here = useIsFocused();
+  const waking = useWakeAndStart({
+    options,
+    choices: settings.choices,
+    asked: [text, settings.policy, wantsPlan, attachments.ids],
+    here,
+    go: () => submit(),
+  });
+  const choices = stillPossible(settings.choices, options, waking.ids);
   const targets = targetsOf(choices);
   const standing = useStanding(options, choices);
   const policy = chosenPolicy(settings, standing);
@@ -144,6 +148,12 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
   const submit = () => {
     setTried(true);
     if (promptError || targetError || !attachments.isUploaded || start.isPending) return;
+    if (waking.needed) {
+      waking.begin();
+      return;
+    }
+    const { policy } = settings;
+    const planFirst = wantsPlan && canPlanFirst(policy, options);
     const { ids } = attachments;
     const more = { ...how, ...(ids.length > 0 ? { attachments: ids } : {}) };
     start.mutate(
@@ -237,10 +247,12 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
               </Reveal>
               <YStack gap="$2">
                 {options.map((option) => (
-                  <ComputerCard
+                  <StartComputer
                     key={option.node.id}
                     option={option}
-                    recent={recentFolders(sessions, option.node.id)}
+                    sessions={sessions}
+                    awaited={waking.ids.includes(option.node.id)}
+                    here={here}
                     choice={choices[option.node.id]}
                     onChange={(choice) => choose(option.node.id, choice)}
                   />
@@ -276,21 +288,17 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
         </ScrollView>
         <BottomBar>
           <StartFailure error={start.error} />
-          <XStack gap="$2" width="100%" maxW={420} self="center">
-            <Button
-              aria-label="Plan for later"
-              aria-haspopup="dialog"
-              width={44}
-              height={44}
-              p={0}
-              icon={CalendarClock}
-              disabled={start.isPending}
-              onPress={planIt}
-            />
-            <Button look="primary" flex={1} busy={start.isPending} onPress={submit}>
-              {start.isPending ? 'Starting…' : startLabel(targets.length)}
-            </Button>
-          </XStack>
+          <WakingNote waking={waking} />
+          <Button
+            look="primary"
+            width="100%"
+            maxW={420}
+            self="center"
+            busy={start.isPending || waking.waiting}
+            onPress={submit}
+          >
+            {start.isPending ? 'Starting…' : startCaption(waking, targets.length)}
+          </Button>
         </BottomBar>
       </PageWithBar>
     </AttachArea>

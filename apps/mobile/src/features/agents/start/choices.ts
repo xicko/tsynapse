@@ -59,12 +59,18 @@ export function withBranch(
   return { ...choice, branches: Object.fromEntries([...others, ...own]) };
 }
 
-export function stillPossible(choices: Choices, options: readonly StartOption[]): Choices {
+export function stillPossible(
+  choices: Choices,
+  options: readonly StartOption[],
+  awaited: readonly string[] = [],
+): Choices {
   return Object.fromEntries(
     Object.entries(choices).flatMap(([nodeId, choice]) => {
-      const agents = options.find(({ node }) => node.id === nodeId)?.agents;
-      const agent = agents?.find(({ name }) => name === choice.provider);
-      if (!agent) return [];
+      const option = options.find(({ node }) => node.id === nodeId);
+      const agent = option?.agents.find(({ name }) => name === choice.provider);
+      if (!agent) {
+        return option?.sleeps || awaited.includes(nodeId) ? [[nodeId, choice] as const] : [];
+      }
       const efforts = effortsFor(agent, choice.model);
       const effort = efforts.length > 0 ? fittingEffort(choice.effort ?? '', efforts) : '';
       return [[nodeId, { ...choice, effort }] as const];

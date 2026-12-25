@@ -24,18 +24,13 @@ export type Seen = {
   readonly missing: string;
 };
 
-export type Ending =
-  | { readonly tone: 'hint' | 'problem'; readonly text: string }
-  | { readonly tone: 'late'; readonly ids: readonly string[] };
+export type Ending = { readonly ids: readonly string[] } & (
+  { readonly tone: 'hint' | 'problem'; readonly text: string } | { readonly tone: 'late' }
+);
 
 export type Verdict =
   | { readonly does: 'wait' | 'arrive' | 'go' | 'leave' }
   | { readonly does: 'stop'; readonly ending: Ending };
-
-const stop = (tone: 'hint' | 'problem', text: string): Verdict => ({
-  does: 'stop',
-  ending: { tone, text },
-});
 
 export function nameThem(ids: readonly string[], devices: readonly Device[]): string {
   return inOneLine(namesOf(ids, devices)) || 'The computer';
@@ -64,6 +59,10 @@ export function absentOf(
 export function judge(wish: Wish, seen: Seen): Verdict {
   const { now, about, here, devices, isReady, missing } = seen;
   const { ids, since, earlier, arrivedAt } = wish;
+  const stop = (tone: 'hint' | 'problem', text: string): Verdict => ({
+    does: 'stop',
+    ending: { ids, tone, text },
+  });
   if (!here) return { does: 'leave' };
   if (about !== wish.about) {
     return stop('hint', 'You changed something, so nothing starts by itself. Press again.');

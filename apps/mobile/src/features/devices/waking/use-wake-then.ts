@@ -67,7 +67,7 @@ function noteOf({ wish, ending }: WishState, around: Around): WakingNote | undef
     return { tone: 'calm', text: `${progressOf(wish, around)} ${then}`, passed };
   }
   if (ending?.tone === 'late') return { tone: 'hint', text: lateText(ending.ids, around) };
-  if (ending && (ending.tone === 'hint' || !computers.every(isReady))) return ending;
+  if (ending && (ending.tone === 'hint' || !ending.ids.every(isReady))) return ending;
   return open ? { tone: 'calm', text: progressOf({ ids: computers }, around) } : undefined;
 }
 

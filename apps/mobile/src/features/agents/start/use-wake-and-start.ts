@@ -1,0 +1,42 @@
+import { useWakeThen, type Waking } from '@/features/devices/waking/use-wake-then';
+import { captionOf } from '@/features/devices/waking/wake-then-button';
+
+import type { Choices } from './choices';
+import type { StartOption } from './start-options';
+
+type StartWish = {
+  readonly options: readonly StartOption[];
+  readonly choices: Choices;
+  readonly asked: readonly unknown[];
+  readonly here: boolean;
+  readonly go: () => void;
+};
+
+type WakingToStart = Waking & { readonly needed: boolean };
+
+export function useWakeAndStart(wish: StartWish): WakingToStart {
+  const { options, choices, asked, here, go } = wish;
+  const chosen = options.filter(({ node }) => (choices[node.id]?.directories.length ?? 0) > 0);
+  const asleep = chosen.filter(({ sleeps }) => sleeps).map(({ node }) => node.id);
+  const count = chosen.length;
+  const waking = useWakeThen({
+    computers: asleep,
+    isReady: (id) =>
+      chosen.some(
+        ({ node, obstacle, agents }) =>
+          node.id === id && !obstacle && agents.some(({ name }) => name === choices[id]?.provider),
+      ),
+    about: JSON.stringify([asked, choices]),
+    here,
+    then: count > 1 ? 'Then the agents start by themselves.' : 'Then the agent starts by itself.',
+    missing: 'the agent that you chose does not answer there.',
+    go,
+  });
+  return { ...waking, needed: asleep.length > 0 };
+}
+
+export function startCaption(waking: WakingToStart, count: number): string {
+  const what = count > 1 ? `tart ${count} agents` : 'tart';
+  if (!waking.needed && !waking.waiting) return `S${what}`;
+  return captionOf(waking, `Wake and s${what}`, `S${what} when it is on`);
+}

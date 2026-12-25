@@ -68,6 +68,7 @@ describe('what happens to a wish', () => {
     expect(judged({ devices: [failedAt(at(1))] })).toMatchObject({
       does: 'stop',
       ending: {
+        ids: ['desk'],
         tone: 'problem',
         text: expect.stringMatching(/^desk did not come online within 3 minutes/) as string,
       },
@@ -82,7 +83,11 @@ describe('what happens to a wish', () => {
     expect(judged({ devices }, start + 30_000)).toEqual({ does: 'wait' });
     expect(judged({ devices, now: start + 31_000 + settlesWithin }, start + 30_000)).toEqual({
       does: 'stop',
-      ending: { tone: 'problem', text: 'desk is on, but tsyn node does not answer there.' },
+      ending: {
+        ids: ['desk'],
+        tone: 'problem',
+        text: 'desk is on, but tsyn node does not answer there.',
+      },
     });
   });
 });
