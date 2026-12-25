@@ -51,6 +51,9 @@ internal object SettingName {
   const val ADB_WANTED = "adb-wanted"
   const val ADB_MODULE = "adb-module"
   const val NEIGHBOURS_LOOKED = "neighbours-looked"
+  const val APP_LOCK = "app-lock"
+  const val BUBBLES = "bubbles"
+  const val BUBBLE_ANSWERS = "bubble-answers"
 }
 
 internal fun SQLiteDatabase.readSetting(name: String): String? =

@@ -10,7 +10,12 @@ import okio.buffer
 import org.json.JSONObject
 import java.util.concurrent.CopyOnWriteArrayList
 
-data class ReceivedRequest(val method: String, val path: String, val body: String) {
+data class ReceivedRequest(
+  val method: String,
+  val path: String,
+  val body: String,
+  val idempotencyKey: String? = null,
+) {
   val json: JSONObject
     get() = JSONObject(body)
 
@@ -59,7 +64,12 @@ class TestHub : AutoCloseable {
       override fun dispatch(request: RecordedRequest): MockResponse {
         val isZipped = request.getHeader("Content-Encoding") == "gzip"
         val body = if (isZipped) GzipSource(request.body).buffer().readUtf8() else request.body.readUtf8()
-        val received = ReceivedRequest(request.method.orEmpty(), request.path.orEmpty(), body)
+        val received = ReceivedRequest(
+          request.method.orEmpty(),
+          request.path.orEmpty(),
+          body,
+          request.getHeader("Idempotency-Key"),
+        )
         requests += received
         return respond(received) ?: answer(received)
       }

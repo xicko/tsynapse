@@ -4,6 +4,9 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.core.database.sqlite.transaction
 import expo.modules.tsynapsenative.storage.SettingName.ADB_PORT
 import expo.modules.tsynapsenative.storage.SettingName.ANNOUNCED_CONNECTION
+import expo.modules.tsynapsenative.storage.SettingName.APP_LOCK
+import expo.modules.tsynapsenative.storage.SettingName.BUBBLES
+import expo.modules.tsynapsenative.storage.SettingName.BUBBLE_ANSWERS
 import expo.modules.tsynapsenative.storage.SettingName.CONNECTION_NOTICES
 import expo.modules.tsynapsenative.storage.SettingName.CONNECTION_SERVICE
 import expo.modules.tsynapsenative.storage.SettingName.DECLINED_FILES
@@ -52,6 +55,8 @@ private val perHub = listOf(
   WIDGET_DEVICES,
   WIDGET_REQUESTS,
   SHARE_TARGETS,
+  BUBBLES,
+  BUBBLE_ANSWERS,
 )
 
 internal class ServiceSettings(
@@ -116,6 +121,10 @@ internal class ServiceSettings(
     set(targets) {
       if (targets == null) database.writableDatabase.forgetSetting(SHARE_TARGETS) else write(SHARE_TARGETS, targets)
     }
+
+  var appLock: String?
+    get() = database.readableDatabase.readSetting(APP_LOCK)
+    set(lock) = write(APP_LOCK, lock.orEmpty())
 
   var neighboursLookedAt: Long?
     get() = database.readableDatabase.readSetting(NEIGHBOURS_LOOKED)?.toLongOrNull()

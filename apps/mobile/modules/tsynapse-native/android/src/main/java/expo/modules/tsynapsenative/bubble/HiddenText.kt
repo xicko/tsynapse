@@ -1,0 +1,102 @@
+package expo.modules.tsynapsenative.bubble
+
+private const val JOINER = 0x200d
+private const val EMOJI_STYLE = 0xfe0f
+private const val KEYCAP = 0x20e3
+
+private val hiddenRanges = listOf(
+  0x00..0x08,
+  0x0b..0x1f,
+  0x7f..0xa0,
+  0xad..0xad,
+  0x034f..0x034f,
+  0x0600..0x0605,
+  0x061c..0x061c,
+  0x06dd..0x06dd,
+  0x070f..0x070f,
+  0x0890..0x0891,
+  0x08e2..0x08e2,
+  0x115f..0x1160,
+  0x1680..0x1680,
+  0x17b4..0x17b5,
+  0x180b..0x180f,
+  0x2000..0x200f,
+  0x2028..0x202f,
+  0x205f..0x206f,
+  0x2800..0x2800,
+  0x3000..0x3000,
+  0x3164..0x3164,
+  0xd800..0xf8ff,
+  0xfe00..0xfe0f,
+  0xfeff..0xfeff,
+  0xffa0..0xffa0,
+  0xfff0..0xfffb,
+  0x110bd..0x110bd,
+  0x110cd..0x110cd,
+  0x13430..0x1343f,
+  0x1bca0..0x1bca3,
+  0x1d173..0x1d17a,
+  0xe0000..0x10ffff,
+)
+
+private val keycapRanges = listOf(0x23..0x23, 0x2a..0x2a, 0x30..0x39)
+
+private val emojiRanges = listOf(
+  0xa9..0xa9,
+  0xae..0xae,
+  0x203c..0x203c,
+  0x2049..0x2049,
+  0x2122..0x2122,
+  0x2139..0x2139,
+  0x2194..0x2199,
+  0x21a9..0x21aa,
+  0x231a..0x231b,
+  0x2328..0x2328,
+  0x23cf..0x23cf,
+  0x23e9..0x23f3,
+  0x23f8..0x23fa,
+  0x24c2..0x24c2,
+  0x25aa..0x25ab,
+  0x25b6..0x25b6,
+  0x25c0..0x25c0,
+  0x25fb..0x25fe,
+  0x2600..0x27bf,
+  0x2934..0x2935,
+  0x2b05..0x2b07,
+  0x2b1b..0x2b1c,
+  0x2b50..0x2b50,
+  0x2b55..0x2b55,
+  0x3030..0x3030,
+  0x303d..0x303d,
+  0x3297..0x3297,
+  0x3299..0x3299,
+  0x1f000..0x1faff,
+)
+
+internal fun revealHidden(text: String): String = buildString(text.length) {
+  var index = 0
+  while (index < text.length) {
+    val codePoint = text.codePointAt(index)
+    when {
+      codePoint == '\r'.code && text.getOrNull(index + 1) == '\n' -> Unit
+      codePoint == '\n'.code || codePoint == '\t'.code -> appendCodePoint(codePoint)
+      !hiddenRanges.contain(codePoint) || belongsToEmoji(text, index, codePoint) -> appendCodePoint(codePoint)
+      else -> append("\\u{%04X}".format(codePoint))
+    }
+    index += Character.charCount(codePoint)
+  }
+}
+
+private fun belongsToEmoji(text: String, index: Int, codePoint: Int): Boolean {
+  if (index == 0) return false
+  val before = text.codePointBefore(index)
+  val after = if (index + 1 < text.length) text.codePointAt(index + 1) else 0
+  if (codePoint == EMOJI_STYLE) {
+    return emojiRanges.contain(before) || (keycapRanges.contain(before) && after == KEYCAP)
+  }
+  if (codePoint != JOINER) return false
+  val joined = if (before == EMOJI_STYLE && index >= 2) text.codePointBefore(index - 1) else before
+  return emojiRanges.contain(joined) && emojiRanges.contain(after)
+}
+
+private fun List<IntRange>.contain(codePoint: Int): Boolean = any { codePoint in it }
