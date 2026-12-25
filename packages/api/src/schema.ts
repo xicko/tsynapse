@@ -2143,6 +2143,59 @@ export interface paths {
     readonly patch: operations['update-settings'];
     readonly trace?: never;
   };
+  readonly '/tag-taps': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Do now what the tag with this code does */
+    readonly post: operations['tap-tag'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/tags': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List NFC tags, newest first */
+    readonly get: operations['list-tags'];
+    readonly put?: never;
+    /** Create an NFC tag and answer the code for its sticker */
+    readonly post: operations['create-tag'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/tags/{tagId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    readonly post?: never;
+    /** Delete a tag, so its sticker does nothing any more */
+    readonly delete: operations['delete-tag'];
+    readonly options?: never;
+    readonly head?: never;
+    /** Change the name of a tag or what it does */
+    readonly patch: operations['update-tag'];
+    readonly trace?: never;
+  };
   readonly '/terminal-folders': {
     readonly parameters: {
       readonly query?: never;
@@ -2402,6 +2455,17 @@ export interface components {
        * @enum {string}
        */
       readonly action: 'open' | 'stop' | 'info' | 'uninstall';
+    };
+    readonly Action: {
+      /** @description Only for wake: the computer that is woken */
+      readonly deviceId?: string;
+      /**
+       * Format: uuid
+       * @description Only for run-job: the job that runs now
+       */
+      readonly jobId?: string;
+      /** @enum {string} */
+      readonly kind: 'wake' | 'run-job';
     };
     readonly ActivityInputBody: {
       /** @description Somebody works at the calling computer now, and it shows messages. Holds for two and a half minutes, so say it again every minute */
@@ -3758,6 +3822,10 @@ export interface components {
       readonly kind: 'app' | 'text';
       readonly pattern: string;
     };
+    readonly CreateTagInputBody: {
+      readonly action: components['schemas']['Action'];
+      readonly name: string;
+    };
     readonly CreateUploadInputBody: {
       /**
        * Format: date-time
@@ -4644,6 +4712,11 @@ export interface components {
        */
       readonly source: 'computer' | 'neighbour';
     };
+    readonly NewTag: {
+      /** @description What is written on the sticker. The hub keeps only a hash of it and never answers it again */
+      readonly code: string;
+      readonly tag: components['schemas']['Tag'];
+    };
     readonly Node: {
       readonly arch: string;
       /** @description What the hub uses this node for */
@@ -4926,6 +4999,11 @@ export interface components {
     };
     readonly PageNotificationRule: {
       readonly items: readonly components['schemas']['NotificationRule'][];
+      /** @description Absent on the last page */
+      readonly nextCursor?: string;
+    };
+    readonly PageTag: {
+      readonly items: readonly components['schemas']['Tag'][];
       /** @description Absent on the last page */
       readonly nextCursor?: string;
     };
@@ -5355,6 +5433,33 @@ export interface components {
     readonly SummaryAppList: {
       readonly items: readonly components['schemas']['SummaryApp'][];
     };
+    readonly Tag: {
+      readonly action: components['schemas']['Action'];
+      /** Format: date-time */
+      readonly createdAt: string;
+      /** Format: uuid */
+      readonly id: string;
+      /** Format: date-time */
+      readonly lastTappedAt?: string;
+      readonly name: string;
+      /** @description The name of the device or the job. Absent when it is gone, and then the tag does nothing */
+      readonly targetName?: string;
+    };
+    readonly TagTap: {
+      /** @description What was done, in words */
+      readonly message: string;
+      /**
+       * @description repeated: the same tag was tapped a moment ago, and that tap counts. locked: nothing was done, because this needs the app lock
+       * @enum {string}
+       */
+      readonly state: 'done' | 'repeated' | 'locked';
+    };
+    readonly TapInputBody: {
+      /** @description What the sticker holds */
+      readonly code: string;
+      /** @description True while the app lock of the phone is on and closed. A job that sends a prompt to an agent is then not started */
+      readonly locked?: boolean;
+    };
     readonly Terminal: {
       /** @description The node is not connected, and the terminal waits there */
       readonly away?: boolean;
@@ -5568,6 +5673,10 @@ export interface components {
       readonly timeZone?: string;
       readonly wakeEnabled?: boolean;
     };
+    readonly UpdateTagInputBody: {
+      readonly action?: components['schemas']['Action'];
+      readonly name?: string;
+    };
     readonly Upload: {
       /**
        * Format: date-time
@@ -5725,6 +5834,7 @@ export type AdbConnection = components['schemas']['ADBConnection'];
 export type AdbConnectionList = components['schemas']['ADBConnectionList'];
 export type AdbResult = components['schemas']['ADBResult'];
 export type ActOnAppInputBody = components['schemas']['ActOnAppInputBody'];
+export type Action = components['schemas']['Action'];
 export type ActivityInputBody = components['schemas']['ActivityInputBody'];
 export type AgentAccount = components['schemas']['AgentAccount'];
 export type AgentAccountCredits = components['schemas']['AgentAccountCredits'];
@@ -5818,6 +5928,7 @@ export type CreateJobInputBody = components['schemas']['CreateJobInputBody'];
 export type CreateNoteInputBody = components['schemas']['CreateNoteInputBody'];
 export type CreateNotificationRuleInputBody =
   components['schemas']['CreateNotificationRuleInputBody'];
+export type CreateTagInputBody = components['schemas']['CreateTagInputBody'];
 export type CreateUploadInputBody = components['schemas']['CreateUploadInputBody'];
 export type DatabaseTable = components['schemas']['DatabaseTable'];
 export type DecideApprovalInputBody = components['schemas']['DecideApprovalInputBody'];
@@ -5874,6 +5985,7 @@ export type MirrorBatchResult = components['schemas']['MirrorBatchResult'];
 export type MirrorResult = components['schemas']['MirrorResult'];
 export type MissingPower = components['schemas']['MissingPower'];
 export type NetworkCard = components['schemas']['NetworkCard'];
+export type NewTag = components['schemas']['NewTag'];
 export type Node = components['schemas']['Node'];
 export type NodeList = components['schemas']['NodeList'];
 export type NodeTrust = components['schemas']['NodeTrust'];
@@ -5903,6 +6015,7 @@ export type PageJobRun = components['schemas']['PageJobRun'];
 export type PageNote = components['schemas']['PageNote'];
 export type PageNotification = components['schemas']['PageNotification'];
 export type PageNotificationRule = components['schemas']['PageNotificationRule'];
+export type PageTag = components['schemas']['PageTag'];
 export type PageWaitingFile = components['schemas']['PageWaitingFile'];
 export type PageWithdrawnMessage = components['schemas']['PageWithdrawnMessage'];
 export type PatchBarkInputBody = components['schemas']['PatchBarkInputBody'];
@@ -5943,6 +6056,9 @@ export type SoughtComputerList = components['schemas']['SoughtComputerList'];
 export type StartAgentsInputBody = components['schemas']['StartAgentsInputBody'];
 export type SummaryApp = components['schemas']['SummaryApp'];
 export type SummaryAppList = components['schemas']['SummaryAppList'];
+export type Tag = components['schemas']['Tag'];
+export type TagTap = components['schemas']['TagTap'];
+export type TapInputBody = components['schemas']['TapInputBody'];
 export type Terminal = components['schemas']['Terminal'];
 export type TerminalFolderList = components['schemas']['TerminalFolderList'];
 export type TerminalList = components['schemas']['TerminalList'];
@@ -5964,6 +6080,7 @@ export type UpdatePlaceInputBody = components['schemas']['UpdatePlaceInputBody']
 export type UpdatePresenceInputBody = components['schemas']['UpdatePresenceInputBody'];
 export type UpdateProblemKindInputBody = components['schemas']['UpdateProblemKindInputBody'];
 export type UpdateSettingsInputBody = components['schemas']['UpdateSettingsInputBody'];
+export type UpdateTagInputBody = components['schemas']['UpdateTagInputBody'];
 export type Upload = components['schemas']['Upload'];
 export type WaitingFile = components['schemas']['WaitingFile'];
 export type WaitingMessage = components['schemas']['WaitingMessage'];
@@ -10857,6 +10974,172 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['Settings'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'tap-tag': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['TapInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['TagTap'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-tags': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description How many items to return */
+        readonly limit?: number;
+        /** @description The nextCursor of the previous page */
+        readonly cursor?: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['PageTag'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'create-tag': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['CreateTagInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description Created */
+      readonly 201: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly Location?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['NewTag'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'delete-tag': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly tagId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'update-tag': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly tagId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['UpdateTagInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['Tag'];
         };
       };
       /** @description Error */

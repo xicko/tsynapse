@@ -35,7 +35,7 @@ type wakeCall struct {
 	err     error
 }
 
-func (s *Service) wake(ctx context.Context, deviceID string) error {
+func (s *Service) Wake(ctx context.Context, deviceID string) error {
 	row, err := s.find(ctx, deviceID)
 	if err != nil {
 		return err

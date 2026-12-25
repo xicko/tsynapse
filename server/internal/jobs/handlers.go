@@ -215,15 +215,8 @@ func (s *Service) runNow(ctx context.Context, input *PathInput) (*core.Output[Jo
 		return nil, err
 	}
 	run, err := s.startByHand(ctx, jobID)
-	switch {
-	case errors.Is(err, core.ErrNotFound):
-		return nil, notFound()
-	case errors.Is(err, errAlreadyRunning), errors.Is(err, errSentAlready):
-		return nil, huma.Error409Conflict(err.Error())
-	case errors.Is(err, context.Canceled):
-		return nil, huma.Error503ServiceUnavailable("the hub is stopping")
-	case err != nil:
-		return nil, fmt.Errorf("start a job: %w", err)
+	if err != nil {
+		return nil, startProblem(err)
 	}
 	return &core.Output[JobRun]{Body: presentRun(run)}, nil
 }
@@ -264,6 +257,19 @@ func replace[T any](current, wanted *T) {
 
 func notFound() error {
 	return huma.Error404NotFound("there is no such job")
+}
+
+func startProblem(err error) error {
+	switch {
+	case errors.Is(err, core.ErrNotFound):
+		return notFound()
+	case errors.Is(err, errAlreadyRunning), errors.Is(err, errSentAlready):
+		return huma.Error409Conflict(err.Error())
+	case errors.Is(err, context.Canceled):
+		return huma.Error503ServiceUnavailable("the hub is stopping")
+	default:
+		return fmt.Errorf("start a job: %w", err)
+	}
 }
 
 func storeProblem(action string, err error) error {

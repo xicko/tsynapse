@@ -34,6 +34,7 @@ type EventPayloads = {
   'agent.limits.updated': undefined;
   'agent.project.updated': { readonly projectId: string };
   'test-phones.updated': undefined;
+  'tags.updated': undefined;
   'backups.updated': undefined;
   'problem.updated': undefined;
   'terminals.updated': undefined;
@@ -82,6 +83,7 @@ const eventTypes: Record<HubEventType, true> = {
   'agent.limits.updated': true,
   'agent.project.updated': true,
   'test-phones.updated': true,
+  'tags.updated': true,
   'backups.updated': true,
   'problem.updated': true,
   'terminals.updated': true,

@@ -13,6 +13,7 @@ import { problemKeys } from '@/features/problems/keys';
 import { remoteKeys } from '@/features/remote/keys';
 import { settingsKeys } from '@/features/settings/keys';
 import { terminalKeys } from '@/features/terminals/keys';
+import { tagKeys } from '@/features/tags/keys';
 import { testPhoneKeys } from '@/features/test-phones/keys';
 import { withoutItem } from '@/queries/pages';
 
@@ -57,7 +58,12 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
     case 'note.deleted':
       return [noteKeys.list];
     case 'job.updated':
-      return [jobKeys.list, jobKeys.detail(event.data.jobId), jobKeys.runs(event.data.jobId)];
+      return [
+        jobKeys.list,
+        jobKeys.detail(event.data.jobId),
+        jobKeys.runs(event.data.jobId),
+        tagKeys.list,
+      ];
     case 'settings.updated':
       return [
         settingsKeys.current,
@@ -102,6 +108,8 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
       return [agentKeys.loadLimits, agentKeys.load];
     case 'test-phones.updated':
       return [testPhoneKeys.list];
+    case 'tags.updated':
+      return [tagKeys.list];
     case 'backups.updated':
       return [settingsKeys.backups];
     case 'problem.updated':

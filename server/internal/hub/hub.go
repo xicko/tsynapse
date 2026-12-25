@@ -17,6 +17,7 @@ import (
 	"tailscale.com/client/local"
 
 	"github.com/xicko/tsynapse/server/internal/accounts"
+	"github.com/xicko/tsynapse/server/internal/actions"
 	"github.com/xicko/tsynapse/server/internal/adb"
 	"github.com/xicko/tsynapse/server/internal/agents"
 	"github.com/xicko/tsynapse/server/internal/audit"
@@ -44,6 +45,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/screens"
 	"github.com/xicko/tsynapse/server/internal/settings"
 	"github.com/xicko/tsynapse/server/internal/status"
+	"github.com/xicko/tsynapse/server/internal/tags"
 	"github.com/xicko/tsynapse/server/internal/terminals"
 	"github.com/xicko/tsynapse/server/internal/testphones"
 	"github.com/xicko/tsynapse/server/internal/version"
@@ -121,6 +123,8 @@ func (h *Hub) buildModules() []core.Module {
 	fileRequestsService := filerequests.New(dependencies)
 	nodesService := nodes.New(dependencies, registry, []core.LinkModule{devicesService, agentsService, accountsService, loadService, filesService, notificationsService, terminalsService, backupsService, fileRequestsService})
 	backupsService.UseTrust(nodesService)
+	jobsService := jobs.New(dependencies)
+	actionsService := actions.New(devicesService, devicesService, jobsService)
 	testPhonesService.UseGivers(nodesService)
 	h.care = care.New(dependencies, slices.Concat(
 		devicesService.Checks(), nodesService.Checks(), filesService.Checks(), pushService.Checks(), backupsService.Checks(), agentsService.Checks(),
@@ -137,7 +141,8 @@ func (h *Hub) buildModules() []core.Module {
 		testPhonesService,
 		notificationsService,
 		notes.New(dependencies),
-		jobs.New(dependencies),
+		jobsService,
+		tags.New(dependencies, actionsService),
 		filesService,
 		filesearch.New(dependencies),
 		fileRequestsService,

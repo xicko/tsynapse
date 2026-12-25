@@ -67,6 +67,8 @@ Each larger part has a file of its own:
 | `node/update`                     | how a node follows its hub to another version of `tsyn`                       |
 | `importer`                        | `tsyn import-tsync`: copies the data of tsync                                 |
 | `testphones`                      | which phones agents may use for tests, and which session holds one            |
+| `actions`                         | what a tag can do, and later other things that act by themselves: one list    |
+| `tags`                            | NFC tags: what each one does, and what happens when a phone taps it           |
 | `settings`, `devices`, `nodes`, … | one feature each                                                              |
 | `filesearch`                      | the feature that searches one computer for files by name, and keeps nothing   |
 | `filerequests`                    | the feature that asks a computer to send a file                               |

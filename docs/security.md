@@ -444,6 +444,17 @@ An agent never gets a phone by itself. The owner marks one as for tests by agent
 - **Kept:** the audit log has `test_phone.allow`, `.forbid`, `.take_back` and one entry for each tool, with the phone. It never has a text, a picture, an app or a position. Pictures and what the phone shows stay in memory and go to the agent. The session shows each step with what the agent asked for, also a text that it typed, but not what the phone showed. The program of the agent keeps its own record on its computer, as for everything it reads.
 - **The helper** that reads the screen is built into `tsyn`, and a test compares its checksum with the one in its release. It has no icon and asks Android only for the network, as nearly every app does. It reads the screen only when ADB starts it. It stays on the phone until somebody uninstalls it.
 
+## NFC tags
+
+A sticker holds a random code of 128 bits and nothing else: no name, no address and not what it does.
+
+- **The code is no key.** `POST /tag-taps` asks who calls, like every other request. Somebody who reads a sticker has a code that only the owner's own devices can use.
+- **The hub keeps a SHA-256 hash of the code** and answers the code one time, when the tag is made. A copy of the database makes no sticker.
+- **A tap does only what a person can do in the app,** through the same checks: wake-on-LAN that is turned off stays off, and a job that runs already is not started again. Nothing that could lose work, such as a shutdown, is in the list.
+- **A tap counts now or never.** The hub keeps none for later. Taps of the same tag within 2 seconds count once.
+- **A job that sends a prompt to an agent asks for the app lock first,** because it costs money and changes files. The phone says whether its lock is closed, so this guards the phone and not the hub, like the lock itself. Waking a computer goes at once.
+- **Kept:** the audit log has each tap as `tag.tap` with the id of the tag, or `unknown`, and never the code.
+
 ## Notifications that an agent sums up
 
 This is off until the owner turns it on. Then texts of notifications leave the tailnet: they go to Anthropic or OpenAI, with the account that the agent on a computer of the owner uses. The switch says so, and the audit log has each change as `settings.sum_up_notifications`.

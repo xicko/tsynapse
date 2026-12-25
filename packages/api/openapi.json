@@ -99,6 +99,32 @@
         ],
         "type": "object"
       },
+      "Action": {
+        "additionalProperties": false,
+        "properties": {
+          "deviceId": {
+            "description": "Only for wake: the computer that is woken",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "jobId": {
+            "description": "Only for run-job: the job that runs now",
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "wake",
+              "run-job"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
       "ActivityInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -3369,6 +3395,24 @@
         ],
         "type": "object"
       },
+      "CreateTagInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/Action"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "action"
+        ],
+        "type": "object"
+      },
       "CreateUploadInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -5419,6 +5463,23 @@
         ],
         "type": "object"
       },
+      "NewTag": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "description": "What is written on the sticker. The hub keeps only a hash of it and never answers it again",
+            "type": "string"
+          },
+          "tag": {
+            "$ref": "#/components/schemas/Tag"
+          }
+        },
+        "required": [
+          "tag",
+          "code"
+        ],
+        "type": "object"
+      },
       "Node": {
         "additionalProperties": false,
         "properties": {
@@ -6261,6 +6322,25 @@
           "items": {
             "items": {
               "$ref": "#/components/schemas/NotificationRule"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "description": "Absent on the last page",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "PageTag": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Tag"
             },
             "type": "array"
           },
@@ -7435,6 +7515,81 @@
         ],
         "type": "object"
       },
+      "Tag": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/Action"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastTappedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "targetName": {
+            "description": "The name of the device or the job. Absent when it is gone, and then the tag does nothing",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "action",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "TagTap": {
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "description": "What was done, in words",
+            "type": "string"
+          },
+          "state": {
+            "description": "repeated: the same tag was tapped a moment ago, and that tap counts. locked: nothing was done, because this needs the app lock",
+            "enum": [
+              "done",
+              "repeated",
+              "locked"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "message"
+        ],
+        "type": "object"
+      },
+      "TapInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "description": "What the sticker holds",
+            "pattern": "^[0-9A-Za-z_-]{22}$",
+            "type": "string"
+          },
+          "locked": {
+            "description": "True while the app lock of the phone is on and closed. A job that sends a prompt to an agent is then not started",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      },
       "Terminal": {
         "additionalProperties": false,
         "properties": {
@@ -8024,6 +8179,20 @@
           },
           "wakeEnabled": {
             "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateTagInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/Action"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
           }
         },
         "type": "object"
@@ -15676,6 +15845,241 @@
         "summary": "Change the settings",
         "tags": [
           "settings"
+        ]
+      }
+    },
+    "/tag-taps": {
+      "post": {
+        "operationId": "tap-tag",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TapInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TagTap"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Do now what the tag with this code does",
+        "tags": [
+          "tags"
+        ]
+      }
+    },
+    "/tags": {
+      "get": {
+        "operationId": "list-tags",
+        "parameters": [
+          {
+            "description": "How many items to return",
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 30,
+              "description": "How many items to return",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The nextCursor of the previous page",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "The nextCursor of the previous page",
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageTag"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List NFC tags, newest first",
+        "tags": [
+          "tags"
+        ]
+      },
+      "post": {
+        "operationId": "create-tag",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTagInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewTag"
+                }
+              }
+            },
+            "description": "Created",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Create an NFC tag and answer the code for its sticker",
+        "tags": [
+          "tags"
+        ]
+      }
+    },
+    "/tags/{tagId}": {
+      "delete": {
+        "operationId": "delete-tag",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tagId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete a tag, so its sticker does nothing any more",
+        "tags": [
+          "tags"
+        ]
+      },
+      "patch": {
+        "operationId": "update-tag",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tagId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTagInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Tag"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change the name of a tag or what it does",
+        "tags": [
+          "tags"
         ]
       }
     },

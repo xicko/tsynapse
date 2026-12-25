@@ -12,6 +12,7 @@ import { problemKeys } from '@/features/problems/keys';
 import { remoteKeys } from '@/features/remote/keys';
 import { settingsKeys } from '@/features/settings/keys';
 import { terminalKeys } from '@/features/terminals/keys';
+import { tagKeys } from '@/features/tags/keys';
 import { testPhoneKeys } from '@/features/test-phones/keys';
 import type { Page } from '@/queries/pages';
 
@@ -61,6 +62,7 @@ const everyKey = {
   loadLimits: agentKeys.loadLimits,
   terminals: terminalKeys.list,
   testPhones: testPhoneKeys.list,
+  tags: tagKeys.list,
   backups: settingsKeys.backups,
   summaryApps: notificationKeys.summaryApps,
   problems: problemKeys.list,
@@ -96,7 +98,7 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   'notification.dismissed': ['notifications', 'notification'],
   'note.created': ['notes'],
   'note.deleted': ['notes'],
-  'job.updated': ['jobs', 'job', 'jobRuns'],
+  'job.updated': ['jobs', 'job', 'jobRuns', 'tags'],
   'settings.updated': ['settings', 'handOvers', 'skills', 'summaryApps'],
   'file.created': ['files', 'fileGroup', 'inFileGroup', 'space'],
   'file.updated': ['files', 'fileGroup', 'inFileGroup', 'file'],
@@ -114,6 +116,7 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   'agent.limits.updated': ['load', 'loadLimits'],
   'agent.project.updated': [...sessionLists, 'session', 'otherSession'],
   'test-phones.updated': ['testPhones'],
+  'tags.updated': ['tags'],
   'backups.updated': ['backups'],
   'problem.updated': ['problems'],
   'terminals.updated': ['terminals'],
