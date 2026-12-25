@@ -137,11 +137,13 @@ func (e *Executor) stopKeeping() []*session {
 }
 
 func (e *Executor) TurnOff() {
+	e.stopSending()
 	e.end(e.kind.errTurnedOff(), e.stopKeeping()...)
 	e.endLeftBehind(context.Background())
 }
 
 func (e *Executor) Close() {
+	e.stopSending()
 	all := e.stopKeeping()
 	for _, kept := range all {
 		if kept.goesOn() {
@@ -156,6 +158,7 @@ func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
 	switch {
 	case nodelink.HasCode(err, nodelink.CodeForbidden):
 		e.endUnwanted(e.kind.errNotTrusted(), e.of(hub))
+		e.stopSending()
 	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
 		e.endUnwanted(errOlderHub, e.of(hub))
 	case err == nil:
@@ -164,8 +167,17 @@ func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
 			return !slices.Contains(unwanted, kept.id)
 		}))
 	}
+	if e.requests != nil {
+		e.requests.TellFailures(ctx, hub)
+	}
 	<-ctx.Done()
 	return ctx.Err()
+}
+
+func (e *Executor) stopSending() {
+	if e.requests != nil {
+		e.requests.StopAll()
+	}
 }
 
 func (e *Executor) endUnwanted(reason error, unwanted []*session) {

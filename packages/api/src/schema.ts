@@ -1444,6 +1444,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/file-requests': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Ask a computer to send a file that lies there */
+    readonly post: operations['request-file'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/file-search': {
     readonly parameters: {
       readonly query?: never;
@@ -4082,6 +4099,15 @@ export interface components {
        */
       readonly sizeBytes: number;
     };
+    readonly FileRequest: {
+      readonly name: string;
+      /** @description The device that receives the file by itself. Absent when the calling device does not receive files, then the file comes to the list of files for every device and stays for a week */
+      readonly recipientId?: string;
+      /** @description True when the computer sends the file now. False when it is larger than largestBytes, then nothing happens */
+      readonly sent: boolean;
+      /** Format: int64 */
+      readonly sizeBytes: number;
+    };
     readonly FileSearch: {
       /** @description False when there are more, or when the computer could not look everywhere it wanted to */
       readonly complete: boolean;
@@ -5166,6 +5192,19 @@ export interface components {
     readonly ReportNeighboursInputBody: {
       readonly items: readonly components['schemas']['FoundCard'][];
     };
+    readonly RequestFileInputBody: {
+      /**
+       * Format: int64
+       * @description A larger file is not sent, and the answer tells its size, so that the owner can be asked first
+       */
+      readonly largestBytes?: number;
+      /** @description The computer that has the file */
+      readonly nodeId: string;
+      /** @description The whole path of the file there */
+      readonly path: string;
+      /** @description The device that shall get it. Without it the calling device does */
+      readonly to?: string;
+    };
     readonly RunADBInputBody: {
       /** @description The arguments after adb, one item each */
       readonly arguments: readonly string[] | null;
@@ -5798,6 +5837,7 @@ export type FileArrival = components['schemas']['FileArrival'];
 export type FileDeletionInputBody = components['schemas']['FileDeletionInputBody'];
 export type FileEntry = components['schemas']['FileEntry'];
 export type FileGroup = components['schemas']['FileGroup'];
+export type FileRequest = components['schemas']['FileRequest'];
 export type FileSearch = components['schemas']['FileSearch'];
 export type FileSpace = components['schemas']['FileSpace'];
 export type FollowInputBody = components['schemas']['FollowInputBody'];
@@ -5889,6 +5929,7 @@ export type RemoveWorktreeInputBody = components['schemas']['RemoveWorktreeInput
 export type ReportAdbPortInputBody = components['schemas']['ReportADBPortInputBody'];
 export type ReportDeliveryInputBody = components['schemas']['ReportDeliveryInputBody'];
 export type ReportNeighboursInputBody = components['schemas']['ReportNeighboursInputBody'];
+export type RequestFileInputBody = components['schemas']['RequestFileInputBody'];
 export type RunAdbInputBody = components['schemas']['RunADBInputBody'];
 export type Screen = components['schemas']['Screen'];
 export type ScreenQuality = components['schemas']['ScreenQuality'];
@@ -9114,6 +9155,42 @@ export interface operations {
         };
         content: {
           readonly 'application/zip': string;
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'request-file': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header: {
+        /** @description Made up by the client for one request. The same request sent again with it does not send the file twice */
+        readonly 'Idempotency-Key': string;
+      };
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['RequestFileInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['FileRequest'];
         };
       };
       /** @description Error */

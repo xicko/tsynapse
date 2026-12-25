@@ -4179,6 +4179,32 @@
         ],
         "type": "object"
       },
+      "FileRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "recipientId": {
+            "description": "The device that receives the file by itself. Absent when the calling device does not receive files, then the file comes to the list of files for every device and stays for a week",
+            "type": "string"
+          },
+          "sent": {
+            "description": "True when the computer sends the file now. False when it is larger than largestBytes, then nothing happens",
+            "type": "boolean"
+          },
+          "sizeBytes": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "sizeBytes",
+          "sent"
+        ],
+        "type": "object"
+      },
       "FileSearch": {
         "additionalProperties": false,
         "properties": {
@@ -6975,6 +7001,40 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "RequestFileInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "largestBytes": {
+            "description": "A larger file is not sent, and the answer tells its size, so that the owner can be asked first",
+            "format": "int64",
+            "maximum": 68719476736,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "nodeId": {
+            "description": "The computer that has the file",
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "path": {
+            "description": "The whole path of the file there",
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          },
+          "to": {
+            "description": "The device that shall get it. Without it the calling device does",
+            "maxLength": 255,
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "path"
         ],
         "type": "object"
       },
@@ -13198,6 +13258,60 @@
           }
         },
         "summary": "Download a group of files as a zip",
+        "tags": [
+          "files"
+        ]
+      }
+    },
+    "/file-requests": {
+      "post": {
+        "operationId": "request-file",
+        "parameters": [
+          {
+            "description": "Made up by the client for one request. The same request sent again with it does not send the file twice",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "Made up by the client for one request. The same request sent again with it does not send the file twice",
+              "pattern": "^[0-9A-Za-z_-]{8,64}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestFileInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileRequest"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Ask a computer to send a file that lies there",
         "tags": [
           "files"
         ]

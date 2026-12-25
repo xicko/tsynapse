@@ -19,8 +19,10 @@ import (
 const longestName = 255
 
 var (
-	ErrChanged = errors.New("the file changed while it was sent")
-	errBadName = errors.New("give it another one with --name")
+	ErrChanged   = errors.New("the file changed while it was sent")
+	ErrFolder    = errors.New("is a folder")
+	ErrNotNormal = errors.New("is not a normal file")
+	ErrBadName   = errors.New("give it another one with --name")
 )
 
 type source struct {
@@ -43,11 +45,7 @@ func openSource(ctx context.Context, path, name string, reading func(done, size 
 	if err := checkName(name); err != nil {
 		return nil, err
 	}
-	target, err := filepath.EvalSymlinks(place)
-	if err != nil {
-		target = place
-	}
-	file, err := os.OpenInRoot(filepath.Dir(target), filepath.Base(target))
+	file, information, err := openNormal(path)
 	if err != nil {
 		return nil, err
 	}
@@ -56,16 +54,6 @@ func openSource(ctx context.Context, path, name string, reading func(done, size 
 			err = errors.Join(err, file.Close())
 		}
 	}()
-	information, err := file.Stat()
-	if err != nil {
-		return nil, err
-	}
-	if information.IsDir() {
-		return nil, fmt.Errorf("%s is a folder", path)
-	}
-	if !information.Mode().IsRegular() {
-		return nil, fmt.Errorf("%s is not a normal file. Send its content with: tsyn send --name file.txt - < %s", path, path)
-	}
 	found := &source{file: file, name: name, place: place, size: information.Size(), written: information.ModTime()}
 	if found.sum, err = found.hash(ctx, reading); err != nil {
 		return nil, err
@@ -73,12 +61,60 @@ func openSource(ctx context.Context, path, name string, reading func(done, size 
 	return found, found.check()
 }
 
+func Look(path string) (size int64, err error) {
+	if err := checkName(filepath.Base(path)); err != nil {
+		return 0, err
+	}
+	file, information, err := openNormal(path)
+	if err != nil {
+		return 0, err
+	}
+	return information.Size(), file.Close()
+}
+
+func openNormal(path string) (_ *os.File, information os.FileInfo, err error) {
+	place, err := filepath.Abs(path)
+	if err != nil {
+		return nil, nil, fmt.Errorf("find %s: %w", path, err)
+	}
+	if target, err := filepath.EvalSymlinks(place); err == nil {
+		place = target
+	}
+	if information, err = os.Stat(place); err != nil {
+		return nil, nil, err
+	}
+	if err := checkKind(path, information); err != nil {
+		return nil, nil, err
+	}
+	file, err := os.OpenInRoot(filepath.Dir(place), filepath.Base(place))
+	if err != nil {
+		return nil, nil, err
+	}
+	if information, err = file.Stat(); err == nil {
+		err = checkKind(path, information)
+	}
+	if err != nil {
+		return nil, nil, errors.Join(err, file.Close())
+	}
+	return file, information, nil
+}
+
+func checkKind(path string, information os.FileInfo) error {
+	if information.IsDir() {
+		return fmt.Errorf("%s %w", path, ErrFolder)
+	}
+	if !information.Mode().IsRegular() {
+		return fmt.Errorf("%s %w. Send its content with: tsyn send --name file.txt - < %s", path, ErrNotNormal, path)
+	}
+	return nil
+}
+
 func checkName(name string) error {
 	if !utf8.ValidString(name) || strings.ContainsRune(name, 0) {
-		return fmt.Errorf("the name of the file is not plain text: %w", errBadName)
+		return fmt.Errorf("the name of the file is not plain text: %w", ErrBadName)
 	}
 	if utf8.RuneCountInString(name) > longestName {
-		return fmt.Errorf("the name of the file is longer than %d characters: %w", longestName, errBadName)
+		return fmt.Errorf("the name of the file is longer than %d characters: %w", longestName, ErrBadName)
 	}
 	return nil
 }
@@ -122,6 +158,9 @@ func (s *source) keyFor(parcel Parcel) string {
 	}
 	if parcel.Again {
 		parts = append(parts, rand.Text())
+	}
+	if parcel.Request != "" {
+		parts = append(parts, "request", parcel.Request)
 	}
 	sum := sha256.Sum256([]byte(strings.Join(parts, "\x00")))
 	return hex.EncodeToString(sum[:])

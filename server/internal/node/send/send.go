@@ -54,6 +54,7 @@ type Parcel struct {
 	Recipient Recipient
 	Keep      time.Duration
 	Again     bool
+	Request   string
 	Group     *Group
 	Folder    string
 }

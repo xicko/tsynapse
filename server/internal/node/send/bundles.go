@@ -163,5 +163,5 @@ func (p Parcel) membership() *membership {
 
 func IsAboutTheFile(err error) bool {
 	_, isPathError := errors.AsType[*fs.PathError](err)
-	return isPathError || errors.Is(err, ErrChanged) || errors.Is(err, errBadName)
+	return isPathError || errors.Is(err, ErrChanged) || errors.Is(err, ErrBadName)
 }

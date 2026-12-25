@@ -13,6 +13,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/node/filerequests"
 	"github.com/xicko/tsynapse/server/internal/node/filesearch"
 	"github.com/xicko/tsynapse/server/internal/node/tmux"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -33,6 +34,7 @@ type Executor struct {
 	keeper   *tmux.Keeper
 	limits   limits
 	usage    usage
+	requests *filerequests.Requests
 
 	taking     sync.Mutex
 	hasTakenUp bool
@@ -45,6 +47,7 @@ type Executor struct {
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
 	created := &Executor{settings: settings, logger: logger, tmux: tmux.OfTheOwner(), limits: defaultLimits, kept: map[string]*session{}}
+	created.requests = filerequests.New(settings, logger)
 	created.kind = created.shells()
 	created.keeper = keeperFor(settings.StateDir)
 	return created
@@ -68,12 +71,19 @@ func (e *Executor) Busy() string {
 	if e.usage.isWithin(forgottenAfter) {
 		return e.kind.busy
 	}
-	return ""
+	return e.sends()
 }
 
 func (e *Executor) Holds() string {
 	if e.usage.needsNode() {
 		return e.kind.held
+	}
+	return e.sends()
+}
+
+func (e *Executor) sends() string {
+	if e.requests != nil && e.requests.IsRunning() {
+		return "a file is sent"
 	}
 	return ""
 }
@@ -102,6 +112,9 @@ func (e *Executor) onlyForShells(hub node.Caller) map[string]nodelink.Handler {
 			return completeFolder(ctx, body)
 		},
 		nodelink.MethodFileSearch: filesearch.Handle,
+		nodelink.MethodFileRequest: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+			return e.requests.Take(ctx, node.HubOf(hub), body)
+		},
 		nodelink.MethodTmuxList: func(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
 			return e.listTmux(ctx, hub)
 		},

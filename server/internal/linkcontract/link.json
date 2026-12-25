@@ -2700,6 +2700,45 @@
         ],
         "type": "object"
       },
+      "FileNotSent": {
+        "additionalProperties": true,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "recipientId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "FilePromised": {
+        "additionalProperties": true,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "tooLarge": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "sizeBytes"
+        ],
+        "type": "object"
+      },
       "FileReceived": {
         "additionalProperties": true,
         "properties": {
@@ -2729,6 +2768,34 @@
           "key",
           "name",
           "sizeBytes"
+        ],
+        "type": "object"
+      },
+      "FileRequest": {
+        "additionalProperties": true,
+        "properties": {
+          "keepSeconds": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "key": {
+            "type": "string"
+          },
+          "largestBytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "path": {
+            "type": "string"
+          },
+          "recipientId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "path",
+          "largestBytes"
         ],
         "type": "object"
       },
@@ -6485,6 +6552,32 @@
         }
       }
     },
+    "/terminal.fileNotSent": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileNotSent"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/terminal.folders": {
       "post": {
         "requestBody": {
@@ -6633,6 +6726,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/FoundFiles"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/terminal.sendFile": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilePromised"
                 }
               }
             },

@@ -100,6 +100,15 @@ func Guarded() []string {
 	return guarded
 }
 
+func MayReadAll() bool {
+	home, err := os.UserHomeDir()
+	if err != nil || runtime.GOOS != "darwin" {
+		return err == nil
+	}
+	onlyWithFullAccess, err := os.OpenInRoot(filepath.Join(home, "Library", "Application Support", "com.apple.TCC"), "TCC.db")
+	return err == nil && onlyWithFullAccess.Close() == nil
+}
+
 func lastChange(folder string) (time.Time, bool) {
 	inside := filepath.Join(folder, marker)
 	details, err := os.Lstat(inside)

@@ -1,0 +1,49 @@
+import type { FoundFile, Node } from '@tsynapse/api';
+import { confirm, showToast } from '@tsynapse/ui';
+
+import { useHub } from '@/hub/hub-session';
+import { showFailure } from '@/hub/show-failure';
+import { unwrap } from '@/hub/unwrap';
+
+import { formatBytes } from '../file-facts';
+import { newId } from '../transfers/transfer';
+
+import { nameOf } from './search-words';
+
+const asksAbove = 1_000_000_000;
+
+export function useGetHere({ id, displayName }: Pick<Node, 'id' | 'displayName'>) {
+  const { api } = useHub();
+  const ask = (path: string, key: string, largestBytes?: number) =>
+    unwrap(
+      api.POST('/file-requests', {
+        params: { header: { 'Idempotency-Key': key } },
+        body: { nodeId: id, path, ...(largestBytes ? { largestBytes } : {}) },
+      }),
+    );
+
+  return async (file: FoundFile): Promise<void> => {
+    const name = `“${nameOf(file)}”`;
+    const key = newId('request');
+    try {
+      const { sent, sizeBytes, recipientId } = await ask(file.path, key, asksAbove);
+      if (!sent) {
+        const agrees = await confirm({
+          title: `Get ${name}?`,
+          message: `It has ${formatBytes(sizeBytes)}.`,
+          confirmLabel: 'Get it here',
+        });
+        if (!agrees) return;
+        await ask(file.path, key);
+      }
+      showToast({
+        title: `${displayName} sends ${name}`,
+        message: recipientId
+          ? 'It arrives here by itself.'
+          : 'This device does not receive files by itself. It comes to Files and stays there for a week.',
+      });
+    } catch (error) {
+      showFailure(`Could not get ${name}`, error);
+    }
+  };
+}
