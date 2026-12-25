@@ -1,26 +1,52 @@
+import type { AgentSessionBranch } from '@tsynapse/api';
+
 export type HowFar = 'commit' | 'push' | 'pull_request';
 
 export const wishLimit = 2_000;
 
-type Step = { readonly value: HowFar; readonly title: string; readonly explanation: string };
+type Step = {
+  readonly value: HowFar;
+  readonly title: string;
+  readonly short: string;
+  readonly explanation: string;
+};
 
 export const steps: readonly Step[] = [
   {
     value: 'pull_request',
     title: 'Commit, push and open a pull request',
+    short: 'Open a pull request…',
     explanation: 'The work is ready to be looked at. It is not merged.',
   },
   {
     value: 'push',
     title: 'Commit and push',
+    short: 'Commit and push…',
     explanation: 'On a branch of its own, without a pull request.',
   },
-  { value: 'commit', title: 'Commit', explanation: 'Nothing leaves the computer.' },
+  {
+    value: 'commit',
+    title: 'Commit',
+    short: 'Commit…',
+    explanation: 'Nothing leaves the computer.',
+  },
 ];
+
+const intoOpenOne = 'It goes into the pull request that is open.';
+
+export function stepsFor(branch: AgentSessionBranch | undefined): readonly Step[] {
+  if (branch?.pullRequestUnknown === 'no_remote') {
+    return steps.filter(({ value }) => value === 'commit');
+  }
+  if (branch?.pullRequest?.state !== 'open') return steps;
+  return steps
+    .filter(({ value }) => value !== 'pull_request')
+    .map((step) => (step.value === 'push' ? { ...step, explanation: intoOpenOne } : step));
+}
 
 const orders: Readonly<Record<HowFar, string>> = {
   commit: 'Commit your work of this session. Do not push it.',
-  push: 'Commit your work of this session and push its branch. Open no pull request.',
+  push: 'Commit your work of this session and push its branch. Open no new pull request.',
   pull_request: 'Commit your work of this session, push its branch and open a pull request.',
 };
 

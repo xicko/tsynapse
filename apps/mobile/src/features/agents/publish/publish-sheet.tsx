@@ -18,11 +18,15 @@ import { useSendMessage, useSession } from '../sessions/session-queries';
 import { ChoiceRow } from '../start/choice-row';
 import { isOffered, useSessionProvider } from '../use-providers';
 
-import { publishText, steps, wishLimit, type HowFar } from './publish-text';
+import { publishText, wishLimit, type HowFar, type stepsFor } from './publish-text';
 
 const sheetId = 'publish-sheet';
 
-type PublishRequest = { readonly session: AgentSession; readonly computer: string };
+type PublishRequest = {
+  readonly session: AgentSession;
+  readonly computer: string;
+  readonly offered: ReturnType<typeof stepsFor>;
+};
 
 declare module 'react-native-actions-sheet' {
   interface Sheets {
@@ -45,9 +49,9 @@ function commentsLeft(count: number): string {
     : `Your ${count} comments on lines are not sent with this. Send them first when they still matter.`;
 }
 
-function PublishForm({ session: opened }: PublishRequest) {
+function PublishForm({ session: opened, offered }: PublishRequest) {
   const { data: session = opened } = useSession(opened.id);
-  const [howFar, setHowFar] = useState<HowFar>('pull_request');
+  const [howFar, setHowFar] = useState<HowFar>(offered[0]?.value ?? 'commit');
   const { text: wish, setText, keyFor, forgetIfStill } = useDraft(`publish/${session.id}`);
   const { comments } = useComments(session.id);
   const waits = useWaitsForTurn(session);
@@ -74,7 +78,7 @@ function PublishForm({ session: opened }: PublishRequest) {
     <>
       <SheetScroll>
         <YStack role="radiogroup" aria-label="How far the agent goes">
-          {steps.map(({ value, title, explanation }) => (
+          {offered.map(({ value, title, explanation }) => (
             <ChoiceRow
               key={value}
               kind="radio"

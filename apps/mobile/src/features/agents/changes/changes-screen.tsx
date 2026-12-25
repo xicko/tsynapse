@@ -1,4 +1,10 @@
-import type { AgentChangedFile, AgentFolderChanges, AgentSession, AgentTurn } from '@tsynapse/api';
+import type {
+  AgentChangedFile,
+  AgentFolderChanges,
+  AgentSession,
+  AgentSessionBranch,
+  AgentTurn,
+} from '@tsynapse/api';
 import { Button, EmptyState, Reveal, Swap } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -16,6 +22,8 @@ import { useNow } from '@/time/use-now';
 import { BottomBar, PageWithBar } from '../bottom-bar';
 import { folderName } from '../names';
 import { returnToSession } from '../open-agent';
+import { BranchLine } from '../publish/branch-line';
+import { useSessionBranch } from '../publish/branch-queries';
 import { PublishButton } from '../publish/publish-button';
 import { QueuedMessages } from '../queue/queued-messages';
 import { Composer } from '../sessions/composer';
@@ -48,9 +56,10 @@ type SummaryProps = {
   readonly computer: string;
   readonly range: Range;
   readonly turns: readonly AgentTurn[];
+  readonly branch: AgentSessionBranch | undefined;
 };
 
-function Summary({ session, changes, computer, range, turns }: SummaryProps) {
+function Summary({ session, changes, computer, range, turns, branch }: SummaryProps) {
   const now = useNow();
   const { added, removed } = changes;
   return (
@@ -68,8 +77,9 @@ function Summary({ session, changes, computer, range, turns }: SummaryProps) {
         <Button look="outline" onPress={() => returnToSession(session.id)}>
           Open the session
         </Button>
-        <PublishButton session={session} computer={computer} />
+        <PublishButton session={session} computer={computer} branch={branch} />
       </XStack>
+      <BranchLine branch={branch} computer={computer} nodeId={session.nodeId} />
     </YStack>
   );
 }
@@ -100,7 +110,7 @@ type FileListProps = SummaryProps & {
 const fileKey = ({ path }: AgentChangedFile) => path;
 
 function FileList(props: FileListProps) {
-  const { session, changes, range, turns, refetch, picked, onPick } = props;
+  const { session, changes, computer, range, turns, branch, refetch, picked, onPick } = props;
   const { refreshing, refresh } = useManualRefresh(refetch);
   const { comments } = useComments(session.id);
   const [open, setOpen] = useState(none);
@@ -147,7 +157,13 @@ function FileList(props: FileListProps) {
         paddingBottom: spaceBelow,
       }}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
-      ListHeaderComponent={isEmpty ? undefined : <Summary {...props} />}
+      ListHeaderComponent={
+        isEmpty ? (
+          <BranchLine branch={branch} computer={computer} nodeId={session.nodeId} />
+        ) : (
+          <Summary {...props} />
+        )
+      }
       ListEmptyComponent={isEmpty ? <EmptyState {...nothing} /> : undefined}
       ListFooterComponent={<LeftOut {...changes} />}
     />
@@ -190,6 +206,7 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
   const [range, setRange] = useState(everything);
   const query = useFolderChanges(session, range);
   const known = useTurns(session);
+  const branch = useSessionBranch(session);
   const turns = known.data?.items ?? noTurns;
   const lastLook = useLastLook(session.id, known.data);
   const { comments, put, remove } = useComments(session.id);
@@ -245,7 +262,8 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
               computer={name}
               range={range}
               turns={turns}
-              refetch={query.refetch}
+              branch={branch.data}
+              refetch={() => Promise.all([query.refetch(), branch.refetch()])}
               picked={picked}
               onPick={pick}
             />

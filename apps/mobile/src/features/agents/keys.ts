@@ -44,6 +44,7 @@ export const agentKeys = {
     range,
     state,
   ],
+  branchOf: (sessionId: string, state: string) => ['agents', 'changes', sessionId, 'branch', state],
   turns: (sessionId: string, state: string) => ['agents', 'changes', sessionId, 'turns', state],
   change: (sessionId: string, path: string, version: string) => [
     'agents',

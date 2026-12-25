@@ -71,7 +71,7 @@ test('an agent that works is asked after its turn', async () => {
   fireEvent.press(await button('Ask the agent'));
   await waitFor(() => expect(sent()).toHaveLength(1));
   expect(sent()[0]).toMatchObject({ when: 'after_turn' });
-  expect(sent()[0]?.text).toContain('Open no pull request.');
+  expect(sent()[0]?.text).toContain('Open no new pull request.');
 });
 
 test('a request that was not confirmed goes again under the same key', async () => {
