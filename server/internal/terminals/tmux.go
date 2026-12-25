@@ -42,7 +42,7 @@ func (s *Service) tmuxSessions(ctx context.Context, owner string) TmuxSessionLis
 		asking.Go(func() { answers[place], failures[place] = s.askForTmux(ctx, owner, nodeID) })
 	}
 	asking.Wait()
-	list := TmuxSessionList{Items: slices.Concat([]TmuxSession{}, slices.Concat(answers...)), Complete: true}
+	list := TmuxSessionList{Items: append([]TmuxSession{}, slices.Concat(answers...)...), Complete: true}
 	for place, err := range failures {
 		if err != nil {
 			list.Complete = false

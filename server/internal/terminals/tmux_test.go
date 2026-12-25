@@ -154,6 +154,15 @@ func TestASilentComputerLeavesTheOthersInTheList(t *testing.T) {
 	}
 }
 
+func TestAnEmptyListIsAList(t *testing.T) {
+	t.Parallel()
+	r := newTmuxRig(t, &tmuxComputer{})
+	body := string(r.request(me, http.MethodGet, "/tmux-sessions", nil, http.StatusOK))
+	if !strings.Contains(body, `"items":[]`) {
+		t.Fatalf("the answer is %s", body)
+	}
+}
+
 func TestATerminalShowsATmuxSession(t *testing.T) {
 	t.Parallel()
 	computer := &tmuxComputer{}
