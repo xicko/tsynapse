@@ -17,7 +17,7 @@ import {
   useTestPhone,
 } from './test-phone-queries';
 
-const roomForText = 200;
+const roomForText = 150;
 
 type UseLineProps = {
   readonly title: string;
@@ -29,7 +29,7 @@ function UseLine({ title, detail, children }: UseLineProps) {
   return (
     <XStack items="center" flexWrap="wrap" columnGap="$3" rowGap="$2">
       <YStack role="status" grow={1} shrink={1} flexBasis={roomForText} minW={0}>
-        <Text fontSize="$2" fontWeight="600">
+        <Text fontSize="$2" fontWeight="600" numberOfLines={2}>
           {title}
         </Text>
         <Text fontSize="$2" color="$textMuted" numberOfLines={2}>
@@ -67,8 +67,8 @@ type UsedPhoneProps = {
 function UsedPhone({ use, device, now }: UsedPhoneProps) {
   return (
     <UseLine
-      title={`An agent uses this phone since ${clockTime(use.since, now)}`}
-      detail={revealHidden(use.title)}
+      title="An agent uses this phone"
+      detail={`Since ${clockTime(use.since, now)}: ${revealHidden(use.title)}`}
     >
       <Button look="outline" height={44} px="$3" onPress={() => openSession(use.sessionId)}>
         Session
@@ -122,7 +122,7 @@ export function PhoneOfSession({ session }: { readonly session: AgentSession }) 
     <Reveal open={phone !== undefined} appears follows inGap="$2">
       {phone ? (
         <View p="$3" rounded="$4" borderWidth={1} borderColor="$borderColor">
-          <UseLine title={`Uses ${name}`} detail="It sees the screen, taps and types there">
+          <UseLine title={`Uses ${name}`} detail="It sees the screen and can press everything">
             <Button
               look="outline"
               height={44}

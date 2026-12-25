@@ -1,5 +1,6 @@
 import type { Device, TestPhone } from '@tsynapse/api';
-import { confirm, Group, Reveal, SwitchRow } from '@tsynapse/ui';
+import { confirm, FieldNote, Group, Reveal, SwitchRow } from '@tsynapse/ui';
+import { YStack } from 'tamagui';
 
 import { adbAddress, isAndroid } from '@/features/devices/device-facts';
 import { sentence } from '@/features/nodes/capabilities';
@@ -21,10 +22,9 @@ async function agrees(name: string): Promise<boolean> {
   return agreed && (await ownerAgrees(`Let agents use ${name}`));
 }
 
-function hintOf(phone: TestPhone | undefined, refusal: string | undefined, now: number): string {
-  if (phone) return `Allowed by ${phone.allowedBy}, ${timeAgo(phone.allowedAt, now)}`;
-  return refusal
-    ? sentence(refusal)
+function hintOf(phone: TestPhone | undefined, now: number): string {
+  return phone
+    ? `Allowed by ${phone.allowedBy}, ${timeAgo(phone.allowedAt, now)}`
     : 'An agent can then try an app on it, look at the screen, tap and type';
 }
 
@@ -33,6 +33,7 @@ export function TestPhoneSwitch({ device }: { readonly device: Device }) {
   const phone = useTestPhone(device.id);
   const { mutate, isPending } = useAllowTestPhone(device.id);
   const now = useNow();
+  const refusal = phone ? undefined : data?.refusal;
   const isReachable = isAndroid(device) && adbAddress(device) !== undefined;
   const change = async (allowed: boolean) => {
     if (!allowed || (await agrees(device.displayName))) mutate(allowed);
@@ -44,16 +45,19 @@ export function TestPhoneSwitch({ device }: { readonly device: Device }) {
       follows
       inGap="$3"
     >
-      <Group>
-        <SwitchRow
-          label="For tests by agents"
-          hint={hintOf(phone, data?.refusal, now)}
-          value={phone !== undefined}
-          saving={isPending}
-          disabled={phone === undefined && Boolean(data?.refusal)}
-          onChange={(allowed) => void change(allowed)}
-        />
-      </Group>
+      <YStack gap="$2">
+        <Group>
+          <SwitchRow
+            label="For tests by agents"
+            hint={hintOf(phone, now)}
+            value={phone !== undefined}
+            saving={isPending}
+            disabled={Boolean(refusal)}
+            onChange={(allowed) => void change(allowed)}
+          />
+        </Group>
+        <FieldNote hint={refusal && sentence(refusal)} />
+      </YStack>
     </Reveal>
   );
 }
