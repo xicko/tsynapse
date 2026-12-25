@@ -479,7 +479,8 @@ describe('talking to a session', () => {
     fireEvent.changeText(await screen.findByLabelText('Message to the agent'), 'Go on');
     hub.reachable = false;
     fireEvent.press(sendButton());
-    expect(await screen.findByText('Message: not confirmed')).toBeOnTheScreen();
+    expect(await screen.findByText(/^Waits for the hub/)).toBeOnTheScreen();
+    expect(screen.queryByText('Message: not confirmed')).toBeNull();
   });
 
   test('says when the computer of a running session is away', async () => {
