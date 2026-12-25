@@ -9,7 +9,7 @@ function describe(code, signal) {
 }
 
 function runCommand(command, { folder, environment, output, guard, minutes, signal }) {
-  const [program, ...rest] = command.split(' ');
+  const [program, ...rest] = typeof command === 'string' ? command.split(' ') : command;
   return new Promise((resolve) => {
     if (signal.aborted) return resolve('stopped');
     const child = spawn(program, rest, {
@@ -45,7 +45,7 @@ export async function runCommands(check, { log, ...options }) {
     };
     for (const command of check.commands) {
       const problem = await runCommand(command, settings);
-      if (problem) return `${command}: ${problem}`;
+      if (problem) return `${[command].flat().join(' ')}: ${problem}`;
     }
     return undefined;
   } finally {

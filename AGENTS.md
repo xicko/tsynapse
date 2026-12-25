@@ -31,18 +31,31 @@ pnpm server:db        # Postgres for development and tests, on 127.0.0.1:54820
 pnpm server:test      # Go tests, with the race detector
 pnpm server:hub       # the hub on 127.0.0.1:7420 with the development identity
 pnpm generate         # sqlc, the OpenAPI document and the TypeScript client
-pnpm verify           # everything the workflows run, the gate before a merge
+pnpm verify --quick   # what your change touches, the gate before a merge
+pnpm verify --all     # everything the workflows run, once on main before a release
 ```
 
 ## Verify
 
-`pnpm verify` runs the commands of `.github/workflows` side by side on this computer, prints one line for each and ends with `VERIFY PASSED` and the tested tree, or with `VERIFY FAILED` and the reason. The output of each check stays in `.verify/`.
+`pnpm verify --quick` is the check for a pull request. It compares the branch with `origin/main` and ends with `QUICK CHECK PASSED`, the tested tree and the names of the parts it left out. It runs:
 
-- **It needs** Go, Google Chrome, Postgres from `pnpm server:db` and a connection to GitHub. A check that cannot run is a failure.
-- **It refuses** files that are not committed, source files that Git ignores, files marked `skip-worktree` or `assume-unchanged`, and a branch that lacks commits of `origin/main`. For a stacked pull request, name the branch below: `pnpm verify --base origin/<branch>`.
-- **The desktop app and the Kotlin tests** run when the change touches the paths in `desktop.yml` or `android.yml`, or with `--all`. They need Rust, and the Android SDK with Java 17.
+- **always** the rules for commits, comments, file sizes and format, and the search for secrets,
+- **for the server** the linter, a build for every system and the tests of the Go packages you changed,
+- **for the apps** lint and tests of the packages you changed, and the types of all of them. In `apps/mobile` it runs the tests that import a changed file,
+- **for the contract** `pnpm generate`, which must not change a file, after any change in `server/` or `packages/api/`,
+- the tests of scripts, deployment, Rust and Kotlin, when those are touched. The rules are in `scripts/verify/quick.mjs`.
+
+`pnpm verify --all` runs the commands of `.github/workflows`. It runs once on `main` before a release. It ends with `VERIFY PASSED` and the tested tree, or with `VERIFY FAILED` and the reason.
+
+For both:
+
+- **The output** of each check stays in `.verify/`.
+- **A server test that failed** runs once more alone. When it passes then, the last line names it as failed by chance. Write that name in the pull request. A second failure or a data race is a failure.
+- **They need** Go, Google Chrome, Postgres from `pnpm server:db` and a connection to GitHub. A check that cannot run is a failure.
+- **They refuse** files that are not committed, source files that Git ignores, files marked `skip-worktree` or `assume-unchanged`, and a branch that lacks commits of `origin/main`. For a stacked pull request, name the branch below: `pnpm verify --base origin/<branch>`.
+- **The desktop app and the Kotlin tests** need Rust, and the Android SDK with Java 17. Without `--all` and `--quick` they run when the change touches the paths in `desktop.yml` or `android.yml`.
 - **One run at a time on a computer.** Port 7429 on loopback keeps runs apart, and a second one waits.
-- **On a computer in use,** `pnpm verify --gentle` runs the same checks with fewer of them side by side.
+- **On a computer in use,** `--gentle` runs the same checks with fewer of them side by side.
 - **To add or change a check,** edit the workflow and `scripts/verify/plan.mjs`. A test compares them.
 - **It does not cover** the title of a pull request, which `node scripts/check-commit.mjs --title "<title>"` checks, and the other systems: a computer compiles the server for all of them but tests it only on its own, and builds the desktop app only for itself. The linter also reads only the files of its own system.
 
@@ -97,11 +110,15 @@ pnpm verify           # everything the workflows run, the gate before a merge
 - **No attribution trail.** No `Co-Authored-By` and no "Generated with" lines, in commits or pull requests.
 - **Branches:** `type/short-kebab-name`.
 - **One logical change per commit.** Merge commits only, never squash or rebase a merged branch.
-- **Stacked pull requests** each pass `pnpm verify` on their own, target the branch below, and say so in the first line: `Stacked on #N.`
+- **Stacked pull requests** each pass `pnpm verify --quick` on their own, target the branch below, and say so in the first line: `Stacked on #N.`
 
 ## Pull requests
 
-**A pull request is merged only after `pnpm verify` passed on its newest commit.** After the merge, `git fetch` and compare `git rev-parse 'origin/main^{tree}'` with the tree that passed. If they differ, run `pnpm verify --all` on `main`.
+**A pull request is merged only after `pnpm verify --quick` passed on its newest commit,** with the newest `main` merged in. **A release is made only from a commit of `main` on which `pnpm verify --all` passed.**
+
+- **A failing test outside your change** does not hold you up. Run it once more alone. When it passes, write its name in the pull request and go on.
+- **Write tests for what can really break:** rules, data, security, a race. Not for every line and every look.
+- **Keep pull requests small** and useful on their own, so that they get in early.
 
 Title in commit form. Body in this order:
 

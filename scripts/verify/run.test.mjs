@@ -144,6 +144,32 @@ test('a check that cannot run is a failure that says what is missing', async (t)
   assert.match(output, /^PASS +good/m);
 });
 
+test('a test that failed by chance is named', async (t) => {
+  const project = await newProject(t);
+  project.commit('.gitignore', '*.log\nserver/bin/\n');
+  const lines = [
+    'example.com/hub/server/internal/push.TestOnce: 2 runs, 1 failures',
+    'example.com/hub/server/cmd/hub.TestTwice/a: b: 2 runs, 1 failures',
+  ];
+  project.write('server/bin/chance.txt', `${lines.join('\n')}\n`);
+  const lucky = { ...good, name: 'lucky', chance: 'server/bin/chance.txt' };
+  const calm = { ...good, name: 'calm', chance: 'server/bin/none.txt' };
+  const { passes, output, last } = await project.verify([install, [lucky, calm]]);
+  assert.equal(passes, true, output);
+  assert.match(output, /failed by chance and passed alone: internal\/push\.TestOnce$/m);
+  assert.match(
+    last,
+    /4 checks, failed by chance: internal\/push\.TestOnce, cmd\/hub\.TestTwice\/a: b$/,
+  );
+});
+
+test('an argument may hold spaces', async (t) => {
+  const project = await newProject(t);
+  const print = project.script('print', 'if (process.argv[2] !== "a b") process.exit(1);');
+  const check = { name: 'spaces', commands: [[...print.split(' '), 'a b']] };
+  assert.equal((await project.verify([install, [check]])).passes, true);
+});
+
 test('a check that a signal ended is a failure', async (t) => {
   const project = await newProject(t);
   const killed = project.script('killed', `process.kill(process.pid, 'SIGKILL');`);

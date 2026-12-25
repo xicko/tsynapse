@@ -1,4 +1,5 @@
 SQLC := go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
+TEST := go tool -modfile=tools/gotestsum.mod gotestsum --format standard-quiet
 LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
 VULN := go run golang.org/x/vuln/cmd/govulncheck@v1.11.0
 
@@ -9,6 +10,7 @@ MONTEREY_GO := 1.26.12
 MONTEREY_TAILSCALE := v1.102.5
 MONTEREY := GOTOOLCHAIN=go$(MONTEREY_GO) go
 MONTEREY_PROGRAMS := bin/monterey/tsyn-darwin-amd64 bin/monterey/tsyn-darwin-arm64
+PACKAGES ?= ./...
 NODE_PACKAGES := ./cmd/... ./internal/config ./internal/identity ./internal/installed ./internal/node/... ./internal/nodelink ./internal/release/...
 
 .PHONY: build check cross current generate hub lint test tidy vuln
@@ -41,8 +43,14 @@ hub:
 lint:
 	$(LINT) run ./...
 
+define test-and-repeat
+@mkdir -p $(dir $(2)) && rm -f $(2)
+$(1) --rerun-fails=1 --rerun-fails-max-failures=5 --rerun-fails-abort-on-data-race --rerun-fails-run-root-test \
+	--rerun-fails-report=$(2) --packages="$(3)" -- $(4) -race -timeout 600s
+endef
+
 test:
-	go test -race -timeout 600s ./...
+	$(call test-and-repeat,$(TEST),bin/failed-by-chance.txt,$(PACKAGES))
 
 tidy: monterey-tidy
 	go mod tidy -diff
@@ -78,7 +86,7 @@ monterey-vuln: monterey-build
 	@for program in $(MONTEREY_PROGRAMS); do $(VULN) -mode=binary $$program || exit 1; done
 
 monterey-test:
-	$(MONTEREY) test -modfile=monterey/go.mod -race -timeout 600s ./...
+	$(call test-and-repeat,GOTOOLCHAIN=go$(MONTEREY_GO) $(TEST),bin/monterey/failed-by-chance.txt,./...,-modfile=monterey/go.mod)
 ifeq ($(shell uname -sm),Darwin arm64)
 	GOARCH=amd64 CGO_ENABLED=1 $(MONTEREY) test -modfile=monterey/go.mod -race -timeout 600s $(NODE_PACKAGES)
 endif

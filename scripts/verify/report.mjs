@@ -11,7 +11,7 @@ async function lastLines(log) {
 }
 
 export function openReport(write) {
-  const results = { passed: [], failed: [], skipped: [] };
+  const results = { passed: [], failed: [], skipped: [], byChance: [] };
   let isOpen = true;
   const say = (line) => isOpen && write(`${line}\n`);
   const record = (list, name) => isOpen && list.push(name);
@@ -21,9 +21,11 @@ export function openReport(write) {
     results,
     say,
     close: () => (isOpen = false),
-    pass(name, took) {
+    pass(name, took, byChance = []) {
       record(results.passed, name);
       say(`PASS   ${name.padEnd(width)}${seconds(took)}`);
+      detail(byChance.map((test) => `failed by chance and passed alone: ${test}`));
+      for (const test of byChance) record(results.byChance, test);
     },
     skip(name, reason) {
       record(results.skipped, name);
@@ -40,17 +42,22 @@ export function openReport(write) {
   };
 }
 
-export function conclude({ passed, failed, skipped }, { stages, tree, problem }) {
+export function conclude({ passed, failed, skipped, byChance }, { stages, quick, tree, problem }) {
+  const name = quick ? 'QUICK CHECK' : 'VERIFY';
   const settled = [...passed, ...failed, ...skipped];
   const open = stages
     .flat()
     .map(({ name }) => name)
     .filter((name) => !settled.includes(name));
   if (tree && !problem && failed.length === 0 && open.length === 0) {
-    const without = skipped.length > 0 ? `, not needed: ${skipped.join(', ')}` : '';
+    const notes = [
+      `${passed.length} checks`,
+      skipped.length > 0 && `${quick ? 'left out' : 'not needed'}: ${skipped.join(', ')}`,
+      byChance.length > 0 && `failed by chance: ${byChance.join(', ')}`,
+    ];
     return {
       passes: true,
-      line: `VERIFY PASSED for tree ${tree}: ${passed.length} checks${without}`,
+      line: `${name} PASSED for tree ${tree}: ${notes.filter(Boolean).join(', ')}`,
     };
   }
   const reasons = [
@@ -58,5 +65,5 @@ export function conclude({ passed, failed, skipped }, { stages, tree, problem })
     failed.join(', '),
     open.length > 0 && `without a result: ${open.join(', ')}`,
   ];
-  return { passes: false, line: `VERIFY FAILED: ${reasons.filter(Boolean).join('; ')}` };
+  return { passes: false, line: `${name} FAILED: ${reasons.filter(Boolean).join('; ')}` };
 }

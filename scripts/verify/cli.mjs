@@ -4,18 +4,21 @@ import { parseArgs } from 'node:util';
 import { verify } from './run.mjs';
 import { capacityOf, gentleCapacity } from './schedule.mjs';
 
-const usage = 'usage: pnpm verify [--all] [--gentle] [--base origin/main]';
+const usage = 'usage: pnpm verify [--all | --quick] [--gentle] [--base origin/main]';
 const signals = ['SIGHUP', 'SIGINT', 'SIGTERM'];
 
 function readOptions() {
   try {
-    return parseArgs({
+    const { values } = parseArgs({
       options: {
         all: { type: 'boolean', default: false },
+        quick: { type: 'boolean', default: false },
         gentle: { type: 'boolean', default: false },
         base: { type: 'string', default: 'origin/main' },
       },
-    }).values;
+    });
+    if (values.all && values.quick) throw new Error('--quick and --all exclude each other');
+    return values;
   } catch (error) {
     console.error(`${error.message}\n${usage}`);
     process.exit(2);
@@ -24,7 +27,7 @@ function readOptions() {
 
 export async function main({ folder, plan, port }) {
   process.exitCode = 1;
-  const { all, base, gentle } = readOptions();
+  const { all, base, gentle, quick } = readOptions();
   const interrupted = new AbortController();
   let failure = 1;
   for (const name of signals) {
@@ -42,6 +45,7 @@ export async function main({ folder, plan, port }) {
     folder,
     base,
     all,
+    quick,
     port,
     capacity: gentle ? gentleCapacity() : capacityOf(),
     stages: plan({ base, platform: process.platform }),

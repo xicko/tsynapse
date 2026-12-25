@@ -4,7 +4,12 @@ import { test } from 'node:test';
 import { conclude } from './report.mjs';
 
 const stages = [[{ name: 'install' }], [{ name: 'lint' }, { name: 'android' }]];
-const complete = { passed: ['install', 'lint', 'clean'], failed: [], skipped: ['android'] };
+const complete = {
+  passed: ['install', 'lint', 'clean'],
+  failed: [],
+  skipped: ['android'],
+  byChance: [],
+};
 const outcome = (results, more) =>
   conclude({ ...complete, ...results }, { stages, tree: 'abc', ...more });
 

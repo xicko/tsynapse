@@ -1,8 +1,10 @@
 import { mkdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { readChanceFailures } from './chance.mjs';
 import { runCommands } from './command.mjs';
 import { openGuard } from './guard.mjs';
+import { choosePartsFor } from './quick.mjs';
 import { conclude, openReport } from './report.mjs';
 import { openRepository } from './repository.mjs';
 import { capacityOf, runStage } from './schedule.mjs';
@@ -38,16 +40,23 @@ async function isUnclean(repository, report) {
   return reasons.length > 0;
 }
 
-async function choose(stages, { folder, all, changed, environment, report }) {
+async function chooseByWorkflow(changed, { folder, all }) {
   const { startsFor } = await import('./workflows.mjs');
-  const isNeeded = async ({ workflow }) =>
-    all || !workflow || (await startsFor(folder, workflow, changed));
+  return async (check) => {
+    const { workflow } = check;
+    if (all || !workflow || (await startsFor(folder, workflow, changed))) return { check };
+    return { reason: `no change in the paths of ${workflow}, --all runs it` };
+  };
+}
+
+async function choose(stages, { select, environment, report }) {
   const chosen = [];
   for (const stage of stages) {
     const kept = [];
-    for (const check of stage) {
-      if (!(await isNeeded(check))) {
-        report.skip(check.name, `no change in the paths of ${check.workflow}, --all runs it`);
+    for (const planned of stage) {
+      const { check, reason } = await select(planned);
+      if (!check) {
+        report.skip(planned.name, reason);
         continue;
       }
       const missing = await findMissing(check.needs ?? [], environment);
@@ -60,7 +69,7 @@ async function choose(stages, { folder, all, changed, environment, report }) {
 }
 
 async function perform(options, { report, environment, guard }) {
-  const { folder, base, all, stages, capacity, signal } = options;
+  const { folder, base, quick, stages, capacity, signal } = options;
   const repository = openRepository(folder, environment);
   if (await isUnclean(repository, report)) return;
   await guard.ready;
@@ -81,14 +90,15 @@ async function perform(options, { report, environment, guard }) {
     const problem = await runCommands(check, { log, folder, environment, guard, signal });
     const took = performance.now() - began;
     if (problem) await report.fail(check.name, [problem], { took, log });
-    else report.pass(check.name, took);
+    else report.pass(check.name, took, await readChanceFailures(check, folder));
   };
 
   const [first, ...others] = stages;
   await runStage(first, { capacity, start });
   if (report.results.failed.length > 0) return;
   const changed = await repository.changedSince(base);
-  const chosen = await choose(others, { folder, all, changed, environment, report });
+  const select = quick ? choosePartsFor(changed, folder) : await chooseByWorkflow(changed, options);
+  const chosen = await choose(others, { select, environment, report });
   for (const stage of chosen) await runStage(stage, { capacity, start });
 
   if (await isUnclean(repository, report)) return;
@@ -121,7 +131,7 @@ export async function verify({ port = turnPort, capacity = capacityOf(), ...give
   }
   report.close();
   await guard.close();
-  const { passes, line } = conclude(report.results, { stages: options.stages, tree, problem });
+  const { passes, line } = conclude(report.results, { ...options, tree, problem });
   options.write(`${line}\n`);
   return passes;
 }
