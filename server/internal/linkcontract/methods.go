@@ -74,6 +74,7 @@ var methods = map[string]method{
 	nodelink.MethodTerminalClose:   call(nodelink.TerminalClose{}, nothing{}),
 	nodelink.MethodTerminalSync:    call(nodelink.TerminalSync{}, nodelink.TerminalSyncResult{}),
 	nodelink.MethodTerminalFolders: call(nodelink.TerminalFolders{}, nodelink.TerminalFolderList{}),
+	nodelink.MethodFileSearch:      call(nodelink.FileSearch{}, nodelink.FoundFiles{}),
 	nodelink.MethodTmuxList:        call(nothing{}, nodelink.TmuxList{}),
 	nodelink.MethodTmuxAttach:      call(nodelink.TmuxAttach{}, nodelink.TerminalExit{}).carrying(nodelink.TerminalInput{}, nodelink.TerminalOutput{}),
 	nodelink.MethodTmuxChange:      call(nodelink.TmuxChange{}, nodelink.TmuxView{}),
