@@ -143,7 +143,7 @@ test('an agent starts in a folder that was found, but only where agents may work
   expect(await button()).toBeDisabled();
   expect(screen.getByText('Agents may not work in this folder.')).toBeOnTheScreen();
   press('Close');
-  await waitFor(() => expect(screen.queryByTestId('found-file-sheet')).toBeNull());
+  await waitFor(() => expect(screen.queryByTestId('found-file-sheet')).not.toBeOnTheScreen());
   press(/^plan, /);
   fireEvent.press(await button());
   expect(await screen.findByRole('checkbox', { name: '/home/me/projects/plan' })).toBeChecked();
