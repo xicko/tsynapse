@@ -162,6 +162,13 @@ type SettingsValues struct {
 	AgentsGoOn      bool
 	MorningAt       string
 	TimeZone        string
+
+	AgentPolicies         map[string]string
+	AgentPolicyExceptions map[string]string
+}
+
+func (v SettingsValues) AgentPolicy(agent, nodeID string) string {
+	return cmp.Or(v.AgentPolicyExceptions[nodeID], v.AgentPolicies[agent])
 }
 
 type Settings interface {

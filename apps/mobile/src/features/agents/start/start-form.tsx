@@ -133,16 +133,19 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
       choices: before,
     }));
 
+  const planFirst = wantsPlan && canPlanFirst(allowed, options);
+  const how = {
+    ...(policy ? { approvalPolicy: policy } : {}),
+    ...(planFirst ? { planFirst } : {}),
+  };
+  const rememberIt = () =>
+    remember(hubUrl, { ...policyToRemember(policy, standing), planFirst: wantsPlan, choices });
+
   const submit = () => {
     setTried(true);
     if (promptError || targetError || !attachments.isUploaded || start.isPending) return;
-    const planFirst = wantsPlan && canPlanFirst(allowed, options);
     const { ids } = attachments;
-    const more = {
-      ...(policy ? { approvalPolicy: policy } : {}),
-      ...(ids.length > 0 ? { attachments: ids } : {}),
-      ...(planFirst ? { planFirst } : {}),
-    };
+    const more = { ...how, ...(ids.length > 0 ? { attachments: ids } : {}) };
     start.mutate(
       {
         start: { prompt: text, targets, ...more },
@@ -150,10 +153,7 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
       },
       {
         onSuccess: ({ items }) => {
-          if (!retrying) {
-            const kept = policyToRemember(policy, standing);
-            remember(hubUrl, { ...kept, planFirst: wantsPlan, choices });
-          }
+          if (!retrying) rememberIt();
           const [only] = items;
           if (items.length === 1 && only && only.state !== 'failed') {
             router.replace(sessionHref(only.id));
@@ -165,16 +165,12 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
   };
 
   const planIt = useStartLater({
-    agent: {
-      text,
-      approvalPolicy: settings.policy,
-      ...(wantsPlan && canPlanFirst(settings.policy, options) ? { planFirst: true } : {}),
-    },
+    agent: { text, ...how },
     targets,
     hasFiles: !attachments.isEmpty,
     onPlanned: () => {
       forgetIfStill(text);
-      remember(hubUrl, { policy: settings.policy, planFirst: wantsPlan, choices });
+      rememberIt();
     },
   });
 

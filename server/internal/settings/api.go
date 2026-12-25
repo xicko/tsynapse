@@ -39,6 +39,9 @@ type UpdateSettingsInput struct {
 		AgentsGoOn         *bool   `json:"agentsGoOn,omitempty"`
 		MorningAt          *string `json:"morningAt,omitempty" pattern:"^(([01][0-9]|2[0-3]):[0-5][0-9])?$"`
 		TimeZone           *string `json:"timeZone,omitempty" minLength:"1" maxLength:"64"`
+
+		AgentPolicies         map[string]WantedPolicy `json:"agentPolicies,omitempty" maxProperties:"20" doc:"Changes only the agents that it names. default takes the choice back"`
+		AgentPolicyExceptions map[string]WantedPolicy `json:"agentPolicyExceptions,omitempty" maxProperties:"100" doc:"Changes only the nodes that it names. default takes the exception back"`
 	}
 }
 
@@ -63,6 +66,14 @@ func (s *Service) update(ctx context.Context, input *UpdateSettingsInput) (*core
 	if zone := input.Body.TimeZone; zone != nil && !isTimeZone(*zone) {
 		return nil, huma.Error422UnprocessableEntity("this time zone is not known")
 	}
+	byAgent, err := changeOf(input.Body.AgentPolicies)
+	if err != nil {
+		return nil, err
+	}
+	byNode, err := changeOf(input.Body.AgentPolicyExceptions)
+	if err != nil {
+		return nil, err
+	}
 	updated, err := s.change(ctx, store.UpdateSettingsParams{
 		AlertsEnabled:      input.Body.AlertsEnabled,
 		WakeEnabled:        input.Body.WakeEnabled,
@@ -72,6 +83,9 @@ func (s *Service) update(ctx context.Context, input *UpdateSettingsInput) (*core
 		AgentsGoOn:         input.Body.AgentsGoOn,
 		MorningAt:          input.Body.MorningAt,
 		TimeZone:           input.Body.TimeZone,
+
+		AgentPolicies:         byAgent,
+		AgentPolicyExceptions: byNode,
 	})
 	if err != nil {
 		return nil, err

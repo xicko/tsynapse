@@ -34,7 +34,7 @@ type AgentHandOverRule struct {
 	Enabled        bool   `json:"enabled" doc:"For every session that has no choice of its own. Off until the owner turns it on"`
 	Model          string `json:"model,omitempty" doc:"The model of the target. Without it the agent decides"`
 	Effort         string `json:"effort,omitempty" doc:"How hard the target thinks. Without it the agent decides"`
-	ApprovalPolicy string `json:"approvalPolicy,omitempty" enum:"ask,read_only,edit" doc:"What the target may do at most. The policy of the session that stopped counts when it allows less, and always without this"`
+	ApprovalPolicy string `json:"approvalPolicy,omitempty" enum:"ask,read_only,edit,auto" doc:"What the target may do at most. The policy of the session that stopped counts when it allows less, and always without this"`
 }
 
 type AgentHandOverRuleList struct {
@@ -48,7 +48,7 @@ type ChangeHandOverRuleInput struct {
 		Enabled        bool   `json:"enabled"`
 		Model          string `json:"model,omitempty" maxLength:"100"`
 		Effort         string `json:"effort,omitempty" pattern:"^[a-z][a-z0-9_-]{0,39}$"`
-		ApprovalPolicy string `json:"approvalPolicy,omitempty" enum:"ask,read_only,edit"`
+		ApprovalPolicy string `json:"approvalPolicy,omitempty" enum:"ask,read_only,edit,auto"`
 	}
 }
 
@@ -127,11 +127,4 @@ func (s *Service) ruleFor(ctx context.Context, session store.AgentSession) (rule
 	}
 	rule = rules[session.Provider]
 	return rule, rule.Target != "" && (rule.Enabled || session.HandsOver == handsOver), nil
-}
-
-func narrower(own, most string) string {
-	if most == sameAsSession || slices.Index(policies, most) >= slices.Index(policies, own) {
-		return own
-	}
-	return most
 }

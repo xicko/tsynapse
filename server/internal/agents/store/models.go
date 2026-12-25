@@ -143,6 +143,8 @@ type AgentSession struct {
 	Archived          bool
 	Tasks             []byte
 	SeenThrough       int64
+	RunningPolicy     string
+	WithoutAuto       string
 	BegunBy           string
 	HandsOver         string
 	HandedFrom        *uuid.UUID

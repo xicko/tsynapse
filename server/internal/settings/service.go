@@ -45,6 +45,30 @@ func (s *Service) Current(ctx context.Context) (core.SettingsValues, error) {
 		AgentsGoOn:      row.AgentsGoOn,
 		MorningAt:       row.MorningAt,
 		TimeZone:        row.TimeZone,
+
+		AgentPolicies:         plainPolicies(byAgent),
+		AgentPolicyExceptions: plainPolicies(byNode),
+	}, nil
+}
+
+func toSettings(row store.Setting) (Settings, error) {
+	byAgent, byNode, err := readPolicies(row)
+	if err != nil {
+		return Settings{}, err
+	}
+	return Settings{
+		AlertsEnabled:      row.AlertsEnabled,
+		WakeEnabled:        row.WakeEnabled,
+		AgentAnswerMinutes: row.AgentAnswerMinutes,
+		QuietWhileInUse:    row.QuietWhileInUse,
+		AgentHistoryDays:   row.AgentHistoryDays,
+		AgentsGoOn:         row.AgentsGoOn,
+		MorningAt:          row.MorningAt,
+		TimeZone:           row.TimeZone,
+		UpdatedAt:          row.UpdatedAt,
+
+		AgentPolicies:         byAgent,
+		AgentPolicyExceptions: byNode,
 	}, nil
 }
 

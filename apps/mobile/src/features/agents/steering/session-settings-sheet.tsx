@@ -13,7 +13,7 @@ import { effortsFor, fittingEffort } from '../efforts';
 import { choiceOf } from '../hand-over/hand-over-words';
 import { LimitChoice } from '../hand-over/session-hand-over';
 import { isInTurn } from '../live/in-turn';
-import type { ApprovalPolicy } from '../names';
+import { insteadOfAuto, providerName, type ApprovalPolicy } from '../names';
 import { useOrganizeSession } from '../organize/organize-queries';
 import { effortOf, modelOf } from '../running-model';
 import { useSession } from '../sessions/session-queries';

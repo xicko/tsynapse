@@ -19,4 +19,6 @@ type Setting struct {
 	AgentsGoOn            bool
 	AgentPolicies         []byte
 	AgentPolicyExceptions []byte
+	MorningAt             string
+	TimeZone              string
 }

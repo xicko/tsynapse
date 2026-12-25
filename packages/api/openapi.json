@@ -803,7 +803,8 @@
             "enum": [
               "ask",
               "read_only",
-              "edit"
+              "edit",
+              "auto"
             ],
             "type": "string"
           },
@@ -982,7 +983,8 @@
             "enum": [
               "ask",
               "read_only",
-              "edit"
+              "edit",
+              "auto"
             ],
             "type": "string"
           },
@@ -1996,7 +1998,8 @@
             "enum": [
               "ask",
               "read_only",
-              "edit"
+              "edit",
+              "auto"
             ],
             "type": "string"
           },

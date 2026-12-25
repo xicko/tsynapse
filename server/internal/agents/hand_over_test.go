@@ -322,6 +322,9 @@ func TestAHandOverNeverAllowsMore(t *testing.T) {
 	for _, one := range []struct{ own, most, want string }{
 		{"ask", "", "ask"}, {"edit", "", "edit"}, {"read_only", "edit", "read_only"}, {"ask", "edit", "ask"},
 		{"edit", "ask", "ask"}, {"edit", "read_only", "read_only"}, {"edit", "edit", "edit"},
+		{"auto", "", "auto"}, {"auto", "ask", "ask"}, {"auto", "edit", "edit"}, {"auto", "read_only", "read_only"}, {"auto", "auto", "auto"},
+		{"edit", "auto", "edit"}, {"ask", "auto", "ask"}, {"read_only", "auto", "read_only"},
+		{"unknown", "", "read_only"}, {"unknown", "auto", "read_only"}, {"auto", "unknown", "read_only"}, {"", "edit", "read_only"},
 	} {
 		if got := narrower(one.own, one.most); got != one.want {
 			t.Errorf("%s with at most %q is %s, want %s", one.own, one.most, got, one.want)

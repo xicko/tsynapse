@@ -2218,7 +2218,7 @@ export interface components {
        * @description What the target may do at most. The policy of the session that stopped counts when it allows less, and always without this
        * @enum {string}
        */
-      readonly approvalPolicy?: 'ask' | 'read_only' | 'edit';
+      readonly approvalPolicy?: 'ask' | 'read_only' | 'edit' | 'auto';
       /** @description How hard the target thinks. Without it the agent decides */
       readonly effort?: string;
       /** @description For every session that has no choice of its own. Off until the owner turns it on */
@@ -2292,7 +2292,7 @@ export interface components {
        * @description For a new session. Without it the prompt gets the one of the settings when it is planned, and keeps it when they change. A session that exists keeps its own
        * @enum {string}
        */
-      readonly approvalPolicy?: 'ask' | 'read_only' | 'edit';
+      readonly approvalPolicy?: 'ask' | 'read_only' | 'edit' | 'auto';
       /** @description For a new session */
       readonly directory?: string;
       /** @description For a new session. Without it the agent decides */
@@ -2714,7 +2714,7 @@ export interface components {
     };
     readonly ChangeHandOverRuleInputBody: {
       /** @enum {string} */
-      readonly approvalPolicy?: 'ask' | 'read_only' | 'edit';
+      readonly approvalPolicy?: 'ask' | 'read_only' | 'edit' | 'auto';
       readonly effort?: string;
       readonly enabled: boolean;
       readonly model?: string;

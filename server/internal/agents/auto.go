@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
@@ -19,7 +20,11 @@ const (
 	computerHasNoAuto = "computer"
 	unknownPolicy     = "the approval policy is not known"
 	againInAuto       = "runs on its own again, with the safety check of the agent"
+
+	narrowest = 0
 )
+
+var policiesByReach = []string{readOnlyPolicy, askPolicy, "edit", autoPolicy}
 
 var (
 	errNoAuto = core.Problem(http.StatusConflict, olderNode, "This computer runs an older version of tsyn, which has no Auto. Update it.")
@@ -31,6 +36,17 @@ var (
 		computerHasNoAuto:              "tsyn on this computer needs an update for Auto",
 	}
 )
+
+func reachOf(policy string) int {
+	return max(slices.Index(policiesByReach, policy), narrowest)
+}
+
+func narrower(own, most string) string {
+	if most == sameAsSession {
+		most = own
+	}
+	return policiesByReach[min(reachOf(own), reachOf(most))]
+}
 
 func (s *Service) policiesFor(ctx context.Context, order order) []string {
 	policies := make([]string, len(order.targets))

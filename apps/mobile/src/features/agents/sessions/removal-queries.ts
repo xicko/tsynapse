@@ -8,7 +8,7 @@ import { withoutItem } from '@/queries/pages';
 import { agentKeys } from '../keys';
 import { discard } from '../voice/dictation';
 
-import { draftOf } from './composer';
+import { sessionDraft } from './session-draft';
 
 export function useDeleteSession({ id: sessionId }: Pick<AgentSession, 'id'>) {
   const { api, hubUrl } = useHub();
@@ -23,7 +23,7 @@ export function useDeleteSession({ id: sessionId }: Pick<AgentSession, 'id'>) {
       }
     },
     onSuccess: (_, goOn) => {
-      discard(`${hubUrl}/${draftOf(sessionId)}`);
+      discard(`${hubUrl}/${sessionDraft(sessionId)}`);
       for (const queryKey of [agentKeys.recentSessions, agentKeys.archivedSessions]) {
         queryClient.setQueriesData({ queryKey }, withoutItem(sessionId));
       }

@@ -13,17 +13,6 @@ import { withChange, type SettingsChange } from './settings-change';
 
 const saveLimit = 20_000;
 
-export type SettingsChange = Pick<
-  UpdateSettingsInputBody,
-  | 'agentAnswerMinutes'
-  | 'agentHistoryDays'
-  | 'agentsGoOn'
-  | 'alertsEnabled'
-  | 'morningAt'
-  | 'quietWhileInUse'
-  | 'wakeEnabled'
->;
-
 export function useSettings() {
   const { api } = useHub();
   const query = useQuery({

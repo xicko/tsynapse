@@ -53,6 +53,7 @@ export function Composer({ session, computer }: ComposerProps) {
   const ended = hasEnded(session);
   const choice = useWhen(session);
   const sendLater = useSendLater(session);
+  const voice = useVoice(sessionDraft(session.id));
   const blank = text.trim() === '' && attachments.isEmpty && comments.length === 0;
   const isReady = !blank && attachments.isUploaded;
 
