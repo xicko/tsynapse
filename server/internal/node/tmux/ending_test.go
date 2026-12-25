@@ -102,3 +102,26 @@ func TestAShellThatIsLeftIsNotDrawnAgain(t *testing.T) {
 		}
 	}
 }
+
+func TestTheProcessOfAnEndedShellIsKnownWithoutTmuxNamingIt(t *testing.T) {
+	t.Parallel()
+	keeper := newKeeper(t, time.Hour)
+	opened, wanted := keeper.script(t, "exit 3")
+	if code := opened.Wait(); code != 3 {
+		t.Fatalf("exit code = %d, want 3", code)
+	}
+	marks := newMarks()
+	printed, err := keeper.server.run(t.Context(), "list-panes", "-t", exactly(wanted.Name), "-F", marks.format("held", heldFields))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pane := marks.records(printed, "held", heldFields)[0]
+	pane["pane_pid"] = ""
+	if leader := pane.leader(); leader != opened.Leader() || leader <= 1 {
+		t.Fatalf("the shell was process %d, want %d", leader, opened.Leader())
+	}
+	before := record{"pane_pid": "42", leaderNote: ""}
+	if leader := before.leader(); leader != 42 {
+		t.Fatalf("a shell from before the note was process %d, want 42", leader)
+	}
+}

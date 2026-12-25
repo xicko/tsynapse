@@ -25,13 +25,14 @@ const (
 	startAttempts = 2
 	hubNote       = "@hub"
 	leftNote      = "@left"
+	leaderNote    = "@leader"
 )
 
 var (
 	ErrNoKeeper = errors.New("no tmux from 3.3 on is here")
 
 	colour     = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
-	heldFields = []string{"session_name", hubNote, leftNote, "pane_pid", "pane_dead"}
+	heldFields = []string{"session_name", hubNote, leftNote, leaderNote, "pane_pid", "pane_dead"}
 	endFields  = []string{"pane_dead", "pane_dead_status", "pane_dead_signal"}
 )
 
@@ -163,6 +164,7 @@ func (k *Keeper) beginning(wanted Shell, names []string, mark string) []string {
 			"-x", strconv.Itoa(int(wanted.Columns)), "-y", strconv.Itoa(int(wanted.Rows)),
 		}, k.launcher, []string{wanted.Path}, wanted.Arguments),
 		{"set-option", "-t", target, hubNote, wanted.Hub},
+		{"set-option", "-F", "-t", target, leaderNote, "#{pane_pid}"},
 	}
 	if colour.MatchString(wanted.Foreground) && colour.MatchString(wanted.Background) {
 		style := "fg=" + wanted.Foreground + ",bg=" + wanted.Background
@@ -206,11 +208,18 @@ func (k *Keeper) Held(ctx context.Context) ([]Held, error) {
 			Name:   pane["session_name"],
 			Hub:    pane[hubNote],
 			Left:   pane.time(leftNote),
-			Leader: pane.number("pane_pid"),
+			Leader: pane.leader(),
 			IsDead: pane.is("pane_dead"),
 		})
 	}
 	return held, nil
+}
+
+func (r record) leader() int {
+	if noted := r.number(leaderNote); noted > 0 {
+		return noted
+	}
+	return r.number("pane_pid")
 }
 
 func (k *Keeper) TakeUp(ctx context.Context, name string) (found *KeptShell, shown []byte, err error) {
@@ -219,7 +228,7 @@ func (k *Keeper) TakeUp(ctx context.Context, name string) (found *KeptShell, sho
 		return nil, nil, err
 	}
 	running, _ := versionOf(screen.state["version"])
-	found = newKeptShell(k, name, screen.state.number("pane_pid"), running, client)
+	found = newKeptShell(k, name, screen.state.leader(), running, client)
 	if screen.state.is("pane_dead") {
 		client.leave()
 	}

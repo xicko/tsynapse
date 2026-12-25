@@ -19,7 +19,7 @@ const (
 
 var (
 	screenFields = []string{
-		"version", "pane_pid", "pane_dead", "pane_height", "pane_title", "host", "host_short", "history_size",
+		"version", leaderNote, "pane_pid", "pane_dead", "pane_height", "pane_title", "host", "host_short", "history_size",
 		"alternate_on", "alternate_saved_x", "alternate_saved_y", "cursor_x", "cursor_y", "cursor_flag",
 		"scroll_region_upper", "scroll_region_lower", "wrap_flag", "insert_flag",
 		"keypad_flag", "keypad_cursor_flag",
