@@ -1,7 +1,6 @@
 import type { AgentSession, WaitingMessage } from '@tsynapse/api';
 import { ArrowUp, Pencil, X } from '@tamagui/lucide-icons';
 import { Button, FadeIn, Reveal, showToast, Swap } from '@tsynapse/ui';
-import { ScrollView } from 'react-native';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { showFailure } from '@/hub/show-failure';
@@ -16,8 +15,6 @@ import { describeHeld } from './held';
 import { useSendNow } from './queue-queries';
 import { openQueuedMessage } from './queued-message-sheet';
 import { useComposerDraft } from './use-composer-draft';
-
-const tallest = 180;
 
 const attachedTo = ({ attachments = [] }: WaitingMessage) => describeAttachments(attachments);
 const nameOf = (message: WaitingMessage) =>
@@ -54,14 +51,14 @@ function QueuedRow({ message, isSending, isRemoving, onEdit, onSend, onRemove }:
       >
         <XStack flex={1} minW={0} items="center" gap="$2">
           <Pencil size={14} color="$textMuted" />
-          <YStack flex={1} minW={0}>
+          <YStack grow={1} shrink={1} flexBasis={0} minW={0}>
             {text ? (
-              <PlainText fontSize="$2" color="$color" numberOfLines={2}>
+              <PlainText text="left" fontSize="$2" color="$color" numberOfLines={2}>
                 {text}
               </PlainText>
             ) : null}
             {attached ? (
-              <Text fontSize="$2" color="$textMuted">
+              <Text text="left" fontSize="$2" color="$textMuted">
                 {text ? `With ${attached}` : attached}
               </Text>
             ) : null}
@@ -141,22 +138,20 @@ export function QueuedMessages({ session, computer, away }: QueuedMessagesProps)
               {note}
             </Text>
           </Swap>
-          <ScrollView style={{ maxHeight: tallest }} keyboardShouldPersistTaps="handled">
-            <YStack gap="$1">
-              {queued.map((message) => (
-                <FadeIn key={message.id}>
-                  <QueuedRow
-                    message={message}
-                    isSending={sendNow.isPending && sendNow.variables === message.id}
-                    isRemoving={takeBack.isPending && takeBack.variables === message.id}
-                    onEdit={() => openQueuedMessage(session, message)}
-                    onSend={() => sendNow.mutate(message.id)}
-                    onRemove={() => remove(message)}
-                  />
-                </FadeIn>
-              ))}
-            </YStack>
-          </ScrollView>
+          <YStack gap="$1">
+            {queued.map((message) => (
+              <FadeIn key={message.id}>
+                <QueuedRow
+                  message={message}
+                  isSending={sendNow.isPending && sendNow.variables === message.id}
+                  isRemoving={takeBack.isPending && takeBack.variables === message.id}
+                  onEdit={() => openQueuedMessage(session, message)}
+                  onSend={() => sendNow.mutate(message.id)}
+                  onRemove={() => remove(message)}
+                />
+              </FadeIn>
+            ))}
+          </YStack>
         </YStack>
       </Reveal>
       <Failure what="Sending now" error={sendNow.error} />

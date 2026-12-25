@@ -1,7 +1,6 @@
 import type { AgentSession, WaitingMessage } from '@tsynapse/api';
 import { Button } from '@tsynapse/ui';
 import { useState } from 'react';
-import { ScrollView } from 'react-native';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { describeAttachments } from '../attachments/attachment';
@@ -10,8 +9,6 @@ import { PlainText } from '../text/plain-text-view';
 
 import { Failure } from './failure';
 import { useTakeBack, useWaitingMessages } from './waiting-queries';
-
-const tallest = 160;
 
 type WaitingRowProps = {
   readonly message: WaitingMessage;
@@ -61,21 +58,19 @@ export function WaitingMessages({ session, computer }: WaitingMessagesProps) {
       <Text role="status" fontSize="$2" fontWeight="600" color="$textMuted">
         {`Waits until ${computer} is back, for at most 24 hours`}
       </Text>
-      <ScrollView style={{ maxHeight: tallest }} keyboardShouldPersistTaps="handled">
-        <YStack gap="$2">
-          {messages.map((message) => (
-            <WaitingRow
-              key={message.id}
-              message={message}
-              busy={takeBack.isPending && chosen === message.id}
-              onTakeBack={() => {
-                setChosen(message.id);
-                takeBack.mutate(message.id);
-              }}
-            />
-          ))}
-        </YStack>
-      </ScrollView>
+      <YStack gap="$2">
+        {messages.map((message) => (
+          <WaitingRow
+            key={message.id}
+            message={message}
+            busy={takeBack.isPending && chosen === message.id}
+            onTakeBack={() => {
+              setChosen(message.id);
+              takeBack.mutate(message.id);
+            }}
+          />
+        ))}
+      </YStack>
       <Failure what="Taking back" error={takeBack.error} />
     </YStack>
   );

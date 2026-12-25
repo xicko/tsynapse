@@ -9,7 +9,12 @@ const pages = [
   { path: '/notifications', shows: 'Message 0', opens: ['Filter'] },
   { path: '/message', shows: 'Some words', opens: ['Delete note'] },
   { path: '/agents', shows: 'Fix the checkout', opens: [] },
-  { path: `/agents/${sessionId}`, shows: 'What it does', opens: ['Show the details'] },
+  {
+    path: `/agents/${sessionId}`,
+    shows: 'What it does',
+    opens: ['Show the details'],
+    opened: 'Changed',
+  },
   { path: '/crons', shows: 'Stand up', opens: ['New job'] },
   { path: '/settings', shows: 'Wake-on-LAN', opens: ['Connect Another Device'] },
 ];
@@ -40,7 +45,7 @@ function findNeedlessScrolling() {
   return found;
 }
 
-async function lookAtPage(page, origin, { path, shows, opens }, width) {
+async function lookAtPage(page, origin, { path, shows, opens, opened }, width) {
   const found = [];
   const load = async () => {
     await page.goto(`${origin}${path}`);
@@ -57,6 +62,7 @@ async function lookAtPage(page, origin, { path, shows, opens }, width) {
     const button = page.getByRole('button', { name: label }).filter({ visible: true }).first();
     if (label === onlyBesidePages && (await button.count()) === 0) continue;
     await button.click();
+    if (opened) await page.getByText(opened).filter({ visible: true }).first().waitFor();
     await page.waitForTimeout(fades);
     await look(`"${label}" on ${path}`);
     await load();

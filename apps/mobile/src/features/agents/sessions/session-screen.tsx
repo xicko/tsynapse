@@ -2,6 +2,7 @@ import type { AgentSession } from '@tsynapse/api';
 import { useLocalSearchParams } from 'expo-router';
 import { View } from 'tamagui';
 
+import { givesWay } from '@/components/giving-way';
 import { WakeOffer } from '@/features/files/wake-offer';
 import { BesideList } from '@/navigation/details/beside-list';
 import { PageTitle } from '@/navigation/details/page-title';
@@ -30,11 +31,7 @@ import { SessionSummary } from './session-summary';
 import { SessionTimeline } from './session-timeline';
 import { WaitingMessages } from './waiting-messages';
 
-function WaitingApproval({ sessionId }: { readonly sessionId: string }) {
-  const { data } = useWaitingApprovals();
-  const approval = data?.find((waiting) => waiting.sessionId === sessionId);
-  return approval ? <ApprovalCard key={approval.id} approval={approval} /> : null;
-}
+const usualTimeline = 120;
 
 type LoadedSessionProps = { readonly session: AgentSession; readonly from: number | undefined };
 
@@ -45,6 +42,7 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
   const away = computer?.connected === false && !hasEnded(session);
   const now = useNow();
   const standstill = standstillOf(session, computer, now);
+  const approval = useWaitingApprovals().data?.find((waiting) => waiting.sessionId === session.id);
   return (
     <AttachArea draftName={draftOf(session.id)}>
       <PageWithBar>
@@ -52,7 +50,7 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
         <SuggestionArea session={session} draftName={draftOf(session.id)}>
           <SessionSummary session={session} computer={name} standstill={standstill} now={now} />
           <SessionTasks tasks={session.tasks} />
-          <View flex={1}>
+          <View grow={1} shrink={givesWay.early} flexBasis={usualTimeline} minH={0}>
             <SessionTimeline
               key={from ?? 'end'}
               session={session}
@@ -60,20 +58,25 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
               from={from}
             />
           </View>
-          <BottomBar>
-            {away ? (
+          <BottomBar
+            urgent={approval ? <ApprovalCard key={approval.id} approval={approval} /> : null}
+            above={
               <>
-                <Notice
-                  title={`${name} is not connected`}
-                  message="The agent may still work there. What it does shows up when the computer is back."
-                />
-                <WakeOffer computer={computer} inGap="$2" />
+                {away ? (
+                  <>
+                    <Notice
+                      title={`${name} is not connected`}
+                      message="The agent may still work there. What it does shows up when the computer is back."
+                    />
+                    <WakeOffer computer={computer} inGap="$2" />
+                  </>
+                ) : null}
+                <AskAgain session={session} />
+                <WaitingMessages session={session} computer={name} />
+                <QueuedMessages session={session} computer={name} away={away} />
               </>
-            ) : null}
-            <WaitingApproval sessionId={session.id} />
-            <AskAgain session={session} />
-            <WaitingMessages session={session} computer={name} />
-            <QueuedMessages session={session} computer={name} away={away} />
+            }
+          >
             {session.worktree?.removed ? (
               <WorktreeGone session={session} />
             ) : (

@@ -85,7 +85,7 @@ export function SessionCard({
               {progress}
             </Text>
           ) : null}
-          <Text fontSize="$2" color="$textMuted">
+          <Text shrink={0} fontSize="$2" color="$textMuted">
             {when}
           </Text>
         </XStack>

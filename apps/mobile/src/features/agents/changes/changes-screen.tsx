@@ -1,5 +1,5 @@
 import type { AgentChangedFile, AgentFolderChanges, AgentSession, AgentTurn } from '@tsynapse/api';
-import { Button, EmptyState, Swap } from '@tsynapse/ui';
+import { Button, EmptyState, Reveal, Swap } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
@@ -246,7 +246,15 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
           )}
         </QueryView>
       )}
-      <BottomBar>
+      <BottomBar
+        above={
+          <Reveal open={!picked && !session.worktree?.removed} inGap="$2">
+            <YStack gap="$2">
+              <QueuedMessages session={session} computer={name} away={away} />
+            </YStack>
+          </Reveal>
+        }
+      >
         <Swap at={picked ? `line ${editing}` : 'message'}>
           <YStack gap="$2">
             {picked && isFull ? (
@@ -271,10 +279,7 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
             ) : session.worktree?.removed ? (
               <WorktreeGone session={session} />
             ) : (
-              <>
-                <QueuedMessages session={session} computer={name} away={away} />
-                <Composer session={session} computer={name} />
-              </>
+              <Composer session={session} computer={name} />
             )}
           </YStack>
         </Swap>

@@ -2,10 +2,10 @@ import { Button, motion, Reveal, settle } from '@tsynapse/ui';
 import type { AgentTask, AgentTasks } from '@tsynapse/api';
 import { ChevronDown, ChevronUp, Circle, CircleCheck, CircleDot } from '@tamagui/lucide-icons';
 import { useState } from 'react';
-import { ScrollView } from 'react-native';
 import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { Text, View, XStack } from 'tamagui';
 
+import { GivingWay } from '@/components/giving-way';
 import { PageColumn } from '@/components/page-column';
 import { reachable } from '@/components/reachable';
 
@@ -55,52 +55,78 @@ function DoneLine({ tasks: { done, total } }: { readonly tasks: AgentTasks }) {
   );
 }
 
-function TaskBar({ tasks }: { readonly tasks: AgentTasks }) {
-  const [open, setOpen] = useState(false);
-  const { items = [], now = '' } = tasks;
+type TaskBarProps = {
+  readonly tasks: AgentTasks;
+  readonly open: boolean;
+  readonly onToggle: () => void;
+};
+
+function TaskBar({ tasks, open, onToggle }: TaskBarProps) {
   const Chevron = open ? ChevronUp : ChevronDown;
-  const doing = revealHidden(now);
+  const doing = revealHidden(tasks.now ?? '');
   const label = [open ? 'Hide the tasks' : 'Show the tasks', howFar(tasks), doing]
     .filter(Boolean)
     .join('. ');
   return (
-    <YStack>
-      <PageColumn kind="text" px={0}>
-        <Button
-          look="ghost"
-          height="auto"
-          minH={44}
-          px="$4"
-          justify="flex-start"
-          aria-label={label}
-          aria-expanded={open}
-          onPress={() => setOpen(!open)}
-        >
-          <XStack flex={1} minW={0} items="center" gap="$3">
-            <Text shrink={0} fontSize="$2" fontWeight="600">
-              {howFar(tasks)}
-            </Text>
-            <Text flex={1} minW={0} text="left" fontSize="$2" color="$textMuted" numberOfLines={1}>
-              {doing}
-            </Text>
-            <Chevron size={18} />
-          </XStack>
-        </Button>
-        <Reveal open={open} follows>
-          <ScrollView style={{ maxHeight: tallest }} nestedScrollEnabled>
-            <YStack role="list" px="$4" pb="$3">
-              {items.map((task, index) => (
-                <TaskRow key={`${index.toString()} ${task.text}`} task={task} />
-              ))}
-            </YStack>
-          </ScrollView>
-        </Reveal>
-      </PageColumn>
-      <DoneLine tasks={tasks} />
-    </YStack>
+    <PageColumn kind="text" px={0}>
+      <Button
+        look="ghost"
+        height="auto"
+        minH={44}
+        px="$4"
+        justify="flex-start"
+        aria-label={label}
+        aria-expanded={open}
+        onPress={onToggle}
+      >
+        <XStack flex={1} minW={0} items="center" gap="$3">
+          <Text shrink={0} fontSize="$2" fontWeight="600">
+            {howFar(tasks)}
+          </Text>
+          <Text
+            grow={1}
+            shrink={1}
+            flexBasis={0}
+            minW={0}
+            text="left"
+            fontSize="$2"
+            color="$textMuted"
+            numberOfLines={1}
+          >
+            {doing}
+          </Text>
+          <Chevron size={18} />
+        </XStack>
+      </Button>
+    </PageColumn>
+  );
+}
+
+function TaskList({ items }: { readonly items: readonly AgentTask[] }) {
+  return (
+    <PageColumn kind="text" role="list" pb="$3">
+      {items.map((task, index) => (
+        <TaskRow key={`${index.toString()} ${task.text}`} task={task} />
+      ))}
+    </PageColumn>
   );
 }
 
 export function SessionTasks({ tasks }: { readonly tasks: AgentTasks | undefined }) {
-  return <Reveal open={tasks !== undefined}>{tasks ? <TaskBar tasks={tasks} /> : null}</Reveal>;
+  const [open, setOpen] = useState(false);
+  if (open && !tasks) setOpen(false);
+  const isShown = tasks !== undefined;
+  return (
+    <>
+      <Reveal open={isShown}>
+        {tasks ? <TaskBar tasks={tasks} open={open} onToggle={() => setOpen(!open)} /> : null}
+      </Reveal>
+      <GivingWay tallest={tallest}>
+        <Reveal open={isShown && open} follows>
+          <TaskList items={tasks?.items ?? []} />
+        </Reveal>
+      </GivingWay>
+      <Reveal open={isShown}>{tasks ? <DoneLine tasks={tasks} /> : null}</Reveal>
+    </>
+  );
 }

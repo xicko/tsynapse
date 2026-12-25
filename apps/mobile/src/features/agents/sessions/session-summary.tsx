@@ -2,8 +2,9 @@ import { Button, Reveal } from '@tsynapse/ui';
 import type { AgentSession } from '@tsynapse/api';
 import { ChevronDown, ChevronUp, FileDiff } from '@tamagui/lucide-icons';
 import { useState } from 'react';
-import { Text, XStack, YStack } from 'tamagui';
+import { Text, View, XStack, YStack } from 'tamagui';
 
+import { GivingWay } from '@/components/giving-way';
 import { PageColumn } from '@/components/page-column';
 import { fullTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
@@ -63,7 +64,7 @@ export function SessionSummary({ session, computer, standstill, now }: SessionSu
   const place = `${computer} · ${folderName(session.directory)}`;
   const action = open ? 'Hide the details' : 'Show the details';
   return (
-    <YStack borderBottomWidth={1} borderColor="$borderColor">
+    <>
       <PageColumn kind="text" px={0}>
         <XStack items="center" pr="$2">
           <Button
@@ -81,7 +82,9 @@ export function SessionSummary({ session, computer, standstill, now }: SessionSu
             <XStack flex={1} minW={0} items="center" gap="$3">
               <SessionState session={session} standstill={standstill} now={now} />
               <Text
-                flex={1}
+                grow={1}
+                shrink={1}
+                flexBasis={0}
                 minW={0}
                 text="left"
                 fontSize="$2"
@@ -103,10 +106,15 @@ export function SessionSummary({ session, computer, standstill, now }: SessionSu
             onPress={() => openChanges(session.id)}
           />
         </XStack>
-        <Reveal open={open}>
-          <Details session={session} computer={computer} />
-        </Reveal>
       </PageColumn>
-    </YStack>
+      <GivingWay>
+        <Reveal open={open}>
+          <PageColumn kind="text" px={0}>
+            <Details session={session} computer={computer} />
+          </PageColumn>
+        </Reveal>
+      </GivingWay>
+      <View height={1} bg="$borderColor" />
+    </>
   );
 }

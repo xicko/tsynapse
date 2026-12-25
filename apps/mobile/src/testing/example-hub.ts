@@ -1,5 +1,6 @@
 import type {
   AgentEvent,
+  AgentFolderChanges,
   AgentSession,
   BackupState,
   Device,
@@ -78,6 +79,20 @@ const events: readonly AgentEvent[] = many(30, (index) => ({
   at,
 }));
 
+const changes: AgentFolderChanges = {
+  files: many(3, (index) => ({
+    path: `src/cart/part-${index}.ts`,
+    kind: 'change' as const,
+    version: 'one',
+    added: 2,
+    removed: 1,
+  })),
+  nested: [],
+  unlisted: 0,
+  added: 6,
+  removed: 3,
+};
+
 const jobs: readonly Job[] = [createJob()];
 
 const backups: BackupState = {
@@ -99,6 +114,8 @@ export const answers = {
   '/agent-sessions': { items: [session] },
   [`/agent-sessions/${sessionId}`]: session,
   [`/agent-sessions/${sessionId}/events`]: { items: events },
+  [`/agent-sessions/${sessionId}/changes`]: changes,
+  [`/agent-sessions/${sessionId}/turns`]: { items: [] },
   '/jobs': { items: jobs },
   '/backup-state': backups,
   '/settings': { alertsEnabled: true, wakeEnabled: true, updatedAt: at },

@@ -4,6 +4,7 @@ import { chromium } from 'playwright-core';
 
 import { answers } from '../src/testing/example-hub.ts';
 import { longLists } from './long-lists.mjs';
+import { checkField, crowded } from './scrolling/keeps-its-field.mjs';
 import { checkPlaces } from './scrolling/keeps-its-place.mjs';
 import { needlessScrolling } from './scrolling/needless.mjs';
 import { checkScrollbar } from './scrolling/scrollbar.mjs';
@@ -12,6 +13,7 @@ import { serveExport } from './serve-export.mjs';
 const root = resolve(process.argv[2] ?? 'dist');
 const { origin, close } = await serveExport(root, answers);
 const long = await serveExport(root, longLists().answers);
+const crowd = await serveExport(root, crowded);
 const browser = await chromium.launch({
   channel: 'chrome',
   ignoreDefaultArgs: ['--hide-scrollbars'],
@@ -24,8 +26,10 @@ try {
   if (found.length > 0) process.exitCode = 1;
   await checkScrollbar(browser, origin);
   await checkPlaces(browser, long.origin);
+  await checkField(browser, crowd.origin);
 } finally {
   await browser.close();
   close();
   long.close();
+  crowd.close();
 }

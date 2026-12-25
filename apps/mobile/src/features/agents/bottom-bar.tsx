@@ -1,12 +1,15 @@
 import { SmoothHeight } from '@tsynapse/ui';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { YStack } from 'tamagui';
+import { View, YStack } from 'tamagui';
 
+import { GivingWay } from '@/components/giving-way';
 import { PageColumn } from '@/components/page-column';
 import { KeyboardFrame } from '@/keyboard/keyboard-frame';
 
 const edge = 12;
+const gap = 8;
+const tallestAbove = 200;
 
 const useRoomForSystemBar = () => Math.max(useSafeAreaInsets().bottom - edge, 0);
 
@@ -18,15 +21,43 @@ export function PageWithBar({ children }: PartsProps) {
   return <KeyboardFrame mayHide={useRoomForSystemBar()}>{children}</KeyboardFrame>;
 }
 
-export function BottomBar({ children }: PartsProps) {
-  const below = useBelowBar();
+type AreaProps = Omit<ComponentProps<typeof GivingWay>, 'bg'>;
+
+function Area({ children, ...givingWay }: AreaProps) {
   return (
-    <YStack bg="$surface" borderTopWidth={1} borderColor="$borderColor" overflow="hidden">
+    <GivingWay bg="$surface" {...givingWay}>
       <SmoothHeight keeps="bottom">
-        <PageColumn kind="text" gap="$2" pt="$3" pb={below}>
+        <PageColumn kind="text" gap={gap}>
+          <View />
           {children}
         </PageColumn>
       </SmoothHeight>
-    </YStack>
+    </GivingWay>
+  );
+}
+
+type BottomBarProps = PartsProps & { readonly urgent?: ReactNode; readonly above?: ReactNode };
+
+export function BottomBar({ urgent, above, children }: BottomBarProps) {
+  const below = useBelowBar();
+  return (
+    <>
+      <View
+        height={edge - gap}
+        shrink={0}
+        bg="$surface"
+        borderTopWidth={1}
+        borderColor="$borderColor"
+      />
+      {urgent === undefined ? null : <Area when="late">{urgent}</Area>}
+      {above === undefined ? null : <Area tallest={tallestAbove}>{above}</Area>}
+      <YStack shrink={0} bg="$surface" overflow="hidden">
+        <SmoothHeight keeps="bottom">
+          <PageColumn kind="text" gap={gap} pt={gap} pb={below}>
+            {children}
+          </PageColumn>
+        </SmoothHeight>
+      </YStack>
+    </>
   );
 }
