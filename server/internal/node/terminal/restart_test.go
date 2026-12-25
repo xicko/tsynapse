@@ -19,6 +19,7 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/executabletest"
 	"github.com/xicko/tsynapse/server/internal/node/tmux"
 	"github.com/xicko/tsynapse/server/internal/node/tmux/tmuxtest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -322,7 +323,7 @@ func TestATmuxThatHangsDoesNotCostATerminal(t *testing.T) {
 	folder := t.TempDir()
 	asked, answers := filepath.Join(folder, "asked"), filepath.Join(folder, "answers")
 	script := "#!/bin/sh\necho \"$*\" >> '" + asked + "'\nwhile [ ! -e '" + answers + "' ]; do sleep 0.1; done\nexit 1\n"
-	if err := os.WriteFile(filepath.Join(folder, "tmux"), []byte(script), 0o700); err != nil {
+	if err := executabletest.WriteFile(filepath.Join(folder, "tmux"), []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", folder+string(os.PathListSeparator)+os.Getenv("PATH"))

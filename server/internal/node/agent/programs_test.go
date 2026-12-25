@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/executabletest"
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -22,7 +23,7 @@ func placeProgram(t *testing.T, path, version string) string {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(path, []byte("#!/bin/sh\necho 'agent "+version+"'\n"), 0o700); err != nil {
+	if err := executabletest.WriteFile(path, []byte("#!/bin/sh\necho 'agent "+version+"'\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	return path
@@ -83,7 +84,7 @@ func TestTheNewestAgentIsUsed(t *testing.T) {
 	placeProgram(t, filepath.Join(home, "path", name), "2.1.9")
 	newest := placeProgram(t, filepath.Join(home, ".npm-global/bin", name), "2.1.12")
 	placeProgram(t, filepath.Join(home, ".claude/local", name), "2.1.12-beta.1")
-	if err := os.WriteFile(filepath.Join(home, ".claude/local", "broken"), []byte("#!/bin/sh\nexit 1\n"), 0o700); err != nil {
+	if err := executabletest.WriteFile(filepath.Join(home, ".claude/local", "broken"), []byte("#!/bin/sh\nexit 1\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	if found, err := executor.findProgram(t.Context(), name); err != nil || found != newest {
@@ -219,7 +220,7 @@ func TestAnOldClaudeIsNotAskedForItsLogin(t *testing.T) {
 	t.Parallel()
 	program := filepath.Join(t.TempDir(), "claude")
 	record := program + ".asked"
-	if err := os.WriteFile(program, []byte("#!/bin/sh\necho asked > '"+record+"'\nexit 1\n"), 0o700); err != nil {
+	if err := executabletest.WriteFile(program, []byte("#!/bin/sh\necho asked > '"+record+"'\nexit 1\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	for version, wantAsked := range map[string]bool{"2.1.40": false, "2.1.316": false, "2.1.317": true} {

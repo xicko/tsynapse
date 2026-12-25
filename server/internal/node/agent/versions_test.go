@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/executabletest"
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -21,7 +22,7 @@ func countingProgram(t *testing.T, answer string) (program string, runs func() i
 	program = filepath.Join(folder, "agent")
 	record := filepath.Join(folder, "runs")
 	script := "#!/bin/sh\necho run >> '" + record + "'\nsleep 0.3\n" + answer + "\n"
-	if err := os.WriteFile(program, []byte(script), 0o700); err != nil {
+	if err := executabletest.WriteFile(program, []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	return program, func() int {

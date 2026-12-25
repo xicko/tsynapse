@@ -20,6 +20,7 @@ import (
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
+	"github.com/xicko/tsynapse/server/internal/executabletest"
 )
 
 type newComputer struct {
@@ -75,7 +76,7 @@ func prepareComputer(t *testing.T, address string) newComputer {
 	}
 	for _, name := range []string{"launchctl", "systemctl", "loginctl"} {
 		script := fmt.Sprintf("#!/bin/sh\n%s=%s exec '%s' %s \"$@\"\n", roleSetting, servicesRole, executable, name)
-		if err := os.WriteFile(filepath.Join(machine.tools, name), []byte(script), 0o700); err != nil {
+		if err := executabletest.WriteFile(filepath.Join(machine.tools, name), []byte(script), 0o700); err != nil {
 			t.Fatal(err)
 		}
 	}

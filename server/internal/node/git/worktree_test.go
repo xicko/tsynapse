@@ -10,6 +10,8 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/xicko/tsynapse/server/internal/executabletest"
 )
 
 func (b *bench) worktree(base string) (Worktree, error) {
@@ -194,7 +196,7 @@ func TestAWorktreeRunsNothingOfTheRepository(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, name := range []string{trap, filepath.Join(hooks, "post-checkout"), filepath.Join(hooks, "reference-transaction"), filepath.Join(hooks, "post-index-change")} {
-		if err := os.WriteFile(name, []byte(script), 0o700); err != nil {
+		if err := executabletest.WriteFile(name, []byte(script), 0o700); err != nil {
 			t.Fatal(err)
 		}
 	}

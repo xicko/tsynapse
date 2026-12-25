@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/executabletest"
 )
 
 func (k *Keeper) runsInstead(t *testing.T, script string) (folder string) {
@@ -23,7 +25,7 @@ func (k *Keeper) runsInstead(t *testing.T, script string) (folder string) {
 	folder = t.TempDir()
 	program := filepath.Join(folder, "tmux")
 	whole := "#!/bin/sh\nfolder='" + folder + "'\nreal='" + real + "'\n" + script + "\nexec \"$real\" \"$@\"\n"
-	if err := os.WriteFile(program, []byte(whole), 0o700); err != nil {
+	if err := executabletest.WriteFile(program, []byte(whole), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	k.server.find = func(context.Context) (string, error) { return program, nil }

@@ -18,6 +18,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/executabletest"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/node/terminal"
@@ -50,7 +51,7 @@ func TestAShellLivesAsLongAsTheOwnerAllowsIt(t *testing.T) {
 	owner := identity.Caller{Login: "me@example.com", DeviceID: "phone", DeviceName: "phone.example.ts.net"}
 	folder := t.TempDir()
 	shell := filepath.Join(folder, "shell")
-	if err := os.WriteFile(shell, []byte("#!/bin/sh\necho $$ >"+folder+"/process\nsleep 600\n"), 0o700); err != nil {
+	if err := executabletest.WriteFile(shell, []byte("#!/bin/sh\necho $$ >"+folder+"/process\nsleep 600\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	executor := terminal.New(config.Node{Shell: shell}, slog.New(slog.DiscardHandler))

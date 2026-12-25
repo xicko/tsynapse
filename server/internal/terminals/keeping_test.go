@@ -21,6 +21,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
+	"github.com/xicko/tsynapse/server/internal/executabletest"
 	"github.com/xicko/tsynapse/server/internal/node/adb"
 	"github.com/xicko/tsynapse/server/internal/node/terminal"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -49,7 +50,7 @@ func newComputer(t *testing.T, script string) *computer {
 func newComputerWith(t *testing.T, script, stateFolder string) *computer {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "shell")
-	if err := os.WriteFile(path, []byte("#!/bin/sh\n"+script), 0o700); err != nil {
+	if err := executabletest.WriteFile(path, []byte("#!/bin/sh\n"+script), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	settings := config.Node{Shell: path, StateDir: stateFolder}

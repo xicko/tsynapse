@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/executabletest"
 )
 
 const (
@@ -71,7 +72,7 @@ func notFound() (string, error) {
 
 func (m *machine) download(t *testing.T, content string) {
 	t.Helper()
-	if err := os.WriteFile(m.executable, []byte(content), 0o700); err != nil {
+	if err := executabletest.WriteFile(m.executable, []byte(content), 0o700); err != nil {
 		t.Fatal(err)
 	}
 }

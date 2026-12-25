@@ -5,15 +5,16 @@ package tmux
 import (
 	"context"
 	"errors"
-	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/xicko/tsynapse/server/internal/executabletest"
 )
 
 func answeringWith(t *testing.T, script string) Server {
 	t.Helper()
 	program := filepath.Join(t.TempDir(), "tmux")
-	if err := os.WriteFile(program, []byte("#!/bin/sh\n"+script+"\n"), 0o700); err != nil {
+	if err := executabletest.WriteFile(program, []byte("#!/bin/sh\n"+script+"\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	return Server{

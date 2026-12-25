@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/executabletest"
 )
 
 func TestChangesNameEveryFileThatIsDifferent(t *testing.T) {
@@ -155,7 +157,7 @@ func TestNothingOfTheRepositoryRuns(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, name := range names {
-		if err := os.WriteFile(name, []byte(script), 0o700); err != nil {
+		if err := executabletest.WriteFile(name, []byte(script), 0o700); err != nil {
 			t.Fatal(err)
 		}
 	}

@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/xicko/tsynapse/server/internal/executabletest"
 	"github.com/xicko/tsynapse/server/internal/node/tmux"
 	"github.com/xicko/tsynapse/server/internal/node/tmux/tmuxtest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -267,7 +268,7 @@ func (r *tmuxRig) replaceTmux(beforeAttaching string, answer func(program, folde
 	}
 	folder = r.t.TempDir()
 	script := "#!/bin/sh\ncase \"$*\" in *attach-session*) " + beforeAttaching + "exec " + program + " \"$@\";; esac\n" + answer(program, folder) + "\n"
-	if err := os.WriteFile(filepath.Join(folder, "tmux"), []byte(script), 0o700); err != nil {
+	if err := executabletest.WriteFile(filepath.Join(folder, "tmux"), []byte(script), 0o700); err != nil {
 		r.t.Fatal(err)
 	}
 	r.t.Setenv("PATH", folder+string(os.PathListSeparator)+os.Getenv("PATH"))

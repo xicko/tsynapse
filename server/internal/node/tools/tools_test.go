@@ -10,6 +10,8 @@ import (
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/executabletest"
 )
 
 const tool = "tsynapse-test-tool"
@@ -25,7 +27,7 @@ func script(t *testing.T, folder, name, content string) string {
 		t.Fatal(err)
 	}
 	path := filepath.Join(folder, name)
-	if err := os.WriteFile(path, []byte("#!/bin/sh\n"+content+"\n"), 0o700); err != nil {
+	if err := executabletest.WriteFile(path, []byte("#!/bin/sh\n"+content+"\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	return path

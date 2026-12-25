@@ -17,6 +17,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/xicko/tsynapse/server/internal/executabletest"
 	"github.com/xicko/tsynapse/server/internal/node/tmux/tmuxtest"
 )
 
@@ -267,7 +268,7 @@ func TestOnlyATmuxThatIsKnownToWorkKeepsShells(t *testing.T) {
 	for printed, works := range map[string]bool{"tmux 3.2a": false, "tmux 3.3": true, "tmux next-3.9": true, "tmux master": false} {
 		program := filepath.Join(t.TempDir(), "tmux")
 		script := fmt.Sprintf("#!/bin/sh\n[ \"$1\" = -V ] && echo '%s' && exit 0\nexit 1\n", printed)
-		if err := os.WriteFile(program, []byte(script), 0o700); err != nil {
+		if err := executabletest.WriteFile(program, []byte(script), 0o700); err != nil {
 			t.Fatal(err)
 		}
 		keeper := NewKeeper("/tmp/tsyn-none", nil, time.Hour)
