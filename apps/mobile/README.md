@@ -116,7 +116,7 @@ The desktop app shows the export in the WebKit of the system, on macOS 12 as old
 
 ## Long lists on computers
 
-Every mounted row takes memory. `VirtualList` in `src/virtual-list` mounts only the rows within 1,500 px of what is seen. It is built on TanStack Virtual and used by the output of an agent and by `FeedList`. Phones use `FlatList` for the same lists.
+Every mounted row takes memory. `VirtualList` in `src/virtual-list` mounts only the rows within 1,500 px of what is seen. It is built on TanStack Virtual and used by the output of an agent and by `FeedList`. On a phone the output of an agent is drawn by `LegendList` of `@legendapp/list`, which starts at the end, and `FeedList` by `FlatList`.
 
 - Rows may have any height and may change it. What is read stays in its place when rows above it load or change.
 - A list that `opensAt="end"` has its newest row at the bottom and loads older ones at the top. It is not mirrored.

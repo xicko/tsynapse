@@ -777,7 +777,9 @@ Above the list the owner chooses between everything, what is new since they last
 
 The text of an answer goes through `AnswerText` in `features/agents/text`. With `live` it takes text that grows. It draws only the last block again, and waits with what it cannot know yet: a line that is only a mark, the head of a table until the line below it, a row of a table and a link until they are complete.
 
-A page that stays open must not fill the memory of the device that would stop the agent. While the page follows the end it keeps 1,000 to 2,000 events and drops the oldest, which load again on the way up. While the owner reads further up, nothing is dropped, and from 2,000 events on the new ones wait. A page that is more than 2,000 events behind opens at the end again.
+A page that stays open must not fill the memory of the device that would stop the agent. While the page follows the end it keeps 200 to 600 events and drops the oldest, which load again on the way up. While the owner reads further up, nothing is dropped, and from 600 events on the new ones wait. A page that is more than 600 events behind opens at the end again, and one that was left keeps only its last 50 events.
+
+The page asks for `steps=short`, so the input and the output of a tool end after 200 characters. When a step is opened, the app reads that one event whole.
 
 The list of agents asks for `order=updated`, so an old session that just finished is on the first page.
 
