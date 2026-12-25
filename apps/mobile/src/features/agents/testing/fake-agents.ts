@@ -15,6 +15,7 @@ import { openApp } from '@/testing/open-app';
 import { useLookedAtStore } from '../approvals/looked-at-store';
 import { savedComments, useCommentStore } from '../changes/comment-store';
 import { savedSeen, useSeenStore } from '../overview/seen-store';
+import { savedWhen, useWhenStore } from '../queue/when-store';
 import { savedStarts, useLastStartStore } from '../start/last-start-store';
 import { useUnfoldedStore } from '../text/unfolded-store';
 
@@ -184,6 +185,7 @@ export function installFakeAgents() {
     useLastStartStore.setState({ byHub: savedStarts() });
     useLookedAtStore.setState(useLookedAtStore.getInitialState(), true);
     useCommentStore.setState({ bySession: savedComments() });
+    useWhenStore.setState({ wanted: savedWhen() });
     useUnfoldedStore.setState(useUnfoldedStore.getInitialState(), true);
 
     hub.answer('get', '/settings', {

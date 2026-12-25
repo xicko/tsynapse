@@ -51,7 +51,8 @@ function WaitingRow({ message, busy, onTakeBack }: WaitingRowProps) {
 type WaitingMessagesProps = { readonly session: AgentSession; readonly computer: string };
 
 export function WaitingMessages({ session, computer }: WaitingMessagesProps) {
-  const messages = useWaitingMessages(session.id).data ?? [];
+  const { data } = useWaitingMessages(session.id);
+  const messages = data?.items.filter(({ afterTurn }) => !afterTurn) ?? [];
   const takeBack = useTakeBack(session.id);
   const [chosen, setChosen] = useState<string>();
   if (messages.length === 0) return <Failure what="Taking back" error={takeBack.error} />;

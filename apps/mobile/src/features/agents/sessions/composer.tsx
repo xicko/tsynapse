@@ -13,6 +13,7 @@ import { CommentStrip } from '../changes/comment-strip';
 import { useComments } from '../changes/use-comments';
 import { MultilineField } from '../multiline-field';
 import { hasEnded } from '../overview/arrange-sessions';
+import { useWhen, WhenChoice } from '../queue/when-choice';
 import { SettingsLine } from '../steering/settings-line';
 import { useSuggestionField } from '../suggestions/suggestion-area';
 
@@ -45,6 +46,7 @@ export function Composer({ session, computer }: ComposerProps) {
   const turn = useStoppedTurn(session, ending);
   const { field, takesKey, onLayout } = useSuggestionField();
   const ended = hasEnded(session);
+  const choice = useWhen(session);
   const blank = text.trim() === '' && attachments.isEmpty && comments.length === 0;
   const isReady = !blank && attachments.isUploaded;
 
@@ -52,7 +54,13 @@ export function Composer({ session, computer }: ComposerProps) {
     if (!isReady || message.isPending) return;
     const { ids } = attachments;
     message.mutate(
-      { text, attachments: ids, comments, key: keyFor(text, keyOf(ids, comments)) },
+      {
+        text,
+        attachments: ids,
+        comments,
+        key: keyFor(text, keyOf(ids, comments)),
+        when: choice.when,
+      },
       { onError: (error) => isAttachmentGone(error) && attachments.uploadAll() },
     );
   };
@@ -68,6 +76,7 @@ export function Composer({ session, computer }: ComposerProps) {
         onTryAgain={attachments.tryAgain}
       />
       <CommentStrip comments={comments} onRemove={remove} />
+      <WhenChoice computer={computer} choice={choice} />
       <YStack gap="$2" onLayout={onLayout}>
         <XStack gap="$2" items="flex-end">
           <StopButton session={session} turn={turn} ending={ending} />

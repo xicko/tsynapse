@@ -13,10 +13,9 @@ export function useWaitingMessages(sessionId: string) {
   const { api } = useHub();
   return useQuery({
     queryKey: agentKeys.waitingMessages(sessionId),
-    queryFn: async ({ signal }) => {
+    queryFn: ({ signal }) => {
       const params = { path: { sessionId } };
-      return (await unwrap(api.GET('/agent-sessions/{sessionId}/messages', { params, signal })))
-        .items;
+      return unwrap(api.GET('/agent-sessions/{sessionId}/messages', { params, signal }));
     },
     refetchInterval: usePollingWithoutEvents(checkInterval),
   });

@@ -15,6 +15,8 @@ import type { LineComment } from '../changes/comment-store';
 import { withComments } from '../changes/comment-text';
 import { agentKeys } from '../keys';
 import { usePollingWithoutEvents } from '../polling';
+import { explainOlderHub } from '../queue/older-hub';
+import type { When } from '../queue/when-store';
 
 const checkInterval = 5_000;
 
@@ -74,6 +76,7 @@ export type Outgoing = {
   readonly attachments: readonly string[];
   readonly comments: readonly LineComment[];
   readonly key: string;
+  readonly when?: When;
 };
 
 export function useSendMessage(sessionId: string, onSent: (sent: Outgoing) => void) {
@@ -81,14 +84,17 @@ export function useSendMessage(sessionId: string, onSent: (sent: Outgoing) => vo
   return useSessionChange({
     sessionId,
     mutationKey: agentKeys.send(sessionId),
-    mutationFn: ({ text, attachments, comments, key }: Outgoing) =>
-      api.POST('/agent-sessions/{sessionId}/messages', {
+    mutationFn: ({ text, attachments, comments, key, when }: Outgoing) => {
+      const sent = api.POST('/agent-sessions/{sessionId}/messages', {
         params: { path: { sessionId }, header: { 'Idempotency-Key': key } },
         body: {
           text: withComments(text, comments),
           ...(attachments.length > 0 ? { attachments: [...attachments] } : {}),
+          ...(when === 'after_turn' ? { when } : {}),
         },
-      }),
+      });
+      return when === 'after_turn' ? sent.catch(explainOlderHub) : sent;
+    },
     onDone: onSent,
   });
 }

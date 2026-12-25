@@ -174,6 +174,13 @@ export function forgetSent(place: Place, ids: readonly string[]): void {
   if (sent.length > 0) drop(place, new Set(sent.map(({ key }) => key)), true);
 }
 
+export function reset(place: Place): void {
+  const before = new Set(place.initial.map(({ key }) => key));
+  const added = attachedIn(place).flatMap(({ key }) => (before.has(key) ? [] : key));
+  drop(place, new Set(added));
+  useAttachmentStore.getState().forget(place.draft);
+}
+
 export function replaceAll(place: Place, items: readonly Attached[]): void {
   const { keep, forget } = useAttachmentStore.getState();
   if (items.length === 0 && place.initial.length === 0) forget(place.draft);

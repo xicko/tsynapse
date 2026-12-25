@@ -17,6 +17,7 @@ import { useNow } from '@/time/use-now';
 import { BottomBar, PageWithBar } from '../bottom-bar';
 import { folderName } from '../names';
 import { returnToSession } from '../open-agent';
+import { QueuedMessages } from '../queue/queued-messages';
 import { Composer } from '../sessions/composer';
 import { useSession } from '../sessions/session-queries';
 import { LineCounts } from '../sessions/steps/diff-view';
@@ -233,7 +234,10 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
             ) : session.worktree?.removed ? (
               <WorktreeGone session={session} />
             ) : (
-              <Composer session={session} computer={name} />
+              <>
+                <QueuedMessages session={session} computer={name} away={away} />
+                <Composer session={session} computer={name} />
+              </>
             )}
           </YStack>
         </Swap>

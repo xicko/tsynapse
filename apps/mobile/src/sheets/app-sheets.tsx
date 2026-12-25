@@ -21,7 +21,7 @@ import { NotificationSheet } from '@/features/notifications/notification-sheet';
 import { AdbHelpSheet } from '@/features/remote/adb-help-sheet';
 import { CommandHistorySheet } from '@/features/remote/command-history-sheet';
 import { RemoteDeviceSheet } from '@/features/remote/remote-device-sheet';
-import { SessionNameSheet } from '@/features/agents/organize/session-name-sheet';
+import { QueuedMessageSheet } from '@/features/agents/queue/queued-message-sheet';
 import { SessionRoomSheet } from '@/features/agents/steering/session-room-sheet';
 import { SessionSettingsSheet } from '@/features/agents/steering/session-settings-sheet';
 import { BackupSheet } from '@/features/settings/backups/backup-sheet';
@@ -57,6 +57,7 @@ export const sheets = {
   'notification-rule-sheet': NotificationRuleSheet,
   'notification-rules-sheet': NotificationRulesSheet,
   'notification-sheet': NotificationSheet,
+  'queued-message-sheet': QueuedMessageSheet,
   'remote-device-sheet': RemoteDeviceSheet,
   'session-name-sheet': SessionNameSheet,
   'session-room-sheet': SessionRoomSheet,

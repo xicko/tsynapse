@@ -43,6 +43,8 @@ export const agentKeys = {
   start: ['agents', 'start'],
   send: (sessionId: string) => ['agents', 'send', sessionId],
   takeBack: (sessionId: string) => ['agents', 'take-back', sessionId],
+  sendNow: (sessionId: string) => ['agents', 'send-now', sessionId],
+  editMessage: (messageId: string) => ['agents', 'edit-message', messageId],
   askAgain: (sessionId: string) => ['agents', 'ask-again', sessionId],
   organize: (sessionId: string) => ['agents', 'organize', sessionId],
   remove: (sessionId: string) => ['agents', 'remove', sessionId],

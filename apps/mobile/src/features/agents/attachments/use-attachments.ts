@@ -11,6 +11,7 @@ import {
   detach,
   forgetSent,
   replaceAll,
+  reset,
   tidyUp,
   uploadAgain,
   uploadAll,
@@ -60,6 +61,7 @@ export function useAttachments(name: string, initial = none) {
     remove: (key: string) => detach(place, key),
     tryAgain: (key: string) => uploadAgain(place, key),
     forgetSent: (sent: readonly string[]) => forgetSent(place, sent),
+    reset: () => reset(place),
     replace: (items: readonly Attached[]) => replaceAll(place, items),
     uploadAll: () => uploadAll(place),
   };
