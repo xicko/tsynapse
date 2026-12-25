@@ -49,7 +49,7 @@ func (i TrustInput) target() string {
 
 func (s *Service) allow(ctx context.Context, input *TrustInput) (*core.Empty, error) {
 	caller, _ := identity.FromContext(ctx)
-	refusal, err := s.whyNotGiver(ctx, caller)
+	refusal, err := s.WhyNotGiver(ctx, caller)
 	if err != nil {
 		return nil, err
 	}

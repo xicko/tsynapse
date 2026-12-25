@@ -28,8 +28,9 @@ type crewBoard struct {
 }
 
 type toldRole struct {
-	run  int64
-	role string
+	run    int64
+	role   string
+	phones bool
 }
 
 func newCrewBoard() *crewBoard {

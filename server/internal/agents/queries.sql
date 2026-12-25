@@ -968,3 +968,6 @@ SELECT EXISTS (
         SELECT detail FROM agent_events WHERE session_id = $1 AND kind = 'prompt' ORDER BY sequence DESC LIMIT 1
     ) AS prompted WHERE prompted.detail = 'crew'
 );
+
+-- name: GetLastWordOfOwner :one
+SELECT max(at)::timestamptz AS at FROM agent_events WHERE session_id = $1 AND kind = 'prompt' AND detail = '' HAVING max(at) IS NOT NULL;

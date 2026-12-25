@@ -230,6 +230,7 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 	if err != nil {
 		return session, err
 	}
+	given := s.roleAtStart(ctx, session)
 	timeout := startTimeout
 	if asked.worktree != nil {
 		timeout += makingTimeout
@@ -254,7 +255,8 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 		DeviceID:       session.NodeID,
 		Worktree:       asked.worktree,
 		SkillsOff:      skillsOff,
-		Crew:           s.roleAtStart(ctx, session),
+		Crew:           given.role,
+		Phones:         given.phones,
 	})
 	if err != nil {
 		if mayHaveStarted(err) && !isUnlaunched(session) {

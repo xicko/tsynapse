@@ -38,7 +38,7 @@ func (g givers) areKnownByID() bool {
 	return len(g.devices) > 0
 }
 
-func (s *Service) whyNotGiver(ctx context.Context, caller identity.Caller) (string, error) {
+func (s *Service) WhyNotGiver(ctx context.Context, caller identity.Caller) (string, error) {
 	from := s.trust.from
 	switch {
 	case len(caller.Tags) > 0 || caller.Login == "" || caller.DeviceID == "":

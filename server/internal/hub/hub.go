@@ -43,6 +43,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/settings"
 	"github.com/xicko/tsynapse/server/internal/status"
 	"github.com/xicko/tsynapse/server/internal/terminals"
+	"github.com/xicko/tsynapse/server/internal/testphones"
 	"github.com/xicko/tsynapse/server/internal/version"
 	"github.com/xicko/tsynapse/server/internal/web"
 )
@@ -112,9 +113,12 @@ func (h *Hub) buildModules() []core.Module {
 	dependencies.AppNames = notificationsService
 	adbService := adb.New(dependencies)
 	dependencies.Phones = adbService
+	testPhonesService := testphones.New(dependencies, adbService, agentsService)
+	agentsService.UsePhones(testPhonesService)
 	terminalsService := terminals.New(dependencies)
 	nodesService := nodes.New(dependencies, registry, []core.LinkModule{devicesService, agentsService, accountsService, loadService, filesService, notificationsService, terminalsService, backupsService})
 	backupsService.UseTrust(nodesService)
+	testPhonesService.UseGivers(nodesService)
 	h.care = care.New(dependencies, slices.Concat(
 		devicesService.Checks(), nodesService.Checks(), filesService.Checks(), pushService.Checks(), backupsService.Checks(),
 	))
@@ -127,6 +131,7 @@ func (h *Hub) buildModules() []core.Module {
 		devicesService,
 		nodesService,
 		adbService,
+		testPhonesService,
 		notificationsService,
 		notes.New(dependencies),
 		jobs.New(dependencies),

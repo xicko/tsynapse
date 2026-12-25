@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/xicko/tsynapse/server/internal/node/agent/crew"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -102,6 +103,9 @@ func (c *codexConversation) itemCompleted(encoded json.RawMessage, helper string
 		ends(c.run.codexChangeStep(item), done)
 	case "mcpToolCall", "dynamicToolCall":
 		output := string(item.Result)
+		if item.Server == crew.Name {
+			output = codexCrewOutput(item.Result)
+		}
 		if item.Error != nil {
 			output = item.Error.Message
 		}

@@ -13,6 +13,9 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 )
 
+//go:embed lock_screen.sh
+var lockScreenFunction string
+
 //go:embed unlock.sh
 var unlockScript string
 
@@ -41,7 +44,7 @@ type keystrokes struct {
 
 func (s *Service) unlock(ctx context.Context, input *UnlockDeviceInput) (*core.Empty, error) {
 	unlocking := keystrokes{
-		arguments: []string{"shell", unlockScript},
+		arguments: []string{"shell", lockScreenFunction + unlockScript},
 		input:     input.Body.PIN + "\n",
 		problems:  unlockProblems,
 	}

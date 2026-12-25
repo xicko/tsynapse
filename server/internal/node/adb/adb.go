@@ -28,6 +28,7 @@ type Executor struct {
 	controls slots
 
 	connections openConnections
+	helpers     helpers
 	live        []LiveViews
 }
 
@@ -66,6 +67,7 @@ func (e *Executor) Handlers(hub node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodADBDevices: e.devices,
 		nodelink.MethodADBConnect: e.connect,
 		nodelink.MethodADBRun:     e.run,
+		nodelink.MethodADBLook:    e.look,
 	}
 	for _, views := range e.live {
 		maps.Copy(handlers, views.Handlers(hub))

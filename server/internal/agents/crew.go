@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -78,9 +79,9 @@ func (n *nodeHandlers) crew(ctx context.Context, body json.RawMessage, _ *nodeli
 	if len(body) > crewBodyLimit || json.Unmarshal(body, &ask) != nil {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the request of the agent is not valid")
 	}
-	text, err := n.service.useCrewTool(ctx, n.nodeID, ask)
+	answer, err := n.service.useTool(ctx, n.nodeID, ask)
 	if err == nil {
-		return nodelink.AgentCrewAnswer{Text: text}, nil
+		return answer, nil
 	}
 	if reason, isKnown := whyCrewFailed(err); isKnown {
 		return nodelink.AgentCrewAnswer{Text: reason, Failed: true}, nil
@@ -88,11 +89,19 @@ func (n *nodeHandlers) crew(ctx context.Context, body json.RawMessage, _ *nodeli
 	return nil, fmt.Errorf("use %s for session %s: %w", oneLine(ask.Tool, toolLimit), oneLine(ask.SessionID, toolLimit), err)
 }
 
-func (s *Service) useCrewTool(ctx context.Context, nodeID string, ask nodelink.AgentCrewAsk) (string, error) {
+func (s *Service) useTool(ctx context.Context, nodeID string, ask nodelink.AgentCrewAsk) (nodelink.AgentCrewAnswer, error) {
 	asking, err := s.seatOf(ctx, nodeID, ask)
 	if err != nil {
-		return "", err
+		return nodelink.AgentCrewAnswer{}, err
 	}
+	if nodelink.IsPhoneTool(ask.Tool) {
+		return s.usePhone(ctx, asking.session, ask)
+	}
+	text, err := s.useCrewTool(ctx, asking, ask)
+	return nodelink.AgentCrewAnswer{Text: text}, err
+}
+
+func (s *Service) useCrewTool(ctx context.Context, asking seat, ask nodelink.AgentCrewAsk) (string, error) {
 	tool, isKnown := crewTools[ask.Tool]
 	switch {
 	case !isKnown:
@@ -150,9 +159,12 @@ func crewRole(session store.AgentSession, projectKind string, isLed, leads bool)
 
 func whyCrewFailed(err error) (reason string, isKnown bool) {
 	var refused crewRefusal
+	var phoneRefused core.AgentRefusal
 	switch {
 	case errors.As(err, &refused):
 		return refused.Error(), true
+	case errors.As(err, &phoneRefused):
+		return phoneRefused.Error(), true
 	case errors.Is(err, errFolderTaken):
 		return "Another agent works in this folder, and it has no Git repository, so only one can change files in it at a time.", true
 	case isRefused(err), isAway(err), mayWorkLater(err), errors.As(err, new(*nodelink.Error)):

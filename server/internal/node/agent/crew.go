@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node/agent/crew"
@@ -13,19 +14,20 @@ import (
 
 const (
 	crewPatience   = 15 * time.Second
-	claudeCrewRule = "mcp__" + crew.Name + "__*"
+	claudeCrewTool = "mcp__" + crew.Name + "__"
+	claudeCrewRule = claudeCrewTool + "*"
 )
 
 var (
 	errHubAway    = errors.New("the hub cannot be reached at the moment, try again later")
-	errHubUnclear = errors.New("the hub did not confirm this, so nobody knows whether it was done. Look at the list of workers before you do it again")
+	errHubUnclear = errors.New("the hub did not confirm this, so nobody knows whether it was done. Look at the list of workers, or at the phone, before you do it again")
 )
 
 func (s *session) openCrew(request nodelink.AgentStart) *crew.Desk {
 	if request.Crew == "" || request.ApprovalPolicy == policyReadOnly {
 		return nil
 	}
-	opened, err := crew.Open(request.Crew, s.askCrew)
+	opened, err := crew.Open(crew.Offer{Role: request.Crew, Phones: request.Phones}, s.askCrew)
 	if err != nil {
 		s.logger.Warn("an agent starts without the tools of its project", "session", s.id, "error", err)
 		return nil
@@ -45,13 +47,13 @@ func (s *session) closeCrew() {
 	}
 }
 
-func (s *session) offerCrew(role string) error {
+func (s *session) offerCrew(offer crew.Offer) error {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	if s.crew == nil {
 		return errNotRunning
 	}
-	s.crew.Offer(role)
+	s.crew.Offer(offer)
 	return nil
 }
 
@@ -95,7 +97,7 @@ func (e *Executor) changeCrewRole(_ context.Context, body json.RawMessage, _ *no
 	if running == nil || running.run != request.Run {
 		return nil, errNotRunning
 	}
-	return nil, running.offerCrew(request.Role)
+	return nil, running.offerCrew(crew.Offer{Role: request.Role, Phones: request.Phones})
 }
 
 func (r run) claudeCrew() []string {
@@ -113,4 +115,27 @@ func (r run) codexCrew() []string {
 		"--config", server + ".bearer_token_env_var=" + tomlText(r.crew.Variable()),
 		"--config", fmt.Sprintf("%s.tool_timeout_sec=%d", server, int(nodelink.LongestCrewCall.Seconds())),
 	}
+}
+
+func isPhoneStep(claudeTool string) bool {
+	name, isOurs := strings.CutPrefix(claudeTool, claudeCrewTool)
+	return isOurs && nodelink.IsPhoneTool(name)
+}
+
+func firstText(content json.RawMessage) string {
+	var blocks []claudeBlock
+	if json.Unmarshal(content, &blocks) != nil || len(blocks) == 0 {
+		return claudeOutput(content)
+	}
+	return blocks[0].Text
+}
+
+func codexCrewOutput(result json.RawMessage) string {
+	var told struct {
+		Content json.RawMessage `json:"content"`
+	}
+	if json.Unmarshal(result, &told) != nil {
+		return ""
+	}
+	return firstText(told.Content)
 }

@@ -3,6 +3,7 @@ package crew
 import (
 	"context"
 	"net/http"
+	"strings"
 	"sync"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -18,6 +19,8 @@ const (
 	page      = "/crew"
 	variable  = "AGENT_CREW_TOKEN"
 	bodyLimit = 1 << 20
+
+	pictureType = "image/jpeg"
 )
 
 type Ask func(ctx context.Context, tool string, arguments any) (nodelink.AgentCrewAnswer, error)
@@ -27,16 +30,28 @@ type Desk struct {
 	agents *mcp.Server
 	page   *loopback.Page
 
-	mutex sync.Mutex
-	role  string
+	mutex   sync.Mutex
+	offered Offer
 }
 
-func Open(role string, ask Ask) (*Desk, error) {
+type Offer struct {
+	Role   string
+	Phones bool
+}
+
+func (o Offer) words() string {
+	if !o.Phones {
+		return words[o.Role]
+	}
+	return strings.TrimSpace(words[o.Role] + "\n\n" + phoneWords)
+}
+
+func Open(offer Offer, ask Ask) (*Desk, error) {
 	opened := &Desk{ask: ask, agents: mcp.NewServer(
 		&mcp.Implementation{Name: Name, Version: version.Current()},
-		&mcp.ServerOptions{Instructions: words[role], Capabilities: &mcp.ServerCapabilities{Tools: &mcp.ToolCapabilities{ListChanged: true}}},
+		&mcp.ServerOptions{Instructions: offer.words(), Capabilities: &mcp.ServerCapabilities{Tools: &mcp.ToolCapabilities{ListChanged: true}}},
 	)}
-	opened.Offer(role)
+	opened.Offer(offer)
 	served, err := loopback.Open(page, variable, mcp.NewStreamableHTTPHandler(
 		func(*http.Request) *mcp.Server { return opened.agents }, &mcp.StreamableHTTPOptions{MaxRequestBodyBytes: bodyLimit},
 	))
@@ -47,19 +62,28 @@ func Open(role string, ask Ask) (*Desk, error) {
 	return opened, nil
 }
 
-func (d *Desk) Offer(role string) {
+func (d *Desk) Offer(offer Offer) {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
-	if role == d.role {
-		return
+	if offer.Role != d.offered.Role {
+		d.change(tools[d.offered.Role], tools[offer.Role])
 	}
-	for _, old := range tools[d.role] {
-		d.agents.RemoveTools(old.name)
+	switch {
+	case offer.Phones && !d.offered.Phones:
+		d.change(nil, phoneTools)
+	case !offer.Phones && d.offered.Phones:
+		d.change(phoneTools, nil)
 	}
-	for _, added := range tools[role] {
-		added.offer(d)
+	d.offered = offer
+}
+
+func (d *Desk) change(old, added []tool) {
+	for _, gone := range old {
+		d.agents.RemoveTools(gone.name)
 	}
-	d.role = role
+	for _, offered := range added {
+		offered.offer(d)
+	}
 }
 
 func (d *Desk) Address() string {
@@ -83,5 +107,12 @@ func (d *Desk) pass(ctx context.Context, tool string, arguments any) *mcp.CallTo
 	if err != nil {
 		answer = nodelink.AgentCrewAnswer{Text: err.Error(), Failed: true}
 	}
-	return &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: answer.Text}}, IsError: answer.Failed}
+	result := &mcp.CallToolResult{Content: []mcp.Content{&mcp.TextContent{Text: answer.Text}}, IsError: answer.Failed}
+	if answer.Shown != "" {
+		result.Content = append(result.Content, &mcp.TextContent{Text: answer.Shown})
+	}
+	if len(answer.Picture) > 0 {
+		result.Content = append(result.Content, &mcp.ImageContent{Data: answer.Picture, MIMEType: pictureType})
+	}
+	return result
 }

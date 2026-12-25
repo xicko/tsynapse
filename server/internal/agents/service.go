@@ -75,6 +75,7 @@ type Service struct {
 	contents      core.Contents
 	mayUse        func(caller identity.Caller) bool
 	pauses        core.Pauses
+	phones        core.TestPhones
 }
 
 func New(dependencies core.Dependencies) *Service {

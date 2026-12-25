@@ -40,14 +40,17 @@ type AgentCrewAsk struct {
 }
 
 type AgentCrewAnswer struct {
-	Text   string `json:"text"`
-	Failed bool   `json:"failed,omitempty"`
+	Text    string `json:"text"`
+	Shown   string `json:"shown,omitempty"`
+	Picture []byte `json:"picture,omitempty"`
+	Failed  bool   `json:"failed,omitempty"`
 }
 
 type AgentCrewRole struct {
 	SessionID string `json:"sessionId"`
 	Run       int64  `json:"run"`
 	Role      string `json:"role"`
+	Phones    bool   `json:"phones,omitempty"`
 }
 
 type CrewStart struct {

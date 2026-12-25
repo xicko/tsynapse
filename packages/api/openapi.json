@@ -5937,6 +5937,40 @@
         ],
         "type": "object"
       },
+      "PhoneUse": {
+        "additionalProperties": false,
+        "properties": {
+          "nodeId": {
+            "description": "The computer on which the session runs",
+            "type": "string"
+          },
+          "sessionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "title": {
+            "description": "The title of the session",
+            "type": "string"
+          },
+          "usedAt": {
+            "description": "When the agent did the last thing on the phone",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "nodeId",
+          "title",
+          "since",
+          "usedAt"
+        ],
+        "type": "object"
+      },
       "Place": {
         "additionalProperties": false,
         "properties": {
@@ -7007,6 +7041,57 @@
           "name",
           "others",
           "fits"
+        ],
+        "type": "object"
+      },
+      "TestPhone": {
+        "additionalProperties": false,
+        "properties": {
+          "allowedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "allowedBy": {
+            "description": "The name of the device on which somebody marked it",
+            "type": "string"
+          },
+          "deviceId": {
+            "type": "string"
+          },
+          "restsUntil": {
+            "description": "Until then no agent gets the phone, because the owner took it back",
+            "format": "date-time",
+            "type": "string"
+          },
+          "use": {
+            "$ref": "#/components/schemas/PhoneUse",
+            "description": "Missing while no agent uses the phone"
+          }
+        },
+        "required": [
+          "deviceId",
+          "allowedAt",
+          "allowedBy"
+        ],
+        "type": "object"
+      },
+      "TestPhoneList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "The phones that agents may use for tests",
+            "items": {
+              "$ref": "#/components/schemas/TestPhone"
+            },
+            "type": "array"
+          },
+          "refusal": {
+            "description": "Why the calling device cannot mark a phone. Missing when it can",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },
@@ -14691,6 +14776,140 @@
         "summary": "Choose the tmux window that a terminal shows, and its size",
         "tags": [
           "terminals"
+        ]
+      }
+    },
+    "/test-phones": {
+      "get": {
+        "operationId": "list-test-phones",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TestPhoneList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the phones that agents may use for tests, and which session uses one now",
+        "tags": [
+          "test-phones"
+        ]
+      }
+    },
+    "/test-phones/{deviceId}": {
+      "delete": {
+        "operationId": "forbid-test-phone",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Let no agent use a phone any more, and end the use of it at once",
+        "tags": [
+          "test-phones"
+        ]
+      },
+      "put": {
+        "operationId": "allow-test-phone",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Let agents use a phone for tests, also before its rest is over",
+        "tags": [
+          "test-phones"
+        ]
+      }
+    },
+    "/test-phones/{deviceId}/use": {
+      "delete": {
+        "operationId": "take-back-test-phone",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Take a phone back from the agent that uses it. For 10 minutes no agent gets it",
+        "tags": [
+          "test-phones"
         ]
       }
     },

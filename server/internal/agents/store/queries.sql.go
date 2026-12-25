@@ -1479,6 +1479,17 @@ func (q *Queries) GetLastAgentRoom(ctx context.Context, arg GetLastAgentRoomPara
 	return room_size, err
 }
 
+const getLastWordOfOwner = `-- name: GetLastWordOfOwner :one
+SELECT max(at)::timestamptz AS at FROM agent_events WHERE session_id = $1 AND kind = 'prompt' AND detail = '' HAVING max(at) IS NOT NULL
+`
+
+func (q *Queries) GetLastWordOfOwner(ctx context.Context, sessionID uuid.UUID) (time.Time, error) {
+	row := q.db.QueryRow(ctx, getLastWordOfOwner, sessionID)
+	var at time.Time
+	err := row.Scan(&at)
+	return at, err
+}
+
 const getRepeatedAgentMessage = `-- name: GetRepeatedAgentMessage :one
 SELECT id, session_id, request_key, body, digest, status, created_by, login, tags, created_at, attachments, after_turn, revision, edited_until FROM agent_messages WHERE created_by = $1 AND request_key = $2
 `

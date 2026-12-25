@@ -100,7 +100,7 @@ func (s *Service) list(ctx context.Context, _ *core.Empty) (*core.Output[NodeLis
 		granted[grant.NodeID] = append(granted[grant.NodeID], grant)
 	}
 	caller, _ := identity.FromContext(ctx)
-	refusal, err := s.whyNotGiver(ctx, caller)
+	refusal, err := s.WhyNotGiver(ctx, caller)
 	if err != nil {
 		return nil, err
 	}
