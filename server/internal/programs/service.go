@@ -40,7 +40,7 @@ func (s *Service) Release() string {
 }
 
 func (s *Service) list(context.Context, *core.Empty) (*core.Output[ProgramList], error) {
-	described, err := s.manifest()
+	described, err := s.offer()
 	if err != nil {
 		return nil, problem(err)
 	}
@@ -48,23 +48,27 @@ func (s *Service) list(context.Context, *core.Empty) (*core.Output[ProgramList],
 		Version:   described.Version,
 		BuiltAt:   described.builtAt,
 		Items:     append([]Program{}, described.Programs...),
-		Apps:      described.Apps,
+		Apps:      described.apps(),
 		Statement: described.Statement,
 		Signature: described.Signature,
 	}}, nil
 }
 
 func (s *Service) download(_ context.Context, input *ProgramInput) (*huma.StreamResponse, error) {
-	folder, described, err := s.open()
+	offered, err := s.offer()
 	if err != nil {
 		return nil, problem(err)
 	}
-	defer func() { _ = folder.Close() }()
-	wanted, found := described.fileCalled(input.Name)
+	directory := s.dependencies.Config.ProgramsDir
+	wanted, found := offered.fileCalled(input.Name)
+	if !found {
+		directory = s.dependencies.Config.MacAppsDir
+		wanted, found = offered.keptApps.fileCalled(input.Name)
+	}
 	if !found {
 		return nil, huma.Error404NotFound("this hub has no such program")
 	}
-	content, err := folder.Open(wanted.name)
+	content, err := os.OpenInRoot(directory, wanted.name)
 	if err != nil {
 		return nil, problem(err)
 	}

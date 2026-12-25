@@ -33,6 +33,7 @@ type Hub struct {
 	AllowedHosts          []string      `env:"ALLOWED_HOSTS"`
 	WebDir                string        `env:"WEB_DIR"`
 	ProgramsDir           string        `env:"PROGRAMS_DIR"`
+	MacAppsDir            string        `env:"MAC_APPS_DIR"`
 	FilesDir              string        `env:"FILES_DIR" envDefault:"/var/lib/tsynapse/files"`
 	NotificationRetention time.Duration `env:"NOTIFICATION_RETENTION" envDefault:"720h"`
 	AppAliases            AppAliases    `env:"APP_ALIASES"`

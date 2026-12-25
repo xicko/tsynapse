@@ -28,28 +28,20 @@ type manifest struct {
 	builtAt int64
 }
 
-func (s *Service) open() (*os.Root, manifest, error) {
-	directory := s.dependencies.Config.ProgramsDir
+func (s *Service) manifest() (manifest, error) {
+	return manifestIn(s.dependencies.Config.ProgramsDir)
+}
+
+func manifestIn(directory string) (manifest, error) {
 	if directory == "" {
-		return nil, manifest{}, errNone
+		return manifest{}, errNone
 	}
 	folder, err := os.OpenRoot(directory)
 	if err != nil {
-		return nil, manifest{}, fmt.Errorf("open TSYN_PROGRAMS_DIR: %w", err)
+		return manifest{}, fmt.Errorf("open the folder of the programs: %w", err)
 	}
 	described, err := readManifest(folder)
-	if err != nil {
-		return nil, manifest{}, errors.Join(err, folder.Close())
-	}
-	return folder, described, nil
-}
-
-func (s *Service) manifest() (manifest, error) {
-	folder, described, err := s.open()
-	if err != nil {
-		return manifest{}, err
-	}
-	return described, folder.Close()
+	return described, errors.Join(err, folder.Close())
 }
 
 func readManifest(folder *os.Root) (manifest, error) {

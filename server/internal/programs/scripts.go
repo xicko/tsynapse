@@ -22,7 +22,7 @@ type installScript struct {
 	mediaType string
 	assign    string
 	source    string
-	apps      func(manifest) string
+	apps      func(offer) string
 }
 
 var (
@@ -40,7 +40,7 @@ var (
 			mediaType: "text/x-shellscript",
 			assign:    "%s='%s'\n",
 			source:    shellSource,
-			apps:      manifest.macApps,
+			apps:      offer.macApps,
 		},
 		{
 			operation: "get-windows-install-script",
@@ -49,7 +49,7 @@ var (
 			mediaType: "text/plain",
 			assign:    "$%s = '%s'\n",
 			source:    powerShellSource,
-			apps:      manifest.windowsApps,
+			apps:      offer.windowsApps,
 		},
 	}
 
@@ -66,7 +66,7 @@ type ScriptOutput struct {
 
 func (s *Service) script(script installScript) func(context.Context, *ScriptInput) (*ScriptOutput, error) {
 	return func(ctx context.Context, input *ScriptInput) (*ScriptOutput, error) {
-		described, err := s.manifest()
+		described, err := s.offer()
 		if err != nil {
 			return nil, problem(err)
 		}
@@ -89,7 +89,7 @@ func (s *Service) script(script installScript) func(context.Context, *ScriptInpu
 	}
 }
 
-func (i installScript) fill(address, device string, described manifest) string {
+func (i installScript) fill(address, device string, described offer) string {
 	var values strings.Builder
 	for _, value := range [][2]string{
 		{"hub_url", address},
@@ -113,19 +113,19 @@ func (m manifest) lines() string {
 	return strings.TrimSuffix(lines.String(), "\n")
 }
 
-func (m manifest) macApps() string {
+func (o offer) macApps() string {
 	var lines strings.Builder
-	for _, app := range m.Apps {
-		if app.OS == "darwin" && app.Bundle == "app" {
+	for _, app := range o.apps() {
+		if app.isForMac() && app.Bundle == "app" {
 			fmt.Fprintf(&lines, "%s %s %s %s\n", app.Name, app.Arch, majorOf(app.MinimumSystem), app.SHA256)
 		}
 	}
 	return strings.TrimSuffix(lines.String(), "\n")
 }
 
-func (m manifest) windowsApps() string {
+func (o offer) windowsApps() string {
 	var lines strings.Builder
-	for _, app := range m.Apps {
+	for _, app := range o.apps() {
 		if app.OS == "windows" && app.Bundle == "nsis" {
 			fmt.Fprintf(&lines, "%s %s %s\n", app.Name, app.Arch, app.SHA256)
 		}

@@ -3,7 +3,6 @@ package programs
 import (
 	"context"
 	"net/http"
-	"slices"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -62,27 +61,26 @@ type DesktopUpdateOutput struct {
 func desktopUpdateOperation() huma.Operation {
 	operation := core.Operation("get-desktop-update", http.MethodGet, "/desktop-updates/{os}/{arch}/{bundle}", tag, "Get the desktop app of the release, in the form that its updater reads", http.StatusOK)
 	operation.Responses = map[string]*huma.Response{
-		"204": {Description: "The release has no app for this system"},
+		"204": {Description: "The hub has no app for this system"},
 	}
 	return operation
 }
 
 func (s *Service) desktopUpdate(_ context.Context, input *DesktopUpdateInput) (*DesktopUpdateOutput, error) {
-	described, err := s.manifest()
+	offered, err := s.offer()
 	if err != nil {
 		return nil, problem(err)
 	}
-	index := slices.IndexFunc(described.Apps, func(app ReleasedApp) bool {
+	described, app, found := offered.sourceOf(func(app ReleasedApp) bool {
 		return app.OS == input.OS && app.Arch == input.Arch && app.Bundle == input.Bundle
 	})
-	if index < 0 {
+	if !found {
 		return &DesktopUpdateOutput{Status: http.StatusNoContent}, nil
 	}
 	address, _, err := hubAddress(input.host)
 	if err != nil {
 		return nil, err
 	}
-	app := described.Apps[index]
 	update := DesktopUpdate{
 		Version:   app.Version,
 		URL:       address + httpx.BasePath + "/programs/" + app.Name,

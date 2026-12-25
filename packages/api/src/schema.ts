@@ -4283,7 +4283,7 @@ export interface components {
       readonly sizeBytes: number;
     };
     readonly ProgramList: {
-      /** @description The apps for phones and desktops that belong to the release. Absent when it has none */
+      /** @description The apps for phones and desktops that the hub gives out. A release without an app for Macs leaves the one of an earlier release here, with its own version. Absent when there are none */
       readonly apps?: readonly components['schemas']['ReleasedApp'][];
       /**
        * Format: int64
@@ -6705,7 +6705,7 @@ export interface operations {
           readonly 'application/json': components['schemas']['DesktopUpdate'];
         };
       };
-      /** @description The release has no app for this system */
+      /** @description The hub has no app for this system */
       readonly 204: {
         headers: {
           readonly [name: string]: unknown;

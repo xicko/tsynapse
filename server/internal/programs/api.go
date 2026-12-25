@@ -24,7 +24,7 @@ type ProgramList struct {
 	Version string        `json:"version" doc:"The release that the programs belong to"`
 	BuiltAt int64         `json:"builtAt,omitempty" doc:"When the release was built, in seconds since 1970. Absent when the release is not signed"`
 	Items   []Program     `json:"items" nullable:"false"`
-	Apps    []ReleasedApp `json:"apps,omitempty" nullable:"false" doc:"The apps for phones and desktops that belong to the release. Absent when it has none"`
+	Apps    []ReleasedApp `json:"apps,omitempty" nullable:"false" doc:"The apps for phones and desktops that the hub gives out. A release without an app for Macs leaves the one of an earlier release here, with its own version. Absent when there are none"`
 
 	Statement string `json:"statement,omitempty" doc:"The signed text. A computer trusts this one and not the list. Absent when the release is not signed"`
 	Signature string `json:"signature,omitempty" doc:"Ed25519, as base64, made on the computer that built the release"`
