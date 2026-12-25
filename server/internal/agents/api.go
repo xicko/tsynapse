@@ -43,38 +43,39 @@ type AgentProviderList struct {
 }
 
 type AgentSession struct {
-	ID             string     `json:"id" format:"uuid"`
-	GroupID        string     `json:"groupId,omitempty" format:"uuid" doc:"Shared by sessions started together"`
-	NodeID         string     `json:"nodeId"`
-	Provider       string     `json:"provider"`
-	Directory      string     `json:"directory"`
-	Title          string     `json:"title"`
-	Prompt         string     `json:"prompt"`
-	Model          string     `json:"model,omitempty"`
-	Effort         string     `json:"effort,omitempty" doc:"How hard the agent thinks. Missing while the agent decides it"`
-	ApprovalPolicy string     `json:"approvalPolicy" enum:"ask,read_only,edit,auto" doc:"With auto the program of the agent decides with a check of its own, and asks or stops what it does not want to decide"`
-	BegunPolicy    string     `json:"begunPolicy,omitempty" enum:"ask,read_only,edit,auto" doc:"The approval policy that the session started with"`
-	Room           *AgentRoom `json:"room,omitempty" doc:"How full the conversation is. Missing until the agent told it"`
-	State          string     `json:"state" enum:"starting,working,waiting,idle,stopped,failed" doc:"working also between two turns, while the next message of the queue goes out by itself"`
-	Failure        string     `json:"failure,omitempty" doc:"Why the session failed, or why it never started"`
-	Unanswered     string     `json:"unanswered,omitempty" doc:"The tool of the request that nobody answered in time, so the agent stopped its turn. Gone as soon as the agent works again"`
-	LastTool       string     `json:"lastTool,omitempty" doc:"The tool that the agent used last in this turn"`
-	LastSequence   int64      `json:"lastSequence" doc:"The sequence of the newest event, 0 before the first one"`
-	QuietSince     *time.Time `json:"quietSince,omitempty" doc:"Set when an agent that works said nothing for 20 minutes. Gone with its next sign of life"`
-	Continues      string     `json:"continues,omitempty" enum:"restart,limit" doc:"Set while an ended turn goes on by itself: after a restart of the computer, or when a usage limit is reset"`
-	Background     int64      `json:"background,omitempty" doc:"How many tasks the agent still runs in the background"`
-	Helpers        int64      `json:"helpers,omitempty" doc:"How many helpers of the agent work now, also those that work in the background"`
-	ContinuesAt    *time.Time `json:"continuesAt,omitempty" doc:"When the usage limit is reset, while continues is limit"`
-	Pinned         bool       `json:"pinned" required:"false" doc:"On top of the list and never removed because of its age"`
-	Archived       bool       `json:"archived" required:"false" doc:"Not in the list, but in the archive and in the search"`
-	Kept           bool       `json:"kept" required:"false" doc:"The same as pinned, for apps that know only this word"`
-	SeenThrough    int64      `json:"seenThrough" required:"false" doc:"The newest event that a device of the owner showed, 0 before the first one. What comes after it is new on every device"`
-	RemovedThrough int64      `json:"removedThrough,omitempty" doc:"The events up to this sequence were removed, because the session did not change for a long time"`
-	BegunBy        string     `json:"begunBy,omitempty" enum:"schedule,hand_over,manager" doc:"What started the session, when it was not the owner: a schedule, another agent that stopped at its usage limit, or the manager of its project"`
-	CreatedBy      string     `json:"createdBy"`
-	CreatedAt      time.Time  `json:"createdAt"`
-	UpdatedAt      time.Time  `json:"updatedAt"`
-	EndedAt        *time.Time `json:"endedAt,omitempty"`
+	ID             string       `json:"id" format:"uuid"`
+	GroupID        string       `json:"groupId,omitempty" format:"uuid" doc:"Shared by sessions started together"`
+	NodeID         string       `json:"nodeId"`
+	Provider       string       `json:"provider"`
+	Directory      string       `json:"directory"`
+	Title          string       `json:"title"`
+	Prompt         string       `json:"prompt"`
+	Model          string       `json:"model,omitempty"`
+	Effort         string       `json:"effort,omitempty" doc:"How hard the agent thinks. Missing while the agent decides it"`
+	ApprovalPolicy string       `json:"approvalPolicy" enum:"ask,read_only,edit,auto" doc:"With auto the program of the agent decides with a check of its own, and asks or stops what it does not want to decide"`
+	BegunPolicy    string       `json:"begunPolicy,omitempty" enum:"ask,read_only,edit,auto" doc:"The approval policy that the session started with"`
+	Room           *AgentRoom   `json:"room,omitempty" doc:"How full the conversation is. Missing until the agent told it"`
+	Tokens         *AgentTokens `json:"tokens,omitempty" doc:"What the agent and its helpers used so far, which is not how full the conversation is. At most a minute old. Missing while its computer told nothing, for example because the conversation is no longer there"`
+	State          string       `json:"state" enum:"starting,working,waiting,idle,stopped,failed" doc:"working also between two turns, while the next message of the queue goes out by itself"`
+	Failure        string       `json:"failure,omitempty" doc:"Why the session failed, or why it never started"`
+	Unanswered     string       `json:"unanswered,omitempty" doc:"The tool of the request that nobody answered in time, so the agent stopped its turn. Gone as soon as the agent works again"`
+	LastTool       string       `json:"lastTool,omitempty" doc:"The tool that the agent used last in this turn"`
+	LastSequence   int64        `json:"lastSequence" doc:"The sequence of the newest event, 0 before the first one"`
+	QuietSince     *time.Time   `json:"quietSince,omitempty" doc:"Set when an agent that works said nothing for 20 minutes. Gone with its next sign of life"`
+	Continues      string       `json:"continues,omitempty" enum:"restart,limit" doc:"Set while an ended turn goes on by itself: after a restart of the computer, or when a usage limit is reset"`
+	Background     int64        `json:"background,omitempty" doc:"How many tasks the agent still runs in the background"`
+	Helpers        int64        `json:"helpers,omitempty" doc:"How many helpers of the agent work now, also those that work in the background"`
+	ContinuesAt    *time.Time   `json:"continuesAt,omitempty" doc:"When the usage limit is reset, while continues is limit"`
+	Pinned         bool         `json:"pinned" required:"false" doc:"On top of the list and never removed because of its age"`
+	Archived       bool         `json:"archived" required:"false" doc:"Not in the list, but in the archive and in the search"`
+	Kept           bool         `json:"kept" required:"false" doc:"The same as pinned, for apps that know only this word"`
+	SeenThrough    int64        `json:"seenThrough" required:"false" doc:"The newest event that a device of the owner showed, 0 before the first one. What comes after it is new on every device"`
+	RemovedThrough int64        `json:"removedThrough,omitempty" doc:"The events up to this sequence were removed, because the session did not change for a long time"`
+	BegunBy        string       `json:"begunBy,omitempty" enum:"schedule,hand_over,manager" doc:"What started the session, when it was not the owner: a schedule, another agent that stopped at its usage limit, or the manager of its project"`
+	CreatedBy      string       `json:"createdBy"`
+	CreatedAt      time.Time    `json:"createdAt"`
+	UpdatedAt      time.Time    `json:"updatedAt"`
+	EndedAt        *time.Time   `json:"endedAt,omitempty"`
 
 	RunningModel  string `json:"runningModel,omitempty" doc:"The model that answers, as the agent named it last. It can change in the middle of a session. Missing until the agent named one, and after another model was chosen"`
 	RunningEffort string `json:"runningEffort,omitempty" doc:"How hard that model thinks, none for a model without such a setting. Missing while the agent did not tell it"`
@@ -280,6 +281,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	s.registerForks(api)
 	s.registerHandOver(api)
 	s.registerProjects(api)
+	s.registerTokens(api)
 	s.registerSkills(api)
 	s.registerMorning(api)
 	huma.Register(api, uploadOperation(), s.uploadAttachment)

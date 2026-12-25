@@ -732,6 +732,61 @@
         ],
         "type": "object"
       },
+      "AgentConversation": {
+        "additionalProperties": true,
+        "properties": {
+          "conversation": {
+            "type": "string"
+          },
+          "helpers": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "provider": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "provider",
+          "conversation"
+        ],
+        "type": "object"
+      },
+      "AgentConversationTokens": {
+        "additionalProperties": true,
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "spans": {
+            "items": {
+              "$ref": "#/components/schemas/AgentTokensInSpan"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "sessionId",
+          "spans"
+        ],
+        "type": "object"
+      },
       "AgentCredits": {
         "additionalProperties": true,
         "properties": {
@@ -2165,6 +2220,75 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "AgentTokensInSpan": {
+        "additionalProperties": true,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "cacheRead": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "cacheWrite": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "input": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "output": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "at",
+          "input",
+          "cacheWrite",
+          "cacheRead",
+          "output"
+        ],
+        "type": "object"
+      },
+      "AgentTokensUsed": {
+        "additionalProperties": true,
+        "properties": {
+          "conversations": {
+            "items": {
+              "$ref": "#/components/schemas/AgentConversationTokens"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "conversations"
+        ],
+        "type": "object"
+      },
+      "AgentTokensWanted": {
+        "additionalProperties": true,
+        "properties": {
+          "conversations": {
+            "items": {
+              "$ref": "#/components/schemas/AgentConversation"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "conversations"
         ],
         "type": "object"
       },
@@ -5967,6 +6091,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AgentSyncResult"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/agent.tokens": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentTokensWanted"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTokensUsed"
                 }
               }
             },

@@ -22,6 +22,7 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodAgentAside:     e.aside,
 		nodelink.MethodAgentSkills:    e.skills,
 		nodelink.MethodAgentLoad:      e.load,
+		nodelink.MethodAgentTokens:    e.countTokens,
 		nodelink.MethodAgentLimit:     e.setLimit,
 		nodelink.MethodAgentCrewRole:  e.changeCrewRole,
 		nodelink.MethodAgentPage:      e.page,

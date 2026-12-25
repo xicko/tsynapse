@@ -3,7 +3,6 @@ package agent
 import (
 	"context"
 	"errors"
-	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -43,13 +42,9 @@ func (c claude) opens(run run) ([]string, error) {
 }
 
 func (claude) remembers(_ context.Context, _, conversation string) (bool, error) {
-	home := os.Getenv("CLAUDE_CONFIG_DIR")
-	if home == "" {
-		user, err := os.UserHomeDir()
-		if err != nil {
-			return false, fmt.Errorf("find the conversations of claude: %w", err)
-		}
-		home = filepath.Join(user, ".claude")
+	home, err := conversationHome(claudeName)
+	if err != nil {
+		return false, err
 	}
 	kept, err := fs.Glob(os.DirFS(filepath.Join(home, "projects")), "*/"+conversation+".jsonl")
 	return len(kept) > 0, err

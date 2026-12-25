@@ -77,7 +77,7 @@ type Service struct {
 	mayUse        func(caller identity.Caller) bool
 	pauses        core.Pauses
 	phones        core.TestPhones
-	origins       []string
+	weeks         core.AgentWeeks
 }
 
 func New(dependencies core.Dependencies) *Service {
@@ -116,6 +116,7 @@ func (s *Service) Run(ctx context.Context) error {
 	group.Go(func() { s.forgetOld(ctx) })
 	group.Go(func() { s.watchMornings(ctx) })
 	group.Go(func() { s.keepPlaced(ctx) })
+	group.Go(func() { s.keepTokensCounted(ctx) })
 	ticker, silences := time.NewTicker(sweepInterval), time.NewTicker(silenceInterval)
 	defer ticker.Stop()
 	defer silences.Stop()

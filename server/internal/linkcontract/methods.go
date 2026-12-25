@@ -106,6 +106,7 @@ var methods = map[string]method{
 	nodelink.MethodAgentAccounts:      call(nothing{}, nodelink.AgentAccounts{}),
 	nodelink.MethodAgentAccountsTold:  call(nodelink.AgentAccounts{}, nothing{}),
 	nodelink.MethodAgentLoad:          call(nothing{}, nodelink.AgentLoad{}),
+	nodelink.MethodAgentTokens:        call(nodelink.AgentTokensWanted{}, nodelink.AgentTokensUsed{}),
 	nodelink.MethodAgentLimit:         call(nodelink.AgentLimitChoice{}, nodelink.AgentLimitState{}),
 	nodelink.MethodAgentLimitWanted:   call(nothing{}, nodelink.AgentLimitChoice{}),
 	nodelink.MethodAgentAside:         call(nodelink.AgentAside{}, nodelink.AgentAsideAnswer{}),

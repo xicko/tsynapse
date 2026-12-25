@@ -894,6 +894,23 @@ export interface paths {
     readonly patch: operations['choose-agent-skills'];
     readonly trace?: never;
   };
+  readonly '/agent-token-use': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Sum what the agents of each project used today and since the weekly limit began anew */
+    readonly get: operations['get-agent-token-use'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/announcements': {
     readonly parameters: {
       readonly query?: never;
@@ -3464,6 +3481,8 @@ export interface components {
       /** @description The list of tasks that the agent keeps for itself. Missing without one, and from an older computer. A finished list is gone with the next turn */
       readonly tasks?: components['schemas']['AgentTasks'];
       readonly title: string;
+      /** @description What the agent and its helpers used so far, which is not how full the conversation is. At most a minute old. Missing while its computer told nothing, for example because the conversation is no longer there */
+      readonly tokens?: components['schemas']['AgentTokens'];
       /** @description The tool of the request that nobody answered in time, so the agent stopped its turn. Gone as soon as the agent works again */
       readonly unanswered?: string;
       /** Format: date-time */
@@ -3579,6 +3598,32 @@ export interface components {
       readonly now?: string;
       /** Format: int64 */
       readonly total: number;
+    };
+    readonly AgentTokenUse: {
+      /** @description The projects whose agents used tokens in the last days, or worked on a computer that did not tell it */
+      readonly items: readonly components['schemas']['ProjectTokenUse'][];
+    };
+    readonly AgentTokens: {
+      /**
+       * Format: int64
+       * @description Read again from the cache, with every request of the agent. Most of all tokens, and it costs a small part of the others
+       */
+      readonly cacheRead: number;
+      /**
+       * Format: int64
+       * @description Read for the first time and put into the cache. With Claude Code that is nearly all of the new input
+       */
+      readonly cacheWrite: number;
+      /**
+       * Format: int64
+       * @description Read for the first time and not put into the cache
+       */
+      readonly input: number;
+      /**
+       * Format: int64
+       * @description Written by the model, also what it thought
+       */
+      readonly output: number;
     };
     readonly AgentTurn: {
       /** Format: int64 */
@@ -5317,6 +5362,20 @@ export interface components {
       /** @description The release that the programs belong to */
       readonly version: string;
     };
+    readonly ProjectTokenUse: {
+      /** Format: uuid */
+      readonly projectId: string;
+      readonly today: components['schemas']['AgentTokens'];
+      /** @description The ids of the computers where the project worked in the last days and that did not tell the tokens of all sessions, because they are away or run an older version of tsyn */
+      readonly uncounted: readonly string[];
+      /** @description Since the weekly limit of the account began anew, for each session the one of its own account. Missing when that is not known for all of them */
+      readonly week?: components['schemas']['AgentTokens'];
+      /**
+       * Format: date-time
+       * @description Missing also when the accounts of the project began at different times
+       */
+      readonly weekBegan?: string;
+    };
     readonly Proof: {
       /** @description The Tailscale id of the computer that the hub runs on */
       readonly device: string;
@@ -6040,6 +6099,8 @@ export type AgentSkillList = components['schemas']['AgentSkillList'];
 export type AgentTarget = components['schemas']['AgentTarget'];
 export type AgentTask = components['schemas']['AgentTask'];
 export type AgentTasks = components['schemas']['AgentTasks'];
+export type AgentTokenUse = components['schemas']['AgentTokenUse'];
+export type AgentTokens = components['schemas']['AgentTokens'];
 export type AgentTurn = components['schemas']['AgentTurn'];
 export type AgentTurnList = components['schemas']['AgentTurnList'];
 export type AgentWorktree = components['schemas']['AgentWorktree'];
@@ -6175,6 +6236,7 @@ export type ProblemList = components['schemas']['ProblemList'];
 export type ProcessorLoad = components['schemas']['ProcessorLoad'];
 export type Program = components['schemas']['Program'];
 export type ProgramList = components['schemas']['ProgramList'];
+export type ProjectTokenUse = components['schemas']['ProjectTokenUse'];
 export type Proof = components['schemas']['Proof'];
 export type PushTokenInputBody = components['schemas']['PushTokenInputBody'];
 export type PushWay = components['schemas']['PushWay'];
@@ -8194,6 +8256,38 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-agent-token-use': {
+    readonly parameters: {
+      readonly query: {
+        /** @description When the day of the owner began */
+        readonly today: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentTokenUse'];
+        };
       };
       /** @description Error */
       readonly default: {

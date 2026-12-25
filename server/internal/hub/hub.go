@@ -111,6 +111,7 @@ func (h *Hub) buildModules() []core.Module {
 	filesService.UseOwner(agentsService)
 	accountsService := accounts.New(dependencies)
 	dependencies.Accounts = accountsService
+	agentsService.UseWeeks(accountsService)
 	loadService := load.New(dependencies)
 	agentsService.UsePauses(loadService)
 	notificationsService := notifications.New(dependencies)

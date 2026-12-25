@@ -201,6 +201,10 @@ type AgentAccounts interface {
 	WithRoom(ctx context.Context) ([]AgentPlace, error)
 }
 
+type AgentWeeks interface {
+	WeeksBegan(ctx context.Context) (map[AgentPlace]time.Time, error)
+}
+
 type Settings interface {
 	Current(ctx context.Context) (SettingsValues, error)
 }

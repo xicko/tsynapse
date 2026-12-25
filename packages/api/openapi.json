@@ -2212,6 +2212,10 @@
           "title": {
             "type": "string"
           },
+          "tokens": {
+            "$ref": "#/components/schemas/AgentTokens",
+            "description": "What the agent and its helpers used so far, which is not how full the conversation is. At most a minute old. Missing while its computer told nothing, for example because the conversation is no longer there"
+          },
           "unanswered": {
             "description": "The tool of the request that nobody answered in time, so the agent stopped its turn. Gone as soon as the agent works again",
             "type": "string"
@@ -2507,6 +2511,54 @@
         "required": [
           "done",
           "total"
+        ],
+        "type": "object"
+      },
+      "AgentTokenUse": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "The projects whose agents used tokens in the last days, or worked on a computer that did not tell it",
+            "items": {
+              "$ref": "#/components/schemas/ProjectTokenUse"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "AgentTokens": {
+        "additionalProperties": false,
+        "properties": {
+          "cacheRead": {
+            "description": "Read again from the cache, with every request of the agent. Most of all tokens, and it costs a small part of the others",
+            "format": "int64",
+            "type": "integer"
+          },
+          "cacheWrite": {
+            "description": "Read for the first time and put into the cache. With Claude Code that is nearly all of the new input",
+            "format": "int64",
+            "type": "integer"
+          },
+          "input": {
+            "description": "Read for the first time and not put into the cache",
+            "format": "int64",
+            "type": "integer"
+          },
+          "output": {
+            "description": "Written by the model, also what it thought",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "input",
+          "cacheWrite",
+          "cacheRead",
+          "output"
         ],
         "type": "object"
       },
@@ -6890,6 +6942,40 @@
         "required": [
           "version",
           "items"
+        ],
+        "type": "object"
+      },
+      "ProjectTokenUse": {
+        "additionalProperties": false,
+        "properties": {
+          "projectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "today": {
+            "$ref": "#/components/schemas/AgentTokens"
+          },
+          "uncounted": {
+            "description": "The ids of the computers where the project worked in the last days and that did not tell the tokens of all sessions, because they are away or run an older version of tsyn",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "week": {
+            "$ref": "#/components/schemas/AgentTokens",
+            "description": "Since the weekly limit of the account began anew, for each session the one of its own account. Missing when that is not known for all of them"
+          },
+          "weekBegan": {
+            "description": "Missing also when the accounts of the project began at different times",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "projectId",
+          "today",
+          "uncounted"
         ],
         "type": "object"
       },
@@ -11785,6 +11871,51 @@
           }
         },
         "summary": "Choose which skills of a node its next Codex sessions get",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-token-use": {
+      "get": {
+        "operationId": "get-agent-token-use",
+        "parameters": [
+          {
+            "description": "When the day of the owner began",
+            "explode": false,
+            "in": "query",
+            "name": "today",
+            "required": true,
+            "schema": {
+              "description": "When the day of the owner began",
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTokenUse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Sum what the agents of each project used today and since the weekly limit began anew",
         "tags": [
           "agents"
         ]

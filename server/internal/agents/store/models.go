@@ -242,6 +242,7 @@ type AgentSession struct {
 	IsWorker          bool
 	ForkedFrom        *uuid.UUID
 	ForkedAt          int64
+	TokensCountedAt   *time.Time
 }
 
 type AgentUnknownMessage struct {

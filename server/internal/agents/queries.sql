@@ -1032,18 +1032,81 @@ ORDER BY id;
 -- name: GetLastWordOfOwner :one
 SELECT max(at)::timestamptz AS at FROM agent_events WHERE session_id = $1 AND kind = 'prompt' AND detail = '' HAVING max(at) IS NOT NULL;
 
--- name: CountUnknownAgentMessages :exec
-INSERT INTO agent_unknown_messages AS known (node_id, provider, kind, version, count, first_at, last_at)
-VALUES ($1, $2, $3, $4, $5, sqlc.arg('now'), sqlc.arg('now'))
-ON CONFLICT (node_id, provider, kind) DO UPDATE SET
-    version = CASE WHEN excluded.version = '' THEN known.version ELSE excluded.version END,
-    count = known.count + excluded.count,
-    last_at = greatest(known.last_at, excluded.last_at);
+-- name: ListAgentSessionsToCount :many
+SELECT
+    session.id,
+    session.provider,
+    session.resume_token,
+    session.created_at,
+    session.updated_at,
+    (session.forked_from IS NOT NULL)::boolean AS is_fork,
+    ARRAY(SELECT helper.key FROM agent_helpers AS helper WHERE helper.session_id = session.id)::text[] AS helpers
+FROM agent_sessions AS session
+WHERE session.node_id = sqlc.arg('node_id')
+    AND session.resume_token <> ''
+    AND (session.tokens_counted_at IS NULL OR session.updated_at > session.tokens_counted_at)
+    AND NOT session.id = ANY(sqlc.arg('asked')::uuid[])
+ORDER BY session.updated_at DESC, session.id DESC
+LIMIT sqlc.arg('row_limit')::bigint;
 
--- name: ForgetUnknownAgentMessages :exec
-DELETE FROM agent_unknown_messages WHERE last_at < sqlc.arg('before');
+-- name: NoteAgentTokensCounted :exec
+UPDATE agent_sessions SET tokens_counted_at = sqlc.arg('counted_at')::timestamptz WHERE id = ANY(sqlc.arg('session_ids')::uuid[]);
 
--- name: ListUnknownAgentMessages :many
-SELECT * FROM agent_unknown_messages
-WHERE last_at >= sqlc.arg('since')
-ORDER BY provider, node_id, kind;
+-- name: KeepAgentTokens :execrows
+INSERT INTO agent_tokens (session_id, conversation, at, input, cache_write, cache_read, output)
+SELECT session.id, sqlc.arg('conversation')::text, span.at, span.input, span.cache_write, span.cache_read, span.output
+FROM agent_sessions AS session,
+    (SELECT
+        unnest(sqlc.arg('ats')::timestamptz[]) AS at,
+        unnest(sqlc.arg('inputs')::bigint[]) AS input,
+        unnest(sqlc.arg('cache_writes')::bigint[]) AS cache_write,
+        unnest(sqlc.arg('cache_reads')::bigint[]) AS cache_read,
+        unnest(sqlc.arg('outputs')::bigint[]) AS output
+    ) AS span
+WHERE session.id = sqlc.arg('session_id')
+ON CONFLICT (session_id, conversation, at) DO UPDATE SET
+    input = excluded.input,
+    cache_write = excluded.cache_write,
+    cache_read = excluded.cache_read,
+    output = excluded.output
+WHERE (agent_tokens.input, agent_tokens.cache_write, agent_tokens.cache_read, agent_tokens.output)
+    IS DISTINCT FROM (excluded.input, excluded.cache_write, excluded.cache_read, excluded.output);
+
+-- name: SumTokensOfAgentSessions :many
+SELECT
+    session_id,
+    sum(input)::bigint AS input,
+    sum(cache_write)::bigint AS cache_write,
+    sum(cache_read)::bigint AS cache_read,
+    sum(output)::bigint AS output
+FROM agent_tokens
+WHERE session_id = ANY(sqlc.arg('session_ids')::uuid[])
+GROUP BY session_id;
+
+-- name: SumTokensOfAgentProjects :many
+SELECT
+    session.project_id::uuid AS project_id,
+    session.node_id,
+    session.provider,
+    (used.at >= sqlc.arg('today')::timestamptz)::boolean AS is_today,
+    COALESCE(used.at >= week.began, false)::boolean AS is_this_week,
+    sum(used.input)::bigint AS input,
+    sum(used.cache_write)::bigint AS cache_write,
+    sum(used.cache_read)::bigint AS cache_read,
+    sum(used.output)::bigint AS output
+FROM agent_tokens AS used
+JOIN agent_sessions AS session ON session.id = used.session_id
+LEFT JOIN (SELECT
+        unnest(sqlc.arg('node_ids')::text[]) AS node_id,
+        unnest(sqlc.arg('providers')::text[]) AS provider,
+        unnest(sqlc.arg('begans')::timestamptz[]) AS began
+    ) AS week
+    ON week.node_id = session.node_id AND week.provider = session.provider
+WHERE used.at >= sqlc.arg('since')::timestamptz AND session.project_id IS NOT NULL
+GROUP BY session.project_id, session.node_id, session.provider, is_today, is_this_week
+ORDER BY session.project_id, session.node_id, session.provider;
+
+-- name: ListUncountedAgentProjects :many
+SELECT DISTINCT project_id::uuid AS project_id, node_id FROM agent_sessions
+WHERE tokens_counted_at IS NULL AND resume_token <> '' AND project_id IS NOT NULL AND updated_at >= sqlc.arg('since')
+ORDER BY project_id, node_id;
