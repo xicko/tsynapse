@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -108,7 +109,7 @@ func TestOnlyAPageOfTheSessionOrOfTheSkillIsRead(t *testing.T) {
 		"file://" + session + "/plan.html/../../private/a.htm": errPageElsewhere,
 	} {
 		content, err := readPage([]string{session, skill}, address)
-		if err != want || err == nil && string(content) != plan {
+		if !errors.Is(err, want) || err == nil && string(content) != plan {
 			t.Errorf("%q is read as %.40q with %v, want %v", address, content, err, want)
 		}
 	}
@@ -141,7 +142,10 @@ func TestAnAgentShowsAPage(t *testing.T) {
 	shown := make(chan nodelink.AgentPageShown, 2)
 	b.hub.crew = func(_ context.Context, ask nodelink.AgentCrewAsk) (nodelink.AgentCrewAnswer, error) {
 		var page nodelink.AgentPageShown
-		if err := json.Unmarshal(ask.Arguments, &page); err != nil || ask.Tool != nodelink.ShowPage || ask.Run != 1 {
+		if err := json.Unmarshal(ask.Arguments, &page); err != nil {
+			return nodelink.AgentCrewAnswer{}, err
+		}
+		if ask.Tool != nodelink.ShowPage || ask.Run != 1 {
 			return nodelink.AgentCrewAnswer{Text: "wrong request", Failed: true}, nil
 		}
 		shown <- page

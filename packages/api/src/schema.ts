@@ -316,19 +316,58 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
-  readonly '/agent-pause': {
+  readonly '/agent-pages/{pageId}': {
     readonly parameters: {
       readonly query?: never;
       readonly header?: never;
       readonly path?: never;
       readonly cookie?: never;
     };
-    readonly get?: never;
-    /** Pause the agents of every computer. Nothing is ended, and a computer that was paused before stays as it is */
-    readonly put: operations['pause-all-agents'];
+    /** Read what is known about a page of an agent */
+    readonly get: operations['get-agent-page'];
+    readonly put?: never;
     readonly post?: never;
-    /** Let the agents go on that were paused together, each computer with the limit it had before */
-    readonly delete: operations['resume-all-agents'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-pages/{pageId}/document': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /**
+     * Get the page of an agent for that frame
+     * @description The page may run its own scripts. It reaches no network, no storage, not the hub and not the app.
+     */
+    readonly get: operations['get-agent-page-document'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-pages/{pageId}/view': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /**
+     * Show a page of an agent in a locked frame
+     * @description The page may run its own scripts. It reaches no network, no storage, not the hub and not the app.
+     */
+    readonly get: operations['view-agent-page'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
     readonly options?: never;
     readonly head?: never;
     readonly patch?: never;
@@ -708,6 +747,26 @@ export interface paths {
     readonly put?: never;
     /** Send a message now that waits for the end of the turn */
     readonly post: operations['send-agent-message-now'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-sessions/{sessionId}/pages': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /**
+     * Open an HTML page that an agent named in an answer
+     * @description The computer of the session gives the page to the hub. It gives only HTML files of at most 4 MB in the folder of the session and in the folder of the skill answer-me-with-html, and only when an answer of this session has the address.
+     */
+    readonly post: operations['open-agent-page'];
     readonly delete?: never;
     readonly options?: never;
     readonly head?: never;
@@ -2754,7 +2813,7 @@ export interface components {
       readonly asked?: components['schemas']['AgentAsked'];
       /** Format: date-time */
       readonly at: string;
-      /** @description What went with a prompt, or with a message that was not delivered */
+      /** @description What went with a prompt, or with a message that was not delivered, or the page that the agent shows */
       readonly attachments?: readonly components['schemas']['AgentAttachment'][];
       /** @description The same for a tool and its result. A later run of the session can use it again. Missing in what an older computer sent */
       readonly call?: string;
@@ -2768,8 +2827,11 @@ export interface components {
        * @description The helper that the agent started with this step
        */
       readonly helperId?: string;
-      /** @enum {string} */
-      readonly kind: 'prompt' | 'message' | 'tool' | 'result' | 'state' | 'error';
+      /**
+       * @description page is an HTML page that the agent shows. Its title is the text, and it is the one attachment. A new kind can come, show its text
+       * @enum {string}
+       */
+      readonly kind: 'prompt' | 'message' | 'tool' | 'result' | 'state' | 'error' | 'page';
       /** Format: int64 */
       readonly sequence: number;
       /** @description True when the text or the detail of a step was cut because short steps were asked for */
@@ -3063,6 +3125,22 @@ export interface components {
        * @description The agents that are not done yet
        */
       readonly working: number;
+    };
+    readonly AgentPage: {
+      /**
+       * Format: date-time
+       * @description When the hub got the page
+       */
+      readonly createdAt: string;
+      /** Format: uuid */
+      readonly id: string;
+      /** @description True when the computer cannot be reached now and this is the copy from the last time. The file may have changed since */
+      readonly kept?: boolean;
+      /** Format: uuid */
+      readonly sessionId: string;
+      /** Format: int64 */
+      readonly sizeBytes: number;
+      readonly title: string;
     };
     readonly AgentProject: {
       /** @description Where the sessions of the project work, those with an agent at work first */
@@ -4939,6 +5017,10 @@ export interface components {
     readonly NotificationSenderList: {
       readonly items: readonly components['schemas']['NotificationSender'][];
     };
+    readonly OpenAgentPageInputBody: {
+      /** @description The address of the page as the agent wrote it in an answer: file:///home/me/pages/plan.html, a path, or a path in the folder of the session */
+      readonly address: string;
+    };
     readonly OpenScreenInputBody: {
       /** @description Keep the display of the phone itself dark */
       readonly dark?: boolean;
@@ -5920,6 +6002,7 @@ export type AgentLoadList = components['schemas']['AgentLoadList'];
 export type AgentMessageInputBody = components['schemas']['AgentMessageInputBody'];
 export type AgentModel = components['schemas']['AgentModel'];
 export type AgentMorning = components['schemas']['AgentMorning'];
+export type AgentPage = components['schemas']['AgentPage'];
 export type AgentProject = components['schemas']['AgentProject'];
 export type AgentProjectComputer = components['schemas']['AgentProjectComputer'];
 export type AgentPrompt = components['schemas']['AgentPrompt'];
@@ -6042,6 +6125,7 @@ export type NotificationRemoval = components['schemas']['NotificationRemoval'];
 export type NotificationRule = components['schemas']['NotificationRule'];
 export type NotificationSender = components['schemas']['NotificationSender'];
 export type NotificationSenderList = components['schemas']['NotificationSenderList'];
+export type OpenAgentPageInputBody = components['schemas']['OpenAgentPageInputBody'];
 export type OpenScreenInputBody = components['schemas']['OpenScreenInputBody'];
 export type OpenTerminalInputBody = components['schemas']['OpenTerminalInputBody'];
 export type PageAgentApproval = components['schemas']['PageAgentApproval'];
@@ -6714,11 +6798,13 @@ export interface operations {
       };
     };
   };
-  readonly 'pause-all-agents': {
+  readonly 'get-agent-page': {
     readonly parameters: {
       readonly query?: never;
       readonly header?: never;
-      readonly path?: never;
+      readonly path: {
+        readonly pageId: string;
+      };
       readonly cookie?: never;
     };
     readonly requestBody?: never;
@@ -6726,10 +6812,11 @@ export interface operations {
       /** @description OK */
       readonly 200: {
         headers: {
+          readonly 'Cache-Control'?: string;
           readonly [name: string]: unknown;
         };
         content: {
-          readonly 'application/json': components['schemas']['ChangedAgentLoadLimitList'];
+          readonly 'application/json': components['schemas']['AgentPage'];
         };
       };
       /** @description Error */
@@ -6743,22 +6830,65 @@ export interface operations {
       };
     };
   };
-  readonly 'resume-all-agents': {
+  readonly 'get-agent-page-document': {
     readonly parameters: {
-      readonly query?: never;
-      readonly header?: never;
-      readonly path?: never;
+      readonly query?: {
+        /** @description With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never sends it by itself */
+        readonly replies?: boolean;
+      };
+      readonly header?: {
+        readonly 'Sec-Fetch-Dest'?: string;
+      };
+      readonly path: {
+        readonly pageId: string;
+      };
       readonly cookie?: never;
     };
     readonly requestBody?: never;
     readonly responses: {
-      /** @description OK */
+      /** @description A page for a browser */
       readonly 200: {
         headers: {
           readonly [name: string]: unknown;
         };
         content: {
-          readonly 'application/json': components['schemas']['ChangedAgentLoadLimitList'];
+          readonly 'text/html': string;
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'view-agent-page': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never sends it by itself */
+        readonly replies?: boolean;
+      };
+      readonly header?: {
+        readonly 'Sec-Fetch-Dest'?: string;
+      };
+      readonly path: {
+        readonly pageId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description A page for a browser */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'text/html': string;
         };
       };
       /** @description Error */
@@ -7721,6 +7851,42 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['SentMessage'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'open-agent-page': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['OpenAgentPageInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentPage'];
         };
       };
       /** @description Error */

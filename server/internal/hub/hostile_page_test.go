@@ -141,10 +141,7 @@ func openBrowser(t *testing.T, address string) browser {
 	if program == "" {
 		t.Skip("Google Chrome is not on this computer")
 	}
-	home, err := os.MkdirTemp("", "hostile-page")
-	if err != nil {
-		t.Fatal(err)
-	}
+	home := t.TempDir()
 	opened := browser{netLog: filepath.Join(home, "net.json")}
 	opened.command = exec.CommandContext(t.Context(), program, "--headless=new", "--no-sandbox", "--disable-gpu", "--disable-popup-blocking", "--no-first-run",
 		"--disable-background-networking", "--disable-component-update", "--disable-sync", "--mute-audio", "--password-store=basic", "--use-mock-keychain",
@@ -156,9 +153,10 @@ func openBrowser(t *testing.T, address string) browser {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		_ = syscall.Kill(-opened.command.Process.Pid, syscall.SIGKILL)
 		_ = opened.command.Wait()
-		_ = os.RemoveAll(home)
+		for syscall.Kill(-opened.command.Process.Pid, syscall.SIGKILL) == nil {
+			time.Sleep(10 * time.Millisecond)
+		}
 	})
 	return opened
 }

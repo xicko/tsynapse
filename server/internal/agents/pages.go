@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"slices"
 	"strings"
 	"time"
 
@@ -240,21 +241,14 @@ func pageTitle(given, found, address string) string {
 func titleIn(page io.Reader) string {
 	tokens := html.NewTokenizer(page)
 	for isTitle := false; ; {
-		switch kind := tokens.Next(); kind {
-		case html.ErrorToken:
-			return ""
-		case html.TextToken:
-			if isTitle {
-				return string(tokens.Text())
-			}
-		case html.StartTagToken, html.SelfClosingTagToken:
-			name, _ := tokens.TagName()
-			if string(name) == "body" || string(name) == "svg" {
-				return ""
-			}
-			isTitle = string(name) == "title"
-		case html.EndTagToken:
-			isTitle = false
+		kind := tokens.Next()
+		if kind == html.ErrorToken || kind == html.TextToken && isTitle {
+			return string(tokens.Text())
 		}
+		name, _ := tokens.TagName()
+		if kind == html.StartTagToken && slices.Contains([]string{"body", "svg"}, string(name)) {
+			return ""
+		}
+		isTitle = kind == html.StartTagToken && string(name) == "title"
 	}
 }

@@ -19,7 +19,7 @@ var beforeTheMark = []int64{
 }
 
 var harmless = map[int64]string{
-	20261226000040: "the check of the provider allows more than before, and an address is only wanted where the version before writes nothing",
+	20261226000043: "the check of the kinds of agent events only allows one more, which an older hub reads as text",
 }
 
 var (
