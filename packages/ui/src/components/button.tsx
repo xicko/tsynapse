@@ -4,11 +4,23 @@ import { Button as BaseButton, Spinner, View } from 'tamagui';
 
 import { FadeIn } from './fade-in';
 
+const pressed = { scale: 0.97 } as const;
+
 const looks = {
   primary: { theme: 'accent' },
   secondary: { theme: 'neutral' },
   selected: { theme: 'selected' },
   ghost: { chromeless: true },
+  outline: {
+    chromeless: true,
+    height: 'auto',
+    minH: '$true',
+    maxW: '100%',
+    py: '$1',
+    borderColor: '$borderButton',
+    hoverStyle: { borderColor: '$borderButton' },
+    pressStyle: { ...pressed, borderColor: '$borderButton' },
+  },
   danger: { theme: 'danger' },
 } as const;
 
@@ -24,19 +36,25 @@ export type ButtonProps = Omit<
   readonly busy?: boolean;
 };
 
-const pressed = { scale: 0.97 } as const;
 const dimmed = 0.45;
+const upToTwoLines = { numberOfLines: 2, text: 'center' } as const;
 
 function tooltipOf({ children, 'aria-label': label }: ButtonProps): object {
   return Platform.OS === 'web' && label && !children ? { title: label } : {};
 }
 
-type BusyCaptionProps = { readonly spinner: ReactNode; readonly children: ReactNode };
+type BusyCaptionProps = {
+  readonly spinner: ReactNode;
+  readonly wraps: boolean;
+  readonly children: ReactNode;
+};
 
-function BusyCaption({ spinner, children }: BusyCaptionProps) {
+function BusyCaption({ spinner, wraps, children }: BusyCaptionProps) {
   return (
-    <View items="center" justify="center">
-      <BaseButton.Text opacity={0}>{children}</BaseButton.Text>
+    <View shrink={1} items="center" justify="center">
+      <BaseButton.Text opacity={0} {...(wraps ? upToTwoLines : {})}>
+        {children}
+      </BaseButton.Text>
       <View position="absolute">
         <FadeIn>{spinner}</FadeIn>
       </View>
@@ -55,6 +73,7 @@ function PlainButton({
   ...rest
 }: ButtonProps) {
   const off = busy || disabled;
+  const wraps = look === 'outline';
   const isOver = busy && !icon && typeof children === 'string';
   const spinner = <Spinner size="small" color="$color" />;
   return (
@@ -63,6 +82,7 @@ function PlainButton({
       animateOnly={['transform', 'opacity']}
       pressStyle={pressed}
       {...looks[look]}
+      {...(wraps ? { textProps: upToTwoLines } : {})}
       {...tooltipOf({ ...rest, children })}
       {...rest}
       {...(busy && !isOver ? { icon: spinner } : icon ? { icon } : {})}
@@ -72,7 +92,13 @@ function PlainButton({
       aria-busy={busy}
       onPress={off ? undefined : onPress}
     >
-      {isOver ? <BusyCaption spinner={spinner}>{children}</BusyCaption> : children}
+      {isOver ? (
+        <BusyCaption spinner={spinner} wraps={wraps}>
+          {children}
+        </BusyCaption>
+      ) : (
+        children
+      )}
     </BaseButton>
   );
 }

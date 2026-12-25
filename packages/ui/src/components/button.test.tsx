@@ -1,6 +1,7 @@
 import { screen, userEvent } from '@testing-library/react-native';
 
 import { renderThemed } from '../testing/render';
+import { themes } from '../theme/themes';
 import { Button } from './button';
 
 const button = () => screen.getByRole('button', { name: 'Save' });
@@ -22,6 +23,20 @@ test.each([{ busy: true }, { disabled: true }])('cannot be pressed while %j', as
   await userEvent.press(button());
   expect(save).not.toHaveBeenCalled();
   expect(button()).toBeDisabled();
+});
+
+test.each([{}, { busy: true }])('shows where a button without a fill ends, %j', (state) => {
+  renderThemed(
+    <Button look="outline" {...state}>
+      Save
+    </Button>,
+  );
+  expect(button()).toHaveStyle({
+    borderTopWidth: 1,
+    borderTopColor: themes.dark.borderButton,
+    backgroundColor: 'transparent',
+    minHeight: 44,
+  });
 });
 
 test('tells a screen reader that it is busy', () => {

@@ -54,6 +54,13 @@ describe.each(names)('the %s theme', (name) => {
     }
   });
 
+  test('shows the edge of a button without a fill, but quieter than that of a switch', () => {
+    for (const ground of [page, surface, raised]) {
+      expect(between(theme.borderButton, ground)).toBeGreaterThanOrEqual(1.6);
+      expect(between(theme.borderButton, ground)).toBeLessThan(visible);
+    }
+  });
+
   test('gives placeholders enough contrast', () => {
     const input = themes[`${name}_Input`];
     expect(between(input.placeholderColor, input.background)).toBeGreaterThanOrEqual(readable);

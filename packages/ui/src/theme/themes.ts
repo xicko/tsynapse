@@ -27,7 +27,8 @@ function same<Name extends string>(name: Name, color: string) {
 }
 
 function baseTheme(name: ThemeName) {
-  const { page, surfaceHover, surfacePress, line, lineStrong, text, ...rest } = neutrals[name];
+  const { page, surfaceHover, surfacePress, line, lineButton, lineStrong, text, ...rest } =
+    neutrals[name];
   return {
     background: page,
     backgroundHover: surfaceHover,
@@ -48,6 +49,7 @@ function baseTheme(name: ThemeName) {
     placeholderColor: rest.textFaint,
     ...same('borderColor', line),
     borderColorFocus: tones[name].accent.solid,
+    borderButton: lineButton,
     borderStrong: lineStrong,
     outlineColor: tones[name].accent.text,
     ...toneTokens(name),
