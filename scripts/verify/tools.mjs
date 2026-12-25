@@ -5,7 +5,7 @@ import { delimiter, join } from 'node:path';
 
 import { findJava } from '../java.mjs';
 
-const database = 'postgres://127.0.0.1:54820';
+const database = 'postgres://127.0.0.1:54821';
 const patience = 5_000;
 
 const dropped = /^(TSYN_|TURBO_|FORCE_COLOR$)/;

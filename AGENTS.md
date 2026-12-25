@@ -27,7 +27,7 @@ Run from the root.
 ```bash
 pnpm install
 pnpm check            # everything CI runs that needs no database
-pnpm server:db        # Postgres for development and tests, on 127.0.0.1:54820
+pnpm server:db        # Postgres for development on 127.0.0.1:54820, and for tests in memory on 54821
 pnpm server:test      # Go tests, with the race detector
 pnpm server:hub       # the hub on 127.0.0.1:7420 with the development identity
 pnpm generate         # sqlc, the OpenAPI document, the link of the nodes and the TypeScript client

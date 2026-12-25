@@ -130,7 +130,7 @@ it prints the address of your hub. open it on any device, and under **settings**
 
 ```bash
 pnpm install
-pnpm server:db                        # postgres for development, in docker
+pnpm server:db                        # postgres for development and tests, in docker
 pnpm server:hub                       # a hub on this computer only
 pnpm --filter @tsynapse/mobile web    # the app in the browser
 ```

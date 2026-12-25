@@ -18,5 +18,35 @@ services:
       timeout: 3s
       retries: 20
 
+  tests:
+    image: postgres:18-alpine
+    command:
+      - postgres
+      - -c
+      - fsync=off
+      - -c
+      - full_page_writes=off
+      - -c
+      - max_connections=300
+      - -c
+      - max_wal_senders=0
+      - -c
+      - max_wal_size=256MB
+      - -c
+      - wal_level=minimal
+    environment:
+      POSTGRES_DB: tsynapse
+      POSTGRES_USER: tsynapse
+      POSTGRES_PASSWORD: tsynapse
+    ports:
+      - '127.0.0.1:54821:5432'
+    tmpfs:
+      - /var/lib/postgresql:size=2g
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'tsynapse', '-d', 'tsynapse']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
 volumes:
   postgres:
