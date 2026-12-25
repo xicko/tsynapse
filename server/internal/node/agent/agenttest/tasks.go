@@ -8,6 +8,8 @@ import (
 	"fmt"
 )
 
+const WordsNobodyKnows = "All of this was written down"
+
 var taskTools = []string{"TodoWrite", "TaskCreate", "TaskUpdate"}
 
 type taskLister interface {
@@ -38,6 +40,9 @@ func (c *fakeClaude) taskTold(tool string, input json.RawMessage) string {
 	defer c.mutex.Unlock()
 	switch tool {
 	case "TaskCreate":
+		if task.Subject == WordsNobodyKnows {
+			return WordsNobodyKnows
+		}
 		c.listed++
 		return fmt.Sprintf("Task #%d created successfully: %s", c.listed, task.Subject)
 	case "TaskUpdate":

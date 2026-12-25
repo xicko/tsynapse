@@ -24,8 +24,11 @@ var (
 
 type claudeStep struct {
 	step
-	input json.RawMessage
-	quiet bool
+	input     json.RawMessage
+	arguments string
+	quiet     bool
+	lists     bool
+	waits     bool
 }
 
 type claudeEdit struct {
@@ -58,13 +61,16 @@ func (c *claudeConversation) starts(block claudeBlock, isHelper bool) {
 		action = actionOther
 	}
 	fields := fieldsOf(block.Input)
-	started := claudeStep{step: c.run.describe(block.ID, block.Name, action, fields)}
-	started.isTask = slices.Contains(claudeTaskTools, block.Name) && !(isHelper && block.Name == claudeTodos)
-	if started.isTask || slices.Contains(claudeEditors, block.Name) {
+	started := claudeStep{step: c.run.describe(block.ID, block.Name, action, fields), arguments: clipped(render(fields), outputLimit)}
+	started.lists = slices.Contains(claudeTaskTools, block.Name) && (!isHelper || block.Name != claudeTodos)
+	started.waits = started.lists
+	if started.lists || slices.Contains(claudeEditors, block.Name) {
 		started.input = block.Input
 	}
 	c.tools[block.ID] = started
-	c.run.report.tool(started.step, clipped(render(fields), outputLimit))
+	if !started.waits {
+		c.run.report.tool(started.step, started.arguments)
+	}
 }
 
 func (c *claudeConversation) ends(block claudeBlock, told json.RawMessage) {
@@ -77,13 +83,14 @@ func (c *claudeConversation) ends(block claudeBlock, told json.RawMessage) {
 		started.call = block.ToolUseID
 	}
 	done := stepResult{output: claudeOutput(block.Content), failed: block.IsError}
+	if started.lists {
+		c.endsList(started, told, done)
+		return
+	}
 	if started.input != nil && !done.failed {
 		done.changes = c.run.claudeChanges(started.input, told, done.output)
 	}
 	c.run.report.result(started.step, done)
-	if started.isTask && !done.failed {
-		c.notesTasks(started, told, done.output)
-	}
 }
 
 func (r run) claudeChanges(input, told json.RawMessage, output string) []nodelink.AgentChange {

@@ -29,25 +29,19 @@ type AgentTasks struct {
 	Items []AgentTask `json:"items,omitempty" nullable:"false" doc:"In the order of the agent. Only when one session is read"`
 }
 
-func keptTasks(row store.AgentSession) ([]nodelink.AgentTask, error) {
-	if row.Tasks == nil {
-		return nil, nil
-	}
+func keptTasks(row store.AgentSession) []nodelink.AgentTask {
 	var kept []nodelink.AgentTask
-	if err := json.Unmarshal(row.Tasks, &kept); err != nil {
-		return nil, fmt.Errorf("read the tasks of an agent: %w", err)
+	if json.Unmarshal(row.Tasks, &kept) != nil {
+		return nil
 	}
-	return kept, nil
+	return kept
 }
 
 func (c *change) takeTasks(told *nodelink.AgentTasks) error {
 	if told == nil {
 		return nil
 	}
-	kept, err := keptTasks(c.session)
-	if err != nil {
-		return err
-	}
+	kept := keptTasks(c.session)
 	merged := mergedTasks(kept, *told)
 	if slices.Equal(kept, merged) {
 		return nil
@@ -56,14 +50,16 @@ func (c *change) takeTasks(told *nodelink.AgentTasks) error {
 		c.session.Tasks = nil
 		return nil
 	}
-	if c.session.Tasks, err = json.Marshal(merged); err != nil {
+	encoded, err := json.Marshal(merged)
+	if err != nil {
 		return fmt.Errorf("encode the tasks of an agent: %w", err)
 	}
+	c.session.Tasks = encoded
 	return nil
 }
 
 func (c *change) leaveDoneTasks() {
-	if kept, err := keptTasks(c.session); err != nil || areDone(kept) {
+	if areDone(keptTasks(c.session)) {
 		c.session.Tasks = nil
 	}
 }
@@ -110,8 +106,8 @@ func changedTask(known, told nodelink.AgentTask) nodelink.AgentTask {
 }
 
 func tasksOf(row store.AgentSession, isWhole bool) *AgentTasks {
-	kept, err := keptTasks(row)
-	if err != nil || len(kept) == 0 {
+	kept := keptTasks(row)
+	if len(kept) == 0 {
 		return nil
 	}
 	tasks := &AgentTasks{Total: int64(len(kept))}

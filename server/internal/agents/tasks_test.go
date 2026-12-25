@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -42,6 +43,42 @@ func TestTheTasksOfAnAgentAreCounted(t *testing.T) {
 	list := coretest.Decode[AgentSessionList](t, b.phone.Get("/agent-sessions").Body.Bytes()).Items
 	if short := (&AgentTasks{Done: 1, Total: 2, Now: "Fix all"}); len(list) != 1 || !reflect.DeepEqual(list[0].Tasks, short) {
 		t.Fatalf("the list has %+v", list)
+	}
+}
+
+func TestAStepThatTheNodeDidNotUnderstandIsShownAndTheListStays(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	id := b.work()
+	before := len(b.events(id))
+	b.deliver(id,
+		listed(4, true, nodelink.AgentTask{ID: "1", Text: "Look around", State: nodelink.TaskWorking}),
+		nodelink.AgentEvent{Number: 5, Run: 1, Kind: "tool", Tool: "TaskUpdate", Call: "a"},
+		nodelink.AgentEvent{Number: 6, Run: 1, Kind: "result", Tool: "TaskUpdate", Call: "a", Text: "Words that nobody knows"},
+		listed(7, false, nodelink.AgentTask{ID: "\x00\xff", Text: "\x00\xff", State: "dreaming"}, nodelink.AgentTask{ID: "1", State: "dreaming"}),
+	)
+	if added := b.events(id)[before:]; len(added) != 2 || added[0].Tool != "TaskUpdate" || added[1].Text != "Words that nobody knows" {
+		t.Fatalf("the timeline got %q", outline(added))
+	}
+	if tasks := b.session(id).Tasks; tasks == nil || tasks.Now != "Look around" || tasks.Items[0] != (AgentTask{Text: "Look around", State: "working"}) {
+		t.Fatalf("the tasks are %+v", tasks)
+	}
+}
+
+func TestKeptTasksThatCannotBeReadStopNothing(t *testing.T) {
+	t.Parallel()
+	for _, kept := range []string{``, `{}`, `"words"`, `[1]`} {
+		row := store.AgentSession{Tasks: []byte(kept)}
+		if tasks := tasksOf(row, true); tasks != nil {
+			t.Fatalf("%q is read as %+v", kept, tasks)
+		}
+		made := &change{session: row}
+		if err := made.takeTasks(&nodelink.AgentTasks{Items: []nodelink.AgentTask{{Text: "Look around"}}}); err != nil {
+			t.Fatal(err)
+		}
+		if tasks := tasksOf(made.session, false); tasks == nil || tasks.Total != 1 {
+			t.Fatalf("after %q the tasks are %+v", kept, tasks)
+		}
 	}
 }
 

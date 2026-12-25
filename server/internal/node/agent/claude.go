@@ -305,6 +305,7 @@ func claudeOutput(content json.RawMessage) string {
 func (c *claudeConversation) finish(result claudeResult) {
 	spoke := c.spoke
 	c.spoke = false
+	c.showsWaiting()
 	hasFailed := result.IsError || result.Subtype != "success"
 	if hasFailed || result.isCutShort() {
 		c.leave()
