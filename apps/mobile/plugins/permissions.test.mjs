@@ -15,3 +15,7 @@ test('the app may use the microphone, and nothing else for sound', () => {
   const names = plugins.map((plugin) => (Array.isArray(plugin) ? plugin[0] : plugin));
   assert.ok(!names.includes('expo-audio') && !names.includes('expo-speech-recognition'));
 });
+
+test('the app does not ask to draw over other apps', () => {
+  assert.ok(android.blockedPermissions.includes('android.permission.SYSTEM_ALERT_WINDOW'));
+});
