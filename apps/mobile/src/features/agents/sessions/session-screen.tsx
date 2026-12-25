@@ -57,7 +57,7 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
           <PageTitle>{revealHidden(session.title)}</PageTitle>
           <SuggestionArea session={session} draftName={sessionDraft(session.id)}>
             <SessionSummary session={session} computer={name} standstill={standstill} now={now} />
-            <SessionTasks tasks={session.tasks} />
+            <SessionTasks tasks={session.tasks} rests={session.state !== 'working'} />
             <View grow={1} shrink={givesWay.early} flexBasis={usualTimeline} minH={0}>
               <SessionTimeline
                 key={from ?? 'end'}

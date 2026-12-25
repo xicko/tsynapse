@@ -1,5 +1,6 @@
 import type { AgentTasks } from '@tsynapse/api';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { StateRing } from '@tsynapse/ui';
 
 import { installFakeAgents } from '../testing/fake-agents';
 
@@ -28,6 +29,22 @@ test('the tasks of an agent are one line that opens to the whole list', async ()
   }
   fireEvent.press(await button('Hide the tasks. 1 of 3 done. Fix the cart'));
   await waitFor(() => expect(screen.queryByLabelText('Done: Look around')).not.toBeOnTheScreen());
+});
+
+test('a task that is done gets its check in place, and nothing turns after the turn', async () => {
+  const session = agents.session({ tasks });
+  await agents.open(`/agents/${session.id}`);
+  fireEvent.press(await button('Show the tasks. 1 of 3 done. Fix the cart'));
+  await hub.connect();
+  const ring = screen
+    .UNSAFE_getAllByType(StateRing)
+    .find(({ props }) => props.state === 'working' && props.rests === false);
+  const items = tasks.items?.map((task) => ({ ...task, state: 'done' as const })) ?? [];
+  agents.change(session, { state: 'idle', tasks: { done: 3, total: 3, items } });
+  hub.publish({ type: 'agent.session.updated', data: { sessionId: session.id } });
+  expect(await screen.findByLabelText('Done: Fix the cart')).toBeOnTheScreen();
+  expect(ring?.props).toMatchObject({ state: 'done', rests: true });
+  expect(screen.getByText('3 of 3 done')).toBeOnTheScreen();
 });
 
 test('the line follows the agent and leaves with the list', async () => {

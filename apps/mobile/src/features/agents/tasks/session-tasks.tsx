@@ -1,6 +1,6 @@
-import { Button, motion, Reveal, settle } from '@tsynapse/ui';
+import { Button, motion, Reveal, RollingText, settle, StateRing } from '@tsynapse/ui';
 import type { AgentTask, AgentTasks } from '@tsynapse/api';
-import { ChevronDown, ChevronUp, Circle, CircleCheck, CircleDot } from '@tamagui/lucide-icons';
+import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
 import { useState } from 'react';
 import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
 import { Text, View, XStack } from 'tamagui';
@@ -14,25 +14,38 @@ import { revealHidden } from '../text/plain-text';
 import { howFar } from './task-words';
 
 const tallest = 240;
+const doneOpacity = 0.72;
 const curve = cubicBezier(...settle);
 
 const looks = {
-  done: { icon: CircleCheck, word: 'Done', color: '$successText', text: '$textMuted' },
-  working: { icon: CircleDot, word: 'Now', color: '$infoText', text: '$color' },
-  pending: { icon: Circle, word: 'Later', color: '$textFaint', text: '$color' },
+  done: { sign: 'done', word: 'Done' },
+  working: { sign: 'working', word: 'Now' },
+  pending: { sign: 'waiting', word: 'Later' },
 } as const satisfies Record<AgentTask['state'], object>;
 
-function TaskRow({ task: { text, state } }: { readonly task: AgentTask }) {
-  const { icon: Icon, word, color, text: textColor } = looks[state];
+type TaskRowProps = { readonly task: AgentTask; readonly rests: boolean };
+
+function TaskRow({ task: { text, state }, rests }: TaskRowProps) {
+  const isCalm = useReducedMotion();
+  const { sign, word } = looks[state];
   const shown = revealHidden(text);
   return (
     <XStack {...reachable} role="listitem" aria-label={`${word}: ${shown}`} gap="$2.5" py="$1.5">
       <View pt={2}>
-        <Icon size={16} color={color} />
+        <StateRing state={sign} rests={rests} />
       </View>
-      <Text flex={1} minW={0} fontSize="$3" color={textColor}>
-        {shown}
-      </Text>
+      <Animated.View
+        style={{
+          flex: 1,
+          minWidth: 0,
+          opacity: state === 'done' ? doneOpacity : 1,
+          transitionProperty: 'opacity',
+          transitionDuration: isCalm ? 0 : motion.relaxed,
+          transitionTimingFunction: curve,
+        }}
+      >
+        <Text fontSize="$3">{shown}</Text>
+      </Animated.View>
     </XStack>
   );
 }
@@ -80,21 +93,17 @@ function TaskBar({ tasks, open, onToggle }: TaskBarProps) {
         onPress={onToggle}
       >
         <XStack flex={1} minW={0} items="center" gap="$3">
-          <Text shrink={0} fontSize="$2" fontWeight="600">
-            {howFar(tasks)}
-          </Text>
-          <Text
-            grow={1}
-            shrink={1}
-            flexBasis={0}
-            minW={0}
-            text="left"
-            fontSize="$2"
-            color="$textMuted"
-            numberOfLines={1}
-          >
-            {doing}
-          </Text>
+          <View shrink={0}>
+            <RollingText
+              fontSize="$2"
+              fontWeight="600"
+              parts={howFar(tasks)}
+              widest={howFar({ ...tasks, done: tasks.total })}
+            />
+          </View>
+          <View flex={1} minW={0}>
+            <RollingText by="phrases" text="left" fontSize="$2" color="$textMuted" parts={doing} />
+          </View>
           <Chevron size={18} />
         </XStack>
       </Button>
@@ -102,17 +111,21 @@ function TaskBar({ tasks, open, onToggle }: TaskBarProps) {
   );
 }
 
-function TaskList({ items }: { readonly items: readonly AgentTask[] }) {
+type TaskListProps = { readonly items: readonly AgentTask[]; readonly rests: boolean };
+
+function TaskList({ items, rests }: TaskListProps) {
   return (
     <PageColumn kind="text" role="list" pb="$3">
       {items.map((task, index) => (
-        <TaskRow key={`${index.toString()} ${task.text}`} task={task} />
+        <TaskRow key={`${index.toString()} ${task.text}`} task={task} rests={rests} />
       ))}
     </PageColumn>
   );
 }
 
-export function SessionTasks({ tasks }: { readonly tasks: AgentTasks | undefined }) {
+type SessionTasksProps = { readonly tasks: AgentTasks | undefined; readonly rests: boolean };
+
+export function SessionTasks({ tasks, rests }: SessionTasksProps) {
   const [open, setOpen] = useState(false);
   if (open && !tasks) setOpen(false);
   const isShown = tasks !== undefined;
@@ -123,7 +136,7 @@ export function SessionTasks({ tasks }: { readonly tasks: AgentTasks | undefined
       </Reveal>
       <GivingWay tallest={tallest}>
         <Reveal open={isShown && open} follows>
-          <TaskList items={tasks?.items ?? []} />
+          <TaskList items={tasks?.items ?? []} rests={rests} />
         </Reveal>
       </GivingWay>
       <Reveal open={isShown}>{tasks ? <DoneLine tasks={tasks} /> : null}</Reveal>
