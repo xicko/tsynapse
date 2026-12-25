@@ -75,7 +75,8 @@ The app follows its hub when it was built with `pnpm release --desktop`. That co
 
 - **It asks its own hub** a minute after the start, after each link and once a day. Over plain http it asks only inside the tailnet or on this computer.
 - **On macOS it installs by itself** while the window is closed, the page holds nothing unfinished and the node agrees to rest. The switch **Update by itself** turns that off. It needs a place where it may replace itself without a password, such as Applications for an administrator. Otherwise it waits for a press.
-- **On Linux it only offers the press.** A new version that does not start could not be taken back there. A package from `.deb` asks for the password. There is no build for Windows yet, so the installer of the node puts the hub into the Start menu there, in a window of Edge.
+- **On Linux it only offers the press.** A new version that does not start could not be taken back there. A package from `.deb` asks for the password.
+- **On Windows it also only offers the press.** The installer of the new version ends the app, replaces it and opens it again. There is no way back to the old one.
 - **The way back.** The old app stays in `update/previous` in the config folder until the new one has reached the hub. When the new one does not start within 90 seconds or stops before that, the old one is put back, opens again and says so. It does not try the same version again without a press. Quitting the new one yourself does not count, and neither does a hub that is away.
 - `scripts/build-node.mjs` writes the name of the release into `src-tauri/binaries/release`, and `build.rs` puts it into the app.
 

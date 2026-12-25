@@ -36,8 +36,8 @@ async function planDesktop({ own, unsigned, wanted }) {
   if (!wanted) return { summary: ['Desktop app: left out, --desktop adds it'] };
   const { ready, missing } = desktopTargets();
   const summary = ready.map(({ triple }) => `Desktop app: in the release for ${triple}`);
-  for (const triple of missing) {
-    summary.push(`Desktop app: left out for ${triple}. Run: rustup target add ${triple}`);
+  for (const { triple, command } of missing) {
+    summary.push(`Desktop app: left out for ${triple}. Run: ${command}`);
   }
   return { targets: ready, key: await desktopKey(own), summary };
 }
