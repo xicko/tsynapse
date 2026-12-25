@@ -196,7 +196,14 @@ func newHarness(t *testing.T, start string) *harness {
 	hub.dependencies.Push = hub.push
 	hub.dependencies.Prompts = hub.agents
 	t.Cleanup(hub.stop)
+	hub.keepRunsMinutesApart()
 	return hub
+}
+
+func (h *harness) keepRunsMinutesApart() {
+	h.t.Helper()
+	h.execute("CREATE SEQUENCE minutes_of_runs")
+	h.execute("ALTER TABLE job_runs ALTER COLUMN id SET DEFAULT uuidv7(make_interval(mins => nextval('minutes_of_runs')::int))")
 }
 
 func (h *harness) start() {
