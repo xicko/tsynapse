@@ -41,6 +41,15 @@ export function mainAddress({ addresses }: Pick<Device, 'addresses'>): string | 
   return addresses.find((address) => address.includes('.')) ?? addresses[0];
 }
 
+export function addressBeside(
+  hubAddress: string,
+  { addresses }: Pick<Device, 'addresses'>,
+): string | undefined {
+  const overIPv6 = hubAddress.includes('[');
+  const sameKind = addresses.find((address) => address.includes(':') === overIPv6);
+  return sameKind ?? mainAddress({ addresses });
+}
+
 type WithAdb = Pick<Device, 'config' | 'foundAdbPort'>;
 
 export function adbPortOf({ config, foundAdbPort }: WithAdb): number | undefined {

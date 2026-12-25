@@ -7,6 +7,7 @@ import { Text, View, XStack, YStack } from 'tamagui';
 import { GivingWay } from '@/components/giving-way';
 import { PageColumn } from '@/components/page-column';
 import { wayToScreen } from '@/features/devices/show-controls';
+import { useHubAddress } from '@/hub/use-hub-address';
 import { fullTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -81,7 +82,8 @@ function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' |
 
 function ScreenButton({ nodeId }: { readonly nodeId: string }) {
   const device = useNamedDevice(nodeId);
-  const screen = device && wayToScreen(device);
+  const hubAddress = useHubAddress();
+  const screen = device && wayToScreen(device, hubAddress);
   if (!device || !screen) return null;
   return (
     <Button

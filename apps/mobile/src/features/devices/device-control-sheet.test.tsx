@@ -314,7 +314,7 @@ describe('remote desktop', () => {
       device = desk;
       await openApp(hub, '/devices');
       await screen.findByRole('button', { name: /^desk, / });
-      act(() => wayToScreen(desk)?.open());
+      act(() => wayToScreen(desk, hub.url)?.open());
       expect(await screen.findByText(/Then its screen opens by itself\.$/)).toBeOnTheScreen();
       expect(hub.countOf('post', '/devices/{deviceId}/wake')).toBe(1);
     });

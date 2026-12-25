@@ -14,8 +14,8 @@ type WayToScreen = {
   readonly open: () => void;
 };
 
-export function wayToScreen(device: Device): WayToScreen | undefined {
-  const remoteDesktop = remoteDesktopOf(device);
+export function wayToScreen(device: Device, hubAddress: string): WayToScreen | undefined {
+  const remoteDesktop = remoteDesktopOf(device, hubAddress);
   if (!remoteDesktop) return undefined;
   const wakes = canBeWoken(device);
   return {

@@ -17,6 +17,7 @@ import { copyText } from '@/components/copy-text';
 import { openUploadSheet } from '@/features/files/open-upload-sheet';
 import { useRecipients } from '@/features/files/use-recipients';
 import { openShell } from '@/features/remote/open-shell';
+import { useHubAddress } from '@/hub/use-hub-address';
 import { hasDetails } from '@/navigation/layout-store';
 import { openOnTab } from '@/navigation/places';
 
@@ -45,15 +46,16 @@ type Abilities = {
   readonly waking: boolean;
   readonly takesFiles: boolean;
   readonly changePower: ChangePower;
+  readonly hubAddress: string;
 };
 
 export function deviceMenu(
   device: Device,
-  { wake, waking, takesFiles, changePower }: Abilities,
+  { wake, waking, takesFiles, changePower, hubAddress }: Abilities,
 ): readonly MenuItem[] {
   const { id, displayName, online } = device;
   const address = mainAddress(device);
-  const screen = wayToScreen(device);
+  const screen = wayToScreen(device, hubAddress);
   const offline = online ? undefined : 'Offline';
   const items: MenuItem[] = [
     { name: 'open', label: 'Details', icon: Info, run: () => openDevice(device) },
@@ -99,5 +101,10 @@ export function deviceMenu(
 
 export function useDeviceMenu(device: Device): readonly MenuItem[] {
   const takesFiles = useRecipients().some(({ id }) => id === device.id);
-  return deviceMenu(device, { ...useWake(device), takesFiles, changePower: useChangePower() });
+  const abilities = {
+    ...useWake(device),
+    changePower: useChangePower(),
+    hubAddress: useHubAddress(),
+  };
+  return deviceMenu(device, { ...abilities, takesFiles });
 }

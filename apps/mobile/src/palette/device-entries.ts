@@ -11,6 +11,7 @@ import { useRecipients } from '@/features/files/use-recipients';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { hostsOf } from '@/features/terminals/hosts';
 import { useNewTerminal } from '@/features/terminals/use-new-terminal';
+import { useHubAddress } from '@/hub/use-hub-address';
 
 import type { Entry } from './entry';
 import type { Part } from './part';
@@ -47,12 +48,14 @@ export function useDeviceEntries(): Part {
   const { wake, isWaking } = useWaker();
   const changePower = useChangePower();
   const targets = useRecipients();
+  const hubAddress = useHubAddress();
   const actionsOf = (device: Device) =>
     deviceMenu(device, {
       wake: () => wake(device),
       waking: isWaking(device),
       takesFiles: targets.some(({ id }) => id === device.id),
       changePower,
+      hubAddress,
     }).flatMap(({ name, icon, blocked, run }): readonly Entry[] => {
       const sentence = sentences[name];
       if (!sentence || !icon) return [];

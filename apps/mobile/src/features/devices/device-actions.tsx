@@ -4,6 +4,7 @@ import { Button } from '@tsynapse/ui';
 import type { ComponentProps } from 'react';
 
 import { openShell } from '@/features/remote/open-shell';
+import { useHubAddress } from '@/hub/use-hub-address';
 import { useNow } from '@/time/use-now';
 
 import { adbAddress, isAndroid, isComputer } from './device-facts';
@@ -39,6 +40,7 @@ function WakeAction({ device }: DeviceProps) {
 
 export function UsualAction({ device }: DeviceProps) {
   const { id, displayName, online, current, belongsToOther } = device;
+  const hubAddress = useHubAddress();
   const mayWake = isComputer(device) && !device.hostsHub && macAddressOf(device) !== undefined;
   const sleeps = mayWake && !online && !current;
   if (sleeps && (!whyNobodyWakes(device) || wakeResultOf(device)?.open || isRestarting(device))) {
@@ -53,7 +55,8 @@ export function UsualAction({ device }: DeviceProps) {
       />
     );
   }
-  const remoteDesktop = online && !belongsToOther ? remoteDesktopOf(device) : undefined;
+  const mayOpen = online && !belongsToOther;
+  const remoteDesktop = mayOpen ? remoteDesktopOf(device, hubAddress) : undefined;
   if (remoteDesktop) {
     return (
       <IconButton

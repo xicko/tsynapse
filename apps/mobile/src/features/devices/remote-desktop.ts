@@ -2,24 +2,28 @@ import type { Device } from '@tsynapse/api';
 import { showToast } from '@tsynapse/ui';
 import { Linking, Platform } from 'react-native';
 
-import { mainAddress } from './device-facts';
+import { addressBeside } from './device-facts';
 
 type RemoteDesktop = {
   readonly url: string;
   readonly androidPackage: string;
 };
 
-export function remoteDesktopOf(device: Device): RemoteDesktop | undefined {
-  const address = mainAddress(device);
+export function remoteDesktopOf(device: Device, hubAddress: string): RemoteDesktop | undefined {
+  const address = addressBeside(hubAddress, device);
   if (Platform.OS === 'web' || device.current || address === undefined) return undefined;
+  const isIPv6 = address.includes(':');
   switch (device.os.toLowerCase()) {
     case 'windows':
       return {
-        url: `rdp://full%20address=s:${address}:3389`,
+        url: `rdp://full%20address=s:${isIPv6 ? `%5B${address}%5D` : address}:3389`,
         androidPackage: 'com.microsoft.rdc.androidx',
       };
     case 'macos':
-      return { url: `vnc://${address}`, androidPackage: 'com.realvnc.viewer.android' };
+      return {
+        url: `vnc://${isIPv6 ? `[${address}]` : address}`,
+        androidPackage: 'com.realvnc.viewer.android',
+      };
     default:
       return undefined;
   }

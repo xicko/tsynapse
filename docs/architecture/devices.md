@@ -130,6 +130,7 @@ Where the app needs a computer that is off, one press wakes it and then does wha
 
 - **A computer that is off is offered only when a wake makes sense**: the hub knows its address and it is not the computer of the hub.
 - **An agent starts on a computer that is off as it did last time**, with the program and the folders of the last start or of its newest session. The app cannot ask such a computer for more. One that was never used is woken first and then chosen.
+- **The link to a remote desktop uses the kind of address that reaches the hub now**, IPv4 or IPv6. So it goes on working beside [a VPN that takes the IPv4 addresses](../architecture.md#apps), without a question. Whether the remote desktop app takes an IPv6 address is up to that app.
 - **Opening the screen waits in the sheet of the device**, also when it was asked for in a menu or in a session, so that it can be seen and cancelled. It opens as soon as the computer is on. Whether its remote desktop is turned on is not known before.
 - **Files and messages do not need the wait.** The hub keeps them for the computer, so "Send" stays beside "Wake and send". The wait only lets files go straight there and not through the hub.
 
