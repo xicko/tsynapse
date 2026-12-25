@@ -69,6 +69,7 @@ type Executor struct {
 	closed   bool
 	sessions map[string]*session
 	boxes    map[string]*outbox
+	begun    []nodelink.AgentRun
 }
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
@@ -388,65 +389,6 @@ func checkStart(request nodelink.AgentStart) error {
 		return nodelink.Errorf(nodelink.CodeInvalid, "a session that may only read has no plan to approve")
 	}
 	return choices{model: request.Model, effort: request.Effort, policy: request.ApprovalPolicy}.check()
-}
-
-func (e *Executor) reserve(ctx context.Context, request nodelink.AgentStart, directory string) (*session, error) {
-	for {
-		e.mutex.Lock()
-		existing := e.sessions[request.SessionID]
-		if existing == nil {
-			opened, err := e.register(request, directory)
-			e.mutex.Unlock()
-			return opened, err
-		}
-		e.mutex.Unlock()
-		if existing.run == request.Run {
-			return nil, nil
-		}
-		if existing.run > request.Run {
-			return nil, nodelink.Errorf(nodelink.CodeForbidden, "a later run of this session already started")
-		}
-		go existing.end(stateStopped, "")
-		select {
-		case <-existing.done:
-			e.release(existing)
-		case <-ctx.Done():
-			return nil, ctx.Err()
-		}
-	}
-}
-
-func (e *Executor) register(request nodelink.AgentStart, directory string) (*session, error) {
-	if e.closed {
-		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "the node is shutting down")
-	}
-	if !isAllowed(e.roots, directory) {
-		return nil, nodelink.Errorf(nodelink.CodeForbidden, folderReason)
-	}
-	if len(e.sessions) >= sessionLimit {
-		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "%d agents already run on this computer, stop one first", sessionLimit)
-	}
-	box := e.boxes[request.SessionID]
-	if box == nil {
-		opened, err := openOutbox(e.state, request.SessionID, e.tell, e.logger)
-		if err != nil {
-			return nil, err
-		}
-		box = opened
-		e.boxes[request.SessionID] = box
-	}
-	box.startAfter(request.LastEvent)
-	opened := newSession(request.SessionID, request.Run, box, e.hub, e.timing.with(request.AnswerSeconds), e.logger)
-	opened.directory, opened.tracker = directory, e.tracker
-	opened.answerSeconds = request.AnswerSeconds
-	board, leave := e.live.join(request.SessionID)
-	opened.live = board
-	go func() {
-		<-opened.done
-		leave()
-	}()
-	e.sessions[request.SessionID] = opened
-	return opened, nil
 }
 
 func (e *Executor) release(ended *session) {

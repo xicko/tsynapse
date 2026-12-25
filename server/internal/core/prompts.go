@@ -1,0 +1,62 @@
+package core
+
+import (
+	"context"
+
+	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/identity"
+)
+
+type ScheduledPrompt struct {
+	RunID uuid.UUID
+	Maker identity.Caller
+	Text  string
+	Title string
+
+	SessionID string
+	Begun     bool
+
+	NodeID         string
+	Provider       string
+	Directory      string
+	Model          string
+	Effort         string
+	ApprovalPolicy string
+	WorktreeFrom   string
+	PlanFirst      bool
+}
+
+type PromptState string
+
+const (
+	PromptWaits    PromptState = "waits"
+	PromptWorks    PromptState = "works"
+	PromptFinished PromptState = "finished"
+	PromptFailed   PromptState = "failed"
+	PromptDropped  PromptState = "dropped"
+)
+
+type PromptProgress struct {
+	State     PromptState
+	SessionID string
+	Reason    string
+	Sent      bool
+	Away      bool
+	Gone      bool
+}
+
+type RefusedPrompt struct {
+	Field  string
+	Reason string
+}
+
+func (r *RefusedPrompt) Error() string {
+	return r.Field + ": " + r.Reason
+}
+
+type AgentPrompts interface {
+	CheckPrompt(ctx context.Context, wanted ScheduledPrompt) (about string, err error)
+	DeliverPrompt(ctx context.Context, wanted ScheduledPrompt) (PromptProgress, error)
+	CallOffPrompt(ctx context.Context, runID uuid.UUID, reason string) (calledOff bool, err error)
+}

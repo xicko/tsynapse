@@ -39,6 +39,14 @@ type AgentAttachment struct {
 	CreatedAt time.Time
 }
 
+type AgentContinuation struct {
+	SessionID uuid.UUID
+	Reason    string
+	At        time.Time
+	RunID     *uuid.UUID
+	Result    string
+}
+
 type AgentEvent struct {
 	SessionID   uuid.UUID
 	Sequence    int64
@@ -126,6 +134,5 @@ type AgentSession struct {
 	Archived          bool
 	Tasks             []byte
 	SeenThrough       int64
-	RunningPolicy     string
-	WithoutAuto       string
+	BegunBy           string
 }

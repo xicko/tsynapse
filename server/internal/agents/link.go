@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -141,19 +142,11 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 	var attachments []uuid.UUID
 	if event.Kind == kindPrompt {
 		limit = promptLimit
-		if isAutomatic(event.Text) {
-			detail = automaticPrompt
-		}
-		attached, err := c.attachedTo(ctx, event)
+		sender, attached, err := c.takePrompt(ctx, event, current)
 		if err != nil {
 			return err
 		}
-		attachments = attached
-		if messageID, err := uuid.Parse(event.MessageID); err == nil && current {
-			if err := c.noteArrival(ctx, messageID); err != nil {
-				return err
-			}
-		}
+		detail, attachments = cmp.Or(sender, detail), attached
 	}
 	entry := store.CreateAgentEventsParams{
 		Kind:   event.Kind,
@@ -169,6 +162,35 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 	}
 	c.add(entry)
 	return nil
+}
+
+func (c *change) takePrompt(ctx context.Context, event nodelink.AgentEvent, current bool) (sender string, attachments []uuid.UUID, err error) {
+	if isAutomatic(event.Text) {
+		sender = automaticPrompt
+	}
+	if c.session.BegunBy == begunBySchedule && c.session.LastSequence == 0 {
+		sender = scheduledPrompt
+	}
+	if attachments, err = c.attachedTo(ctx, event); err != nil {
+		return "", nil, err
+	}
+	messageID, isMessage := messageIDFrom(event)
+	if !isMessage || !current {
+		return sender, attachments, nil
+	}
+	if err := c.noteArrival(ctx, messageID); err != nil {
+		return "", nil, err
+	}
+	isScheduled, err := c.beginScheduled(ctx, messageID)
+	if isScheduled {
+		sender = scheduledPrompt
+	}
+	return sender, attachments, err
+}
+
+func messageIDFrom(event nodelink.AgentEvent) (uuid.UUID, bool) {
+	id, err := uuid.Parse(event.MessageID)
+	return id, err == nil
 }
 
 func (c *change) moment(at time.Time) time.Time {
@@ -308,7 +330,7 @@ func (s *Service) failLostSession(ctx context.Context, instance string, sessionI
 	defer release()
 	_, err = s.change(ctx, sessionID, func(ctx context.Context, made *change) error {
 		session := &made.session
-		if !isActive(session.State) || session.NodeInstance == instance || session.Run == run {
+		if !isActive(session.State) || session.NodeInstance == instance || session.Run == run || isUnlaunched(*session) {
 			return nil
 		}
 		if session.State == stateIdle && session.ResumeToken != "" {

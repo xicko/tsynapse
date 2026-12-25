@@ -47,12 +47,12 @@ UPDATE agent_sessions SET quiet_since = $2, told_quiet = $3, told_away = $4 WHER
 -- name: CreateAgentSession :one
 INSERT INTO agent_sessions (
     id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, created_by, created_at, updated_at,
-    request_key, position, attachments, effort, begun_model, begun_effort, begun_policy, plan, worktree_from
+    request_key, position, attachments, effort, begun_model, begun_effort, begun_policy, plan, worktree_from, begun_by
 ) VALUES (
     sqlc.arg('id'), sqlc.narg('group_id'), sqlc.arg('node_id'), sqlc.arg('provider'), sqlc.arg('directory'), sqlc.arg('title'),
     sqlc.arg('prompt'), sqlc.arg('model'), sqlc.arg('approval_policy'), 'starting', sqlc.arg('created_by'), sqlc.arg('now'), sqlc.arg('now'),
     sqlc.narg('request_key'), sqlc.arg('position'), sqlc.arg('attachments'), sqlc.arg('effort'), sqlc.arg('model'), sqlc.arg('effort'),
-    sqlc.arg('approval_policy'), sqlc.arg('plan'), sqlc.arg('worktree_from')
+    sqlc.arg('approval_policy'), sqlc.arg('plan'), sqlc.arg('worktree_from'), sqlc.arg('begun_by')
 )
 ON CONFLICT (created_by, request_key, position) WHERE request_key IS NOT NULL DO NOTHING
 RETURNING *;
@@ -113,6 +113,42 @@ INSERT INTO agent_continuations (session_id, reason, at) VALUES ($1, $2, $3);
 -- name: CountAgentContinuations :one
 SELECT count(*) FROM agent_continuations
 WHERE session_id = $1 AND reason = $2 AND at > sqlc.arg('after');
+
+-- name: NoteScheduledAgentWork :exec
+INSERT INTO agent_continuations (session_id, reason, at, run_id, result) VALUES ($1, 'schedule', $2, sqlc.arg('run_id')::uuid, $3);
+
+-- name: GetScheduledAgentWork :one
+SELECT * FROM agent_continuations WHERE run_id = sqlc.arg('run_id')::uuid;
+
+-- name: BeginScheduledAgentWork :execrows
+UPDATE agent_continuations SET result = 'working', at = sqlc.arg('at')
+WHERE run_id = sqlc.arg('run_id')::uuid AND session_id = sqlc.arg('session_id') AND result = 'waiting';
+
+-- name: EndScheduledAgentWork :exec
+UPDATE agent_continuations AS work SET result = sqlc.arg('result')
+WHERE work.session_id = sqlc.arg('session_id')
+    AND (work.result = 'working' OR (sqlc.arg('is_over')::boolean AND work.result = 'waiting' AND EXISTS (
+        SELECT 1 FROM agent_messages AS message WHERE message.id = work.run_id AND message.status = 'delivered'
+    )));
+
+-- name: SettleScheduledAgentWork :exec
+UPDATE agent_continuations SET result = sqlc.arg('result') WHERE run_id = sqlc.arg('run_id')::uuid AND result IN ('waiting', 'working');
+
+-- name: ListUnlaunchedAgentSessions :many
+SELECT id, node_id FROM agent_sessions
+WHERE state = 'starting' AND begun_by <> '' AND run = 1 AND node_event = 0 AND node_instance = ''
+ORDER BY id;
+
+-- name: ListWritingAgentSessions :many
+SELECT * FROM agent_sessions
+WHERE node_id = sqlc.arg('node_id')
+    AND approval_policy <> 'read_only'
+    AND (state IN ('starting', 'working', 'waiting') OR (state = 'idle' AND queue_held = '' AND continues = '' AND EXISTS (
+        SELECT 1 FROM agent_messages
+        WHERE agent_messages.session_id = agent_sessions.id AND agent_messages.status = 'waiting' AND agent_messages.after_turn
+            AND agent_messages.created_at > sqlc.arg('queued_after')
+    )))
+ORDER BY id;
 
 -- name: OrganizeAgentSession :one
 UPDATE agent_sessions SET title = $2, pinned = $3, archived = $4 WHERE id = $1 RETURNING *;
@@ -226,6 +262,9 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 ON CONFLICT (created_by, request_key) DO NOTHING
 RETURNING *;
 
+-- name: GetAgentMessage :one
+SELECT * FROM agent_messages WHERE id = $1;
+
 -- name: GetRepeatedAgentMessage :one
 SELECT * FROM agent_messages WHERE created_by = $1 AND request_key = $2;
 
@@ -256,6 +295,9 @@ SET status = sqlc.arg('status'),
 WHERE id = sqlc.arg('id') AND status = 'waiting';
 
 -- name: ForgetAgentMessage :exec
+WITH forgotten AS (
+    DELETE FROM agent_continuations WHERE run_id = $1
+)
 DELETE FROM agent_messages WHERE id = $1;
 
 -- name: DropWaitingAgentMessages :exec

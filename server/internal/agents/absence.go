@@ -97,7 +97,7 @@ func (s *Service) endAbandonedSession(ctx context.Context, nodeID string, sessio
 	}
 	defer release()
 	_, err = s.change(ctx, sessionID, func(ctx context.Context, made *change) error {
-		if isResting(made.session.State) || s.isLinked(nodeID) {
+		if isResting(made.session.State) || s.isLinked(nodeID) || isUnlaunched(made.session) {
 			return nil
 		}
 		return made.end(ctx, stateFailed, withoutAgents)

@@ -367,6 +367,7 @@ func toSession(row store.AgentSession) AgentSession {
 		SeenThrough:    row.SeenThrough,
 		RemovedThrough: row.RemovedThrough,
 		LastSequence:   row.LastSequence,
+		BegunBy:        row.BegunBy,
 		CreatedBy:      row.CreatedBy,
 		CreatedAt:      row.CreatedAt,
 		UpdatedAt:      row.UpdatedAt,

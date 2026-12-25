@@ -98,11 +98,11 @@ func (s *Service) keepMessage(ctx context.Context, caller identity.Caller, sessi
 	if len(waiting) >= waitingMessages {
 		return store.AgentMessage{}, errFull
 	}
-	id, err := uuid.NewV7()
+	id, err := asked.id()
 	if err != nil {
-		return store.AgentMessage{}, fmt.Errorf("name an agent message: %w", err)
+		return store.AgentMessage{}, err
 	}
-	return s.storeMessage(ctx, store.KeepAgentMessageParams{
+	return s.storeMessage(ctx, asked.runID, store.KeepAgentMessageParams{
 		ID:          id,
 		SessionID:   session.ID,
 		RequestKey:  key,
@@ -117,7 +117,18 @@ func (s *Service) keepMessage(ctx context.Context, caller identity.Caller, sessi
 	})
 }
 
-func (s *Service) storeMessage(ctx context.Context, wanted store.KeepAgentMessageParams) (store.AgentMessage, error) {
+func (r request) id() (uuid.UUID, error) {
+	if r.runID != nil {
+		return *r.runID, nil
+	}
+	id, err := uuid.NewV7()
+	if err != nil {
+		return uuid.UUID{}, fmt.Errorf("name an agent message: %w", err)
+	}
+	return id, nil
+}
+
+func (s *Service) storeMessage(ctx context.Context, runID *uuid.UUID, wanted store.KeepAgentMessageParams) (store.AgentMessage, error) {
 	var message store.AgentMessage
 	err := pgx.BeginFunc(ctx, s.database, func(tx pgx.Tx) error {
 		queries := s.queries.WithTx(tx)
@@ -135,7 +146,7 @@ func (s *Service) storeMessage(ctx context.Context, wanted store.KeepAgentMessag
 			return fmt.Errorf("take an agent session from the archive: %w", err)
 		}
 		message = kept
-		return nil
+		return s.noteScheduled(ctx, queries, runID, wanted.SessionID, resultWaiting)
 	})
 	return message, err
 }
@@ -270,6 +281,9 @@ func (s *Service) giveUp(ctx context.Context, session store.AgentSession, messag
 	if settled == 0 {
 		return nil
 	}
+	if err := s.settleScheduled(ctx, message.ID, resultFailed); err != nil {
+		return err
+	}
 	body := "Not delivered, because " + reason
 	if message.Body != "" {
 		body += ":\n" + message.Body
@@ -308,6 +322,9 @@ func (s *Service) takeBack(ctx context.Context, sessionID, messageID uuid.UUID) 
 	if _, err := s.queries.SettleAgentMessage(ctx, store.SettleAgentMessageParams{ID: messageID, Status: messageDropped}); err != nil {
 		return fmt.Errorf("take back an agent message: %w", err)
 	}
+	if err := s.settleScheduled(ctx, messageID, resultDropped); err != nil {
+		return err
+	}
 	s.announceMessages(sessionID)
 	s.expectDeliveries()
 	return nil
@@ -338,6 +355,9 @@ func (s *Service) deliver(ctx context.Context) {
 	for {
 		if err := s.deliverAll(ctx); err != nil && !errors.Is(err, context.Canceled) {
 			s.logger.Error("deliver waiting agent messages", "error", err)
+		}
+		if err := s.launchLate(ctx); err != nil && !errors.Is(err, context.Canceled) {
+			s.logger.Error("start the agents that wait for their computer", "error", err)
 		}
 		if err := s.goOn(ctx); err != nil && !errors.Is(err, context.Canceled) {
 			s.logger.Error("let interrupted agents go on", "error", err)

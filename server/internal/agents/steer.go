@@ -43,6 +43,7 @@ type request struct {
 	afterTurn   bool
 	planning    bool
 	worktree    *nodelink.AgentWorktreeWish
+	runID       *uuid.UUID
 }
 
 type order struct {
@@ -55,6 +56,8 @@ type order struct {
 
 	attachments []uuid.UUID
 	planFirst   bool
+	begunBy     string
+	runID       *uuid.UUID
 }
 
 func (s *Service) start(ctx context.Context, order order) ([]store.AgentSession, error) {
@@ -126,6 +129,7 @@ func (s *Service) create(ctx context.Context, order order, policies []string) ([
 				Attachments:    order.attachments,
 				Plan:           plan,
 				WorktreeFrom:   storable(target.WorktreeFrom),
+				BegunBy:        order.begunBy,
 			})
 			if errors.Is(err, pgx.ErrNoRows) {
 				return errRepeated
@@ -134,6 +138,9 @@ func (s *Service) create(ctx context.Context, order order, policies []string) ([
 				return fmt.Errorf("store an agent session: %w", err)
 			}
 			if err := s.attach(ctx, queries, id, order.attachments); err != nil {
+				return err
+			}
+			if err := s.noteScheduled(ctx, queries, order.runID, id, resultWorking); err != nil {
 				return err
 			}
 			sessions = append(sessions, session)
@@ -237,7 +244,7 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 		Worktree:       asked.worktree,
 	})
 	if err != nil {
-		if mayHaveStarted(err) {
+		if mayHaveStarted(err) && !isUnlaunched(session) {
 			s.stopRun(ctx, session)
 		}
 		return session, err

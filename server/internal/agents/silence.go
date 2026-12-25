@@ -72,7 +72,7 @@ type silence struct {
 
 func (p *presences) silenceOf(session store.AgentSession, now time.Time) (silence, bool) {
 	node := p.of(session.NodeID)
-	if isHeld(session, now) {
+	if isHeld(session, now) || isUnlaunched(session) {
 		return silence{}, false
 	}
 	if !node.linked {
