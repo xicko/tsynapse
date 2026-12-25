@@ -46,24 +46,38 @@ type FoldProps = RevealProps & { readonly openAtFirst: boolean; readonly duratio
 
 const InsideMoves = createContext<() => void>(() => undefined);
 
+function afterTwoFrames(then: () => void): () => void {
+  let frame = requestAnimationFrame(() => {
+    frame = requestAnimationFrame(then);
+  });
+  return () => cancelAnimationFrame(frame);
+}
+
 function useFollowing(duration: number, onSettled: () => void) {
   const tellAround = use(InsideMoves);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const cancel = useRef<() => void>(undefined);
+  const isMoving = useRef(false);
   const [following, setFollowing] = useState(false);
 
-  useEffect(() => () => clearTimeout(timer.current), []);
+  useEffect(() => () => cancel.current?.(), []);
 
   const follow = useCallback(() => {
     tellAround();
-    clearTimeout(timer.current);
+    cancel.current?.();
+    isMoving.current = true;
     setFollowing(true);
-    timer.current = setTimeout(() => {
+    const settle = () => {
+      isMoving.current = false;
       onSettled();
       setFollowing(false);
+    };
+    const timer = setTimeout(() => {
+      cancel.current = afterTwoFrames(settle);
     }, duration + twoFrames);
+    cancel.current = () => clearTimeout(timer);
   }, [tellAround, duration, onSettled]);
 
-  return { following, follow, tellAround };
+  return { following, isMoving, follow, tellAround };
 }
 
 type FoldHeightOptions = {
@@ -78,7 +92,7 @@ function useFoldHeight({ open, openAtFirst, isFree, duration }: FoldHeightOption
   const [free, setFree] = useState(isFree);
   const [measured, setMeasured] = useState<number>();
   const settle = useCallback(() => setMeasured(last.current), []);
-  const { following, follow, tellAround } = useFollowing(duration, settle);
+  const { following, isMoving, follow, tellAround } = useFollowing(duration, settle);
 
   useLayoutEffect(() => {
     if (!open) tellAround();
@@ -96,7 +110,7 @@ function useFoldHeight({ open, openAtFirst, isFree, duration }: FoldHeightOption
   const measure = ({ nativeEvent }: LayoutChangeEvent) => {
     const { height } = nativeEvent.layout;
     last.current = height;
-    if (free || following) return;
+    if (free || isMoving.current) return;
     if (measured === undefined ? !openAtFirst : measured !== height) tellAround();
     setMeasured(height);
   };

@@ -76,26 +76,55 @@ test('a frame with a height does not limit how high its content is measured', ()
   expect(frameNow()).toMatchObject({ height: 40, overflow: 'scroll' });
 });
 
-test('a frame follows what moves inside it, and has a height of its own again afterwards', () => {
+const outer = () => {
+  const [frame] = screen.UNSAFE_getAllByProps({ 'aria-hidden': false });
+  return StyleSheet.flatten([frame?.props['style'] as ViewStyle | undefined])?.height;
+};
+
+const measureOuter = (height: number) =>
+  fireEvent(screen.getByText('Switch').parent?.parent ?? screen.root, 'layout', {
+    nativeEvent: { layout: { x: 0, y: 0, width: 100, height } },
+  });
+
+function moveInside() {
   renderThemed(
     <SmoothHeight>
       <Note openAtFirst={false} />
     </SmoothHeight>,
   );
-  const outer = () => {
-    const [frame] = screen.UNSAFE_getAllByProps({ 'aria-hidden': false });
-    return StyleSheet.flatten([frame?.props['style'] as ViewStyle | undefined])?.height;
-  };
-  const measureOuter = (height: number) =>
-    fireEvent(screen.getByText('Switch').parent?.parent ?? screen.root, 'layout', {
-      nativeEvent: { layout: { x: 0, y: 0, width: 100, height } },
-    });
   measureOuter(20);
   expect(outer()).toBe(20);
   press();
   measured(40);
   expect(outer()).toBeUndefined();
+}
+
+test('a frame follows what moves inside it, and has a height of its own again afterwards', () => {
+  moveInside();
   measureOuter(60);
   act(() => jest.advanceTimersByTime(1_000));
+  expect(outer()).toBe(60);
+});
+
+test('a frame that is drawn late does not fall back to the height from before', () => {
+  const drawn: FrameRequestCallback[] = [];
+  const draw = jest.spyOn(globalThis, 'requestAnimationFrame');
+  draw.mockImplementation((callback) => drawn.push(callback));
+  moveInside();
+  act(() => jest.advanceTimersByTime(1_000));
+  expect(outer()).toBeUndefined();
+  act(() => drawn.shift()?.(0));
+  measureOuter(60);
+  act(() => drawn.shift()?.(16));
+  expect(outer()).toBe(60);
+  draw.mockRestore();
+});
+
+test('a height that comes right after the end of a movement still counts', () => {
+  moveInside();
+  act(() => {
+    jest.advanceTimersByTime(1_000);
+    measureOuter(60);
+  });
   expect(outer()).toBe(60);
 });
