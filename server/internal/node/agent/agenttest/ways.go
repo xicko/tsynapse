@@ -25,6 +25,8 @@ type claudeAsked struct {
 	tool  string
 	useID string
 	input json.RawMessage
+
+	helper, kind string
 }
 
 func requestThrough(actor actor, ways string) {

@@ -150,7 +150,11 @@ func (c *codexConversation) follows(itemID string, isOpen bool) {
 		return
 	}
 	delete(c.open, itemID)
+	c.tellsBehind()
+}
+
+func (c *codexConversation) tellsBehind() {
 	if c.turnID == "" {
-		c.behind.tell(len(c.open), c.run.report)
+		c.behind.tell(len(c.open)+c.helpers.atWork(), c.run.report)
 	}
 }

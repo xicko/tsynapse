@@ -110,6 +110,8 @@ func perform(actor actor, script string) {
 			steer(actor, verb, rest)
 		case "tasks":
 			listTasks(actor, json.RawMessage(rest))
+		case "delegate":
+			delegate(actor)
 		case "switch", "helper":
 			replace(actor, verb, rest)
 		case "think", "write", "print", "clock", "abandon":

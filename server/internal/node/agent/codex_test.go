@@ -19,6 +19,8 @@ type codexBench struct {
 	asked  chan string
 	answer chan nodelink.AgentDecision
 
+	helpers chan string
+
 	mutex   sync.Mutex
 	written []string
 	read    int
@@ -26,9 +28,17 @@ type codexBench struct {
 
 func converseWithCodex(t *testing.T, settings run) *codexBench {
 	t.Helper()
-	b := &codexBench{t: t, report: &notedReport{}, asked: make(chan string, 10), answer: make(chan nodelink.AgentDecision, 10)}
+	b := &codexBench{t: t, report: &notedReport{}, asked: make(chan string, 10), answer: make(chan nodelink.AgentDecision, 10), helpers: make(chan string, 10)}
 	settings.report, settings.live = b.report, b.report
 	settings.decide = func(ctx context.Context, asked asking) nodelink.AgentDecision {
+		helper := ""
+		if asked.helper != nil {
+			helper = asked.helper.Description
+		}
+		select {
+		case b.helpers <- helper:
+		default:
+		}
 		b.asked <- asked.tool + "|" + asked.summary
 		select {
 		case decision := <-b.answer:

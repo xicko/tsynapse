@@ -36,38 +36,53 @@ type codexFile struct {
 	Diff string          `json:"diff"`
 }
 
-func (c *codexConversation) itemStarted(encoded json.RawMessage) {
+func (c *codexConversation) itemStarted(encoded json.RawMessage, helper string) {
 	var item codexItem
 	if json.Unmarshal(encoded, &item) != nil {
 		return
 	}
-	report := c.run.report
+	begins := func(used step, arguments string) {
+		used.helper = helper
+		c.run.report.tool(used, clipped(arguments, used.limit()))
+	}
 	switch item.Type {
 	case "commandExecution":
-		c.follows(item.ID, true)
-		report.tool(c.run.codexCommandStep(item), clipped(render(filled(field{"command", item.Command}, field{"folder", item.Folder})), outputLimit))
+		c.follows(item.ID, helper == "")
+		begins(c.run.codexCommandStep(item), render(filled(field{"command", item.Command}, field{"folder", item.Folder})))
 	case "fileChange":
 		changes := codexChanges(item.Changes)
 		c.mutex.Lock()
 		c.changes[item.ID] = changes
 		c.mutex.Unlock()
-		report.tool(c.run.codexChangeStep(item), clipped(changes, outputLimit))
+		begins(c.run.codexChangeStep(item), changes)
 	case "mcpToolCall", "dynamicToolCall":
-		report.tool(c.run.codexToolStep(item), clipped(render(fieldsOf(item.Arguments)), outputLimit))
+		begins(c.run.codexToolStep(item), render(fieldsOf(item.Arguments)))
 	case "webSearch":
-		report.tool(codexSearchStep(item), clipped(render(filled(field{"query", item.Query})), outputLimit))
+		begins(codexSearchStep(item), render(filled(field{"query", item.Query})))
 	}
 }
 
-func (c *codexConversation) itemCompleted(encoded json.RawMessage) {
+func (c *codexConversation) itemCompleted(encoded json.RawMessage, helper string) {
 	var item codexItem
 	if json.Unmarshal(encoded, &item) != nil {
 		return
 	}
 	report := c.run.report
+	ends := func(used step, done stepResult) {
+		used.helper = helper
+		report.result(used, done)
+	}
 	failed := item.Status != "completed"
 	switch item.Type {
+	case "collabAgentToolCall":
+		c.helpers.teams(encoded, helper)
+	case "subAgentActivity":
+		c.helpers.acts(encoded, helper)
 	case "agentMessage", "plan":
+		if helper != "" {
+			c.helpers.says(helper, item.Text)
+			return
+		}
 		report.message(item.Text)
 	case "commandExecution":
 		c.follows(item.ID, false)
@@ -75,7 +90,7 @@ func (c *codexConversation) itemCompleted(encoded json.RawMessage) {
 		if item.ExitCode != nil && *item.ExitCode != 0 {
 			output = strings.TrimRight(output, "\n") + fmt.Sprintf("\nexit code %d", *item.ExitCode)
 		}
-		report.result(c.run.codexCommandStep(item), stepResult{output: orStatus(output, item.Status), failed: failed})
+		ends(c.run.codexCommandStep(item), stepResult{output: orStatus(output, item.Status), failed: failed})
 	case "fileChange":
 		c.mutex.Lock()
 		delete(c.changes, item.ID)
@@ -84,17 +99,19 @@ func (c *codexConversation) itemCompleted(encoded json.RawMessage) {
 		if !failed {
 			done.changes = c.run.codexFileChanges(item.Changes)
 		}
-		report.result(c.run.codexChangeStep(item), done)
+		ends(c.run.codexChangeStep(item), done)
 	case "mcpToolCall", "dynamicToolCall":
 		output := string(item.Result)
 		if item.Error != nil {
 			output = item.Error.Message
 		}
-		report.result(c.run.codexToolStep(item), stepResult{output: orStatus(output, item.Status), failed: failed})
+		ends(c.run.codexToolStep(item), stepResult{output: orStatus(output, item.Status), failed: failed})
 	case "webSearch":
-		report.result(codexSearchStep(item), stepResult{})
+		ends(codexSearchStep(item), stepResult{})
 	case "contextCompaction":
-		report.shortened()
+		if helper == "" {
+			report.shortened()
+		}
 	}
 }
 
@@ -142,6 +159,7 @@ var codexRoutine = []string{
 }
 
 type codexRequest struct {
+	ThreadID  string `json:"threadId"`
 	Kind      string `json:"kind"`
 	ItemID    string `json:"itemId"`
 	Command   string `json:"command"`
@@ -164,7 +182,11 @@ func (c *codexConversation) request(message codexMessage) {
 			return
 		}
 		tool, fields := c.describe(message.Method, request)
-		c.consult(message.ID, codexAsking(tool, request, fields, codexExtras(message.Params)))
+		asked := codexAsking(tool, request, fields, codexExtras(message.Params))
+		if helper, _ := c.sourceOf(request.ThreadID); helper != "" {
+			asked.helper = c.helpers.asking(helper)
+		}
+		c.consult(message.ID, asked)
 	case codexQuestion:
 		c.inquires(message)
 	case "item/permissions/requestApproval":

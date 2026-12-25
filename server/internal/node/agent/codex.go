@@ -6,11 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"path/filepath"
-	"strings"
 	"sync"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/version"
@@ -64,37 +60,6 @@ func (codex) launch(run run) (launch, error) {
 	}, nil
 }
 
-func codexDistrust(directory string) (string, error) {
-	if !utf8.ValidString(directory) {
-		return "", errors.New("the name of the folder is not valid text")
-	}
-	var folders []string
-	for folder := filepath.Clean(directory); ; folder = filepath.Dir(folder) {
-		folders = append(folders, tomlText(folder)+`={trust_level="untrusted"}`)
-		if folder == filepath.Dir(folder) {
-			return "projects={" + strings.Join(folders, ",") + "}", nil
-		}
-	}
-}
-
-func tomlText(text string) string {
-	var quoted strings.Builder
-	quoted.WriteByte('"')
-	for _, character := range text {
-		switch {
-		case character == '"' || character == '\\':
-			quoted.WriteByte('\\')
-			quoted.WriteRune(character)
-		case unicode.IsControl(character):
-			fmt.Fprintf(&quoted, `\u%04X`, character)
-		default:
-			quoted.WriteRune(character)
-		}
-	}
-	quoted.WriteByte('"')
-	return quoted.String()
-}
-
 func (codex) converse(run run, write func(message any) error) conversation {
 	talk := &codexConversation{
 		run:      run,
@@ -105,6 +70,7 @@ func (codex) converse(run run, write func(message any) error) conversation {
 		open:     map[string]bool{},
 		steering: true,
 		drafts:   codexDrafts{live: run.live},
+		helpers:  newCodexHelpers(run.report),
 		chosen:   run.choices(),
 	}
 	talk.mutex.Lock()
@@ -123,6 +89,8 @@ type codexConversation struct {
 	run    run
 	write  func(message any) error
 	drafts codexDrafts
+
+	helpers *codexHelpers
 
 	mutex    sync.Mutex
 	last     int
@@ -362,7 +330,7 @@ func (c *codexConversation) complete(turn codexTurn) {
 func (c *codexConversation) rest() {
 	if c.turnID == "" && !c.busy && len(c.queue) == 0 && c.plan.withdraw == nil {
 		c.stopping = false
-		c.behind.tell(len(c.open), c.run.report)
+		c.tellsBehind()
 		c.run.report.idle()
 	}
 }
@@ -416,19 +384,26 @@ func (c *codexConversation) notice(message codexMessage) {
 	if json.Unmarshal(message.Params, &params) != nil {
 		return
 	}
+	helper, isKnown := c.sourceOf(params.ThreadID)
+	switch message.Method {
+	case "item/started", "item/completed", "error":
+		if !isKnown {
+			return
+		}
+	}
 	switch message.Method {
 	case "item/started":
-		c.itemStarted(params.Item)
+		c.itemStarted(params.Item, helper)
 		if c.isOwnTurn(params.ThreadID) {
 			c.drafts.begin(params.Item)
 		}
 		return
 	case "item/completed":
-		c.run.lands(c.drafts.take(params.Item), func() { c.itemCompleted(params.Item) })
+		c.run.lands(c.drafts.take(params.Item), func() { c.itemCompleted(params.Item, helper) })
 		c.notePlan(params.ThreadID, params.Item)
 		return
 	case "error":
-		if !params.WillRetry && params.Error.Message != "" {
+		if !params.WillRetry && params.Error.Message != "" && helper == "" {
 			c.run.report.problem(params.Error.Message)
 		}
 		return
@@ -444,10 +419,16 @@ func (c *codexConversation) notice(message codexMessage) {
 		c.warns(message.Params)
 		return
 	}
+	own := helper == ""
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
-	own := params.ThreadID == "" || params.ThreadID == c.threadID
 	switch {
+	case message.Method == "turn/started" && !own:
+		c.helpers.goesOn(helper)
+		c.tellsBehind()
+	case message.Method == "turn/completed" && !own:
+		c.helpers.completes(helper, params.Turn)
+		c.tellsBehind()
 	case message.Method == "turn/started" && own:
 		c.running = params.Turn.ID
 		c.compacted()

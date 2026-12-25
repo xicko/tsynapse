@@ -328,14 +328,18 @@ func (c *fakeClaude) askHook(ctx context.Context, hook claudeHook, asked claudeA
 	failed := claudeVerdict{Behavior: "deny", Message: "the hook failed"}
 	folder, err := os.Getwd()
 	must(err)
-	body, err := json.Marshal(map[string]any{
+	sent := map[string]any{
 		"session_id":      c.sessionID,
 		"cwd":             folder,
 		"permission_mode": "default",
 		"hook_event_name": "PermissionRequest",
 		"tool_name":       asked.tool,
 		"tool_input":      asked.input,
-	})
+	}
+	if asked.helper != "" {
+		sent["agent_id"], sent["agent_type"] = asked.helper, asked.kind
+	}
+	body, err := json.Marshal(sent)
 	must(err)
 	request, err := http.NewRequestWithContext(ctx, http.MethodPost, hook.URL, bytes.NewReader(body))
 	must(err)
