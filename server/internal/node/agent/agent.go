@@ -383,7 +383,7 @@ func (e *Executor) start(ctx context.Context, body json.RawMessage, _ *nodelink.
 	}
 	if opened != nil {
 		opened.attachments, opened.limits, opened.limit = e.attachments, e.limits, e.limit
-		opened.setPaused(e.limit.isPaused())
+		e.limit.tell(opened)
 		opened.skills = e.giveSkills(ctx, provider, request.SkillsOff)
 		opened.withoutAuto = e.withoutAuto(ctx, provider, program, request.ApprovalPolicy)
 		if err := opened.open(provider, program, request, directory, attached); err != nil {

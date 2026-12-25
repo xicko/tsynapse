@@ -181,6 +181,12 @@ func (k *limitKeeper) isPaused() bool {
 	return k.percent == throttle.Paused
 }
 
+func (k *limitKeeper) tell(opened *session) {
+	k.mutex.Lock()
+	defer k.mutex.Unlock()
+	opened.setPaused(k.percent == throttle.Paused)
+}
+
 func (k *limitKeeper) enter(ctx context.Context, directory, sessionID string, process int) *throttle.Place {
 	if k == nil || !k.isOn {
 		return nil
