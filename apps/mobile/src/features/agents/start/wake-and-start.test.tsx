@@ -128,6 +128,27 @@ test('a task that is changed meanwhile does not start by itself, and stays', asy
   expect(started()[0]?.prompt).toBe(`${prompt}, please`);
 });
 
+test('a second press between the computer and its agent does not start twice', async () => {
+  lastTime({ desk: onDesk });
+  await openStart();
+  await wakeAndStart();
+  turnOn([]);
+  tell();
+  expect(await screen.findByText(/^desk is on\. Waiting for tsyn there\./)).toBeOnTheScreen();
+  fireEvent(field(), 'keyPress', {
+    nativeEvent: { key: 'Enter', metaKey: true },
+    preventDefault: jest.fn(),
+  });
+  fireEvent.press(button('Waking desk…'));
+  await agents.wait(1_000);
+  expect(started()).toHaveLength(0);
+  turnOn();
+  tell();
+  await waitFor(() => expect(started()).toHaveLength(1));
+  await agents.wait(5_000);
+  expect(started()).toHaveLength(1);
+});
+
 test('several computers start together, once the last one is there', async () => {
   lastTime({ desk: onDesk, laptop: { provider: 'codex', directories: ['/code'], model: '' } });
   await openStart();

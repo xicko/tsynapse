@@ -112,7 +112,7 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
     asked: [text, settings.policy, wantsPlan, attachments.ids],
     here,
     hindrance: noPlan && `Plan first: ${noPlan}`,
-    go: () => submit(),
+    go: () => launch(),
   });
   const choices = stillPossible(settings.choices, options, waking.ids);
   const targets = targetsOf(choices);
@@ -133,24 +133,7 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
         : withoutChoice(before.choices, nodeId),
     }));
 
-  const choosePolicy = (chosen: ApprovalPolicy | undefined) =>
-    setSettings(({ planFirst = false, choices: before }) => ({
-      ...(chosen ? { policy: chosen } : {}),
-      planFirst,
-      choices: before,
-    }));
-
-  const planFirst = wantsPlan && canPlanFirst(allowed, options);
-  const how = {
-    ...(policy ? { approvalPolicy: policy } : {}),
-    ...(planFirst ? { planFirst } : {}),
-  };
-  const rememberIt = () =>
-    remember(hubUrl, { ...policyToRemember(policy, standing), planFirst: wantsPlan, choices });
-
-  const submit = () => {
-    setTried(true);
-    if (promptError || targetError || !attachments.isUploaded || start.isPending) return;
+  const launch = () => {
     if (waking.needed) {
       waking.begin();
       return;
@@ -177,15 +160,11 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
     );
   };
 
-  const planIt = useStartLater({
-    agent: { text, ...how },
-    targets,
-    hasFiles: !attachments.isEmpty,
-    onPlanned: () => {
-      forgetIfStill(text);
-      rememberIt();
-    },
-  });
+  const submit = () => {
+    setTried(true);
+    const isBusy = start.isPending || waking.waiting;
+    if (!promptError && !targetError && attachments.isUploaded && !isBusy) launch();
+  };
 
   const tryAgain = (failed: readonly AgentSession[]) => {
     if (start.variables) setText(start.variables.start.prompt);
