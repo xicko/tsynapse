@@ -13,7 +13,12 @@ type WakeOfferProps = {
   readonly computer: Pick<FileTarget, 'id' | 'connected'> | undefined;
   readonly inGap: '$2' | '$4';
   readonly then: string;
-  readonly send?: { readonly about: string; readonly ready: boolean; readonly go: () => void };
+  readonly send?: {
+    readonly about: string;
+    readonly sent: boolean;
+    readonly ready: boolean;
+    readonly go: () => void;
+  };
 };
 
 export function WakeOffer({ computer, inGap, then, send }: WakeOfferProps) {
@@ -24,7 +29,7 @@ export function WakeOffer({ computer, inGap, then, send }: WakeOfferProps) {
     computers: device ? [device.id] : [],
     isReady: () => isThere && send?.ready !== false,
     about: `${computer?.id} ${send?.about}`,
-    here: true,
+    here: !send?.sent,
     then,
     ...(send ? { go: send.go } : {}),
   });

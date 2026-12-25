@@ -98,6 +98,7 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
   const engine = useTransferEngine();
   const chosen = useChosenFiles(payload?.files ?? []);
   const [keepSeconds, setKeepSeconds] = useState(usualKeepSeconds);
+  const [sent, setSent] = useState(false);
   const { files, opening } = chosen;
   const { targets, target, choice, firstId, choose } = useChosenTarget(payload?.targetId);
   const straight = goesStraight(target);
@@ -108,6 +109,7 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
   const ready = files.length > 0 && choice !== undefined && !opening && !roomProblem;
 
   const upload = () => {
+    setSent(true);
     chosen.send();
     rememberTarget(hubUrl, target);
     void SheetManager.hide(sheetId);
@@ -147,7 +149,7 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
                     ? 'Then the files go there by themselves.'
                     : 'Then the file goes there by itself.'
                 }
-                send={{ about: JSON.stringify([keepSeconds, files]), ready, go: upload }}
+                send={{ about: JSON.stringify([keepSeconds, files]), sent, ready, go: upload }}
               />
               <KeepFor
                 label={keepQuestion(target, waiting)}

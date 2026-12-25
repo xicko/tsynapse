@@ -2,6 +2,7 @@ import type { Node } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import * as picker from 'expo-document-picker';
 import type { DocumentPickerResult } from 'expo-document-picker';
+import { SheetManager } from 'react-native-actions-sheet';
 
 import { installFakeHub, problem } from '@/testing/fake-hub';
 import { createDevice } from '@/testing/device-fixture';
@@ -10,6 +11,7 @@ import { renderWithHub } from '@/testing/render-with-hub';
 
 import { FilesScreen } from './files-screen';
 import { rememberTarget } from './last-target';
+import * as sending from './send-files';
 import { contentOf } from './testing/content';
 import { resetFileSystem } from './testing/engine-harness';
 import { FakeComputer } from './testing/fake-computer';
@@ -293,6 +295,25 @@ test('wakes a computer that is off and sends once it is there', async () => {
   expect(await screen.findByText('Arrived on attic. It went straight there.')).toBeOnTheScreen();
   expect(hub.countOf('post', '/upload-introductions')).toBe(1);
   expect(hub.countOf('post', '/devices/{deviceId}/wake')).toBe(1);
+});
+
+test('"Send" during the wait sends once, also when the computer comes right after it', async () => {
+  answerDevices();
+  hub.respond('post', '/devices/{deviceId}/wake', () => new Response(null, { status: 202 }));
+  await openWith('film.mp4');
+  await screen.findByLabelText('Send to');
+  await hub.connect();
+  choose('attic');
+  press('Wake attic and send');
+  await screen.findByRole('button', { name: 'Waking attic…' });
+  const sends = jest.spyOn(sending, 'sendFiles');
+  answerDevices({ online: true });
+  hub.answer('get', '/nodes', { items: [nodeOf('desk'), nodeOf('attic'), nodeOf('phone')] });
+  jest.spyOn(SheetManager, 'hide').mockResolvedValueOnce(undefined);
+  press('Send');
+  hub.publish({ type: 'node.updated', data: { nodeId: 'attic' } });
+  await act(() => jest.advanceTimersByTimeAsync(5_000));
+  expect(sends).toHaveBeenCalledTimes(1);
 });
 
 test('nothing goes while more files are being chosen, and a closed chooser lets it go on', async () => {
