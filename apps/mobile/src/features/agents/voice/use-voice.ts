@@ -21,6 +21,7 @@ export function useVoice(draftName: string) {
   const note = useRecordingStore(({ notes }) => notes[draft]);
   useFocusEffect(useCallback(() => () => void interrupt(draft, 'away'), [draft]));
   return {
+    draft,
     recording: isShown(recording) ? recording : undefined,
     doing,
     note,

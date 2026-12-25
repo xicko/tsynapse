@@ -9,11 +9,18 @@ export type Microphone = {
   readonly stop: () => Promise<void>;
 };
 
+export type Listening = {
+  readonly ended: Promise<'settled' | 'cut'>;
+  readonly settle: () => void;
+  readonly abort: () => void;
+};
+
 export type VoiceEngine = {
   readonly readiness: () => Promise<Readiness>;
   readonly getEnglish: () => Promise<'ready' | 'later'>;
   readonly askForMicrophone: () => Promise<MicrophoneAnswer>;
   readonly record: (name: string, onBroken: () => void) => Promise<Microphone>;
+  readonly listen: (onWords: (words: string, areSettled: boolean) => void) => Listening;
   readonly recognize: (name: string, signal: AbortSignal) => Promise<string>;
   readonly keepAwake: (during: 'recording' | 'recognizing', awake: boolean) => void;
   readonly names: () => readonly string[];

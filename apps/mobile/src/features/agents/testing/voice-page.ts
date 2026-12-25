@@ -4,6 +4,7 @@ import { AppState, Platform } from 'react-native';
 import { storage } from '@/storage/storage';
 import { installFakeAppState } from '@/testing/fake-app-state';
 
+import { useLiveStore } from '../voice/live-store';
 import { savedRecordings, useRecordingStore } from '../voice/recording-store';
 
 import { installFakeAgents } from './fake-agents';
@@ -68,6 +69,7 @@ export function installVoicePage() {
     await agents.wait(0);
     for (const [key, value] of kept) storage.set(key, value);
     useRecordingStore.setState({ byDraft: savedRecordings(), doing: {}, notes: {} });
+    useLiveStore.setState(useLiveStore.getInitialState(), true);
   };
 
   return {

@@ -5,9 +5,9 @@ import {
 import { Platform } from 'react-native';
 
 import { RecognitionError } from './recognition-error';
-import { bitsPerSecond, fileOf } from './recording-files';
+import { bitsPerSecond, fileOf, removeEmptySounds } from './recording-files';
 import { openSession } from './session';
-import type { Readiness, Trouble } from './types';
+import type { Listening, Readiness, Trouble } from './types';
 
 const english = 'en-US';
 const firstWithSegments = 33;
@@ -15,6 +15,7 @@ const answersWithin = 3_000;
 const pcm16 = 2;
 const leastMillisPerSecond = 80;
 const patience = 30_000;
+const settlesWithin = 1_500;
 
 const spoken = {
   lang: english,
@@ -98,4 +99,21 @@ export async function recognize(name: string, signal: AbortSignal): Promise<stri
   const isEarly = performance.now() - startedAt < seconds * leastMillisPerSecond;
   if (isEarly) throw new RecognitionError('cut');
   return text;
+}
+
+export function listen(onWords: (words: string, areSettled: boolean) => void): Listening {
+  const session = openSession({ ...spoken, interimResults: true, continuous: true }, onWords);
+  let limit: ReturnType<typeof setTimeout> | undefined;
+  return {
+    ended: session.ended.then((failure) => {
+      clearTimeout(limit);
+      removeEmptySounds();
+      return failure === undefined || troubleOf(failure) === 'wordless' ? 'settled' : 'cut';
+    }),
+    settle: () => {
+      session.stop();
+      limit = setTimeout(session.abort, settlesWithin);
+    },
+    abort: session.abort,
+  };
 }

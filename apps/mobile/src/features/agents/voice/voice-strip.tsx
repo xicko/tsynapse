@@ -6,11 +6,13 @@ import { Spinner, Text, View, XStack, YStack } from 'tamagui';
 import { GivingWay } from '@/components/giving-way';
 
 import { LevelMeter } from './level-meter';
+import { useLiveStore } from './live-store';
+import { LiveWords } from './live-words';
 import type { Note, Reason, Recording } from './recording-store';
 import { offersVoice, type Voice } from './use-voice';
 
 const deaf =
-  'Nothing is heard. A call or another app may be using the microphone, or it is switched off for this phone.';
+  'Nothing is heard. A call or another app may have the microphone, or it is switched off.';
 
 const reasons: Record<Reason, string> = {
   away: 'Paused, because this page was not in front. What you said is still here.',
@@ -50,29 +52,23 @@ function Words({ children }: { readonly children: ReactNode }) {
 
 function RecordingPart({ voice }: { readonly voice: Voice }) {
   const { doing, recording, finish, cancel } = voice;
-  const now =
-    doing?.name === 'recording'
-      ? doing
-      : { seconds: Math.floor((recording?.millis ?? 0) / 1_000), isDeaf: false };
   const isOff = doing?.name !== 'recording';
+  const seconds = isOff ? Math.floor((recording?.millis ?? 0) / 1_000) : doing.seconds;
   return (
-    <YStack gap="$2" role="group" aria-label="Recording">
-      <XStack items="center" gap="$2" minH={44}>
-        <Text role="timer" minW={44} fontVariant={['tabular-nums']} color="$color">
-          {clock(now.seconds)}
-        </Text>
-        <View flex={1}>
-          <LevelMeter />
-        </View>
-        <Button aria-label="Cancel the recording" disabled={isOff} onPress={cancel}>
-          Cancel
-        </Button>
-        <Button aria-label="Stop the recording" disabled={isOff} onPress={finish}>
-          Stop
-        </Button>
-      </XStack>
-      <FieldNote hint={now.isDeaf ? deaf : undefined} />
-    </YStack>
+    <XStack items="center" gap="$2" minH={44} role="group" aria-label="Recording">
+      <Text role="timer" minW={44} fontVariant={['tabular-nums']} color="$color">
+        {clock(seconds)}
+      </Text>
+      <View flex={1}>
+        <LevelMeter />
+      </View>
+      <Button aria-label="Cancel the recording" disabled={isOff} onPress={cancel}>
+        Cancel
+      </Button>
+      <Button aria-label="Stop the recording" disabled={isOff} onPress={finish}>
+        Stop
+      </Button>
+    </XStack>
   );
 }
 
@@ -87,6 +83,26 @@ function RecognizingPart({ voice }: { readonly voice: Voice }) {
         Cancel
       </Button>
     </XStack>
+  );
+}
+
+type SpeakingPartProps = { readonly voice: Voice; readonly hasRoomForWords: boolean };
+
+function SpeakingPart({ voice, hasRoomForWords }: SpeakingPartProps) {
+  const { doing, draft } = voice;
+  const isRecording = doing?.name !== 'recognizing';
+  const trouble = doing?.name === 'recording' && doing.isDeaf ? deaf : undefined;
+  return (
+    <YStack gap={hasRoomForWords ? '$1' : '$2'}>
+      <Swap at={isRecording ? 'recording' : 'recognizing'}>
+        {isRecording ? <RecordingPart voice={voice} /> : <RecognizingPart voice={voice} />}
+      </Swap>
+      {hasRoomForWords ? (
+        <LiveWords draft={draft} isRecording={isRecording} trouble={trouble} />
+      ) : (
+        <FieldNote hint={trouble} />
+      )}
+    </YStack>
   );
 }
 
@@ -139,21 +155,22 @@ function NotePart({ voice, note }: { readonly voice: Voice; readonly note: Note 
   );
 }
 
-function partOf(voice: Voice): { readonly at: string; readonly part: ReactNode } | undefined {
+type Shown = { readonly at: string; readonly part: ReactNode };
+
+function partOf(voice: Voice, hasRoomForWords: boolean): Shown | undefined {
   const { doing, note, recording } = voice;
   if (note) return { at: note, part: <NotePart voice={voice} note={note} /> };
   if (!recording || (doing?.name === 'starting' && doing.isNew)) return undefined;
-  if (doing && doing.name !== 'recognizing') {
-    return { at: 'recording', part: <RecordingPart voice={voice} /> };
-  }
   if (doing) {
-    return { at: 'recognizing', part: <RecognizingPart voice={voice} /> };
+    const part = <SpeakingPart voice={voice} hasRoomForWords={hasRoomForWords} />;
+    return { at: 'speaking', part };
   }
   return { at: 'kept', part: <KeptPart voice={voice} recording={recording} /> };
 }
 
 function VoiceStrip({ voice }: { readonly voice: Voice }) {
-  const shown = partOf(voice);
+  const hasRoomForWords = useLiveStore(({ byDraft }) => voice.draft in byDraft);
+  const shown = partOf(voice, hasRoomForWords);
   return (
     <Reveal open={shown !== undefined} follows>
       {shown ? (
