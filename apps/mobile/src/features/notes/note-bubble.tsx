@@ -94,7 +94,7 @@ export function NoteBubble({
         ) : null}
       </XStack>
       {long ? (
-        <Button look="ghost" aria-expanded={open} onPress={() => setOpen(!open)}>
+        <Button look="outline" aria-expanded={open} onPress={() => setOpen(!open)}>
           {open ? 'Show less' : 'Show all'}
         </Button>
       ) : null}

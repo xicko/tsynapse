@@ -84,7 +84,7 @@ function ChooseButtons({ opening, small, onPress, onFolder }: ChooseButtonsProps
           {opening ? 'Opening…' : small ? 'Choose more files' : hint}
         </Button>
         {onFolder ? (
-          <Button look="ghost" icon={<FolderUp color="$textMuted" />} onPress={onFolder}>
+          <Button look="outline" icon={<FolderUp color="$textMuted" />} onPress={onFolder}>
             Choose a folder
           </Button>
         ) : null}

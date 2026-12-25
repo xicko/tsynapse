@@ -54,7 +54,7 @@ function Entries({ id, sessionId, entries, now }: EntriesProps) {
         ),
       )}
       {left > 0 ? (
-        <Button look="ghost" self="flex-start" px="$2" color="$textMuted" onPress={takeMore}>
+        <Button look="outline" self="flex-start" m="$2" color="$textMuted" onPress={takeMore}>
           {`Show ${left.toLocaleString('en')} more`}
         </Button>
       ) : null}

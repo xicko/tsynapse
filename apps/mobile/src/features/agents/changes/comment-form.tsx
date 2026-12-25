@@ -107,9 +107,9 @@ export function CommentForm(props: CommentFormProps) {
         minH={44}
         tallest={160}
       />
-      <XStack gap="$2" justify="flex-end">
+      <XStack gap="$2" flexWrap="wrap" justify="flex-end">
         {before ? (
-          <Button look="ghost" color="$dangerText" onPress={() => onRemove(before)}>
+          <Button look="outline" color="$dangerText" onPress={() => onRemove(before)}>
             Remove
           </Button>
         ) : null}

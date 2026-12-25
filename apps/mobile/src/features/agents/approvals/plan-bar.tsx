@@ -102,9 +102,9 @@ export function PlanBar({
           </Button>
         )}
       </XStack>
-      <XStack mx="$-3">
+      <XStack>
         <Button
-          look="ghost"
+          look="outline"
           disabled={isPending}
           busy={sending?.decision === 'deny' && sending.reason === undefined}
           onPress={reject}

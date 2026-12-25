@@ -43,7 +43,7 @@ function TailscaleOff({ tailscale }: { readonly tailscale: Tailscale | null }) {
           <Button look="primary" onPress={() => connectTailscale(tailscale)}>
             Connect
           </Button>
-          <Button look="ghost" onPress={() => openScreen(tailscale.open)}>
+          <Button look="outline" onPress={() => openScreen(tailscale.open)}>
             Open Tailscale
           </Button>
         </>

@@ -12,7 +12,7 @@ export function useShownPart(blocks: readonly Block[], partsAtOnce: number) {
     [blocks, partsAtOnce, shares],
   );
   const more = isWhole ? null : (
-    <Button look="ghost" self="flex-start" onPress={takeMore}>
+    <Button look="outline" self="flex-start" onPress={takeMore}>
       Show more of the answer
     </Button>
   );

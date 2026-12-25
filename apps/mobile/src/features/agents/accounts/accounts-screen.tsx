@@ -90,7 +90,7 @@ export function AccountsScreen() {
                 <Text shrink={1} fontSize="$2" color="$textMuted" aria-live="polite">
                   {isAsking ? 'Asking your computers…' : 'Times are in your time zone.'}
                 </Text>
-                <Button look="ghost" icon={RefreshCw} disabled={isAsking} onPress={refresh}>
+                <Button look="outline" icon={RefreshCw} disabled={isAsking} onPress={refresh}>
                   Read again
                 </Button>
               </XStack>

@@ -53,7 +53,7 @@ export function TailnetSection(props: TailnetProps) {
   const [open, setOpen] = useState(false);
   return (
     <YStack gap="$3">
-      <Button look="ghost" minH={44} aria-expanded={open} onPress={() => setOpen(!open)}>
+      <Button look="outline" aria-expanded={open} onPress={() => setOpen(!open)}>
         {open ? 'Hide Tailscale facts' : 'Show Tailscale facts'}
       </Button>
       <Reveal open={open} inGap="$3">

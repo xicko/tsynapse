@@ -92,16 +92,16 @@ export function DecisionBar({
           Allow
         </Button>
       </XStack>
-      <XStack flexWrap="wrap" items="center" justify="space-between" mx="$-3">
+      <XStack flexWrap="wrap" items="center" justify="space-between" gap="$2">
         {explaining ? null : (
-          <Button look="ghost" onPress={() => setExplaining(true)}>
+          <Button look="outline" onPress={() => setExplaining(true)}>
             Deny with a reason…
           </Button>
         )}
         {approval.repeatable ? (
           <Button
             key={mayAllow ? 'allow for session' : 'allow for session later'}
-            look="ghost"
+            look="outline"
             disabled={isPending || !mayAllow}
             opacity={mayAllow ? 1 : 0.4}
             onPress={allowForSession}

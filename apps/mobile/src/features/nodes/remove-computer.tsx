@@ -42,7 +42,7 @@ export function RemoveComputer({ node }: { readonly node: Node }) {
       size="$3"
       minH={44}
       self="flex-start"
-      look="ghost"
+      look="outline"
       busy={isPending}
       aria-label={`Remove ${node.displayName}`}
       onPress={() => void remove()}

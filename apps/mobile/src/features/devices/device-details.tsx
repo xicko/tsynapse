@@ -105,7 +105,7 @@ export function DeviceDetails({ device }: DeviceProps) {
         </XStack>
         <DeviceControls device={device} />
         <Facts device={device} />
-        <Button look="ghost" aria-expanded={raw} onPress={() => setRaw(!raw)}>
+        <Button look="outline" aria-expanded={raw} onPress={() => setRaw(!raw)}>
           {raw ? 'Hide raw data' : 'Show raw data'}
         </Button>
         {raw ? <RawDevice device={device} /> : null}

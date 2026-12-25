@@ -9,7 +9,7 @@ import { newSessionText } from './prompt-text';
 
 export function SessionLink({ sessionId }: { readonly sessionId: string }) {
   return (
-    <Button look="ghost" self="flex-start" px="$2" onPress={() => openSession(sessionId)}>
+    <Button look="outline" self="flex-start" onPress={() => openSession(sessionId)}>
       Open the session
     </Button>
   );

@@ -11,13 +11,11 @@ type AnswerFooterProps = { readonly copies: string | undefined; readonly live?: 
 export function AnswerFooter({ copies, live = false }: AnswerFooterProps) {
   if (copies === undefined) return null;
   return (
-    <View height={height} mt="$-2" ml="$-2" items="flex-start">
+    <View minH={height} items="flex-start">
       {live ? null : (
         <FadeIn>
           <Button
-            look="ghost"
-            height={height}
-            px="$2"
+            look="outline"
             icon={Copy}
             color="$textMuted"
             onPress={() => void copyText(copies, 'Answer')}

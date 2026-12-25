@@ -30,7 +30,7 @@ export function CopiesQuestion() {
         <Button
           size="$3"
           minH={44}
-          look="ghost"
+          look="outline"
           busy={isPending}
           onPress={() => mutate({ copiesAsked: true })}
         >

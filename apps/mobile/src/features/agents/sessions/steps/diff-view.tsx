@@ -163,7 +163,7 @@ export function DiffView({ id, change, isOnlyOne, picking }: DiffViewProps) {
         </YStack>
       ) : null}
       {left > 0 ? (
-        <Button look="ghost" self="flex-start" px="$2" color="$textMuted" onPress={takeMore}>
+        <Button look="outline" self="flex-start" color="$textMuted" onPress={takeMore}>
           {`Show ${linesText(left)}`}
         </Button>
       ) : omitted > 0 ? (

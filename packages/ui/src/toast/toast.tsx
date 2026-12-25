@@ -58,17 +58,16 @@ function ToastCard({ title, message, tone = 'info', action }: ShownToast) {
       </Pressable>
       {action ? (
         <Button
-          look="ghost"
+          look="outline"
           px="$3"
-          my="$-2"
+          color="$accentText"
+          fontWeight="600"
           onPress={() => {
             hideToast();
             action.onPress();
           }}
         >
-          <Button.Text color="$accentText" fontWeight="600">
-            {action.label}
-          </Button.Text>
+          {action.label}
         </Button>
       ) : null}
     </XStack>

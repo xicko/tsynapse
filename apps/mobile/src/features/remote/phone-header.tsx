@@ -23,17 +23,11 @@ function shortText(connection: PhoneConnection): string {
 
 export function ChooseDevice() {
   return (
-    <Button
-      look="ghost"
-      rounded={0}
-      height={48}
-      borderBottomWidth={1}
-      borderBottomColor="$borderColor"
-      iconAfter={ChevronDown}
-      onPress={openDevices}
-    >
-      Select device
-    </Button>
+    <View items="center" px="$3" py="$2" borderBottomWidth={1} borderBottomColor="$borderColor">
+      <Button look="outline" iconAfter={ChevronDown} onPress={openDevices}>
+        Select device
+      </Button>
+    </View>
   );
 }
 

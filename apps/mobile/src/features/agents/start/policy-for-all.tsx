@@ -29,18 +29,8 @@ export function PolicyForAll({ policy, agents, settings }: PolicyForAllProps) {
             {`Every new session of ${names} starts this way${hasExceptions ? ', except on computers with a choice of their own' : ''}.`}
           </Text>
         ) : (
-          <Button
-            look="ghost"
-            height="auto"
-            minH={44}
-            px="$2"
-            justify="flex-start"
-            icon={Bookmark}
-            onPress={keep}
-          >
-            <Button.Text shrink={1} numberOfLines={2} text="left">
-              {`Use this for every new session of ${names}`}
-            </Button.Text>
+          <Button look="outline" self="flex-start" icon={Bookmark} onPress={keep}>
+            {`Use this for every new session of ${names}`}
           </Button>
         )}
       </Swap>

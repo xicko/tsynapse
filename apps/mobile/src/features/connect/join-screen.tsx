@@ -25,7 +25,7 @@ function InBrowser() {
       <Button look="primary" onPress={() => window.location.assign(link)}>
         Open in the app
       </Button>
-      <Button look="ghost" onPress={goOn}>
+      <Button look="outline" onPress={goOn}>
         Go on in the browser
       </Button>
     </EmptyState>
@@ -59,7 +59,7 @@ function Question({ hubUrl }: { readonly hubUrl: string }) {
       <Button look="primary" busy={checking} onPress={() => void connect()}>
         {checking ? 'Checking…' : 'Connect'}
       </Button>
-      <Button look="ghost" onPress={goOn}>
+      <Button look="outline" onPress={goOn}>
         {current ? 'Keep the current hub' : 'Not now'}
       </Button>
     </EmptyState>

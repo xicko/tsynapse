@@ -32,7 +32,7 @@ export function ActiveFilters({ filter, deviceName, onChange }: ActiveFiltersPro
             </Button>
           ))}
           <Button
-            look="ghost"
+            look="outline"
             px="$3"
             onPress={() => onChange({ ...noFilter, search: filter.search })}
           >

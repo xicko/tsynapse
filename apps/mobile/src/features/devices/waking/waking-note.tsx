@@ -30,7 +30,7 @@ export function WakingNote({ waking, inGap = '$2' }: WakingNoteProps) {
             </Text>
           ) : null}
           {waiting ? (
-            <Button look="ghost" px="$2" onPress={cancel}>
+            <Button look="outline" onPress={cancel}>
               Cancel
             </Button>
           ) : null}

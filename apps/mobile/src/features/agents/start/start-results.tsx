@@ -62,7 +62,7 @@ export function StartResults({ sessions, onTryAgain }: StartResultsProps) {
             {failed.length === 1 ? 'Try the failed one again' : 'Try the failed ones again'}
           </Button>
         ) : null}
-        <Button look="ghost" onPress={() => router.dismissTo('/agents')}>
+        <Button look="outline" onPress={() => router.dismissTo('/agents')}>
           All agents
         </Button>
       </PageColumn>

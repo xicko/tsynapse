@@ -67,7 +67,7 @@ export function WaitingRow({ note, endsRun, onEdit }: WaitingRowProps) {
             {`Not sent. ${problem}`}
           </Text>
           <XStack gap="$2">
-            <Button look="ghost" onPress={edit}>
+            <Button look="outline" onPress={edit}>
               Edit
             </Button>
             <Button onPress={() => tryAgain(id)}>Try again</Button>

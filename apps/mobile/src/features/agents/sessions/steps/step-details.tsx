@@ -94,7 +94,7 @@ export function StepDetails({ id, step: known, now }: StepDetailsProps) {
           <Text role="alert" flex={1} fontSize="$1" color="$dangerText">
             Could not load the rest.
           </Text>
-          <Button look="ghost" onPress={retry}>
+          <Button look="outline" onPress={retry}>
             Try again
           </Button>
         </XStack>

@@ -107,7 +107,7 @@ function MoreOptions({ choice, onChange, agent, listed, onAdd }: MoreOptionsProp
   const efforts = effortsFor(agent, model);
   if (!open) {
     return (
-      <Button look="ghost" self="flex-start" px="$2" icon={Plus} onPress={() => setOpen(true)}>
+      <Button look="outline" self="flex-start" icon={Plus} onPress={() => setOpen(true)}>
         {efforts.length > 0 ? 'Another folder, model or effort' : 'Another folder or model'}
       </Button>
     );

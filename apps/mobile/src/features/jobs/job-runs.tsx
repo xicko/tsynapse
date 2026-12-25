@@ -2,7 +2,7 @@ import type { JobRun } from '@tsynapse/api';
 import { FadeIn, GroupPart, Reveal, StaleNotice } from '@tsynapse/ui';
 import type { ReactElement } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
-import { Spinner, Text, XStack, YStack } from 'tamagui';
+import { Spinner, Text, View, XStack, YStack } from 'tamagui';
 
 import { columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
 import { loadMore } from '@/queries/load-more';
@@ -36,7 +36,11 @@ function RunRow({ run, now }: { readonly run: JobRun; readonly now: number }) {
         {runTime(run, now)}
       </Text>
       {run.message ? <Text select="text">{run.message}</Text> : null}
-      {run.sessionId ? <SessionLink sessionId={run.sessionId} /> : null}
+      {run.sessionId ? (
+        <View pt="$1">
+          <SessionLink sessionId={run.sessionId} />
+        </View>
+      ) : null}
     </YStack>
   );
 }

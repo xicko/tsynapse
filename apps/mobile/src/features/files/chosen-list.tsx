@@ -61,7 +61,7 @@ export function ChosenList({ files, onRemove }: ChosenListProps) {
         </FileRow>
       ))}
       {hidden > 0 ? (
-        <Button look="ghost" onPress={() => setAll(true)}>
+        <Button look="outline" onPress={() => setAll(true)}>
           {`Show ${hidden} more`}
         </Button>
       ) : null}

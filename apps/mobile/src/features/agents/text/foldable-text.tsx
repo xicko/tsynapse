@@ -38,9 +38,8 @@ export function FoldableText({ id, children, kind, ...props }: FoldableTextProps
       {isFoldable ? <SmoothHeight>{text}</SmoothHeight> : text}
       {isFoldable ? (
         <Button
-          look="ghost"
-          px="$2"
-          ml="$-2"
+          look="outline"
+          mt="$2"
           color="$textMuted"
           aria-expanded={unfolded}
           onPress={() => toggle(id)}

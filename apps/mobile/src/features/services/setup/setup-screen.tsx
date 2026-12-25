@@ -55,7 +55,7 @@ function Steps({ services, state, onChanged }: StepsProps) {
             onChanged={onChanged}
           />
         ))}
-        <Button look={isDone ? 'primary' : 'ghost'} onPress={goOn}>
+        <Button look={isDone ? 'primary' : 'outline'} onPress={goOn}>
           {isDone ? 'Start' : 'Not now'}
         </Button>
       </PageColumn>

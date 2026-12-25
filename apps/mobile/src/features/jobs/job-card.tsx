@@ -78,7 +78,7 @@ export function JobCard({ job, now, onDelete }: JobCardProps) {
       <LastRun job={job} now={now} />
       <XStack justify="flex-end" flexWrap="wrap" gap="$2" mt="$2">
         <Button
-          look="ghost"
+          look="outline"
           px="$3"
           aria-label={`Delete ${job.name}`}
           busy={deleting}
@@ -86,7 +86,7 @@ export function JobCard({ job, now, onDelete }: JobCardProps) {
         >
           Delete
         </Button>
-        <Button look="ghost" px="$3" aria-label={`Edit ${job.name}`} onPress={() => editJob(job)}>
+        <Button look="outline" px="$3" aria-label={`Edit ${job.name}`} onPress={() => editJob(job)}>
           Edit
         </Button>
         {canRun(job) ? (
