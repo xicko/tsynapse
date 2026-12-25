@@ -828,7 +828,16 @@ A project is what the owner works on, wherever that happens. The list of agents 
 - **`worker`** is a session that the manager started, or that the owner gave to it. It is not in the list, but on the page of the project. It stays a worker for as long as it exists, unless the owner changes it.
 - **No role** has every other conversation that the owner started in the project. It is on the page of the project, too.
 
-`GET /agent-projects` lists the projects with their manager, what it said last, how many requests wait, and for each computer how many agents work there. `GET /agent-sessions?projectId=` has all sessions of one. `PATCH /agent-projects/{projectId}` changes the name, hides the project and chooses the manager, `POST /agent-projects/{projectId}/merge` puts it into another one, and `projectId` and `role` of `PATCH /agent-sessions/{sessionId}` move a session.
+**The API.** `GET /agent-projects` lists the projects, pinned ones first and then by the newest change, and `hidden=true` the hidden ones. A project has its manager, what that said last, how many requests wait, how many workers and other conversations it has and how many of them work, and for each computer its folders and how many agents work there. `GET /agent-sessions?projectId=` has all sessions of one.
+
+| Request | What it changes |
+| --- | --- |
+| `PATCH /agent-projects/{projectId}` | the name, hidden or not, pinned or not (that is its manager), and `managerId` |
+| `POST /agent-projects/{projectId}/merge` | puts the project into another one, which keeps its name and its manager |
+| `PATCH /agent-sessions/{sessionId}` | `projectId` moves the session, `role` makes it the manager, a worker or neither |
+| `POST /agent-sessions` with `asManager` | the new session leads the project, also when its manager still works |
+
+All changes of the arrangement run one after another in one transaction, so a project never has two managers. Afterwards the hub publishes `agent.project.updated` for each project that changed.
 
 **Sessions from before** get their place when the hub starts, first by their path. When a computer connects, the hub asks it for the folders that it has not told yet, and corrects the place. Nobody has to do anything.
 
@@ -836,7 +845,9 @@ A project is what the owner works on, wherever that happens. The list of agents 
 
 - **An older node** does not know `agent.places`. The hub then reads its list of repositories (`agent.folders`) and takes the repository around a folder, without an address. The project of such a computer is therefore on its own until the node is updated, and is joined then.
 - **An older app** knows no roles and shows all sessions in one list, as before.
-- **An older hub** answers 404, and the app shows the sessions as before.
+- **An older hub** answers 404, and the app shows a card for each session as before.
+
+**In the app** the code is in `features/agents/projects`. A tap on the card opens the manager, and a tap on the line with the computers opens the page of the project with its workers. A request of a worker is on the list, on that page and in the conversation of the manager. A worker that rests is no news, because its manager looks at it. `ProjectUsage` in the card shows what the project takes and draws nothing without numbers.
 
 ### The tools of a manager
 

@@ -299,6 +299,7 @@ An agent runs with the rights of the user who runs the node. `agent` works only 
 
 - When the hub no longer trusts a node with `agent`, the node stops its agents, because nobody could stop or answer them. It keeps the events that the hub does not have yet and sends them once it is trusted again.
 - An agent starts only inside those folders. The path is checked after its symlinks are resolved. This limits where an agent starts, not what an allowed command can reach.
+- **Which repository a folder belongs to** is asked only of a trusted node and only for folders inside those. The node leaves the login, the port and everything after a `?` out of the address of the remote before it sends it, so a token in it stays on the computer. The address groups sessions into [projects](architecture.md#projects) and gives nobody a right: a session keeps its folder, its policy and its computer wherever it is moved.
 - Nothing turns permission checks off. An unknown policy is refused, and no request can choose a mode that skips them. `auto` is the policy that allows most. In it the program of the agent decides, not tsynapse: the node gives no yes that the owner did not give.
 
 | Policy      | Claude Code                                                                                                      | Codex                                                                                           |
