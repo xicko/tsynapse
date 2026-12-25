@@ -5,6 +5,7 @@ import { chmod, copyFile, readdir, readFile, rename, rm } from 'node:fs/promises
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
+import { findJava } from '../../scripts/java.mjs';
 import { root, run } from './run.mjs';
 import { refuseReadable, writeSecret } from './signing.mjs';
 import { minutesSince2026 } from './versions.mjs';
@@ -14,7 +15,6 @@ const alias = 'tsynapse';
 const passwordVariable = 'TSYN_ANDROID_KEYSTORE_PASSWORD';
 const fileName = 'tsynapse-android-arm64.apk';
 const buildTools = ['apksigner', 'aapt2'];
-const oldestJava = 17;
 const withoutIt = '--without-android leaves the app out';
 const mobile = join(root, 'apps', 'mobile');
 const generated = join(mobile, 'android');
@@ -41,32 +41,23 @@ export async function findBuildTool(sdk, name) {
   return newest;
 }
 
-function javaProgram(name) {
-  return process.env.JAVA_HOME ? join(process.env.JAVA_HOME, 'bin', name) : name;
-}
-
-export async function checkAndroidTools(sdk, java = javaProgram('java')) {
+export async function checkAndroidTools(sdk, java = findJava()) {
   for (const tool of buildTools) await findBuildTool(sdk, tool);
-  const { stderr, error } = spawnSync(java, ['-version'], { encoding: 'utf8' });
-  const [, version] = /version "(\d+)/.exec(stderr ?? '') ?? [];
-  if (error || Number(version ?? 0) < oldestJava) {
-    const found = version ? `this is Java ${version}` : 'there is no Java here';
-    throw new Error(
-      `the Android app needs Java ${oldestJava} or newer, and ${found}. ${withoutIt}`,
-    );
-  }
+  if (!java.home) throw new Error(`the Android app: ${java.problem}. ${withoutIt}`);
+  return java.home;
 }
 
 function keytool(options, environment) {
-  const program = javaProgram('keytool');
-  const { status, stdout, stderr, error } = spawnSync(program, options, {
+  const { home, problem } = findJava();
+  if (!home) throw new Error(`there is no key for the Android app: ${problem}. ${withoutIt}`);
+  const { status, stdout, stderr, error } = spawnSync(join(home, 'bin', 'keytool'), options, {
     env: { ...process.env, ...environment },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   if (error || status !== 0) {
     const reason = error?.message ?? `${stdout}${stderr}`.trim();
     throw new Error(
-      `keytool does not work, so there is no key for the Android app: ${reason}\nInstall Java ${oldestJava} or newer. ${withoutIt}`,
+      `keytool does not work, so there is no key for the Android app: ${reason}. ${withoutIt}`,
     );
   }
   return stdout;
@@ -114,12 +105,13 @@ async function createKeystore(path, password) {
   await rename(unfinished, path);
 }
 
-export async function buildAndroid({ sdk, key, version, builtAt, folder }) {
+export async function buildAndroid({ sdk, java, key, version, builtAt, folder }) {
   const versionCode = minutesSince2026(builtAt);
   console.log(`build ${fileName}`);
   const environment = {
     ...key.environment,
     ANDROID_HOME: sdk,
+    JAVA_HOME: java,
     CI: '1',
     NODE_ENV: 'production',
     TSYN_ANDROID_VERSION_CODE: String(versionCode),

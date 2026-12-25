@@ -20,7 +20,7 @@ It takes a few minutes and prints the path of one file, `deploy/dist/tsynapse-<v
 | `android.keystore`, `android-password` | the Android app |
 | `desktop.key`, `desktop.key.pub` | the desktop app |
 
-**The Android app is in the release** when the Android SDK is on this computer, in its usual place or in `ANDROID_HOME`, together with Java 17 or newer. That build takes several minutes and several GB of disk until it is done. `--without-android` leaves it out. Push messages work only when `apps/mobile/google-services.json` is there during the build.
+**The Android app is in the release** when the Android SDK is on this computer, in its usual place or in `ANDROID_HOME`, together with a JDK of Java 17 or newer, which the build finds by itself. That build takes several minutes and several GB of disk until it is done. `--without-android` leaves it out. Push messages work only when `apps/mobile/google-services.json` is there during the build.
 
 **The desktop app is in the release** with `pnpm release --desktop`. It needs [Rust](https://rustup.rs).
 

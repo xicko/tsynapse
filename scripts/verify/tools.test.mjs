@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -76,17 +76,19 @@ test('Java has to be there, to answer and to be new enough', async (t) => {
   const missing = (environment) => findMissing(['java'], { PATH: '', ...environment });
   const java = (name, source) => {
     program(join(home, name, 'bin'), 'java', source);
+    program(join(home, name, 'bin'), 'javac');
     return { JAVA_HOME: join(home, name) };
   };
-  assert.match((await missing({}))[0], /Java 17 is not installed/);
-  assert.match((await missing({ JAVA_HOME: '/nowhere' }))[0], /Java 17 is not installed/);
+  assert.match((await missing({ JAVA_HOME: '/nowhere' }))[0], /Java 17 .* no Java in \/nowhere/);
   const old = java('old', `echo 'openjdk version "11.0.2" 2019-01-15' >&2`);
-  assert.match((await missing(old))[0], /Java 17 or newer is needed, .* is 11$/);
+  assert.match((await missing(old))[0], /Java 17 or newer is needed, .* is Java 11/);
   const broken = java('broken', 'exit 1');
-  assert.match((await missing(broken))[0], /is not usable$/);
+  assert.match((await missing(broken))[0], /is not usable/);
   const recent = java('recent', `echo 'openjdk version "17.0.17" 2025-10-21' >&2`);
   assert.deepEqual(await missing(recent), []);
-  assert.deepEqual(await missing({ PATH: join(home, 'recent/bin') }), []);
+  const found = checkEnvironment({ PATH: join(home, 'recent/bin') }, home);
+  assert.equal(found.JAVA_HOME, realpathSync(recent.JAVA_HOME));
+  assert.deepEqual(await missing(found), []);
 });
 
 test('the Android SDK is found in its usual place or in ANDROID_HOME', async (t) => {

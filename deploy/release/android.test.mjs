@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
 import {
   chmodSync,
   mkdirSync,
@@ -13,11 +12,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
+import { findJava } from '../../scripts/java.mjs';
 import { androidKey, checkAndroidTools, checkApk, findBuildTool, findSdk } from './android.mjs';
 import { planApps, summaryOf } from './apps.mjs';
 import { desktopVersion, minutesSince2026 } from './versions.mjs';
 
-const hasJava = spawnSync('keytool', ['-help']).status === 0;
+const hasJava = Boolean(findJava().home);
 const certificate = 'c'.repeat(64);
 
 function folderFor(t) {
@@ -72,17 +72,10 @@ test('the newest build tools check the app', async (t) => {
 
 test('a build of the Android app that would fail at the end does not begin', async (t) => {
   const sdk = sdkThatSays(t, { signers: '', badging: '' });
-  const javaThatSays = (text) => {
-    const path = join(folderFor(t), 'java');
-    writeFileSync(path, `#!/bin/sh\necho '${text}' >&2\n`, { mode: 0o755 });
-    return path;
-  };
-  await checkAndroidTools(sdk, javaThatSays('openjdk version "17.0.10" 2026-01-20'));
-  await checkAndroidTools(sdk, javaThatSays('openjdk version "21" 2025-09-16'));
-  const old = javaThatSays('java version "1.8.0_401"');
-  await assert.rejects(checkAndroidTools(sdk, old), /Java 17 or newer, and this is Java 1\./);
-  await assert.rejects(checkAndroidTools(sdk, '/no/java'), /there is no Java here/);
-  await assert.rejects(checkAndroidTools(folderFor(t), old), /has no apksigner/);
+  assert.equal(await checkAndroidTools(sdk, { home: '/java' }), '/java');
+  const without = checkAndroidTools(sdk, { problem: 'there is none' });
+  await assert.rejects(without, /there is none\. --without-android/);
+  await assert.rejects(checkAndroidTools(folderFor(t), { home: '/java' }), /has no apksigner/);
 });
 
 test(

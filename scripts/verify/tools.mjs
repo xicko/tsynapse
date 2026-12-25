@@ -1,11 +1,11 @@
-import { execFile } from 'node:child_process';
 import { accessSync, constants, existsSync } from 'node:fs';
 import { connect } from 'node:net';
 import { homedir } from 'node:os';
 import { delimiter, join } from 'node:path';
 
+import { findJava } from '../java.mjs';
+
 const database = 'postgres://127.0.0.1:54820';
-const oldestJava = 17;
 const patience = 5_000;
 
 const dropped = /^(TSYN_|TURBO_|FORCE_COLOR$)/;
@@ -38,7 +38,14 @@ export function checkEnvironment(given, home = homedir()) {
     .map((folder) => join(home, folder))
     .find((folder) => existsSync(folder));
   const android = given.ANDROID_HOME || sdk;
-  return { ...environment, ...settings, PATH: path, ...(android && { ANDROID_HOME: android }) };
+  const { home: java } = findJava({ ...environment, PATH: path });
+  return {
+    ...environment,
+    ...settings,
+    PATH: path,
+    ...(android && { ANDROID_HOME: android }),
+    ...(java && { JAVA_HOME: java }),
+  };
 }
 
 function isProgram(path) {
@@ -57,21 +64,8 @@ function findProgram(name, environment) {
     .find(isProgram);
 }
 
-async function missingJava(environment) {
-  const program = environment.JAVA_HOME
-    ? join(environment.JAVA_HOME, 'bin/java')
-    : findProgram('java', environment);
-  if (!program || !isProgram(program)) {
-    return `Java ${oldestJava} is not installed, or JAVA_HOME does not lead to it`;
-  }
-  const answer = await new Promise((resolve) => {
-    execFile(program, ['-version'], { env: environment, timeout: patience }, (error, out, text) =>
-      resolve(error ? '' : text),
-    );
-  });
-  const [, version] = /version "(\d+)/.exec(answer) ?? [];
-  if (Number(version) >= oldestJava) return undefined;
-  return `Java ${oldestJava} or newer is needed, ${program} is ${version ?? 'not usable'}`;
+function missingJava(environment) {
+  return findJava(environment).problem;
 }
 
 function missingAndroid({ ANDROID_HOME: sdk }) {

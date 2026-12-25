@@ -49,14 +49,14 @@ async function planAndroid({ own, unsigned, withoutAndroid }) {
       ],
     };
   }
-  await checkAndroidTools(sdk);
+  const java = await checkAndroidTools(sdk);
   const summary = ['Android app: in the release, phones that have it from a release follow'];
   if (!hasPushMessages()) {
     summary.push(
       'Android app: without push messages, because apps/mobile/google-services.json is missing',
     );
   }
-  return { sdk, key: await androidKey(own), summary };
+  return { sdk, java, key: await androidKey(own), summary };
 }
 
 async function planDesktop({ own, unsigned, wanted }) {
@@ -76,8 +76,8 @@ async function planTargets(own, { ready, missing, buildsForMacs }) {
 
 export async function buildApps(plan, { version, builtAt, folder }) {
   const apps = [];
-  const { sdk, key } = plan.android;
-  if (sdk) apps.push(await buildAndroid({ sdk, key, version, builtAt, folder }));
+  const { sdk, java, key } = plan.android;
+  if (sdk) apps.push(await buildAndroid({ sdk, java, key, version, builtAt, folder }));
   for (const target of plan.desktop.targets ?? []) {
     const options = { target, key: plan.desktop.key, version, builtAt, folder };
     apps.push(...(await buildDesktop(options)));
