@@ -77,9 +77,7 @@ export function ComputerLimit({ name, nodeId, held }: ComputerLimitProps) {
       </Text>
       <Reveal open={!isAutomatic} inGap="$2">
         <Button
-          look="ghost"
-          height={44}
-          px={0}
+          look="outline"
           self="flex-start"
           aria-label={`Back to automatic for ${name}`}
           onPress={() => choose({})}
