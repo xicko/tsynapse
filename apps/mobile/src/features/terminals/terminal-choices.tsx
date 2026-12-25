@@ -1,4 +1,4 @@
-import type { Terminal, TmuxSession } from '@tsynapse/api';
+import type { Terminal } from '@tsynapse/api';
 import { EmptyState, Section } from '@tsynapse/ui';
 import { View, YStack } from 'tamagui';
 
@@ -10,6 +10,7 @@ import { usePlaceName } from './places';
 import { StartRow } from './start-row';
 import { TerminalRow } from './terminal-row';
 import { TmuxList } from './tmux/tmux-list';
+import type { SeenTmuxSession } from './tmux/tmux-queries';
 
 export type TerminalTitles = Readonly<Record<string, string>>;
 
@@ -18,13 +19,13 @@ type TerminalChoicesProps = {
   readonly titles: TerminalTitles;
   readonly activeId?: string | undefined;
   readonly openingOn?: string | undefined;
-  readonly tmuxSessions: readonly TmuxSession[];
+  readonly tmuxSessions: readonly SeenTmuxSession[];
   readonly openingTmux?: string | undefined;
   readonly onShow: (terminalId: string) => void;
   readonly onClosed: (terminalId: string) => void;
   readonly onOpen: (nodeId: string) => void;
   readonly onChooseFolder: (nodeId: string) => void;
-  readonly onOpenTmux: (session: TmuxSession) => void;
+  readonly onOpenTmux: (session: SeenTmuxSession) => void;
 };
 
 export function TerminalChoices({

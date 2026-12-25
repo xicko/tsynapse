@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import { desk, createTerminal } from '@/features/terminals/testing/open-terminals';
 import { tmuxSession, tmuxWindow } from '@/features/terminals/testing/tmux-session';
@@ -94,6 +94,16 @@ test('a terminal that shows the session in another way does not hinder a new one
   const app = await agents.open('/agents');
   fireEvent.press(await screen.findByRole('button', { name: card }));
   await waitFor(() => expect(app.getPathnameWithParams()).toBe('/terminal?id=attached'));
+});
+
+test('an agent on a computer that does not answer stays and says so', async () => {
+  agents.known.nodes.push(computer(desk.id));
+  await agents.open('/agents');
+  expect(await screen.findByRole('button', { name: card })).toBeOnTheScreen();
+  hub.answer('get', '/tmux-sessions', { items: [], complete: false, silentNodeIds: [desk.id] });
+  await act(() => jest.advanceTimersByTimeAsync(15_000));
+  expect(await screen.findByText('not answering')).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: card })).toBeOnTheScreen();
 });
 
 test('without tmux the page is as it was', async () => {

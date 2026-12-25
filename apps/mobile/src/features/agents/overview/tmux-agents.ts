@@ -1,12 +1,12 @@
 import type { TmuxSession } from '@tsynapse/api';
 
-import { useTmuxSessions } from '@/features/terminals/tmux/tmux-queries';
+import { useTmuxSessions, type SeenTmuxSession } from '@/features/terminals/tmux/tmux-queries';
 
 type Window = TmuxSession['windows'][number];
 
 export type TmuxAgent = {
   readonly key: string;
-  readonly session: TmuxSession;
+  readonly session: SeenTmuxSession;
   readonly windowId: Window['id'];
   readonly agent: Window['agents'][number];
 };

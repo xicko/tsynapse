@@ -78,6 +78,26 @@ describe('the list', () => {
     expect(hub.countOf('get', '/tmux-sessions')).toBe(1);
   });
 
+  test('keeps the sessions of a computer that does not answer until it answers again', async () => {
+    await openTerminalTab(hub);
+    expect(await screen.findByText('In tmux on desk')).toBeOnTheScreen();
+    hub.answer('get', '/tmux-sessions', { items: [], complete: false, silentNodeIds: [desk.id] });
+    await act(() => jest.advanceTimersByTimeAsync(30_000));
+    expect(screen.getByText('In tmux on desk · not answering')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: row })).toBeOnTheScreen();
+    hub.answer('get', '/tmux-sessions', { items: [], complete: true });
+    await act(() => jest.advanceTimersByTimeAsync(15_000));
+    await waitFor(() => expect(screen.queryByRole('button', { name: row })).not.toBeOnTheScreen());
+  });
+
+  test('an older hub that does not name the silent computer is believed', async () => {
+    await openTerminalTab(hub);
+    expect(await screen.findByRole('button', { name: row })).toBeOnTheScreen();
+    hub.answer('get', '/tmux-sessions', { items: [], complete: false });
+    await act(() => jest.advanceTimersByTimeAsync(15_000));
+    await waitFor(() => expect(screen.queryByRole('button', { name: row })).not.toBeOnTheScreen());
+  });
+
   test('a session that a terminal shows is listed once, as that terminal', async () => {
     answerTerminals(hub, [attached()]);
     await openTerminalTab(hub);

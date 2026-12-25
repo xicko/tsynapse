@@ -1,7 +1,7 @@
 import { Badge } from '@tsynapse/ui';
 import { Text, XStack } from 'tamagui';
 
-import { agentTitle, sessionTitle } from '@/features/terminals/tmux/tmux-text';
+import { agentTitle, notAnswering, sessionTitle } from '@/features/terminals/tmux/tmux-text';
 import { useOpenTmux } from '@/features/terminals/tmux/use-open-tmux';
 import { openOnTab } from '@/navigation/places';
 import { shortTime } from '@/time/format-time';
@@ -25,7 +25,7 @@ export function TmuxAgentCard({ item, computer, now }: TmuxAgentCardProps) {
   const place = [computer, agent.directory ? folderName(agent.directory) : '', provider]
     .filter(Boolean)
     .join(' · ');
-  const when = shortTime(session.activeAt, now);
+  const when = session.isSilent ? notAnswering : shortTime(session.activeAt, now);
   const name = `tmux ${sessionTitle(session)}`;
 
   const show = async () => {

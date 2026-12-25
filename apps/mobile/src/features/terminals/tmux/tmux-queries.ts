@@ -1,4 +1,4 @@
-import { ApiError, type TerminalList, type TmuxSession } from '@tsynapse/api';
+import { ApiError, type TerminalList, type TmuxSession, type TmuxSessionList } from '@tsynapse/api';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
@@ -10,15 +10,26 @@ import { useSingleMutation } from '@/queries/use-single-mutation';
 import { terminalKeys } from '../keys';
 import { withTerminal } from '../with-terminal';
 
+import { withLastSeen } from './last-seen';
+
 const lookEvery = 15_000;
 const wouldResize = 'urn:tsynapse:terminals:would-resize';
 
-export function useTmuxSessions(watched: boolean): readonly TmuxSession[] {
+export type SeenTmuxSession = TmuxSession & { readonly isSilent: boolean };
+
+const seenIn = ({ items, silentNodeIds = [] }: TmuxSessionList): readonly SeenTmuxSession[] =>
+  items.map((session) => ({ ...session, isSilent: silentNodeIds.includes(session.nodeId) }));
+
+export function useTmuxSessions(watched: boolean): readonly SeenTmuxSession[] {
   const { api } = useHub();
+  const queryClient = useQueryClient();
   const { data } = useQuery({
     queryKey: terminalKeys.tmux,
-    queryFn: ({ signal }) => unwrap(api.GET('/tmux-sessions', { signal })),
-    select: ({ items }) => items,
+    queryFn: async ({ signal }) => {
+      const answer = await unwrap(api.GET('/tmux-sessions', { signal }));
+      return withLastSeen(answer, queryClient.getQueryData<TmuxSessionList>(terminalKeys.tmux));
+    },
+    select: seenIn,
     enabled: watched,
     refetchInterval: ({ state }) => !isMissing(state.error) && lookEvery,
   });

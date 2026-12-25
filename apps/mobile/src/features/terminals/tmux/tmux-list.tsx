@@ -1,17 +1,19 @@
-import type { TmuxSession } from '@tsynapse/api';
 import { Reveal } from '@tsynapse/ui';
 import { Text, YStack } from 'tamagui';
 
+import type { SeenTmuxSession } from './tmux-queries';
 import { TmuxRow } from './tmux-row';
+import { notAnswering } from './tmux-text';
 
 type TmuxListProps = {
-  readonly sessions: readonly TmuxSession[];
+  readonly sessions: readonly SeenTmuxSession[];
   readonly computer: string;
   readonly openingId: string | undefined;
-  readonly onOpen: (session: TmuxSession) => void;
+  readonly onOpen: (session: SeenTmuxSession) => void;
 };
 
 export function TmuxList({ sessions, computer, openingId, onOpen }: TmuxListProps) {
+  const isSilent = sessions.some((session) => session.isSilent);
   return (
     <Reveal open={sessions.length > 0} follows>
       <YStack
@@ -24,7 +26,7 @@ export function TmuxList({ sessions, computer, openingId, onOpen }: TmuxListProp
         borderColor="$borderColor"
       >
         <Text role="heading" fontSize="$2" fontWeight="600" color="$textMuted">
-          {`In tmux on ${computer}`}
+          {[`In tmux on ${computer}`, isSilent ? notAnswering : ''].filter(Boolean).join(' · ')}
         </Text>
         {sessions.map((session) => (
           <TmuxRow
