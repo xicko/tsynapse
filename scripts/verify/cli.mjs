@@ -25,7 +25,7 @@ function readOptions() {
   }
 }
 
-export async function main({ folder, plan, port }) {
+export async function main({ folder, plan, ports, buildPort }) {
   process.exitCode = 1;
   const { all, base, gentle, quick } = readOptions();
   const interrupted = new AbortController();
@@ -46,8 +46,8 @@ export async function main({ folder, plan, port }) {
     base,
     all,
     quick,
-    port,
-    capacity: gentle ? gentleCapacity() : capacityOf(),
+    ...(ports && { ports, buildPort }),
+    capacity: gentle || quick ? gentleCapacity() : capacityOf(),
     stages: plan({ base, platform: process.platform }),
     signal: interrupted.signal,
     write: (text) => process.stdout.write(text),

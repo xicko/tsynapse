@@ -1,4 +1,5 @@
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -35,13 +36,12 @@ export function allEnd(processes) {
   return eventually(`${processes} end`, () => !processes.some(isRunning));
 }
 
-export function freePort() {
-  return new Promise((resolve) => {
-    const server = createServer().listen(0, '127.0.0.1', () => {
-      const { port } = server.address();
-      server.close(() => resolve(port));
-    });
-  });
+export async function freePorts(count) {
+  const servers = Array.from({ length: count }, () => createServer().listen(0, '127.0.0.1'));
+  await Promise.all(servers.map((server) => once(server, 'listening')));
+  const ports = servers.map((server) => server.address().port);
+  await Promise.all(servers.map((server) => new Promise((resolve) => server.close(resolve))));
+  return ports;
 }
 
 export function newFolder(t) {
@@ -81,11 +81,11 @@ export async function newProject(t) {
   commit('README.md', 'A project\n');
   git('push', '--quiet', 'origin', 'main');
 
-  const port = await freePort();
+  const [buildPort, ...ports] = await freePorts(3);
   return {
     folder,
     outside,
-    port,
+    ports,
     git,
     write,
     commit,
@@ -98,7 +98,8 @@ export async function newProject(t) {
         capacity: 4,
         environment: gitEnvironment,
         folder,
-        port,
+        ports,
+        buildPort,
         signal: new AbortController().signal,
         stages,
         write: (text) => (output += text),
@@ -110,7 +111,10 @@ export async function newProject(t) {
     start(stages, options = [], parent = process.execPath) {
       const [starter, ...before] = parent.split(' ');
       const child = spawn(starter, [...before, program, ...options], {
-        env: { ...gitEnvironment, VERIFY_FIXTURE: JSON.stringify({ folder, stages, port }) },
+        env: {
+          ...gitEnvironment,
+          VERIFY_FIXTURE: JSON.stringify({ folder, stages, ports, buildPort }),
+        },
         stdio: ['ignore', 'pipe', 'pipe'],
       });
       const run = { child, output: '' };

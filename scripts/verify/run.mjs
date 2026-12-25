@@ -9,7 +9,7 @@ import { conclude, openReport } from './report.mjs';
 import { openRepository } from './repository.mjs';
 import { capacityOf, runStage } from './schedule.mjs';
 import { checkEnvironment, findMissing } from './tools.mjs';
-import { turnPort } from './turn.mjs';
+import { buildPort, placesOf, takeTurn } from './turn.mjs';
 
 const shownFiles = 20;
 const showing = 'git update-index --no-skip-worktree --no-assume-unchanged <file>';
@@ -68,8 +68,9 @@ async function choose(stages, { select, environment, report }) {
   return chosen;
 }
 
-async function perform(options, { report, environment, guard }) {
+async function perform(options, { report, environment, guard, sayWait }) {
   const { folder, base, quick, stages, capacity, signal } = options;
+  const holder = { folder, pid: process.pid };
   const repository = openRepository(folder, environment);
   if (await isUnclean(repository, report)) return;
   await guard.ready;
@@ -84,10 +85,19 @@ async function perform(options, { report, environment, guard }) {
   const logs = join(folder, '.verify');
   await rm(logs, { recursive: true, force: true });
   await mkdir(logs);
+  const run = async (check, log) => {
+    const leave =
+      check.heavy && (await takeTurn({ ports: [options.buildPort], holder, onWait: sayWait }));
+    try {
+      return await runCommands(check, { log, folder, environment, guard, signal });
+    } finally {
+      if (leave) leave();
+    }
+  };
   const start = async (check) => {
     const began = performance.now();
     const log = join(logs, `${check.name}.log`);
-    const problem = await runCommands(check, { log, folder, environment, guard, signal });
+    const problem = await run(check, log);
     const took = performance.now() - began;
     if (problem) await report.fail(check.name, [problem], { took, log });
     else report.pass(check.name, took, await readChanceFailures(check, folder));
@@ -111,22 +121,32 @@ async function perform(options, { report, environment, guard }) {
   return tree;
 }
 
-export async function verify({ port = turnPort, capacity = capacityOf(), ...given }) {
-  const options = { environment: process.env, ...given, capacity };
+const defaults = {
+  buildPort,
+  capacity: capacityOf(),
+  environment: process.env,
+  ports: placesOf(capacityOf()),
+};
+
+export async function verify(given) {
+  const options = { ...defaults, ...given };
   const report = openReport(options.write);
+  const sayWait = ({ folder, pid }) =>
+    report.say(`waiting for the run in ${folder}, process ${pid}`);
   const environment = checkEnvironment(options.environment);
   const lost = new AbortController();
   const signal = AbortSignal.any([options.signal, lost.signal]);
   const guard = openGuard({
-    port,
+    ports: options.ports,
+    alone: !options.quick,
     folder: options.folder,
-    onWait: ({ folder, pid }) => report.say(`waiting for the run in ${folder}, process ${pid}`),
+    onWait: sayWait,
     onLost: () => lost.abort('the guard of this run ended'),
   });
   let tree;
   let problem;
   try {
-    const run = perform({ ...options, signal }, { report, environment, guard });
+    const run = perform({ ...options, signal }, { report, environment, guard, sayWait });
     tree = await Promise.race([run, interruption(signal)]);
   } catch (error) {
     problem = error.message.replaceAll(/\s+/g, ' ');

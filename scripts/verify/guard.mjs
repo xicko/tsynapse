@@ -3,12 +3,13 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 import { followGroups } from './groups.mjs';
-import { takeTurn } from './turn.mjs';
+import { takeAllTurns, takeTurn } from './turn.mjs';
 
 const program = fileURLToPath(import.meta.url);
 
-export function openGuard({ port, folder, onWait, onLost }) {
-  const child = spawn(process.execPath, [program, String(port), folder, String(process.pid)], {
+export function openGuard({ ports, alone, folder, onWait, onLost }) {
+  const order = JSON.stringify({ ports, alone, holder: { folder, pid: process.pid } });
+  const child = spawn(process.execPath, [program, order], {
     detached: true,
     stdio: ['pipe', 'pipe', 'inherit'],
   });
@@ -52,7 +53,7 @@ export function openGuard({ port, folder, onWait, onLost }) {
   };
 }
 
-async function guard([port, folder, pid]) {
+async function guard({ ports, alone, holder }) {
   const groups = new Set();
   const say = (news) => process.stdout.write(`${JSON.stringify(news)}\n`);
   const finish = async () => {
@@ -69,11 +70,8 @@ async function guard([port, folder, pid]) {
     else groups.delete(Number(group));
   });
   try {
-    await takeTurn({
-      port: Number(port),
-      holder: { folder, pid: Number(pid) },
-      onWait: (holder) => say({ waitsFor: holder }),
-    });
+    const take = alone ? takeAllTurns : takeTurn;
+    await take({ ports, holder, onWait: (other) => say({ waitsFor: other }) });
     say({ ready: true });
   } catch (error) {
     say({ failure: error.message });
@@ -81,4 +79,4 @@ async function guard([port, folder, pid]) {
   }
 }
 
-if (process.argv[1] === program) await guard(process.argv.slice(2));
+if (process.argv[1] === program) await guard(JSON.parse(process.argv[2]));

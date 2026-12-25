@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { freePort, newFolder } from './testing/project.mjs';
+import { freePorts, newFolder } from './testing/project.mjs';
 import { checkEnvironment, findMissing } from './tools.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
@@ -101,7 +101,7 @@ test('the Android SDK is found in its usual place or in ANDROID_HOME', async (t)
 });
 
 test('Postgres has to answer', async (t) => {
-  const port = await freePort();
+  const [port] = await freePorts(1);
   const environment = {
     PATH: '',
     TSYN_TEST_DATABASE_URL: `postgres://me:secret@127.0.0.1:${port}/x`,

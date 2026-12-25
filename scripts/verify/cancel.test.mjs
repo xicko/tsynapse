@@ -116,22 +116,32 @@ test('a run whose reader left stops', async (t) => {
   await allEnd(started);
 });
 
-test('two runs never work at the same time', async (t) => {
-  const project = await newProject(t);
-  const alone = project.script(
+const alone = (project) =>
+  project.script(
     'alone',
     `import { mkdirSync, rmdirSync } from 'node:fs';
      mkdirSync('${project.outside}/busy');
      await new Promise((resolve) => setTimeout(resolve, 400));
      rmdirSync('${project.outside}/busy');`,
   );
-  const stages = [install, [{ name: 'alone', commands: [alone] }]];
+
+test('two full checks never work at the same time', async (t) => {
+  const project = await newProject(t);
+  const stages = [install, [{ name: 'alone', commands: [alone(project)] }]];
   const runs = await Promise.all([1, 2, 3].map(() => project.start(stages).ended));
   for (const { code, output } of runs) assert.equal(code, 0, output);
   const waited = runs.filter(({ output }) =>
     output.includes(`waiting for the run in ${project.folder}, process `),
   );
   assert.equal(waited.length, 2);
+});
+
+test('heavy builds run one at a time', async (t) => {
+  const project = await newProject(t);
+  const commands = [alone(project)];
+  const builds = ['first', 'second'].map((name) => ({ name, commands, heavy: true }));
+  const { passes, output } = await project.verify([install, builds]);
+  assert.equal(passes, true, output);
 });
 
 test('a file that changes while a run waits for its turn stops it', async (t) => {
@@ -151,7 +161,7 @@ test('a file that changes while a run waits for its turn stops it', async (t) =>
 test('another program on the port fails the run', async (t) => {
   const project = await newProject(t);
   const other = createServer((visitor) => visitor.end('something else\n'));
-  await new Promise((resolve) => other.listen(project.port, '127.0.0.1', resolve));
+  await new Promise((resolve) => other.listen(project.ports[0], '127.0.0.1', resolve));
   t.after(() => other.close());
   const { passes, last } = await project.verify([install]);
   assert.equal(passes, false);
