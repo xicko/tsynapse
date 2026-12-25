@@ -15,6 +15,7 @@ import { ApprovalCard } from '../approvals/approval-card';
 import { useWaitingApprovals } from '../approvals/approval-queries';
 import { AttachArea } from '../attachments/attach-area';
 import { BottomBar, PageWithBar } from '../bottom-bar';
+import { SharedTask } from '../hand-over/session-hand-over';
 import { Notice } from '../notice';
 import { hasEnded } from '../overview/arrange-sessions';
 import { QueuedMessages } from '../queue/queued-messages';
@@ -73,6 +74,7 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
                     <WakeOffer computer={computer} inGap="$2" />
                   </>
                 ) : null}
+                <SharedTask session={session} />
                 <AskAgain session={session} />
                 <WaitingMessages session={session} computer={name} />
                 <QueuedMessages session={session} computer={name} away={away} />

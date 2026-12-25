@@ -10,8 +10,11 @@ import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
 
 import { effortsFor, fittingEffort } from '../efforts';
+import { choiceOf } from '../hand-over/hand-over-words';
+import { LimitChoice } from '../hand-over/session-hand-over';
 import { isInTurn } from '../live/in-turn';
-import { insteadOfAuto, providerName, type ApprovalPolicy } from '../names';
+import type { ApprovalPolicy } from '../names';
+import { useOrganizeSession } from '../organize/organize-queries';
 import { effortOf, modelOf } from '../running-model';
 import { useSession } from '../sessions/session-queries';
 import { EffortChoice } from '../start/effort-choice';
@@ -64,19 +67,23 @@ function SettingsForm({ session }: SettingsRequest) {
   const [wanted, setWanted] = useState(settingsOf(session));
   const change = useChangeSettings(session.id);
   const form = useSheetForm({ sheetId, fields: [], failed: 'Could not change the session' });
+  const organize = useOrganizeSession(session);
+  const [atLimit, setAtLimit] = useState(choiceOf(session));
   const efforts = provider ? effortsFor(provider, wanted.model) : [];
   const effort = fittingEffort(wanted.effort, efforts);
   const isLater = session.provider === 'codex' && isInTurn(session);
 
   const apply = async () => {
     const changes = changesTo(session, { ...wanted, effort });
-    if (Object.keys(changes).length === 0) {
+    const isNewChoice = atLimit !== choiceOf(session);
+    if (Object.keys(changes).length === 0 && !isNewChoice) {
       form.cancel();
       return;
     }
     if (!(await isAllowed(changes.approvalPolicy, session))) return;
     await form.save(async () => {
-      await change.mutateAsync(changes);
+      if (isNewChoice) await organize.mutateAsync({ handOver: atLimit });
+      if (Object.keys(changes).length > 0) await change.mutateAsync(changes);
       return undefined;
     });
   };
@@ -109,6 +116,7 @@ function SettingsForm({ session }: SettingsRequest) {
                 : undefined
             }
           />
+          <LimitChoice session={session} choice={atLimit} onChange={setAtLimit} />
         </YStack>
       </SheetScroll>
       <Reveal open={isLater} inGap="$4">

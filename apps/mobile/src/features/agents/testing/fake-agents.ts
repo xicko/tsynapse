@@ -2,6 +2,7 @@ import type {
   AgentApproval,
   AgentEvent,
   AgentFolderChanges,
+  AgentHandOverRule,
   AgentProviderList,
   AgentSession,
   DecideApprovalInputBody,
@@ -30,6 +31,11 @@ export const noChanges: AgentFolderChanges = {
   removed: 0,
   nested: [],
 };
+
+export const usualRules: readonly AgentHandOverRule[] = [
+  { provider: 'claude', target: 'codex', enabled: false },
+  { provider: 'codex', target: 'claude', enabled: false },
+];
 
 const start = Date.parse('2026-01-02T03:04:05Z');
 
@@ -63,6 +69,7 @@ export function installFakeAgents() {
   const hub = installFakeHub();
   let count = 0;
   const known = {
+    rules: [...usualRules],
     nodes: [] as Node[],
     providers: { items: [], problems: [] } as AgentProviderList,
     sessions: [] as AgentSession[],
@@ -171,6 +178,7 @@ export function installFakeAgents() {
   beforeEach(() => {
     count = 0;
     Object.assign(known, {
+      rules: [...usualRules],
       nodes: [computer('desk'), computer('laptop')],
       providers: {
         items: [
@@ -199,6 +207,7 @@ export function installFakeAgents() {
     });
     hub.answer('get', '/devices', { items: [] });
     hub.answer('get', '/jobs', { items: [] });
+    hub.answer('get', '/agent-hand-overs', () => ({ items: known.rules }));
     hub.answer('get', '/nodes', () => ({ items: known.nodes }));
     hub.answer('get', '/agent-providers', () => known.providers);
     hub.answer('get', '/agent-folders', { items: [], complete: false });

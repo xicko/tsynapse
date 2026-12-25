@@ -37,6 +37,8 @@ export const agentKeys = {
   waitingApprovals: ['agents', 'approvals', 'waiting'],
   approval: (approvalId: string) => ['agents', 'approvals', 'one', approvalId],
   providers: ['agents', 'providers'],
+  handOvers: ['agents', 'hand-overs'],
+  changeHandOver: (provider: string) => ['agents', 'change-hand-over', provider],
   commands: (place: readonly string[]) => ['agents', 'commands', ...place],
   files: (place: readonly string[], query: string) => ['agents', 'files', ...place, query],
   folders: (nodeId: string) => ['agents', 'folders', nodeId],

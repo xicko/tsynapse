@@ -19,6 +19,8 @@ const unanswered = { label: 'Stopped, nobody answered', color: '$warningText' } 
 
 const interrupted = { label: 'Interrupted, goes on by itself', color: '$warningText' } as const;
 
+const handedOver = { label: 'Usage limit, handed over', color: '$warningText' } as const;
+
 type SessionStateProps = {
   readonly session: AgentSession;
   readonly standstill: string | undefined;
@@ -39,6 +41,7 @@ function idleLabel({ background = 0 }: AgentSession): string {
 function stateOf({ session, standstill, now }: SessionStateProps) {
   if (standstill) return { label: standstill, color: '$textMuted' } as const;
   if (session.continues === 'restart') return interrupted;
+  if (session.continues === 'limit' && session.handOver?.waits) return handedOver;
   if (session.continues === 'limit') {
     return { label: limitLabel(session.continuesAt, now), color: '$warningText' } as const;
   }

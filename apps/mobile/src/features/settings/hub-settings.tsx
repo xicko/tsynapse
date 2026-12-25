@@ -1,6 +1,7 @@
 import { Group, Reveal, StaleNotice, SwitchRow } from '@tsynapse/ui';
 
 import { switchState } from '@/changes/switch-state';
+import { HandOverSettings } from '@/features/agents/hand-over/hand-over-settings';
 import { useProblem } from '@/queries/use-problem';
 
 import { AnswerTime } from './answer-time';
@@ -54,15 +55,7 @@ export function HubSettings() {
           />
         </Reveal>
       </Group>
-      <Reveal open={settings?.agentPolicies !== undefined} inGap="$5">
-        {settings ? (
-          <NewAgents
-            settings={settings}
-            waits={unsaved.agentPolicies !== undefined && waits}
-            onChange={save}
-          />
-        ) : null}
-      </Reveal>
+      <HandOverSettings goesOn={settings?.agentsGoOn === true} />
       <Reveal open={Boolean(settings?.agentAnswerMinutes)} inGap="$5">
         {settings?.agentAnswerMinutes ? (
           <AnswerTime

@@ -23,6 +23,7 @@ const stateTexts: Readonly<Record<string, string>> = {
 const senders: Readonly<Record<string, string>> = {
   automatic: 'Sent by the hub',
   scheduled: 'Sent at its time, as you planned',
+  hand_over: 'Sent by the hub at the usage limit',
 };
 
 function Prompt({ id, event, now }: EventProps) {
