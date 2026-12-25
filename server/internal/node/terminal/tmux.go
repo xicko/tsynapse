@@ -215,12 +215,12 @@ func (e *Executor) followTmux(kept *session) {
 	if watched == kept.shows.watched && (!watched || now.Sub(kept.shows.lookedAt) < e.limits.tmux) {
 		return
 	}
-	kept.shows.lookedAt, kept.shows.watched = now, watched
 	ctx, cancel := context.WithTimeout(context.Background(), tmuxPatience)
 	defer cancel()
 	if err := e.adjustTmux(ctx, kept, watched); err != nil {
 		e.logger.Debug("look after the size of a tmux session", "terminal", kept.id, "error", err)
 	}
+	kept.shows.lookedAt = now
 }
 
 func (e *Executor) adjustTmux(ctx context.Context, kept *session, watched bool) error {
@@ -237,6 +237,7 @@ func (e *Executor) adjustTmux(ctx context.Context, kept *session, watched bool) 
 	if err := e.tmux.SpareSize(ctx, client, !takesSize); err != nil {
 		return fmt.Errorf("adjust the size of a tmux session: %w", err)
 	}
+	kept.shows.watched = watched
 	kept.showTmux(nodelink.TmuxView{SessionID: shown.ID, Name: shown.Name, Others: others, Fits: takesSize})
 	return nil
 }

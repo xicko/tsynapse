@@ -124,6 +124,7 @@ func TestATmuxSessionIsShownAndGoesOnWithoutItsTerminal(t *testing.T) {
 				t.Fatalf("the terminal shows %+v", view)
 			}
 			opened.look(true)
+			opened.waitFor("[work]")
 			opened.enter("echo typed-$((40+2))")
 			opened.waitFor("typed-42")
 			r.waitForWidth("work:", "60")
@@ -193,6 +194,7 @@ func TestAPhoneDoesNotShrinkTheWindowAtTheDesk(t *testing.T) {
 		t.Fatalf("beside the desk the terminal shows %+v", view)
 	}
 	opened.look(true)
+	opened.waitFor("[work]")
 	opened.enter("echo typed-$((40+2))")
 	opened.waitFor("typed-42")
 	if width := r.computer.Show("work:", "#{window_width}"); width != "150" {

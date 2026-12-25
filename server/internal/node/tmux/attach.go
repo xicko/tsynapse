@@ -58,9 +58,7 @@ func (s Server) SpareSize(ctx context.Context, client Client, spares bool) error
 	if _, err := s.run(ctx, "refresh-client", "-t", client.name, "-f", flag); err != nil {
 		return fmt.Errorf("change whose size counts: %w", err)
 	}
-	if !spares {
-		tellSize(client.Process)
-	}
+	tellSize(client.Process)
 	return nil
 }
 

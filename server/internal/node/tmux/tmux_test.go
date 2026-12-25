@@ -227,6 +227,7 @@ func TestAgentsAreRecognized(t *testing.T) {
 		"gemini": {path: "/usr/bin/node", arguments: []string{"/usr/bin/node", "/usr/local/bin/gemini"}},
 		"aider":  {path: "/usr/bin/python3.12", arguments: []string{"python3", "/usr/local/bin/aider"}},
 		"omp":    {path: "/usr/bin/bun", arguments: []string{"omp"}},
+		"amp":    {path: "/usr/bin/dash", arguments: []string{"sh", "-c", "/usr/bin/amp --verbose"}},
 	} {
 		if found := agentIn(running); found != name {
 			t.Errorf("%+v is %q, want %s", running, found, name)
@@ -238,6 +239,7 @@ func TestAgentsAreRecognized(t *testing.T) {
 		{path: "/usr/bin/vim", arguments: []string{"vim", "claude"}},
 		{path: "/usr/bin/node", arguments: []string{"node", "server.js", "codex"}},
 		{path: "/usr/bin/node", arguments: []string{"node"}},
+		{path: "/bin/bash", arguments: []string{"bash", "-c", "ls claude"}},
 	} {
 		if found := agentIn(running); found != "" {
 			t.Errorf("%+v is %q, want no agent", running, found)
