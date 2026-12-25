@@ -108,7 +108,7 @@ export function AccountsScreen() {
             <PageColumn kind="text" pt="$2" pb={spaceBelow} gap="$3">
               <XStack items="center" justify="space-between" gap="$3" pl="$1">
                 <Text shrink={1} fontSize="$2" color="$textMuted" aria-live="polite">
-                  {isAsking ? 'Asking your computers…' : 'As the agents tell it. Times are yours.'}
+                  {isAsking ? 'Asking your computers…' : 'Times are in your time zone.'}
                 </Text>
                 <Button look="ghost" icon={RefreshCw} disabled={isAsking} onPress={refresh}>
                   Read again
