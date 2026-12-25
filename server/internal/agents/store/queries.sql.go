@@ -3797,7 +3797,7 @@ func (q *Queries) SaveAgentSession(ctx context.Context, arg SaveAgentSessionPara
 const seeAgentSession = `-- name: SeeAgentSession :one
 UPDATE agent_sessions SET seen_through = LEAST($1::bigint, last_sequence)
 WHERE id = $2 AND seen_through < LEAST($1::bigint, last_sequence)
-RETURNING id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, running_policy, without_auto, begun_by, hands_over, handed_from, handed_for, chain_id
+RETURNING id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, running_policy, without_auto, begun_by, hands_over, handed_from, handed_for, chain_id, helpers, helpers_revision
 `
 
 type SeeAgentSessionParams struct {
@@ -3869,6 +3869,8 @@ func (q *Queries) SeeAgentSession(ctx context.Context, arg SeeAgentSessionParams
 		&i.HandedFrom,
 		&i.HandedFor,
 		&i.ChainID,
+		&i.Helpers,
+		&i.HelpersRevision,
 	)
 	return i, err
 }
