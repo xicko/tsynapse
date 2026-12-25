@@ -23,6 +23,11 @@ const (
 	tooOld   = "this version does not tell its limits. Update it on that computer"
 )
 
+type accountFound struct {
+	nodelink.AgentAccount
+	beside []nodelink.AgentLimit
+}
+
 type accountReading struct {
 	account nodelink.AgentAccount
 	at      time.Time
@@ -98,7 +103,8 @@ func (e *Executor) accountOf(ctx context.Context, provider provider, program str
 }
 
 func (e *Executor) readAccount(ctx context.Context, provider provider, program string) accountReading {
-	account, err := provider.account(ctx, program)
+	found, err := provider.account(ctx, program)
+	account := found.AgentAccount
 	if err != nil {
 		e.logger.Warn("an agent does not tell its limits", "provider", provider.name(), "error", withoutPath(err))
 		account = nodelink.AgentAccount{State: nodelink.AgentAccountUnreadable, Problem: noAnswer}
@@ -110,13 +116,16 @@ func (e *Executor) readAccount(ctx context.Context, provider provider, program s
 	account.Name = cut(visible(account.Name), nameLimit)
 	account.Organization = cut(visible(account.Organization), nameLimit)
 	account.Plan = cut(visible(account.Plan), nameLimit)
-	account.Limits = slices.Clone(account.Limits[:min(len(account.Limits), mostLimits)])
 	for index, limit := range account.Limits {
 		account.Limits[index] = tidyLimit(limit)
 	}
 	if account.State != nodelink.AgentAccountUnreadable {
 		e.limits.replace(provider.name(), account.Limits)
 	}
+	for _, limit := range found.beside {
+		account.Limits = append(account.Limits, tidyLimit(limit))
+	}
+	account.Limits = slices.Clone(account.Limits[:min(len(account.Limits), mostLimits)])
 	return accountReading{account: account, at: time.Now().Round(0)}
 }
 

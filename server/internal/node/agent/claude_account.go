@@ -27,7 +27,7 @@ type claudeExtra struct {
 	Decimals  *int     `json:"decimal_places"`
 }
 
-func (claude) account(ctx context.Context, program string) (nodelink.AgentAccount, error) {
+func (claude) account(ctx context.Context, program string) (accountFound, error) {
 	var begun struct {
 		Account *claudeAccount `json:"account"`
 	}
@@ -46,24 +46,25 @@ func (claude) account(ctx context.Context, program string) (nodelink.AgentAccoun
 		return asked.control(map[string]any{"subtype": "get_usage", "skip_behaviors": true}, &usage)
 	})
 	if err != nil {
-		return nodelink.AgentAccount{}, err
+		return accountFound{}, err
 	}
 	if begun.Account.isMissing() {
-		return nodelink.AgentAccount{State: nodelink.AgentAccountLoggedOut}, nil
+		return accountFound{AgentAccount: nodelink.AgentAccount{State: nodelink.AgentAccountLoggedOut}}, nil
 	}
 	known := *begun.Account
 	account := nodelink.AgentAccount{
 		State: nodelink.AgentAccountRead, Name: known.Email, Organization: known.Organization, Plan: known.Subscription,
-		Limits: usage.all(), Credits: claudeCredits(usage.Limits["extra_usage"]),
+		Limits: usage.known(), Credits: claudeCredits(usage.Limits["extra_usage"]),
 	}
+	beside := usage.beside()
 	switch {
-	case len(account.Limits) > 0:
+	case len(account.Limits)+len(beside) > 0:
 	case known.Subscription == "" && usage.Subscription == "" && !usage.IsAvailable:
 		account.State = nodelink.AgentAccountHasNoLimit
 	default:
 		account.State, account.Problem = nodelink.AgentAccountUnreadable, noLimits
 	}
-	return account, nil
+	return accountFound{AgentAccount: account, beside: beside}, nil
 }
 
 func (a *claudeAccount) isMissing() bool {

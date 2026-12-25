@@ -47,7 +47,7 @@ type codexRates struct {
 	Buckets map[string]codexBucket `json:"rateLimitsByLimitId"`
 }
 
-func (codex) account(ctx context.Context, program string) (nodelink.AgentAccount, error) {
+func (codex) account(ctx context.Context, program string) (accountFound, error) {
 	var known struct {
 		Account *codexAccount `json:"account"`
 	}
@@ -63,11 +63,11 @@ func (codex) account(ctx context.Context, program string) (nodelink.AgentAccount
 	})
 	switch {
 	case err != nil:
-		return nodelink.AgentAccount{}, err
+		return accountFound{}, err
 	case known.Account == nil:
-		return nodelink.AgentAccount{State: nodelink.AgentAccountLoggedOut}, nil
+		return accountFound{AgentAccount: nodelink.AgentAccount{State: nodelink.AgentAccountLoggedOut}}, nil
 	case known.Account.Type != codexSubscription:
-		return nodelink.AgentAccount{State: nodelink.AgentAccountHasNoLimit}, nil
+		return accountFound{AgentAccount: nodelink.AgentAccount{State: nodelink.AgentAccountHasNoLimit}}, nil
 	}
 	account := nodelink.AgentAccount{
 		State: nodelink.AgentAccountRead, Name: known.Account.Email, Plan: known.Account.Plan,
@@ -79,7 +79,7 @@ func (codex) account(ctx context.Context, program string) (nodelink.AgentAccount
 	if len(account.Limits) == 0 && account.Credits == nil {
 		account.State, account.Problem = nodelink.AgentAccountUnreadable, noLimits
 	}
-	return account, nil
+	return accountFound{AgentAccount: account}, nil
 }
 
 func (r codexRates) limits() []nodelink.AgentLimit {

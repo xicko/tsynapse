@@ -158,14 +158,15 @@ func (u claudeAllowance) known() []nodelink.AgentLimit {
 	return limits
 }
 
-func (u claudeAllowance) all() []nodelink.AgentLimit {
-	limits := u.known()
+func (u claudeAllowance) beside() []nodelink.AgentLimit {
+	known := u.known()
+	limits := slices.Clone(known)
 	for _, key := range slices.Sorted(maps.Keys(u.Limits)) {
 		if span, isWeekly := strings.CutPrefix(key, "seven_day_"); isWeekly {
 			limits = addWindow(limits, weeklyOf(strings.ReplaceAll(span, "_", " ")), claudeWindowIn(u.Limits[key]))
 		}
 	}
-	return limits
+	return limits[len(known):]
 }
 
 func weeklyOf(name string) string {

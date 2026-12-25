@@ -54,6 +54,9 @@ func TestTheAccountOfClaudeIsReadWithItsLimits(t *testing.T) {
 	}})
 	b := newBench(t, computer, nil)
 	account := b.account(claudeName)
+	if slices.ContainsFunc(b.executor.limits.of(claudeName), func(limit nodelink.AgentLimit) bool { return limit.Name == "7 days, cowork" }) {
+		t.Error("a limit that no session uses can stop a hand-over")
+	}
 	if account.State != nodelink.AgentAccountRead || account.Name != agenttest.AccountName || account.Organization != agenttest.Organization || account.Plan != "Claude Max" {
 		t.Errorf("the account is %+v", account)
 	}

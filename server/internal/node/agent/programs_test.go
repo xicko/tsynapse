@@ -36,8 +36,8 @@ type renamed struct {
 
 func (r renamed) name() string { return r.as }
 
-func (renamed) account(context.Context, string) (nodelink.AgentAccount, error) {
-	return nodelink.AgentAccount{}, nil
+func (renamed) account(context.Context, string) (accountFound, error) {
+	return accountFound{}, nil
 }
 
 func (renamed) loginProblem(context.Context, string, string) (string, error) { return "", nil }
