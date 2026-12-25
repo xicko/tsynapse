@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/google/uuid"
@@ -46,6 +47,7 @@ type Keeper struct {
 	socket   string
 	launcher []string
 	guard    time.Duration
+	late     atomic.Int32
 }
 
 type Shell struct {
@@ -107,7 +109,7 @@ func (k *Keeper) installed(ctx context.Context) (string, error) {
 	return ask(ctx, program, []string{"tmux", "-V"})
 }
 
-func (k *Keeper) Start(ctx context.Context, wanted Shell) (*KeptShell, error) {
+func (k *Keeper) start(ctx context.Context, wanted Shell) (*KeptShell, error) {
 	running, err := k.runs(ctx)
 	if err != nil {
 		return nil, err

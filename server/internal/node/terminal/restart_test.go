@@ -19,6 +19,7 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/node/tmux"
 	"github.com/xicko/tsynapse/server/internal/node/tmux/tmuxtest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -313,6 +314,27 @@ func TestAComputerWithoutAUsableTmuxOpensANormalTerminal(t *testing.T) {
 	opened.enter("")
 	if code, err := opened.finish(); err != nil || code != 3 {
 		t.Fatalf("ended with %d, %v", code, err)
+	}
+}
+
+func TestATmuxThatHangsDoesNotCostATerminal(t *testing.T) {
+	executor := executorIn(t, tmuxtest.StateFolder(t))
+	folder := t.TempDir()
+	if err := os.WriteFile(filepath.Join(folder, "tmux"), []byte("#!/bin/sh\nexec sleep 600\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", folder+string(os.PathListSeparator)+os.Getenv("PATH"))
+	link := linkTo(t, executor.Handlers(nil))
+	for _, limit := range []time.Duration{tmux.StartsWithin + 2*time.Second, 2 * time.Second} {
+		began := time.Now()
+		opened := link.keep(t, "read line; exit 3")
+		if took := time.Since(began); took > limit || executor.Holds() == "" {
+			t.Fatalf("a normal terminal came after %v, want one within %v", took, limit)
+		}
+		opened.enter("")
+		if code, err := opened.finish(); err != nil || code != 3 {
+			t.Fatalf("ended with %d, %v", code, err)
+		}
 	}
 }
 

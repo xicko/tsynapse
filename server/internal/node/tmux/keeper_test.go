@@ -95,7 +95,7 @@ func (r *reading) waitFor(text string) {
 func TestASilentTmuxIsNotTheEndOfAShell(t *testing.T) {
 	keeper := newKeeper(t, time.Hour)
 	_, wanted := keeper.script(t, "sleep 600")
-	silent := *keeper
+	silent := &Keeper{server: keeper.server}
 	silent.server.find = answeringWith(t, "exec yes").find
 	if now, _ := silent.lookAt(wanted.Name); now != isAlive {
 		t.Fatalf("while tmux does not answer the shell counts as %d", now)
