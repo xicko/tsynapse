@@ -41,9 +41,9 @@ private fun read(context: Context, intent: Intent): Shared? {
   val files = offered.filter { mayRead(context, it) }.take(MOST_FILES)
   if (offered.isNotEmpty()) {
     val targetToken = intent.getStringExtra(ShortcutManagerCompat.EXTRA_SHORTCUT_ID)
-    return Shared(files, offered.size - files.size, null, targetToken)
+    return Shared(files, offered.size - files.size, joined(wordsOf(intent)), targetToken)
   }
-  return textOf(intent)?.let { Shared(emptyList(), 0, it) }
+  return joined(titleOf(intent), wordsOf(intent))?.let { Shared(emptyList(), 0, it) }
 }
 
 private fun filesOf(intent: Intent): List<Uri> = if (intent.action == Intent.ACTION_SEND) {
@@ -52,12 +52,16 @@ private fun filesOf(intent: Intent): List<Uri> = if (intent.action == Intent.ACT
   IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty().distinct()
 }
 
-private fun textOf(intent: Intent): String? {
-  val text = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim().orEmpty()
-  val subject = intent.getCharSequenceExtra(Intent.EXTRA_SUBJECT)?.toString()?.trim().orEmpty()
-  val lines = if (subject in text) listOf(text) else listOf(subject, text)
-  return lines.filter(String::isNotEmpty).joinToString("\n").take(LONGEST_TEXT).ifEmpty { null }
-}
+private fun wordsOf(intent: Intent): String = trimmed(intent, Intent.EXTRA_TEXT)
+
+private fun titleOf(intent: Intent): String =
+  trimmed(intent, Intent.EXTRA_SUBJECT).takeUnless { it in wordsOf(intent) }.orEmpty()
+
+private fun trimmed(intent: Intent, name: String): String =
+  intent.getCharSequenceExtra(name)?.toString()?.trim().orEmpty()
+
+private fun joined(vararg lines: String): String? =
+  lines.filter(String::isNotEmpty).joinToString("\n").take(LONGEST_TEXT).ifEmpty { null }
 
 private fun mayRead(context: Context, uri: Uri): Boolean {
   val authority = uri.authority?.substringAfterLast('@') ?: return false

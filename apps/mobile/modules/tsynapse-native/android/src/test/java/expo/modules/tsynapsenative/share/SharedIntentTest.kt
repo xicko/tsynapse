@@ -45,6 +45,13 @@ class SharedIntentTest {
   }
 
   @Test
+  fun `takes the words that come with a picture, but not its title`() {
+    val intent = one(photo(1)).putExtra(Intent.EXTRA_TEXT, " Look at this\n").putExtra(Intent.EXTRA_SUBJECT, "photo.jpg")
+    assertEquals(Shared(listOf(photo(1)), 0, "Look at this"), take(intent))
+    assertNull(take(one(photo(1)).putExtra(Intent.EXTRA_SUBJECT, "photo.jpg"))?.text)
+  }
+
+  @Test
   fun `takes a hundred files and counts the others`() {
     val shared = checkNotNull(take(many(List(130, ::photo))))
     assertEquals(listOf(100, 30), listOf(shared.files.size, shared.refused))
