@@ -9,7 +9,10 @@ import (
 	"time"
 )
 
-const RecordName = "update.json"
+const (
+	RecordName = "update.json"
+	KeysName   = "release-keys.json"
+)
 
 const (
 	programName  = "tsyn"

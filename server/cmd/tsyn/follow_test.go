@@ -86,7 +86,7 @@ func pretendedByThisProgram() (pretendedRelease, error) {
 	return pretended, json.Unmarshal(described, &pretended)
 }
 
-func publish(t *testing.T, key releasetest.Key, pretended pretendedRelease) (directory string) {
+func publish(t *testing.T, key releasetest.Key, pretended pretendedRelease, lists ...release.Signed) (directory string) {
 	t.Helper()
 	executable, err := os.Executable()
 	if err != nil {
@@ -112,8 +112,9 @@ func publish(t *testing.T, key releasetest.Key, pretended pretendedRelease) (dir
 		Version   string            `json:"version"`
 		Programs  []release.Program `json:"programs"`
 		PublicKey string            `json:"publicKey"`
+		Keys      []release.Signed  `json:"keys,omitempty"`
 		release.Signed
-	}{pretended.Release, described.Programs, key.Public, key.Sign(t, described)})
+	}{pretended.Release, described.Programs, key.Public, lists, key.Sign(t, described)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -201,14 +202,15 @@ func TestAnInstalledComputerFollowsItsHubAndGoesBackWithIt(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("a node does not run as root")
 	}
-	const first, second, broken, foreign = "2026-12-01-aaaaaaaaaaaa", "2026-12-02-bbbbbbbbbbbb", "2026-12-03-cccccccccccc", "2026-12-04-dddddddddddd"
-	key := releasetest.NewKey(t)
+	const first, second, broken, foreign, moved = "2026-12-01-aaaaaaaaaaaa", "2026-12-02-bbbbbbbbbbbb", "2026-12-03-cccccccccccc", "2026-12-04-dddddddddddd", "2026-12-05-eeeeeeeeeeee"
+	key, nextKey := releasetest.NewKey(t), releasetest.NewKey(t)
 	settings := hubSettings(t, databasetest.New(t).Config().ConnString(), t.TempDir())
 	releases := map[string]string{
 		first:   publish(t, key, pretendedRelease{Release: first, BuiltAt: 1}),
 		second:  publish(t, key, pretendedRelease{Release: second, BuiltAt: 2}),
 		broken:  publish(t, key, pretendedRelease{Release: broken, BuiltAt: 3, IsBroken: true}),
 		foreign: publish(t, releasetest.NewKey(t), pretendedRelease{Release: foreign, BuiltAt: 4}),
+		moved:   publish(t, nextKey, pretendedRelease{Release: moved, BuiltAt: 5}, key.SignKeys(t, 1, key, nextKey), nextKey.SignKeys(t, 2, nextKey)),
 	}
 	stop := func() {}
 	hubBecomes := func(version string) (address string) {
@@ -231,13 +233,17 @@ func TestAnInstalledComputerFollowsItsHubAndGoesBackWithIt(t *testing.T) {
 	laptop.wantInstalled(t, first)
 
 	for version, want := range map[string][2]string{
-		foreign: {"manual", "not signed with the key"},
+		foreign: {"manual", "not signed with a key"},
 		broken:  {"failed", "panic: this release is broken"},
 	} {
 		hubBecomes(version)
 		laptop.waitForNode(t, first, want[0], want[1])
 		laptop.wantInstalled(t, first)
 	}
+
+	hubBecomes(moved)
+	laptop.waitForNode(t, moved, "current", "")
+	laptop.wantInstalled(t, moved)
 
 	if output, err := laptop.run(t, `"$HOME/.local/bin/tsyn" uninstall && find "$HOME" -type f`); err != nil || strings.Contains(output, laptop.home+"/") {
 		t.Fatalf("left behind: %v\n%s", err, output)

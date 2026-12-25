@@ -167,13 +167,18 @@ A new computer runs a script that it got from the hub over plain HTTP. What make
 A node installs a new version of itself. **The hub must not get the power to run code of its choice that way**, because a computer may allow it less than a terminal.
 
 - **Every release is signed** with an Ed25519 key that stays on the computer that builds it, outside of the repository, readable only by its owner. The hub has only the public half and passes the signature on.
-- **The node learns the public key once,** when `tsyn install` writes it to `node.env`. It takes no key from the hub over the link or with a release. Without a key, or with a signature of another one, it changes nothing and says so in the app.
+- **The node learns its first public keys once,** when `tsyn install` writes them to `node.env`. Without a key, or with a signature of an unknown one, it changes nothing and says so in the app.
+- **A new key counts only when a known one signed it.** A release carries every list of keys that there ever was, the oldest first. Each list has a number, names the keys that may sign from then on, and is signed with a key of the list before. The node goes through them, passes over a list with a lower number or an unknown signature, and keeps the newest in `release-keys.json` before it looks at the release. A key that a list left out does not come back, also when the hub holds that list back later. The hub cannot make a list.
+- **Each key of a list may sign the next one.** There is no main key. Whoever can hand out a release with a stolen key runs programs on the computers already, so a rank among the keys would protect nothing.
+- **A computer that is installed again** forgets what it learned and trusts the keys in the script of the hub.
 - **The signature covers** the version, the time of the build and the system, the size and the SHA-256 of each program. The node checks the signature before the download and the content after it.
 - **A node only goes forward.** It takes a release only if it was built later than the one that runs, so nobody can bring back an old one with a known hole. The one way back is `tsyn.previous`, the program that this node ran before and kept itself. A hub that names that version can cause this step and no other.
 - **What a hub in wrong hands can still do:** keep updates from the nodes, or make them go back that one step. It can also give its own key and program to a computer that is installed anew, as described above.
 - **The settings of the computer stay.** A new version gets the same `node.env`, so an update never turns on `terminal` or `agent`.
 - `pnpm release --install` gives `ssh` the name of the hub after `--`, and refuses names that begin with a dash. The hub checks the SHA-256 of the archive that arrives and then runs the `hub.sh` in it.
-- **A lost key** costs one installation on each computer. **A stolen key** alone is not enough, since the thief also needs the hub. Make a new one by moving the old file away, build a release and run the install command on each computer.
+- **A lost key** costs nothing when the newest list names another one that is still there. Without a second key it costs one installation on each computer: move the old file away, build a release and run the install command there.
+- **A stolen key** alone is not enough, since the thief also needs the hub. A list without it ends its use on each computer that gets the next release. If the thief had the hub too, install each computer again.
+- **A `tsyn` from before the lists** passes over them and knows only the first key. As long as such computers are served, see [versions.md](versions.md), the first key has to sign the releases, or they need one installation.
 
 ## Updates of the apps
 

@@ -51,6 +51,7 @@ func (s *Service) list(context.Context, *core.Empty) (*core.Output[ProgramList],
 		Apps:      described.apps(),
 		Statement: described.Statement,
 		Signature: described.Signature,
+		Keys:      described.Keys,
 	}}, nil
 }
 

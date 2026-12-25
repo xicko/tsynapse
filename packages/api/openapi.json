@@ -6926,6 +6926,13 @@
             },
             "type": "array"
           },
+          "keys": {
+            "description": "Every list of the keys that may sign a release, the oldest first, so that a computer that missed some of them can follow. Absent when there was never more than the first key",
+            "items": {
+              "$ref": "#/components/schemas/ReleaseKeys"
+            },
+            "type": "array"
+          },
           "signature": {
             "description": "Ed25519, as base64, made on the computer that built the release",
             "type": "string"
@@ -7103,6 +7110,24 @@
         },
         "required": [
           "items"
+        ],
+        "type": "object"
+      },
+      "ReleaseKeys": {
+        "additionalProperties": false,
+        "properties": {
+          "signature": {
+            "description": "Ed25519, as base64, made with a key that could sign before",
+            "type": "string"
+          },
+          "statement": {
+            "description": "The signed text with the number of the list and the public keys that may sign from then on",
+            "type": "string"
+          }
+        },
+        "required": [
+          "statement",
+          "signature"
         ],
         "type": "object"
       },

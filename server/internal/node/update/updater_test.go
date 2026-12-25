@@ -84,7 +84,7 @@ func TestAComputerTakesNothingItCannotTrust(t *testing.T) {
 		}, nodelink.UpdateImpossible, "is not signed"},
 		"the key of somebody else": {func(t *testing.T, laptop *laptop) {
 			laptop.hub.offer(t, releasetest.NewKey(t).Sign(t, describe(newRelease, oldTime+1, content)), content)
-		}, nodelink.UpdateImpossible, "not signed with the key that this computer knows"},
+		}, nodelink.UpdateImpossible, "not signed with a key that this computer knows"},
 		"an old release with a signature": {func(t *testing.T, laptop *laptop) {
 			laptop.release(t, newRelease, oldTime-1, works)
 		}, nodelink.UpdateImpossible, "older version"},

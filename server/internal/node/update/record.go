@@ -53,23 +53,38 @@ func (r record) triedAgain(own, target Program) record {
 }
 
 func readRecord(path string) (record, error) {
-	file, err := os.OpenInRoot(filepath.Dir(path), filepath.Base(path))
-	if errors.Is(err, os.ErrNotExist) {
-		return record{}, nil
-	}
+	found, err := read[record](path)
 	if err != nil {
-		return record{}, fmt.Errorf("open the record of updates: %w", err)
-	}
-	defer func() { _ = file.Close() }()
-	var found record
-	if err := json.NewDecoder(io.LimitReader(file, largestRecord)).Decode(&found); err != nil {
 		return record{}, fmt.Errorf("read the record of updates: %w", err)
 	}
 	return found, nil
 }
 
 func (r record) write(path string) error {
-	content, err := json.Marshal(r)
+	if err := write(path, r); err != nil {
+		return fmt.Errorf("write the record of updates: %w", err)
+	}
+	return nil
+}
+
+func read[Content any](path string) (Content, error) {
+	var found, nothing Content
+	file, err := os.OpenInRoot(filepath.Dir(path), filepath.Base(path))
+	if errors.Is(err, os.ErrNotExist) {
+		return nothing, nil
+	}
+	if err != nil {
+		return nothing, err
+	}
+	defer func() { _ = file.Close() }()
+	if err := json.NewDecoder(io.LimitReader(file, largestRecord)).Decode(&found); err != nil {
+		return nothing, err
+	}
+	return found, nil
+}
+
+func write(path string, content any) error {
+	encoded, err := json.Marshal(content)
 	if err != nil {
 		return err
 	}
@@ -79,13 +94,10 @@ func (r record) write(path string) error {
 	}
 	defer func() { _ = folder.Close() }()
 	unfinished := filepath.Base(path) + ".new"
-	if err := writeSynced(folder, unfinished, content); err != nil {
-		return errors.Join(fmt.Errorf("write the record of updates: %w", err), installed.Remove(path+".new"))
+	if err := writeSynced(folder, unfinished, encoded); err != nil {
+		return errors.Join(err, installed.Remove(path+".new"))
 	}
-	if err := folder.Rename(unfinished, filepath.Base(path)); err != nil {
-		return fmt.Errorf("replace the record of updates: %w", err)
-	}
-	return nil
+	return folder.Rename(unfinished, filepath.Base(path))
 }
 
 func writeSynced(folder *os.Root, name string, content []byte) (err error) {

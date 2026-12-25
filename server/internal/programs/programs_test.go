@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -116,6 +117,28 @@ func TestASignedListGoesOnAsItIs(t *testing.T) {
 	}
 }
 
+func TestAHubPassesOnTheListsOfKeys(t *testing.T) {
+	t.Parallel()
+	directory, described := signedReleaseOf(t, everyProgram())
+	first, second := releasetest.NewKey(t), releasetest.NewKey(t)
+	described = signed(t, second, described.Programs)
+	described.Keys = []ReleaseKeys{ReleaseKeys(first.SignKeys(t, 1, first, second)), ReleaseKeys(first.SignKeys(t, 2, second, first))}
+	writeManifest(t, directory, described)
+	handler := serveFrom(t, directory)
+	listed := coretest.Decode[ProgramList](t, get(t, handler, hubHost, "/programs").Body.Bytes())
+	if !slices.Equal(listed.Keys, described.Keys) {
+		t.Fatalf("listed %+v", listed.Keys)
+	}
+	for path, want := range map[string]string{
+		"/install.sh":  "\nrelease_key='" + second.Public + "," + first.Public + "'\n",
+		"/install.ps1": "\n$release_key = '" + second.Public + "," + first.Public + "'\n",
+	} {
+		if script := get(t, handler, hubHost, path); !strings.Contains(script.Body.String(), want) {
+			t.Errorf("%s starts with %.400s", path, script.Body)
+		}
+	}
+}
+
 func TestAReleaseWithoutASignatureCanStillBeInstalled(t *testing.T) {
 	t.Parallel()
 	directory, described := signedReleaseOf(t, everyProgram())
@@ -133,7 +156,8 @@ func TestAReleaseWithoutASignatureCanStillBeInstalled(t *testing.T) {
 func TestASignatureOfSomethingElseIsRefused(t *testing.T) {
 	t.Parallel()
 	_, described := signedReleaseOf(t, everyProgram())
-	other := signed(t, releasetest.NewKey(t), described.Programs)
+	stranger := releasetest.NewKey(t)
+	other := signed(t, stranger, described.Programs)
 	fewer := signed(t, releasetest.NewKey(t), described.Programs[1:])
 	fewer.Programs = described.Programs
 	for name, change := range map[string]func(*manifest){
@@ -142,6 +166,8 @@ func TestASignatureOfSomethingElseIsRefused(t *testing.T) {
 		"no signature":               func(m *manifest) { m.Signature = "" },
 		"another version":            func(m *manifest) { m.Version = "1.2.4" },
 		"a signature of other files": func(m *manifest) { *m = fewer },
+		"a list without its key":     func(m *manifest) { m.Keys = []ReleaseKeys{ReleaseKeys(stranger.SignKeys(t, 1, stranger))} },
+		"a list that is none":        func(m *manifest) { m.Keys = []ReleaseKeys{{Statement: "{}"}} },
 	} {
 		changed := described
 		change(&changed)

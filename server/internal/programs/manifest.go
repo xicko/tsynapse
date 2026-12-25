@@ -1,6 +1,7 @@
 package programs
 
 import (
+	"crypto/ed25519"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -23,9 +24,11 @@ type manifest struct {
 	Programs  []Program     `json:"programs"`
 	Apps      []ReleasedApp `json:"apps,omitempty"`
 	PublicKey string        `json:"publicKey"`
+	Keys      []ReleaseKeys `json:"keys,omitempty"`
 	release.Signed
 
 	builtAt int64
+	trusted string
 }
 
 func (s *Service) manifest() (manifest, error) {
@@ -86,7 +89,22 @@ func (m *manifest) validate() error {
 		return fmt.Errorf("%s: the signature belongs to another list, of version %s", manifestName, signed.Version)
 	}
 	m.builtAt = signed.BuiltAt
-	return nil
+	m.trusted, err = m.newestKeys(key)
+	return err
+}
+
+func (m *manifest) newestKeys(signer ed25519.PublicKey) (string, error) {
+	if len(m.Keys) == 0 {
+		return m.PublicKey, nil
+	}
+	newest, err := release.ReadKeyList(m.Keys[len(m.Keys)-1].Statement)
+	if err != nil {
+		return "", fmt.Errorf("%s: %w", manifestName, err)
+	}
+	if !newest.Has(signer) {
+		return "", fmt.Errorf("%s: the release is signed with a key that list %d does not have", manifestName, newest.Number)
+	}
+	return newest.String(), nil
 }
 
 func isSame(signed release.Program, listed Program) bool {

@@ -22,22 +22,23 @@ const (
 	onlyDownloads = "it downloads the new version, and what runs there goes on"
 	noRelease     = "this tsyn does not come from a release. " + installAgain
 	noKey         = "this computer does not know the key of your releases yet. " + installAgain
-	otherKey      = "the version of the hub is not signed with the key that this computer knows. " + installAgain + " if you made a new key"
+	otherKey      = "the version of the hub is not signed with a key that this computer knows. " + installAgain + " if you made a new key"
 	noSignature   = "the version of the hub is not signed"
 	tooOld        = "the hub has an older version, and this computer kept no program of it. " + installAgain
 )
 
 type Options struct {
-	Release   string
-	BuiltAt   int64
-	Place     installed.Place
-	Arguments []string
-	Record    string
-	Key       string
-	Off       bool
-	Hub       Hub
-	Pace      Pace
-	Logger    *slog.Logger
+	Release     string
+	BuiltAt     int64
+	Place       installed.Place
+	Arguments   []string
+	Record      string
+	Key         string
+	LearnedKeys string
+	Off         bool
+	Hub         Hub
+	Pace        Pace
+	Logger      *slog.Logger
 }
 
 type Updater struct {
@@ -284,15 +285,18 @@ func (u *Updater) bringBack(target Program) bool {
 }
 
 func (u *Updater) learn(ctx context.Context, wanted string) (release.Program, Program, error) {
-	key, err := release.ReadKey(u.options.Key)
+	known, err := u.knownKeys()
 	if err != nil {
 		return release.Program{}, Program{}, refusal{nodelink.UpdateImpossible, noKey}
 	}
-	signed, err := u.askForRelease(ctx)
+	offered, err := u.askForRelease(ctx)
 	if err != nil {
 		return release.Program{}, Program{}, err
 	}
-	described, err := signed.Open(key)
+	if known, err = u.follow(known, offered.Keys); err != nil {
+		return release.Program{}, Program{}, err
+	}
+	described, err := offered.Open(known.Keys...)
 	switch {
 	case errors.Is(err, release.ErrUnsigned):
 		return release.Program{}, Program{}, refusal{nodelink.UpdateImpossible, noSignature}

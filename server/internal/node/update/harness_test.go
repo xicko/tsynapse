@@ -142,9 +142,9 @@ func describe(version string, builtAt int64, content string) release.Release {
 	}}}
 }
 
-func (h *fakeHub) offer(t *testing.T, signed release.Signed, content string) {
+func (h *fakeHub) offer(t *testing.T, offered any, content string) {
 	t.Helper()
-	list, err := json.Marshal(signed)
+	list, err := json.Marshal(offered)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -180,9 +180,11 @@ func newLaptop(t *testing.T) *laptop {
 	if err != nil {
 		t.Fatal(err)
 	}
+	settings := t.TempDir()
 	made.start(Options{
 		Release: oldRelease, BuiltAt: oldTime, Place: made.place, Arguments: []string{"node", "--settings", "a file"},
-		Record: filepath.Join(t.TempDir(), installed.RecordName), Key: made.key.Public, Hub: requests, Pace: quick(),
+		Record: filepath.Join(settings, installed.RecordName), LearnedKeys: filepath.Join(settings, installed.KeysName),
+		Key: made.key.Public, Hub: requests, Pace: quick(),
 		Logger: slog.New(slog.DiscardHandler),
 	})
 	return made

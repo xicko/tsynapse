@@ -5355,6 +5355,8 @@ export interface components {
        */
       readonly builtAt?: number;
       readonly items: readonly components['schemas']['Program'][];
+      /** @description Every list of the keys that may sign a release, the oldest first, so that a computer that missed some of them can follow. Absent when there was never more than the first key */
+      readonly keys?: readonly components['schemas']['ReleaseKeys'][];
       /** @description Ed25519, as base64, made on the computer that built the release */
       readonly signature?: string;
       /** @description The signed text. A computer trusts this one and not the list. Absent when the release is not signed */
@@ -5412,6 +5414,12 @@ export interface components {
     };
     readonly ReadMessagesInputBody: {
       readonly items: readonly components['schemas']['ReadMessage'][];
+    };
+    readonly ReleaseKeys: {
+      /** @description Ed25519, as base64, made with a key that could sign before */
+      readonly signature: string;
+      /** @description The signed text with the number of the list and the public keys that may sign from then on */
+      readonly statement: string;
     };
     readonly ReleasedApp: {
       /** @enum {string} */
@@ -6243,6 +6251,7 @@ export type PushWay = components['schemas']['PushWay'];
 export type PutBarkInputBody = components['schemas']['PutBarkInputBody'];
 export type ReadMessage = components['schemas']['ReadMessage'];
 export type ReadMessagesInputBody = components['schemas']['ReadMessagesInputBody'];
+export type ReleaseKeys = components['schemas']['ReleaseKeys'];
 export type ReleasedApp = components['schemas']['ReleasedApp'];
 export type RemovalsInputBody = components['schemas']['RemovalsInputBody'];
 export type RemoveWorktreeInputBody = components['schemas']['RemoveWorktreeInputBody'];

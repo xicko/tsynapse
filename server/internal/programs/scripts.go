@@ -94,7 +94,7 @@ func (i installScript) fill(address, device string, described offer) string {
 	for _, value := range [][2]string{
 		{"hub_url", address},
 		{"hub_device", device},
-		{"release_key", described.PublicKey},
+		{"release_key", described.trusted},
 		{"version", described.Version},
 		{"programs", described.lines()},
 		{"apps", i.apps(described)},

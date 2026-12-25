@@ -28,27 +28,33 @@ type Hub interface {
 	Ready(ctx context.Context) error
 }
 
+type offer struct {
+	release.Signed
+
+	Keys []release.Signed `json:"keys"`
+}
+
 type noRoomError struct{ error }
 
 func (e noRoomError) Unwrap() error {
 	return e.error
 }
 
-func (u *Updater) askForRelease(ctx context.Context) (signed release.Signed, err error) {
+func (u *Updater) askForRelease(ctx context.Context) (offered offer, err error) {
 	ctx, cancel := context.WithTimeout(ctx, listTimeout)
 	defer cancel()
 	response, err := u.options.Hub.Programs(ctx)
 	if err != nil {
-		return signed, err
+		return offered, err
 	}
 	defer func() { err = errors.Join(err, response.Body.Close()) }()
 	if response.StatusCode != http.StatusOK {
-		return signed, fmt.Errorf("the hub answered the question for its programs with %d", response.StatusCode)
+		return offered, fmt.Errorf("the hub answered the question for its programs with %d", response.StatusCode)
 	}
-	if err := json.NewDecoder(io.LimitReader(response.Body, largestList)).Decode(&signed); err != nil {
-		return signed, fmt.Errorf("read the programs of the hub: %w", err)
+	if err := json.NewDecoder(io.LimitReader(response.Body, largestList)).Decode(&offered); err != nil {
+		return offered, fmt.Errorf("read the programs of the hub: %w", err)
 	}
-	return signed, nil
+	return offered, nil
 }
 
 func (u *Updater) fetch(ctx context.Context, program release.Program) error {

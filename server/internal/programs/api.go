@@ -28,6 +28,13 @@ type ProgramList struct {
 
 	Statement string `json:"statement,omitempty" doc:"The signed text. A computer trusts this one and not the list. Absent when the release is not signed"`
 	Signature string `json:"signature,omitempty" doc:"Ed25519, as base64, made on the computer that built the release"`
+
+	Keys []ReleaseKeys `json:"keys,omitempty" nullable:"false" doc:"Every list of the keys that may sign a release, the oldest first, so that a computer that missed some of them can follow. Absent when there was never more than the first key"`
+}
+
+type ReleaseKeys struct {
+	Statement string `json:"statement" doc:"The signed text with the number of the list and the public keys that may sign from then on"`
+	Signature string `json:"signature" doc:"Ed25519, as base64, made with a key that could sign before"`
 }
 
 type ProgramInput struct {

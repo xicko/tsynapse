@@ -31,6 +31,28 @@ func TestInstallingByHandEndsAnUpdate(t *testing.T) {
 	}
 }
 
+func TestTheScriptOfTheHubForgetsTheLearnedKeys(t *testing.T) {
+	first, second := releasetest.NewKey(t).Public, releasetest.NewKey(t).Public
+	laptop := newMachine(t, "linux")
+	named := Options{Hub: hubAddress, HubDevice: hubDevice, ReleaseKey: first + "," + second}
+	laptop.mustInstall(t, named)
+	if keys := laptop.values(t)[keySetting]; keys != named.ReleaseKey {
+		t.Fatalf("the keys are %q", keys)
+	}
+	for _, test := range []struct {
+		options Options
+		isKept  bool
+	}{{Options{StayAwake: "false"}, true}, {named, false}} {
+		if err := os.WriteFile(laptop.LearnedKeys(), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		laptop.mustInstall(t, test.options)
+		if _, err := os.Stat(laptop.LearnedKeys()); os.IsNotExist(err) == test.isKept {
+			t.Errorf("after %+v the learned keys: %v", test.options, err)
+		}
+	}
+}
+
 func TestOnlyTheInstallationNamesTheKeyOfTheReleases(t *testing.T) {
 	first, second := releasetest.NewKey(t).Public, releasetest.NewKey(t).Public
 	for name, test := range map[string]struct {
@@ -40,7 +62,7 @@ func TestOnlyTheInstallationNamesTheKeyOfTheReleases(t *testing.T) {
 	}{
 		"other settings":           {Options{StayAwake: "false"}, first, ""},
 		"the same hub, no key":     {Options{Hub: hubAddress, HubDevice: hubDevice}, first, ""},
-		"the same hub, a new key":  {Options{Hub: hubAddress, HubDevice: hubDevice, ReleaseKey: second}, second, "trusts only the new one"},
+		"the same hub, a new key":  {Options{Hub: hubAddress, HubDevice: hubDevice, ReleaseKey: second}, second, "trusts only those from now on"},
 		"another hub without one":  {Options{Hub: hubAddress, HubDevice: "nOTHER9CNTRL"}, "", ""},
 		"another hub with its key": {Options{Hub: hubAddress, HubDevice: "nOTHER9CNTRL", ReleaseKey: second}, second, ""},
 	} {
@@ -51,7 +73,7 @@ func TestOnlyTheInstallationNamesTheKeyOfTheReleases(t *testing.T) {
 			if key := laptop.values(t)[keySetting]; key != test.want {
 				t.Fatalf("the key is %q, want %q", key, test.want)
 			}
-			if told := strings.Contains(output, "another key"); told != (test.told != "") || !strings.Contains(output, test.told) {
+			if told := strings.Contains(output, "other keys"); told != (test.told != "") || !strings.Contains(output, test.told) {
 				t.Fatalf("the owner reads %s", output)
 			}
 		})

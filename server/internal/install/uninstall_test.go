@@ -19,7 +19,7 @@ func TestUninstallingRemovesEverything(t *testing.T) {
 			laptop.download(t, "the second version")
 			laptop.mustInstall(t, ourHub)
 			place := laptop.Place()
-			for _, path := range []string{place.Next(), place.Previous(), place.Part("0123"), laptop.UpdateRecord()} {
+			for _, path := range []string{place.Next(), place.Previous(), place.Part("0123"), laptop.UpdateRecord(), laptop.LearnedKeys()} {
 				if err := os.WriteFile(path, nil, 0o600); err != nil {
 					t.Fatal(err)
 				}

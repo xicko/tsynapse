@@ -58,16 +58,17 @@ func (s nodeStart) caretaker(settings config.Node, logger *slog.Logger) (caretak
 		return nil, err
 	}
 	return update.New(update.Options{
-		Release:   thisProgram.release,
-		BuiltAt:   thisProgram.builtAt,
-		Place:     computer.Place(),
-		Arguments: []string{"node", "--settings", s.settingsFile},
-		Record:    computer.UpdateRecord(),
-		Key:       settings.ReleaseKey,
-		Off:       !settings.Update,
-		Hub:       hub,
-		Pace:      updatePace,
-		Logger:    logger,
+		Release:     thisProgram.release,
+		BuiltAt:     thisProgram.builtAt,
+		Place:       computer.Place(),
+		Arguments:   []string{"node", "--settings", s.settingsFile},
+		Record:      computer.UpdateRecord(),
+		Key:         settings.ReleaseKey,
+		LearnedKeys: computer.LearnedKeys(),
+		Off:         !settings.Update,
+		Hub:         hub,
+		Pace:        updatePace,
+		Logger:      logger,
 	}), nil
 }
 

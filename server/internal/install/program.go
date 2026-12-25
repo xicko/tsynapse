@@ -24,6 +24,10 @@ func (c Computer) UpdateRecord() string {
 	return filepath.Join(c.folder(), installed.RecordName)
 }
 
+func (c Computer) LearnedKeys() string {
+	return filepath.Join(c.folder(), installed.KeysName)
+}
+
 func (c Computer) placeProgram() error {
 	if installed.IsSame(c.executable, c.program()) {
 		return nil

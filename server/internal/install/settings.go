@@ -44,7 +44,7 @@ func (c Computer) settings(options Options) (map[string]string, []string, error)
 	}
 	var notes []string
 	if options.ReleaseKey != "" {
-		if _, err := release.ReadKey(options.ReleaseKey); err != nil {
+		if _, err := release.ReadKeys(options.ReleaseKey); err != nil {
 			return nil, nil, fmt.Errorf("--release-key: %w", err)
 		}
 	}
@@ -89,7 +89,7 @@ func (c Computer) settings(options Options) (map[string]string, []string, error)
 	}
 	if options.ReleaseKey != "" {
 		if known := values[keySetting]; known != "" && known != options.ReleaseKey {
-			notes = append(notes, "the hub signs its releases with another key than before. This computer trusts only the new one from now on")
+			notes = append(notes, "the hub names other keys for its releases than at the last installation. This computer trusts only those from now on")
 		}
 		values[keySetting] = options.ReleaseKey
 	}

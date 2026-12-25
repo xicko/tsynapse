@@ -17,7 +17,9 @@ const (
 
 var (
 	ErrUnsigned = errors.New("the release of the hub is not signed")
-	ErrOtherKey = errors.New("the release of the hub is not signed with the key that this computer knows")
+	ErrOtherKey = errors.New("the release of the hub is not signed with a key that this computer knows")
+
+	errNoKey = errors.New("this is not the public key of a release")
 
 	versionPattern  = regexp.MustCompile(`^[0-9A-Za-z][0-9A-Za-z.+_-]{0,99}$`)
 	namePattern     = regexp.MustCompile(`^tsyn-[0-9a-z][0-9a-z.-]{0,80}$`)
@@ -52,17 +54,16 @@ type Signed struct {
 func ReadKey(text string) (ed25519.PublicKey, error) {
 	key, err := base64.StdEncoding.DecodeString(text)
 	if err != nil || len(key) != ed25519.PublicKeySize {
-		return nil, errors.New("this is not the public key of a release")
+		return nil, errNoKey
 	}
 	return key, nil
 }
 
-func (s Signed) Open(key ed25519.PublicKey) (Release, error) {
+func (s Signed) Open(keys ...ed25519.PublicKey) (Release, error) {
 	if s.Statement == "" || s.Signature == "" {
 		return Release{}, ErrUnsigned
 	}
-	signature, err := base64.StdEncoding.DecodeString(s.Signature)
-	if err != nil || len(s.Statement) > largestStatement || !ed25519.Verify(key, []byte(purpose+s.Statement), signature) {
+	if !s.isMadeBy(purpose, keys) {
 		return Release{}, ErrOtherKey
 	}
 	var signed Release
@@ -70,6 +71,13 @@ func (s Signed) Open(key ed25519.PublicKey) (Release, error) {
 		return Release{}, fmt.Errorf("read the signed release: %w", err)
 	}
 	return signed, signed.validate()
+}
+
+func (s Signed) isMadeBy(kind string, keys []ed25519.PublicKey) bool {
+	signature, err := base64.StdEncoding.DecodeString(s.Signature)
+	return err == nil && len(s.Statement) <= largestStatement && slices.ContainsFunc(keys, func(key ed25519.PublicKey) bool {
+		return ed25519.Verify(key, []byte(kind+s.Statement), signature)
+	})
 }
 
 func (r Release) validate() error {

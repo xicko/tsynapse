@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/installed"
 	"github.com/xicko/tsynapse/server/internal/version"
 )
 
@@ -52,6 +53,11 @@ func (c Computer) Install(ctx context.Context, options Options, output io.Writer
 	}
 	if err := c.placeProgram(); err != nil {
 		return err
+	}
+	if options.ReleaseKey != "" {
+		if err := installed.Remove(c.LearnedKeys()); err != nil {
+			return fmt.Errorf("forget the learned keys: %w", err)
+		}
 	}
 	if err := config.WriteFile(c.settingsFile(), values); err != nil {
 		return err
