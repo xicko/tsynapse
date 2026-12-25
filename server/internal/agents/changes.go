@@ -55,8 +55,14 @@ type AgentChangedFile struct {
 	Version string `json:"version" doc:"Differs when the file changed again"`
 }
 
+type ChangesInput struct {
+	PathInput
+	SpanInput
+}
+
 type ChangedFileInput struct {
 	PathInput
+	SpanInput
 	Path string `query:"path" required:"true" minLength:"1" maxLength:"4096" doc:"The file, as in the list of changes"`
 	From string `query:"from" maxLength:"4096" doc:"The path before the file was moved, as in the list of changes"`
 }
@@ -68,12 +74,16 @@ type PrivateOutput[T any] struct {
 
 func (s *Service) registerChanges(api huma.API) {
 	huma.Register(api, core.Operation("list-agent-changes", http.MethodGet, "/agent-sessions/{sessionId}/changes", tag, "List the files that are different since an agent session began", http.StatusOK), s.listChanges)
+	huma.Register(api, core.Operation("list-agent-turns", http.MethodGet, "/agent-sessions/{sessionId}/turns", tag, "List the turns of an agent session whose changes can be shown", http.StatusOK), s.listTurns)
 	huma.Register(api, core.Operation("get-agent-change", http.MethodGet, "/agent-sessions/{sessionId}/changes/file", tag, "Compare one file with the beginning of an agent session", http.StatusOK), s.getChange)
 }
 
-func (s *Service) listChanges(ctx context.Context, input *PathInput) (*PrivateOutput[AgentFolderChanges], error) {
+func (s *Service) listChanges(ctx context.Context, input *ChangesInput) (*PrivateOutput[AgentFolderChanges], error) {
 	var found nodelink.AgentChanges
-	err := s.askAboutChanges(ctx, input, func(sessionID string) (string, any) {
+	err := s.askAboutChanges(ctx, &input.PathInput, func(sessionID string) (string, any) {
+		if span := input.span(); span != (nodelink.AgentSpan{}) {
+			return nodelink.MethodAgentTurnChanges, nodelink.AgentTurnChangesAsk{SessionID: sessionID, AgentSpan: span}
+		}
 		return nodelink.MethodAgentChanges, nodelink.AgentChangesAsk{SessionID: sessionID}
 	}, &found)
 	if err != nil {
@@ -85,7 +95,11 @@ func (s *Service) listChanges(ctx context.Context, input *PathInput) (*PrivateOu
 func (s *Service) getChange(ctx context.Context, input *ChangedFileInput) (*PrivateOutput[AgentChange], error) {
 	var found nodelink.AgentChange
 	err := s.askAboutChanges(ctx, &input.PathInput, func(sessionID string) (string, any) {
-		return nodelink.MethodAgentDiff, nodelink.AgentDiff{SessionID: sessionID, Path: input.Path, From: input.From}
+		asked := nodelink.AgentDiff{SessionID: sessionID, Path: input.Path, From: input.From}
+		if span := input.span(); span != (nodelink.AgentSpan{}) {
+			return nodelink.MethodAgentTurnDiff, nodelink.AgentTurnDiff{AgentDiff: asked, AgentSpan: span}
+		}
+		return nodelink.MethodAgentDiff, asked
 	}, &found)
 	if err != nil {
 		return nil, err
@@ -110,7 +124,7 @@ func (s *Service) askAboutChanges(ctx context.Context, input *PathInput, ask fun
 	method, parameters := ask(sessionID.String())
 	err = s.call(ctx, changesTimeout, session.NodeID, method, parameters, answer)
 	if nodelink.HasCode(err, nodelink.CodeUnknownMethod) {
-		return errCannotCompare
+		return cannotCompare(method)
 	}
 	return core.NodeError(err)
 }

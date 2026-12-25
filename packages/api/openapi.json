@@ -1257,54 +1257,88 @@
         ],
         "type": "object"
       },
-      "AgentTask": {
+      "AgentTurn": {
         "additionalProperties": false,
         "properties": {
-          "state": {
-            "enum": [
-              "pending",
-              "working",
-              "done"
-            ],
+          "added": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "beganAt": {
+            "format": "date-time",
             "type": "string"
           },
-          "text": {
+          "endedAt": {
+            "description": "Missing while the turn goes on",
+            "format": "date-time",
             "type": "string"
+          },
+          "files": {
+            "description": "How many files the turn changed, known once it ended",
+            "format": "int64",
+            "type": "integer"
+          },
+          "last": {
+            "description": "Higher than the number when several turns are kept as one",
+            "format": "int64",
+            "type": "integer"
+          },
+          "number": {
+            "description": "Names the turn in the changes",
+            "format": "int64",
+            "type": "integer"
+          },
+          "prompt": {
+            "description": "The beginning of the message that started the turn",
+            "type": "string"
+          },
+          "removed": {
+            "format": "int64",
+            "type": "integer"
           }
         },
         "required": [
-          "text",
-          "state"
+          "number",
+          "last",
+          "prompt",
+          "beganAt",
+          "files",
+          "added",
+          "removed"
         ],
         "type": "object"
       },
-      "AgentTasks": {
+      "AgentTurnList": {
         "additionalProperties": false,
         "properties": {
-          "done": {
-            "description": "How many tasks are done",
-            "format": "int64",
-            "type": "integer"
-          },
           "items": {
-            "description": "In the order of the agent. Only when one session is read",
+            "description": "The last turns, oldest first",
             "items": {
-              "$ref": "#/components/schemas/AgentTask"
+              "$ref": "#/components/schemas/AgentTurn"
             },
             "type": "array"
           },
-          "now": {
-            "description": "The task that the agent works on",
+          "obstacle": {
+            "description": "Why the turns are not known",
+            "enum": [
+              "no_git",
+              "no_repository",
+              "ignored",
+              "slow",
+              "not_begun",
+              "no_folder",
+              "unreadable"
+            ],
             "type": "string"
           },
-          "total": {
-            "format": "int64",
-            "type": "integer"
+          "since": {
+            "description": "When the session began to follow its folder. The numbers of the turns start again when this changes.",
+            "format": "date-time",
+            "type": "string"
           }
         },
         "required": [
-          "done",
-          "total"
+          "items"
         ],
         "type": "object"
       },
@@ -6828,6 +6862,30 @@
               "format": "uuid",
               "type": "string"
             }
+          },
+          {
+            "description": "Only what this turn changed",
+            "explode": false,
+            "in": "query",
+            "name": "turn",
+            "schema": {
+              "description": "Only what this turn changed",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Only what changed since this turn ended",
+            "explode": false,
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "description": "Only what changed since this turn ended",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -6876,6 +6934,30 @@
             "schema": {
               "format": "uuid",
               "type": "string"
+            }
+          },
+          {
+            "description": "Only what this turn changed",
+            "explode": false,
+            "in": "query",
+            "name": "turn",
+            "schema": {
+              "description": "Only what this turn changed",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Only what changed since this turn ended",
+            "explode": false,
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "description": "Only what changed since this turn ended",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
             }
           },
           {
@@ -7588,6 +7670,55 @@
           }
         },
         "summary": "Stop an agent session",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-sessions/{sessionId}/turns": {
+      "get": {
+        "operationId": "list-agent-turns",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTurnList"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the turns of an agent session whose changes can be shown",
         "tags": [
           "agents"
         ]

@@ -474,6 +474,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-sessions/{sessionId}/turns': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the turns of an agent session whose changes can be shown */
+    readonly get: operations['list-agent-turns'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/audit-entries': {
     readonly parameters: {
       readonly query?: never;
@@ -2315,23 +2332,50 @@ export interface components {
       /** @description Make a Git worktree with a new branch for the session, which begins from this branch. Without it the agent works in the folder itself */
       readonly worktreeFrom?: string;
     };
-    readonly AgentTask: {
-      /** @enum {string} */
-      readonly state: 'pending' | 'working' | 'done';
-      readonly text: string;
-    };
-    readonly AgentTasks: {
+    readonly AgentTurn: {
+      /** Format: int64 */
+      readonly added: number;
+      /** Format: date-time */
+      readonly beganAt: string;
+      /**
+       * Format: date-time
+       * @description Missing while the turn goes on
+       */
+      readonly endedAt?: string;
       /**
        * Format: int64
-       * @description How many tasks are done
+       * @description How many files the turn changed, known once it ended
        */
-      readonly done: number;
-      /** @description In the order of the agent. Only when one session is read */
-      readonly items?: readonly components['schemas']['AgentTask'][];
-      /** @description The task that the agent works on */
-      readonly now?: string;
+      readonly files: number;
+      /**
+       * Format: int64
+       * @description Higher than the number when several turns are kept as one
+       */
+      readonly last: number;
+      /**
+       * Format: int64
+       * @description Names the turn in the changes
+       */
+      readonly number: number;
+      /** @description The beginning of the message that started the turn */
+      readonly prompt: string;
       /** Format: int64 */
-      readonly total: number;
+      readonly removed: number;
+    };
+    readonly AgentTurnList: {
+      /** @description The last turns, oldest first */
+      readonly items: readonly components['schemas']['AgentTurn'][];
+      /**
+       * @description Why the turns are not known
+       * @enum {string}
+       */
+      readonly obstacle?:
+        'no_git' | 'no_repository' | 'ignored' | 'slow' | 'not_begun' | 'no_folder' | 'unreadable';
+      /**
+       * Format: date-time
+       * @description When the session began to follow its folder. The numbers of the turns start again when this changes.
+       */
+      readonly since?: string;
     };
     readonly AgentWorktree: {
       /** @description The new branch in it */
@@ -4100,8 +4144,8 @@ export type AgentSearchHit = components['schemas']['AgentSearchHit'];
 export type AgentSession = components['schemas']['AgentSession'];
 export type AgentSessionList = components['schemas']['AgentSessionList'];
 export type AgentTarget = components['schemas']['AgentTarget'];
-export type AgentTask = components['schemas']['AgentTask'];
-export type AgentTasks = components['schemas']['AgentTasks'];
+export type AgentTurn = components['schemas']['AgentTurn'];
+export type AgentTurnList = components['schemas']['AgentTurnList'];
 export type AgentWorktree = components['schemas']['AgentWorktree'];
 export type AgentWorktreeRemoval = components['schemas']['AgentWorktreeRemoval'];
 export type ArrivedGroup = components['schemas']['ArrivedGroup'];
@@ -4816,7 +4860,12 @@ export interface operations {
   };
   readonly 'list-agent-changes': {
     readonly parameters: {
-      readonly query?: never;
+      readonly query?: {
+        /** @description Only what this turn changed */
+        readonly turn?: number;
+        /** @description Only what changed since this turn ended */
+        readonly after?: number;
+      };
       readonly header?: never;
       readonly path: {
         readonly sessionId: string;
@@ -4849,6 +4898,10 @@ export interface operations {
   readonly 'get-agent-change': {
     readonly parameters: {
       readonly query: {
+        /** @description Only what this turn changed */
+        readonly turn?: number;
+        /** @description Only what changed since this turn ended */
+        readonly after?: number;
         /** @description The file, as in the list of changes */
         readonly path: string;
         /** @description The path before the file was moved, as in the list of changes */
@@ -5301,6 +5354,38 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-agent-turns': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentTurnList'];
+        };
       };
       /** @description Error */
       readonly default: {
