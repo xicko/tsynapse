@@ -43,6 +43,7 @@ type control struct {
 	input   io.WriteCloser
 	printed io.ReadCloser
 	lines   *bufio.Reader
+	paused  string
 }
 
 func startControl(program string, arguments []string, directory string, environment []string) (*control, error) {
@@ -113,6 +114,9 @@ func (c *control) answer() ([][]byte, error) {
 		if number, begins := bytes.CutPrefix(line, beginLine); begins {
 			return c.answerNumbered(number)
 		}
+		if pane, isPaused := bytes.CutPrefix(line, pauseLine); isPaused {
+			c.paused = string(pane)
+		}
 	}
 }
 
@@ -135,6 +139,9 @@ func (c *control) answerNumbered(number []byte) ([][]byte, error) {
 
 func (c *control) output() ([]byte, error) {
 	for {
+		if c.paused != "" {
+			return nil, fellBehind{pane: c.paused}
+		}
 		line, err := c.line()
 		if err != nil {
 			return nil, err
@@ -146,7 +153,8 @@ func (c *control) output() ([]byte, error) {
 			continue
 		}
 		if pane, isPaused := bytes.CutPrefix(line, pauseLine); isPaused {
-			return nil, fellBehind{pane: string(pane)}
+			c.paused = string(pane)
+			continue
 		}
 		if printed, isOutput := bytes.CutPrefix(line, outputLine); isOutput {
 			if _, data, isWhole := bytes.Cut(printed, outputData); isWhole {

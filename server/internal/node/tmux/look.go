@@ -3,6 +3,7 @@ package tmux
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -28,15 +29,20 @@ func (c *control) leaderAfter(mark string) (leader int, err error) {
 	return leader, nil
 }
 
-func (c *control) look(name string) (shown paneScreen, err error) {
+func (c *control) lookAndContinue(name, pane string) (paneScreen, error) {
+	c.paused = ""
+	return c.look(name, "refresh-client -A "+quoted(pane+":continue"))
+}
+
+func (c *control) look(name string, afterwards ...string) (shown paneScreen, err error) {
 	marks, target := newMarks(), exactly(name)
 	capture := "capture-pane -p -e -J -t " + target
-	c.tell(strings.Join([]string{
+	c.tell(strings.Join(slices.Concat([]string{
 		"display-message -p -t " + target + " " + quoted(marks.format("screen", screenFields)),
 		capture + " -S - -E -1",
 		capture + " -q -a",
 		capture,
-	}, " ; "))
+	}, afterwards), " ; "))
 	err = c.within(openPatience, func() error {
 		for shown.state == nil {
 			printed, err := c.answer()

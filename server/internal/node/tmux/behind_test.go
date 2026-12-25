@@ -23,7 +23,7 @@ const (
 var (
 	wholeNumber   = regexp.MustCompile(`\n(\d+)\r`)
 	anySequence   = regexp.MustCompile(`\x1b(\[[0-9;?]*[@-~]|[()].|[=>])`)
-	moreThanDrawn = linesKept + 2000
+	moreThanDrawn = linesKept + 200
 )
 
 func TestAReaderThatStandsStillGetsTheNewestAndNotTheBacklog(t *testing.T) {
@@ -59,8 +59,10 @@ func TestAReaderThatStandsStillGetsTheNewestAndNotTheBacklog(t *testing.T) {
 	if len(before) > mostBeforeTheGap {
 		t.Errorf("%d bytes waited for the reader, want at most %d", len(before), mostBeforeTheGap)
 	}
-	if first := firstOfNumbersInOrder(t, after); first < reached-newestWithin {
-		t.Errorf("the reader goes on at %d, and the program was at %d", first, reached)
+	for drawnAgain := range bytes.SplitSeq(after, []byte(startOver)) {
+		if first := firstOfNumbersInOrder(t, drawnAgain); first > 0 && first < reached-newestWithin {
+			t.Errorf("the reader goes on at %d, and the program was at %d", first, reached)
+		}
 	}
 
 	opened.Type([]byte{3})

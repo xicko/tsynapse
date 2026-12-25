@@ -192,8 +192,7 @@ func (s *KeptShell) forward(from *control) {
 }
 
 func (s *KeptShell) catchUp(from *control, pane string) ([]byte, error) {
-	from.tell("refresh-client -A " + quoted(pane+":continue"))
-	shown, err := from.look(s.name)
+	shown, err := from.lookAndContinue(s.name, pane)
 	if err != nil {
 		return nil, err
 	}
