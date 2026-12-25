@@ -26,7 +26,7 @@ func (s *Service) listSessions(ctx context.Context, input *ListInput) (*core.Out
 	if err != nil {
 		return nil, err
 	}
-	query := store.ListAgentSessionsParams{Before: before, State: input.State, RowLimit: int64(input.Limit) + 1}
+	query := store.ListAgentSessionsParams{Before: before, State: input.State, Archived: input.Archived, RowLimit: int64(input.Limit) + 1}
 	if input.GroupID != "" {
 		groupID, err := uuid.Parse(input.GroupID)
 		if err != nil {
@@ -110,21 +110,6 @@ func (s *Service) answerWith(ctx context.Context, session store.AgentSession) (*
 		return nil, err
 	}
 	return &core.Output[AgentSession]{Body: known.session(session)}, nil
-}
-
-func (s *Service) changeSession(ctx context.Context, input *ChangeSessionInput) (*core.Output[AgentSession], error) {
-	if input.Body.Kept == nil {
-		return s.getSession(ctx, &input.PathInput)
-	}
-	sessionID, err := sessionIDFrom(&input.PathInput)
-	if err != nil {
-		return nil, err
-	}
-	session, err := s.keep(ctx, sessionID, *input.Body.Kept)
-	if err != nil {
-		return nil, problem(err)
-	}
-	return s.answerWith(ctx, session)
 }
 
 func (s *Service) deleteSession(ctx context.Context, input *PathInput) (*core.Empty, error) {
@@ -335,7 +320,7 @@ func problem(err error) error {
 	case errors.Is(err, errUnknownSession), errors.Is(err, errUnknownApproval), errors.Is(err, errUnknownMessage):
 		return huma.Error404NotFound(err.Error())
 	case errors.Is(err, errDecided), errors.Is(err, errTooLate), errors.Is(err, errCannotContinue), errors.Is(err, errChanged),
-		errors.Is(err, errReused), errors.Is(err, errDropped), errors.Is(err, errFull), errors.Is(err, errStillRuns), errors.Is(err, errNoTurn), errors.Is(err, errOlderNode), errors.Is(err, errCannotPlan),
+		errors.Is(err, errReused), errors.Is(err, errDropped), errors.Is(err, errFull), errors.Is(err, errStillRuns), errors.Is(err, errWorksOn), errors.Is(err, errNoTurn), errors.Is(err, errOlderNode), errors.Is(err, errCannotPlan),
 		errors.Is(err, errNoWorktrees), errors.Is(err, errWorktreeRemoved), errors.Is(err, errWorktreeInUse), errors.Is(err, errNoWorktree):
 		return huma.Error409Conflict(err.Error())
 	case errors.Is(err, errAttachmentGone):
@@ -373,7 +358,9 @@ func toSession(row store.AgentSession) AgentSession {
 		QuietSince:     row.QuietSince,
 		Continues:      row.Continues,
 		Background:     row.Background,
-		Kept:           row.Kept,
+		Pinned:         row.Pinned,
+		Archived:       row.Archived,
+		Kept:           row.Pinned,
 		RemovedThrough: row.RemovedThrough,
 		LastSequence:   row.LastSequence,
 		CreatedBy:      row.CreatedBy,

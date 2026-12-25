@@ -1,6 +1,7 @@
 -- name: ListAgentSessions :many
 SELECT * FROM agent_sessions
 WHERE id < sqlc.arg('before')
+    AND archived = sqlc.arg('archived')::boolean
     AND (sqlc.arg('state')::text = '' OR state = sqlc.arg('state')::text)
     AND (sqlc.narg('group_id')::uuid IS NULL OR group_id = sqlc.narg('group_id')::uuid)
 ORDER BY id DESC
@@ -8,12 +9,13 @@ LIMIT sqlc.arg('row_limit')::bigint;
 
 -- name: ListRecentAgentSessions :many
 SELECT * FROM agent_sessions
-WHERE (sqlc.arg('before')::uuid = 'ffffffff-ffff-ffff-ffff-ffffffffffff' OR (updated_at, id) < (
-        SELECT earlier.updated_at, earlier.id FROM agent_sessions AS earlier WHERE earlier.id = sqlc.arg('before')::uuid
+WHERE (sqlc.arg('before')::uuid = 'ffffffff-ffff-ffff-ffff-ffffffffffff' OR (pinned, updated_at, id) < (
+        SELECT earlier.pinned, earlier.updated_at, earlier.id FROM agent_sessions AS earlier WHERE earlier.id = sqlc.arg('before')::uuid
     ))
+    AND archived = sqlc.arg('archived')::boolean
     AND (sqlc.arg('state')::text = '' OR state = sqlc.arg('state')::text)
     AND (sqlc.narg('group_id')::uuid IS NULL OR group_id = sqlc.narg('group_id')::uuid)
-ORDER BY updated_at DESC, id DESC
+ORDER BY pinned DESC, updated_at DESC, id DESC
 LIMIT sqlc.arg('row_limit')::bigint;
 
 -- name: GetAgentSession :one
@@ -91,6 +93,7 @@ SET state = $2,
     settings_event = $28,
     running_model = $29,
     running_effort = $30,
+    archived = archived AND $2 IN ('idle', 'stopped', 'failed'),
     quiet_since = NULL
 WHERE id = $1
 RETURNING *;
@@ -107,8 +110,8 @@ INSERT INTO agent_continuations (session_id, reason, at) VALUES ($1, $2, $3);
 SELECT count(*) FROM agent_continuations
 WHERE session_id = $1 AND reason = $2 AND at > sqlc.arg('after');
 
--- name: KeepAgentSession :one
-UPDATE agent_sessions SET kept = $2 WHERE id = $1 RETURNING *;
+-- name: OrganizeAgentSession :one
+UPDATE agent_sessions SET title = $2, pinned = $3, archived = $4 WHERE id = $1 RETURNING *;
 
 -- name: NoteRemovedAgentWorktree :exec
 UPDATE agent_sessions SET worktree_removed = true WHERE id = $1;
@@ -119,7 +122,7 @@ DELETE FROM agent_sessions WHERE id = $1;
 -- name: ListAgentSessionsWithOldOutput :many
 SELECT id FROM agent_sessions
 WHERE updated_at < sqlc.arg('changed_before')
-    AND NOT kept
+    AND NOT pinned
     AND state IN ('idle', 'stopped', 'failed')
     AND (EXISTS (SELECT 1 FROM agent_events WHERE agent_events.session_id = agent_sessions.id)
         OR EXISTS (SELECT 1 FROM agent_approvals WHERE agent_approvals.session_id = agent_sessions.id)
@@ -129,7 +132,7 @@ ORDER BY updated_at;
 -- name: ListForgottenAgentSessions :many
 SELECT id FROM agent_sessions
 WHERE updated_at < sqlc.arg('changed_before')
-    AND NOT kept
+    AND NOT pinned
     AND state IN ('idle', 'stopped', 'failed')
 ORDER BY updated_at;
 

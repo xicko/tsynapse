@@ -64,7 +64,9 @@ type AgentSession struct {
 	Continues      string     `json:"continues,omitempty" enum:"restart,limit" doc:"Set while an ended turn goes on by itself: after a restart of the computer, or when a usage limit is reset"`
 	Background     int64      `json:"background,omitempty" doc:"How many tasks the agent still runs in the background"`
 	ContinuesAt    *time.Time `json:"continuesAt,omitempty" doc:"When the usage limit is reset, while continues is limit"`
-	Kept           bool       `json:"kept" required:"false" doc:"The session and its output are never removed because of their age"`
+	Pinned         bool       `json:"pinned" required:"false" doc:"On top of the list and never removed because of its age"`
+	Archived       bool       `json:"archived" required:"false" doc:"Not in the list, but in the archive and in the search"`
+	Kept           bool       `json:"kept" required:"false" doc:"The same as pinned, for apps that know only this word"`
 	RemovedThrough int64      `json:"removedThrough,omitempty" doc:"The events up to this sequence were removed, because the session did not change for a long time"`
 	CreatedBy      string     `json:"createdBy"`
 	CreatedAt      time.Time  `json:"createdAt"`
@@ -111,18 +113,13 @@ type ListInput struct {
 	core.PageInput
 	State   string `query:"state" enum:"starting,working,waiting,idle,stopped,failed"`
 	GroupID string `query:"groupId" format:"uuid"`
-	Order   string `query:"order" enum:"started,updated" default:"started" doc:"What comes first: the session that started last or the one that changed last. A session that changes between two pages can appear on both"`
+	Order   string `query:"order" enum:"started,updated" default:"started" doc:"What comes first: the session that started last or the one that changed last, after the pinned ones. A session that changes between two pages can appear on both"`
+
+	Archived bool `query:"archived" doc:"Only what is in the archive. Without this the archive is left out"`
 }
 
 type PathInput struct {
 	SessionID string `path:"sessionId" format:"uuid"`
-}
-
-type ChangeSessionInput struct {
-	PathInput
-	Body struct {
-		Kept *bool `json:"kept,omitempty" doc:"Keep the session and its output, however old they get"`
-	}
 }
 
 type AgentMessageInput struct {
@@ -228,7 +225,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	huma.Register(api, core.Operation("list-agent-sessions", http.MethodGet, "/agent-sessions", tag, "List agent sessions, newest first unless another order is asked for", http.StatusOK), s.listSessions)
 	huma.Register(api, core.Operation("start-agent-sessions", http.MethodPost, "/agent-sessions", tag, "Start one session on each target", http.StatusCreated), s.startSessions)
 	huma.Register(api, core.Operation("get-agent-session", http.MethodGet, "/agent-sessions/{sessionId}", tag, "Read an agent session", http.StatusOK), s.getSession)
-	huma.Register(api, core.Operation("change-agent-session", http.MethodPatch, "/agent-sessions/{sessionId}", tag, "Keep an agent session, or let it go with its age", http.StatusOK), s.changeSession)
+	huma.Register(api, core.Operation("change-agent-session", http.MethodPatch, "/agent-sessions/{sessionId}", tag, "Rename, pin or archive an agent session", http.StatusOK), s.changeSession)
 	huma.Register(api, core.Operation("delete-agent-session", http.MethodDelete, "/agent-sessions/{sessionId}", tag, "Delete an agent session that does not work, with everything it did", http.StatusNoContent), s.deleteSession)
 	huma.Register(api, core.Operation("stop-agent-session", http.MethodPost, "/agent-sessions/{sessionId}/stop", tag, "Stop an agent session", http.StatusAccepted), s.stopSession)
 	huma.Register(api, core.Operation("interrupt-agent-session", http.MethodPost, "/agent-sessions/{sessionId}/interrupt", tag, "Stop the turn of an agent, which then waits for the next message", http.StatusAccepted), s.interruptSession)

@@ -100,8 +100,8 @@ func TestOldOutputGoesAndTheSummaryStaysForAYear(t *testing.T) {
 	b.deliver(working, state(1, 1, stateWorking), said(2, "still at it"))
 	response := b.phone.Patch("/agent-sessions/"+kept, map[string]any{"kept": true})
 	coretest.WantStatus(t, response.Code, http.StatusOK)
-	if session := coretest.Decode[AgentSession](t, response.Body.Bytes()); !session.Kept {
-		t.Fatal("the session is not kept")
+	if session := coretest.Decode[AgentSession](t, response.Body.Bytes()); !session.Kept || !session.Pinned {
+		t.Fatal("an app that knows only the older word did not pin the session")
 	}
 	before := b.session(old)
 

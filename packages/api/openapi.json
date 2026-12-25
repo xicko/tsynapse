@@ -1018,6 +1018,10 @@
             ],
             "type": "string"
           },
+          "archived": {
+            "description": "Not in the list, but in the archive and in the search",
+            "type": "boolean"
+          },
           "attachments": {
             "description": "What went with the prompt",
             "items": {
@@ -1084,7 +1088,7 @@
             "type": "string"
           },
           "kept": {
-            "description": "The session and its output are never removed because of their age",
+            "description": "The same as pinned, for apps that know only this word",
             "type": "boolean"
           },
           "lastSequence": {
@@ -1101,6 +1105,10 @@
           },
           "nodeId": {
             "type": "string"
+          },
+          "pinned": {
+            "description": "On top of the list and never removed because of its age",
+            "type": "boolean"
           },
           "planning": {
             "description": "True until a plan of the agent is approved, for a session that started with one. Until then the agent changes nothing",
@@ -1611,9 +1619,22 @@
       "ChangeSessionInputBody": {
         "additionalProperties": false,
         "properties": {
-          "kept": {
-            "description": "Keep the session and its output, however old they get",
+          "archived": {
+            "description": "Archive the session, which takes its pin away. Refused while the agent works, and over as soon as it works again",
             "type": "boolean"
+          },
+          "kept": {
+            "description": "The same as pinned, for apps that know only this word",
+            "type": "boolean"
+          },
+          "pinned": {
+            "description": "Pin the session, which takes it out of the archive",
+            "type": "boolean"
+          },
+          "title": {
+            "description": "The name of the owner. An empty one brings back the name made of the agent and the folder",
+            "maxLength": 200,
+            "type": "string"
           }
         },
         "type": "object"
@@ -6272,18 +6293,28 @@
             }
           },
           {
-            "description": "What comes first: the session that started last or the one that changed last. A session that changes between two pages can appear on both",
+            "description": "What comes first: the session that started last or the one that changed last, after the pinned ones. A session that changes between two pages can appear on both",
             "explode": false,
             "in": "query",
             "name": "order",
             "schema": {
               "default": "started",
-              "description": "What comes first: the session that started last or the one that changed last. A session that changes between two pages can appear on both",
+              "description": "What comes first: the session that started last or the one that changed last, after the pinned ones. A session that changes between two pages can appear on both",
               "enum": [
                 "started",
                 "updated"
               ],
               "type": "string"
+            }
+          },
+          {
+            "description": "Only what is in the archive. Without this the archive is left out",
+            "explode": false,
+            "in": "query",
+            "name": "archived",
+            "schema": {
+              "description": "Only what is in the archive. Without this the archive is left out",
+              "type": "boolean"
             }
           }
         ],
@@ -6485,7 +6516,7 @@
             "description": "Error"
           }
         },
-        "summary": "Keep an agent session, or let it go with its age",
+        "summary": "Rename, pin or archive an agent session",
         "tags": [
           "agents"
         ]

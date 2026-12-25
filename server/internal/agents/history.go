@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/events"
@@ -25,18 +24,6 @@ var errStillRuns = errors.New("the agent still works, stop it before you delete 
 
 func isResting(state string) bool {
 	return state == stateIdle || !isActive(state)
-}
-
-func (s *Service) keep(ctx context.Context, sessionID uuid.UUID, kept bool) (store.AgentSession, error) {
-	session, err := s.queries.KeepAgentSession(ctx, store.KeepAgentSessionParams{ID: sessionID, Kept: kept})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return store.AgentSession{}, errUnknownSession
-	}
-	if err != nil {
-		return store.AgentSession{}, fmt.Errorf("keep an agent session: %w", err)
-	}
-	s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID.String()})
-	return session, nil
 }
 
 func (s *Service) remove(ctx context.Context, sessionID uuid.UUID) error {
@@ -198,7 +185,7 @@ func (s *Service) removeOutput(ctx context.Context, sessionID uuid.UUID, before 
 }
 
 func isOld(session store.AgentSession, before time.Time) bool {
-	return session.UpdatedAt.Before(before) && !session.Kept && isResting(session.State)
+	return session.UpdatedAt.Before(before) && !session.Pinned && isResting(session.State)
 }
 
 func isOvertaken(err error) bool {

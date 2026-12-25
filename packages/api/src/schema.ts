@@ -213,7 +213,7 @@ export interface paths {
     readonly delete: operations['delete-agent-session'];
     readonly options?: never;
     readonly head?: never;
-    /** Keep an agent session, or let it go with its age */
+    /** Rename, pin or archive an agent session */
     readonly patch: operations['change-agent-session'];
     readonly trace?: never;
   };
@@ -2137,6 +2137,8 @@ export interface components {
     readonly AgentSession: {
       /** @enum {string} */
       readonly approvalPolicy: 'ask' | 'read_only' | 'edit';
+      /** @description Not in the list, but in the archive and in the search */
+      readonly archived?: boolean;
       /** @description What went with the prompt */
       readonly attachments?: readonly components['schemas']['AgentAttachment'][];
       /**
@@ -2176,7 +2178,7 @@ export interface components {
       readonly groupId?: string;
       /** Format: uuid */
       readonly id: string;
-      /** @description The session and its output are never removed because of their age */
+      /** @description The same as pinned, for apps that know only this word */
       readonly kept?: boolean;
       /**
        * Format: int64
@@ -2187,6 +2189,8 @@ export interface components {
       readonly lastTool?: string;
       readonly model?: string;
       readonly nodeId: string;
+      /** @description On top of the list and never removed because of its age */
+      readonly pinned?: boolean;
       /** @description True until a plan of the agent is approved, for a session that started with one. Until then the agent changes nothing */
       readonly planning?: boolean;
       readonly prompt: string;
@@ -2380,8 +2384,14 @@ export interface components {
       readonly includingHub?: boolean;
     };
     readonly ChangeSessionInputBody: {
-      /** @description Keep the session and its output, however old they get */
+      /** @description Archive the session, which takes its pin away. Refused while the agent works, and over as soon as it works again */
+      readonly archived?: boolean;
+      /** @description The same as pinned, for apps that know only this word */
       readonly kept?: boolean;
+      /** @description Pin the session, which takes it out of the archive */
+      readonly pinned?: boolean;
+      /** @description The name of the owner. An empty one brings back the name made of the agent and the folder */
+      readonly title?: string;
     };
     readonly ChangeTerminalInputBody: {
       /** @description Only for a terminal that shows a tmux session */
@@ -4437,8 +4447,10 @@ export interface operations {
         readonly cursor?: string;
         readonly state?: 'starting' | 'working' | 'waiting' | 'idle' | 'stopped' | 'failed';
         readonly groupId?: string;
-        /** @description What comes first: the session that started last or the one that changed last. A session that changes between two pages can appear on both */
+        /** @description What comes first: the session that started last or the one that changed last, after the pinned ones. A session that changes between two pages can appear on both */
         readonly order?: 'started' | 'updated';
+        /** @description Only what is in the archive. Without this the archive is left out */
+        readonly archived?: boolean;
       };
       readonly header?: never;
       readonly path?: never;

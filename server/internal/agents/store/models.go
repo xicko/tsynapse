@@ -98,7 +98,7 @@ type AgentSession struct {
 	ToldAway          bool
 	RequestKey        *string
 	Position          int32
-	Kept              bool
+	Pinned            bool
 	RemovedThrough    int64
 	Continues         string
 	ContinueAt        *time.Time
@@ -119,4 +119,5 @@ type AgentSession struct {
 	RoomSize          int64
 	RunningModel      string
 	RunningEffort     string
+	Archived          bool
 }

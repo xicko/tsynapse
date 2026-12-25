@@ -112,7 +112,7 @@ func (s *Service) create(ctx context.Context, order order) ([]store.AgentSession
 				NodeID:         storable(target.NodeID),
 				Provider:       storable(target.Provider),
 				Directory:      storable(target.Directory),
-				Title:          titleFor(order.title, target),
+				Title:          titleFor(order.title, target.Provider, target.Directory),
 				Prompt:         order.prompt,
 				Model:          storable(target.Model),
 				Effort:         target.Effort,
@@ -164,12 +164,12 @@ func (s *Service) repeated(ctx context.Context, order order) ([]store.AgentSessi
 	return sessions, nil
 }
 
-func titleFor(chosen string, target AgentTarget) string {
+func titleFor(chosen, provider, directory string) string {
 	if title := oneLine(chosen, titleLimit); title != "" {
 		return title
 	}
-	folder := path.Base(strings.ReplaceAll(target.Directory, `\`, "/"))
-	return oneLine(target.Provider+" in "+folder, titleLimit)
+	folder := path.Base(strings.ReplaceAll(directory, `\`, "/"))
+	return oneLine(provider+" in "+folder, titleLimit)
 }
 
 func (s *Service) open(ctx context.Context, session store.AgentSession) (store.AgentSession, error) {
