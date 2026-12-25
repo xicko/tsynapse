@@ -807,6 +807,20 @@ The Android app has two: the other devices with their state and battery, and the
 - **A tap opens the device or the request** the same way as a tap on a push, with the same checks of the ids.
 - **The layout follows the exact size.** Rows that do not fit become "4 more", and the smallest size keeps the header.
 
+## Bubbles of agent sessions
+
+On Android 11 and newer a session can float over other apps, with **Open as bubble** in its menu. Android draws the bubble and its window. The app needs no permission to draw over others and no service of its own. The code is in `bubble/` of `modules/tsynapse-native`.
+
+- **Nothing becomes a bubble by itself.** At most 4 sessions are bubbles, and a fifth takes the place of the one that was not used for the longest time. A bubble that the owner drags away is closed: its shortcut goes, and later messages are ordinary notifications again.
+- **When Android does not allow bubbles,** the app says so and opens the right page of its settings. Android allows an app none at first. When the owner comes back with the permission, the bubble opens. With root the app sets it at the press.
+- **A closed bubble is a notification** with an icon and a dot. There is no socket, no timer and no JavaScript. It changes when a push message about the session arrives, which then replaces the ordinary notification and keeps its channel. When the message was read or answered elsewhere, the dot goes. A request that expires leaves with one job of WorkManager.
+- **When the owner allows only chosen conversations,** Android ties the permission to the channel `agents`. A request then also comes as an ordinary notification on `approvals`, so it rings as the owner set it.
+- **An open bubble is a small native window** (`BubbleActivity`) made of the views of Android, without React Native. It shows the last 12 messages, the requests that wait and a field for an answer. What the agent did in between is only in the app.
+- **It reads the hub while it is on the screen:** the session every 3 seconds while the agent works and every 15 seconds otherwise, events only when there are new ones, and requests only while the session waits. A push message makes it read at once. When it closes, every read is cancelled.
+- **An answer goes out once.** The text gets an `Idempotency-Key`, and both are stored before the first attempt. The key stays until the text changes, so "Send" after a lost connection cannot say it twice. The sending does not end with the bubble. What is typed is stored on the phone for up to 30 days.
+- **Without a bubble** the notification about the end of a session has a field for an answer, from Android 12 on. It works in the same way.
+- **When a session is deleted or archived,** its bubble and its shortcut go: at once on the phone that did it, and on another one with the message that takes the notification back, when the bubble is opened, or when the app comes to the front, at most every 10 minutes.
+
 ## Push
 
 A feature calls `core.Push.Send` and goes on. The message waits in memory, and `push` sends it to every device with an FCM token and to one ntfy topic.
