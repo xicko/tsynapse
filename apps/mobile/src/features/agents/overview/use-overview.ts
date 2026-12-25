@@ -6,8 +6,7 @@ import { useHub } from '@/hub/hub-session';
 import { loadMore } from '@/queries/load-more';
 
 import { useWaitingApprovals } from '../approvals/approval-queries';
-import { standstillOf } from '../standstill';
-import { useComputers } from '../use-computers';
+import { useStandstill } from '../use-standstill';
 
 import { useProjects } from '../projects/project-queries';
 import { projectOf } from '../projects/project-words';
@@ -35,7 +34,7 @@ function useReading(
 export function useOverview(now: number, shown?: string) {
   const { hubUrl } = useHub();
   const seen = useSeenStore((state) => state.byHub[hubUrl]);
-  const computers = useComputers();
+  const { standstillOf } = useStandstill();
   const approvals = useWaitingApprovals();
   const listed = useProjects();
   const isOlderHub = listed.data === null;
@@ -64,7 +63,7 @@ export function useOverview(now: number, shown?: string) {
             projects,
             seen,
             reading,
-            (session) => standstillOf(session, computers.get(session.nodeId), now) !== undefined,
+            (session) => standstillOf(session, now) !== undefined,
           ),
         }
       : undefined;

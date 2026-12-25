@@ -60,6 +60,8 @@ export const agentKeys = {
   accounts: ['agents', 'accounts'],
   accountCheck: ['agents', 'account-check'],
   load: ['agents', 'load'],
+  loadLimits: ['agents', 'load-limits'],
+  setLoadLimit: (nodeId: string) => ['agents', 'set-load-limit', nodeId],
   loadOf: (nodeId: string | undefined) => ['agents', 'load', nodeId ?? 'all'],
   handOvers: ['agents', 'hand-overs'],
   skills: ['agents', 'skills'],

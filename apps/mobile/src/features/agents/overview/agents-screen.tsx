@@ -33,8 +33,8 @@ import { isLoneSession } from '../projects/project-words';
 import { ArchivedSessions } from '../organize/archived-sessions';
 import { FoundSessions } from '../search/found-sessions';
 import { SessionPage } from '../sessions/session-screen';
-import { standstillOf } from '../standstill';
 import { useComputers } from '../use-computers';
+import { useStandstill } from '../use-standstill';
 
 import type { ListedProject } from './arrange-projects';
 import { overviewRows, type OverviewRow } from './overview-rows';
@@ -104,6 +104,7 @@ function ProjectInList({ project, news, now, sessions, projects }: ProjectInList
 
 function Row({ row, columns, now, requests, sessions, projects }: RowProps) {
   const computers = useComputers();
+  const { standstillOf } = useStandstill();
   if (row.kind === 'heading') {
     return (
       <YStack px="$1" mt="$2" gap="$1">
@@ -142,10 +143,13 @@ function Row({ row, columns, now, requests, sessions, projects }: RowProps) {
               shown={requests.isShown(approval.id)}
             />
           ))
-        : row.items.map((item) => (
-            <ProjectInList
-              key={item.project.id}
-              {...item}
+        : row.items.map(({ session, news }) => (
+            <SessionCard
+              key={session.id}
+              session={session}
+              computer={computers.nameOf(session.nodeId)}
+              standstill={standstillOf(session, now)}
+              news={news}
               now={now}
               sessions={sessions}
               projects={projects}

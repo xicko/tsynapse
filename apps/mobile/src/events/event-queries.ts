@@ -90,6 +90,8 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
       return [agentKeys.sessions, agentKeys.openSessions];
     case 'agent.accounts.updated':
       return [agentKeys.accounts];
+    case 'agent.limits.updated':
+      return [agentKeys.loadLimits, agentKeys.load];
     case 'backups.updated':
       return [settingsKeys.backups];
     case 'problem.updated':

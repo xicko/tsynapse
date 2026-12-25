@@ -24,7 +24,7 @@ type EventPayloads = {
   'agent.helper.updated': { readonly sessionId: string; readonly revision: number };
   'agent.approval.updated': { readonly approvalId: string; readonly sessionId: string };
   'agent.accounts.updated': undefined;
-  'agent.project.updated': { readonly projectId: string };
+  'agent.limits.updated': undefined;
   'backups.updated': undefined;
   'problem.updated': undefined;
   'terminals.updated': undefined;
@@ -69,7 +69,7 @@ const eventTypes: Record<HubEventType, true> = {
   'agent.helper.updated': true,
   'agent.approval.updated': true,
   'agent.accounts.updated': true,
-  'agent.project.updated': true,
+  'agent.limits.updated': true,
   'backups.updated': true,
   'problem.updated': true,
   'terminals.updated': true,

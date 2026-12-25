@@ -117,4 +117,7 @@ test('only an agent that should be working stands still, and a short break is no
   );
   const hidden = session({ quietSince: minutesAgo(30), lastTool: 'Ba\u202Esh' });
   expect(standstillOf(hidden, computer('desk'), now)).toMatch(/last: Ba\\u\{202E\}sh$/);
+  const isPaused = true;
+  expect(standstillOf(session({}), computer('desk'), now, isPaused)).toMatch(/^Paused/);
+  expect(standstillOf(session({}), asleep(12), now, isPaused)).toMatch(/^Computer away/);
 });

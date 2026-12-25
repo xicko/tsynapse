@@ -3,8 +3,8 @@ import type { AgentExcerpt, AgentSession } from '@tsynapse/api';
 import { useHub } from '@/hub/hub-session';
 import { useNow } from '@/time/use-now';
 
-import { standstillOf } from '../standstill';
 import { useComputers } from '../use-computers';
+import { useStandstill } from '../use-standstill';
 
 import { hasNews, useSeenStore } from './seen-store';
 import { SessionCard } from './session-card';
@@ -21,12 +21,13 @@ export function ListedSession({ session, shown, excerpt }: ListedSessionProps) {
   const { hubUrl } = useHub();
   const now = useNow(minute);
   const computers = useComputers();
+  const { standstillOf } = useStandstill();
   const seen = useSeenStore((state) => state.byHub[hubUrl]);
   return (
     <SessionCard
       session={session}
       computer={computers.nameOf(session.nodeId)}
-      standstill={standstillOf(session, computers.get(session.nodeId), now)}
+      standstill={standstillOf(session, now)}
       news={hasNews(session, seen)}
       now={now}
       shown={shown}

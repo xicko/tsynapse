@@ -18,14 +18,15 @@ import { AttachArea } from '../attachments/attach-area';
 import { BottomBar, PageWithBar } from '../bottom-bar';
 import { ProjectLine } from '../projects/project-line';
 import { SharedTask } from '../hand-over/session-hand-over';
+import { PausedHere } from '../load/paused-here';
 import { Notice } from '../notice';
 import { hasEnded } from '../overview/arrange-sessions';
 import { QueuedMessages } from '../queue/queued-messages';
-import { standstillOf } from '../standstill';
 import { SuggestionArea } from '../suggestions/suggestion-area';
 import { SessionTasks } from '../tasks/session-tasks';
 import { revealHidden } from '../text/plain-text';
 import { useComputers } from '../use-computers';
+import { useStandstill } from '../use-standstill';
 import { WorktreeGone } from '../worktrees/worktree-details';
 
 import { AskAgain } from './ask-again';
@@ -50,11 +51,9 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
   const away = isOff && !hasEnded(session);
   const hasWaiting = Boolean(useWaitingMessages(session.id).data?.items.length);
   const now = useNow();
-  const standstill = standstillOf(session, computer, now);
-  const approvals = useWaitingApprovals().data ?? [];
-  const approval =
-    approvals.find(({ sessionId }) => sessionId === session.id) ??
-    (session.role === 'manager' ? approvals.find(isOfWorkerIn(session.projectId)) : undefined);
+  const { standstillOf, isPaused } = useStandstill();
+  const standstill = standstillOf(session, now);
+  const approval = useWaitingApprovals().data?.find((waiting) => waiting.sessionId === session.id);
   return (
     <RestsUnseen>
       <AttachArea draftName={sessionDraft(session.id)}>
@@ -82,6 +81,7 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
                       message="The agent may still work there. What it does shows up when the computer is back."
                     />
                   ) : null}
+                  {!isOff && isPaused(session.nodeId) ? <PausedHere computer={name} /> : null}
                   {isOff && (away || hasWaiting) ? (
                     <WakeOffer
                       computer={computer}

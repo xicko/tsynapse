@@ -10,6 +10,7 @@ export function standstillOf(
   { state, quietSince, lastTool }: AgentSession,
   computer: Pick<Node, 'connected' | 'disconnectedAt'> | undefined,
   now: number,
+  isPaused = false,
 ): string | undefined {
   if (state !== 'starting' && state !== 'working') return undefined;
   if (computer?.connected === false) {
@@ -19,6 +20,7 @@ export function standstillOf(
       ? undefined
       : `Computer away since ${clockTime(since, now)}`;
   }
+  if (isPaused) return 'Paused, the limit is 0%';
   if (!quietSince) return undefined;
   const quiet = `Quiet since ${clockTime(quietSince, now)}`;
   return lastTool ? `${quiet}, last: ${revealHidden(lastTool)}` : quiet;

@@ -8,9 +8,9 @@ import { SheetScroll } from '@/components/sheet-scroll';
 import { folderName } from '@/features/agents/names';
 import { useRecentSessions } from '@/features/agents/overview/overview-queries';
 import { stateLabel } from '@/features/agents/session-state';
-import { standstillOf } from '@/features/agents/standstill';
 import { revealHidden } from '@/features/agents/text/plain-text';
 import { useComputers } from '@/features/agents/use-computers';
+import { useStandstill } from '@/features/agents/use-standstill';
 import { useHub } from '@/hub/hub-session';
 import { closeSheets } from '@/navigation/close-sheets';
 import { useNow } from '@/time/use-now';
@@ -49,6 +49,7 @@ function Choices({ given, onChoose }: ChoicesProps) {
   const hub = useHub();
   const now = useNow();
   const computers = useComputers();
+  const { standstillOf } = useStandstill();
   const sessions = (useRecentSessions().data ?? []).filter(takesMessages).slice(0, mostSessions);
   const toDevices = () => onChoose(() => giveToDevices(hub.hubUrl, given));
   return (
@@ -69,7 +70,7 @@ function Choices({ given, onChoose }: ChoicesProps) {
             onPress={() => onChoose(() => giveToAgent(hub, given))}
           />
           {sessions.map((session) => {
-            const standstill = standstillOf(session, computers.get(session.nodeId), now);
+            const standstill = standstillOf(session, now);
             return (
               <Row
                 key={session.id}

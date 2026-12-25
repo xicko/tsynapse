@@ -345,6 +345,7 @@ export function installFakeAgents() {
     hub.answer('get', '/agent-accounts', noAccounts);
     hub.answer('post', '/agent-account-checks', noAccounts);
     hub.answer('get', '/agent-load', noLoad);
+    hub.answer('get', '/agent-load-limits', { items: [] });
     hub.answer('get', '/agent-hand-overs', () => ({ items: known.rules }));
     hub.answer('get', '/nodes', () => ({ items: known.nodes }));
     hub.answer('get', '/agent-providers', () => known.providers);

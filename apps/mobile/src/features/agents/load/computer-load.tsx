@@ -7,6 +7,7 @@ import { openSession } from '../open-agent';
 import { useSession } from '../sessions/session-queries';
 import { revealHidden } from '../text/plain-text';
 
+import { ComputerLimit } from './computer-limit';
 import { DivisionBar } from './division-bar';
 import { memoryDivision, memoryShown, percentShown, processorDivision } from './load-words';
 
@@ -58,6 +59,14 @@ export function ComputerLoad({ name, load }: ComputerLoadProps) {
           whole={memoryShown(load.memory.total)}
           division={memoryDivision(load)}
         />
+        {load.limit ? (
+          <ComputerLimit name={name} nodeId={load.nodeId} held={load.limit} />
+        ) : (
+          <Text fontSize="$2" color="$textMuted">
+            Agents have no limit here. tsynapse on this computer is too old for one, or it is turned
+            off there.
+          </Text>
+        )}
         {load.sessions.length === 0 ? (
           <Text fontSize="$2" color="$textMuted">
             No agent runs here now.
