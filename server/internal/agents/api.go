@@ -55,7 +55,7 @@ type AgentSession struct {
 	ApprovalPolicy string     `json:"approvalPolicy" enum:"ask,read_only,edit"`
 	BegunPolicy    string     `json:"begunPolicy,omitempty" enum:"ask,read_only,edit" doc:"The approval policy that the session started with"`
 	Room           *AgentRoom `json:"room,omitempty" doc:"How full the conversation is. Missing until the agent told it"`
-	State          string     `json:"state" enum:"starting,working,waiting,idle,stopped,failed"`
+	State          string     `json:"state" enum:"starting,working,waiting,idle,stopped,failed" doc:"working also between two turns, while the next message of the queue goes out by itself"`
 	Failure        string     `json:"failure,omitempty" doc:"Why the session failed, or why it never started"`
 	Unanswered     string     `json:"unanswered,omitempty" doc:"The tool of the request that nobody answered in time, so the agent stopped its turn. Gone as soon as the agent works again"`
 	LastTool       string     `json:"lastTool,omitempty" doc:"The tool that the agent used last in this turn"`

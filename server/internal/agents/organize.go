@@ -14,14 +14,17 @@ import (
 	"github.com/xicko/tsynapse/server/internal/events"
 )
 
-var errWorksOn = errors.New("the agent still works, stop it before you archive the session")
+var (
+	errWorksOn    = errors.New("the agent still works, stop it before you archive the session")
+	errStillWaits = errors.New("messages still wait in this session, send or remove them before you archive it")
+)
 
 type ChangeSessionInput struct {
 	PathInput
 	Body struct {
 		Title    *string `json:"title,omitempty" maxLength:"200" doc:"The name of the owner. An empty one brings back the name made of the agent and the folder"`
 		Pinned   *bool   `json:"pinned,omitempty" doc:"Pin the session, which takes it out of the archive"`
-		Archived *bool   `json:"archived,omitempty" doc:"Archive the session, which takes its pin away. Refused while the agent works, and over as soon as it works again"`
+		Archived *bool   `json:"archived,omitempty" doc:"Archive the session, which takes its pin away. Refused while the agent works or messages wait in the session, and over as soon as somebody sends it a message"`
 		Kept     *bool   `json:"kept,omitempty" doc:"The same as pinned, for apps that know only this word"`
 	}
 }
@@ -51,8 +54,10 @@ func (s *Service) changeSession(ctx context.Context, input *ChangeSessionInput) 
 func (s *Service) organize(ctx context.Context, sessionID uuid.UUID, wanted arrangement) (store.AgentSession, error) {
 	var before, after store.AgentSession
 	err := s.locked(ctx, sessionID, func(ctx context.Context, queries *store.Queries, session store.AgentSession) error {
-		if says(wanted.archived, true) && !isResting(session.State) {
-			return errWorksOn
+		if says(wanted.archived, true) {
+			if err := mayArchive(ctx, queries, session); err != nil {
+				return err
+			}
 		}
 		before = session
 		saved, err := queries.OrganizeAgentSession(ctx, wanted.in(session))
@@ -69,6 +74,20 @@ func (s *Service) organize(ctx context.Context, sessionID uuid.UUID, wanted arra
 		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID.String()})
 	}
 	return after, nil
+}
+
+func mayArchive(ctx context.Context, queries *store.Queries, session store.AgentSession) error {
+	if !isTurnOver(session) {
+		return errWorksOn
+	}
+	waiting, err := queries.ListWaitingAgentMessages(ctx, session.ID)
+	if err != nil {
+		return fmt.Errorf("list waiting agent messages: %w", err)
+	}
+	if len(waiting) > 0 {
+		return errStillWaits
+	}
+	return nil
 }
 
 func (a arrangement) in(session store.AgentSession) store.OrganizeAgentSessionParams {

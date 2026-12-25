@@ -1,0 +1,58 @@
+package agents
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/agents/store"
+)
+
+type describedSessions struct {
+	known  described
+	goesOn map[uuid.UUID]bool
+}
+
+func (s *Service) describeSessions(ctx context.Context, rows ...store.AgentSession) (describedSessions, error) {
+	known, err := s.describe(ctx, attachmentsOfSessions(rows))
+	if err != nil {
+		return describedSessions{}, err
+	}
+	goesOn, err := s.betweenTurns(ctx, rows)
+	return describedSessions{known: known, goesOn: goesOn}, err
+}
+
+func (s *Service) betweenTurns(ctx context.Context, rows []store.AgentSession) (map[uuid.UUID]bool, error) {
+	var resting []uuid.UUID
+	for _, row := range rows {
+		if row.State == stateIdle && s.isLinked(row.NodeID) {
+			resting = append(resting, row.ID)
+		}
+	}
+	if len(resting) == 0 {
+		return map[uuid.UUID]bool{}, nil
+	}
+	messages, err := s.queries.ListQueuedAgentMessages(ctx, resting)
+	if err != nil {
+		return nil, fmt.Errorf("list the queues of agent sessions: %w", err)
+	}
+	waiting := map[uuid.UUID][]store.AgentMessage{}
+	for _, message := range messages {
+		waiting[message.SessionID] = append(waiting[message.SessionID], message)
+	}
+	goesOn := map[uuid.UUID]bool{}
+	for _, row := range rows {
+		goesOn[row.ID] = s.goesOn(row, waiting[row.ID])
+	}
+	return goesOn, nil
+}
+
+func (d describedSessions) session(row store.AgentSession) AgentSession {
+	session := toSession(row)
+	session.Attachments = d.known.of(row.Attachments)
+	if d.goesOn[row.ID] {
+		session.State = stateWorking
+	}
+	return session
+}

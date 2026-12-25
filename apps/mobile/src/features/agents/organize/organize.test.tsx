@@ -102,6 +102,20 @@ test('a session that works cannot be archived', async () => {
   ).toBeOnTheScreen();
 });
 
+test('a session in which messages wait stays, and the hub says why', async () => {
+  const session = agents.session({ state: 'stopped', ...inPlace });
+  hub.fail('patch', sessionPath, 409, {
+    detail: 'messages still wait in this session, send or remove them before you archive it',
+  });
+  await openDetails(session);
+  press('Archive');
+  await waitFor(() => expect(toast).toHaveBeenCalledTimes(1));
+  expect(toast.mock.lastCall?.[0]).toMatchObject({
+    message: expect.stringMatching(/^messages still wait/i) as string,
+  });
+  expect(screen.getByRole('button', { name: 'Archive' })).toBeEnabled();
+});
+
 test('a session gets a name, or the first line of its prompt, or its old name', async () => {
   const prompt = 'Fix the checkout test\nIt fails since yesterday';
   const session = agents.session({ state: 'idle', prompt, ...inPlace });

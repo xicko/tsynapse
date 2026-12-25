@@ -42,7 +42,7 @@ func (s *Service) listSessions(ctx context.Context, input *ListInput) (*core.Out
 	if err != nil {
 		return nil, fmt.Errorf("list agent sessions: %w", err)
 	}
-	known, err := s.describe(ctx, attachmentsOfSessions(rows))
+	known, err := s.describeSessions(ctx, rows...)
 	if err != nil {
 		return nil, err
 	}
@@ -81,7 +81,7 @@ func (s *Service) startSessions(ctx context.Context, input *StartAgentsInput) (*
 	if err != nil {
 		return nil, problem(err)
 	}
-	known, err := s.describe(ctx, attachments)
+	known, err := s.describeSessions(ctx, sessions...)
 	if err != nil {
 		return nil, err
 	}
@@ -105,7 +105,7 @@ func (s *Service) getSession(ctx context.Context, input *PathInput) (*core.Outpu
 }
 
 func (s *Service) answerWith(ctx context.Context, session store.AgentSession) (*core.Output[AgentSession], error) {
-	known, err := s.describe(ctx, session.Attachments)
+	known, err := s.describeSessions(ctx, session)
 	if err != nil {
 		return nil, err
 	}
@@ -324,7 +324,7 @@ func problem(err error) error {
 	case errors.Is(err, errUnknownSession), errors.Is(err, errUnknownApproval), errors.Is(err, errUnknownMessage):
 		return huma.Error404NotFound(err.Error())
 	case errors.Is(err, errDecided), errors.Is(err, errTooLate), errors.Is(err, errCannotContinue), errors.Is(err, errChanged),
-		errors.Is(err, errReused), errors.Is(err, errDropped), errors.Is(err, errFull), errors.Is(err, errStillRuns), errors.Is(err, errNoTurn), errors.Is(err, errOlderNode), errors.Is(err, errCannotPlan),
+		errors.Is(err, errReused), errors.Is(err, errDropped), errors.Is(err, errFull), errors.Is(err, errStillRuns), errors.Is(err, errWorksOn), errors.Is(err, errStillWaits), errors.Is(err, errNoTurn), errors.Is(err, errOlderNode), errors.Is(err, errCannotPlan),
 		errors.Is(err, errNoWorktrees), errors.Is(err, errWorktreeRemoved), errors.Is(err, errWorktreeInUse), errors.Is(err, errNoWorktree),
 		errors.Is(err, errEdited), errors.Is(err, errNotQueued):
 		return huma.Error409Conflict(err.Error())

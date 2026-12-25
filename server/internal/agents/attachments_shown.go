@@ -36,12 +36,6 @@ func (d described) of(attachments []uuid.UUID) []AgentAttachment {
 	return shown
 }
 
-func (d described) session(row store.AgentSession) AgentSession {
-	session := toSession(row)
-	session.Attachments = d.of(row.Attachments)
-	return session
-}
-
 func (d described) message(row store.AgentMessage) WaitingMessage {
 	return WaitingMessage{
 		ID: row.ID.String(), Text: row.Body, CreatedBy: row.CreatedBy, CreatedAt: row.CreatedAt, Attachments: d.of(row.Attachments),

@@ -2307,7 +2307,10 @@ export interface components {
        * @description The newest event that a device of the owner showed, 0 before the first one. What comes after it is new on every device
        */
       readonly seenThrough?: number;
-      /** @enum {string} */
+      /**
+       * @description working also between two turns, while the next message of the queue goes out by itself
+       * @enum {string}
+       */
       readonly state: 'starting' | 'working' | 'waiting' | 'idle' | 'stopped' | 'failed';
       /** @description The list of tasks that the agent keeps for itself. Missing without one, and from an older computer. A finished list is gone with the next turn */
       readonly tasks?: components['schemas']['AgentTasks'];
@@ -2527,7 +2530,7 @@ export interface components {
       readonly includingHub?: boolean;
     };
     readonly ChangeSessionInputBody: {
-      /** @description Archive the session, which takes its pin away. Refused while the agent works, and over as soon as it works again */
+      /** @description Archive the session, which takes its pin away. Refused while the agent works or messages wait in the session, and over as soon as somebody sends it a message */
       readonly archived?: boolean;
       /** @description The same as pinned, for apps that know only this word */
       readonly kept?: boolean;

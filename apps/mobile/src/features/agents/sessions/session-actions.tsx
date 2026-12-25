@@ -14,7 +14,7 @@ import { useSessionRemoval } from './use-session-removal';
 
 const placeTexts = {
   pinned: 'Pinned: on top of the list, and never removed because of its age.',
-  archived: 'Archived: not in the list. It comes back when the agent works again.',
+  archived: 'Archived: not in the list. It comes back with the next message.',
 } as const;
 
 function leavePage(): () => void {

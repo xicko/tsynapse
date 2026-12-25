@@ -75,7 +75,7 @@ func (s *Service) search(ctx context.Context, input *SearchInput) (*PrivateOutpu
 	for _, row := range rows {
 		found = append(found, row.AgentSession)
 	}
-	known, err := s.describe(ctx, attachmentsOfSessions(found))
+	known, err := s.describeSessions(ctx, found...)
 	if err != nil {
 		return nil, err
 	}

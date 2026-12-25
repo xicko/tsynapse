@@ -117,6 +117,20 @@ func (s *Service) holdRefused(ctx context.Context, session store.AgentSession, r
 	return nil
 }
 
+func (s *Service) stopQueue(ctx context.Context, sessionID uuid.UUID) error {
+	_, err := s.change(ctx, sessionID, func(ctx context.Context, made *change) error {
+		waiting, err := made.queries.ListWaitingAgentMessages(ctx, sessionID)
+		if err != nil {
+			return fmt.Errorf("list waiting agent messages: %w", err)
+		}
+		if s.goesOn(made.session, waiting) {
+			made.session.QueueHeld = heldStopped
+		}
+		return nil
+	})
+	return err
+}
+
 func (c *change) holdQueue(event nodelink.AgentEvent) {
 	switch {
 	case event.State == stateWorking:
@@ -179,6 +193,7 @@ func (s *Service) tellWithheld(ctx context.Context, nodeID string) error {
 			return true
 		}
 		s.withheld.Delete(sessionID)
+		s.announceMessages(sessionID)
 		return true
 	})
 	return errors.Join(failures...)

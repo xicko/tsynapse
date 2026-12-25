@@ -117,6 +117,9 @@ UPDATE agent_sessions SET title = $2, pinned = $3, archived = $4 WHERE id = $1 R
 UPDATE agent_sessions SET seen_through = LEAST(sqlc.arg('sequence')::bigint, last_sequence)
 WHERE id = sqlc.arg('id') AND seen_through < LEAST(sqlc.arg('sequence')::bigint, last_sequence);
 
+-- name: TakeAgentSessionFromArchive :exec
+UPDATE agent_sessions SET archived = false WHERE id = $1 AND archived;
+
 -- name: NoteRemovedAgentWorktree :exec
 UPDATE agent_sessions SET worktree_removed = true WHERE id = $1;
 
@@ -225,6 +228,11 @@ SELECT * FROM agent_messages WHERE created_by = $1 AND request_key = $2;
 -- name: ListWaitingAgentMessages :many
 SELECT * FROM agent_messages
 WHERE session_id = $1 AND status = 'waiting'
+ORDER BY id;
+
+-- name: ListQueuedAgentMessages :many
+SELECT * FROM agent_messages
+WHERE session_id = ANY(sqlc.arg('session_ids')::uuid[]) AND status = 'waiting' AND after_turn
 ORDER BY id;
 
 -- name: ListSessionsWithWaitingMessages :many

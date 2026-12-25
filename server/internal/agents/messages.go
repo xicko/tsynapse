@@ -131,6 +131,9 @@ func (s *Service) storeMessage(ctx context.Context, wanted store.KeepAgentMessag
 		if err != nil {
 			return fmt.Errorf("keep an agent message: %w", err)
 		}
+		if err := queries.TakeAgentSessionFromArchive(ctx, wanted.SessionID); err != nil {
+			return fmt.Errorf("take an agent session from the archive: %w", err)
+		}
 		message = kept
 		return nil
 	})

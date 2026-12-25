@@ -408,3 +408,5 @@ Settled choices with the reason. Do not reopen one without a new reason. Add a r
 | 2026-12-24 | Everything since the start stays the first view of the changes | It is the only one that every version knows, and the question before a commit |
 | 2026-12-24 | A comment on a turn names the turn in its text | The number of a line is right only for the file as it was then |
 | 2026-12-24 | A finished list of tasks goes with the next turn from the queue too, and stays when the computer refuses the message | The next message is another job. Without a new turn the list still tells what was done last |
+| 2026-12-24 | Between two turns of a queue the hub says `working` | The agent is not finished. With `idle` the session would jump in the list, be marked as new and change its message field at every turn, and a message for after the turn would go before the queue |
+| 2026-12-24 | A session in which messages wait is not archived, and a message takes its session out of the archive | The owner would not see in the list what still waits, and an archived session could start to work by itself |

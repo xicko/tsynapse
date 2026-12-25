@@ -1477,6 +1477,47 @@ func (q *Queries) ListPendingAgentApprovals(ctx context.Context, sessionID uuid.
 	return items, nil
 }
 
+const listQueuedAgentMessages = `-- name: ListQueuedAgentMessages :many
+SELECT id, session_id, request_key, body, digest, status, created_by, login, tags, created_at, attachments, after_turn, revision, edited_until FROM agent_messages
+WHERE session_id = ANY($1::uuid[]) AND status = 'waiting' AND after_turn
+ORDER BY id
+`
+
+func (q *Queries) ListQueuedAgentMessages(ctx context.Context, sessionIds []uuid.UUID) ([]AgentMessage, error) {
+	rows, err := q.db.Query(ctx, listQueuedAgentMessages, sessionIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentMessage{}
+	for rows.Next() {
+		var i AgentMessage
+		if err := rows.Scan(
+			&i.ID,
+			&i.SessionID,
+			&i.RequestKey,
+			&i.Body,
+			&i.Digest,
+			&i.Status,
+			&i.CreatedBy,
+			&i.Login,
+			&i.Tags,
+			&i.CreatedAt,
+			&i.Attachments,
+			&i.AfterTurn,
+			&i.Revision,
+			&i.EditedUntil,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRecentAgentSessions = `-- name: ListRecentAgentSessions :many
 SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, kept, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held FROM agent_sessions
 WHERE ($1::uuid = 'ffffffff-ffff-ffff-ffff-ffffffffffff' OR (updated_at, id) < (
@@ -2437,6 +2478,15 @@ func (q *Queries) SettleAgentMessage(ctx context.Context, arg SettleAgentMessage
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const takeAgentSessionFromArchive = `-- name: TakeAgentSessionFromArchive :exec
+UPDATE agent_sessions SET archived = false WHERE id = $1 AND archived
+`
+
+func (q *Queries) TakeAgentSessionFromArchive(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, takeAgentSessionFromArchive, id)
+	return err
 }
 
 const unlinkAgentAttachments = `-- name: UnlinkAgentAttachments :many

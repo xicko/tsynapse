@@ -47,7 +47,7 @@ func (s *Service) interrupt(ctx context.Context, sessionID uuid.UUID) error {
 		return errNoTurn
 	}
 	if session.State == stateIdle {
-		return nil
+		return s.stopQueue(ctx, sessionID)
 	}
 	err = s.call(context.WithoutCancel(ctx), sendTimeout, session.NodeID, nodelink.MethodAgentInterrupt, nodelink.AgentInterrupt{SessionID: sessionID.String(), Run: session.Run}, nil)
 	switch {
