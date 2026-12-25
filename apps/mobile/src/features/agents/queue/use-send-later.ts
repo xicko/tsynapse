@@ -18,6 +18,7 @@ export function useSendLater(session: AgentSession): () => void {
       showToast({
         title: 'Pictures and files cannot wait',
         message: 'Remove them first. A prompt for later is only text.',
+        tone: 'error',
       });
       return;
     }

@@ -35,7 +35,7 @@ export function useStartLater(start: LaterStart): () => void {
     const problem = problemOf(start);
     const [target] = start.targets;
     if (problem || !target) {
-      showToast({ title: 'Pick a computer and a folder', ...problem });
+      showToast({ title: 'Pick a computer and a folder', ...problem, tone: 'error' });
       return;
     }
     openLater({
