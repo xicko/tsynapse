@@ -65,6 +65,8 @@ Phones are not nodes. The mobile app talks to the hub like any other client. An 
 | `filelock`                        | a lock of the system on a file, free again when the program ends              |
 | `logfile`                         | the log of a node that runs as a service                                      |
 | `gathering`                       | joins what arrives together, so that one message can tell it                  |
+| `notifications/summary`           | what an agent may read of notifications, and what is taken from its answer    |
+| `secrecy`                         | finds one-time codes and passwords in a text, for every feature that sends one |
 | `webaddress`                      | which web addresses that a person typed the hub calls, and which never        |
 
 **Features do not import each other.** When one needs another, the interface lives in `core` and `hub` connects them. That keeps a feature small enough to read in one sitting and lets several people change different features at once.

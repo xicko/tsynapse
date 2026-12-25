@@ -5982,6 +5982,40 @@
         ],
         "type": "object"
       },
+      "PhoneUse": {
+        "additionalProperties": false,
+        "properties": {
+          "nodeId": {
+            "description": "The computer on which the session runs",
+            "type": "string"
+          },
+          "sessionId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "since": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "title": {
+            "description": "The title of the session",
+            "type": "string"
+          },
+          "usedAt": {
+            "description": "When the agent did the last thing on the phone",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "nodeId",
+          "title",
+          "since",
+          "usedAt"
+        ],
+        "type": "object"
+      },
       "Place": {
         "additionalProperties": false,
         "properties": {

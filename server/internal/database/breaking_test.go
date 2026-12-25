@@ -18,7 +18,9 @@ var beforeTheMark = []int64{
 	20261226000007, 20261226000008, 20261226000013, 20261226000018, 20261226000020, 20261226000021, 20261226000037,
 }
 
-var harmless = map[int64]string{}
+var harmless = map[int64]string{
+	20261226000040: "the check of the provider allows more than before, and an address is only wanted where the version before writes nothing",
+}
 
 var (
 	mark        = regexp.MustCompile(`INSERT INTO BREAKING_MIGRATIONS \(VERSION\) VALUES \((\d+)\)`)

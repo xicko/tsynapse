@@ -4687,6 +4687,21 @@ export interface components {
     readonly PatchBarkInputBody: {
       readonly mirrored: boolean;
     };
+    readonly PhoneUse: {
+      /** @description The computer on which the session runs */
+      readonly nodeId: string;
+      /** Format: uuid */
+      readonly sessionId: string;
+      /** Format: date-time */
+      readonly since: string;
+      /** @description The title of the session */
+      readonly title: string;
+      /**
+       * Format: date-time
+       * @description When the agent did the last thing on the phone
+       */
+      readonly usedAt: string;
+    };
     readonly Place: {
       /** @description Its address on that network */
       readonly address: string;
@@ -5588,6 +5603,7 @@ export type PageNotificationRule = components['schemas']['PageNotificationRule']
 export type PageWaitingFile = components['schemas']['PageWaitingFile'];
 export type PageWithdrawnMessage = components['schemas']['PageWithdrawnMessage'];
 export type PatchBarkInputBody = components['schemas']['PatchBarkInputBody'];
+export type PhoneUse = components['schemas']['PhoneUse'];
 export type Place = components['schemas']['Place'];
 export type Power = components['schemas']['Power'];
 export type PowerChange = components['schemas']['PowerChange'];

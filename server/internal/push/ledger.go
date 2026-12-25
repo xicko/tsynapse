@@ -168,6 +168,13 @@ func (l *ledger) withdraw(keys []string) {
 	}
 }
 
+func (l *ledger) isWithdrawn(key string) bool {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+	_, isWithdrawn := l.withdrawn[key]
+	return isWithdrawn
+}
+
 func (l *ledger) holdersOf(keys []string) (holders map[target][]string, unknown []string) {
 	l.mutex.Lock()
 	defer l.mutex.Unlock()
