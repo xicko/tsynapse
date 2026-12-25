@@ -280,46 +280,6 @@ func (e *Executor) tell() {
 	}
 }
 
-func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
-	return map[string]nodelink.Handler{
-		nodelink.MethodAgentList:      e.list,
-		nodelink.MethodAgentFolders:   e.folders,
-		nodelink.MethodAgentPlaces:    e.places,
-		nodelink.MethodAgentStart:     e.start,
-		nodelink.MethodAgentSend:      e.send,
-		nodelink.MethodAgentStop:      e.stop,
-		nodelink.MethodAgentWatch:     e.watch,
-		nodelink.MethodAgentInterrupt: e.interrupt,
-		nodelink.MethodAgentAdjust:    e.adjust,
-		nodelink.MethodAgentCommands:  e.commands,
-		nodelink.MethodAgentFiles:     e.files,
-		nodelink.MethodAgentAccounts:  e.listAccounts,
-		nodelink.MethodAgentSkills:    e.skills,
-		nodelink.MethodAgentLoad:      e.load,
-		nodelink.MethodAgentLimit:     e.setLimit,
-		nodelink.MethodAgentCrewRole:  e.changeCrewRole,
-
-		nodelink.MethodAgentStartAttached: e.start,
-		nodelink.MethodAgentSendAttached:  e.send,
-		nodelink.MethodAgentSendNext:      e.sendNext,
-		nodelink.MethodAgentStartPlanned:  e.start,
-		nodelink.MethodAgentForget:        e.forget,
-
-		nodelink.MethodAgentChanges: e.changes,
-		nodelink.MethodAgentDiff:    e.diff,
-		nodelink.MethodAgentGone:    e.gone,
-
-		nodelink.MethodAgentTurns:       e.turns,
-		nodelink.MethodAgentTurnChanges: e.turnChanges,
-		nodelink.MethodAgentTurnDiff:    e.turnDiff,
-
-		nodelink.MethodAgentBranch:         e.branch,
-		nodelink.MethodAgentBranches:       e.branches,
-		nodelink.MethodAgentStartWorktree:  e.start,
-		nodelink.MethodAgentRemoveWorktree: e.removeWorktree,
-	}
-}
-
 func (e *Executor) list(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
 	_, _ = e.openFolders()
 	found := make([]*nodelink.AgentProvider, len(e.providers))

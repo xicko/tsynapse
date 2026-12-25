@@ -457,6 +457,47 @@
         ],
         "type": "object"
       },
+      "AgentBranchAsk": {
+        "additionalProperties": true,
+        "properties": {
+          "directory": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "directory"
+        ],
+        "type": "object"
+      },
+      "AgentBranchState": {
+        "additionalProperties": true,
+        "properties": {
+          "main": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "obstacle": {
+            "type": "string"
+          },
+          "pullRequest": {
+            "$ref": "#/components/schemas/AgentPullRequest"
+          },
+          "uncommitted": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "unknown": {
+            "type": "string"
+          },
+          "unpushed": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "AgentBranches": {
         "additionalProperties": true,
         "properties": {
@@ -1521,6 +1562,55 @@
         "required": [
           "providers",
           "roots"
+        ],
+        "type": "object"
+      },
+      "AgentPullRequest": {
+        "additionalProperties": true,
+        "properties": {
+          "base": {
+            "type": "string"
+          },
+          "conflicts": {
+            "type": "boolean"
+          },
+          "draft": {
+            "type": "boolean"
+          },
+          "failed": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "number": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "passed": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "review": {
+            "type": "string"
+          },
+          "running": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "state": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "title",
+          "url",
+          "state"
         ],
         "type": "object"
       },
@@ -4569,6 +4659,32 @@
         }
       }
     },
+    "/agent.branch": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentBranchAsk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentBranchState"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/agent.branches": {
       "post": {
         "requestBody": {
@@ -6687,11 +6803,14 @@
                   "above",
                   "adb",
                   "agent",
+                  "approved",
                   "auto",
                   "backup",
                   "battery",
                   "binary",
                   "cable",
+                  "changes_wanted",
+                  "closed",
                   "commands",
                   "desktop",
                   "done",
@@ -6724,16 +6843,20 @@
                   "magic-packet",
                   "manager",
                   "may-wake",
+                  "merged",
                   "message_manager",
                   "message_worker",
                   "missing",
                   "model",
                   "network-access",
                   "newest_only",
+                  "no_access",
                   "no_codex",
                   "no_commit",
                   "no_folder",
                   "no_git",
+                  "no_program",
+                  "no_remote",
                   "no_repository",
                   "none",
                   "not_begun",
@@ -6743,7 +6866,9 @@
                   "ok",
                   "old_codex",
                   "older_program",
+                  "open",
                   "open_app",
+                  "other_host",
                   "pending",
                   "phone",
                   "plan",
@@ -6758,6 +6883,7 @@
                   "refused",
                   "removed",
                   "repository",
+                  "required",
                   "restart",
                   "room",
                   "screenshot",
@@ -6765,6 +6891,7 @@
                   "settings",
                   "several",
                   "shut-down",
+                  "signed_out",
                   "sleep",
                   "slow",
                   "spotlight",
@@ -6780,6 +6907,7 @@
                   "unavailable",
                   "unknown",
                   "unknown_method",
+                  "unreachable",
                   "unreadable",
                   "updating",
                   "wait_for_workers",
