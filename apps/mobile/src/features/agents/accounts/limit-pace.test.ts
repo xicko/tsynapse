@@ -18,11 +18,9 @@ const said = (limit: Parameters<typeof paceShown>[0], measuredAt = at(0)) =>
 
 test('a limit that ends before its reset says when and how much too early', () => {
   expect(emptyAt(weekly(60, 4 * day), at(0))).toBe(at(2 * day));
-  expect(said(weekly(60, 4 * day))).toBe(
-    'At this speed it is used up about Fri 12:00, 2 days before that',
-  );
+  expect(said(weekly(60, 4 * day))).toBe('At this speed it ends Fri 12:00, 2 days early');
   const session = { name: '5 hours', used: 80, resetsAt: at(2 * hour), windowMinutes: 300 };
-  expect(said(session)).toBe('At this speed it is used up about 12:45, 1 h before that');
+  expect(said(session)).toBe('At this speed it ends 12:45, 1 h early');
 });
 
 test.each([

@@ -65,9 +65,7 @@ test('each account is there once, with its limits and its computers', async () =
   expect(screen.getByText('ada@example.com · Example Engines')).toBeOnTheScreen();
   expect(screen.getByText('42% used')).toBeOnTheScreen();
   expect(screen.getByText('Used up')).toBeOnTheScreen();
-  expect(
-    screen.getByText(/^At this speed it is used up about .*, 2 days before that$/),
-  ).toBeOnTheScreen();
+  expect(screen.getByText(/^At this speed it ends .*, 2 days early$/)).toBeOnTheScreen();
   expect(screen.getByText(/, in 1 h$/)).toBeOnTheScreen();
   expect(screen.getByText('Read just now')).toBeOnTheScreen();
   expect(await screen.findByText('On desk, laptop (not connected)')).toBeOnTheScreen();
