@@ -177,7 +177,7 @@ func (r *tmuxRig) sitDown(name string) {
 		if err != nil {
 			r.t.Fatal(err)
 		}
-		desk, err := start(plan, size{columns: 150, rows: 50})
+		desk, err := startDirect(plan, size{columns: 150, rows: 50})
 		if err != nil {
 			r.t.Fatal(err)
 		}

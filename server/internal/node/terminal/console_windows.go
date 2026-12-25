@@ -18,7 +18,7 @@ const (
 	unknownExit    = -1
 )
 
-type console struct {
+type directConsole struct {
 	process windows.Handle
 	job     windows.Handle
 	input   *os.File
@@ -37,12 +37,12 @@ func supported() error {
 	return nil
 }
 
-func start(plan launch, initial size) (*console, error) {
+func startDirect(plan launch, initial size) (console, error) {
 	pseudo, input, output, err := openPseudoConsole(initial)
 	if err != nil {
 		return nil, err
 	}
-	created := &console{pseudo: pseudo, input: input, output: output}
+	created := &directConsole{pseudo: pseudo, input: input, output: output}
 	created.hangup = sync.OnceFunc(created.closePseudoConsole)
 	if err := created.launch(plan); err != nil {
 		created.close()
@@ -70,7 +70,7 @@ func openPseudoConsole(initial size) (windows.Handle, *os.File, *os.File, error)
 	return pseudo, os.NewFile(uintptr(input), "terminal-input"), os.NewFile(uintptr(output), "terminal-output"), nil
 }
 
-func (c *console) launch(plan launch) error {
+func (c *directConsole) launch(plan launch) error {
 	job, err := createJob()
 	if err != nil {
 		return err
@@ -164,15 +164,15 @@ func coordinates(of size) windows.Coord {
 	return windows.Coord{X: int16(min(of.columns, math.MaxInt16)), Y: int16(min(of.rows, math.MaxInt16))}
 }
 
-func (c *console) read(buffer []byte) (int, error) {
+func (c *directConsole) read(buffer []byte) (int, error) {
 	return c.output.Read(buffer)
 }
 
-func (c *console) write(input []byte) {
+func (c *directConsole) write(input []byte) {
 	_, _ = c.input.Write(input)
 }
 
-func (c *console) resize(to size) {
+func (c *directConsole) resize(to size) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	if !c.closed {
@@ -180,7 +180,7 @@ func (c *console) resize(to size) {
 	}
 }
 
-func (c *console) wait() int {
+func (c *directConsole) wait() int {
 	var code uint32
 	if _, err := windows.WaitForSingleObject(c.process, windows.INFINITE); err != nil {
 		return unknownExit
@@ -191,7 +191,7 @@ func (c *console) wait() int {
 	return int(code)
 }
 
-func (c *console) end() bool {
+func (c *directConsole) end() bool {
 	hungUp := make(chan struct{})
 	go func() {
 		defer close(hungUp)
@@ -204,22 +204,22 @@ func (c *console) end() bool {
 	return windows.TerminateJobObject(c.job, forcedExitCode) == nil
 }
 
-func (c *console) leader() int {
+func (c *directConsole) leader() int {
 	return 0
 }
 
-func (c *console) holds(int) bool {
+func (c *directConsole) holds(int) bool {
 	return false
 }
 
-func (c *console) closePseudoConsole() {
+func (c *directConsole) closePseudoConsole() {
 	c.mutex.Lock()
 	c.closed = true
 	c.mutex.Unlock()
 	windows.ClosePseudoConsole(c.pseudo)
 }
 
-func (c *console) close() {
+func (c *directConsole) close() {
 	c.hangup()
 	_ = c.input.Close()
 	_ = c.output.Close()

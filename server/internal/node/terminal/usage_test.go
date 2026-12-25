@@ -15,8 +15,8 @@ func TestATerminalIsInUseUntilItIsForgottenOrClosed(t *testing.T) {
 		if executor.Busy() != "" {
 			t.Fatal("a computer without a terminal is busy")
 		}
-		closeFirst := executor.usage.open()
-		closeSecond := executor.usage.open()
+		closeFirst := executor.usage.open(true)
+		closeSecond := executor.usage.open(true)
 		time.Sleep(forgottenAfter - time.Second)
 		if executor.Busy() == "" {
 			t.Fatal("an open terminal is not in use")
@@ -46,4 +46,15 @@ func TestATerminalIsInUseUntilItIsForgottenOrClosed(t *testing.T) {
 			t.Fatal("a closed terminal holds an update")
 		}
 	})
+}
+
+func TestATerminalThatGoesOnWithoutTheNodeHoldsNoUpdate(t *testing.T) {
+	executor := New(config.Node{}, slog.New(slog.DiscardHandler))
+	defer executor.usage.open(false)()
+	if executor.Busy() == "" {
+		t.Fatal("a terminal in tmux is not in use")
+	}
+	if held := executor.Holds(); held != "" {
+		t.Fatalf("a terminal in tmux holds an update: %s", held)
+	}
 }

@@ -3,6 +3,7 @@ package terminal
 import (
 	"context"
 	"fmt"
+	"maps"
 	"slices"
 	"time"
 
@@ -22,6 +23,9 @@ var (
 	errLeftAlone = gone("nobody looked at it for too long")
 	errOlderHub  = gone("this hub is older and cannot take it up again")
 	errShutDown  = gone("the node on this computer was shut down")
+	errAnother   = gone("this computer belongs to another hub now")
+
+	errGoesOn = nodelink.Errorf(nodelink.CodeUnavailable, "the node on this computer stops, and the terminal goes on")
 )
 
 func (k kind) errNotTrusted() error {
@@ -94,6 +98,18 @@ func (e *Executor) of(hub node.Caller) []*session {
 	return own
 }
 
+func (e *Executor) ofAnotherHubBefore(hub node.Caller) []*session {
+	e.mutex.Lock()
+	defer e.mutex.Unlock()
+	var foreign []*session
+	for _, kept := range e.kept {
+		if kept.isTakenUp && kept.hub != node.HubOf(hub) {
+			foreign = append(foreign, kept)
+		}
+	}
+	return foreign
+}
+
 func (e *Executor) end(reason error, ending ...*session) {
 	for _, kept := range ending {
 		kept.end(reason)
@@ -113,23 +129,26 @@ func (e *Executor) forget(ended *session) {
 	}
 }
 
-func (e *Executor) endAll(reason error) {
+func (e *Executor) stopKeeping() []*session {
 	e.mutex.Lock()
+	defer e.mutex.Unlock()
 	e.closed = true
-	var all []*session
-	for _, kept := range e.kept {
-		all = append(all, kept)
-	}
-	e.mutex.Unlock()
-	e.end(reason, all...)
+	return slices.Collect(maps.Values(e.kept))
 }
 
 func (e *Executor) TurnOff() {
-	e.endAll(e.kind.errTurnedOff())
+	e.end(e.kind.errTurnedOff(), e.stopKeeping()...)
+	e.endLeftBehind(context.Background())
 }
 
 func (e *Executor) Close() {
-	e.endAll(errShutDown)
+	all := e.stopKeeping()
+	for _, kept := range all {
+		if kept.goesOn() {
+			kept.end(errGoesOn)
+		}
+	}
+	e.end(errShutDown, all...)
 }
 
 func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
@@ -140,6 +159,7 @@ func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
 	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
 		e.endUnwanted(errOlderHub, e.of(hub))
 	case err == nil:
+		e.endUnwanted(errAnother, e.ofAnotherHubBefore(hub))
 		e.endUnwanted(errClosed, slices.DeleteFunc(e.of(hub), func(kept *session) bool {
 			return !slices.Contains(unwanted, kept.id)
 		}))

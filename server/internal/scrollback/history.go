@@ -78,6 +78,12 @@ func (h *History) MoveTo(position int64) bool {
 	return true
 }
 
+func (h *History) Shift(by, seen int64) {
+	h.end += by
+	h.next += by
+	h.seen = by + seen
+}
+
 func (h *History) Modes() string {
 	modes := h.before.clone()
 	skipped := h.next - h.start()

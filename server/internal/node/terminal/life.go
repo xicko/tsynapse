@@ -52,6 +52,7 @@ func (s *session) look(now time.Time, limits limits) (isOver bool) {
 	}
 	watched, left, active := s.watched, s.left, s.active
 	s.mutex.Unlock()
+	s.remember(left)
 	if watched || !limits.isOver(now, left, active, running != "") {
 		return false
 	}
@@ -60,6 +61,14 @@ func (s *session) look(now time.Time, limits limits) (isOver bool) {
 		return false
 	}
 	return true
+}
+
+func (s *session) remember(left time.Time) {
+	kept, goesOn := s.console.(enduring)
+	if goesOn && !s.remembered.Equal(left) {
+		s.remembered = left
+		kept.rememberLeft(left)
+	}
 }
 
 func (s *session) touch(now time.Time) {

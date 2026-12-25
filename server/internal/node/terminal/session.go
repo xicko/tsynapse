@@ -27,11 +27,16 @@ type typed struct {
 type session struct {
 	id      string
 	hub     string
-	console *console
+	console console
 	program string
 	shows   *attachment
 	usage   *usage
+	uncount func()
 	logger  *slog.Logger
+
+	restored   int64
+	isTakenUp  bool
+	remembered time.Time
 
 	alive     context.Context
 	end       context.CancelCauseFunc
@@ -52,10 +57,10 @@ type session struct {
 	active  time.Time
 }
 
-func newSession(id, hub string, console *console, usage *usage, logger *slog.Logger) *session {
+func newSession(id, hub string, console console, usage *usage, logger *slog.Logger) *session {
 	alive, end := context.WithCancelCause(context.Background())
 	now := wallClock()
-	return &session{
+	created := &session{
 		id:        id,
 		hub:       hub,
 		console:   console,
@@ -71,15 +76,22 @@ func newSession(id, hub string, console *console, usage *usage, logger *slog.Log
 		left:      now,
 		active:    now,
 	}
+	created.uncount = usage.open(!created.goesOn())
+	return created
 }
 
 func (s *session) isKept() bool {
 	return s.id != ""
 }
 
+func (s *session) goesOn() bool {
+	_, goesOn := s.console.(enduring)
+	return goesOn
+}
+
 func (s *session) live() {
 	defer close(s.over)
-	defer s.usage.open()()
+	defer s.uncount()
 	defer s.end(errShellEnded)
 	var group sync.WaitGroup
 	defer group.Wait()
@@ -102,7 +114,7 @@ func (s *session) live() {
 		case <-s.alive.Done():
 		}
 	case <-s.alive.Done():
-		if s.endProcesses() {
+		if !errors.Is(context.Cause(s.alive), errGoesOn) && s.endProcesses() {
 			<-exited
 		}
 	}
@@ -224,12 +236,21 @@ func (s *session) join(joining *line, after int64, watched bool) {
 	replaced := s.line
 	s.forgetInput(replaced)
 	s.line = joining
-	s.gap = !s.output.MoveTo(after)
+	s.gap = !s.moveTo(after)
 	s.setWatched(watched)
 	s.mutex.Unlock()
 	if replaced != nil {
 		replaced.leave(errReplaced)
 	}
+}
+
+func (s *session) moveTo(after int64) bool {
+	if s.restored > 0 {
+		after = max(0, after-s.restored)
+		s.output.Shift(after, s.restored)
+		s.restored = 0
+	}
+	return s.output.MoveTo(after)
 }
 
 func (s *session) part(leaving *line) {

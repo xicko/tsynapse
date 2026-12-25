@@ -11,6 +11,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -21,6 +23,7 @@ import (
 	"golang.org/x/sys/unix"
 
 	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/node/tmux"
 	"github.com/xicko/tsynapse/server/internal/node/tmux/tmuxtest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -36,6 +39,13 @@ const (
 
 func TestMain(m *testing.M) {
 	tmuxtest.Intercept()
+	if len(os.Args) > 1 && os.Args[1] == tmux.LauncherCommand {
+		fmt.Fprintln(os.Stderr, tmux.BecomeShell(os.Args[2:]))
+		os.Exit(1)
+	}
+	if hub := os.Getenv(nodeSwitch); hub != "" {
+		runTestNode(hub, os.Getenv(nodeFolder))
+	}
 	if os.Getenv(shellSwitch) == "" {
 		os.Exit(m.Run())
 	}
@@ -82,10 +92,10 @@ func newTestLogger(t *testing.T) *slog.Logger {
 	return slog.New(slog.NewTextHandler(log, &slog.HandlerOptions{Level: slog.LevelDebug}))
 }
 
-func linkTo(t *testing.T, handlers map[string]nodelink.Handler) *link {
+func startHub(t *testing.T) (address string, hubs chan *nodelink.Peer) {
 	t.Helper()
 	logger := newTestLogger(t)
-	hubs := make(chan *nodelink.Peer, 1)
+	hubs = make(chan *nodelink.Peer, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		connection, err := websocket.Accept(response, request, nil)
 		if err != nil {
@@ -97,11 +107,17 @@ func linkTo(t *testing.T, handlers map[string]nodelink.Handler) *link {
 		_ = hub.Run(request.Context())
 	}))
 	t.Cleanup(server.Close)
-	connection, _, err := websocket.Dial(t.Context(), strings.Replace(server.URL, "http", "ws", 1), nil)
+	return strings.Replace(server.URL, "http", "ws", 1), hubs
+}
+
+func linkTo(t *testing.T, handlers map[string]nodelink.Handler) *link {
+	t.Helper()
+	address, hubs := startHub(t)
+	connection, _, err := websocket.Dial(t.Context(), address, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	node := nodelink.NewPeer(connection, "n", handlers, logger)
+	node := nodelink.NewPeer(connection, "n", handlers, newTestLogger(t))
 	ctx, cancel := context.WithCancel(context.Background())
 	finished := make(chan struct{})
 	go func() {
@@ -261,4 +277,40 @@ func wantSame(t *testing.T, got, want string) {
 
 func tail(text string) string {
 	return text[max(0, len(text)-400):]
+}
+
+const (
+	mostDroppedByTmux = 128 << 10
+	mostNeverRead     = 64 << 10
+)
+
+var numberInALine = regexp.MustCompile(`\d{5,}`)
+
+func wantAll(t *testing.T, executor *Executor, got, want string, last int) {
+	t.Helper()
+	if executor.keeper == nil || got == want {
+		wantSame(t, got, want)
+		return
+	}
+	same := 0
+	for same < min(len(got), len(want)) && got[same] == want[same] {
+		same++
+	}
+	if missing := len(want) - same; missing > mostDroppedByTmux {
+		t.Fatalf("%d bytes are missing at the end", missing)
+	}
+	wantAlmostTheEnd(t, got, last, len(strconv.Itoa(last))+1)
+}
+
+func wantAlmostTheEnd(t *testing.T, got string, last, width int) {
+	t.Helper()
+	shown := -1
+	for _, number := range numberInALine.FindAllString(got, -1) {
+		if number, err := strconv.Atoi(number); err == nil {
+			shown = max(shown, number)
+		}
+	}
+	if missing := (last - shown) * width; missing > 0 && (runtime.GOOS != "linux" || missing > mostNeverRead) {
+		t.Fatalf("%d bytes are missing after %q", missing, tail(got))
+	}
 }

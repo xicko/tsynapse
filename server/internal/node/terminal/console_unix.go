@@ -28,7 +28,7 @@ const (
 	unknownProgram = "a program"
 )
 
-type console struct {
+type directConsole struct {
 	command   *exec.Cmd
 	terminal  *os.File
 	ended     atomic.Bool
@@ -39,7 +39,7 @@ func supported() error {
 	return nil
 }
 
-func start(plan launch, initial size) (*console, error) {
+func startDirect(plan launch, initial size) (console, error) {
 	keepIgnoredSignalsHere()
 	command := &exec.Cmd{Path: plan.path, Args: plan.arguments, Dir: plan.directory, Env: plan.environment}
 	master, err := pty.StartWithSize(command, &pty.Winsize{Cols: initial.columns, Rows: initial.rows})
@@ -53,7 +53,7 @@ func start(plan launch, initial size) (*console, error) {
 		_ = command.Wait()
 		return nil, err
 	}
-	return &console{command: command, terminal: terminal, remaining: leftAfterExit}, nil
+	return &directConsole{command: command, terminal: terminal, remaining: leftAfterExit}, nil
 }
 
 func keepIgnoredSignalsHere() {
@@ -76,7 +76,7 @@ func withoutBlocking(master *os.File) (*os.File, error) {
 	return os.NewFile(uintptr(descriptor), master.Name()), nil
 }
 
-func (c *console) read(buffer []byte) (int, error) {
+func (c *directConsole) read(buffer []byte) (int, error) {
 	ended := c.ended.Load()
 	if ended {
 		if c.remaining <= 0 {
@@ -91,11 +91,11 @@ func (c *console) read(buffer []byte) (int, error) {
 	return count, err
 }
 
-func (c *console) write(input []byte) {
+func (c *directConsole) write(input []byte) {
 	_, _ = c.terminal.Write(input)
 }
 
-func (c *console) resize(to size) {
+func (c *directConsole) resize(to size) {
 	connection, err := c.terminal.SyscallConn()
 	if err != nil {
 		return
@@ -105,7 +105,7 @@ func (c *console) resize(to size) {
 	})
 }
 
-func (c *console) wait() int {
+func (c *directConsole) wait() int {
 	_ = c.command.Wait()
 	state := c.command.ProcessState
 	if state == nil {
@@ -117,18 +117,15 @@ func (c *console) wait() int {
 	return state.ExitCode()
 }
 
-func (c *console) end() bool {
-	leader := c.command.Process.Pid
-	signalSession(leader, unix.SIGHUP)
-	signalSession(leader, unix.SIGCONT)
-	ended := sessionEnds(leader, hangupPatience) || killSession(leader)
+func (c *directConsole) end() bool {
+	ended := hangUp(c.leader())
 	c.ended.Store(true)
 	_ = c.terminal.SetReadDeadline(time.Now().Add(quietAfterExit))
 	return ended
 }
 
-func (c *console) running() string {
-	shell, group := c.command.Process.Pid, 0
+func (c *directConsole) running() string {
+	group := 0
 	connection, err := c.terminal.SyscallConn()
 	if err != nil {
 		return ""
@@ -136,27 +133,41 @@ func (c *console) running() string {
 	_ = connection.Control(func(descriptor uintptr) {
 		group, _ = unix.IoctlGetInt(int(descriptor), unix.TIOCGPGRP)
 	})
+	return programOf(c.leader(), group)
+}
+
+func programOf(shell, group int) string {
 	if group <= 0 || group == shell {
 		return ""
 	}
 	return cmp.Or(programName(group), unknownProgram)
 }
 
-func (c *console) leader() int {
+func (c *directConsole) leader() int {
 	return c.command.Process.Pid
 }
 
-func (c *console) holds(process int) bool {
+func (c *directConsole) holds(process int) bool {
 	return belongsTo(c.leader(), process)
 }
 
-func (c *console) hasOthers() bool {
-	members, err := sessionMembers(c.command.Process.Pid)
+func (c *directConsole) hasOthers() bool {
+	return hasSeveral(c.leader())
+}
+
+func hasSeveral(leader int) bool {
+	members, err := sessionMembers(leader)
 	return err == nil && len(members) > 1
 }
 
-func (c *console) close() {
+func (c *directConsole) close() {
 	_ = c.terminal.Close()
+}
+
+func hangUp(leader int) bool {
+	signalSession(leader, unix.SIGHUP)
+	signalSession(leader, unix.SIGCONT)
+	return sessionEnds(leader, hangupPatience) || killSession(leader)
 }
 
 func killSession(leader int) bool {

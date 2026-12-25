@@ -22,7 +22,7 @@ type jobProcesses struct {
 	ids      [listedProcesses]uintptr
 }
 
-func (c *console) others() []uint32 {
+func (c *directConsole) others() []uint32 {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	if c.closed {
@@ -44,7 +44,7 @@ func (c *console) others() []uint32 {
 	return others
 }
 
-func (c *console) running() string {
+func (c *directConsole) running() string {
 	others := c.others()
 	if len(others) == 0 {
 		return ""
@@ -52,7 +52,7 @@ func (c *console) running() string {
 	return cmp.Or(programName(slices.Max(others)), unknownProgram)
 }
 
-func (c *console) hasOthers() bool {
+func (c *directConsole) hasOthers() bool {
 	return len(c.others()) > 0
 }
 

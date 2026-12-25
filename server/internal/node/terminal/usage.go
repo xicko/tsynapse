@@ -6,20 +6,27 @@ import (
 )
 
 type usage struct {
-	mutex sync.Mutex
-	count int
-	last  time.Time
+	mutex   sync.Mutex
+	count   int
+	fragile int
+	last    time.Time
 }
 
-func (u *usage) open() (closed func()) {
+func (u *usage) open(isFragile bool) (closed func()) {
+	fragile := 0
+	if isFragile {
+		fragile = 1
+	}
 	u.mutex.Lock()
 	defer u.mutex.Unlock()
 	u.count++
+	u.fragile += fragile
 	u.last = time.Now()
 	return func() {
 		u.mutex.Lock()
 		defer u.mutex.Unlock()
 		u.count--
+		u.fragile -= fragile
 	}
 }
 
@@ -35,8 +42,8 @@ func (u *usage) isWithin(limit time.Duration) bool {
 	return u.count > 0 && time.Since(u.last) < limit
 }
 
-func (u *usage) isOpen() bool {
+func (u *usage) needsNode() bool {
 	u.mutex.Lock()
 	defer u.mutex.Unlock()
-	return u.count > 0
+	return u.fragile > 0
 }

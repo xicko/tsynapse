@@ -252,6 +252,10 @@ type TerminalOpen struct {
 	Columns   uint16   `json:"columns"`
 	Rows      uint16   `json:"rows"`
 	KeepAs    string   `json:"keepAs,omitempty"`
+
+	WithoutTmux bool   `json:"withoutTmux,omitempty"`
+	Foreground  string `json:"foreground,omitempty"`
+	Background  string `json:"background,omitempty"`
 }
 
 type TerminalJoin struct {

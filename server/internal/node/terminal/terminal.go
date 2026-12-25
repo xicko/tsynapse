@@ -3,6 +3,7 @@ package terminal
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"maps"
 	"sync"
@@ -28,8 +29,13 @@ type Executor struct {
 	logger   *slog.Logger
 	kind     kind
 	tmux     tmux.Server
+	keeper   *tmux.Keeper
 	limits   limits
 	usage    usage
+
+	taking     sync.Mutex
+	hasTakenUp bool
+	refusals   int
 
 	mutex  sync.Mutex
 	closed bool
@@ -39,6 +45,7 @@ type Executor struct {
 func New(settings config.Node, logger *slog.Logger) *Executor {
 	created := &Executor{settings: settings, logger: logger, tmux: tmux.OfTheOwner(), limits: defaultLimits, kept: map[string]*session{}}
 	created.kind = created.shells()
+	created.keeper = keeperFor(settings.StateDir)
 	return created
 }
 
@@ -50,8 +57,10 @@ func (e *Executor) Available(ctx context.Context) error {
 	if err := supported(); err != nil {
 		return err
 	}
-	_, err := findShell(ctx, e.settings.Shell)
-	return err
+	if _, err := findShell(ctx, e.settings.Shell); err != nil {
+		return err
+	}
+	return e.takeUp(ctx)
 }
 
 func (e *Executor) Busy() string {
@@ -62,7 +71,7 @@ func (e *Executor) Busy() string {
 }
 
 func (e *Executor) Holds() string {
-	if e.usage.isOpen() {
+	if e.usage.needsNode() {
 		return e.kind.held
 	}
 	return ""
@@ -132,7 +141,7 @@ func check(request nodelink.TerminalOpen) error {
 }
 
 func (e *Executor) begin(ctx context.Context, hub node.Caller, request nodelink.TerminalOpen, plan launch, shows *attachment, stream *nodelink.Stream) (any, error) {
-	console, err := start(plan, size{columns: request.Columns, rows: request.Rows})
+	console, err := e.start(ctx, hub, request, plan, shows)
 	if err != nil {
 		plan.end()
 		e.logger.Error("start a shell", "error", err)
@@ -154,6 +163,19 @@ func (e *Executor) begin(ctx context.Context, hub node.Caller, request nodelink.
 		return nil, err
 	}
 	return opened.serve(ctx, stream, 0, false)
+}
+
+func (e *Executor) start(ctx context.Context, hub node.Caller, request nodelink.TerminalOpen, plan launch, shows *attachment) (console, error) {
+	if e.keeper != nil && request.KeepAs != "" && !request.WithoutTmux && shows == nil {
+		kept, err := e.startKept(ctx, node.HubOf(hub), request, plan)
+		if err == nil {
+			return kept, nil
+		}
+		if !errors.Is(err, tmux.ErrNoKeeper) {
+			e.logger.Warn("tmux does not take a new terminal, so this one ends with the node", "error", err)
+		}
+	}
+	return startDirect(plan, size{columns: request.Columns, rows: request.Rows})
 }
 
 func serveOnce(ctx context.Context, opened *session, stream *nodelink.Stream) (any, error) {

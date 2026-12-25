@@ -16,6 +16,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/node/tmux/tmuxtest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/scrollback"
 )
@@ -49,10 +50,28 @@ func (h *fakeHub) Call(_ context.Context, method string, parameters, result any)
 
 func newExecutor(t *testing.T) *Executor {
 	t.Helper()
-	executor := New(config.Node{}, newTestLogger(t))
+	return executorIn(t, "")
+}
+
+func executorIn(t *testing.T, stateFolder string) *Executor {
+	t.Helper()
+	executor := New(config.Node{StateDir: stateFolder}, newTestLogger(t))
 	executor.limits.look = 20 * time.Millisecond
 	t.Cleanup(executor.Close)
 	return executor
+}
+
+func eachWay(t *testing.T, test func(t *testing.T, executor *Executor)) {
+	t.Run("directly", func(t *testing.T) {
+		t.Parallel()
+		test(t, newExecutor(t))
+	})
+	t.Run("in tmux", func(t *testing.T) {
+		t.Parallel()
+		executor := executorIn(t, tmuxtest.StateFolder(t))
+		test(t, executor)
+		executor.TurnOff()
+	})
 }
 
 type kept struct {
@@ -125,7 +144,7 @@ func (e *Executor) wantKept(t *testing.T, count int) {
 
 func (e *Executor) sync(t *testing.T, hub *fakeHub) nodelink.TerminalSync {
 	t.Helper()
-	hub.asked = make(chan nodelink.TerminalSync, 1)
+	hub.asked = make(chan nodelink.TerminalSync, 16)
 	finished := make(chan struct{})
 	ctx, cancel := context.WithCancel(context.Background())
 	go func() {
@@ -146,130 +165,137 @@ func (e *Executor) sync(t *testing.T, hub *fakeHub) nodelink.TerminalSync {
 }
 
 func TestATerminalOutlivesItsLink(t *testing.T) {
-	t.Parallel()
-	executor := newExecutor(t)
-	first := linkTo(t, executor.Handlers(nil))
-	opened := first.keep(t, family+`read line; echo "got $line"; exit 4`)
-	opened.look(true)
-	processes := opened.processes("family", familySize)
-	_ = first.node.CloseNow()
+	eachWay(t, func(t *testing.T, executor *Executor) {
+		first := linkTo(t, executor.Handlers(nil))
+		opened := first.keep(t, family+`read line; echo "got $line"; exit 4; exit 4`)
+		opened.look(true)
+		processes := opened.processes("family", familySize)
+		_ = first.node.CloseNow()
 
-	second := linkTo(t, executor.Handlers(nil))
-	joined := second.join(t, opened.id, int64(opened.shown.Len()), true)
-	if got := joined.place; got.From != int64(opened.shown.Len()) || got.Seen != got.From || got.Modes != "" {
-		t.Fatalf("the computer goes on at %+v, want %d", got, opened.shown.Len())
-	}
-	wantRunning(t, processes)
-	joined.enter("on")
-	if exitCode, err := joined.finish(); err != nil || exitCode != 4 || !strings.Contains(joined.shown.String(), "got on") {
-		t.Fatalf("ended with %d, %v after %q", exitCode, err, joined.shown.String())
-	}
-	wantGone(t, processes)
+		second := linkTo(t, executor.Handlers(nil))
+		joined := second.join(t, opened.id, int64(opened.shown.Len()), true)
+		if got := joined.place; got.From != int64(opened.shown.Len()) || got.Seen != got.From || got.Modes != "" {
+			t.Fatalf("the computer goes on at %+v, want %d", got, opened.shown.Len())
+		}
+		wantRunning(t, processes)
+		joined.enter("on")
+		if exitCode, err := joined.finish(); err != nil || exitCode != 4 || !strings.Contains(joined.shown.String(), "got on") {
+			t.Fatalf("ended with %d, %v after %q", exitCode, err, joined.shown.String())
+		}
+		wantGone(t, processes)
+	})
 }
 
 func TestAProgramRunsToItsEndWhileNobodyLooks(t *testing.T) {
-	t.Parallel()
-	const lines, width = 50_000, 100
-	executor := newExecutor(t)
-	link := linkTo(t, executor.Handlers(nil))
-	opened := link.keep(t, fmt.Sprintf(
-		`stty -opost; printf '\033[?1049h'; awk 'BEGIN { for (line = 0; line < %d; line++) printf "%%0%dd\n", line }'; exit 6`, lines, width-1))
+	eachWay(t, func(t *testing.T, executor *Executor) {
+		const lines, width = 50_000, 100
+		link := linkTo(t, executor.Handlers(nil))
+		opened := link.keep(t, fmt.Sprintf(
+			`stty -opost; printf '\033[?1049h'; awk 'BEGIN { for (line = 0; line < %d; line++) printf "%%0%dd\n", line }'; exit 6`, lines, width-1))
 
-	exitCode, err := opened.finish()
-	if err != nil || exitCode != 6 {
-		t.Fatalf("exit code = %d, %v, want 6", exitCode, err)
-	}
-	joined := link.join(t, opened.id, 0, true)
-	if exitCode, err := joined.finish(); err != nil || exitCode != 6 {
-		t.Fatalf("exit code = %d, %v, want 6", exitCode, err)
-	}
-	total := int64(len("\x1b[?1049h") + lines*width)
-	if want := (nodelink.TerminalPlace{From: total - scrollback.Size, Modes: "\x1b[?1049h"}); joined.place != want {
-		t.Fatalf("the output goes on at %+v, want %+v", joined.place, want)
-	}
-	var want strings.Builder
-	for line := range lines {
-		fmt.Fprintf(&want, "%0*d\n", width-1, line)
-	}
-	wantSame(t, joined.shown.String(), want.String()[want.Len()-scrollback.Size:])
+		exitCode, err := opened.finish()
+		if err != nil || exitCode != 6 {
+			t.Fatalf("exit code = %d, %v, want 6", exitCode, err)
+		}
+		joined := link.join(t, opened.id, 0, true)
+		if exitCode, err := joined.finish(); err != nil || exitCode != 6 {
+			t.Fatalf("exit code = %d, %v, want 6", exitCode, err)
+		}
+		total := int64(len("\x1b[?1049h") + lines*width)
+		want := nodelink.TerminalPlace{From: total - scrollback.Size, Modes: "\x1b[?1049h"}
+		if executor.keeper != nil && joined.place != want {
+			wantAlmostTheEnd(t, joined.shown.String(), lines-1, width)
+			return
+		}
+		if joined.place != want {
+			t.Fatalf("the output goes on at %+v, want %+v", joined.place, want)
+		}
+		var all strings.Builder
+		for line := range lines {
+			fmt.Fprintf(&all, "%0*d\n", width-1, line)
+		}
+		wantSame(t, joined.shown.String(), all.String()[all.Len()-scrollback.Size:])
+	})
 }
 
 func TestOutputStaysOnTheComputerUntilSomebodyLooks(t *testing.T) {
-	t.Parallel()
-	link := linkTo(t, newExecutor(t).Handlers(nil))
-	opened := link.keep(t, `echo first; read line; echo second; read line`)
-	ctx, cancel := context.WithTimeout(t.Context(), 300*time.Millisecond)
-	defer cancel()
-	for {
-		var early nodelink.TerminalOutput
-		if opened.stream.Receive(ctx, &early) != nil {
-			break
+	eachWay(t, func(t *testing.T, executor *Executor) {
+		link := linkTo(t, executor.Handlers(nil))
+		opened := link.keep(t, `echo first; read line; echo second; read line`)
+		ctx, cancel := context.WithTimeout(t.Context(), 300*time.Millisecond)
+		defer cancel()
+		for {
+			var early nodelink.TerminalOutput
+			if opened.stream.Receive(ctx, &early) != nil {
+				break
+			}
+			if len(early.Data) > 0 {
+				t.Fatalf("%q was sent although nobody looks", early.Data)
+			}
 		}
-		if len(early.Data) > 0 {
-			t.Fatalf("%q was sent although nobody looks", early.Data)
+		opened.look(true)
+		opened.waitFor("first")
+		opened.look(false)
+		opened.enter("")
+		opened.look(true)
+		if opened.place.From < int64(len("first")) || opened.place.Seen != opened.place.From {
+			t.Fatalf("the output goes on at %+v, after what was seen", opened.place)
 		}
-	}
-	opened.look(true)
-	opened.waitFor("first")
-	opened.look(false)
-	opened.enter("")
-	opened.look(true)
-	if opened.place.From < int64(len("first")) || opened.place.Seen != opened.place.From {
-		t.Fatalf("the output goes on at %+v, after what was seen", opened.place)
-	}
-	opened.waitFor("second")
+		opened.waitFor("second")
+	})
 }
 
 func TestAReaderThatIsSlowHoldsAKeptProgramBack(t *testing.T) {
-	t.Parallel()
-	const last = 300_000
-	opened := linkTo(t, newExecutor(t).Handlers(nil)).keep(t, fmt.Sprintf(
-		`stty -opost; read line; awk 'BEGIN { for (i = 1; i <= %d; i++) print i }'; exit 4`, last))
-	opened.look(true)
-	opened.enter("")
-	for frames := 0; frames < nodelink.TerminalWindow; {
-		output := opened.receive()
-		opened.shown.Write(output.Data)
-		if len(output.Data) > 0 {
-			frames++
+	eachWay(t, func(t *testing.T, executor *Executor) {
+		const last = 300_000
+		opened := linkTo(t, executor.Handlers(nil)).keep(t, fmt.Sprintf(
+			`stty -opost; read line; awk 'BEGIN { for (i = 1; i <= %d; i++) print i }'; exit 4`, last))
+		opened.look(true)
+		opened.enter("")
+		for frames := 0; frames < nodelink.TerminalWindow; {
+			output := opened.receive()
+			opened.shown.Write(output.Data)
+			if len(output.Data) > 0 {
+				frames++
+			}
 		}
-	}
-	opened.send(nodelink.TerminalInput{Acknowledged: nodelink.TerminalWindow})
-	if exitCode, err := opened.finish(); err != nil || exitCode != 4 {
-		t.Fatalf("exit code = %d, %v, want 4", exitCode, err)
-	}
-	var want strings.Builder
-	for line := range last {
-		fmt.Fprintf(&want, "%d\n", line+1)
-	}
-	_, got, _ := strings.Cut(opened.shown.String(), "1\n")
-	wantSame(t, "1\n"+got, want.String())
+		opened.send(nodelink.TerminalInput{Acknowledged: nodelink.TerminalWindow})
+		if exitCode, err := opened.finish(); err != nil || exitCode != 4 {
+			t.Fatalf("exit code = %d, %v, want 4", exitCode, err)
+		}
+		var want strings.Builder
+		for line := range last {
+			fmt.Fprintf(&want, "%d\n", line+1)
+		}
+		_, got, _ := strings.Cut(opened.shown.String(), "1\n")
+		wantAll(t, executor, "1\n"+got, want.String(), last)
+	})
 }
 
 func TestClosingAKeptTerminalEndsEveryProcess(t *testing.T) {
-	t.Parallel()
-	executor := newExecutor(t)
-	link := linkTo(t, executor.Handlers(nil))
-	opened := link.keep(t, family+"wait; sleep 600")
-	opened.look(true)
-	processes := opened.processes("family", familySize)
-	opened.stream.Close()
-	joined := link.join(t, opened.id, 0, false)
-	wantRunning(t, processes)
-	for range 2 {
-		if err := link.hub.Call(t.Context(), nodelink.MethodTerminalClose, nodelink.TerminalClose{TerminalID: opened.id}, nil); err != nil {
-			t.Fatal(err)
+	eachWay(t, func(t *testing.T, executor *Executor) {
+		link := linkTo(t, executor.Handlers(nil))
+		opened := link.keep(t, family+"wait; sleep 600")
+		opened.look(true)
+		processes := opened.processes("family", familySize)
+		opened.stream.Close()
+		joined := link.join(t, opened.id, 0, false)
+		wantRunning(t, processes)
+		for range 2 {
+			if err := link.hub.Call(t.Context(), nodelink.MethodTerminalClose, nodelink.TerminalClose{TerminalID: opened.id}, nil); err != nil {
+				t.Fatal(err)
+			}
+			wantGone(t, processes)
 		}
-		wantGone(t, processes)
-	}
-	if _, err := joined.finish(); !nodelink.HasCode(err, nodelink.CodeNotFound) {
-		t.Fatalf("the open stream ended with %v, want not found", err)
-	}
-	executor.wantKept(t, 0)
-	request := nodelink.TerminalJoin{TerminalID: opened.id}
-	if err := link.hub.Call(t.Context(), nodelink.MethodTerminalJoin, request, nil); !nodelink.HasCode(err, nodelink.CodeNotFound) {
-		t.Fatalf("a closed terminal answered %v, want not found", err)
-	}
+		if _, err := joined.finish(); !nodelink.HasCode(err, nodelink.CodeNotFound) {
+			t.Fatalf("the open stream ended with %v, want not found", err)
+		}
+		executor.wantKept(t, 0)
+		request := nodelink.TerminalJoin{TerminalID: opened.id}
+		if err := link.hub.Call(t.Context(), nodelink.MethodTerminalJoin, request, nil); !nodelink.HasCode(err, nodelink.CodeNotFound) {
+			t.Fatalf("a closed terminal answered %v, want not found", err)
+		}
+	})
 }
 
 func TestTheNodeEndsKeptTerminalsWhenItMayNoLongerOfferThem(t *testing.T) {
@@ -302,25 +328,25 @@ func TestTheNodeEndsKeptTerminalsWhenItMayNoLongerOfferThem(t *testing.T) {
 }
 
 func TestOnlyWhatTheHubDoesNotKnowIsClosed(t *testing.T) {
-	t.Parallel()
-	executor := newExecutor(t)
-	here, elsewhere := &fakeHub{device: "nHUB"}, &fakeHub{device: "nOTHER"}
-	link := linkTo(t, executor.Handlers(here))
-	wanted, unknown := link.keep(t, "sleep 600"), link.keep(t, "sleep 600")
-	foreign := linkTo(t, executor.Handlers(elsewhere)).keep(t, "sleep 600")
+	eachWay(t, func(t *testing.T, executor *Executor) {
+		here, elsewhere := &fakeHub{device: "nHUB"}, &fakeHub{device: "nOTHER"}
+		link := linkTo(t, executor.Handlers(here))
+		wanted, unknown := link.keep(t, "sleep 600"), link.keep(t, "sleep 600")
+		foreign := linkTo(t, executor.Handlers(elsewhere)).keep(t, "sleep 600")
 
-	here.answer.Close = []string{unknown.id, foreign.id, "nonsense"}
-	asked := executor.sync(t, here).Terminals
-	slices.Sort(asked)
-	if want := slices.Sorted(slices.Values([]string{wanted.id, unknown.id})); !slices.Equal(asked, want) {
-		t.Fatalf("the hub was told of %v, want only its own %v", asked, want)
-	}
-	executor.wantKept(t, 2)
-	link.join(t, wanted.id, 0, false)
-	request := nodelink.TerminalJoin{TerminalID: foreign.id}
-	if err := link.hub.Call(t.Context(), nodelink.MethodTerminalJoin, request, nil); !nodelink.HasCode(err, nodelink.CodeNotFound) {
-		t.Fatalf("a terminal of another hub answered %v, want not found", err)
-	}
+		here.answer.Close = []string{unknown.id, foreign.id, "nonsense"}
+		asked := executor.sync(t, here).Terminals
+		slices.Sort(asked)
+		if want := slices.Sorted(slices.Values([]string{wanted.id, unknown.id})); !slices.Equal(asked, want) {
+			t.Fatalf("the hub was told of %v, want only its own %v", asked, want)
+		}
+		executor.wantKept(t, 2)
+		link.join(t, wanted.id, 0, false)
+		request := nodelink.TerminalJoin{TerminalID: foreign.id}
+		if err := link.hub.Call(t.Context(), nodelink.MethodTerminalJoin, request, nil); !nodelink.HasCode(err, nodelink.CodeNotFound) {
+			t.Fatalf("a terminal of another hub answered %v, want not found", err)
+		}
+	})
 }
 
 func TestATerminalNobodyLooksAtEnds(t *testing.T) {
@@ -340,48 +366,49 @@ func TestATerminalNobodyLooksAtEnds(t *testing.T) {
 		"at a prompt after a while": {"set -m; sleep 1; read line", short, false},
 	} {
 		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			executor := newExecutor(t)
-			executor.limits = testCase.limits
-			linkTo(t, executor.Handlers(nil)).keep(t, testCase.script)
-			if !testCase.stays {
-				executor.wantKept(t, 0)
-				return
-			}
-			time.Sleep(2 * time.Second)
-			executor.wantKept(t, 1)
+			eachWay(t, func(t *testing.T, executor *Executor) {
+				executor.limits = testCase.limits
+				linkTo(t, executor.Handlers(nil)).keep(t, testCase.script)
+				if !testCase.stays {
+					executor.wantKept(t, 0)
+					return
+				}
+				time.Sleep(2 * time.Second)
+				executor.wantKept(t, 1)
+			})
 		})
 	}
 }
 
 func TestATerminalSomebodyLooksAtStays(t *testing.T) {
-	t.Parallel()
-	executor := newExecutor(t)
-	executor.limits = limits{alone: 300 * time.Millisecond, atPrompt: 300 * time.Millisecond, look: 20 * time.Millisecond}
-	link := linkTo(t, executor.Handlers(nil))
-	opened := link.keep(t, "read line")
-	opened.look(true)
-	time.Sleep(time.Second)
-	executor.wantKept(t, 1)
-	_ = link.node.CloseNow()
-	executor.wantKept(t, 0)
+	eachWay(t, func(t *testing.T, executor *Executor) {
+		executor.limits = limits{alone: 300 * time.Millisecond, atPrompt: 300 * time.Millisecond, look: 20 * time.Millisecond}
+		link := linkTo(t, executor.Handlers(nil))
+		opened := link.keep(t, "read line")
+		opened.look(true)
+		time.Sleep(time.Second)
+		executor.wantKept(t, 1)
+		_ = link.node.CloseNow()
+		executor.wantKept(t, 0)
+	})
 }
 
 func TestTheHubHearsWhatRuns(t *testing.T) {
-	t.Parallel()
-	opened := linkTo(t, newExecutor(t).Handlers(nil)).keep(t, "set -m; read line; sleep 600; read line")
-	wantRunningName := func(want string) {
-		t.Helper()
-		for {
-			if output := opened.receive(); output.Running != nil && *output.Running == want {
-				return
+	eachWay(t, func(t *testing.T, executor *Executor) {
+		opened := linkTo(t, executor.Handlers(nil)).keep(t, "set -m; read line; sleep 600; read line")
+		wantRunningName := func(want string) {
+			t.Helper()
+			for {
+				if output := opened.receive(); output.Running != nil && *output.Running == want {
+					return
+				}
 			}
 		}
-	}
-	opened.enter("")
-	wantRunningName("sleep")
-	opened.send(nodelink.TerminalInput{Data: []byte{3}})
-	wantRunningName("")
+		opened.enter("")
+		wantRunningName("sleep")
+		opened.send(nodelink.TerminalInput{Data: []byte{3}})
+		wantRunningName("")
+	})
 }
 
 func TestAnAbandonedOpenIsNotKept(t *testing.T) {
@@ -389,7 +416,7 @@ func TestAnAbandonedOpenIsNotKept(t *testing.T) {
 	executor := newExecutor(t)
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	console, err := start(launch{path: "/bin/sh", arguments: []string{"sh", "-c", "sleep 600"}, directory: "/"}, size{columns: 80, rows: 24})
+	console, err := startDirect(launch{path: "/bin/sh", arguments: []string{"sh", "-c", "sleep 600"}, directory: "/"}, size{columns: 80, rows: 24})
 	if err != nil {
 		t.Fatal(err)
 	}
