@@ -21,7 +21,7 @@ const (
 )
 
 var (
-	wholeNumber   = regexp.MustCompile(`\n(\d+)\r`)
+	wholeNumber   = regexp.MustCompile(`(?m)^\d+$`)
 	anySequence   = regexp.MustCompile(`\x1b(\[[0-9;?]*[@-~]|[()].|[=>])`)
 	moreThanDrawn = linesKept + 200
 )
@@ -54,7 +54,7 @@ func TestAReaderThatStandsStillGetsTheNewestAndNotTheBacklog(t *testing.T) {
 
 	before, after, _ := bytes.Cut(readUntil(func(shown []byte) bool {
 		_, drawn, isDrawn := bytes.Cut(shown, []byte(startOver))
-		return isDrawn && len(wholeNumber.FindAll(drawn, moreThanDrawn)) == moreThanDrawn
+		return isDrawn && len(numbersIn(drawn)) >= moreThanDrawn
 	}), []byte(startOver))
 	if len(before) > mostBeforeTheGap {
 		t.Errorf("%d bytes waited for the reader, want at most %d", len(before), mostBeforeTheGap)
@@ -73,11 +73,16 @@ func TestAReaderThatStandsStillGetsTheNewestAndNotTheBacklog(t *testing.T) {
 	}
 }
 
+func numbersIn(shown []byte) [][]byte {
+	lines := bytes.ReplaceAll(anySequence.ReplaceAll(shown, nil), []byte("\r"), nil)
+	return wholeNumber.FindAll(lines[:bytes.LastIndexByte(lines, '\n')+1], -1)
+}
+
 func firstOfNumbersInOrder(t *testing.T, shown []byte) (first int) {
 	t.Helper()
 	before := 0
-	for _, found := range wholeNumber.FindAllSubmatch(anySequence.ReplaceAll(shown, nil), -1) {
-		number, err := strconv.Atoi(string(found[1]))
+	for _, found := range numbersIn(shown) {
+		number, err := strconv.Atoi(string(found))
 		if err != nil {
 			t.Fatal(err)
 		}
