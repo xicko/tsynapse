@@ -38,9 +38,10 @@ type TmuxAttach struct {
 	Fits      bool   `json:"fits,omitempty"`
 }
 
-type TmuxFit struct {
+type TmuxChange struct {
 	TerminalID string `json:"terminalId"`
-	Fits       bool   `json:"fits"`
+	WindowID   string `json:"windowId,omitempty"`
+	Fits       *bool  `json:"fits,omitempty"`
 }
 
 type TmuxEnd struct {

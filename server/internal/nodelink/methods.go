@@ -68,7 +68,7 @@ const (
 	MethodTerminalFolders = "terminal.folders"
 	MethodTmuxList        = "terminal.tmuxList"
 	MethodTmuxAttach      = "terminal.tmuxAttach"
-	MethodTmuxFit         = "terminal.tmuxFit"
+	MethodTmuxChange      = "terminal.tmuxChange"
 	MethodTmuxEnd         = "terminal.tmuxEnd"
 
 	MethodAgentStartAttached = "agent.startAttached"

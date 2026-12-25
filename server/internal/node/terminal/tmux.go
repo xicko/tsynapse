@@ -183,8 +183,8 @@ func (e *Executor) endTmux(ctx context.Context, body json.RawMessage) error {
 	return nil
 }
 
-func (e *Executor) fitTmux(ctx context.Context, hub node.Caller, body json.RawMessage) (any, error) {
-	var request nodelink.TmuxFit
+func (e *Executor) changeTmux(ctx context.Context, hub node.Caller, body json.RawMessage) (any, error) {
+	var request nodelink.TmuxChange
 	if err := json.Unmarshal(body, &request); err != nil {
 		return nil, errNotValid
 	}
@@ -197,11 +197,32 @@ func (e *Executor) fitTmux(ctx context.Context, hub node.Caller, body json.RawMe
 	}
 	found.shows.changing.Lock()
 	defer found.shows.changing.Unlock()
-	found.shows.isChosen = request.Fits
+	if request.WindowID != "" {
+		if err := e.showWindow(ctx, found.tmuxView().SessionID, request.WindowID); err != nil {
+			return nil, err
+		}
+	}
+	if request.Fits != nil {
+		found.shows.isChosen = *request.Fits
+	}
 	if err := e.adjustTmux(ctx, found, true); err != nil {
 		return nil, explainTmux(err)
 	}
 	return found.tmuxView(), nil
+}
+
+func (e *Executor) showWindow(ctx context.Context, sessionID, windowID string) error {
+	shown, err := e.tmux.Find(ctx, sessionID)
+	if err != nil {
+		return explainTmux(err)
+	}
+	if !shown.HasWindow(windowID) {
+		return errTmuxWindowGone
+	}
+	if err := e.tmux.Show(ctx, shown, windowID); err != nil {
+		return explainTmux(err)
+	}
+	return nil
 }
 
 func (e *Executor) followTmux(kept *session) {

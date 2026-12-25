@@ -70,13 +70,18 @@ func (r *tmuxRig) attach(request nodelink.TmuxAttach) (*kept, *nodelink.TmuxView
 	return opened, view
 }
 
-func (r *tmuxRig) fit(terminalID string, fits bool) nodelink.TmuxView {
+func (r *tmuxRig) change(request nodelink.TmuxChange) nodelink.TmuxView {
 	r.t.Helper()
 	var view nodelink.TmuxView
-	if err := r.hub.Call(r.t.Context(), nodelink.MethodTmuxFit, nodelink.TmuxFit{TerminalID: terminalID, Fits: fits}, &view); err != nil {
+	if err := r.hub.Call(r.t.Context(), nodelink.MethodTmuxChange, request, &view); err != nil {
 		r.t.Fatal(err)
 	}
 	return view
+}
+
+func (r *tmuxRig) fit(terminalID string, fits bool) nodelink.TmuxView {
+	r.t.Helper()
+	return r.change(nodelink.TmuxChange{TerminalID: terminalID, Fits: &fits})
 }
 
 func (r *tmuxRig) waitForWidth(target, width string) {
@@ -130,6 +135,12 @@ func TestATmuxSessionIsShownAndGoesOnWithoutItsTerminal(t *testing.T) {
 			r.waitForWidth("work:", "60")
 			if again := r.list()[0]; again.Attached != 0 || !slices.Equal(again.TerminalIDs, []string{opened.id}) {
 				t.Fatalf("with its terminal the session is %+v", again)
+			}
+			if view := r.change(nodelink.TmuxChange{TerminalID: opened.id, WindowID: listed.Windows[1].ID}); !view.Fits {
+				t.Fatalf("with its other window the terminal shows %+v", view)
+			}
+			if !r.list()[0].Windows[1].IsActive {
+				t.Fatal("the other window is not shown")
 			}
 			leave(r, opened.id)
 			r.executor.wantKept(t, 0)
@@ -310,7 +321,7 @@ func TestOnlyATerminalOfTmuxIsFitted(t *testing.T) {
 	t.Parallel()
 	r := newTmuxRig(t)
 	opened := r.keep(t, "sleep 1000")
-	err := r.hub.Call(t.Context(), nodelink.MethodTmuxFit, nodelink.TmuxFit{TerminalID: opened.id, Fits: true}, nil)
+	err := r.hub.Call(t.Context(), nodelink.MethodTmuxChange, nodelink.TmuxChange{TerminalID: opened.id}, nil)
 	if !nodelink.HasCode(err, nodelink.CodeInvalid) {
 		t.Errorf("a shell answers %v", err)
 	}

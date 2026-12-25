@@ -97,8 +97,8 @@ func (e *Executor) onlyForShells(hub node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodTmuxAttach: func(ctx context.Context, body json.RawMessage, stream *nodelink.Stream) (any, error) {
 			return e.attachTmux(ctx, hub, body, stream)
 		},
-		nodelink.MethodTmuxFit: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
-			return e.fitTmux(ctx, hub, body)
+		nodelink.MethodTmuxChange: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+			return e.changeTmux(ctx, hub, body)
 		},
 		nodelink.MethodTmuxEnd: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 			return nil, e.endTmux(ctx, body)

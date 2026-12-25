@@ -40,11 +40,22 @@ func (s Server) Attach(ctx context.Context, to Session, windowID string, sparesS
 	if sparesSize {
 		asked = append(asked, "-f", ignoreSize)
 	}
-	target := sessionMark + to.number() + ":"
+	return s.command(ctx, append(asked, "-t", to.target(windowID))...)
+}
+
+func (s Session) target(windowID string) string {
+	target := sessionMark + s.number() + ":"
 	if windowID != "" {
 		target += windowMark + windowID
 	}
-	return s.command(ctx, append(asked, "-t", target)...)
+	return target
+}
+
+func (s Server) Show(ctx context.Context, in Session, windowID string) error {
+	if _, err := s.run(ctx, "select-window", "-t", in.target(windowID)); err != nil {
+		return fmt.Errorf("show a window: %w", err)
+	}
+	return nil
 }
 
 func (s Server) SpareSize(ctx context.Context, client Client, spares bool) error {
@@ -71,7 +82,7 @@ func (s Server) End(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
-	if _, err := s.run(ctx, "kill-session", "-t", sessionMark+ending.number()+":"); err != nil {
+	if _, err := s.run(ctx, "kill-session", "-t", ending.target("")); err != nil {
 		return fmt.Errorf("end a session: %w", err)
 	}
 	return nil
