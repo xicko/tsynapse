@@ -803,6 +803,60 @@ A node runs at most 20 agents. An agent that has been idle for 30 minutes is clo
 
 A push message is sent when a request waits, when a turn ends, and when a session stops or fails, also when it never started. Events that arrive together cause one message. A computer can cause 30 messages at once and one more every 2 seconds, counted separately for requests and for the rest. What is left out is still in the app.
 
+### Projects
+
+A project is what the owner works on, wherever that happens. The list of agents has one card for each project, and one conversation behind it: the manager. The code is in `agents/project*.go` and `node/agent/places.go`.
+
+**How a project is recognised.** The node says what a folder belongs to (`agent.places`), and the hub gives each answer up to two keys:
+
+| Folder | Keys | The same on two computers |
+| --- | --- | --- |
+| In a Git repository with a remote | the address of the remote, and the folder | yes, by the address |
+| In a Git repository without one | the main folder of the repository | no |
+| Without Git | the folder itself | no |
+| Without Git, with repositories below it | none, each session stays on its own | no |
+
+- **The address** is the one of `origin`, or of the first remote. The node leaves out the login, the port, `.git` and the way (`ssh`, `https`), so `git@example.com:me/shop.git` and `https://token@example.com/me/shop` are both `example.com/me/shop`. A token in an address never leaves the computer. A remote that is a folder is no address.
+- **A worktree belongs to its repository,** because the main folder comes from the common Git folder. For a worktree that was deleted, the node looks from the nearest folder that is still there, and only a repository around it counts.
+- **The first key that is known decides,** and then the folder has all of its keys. So a repository that gets a remote stays the same project, and two projects that turn out to be one repository are joined by themselves.
+- **A folder that holds many repositories is no project.** A session there has its own card, as before, until the owner moves it.
+- **The owner wins.** A name, a move, a merge and the choice of a manager are kept, and no later answer of a computer changes them. An empty `projectId` gives a moved session back to its folder.
+
+**What makes a session a manager or a worker.** `role` of a session says it, and only the hub decides it, never a text of an agent:
+
+- **`manager`** is one session of the project. The owner chooses it, or the hub does: a session that the owner started goes before one of a schedule, then one that did not end, a pinned one, one in the main folder instead of a worktree, and the one that changed last. The choice stays. It moves only when that session is archived, deleted or moved away, when it ended and the owner starts another one in the project, or at a hand-over, when the next agent takes the place of the first.
+- **`worker`** is a session that the manager started, or that the owner gave to it. It is not in the list, but on the page of the project. It stays a worker for as long as it exists, unless the owner changes it.
+- **No role** has every other conversation that the owner started in the project. It is on the page of the project, too.
+
+`GET /agent-projects` lists the projects with their manager, what it said last, how many requests wait, and for each computer how many agents work there. `GET /agent-sessions?projectId=` has all sessions of one. `PATCH /agent-projects/{projectId}` changes the name, hides the project and chooses the manager, `POST /agent-projects/{projectId}/merge` puts it into another one, and `projectId` and `role` of `PATCH /agent-sessions/{sessionId}` move a session.
+
+**Sessions from before** get their place when the hub starts, first by their path. When a computer connects, the hub asks it for the folders that it has not told yet, and corrects the place. Nobody has to do anything.
+
+**Older versions go on without it.**
+
+- **An older node** does not know `agent.places`. The hub then reads its list of repositories (`agent.folders`) and takes the repository around a folder, without an address. The project of such a computer is therefore on its own until the node is updated, and is joined then.
+- **An older app** knows no roles and shows all sessions in one list, as before.
+- **An older hub** answers 404, and the app shows the sessions as before.
+
+### The tools of a manager
+
+The node offers the tools to the agent as an MCP server (`node/agent/crew`, with the official Go library), because Claude Code and Codex both speak MCP. It is a page on loopback with a token for each run, like the desk for permissions. The node checks nothing but the token and passes every call to the hub (`agent.crew`). The hub knows from the link which computer asks and from the token which session, and decides alone (`agents/crew*.go`).
+
+| Who | Tools |
+| --- | --- |
+| Manager | `list_computers`, `list_workers`, `start_worker`, `message_worker`, `read_worker`, `wait_for_workers`, `stop_worker` |
+| Worker | `message_manager` |
+| Everyone else, and every session that may only read | none |
+
+- **Only its own project.** A tool names a computer or a worker, never a folder or a project. The hub takes the folder from what the computer told about this project, and a worker of another project does not exist for the manager.
+- **Only where the owner allowed agents.** A computer without that trust is not in the list. One without the repository is in it with the reason.
+- **Permissions never grow.** A worker gets the narrower one of the policy of the manager, the one that was asked for and the one that the settings have for its computer. The hub looks again before each message, so a manager that may do less than a worker cannot use it. A worker asks the owner for its permissions like any other session. No tool answers a request, and a message is never an answer to one.
+- **A worker writes in a worktree of its own,** so two of them never share a folder.
+- **A text of an agent is marked by the hub.** It says who wrote it, and has each line quoted, so no text can end the quote and go on as the owner. The app draws it under the name of the agent, never as a message of the owner.
+- **The manager hears of its workers.** When a worker ends its turn, stops, fails or waits for the owner, the hub keeps a notice for the manager. It comes with the next turn, or starts one when the manager rests. Several notices are one message, and what `wait_for_workers` already returned is left out.
+- **Limits stop loops.** A project has at most 12 workers that did not end, and starts at most 30 in an hour. Its agents send each other at most 60 messages in an hour. A message of the owner to the manager starts both counts anew. At the limit the tool says so, and one push tells the owner.
+- **Older versions:** an older node gets no tools, so a manager there has none until its computer is updated. A worker can run there, because a start and a message are the same as before. An older hub tells no role, and the node offers nothing.
+
 ## Apps
 
 `apps/mobile` is an Expo app. Its web export is also the desktop interface: `apps/desktop` is a Tauri shell that shows it, adds what a browser cannot do, and runs `tsyn node` and `tsyn news` beside it. The hub can serve the same export through `TSYN_WEB_DIR`.
