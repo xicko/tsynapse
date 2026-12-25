@@ -18,6 +18,7 @@ type kind struct {
 	held    string
 	feature string
 	prepare func(ctx context.Context, request nodelink.TerminalOpen) (launch, error)
+	more    func(hub node.Caller) map[string]nodelink.Handler
 }
 
 func (e *Executor) shells() kind {
@@ -30,6 +31,7 @@ func (e *Executor) shells() kind {
 		held:    "a terminal is open",
 		feature: "terminals",
 		prepare: e.prepareShell,
+		more:    e.onlyForShells,
 	}
 }
 

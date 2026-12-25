@@ -204,6 +204,14 @@ func (c *console) end() bool {
 	return windows.TerminateJobObject(c.job, forcedExitCode) == nil
 }
 
+func (c *console) leader() int {
+	return 0
+}
+
+func (c *console) holds(int) bool {
+	return false
+}
+
 func (c *console) closePseudoConsole() {
 	c.mutex.Lock()
 	c.closed = true

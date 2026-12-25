@@ -29,6 +29,7 @@ type session struct {
 	hub     string
 	console *console
 	program string
+	shows   *attachment
 	usage   *usage
 	logger  *slog.Logger
 

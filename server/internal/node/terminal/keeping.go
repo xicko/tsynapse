@@ -62,6 +62,7 @@ func (e *Executor) mind(kept *session) {
 		case <-kept.forgotten:
 			return
 		case <-ticker.C:
+			e.followTmux(kept)
 			if kept.look(wallClock(), e.limits) {
 				e.logger.Info("a terminal ends, because nobody looked at it for too long", "terminal", kept.id)
 				e.end(errLeftAlone, kept)

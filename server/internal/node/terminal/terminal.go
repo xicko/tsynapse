@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"maps"
 	"sync"
 	"time"
 
@@ -11,15 +12,22 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/node/tmux"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 const forgottenAfter = 10 * time.Minute
 
+var (
+	errNotValid = nodelink.Errorf(nodelink.CodeInvalid, "the terminal request is not valid")
+	errNotOpen  = nodelink.Errorf(nodelink.CodeNotFound, "the terminal is not open on this computer")
+)
+
 type Executor struct {
 	settings config.Node
 	logger   *slog.Logger
 	kind     kind
+	tmux     tmux.Server
 	limits   limits
 	usage    usage
 
@@ -29,7 +37,7 @@ type Executor struct {
 }
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
-	created := &Executor{settings: settings, logger: logger, limits: defaultLimits, kept: map[string]*session{}}
+	created := &Executor{settings: settings, logger: logger, tmux: tmux.OfTheOwner(), limits: defaultLimits, kept: map[string]*session{}}
 	created.kind = created.shells()
 	return created
 }
@@ -61,7 +69,7 @@ func (e *Executor) Holds() string {
 }
 
 func (e *Executor) Handlers(hub node.Caller) map[string]nodelink.Handler {
-	return map[string]nodelink.Handler{
+	handlers := map[string]nodelink.Handler{
 		e.kind.open: func(ctx context.Context, body json.RawMessage, stream *nodelink.Stream) (any, error) {
 			return e.open(ctx, hub, body, stream)
 		},
@@ -71,24 +79,59 @@ func (e *Executor) Handlers(hub node.Caller) map[string]nodelink.Handler {
 		e.kind.close: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 			return nil, e.close(ctx, hub, body)
 		},
+	}
+	if e.kind.more != nil {
+		maps.Copy(handlers, e.kind.more(hub))
+	}
+	return handlers
+}
+
+func (e *Executor) onlyForShells(hub node.Caller) map[string]nodelink.Handler {
+	return map[string]nodelink.Handler{
 		nodelink.MethodTerminalFolders: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 			return completeFolder(ctx, body)
+		},
+		nodelink.MethodTmuxList: func(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
+			return e.listTmux(ctx, hub), nil
+		},
+		nodelink.MethodTmuxAttach: func(ctx context.Context, body json.RawMessage, stream *nodelink.Stream) (any, error) {
+			return e.attachTmux(ctx, hub, body, stream)
+		},
+		nodelink.MethodTmuxFit: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+			return e.fitTmux(ctx, hub, body)
+		},
+		nodelink.MethodTmuxEnd: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+			return nil, e.endTmux(ctx, body)
 		},
 	}
 }
 
 func (e *Executor) open(ctx context.Context, hub node.Caller, body json.RawMessage, stream *nodelink.Stream) (any, error) {
 	var request nodelink.TerminalOpen
-	if err := json.Unmarshal(body, &request); err != nil || request.KeepAs != "" && uuid.Validate(request.KeepAs) != nil {
-		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the terminal request is not valid")
+	if err := json.Unmarshal(body, &request); err != nil {
+		return nil, errNotValid
 	}
-	if request.Columns == 0 || request.Rows == 0 {
-		return nil, nodelink.Errorf(nodelink.CodeInvalid, "a terminal needs at least one column and one row")
+	if err := check(request); err != nil {
+		return nil, err
 	}
 	plan, err := e.kind.prepare(ctx, request)
 	if err != nil {
 		return nil, err
 	}
+	return e.begin(ctx, hub, request, plan, nil, stream)
+}
+
+func check(request nodelink.TerminalOpen) error {
+	if request.KeepAs != "" && uuid.Validate(request.KeepAs) != nil {
+		return errNotValid
+	}
+	if request.Columns == 0 || request.Rows == 0 {
+		return nodelink.Errorf(nodelink.CodeInvalid, "a terminal needs at least one column and one row")
+	}
+	return nil
+}
+
+func (e *Executor) begin(ctx context.Context, hub node.Caller, request nodelink.TerminalOpen, plan launch, shows *attachment, stream *nodelink.Stream) (any, error) {
 	console, err := start(plan, size{columns: request.Columns, rows: request.Rows})
 	if err != nil {
 		plan.end()
@@ -97,6 +140,7 @@ func (e *Executor) open(ctx context.Context, hub node.Caller, body json.RawMessa
 	}
 	opened := newSession(request.KeepAs, node.HubOf(hub), console, &e.usage, e.logger)
 	opened.program = plan.program
+	opened.shows = shows
 	go func() {
 		defer plan.end()
 		opened.live()
@@ -124,11 +168,11 @@ func serveOnce(ctx context.Context, opened *session, stream *nodelink.Stream) (a
 func (e *Executor) join(ctx context.Context, hub node.Caller, body json.RawMessage, stream *nodelink.Stream) (any, error) {
 	var request nodelink.TerminalJoin
 	if err := json.Unmarshal(body, &request); err != nil || request.After < 0 {
-		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the terminal request is not valid")
+		return nil, errNotValid
 	}
 	found := e.find(hub, request.TerminalID)
 	if found == nil {
-		return nil, nodelink.Errorf(nodelink.CodeNotFound, "the terminal is not open on this computer")
+		return nil, errNotOpen
 	}
 	return found.serve(ctx, stream, request.After, request.Watched)
 }
@@ -136,7 +180,7 @@ func (e *Executor) join(ctx context.Context, hub node.Caller, body json.RawMessa
 func (e *Executor) close(ctx context.Context, hub node.Caller, body json.RawMessage) error {
 	var request nodelink.TerminalClose
 	if err := json.Unmarshal(body, &request); err != nil {
-		return nodelink.Errorf(nodelink.CodeInvalid, "the terminal request is not valid")
+		return errNotValid
 	}
 	closing := e.find(hub, request.TerminalID)
 	if closing == nil {

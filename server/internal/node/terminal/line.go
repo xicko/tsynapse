@@ -22,6 +22,7 @@ type line struct {
 	consumed atomic.Int64
 	isAsked  bool
 	told     string
+	toldTmux nodelink.TmuxView
 }
 
 type step struct {
@@ -93,9 +94,15 @@ func (l *line) next() step {
 	switch {
 	case l.isAsked || flows && s.gap && s.isKept():
 		l.isAsked = false
-		return step{frame: &nodelink.TerminalOutput{Kept: s.place(), Running: l.tellRunning()}}
+		first := &nodelink.TerminalOutput{Kept: s.place(), Running: l.tellRunning()}
+		if s.shows != nil {
+			first.Tmux = l.tellTmux()
+		}
+		return step{frame: first}
 	case s.isKept() && l.told != s.running:
 		return step{frame: &nodelink.TerminalOutput{Running: l.tellRunning()}}
+	case s.isKept() && s.shows != nil && l.toldTmux != s.shows.view:
+		return step{frame: &nodelink.TerminalOutput{Tmux: l.tellTmux()}}
 	case flows && s.output.Unread() > 0:
 		return step{hasData: true}
 	case flows && s.exit != nil:
@@ -109,6 +116,12 @@ func (l *line) tellRunning() *string {
 	running := l.session.running
 	l.told = running
 	return &running
+}
+
+func (l *line) tellTmux() *nodelink.TmuxView {
+	view := l.session.shows.view
+	l.toldTmux = view
+	return &view
 }
 
 func (s *session) place() *nodelink.TerminalPlace {

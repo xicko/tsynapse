@@ -66,6 +66,10 @@ const (
 	MethodAgentInterrupt = "agent.interrupt"
 
 	MethodTerminalFolders = "terminal.folders"
+	MethodTmuxList        = "terminal.tmuxList"
+	MethodTmuxAttach      = "terminal.tmuxAttach"
+	MethodTmuxFit         = "terminal.tmuxFit"
+	MethodTmuxEnd         = "terminal.tmuxEnd"
 
 	MethodAgentStartAttached = "agent.startAttached"
 	MethodAgentSendAttached  = "agent.sendAttached"
@@ -271,6 +275,7 @@ type TerminalOutput struct {
 	Acknowledged int            `json:"acknowledged,omitempty"`
 	Kept         *TerminalPlace `json:"kept,omitempty"`
 	Running      *string        `json:"running,omitempty"`
+	Tmux         *TmuxView      `json:"tmux,omitempty"`
 }
 
 type TerminalPlace struct {

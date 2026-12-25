@@ -32,6 +32,7 @@ const (
 	CodeForbidden     Code = "forbidden"
 	CodeUnavailable   Code = "unavailable"
 	CodeInternal      Code = "internal"
+	CodeWouldResize   Code = "would_resize"
 )
 
 type Error struct {

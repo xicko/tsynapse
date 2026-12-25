@@ -11,12 +11,14 @@ type limits struct {
 	alone    time.Duration
 	atPrompt time.Duration
 	look     time.Duration
+	tmux     time.Duration
 }
 
 var defaultLimits = limits{
 	alone:    nodelink.TerminalLifeAlone,
 	atPrompt: nodelink.TerminalLifeAtAPrompt,
 	look:     2 * time.Second,
+	tmux:     15 * time.Second,
 }
 
 var liveLimits = limits{
@@ -44,6 +46,9 @@ func (s *session) look(now time.Time, limits limits) (isOver bool) {
 	}
 	if s.running != "" {
 		s.active = now
+	}
+	if s.shows != nil {
+		s.active = s.left
 	}
 	watched, left, active := s.watched, s.left, s.active
 	s.mutex.Unlock()

@@ -20,6 +20,7 @@ import (
 	"golang.org/x/sys/unix"
 
 	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/node/tmux/tmuxtest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -33,6 +34,7 @@ const (
 )
 
 func TestMain(m *testing.M) {
+	tmuxtest.Intercept()
 	if os.Getenv(shellSwitch) == "" {
 		os.Exit(m.Run())
 	}

@@ -142,6 +142,14 @@ func (c *console) running() string {
 	return cmp.Or(programName(group), unknownProgram)
 }
 
+func (c *console) leader() int {
+	return c.command.Process.Pid
+}
+
+func (c *console) holds(process int) bool {
+	return belongsTo(c.leader(), process)
+}
+
 func (c *console) hasOthers() bool {
 	members, err := sessionMembers(c.command.Process.Pid)
 	return err == nil && len(members) > 1
