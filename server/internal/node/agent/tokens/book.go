@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"slices"
 	"sync"
 	"time"
@@ -92,7 +93,7 @@ func (p *page) isRewritten(file string) bool {
 }
 
 func (p *page) goOn(ctx context.Context, path string, read func(line []byte) (request, bool)) error {
-	file, err := os.Open(path)
+	file, err := os.OpenInRoot(filepath.Dir(path), filepath.Base(path))
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
