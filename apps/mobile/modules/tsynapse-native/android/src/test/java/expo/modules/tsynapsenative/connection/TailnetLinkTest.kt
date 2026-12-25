@@ -5,9 +5,9 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.NetworkCapabilities
-import expo.modules.tsynapsenative.hub.TailscaleTunnel
 import expo.modules.tsynapsenative.testing.Fixture
 import expo.modules.tsynapsenative.testing.context
+import expo.modules.tsynapsenative.testing.tunnelOfTheAppAlone
 import expo.modules.tsynapsenative.testing.useNetwork
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -23,7 +23,7 @@ private const val APP = "com.tailscale.ipn"
 class TailnetLinkTest {
   private val fixture = Fixture()
   private val settings = fixture.settings
-  private val link = TailnetLink(settings, TailscaleTunnel(context), Tailscale(context))
+  private val link = TailnetLink(settings, tunnelOfTheAppAlone(), Tailscale(context))
 
   @Before
   fun meetTheHub() {

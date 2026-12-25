@@ -3,8 +3,11 @@ package expo.modules.tsynapsenative.testing
 import android.net.ConnectivityManager
 import android.net.LinkAddress
 import android.net.LinkProperties
+import expo.modules.tsynapsenative.hub.TailscaleTunnel
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowNetworkCapabilities
+
+internal fun tunnelOfTheAppAlone() = TailscaleTunnel(context, { emptyList() }) { null }
 
 internal fun useNetwork(transport: Int, address: String, interfaceName: String = "tun0") {
   val networks = context.getSystemService(ConnectivityManager::class.java)

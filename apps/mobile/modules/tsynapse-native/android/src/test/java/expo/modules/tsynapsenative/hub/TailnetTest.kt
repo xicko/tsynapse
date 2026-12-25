@@ -3,6 +3,7 @@ package expo.modules.tsynapsenative.hub
 import android.net.NetworkCapabilities
 import expo.modules.tsynapsenative.testing.Fixture
 import expo.modules.tsynapsenative.testing.context
+import expo.modules.tsynapsenative.testing.tunnelOfTheAppAlone
 import expo.modules.tsynapsenative.testing.useNetwork
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -45,7 +46,7 @@ class TailnetTest {
 
   @Test
   fun `knows whether the tailnet is up and whether another VPN is in its place`() {
-    val tunnel = TailscaleTunnel(context)
+    val tunnel = tunnelOfTheAppAlone()
     fun seen(transport: Int, address: String): Pair<Boolean, Boolean> {
       useNetwork(transport, address)
       return tunnel.isUp to tunnel.otherVpnIsActive
@@ -82,7 +83,7 @@ class TailnetTest {
 
   @Test
   fun `tells the address of this phone only inside a tunnel`() {
-    val tunnel = TailscaleTunnel(context)
+    val tunnel = tunnelOfTheAppAlone()
     useNetwork(NetworkCapabilities.TRANSPORT_VPN, "100.100.1.2")
     assertEquals("100.100.1.2", tunnel.address())
     useNetwork(NetworkCapabilities.TRANSPORT_VPN, "100.100.1.2", interfaceName = "wlan0")
