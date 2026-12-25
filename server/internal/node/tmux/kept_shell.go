@@ -196,8 +196,12 @@ func (s *KeptShell) catchUp(from *control, pane string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
+	return append([]byte(startOver), s.redraw(shown)...), nil
+}
+
+func (s *KeptShell) redraw(screen paneScreen) []byte {
 	s.questions.rest()
-	return append([]byte(startOver), shown.redrawn()...), nil
+	return append(screen.redrawn(), s.questions.without(screen.cut)...)
 }
 
 func (s *KeptShell) comeBack() bool {
@@ -212,7 +216,6 @@ func (s *KeptShell) comeBack() bool {
 	if shown.state.is("pane_dead") {
 		client.leave()
 	}
-	s.questions.rest()
-	s.print(append([]byte(startOver), shown.redrawn()...))
+	s.print(append([]byte(startOver), s.redraw(shown)...))
 	return true
 }

@@ -1,6 +1,7 @@
 package tmux
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"slices"
@@ -42,6 +43,7 @@ func (c *control) look(name string, afterwards ...string) (shown paneScreen, err
 		capture + " -S - -E -1",
 		capture + " -q -a",
 		capture,
+		"capture-pane -p -P -C -t " + target,
 	}, afterwards), " ; "))
 	err = c.within(openPatience, func() error {
 		for shown.state == nil {
@@ -51,13 +53,15 @@ func (c *control) look(name string, afterwards ...string) (shown paneScreen, err
 			}
 			shown.state = marks.screenIn(printed)
 		}
-		for _, part := range []*[][]byte{&shown.history, &shown.covered, &shown.shown} {
+		var cut [][]byte
+		for _, part := range []*[][]byte{&shown.history, &shown.covered, &shown.shown, &cut} {
 			printed, err := c.answer()
 			if err != nil && !errors.Is(err, errRefused) {
 				return err
 			}
 			*part = printed
 		}
+		shown.cut = unescaped(bytes.Join(cut, nil))
 		return nil
 	})
 	if err != nil {

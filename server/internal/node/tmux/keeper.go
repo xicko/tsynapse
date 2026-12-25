@@ -234,8 +234,9 @@ func (k *Keeper) TakeUp(ctx context.Context, name string) (found *KeptShell, sho
 	if screen.state.is("pane_dead") {
 		client.leave()
 	}
+	shown = found.redraw(screen)
 	go found.pump()
-	return found, screen.redrawn(), nil
+	return found, shown, nil
 }
 
 func (k *Keeper) attach(ctx context.Context, name string) (*control, paneScreen, error) {

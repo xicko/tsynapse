@@ -48,6 +48,7 @@ type paneScreen struct {
 	history [][]byte
 	covered [][]byte
 	shown   [][]byte
+	cut     []byte
 }
 
 func (s paneScreen) redrawn() []byte {
