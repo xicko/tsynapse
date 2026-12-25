@@ -114,6 +114,7 @@ func (h *harness) restart() {
 	h.t.Helper()
 	h.service = New(h.fixture.Dependencies)
 	h.service.leases.quiet = slowPatience
+	h.service.leases.grace = slowPatience
 	h.setFree(1 << 40)
 	if h.shelf != nil {
 		h.shelf.contents = h.service

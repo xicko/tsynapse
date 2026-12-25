@@ -21,6 +21,7 @@ type leases struct {
 	mutex sync.Mutex
 	held  map[uuid.UUID]*lease
 	quiet time.Duration
+	grace time.Duration
 }
 
 type lease struct {
@@ -29,13 +30,14 @@ type lease struct {
 }
 
 type claim struct {
-	turn   chan struct{}
-	ear    *ear
-	cancel context.CancelCauseFunc
+	turn     chan struct{}
+	ear      *ear
+	cancel   context.CancelCauseFunc
+	givesWay bool
 }
 
 func newLeases() *leases {
-	return &leases{held: map[uuid.UUID]*lease{}, quiet: quietLimit}
+	return &leases{held: map[uuid.UUID]*lease{}, quiet: quietLimit, grace: settleGrace}
 }
 
 func (l *leases) acquire(ctx context.Context, id uuid.UUID, ear *ear, patience time.Duration) (context.Context, func(), error) {
@@ -71,38 +73,39 @@ func (l *leases) acquire(ctx context.Context, id uuid.UUID, ear *ear, patience t
 }
 
 func (l *leases) settle(ctx context.Context, id uuid.UUID) {
-	ctx, cancel := context.WithTimeout(ctx, l.quiet+settleGrace)
+	ctx, cancel := context.WithTimeout(ctx, l.quiet+l.grace)
 	defer cancel()
 	look := time.NewTicker(lookEvery)
 	defer look.Stop()
-	holder, heard := l.holderOf(id)
+	holder, heard, _ := l.holderOf(id)
 	for holder != nil {
 		select {
 		case <-ctx.Done():
 			return
 		case <-look.C:
 		}
-		if current, news := l.holderOf(id); current != holder || news != heard {
+		if current, news, givesWay := l.holderOf(id); current != holder || news != heard && !givesWay {
 			return
 		}
 		l.endSilent(id)
 	}
 }
 
-func (l *leases) holderOf(id uuid.UUID) (*claim, int64) {
+func (l *leases) holderOf(id uuid.UUID) (holder *claim, heard int64, givesWay bool) {
 	l.mutex.Lock()
 	defer l.mutex.Unlock()
 	current, found := l.held[id]
 	if !found {
-		return nil, 0
+		return nil, 0, false
 	}
-	return current.holder, current.holder.ear.heard.Load()
+	return current.holder, current.holder.ear.heard.Load(), current.holder.givesWay
 }
 
 func (l *leases) endSilent(id uuid.UUID) {
 	l.mutex.Lock()
 	defer l.mutex.Unlock()
 	if current, found := l.held[id]; found && current.holder.ear.silence() >= l.quiet {
+		current.holder.givesWay = true
 		current.holder.cancel(errOvertaken)
 	}
 }
