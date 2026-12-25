@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 
+import { meetsTheHub } from './meets-the-hub.mjs';
+
 const viewport = { width: 1440, height: 700 };
 const patience = 5_000;
 const quiet = 500;
@@ -37,6 +39,7 @@ async function hasFullHeight(page) {
 
 async function openList(browser, origin, path, options = {}) {
   const page = await browser.newPage({ viewport, ...options });
+  await meetsTheHub(page);
   await page.goto(`${origin}${path}`);
   await page.locator(list).waitFor();
   await hasFullHeight(page);

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 
 import { sessionId } from '../../src/testing/example-hub.ts';
+import { meetsTheHub } from './meets-the-hub.mjs';
 
 const viewport = { width: 1440, height: 900 };
 const step = 300;
@@ -47,17 +48,37 @@ const hasRoom = ([testId, direction, room]) => {
   return (direction < 0 ? node.scrollTop : below) > room;
 };
 
-async function keepsItsPlace(browser, origin, { path, testId, direction, mostRows }) {
+async function openList(browser, origin, { path, testId }, prepare) {
   const page = await browser.newPage({ viewport });
   page.setDefaultTimeout(busyComputer);
+  await prepare?.(page);
   await page.goto(`${origin}${path}`);
   const list = page.getByTestId(testId);
   await list.locator('[data-index]').first().waitFor();
+  return { page, list };
+}
+
+const aboveItsEnd = (list) =>
+  list.evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop);
+
+async function staysAtItsEnd(browser, origin, wanted) {
+  const { page, list } = await openList(browser, origin, wanted);
+  await page
+    .getByRole('button', { name: /Show what to do$/ })
+    .first()
+    .waitFor();
+  await page.waitForTimeout(settles);
+  const left = await aboveItsEnd(list);
+  assert.ok(left <= 1, `${wanted.path} is ${left} px above its end after a bar slid in`);
+  await page.close();
+}
+
+async function keepsItsPlace(browser, origin, wanted) {
+  const { path, testId, direction, mostRows } = wanted;
+  const { page, list } = await openList(browser, origin, wanted, meetsTheHub);
   await page.waitForTimeout(settles);
   if (direction < 0) {
-    const left = await list.evaluate(
-      (node) => node.scrollHeight - node.clientHeight - node.scrollTop,
-    );
+    const left = await aboveItsEnd(list);
     assert.ok(left <= 1, `${path} opens at its end, not ${left} px above`);
   }
 
@@ -91,5 +112,7 @@ async function keepsItsPlace(browser, origin, { path, testId, direction, mostRow
 }
 
 export async function checkPlaces(browser, origin) {
+  const fromTheEnd = lists.filter(({ direction }) => direction < 0);
+  await Promise.all(fromTheEnd.map((list) => staysAtItsEnd(browser, origin, list)));
   for (const list of lists) await keepsItsPlace(browser, origin, list);
 }
