@@ -1,10 +1,10 @@
-import type { AgentSession } from '@tsynapse/api';
 import { useEffect, useId, useState } from 'react';
 import { Platform, type LayoutChangeEvent } from 'react-native';
 
 import { useDraft } from '@/drafts/use-draft';
 
 import { caretIn, type ChangeEvent } from './caret-in';
+import type { SuggestionPlace } from './place';
 import { showOption } from './show-option';
 import type { Suggestion } from './suggestion';
 import { complete, tokenAt } from './token';
@@ -25,8 +25,12 @@ function usePlacedCaret() {
   return { placed, place: (caret: number) => setPlaced({ start: caret, end: caret }) };
 }
 
-export function useSuggestions(session: AgentSession, draftName: string) {
-  const { text, setText } = useDraft(draftName);
+export function useSuggestions(
+  where: SuggestionPlace | undefined,
+  draftName: string,
+  initial?: string,
+) {
+  const { text, setText } = useDraft(draftName, initial);
   const [caret, setCaret] = useState(0);
   const [isFocused, setFocused] = useState(false);
   const [dismissedAt, setDismissedAt] = useState<number>();
@@ -39,7 +43,7 @@ export function useSuggestions(session: AgentSession, draftName: string) {
   if (dismissedAt !== undefined && isFocused && token?.start !== dismissedAt) {
     setDismissedAt(undefined);
   }
-  const { items, note } = useFound(session, token?.start === dismissedAt ? undefined : token);
+  const { items, note } = useFound(where, token?.start === dismissedAt ? undefined : token);
   const isOpen = items.length > 0 || note !== undefined;
   const index =
     marked.query === token?.query ? Math.min(marked.index, Math.max(items.length - 1, 0)) : 0;

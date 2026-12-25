@@ -1,76 +1,68 @@
-import type { AgentSession } from '@tsynapse/api';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query';
 
 import { useSettled } from '@/components/use-settled';
 import { useHub } from '@/hub/hub-session';
-import { unwrap } from '@/hub/unwrap';
+import { isMissing } from '@/hub/is-missing';
 
 import { agentKeys } from '../keys';
-import { isOffered, useSessionProvider } from '../use-providers';
+import { isOffered, useProviderAt } from '../use-providers';
 
+import { keyOfPlace, type SuggestionPlace } from './place';
 import { commandsLike, fileSuggestion, type Suggestion } from './suggestion';
+import { commandsAt, filesAt } from './suggestion-queries';
 import type { Token } from './token';
 
 const commandsLastFor = 2 * 60_000;
 const filesLastFor = 10_000;
 const pauseBeforeSearch = 100;
-const mostFiles = 20;
 
 export type Found = { readonly items: readonly Suggestion[]; readonly note?: string };
 
 const nothing: Found = { items: [] };
 
-type Wanted = { readonly session: AgentSession; readonly token: Token | undefined };
+type Wanted = { readonly place: SuggestionPlace | undefined; readonly token: Token | undefined };
 
-function useCommands({ session, token }: Wanted): Found {
+function noteOn(error: unknown, what: 'commands' | 'files'): Found {
+  if (!error) return { items: [], note: `Looking for ${what}…` };
+  const note = isMissing(error)
+    ? `Update the hub to see the ${what} before the start.`
+    : `The ${what} could not be loaded.`;
+  return { items: [], note };
+}
+
+function useCommands({ place, token }: Wanted): Found {
   const { api } = useHub();
   const isWanted = token?.kind === 'command';
-  const { data, isError } = useQuery({
-    queryKey: agentKeys.commands(session.id),
-    queryFn: ({ signal }) =>
-      unwrap(
-        api.GET('/agent-sessions/{sessionId}/commands', {
-          params: { path: { sessionId: session.id } },
-          signal,
-        }),
-      ),
+  const { data, error } = useQuery({
+    queryKey: agentKeys.commands(place ? keyOfPlace(place) : []),
+    queryFn: place ? ({ signal }) => commandsAt(api, place, signal) : skipToken,
     staleTime: commandsLastFor,
     enabled: isWanted,
   });
   if (!isWanted) return nothing;
-  if (data) return { items: commandsLike(data.items, token.query) };
-  return {
-    items: [],
-    note: isError ? 'The commands could not be loaded.' : 'Looking for commands…',
-  };
+  return data ? { items: commandsLike(data.items, token.query) } : noteOn(error, 'commands');
 }
 
-function useFiles({ session, token }: Wanted): Found {
+function useFiles({ place, token }: Wanted): Found {
   const { api } = useHub();
   const isWanted = token?.kind === 'file';
   const query = useSettled(isWanted ? token.query : '', pauseBeforeSearch);
-  const { data, isError } = useQuery({
-    queryKey: agentKeys.files(session.id, query),
-    queryFn: ({ signal }) =>
-      unwrap(
-        api.GET('/agent-sessions/{sessionId}/files', {
-          params: { path: { sessionId: session.id }, query: { query, limit: mostFiles } },
-          signal,
-        }),
-      ),
+  const { data, error } = useQuery({
+    queryKey: agentKeys.files(place ? keyOfPlace(place) : [], query),
+    queryFn: place ? ({ signal }) => filesAt(api, place, query, signal) : skipToken,
     staleTime: filesLastFor,
     placeholderData: keepPreviousData,
     enabled: isWanted,
   });
   if (!isWanted) return nothing;
-  if (data) return { items: data.items.map(fileSuggestion) };
-  return { items: [], note: isError ? 'The files could not be loaded.' : 'Looking for files…' };
+  return data ? { items: data.items.map(fileSuggestion) } : noteOn(error, 'files');
 }
 
-export function useFound(session: AgentSession, token: Token | undefined): Found {
-  const provider = useSessionProvider(session);
+export function useFound(place: SuggestionPlace | undefined, token: Token | undefined): Found {
+  const provider = useProviderAt(place);
   const offeredToken = token && isOffered(provider, `${token.kind}s`) ? token : undefined;
-  const commands = useCommands({ session, token: offeredToken });
-  const files = useFiles({ session, token: offeredToken });
+  const commands = useCommands({ place, token: offeredToken });
+  const files = useFiles({ place, token: offeredToken });
+  if (token && !place) return { items: [], note: `Pick a folder below to see its ${token.kind}s.` };
   return offeredToken?.kind === 'command' ? commands : files;
 }

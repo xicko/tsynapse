@@ -16,7 +16,8 @@ import type { Suggestions } from './use-suggestions';
 const rowHeight = 44;
 const frame = 1;
 const inset = 4;
-const mostRows = 7;
+const mostRowsAbove = 7;
+const mostRowsBelow = 5;
 const gap = 8;
 const curve = cubicBezier(...settle);
 const appearing = css.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
@@ -58,9 +59,12 @@ function Option({ id, suggestion: { name, about }, isMarked, onChoose }: OptionP
   );
 }
 
-export function SuggestionList({ suggestions }: { readonly suggestions: Suggestions }) {
-  const { label, items, note, listId, optionId, markedIndex, fieldHeight, choose } = suggestions;
-  const below = useBelowBar();
+type PlacedProps = { readonly suggestions: Suggestions };
+
+type SuggestionListProps = PlacedProps & { readonly mostRows: number };
+
+function SuggestionList({ suggestions, mostRows }: SuggestionListProps) {
+  const { label, items, note, listId, optionId, markedIndex, choose } = suggestions;
   const isCalm = useReducedMotion();
   const rows = Math.min(Math.max(items.length, 1), mostRows);
   const moves = {
@@ -75,55 +79,81 @@ export function SuggestionList({ suggestions }: { readonly suggestions: Suggesti
   } as const;
   const asList: object = { id: listId, role: 'listbox', 'aria-label': label };
   return (
+    <Animated.View
+      style={[
+        columnStyle('text'),
+        { height: rows * rowHeight + 2 * (frame + inset), flexShrink: 1, minHeight: 0 },
+        isCalm ? undefined : moves,
+      ]}
+    >
+      <View
+        {...keepsFocus}
+        flex={1}
+        minH={0}
+        bg="$raised"
+        borderWidth={frame}
+        borderColor="$borderColor"
+        rounded="$4"
+        overflow="hidden"
+      >
+        {note ? (
+          <Text role="status" px="$4" py="$3" fontSize="$3" color="$textMuted" numberOfLines={1}>
+            {note}
+          </Text>
+        ) : (
+          <ScrollView
+            {...asList}
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="always"
+            contentContainerStyle={{ padding: inset }}
+          >
+            {items.map((suggestion, index) => (
+              <Option
+                key={suggestion.insert}
+                id={optionId(index)}
+                suggestion={suggestion}
+                isMarked={index === markedIndex}
+                onChoose={() => choose(suggestion)}
+              />
+            ))}
+          </ScrollView>
+        )}
+      </View>
+    </Animated.View>
+  );
+}
+
+export function SuggestionsAbove({ suggestions }: PlacedProps) {
+  const below = useBelowBar();
+  return (
     <View
       position="absolute"
       t={gap}
-      b={fieldHeight + below + gap}
+      b={suggestions.fieldHeight + below + gap}
       l={0}
       r={0}
       justify="flex-end"
       pointerEvents="box-none"
     >
-      <Animated.View
-        style={[
-          columnStyle('text'),
-          { height: rows * rowHeight + 2 * (frame + inset), flexShrink: 1, minHeight: 0 },
-          isCalm ? undefined : moves,
-        ]}
-      >
-        <View
-          {...keepsFocus}
-          flex={1}
-          minH={0}
-          bg="$raised"
-          borderWidth={frame}
-          borderColor="$borderColor"
-          rounded="$4"
-          overflow="hidden"
-        >
-          {note ? (
-            <Text role="status" px="$4" py="$3" fontSize="$3" color="$textMuted" numberOfLines={1}>
-              {note}
-            </Text>
-          ) : (
-            <ScrollView
-              {...asList}
-              keyboardShouldPersistTaps="always"
-              contentContainerStyle={{ padding: inset }}
-            >
-              {items.map((suggestion, index) => (
-                <Option
-                  key={suggestion.insert}
-                  id={optionId(index)}
-                  suggestion={suggestion}
-                  isMarked={index === markedIndex}
-                  onChoose={() => choose(suggestion)}
-                />
-              ))}
-            </ScrollView>
-          )}
-        </View>
-      </Animated.View>
+      <SuggestionList suggestions={suggestions} mostRows={mostRowsAbove} />
+    </View>
+  );
+}
+
+type SuggestionsBelowProps = PlacedProps & { readonly fieldAt: number };
+
+export function SuggestionsBelow({ suggestions, fieldAt }: SuggestionsBelowProps) {
+  if (!suggestions.isOpen) return null;
+  return (
+    <View
+      position="absolute"
+      t={fieldAt + suggestions.fieldHeight + gap}
+      l={0}
+      r={0}
+      z={1}
+      pointerEvents="box-none"
+    >
+      <SuggestionList suggestions={suggestions} mostRows={mostRowsBelow} />
     </View>
   );
 }

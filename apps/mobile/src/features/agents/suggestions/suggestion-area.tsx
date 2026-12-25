@@ -2,7 +2,8 @@ import type { AgentSession } from '@tsynapse/api';
 import { createContext, use, type ReactNode } from 'react';
 import { View } from 'tamagui';
 
-import { SuggestionList } from './suggestion-list';
+import { placeOf } from './place';
+import { SuggestionsAbove } from './suggestion-list';
 import { useSuggestions, type Suggestions } from './use-suggestions';
 
 type ForField = Suggestions['forField'];
@@ -22,12 +23,12 @@ type SuggestionAreaProps = {
 };
 
 export function SuggestionArea({ session, draftName, children }: SuggestionAreaProps) {
-  const suggestions = useSuggestions(session, draftName);
+  const suggestions = useSuggestions(placeOf(session), draftName);
   return (
     <OfField value={suggestions.forField}>
       <View flex={1} minH={0}>
         {children}
-        {suggestions.isOpen ? <SuggestionList suggestions={suggestions} /> : null}
+        {suggestions.isOpen ? <SuggestionsAbove suggestions={suggestions} /> : null}
       </View>
     </OfField>
   );

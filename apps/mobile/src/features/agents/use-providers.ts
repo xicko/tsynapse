@@ -19,13 +19,20 @@ export function useProviders(freshFor = 0) {
   });
 }
 
-export function useSessionProvider(
-  { nodeId, provider }: AgentSession,
+type Where = Pick<AgentSession, 'nodeId' | 'provider'>;
+
+export function useProviderAt(
+  where: Where | undefined,
   freshFor = offersLastFor,
 ): AgentProvider | undefined {
   const { data } = useProviders(freshFor);
-  return data?.items.find((item) => item.nodeId === nodeId && item.name === provider);
+  return data?.items.find(
+    ({ nodeId, name }) => nodeId === where?.nodeId && name === where.provider,
+  );
 }
+
+export const useSessionProvider = (session: AgentSession, freshFor?: number) =>
+  useProviderAt(session, freshFor);
 
 export function isOffered(provider: AgentProvider | undefined, offer: Offer): boolean {
   return provider?.offers?.includes(offer) ?? false;

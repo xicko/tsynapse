@@ -3,7 +3,7 @@ import { Button, FieldNote, Reveal, Section } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
-import { Text, XStack, YStack } from 'tamagui';
+import { Text, View, XStack, YStack } from 'tamagui';
 
 import { columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
 import { useDraft } from '@/drafts/use-draft';
@@ -22,6 +22,8 @@ import { MultilineField } from '../multiline-field';
 import { Notice } from '../notice';
 import { useRecentSessions } from '../overview/overview-queries';
 import { wasRefused } from '../refused';
+import { SuggestionsBelow } from '../suggestions/suggestion-list';
+import { useSuggestions } from '../suggestions/use-suggestions';
 
 import {
   choicesOf,
@@ -95,6 +97,8 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
   const { planFirst: wantsPlan = false } = settings;
   const choices = stillPossible(settings.choices, options);
   const targets = targetsOf(choices);
+  const suggestions = useSuggestions(targets[0], draftName, prompt);
+  const { field, takesKey, onLayout } = suggestions.forField;
   const blank = text.trim() === '' && attachments.isEmpty;
   const promptError = blank ? 'Write what the agent should do.' : undefined;
   const targetError = targetProblem(targets.length);
@@ -158,15 +162,19 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
         >
           <YStack gap="$4">
             <YStack gap="$2">
-              <MultilineField
-                label="What should it do?"
-                value={text}
-                onChangeText={setText}
-                onSubmit={submit}
-                error={tried ? (promptError ?? fieldErrors(start.error)['prompt']) : undefined}
-                maxLength={promptLimit}
-                minH={120}
-              />
+              <View onLayout={onLayout}>
+                <MultilineField
+                  label="What should it do?"
+                  value={text}
+                  onChangeText={setText}
+                  onSubmit={submit}
+                  takesKey={takesKey}
+                  error={tried ? (promptError ?? fieldErrors(start.error)['prompt']) : undefined}
+                  maxLength={promptLimit}
+                  minH={120}
+                  {...field}
+                />
+              </View>
               <AttachedStrip
                 shown={attachments.shown}
                 onRemove={attachments.remove}
@@ -216,6 +224,7 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
               onChange={(planFirst) => setSettings((before) => ({ ...before, planFirst }))}
             />
           </YStack>
+          <SuggestionsBelow suggestions={suggestions} fieldAt={pageEdge} />
         </ScrollView>
         <BottomBar>
           <StartFailure error={start.error} />
