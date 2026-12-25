@@ -205,10 +205,12 @@ func TestHandlersNeedNoParticularRouter(t *testing.T) {
 	}
 }
 
+const smallestSteadyBuffer = 64 << 10
+
 func (h *harness) startDownload(id string) net.Conn {
 	h.t.Helper()
 	connection := h.dial()
-	if err := connection.(*net.TCPConn).SetReadBuffer(4 << 10); err != nil {
+	if err := connection.(*net.TCPConn).SetReadBuffer(smallestSteadyBuffer); err != nil {
 		h.t.Fatal(err)
 	}
 	h.speak(connection, http.MethodGet, "/files/"+id+"/content", nil)
@@ -224,7 +226,7 @@ func TestAnUnreadDownloadEnds(t *testing.T) {
 	response := h.hear(h.startDownload(file.ID))
 	time.Sleep(time.Second)
 	received, err := io.ReadAll(response.Body)
-	if err == nil || len(received) >= len(content) || !bytes.HasPrefix(content, received) {
+	if err == nil || errors.Is(err, os.ErrDeadlineExceeded) || len(received) >= len(content) || !bytes.HasPrefix(content, received) {
 		t.Fatalf("received %d bytes, %v; want an early end", len(received), err)
 	}
 	h.wantOnDisk(file.ID, true)
@@ -233,13 +235,13 @@ func TestAnUnreadDownloadEnds(t *testing.T) {
 func TestASlowDownloadIsNotStalled(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
-	content := pattern(16<<20, 1)
+	content := pattern(28<<20, 1)
 	file := h.store("a", content)
 	h.service.idle = 5 * time.Second
 	response := h.hear(h.startDownload(file.ID))
 	received := bytes.Buffer{}
 	begin := time.Now()
-	for range 16 {
+	for range 28 {
 		if _, err := io.CopyN(&received, response.Body, 1<<20); err != nil {
 			t.Fatalf("after %d bytes: %v", received.Len(), err)
 		}
