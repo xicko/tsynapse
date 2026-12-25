@@ -4,15 +4,26 @@ import (
 	"cmp"
 	"fmt"
 	"slices"
+	"strings"
 )
 
 const (
 	mostAlone    = 10
 	mostSingly   = 3
 	mostSources  = 3
+	mostQuoted   = 5
+	longestQuote = 60
 	ownTitle     = "tsynapse"
 	manyMessages = "%d more messages from your devices"
+	bundlePrefix = "with "
 )
+
+var nouns = map[string]string{
+	"note":    "notes",
+	"jobs":    "messages from your jobs",
+	"agents":  "messages from your agents",
+	"devices": "messages about your devices",
+}
 
 type piece struct {
 	Message
@@ -46,13 +57,13 @@ func digest(pieces []piece) []told {
 }
 
 func (p piece) alone() told {
-	p.Name = p.mark.name
+	p.Name = p.name
 	return told{Message: p.Message, marks: []mark{p.mark}}
 }
 
 func together(pieces []piece, message Message) told {
-	if first := pieces[0].mark.name; first != "" {
-		message.Name = "with " + first
+	if first := pieces[0].name; first != "" {
+		message.Name = bundlePrefix + first
 	}
 	message.About = commonPage(pieces)
 	return told{Message: message, marks: each(pieces, func(one piece) mark { return one.mark })}
@@ -68,17 +79,42 @@ func oneByOne(pieces []piece) []told {
 			left = append(left, one)
 		}
 	}
-	if len(left) > 0 {
-		messages = append(messages, together(left, Message{Title: ownTitle, Body: fmt.Sprintf(manyMessages, len(left))}))
+	return append(messages, byPage(left)...)
+}
+
+func byPage(pieces []piece) []told {
+	var messages []told
+	for _, page := range grouped(pieces, func(one piece) string { return one.About.Category }) {
+		if len(page.pieces) == 1 {
+			messages = append(messages, page.pieces[0].alone())
+			continue
+		}
+		noun := cmp.Or(nouns[page.source], "messages")
+		messages = append(messages, together(page.pieces, Message{Title: fmt.Sprintf("%d more %s", len(page.pieces), noun), Body: quoted(page.pieces)}))
 	}
 	return messages
+}
+
+func quoted(pieces []piece) string {
+	named := each(pieces[:min(len(pieces), mostQuoted)], func(one piece) string {
+		quote := shorten(join(": ", one.Title, one.Body), longestQuote)
+		if quote != join(": ", one.Title, one.Body) {
+			quote += "…"
+		}
+		return quote
+	})
+	text := strings.Join(named, " · ")
+	if more := len(pieces) - len(named); more > 0 {
+		text += fmt.Sprintf(" and %d more", more)
+	}
+	return text
 }
 
 func bySource(pieces []piece) []told {
 	if len(pieces) <= mostSingly {
 		return each(pieces, piece.alone)
 	}
-	bundles := bundled(pieces)
+	bundles := grouped(pieces, func(one piece) string { return one.source })
 	var others []piece
 	if len(bundles) > mostSources {
 		slices.SortStableFunc(bundles, func(one, other bundle) int { return cmp.Compare(len(other.pieces), len(one.pieces)) })
@@ -94,12 +130,13 @@ func bySource(pieces []piece) []told {
 	return messages
 }
 
-func bundled(pieces []piece) []bundle {
+func grouped(pieces []piece, sourceOf func(piece) string) []bundle {
 	var bundles []bundle
 	for _, one := range pieces {
-		at := slices.IndexFunc(bundles, func(known bundle) bool { return known.source == one.source })
+		source := sourceOf(one)
+		at := slices.IndexFunc(bundles, func(known bundle) bool { return known.source == source })
 		if at < 0 {
-			bundles = append(bundles, bundle{source: one.source})
+			bundles = append(bundles, bundle{source: source})
 			at = len(bundles) - 1
 		}
 		bundles[at].pieces = append(bundles[at].pieces, one)

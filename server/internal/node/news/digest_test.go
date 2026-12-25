@@ -3,6 +3,7 @@ package news
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -42,8 +43,35 @@ func TestARequestIsNeverHiddenInACount(t *testing.T) {
 			asked++
 		}
 	}
-	if last := got[len(got)-1]; asked != mostAlone+5 || last != (Message{Title: "tsynapse", Body: "5 more messages from your devices"}) {
+	if last := got[len(got)-1]; asked != mostAlone+5 || last.Title != "5 more messages" {
 		t.Fatalf("%d requests are shown and the last message is %v", asked, last)
+	}
+}
+
+func TestWhatIsTooMuchIsQuotedAndLeadsToItsPage(t *testing.T) {
+	t.Parallel()
+	about := func(category, title, body string) piece {
+		return piece{Message: Message{Title: title, Body: body, About: About{Category: category, NoteID: body}}, mark: mark{name: category + ":" + body}}
+	}
+	pieces := []piece{}
+	for number := range mostAlone {
+		pieces = append(pieces, about("note", "phone", fmt.Sprint(number)))
+	}
+	long := strings.Repeat("ө", longestQuote)
+	pieces = append(pieces, about("note", "phone", "Buy milk"), about("jobs", "Rent", "in 3 days"), about("note", "", long+"!"))
+	for number := range mostQuoted {
+		pieces = append(pieces, about("note", "tablet", fmt.Sprint(number)))
+	}
+	got := digest(pieces)[mostAlone:]
+	want := []Message{
+		{
+			Name: "with note:Buy milk", Title: "7 more notes", About: About{Category: "note"},
+			Body: "phone: Buy milk · " + long + "… · tablet: 0 · tablet: 1 · tablet: 2 and 2 more",
+		},
+		{Name: "jobs:in 3 days", Title: "Rent", Body: "in 3 days", About: About{Category: "jobs", NoteID: "in 3 days"}},
+	}
+	if !slices.Equal(shown(got), want) || len(got[0].marks) != 7 {
+		t.Fatalf("shown %+v", got)
 	}
 }
 
