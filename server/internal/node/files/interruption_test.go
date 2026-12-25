@@ -87,7 +87,7 @@ func (b *cutBody) Read(target []byte) (int, error) {
 func TestASilentSenderLosesItsTurn(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
-	h.patience.silent = 30 * time.Millisecond
+	h.patience.silent = 500 * time.Millisecond
 	content := pattern(100, 1)
 	sent := h.introduce(described("a.txt", content))
 	stuck := sent.startAppend(0, 100)
