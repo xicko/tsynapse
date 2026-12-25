@@ -157,11 +157,12 @@ func TestTheScreenIsDrawnAgainAsItWas(t *testing.T) {
 	t.Parallel()
 	computer := tmuxtest.New(t)
 	for name, script := range map[string]string{
-		"a prompt after a lot of text": `i=0; while [ $i -lt 90 ]; do i=$((i+1)); printf '\033[3%dmline %d\033[0m é✳\n' $((i%8)) $i; done; printf '\033]2;a title\a\033[1;4;44mprompt \033[?2004h'`,
-		"a full screen program":        `seq 1 40; printf 'under\033[31m it\033[?1049h\033[2J\033[5;7H\033[7mover\033[0m it\033[3;20r\033[?25l\033[?1h\033=\033[?1002h\033[?1006h\033[11;9H'`,
-		"colour over several lines":    `printf '\033[42;1mone\ntwo\nthree\033[0m\nfour\033(0lqk\033(B\n\n'`,
-		"long lines":                   `printf '%0200d\n%0100d' 7 8`,
-		"an empty screen":              `printf '\033[H'`,
+		"a prompt after a lot of text":  `i=0; while [ $i -lt 90 ]; do i=$((i+1)); printf '\033[3%dmline %d\033[0m é✳\n' $((i%8)) $i; done; printf '\033]2;a title\a\033[1;4;44mprompt \033[?2004h'`,
+		"plain text after many colours": `i=0; while [ $i -lt 90 ]; do i=$((i+1)); printf '\033[3%dmline %d\033[0m plain\nplain\n' $((i%8)) $i; done`,
+		"a full screen program":         `seq 1 40; printf 'under\033[31m it\033[?1049h\033[2J\033[5;7H\033[7mover\033[0m it\033[3;20r\033[?25l\033[?1h\033=\033[?1002h\033[?1006h\033[11;9H'`,
+		"colour over several lines":     `printf '\033[42;1mone\ntwo\nthree\033[0m\nfour\033(0lqk\033(B\n\n'`,
+		"long lines":                    `printf '%0200d\n%0100d' 7 8`,
+		"an empty screen":               `printf '\033[H'`,
 	} {
 		t.Run(name, func(t *testing.T) {
 			keeper := newKeeper(t, time.Hour)

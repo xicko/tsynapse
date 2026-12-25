@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode"
 )
@@ -13,7 +14,6 @@ const (
 	drawingLetters   = "\x1b)0"
 	usualLetters     = "\x1b)B"
 	alternateScreen  = "\x1b[?1049h"
-	longestStyle     = 256
 	longestPaneTitle = 200
 )
 
@@ -102,44 +102,73 @@ func (s paneScreen) moveTo(drawn *bytes.Buffer, column, row string) {
 	fmt.Fprintf(drawn, "\x1b[%d;%dH", s.state.number(row)+1, s.state.number(column)+1)
 }
 
+type style struct {
+	attributes, foreground, background, underline []byte
+}
+
 func writeLines(drawn *bytes.Buffer, lines [][]byte) {
-	var style []byte
+	var current style
 	for place, line := range lines {
 		if place > 0 {
 			drawn.WriteString("\r\n")
 		}
-		drawn.Write(style)
+		drawn.Write(current.sequences())
 		drawn.Write(line)
-		style = styleAfter(style, line)
-		if len(style) > 0 {
+		current.follow(line)
+		if len(current.sequences()) > 0 {
 			drawn.WriteString(plainStyle)
 		}
 	}
 }
 
-func styleAfter(style, line []byte) []byte {
+func (s *style) sequences() []byte {
+	return slices.Concat(s.attributes, s.foreground, s.background, s.underline)
+}
+
+func (s *style) follow(line []byte) {
 	for {
 		start := bytes.Index(line, []byte("\x1b["))
 		if start < 0 {
-			return style
+			return
 		}
 		line = line[start:]
 		end := bytes.IndexFunc(line[2:], func(letter rune) bool { return letter >= '@' })
 		if end < 0 {
-			return style
+			return
 		}
 		sequence := line[:end+3]
 		line = line[end+3:]
-		parameters, isStyle := bytes.CutSuffix(sequence[2:], []byte("m"))
-		switch first, _, _ := bytes.Cut(parameters, []byte(";")); {
-		case !isStyle:
-		case len(first) == 0 || bytes.Equal(first, []byte("0")):
-			style = nil
-			if len(parameters) > 1 {
-				style = slices.Clone(sequence)
-			}
-		case len(style)+len(sequence) <= longestStyle:
-			style = slices.Concat(style, sequence)
+		if parameters, isStyle := bytes.CutSuffix(sequence[2:], []byte("m")); isStyle {
+			s.change(sequence, parameters)
 		}
+	}
+}
+
+func (s *style) change(sequence, parameters []byte) {
+	first := parameters
+	if end := bytes.IndexAny(parameters, ";:"); end >= 0 {
+		first = parameters[:end]
+	}
+	code, _ := strconv.Atoi(string(first))
+	switch {
+	case code == 0:
+		*s = style{}
+		if len(parameters) > len(first) {
+			s.attributes = sequence
+		}
+	case code == 39:
+		s.foreground = nil
+	case code == 49:
+		s.background = nil
+	case code == 59:
+		s.underline = nil
+	case code >= 30 && code <= 38, code >= 90 && code <= 97:
+		s.foreground = sequence
+	case code >= 40 && code <= 48, code >= 100 && code <= 107:
+		s.background = sequence
+	case code == 58:
+		s.underline = sequence
+	default:
+		s.attributes = slices.Concat(s.attributes, sequence)
 	}
 }
