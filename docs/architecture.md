@@ -685,9 +685,7 @@ While an agent works, two buttons above the message field choose between "Now" a
 
 Below the message field is a line with the model, the effort and the policy, and a ring for the room (`features/agents/steering`). After `/` and `@` a list opens above the field (`features/agents/suggestions`). It lies over the conversation, so nothing moves, and it takes only the space that the keyboard leaves. In a browser the field is a combobox while the list is open: the arrows, Enter, Tab and Escape belong to the list, and the shortcut to send still sends.
 
-The tasks of an agent are one line below the title: how many are done and what is in work (`features/agents/tasks`). It opens to the list and leaves with it. The card in the list of agents has the number too.
-
-The first prompt of a new session has the same list. There is no session yet, so `GET /agent-commands` and `GET /agent-files` take the computer, the agent and the folder that is chosen first in the form. The field is at the top of the page, so the list opens below it, scrolls with it and lies over the rest of the form.
+On Android the message field has a microphone (`features/agents/voice`). `dictation.ts` records to a file and hands it to the recognizer of the phone after "Stop". The text goes into the draft at the cursor and is never sent by itself. A recording can have several parts, one for each "Go on". Its state is stored before the microphone starts, with the reason "the app was closed", so after a crash the page shows what is still there without any repair. What the phone does is behind `on-device/engine.ts`, which is empty on the web, on computers and on the iPhone, so there is no button.
 
 The page "Changes" of a session (`features/agents/changes`) lists the changed files and loads a diff when its row is opened. It asks again when the state of the session changes and every 15 seconds while the agent works. A tap on a line opens a comment. Comments stay on the device, for each session, and go to the agent with the next message as text: file, line, the text of the line and the comment. The hub knows nothing about them, so an old hub and an old node take them too.
 
