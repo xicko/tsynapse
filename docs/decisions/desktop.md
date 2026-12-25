@@ -1,0 +1,16 @@
+# The desktop app
+
+The window, its page, its messages and old versions of macOS.
+
+| Decision | Why |
+| --- | --- |
+| The desktop app starts the node itself instead of using Tauri's shell plugin | The plugin has no restarts and would give the page a command that starts programs. The node also has to end when the app is killed |
+| What is new for the desktop app is read from the lists of the hub, not from its events | An event only says when to look. That way a lost connection, a failed request or a flood of events loses nothing and costs one request per list |
+| The desktop app needs macOS 12 | Many Macs that still work well cannot run a newer one. Before macOS 14 the system stops a page a few minutes after its window is hidden, so nothing that must go on may live in the page |
+| `tsyn` for a Mac is built with Go 1.26 and an older Tailscale library, from `server/monterey/go.mod`. The rest of the repository stays on the newest Go | Programs made with Go 1.27 need macOS 13. Holding everything back for old Macs would cost the hub its updates. The price is a second set of versions and a second run of the tests |
+| When Go 1.28 is out, the build for macOS 12 is looked at again | Go 1.26 gets no security fixes from then on. The node reads what the hub and the network send it, so an old Go gets riskier with time. See [macos-12.md](../macos-12.md) |
+| The desktop app shows messages from `tsyn news`, a program beside the node. The page shows none | A page stops when it is hidden, and two senders would show a message twice. Rust would need its own copy of the hub's API and of the check that the hub is on the tailnet, which Go has. As a part of the node, the switch for messages would restart it and end its terminals. The price is a second process with 8 MB |
+| `tsyn news` reads the lists over REST like any app. The hub does not send messages over the node link | The hub already decides for each list who may read it. A second way out would need the same rules again |
+| A click on a message of the desktop app opens what it is about, or the folder of a received file. On a Mac at most 20 messages wait for a click at the same time, and a click on one beyond that only opens the app | `tsyn news` sends ids and no address, so the page alone decides which screen they belong to. On a Mac every waiting message holds a thread, and a computer that is alone for a week collects hundreds of them |
+| The desktop app closes its page 10 minutes after the window was hidden, and opens it again at the same address | The page takes most of the memory and does nothing while hidden. The price is that the page has to load again, and that what lives only in the page is gone: the scroll position and the output in the Shell tab. Filters, searches and the open part of a page are in the address and come back. Typed text, a running download and an upload that is not finished keep the page open, also a paused one, because only the page has its file |
+| The web export is checked for what Safari 15.6 lacks, with a list of names in the repository | That is the oldest WebKit on macOS 12. The names are few and change only when the export starts to use something new, and a package of browser data would be one more thing to keep up to date |
