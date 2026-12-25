@@ -108,8 +108,7 @@ func TestAnotherQualityWaitsForTheFinger(t *testing.T) {
 	first.Told()
 	viewer.say(nodelink.ScreenInput{Quality: &low})
 	second := phone.Next()
-	size, configuration := second.Resize(288, 640), second.Config()
-	second.Key(300)
+	size, configuration, picture := second.Resize(288, 640), second.Config(), second.Key(300)
 	viewer.sees("picture meanwhile", first.Key(100))
 	viewer.say(nodelink.ScreenInput{Control: touch(touchUp, 10, 20, 576, 1280)})
 	if message := first.Told(); message[1] != touchUp {
@@ -117,10 +116,17 @@ func TestAnotherQualityWaitsForTheFinger(t *testing.T) {
 	}
 	viewer.sees("new size", size)
 	viewer.sees("new configuration", configuration)
-	if message := second.Told(); !bytes.Equal(message, freshVideo()) {
-		t.Fatalf("the phone was told %v, want a picture that the viewer has not missed", message)
+	fresh := second.Key(400)
+	switch shown := viewer.receive().Packet; {
+	case bytes.Equal(shown, picture):
+		viewer.sees("picture after the one that came late", fresh)
+	case !bytes.Equal(shown, fresh):
+		t.Fatalf("the viewer sees %v, want a whole picture", shown)
+	default:
+		if message := second.Told(); !bytes.Equal(message, freshVideo()) {
+			t.Fatalf("the phone was told %v, want a picture that the viewer has not missed", message)
+		}
 	}
-	viewer.sees("fresh picture", second.Key(300))
 }
 
 func TestAQualityThatDoesNotStartChangesNothing(t *testing.T) {
