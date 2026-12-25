@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import expo.modules.tsynapsenative.Services
+import expo.modules.tsynapsenative.inBackground
 
 private const val RELEASE = "release"
 private const val SHA256 = "sha256"
@@ -33,10 +34,13 @@ internal enum class UpdateAction {
 
 internal class UpdateActions : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
-    val updates = Services.of(context).updates
-    when (UpdateAction.of(intent) ?: return) {
-      UpdateAction.NOW -> updates.installFromNotice(intent.getStringExtra(RELEASE).orEmpty())
-      UpdateAction.LATER -> updates.putOff(intent.getStringExtra(SHA256).orEmpty())
+    val action = UpdateAction.of(intent) ?: return
+    inBackground("answering about the new version") {
+      val updates = Services.of(context).updates
+      when (action) {
+        UpdateAction.NOW -> updates.installFromNotice(intent.getStringExtra(RELEASE).orEmpty())
+        UpdateAction.LATER -> updates.putOff(intent.getStringExtra(SHA256).orEmpty())
+      }
     }
   }
 }

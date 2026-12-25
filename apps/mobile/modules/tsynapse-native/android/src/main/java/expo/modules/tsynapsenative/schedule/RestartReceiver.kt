@@ -4,13 +4,13 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import expo.modules.tsynapsenative.Services
+import expo.modules.tsynapsenative.inBackground
 
 internal class RestartReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     if (intent.action !in restarts) return
-    val services = Services.of(context)
-    if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) services.updates.wasReplaced()
-    services.startAfterRestart()
+    val isNewVersion = intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
+    inBackground("starting again") { Services.of(context).startAfterRestart(isNewVersion) }
   }
 
   private companion object {

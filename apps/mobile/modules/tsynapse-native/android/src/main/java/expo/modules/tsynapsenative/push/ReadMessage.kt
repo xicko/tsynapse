@@ -6,10 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import expo.modules.tsynapsenative.Services
-import expo.modules.tsynapsenative.logFailure
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import expo.modules.tsynapsenative.inBackground
 
 private const val KEY = "tsynapse.read-key"
 private const val ID = "tsynapse.read-id"
@@ -44,14 +41,5 @@ internal class SwipedAway : BroadcastReceiver() {
 
 internal fun BroadcastReceiver.tellWhatWasRead(context: Context, intent: Intent) {
   val read = takeReadMessage(intent) ?: return
-  val answer = goAsync()
-  CoroutineScope(Dispatchers.IO).launch {
-    try {
-      Services.of(context).messageRead(read)
-    } catch (failure: RuntimeException) {
-      logFailure("telling the hub what was read", failure)
-    } finally {
-      answer?.finish()
-    }
-  }
+  inBackground("telling the hub what was read") { Services.of(context).messageRead(read) }
 }

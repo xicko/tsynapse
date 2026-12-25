@@ -7,26 +7,29 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import expo.modules.tsynapsenative.Services
+import expo.modules.tsynapsenative.inBackground
 
 private const val REFRESH = "expo.modules.tsynapsenative.REFRESH_WIDGETS"
 
 internal abstract class HubWidget : AppWidgetProvider() {
   final override fun onReceive(context: Context, intent: Intent) {
-    if (intent.action == REFRESH) Services.of(context).refreshWidgets() else super.onReceive(context, intent)
+    if (intent.action != REFRESH) return super.onReceive(context, intent)
+    inBackground("refreshing the widgets") { Services.of(context).refreshWidgets() }
   }
 
-  final override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-    val services = Services.of(context)
-    services.widgets.paint()
-    services.refreshWidgets()
-  }
+  final override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) =
+    inBackground("updating the widgets") {
+      val services = Services.of(context)
+      services.widgets.paint()
+      services.refreshWidgets()
+    }
 
   final override fun onAppWidgetOptionsChanged(
     context: Context,
     manager: AppWidgetManager,
     id: Int,
     options: Bundle,
-  ) = Services.of(context).widgets.paint()
+  ) = inBackground("painting the widgets") { Services.of(context).widgets.paint() }
 }
 
 internal class DevicesWidget : HubWidget()

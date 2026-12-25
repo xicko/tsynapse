@@ -6,10 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import expo.modules.tsynapsenative.Services
-import expo.modules.tsynapsenative.logFailure
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import expo.modules.tsynapsenative.inBackground
 
 private const val SCHEME = "tsynapse-transfer"
 private const val ENTRIES = "ids"
@@ -42,15 +39,6 @@ internal class TransferActions : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     val action = TransferAction.of(intent) ?: return
     val entryKeys = intent.getStringArrayExtra(ENTRIES).orEmpty().toList()
-    val answer = goAsync()
-    CoroutineScope(Dispatchers.Default).launch {
-      try {
-        Services.of(context).transfers.act(action, entryKeys)
-      } catch (failure: RuntimeException) {
-        logFailure("an action of the notification", failure)
-      } finally {
-        answer?.finish()
-      }
-    }
+    inBackground("an action of the notification") { Services.of(context).transfers.act(action, entryKeys) }
   }
 }

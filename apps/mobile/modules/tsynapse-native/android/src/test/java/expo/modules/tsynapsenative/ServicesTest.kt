@@ -3,14 +3,12 @@ package expo.modules.tsynapsenative
 import android.Manifest
 import android.app.Application
 import android.app.NotificationManager
-import android.content.Intent
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import androidx.work.testing.TestListenableWorkerBuilder
 import expo.modules.tsynapsenative.mirror.MirrorListener
 import expo.modules.tsynapsenative.push.PushService
 import expo.modules.tsynapsenative.schedule.ConnectionWorker
-import expo.modules.tsynapsenative.schedule.RestartReceiver
 import expo.modules.tsynapsenative.storage.Connection
 import expo.modules.tsynapsenative.testing.TestHub
 import expo.modules.tsynapsenative.testing.TestServices
@@ -143,8 +141,7 @@ class ServicesTest {
     checkConnection()
     assertEquals(0, shownNotices())
 
-    test.startProcess()
-    RestartReceiver().onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
+    test.startProcess().startAfterRestart()
     checkConnection()
     assertEquals(1, shownNotices())
   }

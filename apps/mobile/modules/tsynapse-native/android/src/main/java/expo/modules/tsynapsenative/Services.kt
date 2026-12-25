@@ -289,7 +289,8 @@ internal class Services(
     if (inFront) bubbles.appCameToFront()
   }
 
-  fun startAfterRestart() {
+  fun startAfterRestart(isNewVersion: Boolean = false) {
+    if (isNewVersion) updates.wasReplaced()
     forgetAnnouncement()
     updates.phoneStarted()
     transfers.tellAgain()

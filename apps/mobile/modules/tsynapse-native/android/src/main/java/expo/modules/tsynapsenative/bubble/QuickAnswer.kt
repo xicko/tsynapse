@@ -11,6 +11,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.RemoteInput
 import expo.modules.tsynapsenative.R
 import expo.modules.tsynapsenative.Services
+import expo.modules.tsynapsenative.inBackground
 import expo.modules.tsynapsenative.push.MessageShade
 import expo.modules.tsynapsenative.push.PushedMessage
 import expo.modules.tsynapsenative.push.takeReadMessage

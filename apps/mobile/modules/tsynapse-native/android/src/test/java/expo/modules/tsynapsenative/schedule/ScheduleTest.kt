@@ -42,7 +42,7 @@ class ScheduleTest {
 
   private fun active(name: String) = test.active(name)
 
-  private fun restart(action: String) = RestartReceiver().onReceive(context, Intent(action))
+  private fun receive(action: String) = RestartReceiver().onReceive(context, Intent(action))
 
   @Test
   fun `plans the work when a hub is chosen`() {
@@ -83,18 +83,18 @@ class ScheduleTest {
   @Test
   fun `starts again after a restart and an update`() {
     services.settings.useHub(hub.url)
-    restart(Intent.ACTION_BOOT_COMPLETED)
-    assertEquals(1, active("battery").size)
-    WorkManager.getInstance(context).cancelAllWork()
-    restart(Intent.ACTION_MY_PACKAGE_REPLACED)
-    assertEquals(1, active("battery").size)
+    for (action in listOf(Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED)) {
+      WorkManager.getInstance(context).cancelAllWork()
+      receive(action)
+      waitUntil("the work is planned after $action") { active("battery").size == 1 }
+    }
   }
 
   @Test
   fun `plans nothing without a hub or for another broadcast`() {
-    restart(Intent.ACTION_BOOT_COMPLETED)
+    services.startAfterRestart()
     services.settings.useHub(hub.url)
-    restart(Intent.ACTION_LOCALE_CHANGED)
+    receive(Intent.ACTION_LOCALE_CHANGED)
     assertTrue(work("battery").isEmpty())
   }
 
@@ -128,9 +128,9 @@ class ScheduleTest {
     services.settings.useHub(hub.url)
     memory.rememberAsked("a")
     memory.wasPressed = true
-    restart(Intent.ACTION_BOOT_COMPLETED)
+    services.startAfterRestart()
     assertTrue(memory.wasPressed && !memory.askedRecently("a"))
-    restart(Intent.ACTION_MY_PACKAGE_REPLACED)
+    services.startAfterRestart(isNewVersion = true)
     assertFalse(memory.wasPressed)
     assertEquals(1, active("update").size)
   }
