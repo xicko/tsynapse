@@ -1,11 +1,13 @@
 import { Button, FieldNote, Reveal, Swap } from '@tsynapse/ui';
 import { useState, type ReactNode } from 'react';
-import { Linking } from 'react-native';
+import { Linking, useWindowDimensions } from 'react-native';
 import { Spinner, Text, View, XStack, YStack } from 'tamagui';
+
+import { GivingWay } from '@/components/giving-way';
 
 import { LevelMeter } from './level-meter';
 import type { Note, Reason, Recording } from './recording-store';
-import type { Voice } from './use-voice';
+import { offersVoice, type Voice } from './use-voice';
 
 const deaf =
   'Nothing is heard. A call or another app may be using the microphone, or it is switched off for this phone.';
@@ -29,7 +31,7 @@ const notes: Record<Note, string> = {
   impossible:
     'Speaking needs Android 13 or newer with speech recognition on the phone itself. The microphone of your keyboard works here.',
   needs_english:
-    'Your voice stays on this phone, so it needs English for its speech recognition. It is downloaded once. Until then the microphone of your keyboard works.',
+    'Your voice stays on this phone, so it needs English for its speech recognition. It is downloaded once.',
   refused: 'tsynapse may not use the microphone. Press the microphone to be asked again.',
   blocked: 'tsynapse may not use the microphone. You can allow it in the settings of this phone.',
 };
@@ -150,11 +152,34 @@ function partOf(voice: Voice): { readonly at: string; readonly part: ReactNode }
   return { at: 'kept', part: <KeptPart voice={voice} recording={recording} /> };
 }
 
-export function VoiceStrip({ voice }: { readonly voice: Voice }) {
+function VoiceStrip({ voice }: { readonly voice: Voice }) {
   const shown = partOf(voice);
   return (
-    <Reveal open={shown !== undefined} follows inGap="$2">
-      {shown ? <Swap at={shown.at}>{shown.part}</Swap> : null}
+    <Reveal open={shown !== undefined} follows>
+      {shown ? (
+        <View pb="$2">
+          <Swap at={shown.at}>{shown.part}</Swap>
+        </View>
+      ) : null}
     </Reveal>
+  );
+}
+
+type WithVoiceProps = {
+  readonly voice: Voice;
+  readonly tallest: number;
+  readonly children: ReactNode;
+};
+
+export function WithVoice({ voice, tallest, children }: WithVoiceProps) {
+  const { fontScale } = useWindowDimensions();
+  if (!offersVoice) return children;
+  return (
+    <YStack maxH={tallest * Math.max(fontScale, 1)}>
+      <GivingWay when="late">
+        <VoiceStrip voice={voice} />
+      </GivingWay>
+      {children}
+    </YStack>
   );
 }

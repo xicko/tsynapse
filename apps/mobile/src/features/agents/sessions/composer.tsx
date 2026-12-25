@@ -2,6 +2,7 @@ import type { AgentSession } from '@tsynapse/api';
 import { ArrowUp } from '@tamagui/lucide-icons';
 import { View, XStack, YStack } from 'tamagui';
 
+import { givesWay } from '@/components/giving-way';
 import { useDraft } from '@/drafts/use-draft';
 
 import { AttachButton } from '../attachments/attach-button';
@@ -18,7 +19,7 @@ import { SettingsLine } from '../steering/settings-line';
 import { useSuggestionField } from '../suggestions/suggestion-area';
 import { MicrophoneButton } from '../voice/microphone-button';
 import { offersVoice, useVoice } from '../voice/use-voice';
-import { VoiceStrip } from '../voice/voice-strip';
+import { WithVoice } from '../voice/voice-strip';
 
 import { Failure } from './failure';
 import { useSendMessage } from './session-queries';
@@ -27,6 +28,7 @@ import { StopButton, useStoppedTurn } from './stop-button';
 import { useEndingAgent } from './use-ending-agent';
 
 const messageLimit = 100_000;
+const tallestField = 160;
 
 export const draftOf = (sessionId: string) => `agent/${sessionId}`;
 
@@ -81,37 +83,38 @@ export function Composer({ session, computer }: ComposerProps) {
       />
       <CommentStrip comments={comments} onRemove={remove} />
       <WhenChoice computer={computer} choice={choice} />
-      <VoiceStrip voice={voice} />
       <YStack gap="$2" onLayout={onLayout}>
-        <XStack gap="$2" items="flex-end">
-          <StopButton session={session} turn={turn} ending={ending} />
-          <AttachButton count={attachments.shown.length} onPicked={attachments.add} />
-          <View flex={1} minW={0}>
-            <MultilineField
-              label="Message to the agent"
-              labelShown={false}
-              placeholder={ended ? 'Message to go on' : 'Message'}
-              value={text}
-              onChangeText={setText}
-              onSubmit={send}
-              takesKey={takesKey}
-              maxLength={messageLimit - size}
-              minH={44}
-              tallest={160}
-              {...(offersVoice ? { pr: 44 } : {})}
-              {...field}
+        <WithVoice voice={voice} tallest={tallestField}>
+          <XStack gap="$2" items="flex-end" shrink={givesWay.early} minH={44}>
+            <StopButton session={session} turn={turn} ending={ending} />
+            <AttachButton count={attachments.shown.length} onPicked={attachments.add} />
+            <View flex={1} minW={0} self="stretch" justify="flex-end">
+              <MultilineField
+                label="Message to the agent"
+                labelShown={false}
+                placeholder={ended ? 'Message to go on' : 'Message'}
+                value={text}
+                onChangeText={setText}
+                onSubmit={send}
+                takesKey={takesKey}
+                maxLength={messageLimit - size}
+                minH={44}
+                tallest={tallestField}
+                {...(offersVoice ? { pr: 44 } : {})}
+                {...field}
+              />
+              {offersVoice ? <MicrophoneButton voice={voice} /> : null}
+            </View>
+            <SquareButton
+              label="Send the message"
+              icon={ArrowUp}
+              primary
+              busy={message.isPending}
+              disabled={!isReady}
+              onPress={send}
             />
-            {offersVoice ? <MicrophoneButton voice={voice} /> : null}
-          </View>
-          <SquareButton
-            label="Send the message"
-            icon={ArrowUp}
-            primary
-            busy={message.isPending}
-            disabled={!isReady}
-            onPress={send}
-          />
-        </XStack>
+          </XStack>
+        </WithVoice>
         <SettingsLine session={session} />
       </YStack>
     </>

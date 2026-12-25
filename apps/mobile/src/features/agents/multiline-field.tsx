@@ -63,7 +63,7 @@ export function MultilineField({
     onSubmit?.();
   };
   return (
-    <YStack gap="$2">
+    <YStack gap="$2" shrink={1} minH={0}>
       {labelShown ? (
         <Text fontSize="$3" color="$textMuted">
           {label}
@@ -71,6 +71,7 @@ export function MultilineField({
       ) : null}
       <TextArea
         height="auto"
+        shrink={1}
         borderWidth={1}
         borderColor={error ? '$danger' : '$borderColor'}
         verticalAlign="top"
