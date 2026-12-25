@@ -20,7 +20,7 @@ const lists = [
 function watchRows(node) {
   const seen = { moved: 0, against: 0, mostRows: 0 };
   let before = new Map();
-  const look = () => {
+  const lookAsItIsPainted = () => {
     const { top, bottom } = node.getBoundingClientRect();
     const rows = [...node.querySelectorAll('[data-index]')];
     const places = new Map();
@@ -36,10 +36,19 @@ function watchRows(node) {
     seen.against = Math.max(seen.against, moved * window.readingDirection);
     seen.mostRows = Math.max(seen.mostRows, rows.length);
     before = places;
-    requestAnimationFrame(() => setTimeout(look));
+  };
+  const painted = document.createElement('div');
+  painted.style.cssText = 'position: fixed; top: 0; left: 0; height: 1px; visibility: hidden';
+  document.body.append(painted);
+  new ResizeObserver(lookAsItIsPainted).observe(painted);
+  let width = 1;
+  const everyFrame = () => {
+    width = 3 - width;
+    painted.style.width = `${width}px`;
+    requestAnimationFrame(everyFrame);
   };
   window.seen = seen;
-  look();
+  everyFrame();
 }
 
 const hasRoom = ([testId, direction, room]) => {
