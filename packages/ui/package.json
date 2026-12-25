@@ -11,7 +11,7 @@
   },
   "scripts": {
     "lint": "eslint .",
-    "test": "jest",
+    "test": "jest && node --test jest/*.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
