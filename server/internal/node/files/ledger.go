@@ -26,6 +26,7 @@ type transfer struct {
 	sizeBytes int64
 	direct    *nodelink.FileReceived
 	place     *placement
+	shelf     *shelf
 }
 
 func transferKey(senderID, key string) string {
@@ -205,6 +206,9 @@ func (l *ledger) finish(done transfer) {
 	stored := record{Key: done.storedAs, SHA256: done.sum, SizeBytes: done.sizeBytes, Untold: done.direct}
 	if done.place != nil {
 		stored.Group = done.place.key
+	}
+	if done.shelf != nil {
+		stored.Untold = nil
 	}
 	l.remember(stored)
 	if done.storedAs != done.key {

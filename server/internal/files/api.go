@@ -147,7 +147,13 @@ type IntroduceInput struct {
 		SHA256      string `json:"sha256" pattern:"^[0-9a-f]{64}$" doc:"Checked when the upload completes"`
 
 		Group *GroupMembership `json:"group,omitempty" doc:"The files that are sent together with this one. The computer puts them into one folder"`
+		Shelf *ShelfPlace      `json:"shelf,omitempty" doc:"For a picture that a phone sends by itself. The computer puts it into a folder for its kind, the device and the month, and tells nobody. Not together with a group"`
 	}
+}
+
+type ShelfPlace struct {
+	Kind    string    `json:"kind" enum:"screenshot"`
+	TakenAt time.Time `json:"takenAt" doc:"The file on the computer keeps this time"`
 }
 
 type Introduction struct {
@@ -156,6 +162,7 @@ type Introduction struct {
 	SenderKey   string    `json:"senderKey" doc:"Sent to the computer as the bearer token. Works only for this file and from the device that asked for it"`
 	ReceiverKey string    `json:"receiverKey" doc:"The computer proves itself with it in the Upload-Receiver header. Send no content before that"`
 	ExpiresAt   time.Time `json:"expiresAt" doc:"When the computer forgets the introduction if it is not used"`
+	Shelved     bool      `json:"shelved,omitempty" doc:"True when the computer puts the file on its shelf. Missing when a shelf was asked for and the computer does not know it: send nothing then, because it would announce the file like any other"`
 }
 
 type AppendInput struct {

@@ -126,6 +126,12 @@ func TestAnIntroductionNeedsTheRightDetails(t *testing.T) {
 		"too many bytes":      {"sizeBytes": 68719476737},
 		"no hash":             {"sha256": nil},
 		"a short hash":        {"sha256": "ab"},
+		"an unknown shelf":    {"shelf": map[string]any{"kind": "hologram", "takenAt": "2026-12-20T18:02:00Z"}},
+		"a shelf without day": {"shelf": map[string]any{"kind": "screenshot"}},
+		"a shelf in a group": {
+			"shelf": map[string]any{"kind": "screenshot", "takenAt": "2026-12-20T18:02:00Z"},
+			"group": map[string]any{"key": "group-0001", "name": "Trip", "count": 2},
+		},
 	} {
 		if got := h.introduce(requestKey, forComputer(changes)); got.status != http.StatusUnprocessableEntity {
 			t.Errorf("an introduction with %s got %d: %s", name, got.status, got.body)
@@ -133,5 +139,25 @@ func TestAnIntroductionNeedsTheRightDetails(t *testing.T) {
 	}
 	if entries := h.fixture.Audit.Entries(); len(entries) != 0 {
 		t.Fatalf("audit = %+v", entries)
+	}
+}
+
+func TestAnIntroductionPassesOnTheShelf(t *testing.T) {
+	t.Parallel()
+	h := newHarnessWithComputer(t)
+	takenAt := time.Date(2026, 12, 20, 18, 2, 0, 0, time.UTC)
+	for _, known := range []bool{true, false} {
+		h.fixture.Nodes.Handlers[nodelink.MethodFilesExpect] = func(_ string, parameters any) (any, error) {
+			wanted, _ := parameters.(nodelink.FileExpect)
+			if wanted.Shelf == nil || *wanted.Shelf != (nodelink.FileShelf{Kind: nodelink.ShelfScreenshot, TakenAt: takenAt}) {
+				t.Errorf("the computer was asked for the shelf %+v", wanted.Shelf)
+			}
+			return nodelink.FileExpected{UploadID: "u1", Port: 4100, Shelved: known}, nil
+		}
+		got := h.introduce(requestKey, forComputer(map[string]any{"shelf": map[string]any{"kind": "screenshot", "takenAt": takenAt}}))
+		h.want(got, http.StatusOK)
+		if introduced := coretest.Decode[Introduction](t, got.body); introduced.Shelved != known {
+			t.Fatalf("shelved = %t, want %t", introduced.Shelved, known)
+		}
 	}
 }

@@ -4615,6 +4615,10 @@
             "pattern": "^[0-9a-f]{64}$",
             "type": "string"
           },
+          "shelf": {
+            "$ref": "#/components/schemas/ShelfPlace",
+            "description": "For a picture that a phone sends by itself. The computer puts it into a folder for its kind, the device and the month, and tells nobody. Not together with a group"
+          },
           "sizeBytes": {
             "format": "int64",
             "maximum": 68719476736,
@@ -4650,6 +4654,10 @@
           "senderKey": {
             "description": "Sent to the computer as the bearer token. Works only for this file and from the device that asked for it",
             "type": "string"
+          },
+          "shelved": {
+            "description": "True when the computer puts the file on its shelf. Missing when a shelf was asked for and the computer does not know it: send nothing then, because it would announce the file like any other",
+            "type": "boolean"
           },
           "uploadId": {
             "format": "uuid",
@@ -7042,6 +7050,27 @@
           "alertsEnabled",
           "wakeEnabled",
           "updatedAt"
+        ],
+        "type": "object"
+      },
+      "ShelfPlace": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "screenshot"
+            ],
+            "type": "string"
+          },
+          "takenAt": {
+            "description": "The file on the computer keeps this time",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "takenAt"
         ],
         "type": "object"
       },

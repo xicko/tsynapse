@@ -4247,6 +4247,8 @@ export interface components {
       readonly recipientId: string;
       /** @description Checked when the upload completes */
       readonly sha256: string;
+      /** @description For a picture that a phone sends by itself. The computer puts it into a folder for its kind, the device and the month, and tells nobody. Not together with a group */
+      readonly shelf?: components['schemas']['ShelfPlace'];
       /** Format: int64 */
       readonly sizeBytes: number;
     };
@@ -4265,6 +4267,8 @@ export interface components {
       readonly receiverKey: string;
       /** @description Sent to the computer as the bearer token. Works only for this file and from the device that asked for it */
       readonly senderKey: string;
+      /** @description True when the computer puts the file on its shelf. Missing when a shelf was asked for and the computer does not know it: send nothing then, because it would announce the file like any other */
+      readonly shelved?: boolean;
       /** Format: uuid */
       readonly uploadId: string;
     };
@@ -5175,6 +5179,15 @@ export interface components {
       /** @description Allow wake-on-LAN */
       readonly wakeEnabled: boolean;
     };
+    readonly ShelfPlace: {
+      /** @enum {string} */
+      readonly kind: 'screenshot';
+      /**
+       * Format: date-time
+       * @description The file on the computer keeps this time
+       */
+      readonly takenAt: string;
+    };
     readonly SoughtComputer: {
       /** @description Its address on the tailnet */
       readonly address: string;
@@ -5798,6 +5811,7 @@ export type SeeSessionInputBody = components['schemas']['SeeSessionInputBody'];
 export type SentMessage = components['schemas']['SentMessage'];
 export type SessionLoad = components['schemas']['SessionLoad'];
 export type Settings = components['schemas']['Settings'];
+export type ShelfPlace = components['schemas']['ShelfPlace'];
 export type SoughtComputer = components['schemas']['SoughtComputer'];
 export type SoughtComputerList = components['schemas']['SoughtComputerList'];
 export type StartAgentsInputBody = components['schemas']['StartAgentsInputBody'];

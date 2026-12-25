@@ -25,6 +25,7 @@ type arrival struct {
 	id       string
 	key      string
 	expected nodelink.FileExpect
+	shelf    *shelf
 	received atomic.Int64
 	finished atomic.Bool
 
@@ -50,7 +51,7 @@ func newArrival(key string, expected nodelink.FileExpect) (*arrival, error) {
 	if err != nil {
 		return nil, fmt.Errorf("name an expected file: %w", err)
 	}
-	return &arrival{id: id.String(), key: key, expected: expected, turn: make(chan struct{}, 1)}, nil
+	return &arrival{id: id.String(), key: key, expected: expected, shelf: shelfOf(expected, time.Now()), turn: make(chan struct{}, 1)}, nil
 }
 
 func (a *arrival) transfer() transfer {
@@ -60,6 +61,7 @@ func (a *arrival) transfer() transfer {
 		sum:       a.expected.SHA256,
 		sizeBytes: a.expected.SizeBytes,
 		place:     placementOf(a.expected.SenderID, a.expected.Group, a.expected.Folder),
+		shelf:     a.shelf,
 		direct: &nodelink.FileReceived{
 			SenderID:  a.expected.SenderID,
 			Key:       a.expected.Key,

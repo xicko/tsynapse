@@ -547,6 +547,14 @@ type FileExpect struct {
 	Address    netip.Addr `json:"address"`
 	Group      *FileGroup `json:"group,omitempty"`
 	Folder     string     `json:"folder,omitempty"`
+	Shelf      *FileShelf `json:"shelf,omitempty"`
+}
+
+const ShelfScreenshot = "screenshot"
+
+type FileShelf struct {
+	Kind    string    `json:"kind"`
+	TakenAt time.Time `json:"takenAt"`
 }
 
 type FileGroup struct {
@@ -561,6 +569,7 @@ type FileExpected struct {
 	SenderKey   string    `json:"senderKey"`
 	ReceiverKey string    `json:"receiverKey"`
 	ExpiresAt   time.Time `json:"expiresAt"`
+	Shelved     bool      `json:"shelved,omitempty"`
 }
 
 type WaitingFile struct {

@@ -110,6 +110,7 @@ func (r *reception) introduce(ctx context.Context, wanted nodelink.FileExpect) (
 		SenderKey:   expected.senderKey,
 		ReceiverKey: expected.receiverKey,
 		ExpiresAt:   time.Now().Add(r.patience.unused).UTC(),
+		Shelved:     expected.shelf != nil,
 	}, nil
 }
 
@@ -296,10 +297,17 @@ func (r *reception) receive(ctx context.Context, expected *arrival, content io.R
 	}
 	if err == nil && expected.finished.Load() {
 		r.logger.Info("a file arrived", "way", "direct", "sender", expected.expected.SenderID, "bytes", expected.expected.SizeBytes)
-		r.announcer.addFile(r.ledger, expected.transfer().place, arrived{name: expected.name, senderID: expected.expected.SenderID, senderName: expected.expected.SenderName})
-		r.reporter.news.ring()
+		r.announce(expected)
 	}
 	return err
+}
+
+func (r *reception) announce(stored *arrival) {
+	if stored.shelf != nil {
+		return
+	}
+	r.announcer.addFile(r.ledger, stored.transfer().place, arrived{name: stored.name, senderID: stored.expected.SenderID, senderName: stored.expected.SenderName})
+	r.reporter.news.ring()
 }
 
 func (r *reception) cancel(expected *arrival) bool {

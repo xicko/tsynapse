@@ -231,6 +231,7 @@ func (p *part) keep(name string) (string, error) {
 	if err := p.close(); err != nil {
 		return "", storageError(err)
 	}
+	p.keepTime()
 	given, err := p.putAway(name)
 	if err != nil {
 		return "", storageError(err)
@@ -250,7 +251,7 @@ func (p *part) close() error {
 }
 
 func (p *part) putAway(name string) (given string, failure error) {
-	directory, err := p.ledger.directoryFor(p.root, p.place)
+	directory, err := p.directory()
 	if err != nil {
 		return "", err
 	}

@@ -28,6 +28,9 @@ func (s *Service) introduceUpload(ctx context.Context, input *IntroduceInput) (*
 	if err := input.Body.Group.check(); err != nil {
 		return nil, err
 	}
+	if input.Body.Shelf != nil && input.Body.Group != nil {
+		return nil, invalid("body.shelf", "must not be in a group", nil)
+	}
 	recipient, err := s.findRecipient(ctx, caller, input.Body.RecipientID)
 	if err != nil {
 		return nil, err
@@ -75,6 +78,7 @@ func (s *Service) introduce(ctx context.Context, sender identity.Caller, recipie
 		Address:    recipient.Address,
 		Group:      group,
 		Folder:     folder,
+		Shelf:      input.Body.Shelf.forNode(),
 	}, &expected)
 	if err != nil {
 		return Introduction{}, core.NodeError(err)
@@ -86,5 +90,13 @@ func (s *Service) introduce(ctx context.Context, sender identity.Caller, recipie
 		SenderKey:   expected.SenderKey,
 		ReceiverKey: expected.ReceiverKey,
 		ExpiresAt:   expected.ExpiresAt,
+		Shelved:     expected.Shelved,
 	}, nil
+}
+
+func (p *ShelfPlace) forNode() *nodelink.FileShelf {
+	if p == nil {
+		return nil
+	}
+	return &nodelink.FileShelf{Kind: p.Kind, TakenAt: p.TakenAt}
 }
