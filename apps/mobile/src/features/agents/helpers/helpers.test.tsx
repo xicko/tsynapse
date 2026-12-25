@@ -55,6 +55,22 @@ test('a helper is one row that says what it does and follows it', async () => {
   expect(hiddenRow(/Works/)).toBeNull();
 });
 
+test('what a helper does folds into its row when it is done', async () => {
+  const session = agents.session({ helpers: 1 });
+  const helper = agents.startHelper(session, { ...reads, newest: readStep });
+  await agents.open(`/agents/${session.id}`);
+  const row = await screen.findByRole('button', { name: /Works/ });
+  expect(within(row).getByText(/Reading\s+settings\.json/)).toBeOnTheScreen();
+  const endedAt = new Date(Date.parse(helper.startedAt) + 42_000).toISOString();
+  agents.changeHelper(session, helper, { state: 'finished', steps: 3, endedAt });
+  await tell(session);
+  const done = helperRow(/Read the settings\. Finished/);
+  expect(within(done).getByText('3 steps · 0:42')).toBeOnTheScreen();
+  expect(within(done).queryByText(/settings\.json/)).toBeNull();
+  await agents.wait(1_000);
+  expect(screen.queryByText(/settings\.json/, { includeHiddenElements: true })).toBeNull();
+});
+
 test('only what changed is read again', async () => {
   const session = agents.session({ helpers: 3 });
   const [first] = [1, 2, 3].map((number) =>
@@ -82,6 +98,7 @@ test('the line at the end says how many helpers work, also after the turn', asyn
   agents.change(session, { helpers: 0 });
   hub.publish({ type: 'agent.session.updated', data: { sessionId: session.id } });
   await waitFor(() => expect(screen.queryByText('1 helper works')).not.toBeOnTheScreen());
+  expect(await screen.findByText(/^Done/)).toBeOnTheScreen();
 });
 
 test('a press opens its task, its steps and its answer', async () => {
