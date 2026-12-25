@@ -119,7 +119,7 @@ test('a computer whose Tailscale lost its own server says so while that lasts', 
   expect(await screen.findByText(note)).toBeOnTheScreen();
   devices = [mini, server];
   hub.publish({ type: 'device.updated', data: { deviceId: 'server' } });
-  await waitFor(() => expect(screen.queryByText(note)).toBeNull());
+  await waitFor(() => expect(screen.queryByText(note)).not.toBeOnTheScreen());
 });
 
 test('the owner names a place and says that it is home', async () => {
