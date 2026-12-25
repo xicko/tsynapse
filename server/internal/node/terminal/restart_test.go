@@ -320,7 +320,9 @@ func TestAComputerWithoutAUsableTmuxOpensANormalTerminal(t *testing.T) {
 func TestATmuxThatHangsDoesNotCostATerminal(t *testing.T) {
 	executor := executorIn(t, tmuxtest.StateFolder(t))
 	folder := t.TempDir()
-	if err := os.WriteFile(filepath.Join(folder, "tmux"), []byte("#!/bin/sh\nexec sleep 600\n"), 0o700); err != nil {
+	asked, answers := filepath.Join(folder, "asked"), filepath.Join(folder, "answers")
+	script := "#!/bin/sh\necho \"$*\" >> '" + asked + "'\nwhile [ ! -e '" + answers + "' ]; do sleep 0.1; done\nexit 1\n"
+	if err := os.WriteFile(filepath.Join(folder, "tmux"), []byte(script), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", folder+string(os.PathListSeparator)+os.Getenv("PATH"))
@@ -334,6 +336,17 @@ func TestATmuxThatHangsDoesNotCostATerminal(t *testing.T) {
 		opened.enter("")
 		if code, err := opened.finish(); err != nil || code != 3 {
 			t.Fatalf("ended with %d, %v", code, err)
+		}
+	}
+	if err := os.WriteFile(answers, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for deadline := time.Now().Add(patience); ; time.Sleep(50 * time.Millisecond) {
+		if questions, _ := os.ReadFile(asked); strings.Contains(string(questions), "kill-session") {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("nobody ends the shell that may still come")
 		}
 	}
 }

@@ -46,7 +46,7 @@ func shellThat(script string) Shell {
 func TestATmuxThatHangsIsGivenUpInTime(t *testing.T) {
 	t.Parallel()
 	keeper := newKeeper(t, time.Hour)
-	keeper.runsInstead(t, "exec sleep 600")
+	folder := keeper.runsInstead(t, `while [ ! -e "$folder/answers" ]; do sleep 0.1; done; exit 1`)
 	for _, limit := range []time.Duration{StartsWithin + 2*time.Second, time.Second} {
 		began := time.Now()
 		_, err := keeper.Start(t.Context(), shellThat("sleep 600"))
@@ -54,6 +54,10 @@ func TestATmuxThatHangsIsGivenUpInTime(t *testing.T) {
 			t.Fatalf("after %v: %v, want an answer within %v", took, err, limit)
 		}
 	}
+	if err := os.WriteFile(filepath.Join(folder, "answers"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	keeper.waitUntilNothingIsLate(t)
 }
 
 func TestAShellThatComesTooLateIsNotForgotten(t *testing.T) {
