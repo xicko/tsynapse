@@ -77,6 +77,20 @@ function ScreenReader() {
   );
 }
 
+function NewTerminals() {
+  const { outlivesNode, setOutlivesNode } = useTerminalStore();
+  return (
+    <Section label="New terminals on computers">
+      <SwitchRow
+        label="Go on when the node restarts"
+        hint="In a tmux of their own, where tmux 3.3 or newer is installed"
+        value={outlivesNode}
+        onChange={setOutlivesNode}
+      />
+    </Section>
+  );
+}
+
 function shortcutsHere() {
   const isMac = navigator.userAgent.includes('Mac OS');
   return [
@@ -161,6 +175,7 @@ export function TerminalOptionsSheet({ payload }: SheetProps<'terminal-options-s
         <YStack gap="$5">
           <TextSize />
           {canDetectScreenReader ? null : <ScreenReader />}
+          <NewTerminals />
           {usesTouch() ? null : <Shortcuts />}
           {payload ? <CloseTerminal {...payload} /> : null}
         </YStack>

@@ -11,9 +11,11 @@ const usualText = 13;
 type TerminalState = {
   readonly textSize: number;
   readonly screenReader: boolean;
+  readonly outlivesNode: boolean;
   readonly lastSize: TerminalSize | null;
   readonly setTextSize: (textSize: number) => void;
   readonly setScreenReader: (screenReader: boolean) => void;
+  readonly setOutlivesNode: (outlivesNode: boolean) => void;
   readonly rememberSize: (lastSize: TerminalSize) => void;
 };
 
@@ -25,6 +27,7 @@ function savedTextSize(): number {
 export const useTerminalStore = create<TerminalState>((set) => ({
   textSize: savedTextSize(),
   screenReader: storage.getBoolean(storageKeys.terminalScreenReader) ?? false,
+  outlivesNode: storage.getBoolean(storageKeys.terminalOutlivesNode) ?? true,
   lastSize: null,
   setTextSize: (wanted) => {
     const textSize = Math.max(smallestText, Math.min(largestText, wanted));
@@ -34,6 +37,10 @@ export const useTerminalStore = create<TerminalState>((set) => ({
   setScreenReader: (screenReader) => {
     storage.set(storageKeys.terminalScreenReader, screenReader);
     set({ screenReader });
+  },
+  setOutlivesNode: (outlivesNode) => {
+    storage.set(storageKeys.terminalOutlivesNode, outlivesNode);
+    set({ outlivesNode });
   },
   rememberSize: (lastSize) => set({ lastSize }),
 }));

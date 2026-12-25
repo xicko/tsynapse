@@ -43,3 +43,10 @@ test('a new terminal starts with the size of the last one, or a likely one', () 
   useTerminalStore.getState().rememberSize({ columns: 44, rows: 30 });
   expect(likelySize(phoneWindow)).toEqual({ columns: 44, rows: 30 });
 });
+
+test('new terminals go on without their node until that is switched off', () => {
+  expect(useTerminalStore.getState().outlivesNode).toBe(true);
+  useTerminalStore.getState().setOutlivesNode(false);
+  expect(useTerminalStore.getState().outlivesNode).toBe(false);
+  expect(storage.getBoolean(storageKeys.terminalOutlivesNode)).toBe(false);
+});

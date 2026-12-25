@@ -107,7 +107,7 @@ describe('opening', () => {
     await openTerminalTab(hub);
     await pressLater('Open a terminal on desk');
     expect(await header('desk')).toBeOnTheScreen();
-    expect(hub.requests.find(({ method }) => method === 'POST')?.body).toEqual({
+    expect(hub.requests.find(({ method }) => method === 'POST')?.body).toMatchObject({
       nodeId: 'desk',
       columns: 47,
       rows: 30,

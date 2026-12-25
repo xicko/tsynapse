@@ -10,6 +10,7 @@ import { useSingleMutation } from '@/queries/use-single-mutation';
 import type { TerminalSize } from './connection/terminal-connection';
 import { terminalKeys } from './keys';
 import { useLiveArguments } from './live-arguments';
+import { askForShell } from './new-shell';
 import { withTerminal } from './with-terminal';
 
 const listLastsFor = 15_000;
@@ -28,6 +29,7 @@ export type OnPhone = { readonly deviceId: Device['id']; readonly words: readonl
 export type NewTerminal = TerminalSize & (OnComputer | OnPhone);
 
 const isShell = (words: readonly string[]) => words.length === 1 && words[0] === 'shell';
+const isNewShell = (wanted: OnComputer | OnPhone) => 'nodeId' in wanted && !wanted.tmux;
 
 function placeOf(wanted: OnComputer | OnPhone) {
   if ('nodeId' in wanted) {
@@ -93,8 +95,11 @@ export function useOpenTerminal() {
   const remember = useLiveArguments((state) => state.remember);
   return useSingleMutation({
     mutationKey: terminalKeys.open,
-    mutationFn: ({ columns, rows, ...wanted }: NewTerminal) =>
-      unwrap(api.POST('/terminals', { body: { ...placeOf(wanted), columns, rows } })),
+    mutationFn: ({ columns, rows, ...wanted }: NewTerminal) => {
+      const body = { ...placeOf(wanted), columns, rows };
+      const ask = (wish = {}) => unwrap(api.POST('/terminals', { body: { ...body, ...wish } }));
+      return isNewShell(wanted) ? askForShell(ask) : ask();
+    },
     onSuccess: async (opened, wanted) => {
       if ('words' in wanted) remember(opened.id, wanted.words);
       await queryClient.cancelQueries({ queryKey: terminalKeys.list });
