@@ -1,24 +1,31 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { confirm } from '@tsynapse/ui';
 import { router } from 'expo-router';
-import { AppState, Linking, Platform } from 'react-native';
+import { AppState, Linking } from 'react-native';
 
 import { useDraftStore } from '@/drafts/draft-store';
-import { storage } from '@/storage/storage';
-import { installFakeAppState } from '@/testing/fake-app-state';
 
-import { installFakeAgents } from '../testing/fake-agents';
 import {
   breakMicrophone,
   bytesPerMillisecond,
   microphone,
   recordedFiles,
   recordedSound,
-  resetMicrophone,
 } from '../testing/fake-microphone';
-import { recognizer, resetRecognizer } from '../testing/fake-recognizer';
+import { recognizer } from '../testing/fake-recognizer';
+import {
+  button,
+  field,
+  installVoicePage,
+  microphoneButton,
+  minute,
+  press,
+  runOnAndroid,
+  stopButton,
+  voiceKeys,
+} from '../testing/voice-page';
 
-import { savedRecordings, useRecordingStore } from './recording-store';
+import { savedRecordings } from './recording-store';
 
 jest.mock('expo-audio', () => jest.requireActual<object>('../testing/fake-microphone'));
 jest.mock('expo-speech-recognition', () =>
@@ -31,62 +38,19 @@ jest.mock('@tsynapse/ui', () => ({
   confirm: jest.fn(),
 }));
 
-const agents = installFakeAgents();
-const { hub } = agents;
-const appState = installFakeAppState();
+const {
+  agents,
+  hub,
+  appState,
+  sent,
+  openSession,
+  startSpeaking,
+  speakFor,
+  comesAfterwards,
+  closeApp,
+} = installVoicePage();
 
-const runOnAndroid = (level: number) =>
-  jest.spyOn(Platform, 'Version', 'get').mockReturnValue(level);
-
-beforeEach(() => {
-  resetMicrophone();
-  resetRecognizer();
-  runOnAndroid(33);
-  AppState.currentState = 'active';
-});
-
-const minute = 60_000;
 const bytesOfSilentFrame = 13;
-const button = (name: string | RegExp) => screen.getByRole('button', { name });
-const press = (name: string | RegExp) => fireEvent.press(button(name));
-const field = () => screen.getByLabelText('Message to the agent');
-const microphoneButton = 'Speak a message';
-const stopButton = 'Stop the recording';
-const sent = () => hub.requests.filter(({ method }) => method === 'POST');
-const voiceKeys = () => storage.getAllKeys().filter((key) => key.startsWith('voice/'));
-
-async function openSession() {
-  const session = agents.session({ state: 'idle' });
-  await agents.open(`/agents/${session.id}`);
-  await screen.findByLabelText('Message to the agent');
-  return session;
-}
-
-async function startSpeaking() {
-  press(microphoneButton);
-  await screen.findByRole('button', { name: stopButton });
-}
-
-async function speakFor(duration: number) {
-  await startSpeaking();
-  await agents.wait(duration);
-}
-
-async function comesAfterwards(text: string) {
-  await waitFor(() => expect(field()).toHaveDisplayValue(text));
-  expect(recordedFiles()).toEqual([]);
-  expect(voiceKeys()).toEqual([]);
-  expect(sent()).toEqual([]);
-}
-
-async function closeApp() {
-  const kept = voiceKeys().map((key) => [key, storage.getString(key) ?? ''] as const);
-  microphone.running?.save();
-  screen.unmount();
-  await agents.wait(0);
-  for (const [key, value] of kept) storage.set(key, value);
-  useRecordingStore.setState({ byDraft: savedRecordings(), doing: {}, notes: {} });
-}
 
 test('what was said becomes a draft, stays unsent and leaves no sound behind', async () => {
   recognizer.answers = [{ segments: ['Fix the test.', 'Then push.'] }];
