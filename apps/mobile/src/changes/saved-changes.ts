@@ -100,6 +100,23 @@ export function restoreChanges(queryClient: QueryClient, hubUrl: string): void {
   for (const key of outdated) storage.delete(key);
 }
 
+export function forgetChange(
+  queryClient: QueryClient,
+  mutationKey: MutationKey,
+  isIt: (variables: unknown) => boolean,
+): boolean {
+  const cache = queryClient.getMutationCache();
+  const change = cache.find({
+    mutationKey,
+    predicate: (mutation) => isKept(mutation) && isIt(mutation.state.variables),
+  });
+  if (!change) return false;
+  storage.delete(keyFor(change));
+  cache.remove(change);
+  void queryClient.resumePausedMutations();
+  return true;
+}
+
 export function keepChanges(queryClient: QueryClient, hubUrl: string): () => void {
   return queryClient.getMutationCache().subscribe((event) => {
     if (event.type !== 'updated' || event.mutation.meta?.waitsForHub !== true) return;

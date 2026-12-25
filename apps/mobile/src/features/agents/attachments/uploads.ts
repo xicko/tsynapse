@@ -3,6 +3,7 @@ import { showToast } from '@tsynapse/ui';
 
 import { createTurns } from '@/features/files/transfers/turns';
 import { newId } from '@/features/files/transfers/transfer';
+import type { HubSession } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
 
 import { mostAttachments, unknownType, type Attached } from './attachment';
@@ -17,6 +18,7 @@ export type Place = {
   readonly initial: readonly Attached[];
 };
 
+const none: readonly Attached[] = [];
 const silence = 60_000;
 const notFound = 404;
 const refusedForGood = new Set([413, 415, 422]);
@@ -24,6 +26,12 @@ const steps = 20;
 const turns = createTurns({ atOnce: 2, largeAtOnce: 1 });
 const running = new Map<string, AbortController>();
 let isTidy = false;
+
+export const placeOf = (
+  { api, hubUrl }: Pick<HubSession, 'api' | 'hubUrl'>,
+  name: string,
+  initial = none,
+): Place => ({ api, draft: `${hubUrl}/${name}`, initial });
 
 export const attachedIn = ({ draft, initial }: Place) =>
   useAttachmentStore.getState().byDraft[draft] ?? initial;

@@ -76,6 +76,7 @@ export const agentKeys = {
   deviceNames: ['agents', 'device-names'],
   start: ['agents', 'start'],
   send: (sessionId: string) => ['agents', 'send', sessionId],
+  sendLater: ['agents', 'send-later'],
   takeBack: (sessionId: string) => ['agents', 'take-back', sessionId],
   sendNow: (sessionId: string) => ['agents', 'send-now', sessionId],
   editMessage: (messageId: string) => ['agents', 'edit-message', messageId],

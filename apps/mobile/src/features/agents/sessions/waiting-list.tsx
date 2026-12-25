@@ -1,0 +1,56 @@
+import type { AgentAttachment } from '@tsynapse/api';
+import { Button } from '@tsynapse/ui';
+import type { ReactNode } from 'react';
+import { Text, XStack, YStack } from 'tamagui';
+
+import { describeAttachments } from '../attachments/attachment';
+import { revealHidden } from '../text/plain-text';
+import { PlainText } from '../text/plain-text-view';
+
+type WaitingRowProps = {
+  readonly text: string;
+  readonly attachments: readonly Pick<AgentAttachment, 'mediaType'>[];
+  readonly busy?: boolean;
+  readonly onTakeBack: () => void;
+};
+
+export function WaitingRow({ text, attachments, busy = false, onTakeBack }: WaitingRowProps) {
+  const attached = describeAttachments(attachments);
+  return (
+    <XStack items="center" gap="$2">
+      <YStack flex={1} minW={0}>
+        {text ? (
+          <PlainText fontSize="$2" color="$color" numberOfLines={2}>
+            {text}
+          </PlainText>
+        ) : null}
+        {attached ? (
+          <Text fontSize="$2" color="$textMuted">
+            {text ? `With ${attached}` : attached}
+          </Text>
+        ) : null}
+      </YStack>
+      <Button
+        aria-label={`Take back: ${revealHidden(text.slice(0, 80)) || attached}`}
+        busy={busy}
+        disabled={busy}
+        onPress={onTakeBack}
+      >
+        Take back
+      </Button>
+    </XStack>
+  );
+}
+
+type WaitingListProps = { readonly title: string; readonly children: ReactNode };
+
+export function WaitingList({ title, children }: WaitingListProps) {
+  return (
+    <YStack gap="$2" p="$3" rounded="$4" borderWidth={1} borderColor="$borderColor">
+      <Text role="status" fontSize="$2" fontWeight="600" color="$textMuted">
+        {title}
+      </Text>
+      {children}
+    </YStack>
+  );
+}

@@ -32,6 +32,7 @@ import { WorktreeGone } from '../worktrees/worktree-details';
 
 import { AskAgain } from './ask-again';
 import { Composer } from './composer';
+import { LaterMessages } from './later-messages';
 import { RestsUnseen } from './rests-unseen';
 import { sessionDraft } from './session-draft';
 import { useSession } from './session-queries';
@@ -96,6 +97,7 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
                   ) : null}
                   <SharedTask session={session} />
                   <AskAgain session={session} />
+                  <LaterMessages sessionId={session.id} />
                   <WaitingMessages session={session} computer={name} />
                   <QueuedMessages session={session} computer={name} away={away} />
                   <PlannedPrompts session={session} />

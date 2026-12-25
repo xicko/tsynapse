@@ -10,6 +10,7 @@ import {
   attach,
   detach,
   forgetSent,
+  placeOf,
   replaceAll,
   reset,
   tidyUp,
@@ -37,9 +38,8 @@ function progressOf({ id, key }: Attached, doing: Progress | undefined): Progres
   return hasCopy(key) ? interrupted : lost;
 }
 
-export function usePlace(name: string, initial = none): Place {
-  const { api, hubUrl } = useHub();
-  return { api, draft: `${hubUrl}/${name}`, initial };
+export function usePlace(name: string, initial?: readonly Attached[]): Place {
+  return placeOf(useHub(), name, initial);
 }
 
 export function useAttachments(name: string, initial = none) {

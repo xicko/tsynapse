@@ -4,6 +4,7 @@ import { View, XStack, YStack } from 'tamagui';
 
 import { givesWay } from '@/components/giving-way';
 import { useDraft } from '@/drafts/use-draft';
+import { useOffline } from '@/hub/use-offline';
 
 import { AttachButton } from '../attachments/attach-button';
 import { AttachedStrip } from '../attachments/attached-strip';
@@ -11,6 +12,7 @@ import { isAttachmentGone } from '../attachments/gone';
 import { useAttachments } from '../attachments/use-attachments';
 import type { LineComment } from '../changes/comment-store';
 import { CommentStrip } from '../changes/comment-strip';
+import { withComments } from '../changes/comment-text';
 import { useComments } from '../changes/use-comments';
 import { MultilineField } from '../multiline-field';
 import { hasEnded } from '../overview/arrange-sessions';
@@ -23,8 +25,9 @@ import { offersVoice, useVoice } from '../voice/use-voice';
 import { WithVoice } from '../voice/voice-strip';
 
 import { Failure } from './failure';
+import { isHubAway, useLaterMessages } from './later-queries';
 import { sessionDraft } from './session-draft';
-import { useSendMessage } from './session-queries';
+import { useSendMessage, type Outgoing } from './session-queries';
 import { SquareButton } from './square-button';
 import { StopButton, useStoppedTurn } from './stop-button';
 import { useEndingAgent } from './use-ending-agent';
@@ -42,11 +45,14 @@ export function Composer({ session, computer }: ComposerProps) {
   const { text, setText, forgetIfStill, keyFor } = useDraft(sessionDraft(session.id));
   const attachments = useAttachments(sessionDraft(session.id));
   const { comments, remove, forgetSent, size } = useComments(session.id);
-  const message = useSendMessage(session.id, (sent) => {
+  const forget = (sent: Outgoing) => {
     forgetIfStill(sent.text);
     attachments.forgetSent(sent.attachments);
     forgetSent(sent.comments);
-  });
+  };
+  const message = useSendMessage(session.id, forget);
+  const offline = useOffline();
+  const later = useLaterMessages(session.id);
   const ending = useEndingAgent(session, computer);
   const turn = useStoppedTurn(session, ending);
   const { field, takesKey, onLayout } = useSuggestionField();
@@ -57,19 +63,37 @@ export function Composer({ session, computer }: ComposerProps) {
   const blank = text.trim() === '' && attachments.isEmpty && comments.length === 0;
   const isReady = !blank && attachments.isUploaded;
 
+  const keepForLater = (outgoing: Outgoing) => {
+    later.sendLater({
+      text: withComments(outgoing.text, outgoing.comments),
+      attached: attachments.shown.map(({ progress: _, ...item }) => item),
+      key: outgoing.key,
+      when: outgoing.when,
+    });
+    forget(outgoing);
+    message.reset();
+  };
+
   const send = () => {
     if (!isReady || message.isPending) return;
     const { ids } = attachments;
-    message.mutate(
-      {
-        text,
-        attachments: ids,
-        comments,
-        key: keyFor(text, keyOf(ids, comments)),
-        when: choice.when,
+    const outgoing = {
+      text,
+      attachments: ids,
+      comments,
+      key: keyFor(text, keyOf(ids, comments)),
+      when: choice.when,
+    };
+    if (offline || later.messages.length > 0) {
+      keepForLater(outgoing);
+      return;
+    }
+    message.mutate(outgoing, {
+      onError: (error) => {
+        if (isAttachmentGone(error)) attachments.uploadAll();
+        if (isHubAway(error)) keepForLater(outgoing);
       },
-      { onError: (error) => isAttachmentGone(error) && attachments.uploadAll() },
-    );
+    });
   };
 
   return (

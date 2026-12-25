@@ -508,7 +508,7 @@ Neither the texts nor the summary are in a log. The hub stores a summary only wh
   - The file is deleted as soon as its text is in the message field, five seconds after "Cancel" or "Delete", with the session when it is deleted in this app, and at the first start after 30 days in any case. If the app is closed in those five seconds, that happens at its next start.
   - Neither the sound nor the text is written to a log. The text is a draft like a typed one, and only a press on "Send" gives it to the hub.
   - When English is missing, Android downloads it after a press on "Get English". The hub has no part in it.
-- A switch or a deletion that waits for the hub is kept for at most 7 days with the ids and values of the change, without the text of what is deleted. It only goes to the hub it was made for.
+- A switch or a deletion that waits for the hub is kept for at most 7 days with the ids and values of the change, without the text of what is deleted. A message to an agent that waits is kept with its text and is sent for at most 24 hours. Both only go to the hub they were made for.
 - On Android the app can read a chosen file until its upload has ended or was stopped, and then gives the permission back. What is left over is given back when the app starts.
 - The names and addresses of these files, the keys of unfinished transfers and their hashes are in the database of the native module, which no backup contains. The notification shows the name of a file, also on the lock screen if the phone is set to show content there. The log has only sizes and counts.
 - Transfers on Android use the same guard as the other services: once the hub is known to be on the tailnet, nothing is sent to an address outside it.
