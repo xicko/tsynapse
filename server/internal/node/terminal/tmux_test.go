@@ -5,6 +5,7 @@ package terminal
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -278,7 +279,9 @@ func TestAnOldTmuxAsksBeforeItShrinksAWindow(t *testing.T) {
 	r.computer.Session("work", "/bin/sh")
 	r.sitDown("work")
 	version := r.computer.Run("display-message", "-p", "#{version}")
-	r.replaceTmux("", func(program, _ string) string { return program + " \"$@\" | sed 's/" + version + "/3.1c/'" })
+	r.replaceTmux("", func(program, _ string) string {
+		return program + " \"$@\" | sed 's/" + regexp.QuoteMeta(version) + "/3.1c/'"
+	})
 	id := r.only().ID
 	if _, _, err := r.try(nodelink.TmuxAttach{SessionID: id}); !nodelink.HasCode(err, nodelink.CodeWouldResize) {
 		t.Fatalf("an old tmux answers %v", err)
