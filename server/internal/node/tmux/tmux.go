@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	patience    = 3 * time.Second
+	patience    = 10 * time.Second
 	pipeGrace   = 200 * time.Millisecond
 	outputLimit = 4 << 20
 )

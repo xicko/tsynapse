@@ -19,7 +19,7 @@ const (
 	mostTmuxSessions = 100
 	mostTmuxWindows  = 100
 	mostTmuxPanes    = 50
-	tmuxPatience     = 5 * time.Second
+	tmuxPatience     = 20 * time.Second
 )
 
 var (
