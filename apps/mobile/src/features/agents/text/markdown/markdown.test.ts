@@ -159,22 +159,22 @@ describe('inline text', () => {
   });
 
   it.each([
-    ['[a **b**](https://x.dev/y "title")', '<a strong(b)→https://x.dev/y>'],
-    ['[a](<https://x.dev/y>)', '<a→https://x.dev/y>'],
-    ['[a](https://x.dev/b_(c))', '<a→https://x.dev/b_(c)>'],
+    ['[a **b**](https://x.test/y "title")', '<a strong(b)→https://x.test/y>'],
+    ['[a](<https://x.test/y>)', '<a→https://x.test/y>'],
+    ['[a](https://x.test/b_(c))', '<a→https://x.test/b_(c)>'],
     [
-      'see https://x.dev/a_b_c, or (https://y.dev).',
-      'see <https://x.dev/a_b_c→https://x.dev/a_b_c>, or (<https://y.dev→https://y.dev>).',
+      'see https://x.test/a_b_c, or (https://y.test).',
+      'see <https://x.test/a_b_c→https://x.test/a_b_c>, or (<https://y.test→https://y.test>).',
     ],
     [
-      '<https://x.dev> <mailto:a@x.dev>',
-      '<https://x.dev→https://x.dev> <mailto:a@x.dev→mailto:a@x.dev>',
+      '<https://x.test> <mailto:a@x.test>',
+      '<https://x.test→https://x.test> <mailto:a@x.test→mailto:a@x.test>',
     ],
-    ['![A cat](https://x.dev/cat.png)', '<Picture: A cat→https://x.dev/cat.png>'],
-    ['![](https://x.dev/cat.png)', '<Picture→https://x.dev/cat.png>'],
-    ['[](https://x.dev)', '<https://x.dev→https://x.dev>'],
-    ['[https://good.dev](https://evil.dev)', '<https://good.dev→https://evil.dev>'],
-    ['[a [b](https://x.dev)](https://y.dev)', '<a [b](https://x.dev)→https://y.dev>'],
+    ['![A cat](https://x.test/cat.png)', '<Picture: A cat→https://x.test/cat.png>'],
+    ['![](https://x.test/cat.png)', '<Picture→https://x.test/cat.png>'],
+    ['[](https://x.test)', '<https://x.test→https://x.test>'],
+    ['[https://good.test](https://evil.test)', '<https://good.test→https://evil.test>'],
+    ['[a [b](https://x.test)](https://y.test)', '<a [b](https://x.test)→https://y.test>'],
     ['[a][b] [c]', '[a][b] [c]'],
   ])('finds the link in %s', (text, expected) => {
     expect(inline(text)).toBe(expected);
@@ -188,16 +188,16 @@ describe('inline text', () => {
     'tsynapse://pair?code=1',
     'intent://x#Intent;end',
     'tel:123',
-    '//x.dev',
+    '//x.test',
     '/etc/passwd',
-    'https:x.dev',
+    'https:x.test',
     'https://',
-    'https:///x.dev',
-    'https://good.dev@evil.dev',
-    'https://good.dev\\@evil.dev',
-    'https://good.dev%2eevil.dev',
-    'https://x.dev/\u202egnp.exe',
-    'https://x\u200b.dev',
+    'https:///x.test',
+    'https://good.test@evil.test',
+    'https://good.test\\@evil.test',
+    'https://good.test%2eevil.test',
+    'https://x.test/\u202egnp.exe',
+    'https://x\u200b.test',
     'mailto:',
   ])('makes no link to %s, and shows where it wanted to go', (target) => {
     const spans = [...parseInline(`[a](${target})`), ...parseInline(`<${target}>`)];
@@ -228,7 +228,7 @@ it('knows a link to a device, and nothing else of the app', () => {
 });
 
 it('leaves a link alone that is too long for the question about it', () => {
-  const target = `https://x.dev/${'a'.repeat(600)}`;
+  const target = `https://x.test/${'a'.repeat(600)}`;
   for (const text of [target, `<${target}>`, `[a](${target})`, `[a](<${target}>)`]) {
     expect(inline(text)).toBe(text);
   }
@@ -267,7 +267,7 @@ describe('hostile text', () => {
     ],
     ...[
       '[a](b "',
-      '[a](https://x.dev) ',
+      '[a](https://x.test) ',
       '- [ ] ',
       '    ',
       '\ud83d',

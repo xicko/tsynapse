@@ -10,7 +10,7 @@ jest.mock('@tsynapse/ui', () => ({
 }));
 
 const answer =
-  '**Look** at [the page](https://x.dev/a) <img src=x onerror=y> ![p](https://x.dev/p.png)';
+  '**Look** at [the page](https://x.test/a) <img src=x onerror=y> ![p](https://x.test/p.png)';
 
 test('a link is no address that a browser opens, and the keyboard reaches it', async () => {
   const leave = await drawInBrowser(<AnswerText>{answer}</AnswerText>);
@@ -25,7 +25,7 @@ test('a link is no address that a browser opens, and the keyboard reaches it', a
   await doing(() => link?.click());
   expect(confirm).toHaveBeenCalledTimes(2);
   expect(confirm).toHaveBeenCalledWith(
-    expect.objectContaining({ message: 'It leads to x.dev.\n\nhttps://x.dev/a' }),
+    expect.objectContaining({ message: 'It leads to x.test.\n\nhttps://x.test/a' }),
   );
   await leave();
 });

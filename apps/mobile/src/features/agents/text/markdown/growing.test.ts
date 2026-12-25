@@ -9,8 +9,8 @@ const { parseBlocks } = parsing;
 
 const sample = `# What I *found*
 
-The \`parser\` is **slow**, see [the page](https://x.dev/a_(b) "Title") or https://x.dev/c, and
-![a picture](https://x.dev/p.png). It is ***really*** ~~not~~ 2 * 3 = 6, snake_case, a[0] and <https://x.dev>.
+The \`parser\` is **slow**, see [the page](https://x.test/a_(b) "Title") or https://x.test/c, and
+![a picture](https://x.test/p.png). It is ***really*** ~~not~~ 2 * 3 = 6, snake_case, a[0] and <https://x.test>.
 
 1. First
    - [x] done **well**
@@ -26,7 +26,7 @@ The \`parser\` is **slow**, see [the page](https://x.dev/a_(b) "Title") or https
 | Name | Size |
 | :--- | ---: |
 | \`a\` | 1 |
-| **b** | [2](https://x.dev) |
+| **b** | [2](https://x.test) |
 
 > A quote
 > - with a list
@@ -45,7 +45,7 @@ const a = \`b\`;
 // still code
 \`\`\`\`
 
-- last [link](https://x.dev/last)
+- last [link](https://x.test/last)
 `;
 
 function shownIn(blocks: readonly Block[], last = true): string {
@@ -186,7 +186,7 @@ describe('text that arrives piece by piece', () => {
     });
 
     it.each([
-      ['a list', '- **item** with `code` and [link](https://x.dev)\n'],
+      ['a list', '- **item** with `code` and [link](https://x.test)\n'],
       ['code', 'code\n'],
       ['a paragraph', 'word '],
     ])('one long block twice, %s', (_, piece) => {

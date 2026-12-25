@@ -61,7 +61,7 @@ describe('the list', () => {
     'shell am broadcast --es TOKEN abc',
     'shell cmd wifi connect-network home wpa2 letmein1',
     'shell curl https://me:hidden@example.com',
-    'shell curl -u me:hidden https://example.com',
+    'shell curl https://example.com -u me:a',
     'shell curl -H "Authorization: Basic abc" https://example.com',
   ])('leaves out %s', (text) => {
     expect(mayHoldSecret(text)).toBe(true);

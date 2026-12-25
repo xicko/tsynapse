@@ -27,7 +27,7 @@ const openUrl = jest.spyOn(Linking, 'openURL');
 
 const everything = `# Title with \`code\`
 
-Some **bold**, *slanted* and ~~old~~ words, see [the page](https://x.dev/a).
+Some **bold**, *slanted* and ~~old~~ words, see [the page](https://x.test/a).
 
 - one
   1. inner
@@ -95,24 +95,24 @@ describe('a link in an answer', () => {
   const link = () => screen.getByRole('link');
 
   test('opens only after a look at its real address', async () => {
-    renderInApp(<AnswerText>{'[https://good.dev](https://evil.dev/a?b=c)'}</AnswerText>);
+    renderInApp(<AnswerText>{'[https://good.test](https://evil.test/a?b=c)'}</AnswerText>);
     sure.mockResolvedValueOnce(false);
     fireEvent.press(link());
     await waitFor(() => expect(sure).toHaveBeenCalledTimes(1));
     expect(sure).toHaveBeenCalledWith({
       title: 'Open this link?',
-      message: 'It leads to evil.dev.\n\nhttps://evil.dev/a?b=c',
+      message: 'It leads to evil.test.\n\nhttps://evil.test/a?b=c',
       confirmLabel: 'Open',
       instead: expect.objectContaining({ label: 'Copy the link' }) as unknown,
     });
     expect(openUrl).not.toHaveBeenCalled();
     sure.mockResolvedValueOnce(true);
     fireEvent.press(link());
-    await waitFor(() => expect(openUrl).toHaveBeenCalledWith('https://evil.dev/a?b=c'));
+    await waitFor(() => expect(openUrl).toHaveBeenCalledWith('https://evil.test/a?b=c'));
   });
 
   test.each([
-    ['https://xn--80ak6aa92e.com/', 'It leads to xn--80ak6aa92e.com.'],
+    ['https://xn--80ak6aa92e.test/', 'It leads to xn--80ak6aa92e.test.'],
     ['https://аррӏе.com/', 'It leads to аррӏе.com.'],
   ])('warns when %s can look like another address', async (target, leads) => {
     renderInApp(<AnswerText>{`[Apple](${target})`}</AnswerText>);
@@ -123,12 +123,12 @@ describe('a link in an answer', () => {
   });
 
   test('says when it writes a mail, and when nothing can open it', async () => {
-    renderInApp(<AnswerText>{'<mailto:me@x.dev>'}</AnswerText>);
+    renderInApp(<AnswerText>{'<mailto:me@x.test>'}</AnswerText>);
     sure.mockResolvedValueOnce(true);
     openUrl.mockRejectedValueOnce(new Error('no app'));
     fireEvent.press(link());
     expect(await screen.findByText('Could not open the link')).toBeOnTheScreen();
-    const message = 'It writes a mail.\n\nmailto:me@x.dev';
+    const message = 'It writes a mail.\n\nmailto:me@x.test';
     expect(sure).toHaveBeenCalledWith(expect.objectContaining({ message }));
   });
 });
@@ -138,13 +138,13 @@ describe('an answer that wants to do harm', () => {
     const request = jest.spyOn(globalThis, 'fetch');
     const answer = [
       '[a](javascript:alert(1)) [b](data:text/html,x) [c](file:///etc) [d](tsynapse://x)',
-      '<a href="https://evil.dev">e</a> <img src="x" onerror="y"> <script>z</script>',
-      '![f](data:image/png;base64,AA) ![](https://evil.dev/pixel.png)',
+      '<a href="https://evil.test">e</a> <img src="x" onerror="y"> <script>z</script>',
+      '![f](data:image/png;base64,AA) ![](https://evil.test/pixel.png)',
     ].join('\n\n');
     renderInApp(<AnswerText>{answer}</AnswerText>);
     expect(screen.getAllByRole('link')).toHaveLength(2);
     expect(screen.getByText(/<a href=/)).toHaveTextContent(
-      '<a href="https://evil.dev">e</a> <img src="x" onerror="y"> <script>z</script>',
+      '<a href="https://evil.test">e</a> <img src="x" onerror="y"> <script>z</script>',
     );
     expect(screen.getByText('Picture')).toBeOnTheScreen();
     expect(JSON.stringify(screen.toJSON())).not.toMatch(/"type":"(?:Image|RCTImage|WebView)/);
@@ -154,7 +154,7 @@ describe('an answer that wants to do harm', () => {
 
   test('shows its hidden characters wherever they are', () => {
     const trick = 'pay\u200Bpal \u202Egnp';
-    const answer = `# ${trick}\n\n${trick} **${trick}** \`${trick}\` [${trick}](https://x.dev)\n\n- ${trick}\n\n|${trick}|\n|-|\n|${trick}|\n\n> ${trick}\n\n\`\`\`\n${trick}\n\`\`\``;
+    const answer = `# ${trick}\n\n${trick} **${trick}** \`${trick}\` [${trick}](https://x.test)\n\n- ${trick}\n\n|${trick}|\n|-|\n|${trick}|\n\n> ${trick}\n\n\`\`\`\n${trick}\n\`\`\``;
     renderInApp(<AnswerText>{answer}</AnswerText>);
     const tree = JSON.stringify(screen.toJSON());
     expect(tree).not.toMatch(/[\u200B\u202E]/);
