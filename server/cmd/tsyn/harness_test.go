@@ -4,9 +4,11 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"math/rand/v2"
 	"net"
 	"net/http"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -15,19 +17,34 @@ import (
 	"github.com/xicko/tsynapse/server/internal/hub"
 )
 
+const (
+	lowestHubPort = 20000
+	hubPorts      = 10000
+	portTries     = 100
+)
+
+func addressNoTestServerGets(t *testing.T) string {
+	t.Helper()
+	for range portTries {
+		address := net.JoinHostPort("127.0.0.1", strconv.Itoa(lowestHubPort+rand.IntN(hubPorts)))
+		listener, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", address)
+		if err != nil {
+			continue
+		}
+		if err := listener.Close(); err != nil {
+			t.Fatal(err)
+		}
+		return address
+	}
+	t.Fatal("no port is free for a hub")
+	return ""
+}
+
 func hubSettings(t *testing.T, database, files string) config.Hub {
 	t.Helper()
-	listener, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	address := listener.Addr().String()
-	if err := listener.Close(); err != nil {
-		t.Fatal(err)
-	}
 	return config.Hub{
 		Environment:           config.Development,
-		Listen:                address,
+		Listen:                addressNoTestServerGets(t),
 		DatabaseURL:           database,
 		FilesDir:              files,
 		TailscaleSocket:       filepath.Join(t.TempDir(), "none"),
