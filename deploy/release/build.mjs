@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util';
 
 import { commitName } from '../../scripts/commit-name.cjs';
 import { markRelease } from '../../scripts/last-release.mjs';
+import { withLicenses } from '../../scripts/licenses/go.mjs';
 import { buildApps, hasNewKey, planApps, planMacApp, summaryOf } from './apps.mjs';
 import { archiveOptions, writeChecksums, writeManifest } from './contents.mjs';
 import { checkVersion, goBuild, programs } from './programs.mjs';
@@ -27,7 +28,9 @@ async function buildPrograms(folder, version, builtAt) {
   for (const program of programs) {
     console.log(`build ${program.name}`);
     const { command, environment } = await goBuild({ program, version, builtAt, server, folder });
-    run('go', command, { folder: server, environment });
+    const licensed = withLicenses(command, { server, environment });
+    run('go', licensed.options, { folder: server, environment });
+    await rm(licensed.folder, { recursive: true });
   }
   checkOwnProgram(folder, version);
 }
@@ -38,6 +41,10 @@ function checkOwnProgram(folder, version) {
   if (!own) return;
   const answer = run(join(folder, own.name), ['version'], { read: true });
   if (answer !== version) throw new Error(`${own.name} says that it is ${answer}`);
+  const licenses = run(join(folder, own.name), ['licenses'], { read: true });
+  if (!licenses.includes('tailscale.com')) {
+    throw new Error(`${own.name} does not contain the licenses of its libraries`);
+  }
 }
 
 async function build({ version, signer, plan, onlyMacos }) {

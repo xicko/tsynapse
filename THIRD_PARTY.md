@@ -20,3 +20,8 @@ tsynapse is under the [MIT license](LICENSE). These parts of the repository belo
 ## Libraries
 
 The libraries that a build downloads are listed in `server/go.mod`, `pnpm-lock.yaml` and `apps/desktop/src-tauri/Cargo.lock`. They are under MIT, BSD, ISC, Apache 2.0 and similar terms, and a few under MPL 2.0.
+
+A finished program contains such libraries, so it brings their licenses along:
+
+- `tsyn licenses` prints those of `tsyn`.
+- The web app has them in `licenses.txt`, next to its first page. The desktop app contains the same file.

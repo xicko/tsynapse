@@ -1,7 +1,6 @@
 {
   "name": "tsynapse",
   "private": true,
-  "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@12.3.4",
   "engines": {
@@ -30,6 +29,7 @@
     "eslint-config-expo": "~58.0.4",
     "husky": "^9.1.7",
     "prettier": "^3.6.0",
+    "spdx-license-list": "^6.12.0",
     "turbo": "^2.11.17",
     "typescript": "catalog:",
     "typescript-eslint": "^8.76.0",

@@ -1,0 +1,3 @@
+tsynapse is under the MIT license.
+
+This tsyn was built by hand, so it does not contain the licenses of its libraries. server/go.mod names them.
