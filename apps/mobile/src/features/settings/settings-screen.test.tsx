@@ -199,3 +199,22 @@ test('the hub address changes only after the new one was checked', async () => {
   await waitFor(() => expect(useHubStore.getState().hubUrl).toBe('http://other:7420'));
   expect(storage.getString(storageKeys.hubUrl)).toBe('http://other:7420');
 });
+
+test('the owner sets when the morning message comes', async () => {
+  saved = { ...settings, morningAt: '07:30', timeZone: 'Asia/Tokyo' };
+  await open();
+  const changes = () =>
+    hub.requests.filter(({ method }) => method === 'PATCH').map(({ body }) => body);
+  expect(await screen.findByRole('radio', { name: '07:30' })).toBeChecked();
+  fireEvent.press(screen.getByRole('radio', { name: 'Another time' }));
+  const field = await screen.findByLabelText('Time in the morning');
+  fireEvent.changeText(field, 'later');
+  fireEvent(field, 'blur');
+  expect(await screen.findByText('Enter a time such as 07:30')).toBeOnTheScreen();
+  expect(changes()).toEqual([]);
+  fireEvent.changeText(field, '645');
+  fireEvent(field, 'blur');
+  await waitFor(() => expect(changes()).toEqual([{ morningAt: '06:45' }]));
+  fireEvent.press(screen.getByRole('radio', { name: 'Never' }));
+  await waitFor(() => expect(changes()).toEqual([{ morningAt: '06:45' }, { morningAt: '' }]));
+});

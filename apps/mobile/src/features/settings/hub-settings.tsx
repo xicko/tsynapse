@@ -6,9 +6,8 @@ import { useProblem } from '@/queries/use-problem';
 
 import { AnswerTime } from './answer-time';
 import { HistoryTime } from './history-time';
-import { NewAgents } from './new-agents';
-import type { SettingsChange } from './settings-change';
-import { useChangeSettings, useSettings } from './settings-queries';
+import { MorningTime } from './morning-time';
+import { useChangeSettings, useSettings, type SettingsChange } from './settings-queries';
 
 export function HubSettings() {
   const { settings, unsaved, waits, error, refetch } = useSettings();
@@ -56,6 +55,15 @@ export function HubSettings() {
         </Reveal>
       </Group>
       <HandOverSettings goesOn={settings?.agentsGoOn === true} />
+      <Reveal open={settings?.morningAt !== undefined} inGap="$5">
+        {settings?.morningAt === undefined ? null : (
+          <MorningTime
+            at={settings.morningAt}
+            waits={unsaved.morningAt !== undefined && waits}
+            onChange={(morningAt) => save({ morningAt })}
+          />
+        )}
+      </Reveal>
       <Reveal open={Boolean(settings?.agentAnswerMinutes)} inGap="$5">
         {settings?.agentAnswerMinutes ? (
           <AnswerTime

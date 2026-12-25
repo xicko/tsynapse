@@ -1,0 +1,69 @@
+import { EmptyState } from '@tsynapse/ui';
+import { RefreshControl } from 'react-native';
+import { ScrollView, Text, YStack } from 'tamagui';
+
+import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
+import { QueryView } from '@/queries/query-view';
+import { useManualRefresh } from '@/queries/use-manual-refresh';
+import { sinceTime } from '@/time/format-time';
+import { useNow } from '@/time/use-now';
+
+import { ListedSession } from '../overview/listed-session';
+
+import { morningParts, morningWords, type MorningPart } from './morning-parts';
+import { useMorning } from './morning-queries';
+
+const minute = 60_000;
+
+function Part({ title, sessions }: MorningPart) {
+  return (
+    <YStack gap="$3">
+      <Text role="heading" px="$1" fontSize="$2" fontWeight="600" color="$textMuted">
+        {title}
+      </Text>
+      {sessions.map((session) => (
+        <ListedSession key={session.id} session={session} shown={undefined} />
+      ))}
+    </YStack>
+  );
+}
+
+export function MorningScreen() {
+  const query = useMorning();
+  const now = useNow(minute);
+  const { refreshing, refresh } = useManualRefresh(query.refetch);
+  return (
+    <QueryView query={query} loading="Loading agents…" failed="Could not load agents">
+      {(morning) => (
+        <ScrollView
+          bg="$background"
+          contentContainerStyle={{ grow: 1 }}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+        >
+          <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$5">
+            {morning.items.length === 0 ? (
+              <EmptyState
+                title="Nothing ran by itself"
+                message="What agents do by themselves in the evening and at night appears here."
+              />
+            ) : (
+              <>
+                <YStack gap="$1" px="$1">
+                  <Text fontSize="$4" fontWeight="600" color="$color">
+                    {morningWords(morning)}
+                  </Text>
+                  <Text fontSize="$2" color="$textMuted">
+                    {`Since ${sinceTime(morning.since, now)}`}
+                  </Text>
+                </YStack>
+                {morningParts(morning).map((part) => (
+                  <Part key={part.title} {...part} />
+                ))}
+              </>
+            )}
+          </PageColumn>
+        </ScrollView>
+      )}
+    </QueryView>
+  );
+}

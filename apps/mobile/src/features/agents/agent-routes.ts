@@ -35,6 +35,8 @@ export function startHref(fromSessionId?: string): Href {
   return { pathname: '/agents/start', params: { from: fromSessionId } };
 }
 
+export const awayHref: Href = '/agents/away';
+
 export function agentPushHref(push: AgentPush): Href | undefined {
   if (push.category !== 'agents') return undefined;
   if (isUuid(push.approvalId)) return approvalHref(push.approvalId);

@@ -14,6 +14,7 @@ import { DropAnywhere } from '@/features/files/drop-anywhere/drop-anywhere';
 import { TransferRunner } from '@/features/files/transfers/transfer-runner';
 import { NoteRunner } from '@/features/notes/waiting/note-runner';
 import { PhoneServices } from '@/features/services/phone-services';
+import { TellTimeZone } from '@/features/settings/tell-time-zone';
 import { ShareReceiver } from '@/features/share/share-receiver';
 import { HubSessionProvider } from '@/hub/hub-session';
 import { useHubStore } from '@/hub/hub-store';
@@ -87,6 +88,7 @@ export default function HubLayout() {
                   <Stack.Screen name="hub" options={page('Hub')} />
                   <Stack.Screen name="devices/[deviceId]" options={page('Device')} />
                   <Stack.Screen name="jobs/[jobId]" options={page('Schedule')} />
+                  <Stack.Screen name="agents/away" options={agentPage('While you were away')} />
                   <Stack.Screen name="agents/start" options={agentPage('Start an agent')} />
                   <Stack.Screen name="agents/[sessionId]" options={agentPage('Agent')} />
                   <Stack.Screen name="agents/changes/[sessionId]" options={agentPage('Changes')} />
@@ -109,6 +111,7 @@ export default function HubLayout() {
             <AppUpdateWatch />
             <UpdateQuestion />
             <OwnBattery />
+            <TellTimeZone />
           </SheetProvider>
         </WaitingChanges>
       </HubSessionProvider>

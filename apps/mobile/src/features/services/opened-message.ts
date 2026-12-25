@@ -2,7 +2,7 @@ import type { Href } from 'expo-router';
 import type { OpenedMessage } from 'tsynapse-native';
 
 import { isUuid } from '@/components/is-uuid';
-import { agentPushHref } from '@/features/agents/agent-routes';
+import { agentPushHref, awayHref } from '@/features/agents/agent-routes';
 
 const tailnetId = /^[\da-z]{1,64}$/i;
 
@@ -24,6 +24,8 @@ export function screenFor(message: OpenedMessage): Href | undefined {
     case 'jobs':
       if (!isUuid(jobId)) return '/crons';
       return { pathname: '/jobs/[jobId]', params: { jobId } };
+    case 'morning':
+      return awayHref;
     case 'note':
       return '/message';
     case 'notification':
