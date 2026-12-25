@@ -26,6 +26,7 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodAgentLimit:     e.setLimit,
 		nodelink.MethodAgentCrewRole:  e.changeCrewRole,
 		nodelink.MethodAgentReadBuild: e.readBuild,
+		nodelink.MethodAgentPage:      e.page,
 
 		nodelink.MethodAgentStartAttached: e.start,
 		nodelink.MethodAgentSendAttached:  e.send,
