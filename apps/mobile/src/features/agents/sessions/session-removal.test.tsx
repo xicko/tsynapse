@@ -45,22 +45,10 @@ test('a session that works has to be stopped before', async () => {
   expect(screen.getByText('Stop the agent first to delete the session.')).toBeOnTheScreen();
 });
 
-test('a session can be kept', async () => {
-  const session = agents.session({ state: 'idle', kept: false });
-  hub.answer('patch', sessionPath, ({ body }) => {
-    agents.change(session, body as { kept: boolean });
-    return agents.known.sessions.find(({ id }) => id === session.id) ?? session;
-  });
-  await openDetails(session.id);
-  fireEvent.press(screen.getByRole('switch', { name: 'Keep for ever' }));
-  await waitFor(() => expect(screen.getByRole('switch', { name: 'Keep for ever' })).toBeChecked());
-  expect(asked('PATCH').map(({ body }) => body)).toEqual([{ kept: true }]);
-});
-
-test('an older hub offers neither of them', async () => {
+test('a hub that cannot delete offers nothing', async () => {
   const session = agents.session({ state: 'idle' });
   await openDetails(session.id);
-  expect(screen.queryByRole('switch', { name: 'Keep for ever' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Pin' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
 });
 

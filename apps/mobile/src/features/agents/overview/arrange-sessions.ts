@@ -4,7 +4,10 @@ import { hasNews, type Seen } from './seen-store';
 
 const running: ReadonlySet<AgentSession['state']> = new Set(['starting', 'working', 'waiting']);
 
+export type ListedSession = { readonly session: AgentSession; readonly news: boolean };
+
 export type ArrangedSessions = {
+  readonly pinned: readonly ListedSession[];
   readonly still: readonly AgentSession[];
   readonly running: readonly AgentSession[];
   readonly news: readonly AgentSession[];
@@ -13,6 +16,10 @@ export type ArrangedSessions = {
 
 export function isRunning(session: AgentSession): boolean {
   return running.has(session.state) || session.continues !== undefined;
+}
+
+export function isPinned({ pinned, kept }: AgentSession): boolean {
+  return pinned ?? kept ?? false;
 }
 
 export function hasEnded(session: AgentSession): boolean {
@@ -48,10 +55,16 @@ export function arrangeSessions(
 ): ArrangedSessions {
   const isNews = (session: AgentSession) =>
     session.id === reading?.sessionId ? reading.news : hasNews(session, seen);
-  const all = newestOfEach(sessions);
+  const listed = newestOfEach(sessions).filter(({ archived }) => archived !== true);
+  const pinned = listed.filter(isPinned).sort(lastStartedFirst);
+  const all = listed.filter((session) => !isPinned(session));
   const resting = all.filter((session) => !isRunning(session)).sort(lastChangedFirst);
   const active = all.filter(isRunning).sort(lastStartedFirst);
   return {
+    pinned: pinned.map((session) => ({
+      session,
+      news: !isRunning(session) && isNews(session),
+    })),
     still: active.filter(standsStill),
     running: active.filter((session) => !standsStill(session)),
     news: resting.filter(isNews),

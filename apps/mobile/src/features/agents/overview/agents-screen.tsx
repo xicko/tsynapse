@@ -1,4 +1,4 @@
-import { Plus } from '@tamagui/lucide-icons';
+import { Archive, Plus } from '@tamagui/lucide-icons';
 import { Button, EmptyState, SearchField, Swap } from '@tsynapse/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactElement } from 'react';
@@ -24,6 +24,7 @@ import { startHref } from '../agent-routes';
 import { ApprovalCard } from '../approvals/approval-card';
 import { ApprovalPage } from '../approvals/approval-screen';
 import { ChangesPage } from '../changes/changes-screen';
+import { ArchivedSessions } from '../organize/archived-sessions';
 import { FoundSessions } from '../search/found-sessions';
 import { SessionPage } from '../sessions/session-screen';
 import { standstillOf } from '../standstill';
@@ -102,13 +103,13 @@ function Row({ row, columns, now, requests, sessions }: RowProps) {
               shown={requests.isShown(approval.id)}
             />
           ))
-        : row.items.map((session) => (
+        : row.items.map(({ session, news }) => (
             <SessionCard
               key={session.id}
               session={session}
               computer={computers.nameOf(session.nodeId)}
               standstill={standstillOf(session, computers.get(session.nodeId), now)}
-              news={row.news}
+              news={news}
               now={now}
               shown={sessions.isShown(session.id)}
             />
@@ -213,7 +214,8 @@ export function AgentsScreen() {
   const address = useLocalSearchParams();
   const [typed, setTyped] = useState(() => textIn(address, 'q') ?? '');
   const search = useSettled(typed.trim());
-  useKeepInAddress({ q: search || undefined });
+  const [archive, setArchive] = useState(() => textIn(address, 'archive') === 'yes');
+  useKeepInAddress({ q: search || undefined, archive: archive ? 'yes' : undefined });
 
   useEffect(() => begin(hubUrl), [begin, hubUrl]);
 
@@ -229,13 +231,26 @@ export function AgentsScreen() {
         }}
       >
         <PageColumn kind="list" pt="$2">
-          <XStack>
+          <XStack gap="$2">
             <SearchField label="Search agents" value={typed} onChange={setTyped} />
+            <Button
+              width={44}
+              height={44}
+              p={0}
+              role="switch"
+              aria-checked={archive}
+              aria-label="Show the archive"
+              look={archive ? 'selected' : 'secondary'}
+              icon={Archive}
+              onPress={() => setArchive(!archive)}
+            />
           </XStack>
         </PageColumn>
-        <Swap at={search ? 'found' : 'all'} style={{ flex: 1 }}>
+        <Swap at={search ? 'found' : archive ? 'archive' : 'all'} style={{ flex: 1 }}>
           {search ? (
             <FoundSessions search={search} sessions={sessions} />
+          ) : archive ? (
+            <ArchivedSessions sessions={sessions} />
           ) : (
             <OverviewList requests={requests} sessions={sessions} />
           )}

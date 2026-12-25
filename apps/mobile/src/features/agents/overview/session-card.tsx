@@ -1,4 +1,5 @@
 import type { AgentExcerpt, AgentSession } from '@tsynapse/api';
+import { Pin } from '@tamagui/lucide-icons';
 import { Badge } from '@tsynapse/ui';
 import { Text, XStack } from 'tamagui';
 
@@ -9,9 +10,11 @@ import { folderName, providerName } from '../names';
 import { openSession } from '../open-agent';
 import { modelOf } from '../running-model';
 import { SessionState, stateLabel } from '../session-state';
-import { useSessionMenu } from '../sessions/use-session-removal';
+import { useSessionMenu } from '../sessions/use-session-menu';
 import { revealHidden } from '../text/plain-text';
 import { useSessionProvider } from '../use-providers';
+
+import { isPinned } from './arrange-sessions';
 
 const promptPreview = 300;
 
@@ -58,9 +61,11 @@ export function SessionCard({
     .join(' · ');
   const when = shortTime(updatedAt, now);
   const items = useSessionMenu(session, shown);
+  const pinned = isPinned(session);
+  const marks = [news && 'new', pinned && 'pinned', session.archived && 'archived'];
   return (
     <CardButton
-      label={[title, stateLabel({ session, standstill, now }), place, when, news ? 'new' : '']
+      label={[title, stateLabel({ session, standstill, now }), place, when, ...marks]
         .filter(Boolean)
         .join(', ')}
       shown={shown}
@@ -70,7 +75,9 @@ export function SessionCard({
       <XStack justify="space-between" items="center" gap="$3">
         <SessionState session={session} standstill={standstill} now={now} />
         <XStack items="center" gap="$2" shrink={1}>
+          {session.archived ? <Badge>Archived</Badge> : null}
           {news ? <Badge tone="accent">New</Badge> : null}
+          {pinned ? <Pin size={14} color="$textMuted" /> : null}
           <Text fontSize="$2" color="$textMuted">
             {when}
           </Text>

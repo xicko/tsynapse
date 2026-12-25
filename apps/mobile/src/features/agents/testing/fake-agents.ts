@@ -198,7 +198,9 @@ export function installFakeAgents() {
     hub.answer('get', '/agent-branches', { obstacle: 'no_repository', items: [] });
     hub.answer('get', '/agent-sessions', ({ query }) => {
       const sessions = known.sessions.filter(
-        ({ state }) => !query['state'] || state === query['state'],
+        ({ state, archived }) =>
+          (!query['state'] || state === query['state']) &&
+          (archived === undefined || archived === (query['archived'] === 'true')),
       );
       if (query['order'] === 'updated') {
         sessions.sort((left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt));

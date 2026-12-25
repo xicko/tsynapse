@@ -1,0 +1,39 @@
+import type { AgentSession, ChangeSessionInputBody } from '@tsynapse/api';
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+
+import { useHub } from '@/hub/hub-session';
+import { unwrap } from '@/hub/unwrap';
+import { pagedQueryOptions } from '@/queries/pages';
+
+import { agentKeys } from '../keys';
+
+export function useArchivedSessions() {
+  const { api } = useHub();
+  return useInfiniteQuery(
+    pagedQueryOptions({
+      queryKey: agentKeys.archivedSessions,
+      fetchPage: (cursor, signal) =>
+        unwrap(
+          api.GET('/agent-sessions', {
+            params: { query: { order: 'updated', archived: true, cursor } },
+            signal,
+          }),
+        ),
+    }),
+  );
+}
+
+export function useOrganizeSession({ id: sessionId }: Pick<AgentSession, 'id'>) {
+  const { api } = useHub();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: agentKeys.organize(sessionId),
+    mutationFn: (body: ChangeSessionInputBody) =>
+      unwrap(api.PATCH('/agent-sessions/{sessionId}', { params: { path: { sessionId } }, body })),
+    onSuccess: (session) => queryClient.setQueryData(agentKeys.session(sessionId), session),
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: agentKeys.sessions });
+      void queryClient.invalidateQueries({ queryKey: agentKeys.searches });
+    },
+  });
+}
