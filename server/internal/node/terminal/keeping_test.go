@@ -127,6 +127,15 @@ func (k *kept) look(watched bool) {
 	}
 }
 
+func (k *kept) wantRunning(program string) {
+	k.t.Helper()
+	for {
+		if output := k.receive(); output.Running != nil && *output.Running == program {
+			return
+		}
+	}
+}
+
 func (e *Executor) wantKept(t *testing.T, count int) {
 	t.Helper()
 	for deadline := time.Now().Add(patience); ; time.Sleep(checkInterval) {
@@ -355,25 +364,42 @@ func TestATerminalNobodyLooksAtEnds(t *testing.T) {
 	for name, testCase := range map[string]struct {
 		script string
 		limits limits
-		stays  bool
 	}{
-		"at a prompt":               {"read line", short, false},
-		"after its end":             {"exit 3", short, false},
-		"with a program":            {"set -m; sleep 600", short, true},
-		"with one in the back":      {"sleep 600 & read line", short, true},
-		"with a program for a day":  {"set -m; sleep 600", limits{alone: 300 * time.Millisecond, atPrompt: time.Hour, look: 20 * time.Millisecond}, false},
-		"that prints now and then":  {"while :; do echo .; read -t 1 line; done", limits{alone: time.Hour, atPrompt: 5 * time.Second, look: 20 * time.Millisecond}, true},
-		"at a prompt after a while": {"set -m; sleep 1; read line", short, false},
+		"at a prompt":               {"read line", short},
+		"after its end":             {"exit 3", short},
+		"with a program for a day":  {"set -m; sleep 600", limits{alone: 300 * time.Millisecond, atPrompt: time.Hour, look: 20 * time.Millisecond}},
+		"at a prompt after a while": {"set -m; sleep 1; read line", short},
 	} {
 		t.Run(name, func(t *testing.T) {
 			eachWay(t, func(t *testing.T, executor *Executor) {
 				executor.limits = testCase.limits
 				linkTo(t, executor.Handlers(nil)).keep(t, testCase.script)
-				if !testCase.stays {
-					executor.wantKept(t, 0)
-					return
-				}
-				time.Sleep(2 * time.Second)
+				executor.wantKept(t, 0)
+			})
+		})
+	}
+}
+
+func TestATerminalThatWorksGoesOnAlone(t *testing.T) {
+	t.Parallel()
+	for name, testCase := range map[string]struct {
+		script   string
+		atPrompt time.Duration
+		works    func(*kept)
+	}{
+		"with a program":           {"set -m; read line; sleep 600", 2 * time.Second, func(opened *kept) { opened.wantRunning("sleep") }},
+		"with one in the back":     {"read line; sleep 600 & echo ready; read line", 2 * time.Second, func(opened *kept) { opened.waitFor("ready") }},
+		"that prints now and then": {"read line; while :; do echo .; read -t 1 line; done", 5 * time.Second, func(opened *kept) { opened.waitFor(".") }},
+	} {
+		t.Run(name, func(t *testing.T) {
+			eachWay(t, func(t *testing.T, executor *Executor) {
+				executor.limits = limits{alone: time.Hour, atPrompt: testCase.atPrompt, look: 20 * time.Millisecond}
+				opened := linkTo(t, executor.Handlers(nil)).keep(t, testCase.script)
+				opened.look(true)
+				opened.enter("")
+				testCase.works(opened)
+				opened.look(false)
+				time.Sleep(testCase.atPrompt + time.Second)
 				executor.wantKept(t, 1)
 			})
 		})
@@ -382,11 +408,11 @@ func TestATerminalNobodyLooksAtEnds(t *testing.T) {
 
 func TestATerminalSomebodyLooksAtStays(t *testing.T) {
 	eachWay(t, func(t *testing.T, executor *Executor) {
-		executor.limits = limits{alone: 300 * time.Millisecond, atPrompt: 300 * time.Millisecond, look: 20 * time.Millisecond}
+		executor.limits = limits{alone: 2 * time.Second, atPrompt: 2 * time.Second, look: 20 * time.Millisecond}
 		link := linkTo(t, executor.Handlers(nil))
 		opened := link.keep(t, "read line")
 		opened.look(true)
-		time.Sleep(time.Second)
+		time.Sleep(3 * time.Second)
 		executor.wantKept(t, 1)
 		_ = link.node.CloseNow()
 		executor.wantKept(t, 0)
@@ -396,18 +422,10 @@ func TestATerminalSomebodyLooksAtStays(t *testing.T) {
 func TestTheHubHearsWhatRuns(t *testing.T) {
 	eachWay(t, func(t *testing.T, executor *Executor) {
 		opened := linkTo(t, executor.Handlers(nil)).keep(t, "set -m; read line; sleep 600; read line")
-		wantRunningName := func(want string) {
-			t.Helper()
-			for {
-				if output := opened.receive(); output.Running != nil && *output.Running == want {
-					return
-				}
-			}
-		}
 		opened.enter("")
-		wantRunningName("sleep")
+		opened.wantRunning("sleep")
 		opened.send(nodelink.TerminalInput{Data: []byte{3}})
-		wantRunningName("")
+		opened.wantRunning("")
 	})
 }
 
