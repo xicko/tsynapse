@@ -32,7 +32,8 @@ pnpm server:test      # Go tests, with the race detector
 pnpm server:hub       # the hub on 127.0.0.1:7420 with the development identity
 pnpm generate         # sqlc, the OpenAPI document, the link of the nodes and the TypeScript client
 pnpm check:contract   # whether the last release still works with both contracts
-pnpm verify           # everything the workflows run, the gate before a merge
+pnpm verify --quick   # what your change touches, the gate before a merge
+pnpm verify --all     # everything the workflows run, once on main before a release
 ```
 
 ## Verify
