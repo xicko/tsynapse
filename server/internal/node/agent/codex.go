@@ -183,13 +183,7 @@ func (c *codexConversation) openThread() {
 	if c.instructions != "" {
 		params["developerInstructions"] = c.instructions
 	}
-	method := "thread/start"
-	if c.run.resumeToken != "" {
-		method = "thread/resume"
-		params["threadId"] = c.run.resumeToken
-		params["excludeTurns"] = true
-	}
-	c.call(method, params, func(result json.RawMessage, failure error) {
+	c.call(c.run.opensThread(params), params, func(result json.RawMessage, failure error) {
 		if c.losesReviewer(reviewer, failure) {
 			c.openThread()
 			return
@@ -326,6 +320,7 @@ func (c *codexConversation) complete(turn codexTurn) {
 		c.run.report.idle()
 	}
 	if turn.Status == "completed" && !halted {
+		c.run.report.answered(&nodelink.AgentAnswerPlace{Conversation: c.threadID, At: turn.ID})
 		c.presents()
 	}
 	c.advance()

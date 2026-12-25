@@ -114,6 +114,7 @@ type notedReport struct {
 	steps   []step
 	changes []nodelink.AgentChange
 	stops   []string
+	places  []nodelink.AgentAnswerPlace
 }
 
 func (n *notedReport) opens(kind, tool string) string {
@@ -129,6 +130,11 @@ func (n *notedReport) lands(block string, report func()) {
 	n.live = append(n.live, "lands "+block+" as "+strings.Join(n.noted[before:], ","))
 }
 
+func (n *notedReport) answered(place *nodelink.AgentAnswerPlace) {
+	if place != nil {
+		n.places = append(n.places, *place)
+	}
+}
 func (n *notedReport) message(text string) { n.noted = append(n.noted, "message "+text) }
 func (n *notedReport) tool(used step, arguments string) {
 	n.noted = append(n.noted, "tool "+used.tool+" "+arguments)

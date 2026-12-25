@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -32,6 +31,7 @@ type codexParams struct {
 	Sandbox      string `json:"sandbox"`
 	ExpectedTurn string `json:"expectedTurnId"`
 	TurnID       string `json:"turnId"`
+	LastTurn     string `json:"lastTurnId"`
 
 	Input []codexInput `json:"input"`
 
@@ -141,10 +141,14 @@ func (c *fakeCodex) take(frame codexFrame) {
 		c.emit(map[string]any{"id": frame.ID, "result": c.skills(params)})
 	case "thread/compact/start":
 		c.startCompaction(frame, params)
-	case "thread/start", "thread/resume":
-		if !c.opensAside(frame) {
-			c.open(frame, params)
+	case "thread/start", "thread/resume", "thread/fork":
+		c.open(frame, params)
+	case "thread/read":
+		if !codexMemory(params.ThreadID).exists() {
+			c.emit(codexRefusal(frame.ID, "thread not found"))
+			return
 		}
+		c.emit(map[string]any{"id": frame.ID, "result": map[string]any{"thread": map[string]any{"id": params.ThreadID}}})
 	case "turn/start":
 		if c.aside != nil {
 			c.answersAside(frame, params)
@@ -186,6 +190,7 @@ func (c *fakeCodex) beginTurn(script string) {
 	c.count++
 	c.emit(map[string]any{"method": "turn/started", "params": map[string]any{"threadId": c.threadID, "turn": map[string]any{"id": c.turnID, "status": "inProgress"}}})
 	c.turning.begin()
+	c.recalls().keep(remembered{At: c.turnID, Text: script})
 	go c.turn(c.turnID, script)
 }
 
@@ -200,22 +205,23 @@ func (c *fakeCodex) open(frame codexFrame, params codexParams) {
 		c.emit(codexRefusal(frame.ID, refusal))
 		return
 	}
-	home, err := os.UserHomeDir()
-	must(err)
-	directory := filepath.Join(home, ".codex")
+	directory := homeOf(".codex")
 	must(os.MkdirAll(directory, 0o700))
 	c.trustProject(directory, params)
 	c.limits = params
 	c.planning.asks = string(params.Config["features.default_mode_request_user_input"]) == "true"
 	c.threadID = params.ThreadID
-	if frame.Method == "thread/resume" {
-		if _, err := os.Stat(filepath.Join(directory, c.threadID)); err != nil {
-			c.emit(map[string]any{"id": frame.ID, "error": map[string]any{"code": -32600, "message": "thread not found"}})
-			return
-		}
-	} else {
+	if frame.Method != "thread/start" && !c.recalls().exists() {
+		c.emit(codexRefusal(frame.ID, "thread not found"))
+		return
+	}
+	if frame.Method != "thread/resume" {
 		c.threadID = fmt.Sprintf("thr_%d", os.Getpid())
-		must(os.WriteFile(filepath.Join(directory, c.threadID), nil, 0o600))
+		c.recalls().keep()
+	}
+	if frame.Method == "thread/fork" && !codexMemory(params.ThreadID).copyTo(c.recalls(), params.LastTurn) {
+		c.emit(codexRefusal(frame.ID, "turn not found"))
+		return
 	}
 	c.emit(map[string]any{"id": frame.ID, "result": map[string]any{
 		"thread": map[string]any{"id": c.threadID}, "model": cmp.Or(params.Model, codexModel), "reasoningEffort": cmp.Or(params.Effort, codexEffort),
@@ -247,6 +253,9 @@ func (c *fakeCodex) turn(turnID, script string) {
 }
 
 func (c *fakeCodex) item(method string, item map[string]any) {
+	if method == "item/completed" {
+		c.remembers(item)
+	}
 	c.send(map[string]any{"method": method, "params": map[string]any{"threadId": c.threadID, "item": item}})
 }
 

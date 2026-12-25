@@ -43,6 +43,7 @@ func TestTheModelsOfEachAgentAreListed(t *testing.T) {
 		t.Fatal(err)
 	}
 	efforts := map[string][]string{claudeName: {"low", "medium", "high", "xhigh", "max"}, codexName: {"low", "high"}}
+	forks := map[string][]string{claudeName: {nodelink.AgentOffersFork}, codexName: {nodelink.AgentOffersFork, nodelink.AgentOffersForkEarlier}}
 	names := map[string][]string{claudeName: {"fable Fable", "opus Opus", "sonnet Sonnet", "haiku Haiku"}, codexName: {"gpt-fake GPT Fake"}}
 	for _, provider := range answer.Providers {
 		var offers []string
@@ -52,12 +53,12 @@ func TestTheModelsOfEachAgentAreListed(t *testing.T) {
 				t.Errorf("%s offers the efforts %q for %s", provider.Name, model.Efforts, model.ID)
 			}
 		}
-		if !slices.Equal(offers, names[provider.Name]) || !slices.Equal(provider.Efforts, efforts[provider.Name]) || !slices.Equal(provider.Offers, append(slices.Clone(abilities), nodelink.AgentOffersAuto)) {
+		if !slices.Equal(offers, names[provider.Name]) || !slices.Equal(provider.Efforts, efforts[provider.Name]) || !slices.Equal(provider.Offers, slices.Concat(abilities, []string{nodelink.AgentOffersAuto}, forks[provider.Name])) {
 			t.Errorf("%s offers %+v", provider.Name, provider)
 		}
 	}
 	older, err := (claude{}).models(t.Context(), "/bin/echo", "2.1.169")
-	if err != nil || older.efforts != nil || slices.ContainsFunc(older.models, func(model nodelink.AgentModel) bool { return model.ID == "fable" }) {
+	if err != nil || older.efforts != nil || older.forks.newest || slices.ContainsFunc(older.models, func(model nodelink.AgentModel) bool { return model.ID == "fable" }) {
 		t.Fatalf("an older Claude Code offers %+v, %v", older, err)
 	}
 }

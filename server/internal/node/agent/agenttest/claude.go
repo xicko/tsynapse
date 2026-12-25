@@ -13,11 +13,12 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 type fakeClaude struct {
@@ -35,6 +36,7 @@ type fakeClaude struct {
 	listed int
 
 	partial bool
+	unsaved bool
 	spoken  int
 	turning turning
 
@@ -116,6 +118,8 @@ func runClaude(arguments []string) int {
 	unsaved := flags.Bool("no-session-persistence", false, "")
 	fresh := flags.String("session-id", "", "")
 	resumed := flags.String("resume", "", "")
+	forks := flags.Bool("fork-session", false, "")
+	through := flags.String("resume-session-at", "", "")
 	if err := flags.Parse(arguments); err != nil || flags.NArg() > 0 {
 		fmt.Fprintln(os.Stderr, "error: unknown option")
 		return 1
@@ -126,7 +130,7 @@ func runClaude(arguments []string) int {
 	}
 	agent := &fakeClaude{
 		dials: claudeDials{Mode: *mode, Model: *model, Effort: *effort}, disallowed: strings.Split(*disallowed, ","), input: make(chan claudeUserMessage, 100),
-		partial: *partial, hosted: *host == "stdio", replies: map[string]chan claudeReplied{},
+		partial: *partial, unsaved: *unsaved, hosted: *host == "stdio", replies: map[string]chan claudeReplied{},
 	}
 	if *tools != "default" {
 		agent.tools = strings.Split(*tools, ",")
@@ -138,7 +142,7 @@ func runClaude(arguments []string) int {
 		return 1
 	}
 	agent.startsIn()
-	if !*unsaved && !agent.remember(*fresh, *resumed) {
+	if !*unsaved && !agent.remember(claudeOpening{fresh: *fresh, resumed: *resumed, forks: *forks, through: *through}) {
 		fmt.Fprintln(os.Stderr, "No conversation found with session ID: "+*resumed)
 		return 1
 	}
@@ -173,19 +177,35 @@ func (c *fakeClaude) offers(tool string) bool {
 	return external || c.tools == nil || slices.Contains(c.tools, tool)
 }
 
-func (c *fakeClaude) remember(fresh, resumed string) bool {
-	home, err := os.UserHomeDir()
-	must(err)
-	directory := filepath.Join(home, ".claude")
-	must(os.MkdirAll(directory, 0o700))
-	if resumed != "" {
-		c.sessionID = resumed
-		_, err := os.Stat(filepath.Join(directory, resumed))
-		return err == nil
+type claudeOpening struct {
+	fresh   string
+	resumed string
+	forks   bool
+	through string
+}
+
+func (c *fakeClaude) remember(opening claudeOpening) bool {
+	c.sessionID = opening.resumed
+	switch {
+	case opening.resumed == "":
+		c.sessionID = opening.fresh
+		c.recalls().keep()
+		return true
+	case !c.recalls().exists():
+		return false
+	case opening.forks:
+		before := c.recalls()
+		c.sessionID = uuid.NewString()
+		return before.copyTo(c.recalls(), opening.through)
+	default:
+		return true
 	}
-	c.sessionID = fresh
-	must(os.WriteFile(filepath.Join(directory, fresh), nil, 0o600))
-	return true
+}
+
+func (c *fakeClaude) keep(at, text string) {
+	if !c.unsaved {
+		c.recalls().keep(remembered{At: at, Text: text})
+	}
 }
 
 func (c *fakeClaude) listen() {
@@ -221,6 +241,7 @@ func (c *fakeClaude) emit(message map[string]any) {
 func (c *fakeClaude) turn(message claudeUserMessage) {
 	c.answered = []string{message.UUID}
 	c.ended = false
+	c.keep(message.UUID, string(message.Message.Content))
 	c.turning.begin()
 	c.emit(map[string]any{"type": "system", "subtype": "session_state_changed", "state": "running"})
 	c.emit(map[string]any{"type": "system", "subtype": "init", "claude_code_version": ClaudeVersion, "permissionMode": c.dial().Mode, "model": c.dial().model()})
@@ -258,7 +279,11 @@ func (c *fakeClaude) assistant(block map[string]any) {
 	if usage := c.usage(); usage != nil {
 		message["usage"] = usage
 	}
-	c.emit(map[string]any{"type": "assistant", "parent_tool_use_id": nil, "message": message})
+	id := uuid.NewString()
+	if text, isText := block["text"].(string); isText {
+		c.keep(id, text)
+	}
+	c.emit(map[string]any{"type": "assistant", "uuid": id, "parent_tool_use_id": nil, "message": message})
 }
 
 func (c *fakeClaude) await() string {

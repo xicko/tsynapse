@@ -23,13 +23,15 @@ type offered struct {
 	models  []nodelink.AgentModel
 	efforts []string
 	auto    bool
+	forks   forkAbility
 }
 
 func (o offered) offers() []string {
-	if !o.auto {
-		return abilities
+	offers := slices.Clone(abilities)
+	if o.auto {
+		offers = append(offers, nodelink.AgentOffersAuto)
 	}
-	return append(slices.Clone(abilities), nodelink.AgentOffersAuto)
+	return append(offers, o.forks.offers()...)
 }
 
 func newModels() *answers[offered] {
@@ -49,7 +51,7 @@ func (e *Executor) modelsOf(ctx context.Context, provider provider, program, ver
 	})
 }
 
-func (claude) models(ctx context.Context, program, version string) (offered, error) {
+func (c claude) models(ctx context.Context, program, version string) (offered, error) {
 	known := []nodelink.AgentModel{{ID: "opus", Name: "Opus"}, {ID: "sonnet", Name: "Sonnet"}, {ID: "haiku", Name: "Haiku"}}
 	if compareVersions(version, claudeWithFable) >= 0 {
 		known = append([]nodelink.AgentModel{{ID: "fable", Name: "Fable"}}, known...)
@@ -62,7 +64,7 @@ func (claude) models(ctx context.Context, program, version string) (offered, err
 	for index := range known {
 		known[index].Efforts = efforts
 	}
-	return offered{models: known, efforts: efforts, auto: hasClaudeAuto(string(help))}, nil
+	return offered{models: known, efforts: efforts, auto: hasClaudeAuto(string(help)), forks: c.forksWith(string(help))}, nil
 }
 
 func effortsIn(help string) []string {
@@ -85,32 +87,14 @@ func validEfforts(names []string) []string {
 	return efforts
 }
 
-type codexModel struct {
-	Model     string `json:"model"`
-	Name      string `json:"displayName"`
-	Hidden    bool   `json:"hidden"`
-	IsDefault bool   `json:"isDefault"`
-	Efforts   []struct {
-		Name string `json:"reasoningEffort"`
-	} `json:"supportedReasoningEfforts"`
-}
-
-func (m codexModel) efforts() []string {
-	names := make([]string, 0, len(m.Efforts))
-	for _, effort := range m.Efforts {
-		names = append(names, effort.Name)
-	}
-	return validEfforts(names)
-}
-
-func (codex) models(ctx context.Context, program, _ string) (offered, error) {
+func (codex) models(ctx context.Context, program, version string) (offered, error) {
 	var answer struct {
 		Data []codexModel `json:"data"`
 	}
+	known := offered{auto: true, forks: codexForksWith(version)}
 	if err := askCodex(ctx, program, os.TempDir(), "model/list", map[string]any{"limit": modelLimit}, &answer); err != nil {
-		return offered{auto: true}, err
+		return known, err
 	}
-	known := offered{auto: true}
 	for _, model := range answer.Data {
 		if model.Hidden || !modelPattern.MatchString(model.Model) || len(known.models) >= modelLimit {
 			continue

@@ -83,6 +83,7 @@ type AgentBranch struct {
 type AgentWorktreeWish struct {
 	Name string `json:"name"`
 	From string `json:"from"`
+	Of   string `json:"of,omitempty"`
 }
 
 type AgentWorktree struct {

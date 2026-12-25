@@ -32,23 +32,24 @@ type claudeSource struct {
 }
 
 func (p prompt) withFiles(files []attached) string {
+	text := joined(p.preface, p.text)
 	if len(files) == 0 {
-		return p.text
+		return text
 	}
 	lines := []string{filesHeading}
 	for _, file := range files {
 		lines = append(lines, "- "+file.path)
 	}
 	listed := strings.Join(lines, "\n")
-	if strings.TrimSpace(p.text) == "" {
+	if strings.TrimSpace(text) == "" {
 		return listed
 	}
-	return p.text + "\n\n" + listed
+	return text + "\n\n" + listed
 }
 
 func claudeContent(said prompt) (any, error) {
 	if len(said.attached) == 0 {
-		return said.text, nil
+		return said.withFiles(nil), nil
 	}
 	var parts []claudePart
 	var files []attached

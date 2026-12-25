@@ -52,6 +52,7 @@ type prompt struct {
 	attached  []attached
 	messageID string
 	afterTurn bool
+	preface   string
 }
 
 func (p prompt) ids() []string {

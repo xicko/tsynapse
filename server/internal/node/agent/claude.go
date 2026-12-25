@@ -26,15 +26,19 @@ var (
 	claudeReadOnlyTools = []string{"Read", "Glob", "Grep", "WebFetch", "WebSearch"}
 )
 
-type claude struct{}
+type claude struct{ forksEarlier bool }
 
 func (claude) name() string {
 	return claudeName
 }
 
-func (claude) launch(run run) (launch, error) {
+func (c claude) launch(run run) (launch, error) {
 	if _, known := claudeModes[run.policy]; !known {
 		return launch{}, fmt.Errorf("the approval policy %q is not known", run.policy)
+	}
+	opening, err := c.opens(run)
+	if err != nil {
+		return launch{}, err
 	}
 	variables := append(environment(os.Environ(), run.program), "CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS=1", claudeForwards)
 	settings := map[string]any{
@@ -88,12 +92,7 @@ func (claude) launch(run run) (launch, error) {
 	if run.effort != "" {
 		arguments = append(arguments, "--effort", run.effort)
 	}
-	if run.resumeToken == "" {
-		arguments = append(arguments, "--session-id", run.sessionID)
-	} else {
-		arguments = append(arguments, "--resume", run.resumeToken)
-	}
-	return launch{arguments: arguments, environment: variables, close: release}, nil
+	return launch{arguments: append(arguments, opening...), environment: variables, close: release}, nil
 }
 
 func (claude) converse(run run, write func(message any) error) conversation {
@@ -169,6 +168,7 @@ func (c *claudeConversation) send(said prompt) error {
 
 type claudeEvent struct {
 	Type      string          `json:"type"`
+	UUID      string          `json:"uuid"`
 	Subtype   string          `json:"subtype"`
 	SessionID string          `json:"session_id"`
 	State     string          `json:"state"`
@@ -312,6 +312,7 @@ func (c *claudeConversation) content(event claudeEvent) {
 		case block.Type == "text" && event.Type == "assistant":
 			c.spoke = true
 			c.run.lands(c.drafts.take(message.ID), func() { c.report.message(block.Text) })
+			c.report.answered(event.place())
 		case block.Type == "tool_use":
 			c.starts(block, event.helper())
 		case block.Type == "tool_result":

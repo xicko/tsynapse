@@ -76,11 +76,15 @@ func (p Program) AddWorktree(ctx context.Context, directory, base string, wanted
 	if err != nil {
 		return Worktree{}, err
 	}
+	return p.addWorktreeAt(ctx, directory, place, commit, wanted)
+}
+
+func (p Program) addWorktreeAt(ctx context.Context, directory string, place Place, commit string, wanted Worktree) (Worktree, error) {
 	made := Worktree{Folder: filepath.Join(wanted.Path, filepath.FromSlash(place.prefix)), Path: wanted.Path, Repository: place.Top, Branch: wanted.Branch}
 	if err := p.write(ctx, place.Top, "worktree", "add", "--no-checkout", "--no-track", "-b", made.Branch, "--", made.Path, commit); err != nil {
 		return Worktree{}, fmt.Errorf("make a worktree: %w", err)
 	}
-	err = p.fill(ctx, directory, made.Path, commit)
+	err := p.fill(ctx, directory, made.Path, commit)
 	if err == nil {
 		if details, missing := os.Stat(made.Folder); missing != nil || !details.IsDir() {
 			err = ErrNoSuchFolder
@@ -129,11 +133,10 @@ func (p Program) LookAtWorktree(ctx context.Context, directory string, worktree 
 	if err != nil {
 		return Left{}, err
 	}
-	head, err := p.read(ctx, call{folder: worktree.Path, arguments: []string{"rev-parse", "--verify", "--quiet", "HEAD^{commit}"}})
+	commit, err := p.headOf(ctx, worktree.Path)
 	if err != nil {
-		return Left{}, fmt.Errorf("find the commit of a worktree: %w", err)
+		return Left{}, err
 	}
-	commit := strings.TrimSpace(string(head))
 	loose, err := p.countCommits(ctx, worktree.Path, commit)
 	if err != nil {
 		return Left{}, err
@@ -153,6 +156,14 @@ func (p Program) LookAtWorktree(ctx context.Context, directory string, worktree 
 	return Left{Files: files, Commits: unique, Loose: loose, Handmade: handmade}, nil
 }
 
+func (p Program) headOf(ctx context.Context, folder string) (string, error) {
+	head, err := p.read(ctx, call{folder: folder, arguments: []string{"rev-parse", "--verify", "--quiet", "HEAD^{commit}"}})
+	if err != nil {
+		return "", fmt.Errorf("find the commit of a worktree: %w", err)
+	}
+	return strings.TrimSpace(string(head)), nil
+}
+
 func (p Program) countCommits(ctx context.Context, folder, from string, excluding ...string) (int64, error) {
 	known, err := p.read(ctx, call{folder: folder, arguments: []string{"rev-parse", "--verify", "--quiet", from + "^{commit}"}})
 	var failed *failure
@@ -170,26 +181,33 @@ func (p Program) countCommits(ctx context.Context, folder, from string, excludin
 	return strconv.ParseInt(strings.TrimSpace(string(output)), 10, 64)
 }
 
-func (p private) countChanged(ctx context.Context, place Place, commit string) (int64, error) {
+func (p private) changedFiles(ctx context.Context, place Place, commit string) ([]string, error) {
 	if err := copyIndex(place.index, p.indexPath()); err != nil {
-		return 0, err
+		return nil, err
 	}
 	if _, err := p.run(ctx, nil, "update-index", "-q", "--refresh", "--ignore-submodules"); err != nil && !isRefusal(err) {
-		return 0, fmt.Errorf("compare a worktree with its index: %w", err)
+		return nil, fmt.Errorf("compare a worktree with its index: %w", err)
 	}
 	different, err := p.run(ctx, nil, "diff-index", "-z", "--name-only", "--no-renames", "--ignore-submodules=dirty", "--no-ext-diff", commit, "--")
 	if err != nil {
-		return 0, fmt.Errorf("compare a worktree with its commit: %w", err)
+		return nil, fmt.Errorf("compare a worktree with its commit: %w", err)
 	}
 	others, err := p.run(ctx, nil, "ls-files", "-z", "--others", "--exclude-standard")
 	if err != nil {
-		return 0, fmt.Errorf("look for new files: %w", err)
+		return nil, fmt.Errorf("look for new files: %w", err)
+	}
+	return distinct(slices.Concat(records(different), records(others))), nil
+}
+
+func (p private) countChanged(ctx context.Context, place Place, commit string) (int64, error) {
+	changed, err := p.changedFiles(ctx, place, commit)
+	if err != nil {
+		return 0, err
 	}
 	staged, err := p.run(ctx, nil, "ls-files", "-z", "--stage")
 	if err != nil {
 		return 0, fmt.Errorf("look for submodules: %w", err)
 	}
-	changed := slices.Concat(records(different), records(others))
 	for _, record := range records(staged) {
 		_, module, _ := strings.Cut(record, "\t")
 		if !strings.HasPrefix(record, moduleMode) {

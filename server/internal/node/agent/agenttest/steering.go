@@ -24,6 +24,8 @@ const (
 Options:
   --effort <level>                      Effort level for the current session
                                         (low, medium, high, xhigh, max)
+  --fork-session                        When resuming, create a new session ID
+                                        instead of reusing the original
   --model <model>                       Model for the current session (e.g.
                                         'opus')
   --permission-mode <mode>              Permission mode to use for the session

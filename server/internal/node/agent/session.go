@@ -73,6 +73,7 @@ type session struct {
 
 	taking sync.Mutex
 	taken  []string
+	place  *nodelink.AgentAnswerPlace
 
 	mutex        sync.Mutex
 	state        string
@@ -166,6 +167,7 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 		crew:        s.openCrew(request),
 
 		queueProgram: s.queueProgram,
+		fork:         request.Fork,
 	}
 	release := func() {
 		s.closeCrew()
@@ -202,7 +204,7 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 	s.mutex.Lock()
 	s.process, s.conversation = process, talk
 	s.mutex.Unlock()
-	err = s.send(prompt{text: request.Prompt, attached: attached, messageID: request.MessageID})
+	err = s.send(prompt{text: request.Prompt, attached: attached, messageID: request.MessageID, preface: prefaceFor(request, directory)})
 	relay.connect(talk)
 	go s.follow(process, func() {
 		launched.close()
@@ -212,21 +214,6 @@ func (s *session) open(provider provider, program string, request nodelink.Agent
 		s.end(stateFailed, "the agent did not take the prompt")
 	}
 	return err
-}
-
-type relay struct {
-	ready chan struct{}
-	talk  conversation
-}
-
-func (r *relay) connect(talk conversation) {
-	r.talk = talk
-	close(r.ready)
-}
-
-func (r *relay) receive(line []byte) {
-	<-r.ready
-	r.talk.receive(line)
 }
 
 func (s *session) follow(process *process, release func()) {
@@ -309,6 +296,7 @@ func (s *session) add(event nodelink.AgentEvent, always bool) (number int64) {
 func (s *session) message(text string) {
 	if strings.TrimSpace(text) != "" {
 		s.goesOn()
+		s.answered(nil)
 		s.landed(s.add(nodelink.AgentEvent{Kind: "message", Text: clipped(text, messageLimit)}, false))
 	}
 }
@@ -380,6 +368,7 @@ func (s *session) enter(state string) {
 	s.limited = time.Time{}
 	if state == stateIdle {
 		s.rest(&event)
+		s.tellPlace(&event)
 		s.live.Clear()
 	}
 	s.add(event, true)

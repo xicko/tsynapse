@@ -15,7 +15,7 @@ import (
 
 const (
 	ClaudeVersion = "9.8.7"
-	CodexVersion  = "0.99.1"
+	CodexVersion  = "0.199.1"
 
 	abandonFile     = "abandon"
 	abandonedFile   = "abandoned"

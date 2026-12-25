@@ -398,6 +398,8 @@ type AgentStart struct {
 
 	Worktree *AgentWorktreeWish `json:"worktree,omitempty"`
 
+	Fork *AgentFork `json:"fork,omitempty"`
+
 	SkillsOff []string `json:"skillsOff,omitempty"`
 
 	Crew   string `json:"crew,omitempty"`
@@ -475,6 +477,8 @@ type AgentEvent struct {
 
 	HelperID string       `json:"helperId,omitempty"`
 	Helper   *AgentHelper `json:"helper,omitempty"`
+
+	Place *AgentAnswerPlace `json:"place,omitempty"`
 }
 
 type AgentEvents struct {

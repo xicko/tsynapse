@@ -223,7 +223,7 @@ func (e *Executor) makeWorktree(ctx context.Context, request nodelink.AgentStart
 	if err := e.worktrees.save(request.SessionID, wanted); err != nil {
 		return madeWorktree{}, err
 	}
-	made, err := program.AddWorktree(ctx, e.worktrees.workFolder(), request.Worktree.From, wanted.Worktree)
+	made, err := e.addWorktree(ctx, program, *request.Worktree, wanted.Worktree)
 	if err != nil {
 		return madeWorktree{}, errors.Join(err, e.worktrees.drop(request.SessionID))
 	}

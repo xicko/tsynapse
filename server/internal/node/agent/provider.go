@@ -24,6 +24,7 @@ type provider interface {
 	answer(ctx context.Context, wanted aside) (string, error)
 	takesSkills() bool
 	loginProblem(ctx context.Context, program, version string) (string, error)
+	remembers(ctx context.Context, program, conversation string) (bool, error)
 	launch(run run) (launch, error)
 	converse(run run, write func(message any) error) conversation
 }
@@ -51,6 +52,7 @@ type run struct {
 	effort      string
 	policy      string
 	resumeToken string
+	fork        *nodelink.AgentFork
 	patience    time.Duration
 	goOn        bool
 	asks        bool
@@ -89,6 +91,7 @@ func (r run) mayChange() {
 
 type reporter interface {
 	message(text string)
+	answered(place *nodelink.AgentAnswerPlace)
 	tool(used step, arguments string)
 	result(used step, done stepResult)
 	problem(text string)
