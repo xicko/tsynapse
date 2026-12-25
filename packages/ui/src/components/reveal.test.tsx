@@ -106,25 +106,30 @@ test('a frame follows what moves inside it, and has a height of its own again af
   expect(outer()).toBe(60);
 });
 
-test('a frame that is drawn late does not fall back to the height from before', () => {
-  const drawn: FrameRequestCallback[] = [];
-  const draw = jest.spyOn(globalThis, 'requestAnimationFrame');
-  draw.mockImplementation((callback) => drawn.push(callback));
-  moveInside();
-  act(() => jest.advanceTimersByTime(1_000));
-  expect(outer()).toBeUndefined();
-  act(() => drawn.shift()?.(0));
-  measureOuter(60);
-  act(() => drawn.shift()?.(16));
-  expect(outer()).toBe(60);
-  draw.mockRestore();
-});
-
-test('a height that comes right after the end of a movement still counts', () => {
-  moveInside();
-  act(() => {
-    jest.advanceTimersByTime(1_000);
-    measureOuter(60);
+test('a height that arrives late, for a frame that still followed, is not lost', () => {
+  renderThemed(
+    <SmoothHeight>
+      <Note openAtFirst={false} />
+    </SmoothHeight>,
+  );
+  const outer = () => {
+    const [frame] = screen.UNSAFE_getAllByProps({ 'aria-hidden': false });
+    return StyleSheet.flatten([frame?.props['style'] as ViewStyle | undefined])?.height;
+  };
+  const layoutOf = (height: number) => ({
+    nativeEvent: { layout: { x: 0, y: 0, width: 100, height } },
   });
+  const handlerNow = () => {
+    let part = screen.getByText('Switch').parent;
+    while (part && !part.props['onLayout']) part = part.parent;
+    return part?.props['onLayout'] as (event: object) => void;
+  };
+  act(() => handlerNow()(layoutOf(20)));
+  press();
+  measured(40);
+  const whileFollowing = handlerNow();
+  act(() => jest.advanceTimersByTime(1_000));
+  expect(outer()).toBe(20);
+  act(() => whileFollowing(layoutOf(60)));
   expect(outer()).toBe(60);
 });
