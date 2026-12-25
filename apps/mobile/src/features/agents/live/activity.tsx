@@ -52,7 +52,15 @@ function Line({ work: { sign, caption, isShown }, thoughts }: LineProps) {
       <RestsWhen resting={!isShown}>
         <View mx="$-2">
           {thoughts ? <ThoughtsButton {...thoughts} /> : null}
-          <XStack height={lineHeight} px="$2" items="center" gap="$2" pointerEvents="none">
+          <XStack
+            height={lineHeight}
+            px="$2"
+            items="center"
+            gap="$2"
+            borderWidth={1}
+            borderColor="transparent"
+            pointerEvents="none"
+          >
             <StateRing state={sign} />
             <View flex={1} minW={0} aria-live={sign === 'working' ? 'off' : 'polite'}>
               <RollingText fontSize="$2" color="$textMuted" parts={caption} />
