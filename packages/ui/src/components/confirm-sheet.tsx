@@ -11,6 +11,7 @@ type ConfirmRequest = {
   readonly message: string;
   readonly confirmLabel: string;
   readonly destroys?: boolean;
+  readonly instead?: { readonly label: string; readonly onPress: () => void };
 };
 
 declare module 'react-native-actions-sheet' {
@@ -30,11 +31,17 @@ export async function confirm(request: ConfirmRequest): Promise<boolean> {
 export function ConfirmSheet({ payload }: SheetProps<'confirm-sheet'>) {
   const answer = (agreedTo?: ConfirmRequest) =>
     void SheetManager.hide(sheetId, { payload: agreedTo });
+  const instead = payload?.instead;
+  const chooseInstead = () => {
+    answer();
+    instead?.onPress();
+  };
   return (
     <BottomSheet id={sheetId} title={payload?.title ?? ''}>
       <Text>{payload?.message}</Text>
       <SheetButtons>
         <SheetButton onPress={() => answer()}>Cancel</SheetButton>
+        {instead ? <SheetButton onPress={chooseInstead}>{instead.label}</SheetButton> : null}
         <SheetButton
           look={payload?.destroys ? 'danger' : 'primary'}
           onPress={() => answer(payload)}

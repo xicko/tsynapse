@@ -103,6 +103,7 @@ describe('a link in an answer', () => {
       title: 'Open this link?',
       message: 'It leads to evil.dev.\n\nhttps://evil.dev/a?b=c',
       confirmLabel: 'Open',
+      instead: { label: 'Copy', onPress: expect.any(Function) },
     });
     expect(openUrl).not.toHaveBeenCalled();
     sure.mockResolvedValueOnce(true);

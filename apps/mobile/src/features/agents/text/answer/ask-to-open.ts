@@ -1,6 +1,8 @@
 import { confirm, showToast } from '@tsynapse/ui';
 import { Linking } from 'react-native';
 
+import { copyText } from '@/components/copy-text';
+
 import { hostOf, isOpenable } from '../markdown/link-targets';
 import { revealHidden } from '../plain-text';
 
@@ -20,6 +22,7 @@ export async function askToOpen(target: string): Promise<void> {
     title: 'Open this link?',
     message: `${whereItLeads(target)}\n\n${revealHidden(target)}`,
     confirmLabel: 'Open',
+    instead: { label: 'Copy', onPress: () => void copyText(target, 'Link') },
   });
   if (!agreed) return;
   try {
