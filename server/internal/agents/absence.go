@@ -68,6 +68,10 @@ func (s *Service) endAbandoned(ctx context.Context) error {
 			failures = append(failures, fmt.Errorf("end the agents of node %s: %w", nodeID, err))
 			continue
 		}
+		if err := s.tellWithheld(ctx, nodeID); err != nil {
+			failures = append(failures, err)
+			continue
+		}
 		s.absences.forget(nodeID)
 	}
 	return errors.Join(failures...)

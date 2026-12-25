@@ -347,6 +347,50 @@ func TestAnOlderComputerGetsNoQueue(t *testing.T) {
 	b.wantSent("earlier")
 }
 
+func TestAFinishedTurnIsToldWhenTheComputerLeavesBeforeTheNextMessage(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	id := b.inTurn()
+	b.queue(b.phone, id, "next")
+	b.deliver(id, state(2, 1, stateIdle))
+	b.linksWith()
+	b.deliverAll()
+	b.clock.advance(absenceGrace - time.Second)
+	b.endAbandoned()
+	b.wantPushed()
+	b.clock.advance(2 * time.Second)
+	b.endAbandoned()
+	b.linksWith()
+	b.clock.advance(2 * absenceGrace)
+	b.endAbandoned()
+	b.wantPushed("Finished on workshop, the next message waits until it is back")
+	b.wantSent()
+	b.wantWaiting(id, "next")
+
+	b.linksWith(nodelink.CapabilityAgent)
+	b.deliverAll()
+	b.wantSent("next")
+	b.deliver(id, state(3, 1, stateWorking), state(4, 1, stateIdle))
+	b.wantPushed("Finished on workshop, the next message waits until it is back", "Finished on workshop")
+}
+
+func TestAFinishedTurnStaysUntoldWhenTheNextOneBegan(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	id := b.inTurn()
+	b.queue(b.phone, id, "next")
+	b.queue(b.phone, id, "last")
+	b.deliver(id, state(2, 1, stateIdle))
+	b.deliverAll()
+	b.deliver(id, state(3, 1, stateWorking))
+	b.linksWith()
+	b.clock.advance(2 * absenceGrace)
+	b.endAbandoned()
+	b.wantState(id, stateFailed)
+	b.wantPushed("Failed on workshop")
+	b.wantHeld(id, heldFailed)
+}
+
 func TestATakenBackMessageLeavesTheQueueInOrder(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)

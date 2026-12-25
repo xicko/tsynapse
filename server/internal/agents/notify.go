@@ -18,7 +18,8 @@ const (
 	interruptedOutcome = "Interrupted"
 	lostWorkOutcome    = "Background work ended"
 
-	goesOnLater = ", it goes on by itself when the computer is ready"
+	goesOnLater      = ", it goes on by itself when the computer is ready"
+	waitsForComputer = ", the next message waits until it is back"
 )
 
 var (

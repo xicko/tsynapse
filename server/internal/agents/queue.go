@@ -140,16 +140,61 @@ func (c *change) noteArrival(ctx context.Context, messageID uuid.UUID) error {
 	return nil
 }
 
+func (s *Service) goesOn(session store.AgentSession, waiting []store.AgentMessage) bool {
+	_, isQueued := firstQueued(waiting)
+	return isQueued && isTurnOver(session) && s.queueHeld(session, waiting) == ""
+}
+
 func (s *Service) finishQuietly(ctx context.Context, made *change) error {
-	if made.outcome.text != finishedOutcome || !s.isLinked(made.session.NodeID) {
+	isFinished := made.outcome.text == finishedOutcome
+	if isFinished || !isResting(made.session.State) {
+		s.withheld.Delete(made.session.ID)
+	}
+	if !isFinished || !s.isLinked(made.session.NodeID) {
 		return nil
 	}
 	waiting, err := made.queries.ListWaitingAgentMessages(ctx, made.session.ID)
 	if err != nil {
 		return fmt.Errorf("list waiting agent messages: %w", err)
 	}
-	if _, isQueued := firstQueued(waiting); isQueued && isTurnOver(made.session) && s.queueHeld(made.session, waiting) == "" {
+	if s.goesOn(made.session, waiting) {
 		made.outcome = outcome{}
+		s.withheld.Store(made.session.ID, made.session.NodeID)
+	}
+	return nil
+}
+
+func (s *Service) tellWithheld(ctx context.Context, nodeID string) error {
+	if s.isLinked(nodeID) {
+		return nil
+	}
+	var failures []error
+	s.withheld.Range(func(key, on any) bool {
+		sessionID, isID := key.(uuid.UUID)
+		if !isID || on != nodeID {
+			return true
+		}
+		if err := s.tellFinished(ctx, sessionID); err != nil && !errors.Is(err, errUnknownSession) {
+			failures = append(failures, fmt.Errorf("tell that session %s finished: %w", sessionID, err))
+			return true
+		}
+		s.withheld.Delete(sessionID)
+		return true
+	})
+	return errors.Join(failures...)
+}
+
+func (s *Service) tellFinished(ctx context.Context, sessionID uuid.UUID) error {
+	session, err := s.find(ctx, sessionID)
+	if err != nil {
+		return err
+	}
+	waiting, err := s.queries.ListWaitingAgentMessages(ctx, sessionID)
+	if err != nil {
+		return fmt.Errorf("list waiting agent messages: %w", err)
+	}
+	if s.goesOn(session, waiting) {
+		s.pushOutcome(ctx, session, outcome{text: finishedOutcome, then: waitsForComputer})
 	}
 	return nil
 }

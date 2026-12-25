@@ -67,6 +67,7 @@ type Service struct {
 	deliveries    chan struct{}
 	careful       sync.Map
 	queues        sync.Map
+	withheld      sync.Map
 	live          *liveViews
 	contents      core.Contents
 	mayUse        func(caller identity.Caller) bool
