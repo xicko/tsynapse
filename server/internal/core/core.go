@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	"context"
 	"log/slog"
 	"net/netip"
@@ -158,6 +159,13 @@ type SettingsValues struct {
 	QuietWhileInUse bool
 	AgentHistory    time.Duration
 	AgentsGoOn      bool
+
+	AgentPolicies         map[string]string
+	AgentPolicyExceptions map[string]string
+}
+
+func (v SettingsValues) AgentPolicy(agent, nodeID string) string {
+	return cmp.Or(v.AgentPolicyExceptions[nodeID], v.AgentPolicies[agent])
 }
 
 type Settings interface {

@@ -2183,7 +2183,7 @@ export interface components {
       /** @description For example claude or codex */
       readonly name: string;
       readonly nodeId: string;
-      /** @description What the computer can do for a running session: settings, room, commands, files and queue. Missing for an older one */
+      /** @description What the computer can do for a running session: settings, room, commands, files and queue, and auto for a new one. Missing for an older one */
       readonly offers?: readonly string[];
       /** @description True when a session can start with a plan there */
       readonly plans?: boolean;
@@ -2226,8 +2226,11 @@ export interface components {
       readonly session: components['schemas']['AgentSession'];
     };
     readonly AgentSession: {
-      /** @enum {string} */
-      readonly approvalPolicy: 'ask' | 'read_only' | 'edit';
+      /**
+       * @description With auto the program of the agent decides with a check of its own, and asks or stops what it does not want to decide
+       * @enum {string}
+       */
+      readonly approvalPolicy: 'ask' | 'read_only' | 'edit' | 'auto';
       /** @description Not in the list, but in the archive and in the search */
       readonly archived?: boolean;
       /** @description What went with the prompt */
@@ -2241,7 +2244,7 @@ export interface components {
        * @description The approval policy that the session started with
        * @enum {string}
        */
-      readonly begunPolicy?: 'ask' | 'read_only' | 'edit';
+      readonly begunPolicy?: 'ask' | 'read_only' | 'edit' | 'auto';
       /**
        * @description Set while an ended turn goes on by itself: after a restart of the computer, or when a usage limit is reset
        * @enum {string}
@@ -2303,6 +2306,11 @@ export interface components {
       /** @description The model that answers, as the agent named it last. It can change in the middle of a session. Missing until the agent named one, and after another model was chosen */
       readonly runningModel?: string;
       /**
+       * @description What holds instead, when the approval policy is auto and the program has no such mode. Missing while the approval policy holds
+       * @enum {string}
+       */
+      readonly runningPolicy?: 'ask' | 'read_only' | 'edit';
+      /**
        * Format: int64
        * @description The newest event that a device of the owner showed, 0 before the first one. What comes after it is new on every device
        */
@@ -2319,6 +2327,11 @@ export interface components {
       readonly unanswered?: string;
       /** Format: date-time */
       readonly updatedAt: string;
+      /**
+       * @description Why auto does not hold: the model has no such mode, the program or the node is too old for it, or the program refuses it, for example because of the account
+       * @enum {string}
+       */
+      readonly withoutAuto?: 'model' | 'program' | 'refused' | 'computer';
       /** @description The Git worktree of its own in which the agent works, instead of in the folder */
       readonly worktree?: components['schemas']['AgentWorktree'];
     };
@@ -2531,7 +2544,7 @@ export interface components {
     };
     readonly ChangeAgentSettingsInputBody: {
       /** @enum {string} */
-      readonly approvalPolicy?: 'ask' | 'read_only' | 'edit';
+      readonly approvalPolicy?: 'ask' | 'read_only' | 'edit' | 'auto';
       /** @description One of the efforts that the agent offers */
       readonly effort?: string;
       readonly model?: string;
@@ -3813,6 +3826,14 @@ export interface components {
        * @description How long the output of an agent session is kept after its last change, 0 for ever
        */
       readonly agentHistoryDays?: number;
+      /** @description The approval policy of a new agent session for which nobody chose one, by the name of the agent. An agent that is missing asks */
+      readonly agentPolicies?: {
+        readonly [key: string]: 'ask' | 'read_only' | 'edit' | 'auto';
+      };
+      /** @description The same for all agents of a single computer, by the id of its node. It goes before agentPolicies */
+      readonly agentPolicyExceptions?: {
+        readonly [key: string]: 'ask' | 'read_only' | 'edit' | 'auto';
+      };
       /** @description An agent that was interrupted by a restart of its computer, or that waits for a usage limit, goes on by itself */
       readonly agentsGoOn?: boolean;
       /** @description Send push alerts when devices come and go */
@@ -3836,10 +3857,10 @@ export interface components {
     };
     readonly StartAgentsInputBody: {
       /**
-       * @default ask
+       * @description Without it each session gets what the settings say for its node or its agent, and ask if they say nothing
        * @enum {string}
        */
-      readonly approvalPolicy: 'ask' | 'read_only' | 'edit';
+      readonly approvalPolicy?: 'ask' | 'read_only' | 'edit' | 'auto';
       /** @description The ids of the uploaded pictures and files that go with the prompt */
       readonly attachments?: readonly string[];
       /** @description The agent changes nothing before its plan is approved. Not together with read_only */
@@ -4006,6 +4027,14 @@ export interface components {
       readonly agentAnswerMinutes?: number;
       /** Format: int32 */
       readonly agentHistoryDays?: number;
+      /** @description Changes only the agents that it names. default takes the choice back */
+      readonly agentPolicies?: {
+        readonly [key: string]: 'ask' | 'read_only' | 'edit' | 'auto' | 'default';
+      };
+      /** @description Changes only the nodes that it names. default takes the exception back */
+      readonly agentPolicyExceptions?: {
+        readonly [key: string]: 'ask' | 'read_only' | 'edit' | 'auto' | 'default';
+      };
       readonly agentsGoOn?: boolean;
       readonly alertsEnabled?: boolean;
       readonly quietWhileInUse?: boolean;

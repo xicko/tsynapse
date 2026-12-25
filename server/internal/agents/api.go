@@ -21,7 +21,7 @@ type AgentProvider struct {
 	Directories []string     `json:"directories" nullable:"false" doc:"Where sessions may run on this node"`
 	Missing     []string     `json:"missing,omitempty" nullable:"false" doc:"The folders for agents that cannot be opened now, for example on a disk that is not connected"`
 	Efforts     []string     `json:"efforts,omitempty" nullable:"false" doc:"How hard the agent can think with its usual model, the least first"`
-	Offers      []string     `json:"offers,omitempty" nullable:"false" doc:"What the computer can do for a running session: settings, room, commands, files and queue. Missing for an older one"`
+	Offers      []string     `json:"offers,omitempty" nullable:"false" doc:"What the computer can do for a running session: settings, room, commands, files and queue, and auto for a new one. Missing for an older one"`
 	Limits      []AgentLimit `json:"limits,omitempty" nullable:"false" doc:"How much of the subscription is used, as far as the agent told it since its computer started"`
 	Plans       bool         `json:"plans,omitempty" doc:"True when a session can start with a plan there"`
 }
@@ -52,8 +52,8 @@ type AgentSession struct {
 	Prompt         string     `json:"prompt"`
 	Model          string     `json:"model,omitempty"`
 	Effort         string     `json:"effort,omitempty" doc:"How hard the agent thinks. Missing while the agent decides it"`
-	ApprovalPolicy string     `json:"approvalPolicy" enum:"ask,read_only,edit"`
-	BegunPolicy    string     `json:"begunPolicy,omitempty" enum:"ask,read_only,edit" doc:"The approval policy that the session started with"`
+	ApprovalPolicy string     `json:"approvalPolicy" enum:"ask,read_only,edit,auto" doc:"With auto the program of the agent decides with a check of its own, and asks or stops what it does not want to decide"`
+	BegunPolicy    string     `json:"begunPolicy,omitempty" enum:"ask,read_only,edit,auto" doc:"The approval policy that the session started with"`
 	Room           *AgentRoom `json:"room,omitempty" doc:"How full the conversation is. Missing until the agent told it"`
 	State          string     `json:"state" enum:"starting,working,waiting,idle,stopped,failed" doc:"working also between two turns, while the next message of the queue goes out by itself"`
 	Failure        string     `json:"failure,omitempty" doc:"Why the session failed, or why it never started"`
@@ -76,6 +76,8 @@ type AgentSession struct {
 
 	RunningModel  string `json:"runningModel,omitempty" doc:"The model that answers, as the agent named it last. It can change in the middle of a session. Missing until the agent named one, and after another model was chosen"`
 	RunningEffort string `json:"runningEffort,omitempty" doc:"How hard that model thinks, none for a model without such a setting. Missing while the agent did not tell it"`
+	RunningPolicy string `json:"runningPolicy,omitempty" enum:"ask,read_only,edit" doc:"What holds instead, when the approval policy is auto and the program has no such mode. Missing while the approval policy holds"`
+	WithoutAuto   string `json:"withoutAuto,omitempty" enum:"model,program,refused,computer" doc:"Why auto does not hold: the model has no such mode, the program or the node is too old for it, or the program refuses it, for example because of the account"`
 
 	Attachments []AgentAttachment `json:"attachments,omitempty" nullable:"false" doc:"What went with the prompt"`
 	Planning    bool              `json:"planning,omitempty" doc:"True until a plan of the agent is approved, for a session that started with one. Until then the agent changes nothing"`
@@ -102,7 +104,7 @@ type StartAgentsInput struct {
 	Body           struct {
 		Prompt         string        `json:"prompt" maxLength:"100000" doc:"Empty only together with attachments"`
 		Title          string        `json:"title,omitempty" maxLength:"200"`
-		ApprovalPolicy string        `json:"approvalPolicy,omitempty" enum:"ask,read_only,edit" default:"ask"`
+		ApprovalPolicy string        `json:"approvalPolicy,omitempty" enum:"ask,read_only,edit,auto" doc:"Without it each session gets what the settings say for its node or its agent, and ask if they say nothing"`
 		Targets        []AgentTarget `json:"targets" minItems:"1" maxItems:"20" doc:"One session starts for each target"`
 
 		Attachments []string `json:"attachments,omitempty" nullable:"false" maxItems:"20" uniqueItems:"true" doc:"The ids of the uploaded pictures and files that go with the prompt"`

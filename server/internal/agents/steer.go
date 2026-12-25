@@ -58,11 +58,12 @@ type order struct {
 }
 
 func (s *Service) start(ctx context.Context, order order) ([]store.AgentSession, error) {
-	if order.planFirst && order.policy == readOnlyPolicy {
+	policies := s.policiesFor(ctx, order)
+	if order.planFirst && slices.Contains(policies, readOnlyPolicy) {
 		return nil, errNothingToPlan
 	}
 	ctx = context.WithoutCancel(ctx)
-	sessions, err := s.create(ctx, order)
+	sessions, err := s.create(ctx, order, policies)
 	if errors.Is(err, errRepeated) {
 		return s.repeated(ctx, order)
 	}
@@ -80,7 +81,7 @@ func (s *Service) start(ctx context.Context, order order) ([]store.AgentSession,
 	return sessions, group.Wait()
 }
 
-func (s *Service) create(ctx context.Context, order order) ([]store.AgentSession, error) {
+func (s *Service) create(ctx context.Context, order order, policies []string) ([]store.AgentSession, error) {
 	ctx, cancel := context.WithTimeout(ctx, finishTimeout)
 	defer cancel()
 	var groupID *uuid.UUID
@@ -117,7 +118,7 @@ func (s *Service) create(ctx context.Context, order order) ([]store.AgentSession
 				Prompt:         order.prompt,
 				Model:          storable(target.Model),
 				Effort:         target.Effort,
-				ApprovalPolicy: order.policy,
+				ApprovalPolicy: policies[position],
 				CreatedBy:      order.caller.DeviceID,
 				Now:            s.now(),
 				RequestKey:     requestKey,
@@ -155,7 +156,7 @@ func (s *Service) repeated(ctx context.Context, order order) ([]store.AgentSessi
 	}
 	same := slices.EqualFunc(sessions, order.targets, func(session store.AgentSession, target AgentTarget) bool {
 		return session.Prompt == order.prompt && slices.Equal(session.Attachments, order.attachments) &&
-			session.BegunPolicy == order.policy && (session.Plan != "") == order.planFirst && session.NodeID == storable(target.NodeID) &&
+			(order.policy == "" || session.BegunPolicy == order.policy) && (session.Plan != "") == order.planFirst && session.NodeID == storable(target.NodeID) &&
 			session.Provider == storable(target.Provider) && session.Directory == storable(target.Directory) && session.BegunModel == storable(target.Model) &&
 			session.BegunEffort == target.Effort && session.WorktreeFrom == storable(target.WorktreeFrom)
 	})
@@ -211,13 +212,12 @@ func (s *Service) failStart(ctx context.Context, session store.AgentSession, pro
 }
 
 func (s *Service) launch(ctx context.Context, session store.AgentSession, asked request) (store.AgentSession, error) {
-	var started nodelink.AgentStarted
 	asked.planning, asked.worktree = session.Plan == planWanted, worktreeFor(session)
 	timeout := startTimeout
 	if asked.worktree != nil {
 		timeout += makingTimeout
 	}
-	err := s.callCarrying(ctx, timeout, session.NodeID, nodelink.MethodAgentStart, asked, nodelink.AgentStart{
+	started, isOlder, err := s.startOn(ctx, timeout, session, asked, nodelink.AgentStart{
 		SessionID:      session.ID.String(),
 		Run:            session.Run,
 		Provider:       session.Provider,
@@ -235,7 +235,7 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 		Asks:           true,
 		Plans:          asked.planning,
 		Worktree:       asked.worktree,
-	}, &started)
+	})
 	if err != nil {
 		if mayHaveStarted(err) {
 			s.stopRun(ctx, session)
@@ -248,6 +248,9 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 			made.worksIn(started.Worktree)
 			if asked.because != "" {
 				made.add(store.CreateAgentEventsParams{Kind: kindState, Body: stateStarting, Detail: asked.because, At: made.now})
+			}
+			if isOlder {
+				made.actsAs(askPolicy, computerHasNoAuto, made.now)
 			}
 		}
 		return nil

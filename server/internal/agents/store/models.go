@@ -126,4 +126,6 @@ type AgentSession struct {
 	Archived          bool
 	Tasks             []byte
 	SeenThrough       int64
+	RunningPolicy     string
+	WithoutAuto       string
 }

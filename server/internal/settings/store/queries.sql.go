@@ -7,34 +7,26 @@ package store
 
 import (
 	"context"
-	"time"
 )
 
 const getSettings = `-- name: GetSettings :one
-SELECT alerts_enabled, wake_enabled, agent_answer_minutes, quiet_while_in_use, agent_history_days, agents_go_on, updated_at FROM settings
+SELECT id, alerts_enabled, wake_enabled, updated_at, agent_answer_minutes, quiet_while_in_use, agent_history_days, agents_go_on, agent_policies, agent_policy_exceptions FROM settings
 `
 
-type GetSettingsRow struct {
-	AlertsEnabled      bool
-	WakeEnabled        bool
-	AgentAnswerMinutes int32
-	QuietWhileInUse    bool
-	AgentHistoryDays   int32
-	AgentsGoOn         bool
-	UpdatedAt          time.Time
-}
-
-func (q *Queries) GetSettings(ctx context.Context) (GetSettingsRow, error) {
+func (q *Queries) GetSettings(ctx context.Context) (Setting, error) {
 	row := q.db.QueryRow(ctx, getSettings)
-	var i GetSettingsRow
+	var i Setting
 	err := row.Scan(
+		&i.ID,
 		&i.AlertsEnabled,
 		&i.WakeEnabled,
+		&i.UpdatedAt,
 		&i.AgentAnswerMinutes,
 		&i.QuietWhileInUse,
 		&i.AgentHistoryDays,
 		&i.AgentsGoOn,
-		&i.UpdatedAt,
+		&i.AgentPolicies,
+		&i.AgentPolicyExceptions,
 	)
 	return i, err
 }
@@ -47,30 +39,24 @@ SET alerts_enabled = coalesce($1, alerts_enabled),
     quiet_while_in_use = coalesce($4, quiet_while_in_use),
     agent_history_days = coalesce($5, agent_history_days),
     agents_go_on = coalesce($6, agents_go_on),
+    agent_policies = jsonb_strip_nulls(agent_policies || coalesce($7::jsonb, '{}')),
+    agent_policy_exceptions = jsonb_strip_nulls(agent_policy_exceptions || coalesce($8::jsonb, '{}')),
     updated_at = now()
-RETURNING alerts_enabled, wake_enabled, agent_answer_minutes, quiet_while_in_use, agent_history_days, agents_go_on, updated_at
+RETURNING id, alerts_enabled, wake_enabled, updated_at, agent_answer_minutes, quiet_while_in_use, agent_history_days, agents_go_on, agent_policies, agent_policy_exceptions
 `
 
 type UpdateSettingsParams struct {
-	AlertsEnabled      *bool
-	WakeEnabled        *bool
-	AgentAnswerMinutes *int32
-	QuietWhileInUse    *bool
-	AgentHistoryDays   *int32
-	AgentsGoOn         *bool
+	AlertsEnabled         *bool
+	WakeEnabled           *bool
+	AgentAnswerMinutes    *int32
+	QuietWhileInUse       *bool
+	AgentHistoryDays      *int32
+	AgentsGoOn            *bool
+	AgentPolicies         []byte
+	AgentPolicyExceptions []byte
 }
 
-type UpdateSettingsRow struct {
-	AlertsEnabled      bool
-	WakeEnabled        bool
-	AgentAnswerMinutes int32
-	QuietWhileInUse    bool
-	AgentHistoryDays   int32
-	AgentsGoOn         bool
-	UpdatedAt          time.Time
-}
-
-func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) (UpdateSettingsRow, error) {
+func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) (Setting, error) {
 	row := q.db.QueryRow(ctx, updateSettings,
 		arg.AlertsEnabled,
 		arg.WakeEnabled,
@@ -78,16 +64,21 @@ func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) 
 		arg.QuietWhileInUse,
 		arg.AgentHistoryDays,
 		arg.AgentsGoOn,
+		arg.AgentPolicies,
+		arg.AgentPolicyExceptions,
 	)
-	var i UpdateSettingsRow
+	var i Setting
 	err := row.Scan(
+		&i.ID,
 		&i.AlertsEnabled,
 		&i.WakeEnabled,
+		&i.UpdatedAt,
 		&i.AgentAnswerMinutes,
 		&i.QuietWhileInUse,
 		&i.AgentHistoryDays,
 		&i.AgentsGoOn,
-		&i.UpdatedAt,
+		&i.AgentPolicies,
+		&i.AgentPolicyExceptions,
 	)
 	return i, err
 }

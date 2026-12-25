@@ -106,11 +106,12 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 		c.countBackground(event)
 		c.takeRoom(event.Room)
 		c.takeRunning(event.Running)
+		c.takeActing(event.Acting, c.moment(event.At))
 		if err := c.takeTasks(event.Tasks); err != nil {
 			return err
 		}
 		if told, isKnown := toldSettings(event.Settings); isKnown {
-			c.adjustThrough(event.Number, told)
+			c.adjustThrough(event.Number, c.meantBy(told))
 		}
 		if event.State == "" && event.Detail != "" && event.Background == nil {
 			c.add(store.CreateAgentEventsParams{

@@ -53,7 +53,7 @@ func TestOneRequestStartsTheSamePromptOnManyComputers(t *testing.T) {
 	if len(listed.Items) != 3 {
 		t.Fatalf("listed %d failed sessions of the group", len(listed.Items))
 	}
-	if started := b.node.started; len(started) != 4 || started[0].Prompt != "fix the private bug" || started[0].ApprovalPolicy != defaultPolicy {
+	if started := b.node.started; len(started) != 4 || started[0].Prompt != "fix the private bug" || started[0].ApprovalPolicy != askPolicy {
 		t.Fatalf("the computers were told %+v", started)
 	}
 	stops := b.node.stops()

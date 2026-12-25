@@ -31,7 +31,7 @@ var (
 
 	errStillPlans = huma.Error409Conflict("The agent changes nothing until you approve its plan. It can only become read-only after that.")
 
-	policyWords = map[string]string{"ask": "asks first", "edit": "changes files on its own", "read_only": "only reads"}
+	policyWords = map[string]string{"ask": "asks first", "edit": "changes files on its own", "read_only": "only reads", "auto": "runs on its own, with the safety check of the agent"}
 )
 
 type AgentRoom struct {
@@ -44,7 +44,7 @@ type ChangeAgentSettingsInput struct {
 	Body struct {
 		Model          string `json:"model,omitempty" minLength:"1" maxLength:"100"`
 		Effort         string `json:"effort,omitempty" pattern:"^[a-z][a-z0-9_-]{0,39}$" doc:"One of the efforts that the agent offers"`
-		ApprovalPolicy string `json:"approvalPolicy,omitempty" enum:"ask,read_only,edit"`
+		ApprovalPolicy string `json:"approvalPolicy,omitempty" enum:"ask,read_only,edit,auto"`
 	}
 }
 
@@ -119,10 +119,7 @@ func (s *Service) adjust(ctx context.Context, sessionID uuid.UUID, wanted settin
 		return store.AgentSession{}, errStillPlans
 	}
 	ctx = context.WithoutCancel(ctx)
-	var adjusted nodelink.AgentAdjusted
-	err = s.call(ctx, sendTimeout, session.NodeID, nodelink.MethodAgentAdjust, nodelink.AgentAdjust{
-		SessionID: sessionID.String(), Run: session.Run, Model: changed.model, Effort: changed.effort, ApprovalPolicy: changed.policy,
-	}, &adjusted)
+	adjusted, err := s.adjustOn(ctx, session, changed)
 	switch {
 	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
 		return store.AgentSession{}, errCannotAdjust

@@ -22,6 +22,9 @@ type Settings struct {
 	AgentHistoryDays   int32     `json:"agentHistoryDays" required:"false" doc:"How long the output of an agent session is kept after its last change, 0 for ever"`
 	AgentsGoOn         bool      `json:"agentsGoOn" required:"false" doc:"An agent that was interrupted by a restart of its computer, or that waits for a usage limit, goes on by itself"`
 	UpdatedAt          time.Time `json:"updatedAt"`
+
+	AgentPolicies         map[string]AgentPolicy `json:"agentPolicies" required:"false" doc:"The approval policy of a new agent session for which nobody chose one, by the name of the agent. An agent that is missing asks"`
+	AgentPolicyExceptions map[string]AgentPolicy `json:"agentPolicyExceptions" required:"false" doc:"The same for all agents of a single computer, by the id of its node. It goes before agentPolicies"`
 }
 
 type UpdateSettingsInput struct {
@@ -32,6 +35,9 @@ type UpdateSettingsInput struct {
 		QuietWhileInUse    *bool  `json:"quietWhileInUse,omitempty"`
 		AgentHistoryDays   *int32 `json:"agentHistoryDays,omitempty" minimum:"0" maximum:"3650"`
 		AgentsGoOn         *bool  `json:"agentsGoOn,omitempty"`
+
+		AgentPolicies         map[string]WantedPolicy `json:"agentPolicies,omitempty" maxProperties:"20" doc:"Changes only the agents that it names. default takes the choice back"`
+		AgentPolicyExceptions map[string]WantedPolicy `json:"agentPolicyExceptions,omitempty" maxProperties:"100" doc:"Changes only the nodes that it names. default takes the exception back"`
 	}
 }
 
@@ -45,10 +51,22 @@ func (s *Service) get(ctx context.Context, _ *core.Empty) (*core.Output[Settings
 	if err != nil {
 		return nil, err
 	}
-	return &core.Output[Settings]{Body: Settings(row)}, nil
+	shown, err := toSettings(row)
+	if err != nil {
+		return nil, err
+	}
+	return &core.Output[Settings]{Body: shown}, nil
 }
 
 func (s *Service) update(ctx context.Context, input *UpdateSettingsInput) (*core.Output[Settings], error) {
+	byAgent, err := changeOf(input.Body.AgentPolicies)
+	if err != nil {
+		return nil, err
+	}
+	byNode, err := changeOf(input.Body.AgentPolicyExceptions)
+	if err != nil {
+		return nil, err
+	}
 	updated, err := s.change(ctx, store.UpdateSettingsParams{
 		AlertsEnabled:      input.Body.AlertsEnabled,
 		WakeEnabled:        input.Body.WakeEnabled,
@@ -56,9 +74,13 @@ func (s *Service) update(ctx context.Context, input *UpdateSettingsInput) (*core
 		QuietWhileInUse:    input.Body.QuietWhileInUse,
 		AgentHistoryDays:   input.Body.AgentHistoryDays,
 		AgentsGoOn:         input.Body.AgentsGoOn,
+
+		AgentPolicies:         byAgent,
+		AgentPolicyExceptions: byNode,
 	})
 	if err != nil {
 		return nil, err
 	}
+	s.recordPolicies(ctx, input.Body.AgentPolicies, input.Body.AgentPolicyExceptions)
 	return &core.Output[Settings]{Body: updated}, nil
 }

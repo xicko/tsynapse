@@ -3,3 +3,20 @@
 //   sqlc v1.31.1
 
 package store
+
+import (
+	"time"
+)
+
+type Setting struct {
+	ID                    bool
+	AlertsEnabled         bool
+	WakeEnabled           bool
+	UpdatedAt             time.Time
+	AgentAnswerMinutes    int32
+	QuietWhileInUse       bool
+	AgentHistoryDays      int32
+	AgentsGoOn            bool
+	AgentPolicies         []byte
+	AgentPolicyExceptions []byte
+}

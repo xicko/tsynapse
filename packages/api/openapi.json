@@ -886,7 +886,7 @@
             "type": "string"
           },
           "offers": {
-            "description": "What the computer can do for a running session: settings, room, commands, files and queue. Missing for an older one",
+            "description": "What the computer can do for a running session: settings, room, commands, files and queue, and auto for a new one. Missing for an older one",
             "items": {
               "type": "string"
             },
@@ -1019,10 +1019,12 @@
         "additionalProperties": false,
         "properties": {
           "approvalPolicy": {
+            "description": "With auto the program of the agent decides with a check of its own, and asks or stops what it does not want to decide",
             "enum": [
               "ask",
               "read_only",
-              "edit"
+              "edit",
+              "auto"
             ],
             "type": "string"
           },
@@ -1047,7 +1049,8 @@
             "enum": [
               "ask",
               "read_only",
-              "edit"
+              "edit",
+              "auto"
             ],
             "type": "string"
           },
@@ -1150,6 +1153,15 @@
             "description": "The model that answers, as the agent named it last. It can change in the middle of a session. Missing until the agent named one, and after another model was chosen",
             "type": "string"
           },
+          "runningPolicy": {
+            "description": "What holds instead, when the approval policy is auto and the program has no such mode. Missing while the approval policy holds",
+            "enum": [
+              "ask",
+              "read_only",
+              "edit"
+            ],
+            "type": "string"
+          },
           "seenThrough": {
             "description": "The newest event that a device of the owner showed, 0 before the first one. What comes after it is new on every device",
             "format": "int64",
@@ -1180,6 +1192,16 @@
           },
           "updatedAt": {
             "format": "date-time",
+            "type": "string"
+          },
+          "withoutAuto": {
+            "description": "Why auto does not hold: the model has no such mode, the program or the node is too old for it, or the program refuses it, for example because of the account",
+            "enum": [
+              "model",
+              "program",
+              "refused",
+              "computer"
+            ],
             "type": "string"
           },
           "worktree": {
@@ -1726,7 +1748,8 @@
             "enum": [
               "ask",
               "read_only",
-              "edit"
+              "edit",
+              "auto"
             ],
             "type": "string"
           },
@@ -5099,6 +5122,32 @@
             "format": "int32",
             "type": "integer"
           },
+          "agentPolicies": {
+            "additionalProperties": {
+              "enum": [
+                "ask",
+                "read_only",
+                "edit",
+                "auto"
+              ],
+              "type": "string"
+            },
+            "description": "The approval policy of a new agent session for which nobody chose one, by the name of the agent. An agent that is missing asks",
+            "type": "object"
+          },
+          "agentPolicyExceptions": {
+            "additionalProperties": {
+              "enum": [
+                "ask",
+                "read_only",
+                "edit",
+                "auto"
+              ],
+              "type": "string"
+            },
+            "description": "The same for all agents of a single computer, by the id of its node. It goes before agentPolicies",
+            "type": "object"
+          },
           "agentsGoOn": {
             "description": "An agent that was interrupted by a restart of its computer, or that waits for a usage limit, goes on by itself",
             "type": "boolean"
@@ -5171,11 +5220,12 @@
         "additionalProperties": false,
         "properties": {
           "approvalPolicy": {
-            "default": "ask",
+            "description": "Without it each session gets what the settings say for its node or its agent, and ask if they say nothing",
             "enum": [
               "ask",
               "read_only",
-              "edit"
+              "edit",
+              "auto"
             ],
             "type": "string"
           },
@@ -5660,6 +5710,36 @@
             "maximum": 3650,
             "minimum": 0,
             "type": "integer"
+          },
+          "agentPolicies": {
+            "additionalProperties": {
+              "enum": [
+                "ask",
+                "read_only",
+                "edit",
+                "auto",
+                "default"
+              ],
+              "type": "string"
+            },
+            "description": "Changes only the agents that it names. default takes the choice back",
+            "maxProperties": 20,
+            "type": "object"
+          },
+          "agentPolicyExceptions": {
+            "additionalProperties": {
+              "enum": [
+                "ask",
+                "read_only",
+                "edit",
+                "auto",
+                "default"
+              ],
+              "type": "string"
+            },
+            "description": "Changes only the nodes that it names. default takes the exception back",
+            "maxProperties": 100,
+            "type": "object"
           },
           "agentsGoOn": {
             "type": "boolean"

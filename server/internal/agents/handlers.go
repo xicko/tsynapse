@@ -1,7 +1,6 @@
 package agents
 
 import (
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -17,8 +16,7 @@ import (
 )
 
 const (
-	defaultPolicy = "ask"
-	orderUpdated  = "updated"
+	orderUpdated = "updated"
 )
 
 func (s *Service) listSessions(ctx context.Context, input *ListInput) (*core.Output[core.Page[AgentSession]], error) {
@@ -71,7 +69,7 @@ func (s *Service) startSessions(ctx context.Context, input *StartAgentsInput) (*
 		caller:  caller,
 		prompt:  prompt,
 		title:   input.Body.Title,
-		policy:  cmp.Or(input.Body.ApprovalPolicy, defaultPolicy),
+		policy:  input.Body.ApprovalPolicy,
 		targets: input.Body.Targets,
 		key:     input.IdempotencyKey,
 
@@ -380,6 +378,7 @@ func toSession(row store.AgentSession) AgentSession {
 	if row.Continues == continuesLimit {
 		session.ContinuesAt = row.ContinueAt
 	}
+	session.actsAs(row)
 	if row.GroupID != nil {
 		session.GroupID = row.GroupID.String()
 	}

@@ -3,6 +3,7 @@ package settings
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -13,10 +14,12 @@ import (
 type Service struct {
 	queries *store.Queries
 	events  events.Publisher
+	audit   core.Audit
+	logger  *slog.Logger
 }
 
 func New(dependencies core.Dependencies) *Service {
-	return &Service{queries: store.New(dependencies.Database), events: dependencies.Events}
+	return &Service{queries: store.New(dependencies.Database), events: dependencies.Events, audit: dependencies.Audit, logger: dependencies.Logger}
 }
 
 func (s *Service) Run(context.Context) error {
@@ -28,6 +31,10 @@ func (s *Service) Current(ctx context.Context) (core.SettingsValues, error) {
 	if err != nil {
 		return core.SettingsValues{}, fmt.Errorf("read settings: %w", err)
 	}
+	byAgent, byNode, err := readPolicies(row)
+	if err != nil {
+		return core.SettingsValues{}, err
+	}
 	return core.SettingsValues{
 		AlertsEnabled:   row.AlertsEnabled,
 		WakeEnabled:     row.WakeEnabled,
@@ -35,6 +42,28 @@ func (s *Service) Current(ctx context.Context) (core.SettingsValues, error) {
 		QuietWhileInUse: row.QuietWhileInUse,
 		AgentHistory:    time.Duration(row.AgentHistoryDays) * 24 * time.Hour,
 		AgentsGoOn:      row.AgentsGoOn,
+
+		AgentPolicies:         plainPolicies(byAgent),
+		AgentPolicyExceptions: plainPolicies(byNode),
+	}, nil
+}
+
+func toSettings(row store.Setting) (Settings, error) {
+	byAgent, byNode, err := readPolicies(row)
+	if err != nil {
+		return Settings{}, err
+	}
+	return Settings{
+		AlertsEnabled:      row.AlertsEnabled,
+		WakeEnabled:        row.WakeEnabled,
+		AgentAnswerMinutes: row.AgentAnswerMinutes,
+		QuietWhileInUse:    row.QuietWhileInUse,
+		AgentHistoryDays:   row.AgentHistoryDays,
+		AgentsGoOn:         row.AgentsGoOn,
+		UpdatedAt:          row.UpdatedAt,
+
+		AgentPolicies:         byAgent,
+		AgentPolicyExceptions: byNode,
 	}, nil
 }
 
@@ -44,5 +73,5 @@ func (s *Service) change(ctx context.Context, wanted store.UpdateSettingsParams)
 		return Settings{}, fmt.Errorf("update settings: %w", err)
 	}
 	s.events.Publish(events.SettingsUpdated, nil)
-	return Settings(row), nil
+	return toSettings(row)
 }

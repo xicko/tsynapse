@@ -103,6 +103,8 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		Model:             c.session.Model,
 		Effort:            c.session.Effort,
 		ApprovalPolicy:    c.session.ApprovalPolicy,
+		RunningPolicy:     c.session.RunningPolicy,
+		WithoutAuto:       c.session.WithoutAuto,
 		SettingsEvent:     c.session.SettingsEvent,
 		RoomUsed:          c.session.RoomUsed,
 		RoomSize:          c.session.RoomSize,
