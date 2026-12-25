@@ -13,7 +13,8 @@ jest.mock<object>('react-native-reanimated', () => {
 });
 const isCalm = jest.mocked(useReducedMotion);
 
-type Playing = { readonly animationPlayState?: string } | undefined;
+type Playing =
+  { readonly animationPlayState?: string; readonly animationDelay?: number } | undefined;
 type Moving = {
   readonly style?: unknown;
   readonly animatedProps?: { readonly strokeDashoffset?: number };
@@ -21,10 +22,11 @@ type Moving = {
 };
 
 const parts = () => screen.UNSAFE_root.findAll(() => true).map(({ props }) => props as Moving);
-const playing = () =>
+const turns = () =>
   parts()
     .flatMap(({ style }) => (style ?? {}) as Playing | Playing[])
-    .find((style) => style?.animationPlayState)?.animationPlayState;
+    .filter((style) => style?.animationPlayState);
+const playing = () => turns()[0]?.animationPlayState;
 const drawnMark = () => parts().find(({ d }) => d !== undefined)?.d;
 const offset = () =>
   parts().find(({ animatedProps }) => animatedProps?.strokeDashoffset !== undefined)?.animatedProps
@@ -97,4 +99,23 @@ test('nothing turns while nobody looks', () => {
   expect(playing()).toBe('running');
   rerender(inTheme(at(true)));
   expect(playing()).toBe('paused');
+});
+
+test('rings that begin at different times turn in step', () => {
+  const rings = (count: number) => (
+    <>
+      {Array.from({ length: count }, (_, index) => (
+        <StateRing key={index} state="working" />
+      ))}
+    </>
+  );
+  const { rerender } = renderThemed(rings(1));
+  const began = Date.now();
+  pass(400);
+  const passed = Date.now() - began;
+  rerender(inTheme(rings(2)));
+  const delays = [...new Set(turns().map((style) => style?.animationDelay ?? 0))];
+  expect(delays).toHaveLength(2);
+  const [first = 0, second = 0] = delays;
+  expect(Math.abs((first - second - passed) % 950)).toBe(0);
 });

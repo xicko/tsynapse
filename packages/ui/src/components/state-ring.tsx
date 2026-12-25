@@ -42,6 +42,16 @@ const colors = {
   stopped: 'textMuted',
 } as const satisfies Record<RingState, string>;
 
+function delayToTheClock(): number {
+  return -(Date.now() % oneTurn);
+}
+
+function useTurnDelay(turns: boolean): number {
+  const [turn, setTurn] = useState(() => ({ turns, delay: delayToTheClock() }));
+  if (turn.turns !== turns) setTurn({ turns, delay: delayToTheClock() });
+  return turn.delay;
+}
+
 type Tone = 'warningText' | 'textMuted';
 
 type LookProps = { readonly size: number; readonly color: string };
@@ -70,6 +80,7 @@ function LivingRing({ size, color, state, turns, rests, isCool, isCalm }: Living
   const part = useRef<ComponentRef<typeof View>>(null);
   const isInView = useInView(part, turns && !rests);
   const isAwake = useAwake();
+  const turnDelay = useTurnDelay(turns);
   const mark = markOf(state);
   const [lastMark, setLastMark] = useState<MarkName>(mark ?? 'done');
   if (mark && mark !== lastMark) setLastMark(mark);
@@ -86,6 +97,7 @@ function LivingRing({ size, color, state, turns, rests, isCool, isCalm }: Living
             ? {
                 animationName: turning,
                 animationDuration: oneTurn,
+                animationDelay: turnDelay,
                 animationIterationCount: 'infinite',
                 animationTimingFunction: 'linear',
                 animationPlayState: isInView && isAwake && !rests ? 'running' : 'paused',
