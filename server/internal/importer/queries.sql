@@ -113,7 +113,7 @@ RETURNING outcome;
 WITH stored AS (
     INSERT INTO jobs (id, name, kind, schedule, time_zone, parameters, enabled, created_at)
     VALUES (@id, @name, @job_kind, @schedule, @time_zone, @parameters, false, @created_at)
-    ON CONFLICT (name) DO NOTHING
+    ON CONFLICT (name) WHERE kind <> 'agent_prompt' DO NOTHING
     RETURNING id
 )
 INSERT INTO tsync_imports (kind, source_id, target_id, outcome)

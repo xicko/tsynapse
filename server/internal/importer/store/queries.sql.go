@@ -198,7 +198,7 @@ const importJob = `-- name: ImportJob :execrows
 WITH stored AS (
     INSERT INTO jobs (id, name, kind, schedule, time_zone, parameters, enabled, created_at)
     VALUES ($3, $4, $5, $6, $7, $8, false, $9)
-    ON CONFLICT (name) DO NOTHING
+    ON CONFLICT (name) WHERE kind <> 'agent_prompt' DO NOTHING
     RETURNING id
 )
 INSERT INTO tsync_imports (kind, source_id, target_id, outcome)
