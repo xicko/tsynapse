@@ -21,31 +21,55 @@ function Select-Program {
   throw "tsynapse: this hub has no tsyn for Windows on $processor"
 }
 
-function Save-Program {
-  param([string] $Name, [string] $Path)
+function Select-App {
+  $processor = Get-Processor
+  foreach ($line in $apps.Trim() -split "\r?\n") {
+    $name, $target, $checksum = $line -split ' '
+    if ($target -eq $processor) { return @{ Name = $name; Checksum = $checksum } }
+  }
+}
+
+function Save-File {
+  param([string] $Address, [string] $Path)
   $web = New-Object Net.WebClient
   $web.Proxy = $null
-  $web.DownloadFile("$hub_url/api/v1/programs/$Name", $Path)
+  $web.DownloadFile("$hub_url/$Address", $Path)
+}
+
+function Save-Checked {
+  param([hashtable] $Chosen, [string] $Path)
+  Save-File -Address "api/v1/programs/$($Chosen.Name)" -Path $Path
+  $checksum = (Get-FileHash -Algorithm SHA256 -Path $Path).Hash
+  if ($checksum -ne $Chosen.Checksum) {
+    throw 'tsynapse: the download is damaged, run the command again'
+  }
 }
 
 function Install-Node {
-  param([string[]] $Options)
+  param([string] $Folder, [string[]] $Options)
   $chosen = Select-Program
-  $folder = Join-Path ([IO.Path]::GetTempPath()) ('tsynapse-' + [guid]::NewGuid())
-  New-Item -ItemType Directory -Path $folder | Out-Null
-  try {
-    $program = Join-Path $folder 'tsyn.exe'
-    Write-Host "tsynapse: downloading $($chosen.Name) $version"
-    Save-Program -Name $chosen.Name -Path $program
-    $checksum = (Get-FileHash -Algorithm SHA256 -Path $program).Hash
-    if ($checksum -ne $chosen.Checksum) {
-      throw 'tsynapse: the download is damaged, run the command again'
-    }
-    & $program install "--hub=$hub_url" "--hub-device=$hub_device" "--release-key=$release_key" @Options
-    if ($LASTEXITCODE -ne 0) { throw 'tsynapse: the installation did not finish, see above' }
-  } finally {
-    Remove-Item -Recurse -Force -Path $folder
+  $program = Join-Path $Folder 'tsyn.exe'
+  Write-Host "tsynapse: downloading $($chosen.Name) $version"
+  Save-Checked -Chosen $chosen -Path $program
+  & $program install "--hub=$hub_url" "--hub-device=$hub_device" "--release-key=$release_key" @Options
+  if ($LASTEXITCODE -ne 0) { throw 'tsynapse: the installation did not finish, see above' }
+}
+
+function Install-App {
+  param([string] $Folder, [hashtable] $Chosen)
+  $app = Join-Path $env:LOCALAPPDATA 'tsynapse\tsynapse.exe'
+  if (Test-Path $app) {
+    Write-Host 'tsynapse: the app is already on this computer and tells you about updates'
+    return
   }
+  Write-Host 'tsynapse: downloading the app'
+  $setup = Join-Path $Folder 'tsynapse-setup.exe'
+  Save-Checked -Chosen $Chosen -Path $setup
+  $run = Start-Process -FilePath $setup -ArgumentList '/S', '/NS' -Wait -PassThru
+  if ($run.ExitCode -ne 0 -or -not (Test-Path $app)) { throw 'tsynapse: the app was not installed' }
+  $entry = Get-StartMenuEntry
+  if (Test-Path $entry) { Remove-Item -Path $entry }
+  Write-Host 'tsynapse: the app is installed, open tsynapse in the Start menu'
 }
 
 function Find-Edge {
@@ -57,14 +81,15 @@ function Find-Edge {
   throw 'Microsoft Edge is not on this computer'
 }
 
+function Get-StartMenuEntry {
+  Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\tsynapse in Edge.lnk'
+}
+
 function Add-StartMenuEntry {
   $edge = Find-Edge
   $icon = Join-Path $env:LOCALAPPDATA 'Programs\tsynapse\tsynapse.ico'
-  $web = New-Object Net.WebClient
-  $web.Proxy = $null
-  $web.DownloadFile("$hub_url/favicon.ico", $icon)
-  $menu = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'
-  $entry = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path $menu 'tsynapse.lnk'))
+  Save-File -Address 'favicon.ico' -Path $icon
+  $entry = (New-Object -ComObject WScript.Shell).CreateShortcut((Get-StartMenuEntry))
   $entry.TargetPath = $edge
   $entry.Arguments = "--app=$hub_url"
   $entry.IconLocation = $icon
@@ -72,11 +97,31 @@ function Add-StartMenuEntry {
   $entry.Save()
 }
 
+function Add-Window {
+  param([string] $Folder, [bool] $WantsApp)
+  $chosen = Select-App
+  if ($WantsApp -and $chosen) {
+    try {
+      Install-App -Folder $Folder -Chosen $chosen
+      return
+    } catch {
+      Write-Host 'tsynapse: this computer is ready, but the app could not be installed. Run the command again to try once more'
+    }
+  }
+  try {
+    Add-StartMenuEntry
+    Write-Host 'tsynapse: runs in the background. Open "tsynapse in Edge" in the Start menu to use it here'
+  } catch {
+    Write-Host "tsynapse: runs in the background. Open $hub_url in a browser to use it here"
+  }
+}
+
 $options = @($args | ForEach-Object { $_ -join ',' })
-Install-Node -Options $options
+$folder = Join-Path ([IO.Path]::GetTempPath()) ('tsynapse-' + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $folder | Out-Null
 try {
-  Add-StartMenuEntry
-  Write-Host 'tsynapse: runs in the background. Open tsynapse in the Start menu to use it here'
-} catch {
-  Write-Host "tsynapse: runs in the background. Open $hub_url in a browser to use it here"
+  Install-Node -Folder $folder -Options @($options | Where-Object { $_ -ne '--without-app' })
+  Add-Window -Folder $folder -WantsApp ($options -notcontains '--without-app')
+} finally {
+  Remove-Item -Recurse -Force -Path $folder
 }

@@ -141,7 +141,7 @@ func TestTheWindowsScriptPutsTheHubIntoTheStartMenu(t *testing.T) {
 			if err != nil {
 				t.Fatalf("%v: %s", err, output)
 			}
-			entry, missing := os.ReadFile(filepath.Join(menu, "tsynapse.lnk"))
+			entry, missing := os.ReadFile(filepath.Join(menu, "tsynapse in Edge.lnk"))
 			if !hasEdge {
 				if missing == nil || !strings.Contains(output, "Open "+server.URL+" in a browser") {
 					t.Fatalf("made %q and said %s", entry, output)
@@ -150,7 +150,7 @@ func TestTheWindowsScriptPutsTheHubIntoTheStartMenu(t *testing.T) {
 			}
 			picture := filepath.Join(programs, "tsynapse.ico")
 			want := edge + " --app=" + server.URL + " " + picture
-			if missing != nil || strings.TrimSpace(string(entry)) != want || !strings.Contains(output, "in the Start menu") {
+			if missing != nil || strings.TrimSpace(string(entry)) != want || !strings.Contains(output, `"tsynapse in Edge" in the Start menu`) {
 				t.Fatalf("the entry is %q, %v, want %q: %s", entry, missing, want, output)
 			}
 			if content, err := os.ReadFile(picture); err != nil || string(content) != "a picture" {

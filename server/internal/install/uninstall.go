@@ -75,7 +75,7 @@ func (c Computer) startMenuEntry() []string {
 		return nil
 	}
 	return []string{
-		filepath.Join(c.configs, "Microsoft", "Windows", "Start Menu", "Programs", "tsynapse.lnk"),
+		filepath.Join(c.configs, "Microsoft", "Windows", "Start Menu", "Programs", "tsynapse in Edge.lnk"),
 		filepath.Join(c.programs, "tsynapse.ico"),
 	}
 }

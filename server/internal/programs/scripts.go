@@ -22,6 +22,7 @@ type installScript struct {
 	mediaType string
 	assign    string
 	source    string
+	apps      func(manifest) string
 }
 
 var (
@@ -39,6 +40,7 @@ var (
 			mediaType: "text/x-shellscript",
 			assign:    "%s='%s'\n",
 			source:    shellSource,
+			apps:      manifest.macApps,
 		},
 		{
 			operation: "get-windows-install-script",
@@ -47,6 +49,7 @@ var (
 			mediaType: "text/plain",
 			assign:    "$%s = '%s'\n",
 			source:    powerShellSource,
+			apps:      manifest.windowsApps,
 		},
 	}
 
@@ -94,7 +97,7 @@ func (i installScript) fill(address, device string, described manifest) string {
 		{"release_key", described.PublicKey},
 		{"version", described.Version},
 		{"programs", described.lines()},
-		{"apps", described.macApps()},
+		{"apps", i.apps(described)},
 	} {
 		fmt.Fprintf(&values, i.assign, value[0], value[1])
 	}
@@ -115,6 +118,16 @@ func (m manifest) macApps() string {
 	for _, app := range m.Apps {
 		if app.OS == "darwin" && app.Bundle == "app" {
 			fmt.Fprintf(&lines, "%s %s %s %s\n", app.Name, app.Arch, majorOf(app.MinimumSystem), app.SHA256)
+		}
+	}
+	return strings.TrimSuffix(lines.String(), "\n")
+}
+
+func (m manifest) windowsApps() string {
+	var lines strings.Builder
+	for _, app := range m.Apps {
+		if app.OS == "windows" && app.Bundle == "nsis" {
+			fmt.Fprintf(&lines, "%s %s %s\n", app.Name, app.Arch, app.SHA256)
 		}
 	}
 	return strings.TrimSuffix(lines.String(), "\n")

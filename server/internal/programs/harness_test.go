@@ -58,6 +58,9 @@ func contentOf(name string) []byte {
 	if strings.HasSuffix(name, ".app.tar.gz") {
 		return packedApp(name)
 	}
+	if strings.HasSuffix(name, "-setup.exe") {
+		return []byte("#!/bin/sh\nmkdir -p \"$LOCALAPPDATA/tsynapse\"\necho \"$@\" >\"$LOCALAPPDATA/tsynapse/tsynapse.exe\"\n")
+	}
 	return []byte("#!/bin/sh\nPROGRAM_NAME=" + name + "\n" + recorder[len("#!/bin/sh\n"):])
 }
 

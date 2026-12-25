@@ -344,6 +344,83 @@ func TestTwoNodesOnOneComputerAreNoticed(t *testing.T) {
 	wantText(t, laptop.mustInstall(t, ourHub), "leaves the work to this one")
 }
 
+func TestUninstallingRemovesEverything(t *testing.T) {
+	for _, system := range everySystem {
+		t.Run(system, func(t *testing.T) {
+			laptop := newMachine(t, system)
+			laptop.mustInstall(t, ourHub)
+			laptop.download(t, "the second version")
+			laptop.mustInstall(t, ourHub)
+			place := laptop.Place()
+			for _, path := range []string{place.Next(), place.Previous(), place.Part("0123"), laptop.UpdateRecord()} {
+				if err := os.WriteFile(path, nil, 0o600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			kept := filepath.Join(laptop.programs, "another-program")
+			if err := os.WriteFile(kept, nil, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			waiting := filepath.Join(laptop.caches, cacheName)
+			if err := errors.Join(os.MkdirAll(waiting, 0o700), os.WriteFile(filepath.Join(waiting, "notifications.jsonl"), nil, 0o600)); err != nil {
+				t.Fatal(err)
+			}
+			states := filepath.Join(laptop.folder(), filesName)
+			if err := errors.Join(os.MkdirAll(states, 0o700), os.WriteFile(filepath.Join(states, "a.json"), nil, 0o600)); err != nil {
+				t.Fatal(err)
+			}
+			for _, unfinished := range []int{1, 0} {
+				laptop.mustUninstall(t)
+				if laptop.discarded != unfinished {
+					t.Fatalf("%d unfinished files were known when they had to be removed, want %d", laptop.discarded, unfinished)
+				}
+				if files := laptop.files(t); !slices.Equal(files, []string{filepath.Join("programs", "another-program")}) {
+					t.Fatalf("left behind: %q", files)
+				}
+			}
+		})
+	}
+}
+
+func TestUninstallingTakesTheHubOutOfTheStartMenu(t *testing.T) {
+	laptop := newMachine(t, "windows")
+	laptop.mustInstall(t, ourHub)
+	menu := filepath.Join(laptop.configs, "Microsoft", "Windows", "Start Menu", "Programs")
+	made := []string{filepath.Join(menu, "tsynapse in Edge.lnk"), filepath.Join(laptop.programs, "tsynapse.ico")}
+	kept := filepath.Join(menu, "tsynapse.lnk")
+	if err := os.MkdirAll(menu, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range append(made, kept) {
+		if err := os.WriteFile(path, nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	laptop.mustUninstall(t)
+	for _, path := range made {
+		if _, err := os.Stat(path); !os.IsNotExist(err) {
+			t.Errorf("%s is still there: %v", path, err)
+		}
+	}
+	if _, err := os.Stat(kept); err != nil {
+		t.Error(err)
+	}
+}
+
+func TestUninstallingRemovesWhatTheNodeWroteUntilItStopped(t *testing.T) {
+	laptop := newMachine(t, "linux")
+	laptop.mustInstall(t, ourHub)
+	isStopped := false
+	laptop.answers["systemctl --user stop"] = func() (string, error) {
+		isStopped = true
+		return "", os.WriteFile(laptop.Place().Part("0123"), nil, 0o600)
+	}
+	laptop.mustUninstall(t)
+	if files := laptop.files(t); !isStopped || len(files) > 0 {
+		t.Fatalf("stopped: %v, left behind: %q", isStopped, files)
+	}
+}
+
 func TestAComputerThatGotItsNodeBackKeepsItAfterARestart(t *testing.T) {
 	laptop := newMachine(t, "windows")
 	laptop.mustInstall(t, ourHub)
