@@ -12,6 +12,8 @@ import (
 const (
 	Paused    = 0
 	Unlimited = 100
+
+	Agents = "tsynapse-agents"
 )
 
 type seat interface {
@@ -45,8 +47,8 @@ type Place struct {
 	seat     seat
 }
 
-func New(logger *slog.Logger) *Throttle {
-	return with(logger, func() (first, spare way) { return waysOf(logger) })
+func New(name string, logger *slog.Logger) *Throttle {
+	return with(logger, func() (first, spare way) { return waysOf(name, logger) })
 }
 
 func with(logger *slog.Logger, choose func() (first, spare way)) *Throttle {

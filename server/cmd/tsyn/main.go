@@ -40,6 +40,7 @@ Usage:
   tsyn import-tsync   show what can be copied from tsync, or copy it
   tsyn health         ask the hub on this computer if it is ready
   tsyn status         print how the hub on this computer is doing
+  tsyn try-limit      start a load, limit it like an agent and print what it took
   tsyn openapi        print the API description
   tsyn licenses       print the licenses of the programs inside
   tsyn version        print the version

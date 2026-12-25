@@ -24,7 +24,6 @@ import (
 
 const (
 	groupsFolder = "/sys/fs/cgroup"
-	allAgents    = "tsynapse-agents"
 	weightOfAll  = 10
 
 	weightOfProject = 100

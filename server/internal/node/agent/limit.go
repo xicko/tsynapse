@@ -49,7 +49,7 @@ func newLimitKeeper(isOn bool, logger *slog.Logger) *limitKeeper {
 	working, stop := context.WithCancel(context.Background())
 	return &limitKeeper{
 		isOn:     isOn,
-		throttle: throttle.New(logger),
+		throttle: throttle.New(throttle.Agents, logger),
 		idleTime: idle.Time,
 		logger:   logger,
 		pause:    func(bool) {},

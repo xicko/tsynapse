@@ -18,6 +18,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/files"
 	"github.com/xicko/tsynapse/server/internal/node/find"
 	"github.com/xicko/tsynapse/server/internal/node/terminal"
+	"github.com/xicko/tsynapse/server/internal/node/throttle/trial"
 	"github.com/xicko/tsynapse/server/internal/node/tmux"
 )
 
@@ -37,8 +38,10 @@ var commands = map[string]command{
 	"status":       runStatus,
 	"find-hub":     runFindHub,
 	"send":         runSend,
+	"try-limit":    runTryLimit,
 
 	tmux.LauncherCommand: becomeShell,
+	trial.LoadCommand:    runTryLimitLoad,
 }
 
 var errStrayArgument = errors.New("does not belong here, see --help")

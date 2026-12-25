@@ -56,7 +56,7 @@ type jobSeat struct {
 	suspended map[int]struct{}
 }
 
-func waysOf(logger *slog.Logger) (first, spare way) {
+func waysOf(_ string, logger *slog.Logger) (first, spare way) {
 	all, err := openJob()
 	if err != nil {
 		logger.Warn("agents cannot be limited on this computer", "error", err)
@@ -65,7 +65,7 @@ func waysOf(logger *slog.Logger) (first, spare way) {
 	return &jobWay{logger: logger, all: all, caps: newCaps(logger)}, nil
 }
 
-func InTurns(logger *slog.Logger) *Throttle { return New(logger) }
+func InTurns(logger *slog.Logger) *Throttle { return New(Agents, logger) }
 
 func openJob() (windows.Handle, error) {
 	job, err := windows.CreateJobObject(nil, nil)
