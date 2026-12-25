@@ -12,6 +12,10 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
+func worksAfter(event string) string {
+	return "while [ ! -e '" + event + "' ]; do sleep 0.01; done\n" + works
+}
+
 func (l *laptop) hear(t *testing.T, version string) {
 	t.Helper()
 	l.Linked(nodelink.HubRelease{Version: version})
@@ -114,7 +118,7 @@ func TestTimeWithoutANetworkIsNoFailure(t *testing.T) {
 	t.Parallel()
 	laptop := newLaptop(t)
 	network := filepath.Join(t.TempDir(), "network")
-	second := laptop.release(t, newRelease, oldTime+1, "while [ ! -e '"+network+"' ]; do sleep 0.01; done\n"+works)
+	second := laptop.release(t, newRelease, oldTime+1, worksAfter(network))
 	laptop.hear(t, newRelease)
 	laptop.pace.Trial.Patience = laptop.pace.Trial.Probe
 	laptop.hub.setAway(true)
@@ -181,9 +185,9 @@ func TestAComputerThatIsSwitchedOffInTheMiddleTriesAgain(t *testing.T) {
 func TestAnInstallationByHandWins(t *testing.T) {
 	t.Parallel()
 	laptop := newLaptop(t)
-	laptop.release(t, newRelease, oldTime+1, works)
+	installed := filepath.Join(t.TempDir(), "installed")
+	laptop.release(t, newRelease, oldTime+1, worksAfter(installed))
 	laptop.hear(t, newRelease)
-	laptop.pace.Trial.Proven = 200 * time.Millisecond
 	replaced := make(chan bool, 1)
 	go func() { replaced <- laptop.Try(t.Context()) }()
 	for laptop.known(t).Attempts == 0 {
@@ -194,6 +198,9 @@ func TestAnInstallationByHandWins(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := laptop.place.Put(byHand); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(installed, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if !<-replaced {
