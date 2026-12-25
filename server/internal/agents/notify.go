@@ -61,6 +61,9 @@ func (s *Service) pushReminder(ctx context.Context, session store.AgentSession, 
 func (s *Service) pushWaiting(ctx context.Context, session store.AgentSession, asked store.AgentApproval, waits string) {
 	if asked.Kind == kindPermission {
 		waits += asked.Tool
+		if asked.Helper != nil {
+			waits += ", for a helper"
+		}
 	}
 	s.sendPush(ctx, session, func(computer string) core.Message {
 		return core.Message{

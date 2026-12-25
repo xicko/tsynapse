@@ -27,7 +27,7 @@ SELECT * FROM agent_sessions WHERE id = $1 FOR UPDATE;
 -- name: ListRunningAgentSessions :many
 SELECT id FROM agent_sessions
 WHERE node_id = sqlc.arg('node_id')
-    AND (state IN ('starting', 'working', 'waiting') OR (state = 'idle' AND (resume_token = '' OR background > 0)))
+    AND (state IN ('starting', 'working', 'waiting') OR (state = 'idle' AND (resume_token = '' OR background > 0 OR helpers > 0)))
     AND node_instance <> sqlc.arg('node_instance')
 ORDER BY id;
 
@@ -97,6 +97,8 @@ SET state = $2,
     tasks = $32,
     running_policy = $33,
     without_auto = $34,
+    helpers = $35,
+    helpers_revision = $36,
     archived = archived AND $2 IN ('idle', 'stopped', 'failed'),
     quiet_since = NULL
 WHERE id = $1
@@ -200,12 +202,84 @@ SELECT count(*) AS removed, coalesce(max(sequence), 0)::bigint AS last FROM remo
 -- name: NoteRemovedAgentEvents :exec
 UPDATE agent_sessions SET removed_through = $2 WHERE id = $1;
 
+-- name: RemoveAgentHelpers :exec
+DELETE FROM agent_helpers WHERE session_id = $1;
+
+-- name: CreateAgentHelper :one
+INSERT INTO agent_helpers (session_id, parent_id, key, description, kind, task, state, revision, started_at, ended_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+RETURNING *;
+
+-- name: SaveAgentHelper :exec
+UPDATE agent_helpers
+SET state = $2,
+    reason = $3,
+    steps = $4,
+    newest_action = $5,
+    newest_tool = $6,
+    newest_about = $7,
+    last_sequence = $8,
+    removed_through = $9,
+    size = $10,
+    revision = $11,
+    started_at = $12,
+    ended_at = $13
+WHERE id = $1;
+
+-- name: FindAgentHelper :one
+SELECT * FROM agent_helpers WHERE session_id = $1 AND key = $2;
+
+-- name: GetAgentHelper :one
+SELECT * FROM agent_helpers WHERE session_id = $1 AND id = $2;
+
+-- name: CountAgentHelpers :one
+SELECT count(*) AS total, count(*) FILTER (WHERE state = 'working') AS working FROM agent_helpers WHERE session_id = $1;
+
+-- name: ListWorkingAgentHelpers :many
+SELECT * FROM agent_helpers WHERE session_id = $1 AND state = 'working' ORDER BY id;
+
+-- name: ListAgentHelpers :many
+SELECT * FROM agent_helpers
+WHERE session_id = $1 AND revision > sqlc.arg('after')
+ORDER BY revision
+LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: ListLargeAgentHelpers :many
+WITH kept AS (
+    SELECT id, state, sum(size) OVER (ORDER BY coalesce(ended_at, 'infinity') DESC, id DESC) AS total FROM agent_helpers
+    WHERE session_id = $1 AND size > 0
+)
+SELECT id FROM kept WHERE state <> 'working' AND total > sqlc.arg('size_limit')::bigint;
+
+-- name: CreateAgentHelperEvents :copyfrom
+INSERT INTO agent_helper_events (helper_id, sequence, kind, body, tool, detail, at, call, action, about, changes, starts)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12);
+
+-- name: ListAgentHelperEvents :many
+SELECT * FROM agent_helper_events
+WHERE helper_id = $1 AND sequence > sqlc.arg('after')
+ORDER BY sequence
+LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: RemoveAgentHelperEvents :exec
+DELETE FROM agent_helper_events WHERE helper_id = $1 AND sequence <= sqlc.arg('through');
+
+-- name: ShortenAgentHelper :exec
+WITH shortened AS (
+    UPDATE agent_helpers SET removed_through = last_sequence - 1, size = 0, revision = sqlc.arg('revision')
+    WHERE agent_helpers.id = sqlc.arg('id')
+    RETURNING agent_helpers.id, agent_helpers.removed_through
+)
+DELETE FROM agent_helper_events
+USING shortened
+WHERE agent_helper_events.helper_id = shortened.id AND agent_helper_events.sequence <= shortened.removed_through;
+
 -- name: RemoveAgentApprovals :exec
 DELETE FROM agent_approvals WHERE session_id = $1;
 
 -- name: CreateAgentEvents :copyfrom
-INSERT INTO agent_events (session_id, sequence, kind, body, tool, detail, at, call, action, about, changes, attachments, asked)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13);
+INSERT INTO agent_events (session_id, sequence, kind, body, tool, detail, at, call, action, about, changes, attachments, asked, starts)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14);
 
 -- name: ListAgentEvents :many
 SELECT * FROM agent_events
@@ -226,8 +300,8 @@ LIMIT sqlc.arg('row_limit')::bigint;
 SELECT * FROM agent_approvals WHERE id = $1;
 
 -- name: CreateAgentApproval :one
-INSERT INTO agent_approvals (id, session_id, tool, summary, created_at, expires_at, repeatable, kind, questions)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+INSERT INTO agent_approvals (id, session_id, tool, summary, created_at, expires_at, repeatable, kind, questions, helper)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 RETURNING *;
 
 -- name: DecideAgentApproval :one

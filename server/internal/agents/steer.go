@@ -380,6 +380,9 @@ func (s *Service) resume(ctx context.Context, before store.AgentSession, asked r
 		if err := made.closeApprovals(ctx, "the agent started again"); err != nil {
 			return err
 		}
+		if err := made.loseHelpers(ctx, restartedHelpers); err != nil {
+			return err
+		}
 		made.session.Run++
 		made.session.SettingsEvent = made.session.NodeEvent
 		made.session.AgentIdle = false

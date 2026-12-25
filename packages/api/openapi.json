@@ -163,6 +163,10 @@
             "description": "True when the yes did so",
             "type": "boolean"
           },
+          "helper": {
+            "$ref": "#/components/schemas/AgentHelperName",
+            "description": "The helper that asks. Missing when the agent itself does"
+          },
           "id": {
             "format": "uuid",
             "type": "string"
@@ -542,6 +546,11 @@
           "detail": {
             "type": "string"
           },
+          "helperId": {
+            "description": "The helper that the agent started with this step",
+            "format": "uuid",
+            "type": "string"
+          },
           "kind": {
             "enum": [
               "prompt",
@@ -849,6 +858,141 @@
         "required": [
           "items"
         ],
+        "type": "object"
+      },
+      "AgentHelper": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "description": "What the agent called the work, in a few words",
+            "type": "string"
+          },
+          "endedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "description": "The kind of helper, when the agent named one",
+            "type": "string"
+          },
+          "lastSequence": {
+            "description": "The sequence of its newest event, 0 before the first one",
+            "format": "int64",
+            "type": "integer"
+          },
+          "newest": {
+            "$ref": "#/components/schemas/AgentHelperStep",
+            "description": "The step that it began last"
+          },
+          "parentId": {
+            "description": "The helper that started this one. Missing when the agent itself did",
+            "format": "uuid",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why it failed or stopped",
+            "type": "string"
+          },
+          "removedThrough": {
+            "description": "Its events up to this sequence are not kept, to save room",
+            "format": "int64",
+            "type": "integer"
+          },
+          "revision": {
+            "description": "Goes up in the whole session with every change of a helper",
+            "format": "int64",
+            "type": "integer"
+          },
+          "startedAt": {
+            "description": "When it began, or went on with another task",
+            "format": "date-time",
+            "type": "string"
+          },
+          "state": {
+            "description": "stopped also when its end is not known, because the program of the agent ended before it",
+            "enum": [
+              "working",
+              "finished",
+              "failed",
+              "stopped"
+            ],
+            "type": "string"
+          },
+          "steps": {
+            "description": "How many steps it did, also those that are not kept",
+            "format": "int64",
+            "type": "integer"
+          },
+          "task": {
+            "description": "What the agent told the helper to do. Only when one helper is read",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "steps",
+          "lastSequence",
+          "revision",
+          "startedAt"
+        ],
+        "type": "object"
+      },
+      "AgentHelperList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AgentHelper"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "AgentHelperName": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "description": "What the agent called the work of the helper",
+            "type": "string"
+          },
+          "kind": {
+            "description": "The kind of helper, when the agent named one",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AgentHelperStep": {
+        "additionalProperties": false,
+        "properties": {
+          "about": {
+            "type": "string"
+          },
+          "action": {
+            "enum": [
+              "run",
+              "read",
+              "edit",
+              "search",
+              "fetch",
+              "task",
+              "other"
+            ],
+            "type": "string"
+          },
+          "tool": {
+            "type": "string"
+          }
+        },
         "type": "object"
       },
       "AgentLimit": {
@@ -1318,6 +1462,11 @@
           "handOver": {
             "$ref": "#/components/schemas/AgentHandOver",
             "description": "What happens at a usage limit, and the sessions that share the task because of one"
+          },
+          "helpers": {
+            "description": "How many helpers of the agent work now, also those that work in the background",
+            "format": "int64",
+            "type": "integer"
           },
           "id": {
             "format": "uuid",
@@ -7883,6 +8032,198 @@
           }
         },
         "summary": "Find files by name in the folder of a session, without what Git ignores",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-sessions/{sessionId}/helpers": {
+      "get": {
+        "operationId": "list-agent-helpers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Return helpers that changed after this revision",
+            "explode": false,
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "description": "Return helpers that changed after this revision",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 200,
+              "format": "int64",
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentHelperList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the helpers that an agent started, the one that changed last at the end",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-sessions/{sessionId}/helpers/{helperId}": {
+      "get": {
+        "operationId": "get-agent-helper",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "helperId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentHelper"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read a helper with its task",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-sessions/{sessionId}/helpers/{helperId}/events": {
+      "get": {
+        "operationId": "list-agent-helper-events",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "helperId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Return events after this sequence",
+            "explode": false,
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "description": "Return events after this sequence",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 200,
+              "format": "int64",
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentEventList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List what a helper did, oldest first. A prompt is another task from the agent, and the last message of a finished helper is its answer",
         "tags": [
           "agents"
         ]

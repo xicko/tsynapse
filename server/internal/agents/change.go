@@ -32,6 +32,7 @@ type change struct {
 	touched   bool
 	arrived   bool
 	scheduled bool
+	helpers   helperWork
 }
 
 func (s *Service) locked(ctx context.Context, sessionID uuid.UUID, work func(ctx context.Context, queries *store.Queries, session store.AgentSession) error) error {
@@ -67,6 +68,9 @@ func (s *Service) change(ctx context.Context, sessionID uuid.UUID, apply func(ct
 }
 
 func (c *change) save(ctx context.Context, before store.AgentSession) error {
+	if err := c.saveHelpers(ctx); err != nil {
+		return err
+	}
 	if len(c.entries) > 0 {
 		if _, err := c.queries.CreateAgentEvents(ctx, c.entries); err != nil {
 			return fmt.Errorf("store agent events: %w", err)
@@ -79,7 +83,8 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		before.QuietSince != nil || c.session.Continues != before.Continues || !sameMoment(c.session.ContinueAt, before.ContinueAt) || c.session.Background != before.Background ||
 		settingsOf(c.session) != settingsOf(before) || c.session.RoomUsed != before.RoomUsed || c.session.RoomSize != before.RoomSize ||
 		c.session.WorktreeDirectory != before.WorktreeDirectory || c.session.RunningModel != before.RunningModel || c.session.RunningEffort != before.RunningEffort ||
-		!bytes.Equal(c.session.Tasks, before.Tasks) || c.session.QueueHeld != before.QueueHeld
+		!bytes.Equal(c.session.Tasks, before.Tasks) || c.session.QueueHeld != before.QueueHeld ||
+		c.session.Helpers != before.Helpers
 	if err := c.endScheduled(ctx, before); err != nil {
 		return err
 	}
@@ -119,6 +124,8 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		RunningEffort:     c.session.RunningEffort,
 		QueueHeld:         c.session.QueueHeld,
 		Tasks:             c.session.Tasks,
+		Helpers:           c.session.Helpers,
+		HelpersRevision:   c.session.HelpersRevision,
 	})
 	if err != nil {
 		return fmt.Errorf("save an agent session: %w", err)
@@ -152,6 +159,9 @@ func (c *change) beginTurn() {
 
 func (c *change) end(ctx context.Context, state, detail string) error {
 	if err := c.closeApprovals(ctx, "the session ended before anybody answered"); err != nil {
+		return err
+	}
+	if err := c.loseHelpers(ctx, detail); err != nil {
 		return err
 	}
 	c.note(state, "", detail)
@@ -215,6 +225,9 @@ func (s *Service) announce(ctx context.Context, made *change) {
 	}
 	if len(made.entries) > 0 {
 		s.events.Publish(events.AgentEventCreated, events.AgentEventData{SessionID: sessionID, Sequence: made.session.LastSequence})
+	}
+	if made.helpers.isNews {
+		s.events.Publish(events.AgentHelperUpdated, events.AgentHelperData{SessionID: sessionID, Revision: made.session.HelpersRevision})
 	}
 	for _, approval := range made.approvals {
 		s.events.Publish(events.AgentApprovalUpdated, events.AgentApprovalData{ApprovalID: approval.ID.String(), SessionID: sessionID})

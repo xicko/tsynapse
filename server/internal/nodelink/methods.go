@@ -467,6 +467,9 @@ type AgentEvent struct {
 	Acting   *AgentActing   `json:"acting,omitempty"`
 	Tasks    *AgentTasks    `json:"tasks,omitempty"`
 	IsTask   bool           `json:"isTask,omitempty"`
+
+	HelperID string       `json:"helperId,omitempty"`
+	Helper   *AgentHelper `json:"helper,omitempty"`
 }
 
 type AgentEvents struct {
@@ -490,6 +493,8 @@ type AgentApproval struct {
 
 	Kind      string          `json:"kind,omitempty"`
 	Questions []AgentQuestion `json:"questions,omitempty"`
+
+	Helper *AgentHelperName `json:"helper,omitempty"`
 }
 
 type AgentDecision struct {

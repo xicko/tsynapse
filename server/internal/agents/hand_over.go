@@ -215,6 +215,9 @@ func (c *change) handTo(ctx context.Context, next heir) (store.AgentSession, err
 	if err := c.queries.NoteAgentHandOver(ctx, store.NoteAgentHandOverParams{ID: c.session.ID, HandedFor: *c.session.ContinueAt, ChainID: chainID}); err != nil {
 		return store.AgentSession{}, fmt.Errorf("note who took over a session: %w", err)
 	}
+	if err := c.loseHelpers(ctx, "handed over to "+nameOf(next.rule.Target)); err != nil {
+		return store.AgentSession{}, err
+	}
 	c.restHandedOver(nameOf(next.rule.Target))
 	return created, nil
 }

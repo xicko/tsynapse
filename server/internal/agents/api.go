@@ -63,6 +63,7 @@ type AgentSession struct {
 	QuietSince     *time.Time `json:"quietSince,omitempty" doc:"Set when an agent that works said nothing for 20 minutes. Gone with its next sign of life"`
 	Continues      string     `json:"continues,omitempty" enum:"restart,limit" doc:"Set while an ended turn goes on by itself: after a restart of the computer, or when a usage limit is reset"`
 	Background     int64      `json:"background,omitempty" doc:"How many tasks the agent still runs in the background"`
+	Helpers        int64      `json:"helpers,omitempty" doc:"How many helpers of the agent work now, also those that work in the background"`
 	ContinuesAt    *time.Time `json:"continuesAt,omitempty" doc:"When the usage limit is reset, while continues is limit"`
 	Pinned         bool       `json:"pinned" required:"false" doc:"On top of the list and never removed because of its age"`
 	Archived       bool       `json:"archived" required:"false" doc:"Not in the list, but in the archive and in the search"`
@@ -177,6 +178,7 @@ type AgentEvent struct {
 
 	Attachments []AgentAttachment `json:"attachments,omitempty" nullable:"false" doc:"What went with a prompt, or with a message that was not delivered"`
 	Asked       *AgentAsked       `json:"asked,omitempty" doc:"A question or a plan that no longer waits, with its answer"`
+	HelperID    string            `json:"helperId,omitempty" format:"uuid" doc:"The helper that the agent started with this step"`
 }
 
 type AgentEventList struct {
@@ -206,6 +208,8 @@ type AgentApproval struct {
 	Kind      string          `json:"kind" required:"false" enum:"permission,question,plan" doc:"For a plan the summary is the plan in Markdown, for a question it is the whole question as text"`
 	Questions []AgentQuestion `json:"questions,omitempty" nullable:"false"`
 	Answers   []AgentAnswer   `json:"answers,omitempty" nullable:"false" doc:"One for each question"`
+
+	Helper *AgentHelperName `json:"helper,omitempty" doc:"The helper that asks. Missing when the agent itself does"`
 }
 
 type ApprovalsInput struct {
@@ -247,6 +251,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	huma.Register(api, core.Operation("take-back-agent-message", http.MethodDelete, "/agent-sessions/{sessionId}/messages/{messageId}", tag, "Take back a message that still waits", http.StatusNoContent), s.removeMessage)
 	s.registerQueue(api)
 	huma.Register(api, core.Operation("list-agent-events", http.MethodGet, "/agent-sessions/{sessionId}/events", tag, "List what an agent session did, oldest first", http.StatusOK), s.listEvents)
+	s.registerHelpers(api)
 	s.registerChanges(api)
 	s.registerWorktrees(api)
 	s.registerHandOver(api)

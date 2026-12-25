@@ -42,6 +42,7 @@ func (r iteratorForCreateAgentEvents) Values() ([]interface{}, error) {
 		r.rows[0].Changes,
 		r.rows[0].Attachments,
 		r.rows[0].Asked,
+		r.rows[0].Starts,
 	}, nil
 }
 
@@ -50,5 +51,48 @@ func (r iteratorForCreateAgentEvents) Err() error {
 }
 
 func (q *Queries) CreateAgentEvents(ctx context.Context, arg []CreateAgentEventsParams) (int64, error) {
-	return q.db.CopyFrom(ctx, []string{"agent_events"}, []string{"session_id", "sequence", "kind", "body", "tool", "detail", "at", "call", "action", "about", "changes", "attachments", "asked"}, &iteratorForCreateAgentEvents{rows: arg})
+	return q.db.CopyFrom(ctx, []string{"agent_events"}, []string{"session_id", "sequence", "kind", "body", "tool", "detail", "at", "call", "action", "about", "changes", "attachments", "asked", "starts"}, &iteratorForCreateAgentEvents{rows: arg})
+}
+
+// iteratorForCreateAgentHelperEvents implements pgx.CopyFromSource.
+type iteratorForCreateAgentHelperEvents struct {
+	rows                 []CreateAgentHelperEventsParams
+	skippedFirstNextCall bool
+}
+
+func (r *iteratorForCreateAgentHelperEvents) Next() bool {
+	if len(r.rows) == 0 {
+		return false
+	}
+	if !r.skippedFirstNextCall {
+		r.skippedFirstNextCall = true
+		return true
+	}
+	r.rows = r.rows[1:]
+	return len(r.rows) > 0
+}
+
+func (r iteratorForCreateAgentHelperEvents) Values() ([]interface{}, error) {
+	return []interface{}{
+		r.rows[0].HelperID,
+		r.rows[0].Sequence,
+		r.rows[0].Kind,
+		r.rows[0].Body,
+		r.rows[0].Tool,
+		r.rows[0].Detail,
+		r.rows[0].At,
+		r.rows[0].Call,
+		r.rows[0].Action,
+		r.rows[0].About,
+		r.rows[0].Changes,
+		r.rows[0].Starts,
+	}, nil
+}
+
+func (r iteratorForCreateAgentHelperEvents) Err() error {
+	return nil
+}
+
+func (q *Queries) CreateAgentHelperEvents(ctx context.Context, arg []CreateAgentHelperEventsParams) (int64, error) {
+	return q.db.CopyFrom(ctx, []string{"agent_helper_events"}, []string{"helper_id", "sequence", "kind", "body", "tool", "detail", "at", "call", "action", "about", "changes", "starts"}, &iteratorForCreateAgentHelperEvents{rows: arg})
 }

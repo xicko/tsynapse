@@ -27,6 +27,7 @@ type AgentApproval struct {
 	Kind       string
 	Questions  []byte
 	Answers    []byte
+	Helper     []byte
 }
 
 type AgentAttachment struct {
@@ -61,6 +62,7 @@ type AgentEvent struct {
 	About       string
 	Changes     []byte
 	Asked       []byte
+	Starts      *uuid.UUID
 }
 
 type AgentHandOverRule struct {
@@ -70,6 +72,43 @@ type AgentHandOverRule struct {
 	Model          string
 	Effort         string
 	ApprovalPolicy string
+}
+
+type AgentHelper struct {
+	ID             uuid.UUID
+	SessionID      uuid.UUID
+	ParentID       *uuid.UUID
+	Key            string
+	Description    string
+	Kind           string
+	Task           string
+	State          string
+	Reason         string
+	Steps          int64
+	NewestAction   string
+	NewestTool     string
+	NewestAbout    string
+	LastSequence   int64
+	RemovedThrough int64
+	Size           int64
+	Revision       int64
+	StartedAt      time.Time
+	EndedAt        *time.Time
+}
+
+type AgentHelperEvent struct {
+	HelperID uuid.UUID
+	Sequence int64
+	Kind     string
+	Body     string
+	Tool     string
+	Detail   string
+	At       time.Time
+	Call     string
+	Action   string
+	About    string
+	Changes  []byte
+	Starts   *uuid.UUID
 }
 
 type AgentMessage struct {
@@ -150,4 +189,6 @@ type AgentSession struct {
 	HandedFrom        *uuid.UUID
 	HandedFor         *time.Time
 	ChainID           *uuid.UUID
+	Helpers           int64
+	HelpersRevision   int64
 }

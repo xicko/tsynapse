@@ -319,7 +319,7 @@ func problem(err error) error {
 	switch {
 	case errors.Is(err, errNoQueue):
 		return core.Problem(http.StatusConflict, olderNode, err.Error()+".")
-	case errors.Is(err, errUnknownSession), errors.Is(err, errUnknownApproval), errors.Is(err, errUnknownMessage):
+	case errors.Is(err, errUnknownSession), errors.Is(err, errUnknownApproval), errors.Is(err, errUnknownMessage), errors.Is(err, errUnknownHelper):
 		return huma.Error404NotFound(err.Error())
 	case errors.Is(err, errDecided), errors.Is(err, errTooLate), errors.Is(err, errCannotContinue), errors.Is(err, errChanged),
 		errors.Is(err, errReused), errors.Is(err, errDropped), errors.Is(err, errFull), errors.Is(err, errStillRuns), errors.Is(err, errWorksOn), errors.Is(err, errStillWaits), errors.Is(err, errNoTurn), errors.Is(err, errOlderNode), errors.Is(err, errCannotPlan),
@@ -361,6 +361,7 @@ func toSession(row store.AgentSession) AgentSession {
 		QuietSince:     row.QuietSince,
 		Continues:      row.Continues,
 		Background:     row.Background,
+		Helpers:        row.Helpers,
 		Pinned:         row.Pinned,
 		Archived:       row.Archived,
 		Kept:           row.Pinned,
@@ -412,6 +413,9 @@ func toApproval(row store.AgentApproval) (AgentApproval, error) {
 	}
 	var err error
 	if approval.Questions, err = read[AgentQuestion](row.Questions); err != nil {
+		return AgentApproval{}, err
+	}
+	if approval.Helper, err = toHelperName(row.Helper); err != nil {
 		return AgentApproval{}, err
 	}
 	approval.Answers, err = read[AgentAnswer](row.Answers)

@@ -15,6 +15,16 @@ export const agentKeys = {
     sessionId,
     before,
   ],
+  helpers: (sessionId: string) => ['agents', 'helpers', sessionId],
+  helperList: (sessionId: string) => ['agents', 'helpers', sessionId, 'list'],
+  helperEvents: (sessionId: string, helperId: string) => [
+    'agents',
+    'helpers',
+    sessionId,
+    'events',
+    helperId,
+  ],
+  helper: (sessionId: string, helperId: string) => ['agents', 'helper', sessionId, helperId],
   changes: (sessionId: string) => ['agents', 'changes', sessionId],
   changesWhile: (sessionId: string, state: string, range: string) => [
     'agents',

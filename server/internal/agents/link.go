@@ -132,6 +132,9 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 		c.holdQueue(event)
 		return nil
 	}
+	if event.HelperID != "" && !event.IsTask {
+		return c.takeFromHelper(ctx, event, current)
+	}
 	if !slices.Contains(eventKinds, event.Kind) || event.IsTask {
 		return nil
 	}
@@ -160,11 +163,29 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 
 		Attachments: attachments,
 	}
-	if err := describeStep(&entry, event); err != nil {
+	if err := describeStep(&entry, event, agentDiffs); err != nil {
+		return err
+	}
+	if err := c.tieToHelper(ctx, &entry, event, current); err != nil {
 		return err
 	}
 	c.add(entry)
 	return nil
+}
+
+func (c *change) tieToHelper(ctx context.Context, entry *store.CreateAgentEventsParams, event nodelink.AgentEvent, current bool) (err error) {
+	switch {
+	case event.Helper == nil:
+		return nil
+	case event.Kind == kindTool:
+		entry.Starts, err = c.beginHelper(ctx, nil, *event.Helper, entry.At, current)
+	case event.Kind == "result":
+		entry.Starts, err = c.startedBy(ctx, event.Helper)
+	}
+	if entry.Starts != nil {
+		entry.Body, entry.Detail = clipped(entry.Body, helperOutputLimit), clipped(entry.Detail, helperOutputLimit)
+	}
+	return err
 }
 
 func (c *change) takePrompt(ctx context.Context, event nodelink.AgentEvent, current bool) (sender string, attachments []uuid.UUID, err error) {
@@ -341,7 +362,7 @@ func (s *Service) failLostSession(ctx context.Context, instance string, sessionI
 		}
 		if session.State == stateIdle && session.ResumeToken != "" {
 			made.loseBackground(lostBackground, made.now)
-			return nil
+			return made.loseHelpers(ctx, lostHelpers)
 		}
 		reason := lostReason
 		if session.ResumeToken != "" {

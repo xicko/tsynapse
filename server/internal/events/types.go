@@ -25,6 +25,7 @@ const (
 	AgentSessionUpdated   Type = "agent.session.updated"
 	AgentSessionDeleted   Type = "agent.session.deleted"
 	AgentEventCreated     Type = "agent.event.created"
+	AgentHelperUpdated    Type = "agent.helper.updated"
 	AgentApprovalUpdated  Type = "agent.approval.updated"
 	BackupsUpdated        Type = "backups.updated"
 	ProblemUpdated        Type = "problem.updated"
@@ -72,6 +73,11 @@ type AgentSessionData struct {
 type AgentEventData struct {
 	SessionID string `json:"sessionId"`
 	Sequence  int64  `json:"sequence"`
+}
+
+type AgentHelperData struct {
+	SessionID string `json:"sessionId"`
+	Revision  int64  `json:"revision"`
 }
 
 type AgentApprovalData struct {

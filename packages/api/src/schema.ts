@@ -387,6 +387,57 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-sessions/{sessionId}/helpers': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the helpers that an agent started, the one that changed last at the end */
+    readonly get: operations['list-agent-helpers'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-sessions/{sessionId}/helpers/{helperId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Read a helper with its task */
+    readonly get: operations['get-agent-helper'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-sessions/{sessionId}/helpers/{helperId}/events': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List what a helper did, oldest first. A prompt is another task from the agent, and the last message of a finished helper is its answer */
+    readonly get: operations['list-agent-helper-events'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-sessions/{sessionId}/interrupt': {
     readonly parameters: {
       readonly query?: never;
@@ -1975,6 +2026,8 @@ export interface components {
       readonly expiresAt: string;
       /** @description True when the yes did so */
       readonly forSession?: boolean;
+      /** @description The helper that asks. Missing when the agent itself does */
+      readonly helper?: components['schemas']['AgentHelperName'];
       /** Format: uuid */
       readonly id: string;
       /**
@@ -2111,6 +2164,11 @@ export interface components {
       /** @description What a result changed in files */
       readonly changes?: readonly components['schemas']['AgentChange'][];
       readonly detail?: string;
+      /**
+       * Format: uuid
+       * @description The helper that the agent started with this step
+       */
+      readonly helperId?: string;
       /** @enum {string} */
       readonly kind: 'prompt' | 'message' | 'tool' | 'result' | 'state' | 'error';
       /** Format: int64 */
@@ -2232,6 +2290,72 @@ export interface components {
     };
     readonly AgentHandOverRuleList: {
       readonly items: readonly components['schemas']['AgentHandOverRule'][];
+    };
+    readonly AgentHelper: {
+      /** @description What the agent called the work, in a few words */
+      readonly description?: string;
+      /** Format: date-time */
+      readonly endedAt?: string;
+      /** Format: uuid */
+      readonly id: string;
+      /** @description The kind of helper, when the agent named one */
+      readonly kind?: string;
+      /**
+       * Format: int64
+       * @description The sequence of its newest event, 0 before the first one
+       */
+      readonly lastSequence: number;
+      /** @description The step that it began last */
+      readonly newest?: components['schemas']['AgentHelperStep'];
+      /**
+       * Format: uuid
+       * @description The helper that started this one. Missing when the agent itself did
+       */
+      readonly parentId?: string;
+      /** @description Why it failed or stopped */
+      readonly reason?: string;
+      /**
+       * Format: int64
+       * @description Its events up to this sequence are not kept, to save room
+       */
+      readonly removedThrough?: number;
+      /**
+       * Format: int64
+       * @description Goes up in the whole session with every change of a helper
+       */
+      readonly revision: number;
+      /**
+       * Format: date-time
+       * @description When it began, or went on with another task
+       */
+      readonly startedAt: string;
+      /**
+       * @description stopped also when its end is not known, because the program of the agent ended before it
+       * @enum {string}
+       */
+      readonly state: 'working' | 'finished' | 'failed' | 'stopped';
+      /**
+       * Format: int64
+       * @description How many steps it did, also those that are not kept
+       */
+      readonly steps: number;
+      /** @description What the agent told the helper to do. Only when one helper is read */
+      readonly task?: string;
+    };
+    readonly AgentHelperList: {
+      readonly items: readonly components['schemas']['AgentHelper'][];
+    };
+    readonly AgentHelperName: {
+      /** @description What the agent called the work of the helper */
+      readonly description?: string;
+      /** @description The kind of helper, when the agent named one */
+      readonly kind?: string;
+    };
+    readonly AgentHelperStep: {
+      readonly about?: string;
+      /** @enum {string} */
+      readonly action?: 'run' | 'read' | 'edit' | 'search' | 'fetch' | 'task' | 'other';
+      readonly tool?: string;
     };
     readonly AgentLimit: {
       /** @description For example 5 hours */
@@ -2433,6 +2557,11 @@ export interface components {
       readonly groupId?: string;
       /** @description What happens at a usage limit, and the sessions that share the task because of one */
       readonly handOver?: components['schemas']['AgentHandOver'];
+      /**
+       * Format: int64
+       * @description How many helpers of the agent work now, also those that work in the background
+       */
+      readonly helpers?: number;
       /** Format: uuid */
       readonly id: string;
       /** @description The same as pinned, for apps that know only this word */
@@ -4459,6 +4588,10 @@ export type AgentFolderList = components['schemas']['AgentFolderList'];
 export type AgentHandOver = components['schemas']['AgentHandOver'];
 export type AgentHandOverRule = components['schemas']['AgentHandOverRule'];
 export type AgentHandOverRuleList = components['schemas']['AgentHandOverRuleList'];
+export type AgentHelper = components['schemas']['AgentHelper'];
+export type AgentHelperList = components['schemas']['AgentHelperList'];
+export type AgentHelperName = components['schemas']['AgentHelperName'];
+export type AgentHelperStep = components['schemas']['AgentHelperStep'];
 export type AgentLimit = components['schemas']['AgentLimit'];
 export type AgentMessageInputBody = components['schemas']['AgentMessageInputBody'];
 export type AgentModel = components['schemas']['AgentModel'];
@@ -5453,6 +5586,109 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentFileList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-agent-helpers': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description Return helpers that changed after this revision */
+        readonly after?: number;
+        readonly limit?: number;
+      };
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentHelperList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-agent-helper': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+        readonly helperId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentHelper'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-agent-helper-events': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description Return events after this sequence */
+        readonly after?: number;
+        readonly limit?: number;
+      };
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+        readonly helperId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentEventList'];
         };
       };
       /** @description Error */

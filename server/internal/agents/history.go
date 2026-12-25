@@ -166,6 +166,9 @@ func (s *Service) removeOutput(ctx context.Context, sessionID uuid.UUID, before 
 				return fmt.Errorf("remove agent events: %w", err)
 			}
 			goesOn = result.Removed == eventsAtOnce
+			if err := queries.RemoveAgentHelpers(ctx, sessionID); err != nil {
+				return fmt.Errorf("remove the helpers of an agent: %w", err)
+			}
 			if err := queries.RemoveAgentApprovals(ctx, sessionID); err != nil {
 				return fmt.Errorf("remove agent approvals: %w", err)
 			}

@@ -85,6 +85,10 @@ func (s *Service) ask(ctx context.Context, nodeID string, approvalID uuid.UUID, 
 	if err != nil {
 		return store.AgentApproval{}, err
 	}
+	helper, err := helperNameOf(asked.Helper)
+	if err != nil {
+		return store.AgentApproval{}, err
+	}
 	window := s.answerWindow(ctx)
 	if asked.AnswerSeconds > 0 {
 		window = min(window, time.Duration(min(asked.AnswerSeconds, int64(nodelink.LongestAnswer/time.Second)))*time.Second)
@@ -110,7 +114,7 @@ func (s *Service) ask(ctx context.Context, nodeID string, approvalID uuid.UUID, 
 			return fmt.Errorf("read an agent approval: %w", err)
 		}
 		approval, err = made.ask(ctx, store.CreateAgentApprovalParams{
-			ID: approvalID, Tool: tool, Summary: summary, Repeatable: asked.Repeatable, Kind: kind, Questions: questions,
+			ID: approvalID, Tool: tool, Summary: summary, Repeatable: asked.Repeatable, Kind: kind, Questions: questions, Helper: helper,
 		}, window)
 		return err
 	})

@@ -39,7 +39,12 @@ type AgentChange struct {
 	Omitted int64  `json:"omitted,omitempty" doc:"How many lines at the end of the diff are left out"`
 }
 
-func describeStep(entry *store.CreateAgentEventsParams, event nodelink.AgentEvent) error {
+type diffLimits struct {
+	one int
+	all int
+}
+
+func describeStep(entry *store.CreateAgentEventsParams, event nodelink.AgentEvent, limits diffLimits) error {
 	if !slices.Contains(stepKinds, event.Kind) {
 		return nil
 	}
@@ -52,7 +57,7 @@ func describeStep(entry *store.CreateAgentEventsParams, event nodelink.AgentEven
 	if len(event.Changes) == 0 {
 		return nil
 	}
-	encoded, err := json.Marshal(boundedChanges(event.Changes))
+	encoded, err := json.Marshal(boundedChanges(event.Changes, limits))
 	if err != nil {
 		return fmt.Errorf("encode the changes of an agent: %w", err)
 	}
@@ -67,12 +72,12 @@ func known(name string, names []string, other string) string {
 	return other
 }
 
-func boundedChanges(changes []nodelink.AgentChange) []AgentChange {
+func boundedChanges(changes []nodelink.AgentChange, limits diffLimits) []AgentChange {
 	changes = changes[:min(len(changes), mostChanges)]
 	bounded := make([]AgentChange, 0, len(changes))
-	room := diffsLimit
+	room := limits.all
 	for _, change := range changes {
-		kept := toChange(change, min(diffLimit, room))
+		kept := toChange(change, min(limits.one, room))
 		room -= len(kept.Diff)
 		bounded = append(bounded, kept)
 	}
@@ -111,6 +116,9 @@ func toEvent(row store.AgentEvent) (AgentEvent, error) {
 		Action:   row.Action,
 		About:    row.About,
 		At:       row.At,
+	}
+	if row.Starts != nil {
+		event.HelperID = row.Starts.String()
 	}
 	if row.Asked != nil {
 		if err := json.Unmarshal(row.Asked, &event.Asked); err != nil {
