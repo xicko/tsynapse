@@ -13,6 +13,7 @@ import { useLive } from '../live/use-live';
 
 import { EarlierHeader } from './earlier-header';
 import { LatestButton } from './latest-button';
+import { isStep, statusOf, type Step } from './steps/step';
 import { useTimeline, type LoadedTimeline } from './timeline';
 import { TimelineList } from './timeline-list';
 import { gap } from './timeline-list-props';
@@ -38,6 +39,12 @@ type OutputProps = SessionTimelineProps & {
   readonly end: ReturnType<typeof useFollowEnd>;
 };
 
+function newestRunning(rows: readonly TimelineRow[]): Step | undefined {
+  const last = rows.at(-1);
+  if (last?.kind !== 'steps') return undefined;
+  return last.entries.filter(isStep).findLast((step) => statusOf(step) === 'running');
+}
+
 const keyOf = ({ key }: TimelineRow) => key;
 
 function latestLabel(unseen: number, full: boolean): string {
@@ -59,6 +66,8 @@ function Output({ session, standsStill, from, timeline, end }: OutputProps) {
   const unseen = Math.max(0, newest - looked);
   const hasHelpers = events.some(({ helperId }) => helperId);
   const { data: helpers } = useHelpers(session.id, hasHelpers);
+
+  const rows = timelineRows(events, { newsAfter, pageStarts, live });
 
   const renderRow = (row: TimelineRow) =>
     row.kind === 'live' ? (
@@ -87,7 +96,7 @@ function Output({ session, standsStill, from, timeline, end }: OutputProps) {
     <View flex={1}>
       <TimelineList<TimelineRow>
         ref={list}
-        rows={timelineRows(events, { newsAfter, pageStarts, live })}
+        rows={rows}
         opensAt={from === undefined ? 'end' : 'start'}
         keyOf={keyOf}
         renderRow={renderRow}
@@ -100,8 +109,9 @@ function Output({ session, standsStill, from, timeline, end }: OutputProps) {
         }
         footer={
           <Activity
-            state={session.state}
-            helpers={session.helpers ?? 0}
+            session={session}
+            events={events}
+            step={newestRunning(rows)}
             standsStill={standsStill}
             live={live}
           />

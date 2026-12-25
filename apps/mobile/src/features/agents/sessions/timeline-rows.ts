@@ -86,7 +86,7 @@ function announcesAsking({ kind, tool, text }: AgentEvent): boolean {
   return kind === 'state' && text === 'waiting' && isAskedTool(tool);
 }
 
-function endsTurn({ kind, tool, text = '' }: AgentEvent): boolean {
+export function endsTurn({ kind, tool, text = '' }: AgentEvent): boolean {
   return kind === 'state' && !tool && text !== 'starting' && !busyStates.includes(text);
 }
 

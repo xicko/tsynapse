@@ -1,6 +1,6 @@
 import { ArrowLeft } from '@tamagui/lucide-icons';
 import type { AgentHelper } from '@tsynapse/api';
-import { Button, FadeIn } from '@tsynapse/ui';
+import { Button, StateRing } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { Text, View, XStack } from 'tamagui';
 
@@ -13,10 +13,10 @@ import { QueryView } from '@/queries/query-view';
 import { openHelper, openSession } from '../open-agent';
 import { revealHidden } from '../text/plain-text';
 
+import { RestsUnseen } from '../sessions/rests-unseen';
 import { useHelper, useHelpers } from './helper-queries';
-import { HelperMark } from './helper-row';
 import { HelperTimeline } from './helper-timeline';
-import { kindOfHelper } from './helper-words';
+import { kindOfHelper, signOf } from './helper-words';
 import { WorkOf } from './time-taken';
 
 type HelperPlace = { readonly sessionId: string; readonly helperId: string };
@@ -42,9 +42,7 @@ function Summary({ sessionId, helper }: SummaryProps) {
               onPress={goBack}
             />
           ) : null}
-          <FadeIn key={helper.state} quick>
-            <HelperMark state={helper.state} />
-          </FadeIn>
+          <StateRing state={signOf(helper)} />
           <Text flex={1} minW={0} fontSize="$2" color="$textMuted" numberOfLines={1}>
             {revealHidden(kindOfHelper(helper))}
           </Text>
@@ -83,7 +81,11 @@ export function HelperPage({ sessionId, helperId }: HelperPlace) {
         loading="Loading the helper…"
         failed="Could not load the helper"
       >
-        {(fetched) => <LoadedHelper sessionId={sessionId} fetched={fetched} />}
+        {(fetched) => (
+          <RestsUnseen>
+            <LoadedHelper sessionId={sessionId} fetched={fetched} />
+          </RestsUnseen>
+        )}
       </QueryView>
     </View>
   );

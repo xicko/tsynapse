@@ -1,11 +1,11 @@
 import type { AgentHelper } from '@tsynapse/api';
+import { StateRing } from '@tsynapse/ui';
 import { useEffect, useMemo } from 'react';
 import { View, XStack, YStack } from 'tamagui';
 
 import { QueryView } from '@/queries/query-view';
 import { useNow } from '@/time/use-now';
 
-import { Pulse } from '../live/pulse';
 import { EarlierHeader } from '../sessions/earlier-header';
 import { LatestButton } from '../sessions/latest-button';
 import { useTimeline, type LoadedTimeline } from '../sessions/timeline';
@@ -20,7 +20,7 @@ import { PlainText } from '../text/plain-text-view';
 
 import type { Helpers } from './helper-queries';
 import { HelperTask } from './helper-task';
-import { endingOf } from './helper-words';
+import { endingOf, signOf } from './helper-words';
 
 const dayChangeCheck = 10 * 60_000;
 const roomBelow = 100;
@@ -41,10 +41,9 @@ type StepsProps = HelperTimelineProps & {
 };
 
 function State({ helper }: { readonly helper: AgentHelper }) {
-  const works = helper.state === 'working';
   return (
     <XStack items="center" gap="$2" minH={lineHeight} mb={roomBelow}>
-      {works ? <Pulse /> : null}
+      <StateRing state={signOf(helper)} />
       <PlainText
         flex={1}
         minW={0}

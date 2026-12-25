@@ -1,0 +1,29 @@
+import type { AgentEvent } from '@tsynapse/api';
+
+import { timeTaken } from '@/time/format-time';
+
+import { endsTurn } from '../sessions/timeline-rows';
+
+type Turn = { readonly beganAt: string | undefined; readonly isWhole: boolean };
+
+function turnUntil(events: readonly AgentEvent[], end: number): Turn {
+  const before = events.slice(0, end).findLastIndex(endsTurn);
+  const began = events.slice(before + 1, end).find(({ kind }) => kind === 'prompt');
+  return { beganAt: began?.at, isWhole: before !== -1 || events.at(0)?.sequence === 1 };
+}
+
+export function currentTurn(events: readonly AgentEvent[]): Turn {
+  return turnUntil(events, events.length);
+}
+
+export function lastTurnTook(
+  events: readonly AgentEvent[],
+  knownBeginning: string | undefined,
+): string | undefined {
+  const end = events.findLastIndex(endsTurn);
+  const ended = events[end];
+  if (!ended) return undefined;
+  const { beganAt, isWhole } = turnUntil(events, end);
+  const from = isWhole ? beganAt : knownBeginning;
+  return from === undefined ? undefined : timeTaken(from, Date.parse(ended.at));
+}

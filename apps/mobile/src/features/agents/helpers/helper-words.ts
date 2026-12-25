@@ -1,5 +1,7 @@
 import type { AgentHelper, AgentHelperStep } from '@tsynapse/api';
 
+import type { RingState } from '@tsynapse/ui';
+
 import { titleOf, type StepTitle } from '../sessions/steps/words';
 
 export function helpersWork(count: number): string {
@@ -30,6 +32,10 @@ export function askingHelper({ kind, description }: Named): string {
 }
 
 const endings = { finished: 'Finished', failed: 'Failed', stopped: 'Stopped' } as const;
+
+export function signOf({ state }: AgentHelper): RingState {
+  return state === 'finished' ? 'done' : state;
+}
 
 export function endingOf({ state, reason }: AgentHelper): string | undefined {
   if (state === 'working') return undefined;

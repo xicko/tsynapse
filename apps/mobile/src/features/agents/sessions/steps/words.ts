@@ -27,6 +27,16 @@ const somethingOf: Readonly<Record<StepAction, string>> = {
   other: 'a tool',
 };
 
+export function doingOf(step: Step): string | undefined {
+  const { action, event } = describe(step);
+  if (action === 'task') return undefined;
+  if (action === 'search') {
+    return event && searchesTheWeb(event) ? 'Searching the web' : 'Searching';
+  }
+  const [now] = verbs[action];
+  return `${now} ${somethingOf[action]}`;
+}
+
 const changed: Readonly<Record<AgentChange['kind'], string>> = {
   create: 'Created',
   change: 'Changed',

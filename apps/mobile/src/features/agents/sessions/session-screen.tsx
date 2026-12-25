@@ -28,6 +28,7 @@ import { WorktreeGone } from '../worktrees/worktree-details';
 
 import { AskAgain } from './ask-again';
 import { Composer } from './composer';
+import { RestsUnseen } from './rests-unseen';
 import { sessionDraft } from './session-draft';
 import { useSession } from './session-queries';
 import { SessionSummary } from './session-summary';
@@ -50,54 +51,56 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
   const standstill = standstillOf(session, computer, now);
   const approval = useWaitingApprovals().data?.find((waiting) => waiting.sessionId === session.id);
   return (
-    <AttachArea draftName={sessionDraft(session.id)}>
-      <PageWithBar>
-        <PageTitle>{revealHidden(session.title)}</PageTitle>
-        <SuggestionArea session={session} draftName={sessionDraft(session.id)}>
-          <SessionSummary session={session} computer={name} standstill={standstill} now={now} />
-          <SessionTasks tasks={session.tasks} />
-          <View grow={1} shrink={givesWay.early} flexBasis={usualTimeline} minH={0}>
-            <SessionTimeline
-              key={from ?? 'end'}
-              session={session}
-              standsStill={standstill !== undefined}
-              from={from}
-            />
-          </View>
-          <BottomBar
-            urgent={approval ? <ApprovalCard key={approval.id} approval={approval} /> : null}
-            above={
-              <>
-                {away ? (
-                  <Notice
-                    title={`${name} is not connected`}
-                    message="The agent may still work there. What it does shows up when the computer is back."
-                  />
-                ) : null}
-                {isOff && (away || hasWaiting) ? (
-                  <WakeOffer
-                    computer={computer}
-                    inGap="$2"
-                    then="What you send meanwhile waits for it."
-                  />
-                ) : null}
-                <SharedTask session={session} />
-                <AskAgain session={session} />
-                <WaitingMessages session={session} computer={name} />
-                <QueuedMessages session={session} computer={name} away={away} />
-                <PlannedPrompts session={session} />
-              </>
-            }
-          >
-            {session.worktree?.removed ? (
-              <WorktreeGone session={session} />
-            ) : (
-              <Composer session={session} computer={name} />
-            )}
-          </BottomBar>
-        </SuggestionArea>
-      </PageWithBar>
-    </AttachArea>
+    <RestsUnseen>
+      <AttachArea draftName={sessionDraft(session.id)}>
+        <PageWithBar>
+          <PageTitle>{revealHidden(session.title)}</PageTitle>
+          <SuggestionArea session={session} draftName={sessionDraft(session.id)}>
+            <SessionSummary session={session} computer={name} standstill={standstill} now={now} />
+            <SessionTasks tasks={session.tasks} />
+            <View grow={1} shrink={givesWay.early} flexBasis={usualTimeline} minH={0}>
+              <SessionTimeline
+                key={from ?? 'end'}
+                session={session}
+                standsStill={standstill !== undefined}
+                from={from}
+              />
+            </View>
+            <BottomBar
+              urgent={approval ? <ApprovalCard key={approval.id} approval={approval} /> : null}
+              above={
+                <>
+                  {away ? (
+                    <Notice
+                      title={`${name} is not connected`}
+                      message="The agent may still work there. What it does shows up when the computer is back."
+                    />
+                  ) : null}
+                  {isOff && (away || hasWaiting) ? (
+                    <WakeOffer
+                      computer={computer}
+                      inGap="$2"
+                      then="What you send meanwhile waits for it."
+                    />
+                  ) : null}
+                  <SharedTask session={session} />
+                  <AskAgain session={session} />
+                  <WaitingMessages session={session} computer={name} />
+                  <QueuedMessages session={session} computer={name} away={away} />
+                  <PlannedPrompts session={session} />
+                </>
+              }
+            >
+              {session.worktree?.removed ? (
+                <WorktreeGone session={session} />
+              ) : (
+                <Composer session={session} computer={name} />
+              )}
+            </BottomBar>
+          </SuggestionArea>
+        </PageWithBar>
+      </AttachArea>
+    </RestsUnseen>
   );
 }
 

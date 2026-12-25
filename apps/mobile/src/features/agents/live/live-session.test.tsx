@@ -60,13 +60,14 @@ beforeEach(() => {
 });
 
 describe('the answer appears while it is written', () => {
-  test('from the first words on, and the calm line steps aside', async () => {
+  test('from the first words on, and the calm line says that it writes', async () => {
     const session = await openWatched();
     await settled();
     expect(isShown('Working')).toBe(true);
     sendLive(session, { type: 'open', id: '1-1', kind: 'message', text: 'The checkout' });
     expect(isShown('The checkout')).toBe(true);
     expect(isShown('Working')).toBe(false);
+    expect(isShown('Writing')).toBe(true);
     sendLive(session, { type: 'text', id: '1-1', text: ' test fails' });
     await settled();
     expect(isShown('The checkout test fails')).toBe(true);
@@ -141,7 +142,7 @@ describe('the stored message takes over', () => {
       { kind: 'steps', key: '3' },
     ]);
     expect(isShown(answer)).toBe(true);
-    expect(isShown('Working')).toBe(true);
+    expect(isShown('Running a command')).toBe(true);
   });
 
   test('a long answer keeps its height until the page is opened again', async () => {
