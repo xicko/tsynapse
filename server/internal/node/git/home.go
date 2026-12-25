@@ -55,19 +55,32 @@ func mainFolder(top, own, common string) string {
 }
 
 func (p Program) remoteOf(ctx context.Context, folder string) (string, error) {
+	names, err := p.remotes(ctx, folder)
+	if err != nil || len(names) == 0 {
+		return "", err
+	}
+	return p.addressAt(ctx, folder, chosenRemote(names, usualRemote))
+}
+
+func (p Program) remotes(ctx context.Context, folder string) ([]string, error) {
 	output, err := p.read(ctx, call{folder: folder, arguments: []string{"remote"}})
 	if err != nil {
-		return "", unreadable(err)
+		return nil, unreadable(err)
 	}
-	names := strings.Fields(string(output))
-	if len(names) == 0 {
-		return "", nil
+	return strings.Fields(string(output)), nil
+}
+
+func chosenRemote(names []string, wanted string) string {
+	for _, name := range []string{wanted, usualRemote} {
+		if slices.Contains(names, name) {
+			return name
+		}
 	}
-	name := names[0]
-	if slices.Contains(names, usualRemote) {
-		name = usualRemote
-	}
-	output, err = p.read(ctx, call{folder: folder, arguments: []string{"remote", "get-url", "--", name}})
+	return names[0]
+}
+
+func (p Program) addressAt(ctx context.Context, folder, name string) (string, error) {
+	output, err := p.read(ctx, call{folder: folder, arguments: []string{"remote", "get-url", "--", name}})
 	if err != nil {
 		return "", unreadable(err)
 	}

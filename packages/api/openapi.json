@@ -1771,6 +1771,86 @@
         ],
         "type": "object"
       },
+      "AgentPullRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "base": {
+            "description": "The branch that it goes into",
+            "type": "string"
+          },
+          "checks": {
+            "$ref": "#/components/schemas/AgentPullRequestChecks"
+          },
+          "conflicts": {
+            "description": "It cannot be merged before somebody solves the conflicts",
+            "type": "boolean"
+          },
+          "draft": {
+            "type": "boolean"
+          },
+          "number": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "review": {
+            "description": "Missing when the repository asks for no review and nobody gave one",
+            "enum": [
+              "approved",
+              "changes_wanted",
+              "required"
+            ],
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "open",
+              "closed",
+              "merged"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "title",
+          "url",
+          "state",
+          "draft",
+          "conflicts",
+          "base",
+          "checks"
+        ],
+        "type": "object"
+      },
+      "AgentPullRequestChecks": {
+        "additionalProperties": false,
+        "properties": {
+          "failed": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "passed": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "running": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "passed",
+          "failed",
+          "running"
+        ],
+        "type": "object"
+      },
       "AgentQuestion": {
         "additionalProperties": false,
         "properties": {
@@ -2088,6 +2168,62 @@
           "createdBy",
           "createdAt",
           "updatedAt"
+        ],
+        "type": "object"
+      },
+      "AgentSessionBranch": {
+        "additionalProperties": false,
+        "properties": {
+          "main": {
+            "description": "The main branch of the repository on GitHub",
+            "type": "string"
+          },
+          "name": {
+            "description": "The branch that the folder of the session is on. Missing when it is on none",
+            "type": "string"
+          },
+          "obstacle": {
+            "description": "Why nothing is known about the branch. The rest is empty then",
+            "enum": [
+              "no_folder",
+              "no_git",
+              "no_repository",
+              "slow",
+              "above",
+              "no_commit",
+              "unreadable"
+            ],
+            "type": "string"
+          },
+          "pullRequest": {
+            "$ref": "#/components/schemas/AgentPullRequest",
+            "description": "The open pull request of the branch, or else its last one"
+          },
+          "pullRequestUnknown": {
+            "description": "Why it is not known whether there is a pull request. no_program and signed_out are about the GitHub CLI on that computer",
+            "enum": [
+              "no_remote",
+              "other_host",
+              "no_program",
+              "signed_out",
+              "no_access",
+              "unreachable"
+            ],
+            "type": "string"
+          },
+          "uncommitted": {
+            "description": "How many files have changes that are not committed. Missing when the folder is too large to compare in time",
+            "format": "int64",
+            "type": "integer"
+          },
+          "unpushed": {
+            "description": "How many commits the computer has pushed nowhere, as far as it knows",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "unpushed"
         ],
         "type": "object"
       },
@@ -9672,6 +9808,55 @@
           }
         },
         "summary": "Rename, pin or archive an agent session",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-sessions/{sessionId}/branch": {
+      "get": {
+        "operationId": "get-agent-session-branch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSessionBranch"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Show the branch of an agent session, its pull request on GitHub and the checks",
         "tags": [
           "agents"
         ]

@@ -208,6 +208,13 @@ func newBench(t *testing.T, computer *agenttest.Computer, change func(*Executor)
 		}
 		return path, nil
 	}
+	executor.locateGitHub = func(context.Context) (string, error) {
+		path, err := exec.LookPath(computer.Program(gitHubName))
+		if err != nil {
+			return "", errNotInstalled
+		}
+		return path, nil
+	}
 	executor.stateDirectory = filepath.Join(computer.Home, "state")
 	executor.skillPlaces = func() (skills.Places, error) { return skills.PlacesIn(computer.Home), nil }
 	executor.turnLimits = turnLimits{prompt: time.Minute, snapshot: time.Minute}

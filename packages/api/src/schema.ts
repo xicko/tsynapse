@@ -439,6 +439,23 @@ export interface paths {
     readonly patch: operations['change-agent-session'];
     readonly trace?: never;
   };
+  readonly '/agent-sessions/{sessionId}/branch': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Show the branch of an agent session, its pull request on GitHub and the checks */
+    readonly get: operations['get-agent-session-branch'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-sessions/{sessionId}/changes': {
     readonly parameters: {
       readonly query?: never;
@@ -3059,6 +3076,33 @@ export interface components {
       readonly message: string;
       readonly nodeId: string;
     };
+    readonly AgentPullRequest: {
+      /** @description The branch that it goes into */
+      readonly base: string;
+      readonly checks: components['schemas']['AgentPullRequestChecks'];
+      /** @description It cannot be merged before somebody solves the conflicts */
+      readonly conflicts: boolean;
+      readonly draft: boolean;
+      /** Format: int64 */
+      readonly number: number;
+      /**
+       * @description Missing when the repository asks for no review and nobody gave one
+       * @enum {string}
+       */
+      readonly review?: 'approved' | 'changes_wanted' | 'required';
+      /** @enum {string} */
+      readonly state: 'open' | 'closed' | 'merged';
+      readonly title: string;
+      readonly url: string;
+    };
+    readonly AgentPullRequestChecks: {
+      /** Format: int64 */
+      readonly failed: number;
+      /** Format: int64 */
+      readonly passed: number;
+      /** Format: int64 */
+      readonly running: number;
+    };
     readonly AgentQuestion: {
       readonly choices: readonly components['schemas']['AgentChoice'][];
       /** @description True when several choices can be taken */
@@ -3221,6 +3265,36 @@ export interface components {
       readonly withoutAuto?: 'model' | 'program' | 'refused' | 'computer';
       /** @description The Git worktree of its own in which the agent works, instead of in the folder */
       readonly worktree?: components['schemas']['AgentWorktree'];
+    };
+    readonly AgentSessionBranch: {
+      /** @description The main branch of the repository on GitHub */
+      readonly main?: string;
+      /** @description The branch that the folder of the session is on. Missing when it is on none */
+      readonly name?: string;
+      /**
+       * @description Why nothing is known about the branch. The rest is empty then
+       * @enum {string}
+       */
+      readonly obstacle?:
+        'no_folder' | 'no_git' | 'no_repository' | 'slow' | 'above' | 'no_commit' | 'unreadable';
+      /** @description The open pull request of the branch, or else its last one */
+      readonly pullRequest?: components['schemas']['AgentPullRequest'];
+      /**
+       * @description Why it is not known whether there is a pull request. no_program and signed_out are about the GitHub CLI on that computer
+       * @enum {string}
+       */
+      readonly pullRequestUnknown?:
+        'no_remote' | 'other_host' | 'no_program' | 'signed_out' | 'no_access' | 'unreachable';
+      /**
+       * Format: int64
+       * @description How many files have changes that are not committed. Missing when the folder is too large to compare in time
+       */
+      readonly uncommitted?: number;
+      /**
+       * Format: int64
+       * @description How many commits the computer has pushed nowhere, as far as it knows
+       */
+      readonly unpushed: number;
     };
     readonly AgentSessionList: {
       readonly items: readonly components['schemas']['AgentSession'][];
@@ -5656,10 +5730,13 @@ export type AgentPrompt = components['schemas']['AgentPrompt'];
 export type AgentProvider = components['schemas']['AgentProvider'];
 export type AgentProviderList = components['schemas']['AgentProviderList'];
 export type AgentProviderProblem = components['schemas']['AgentProviderProblem'];
+export type AgentPullRequest = components['schemas']['AgentPullRequest'];
+export type AgentPullRequestChecks = components['schemas']['AgentPullRequestChecks'];
 export type AgentQuestion = components['schemas']['AgentQuestion'];
 export type AgentRoom = components['schemas']['AgentRoom'];
 export type AgentSearchHit = components['schemas']['AgentSearchHit'];
 export type AgentSession = components['schemas']['AgentSession'];
+export type AgentSessionBranch = components['schemas']['AgentSessionBranch'];
 export type AgentSessionList = components['schemas']['AgentSessionList'];
 export type AgentSkill = components['schemas']['AgentSkill'];
 export type AgentSkillList = components['schemas']['AgentSkillList'];
@@ -6794,6 +6871,38 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['AgentSession'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-agent-session-branch': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentSessionBranch'];
         };
       };
       /** @description Error */

@@ -274,6 +274,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	huma.Register(api, core.Operation("list-agent-events", http.MethodGet, "/agent-sessions/{sessionId}/events", tag, "List what an agent session did, oldest first", http.StatusOK), s.listEvents)
 	s.registerHelpers(api)
 	s.registerChanges(api)
+	s.registerBranch(api)
 	s.registerWorktrees(api)
 	s.registerForks(api)
 	s.registerHandOver(api)
