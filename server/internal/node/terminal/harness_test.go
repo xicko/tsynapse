@@ -285,6 +285,7 @@ const redrawn = "\x1bc"
 
 var (
 	numberInALine = regexp.MustCompile(`\d{5,}`)
+	erasedLine    = regexp.MustCompile(`[^\n]*\r\x1b\[K`)
 	anySequence   = regexp.MustCompile(`\x1b(\[[0-9;?]*[@-~]|[()].|[=>])`)
 )
 
@@ -294,18 +295,24 @@ func wantAll(t *testing.T, executor *Executor, got, want string, inTime, last in
 		wantSame(t, got, want)
 		return
 	}
-	same := 0
-	for same < min(len(got), len(want)) && got[same] == want[same] {
-		same++
+	untilTheGap, afterGaps, _ := strings.Cut(got, redrawn)
+	untilTheGap = wholeLinesOn(untilTheGap)
+	if !strings.HasPrefix(want, untilTheGap) {
+		t.Fatalf("the output is wrong before the screen was drawn again, at the end %q", tail(untilTheGap))
 	}
-	if same < inTime {
-		t.Fatalf("the output is wrong after %d bytes, and %d arrived before the reader was slow", same, inTime)
+	if len(untilTheGap) < inTime-len(strconv.Itoa(last)) {
+		t.Fatalf("only %d bytes are right, and %d arrived before the reader was slow", len(untilTheGap), inTime)
 	}
-	read := anySequence.ReplaceAllString(got[same:], "")
-	for inOnePiece := range strings.SplitSeq(read, redrawn) {
-		wantNoOtherGap(t, inOnePiece)
+	for drawn := range strings.SplitSeq(afterGaps, redrawn) {
+		wantNoOtherGap(t, wholeLinesOn(drawn))
 	}
-	wantAlmostTheEnd(t, got[:same]+read, last, len(strconv.Itoa(last))+1)
+	wantAlmostTheEnd(t, got, last, len(strconv.Itoa(last))+len("\r\n"))
+}
+
+func wholeLinesOn(drawn string) string {
+	shown := anySequence.ReplaceAllString(erasedLine.ReplaceAllString(drawn, ""), "")
+	shown = strings.ReplaceAll(shown, "\r\r\n", "\r\n")
+	return shown[:strings.LastIndexByte(shown, '\n')+1]
 }
 
 func wantNoOtherGap(t *testing.T, afterTheGap string) {

@@ -66,20 +66,20 @@ func TestASlowReaderGetsTheEndOfAKeptProgram(t *testing.T) {
 	eachWay(t, func(t *testing.T, executor *Executor) {
 		const last = 300_000
 		opened := linkTo(t, executor.Handlers(nil)).keep(t, fmt.Sprintf(
-			`stty -opost; read line; awk 'BEGIN { for (i = 1; i <= %d; i++) print i }'; exit 4`, last))
+			`read line; awk 'BEGIN { for (i = 1; i <= %d; i++) print i }'; exit 4`, last))
 		opened.look(true)
 		opened.enter("")
 		opened.fillWindow()
-		_, inTime, _ := strings.Cut(opened.shown.String(), "1\n")
+		_, inTime, _ := strings.Cut(opened.shown.String(), "1\r\n")
 		opened.send(nodelink.TerminalInput{Acknowledged: nodelink.TerminalWindow})
 		if exitCode, err := opened.finish(); err != nil || exitCode != 4 {
 			t.Fatalf("exit code = %d, %v, want 4", exitCode, err)
 		}
 		var want strings.Builder
 		for line := range last {
-			fmt.Fprintf(&want, "%d\n", line+1)
+			fmt.Fprintf(&want, "%d\r\n", line+1)
 		}
-		_, got, _ := strings.Cut(opened.shown.String(), "1\n")
-		wantAll(t, executor, "1\n"+got, want.String(), len(inTime), last)
+		_, got, _ := strings.Cut(opened.shown.String(), "1\r\n")
+		wantAll(t, executor, "1\r\n"+got, want.String(), len(inTime), last)
 	})
 }
