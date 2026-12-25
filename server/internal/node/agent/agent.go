@@ -271,6 +271,7 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodAgentAdjust:    e.adjust,
 		nodelink.MethodAgentCommands:  e.commands,
 		nodelink.MethodAgentFiles:     e.files,
+		nodelink.MethodAgentAccounts:  e.listAccounts,
 		nodelink.MethodAgentSkills:    e.skills,
 
 		nodelink.MethodAgentStartAttached: e.start,

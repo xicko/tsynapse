@@ -82,13 +82,37 @@ func lookInto(ctx context.Context, program, folder string, arguments []string, w
 	return work(probe{write: json.NewEncoder(input), lines: lines})
 }
 
-var errCodexRefused = errors.New("codex refused to answer")
-
-func askCodex(ctx context.Context, program, folder, method string, params, result any) error {
-	return talkToCodex(ctx, program, folder, func(asked probe) error { return asked.call(2, method, params, result) })
+func (p probe) control(request map[string]any, result any) error {
+	id := uuid.NewString()
+	if err := p.write.Encode(claudeControl{Type: "control_request", ID: id, Request: request}); err != nil {
+		return fmt.Errorf("ask claude: %w", err)
+	}
+	for p.lines.Scan() {
+		var told struct {
+			Type     string `json:"type"`
+			Response struct {
+				Subtype string          `json:"subtype"`
+				ID      string          `json:"request_id"`
+				Answer  json.RawMessage `json:"response"`
+				Error   string          `json:"error"`
+			} `json:"response"`
+		}
+		if json.Unmarshal(p.lines.Bytes(), &told) != nil || told.Type != "control_response" || told.Response.ID != id {
+			continue
+		}
+		if told.Response.Subtype != "success" {
+			return refusedWith(told.Response.Error)
+		}
+		return json.Unmarshal(told.Response.Answer, result)
+	}
+	return errors.New("claude ended without an answer")
 }
 
-func talkToCodex(ctx context.Context, program, folder string, work func(asked probe) error) error {
+func askCodex(ctx context.Context, program, folder, method string, params, result any) error {
+	return consultCodex(ctx, program, folder, func(asked probe) error { return asked.call(2, method, params, result) })
+}
+
+func consultCodex(ctx context.Context, program, folder string, work func(asked probe) error) error {
 	distrust, err := codexDistrust(folder)
 	if err != nil {
 		return err
@@ -117,11 +141,15 @@ func (p probe) call(id int, method string, params, result any) error {
 			continue
 		}
 		if message.Error != nil {
-			return errCodexRefused
+			return refusedWith(message.Error.Message)
 		}
 		return json.Unmarshal(message.Result, result)
 	}
 	return errors.New("codex ended without an answer")
+}
+
+func agentRefused(err error) bool {
+	return errors.Is(err, errRefused) || errors.Is(err, errTooOld)
 }
 
 func refusedWith(reason string) error {

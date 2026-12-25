@@ -117,10 +117,10 @@ func (codex) commands(ctx context.Context, program, directory string, skillFolde
 			} `json:"skills"`
 		} `json:"data"`
 	}
-	err := talkToCodex(ctx, program, directory, func(asked probe) error {
+	err := consultCodex(ctx, program, directory, func(asked probe) error {
 		if len(skillFolders) > 0 {
 			err := asked.call(2, giveSkills, codexSkillFolders{Folders: skillFolders}, &struct{}{})
-			if err != nil && !errors.Is(err, errCodexRefused) {
+			if err != nil && !agentRefused(err) {
 				return err
 			}
 		}

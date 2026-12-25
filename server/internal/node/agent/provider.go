@@ -19,6 +19,7 @@ type provider interface {
 	name() string
 	models(ctx context.Context, program, version string) (offered, error)
 	commands(ctx context.Context, program, directory string, skillFolders []string) ([]nodelink.AgentCommand, error)
+	account(ctx context.Context, program string) (accountFound, error)
 	takesSkills() bool
 	loginProblem(ctx context.Context, program, version string) (string, error)
 	launch(run run) (launch, error)

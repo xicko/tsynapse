@@ -3,7 +3,6 @@ package agent
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"os"
 )
 
@@ -21,7 +20,7 @@ type codexSkillFolders struct {
 
 func codexTakesSkills(ctx context.Context, program string) (bool, error) {
 	err := askCodex(ctx, program, os.TempDir(), giveSkills, codexSkillFolders{Folders: []string{}}, &struct{}{})
-	if errors.Is(err, errCodexRefused) {
+	if agentRefused(err) {
 		return false, nil
 	}
 	return err == nil, err
