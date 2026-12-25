@@ -1,3 +1,4 @@
+import { Copy } from '@tamagui/lucide-icons';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { renderThemed } from '../testing/render';
@@ -6,11 +7,11 @@ import { confirm } from './confirm-sheet';
 
 const request = { title: 'Delete the job?', message: 'Its runs go too.', confirmLabel: 'Delete' };
 
-async function ask() {
+async function ask(asked: Parameters<typeof confirm>[0] = request) {
   renderThemed(<WithSheets />);
   const answers: boolean[] = [];
   act(() => {
-    void confirm({ ...request }).then((answer) => answers.push(answer));
+    void confirm({ ...asked }).then((answer) => answers.push(answer));
   });
   expect(await screen.findByText('Its runs go too.')).toBeOnTheScreen();
   return answers;
@@ -23,6 +24,18 @@ test.each([
   const answers = await ask();
   fireEvent.press(screen.getByText(button));
   await waitFor(() => expect(answers).toEqual([expected]));
+});
+
+test('another way out is an icon with a name and room for a finger, and it answers false', async () => {
+  const onPress = jest.fn();
+  const instead = { label: 'Copy the link', icon: Copy, onPress };
+  const answers = await ask({ ...request, instead });
+  const button = screen.getByRole('button', { name: 'Copy the link' });
+  expect(screen.queryByText('Copy the link')).toBeNull();
+  expect(button).toHaveStyle({ width: 44, height: 44 });
+  fireEvent.press(button);
+  await waitFor(() => expect(answers).toEqual([false]));
+  expect(onPress).toHaveBeenCalledTimes(1);
 });
 
 test('dismissing the sheet answers false', async () => {

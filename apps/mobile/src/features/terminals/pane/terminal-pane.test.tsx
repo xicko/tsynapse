@@ -158,6 +158,16 @@ describe('a link in the output', () => {
     );
   });
 
+  test('can be copied instead', async () => {
+    clipboard.setStringAsync.mockResolvedValue(true);
+    emulate(({ onLink }) => onLink('https://example.test/a'));
+    await screen.findByText('Open this link?');
+    press('Copy the link');
+    expect(await screen.findByText('Link copied')).toBeOnTheScreen();
+    expect(clipboard.setStringAsync).toHaveBeenCalledWith('https://example.test/a');
+    expect(openURL).not.toHaveBeenCalled();
+  });
+
   test('stays closed when that is refused', async () => {
     emulate(({ onLink }) => onLink('https://example.test/'));
     await screen.findByText('Open this link?');

@@ -1,7 +1,9 @@
+import type { X } from '@tamagui/lucide-icons';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 import { Text } from 'tamagui';
 
 import { BottomSheet } from './bottom-sheet';
+import { Button } from './button';
 import { SheetButton, SheetButtons } from './sheet-buttons';
 
 const sheetId = 'confirm-sheet';
@@ -11,7 +13,11 @@ type ConfirmRequest = {
   readonly message: string;
   readonly confirmLabel: string;
   readonly destroys?: boolean;
-  readonly instead?: { readonly label: string; readonly onPress: () => void };
+  readonly instead?: {
+    readonly label: string;
+    readonly icon: typeof X;
+    readonly onPress: () => void;
+  };
 };
 
 declare module 'react-native-actions-sheet' {
@@ -40,8 +46,18 @@ export function ConfirmSheet({ payload }: SheetProps<'confirm-sheet'>) {
     <BottomSheet id={sheetId} title={payload?.title ?? ''}>
       <Text>{payload?.message}</Text>
       <SheetButtons>
+        {instead ? (
+          <Button
+            width={44}
+            height={44}
+            p={0}
+            mr="auto"
+            icon={instead.icon}
+            aria-label={instead.label}
+            onPress={chooseInstead}
+          />
+        ) : null}
         <SheetButton onPress={() => answer()}>Cancel</SheetButton>
-        {instead ? <SheetButton onPress={chooseInstead}>{instead.label}</SheetButton> : null}
         <SheetButton
           look={payload?.destroys ? 'danger' : 'primary'}
           onPress={() => answer(payload)}

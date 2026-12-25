@@ -1,3 +1,4 @@
+import { Copy } from '@tamagui/lucide-icons';
 import { confirm, showToast } from '@tsynapse/ui';
 import { Linking } from 'react-native';
 
@@ -13,7 +14,11 @@ export async function askToOpen(text: string): Promise<void> {
     title: 'Open this link?',
     message: `It leads to ${revealHidden(new URL(target).host)}.\n\n${revealHidden(target)}`,
     confirmLabel: 'Open',
-    instead: { label: 'Copy', onPress: () => void copyText(target, 'Link') },
+    instead: {
+      label: 'Copy the link',
+      icon: Copy,
+      onPress: () => void copyText(target, 'Link'),
+    },
   });
   if (!agreed) return;
   try {
