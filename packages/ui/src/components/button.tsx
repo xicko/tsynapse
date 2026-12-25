@@ -37,7 +37,7 @@ export type ButtonProps = Omit<
 };
 
 const dimmed = 0.45;
-const upToTwoLines = { numberOfLines: 2, text: 'center' } as const;
+const upToTwoLines = { numberOfLines: 2, whiteSpace: 'normal', text: 'center' } as const;
 
 function tooltipOf({ children, 'aria-label': label }: ButtonProps): object {
   return Platform.OS === 'web' && label && !children ? { title: label } : {};

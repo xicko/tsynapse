@@ -39,6 +39,14 @@ test.each([{}, { busy: true }])('shows where a button without a fill ends, %j', 
   });
 });
 
+test.each([
+  ['outline', 2],
+  ['secondary', 1],
+] as const)('gives long words in the look %s %i lines', (look, lines) => {
+  renderThemed(<Button look={look}>Save</Button>);
+  expect(screen.getByText('Save')).toHaveProp('numberOfLines', lines);
+});
+
 test('tells a screen reader that it is busy', () => {
   renderThemed(<Button busy>Save</Button>);
   expect(button()).toBeBusy();
