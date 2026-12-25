@@ -2,6 +2,7 @@ package devices
 
 import (
 	"net/http"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -14,11 +15,12 @@ import (
 func TestMe(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t)
+	bench.service.UseHubAddresses(func() []string { return []string{"http://100.64.0.1:7420"} })
 	response := bench.api.Get("/me")
 	coretest.WantStatus(t, response.Code, http.StatusOK)
 	got := coretest.Decode[Me](t, response.Body.Bytes())
-	want := Me{Login: "me@example.com", DisplayName: "Me", DeviceID: laptopID, DeviceName: "laptop.example.ts.net", HubID: got.HubID}
-	if got != want || uuid.Validate(got.HubID) != nil {
+	want := Me{Login: "me@example.com", DisplayName: "Me", DeviceID: laptopID, DeviceName: "laptop.example.ts.net", HubID: got.HubID, HubAddresses: []string{"http://100.64.0.1:7420"}}
+	if !reflect.DeepEqual(got, want) || uuid.Validate(got.HubID) != nil {
 		t.Fatalf("me = %+v, want %+v", got, want)
 	}
 }
@@ -26,11 +28,11 @@ func TestMe(t *testing.T) {
 func TestTheHubKeepsItsIDAcrossRestarts(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t)
-	before, err := bench.service.hubID(t.Context())
+	before, err := bench.service.HubID(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
-	after, err := New(bench.service.dependencies).hubID(t.Context())
+	after, err := New(bench.service.dependencies).HubID(t.Context())
 	if err != nil || after != before {
 		t.Fatalf("the hub was %s and is %s, %v", before, after, err)
 	}

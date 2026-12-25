@@ -14,7 +14,7 @@ The hub can run commands on phones and computers. Treat every route as remote co
 
 ## Browsers
 
-- A request with an `Origin` header is refused unless the origin is the hub itself or is listed in `TSYN_ALLOWED_ORIGINS`. This applies to WebSockets too, so a page open in a tailnet browser cannot drive the hub.
+- A request with an `Origin` header is refused unless the origin is the hub itself or is listed in `TSYN_ALLOWED_ORIGINS`. The hub itself is each of its own names and Tailscale addresses with its own port, so a page that was opened at one of them may call the hub at another one. Whoever could answer in place of such a name could already call the hub from a page at that name. This applies to WebSockets too, so a page open in a tailnet browser cannot drive the hub.
 - The `Host` header must match the hub, which stops DNS rebinding.
 
 ## Commands

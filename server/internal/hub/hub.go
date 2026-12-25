@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"slices"
+	"sync/atomic"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -56,6 +57,7 @@ type Hub struct {
 	modules  []core.Module
 	care     *care.Service
 	heard    func(deviceID string)
+	answers  atomic.Pointer[[]string]
 	logger   *slog.Logger
 }
 
@@ -90,6 +92,8 @@ func (h *Hub) buildModules() []core.Module {
 	devicesService := devices.New(dependencies)
 	dependencies.Devices = devicesService
 	dependencies.Places = devicesService
+	devicesService.UseHubAddresses(h.addresses)
+	h.events.UseHubID(devicesService.HubID)
 	backupsService := backups.New(dependencies)
 	dependencies.Backups = backupsService
 	programsService := programs.New(dependencies)
@@ -165,6 +169,7 @@ func (h *Hub) Handler(ctx context.Context) (http.Handler, huma.API, error) {
 			return nil, nil, err
 		}
 		options.AllowedHosts = append(options.AllowedHosts, names...)
+		options.AllowedOrigins = append(options.AllowedOrigins, ownOrigins(names, h.config.Listen)...)
 	}
 	handler, api := httpx.NewRouter(options)
 	return handler, api, nil
@@ -201,6 +206,7 @@ func (h *Hub) serve(ctx context.Context, addresses []string, handler http.Handle
 	if err != nil {
 		return err
 	}
+	h.answerAt(listeners)
 	group, ctx := errgroup.WithContext(ctx)
 	for _, module := range h.modules {
 		group.Go(func() error { return ignoreCancelled(module.Run(ctx)) })

@@ -38,7 +38,9 @@ const (
 )
 
 type ReadyData struct {
-	Release string `json:"release,omitempty"`
+	Release          string `json:"release,omitempty"`
+	HubID            string `json:"hubId,omitempty"`
+	HeartbeatSeconds int    `json:"heartbeatSeconds"`
 }
 
 type DeviceData struct {

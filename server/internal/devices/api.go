@@ -112,6 +112,8 @@ type Me struct {
 	DeviceID    string `json:"deviceId"`
 	DeviceName  string `json:"deviceName"`
 	HubID       string `json:"hubId" format:"uuid" doc:"Stays the same when the hub gets another address or moves with its database"`
+
+	HubAddresses []string `json:"hubAddresses" required:"false" nullable:"false" doc:"Every address in the tailnet at which this hub answers, the usual one first. Another one can work while a VPN takes the usual one. Empty when the hub listens nowhere else than on its own computer"`
 }
 
 func (s *Service) Register(api huma.API, _ chi.Router) {
@@ -133,7 +135,7 @@ func (s *Service) getMe(ctx context.Context, _ *core.Empty) (*core.Output[Me], e
 	if !found {
 		return nil, huma.Error401Unauthorized("the caller is unknown")
 	}
-	hubID, err := s.hubID(ctx)
+	hubID, err := s.HubID(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -143,6 +145,8 @@ func (s *Service) getMe(ctx context.Context, _ *core.Empty) (*core.Output[Me], e
 		DeviceID:    caller.DeviceID,
 		DeviceName:  caller.DeviceName,
 		HubID:       hubID,
+
+		HubAddresses: s.hubAddresses(),
 	}}, nil
 }
 

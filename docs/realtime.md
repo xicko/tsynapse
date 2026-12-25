@@ -22,14 +22,16 @@ One WebSocket at `GET /api/v1/events` pushes changes to clients. It is a layer o
 }
 ```
 
-A client that falls behind is disconnected, and refetches when it reconnects. The first message is always `ready`.
+A client that falls behind is disconnected, and refetches when it reconnects. The first message is always `ready`. Its `hubId` is the one of `GET /me`, so a client can tell whether the same hub answers at another address.
+
+A client may ask for a heartbeat every 5 to 30 seconds with `GET /api/v1/events?heartbeat=5`, to notice sooner that a connection is dead. `heartbeatSeconds` in `ready` is what it gets. A hub that does not send it uses 30.
 
 ## Catalogue
 
 | Type                     | Data                         | Published when                                                                                        | Client does                                                         |
 | ------------------------ | ---------------------------- | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `ready`                  | `release`                    | the socket opens                                                                                      | refetches active queries, since events before it were not delivered. A page of the hub that is older than `release` loads itself again or offers it |
-| `heartbeat`              | none                         | every 30 seconds on each socket                                                                       | nothing. It shows that the hub is there, so the socket stays        |
+| `ready`                  | `release`, `hubId`, `heartbeatSeconds` | the socket opens                                                                                      | refetches active queries, since events before it were not delivered. A page of the hub that is older than `release` loads itself again or offers it |
+| `heartbeat`              | none                         | every 30 seconds on each socket, or as often as its client asked                                                                       | nothing. It shows that the hub is there, so the socket stays        |
 | `device.updated`         | `deviceId`                   | a device's config, battery, online state or place changes, or whether it still sends its notifications       | refetches that device and the list, and the ADB connections when the phone that it controls went or came |
 | `devices.synced`         | none                         | the tailnet sync adds or removes a device, several devices change their place, a node reports other networks, or the list becomes older than 2 minutes or is new again | refetches the list and open devices                                 |
 | `node.updated`           | `nodeId`                     | a node connects, disconnects or offers something else than before                                     | refetches nodes, devices, ADB connections and the agents that nodes offer |

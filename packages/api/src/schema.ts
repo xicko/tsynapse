@@ -4127,6 +4127,8 @@ export interface components {
       readonly deviceId: string;
       readonly deviceName: string;
       readonly displayName: string;
+      /** @description Every address in the tailnet at which this hub answers, the usual one first. Another one can work while a VPN takes the usual one. Empty when the hub listens nowhere else than on its own computer */
+      readonly hubAddresses?: readonly string[];
       /**
        * Format: uuid
        * @description Stays the same when the hub gets another address or moves with its database

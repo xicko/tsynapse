@@ -33,6 +33,7 @@ type Service struct {
 	answers        func(ctx context.Context, address netip.AddrPort) bool
 	portsCheckedAt time.Time
 	knownHubID     atomic.Pointer[string]
+	hubAddresses   func() []string
 	hubDevice      atomic.Pointer[string]
 	syncedAt       atomic.Pointer[time.Time]
 	startedAt      time.Time
@@ -50,6 +51,7 @@ func New(dependencies core.Dependencies) *Service {
 		powerInterval: powerCheckInterval,
 		powerStarted:  make(chan struct{}, 1),
 		answers:       answersOnPort,
+		hubAddresses:  func() []string { return []string{} },
 		startedAt:     dependencies.Now(),
 	}
 }
@@ -82,7 +84,11 @@ func (s *Service) List(ctx context.Context) ([]core.Device, error) {
 	return devices, nil
 }
 
-func (s *Service) hubID(ctx context.Context) (string, error) {
+func (s *Service) UseHubAddresses(addresses func() []string) {
+	s.hubAddresses = addresses
+}
+
+func (s *Service) HubID(ctx context.Context) (string, error) {
 	if known := s.knownHubID.Load(); known != nil {
 		return *known, nil
 	}

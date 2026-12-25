@@ -1,6 +1,7 @@
 package events
 
 import (
+	"context"
 	"encoding/json"
 	"log/slog"
 	"sync"
@@ -33,13 +34,19 @@ func (s *Subscription) Messages() <-chan []byte {
 type Hub struct {
 	logger         *slog.Logger
 	release        string
+	hubID          func(ctx context.Context) (string, error)
 	heartbeatEvery time.Duration
 	mutex          sync.Mutex
 	subscribers    map[*Subscription]struct{}
 }
 
 func NewHub(release string, logger *slog.Logger) *Hub {
-	return &Hub{release: release, logger: logger, heartbeatEvery: usualHeartbeat, subscribers: map[*Subscription]struct{}{}}
+	unknown := func(context.Context) (string, error) { return "", nil }
+	return &Hub{release: release, hubID: unknown, logger: logger, heartbeatEvery: usualHeartbeat, subscribers: map[*Subscription]struct{}{}}
+}
+
+func (h *Hub) UseHubID(hubID func(ctx context.Context) (string, error)) {
+	h.hubID = hubID
 }
 
 func (h *Hub) Subscribe() *Subscription {

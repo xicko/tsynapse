@@ -3,6 +3,7 @@ package events
 import (
 	"context"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/coder/websocket"
@@ -11,6 +12,8 @@ import (
 const (
 	writeTimeout   = 10 * time.Second
 	usualHeartbeat = 30 * time.Second
+	quickHeartbeat = 5 * time.Second
+	heartbeatField = "heartbeat"
 )
 
 func (h *Hub) ServeHTTP(response http.ResponseWriter, request *http.Request) {
@@ -25,7 +28,8 @@ func (h *Hub) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 	defer h.Unsubscribe(subscription)
 
 	ctx := connection.CloseRead(request.Context())
-	ready, err := encode(Ready, ReadyData{Release: h.release})
+	heartbeatEvery := h.heartbeatFor(request)
+	ready, err := encode(Ready, h.greeting(ctx, heartbeatEvery))
 	if err != nil {
 		h.logger.Error("encode the ready event", "error", err)
 		return
@@ -34,7 +38,7 @@ func (h *Hub) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 		return
 	}
 
-	heartbeat := time.NewTicker(h.heartbeatEvery)
+	heartbeat := time.NewTicker(heartbeatEvery)
 	defer heartbeat.Stop()
 	for {
 		select {
@@ -54,6 +58,22 @@ func (h *Hub) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 			}
 		}
 	}
+}
+
+func (h *Hub) heartbeatFor(request *http.Request) time.Duration {
+	seconds, err := strconv.Atoi(request.URL.Query().Get(heartbeatField))
+	if err != nil {
+		return h.heartbeatEvery
+	}
+	return min(h.heartbeatEvery, max(quickHeartbeat, time.Duration(seconds)*time.Second))
+}
+
+func (h *Hub) greeting(ctx context.Context, heartbeatEvery time.Duration) ReadyData {
+	hubID, err := h.hubID(ctx)
+	if err != nil {
+		h.logger.Warn("the events socket does not name the hub", "error", err)
+	}
+	return ReadyData{Release: h.release, HubID: hubID, HeartbeatSeconds: int(heartbeatEvery / time.Second)}
 }
 
 func (h *Hub) beat(ctx context.Context, connection *websocket.Conn) error {

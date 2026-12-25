@@ -1,5 +1,11 @@
 type EventPayloads = {
-  ready: { readonly release?: string } | undefined;
+  ready:
+    | {
+        readonly release?: string;
+        readonly hubId?: string;
+        readonly heartbeatSeconds?: number;
+      }
+    | undefined;
   heartbeat: undefined;
   'device.updated': { readonly deviceId: string };
   'devices.synced': undefined;
