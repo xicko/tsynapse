@@ -1,3 +1,5 @@
+import { growthOf, surelyNotLinear } from '@/testing/growth-of';
+
 import type { Block } from './blocks';
 import { parseInline, type Span } from './inline';
 import { parseBlocks } from './parse-blocks';
@@ -256,23 +258,25 @@ describe('hostile text', () => {
     ],
   ];
 
-  it.each(pieces)('reads 64 KiB of %j quickly', (piece) => {
-    const text = piece.repeat(Math.ceil(size / piece.length));
-    const before = performance.now();
-    for (const candidate of [text, `${text}x`, `x${text}`, `${text}\n${text.slice(0, 100)}`]) {
-      const leaves = (blocks: readonly Block[]): void => {
-        for (const block of blocks) {
-          if (block.kind === 'paragraph' || block.kind === 'heading') parseInline(block.text, true);
-          if (block.kind === 'quote') leaves(block.blocks);
-          if (block.kind === 'list') for (const item of block.items) leaves(item.blocks);
-          if (block.kind === 'table') {
-            for (const { cells } of block.rows) for (const cell of cells) parseInline(cell);
-          }
-        }
-      };
-      leaves(parseBlocks(candidate));
+  function readsAll(blocks: readonly Block[]): void {
+    for (const block of blocks) {
+      if (block.kind === 'paragraph' || block.kind === 'heading') parseInline(block.text, true);
+      if (block.kind === 'quote') readsAll(block.blocks);
+      if (block.kind === 'list') for (const item of block.items) readsAll(item.blocks);
+      if (block.kind === 'table') {
+        for (const { cells } of block.rows) for (const cell of cells) parseInline(cell);
+      }
     }
-    expect(performance.now() - before).toBeLessThan(2_000);
+  }
+
+  it.each(pieces)('takes no more time for each character of a long text of %j', (piece) => {
+    const growth = growthOf(size, (length) => {
+      const text = piece.repeat(Math.ceil(length / piece.length));
+      for (const candidate of [text, `${text}x`, `x${text}`, `${text}\n${text.slice(0, 100)}`]) {
+        readsAll(parseBlocks(candidate));
+      }
+    });
+    expect(growth).toBeLessThan(surelyNotLinear);
   });
 
   it('stops nesting at a depth that a phone can draw', () => {

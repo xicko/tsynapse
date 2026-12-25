@@ -1,7 +1,11 @@
+import { growthOf, surelyNotLinear } from '@/testing/growth-of';
+
 import type { Block } from './blocks';
 import { grown, type Growing } from './growing';
 import { parseInline, plainTextOf } from './inline';
-import { parseBlocks } from './parse-blocks';
+import * as parsing from './parse-blocks';
+
+const { parseBlocks } = parsing;
 
 const sample = `# What I *found*
 
@@ -156,51 +160,65 @@ describe('text that arrives piece by piece', () => {
     expect(shownIn(grown(undefined, text).blocks)).toBe(text.replace(/`/g, '').trimEnd());
   });
 
-  it('reads 64 KiB that arrive in 640 pieces quickly', () => {
+  describe('reads no more than it has to when a piece arrives', () => {
     const one = `${sample}\n`;
-    const text = one.repeat(Math.ceil((64 * 1024) / one.length));
-    const list = '- **item** with `code` and [link](https://x.dev)\n'.repeat(1_400);
-    for (const whole of [
-      text,
-      list,
-      `\`\`\`\n${'code\n'.repeat(13_000)}`,
-      'word '.repeat(13_000),
-    ]) {
-      const before = performance.now();
+    const size = 64 * 1024;
+    const filled = (piece: string) => piece.repeat(Math.ceil(size / piece.length));
+
+    function mostReadAtOnce(whole: string, piece: number): number {
+      const read = jest.spyOn(parsing, 'parseBlocks');
+      let most = 0;
       let state: Growing | undefined;
-      let slowest = 0;
-      for (let end = 100; end < whole.length; end += 100) {
-        const start = performance.now();
+      for (let end = piece; end < whole.length; end += piece) {
+        read.mockClear();
         state = grown(state, whole.slice(0, end));
-        slowest = Math.max(slowest, performance.now() - start);
+        most = Math.max(
+          most,
+          read.mock.calls.reduce((sum, [text]) => sum + text.length, 0),
+        );
       }
-      expect(performance.now() - before).toBeLessThan(8_000);
-      expect(slowest).toBeLessThan(200);
+      read.mockRestore();
+      return most;
     }
+
+    it('only the end of a text with many blocks', () => {
+      expect(mostReadAtOnce(filled(one), 100)).toBeLessThan(2 * (one.length + 100));
+    });
+
+    it.each([
+      ['a list', '- **item** with `code` and [link](https://x.dev)\n'],
+      ['code', 'code\n'],
+      ['a paragraph', 'word '],
+    ])('one long block twice, %s', (_, piece) => {
+      const start = piece === 'code\n' ? '```\n' : '';
+      const whole = `${start}${filled(piece)}`;
+      expect(mostReadAtOnce(whole, 4_000)).toBeLessThanOrEqual(2 * whole.length);
+    });
   });
 
-  it('is not slowed down by hostile text', () => {
-    for (const piece of [
-      '[a](',
-      '![',
-      '`',
-      '`a``',
-      '*',
-      '* ',
-      '<https://',
-      '[a](b "',
-      '| ',
-      '\\',
-      ' ',
-      '(',
-      '[',
-    ]) {
-      const text = piece.repeat(Math.ceil((64 * 1024) / piece.length));
-      const start = performance.now();
-      let state = grown(undefined, text);
-      state = grown(state, `${text}x`);
+  it.each([
+    '[a](',
+    '![',
+    '`',
+    '`a``',
+    '*',
+    '* ',
+    '<https://',
+    '[a](b "',
+    '| ',
+    '\\',
+    ' ',
+    '(',
+    '[',
+    'word ',
+    '- **item** with `code`\n',
+    `${sample}\n`,
+  ])('is not slowed down by a long text of %j', (piece) => {
+    const growth = growthOf(64 * 1024, (size) => {
+      const text = piece.repeat(Math.ceil(size / piece.length));
+      const state = grown(grown(undefined, text), `${text}x`);
       expect(state.text).toHaveLength(text.length + 1);
-      expect(performance.now() - start).toBeLessThan(1_000);
-    }
+    });
+    expect(growth).toBeLessThan(surelyNotLinear);
   });
 });
