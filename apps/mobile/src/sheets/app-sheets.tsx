@@ -29,6 +29,7 @@ import { SessionNameSheet } from '@/features/agents/organize/session-name-sheet'
 import { JoinProjectSheet } from '@/features/agents/projects/join-project-sheet';
 import { MoveSessionSheet } from '@/features/agents/projects/move-session-sheet';
 import { ProjectNameSheet } from '@/features/agents/projects/project-name-sheet';
+import { PublishSheet } from '@/features/agents/publish/publish-sheet';
 import { QueuedMessageSheet } from '@/features/agents/queue/queued-message-sheet';
 import { SessionRoomSheet } from '@/features/agents/steering/session-room-sheet';
 import { SessionSettingsSheet } from '@/features/agents/steering/session-settings-sheet';
@@ -72,6 +73,7 @@ export const sheets = {
   'notification-rules-sheet': NotificationRulesSheet,
   'notification-sheet': NotificationSheet,
   'project-name-sheet': ProjectNameSheet,
+  'publish-sheet': PublishSheet,
   'queued-message-sheet': QueuedMessageSheet,
   'remote-device-sheet': RemoteDeviceSheet,
   'session-name-sheet': SessionNameSheet,

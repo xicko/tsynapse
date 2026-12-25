@@ -16,6 +16,7 @@ import { useNow } from '@/time/use-now';
 import { BottomBar, PageWithBar } from '../bottom-bar';
 import { folderName } from '../names';
 import { returnToSession } from '../open-agent';
+import { PublishButton } from '../publish/publish-button';
 import { QueuedMessages } from '../queue/queued-messages';
 import { Composer } from '../sessions/composer';
 import { useSession } from '../sessions/session-queries';
@@ -63,9 +64,12 @@ function Summary({ session, changes, computer, range, turns }: SummaryProps) {
       <Text fontSize="$2" color="$textMuted">
         {aboutRange(range, turns, changes, now)}
       </Text>
-      <Button self="flex-start" mt="$1" onPress={() => returnToSession(session.id)}>
-        Open the session
-      </Button>
+      <XStack mt="$1" gap="$2" flexWrap="wrap">
+        <Button look="outline" onPress={() => returnToSession(session.id)}>
+          Open the session
+        </Button>
+        <PublishButton session={session} computer={computer} />
+      </XStack>
     </YStack>
   );
 }
