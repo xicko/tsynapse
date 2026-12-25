@@ -13,7 +13,7 @@ There are no accounts, passwords or tokens in tsynapse. Tailscale says who calls
 | Everybody outside of the tailnet | Nothing. The hub listens only on its Tailscale addresses |
 | The hub, on a computer with `tsyn` | What the computer offers. For ADB, a shell and agents you also have to allow it on another device |
 | A coding agent | What the user of that computer can do, within the policy of the session. No answer is a no |
-| Google and the ntfy server | Read the push messages that pass through them |
+| Google, Apple, and the servers of Bark and ntfy | Read the push messages that pass through them |
 | Whoever has a backup | Read everything in it. Backups are not encrypted |
 
 What this does not protect from:
@@ -448,7 +448,7 @@ This finds words, not meaning. A code or a bank message without any of these wor
 - The agent has no tools, no MCP servers, no hooks, no memory and no files of a project. It runs in an empty folder, and the node refuses an answer from a process that has a tool. Only the text of the answer is used.
 - Claude Code reads a file that a text names with `@`, also without any tool. The node turns that off with `CLAUDE_CODE_DISABLE_ATTACHMENTS` and replaces the sign. This was tried with version 2.1.358 against a stand-in for the API.
 - A text can still lead the agent to write something wrong. The answer has no links, no long numbers and at most three sentences, and the message says that an agent wrote it. It can open nothing but the list of notifications.
-- The message with the summary goes to the phones like any other, through Google or ntfy.
+- The message with the summary goes to the phones like any other, through Google, Bark or ntfy.
 
 Neither the texts nor the summary are in a log. The hub stores a summary only when it stops while the message still waits for a phone, like any other push message. The audit log has `notifications.sum_up` with the number of texts, the agent and the computer. What Anthropic or OpenAI keep is a matter of the account.
 
@@ -456,7 +456,7 @@ Neither the texts nor the summary are in a log. The hub stores a summary only wh
 
 - Secrets come from the environment. `gitleaks` runs in CI.
 - The audit log keeps each action, its target, its outcome and who asked for it for 180 days. That is a login, the tags of a tagged machine, or `system` when the hub acted by itself.
-- A push message for a note carries at most 200 characters of it, which FCM and ntfy can read.
+- A push message for a note carries at most 200 characters of it, which FCM, Bark and ntfy can read.
 - The hub keeps for each device at which [place](architecture.md#places) it is, or was last: a random id, its address in the private network there and the time. It keeps the last one only, no history, and forgets it 90 days after the device was last online, or when the device leaves the tailnet.
   - For home, and for a place that the owner named or chose, it also keeps the last private address of each device there, without a time, so that it recognises the place later. That goes 90 days after the last device left, or when the device leaves the tailnet.
   - Only a login that owns a device at a place can name it or say whether it is home. For everybody else the place does not exist.
@@ -482,8 +482,8 @@ Neither the texts nor the summary are in a log. The hub stores a summary only wh
 - A device that deleted its push token or left the tailnet gets no push messages, also none that were already waiting.
 - A backup holds everything in the database and every file: notes, mirrored notifications, prompts and output of agents with their pictures and files, push tokens, the audit log. It is not encrypted. The backups of the hub are in its data volume, and `hub.sh backup` writes a file that only its owner can read. An encrypted disk or `age` is the way to carry one elsewhere. A computer that [keeps copies](#copies-of-the-backups) has the same data.
 - A file that was deleted stays in the backups that were made before, until the last of them is gone. That is 7 nights without another choice, and 14 backups on a computer that keeps copies.
-- `hub.env` and `credentials/` are in no backup and never leave the server, because they hold the password of the database and keys for Google and ntfy. A backup only has the names of the settings, so that a restore can say which ones are missing.
-- Push messages pass through Google and the ntfy server, which can read them. ntfy also gets the name of the hub in the tailnet, for the link to the item. Use an ntfy topic that only you can read.
+- `hub.env` and `credentials/` are in no backup and never leave the server, because they hold the password of the database and keys for Google and ntfy. The addresses of Bark are in the database, so a backup has them. A backup only has the names of the settings, so that a restore can say which ones are missing.
+- Push messages pass through Google and the ntfy server, and those for an iPhone through a Bark server and Apple. All of them can read the text. ntfy and Bark also get the name of the hub in the tailnet, for the link to the item. Use an ntfy topic that only you can read.
 - Uploads are hashed while they stream. A mismatch deletes the file.
 - File names from clients are labels only. Paths on disk are generated.
 - The import from tsync cannot write there. Its package for the old side has no call that writes, and a guard ends the program before any other command than a read leaves for the MongoDB. Files are opened for reading inside the storage folder only, links are not followed, and Supabase gets nothing but GET requests.

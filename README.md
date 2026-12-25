@@ -53,7 +53,7 @@ flowchart LR
   server[tsyn node on a server] -->|link| hub
   hub --> postgres[(postgres)]
   hub -->|who is calling?| tailscale
-  hub -->|push| push[firebase or ntfy]
+  hub -->|push| push[firebase, bark or ntfy]
 ```
 
 | part | what it does | made with |
@@ -72,7 +72,7 @@ more in [docs/architecture.md](docs/architecture.md).
 - **network**: [tailscale](https://tailscale.com/download) on every device, signed in with your account.
 - **hub**: one linux computer that is always on, with [docker](https://docs.docker.com/engine/install/) 25 or newer and the compose plugin. it can stand at home or be a rented server.
 - **to build a release**: [go](https://go.dev/dl/) 1.27, [node.js](https://nodejs.org) 24 with [pnpm](https://pnpm.io), and the android sdk for the android app.
-- **push messages (optional)**: a free [firebase](https://firebase.google.com/) project of your own for android, or [ntfy](https://ntfy.sh) for an iphone.
+- **push messages (optional)**: a free [firebase](https://firebase.google.com/) project of your own for android. an iphone needs only the free app [bark](https://github.com/Finb/Bark), or [ntfy](https://ntfy.sh).
 
 ## platforms
 
@@ -84,7 +84,7 @@ this is a young project, so here is how far each part was really tried:
 | **node** | linux, macos (apple silicon) | windows | macos 12 (intel) |
 | **app** | android | web, macos, windows | linux |
 
-on an **iphone** the web app works in safari, and push messages come through ntfy. a native app is not ready.
+on an **iphone** the web app works in safari, and push messages come through bark or ntfy. a native app is not ready.
 
 ---
 
