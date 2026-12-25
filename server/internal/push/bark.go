@@ -34,6 +34,7 @@ const (
 	barkAppleRefused = "push failed: "
 	barkTextLimit    = 3000
 	barkTitleLimit   = 800
+	barkPassword     = http.StatusTeapot
 	escapedSize      = 6
 )
 
@@ -135,6 +136,8 @@ func (b *barkSender) send(ctx context.Context, server string, made barkMessage) 
 		failed.status, failed.code = http.StatusRequestEntityTooLarge, reason
 	case isFromApple && appleReason.MatchString(reason):
 		failed.code = reason
+	case received.status == barkPassword:
+		failed.status = http.StatusUnauthorized
 	case said.Code == 0 && (received.accepted() || received.status == http.StatusNotFound):
 		failed.code = barkElsewhere
 	}

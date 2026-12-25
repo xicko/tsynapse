@@ -134,7 +134,7 @@ func TestATestThroughBarkSaysWhatIsWrong(t *testing.T) {
 		"text of the server":    {answersWith(refusedByApple("no " + fakeDeviceKey)), http.StatusBadGateway, "answered 500", barkFails},
 		"another web page":      {answersWith(reply{status: http.StatusOK, body: "<html>" + fakeDeviceKey}), http.StatusConflict, "No Bark server", barkIsNew},
 		"a page that is absent": {answersWith(reply{status: http.StatusNotFound}), http.StatusConflict, "No Bark server", barkIsNew},
-		"a password":            {answersWith(reply{status: http.StatusUnauthorized}), http.StatusConflict, "password", barkFails},
+		"a password":            {answersWith(reply{status: http.StatusTeapot, body: "I'm a teapot"}), http.StatusConflict, "password", barkFails},
 		"too much to do":        {answersWith(reply{status: http.StatusTooManyRequests}), http.StatusServiceUnavailable, "in a minute", barkFails},
 		"a server that is away": {func(running *harness) { running.bark.server.Close() }, http.StatusServiceUnavailable, "does not reach", barkFails},
 		"an address inside":     {func(running *harness) { running.isRefused = webaddress.IsRefused }, http.StatusConflict, "never calls", barkFails},
