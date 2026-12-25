@@ -19,6 +19,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/node/processes"
 	"github.com/xicko/tsynapse/server/internal/node/skills"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -67,6 +68,7 @@ type Executor struct {
 	skillShelf     *skills.Shelf
 	skillSearch    *answers[skills.Found]
 	skillAbility   *answers[bool]
+	meter          *processes.Meter
 	news           chan struct{}
 
 	mutex    sync.Mutex
@@ -100,6 +102,7 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		skillPlaces:  skills.UsualPlaces,
 		skillSearch:  newSkillSearch(),
 		skillAbility: newSkillAbility(),
+		meter:        &processes.Meter{},
 
 		beginPatience: beginPatience,
 		turnLimits:    usualTurnLimits,
@@ -236,9 +239,9 @@ func (e *Executor) openLeft(state *os.Root) (map[string]*outbox, error) {
 		return boxes, err
 	}
 	for _, sessionID := range left {
-		processes := roster{folder: state, sessionID: sessionID, logger: e.logger}
-		killLeftovers(sessionID, processes.load())
-		processes.save(nil)
+		remembered := roster{folder: state, sessionID: sessionID, logger: e.logger}
+		processes.KillLeftovers(sessionID, remembered.load())
+		remembered.save(nil)
 		box, err := openOutbox(state, sessionID, e.tell, e.logger)
 		if err != nil {
 			return boxes, err
@@ -274,7 +277,7 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodAgentFiles:     e.files,
 		nodelink.MethodAgentAccounts:  e.listAccounts,
 		nodelink.MethodAgentSkills:    e.skills,
-		nodelink.MethodAgentCrewRole:  e.changeCrewRole,
+		nodelink.MethodAgentLoad:      e.load,
 
 		nodelink.MethodAgentStartAttached: e.start,
 		nodelink.MethodAgentSendAttached:  e.send,

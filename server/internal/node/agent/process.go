@@ -13,13 +13,12 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/node/processes"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 const (
 	stopGrace    = 5 * time.Second
-	killTimeout  = 5 * time.Second
-	killInterval = 20 * time.Millisecond
 	drainTimeout = 5 * time.Second
 	drainLimit   = 1 << 20
 	readSize     = 32 << 10
@@ -27,8 +26,6 @@ const (
 	lineLimit   = 16 << 20
 	tailLimit   = 4 << 10
 	queueLength = 256
-
-	markerName = "AGENT_SESSION_ID"
 )
 
 type processOptions struct {
@@ -44,7 +41,7 @@ type processOptions struct {
 
 type process struct {
 	command *exec.Cmd
-	tree    *tree
+	tree    *processes.Tree
 	output  *os.File
 	drained chan struct{}
 	leaving atomic.Bool
@@ -63,7 +60,7 @@ func startProcess(ctx context.Context, options processOptions) (*process, error)
 		return nil, err
 	}
 	command.Dir = options.directory
-	command.Env = slices.Concat(options.environment, []string{marker(options.sessionID)})
+	command.Env = slices.Concat(options.environment, []string{processes.Mark(options.sessionID)})
 	command.WaitDelay = drainTimeout
 	output, agentOutput, err := os.Pipe()
 	if err != nil {
@@ -83,13 +80,13 @@ func startProcess(ctx context.Context, options processOptions) (*process, error)
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("connect the agent's input: %w", err), output.Close(), agentOutput.Close())
 	}
-	prepareTree(command)
+	processes.Prepare(command)
 	err = command.Start()
 	_ = agentOutput.Close()
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("start the agent: %w", err), output.Close())
 	}
-	started.tree, err = openTree(command, marker(options.sessionID), options.remember)
+	started.tree, err = processes.Follow(command, options.sessionID, options.remember)
 	if err != nil {
 		return nil, errors.Join(fmt.Errorf("follow the agent's processes: %w", err), command.Process.Kill(), command.Wait(), output.Close())
 	}
@@ -100,10 +97,6 @@ func startProcess(ctx context.Context, options processOptions) (*process, error)
 		close(started.exited)
 	}()
 	return started, nil
-}
-
-func marker(sessionID string) string {
-	return markerName + "=" + sessionID
 }
 
 func (p *process) feed(input io.WriteCloser) {
@@ -171,18 +164,18 @@ func (p *process) closeInput() {
 func (p *process) stop() {
 	p.once.Do(func() {
 		p.closeInput()
-		p.tree.look()
+		p.tree.Look()
 		if !p.hasExited() {
-			p.tree.terminate()
+			p.tree.Terminate()
 		}
 		select {
 		case <-p.exited:
 		case <-time.After(stopGrace):
 		}
-		p.tree.kill()
+		p.tree.Kill()
 	})
 	<-p.exited
-	p.tree.close()
+	p.tree.Close()
 }
 
 func (p *process) hasExited() bool {

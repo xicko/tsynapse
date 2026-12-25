@@ -1,0 +1,53 @@
+package processes
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"sync"
+	"time"
+
+	"github.com/shirou/gopsutil/v4/cpu"
+	"github.com/shirou/gopsutil/v4/mem"
+)
+
+type Computer struct {
+	Processors  int
+	Busy        time.Duration
+	Rested      time.Duration
+	Memory      int64
+	MemoryInUse int64
+}
+
+var countProcessors = sync.OnceValues(func() (int, error) { return cpu.Counts(true) })
+
+func ReadComputer(ctx context.Context) (Computer, error) {
+	count, err := countProcessors()
+	if err != nil {
+		return Computer{}, fmt.Errorf("count the processors: %w", err)
+	}
+	times, err := cpu.TimesWithContext(ctx, false)
+	if err != nil {
+		return Computer{}, fmt.Errorf("read the time of the processors: %w", err)
+	}
+	if len(times) == 0 || count == 0 {
+		return Computer{}, errors.New("the system tells nothing about its processors")
+	}
+	memory, err := mem.VirtualMemoryWithContext(ctx)
+	if err != nil {
+		return Computer{}, fmt.Errorf("read the memory: %w", err)
+	}
+	all := times[0]
+	busy := all.User + all.System + all.Nice + all.Irq + all.Softirq + all.Steal
+	return Computer{
+		Processors:  count,
+		Busy:        inSeconds(busy),
+		Rested:      inSeconds(all.Idle + all.Iowait),
+		Memory:      int64(memory.Total),
+		MemoryInUse: int64(memory.Total - min(memory.Available, memory.Total)),
+	}, nil
+}
+
+func inSeconds(count float64) time.Duration {
+	return time.Duration(count * float64(time.Second))
+}

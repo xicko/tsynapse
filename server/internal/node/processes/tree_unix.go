@@ -1,6 +1,6 @@
 //go:build darwin || linux
 
-package agent
+package processes
 
 import (
 	"os"
@@ -10,12 +10,20 @@ import (
 	"time"
 )
 
+const (
+	killTimeout  = 5 * time.Second
+	killInterval = 20 * time.Millisecond
+)
+
 type member struct {
 	id      int
 	parent  int
 	group   int
 	started int64
-	marked  bool
+	mark    string
+	spent   time.Duration
+	reaped  time.Duration
+	memory  int64
 }
 
 type family struct {
@@ -23,26 +31,27 @@ type family struct {
 	groups    map[int]int64
 }
 
-type tree struct {
+type Tree struct {
 	leader int
-	marker string
+	mark   string
 	watch  *watch
 
 	mutex sync.Mutex
 	known family
+	bill  bill
 }
 
-func prepareTree(command *exec.Cmd) {
+func Prepare(command *exec.Cmd) {
 	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 }
 
-func openTree(command *exec.Cmd, marker string, remember func(processes map[int]int64)) (*tree, error) {
+func Follow(command *exec.Cmd, name string, remember func(processes map[int]int64)) (*Tree, error) {
 	id := command.Process.Pid
-	processes, err := listProcesses(marker)
+	processes, err := listProcesses(false)
 	if err != nil {
 		return nil, err
 	}
-	opened := &tree{marker: marker}
+	opened := &Tree{mark: name}
 	for _, process := range processes {
 		if process.id == id {
 			opened.leader = id
@@ -56,20 +65,20 @@ func openTree(command *exec.Cmd, marker string, remember func(processes map[int]
 	return opened, nil
 }
 
-func (t *tree) close() {
+func (t *Tree) Close() {
 	t.watch.close()
 }
 
-func (t *tree) terminate() {
+func (t *Tree) Terminate() {
 	if t.leader > 0 {
 		_ = syscall.Kill(-t.leader, syscall.SIGTERM)
 	}
 }
 
-func (t *tree) kill() {
+func (t *Tree) Kill() {
 	deadline := time.Now().Add(killTimeout)
 	for {
-		found := t.look()
+		found, _ := t.search(true)
 		if len(found) == 0 || time.Now().After(deadline) {
 			return
 		}
@@ -80,19 +89,22 @@ func (t *tree) kill() {
 	}
 }
 
-func (t *tree) look() []member {
-	found, _ := t.search(t.marker)
-	return found
+func (t *Tree) Look() {
+	t.search(true)
 }
 
-func (t *tree) search(marker string) (found, fresh []member) {
+func (t *Tree) search(withMarks bool) (found, fresh []member) {
 	t.mutex.Lock()
 	defer t.mutex.Unlock()
-	processes, err := listProcesses(marker)
+	processes, err := listProcesses(withMarks)
 	if err != nil {
 		return nil, nil
 	}
-	found = related(processes, t.known, os.Getpid())
+	return t.sort(processes)
+}
+
+func (t *Tree) sort(processes []member) (found, fresh []member) {
+	found = related(processes, t.known, t.mark, os.Getpid())
 	for _, process := range found {
 		if !t.known.has(process) {
 			fresh = append(fresh, process)
@@ -123,7 +135,7 @@ func (f family) with(found []member) family {
 	return next
 }
 
-func related(processes []member, known family, self int) []member {
+func related(processes []member, known family, mark string, self int) []member {
 	started := map[int]int64{}
 	for _, process := range processes {
 		started[process.id] = process.started
@@ -134,7 +146,8 @@ func related(processes []member, known family, self int) []member {
 		if leaderStarted, running := started[process.group]; running && leaderStarted != groupStarted {
 			inGroup = false
 		}
-		if process.id != self && (process.marked || inGroup || known.has(process)) {
+		isMarked := mark != "" && process.mark == mark
+		if process.id != self && (isMarked || inGroup || known.has(process)) {
 			belongs[process.id] = true
 		}
 	}
@@ -156,7 +169,7 @@ func related(processes []member, known family, self int) []member {
 	return found
 }
 
-func killLeftovers(sessionID string, processes map[int]int64) {
-	leftover := &tree{marker: marker(sessionID), known: family{processes: processes}}
-	leftover.kill()
+func KillLeftovers(name string, processes map[int]int64) {
+	leftover := &Tree{mark: name, known: family{processes: processes}}
+	leftover.Kill()
 }

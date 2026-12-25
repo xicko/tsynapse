@@ -1,9 +1,8 @@
 //go:build darwin || linux
 
-package agent
+package processes
 
 import (
-	"os"
 	"slices"
 	"testing"
 )
@@ -20,7 +19,7 @@ func TestRelatedProcesses(t *testing.T) {
 		{id: 12, parent: 1, group: 10},
 		{id: 13, parent: 11, group: 13},
 		{id: 14, parent: 13, group: 14},
-		{id: 20, parent: 1, group: 20, marked: true},
+		{id: 20, parent: 1, group: 20, mark: "session"},
 		{id: 21, parent: 20, group: 21},
 		{id: 30, parent: 1, group: 30, started: 7},
 		{id: 31, parent: 1, group: 31, started: 9},
@@ -31,7 +30,7 @@ func TestRelatedProcesses(t *testing.T) {
 	known := family{}.with([]member{leader, shell, {id: 30, group: 30, started: 7}, {id: 31, group: 31, started: 8}})
 	found := func(processes []member, known family, self int) []int {
 		var ids []int
-		for _, process := range related(processes, known, self) {
+		for _, process := range related(processes, known, "session", self) {
 			ids = append(ids, process.id)
 		}
 		return ids
@@ -60,20 +59,5 @@ func TestAGroupIsForgottenWhenItIsEmpty(t *testing.T) {
 	}
 	if known = known.with(nil); len(known.groups)+len(known.processes) != 0 {
 		t.Fatalf("ended processes are still known: %+v", known)
-	}
-}
-
-func TestProcessesAreListedWithTheirMarker(t *testing.T) {
-	t.Parallel()
-	processes, err := listProcesses("PATH=" + os.Getenv("PATH"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	index := slices.IndexFunc(processes, func(process member) bool { return process.id == os.Getpid() })
-	if index < 0 || !processes[index].marked || processes[index].parent != os.Getppid() || processes[index].started == 0 {
-		t.Fatalf("this process is not described: %d", index)
-	}
-	if unmarked, err := listProcesses("NOT_SET_ANYWHERE=1"); err != nil || slices.ContainsFunc(unmarked, func(process member) bool { return process.marked }) {
-		t.Fatalf("a process carries a marker that nobody set: %v", err)
 	}
 }

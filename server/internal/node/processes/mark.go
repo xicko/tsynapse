@@ -1,0 +1,15 @@
+package processes
+
+import "time"
+
+const markVariable = "AGENT_SESSION_ID"
+
+type Use struct {
+	Processor time.Duration
+	Memory    int64
+	Processes int
+}
+
+func Mark(name string) string {
+	return markVariable + "=" + name
+}

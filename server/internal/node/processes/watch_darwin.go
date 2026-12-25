@@ -1,4 +1,4 @@
-package agent
+package processes
 
 import (
 	"errors"
@@ -11,6 +11,8 @@ import (
 )
 
 const (
+	hasWatch = true
+
 	watchInterval = time.Second
 	watchPause    = 5 * time.Millisecond
 	watchShare    = 10
@@ -29,7 +31,7 @@ func (e *effort) isTooMuch(began, ended time.Time) bool {
 }
 
 type watch struct {
-	tree     *tree
+	tree     *Tree
 	queue    int
 	remember func(processes map[int]int64)
 	stopping chan struct{}
@@ -40,7 +42,7 @@ type watch struct {
 	rememberedAt time.Time
 }
 
-func watchTree(tree *tree, remember func(processes map[int]int64)) (*watch, error) {
+func watchTree(tree *Tree, remember func(processes map[int]int64)) (*watch, error) {
 	queue, err := unix.Kqueue()
 	if err != nil {
 		return nil, fmt.Errorf("watch processes: %w", err)
@@ -86,7 +88,7 @@ func (w *watch) run() {
 
 func (w *watch) follow() {
 	for {
-		_, fresh := w.tree.search("")
+		_, fresh := w.tree.search(false)
 		for _, process := range fresh {
 			_ = w.register(process.id, unix.EVFILT_PROC, unix.NOTE_FORK)
 		}

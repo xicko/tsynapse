@@ -1,0 +1,46 @@
+//go:build darwin || linux
+
+package agent
+
+import (
+	"testing"
+
+	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+func (b *bench) load() nodelink.AgentLoad {
+	b.t.Helper()
+	var told nodelink.AgentLoad
+	if err := b.call(nodelink.MethodAgentLoad, struct{}{}, &told); err != nil {
+		b.t.Fatal(err)
+	}
+	return told
+}
+
+func TestWhatEachAgentTakesIsMeasuredWithEverythingItStarted(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	if alone := b.load(); alone.Sessions == nil || len(alone.Sessions) != 0 || alone.Processors < 1 || alone.Memory <= alone.MemoryInUse || alone.OverMillis < 500 {
+		t.Fatalf("without an agent the computer tells %+v", alone)
+	}
+	calm := b.start(b.request(claudeName, b.computer.Folder("calm"), "say done"))
+	b.waitForState(calm, stateIdle)
+	folder := b.computer.Folder("busy")
+	busy := b.start(b.request(codexName, folder, "children\nrun while :; do :; done"))
+	agenttest.Children(t, folder)
+	agenttest.Eventually(t, "the busy agent takes the processor", func() bool {
+		told := b.load()
+		shares := map[string]nodelink.AgentSessionLoad{}
+		for _, session := range told.Sessions {
+			shares[session.SessionID] = session
+		}
+		working, resting := shares[busy], shares[calm]
+		return len(shares) == 2 && working.Processes >= 5 && working.Processor > 20/float64(told.Processors) &&
+			resting.Processes == 1 && resting.Processor < working.Processor && resting.Memory > 0
+	})
+	if err := b.call(nodelink.MethodAgentStop, nodelink.AgentStop{SessionID: busy, Run: 1}, nil); err != nil {
+		t.Fatal(err)
+	}
+	agenttest.Eventually(t, "the agent that ended is gone", func() bool { return len(b.load().Sessions) == 1 })
+}

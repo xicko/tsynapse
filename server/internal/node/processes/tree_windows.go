@@ -1,4 +1,4 @@
-package agent
+package processes
 
 import (
 	"errors"
@@ -10,24 +10,24 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-type tree struct {
+type Tree struct {
 	job    windows.Handle
 	closed sync.Once
 }
 
-func prepareTree(*exec.Cmd) {}
+func Prepare(*exec.Cmd) {}
 
-func openTree(command *exec.Cmd, _ string, _ func(map[int]int64)) (*tree, error) {
+func Follow(command *exec.Cmd, _ string, _ func(map[int]int64)) (*Tree, error) {
 	job, err := windows.CreateJobObject(nil, nil)
 	if err != nil {
 		return nil, fmt.Errorf("create a job: %w", err)
 	}
-	opened := &tree{job: job}
+	opened := &Tree{job: job}
 	limits := windows.JOBOBJECT_EXTENDED_LIMIT_INFORMATION{}
 	limits.BasicLimitInformation.LimitFlags = windows.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
 	_, err = windows.SetInformationJobObject(job, windows.JobObjectExtendedLimitInformation, uintptr(unsafe.Pointer(&limits)), uint32(unsafe.Sizeof(limits)))
 	if err != nil {
-		opened.close()
+		opened.Close()
 		return nil, fmt.Errorf("limit a job: %w", err)
 	}
 	var refused error
@@ -35,24 +35,24 @@ func openTree(command *exec.Cmd, _ string, _ func(map[int]int64)) (*tree, error)
 		refused = windows.AssignProcessToJobObject(job, windows.Handle(process))
 	})
 	if err := errors.Join(err, refused); err != nil {
-		opened.close()
+		opened.Close()
 		return nil, fmt.Errorf("add the agent to a job: %w", err)
 	}
 	return opened, nil
 }
 
-func (t *tree) look() {}
+func (t *Tree) Look() {}
 
-func (t *tree) terminate() {
+func (t *Tree) Terminate() {
 	_ = windows.TerminateJobObject(t.job, 1)
 }
 
-func (t *tree) kill() {
+func (t *Tree) Kill() {
 	_ = windows.TerminateJobObject(t.job, 1)
 }
 
-func (t *tree) close() {
+func (t *Tree) Close() {
 	t.closed.Do(func() { _ = windows.CloseHandle(t.job) })
 }
 
-func killLeftovers(string, map[int]int64) {}
+func KillLeftovers(string, map[int]int64) {}

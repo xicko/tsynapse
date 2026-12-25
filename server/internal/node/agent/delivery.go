@@ -24,6 +24,7 @@ func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
 	telling, stopTelling := context.WithCancel(ctx)
 	defer stopTelling()
 	go e.tellAccounts(telling, hub)
+	go e.keepMeasuring(telling)
 	err := e.exchange(ctx, hub)
 	if !errors.Is(err, errNotTrusted) {
 		return err

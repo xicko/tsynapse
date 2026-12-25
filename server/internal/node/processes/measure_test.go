@@ -1,0 +1,137 @@
+//go:build darwin || linux
+
+package processes
+
+import (
+	"context"
+	"math"
+	"os"
+	"slices"
+	"testing"
+	"time"
+)
+
+func TestProcessesAreListedWithTheirMark(t *testing.T) {
+	t.Parallel()
+	marked := follow(t, "wait")
+	marked.hears(t, "waits")
+	find := func(withMarks bool, id int) member {
+		processes, err := listProcesses(withMarks)
+		if err != nil {
+			t.Fatal(err)
+		}
+		index := slices.IndexFunc(processes, func(process member) bool { return process.id == id })
+		if index < 0 {
+			t.Fatalf("process %d is not listed", id)
+		}
+		return processes[index]
+	}
+	if self := find(true, os.Getpid()); self.parent != os.Getppid() || self.started == 0 {
+		t.Errorf("this process is described as %+v", self)
+	}
+	if child := find(true, marked.id); child.mark != t.Name() || child.parent != os.Getpid() || child.group != marked.id {
+		t.Errorf("a marked process is described as %+v", child)
+	}
+	if child := find(false, marked.id); child.mark != "" {
+		t.Errorf("a mark was read that nobody asked for: %+v", child)
+	}
+}
+
+func wantClose(t *testing.T, what string, got, want time.Duration) {
+	t.Helper()
+	if difference := math.Abs(float64(got-want)) / float64(want); difference > 0.15 {
+		t.Errorf("%s: measured %s, want %s", what, got, want)
+	}
+}
+
+func TestTheTimeOfAProcessIsTheOneThatItKnowsItself(t *testing.T) {
+	t.Parallel()
+	alone := follow(t, "burn", "700ms", "stay")
+	spent := alone.hears(t, "burnt")
+	used := alone.measure(t)
+	wantClose(t, "one process", used.Processor, spent)
+	if used.Processes != 1 || used.Memory < 1<<20 || used.Memory > 1<<30 {
+		t.Errorf("one process is measured as %+v", used)
+	}
+}
+
+func TestProcessesThatEndedStillCount(t *testing.T) {
+	t.Parallel()
+	several := follow(t, "together", "burn,400ms", "burn,400ms")
+	spent := several.hears(t, "burnt") + several.hears(t, "burnt")
+	spent += several.hears(t, "together")
+	used := several.measure(t)
+	wantClose(t, "two that ended and their parent", used.Processor, spent)
+	if used.Processes != 1 {
+		t.Errorf("%d processes, want the parent", used.Processes)
+	}
+}
+
+func TestAProcessThatLeftIsMeasured(t *testing.T) {
+	t.Parallel()
+	gone := follow(t, "leave", "burn,600ms,stay")
+	before := gone.measure(t)
+	spent := gone.hears(t, "burnt")
+	used := gone.measure(t)
+	wantClose(t, "a process in a session of its own", used.Processor-before.Processor, spent-before.Processor)
+	for deadline := time.Now().Add(10 * time.Second); used.Processes != 1; used = gone.measure(t) {
+		if time.Now().After(deadline) {
+			t.Fatalf("%d processes, want only the one that left", used.Processes)
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+}
+
+func TestSharesAreOfTheWholeComputer(t *testing.T) {
+	t.Parallel()
+	computer, err := ReadComputer(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if computer.Processors < 1 || computer.Memory < 1<<28 || computer.MemoryInUse <= 0 || computer.MemoryInUse >= computer.Memory || computer.Busy <= 0 {
+		t.Fatalf("the computer is described as %+v", computer)
+	}
+	begun := time.Now()
+	before := &look{at: begun, computer: Computer{Processors: 4, Busy: time.Minute, Rested: time.Minute}, uses: map[string]Use{"old": {Processor: 10 * time.Second}}}
+	after := &look{
+		at:       begun.Add(2 * time.Second),
+		computer: Computer{Processors: 4, Busy: time.Minute + 6*time.Second, Rested: time.Minute + 2*time.Second},
+		uses:     map[string]Use{"old": {Processor: 14 * time.Second, Memory: 5, Processes: 3}, "new": {Processor: time.Second}, "calm": {}},
+	}
+	got := after.since(before)
+	if got.Busy != 75 || got.Over != 2*time.Second || got.Shares["old"] != (Share{Processor: 50, Memory: 5, Processes: 3}) || got.Shares["new"].Processor != 12.5 || got.Shares["calm"].Processor != 0 {
+		t.Fatalf("the shares are %+v", got)
+	}
+}
+
+func TestReadingTwiceLooksOnce(t *testing.T) {
+	t.Parallel()
+	working := follow(t, "burn", "1h")
+	trees := map[string]*Tree{"one": working.tree}
+	meter := &Meter{}
+	first, err := meter.Read(t.Context(), trees)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if share := first.Shares["one"]; share.Processor <= 0 || first.Busy <= 0 || first.Over < firstLook {
+		t.Fatalf("the first reading is %+v", first)
+	}
+	again, err := meter.Read(t.Context(), trees)
+	if err != nil || again.Over != first.Over || again.Shares["one"] != first.Shares["one"] {
+		t.Fatalf("a second reading right after it is %+v, %v", again, err)
+	}
+	meter.last.at = meter.last.at.Add(-shortestLook)
+	later, err := meter.Read(t.Context(), trees)
+	if err != nil || later.Over == first.Over {
+		t.Fatalf("a later reading is %+v, %v", later, err)
+	}
+	meter.last.at = meter.last.at.Add(-2 * longestLook)
+	if fresh, err := meter.Read(t.Context(), trees); err != nil || fresh.Over > longestLook {
+		t.Fatalf("after a long rest the reading covers %s, %v", fresh.Over, err)
+	}
+	ended, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := (&Meter{}).Read(ended, trees); err == nil {
+		t.Fatal("a reading that nobody waits for was taken")
+	}
+}
