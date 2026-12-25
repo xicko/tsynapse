@@ -23,8 +23,12 @@ export function networkListeners(): number {
   return listeners.size;
 }
 
-export function changeNetwork(type: FakeNetworkState['type']) {
+export function setNetwork(type: FakeNetworkState['type']) {
   current = { type, isConnected: type !== 'NONE' };
+}
+
+export function changeNetwork(type: FakeNetworkState['type']) {
+  setNetwork(type);
   act(() => {
     for (const listener of listeners) listener(current);
   });

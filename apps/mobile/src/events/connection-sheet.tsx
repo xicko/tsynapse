@@ -9,6 +9,7 @@ import { openScreen } from '@/features/services/open-screen';
 import { useHub } from '@/hub/hub-session';
 import { useTailnetStore } from '@/hub/tailnet';
 
+import { ExitNodeNote } from './exit-node-note';
 import { useEventsStatus } from './use-events-status';
 import { useReach, type Reach } from './use-reach';
 
@@ -54,6 +55,7 @@ export function ConnectionSheet() {
       <Text role="status" color="$textMuted">
         {message}
       </Text>
+      <ExitNodeNote inGap="$4" />
       <Group>
         {tailscale && reach === 'no-tailnet' && canConnect ? (
           <Row

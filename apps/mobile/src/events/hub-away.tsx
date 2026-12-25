@@ -19,8 +19,16 @@ function useLastAnswer(): string {
   return `Its last answer came at ${clockTime(heard, now)}, ${timeAgo(new Date(heard).toISOString(), now)}. `;
 }
 
-function TailscaleOff({ tailscale }: { readonly tailscale: Tailscale }) {
+function TailscaleOff({ tailscale }: { readonly tailscale: Tailscale | null }) {
   const canConnect = useTailnetStore(({ state }) => state === 'off');
+  if (!tailscale) {
+    return (
+      <OfflineState
+        title="Tailscale is off"
+        message="The hub can only be reached through it. Turn it on in its app, and this page fills by itself."
+      />
+    );
+  }
   return (
     <OfflineState
       title="Tailscale is off"
@@ -52,7 +60,8 @@ type HubAwayProps = {
 export function HubAway({ reach, onRetry }: HubAwayProps) {
   const lastAnswer = useLastAnswer();
   const { tailscale } = tsynapseNative;
-  if (reach === 'no-tailnet' && tailscale) return <TailscaleOff tailscale={tailscale} />;
+  const tailscaleIsOn = useTailnetStore(({ state, known }) => known && state === 'ok');
+  if (reach === 'no-tailnet') return <TailscaleOff tailscale={tailscale} />;
   if (reach === 'no-network') {
     return (
       <OfflineState
@@ -62,7 +71,7 @@ export function HubAway({ reach, onRetry }: HubAwayProps) {
       />
     );
   }
-  const where = tailscale ? '' : 'Tailscale is on here, and that ';
+  const where = tailscaleIsOn ? '' : 'Tailscale is on here, and that ';
   return (
     <OfflineState
       title="The hub cannot be reached"

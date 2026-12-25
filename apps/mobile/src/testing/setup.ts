@@ -12,9 +12,14 @@ import { storage } from '@/storage/storage';
 
 import { resetBattery } from './fake-battery';
 import { resetNetwork } from './fake-network';
+import { resetTailscaleCheck } from './fake-tailscale-check';
 
 jest.mock('expo-battery', () => jest.requireActual<object>('./fake-battery'));
 jest.mock('expo-network', () => jest.requireActual<object>('./fake-network'));
+jest.mock('expo-tailscale-check', () => ({
+  __esModule: true,
+  ...jest.requireActual<object>('./fake-tailscale-check'),
+}));
 jest.mock('react-native-keyboard-controller', () =>
   jest.requireActual<object>('react-native-keyboard-controller/jest'),
 );
@@ -35,6 +40,7 @@ beforeEach(() => {
   forgetSavedQueries();
   resetNetwork();
   resetBattery();
+  resetTailscaleCheck();
   onlineManager.setOnline(true);
   useDraftStore.setState({ texts: {} });
   useAttachmentStore.setState({ byDraft: {}, doing: {} });

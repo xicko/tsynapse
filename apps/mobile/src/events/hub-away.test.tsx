@@ -5,6 +5,7 @@ import { installFakeAppState } from '@/testing/fake-app-state';
 import { installFakeHub } from '@/testing/fake-hub';
 import { changeTailnet, phone, resetPhone } from '@/testing/fake-phone';
 import { FakeSocket } from '@/testing/fake-socket';
+import { changeTailscaleCheck } from '@/testing/fake-tailscale-check';
 import { renderWithHub } from '@/testing/render-with-hub';
 
 import { ConnectionLine } from './connection-line';
@@ -78,6 +79,20 @@ test('a tailnet that goes off ends the socket, and coming back looks again', asy
   await hub.connect();
   await wait(100);
   expect(button(/^Tailscale is off/)).toBeNull();
+});
+
+test('a rooted phone whose Tailscale has no VPN is connected, whatever the check says', async () => {
+  open();
+  await hub.connect();
+  await wait(100);
+  await changeTailscaleCheck('NONE');
+  await wait(5_000);
+  expect(screen.getByText('No computers yet')).toBeOnTheScreen();
+  expect(button(/^Tailscale is off/)).toBeNull();
+  hub.reachable = false;
+  hub.disconnect();
+  await wait(5_000);
+  expect(button(/^No connection to the hub/)).toBeOnTheScreen();
 });
 
 test('a silent hub is named after a few seconds, with its last answer', async () => {

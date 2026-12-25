@@ -2,6 +2,8 @@ import { Link2, Link2Off, SquareArrowOutUpRight } from '@tamagui/lucide-icons';
 import { Group, Row, Section, showToast } from '@tsynapse/ui';
 import type { ServiceState, Tailscale } from 'tsynapse-native';
 
+import { ExitNodeNote } from '@/events/exit-node-note';
+
 import { connectTailscale } from './connect-tailscale';
 import { openScreen } from './open-screen';
 import { Hint } from './service-rows';
@@ -45,6 +47,7 @@ export function TailscaleSection({ tailscale, state }: TailscaleSectionProps) {
         />
         <Row title="Disconnect" icon={Link2Off} trailing={null} onPress={disconnect} />
       </Group>
+      <ExitNodeNote inGap="$2" px="$4" fontSize="$2" />
     </Section>
   );
 }

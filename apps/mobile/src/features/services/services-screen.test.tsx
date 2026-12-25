@@ -1,8 +1,9 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { tsynapseNative, type BackgroundServices } from 'tsynapse-native';
 
 import { installFakeHub } from '@/testing/fake-hub';
-import { phone, resetPhone } from '@/testing/fake-phone';
+import { changeTailnet, phone, resetPhone } from '@/testing/fake-phone';
+import { changeTailscaleCheck } from '@/testing/fake-tailscale-check';
 import { renderWithHub } from '@/testing/render-with-hub';
 
 import { ServicesScreen } from './services-screen';
@@ -189,4 +190,15 @@ test('says when the last message arrived', async () => {
   phone.state = { ...phone.state, lastMessageAt: friday };
   open();
   expect(await screen.findByText(/^Last message of the hub: .*18:40$/)).toBeOnTheScreen();
+});
+
+test('tells of an exit node while Tailscale is on', async () => {
+  const throughExitNode = /goes through an exit node/;
+  open();
+  await screen.findByRole('button', { name: 'Disconnect' });
+  expect(screen.queryByText(throughExitNode)).toBeNull();
+  await changeTailscaleCheck('EXIT_NODE');
+  expect(await screen.findByText(throughExitNode)).toBeOnTheScreen();
+  act(() => changeTailnet('off'));
+  await waitFor(() => expect(screen.queryByText(throughExitNode)).not.toBeOnTheScreen());
 });

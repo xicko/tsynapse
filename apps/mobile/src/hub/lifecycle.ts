@@ -41,7 +41,10 @@ export function followAppLifecycle({ hubUrl, events, queryClient }: FollowedSess
     onLost: () => {
       if (!isLoopback(hubUrl)) events.interrupt();
     },
-    onChanged: events.reconnect,
+    onChanged: () => {
+      tailnet.networkChanged();
+      events.reconnect();
+    },
   });
   return () => {
     clearTimeout(withoutSocket);
