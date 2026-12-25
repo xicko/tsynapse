@@ -37,7 +37,7 @@ import {
   type ComputerChoice,
 } from './choices';
 import { useLastStartStore, type LastStart } from './last-start-store';
-import { canPlanFirst, PlanChoice } from './plan-choice';
+import { asksForPlan, PlanChoice, planProblem } from './plan-choice';
 import { PolicyChoice } from './policy-choice';
 import { StartComputer } from './start-computer';
 import type { StartOption } from './start-options';
@@ -104,11 +104,14 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
   const [retrying, setRetrying] = useState(false);
   const { planFirst: wantsPlan = false } = settings;
   const here = useIsFocused();
+  const planWish = { ...settings, options, planFirst: wantsPlan };
+  const noPlan = planProblem(planWish);
   const waking = useWakeAndStart({
     options,
     choices: settings.choices,
     asked: [text, settings.policy, wantsPlan, attachments.ids],
     here,
+    hindrance: noPlan && `Plan first: ${noPlan}`,
     go: () => submit(),
   });
   const choices = stillPossible(settings.choices, options, waking.ids);
@@ -153,7 +156,7 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
       return;
     }
     const { policy } = settings;
-    const planFirst = wantsPlan && canPlanFirst(policy, options);
+    const planFirst = asksForPlan(planWish);
     const { ids } = attachments;
     const more = { ...how, ...(ids.length > 0 ? { attachments: ids } : {}) };
     start.mutate(
@@ -277,10 +280,8 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
               </Reveal>
             </PolicyChoice>
             <PlanChoice
-              policies={allowed}
-              options={options}
-              choices={choices}
-              planFirst={wantsPlan}
+              {...planWish}
+              awaited={waking.waiting}
               onChange={(planFirst) => setSettings((before) => ({ ...before, planFirst }))}
             />
           </YStack>

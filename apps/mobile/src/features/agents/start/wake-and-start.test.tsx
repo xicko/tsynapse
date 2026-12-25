@@ -1,4 +1,4 @@
-import type { Device, StartAgentsInputBody } from '@tsynapse/api';
+import type { AgentProvider, Device, StartAgentsInputBody } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 
@@ -37,7 +37,7 @@ const laptopAgents = [
   { nodeId: 'laptop', name: 'codex', version: '0.99.1', directories: ['/code'] },
 ] as const;
 
-function turnOn(items: typeof deskAgents | readonly [] = deskAgents) {
+function turnOn(items: readonly AgentProvider[] = deskAgents) {
   desk = { ...desk, online: true };
   known.nodes = [computer('desk'), computer('laptop')];
   known.providers = { items: [...items, ...laptopAgents], problems: [] };
@@ -215,6 +215,41 @@ test('a computer that comes without its agent says so, and nothing starts', asyn
     await screen.findByText('desk is on, but the agent that you chose does not answer there.'),
   ).toBeOnTheScreen();
   expect(started()).toHaveLength(0);
+});
+
+describe('a plan first', () => {
+  const wanted = () => screen.getByRole('switch', { name: 'Plan first' });
+  const plans = (can: boolean) => [{ ...deskAgents[0], plans: can }] as const;
+
+  beforeEach(() => {
+    act(() =>
+      useLastStartStore
+        .getState()
+        .remember(hub.url, { policy: 'ask', planFirst: true, choices: { desk: onDesk } }),
+    );
+  });
+
+  test('is shown and kept while the computer is off', async () => {
+    await openStart();
+    expect(await screen.findByRole('switch', { name: 'Plan first' })).toBeChecked();
+    await wakeAndStart();
+    turnOn(plans(true));
+    tell();
+    await waitFor(() => expect(started()).toHaveLength(1));
+    expect(started()[0]?.planFirst).toBe(true);
+  });
+
+  test('is never dropped without a word when the agent there cannot plan', async () => {
+    await openStart();
+    await wakeAndStart();
+    turnOn(plans(false));
+    tell();
+    expect(
+      await screen.findByText(/^desk is on, but nothing started\. Plan first: Not possible yet/),
+    ).toBeOnTheScreen();
+    expect(started()).toHaveLength(0);
+    expect(wanted()).toBeChecked();
+  });
 });
 
 test('the computer of the hub is never offered for waking', async () => {

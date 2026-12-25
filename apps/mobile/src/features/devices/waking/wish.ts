@@ -22,6 +22,7 @@ export type Seen = {
   readonly devices: readonly Device[];
   readonly isReady: (deviceId: string) => boolean;
   readonly missing: string;
+  readonly hindrance?: string | undefined;
 };
 
 export type Ending = { readonly ids: readonly string[] } & (
@@ -57,7 +58,7 @@ export function absentOf(
 }
 
 export function judge(wish: Wish, seen: Seen): Verdict {
-  const { now, about, here, devices, isReady, missing } = seen;
+  const { now, about, here, devices, isReady, missing, hindrance } = seen;
   const { ids, since, earlier, arrivedAt } = wish;
   const stop = (tone: 'hint' | 'problem', text: string): Verdict => ({
     does: 'stop',
@@ -70,7 +71,11 @@ export function judge(wish: Wish, seen: Seen): Verdict {
   if (now < since || now - since > wishLasts) {
     return { does: 'stop', ending: { tone: 'late', ids } };
   }
-  if (ids.every(isReady)) return { does: 'go' };
+  if (ids.every(isReady)) {
+    return hindrance
+      ? stop('hint', `${areOn(ids, devices)}, but nothing started. ${hindrance}`)
+      : { does: 'go' };
+  }
   const absent = absentOf(wish, seen);
   for (const device of absent) {
     const result = wakeResultOf(device);

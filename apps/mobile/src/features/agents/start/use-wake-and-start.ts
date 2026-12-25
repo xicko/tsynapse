@@ -9,13 +9,14 @@ type StartWish = {
   readonly choices: Choices;
   readonly asked: readonly unknown[];
   readonly here: boolean;
+  readonly hindrance: string | undefined;
   readonly go: () => void;
 };
 
 type WakingToStart = Waking & { readonly needed: boolean };
 
 export function useWakeAndStart(wish: StartWish): WakingToStart {
-  const { options, choices, asked, here, go } = wish;
+  const { options, choices, asked, here, hindrance, go } = wish;
   const chosen = options.filter(({ node }) => (choices[node.id]?.directories.length ?? 0) > 0);
   const asleep = chosen.filter(({ sleeps }) => sleeps).map(({ node }) => node.id);
   const count = chosen.length;
@@ -30,6 +31,7 @@ export function useWakeAndStart(wish: StartWish): WakingToStart {
     here,
     then: count > 1 ? 'Then the agents start by themselves.' : 'Then the agent starts by itself.',
     missing: 'the agent that you chose does not answer there.',
+    hindrance,
     go,
   });
   return { ...waking, needed: asleep.length > 0 };

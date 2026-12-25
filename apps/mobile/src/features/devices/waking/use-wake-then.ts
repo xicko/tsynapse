@@ -29,6 +29,7 @@ export type Errand = {
   readonly here: boolean;
   readonly then?: string;
   readonly missing?: string;
+  readonly hindrance?: string | undefined;
   readonly go?: () => void;
 };
 
@@ -77,7 +78,8 @@ function noteOf({ wish, ending }: WishState, around: Around): WakingNote | undef
 }
 
 export function useWakeThen(errand: Errand) {
-  const { computers, isReady, about, here, then, missing = usuallyMissing, go } = errand;
+  const { computers, isReady, about, here, then, missing = usuallyMissing } = errand;
+  const { hindrance, go } = errand;
   const { data: devices = [], refetch } = useDevices();
   const [keeper] = useState(() => new WishKeeper());
   const { wish, ending } = useSyncExternalStore(keeper.subscribe, keeper.read, keeper.read);
@@ -110,7 +112,7 @@ export function useWakeThen(errand: Errand) {
   };
 
   const look = useEffectEvent(() => {
-    if (keeper.look({ now: Date.now(), about, here, devices, isReady, missing })) go?.();
+    if (keeper.look({ now: Date.now(), about, here, devices, isReady, missing, hindrance })) go?.();
   });
   useEffect(() => {
     if (visible) look();
