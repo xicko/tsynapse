@@ -24,6 +24,8 @@ import (
 
 const (
 	groupsFolder = "/sys/fs/cgroup"
+	family       = "tsynapse"
+	sliceEnding  = ".slice"
 	weightOfAll  = 10
 
 	weightOfProject = 100
@@ -189,16 +191,35 @@ func (s *sliceSeat) gather(tree *processes.Tree) {
 	if err != nil {
 		return
 	}
+	own := groupOf("self")
 	for _, member := range tree.Members(seen) {
 		id := strconv.Itoa(member.ID)
-		group, err := fs.ReadFile(os.DirFS("/proc"), id+"/cgroup")
-		if err != nil || strings.Contains(string(group), filepath.Base(s.folder)) {
+		group := groupOf(id)
+		if group == "" || strings.Contains(group, filepath.Base(s.folder)) || group != own && s.way.isLimitedInside(group) {
 			continue
 		}
 		if err := write(s.folder, membersFile, id); err != nil {
 			s.way.logger.Debug("a process of an agent stays outside of the limit", "error", err)
 		}
 	}
+}
+
+func groupOf(process string) string {
+	group, err := fs.ReadFile(os.DirFS("/proc"), process+"/cgroup")
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(group))
+}
+
+func (s *sliceWay) isLimitedInside(group string) bool {
+	for unit := range strings.SplitSeq(group, "/") {
+		isOurs := strings.HasPrefix(unit, family) && strings.HasSuffix(unit, sliceEnding) && unit != family+sliceEnding
+		if isOurs && !strings.HasPrefix(unit, s.name) {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *sliceSeat) hold() {

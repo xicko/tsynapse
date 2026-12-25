@@ -21,9 +21,10 @@ const (
 )
 
 type worker struct {
-	t     *testing.T
-	tree  *processes.Tree
-	place *Place
+	t      *testing.T
+	leader int
+	tree   *processes.Tree
+	place  *Place
 }
 
 func quiet() *slog.Logger { return slog.New(slog.DiscardHandler) }
@@ -51,7 +52,7 @@ func work(t *testing.T, throttle *Throttle, project, name, script string) *worke
 	if place == nil {
 		t.Fatal("the worker has no place")
 	}
-	return &worker{t: t, tree: tree, place: place}
+	return &worker{t: t, leader: command.Process.Pid, tree: tree, place: place}
 }
 
 func (w *worker) use() processes.Use {
