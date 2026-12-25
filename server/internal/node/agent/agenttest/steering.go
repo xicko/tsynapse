@@ -139,9 +139,11 @@ func (c *fakeClaude) carryOut(id string, order claudeOrder) {
 	c.mutex.Lock()
 	switch {
 	case order.Subtype == "initialize":
-		answer = map[string]any{"commands": claudeCommands()}
+		answer = map[string]any{"commands": claudeCommands(), "account": claudeAccount()}
+	case order.Subtype == "get_usage" && isMarked(outdatedSuffix):
+		refusal = "Unsupported control request subtype: get_usage"
 	case order.Subtype == "get_usage":
-		answer = claudeUsage()
+		answer = told(usageSuffix, claudeUsage())
 	case order.Subtype == "get_settings" && !c.dials.stiff:
 		answer = c.dials.applied()
 	case c.dials.stiff:

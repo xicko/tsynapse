@@ -123,8 +123,10 @@ func (c *fakeCodex) take(frame codexFrame) {
 		c.planning.experimental = params.Capabilities.Experimental
 		c.emit(map[string]any{"id": frame.ID, "result": map[string]any{"userAgent": "fake"}})
 	case "initialized":
+	case "account/read":
+		c.emit(map[string]any{"id": frame.ID, "result": codexAccount()})
 	case "account/rateLimits/read":
-		c.emit(map[string]any{"id": frame.ID, "result": c.rateLimits()})
+		c.emit(map[string]any{"id": frame.ID, "result": told(usageSuffix, c.rateLimits())})
 	case "model/list":
 		c.emit(map[string]any{"id": frame.ID, "result": map[string]any{"nextCursor": nil, "data": []map[string]any{
 			{"id": "gpt-fake", "model": "gpt-fake", "displayName": "GPT Fake", "hidden": false, "isDefault": true, "supportedReasoningEfforts": codexEfforts("low", "high", "Not one")},

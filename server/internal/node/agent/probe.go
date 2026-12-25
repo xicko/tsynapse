@@ -7,8 +7,12 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/version"
 )
@@ -17,6 +21,12 @@ const (
 	probeTimeout = 20 * time.Second
 	probeLine    = 4 << 20
 	probeOutput  = 1 << 20
+)
+
+var (
+	errRefused  = errors.New("the agent refused to answer")
+	errTooOld   = errors.New("the agent does not know the question")
+	unknownAsks = []string{"unsupported control request", "unknown variant", "method not found", "unknown method"}
 )
 
 type probe struct {
@@ -72,7 +82,37 @@ func lookInto(ctx context.Context, program, folder string, arguments []string, w
 	return work(probe{write: json.NewEncoder(input), lines: lines})
 }
 
+func (p probe) control(request map[string]any, result any) error {
+	id := uuid.NewString()
+	if err := p.write.Encode(claudeControl{Type: "control_request", ID: id, Request: request}); err != nil {
+		return fmt.Errorf("ask claude: %w", err)
+	}
+	for p.lines.Scan() {
+		var told struct {
+			Type     string `json:"type"`
+			Response struct {
+				Subtype string          `json:"subtype"`
+				ID      string          `json:"request_id"`
+				Answer  json.RawMessage `json:"response"`
+				Error   string          `json:"error"`
+			} `json:"response"`
+		}
+		if json.Unmarshal(p.lines.Bytes(), &told) != nil || told.Type != "control_response" || told.Response.ID != id {
+			continue
+		}
+		if told.Response.Subtype != "success" {
+			return refusedWith(told.Response.Error)
+		}
+		return json.Unmarshal(told.Response.Answer, result)
+	}
+	return errors.New("claude ended without an answer")
+}
+
 func askCodex(ctx context.Context, program, folder, method string, params, result any) error {
+	return consultCodex(ctx, program, folder, func(asked probe) error { return asked.call(2, method, params, result) })
+}
+
+func consultCodex(ctx context.Context, program, folder string, work func(asked probe) error) error {
 	distrust, err := codexDistrust(folder)
 	if err != nil {
 		return err
@@ -87,7 +127,7 @@ func askCodex(ctx context.Context, program, folder, method string, params, resul
 		if err := asked.write.Encode(map[string]any{"method": "initialized", "params": struct{}{}}); err != nil {
 			return fmt.Errorf("ask codex: %w", err)
 		}
-		return asked.call(2, method, params, result)
+		return work(asked)
 	})
 }
 
@@ -101,9 +141,17 @@ func (p probe) call(id int, method string, params, result any) error {
 			continue
 		}
 		if message.Error != nil {
-			return errors.New("codex refused to answer")
+			return refusedWith(message.Error.Message)
 		}
 		return json.Unmarshal(message.Result, result)
 	}
 	return errors.New("codex ended without an answer")
+}
+
+func refusedWith(reason string) error {
+	reason = strings.ToLower(reason)
+	if slices.ContainsFunc(unknownAsks, func(sign string) bool { return strings.Contains(reason, sign) }) {
+		return errTooOld
+	}
+	return errRefused
 }

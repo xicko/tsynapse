@@ -59,6 +59,7 @@ type Executor struct {
 	offered        *answers[[]nodelink.AgentCommand]
 	listed         *fileLists
 	limits         *limitBoard
+	accounts       *accountBoard
 	repositories   *answers[nodelink.AgentFolders]
 	chosen         map[string]string
 	news           chan struct{}
@@ -88,6 +89,7 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		models:       newModels(),
 		offered:      newCommands(),
 		limits:       newLimitBoard(),
+		accounts:     newAccountBoard(),
 		repositories: newRepositories(),
 		gits:         newGitFinder(),
 
@@ -256,6 +258,7 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodAgentAdjust:    e.adjust,
 		nodelink.MethodAgentCommands:  e.commands,
 		nodelink.MethodAgentFiles:     e.files,
+		nodelink.MethodAgentAccounts:  e.listAccounts,
 
 		nodelink.MethodAgentStartAttached: e.start,
 		nodelink.MethodAgentSendAttached:  e.send,

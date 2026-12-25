@@ -21,10 +21,14 @@ var errNotTrusted = errors.New("the hub does not use agents on this computer")
 func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
 	e.hub.set(hub)
 	defer e.hub.clear(hub)
+	telling, stopTelling := context.WithCancel(ctx)
+	defer stopTelling()
+	go e.tellAccounts(telling, hub)
 	err := e.exchange(ctx, hub)
 	if !errors.Is(err, errNotTrusted) {
 		return err
 	}
+	stopTelling()
 	e.logger.Warn("running agents are stopped and their events are kept", "reason", err)
 	e.shutDown(e.running(), untrustedReason)
 	<-ctx.Done()

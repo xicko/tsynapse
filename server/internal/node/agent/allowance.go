@@ -3,7 +3,10 @@ package agent
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
+	"math"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -20,19 +23,20 @@ type limitBoard struct {
 	mutex sync.Mutex
 	told  map[string][]nodelink.AgentLimit
 	asked map[string]time.Time
+	news  chan struct{}
 }
 
 func newLimitBoard() *limitBoard {
-	return &limitBoard{told: map[string][]nodelink.AgentLimit{}, asked: map[string]time.Time{}}
+	return &limitBoard{told: map[string][]nodelink.AgentLimit{}, asked: map[string]time.Time{}, news: make(chan struct{}, 1)}
 }
 
 func (b *limitBoard) tell(provider string, told []nodelink.AgentLimit) {
 	b.mutex.Lock()
 	defer b.mutex.Unlock()
-	known := slices.Clone(b.told[provider])
+	earlier := b.told[provider]
+	known := slices.Clone(earlier)
 	for _, limit := range told {
-		limit.Name = cut(visible(limit.Name), nameLimit)
-		limit.Used = min(max(limit.Used, 0), 100)
+		limit = tidyLimit(limit)
 		place := slices.IndexFunc(known, func(earlier nodelink.AgentLimit) bool { return earlier.Name == limit.Name })
 		switch {
 		case limit.Name == "":
@@ -43,6 +47,31 @@ func (b *limitBoard) tell(provider string, told []nodelink.AgentLimit) {
 		}
 	}
 	b.told[provider] = known
+	if !slices.EqualFunc(earlier, known, isSameLimit) {
+		select {
+		case b.news <- struct{}{}:
+		default:
+		}
+	}
+}
+
+func (b *limitBoard) replace(provider string, told []nodelink.AgentLimit) {
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
+	b.told[provider] = slices.Clone(told[:min(len(told), mostLimits)])
+}
+
+func tidyLimit(limit nodelink.AgentLimit) nodelink.AgentLimit {
+	limit.Name = cut(visible(limit.Name), nameLimit)
+	limit.Used = min(max(limit.Used, 0), 100)
+	return limit
+}
+
+func isSameLimit(left, right nodelink.AgentLimit) bool {
+	if left.Name != right.Name || math.Round(left.Used) != math.Round(right.Used) || (left.ResetsAt == nil) != (right.ResetsAt == nil) {
+		return false
+	}
+	return left.ResetsAt == nil || left.ResetsAt.Sub(*right.ResetsAt).Abs() < sameReset
 }
 
 func (b *limitBoard) of(provider string) []nodelink.AgentLimit {
@@ -101,29 +130,62 @@ func (w claudeWindow) limit(name string) nodelink.AgentLimit {
 	return nodelink.AgentLimit{Name: name, Used: *w.Used, ResetsAt: w.ResetsAt}
 }
 
+type claudeAllowance struct {
+	Limits map[string]json.RawMessage `json:"rate_limits"`
+}
+
 func claudeLimits(answer json.RawMessage) []nodelink.AgentLimit {
-	var usage struct {
-		Limits map[string]json.RawMessage `json:"rate_limits"`
-	}
+	var usage claudeAllowance
 	if json.Unmarshal(answer, &usage) != nil {
 		return nil
 	}
+	return usage.known()
+}
+
+func (u claudeAllowance) known() []nodelink.AgentLimit {
 	var limits []nodelink.AgentLimit
 	for _, known := range claudeWindows {
-		var window *claudeWindow
-		if json.Unmarshal(usage.Limits[known.key], &window) == nil && window != nil && window.Used != nil {
-			limits = append(limits, window.limit(known.name))
-		}
+		limits = addWindow(limits, known.name, claudeWindowIn(u.Limits[known.key]))
 	}
 	var scoped []claudeWindow
-	if json.Unmarshal(usage.Limits["model_scoped"], &scoped) == nil {
+	if json.Unmarshal(u.Limits["model_scoped"], &scoped) == nil {
 		for _, window := range scoped {
-			if window.Used != nil && window.Name != "" {
-				limits = append(limits, window.limit("7 days, "+window.Name))
+			if window.Name != "" {
+				limits = addWindow(limits, weeklyOf(window.Name), &window)
 			}
 		}
 	}
 	return limits
+}
+
+func (u claudeAllowance) all() []nodelink.AgentLimit {
+	limits := u.known()
+	for _, key := range slices.Sorted(maps.Keys(u.Limits)) {
+		if span, isWeekly := strings.CutPrefix(key, "seven_day_"); isWeekly {
+			limits = addWindow(limits, weeklyOf(strings.ReplaceAll(span, "_", " ")), claudeWindowIn(u.Limits[key]))
+		}
+	}
+	return limits
+}
+
+func weeklyOf(name string) string {
+	return "7 days, " + name
+}
+
+func addWindow(limits []nodelink.AgentLimit, name string, window *claudeWindow) []nodelink.AgentLimit {
+	isKnown := slices.ContainsFunc(limits, func(limit nodelink.AgentLimit) bool { return strings.EqualFold(limit.Name, name) })
+	if window == nil || window.Used == nil || isKnown {
+		return limits
+	}
+	return append(limits, window.limit(name))
+}
+
+func claudeWindowIn(told json.RawMessage) *claudeWindow {
+	var window *claudeWindow
+	if json.Unmarshal(told, &window) != nil {
+		return nil
+	}
+	return window
 }
 
 func (c *claudeConversation) askUsage() {

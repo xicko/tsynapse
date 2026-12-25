@@ -35,6 +35,7 @@ type standInHub struct {
 	unneeded  []string
 	deleted   []string
 	contents  contentServer
+	accounts  chan nodelink.AgentAccounts
 	answer    func(asked nodelink.AgentApproval) (nodelink.AgentDecision, error)
 	failing   error
 	forgetful bool
@@ -56,6 +57,12 @@ func (h *standInHub) Call(ctx context.Context, method string, parameters, result
 		return nodelink.Errorf(nodelink.CodeForbidden, "the hub does not take %s from this node", method)
 	}
 	switch request := parameters.(type) {
+	case nodelink.AgentAccounts:
+		if h.accounts == nil {
+			break
+		}
+		h.accounts <- request
+		return nil
 	case nodelink.AgentEvents:
 		return h.store(request, result)
 	case nodelink.AgentApproval:

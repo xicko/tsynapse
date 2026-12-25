@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"maps"
 	"sync"
 	"time"
 )
@@ -57,4 +58,17 @@ func (a *answers[T]) isCurrent(check *answerCheck[T]) bool {
 	default:
 		return true
 	}
+}
+
+func (a *answers[T]) forget() {
+	a.mutex.Lock()
+	defer a.mutex.Unlock()
+	maps.DeleteFunc(a.checks, func(_ string, check *answerCheck[T]) bool {
+		select {
+		case <-check.done:
+			return true
+		default:
+			return false
+		}
+	})
 }

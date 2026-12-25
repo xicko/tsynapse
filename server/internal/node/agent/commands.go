@@ -4,8 +4,6 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
-	"errors"
-	"fmt"
 	"slices"
 	"strings"
 	"time"
@@ -19,7 +17,6 @@ const (
 	commandsPatience = 8 * time.Second
 	mostCommands     = 400
 	commandAbout     = 200
-	probeID          = "tsynapse"
 )
 
 var claudeProbe = []string{
@@ -92,28 +89,7 @@ func (claude) commands(ctx context.Context, program, directory string) ([]nodeli
 		Commands []claudeCommand `json:"commands"`
 	}
 	err := lookInto(ctx, program, directory, claudeProbe, func(asked probe) error {
-		request := claudeControl{Type: "control_request", ID: probeID, Request: map[string]any{"subtype": "initialize"}}
-		if err := asked.write.Encode(request); err != nil {
-			return fmt.Errorf("ask claude: %w", err)
-		}
-		for asked.lines.Scan() {
-			var told struct {
-				Type     string `json:"type"`
-				Response struct {
-					Subtype string          `json:"subtype"`
-					ID      string          `json:"request_id"`
-					Answer  json.RawMessage `json:"response"`
-				} `json:"response"`
-			}
-			if json.Unmarshal(asked.lines.Bytes(), &told) != nil || told.Type != "control_response" || told.Response.ID != probeID {
-				continue
-			}
-			if told.Response.Subtype != "success" {
-				return errors.New("claude refused to answer")
-			}
-			return json.Unmarshal(told.Response.Answer, &answer)
-		}
-		return errors.New("claude ended without an answer")
+		return asked.control(map[string]any{"subtype": "initialize"}, &answer)
 	})
 	if err != nil {
 		return nil, err
