@@ -55,14 +55,14 @@ test('the page of a session says it too, and offers to wake the computer', async
   const session = agents.session();
   hub.answer('get', '/devices', {
     items: [
-      {
+      createDevice({
         id: 'desk',
         displayName: 'desk',
         online: false,
         config: { macAddress: '00:11:22:33:44:55' },
-      },
+      }),
     ],
-  } as never);
+  });
   await agents.open(`/agents/${session.id}`);
   expect(await screen.findByText(/^Computer away since /)).toBeOnTheScreen();
   expect(screen.getByText('desk is not connected')).toBeOnTheScreen();
