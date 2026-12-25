@@ -73,7 +73,8 @@ test('one computer gets an exception, and loses it again', async () => {
   expect(sheet().getByRole('radio', { name: /^Only read/ })).toBeChecked();
   fireEvent.press(sheet().getByRole('radio', { name: /^Like all others/ }));
   fireEvent.press(sheet().getByRole('button', { name: 'Save' }));
-  await waitFor(() => expect(saved.agentPolicyExceptions).toEqual({}));
+  await sheetToClose('New sessions on one computer');
+  expect(saved.agentPolicyExceptions).toEqual({});
   await waitFor(() =>
     expect(screen.queryByRole('button', { name: /^laptop/ })).not.toBeOnTheScreen(),
   );
