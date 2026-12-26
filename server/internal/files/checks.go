@@ -38,13 +38,13 @@ func aboutDisk(outlook diskspace.Outlook) core.Finding {
 		Keeps:   keeps,
 		Urgent:  level == diskspace.AlmostOut,
 		Title:   fmt.Sprintf("Only %s free on the hub", diskspace.InGigabytes(outlook.Free)),
-		Detail:  fmt.Sprintf("Its disk has %s. When nothing is left, the database stops, and the whole hub with it.", diskspace.InGigabytes(outlook.Total)),
-		Action:  "Delete files in the app, remove what else fills the disk, or give the hub a larger one.",
+		Detail:  fmt.Sprintf("Its disk has %s.", diskspace.InGigabytes(outlook.Total)),
+		Action:  "When it is full, the whole hub stops. Delete files in the app or what else fills the disk, or give the hub a larger one.",
 		Over:    fmt.Sprintf("The hub has room again, %s are free.", diskspace.InGigabytes(outlook.Free)),
 	}
 	if outlook.FillsUp() {
-		finding.Title = "The disk of the hub will be full " + outlook.Soon()
-		finding.Detail = outlook.Pace() + " When nothing is left, the database stops, and the whole hub with it."
+		finding.Title = "The disk of the hub fills up " + outlook.Soon()
+		finding.Detail = outlook.Pace()
 	}
 	return finding
 }

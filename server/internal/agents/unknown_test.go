@@ -37,10 +37,10 @@ func TestUnknownMessagesAreAProblemWithTheVersion(t *testing.T) {
 	b.deliver(id, idle)
 	b.deliver(id, state(3, 1, stateStopped), met(state(4, 1, ""), "", nodelink.AgentUnknownKind{Name: "other", Count: 1}))
 	findings := b.unknown()
-	if len(findings) != 1 || findings[0].Subject != "claude" || findings[0].Level != 1 || findings[0].Title != "Claude Code sends messages that tsynapse does not know" {
+	if len(findings) != 1 || findings[0].Subject != "claude" || findings[0].Level != 1 || findings[0].Title != "Claude Code sends messages tsynapse cannot read" {
 		t.Fatalf("the hub finds %+v", findings)
 	}
-	if detail := findings[0].Detail; !strings.HasSuffix(detail, "workshop, version 2.1.400: other (8), system/new (5).") {
+	if detail := findings[0].Detail; !strings.Contains(detail, "workshop, version 2.1.400: other (8), system/new (5).") {
 		t.Fatalf("the detail is %q", detail)
 	}
 
@@ -69,6 +69,7 @@ func TestTheProblemEndsWithANodeThatKnowsTheMessages(t *testing.T) {
 			return ""
 		}
 		_, names, _ := strings.Cut(findings[0].Detail, ": ")
+		names, _, _ = strings.Cut(names, " Report ")
 		return names
 	}
 	links()

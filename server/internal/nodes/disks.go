@@ -22,8 +22,9 @@ const (
 	currentDisksFor   = 3 * time.Hour
 	remembersDisksFor = 3 * 24 * time.Hour
 
-	stopsThere = "When nothing is left, agents, downloads and updates stop there."
-	stopsLinux = "This drive of Windows holds the disk file of Linux. When it is full, every program in Linux stops, although Linux itself still shows room."
+	stopsThere  = "When nothing is left, agents, downloads and updates stop there."
+	stopsLinux  = "It holds the disk file of Linux. When it is full, every program in Linux stops, although Linux itself still shows room."
+	roomInLinux = "Deleting in Linux makes no room before its disk file is made smaller."
 )
 
 var driveName = regexp.MustCompile(`^([A-Z]:)?$`)
@@ -142,14 +143,14 @@ func aboutDisk(finding core.Finding, computer string, disk nodelink.Disk) core.F
 	finding.Action = "Empty the bin there, and delete what you do not need any more."
 	finding.Over = fmt.Sprintf("%s has room again, %s are free.", place, free)
 	if outlook.FillsUp() {
-		finding.Title = fmt.Sprintf("%s will be full %s", drive, outlook.Soon())
+		finding.Title = fmt.Sprintf("%s fills up %s", drive, outlook.Soon())
 		finding.Detail = outlook.Pace()
-		finding.Action = "Look there for what grows, such as the cache of builds or a log."
+		finding.Action = "Look for what grows, such as a log or the cache of builds."
 		finding.Over = fmt.Sprintf("%s no longer fills up, %s are free.", drive, free)
 	}
 	if disk.Role == nodelink.DiskHost {
 		finding.Detail += " " + stopsLinux
-		finding.Action += " What is deleted in Linux makes room in Windows only after the disk file was made smaller."
+		finding.Action += " " + roomInLinux
 	} else {
 		finding.Detail += " " + stopsThere
 	}

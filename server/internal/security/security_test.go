@@ -49,7 +49,7 @@ func TestEachKindHasItsChoice(t *testing.T) {
 	bench.choose(core.NewDevice, inList)
 	bench.choose(core.MovedName, off)
 	bench.note(newDevice("n4", "tablet"), movedName("n5", "n3"))
-	bench.wantListed("New device: tablet", "Not noted any more: a known name belongs to another device", "No message any more: a new device is in the tailnet")
+	bench.wantListed("New device: tablet", "Now off: a known name belongs to another device", "Now muted: a new device is in the tailnet")
 	bench.wantTold()
 
 	bench.choose(core.MovedName, withMessage)
@@ -63,8 +63,8 @@ func TestEachKindHasItsChoice(t *testing.T) {
 		{Kind: "new-device", Label: "A new device is in the tailnet", Choice: inList},
 		{Kind: "moved-name", Label: "A known name belongs to another device", Choice: withMessage},
 		{Kind: "unknown-login", Label: "A login from a device that is not yours", Choice: withMessage},
-		{Kind: "tunnel-login", Label: "A login through a tunnel on the computer itself", Choice: withMessage},
-		{Kind: "failed-logins", Label: "Many failed logins from one address nearby", Choice: withMessage},
+		{Kind: "tunnel-login", Label: "A login through a tunnel", Choice: withMessage},
+		{Kind: "failed-logins", Label: "Failed logins from one address nearby", Choice: withMessage},
 		{Kind: "failed-logins-nearby", Label: "More than 50 failed logins a day nearby", Choice: withMessage},
 		{Kind: "failed-logins-outside", Label: "Failed logins from the internet", Choice: inList},
 		{Kind: "known-login", Label: "A login from a device of the tailnet", Choice: inList},
@@ -278,7 +278,7 @@ func TestAMessageThatCouldNotBeHandedOverIsTriedAgain(t *testing.T) {
 		bench.service.tellOwed(t.Context())
 	}
 	bench.wantTold("New device: tablet")
-	for _, item := range bench.wantListed("No message any more: a known name belongs to another device", "server is another device now", "New device: tablet") {
+	for _, item := range bench.wantListed("Now muted: a known name belongs to another device", "server is another device now", "New device: tablet") {
 		if item.Count != 1 {
 			t.Errorf("counted %q %d times", item.Title, item.Count)
 		}
@@ -318,7 +318,7 @@ func TestAChoiceForLessLeavesARow(t *testing.T) {
 	bench.Devices.Items = []core.Device{{ID: coretest.Caller.DeviceID, Name: "phone.example.ts.net"}}
 	bench.choose(core.TerminalOpened, off)
 	bench.choose(core.TerminalOpened, inList)
-	only := bench.wantListed("Not noted any more: a terminal was opened or joined")[0]
+	only := bench.wantListed("Now off: a terminal was opened or joined")[0]
 	if only.DeviceID != coretest.Caller.DeviceID || !strings.Contains(only.Detail, "phone") {
 		t.Errorf("the row = %+v", only)
 	}
@@ -330,7 +330,7 @@ func TestAChoiceForLessLeavesARow(t *testing.T) {
 	bench.choose(core.TerminalOpened, off)
 	bench.choose(core.TerminalOpened, off)
 	bench.choose(core.PhoneControlled, off)
-	items := bench.wantListed("Not noted any more: a phone was controlled over ADB", "Not noted any more: a terminal was opened or joined")
+	items := bench.wantListed("Now off: a phone was controlled over ADB", "Now off: a terminal was opened or joined")
 	if items[1].Count != 2 {
 		t.Errorf("the kind was turned off %d times, want 2", items[1].Count)
 	}
@@ -339,7 +339,7 @@ func TestAChoiceForLessLeavesARow(t *testing.T) {
 	bench.choose(core.UnknownLogin, inList)
 	bench.choose(core.UnknownLogin, withMessage)
 	muted := bench.page("").Items[0]
-	if muted.Kind != string(core.KindMuted) || muted.Title != "No message any more: a login from a device that is not yours" || muted.Count != 1 {
+	if muted.Kind != string(core.KindMuted) || muted.Title != "Now muted: a login from a device that is not yours" || muted.Count != 1 {
 		t.Errorf("the row of a kind without a message = %+v", muted)
 	}
 	coretest.WantStatus(t, bench.api.Patch("/security-kinds/"+muted.Kind, map[string]any{"choice": off}).Code, http.StatusNotFound)

@@ -52,7 +52,7 @@ func aboutKey(device store.Device, name string, isHub bool, now time.Time) core.
 		DeviceID: device.ID,
 		Level:    keyLevel(device, now),
 		Urgent:   isHub,
-		Title:    fmt.Sprintf("%s: its Tailscale key has expired", name),
+		Title:    fmt.Sprintf("%s: Tailscale key has expired", name),
 		Detail:   "It is no longer on the tailnet, so the hub and your devices do not reach it.",
 		Action:   "Sign in to Tailscale there again.",
 		Over:     fmt.Sprintf("The Tailscale key of %s is in order again.", name),
@@ -61,11 +61,11 @@ func aboutKey(device store.Device, name string, isHub bool, now time.Time) core.
 		return finding
 	}
 	left := inDays(device.KeyExpiresAt.Sub(now))
-	finding.Title = fmt.Sprintf("%s: its Tailscale key expires in %s", name, left)
+	finding.Title = fmt.Sprintf("%s: Tailscale key expires in %s", name, left)
 	finding.Detail = "Then it leaves the tailnet, and the hub and your devices no longer reach it."
 	finding.Action = "Sign in to Tailscale there again, or turn off key expiry for it on " + machinesPage + "."
 	if isHub {
-		finding.Title = fmt.Sprintf("The hub stops in %s, its Tailscale key expires", left)
+		finding.Title = fmt.Sprintf("The hub stops in %s, its key expires", left)
 		finding.Detail = "Then no phone and no computer reaches the hub, and it cannot send a message about it."
 		finding.Action = fmt.Sprintf("Sign in to Tailscale again on %s, or turn off key expiry for it on %s.", name, machinesPage)
 	}

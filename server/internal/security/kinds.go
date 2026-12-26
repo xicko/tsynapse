@@ -21,9 +21,9 @@ const (
 
 	harmlessFailures = 50
 
-	ifNotYou         = " If that was not you, end that session and change the password or the keys of this computer."
-	findOutWhat      = " If that was not you, find out what tries to log in there."
-	lookForTheTunnel = " So nobody sees where it really came from. A tunnel such as ssh -R looks like this, and so does a program that runs there. If it was neither, end that session and look for what keeps the tunnel open."
+	ifNotYou         = " If that was not you, end that session and change the password or the keys there."
+	findOutWhat      = " If that was not you, find out what tries it."
+	lookForTheTunnel = " If that was neither your tunnel nor a program there, end that session and the tunnel (ssh -R)."
 )
 
 type kind struct {
@@ -42,8 +42,8 @@ var kinds = []kind{
 	{id: core.NewDevice, label: "A new device is in the tailnet", atFirst: withMessage, leaves: itself, say: sayNewDevice},
 	{id: core.MovedName, label: "A known name belongs to another device", atFirst: withMessage, leaves: itself, say: sayMovedName},
 	{id: core.UnknownLogin, label: "A login from a device that is not yours", atFirst: withMessage, aDay: mostMessages, leaves: nobody, say: sayUnknownLogin, sayAll: sayLogins("unknown logins", addressIn, ifNotYou)},
-	{id: core.TunnelLogin, label: "A login through a tunnel on the computer itself", atFirst: withMessage, aDay: 1, leaves: nobody, say: sayTunnelLogin, sayAll: sayLogins("logins through a tunnel", theComputerItself, lookForTheTunnel)},
-	{id: core.FailedLogins, label: "Many failed logins from one address nearby", atFirst: withMessage, aDay: mostMessages, leaves: nobody, say: sayFailedLogins, sayAll: sayLogins("failed logins", failedFrom, findOutWhat)},
+	{id: core.TunnelLogin, label: "A login through a tunnel", atFirst: withMessage, aDay: 1, leaves: nobody, say: sayTunnelLogin, sayAll: sayLogins("logins through a tunnel", theComputerItself, lookForTheTunnel)},
+	{id: core.FailedLogins, label: "Failed logins from one address nearby", atFirst: withMessage, aDay: mostMessages, leaves: nobody, say: sayFailedLogins, sayAll: sayLogins("failed logins", failedFrom, findOutWhat)},
 	{id: core.FailedLoginsNearby, label: "More than 50 failed logins a day nearby", atFirst: withMessage, aDay: 1, moreThan: harmlessFailures, countsAll: true, leaves: nobody, say: sayFailedLoginsNearby, sayAll: sayLogins("failed logins", nearby, findOutWhat)},
 	{id: core.FailedLoginsOutside, label: "Failed logins from the internet", atFirst: inList, leaves: nobody, say: sayFailedLoginsOutside},
 	{id: core.KnownLogin, label: "A login from a device of the tailnet", atFirst: inList, aDay: mostMessages, leaves: itsSource, say: sayKnownLogin, sayAll: sayLogins("logins", sourceOf, "")},
@@ -98,7 +98,7 @@ func strangerIn(event store.SecurityEvent) string {
 	case "":
 		return addressIn(event)
 	case furtherAddresses:
-		return fmt.Sprintf("more addresses that are none of your devices, after %d others within a day", mostAddresses)
+		return fmt.Sprintf("more unknown addresses, after %d in a day", mostAddresses)
 	default:
 		return event.Address + ", which is none of your devices"
 	}
@@ -134,20 +134,20 @@ func nearby(event store.SecurityEvent) string {
 }
 
 func sayFailedLoginsNearby(event store.SecurityEvent) (title, detail string) {
-	where := wayOf(event) + " from " + sourceOrStranger(event) + ", only a few at a time."
+	where := wayOf(event) + " from " + sourceOrStranger(event) + "."
 	if isFromSeveral(event) {
-		where = wayOf(event) + " from " + nearby(event) + ", only a few from each address at a time."
+		where = wayOf(event) + " from " + nearby(event) + "."
 	}
 	if event.Count > harmlessFailures {
 		return "Many failed logins from nearby on " + event.DeviceName,
-			where + fmt.Sprintf(" More than %d within a day look like somebody who guesses slowly.", harmlessFailures) + findOutWhat
+			where + fmt.Sprintf(" More than %d a day can be guessing.", harmlessFailures) + findOutWhat
 	}
 	return "A few failed logins from nearby on " + event.DeviceName, where + " A mistyped password looks like this."
 }
 
 func sayFailedLoginsOutside(event store.SecurityEvent) (title, detail string) {
 	return "Failed logins from the internet on " + event.DeviceName,
-		wayOf(event) + ", also from addresses that are not certain. That is usual for a computer that the internet can reach. It is harmless with keys instead of passwords, and it ends when only the tailnet may connect."
+		wayOf(event) + ". Usual for a computer on the internet, and harmless with keys instead of passwords. It ends when only the tailnet may connect."
 }
 
 func sayTunnelLogin(event store.SecurityEvent) (title, detail string) {
@@ -156,7 +156,7 @@ func sayTunnelLogin(event store.SecurityEvent) (title, detail string) {
 
 func addressIn(event store.SecurityEvent) string {
 	if event.Address == "" {
-		return "an address that the computer does not name"
+		return "an unknown address"
 	}
 	return event.Address
 }
@@ -200,12 +200,12 @@ func wayOf(event store.SecurityEvent) string {
 }
 
 func sayTurnedOff(event store.SecurityEvent) (title, detail string) {
-	return "Not noted any more: " + chosenIn(event),
+	return "Now off: " + chosenIn(event),
 		"Turned off from " + event.DeviceName + ". Turn it on again under Security if you did not want this."
 }
 
 func sayMuted(event store.SecurityEvent) (title, detail string) {
-	return "No message any more: " + chosenIn(event),
+	return "Now muted: " + chosenIn(event),
 		"Changed from " + event.DeviceName + ", so it is only listed now. Choose the message again under Security if you did not want this."
 }
 

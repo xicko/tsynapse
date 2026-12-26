@@ -22,7 +22,7 @@ func TestAProblemIsToldOnceAndOnceWhenItIsOver(t *testing.T) {
 	bench.wantListed()
 
 	bench.look(1)
-	bench.wantTold("hub is wrong: It broke. Mend it.")
+	bench.wantTold("hub is wrong: Mend it.")
 	bench.start()
 	bench.look(5)
 	bench.wantTold()
@@ -64,7 +64,7 @@ func TestASingleLookProvesNothing(t *testing.T) {
 	certain.Sure = true
 	bench.find("disk", certain)
 	bench.look(1)
-	bench.wantTold("hub is wrong: It broke. Mend it.")
+	bench.wantTold("hub is wrong: Mend it.")
 	for range 4 {
 		bench.find("disk", fine(hub))
 		bench.look(1)
@@ -81,7 +81,7 @@ func TestAWorseProblemIsToldAgainAndABetterOneIsNot(t *testing.T) {
 		bench.find("key", problemOf(hub, level))
 		bench.look(3)
 	}
-	sentence := "hub is wrong: It broke. Mend it."
+	sentence := "hub is wrong: Mend it."
 	bench.wantTold(sentence, sentence, sentence)
 }
 
@@ -96,7 +96,7 @@ func TestAProblemNearItsLimitStaysAsItIs(t *testing.T) {
 
 	bench.find("disk", problemOf(hub, 1))
 	bench.look(2)
-	bench.wantTold("hub is wrong: It broke. Mend it.")
+	bench.wantTold("hub is wrong: Mend it.")
 	bench.find("disk", near)
 	bench.look(5)
 	bench.wantListed("hub is wrong")
@@ -115,7 +115,7 @@ func TestAProblemThatStaysIsToldAgainAfterAWeek(t *testing.T) {
 	bench.wantTold()
 	bench.now = bench.now.Add(24 * time.Hour)
 	bench.look(3)
-	bench.wantTold("disk is wrong: It broke. Mend it.")
+	bench.wantTold("disk is wrong: Mend it.")
 }
 
 func TestAProblemThatReturnsWithinADayIsListedAndNotTold(t *testing.T) {
@@ -125,7 +125,7 @@ func TestAProblemThatReturnsWithinADayIsListedAndNotTold(t *testing.T) {
 	bench.look(2)
 	bench.find("disk", fine(hub))
 	bench.look(2)
-	bench.wantTold("hub is wrong: It broke. Mend it.", "Solved: hub works again.")
+	bench.wantTold("hub is wrong: Mend it.", "Solved: hub works again.")
 
 	bench.find("disk", problemOf(hub, 1))
 	bench.look(2)
@@ -137,7 +137,7 @@ func TestAProblemThatReturnsWithinADayIsListedAndNotTold(t *testing.T) {
 	bench.now = bench.now.Add(25 * time.Hour)
 	bench.find("disk", problemOf(hub, 1))
 	bench.look(2)
-	bench.wantTold("hub is wrong: It broke. Mend it.")
+	bench.wantTold("hub is wrong: Mend it.")
 }
 
 func TestAnUrgentProblemIsToldAloneAndEachTime(t *testing.T) {
@@ -147,7 +147,7 @@ func TestAnUrgentProblemIsToldAloneAndEachTime(t *testing.T) {
 	urgent.Urgent = true
 	bench.find("disk", urgent, problemOf("a", 1), problemOf("b", 1))
 	bench.look(2)
-	bench.wantTold("hub is wrong: It broke. Mend it.", "2 things need attention: a is wrong\nb is wrong")
+	bench.wantTold("hub is wrong: Mend it.", "2 things need attention: a is wrong\nb is wrong")
 	bench.wantListed("hub is wrong", "a is wrong", "b is wrong")
 	if !bench.Push.Sent()[0].Urgent {
 		t.Error("the message is not urgent")
@@ -157,7 +157,7 @@ func TestAnUrgentProblemIsToldAloneAndEachTime(t *testing.T) {
 	bench.wantTold("Solved: a works again.\nb works again.\nhub works again.")
 	bench.find("disk", urgent)
 	bench.look(2)
-	bench.wantTold("hub is wrong: It broke. Mend it.")
+	bench.wantTold("hub is wrong: Mend it.")
 }
 
 func TestASubjectThatIsGoneEndsWithoutAWord(t *testing.T) {
@@ -165,7 +165,7 @@ func TestASubjectThatIsGoneEndsWithoutAWord(t *testing.T) {
 	bench := newBench(t)
 	bench.find("disk", problemOf("computer", 1))
 	bench.look(2)
-	bench.wantTold("computer is wrong: It broke. Mend it.")
+	bench.wantTold("computer is wrong: Mend it.")
 	bench.find("disk")
 	bench.look(3)
 	bench.wantTold()
@@ -209,7 +209,7 @@ func TestACheckThatFailsChangesNothing(t *testing.T) {
 			bench := newBench(t)
 			bench.find("disk", problemOf(hub, 1))
 			bench.look(2)
-			bench.wantTold("hub is wrong: It broke. Mend it.")
+			bench.wantTold("hub is wrong: Mend it.")
 			bench.find("disk", fine(hub))
 			bench.err = problem
 			bench.look(5)
@@ -233,7 +233,7 @@ func TestAMutedKindIsListedAndNotTold(t *testing.T) {
 
 	bench.muteDisk(false)
 	bench.look(1)
-	bench.wantTold("hub is wrong: It broke. Mend it.")
+	bench.wantTold("hub is wrong: Mend it.")
 	bench.muteDisk(true)
 	bench.find("disk", fine(hub))
 	bench.look(3)

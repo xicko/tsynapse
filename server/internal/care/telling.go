@@ -1,6 +1,7 @@
 package care
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -139,7 +140,7 @@ func messageAbout(problems ...store.Problem) core.Message {
 		only := problems[0]
 		return core.Message{
 			Title:  only.Title,
-			Body:   strings.TrimSpace(only.Detail + " " + only.Action),
+			Body:   cmp.Or(only.Action, only.Detail),
 			Key:    keyOf(only),
 			Urgent: only.Urgent,
 			Data:   dataOf(only),

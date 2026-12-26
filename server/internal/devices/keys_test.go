@@ -45,12 +45,12 @@ func TestAKeyIsAnnouncedInSteps(t *testing.T) {
 		title string
 	}{
 		"far away":       {15 * day, 0, ""},
-		"two weeks":      {14 * day, 1, "phone: its Tailscale key expires in 14 days"},
-		"nine days":      {8*day + 2*hour, 1, "phone: its Tailscale key expires in 9 days"},
-		"three days":     {3 * day, 2, "phone: its Tailscale key expires in 3 days"},
-		"one day":        {day, 3, "phone: its Tailscale key expires in less than a day"},
-		"expired":        {-hour, 4, "phone: its Tailscale key has expired"},
-		"expired a week": {-7 * day, 4, "phone: its Tailscale key has expired"},
+		"two weeks":      {14 * day, 1, "phone: Tailscale key expires in 14 days"},
+		"nine days":      {8*day + 2*hour, 1, "phone: Tailscale key expires in 9 days"},
+		"three days":     {3 * day, 2, "phone: Tailscale key expires in 3 days"},
+		"one day":        {day, 3, "phone: Tailscale key expires in less than a day"},
+		"expired":        {-hour, 4, "phone: Tailscale key has expired"},
+		"expired a week": {-7 * day, 4, "phone: Tailscale key has expired"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -76,7 +76,7 @@ func TestTheKeyOfTheHubIsUrgent(t *testing.T) {
 	bench := newBench(t)
 	bench.sync(expiring(laptop(), bench.clock.read().Add(3*day)), phone())
 	finding := bench.look(keyKind)[laptopID]
-	if !finding.Urgent || finding.Level != 2 || finding.Title != "The hub stops in 3 days, its Tailscale key expires" {
+	if !finding.Urgent || finding.Level != 2 || finding.Title != "The hub stops in 3 days, its key expires" {
 		t.Fatalf("found %+v", finding)
 	}
 	if !strings.Contains(finding.Action, "on laptop, or turn off key expiry") {

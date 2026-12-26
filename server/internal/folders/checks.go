@@ -82,9 +82,9 @@ func (s *Service) aboutContact(ctx context.Context, one contact, now time.Time) 
 		others = append(others, s.nameOf(ctx, other))
 	}
 	finding.Level = 1
-	finding.Title = fmt.Sprintf("%s has not reached %s for a day, so their folders are not in sync", name, strings.Join(others, " and "))
-	finding.Detail = "They are on. What changed in a synced folder since then is only on one side."
-	finding.Action = "Often a firewall blocks Syncthing, which uses port 22000. In the app, Files and then Synced folders says what is in the way."
+	finding.Title = fmt.Sprintf("%s is not in sync with %s", name, strings.Join(others, " and "))
+	finding.Detail = "They have not reached each other for a day, although they are on. What changed in a synced folder since then is only on one side."
+	finding.Action = "Often a firewall blocks port 22000 of Syncthing. Files > Synced folders says what is in the way."
 	return finding
 }
 

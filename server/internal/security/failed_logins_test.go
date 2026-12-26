@@ -26,14 +26,14 @@ func (b *bench) aFewFrom(address string, count int64, ago time.Duration) nodelin
 func TestSlowGuessingNamesItsAddressWhenItIsTheOnlyOne(t *testing.T) {
 	t.Parallel()
 	const guesser, neighbour = "192.168.1.9", "192.168.1.10"
-	const several = "Over SSH from the tailnet or the local network, only a few from each address at a time. More than 50"
+	const several = "Over SSH from the tailnet or the local network. More than 50"
 	tests := map[string]struct {
 		from            []string
 		detail          string
 		source, address string
 	}{
-		"an unknown address":     {from: []string{guesser, guesser, guesser}, address: guesser, detail: "Over SSH from 192.168.1.9, which is none of your devices, only a few at a time. More than 50"},
-		"a device":               {from: []string{laptopAddress, laptopAddress, laptopAddress}, source: "n1", detail: "Over SSH from laptop, only a few at a time. More than 50"},
+		"an unknown address":     {from: []string{guesser, guesser, guesser}, address: guesser, detail: "Over SSH from 192.168.1.9, which is none of your devices. More than 50"},
+		"a device":               {from: []string{laptopAddress, laptopAddress, laptopAddress}, source: "n1", detail: "Over SSH from laptop. More than 50"},
 		"two addresses":          {from: []string{guesser, neighbour, guesser}, detail: several},
 		"a device and a guesser": {from: []string{laptopAddress, guesser, laptopAddress}, detail: several},
 		"several in one report":  {from: []string{guesser, "", guesser}, detail: several},
@@ -76,8 +76,8 @@ func TestOnlyManyFailedLoginsNearbyAreTold(t *testing.T) {
 		count          int64
 		source, detail string
 	}{
-		"Failed logins from the internet on server":        {count: 320, detail: "Over SSH, also from addresses that are not certain. That is usual"},
-		"A few failed logins from nearby on server":        {count: 3, detail: "Over SSH from the tailnet or the local network, only a few from each address at a time. A mistyped"},
+		"Failed logins from the internet on server":        {count: 320, detail: "Over SSH. Usual for a computer on the internet"},
+		"A few failed logins from nearby on server":        {count: 3, detail: "Over SSH from the tailnet or the local network. A mistyped"},
 		"Failed logins on server":                          {count: 8, source: "n1", detail: "Over SSH from laptop, several times"},
 		"Failed logins on server from " + neighbourAddress: {count: 6, detail: "Over SSH from 192.168.1.9, which is none of your devices, several times"},
 	}
@@ -169,7 +169,7 @@ func TestSlowGuessingNearbyRingsOnceADay(t *testing.T) {
 				continue
 			}
 			rung++
-			if !strings.Contains(message.Body, "More than 50 within a day look like somebody who guesses slowly.") {
+			if !strings.Contains(message.Body, "More than 50 a day can be guessing.") {
 				t.Errorf("%s: the message says %q", name, message.Body)
 			}
 		}

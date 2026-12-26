@@ -68,11 +68,11 @@ func TestALoginIsToldOnlyWhenItsSourceIsUnknown(t *testing.T) {
 	if unknown := items[1]; unknown.Address != strangerAddress || !strings.HasPrefix(unknown.Detail, "Over SSH from "+strangerAddress+", which is none of your devices.") {
 		t.Errorf("the unknown login = %+v", unknown)
 	}
-	if nameless := items[2]; nameless.Address != "" || !strings.Contains(nameless.Detail, "does not name") {
+	if nameless := items[2]; nameless.Address != "" || !strings.Contains(nameless.Detail, "an unknown address") {
 		t.Errorf("the login without an address = %+v", nameless)
 	}
 	bench.wantTold("2 unknown logins on server")
-	if sent := bench.Push.Sent()[0]; sent.Key != "security:unknown-login:n2" || !strings.HasPrefix(sent.Body, "From an address that the computer does not name and "+strangerAddress+". If that was not you,") {
+	if sent := bench.Push.Sent()[0]; sent.Key != "security:unknown-login:n2" || !strings.HasPrefix(sent.Body, "From an unknown address and "+strangerAddress+". If that was not you,") {
 		t.Errorf("message = %+v", sent)
 	}
 
@@ -151,7 +151,7 @@ func TestInventedAddressesFillNeitherTheListNorThePhone(t *testing.T) {
 	var counted int64
 	for _, item := range items {
 		counted += item.Count
-		if item.Address == "" && (item.Count < 2 || !strings.HasPrefix(item.Detail, "Over SSH from more addresses that are none of your devices, after 20 others within a day.")) {
+		if item.Address == "" && (item.Count < 2 || !strings.HasPrefix(item.Detail, "Over SSH from more unknown addresses, after 20 in a day.")) {
 			t.Errorf("the row of the other addresses = %+v", item)
 		}
 	}

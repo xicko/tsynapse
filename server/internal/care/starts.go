@@ -100,9 +100,9 @@ func aboutRestarts(starts []store.HubStart, now time.Time) core.Finding {
 	finding.Level = 1
 	finding.Title = "The hub stops again and again"
 	finding.Detail = fmt.Sprintf("It started %d times in 10 minutes.", recent)
+	finding.Action = "Look into ~/tsynapse/hub.sh logs. If an update did it, go back with ~/tsynapse/hub.sh back."
 	if lastReason != "" {
-		finding.Detail += " The last reason: " + lastReason + "."
+		finding.Action = "The last reason: " + lastReason + ". " + finding.Action
 	}
-	finding.Action = "Look into its log with ~/tsynapse/hub.sh logs. If this began with an update, go back with ~/tsynapse/hub.sh back."
 	return finding
 }

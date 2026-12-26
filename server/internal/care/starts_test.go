@@ -31,8 +31,8 @@ func TestAHubThatStopsAgainAndAgainSaysWhy(t *testing.T) {
 		t.Fatal(err)
 	}
 	bench.look(1)
-	bench.wantTold("The hub stops again and again: It started 3 times in 10 minutes. The last reason: the port is taken. " +
-		"Look into its log with ~/tsynapse/hub.sh logs. If this began with an update, go back with ~/tsynapse/hub.sh back.")
+	bench.wantTold("The hub stops again and again: The last reason: the port is taken. " +
+		"Look into ~/tsynapse/hub.sh logs. If an update did it, go back with ~/tsynapse/hub.sh back.")
 	bench.look(50)
 	bench.wantTold()
 	bench.look(20)
@@ -57,8 +57,11 @@ func TestACrashCountsAndAnAskedStopDoesNot(t *testing.T) {
 		bench.now = bench.now.Add(time.Minute)
 	}
 	bench.look(1)
-	if sent := bench.Push.Sent(); len(sent) != 1 || !strings.Contains(sent[0].Body, "3 times") || strings.Contains(sent[0].Body, "reason") {
+	if sent := bench.Push.Sent(); len(sent) != 1 || strings.Contains(sent[0].Body, "reason") {
 		t.Fatalf("sent %+v", sent)
+	}
+	if listed := bench.list().Items; len(listed) != 1 || !strings.Contains(listed[0].Detail, "3 times") {
+		t.Fatalf("listed %+v", listed)
 	}
 }
 

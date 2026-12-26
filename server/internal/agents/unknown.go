@@ -97,9 +97,9 @@ func (s *Service) lookAtUnknown(ctx context.Context) ([]core.Finding, error) {
 		}
 		findings = append(findings, core.Finding{
 			Subject: ofProvider[0].Provider, Level: 1, Sure: true,
-			Title:  nameOf(ofProvider[0].Provider) + " sends messages that tsynapse does not know",
-			Detail: "Steps, limits or the end of a turn may be missing in its sessions. " + strings.Join(computers, ". ") + ".",
-			Action: "Update tsynapse on the hub and on the computers. If it is the newest version already, report these names to the project. The agents go on working.",
+			Title:  nameOf(ofProvider[0].Provider) + " sends messages tsynapse cannot read",
+			Detail: "Steps, limits or the end of a turn may be missing in its sessions. " + strings.Join(computers, ". ") + ". Report these names to the project if tsynapse is the newest version already.",
+			Action: "Update tsynapse on the hub and on the computers. The agents go on working.",
 		})
 	}
 	return findings, nil
