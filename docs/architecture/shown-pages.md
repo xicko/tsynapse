@@ -26,6 +26,8 @@ An HTML file opens in the same view, wherever it came from. `features/page-view`
 - **In Files** a file has "Open the page" in its details and in its menu. On a phone the page fills the screen, and "Details" leads to download, share and "Open in another app". In a wide window it stands beside the details (`/storage?show=…&page=…`).
 - **An attached page in a chat** opens like a page of the agent, and its text goes into the message field.
 - **The notice about a received file** on an Android phone opens a page in the app, by a press on it and by "Open". Every other file opens as before.
+- **A press under "Arrived"** opens a page in the app, too. "Open in another app" is in its menu.
+- **Without the hub** there is no locked view. When the page came from the notice or from "Arrived" and the hub does not answer, no longer has the file or does not call it a page, the copy on the phone opens in another app, as every other file. The page has the button "Open the copy on this phone" then.
 - **A text that such a page offers** is only copied, after a press, because there is no chat to put it in.
 
 ## Pictures
