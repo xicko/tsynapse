@@ -72,10 +72,9 @@ func TestProcessesThatEndedStillCount(t *testing.T) {
 func TestAProcessThatLeftIsMeasured(t *testing.T) {
 	t.Parallel()
 	gone := follow(t, "leave", "burn,600ms,stay")
-	before := gone.measure(t)
+	gone.measure(t)
 	spent := gone.hears(t, "burnt")
-	used := gone.measure(t)
-	wantClose(t, "a process in a session of its own", used.Processor-before.Processor, spent-before.Processor)
+	wantClose(t, "a process in a session of its own", gone.measure(t).Processor, spent)
 	until.Equal(t, "the number of processes after its parent has ended", 1, func() int { return gone.measure(t).Processes })
 }
 
