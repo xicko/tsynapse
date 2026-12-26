@@ -23,22 +23,25 @@ export type LaterMessage = Omit<MessageRequest, 'attachments'> & {
 
 const sending = new Map<string, AbortController>();
 
-function signalOf(key: string): AbortSignal {
-  const controller = sending.get(key) ?? new AbortController();
-  sending.set(key, controller);
-  return controller.signal;
+const attemptOf = ({ key, writtenAt }: LaterMessage) => `${key} ${writtenAt}`;
+
+function controllerOf(attempt: string): AbortController {
+  const controller = sending.get(attempt) ?? new AbortController();
+  sending.set(attempt, controller);
+  return controller;
 }
 
 export const isHubAway = (error: unknown) =>
   isWorthRetrying(error) && !(error instanceof ApiError && error.problem);
 
-function send({ api }: HubSession, { attached, writtenAt, ...message }: LaterMessage) {
+function send({ api }: HubSession, later: LaterMessage) {
+  const { attached, writtenAt, ...message } = later;
   if (Date.now() - writtenAt > keptFor) {
     const detail = 'The hub did not answer for 24 hours.';
     throw new ApiError(410, { type: 'about:blank', detail });
   }
   const attachments = attached.flatMap(({ id }) => id ?? []);
-  return postMessage(api, { ...message, attachments }, signalOf(message.key));
+  return postMessage(api, { ...message, attachments }, controllerOf(attemptOf(later)).signal);
 }
 
 export function laterMessage(session: HubSession) {
@@ -48,8 +51,9 @@ export function laterMessage(session: HubSession) {
     mutationFn: async (message: LaterMessage) => {
       await send(session, message);
     },
-    onError: (error, { key, sessionId, text, attached }) => {
-      if (sending.get(key)?.signal.aborted) return;
+    onError: (error, message) => {
+      if (sending.get(attemptOf(message))?.signal.aborted) return;
+      const { sessionId, text, attached } = message;
       returnToComposer(session, sessionId, { text, attached });
       showToast({
         title: 'Message not sent',
@@ -57,9 +61,9 @@ export function laterMessage(session: HubSession) {
         tone: 'error',
       });
     },
-    onSettled: (_, _error, { key, sessionId }) => {
-      sending.delete(key);
-      for (const queryKey of [agentKeys.session(sessionId), agentKeys.sessions]) {
+    onSettled: (_, _error, message) => {
+      sending.delete(attemptOf(message));
+      for (const queryKey of [agentKeys.session(message.sessionId), agentKeys.sessions]) {
         void queryClient.invalidateQueries({ queryKey });
       }
     },
@@ -81,12 +85,20 @@ export function useLaterMessages(sessionId: string) {
     waits: messages.some(({ waits }) => waits),
     sendLater: (message: Omit<LaterMessage, 'sessionId' | 'writtenAt'>) =>
       mutate({ ...message, sessionId, writtenAt: Date.now() }),
-    takeBack: ({ key, text, attached }: LaterMessage) => {
+    takeBack: (message: LaterMessage) => {
+      const { key, text, attached } = message;
       const isIt = (values: unknown) => (values as LaterMessage).key === key;
       if (!forgetChange(queryClient, agentKeys.sendLater, isIt)) return;
-      signalOf(key);
-      sending.get(key)?.abort();
-      returnToComposer(session, sessionId, { text, attached });
+      const attempt = attemptOf(message);
+      const mayHaveArrived = sending.has(attempt);
+      controllerOf(attempt).abort();
+      returnToComposer(session, sessionId, { text, attached, sentAs: key });
+      if (mayHaveArrived) {
+        showToast({
+          title: 'The agent may have it already',
+          message: 'Sent again without a change, it arrives only once.',
+        });
+      }
     },
   };
 }

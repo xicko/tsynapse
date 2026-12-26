@@ -91,6 +91,47 @@ test('a message that waits can be taken back into the field', async () => {
   await waitFor(() => expect(sent.map(({ body }) => body)).toEqual([{ text: 'right' }]));
 });
 
+test('a message that is taken back on its way arrives once when it is sent again', async () => {
+  await openSession();
+  let isLost = true;
+  hub.respond('post', messagesPath, ({ headers, body }) => {
+    sent.push({ key: headers.get('Idempotency-Key'), body });
+    if (isLost) throw new TypeError('Network request failed');
+    return json(202, { queued: false });
+  });
+  await write('only once');
+  await waitFor(() => expect(sent).toHaveLength(2));
+  fireEvent.press(await screen.findByRole('button', { name: 'Take back: only once' }));
+  expect(await screen.findByText('The agent may have it already')).toBeOnTheScreen();
+  await waitFor(async () => expect((await field()).props['value']).toBe('only once'));
+  setOnline(false);
+  fireEvent.press(screen.getByRole('button', { name: 'Send the message' }));
+  expect(await screen.findByText(waits)).toBeOnTheScreen();
+  const before = sent.length;
+  isLost = false;
+  setOnline(true);
+  await waitFor(() => expect(sent.length).toBeGreaterThan(before));
+  await waitFor(() => expect(kept()).toHaveLength(0));
+  expect(await field()).toHaveProp('value', '');
+  expect(new Set(sent.map(({ key }) => key)).size).toBe(1);
+});
+
+test('a refused message goes out under a new key', async () => {
+  await openSession();
+  let isRefused = true;
+  hub.respond('post', messagesPath, ({ headers, body }) => {
+    sent.push({ key: headers.get('Idempotency-Key'), body });
+    if (!isRefused) return json(202, { queued: false });
+    isRefused = false;
+    return problem(409, { detail: 'this message was taken back or never delivered' });
+  });
+  await write('once more');
+  expect(await screen.findByText(/taken back or never delivered/)).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: 'Send the message' }));
+  await waitFor(async () => expect((await field()).props['value']).toBe(''));
+  expect(new Set(sent.map(({ key }) => key)).size).toBe(2);
+});
+
 test('a refused or an old message comes back into the field and says why', async () => {
   await openSession();
   setOnline(false);

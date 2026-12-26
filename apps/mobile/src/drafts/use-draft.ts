@@ -1,7 +1,7 @@
 import { useHub } from '@/hub/hub-session';
 
 import { forgetCaret } from './caret-store';
-import { useDraftStore } from './draft-store';
+import { useDraftStore, type SentAs } from './draft-store';
 
 const keyOf = (hubUrl: string, name: string) => `${hubUrl}/${name}`;
 
@@ -13,12 +13,17 @@ export function addToDraft(hubUrl: string, name: string, more: string, between =
   forgetCaret(key);
 }
 
+export function keepKeyOfDraft(hubUrl: string, name: string, text: string, sentAs: SentAs): void {
+  useDraftStore.getState().keepKey(keyOf(hubUrl, name), text, sentAs);
+}
+
 type Draft = {
   readonly key: string;
   readonly text: string;
   readonly setText: (text: string) => void;
   readonly forgetIfStill: (sent: string) => void;
   readonly keyFor: (sent: string, to?: string) => string;
+  readonly renewKey: () => void;
 };
 
 export function useDraft(name: string, initial = ''): Draft {
@@ -34,6 +39,7 @@ export function useDraft(name: string, initial = ''): Draft {
       else write(key, typed);
     },
     keyFor: (sent, to = '') => keyFor(key, sent, to),
+    renewKey: () => write(key, useDraftStore.getState().texts[key] ?? initial),
     forgetIfStill: (sent) => {
       if ((useDraftStore.getState().texts[key] ?? initial) === sent) forget(key);
     },

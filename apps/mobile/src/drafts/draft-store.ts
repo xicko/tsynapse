@@ -6,7 +6,7 @@ const prefix = 'draft/';
 const keptFor = 30 * 24 * 60 * 60 * 1_000;
 const mostDrafts = 50;
 
-type SentAs = { readonly key: string; readonly to: string };
+export type SentAs = { readonly key: string; readonly to: string };
 type Draft = { readonly text: string; readonly typedAt: number; readonly sentAs?: SentAs };
 type Drafts = Readonly<Record<string, string>>;
 
@@ -15,6 +15,7 @@ type DraftState = {
   readonly write: (name: string, text: string) => void;
   readonly forget: (name: string) => void;
   readonly keyFor: (name: string, text: string, to: string) => string;
+  readonly keepKey: (name: string, text: string, sentAs: SentAs) => void;
 };
 
 function isDraft(value: unknown): value is Draft {
@@ -75,5 +76,10 @@ export const useDraftStore = create<DraftState>((set) => ({
     storage.set(prefix + name, JSON.stringify(draft));
     set(({ texts }) => ({ texts: { ...texts, [name]: text } }));
     return key;
+  },
+  keepKey: (name, text, sentAs) => {
+    if ((read(prefix + name)?.text ?? '') !== text) return;
+    const draft: Draft = { text, typedAt: Date.now(), sentAs };
+    storage.set(prefix + name, JSON.stringify(draft));
   },
 }));

@@ -10,7 +10,6 @@ import { AttachButton } from '../attachments/attach-button';
 import { AttachedStrip } from '../attachments/attached-strip';
 import { isAttachmentGone } from '../attachments/gone';
 import { useAttachments } from '../attachments/use-attachments';
-import type { LineComment } from '../changes/comment-store';
 import { CommentStrip } from '../changes/comment-strip';
 import { withComments } from '../changes/comment-text';
 import { useComments } from '../changes/use-comments';
@@ -18,6 +17,7 @@ import { MultilineField } from '../multiline-field';
 import { hasEnded } from '../overview/arrange-sessions';
 import { useWhen, WhenChoice } from '../queue/when-choice';
 import { useSendLater } from '../queue/use-send-later';
+import { wasRefused } from '../refused';
 import { SettingsLine } from '../steering/settings-line';
 import { useSuggestionField } from '../suggestions/suggestion-area';
 import { MicrophoneButton } from '../voice/microphone-button';
@@ -26,6 +26,7 @@ import { WithVoice } from '../voice/voice-strip';
 
 import { Failure } from './failure';
 import { isHubAway, useLaterMessages } from './later-queries';
+import { extrasOf } from './message-request';
 import { sessionDraft } from './session-draft';
 import { useSendMessage, type Outgoing } from './session-queries';
 import { SquareButton } from './square-button';
@@ -35,14 +36,10 @@ import { useEndingAgent } from './use-ending-agent';
 const messageLimit = 100_000;
 const tallestField = 160;
 
-function keyOf(ids: readonly string[], comments: readonly LineComment[]): string {
-  return comments.length === 0 ? ids.join() : JSON.stringify([ids, comments]);
-}
-
 type ComposerProps = { readonly session: AgentSession; readonly computer: string };
 
 export function Composer({ session, computer }: ComposerProps) {
-  const { text, setText, forgetIfStill, keyFor } = useDraft(sessionDraft(session.id));
+  const { text, setText, forgetIfStill, keyFor, renewKey } = useDraft(sessionDraft(session.id));
   const attachments = useAttachments(sessionDraft(session.id));
   const { comments, remove, forgetSent, size } = useComments(session.id);
   const forget = (sent: Outgoing) => {
@@ -81,7 +78,7 @@ export function Composer({ session, computer }: ComposerProps) {
       text,
       attachments: ids,
       comments,
-      key: keyFor(text, keyOf(ids, comments)),
+      key: keyFor(text, extrasOf(ids, comments)),
       when: choice.when,
     };
     if (offline || later.messages.length > 0) {
@@ -92,6 +89,7 @@ export function Composer({ session, computer }: ComposerProps) {
       onError: (error) => {
         if (isAttachmentGone(error)) attachments.uploadAll();
         if (isHubAway(error)) keepForLater(outgoing);
+        if (wasRefused(error)) renewKey();
       },
     });
   };
