@@ -8,8 +8,8 @@ import {
   Plus,
 } from '@tamagui/lucide-icons';
 import { BottomSheet, Group, Row, Section, showToast } from '@tsynapse/ui';
+import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { useEffect, useRef } from 'react';
-import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 
 import { SheetScroll } from '@/components/sheet-scroll';
 import { workplaceName } from '@/features/agents/names';
@@ -39,7 +39,7 @@ type Question = {
   readonly withClipboard: boolean;
 };
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'share-sheet': SheetDefinition<{ payload: Question }>;
   }

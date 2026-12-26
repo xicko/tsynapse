@@ -1,10 +1,7 @@
 import type { Device } from '@tsynapse/api';
 import { House } from '@tamagui/lucide-icons';
 import { Button, FadeIn } from '@tsynapse/ui';
-
-import { openSheet } from '@/sheets/open-sheet';
-
-import { useTellMissing } from '@/queries/missing-parts';
+import { SheetManager } from '@tsynapse/ui/sheets';
 
 import { phonesOf, stateNames, usePresence } from './presence';
 

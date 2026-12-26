@@ -1,8 +1,8 @@
 import type { Node } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { SheetManager } from '@tsynapse/ui/sheets';
 import * as picker from 'expo-document-picker';
 import type { DocumentPickerResult } from 'expo-document-picker';
-import { SheetManager } from 'react-native-actions-sheet';
 
 import { installFakeHub, problem } from '@/testing/fake-hub';
 import { createDevice } from '@/testing/device-fixture';

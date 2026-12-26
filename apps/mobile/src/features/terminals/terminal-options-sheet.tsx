@@ -1,7 +1,7 @@
 import type { Terminal } from '@tsynapse/api';
 import { AArrowDown, AArrowUp, LogOut, Trash2 } from '@tamagui/lucide-icons';
 import { BottomSheet, Button, IconButton, Section, SwitchRow } from '@tsynapse/ui';
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
+import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
@@ -22,7 +22,7 @@ const sheetId = 'terminal-options-sheet';
 
 type OptionsRequest = { readonly terminalId: string; readonly computer: string };
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'terminal-options-sheet': SheetDefinition<{
       payload: OptionsRequest;

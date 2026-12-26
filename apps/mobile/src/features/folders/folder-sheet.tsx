@@ -1,8 +1,8 @@
 import type { Folder, FolderCheck, Node } from '@tsynapse/api';
 import { Check, FolderPlus } from '@tamagui/lucide-icons';
 import { BottomSheet, Button, Group, Problem, Reveal, SwitchRow, TextField } from '@tsynapse/ui';
+import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
-import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 import { Text } from 'tamagui';
 
 import { Notice } from '@/components/notice';
@@ -26,7 +26,7 @@ import { helpersOf, isLarge, namesOf } from './folder-text';
 
 const sheetId = 'folder-sheet';
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'folder-sheet': SheetDefinition<{ payload: { readonly folderId?: string } }>;
   }

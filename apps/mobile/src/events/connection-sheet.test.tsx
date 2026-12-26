@@ -1,5 +1,5 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { SheetManager } from 'react-native-actions-sheet';
+import { SheetManager } from '@tsynapse/ui/sheets';
 
 import { installFakeHub } from '@/testing/fake-hub';
 import { changeNetwork } from '@/testing/fake-network';

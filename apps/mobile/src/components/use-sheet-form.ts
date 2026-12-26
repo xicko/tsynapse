@@ -1,6 +1,6 @@
 import { showToast } from '@tsynapse/ui';
+import { SheetManager, type Sheets } from '@tsynapse/ui/sheets';
 import { useRef, useState } from 'react';
-import { SheetManager, type Sheets } from 'react-native-actions-sheet';
 
 import { failureMessage, fieldErrors } from '@/hub/failure';
 import { showFailure } from '@/hub/show-failure';

@@ -1,8 +1,8 @@
 import { SquareTerminal } from '@tamagui/lucide-icons';
 import { BottomSheet, TextField } from '@tsynapse/ui';
+import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
 import { Platform } from 'react-native';
-import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 
 import { FormButtons } from '@/components/form-buttons';
 import { SheetScroll } from '@/components/sheet-scroll';
@@ -23,7 +23,7 @@ type FolderRequest = {
   readonly onOpened: (terminalId: string) => void;
 };
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'terminal-folder-sheet': SheetDefinition<{ payload: FolderRequest }>;
   }

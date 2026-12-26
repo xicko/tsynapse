@@ -1,6 +1,6 @@
 import type { AccessibilityActionEvent } from 'react-native';
-import { SheetManager } from 'react-native-actions-sheet';
 
+import { SheetManager } from '../sheets';
 import type { MenuItem } from './open-menu';
 
 export function menuTrigger(title: string, items: readonly MenuItem[]): object {

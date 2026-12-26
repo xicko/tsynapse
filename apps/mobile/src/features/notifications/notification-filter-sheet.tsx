@@ -12,11 +12,8 @@ import {
   SheetButtons,
   SwitchRow,
 } from '@tsynapse/ui';
-import { Chip } from '@tsynapse/ui/choices/chip';
-import { router } from 'expo-router';
+import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
-import { XStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
 import { closeSheets } from '@/navigation/close-sheets';
@@ -33,7 +30,7 @@ import {
 
 const sheetId = 'notification-filter-sheet';
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'notification-filter-sheet': SheetDefinition<{
       payload: { readonly filter: NotificationFilter };

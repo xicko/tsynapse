@@ -1,3 +1,4 @@
+import { SheetManager } from '@tsynapse/ui/sheets';
 import { usePathname } from 'expo-router';
 
 import { goTo } from '@/navigation/places';

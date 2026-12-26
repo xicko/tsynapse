@@ -1,6 +1,5 @@
 import { BottomSheet, Reveal, Section } from '@tsynapse/ui';
-import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
-import type { SheetDefinition } from 'react-native-actions-sheet';
+import { SheetManager, type SheetDefinition } from '@tsynapse/ui/sheets';
 import { Text, YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
@@ -20,7 +19,7 @@ import { effortFor, isSamePlace, obstacleLine, placeName, whyThisPlace } from '.
 
 const sheetId = 'who-answers-sheet';
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'who-answers-sheet': SheetDefinition;
   }

@@ -1,10 +1,10 @@
 import { BottomSheet } from '@tsynapse/ui';
-import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
+import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { Text } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'note-text-sheet': SheetDefinition<{ payload: { readonly body: string } }>;
   }

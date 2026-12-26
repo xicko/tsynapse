@@ -1,10 +1,9 @@
 import type { AgentSession } from '@tsynapse/api';
 import { GitPullRequest } from '@tamagui/lucide-icons';
 import { BottomSheet } from '@tsynapse/ui';
-import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
+import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
-import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
-import { Text } from 'tamagui';
+import { Text, YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
 import { SheetScroll } from '@/components/sheet-scroll';
@@ -29,7 +28,7 @@ type PublishRequest = {
   readonly offered: ReturnType<typeof stepsFor>;
 };
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'publish-sheet': SheetDefinition<{ payload: PublishRequest }>;
   }

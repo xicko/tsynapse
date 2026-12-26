@@ -1,7 +1,7 @@
 import type { ErrorModel, Job } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { SheetManager } from '@tsynapse/ui/sheets';
 import { TextInput } from 'react-native';
-import { SheetManager } from 'react-native-actions-sheet';
 
 import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
 import { holdThenFail } from '@/testing/hold-then-fail';

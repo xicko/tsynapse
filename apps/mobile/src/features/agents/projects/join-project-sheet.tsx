@@ -1,6 +1,6 @@
 import type { AgentProject } from '@tsynapse/api';
 import { BottomSheet, confirm, showToast } from '@tsynapse/ui';
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
+import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 
 import { SheetScroll } from '@/components/sheet-scroll';
 import { showFailure } from '@/hub/show-failure';
@@ -12,7 +12,7 @@ import { useJoinProject, useProject } from './project-queries';
 
 const sheetId = 'join-project-sheet';
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'join-project-sheet': SheetDefinition<{ payload: { readonly projectId: string } }>;
   }

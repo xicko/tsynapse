@@ -1,8 +1,8 @@
 import type { AgentSession } from '@tsynapse/api';
 import { Check } from '@tamagui/lucide-icons';
 import { BottomSheet, confirm, Reveal } from '@tsynapse/ui';
+import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
-import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 import { Text, YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
@@ -30,7 +30,7 @@ const sheetId = 'session-settings-sheet';
 
 type SettingsRequest = { readonly session: AgentSession };
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'session-settings-sheet': SheetDefinition<{ payload: SettingsRequest }>;
   }

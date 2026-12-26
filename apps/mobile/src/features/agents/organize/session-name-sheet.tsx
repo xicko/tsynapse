@@ -1,8 +1,8 @@
 import type { AgentSession } from '@tsynapse/api';
 import { Check, TextQuote } from '@tamagui/lucide-icons';
 import { BottomSheet, Button, TextField } from '@tsynapse/ui';
+import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
-import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 
 import { FormButtons } from '@/components/form-buttons';
 import { useSheetForm } from '@/components/use-sheet-form';
@@ -17,7 +17,7 @@ const sheetId = 'session-name-sheet';
 const longestName = 200;
 const longestSuggestion = 80;
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'session-name-sheet': SheetDefinition<{ payload: { readonly sessionId: string } }>;
   }

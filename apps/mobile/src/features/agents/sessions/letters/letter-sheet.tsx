@@ -1,5 +1,5 @@
 import { BottomSheet } from '@tsynapse/ui';
-import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
+import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { Text, YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
@@ -19,7 +19,7 @@ const shareOfScreen = 0.7;
 
 type LetterRequest = { readonly id: string; readonly at: string; readonly letter: Letter };
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'letter-sheet': SheetDefinition<{ payload: LetterRequest }>;
   }

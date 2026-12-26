@@ -1,6 +1,6 @@
 import { useSheetScrollLimit } from '@tsynapse/ui';
+import { ScrollView } from '@tsynapse/ui/sheets';
 import type { ReactNode } from 'react';
-import { ScrollView } from 'react-native-actions-sheet';
 import { YStack } from 'tamagui';
 
 const focusRing = 4;

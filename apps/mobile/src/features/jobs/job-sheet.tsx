@@ -1,9 +1,9 @@
 import type { Job } from '@tsynapse/api';
 import { ArrowRight, Check, Plus } from '@tamagui/lucide-icons';
 import { BottomSheet, ChoiceGroup, Reveal, SmoothHeight, Swap, TextField } from '@tsynapse/ui';
+import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 import { Text, YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
@@ -32,7 +32,7 @@ import { TimeZoneField } from './time-zone-field';
 
 const sheetId = 'job-sheet';
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'job-sheet': SheetDefinition<{ payload: { readonly job: Job } | undefined }>;
   }

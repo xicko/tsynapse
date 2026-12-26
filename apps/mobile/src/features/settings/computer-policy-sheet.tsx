@@ -1,8 +1,7 @@
 import { Check } from '@tamagui/lucide-icons';
 import { BottomSheet, Section } from '@tsynapse/ui';
-import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
+import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 import { Text, YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
@@ -18,7 +17,7 @@ const sheetId = 'computer-policy-sheet';
 
 type PolicyRequest = { readonly nodeId?: string };
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'computer-policy-sheet': SheetDefinition<{ payload: PolicyRequest }>;
   }

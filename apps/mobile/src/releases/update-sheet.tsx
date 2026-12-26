@@ -1,13 +1,13 @@
 import { BottomSheet, ProgressBar, Reveal, SheetButton, SheetButtons, Swap } from '@tsynapse/ui';
+import { SheetManager, type SheetDefinition } from '@tsynapse/ui/sheets';
 import { useEffect, useState } from 'react';
-import { SheetManager, type SheetDefinition } from 'react-native-actions-sheet';
 import { Text, YStack } from 'tamagui';
 
 import { useUpdateOffer, type OfferPhase, type UpdateOffer } from './update-offer';
 
 export const updateSheet = 'update-sheet';
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'update-sheet': SheetDefinition;
   }

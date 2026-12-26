@@ -1,7 +1,7 @@
 import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
-import { BottomSheet, ChoiceGroup, Group, IconButton, motion, settleEasing } from '@tsynapse/ui';
-import type { SheetDefinition } from 'react-native-actions-sheet';
-import Animated, { LinearTransition } from 'react-native-reanimated';
+import { BottomSheet, ChoiceGroup, Group, IconButton, motion, settle } from '@tsynapse/ui';
+import type { SheetDefinition } from '@tsynapse/ui/sheets';
+import Animated, { Easing, LinearTransition } from 'react-native-reanimated';
 import { Text, XStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
@@ -9,7 +9,7 @@ import { SheetScroll } from '@/components/sheet-scroll';
 import { useTabOrder } from './tab-order-store';
 import { tabNamed, type Tab } from './tabs';
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'tab-order-sheet': SheetDefinition;
   }

@@ -1,5 +1,5 @@
 import { BottomSheet } from '@tsynapse/ui';
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
+import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 
 import { SheetScroll } from '@/components/sheet-scroll';
 
@@ -8,7 +8,7 @@ import { FileDetails } from './file-details';
 const sheetId = 'file-sheet';
 const shareOfScreen = 0.7;
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'file-sheet': SheetDefinition<{ payload: { readonly fileId: string } }>;
   }

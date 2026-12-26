@@ -1,8 +1,8 @@
 import { ApiError, type AgentSession, type WaitingMessage } from '@tsynapse/api';
 import { Check } from '@tamagui/lucide-icons';
 import { BottomSheet } from '@tsynapse/ui';
+import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 import { XStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
@@ -28,7 +28,7 @@ const holdAgainAfter = 60_000;
 
 type QueuedMessageRequest = { readonly session: AgentSession; readonly message: WaitingMessage };
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'queued-message-sheet': SheetDefinition<{ payload: QueuedMessageRequest }>;
   }

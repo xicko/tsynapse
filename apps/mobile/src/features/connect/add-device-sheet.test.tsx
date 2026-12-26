@@ -1,6 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
+import { SheetManager, SheetProvider } from '@tsynapse/ui/sheets';
 import { setStringAsync } from 'expo-clipboard';
-import { SheetManager, SheetProvider } from 'react-native-actions-sheet';
 
 import { HubSessionProvider } from '@/hub/hub-session';
 import { AppSheets } from '@/sheets/app-sheets';

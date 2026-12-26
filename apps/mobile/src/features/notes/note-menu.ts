@@ -1,5 +1,6 @@
 import { Copy, ExternalLink, Share2, TextSelect } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
+import { SheetManager } from '@tsynapse/ui/sheets';
 import { Platform, Share } from 'react-native';
 
 import { copyText } from '@/components/copy-text';

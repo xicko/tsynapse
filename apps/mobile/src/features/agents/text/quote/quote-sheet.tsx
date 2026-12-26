@@ -1,6 +1,6 @@
 import { BottomSheet, Group, Row } from '@tsynapse/ui';
+import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { useMemo } from 'react';
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 import { Text } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
@@ -18,7 +18,7 @@ const longestShown = 400;
 
 type QuoteRequest = { readonly answer: string; readonly draftName: string };
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'quote-sheet': SheetDefinition<{ payload: QuoteRequest }>;
   }

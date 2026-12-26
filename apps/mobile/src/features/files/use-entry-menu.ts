@@ -1,6 +1,7 @@
 import type { File as HubFile } from '@tsynapse/api';
 import { Copy, Download, Info, ListChecks, PanelsTopLeft, Trash2 } from '@tamagui/lucide-icons';
 import { confirm, showToast, type MenuItem } from '@tsynapse/ui';
+import { SheetManager } from '@tsynapse/ui/sheets';
 
 import { copyText } from '@/components/copy-text';
 import { showFailure } from '@/hub/show-failure';

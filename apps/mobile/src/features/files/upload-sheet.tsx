@@ -9,9 +9,9 @@ import {
   SmoothHeight,
   SteadyCaption,
 } from '@tsynapse/ui';
+import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
 import { Platform } from 'react-native';
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 import { YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
@@ -36,7 +36,7 @@ const sheetId = 'upload-sheet';
 const largestFile = 64 * 1024 ** 3;
 const shareOfScreen = 0.7;
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'upload-sheet': SheetDefinition<{
       payload: { readonly files: readonly ChosenFile[]; readonly targetId: string | undefined };

@@ -1,12 +1,12 @@
 import { BottomSheet, showToast } from '@tsynapse/ui';
-import { SheetManager, type SheetDefinition } from 'react-native-actions-sheet';
+import { SheetManager, type SheetDefinition } from '@tsynapse/ui/sheets';
 
 import { HubAddressForm } from '@/features/connect/hub-address-form';
 import { useHubStore } from '@/hub/hub-store';
 
 const sheetId = 'hub-address-sheet';
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'hub-address-sheet': SheetDefinition;
   }

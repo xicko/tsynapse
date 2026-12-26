@@ -1,6 +1,7 @@
+import { SheetProvider } from '@tsynapse/ui/sheets';
 import { Stack } from 'expo-router';
 import type { ReactElement } from 'react';
-import { Platform, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { Platform } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 

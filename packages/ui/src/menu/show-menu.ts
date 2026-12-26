@@ -1,5 +1,4 @@
-import { SheetManager } from 'react-native-actions-sheet';
-
+import { SheetManager } from '../sheets';
 import type { MenuItem } from './open-menu';
 
 export function showMenu(title: string, items: readonly MenuItem[], _pressed: object): void {

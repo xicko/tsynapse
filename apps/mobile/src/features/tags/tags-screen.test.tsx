@@ -1,6 +1,6 @@
 import type { NewTag, Tag } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { SheetManager } from 'react-native-actions-sheet';
+import { SheetManager } from '@tsynapse/ui/sheets';
 
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';

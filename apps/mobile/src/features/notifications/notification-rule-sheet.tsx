@@ -1,7 +1,7 @@
 import { Plus } from '@tamagui/lucide-icons';
 import { BottomSheet, ChoiceGroup, TextField } from '@tsynapse/ui';
+import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
-import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 
 import { FormButtons } from '@/components/form-buttons';
 import { SheetScroll } from '@/components/sheet-scroll';
@@ -17,7 +17,7 @@ const shortText = 4;
 
 type RuleKind = NewRule['kind'];
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'notification-rule-sheet': SheetDefinition<{
       payload: { readonly kind: RuleKind; readonly pattern: string } | undefined;

@@ -1,6 +1,6 @@
 import { BottomSheet, Group, Row } from '@tsynapse/ui';
 import { Copy } from '@tamagui/lucide-icons';
-import type { SheetDefinition } from 'react-native-actions-sheet';
+import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import { Text, YStack } from 'tamagui';
 
 import { copyText } from '@/components/copy-text';
@@ -10,7 +10,7 @@ import { useHub } from '@/hub/hub-session';
 
 import { CodePicture } from './code-picture';
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'add-device-sheet': SheetDefinition;
   }

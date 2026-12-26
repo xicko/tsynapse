@@ -2,8 +2,8 @@ import type { Device, UpdatePlaceInputBody } from '@tsynapse/api';
 import { Check } from '@tamagui/lucide-icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { BottomSheet, ChoiceGroup, TextField } from '@tsynapse/ui';
+import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
-import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 
 import { FormButtons } from '@/components/form-buttons';
 import { useSheetForm } from '@/components/use-sheet-form';
@@ -29,7 +29,7 @@ const hints: Record<HomeChoice, string> = {
   no: 'tsynapse never takes this place for your home.',
 };
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'place-sheet': SheetDefinition<{ payload: { readonly deviceId: string } }>;
   }

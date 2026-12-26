@@ -1,6 +1,6 @@
 import { BottomSheet, Button, IconButton, SheetButton, SheetButtons } from '@tsynapse/ui';
 import { X } from '@tamagui/lucide-icons';
-import { SheetManager, type SheetDefinition } from 'react-native-actions-sheet';
+import { SheetManager, type SheetDefinition } from '@tsynapse/ui/sheets';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
@@ -10,7 +10,7 @@ import { useRemoteStore } from './remote-store';
 
 const sheetId = 'command-history-sheet';
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'command-history-sheet': SheetDefinition<{ returnValue: string | undefined }>;
   }

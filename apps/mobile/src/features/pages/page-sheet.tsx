@@ -1,6 +1,6 @@
 import { BottomSheet, Section } from '@tsynapse/ui';
+import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { useRef } from 'react';
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 import { YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
@@ -14,7 +14,7 @@ const sheetId = 'page-sheet';
 
 type Links = { readonly links: readonly string[] };
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'page-sheet': SheetDefinition<{ payload: Links }>;
   }

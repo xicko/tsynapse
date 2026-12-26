@@ -1,4 +1,4 @@
-import { openSheet } from '@/sheets/open-sheet';
+import { SheetManager } from '@tsynapse/ui/sheets';
 
 import type { ChosenFile } from './on-device/types';
 

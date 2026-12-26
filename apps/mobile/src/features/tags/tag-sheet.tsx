@@ -1,10 +1,9 @@
 import type { NewTag, Tag } from '@tsynapse/api';
 import { ArrowRight, Check } from '@tamagui/lucide-icons';
 import { BottomSheet, ChoiceGroup, TextField } from '@tsynapse/ui';
-import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
+import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
-import { Text } from 'tamagui';
+import { Text, YStack } from 'tamagui';
 import { tsynapseNative } from 'tsynapse-native';
 
 import { FormButtons } from '@/components/form-buttons';
@@ -19,7 +18,7 @@ import { WriteSticker } from './write-sticker';
 
 const sheetId = 'tag-sheet';
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'tag-sheet': SheetDefinition<{ payload: { readonly tag: Tag } | undefined }>;
   }

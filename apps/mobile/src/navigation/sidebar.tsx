@@ -1,8 +1,9 @@
 import { PanelLeftClose, PanelLeftOpen, Search } from '@tamagui/lucide-icons';
-import { motion, settleCurve, StatusDot } from '@tsynapse/ui';
+import { motion, settle, StatusDot } from '@tsynapse/ui';
+import { SheetManager } from '@tsynapse/ui/sheets';
 import { usePathname } from 'expo-router';
 import { Platform, ScrollView } from 'react-native';
-import Animated, { useReducedMotion } from 'react-native-reanimated';
+import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Separator, View, YStack } from 'tamagui';
 

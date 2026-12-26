@@ -1,6 +1,6 @@
 import type { TmuxSession } from '@tsynapse/api';
 import { BottomSheet } from '@tsynapse/ui';
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
+import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 
 import { SheetScroll } from '@/components/sheet-scroll';
 import { openSheet } from '@/sheets/open-sheet';
@@ -18,7 +18,7 @@ type TerminalChoice =
 
 type TerminalsRequest = { readonly activeId: string | undefined; readonly titles: TerminalTitles };
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'terminals-sheet': SheetDefinition<{
       payload: TerminalsRequest;

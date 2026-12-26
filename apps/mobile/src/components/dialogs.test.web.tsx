@@ -1,6 +1,6 @@
 import { BottomSheet, confirm, TextField } from '@tsynapse/ui';
+import { SheetManager, SheetProvider, SheetRegister } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
-import { SheetManager, SheetProvider, SheetRegister } from 'react-native-actions-sheet';
 
 import { sheets } from '@/sheets/app-sheets';
 import { openSheet } from '@/sheets/open-sheet';

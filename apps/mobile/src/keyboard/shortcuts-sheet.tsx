@@ -1,5 +1,5 @@
 import { BottomSheet, Section } from '@tsynapse/ui';
-import type { SheetDefinition } from 'react-native-actions-sheet';
+import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
@@ -7,7 +7,7 @@ import { SheetScroll } from '@/components/sheet-scroll';
 import { hasPageKeys } from './page-keys';
 import { shortcutLabel } from './use-shortcut';
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'shortcuts-sheet': SheetDefinition;
   }

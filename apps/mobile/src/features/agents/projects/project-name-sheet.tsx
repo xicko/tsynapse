@@ -1,8 +1,8 @@
 import type { AgentProject } from '@tsynapse/api';
 import { Check } from '@tamagui/lucide-icons';
 import { BottomSheet, TextField } from '@tsynapse/ui';
+import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
-import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 
 import { FormButtons } from '@/components/form-buttons';
 import { useSheetForm } from '@/components/use-sheet-form';
@@ -14,7 +14,7 @@ import { useChangeProject, useProject } from './project-queries';
 const sheetId = 'project-name-sheet';
 const longestName = 200;
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'project-name-sheet': SheetDefinition<{ payload: { readonly projectId: string } }>;
   }

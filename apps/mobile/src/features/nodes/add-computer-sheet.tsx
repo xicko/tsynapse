@@ -1,8 +1,8 @@
 import { BottomSheet, Button, ChoiceGroup, Group, SwitchRow } from '@tsynapse/ui';
 import { Copy } from '@tamagui/lucide-icons';
+import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
 import { Platform } from 'react-native';
-import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 import { Text, YStack } from 'tamagui';
 
 import { copyText } from '@/components/copy-text';
@@ -20,7 +20,7 @@ import { useInstallCommands } from './nodes-queries';
 
 type KnownComputer = { readonly system: ComputerSystem; readonly displayName: string };
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'add-computer-sheet': SheetDefinition<{ payload: KnownComputer }>;
   }

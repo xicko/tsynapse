@@ -15,6 +15,7 @@ import {
   SunMoon,
   Upload,
 } from '@tamagui/lucide-icons';
+import { SheetManager } from '@tsynapse/ui/sheets';
 import { router, usePathname } from 'expo-router';
 
 import { addToDraft } from '@/drafts/use-draft';

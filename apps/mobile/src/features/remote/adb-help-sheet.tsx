@@ -1,6 +1,6 @@
 import type { Device } from '@tsynapse/api';
 import { BottomSheet, SheetButton, SheetButtons } from '@tsynapse/ui';
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
+import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 
 import { SheetScroll } from '@/components/sheet-scroll';
 import { adbPortOf } from '@/features/devices/device-facts';
@@ -13,7 +13,7 @@ const usualPort = 5555;
 
 export type HelpTopic = 'closed' | 'silent';
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'adb-help-sheet': SheetDefinition<{
       payload: { readonly deviceId: string; readonly topic: HelpTopic };

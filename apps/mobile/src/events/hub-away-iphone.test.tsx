@@ -1,5 +1,5 @@
 import { act, screen } from '@testing-library/react-native';
-import { SheetManager } from 'react-native-actions-sheet';
+import { SheetManager } from '@tsynapse/ui/sheets';
 
 import { ComputerList } from '@/testing/computer-list';
 import { ConnectionTitle } from '@/navigation/connection-title';

@@ -2,10 +2,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Device, PairAdbInputBody } from '@tsynapse/api';
 import { Link2 } from '@tamagui/lucide-icons';
 import { BottomSheet, TextField } from '@tsynapse/ui';
-import { CodeField } from '@tsynapse/ui/fields/code-field';
+import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
-import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
-import { View, YStack } from 'tamagui';
+import { View, XStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
 import { SheetScroll } from '@/components/sheet-scroll';
@@ -23,7 +22,7 @@ import { Steps } from './steps';
 
 const sheetId = 'adb-pair-sheet';
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'adb-pair-sheet': SheetDefinition<{
       payload: { readonly deviceId: string; readonly onPaired?: (() => void) | undefined };

@@ -1,6 +1,7 @@
 import type { AgentProject, ChangeProjectInputBody } from '@tsynapse/api';
 import { Eye, EyeOff, Info, Merge, PenLine, Pin, PinOff } from '@tamagui/lucide-icons';
 import { showToast, type MenuItem } from '@tsynapse/ui';
+import { SheetManager } from '@tsynapse/ui/sheets';
 
 import { showFailure } from '@/hub/show-failure';
 import { openSheet } from '@/sheets/open-sheet';

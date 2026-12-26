@@ -1,5 +1,6 @@
 import type { Device } from '@tsynapse/api';
 import type { MenuItem } from '@tsynapse/ui';
+import { SheetManager } from '@tsynapse/ui/sheets';
 
 import { adbAddress } from '@/features/devices/device-facts';
 import { openSheet } from '@/sheets/open-sheet';

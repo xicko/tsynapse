@@ -1,5 +1,5 @@
+import { SheetProvider } from '@tsynapse/ui/sheets';
 import type { ReactElement } from 'react';
-import { SheetProvider } from 'react-native-actions-sheet';
 
 import { WaitingChanges } from '@/changes/waiting-changes';
 import { TransferRunner } from '@/features/files/transfers/transfer-runner';

@@ -1,8 +1,7 @@
 import type { Device } from '@tsynapse/api';
 import { Power } from '@tamagui/lucide-icons';
 import { Row } from '@tsynapse/ui';
-
-import { openSheet } from '@/sheets/open-sheet';
+import { SheetManager } from '@tsynapse/ui/sheets';
 
 import { wakeResultOf } from '../wake-result';
 

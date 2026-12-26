@@ -1,6 +1,6 @@
 import type { Device, Presence } from '@tsynapse/api';
 import { BottomSheet, ChoiceGroup, ErrorState, LoadingState } from '@tsynapse/ui';
-import type { SheetDefinition } from 'react-native-actions-sheet';
+import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import { Text, YStack } from 'tamagui';
 
 import { failureMessage } from '@/hub/failure';
@@ -13,7 +13,7 @@ import { phonesOf, presenceSentence, stateNames, useCarry, usePresence } from '.
 const sheetId = 'presence-sheet';
 const automatic = '';
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'presence-sheet': SheetDefinition;
   }

@@ -1,6 +1,6 @@
 import type { AdbConnection, Device } from '@tsynapse/api';
 import { Wifi } from '@tamagui/lucide-icons';
-import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
+import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 
 import { useAdbConnections } from '@/features/remote/adb-connections';
 
@@ -8,7 +8,7 @@ import { ConfigForm, type ConfigSheet } from './config-form';
 import { adbPortOf, originOfFoundPort } from './device-facts';
 import { useDevice } from './devices-queries';
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'adb-port-sheet': SheetDefinition<ConfigSheet>;
   }

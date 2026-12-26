@@ -1,5 +1,5 @@
 import { BottomSheet, Button, Group, Name } from '@tsynapse/ui';
-import type { SheetDefinition } from 'react-native-actions-sheet';
+import { SheetManager, type SheetDefinition } from '@tsynapse/ui/sheets';
 import { Text, XStack, YStack } from 'tamagui';
 import { tsynapseNative, type PhoneClipboard } from 'tsynapse-native';
 
@@ -10,7 +10,7 @@ import { useTrustedApps } from './trusted-apps';
 
 const sheetId = 'trusted-apps-sheet';
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'trusted-apps-sheet': SheetDefinition;
   }

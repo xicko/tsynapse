@@ -1,7 +1,7 @@
 import { holdsTypedText, showToast } from '@tsynapse/ui';
+import { getSheetStack, SheetManager } from '@tsynapse/ui/sheets';
 import { usePathname } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { getSheetStack } from 'react-native-actions-sheet';
 import { tsynapseNative, type AppUpdates } from 'tsynapse-native';
 
 import type { DesktopShell } from '@/desktop/desktop-shell';

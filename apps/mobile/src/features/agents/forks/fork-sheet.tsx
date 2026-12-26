@@ -1,7 +1,7 @@
 import type { AgentSession } from '@tsynapse/api';
 import { Split } from '@tamagui/lucide-icons';
 import { BottomSheet, Button, Reveal } from '@tsynapse/ui';
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
+import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { Text, YStack } from 'tamagui';
 
 import { Fact, Facts } from '@/components/facts';
@@ -28,7 +28,7 @@ import { filesWords, obstacleWords } from './fork-words';
 const sheetId = 'fork-sheet';
 const messageLimit = 100_000;
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'fork-sheet': SheetDefinition<{ payload: Answer }>;
   }

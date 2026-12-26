@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { SheetManager } from '@tsynapse/ui/sheets';
 import { shareAsync } from 'expo-sharing';
-import { SheetManager } from 'react-native-actions-sheet';
 
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub, json } from '@/testing/fake-hub';

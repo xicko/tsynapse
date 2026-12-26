@@ -1,10 +1,8 @@
 import type { Device } from '@tsynapse/api';
 import { BottomSheet, Problem, useShowsDialogs } from '@tsynapse/ui';
-import { RadioGroup } from '@tsynapse/ui/choices/radio';
-import { RadioTile } from '@tsynapse/ui/choices/radio-tile';
+import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import type { ReactNode } from 'react';
-import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
-import { Text, View, XStack } from 'tamagui';
+import { styled, Text, View, XStack, YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
 import { failureMessage } from '@/hub/failure';
@@ -22,7 +20,7 @@ const previewSize = 96;
 
 type CharacterRequest = { readonly deviceId: string };
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'character-sheet': SheetDefinition<{ payload: CharacterRequest }>;
   }

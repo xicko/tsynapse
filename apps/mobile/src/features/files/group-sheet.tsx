@@ -1,18 +1,13 @@
 import { BottomSheet } from '@tsynapse/ui';
+import { FlatList, SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { useWindowDimensions } from 'react-native';
-import {
-  FlatList,
-  SheetManager,
-  type SheetDefinition,
-  type SheetProps,
-} from 'react-native-actions-sheet';
 
 import { GroupDetails } from './group-details';
 
 const sheetId = 'group-sheet';
 const shareOfScreen = 0.7;
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'group-sheet': SheetDefinition<{ payload: { readonly groupId: string } }>;
   }

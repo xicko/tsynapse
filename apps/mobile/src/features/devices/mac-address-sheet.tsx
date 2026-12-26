@@ -1,10 +1,10 @@
-import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
+import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 
 import { ConfigForm, type ConfigSheet } from './config-form';
 import { useDevice } from './devices-queries';
 import { macAddressOf, originOfMacAddress, parseMacAddress } from './mac-address';
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'mac-address-sheet': SheetDefinition<ConfigSheet>;
   }

@@ -11,7 +11,7 @@ import {
   SwitchRow,
 } from '@tsynapse/ui';
 import type { BackupState } from '@tsynapse/api';
-import type { SheetDefinition } from 'react-native-actions-sheet';
+import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import { Text, YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
@@ -23,7 +23,7 @@ import { hourName, isInThisZone, lastBackup, withCurrent } from './backup-facts'
 import { useBackups, useChangeBackups, useMakeBackup } from './backup-queries';
 import { CopyKeepers } from './copy-keepers';
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'backup-sheet': SheetDefinition;
   }

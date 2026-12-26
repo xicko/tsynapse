@@ -1,7 +1,7 @@
 import { BottomSheet, Button, showToast, TextField } from '@tsynapse/ui';
 import { Check, Trash2 } from '@tamagui/lucide-icons';
+import { SheetManager } from '@tsynapse/ui/sheets';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { SheetManager } from 'react-native-actions-sheet';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { failureMessage, fieldErrors } from '@/hub/failure';

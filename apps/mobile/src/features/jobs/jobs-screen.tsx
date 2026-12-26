@@ -1,5 +1,6 @@
 import { Plus } from '@tamagui/lucide-icons';
 import { FloatingButton, FloatingButtons } from '@tsynapse/ui';
+import { SheetManager } from '@tsynapse/ui/sheets';
 
 import { HeaderAction } from '@/navigation/header-action';
 import { useHasSidebar } from '@/navigation/layout-store';

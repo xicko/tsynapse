@@ -1,4 +1,4 @@
-import { getSheetStack, SheetManager } from 'react-native-actions-sheet';
+import { getSheetStack, SheetManager } from '@tsynapse/ui/sheets';
 
 const longestClose = 1_000;
 

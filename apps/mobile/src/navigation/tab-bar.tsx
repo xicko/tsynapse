@@ -1,4 +1,5 @@
-import type { Tabs } from 'expo-router';
+import { SheetManager } from '@tsynapse/ui/sheets';
+import { router, type Tabs } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { ScrollView, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';

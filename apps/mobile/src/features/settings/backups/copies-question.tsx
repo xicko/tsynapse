@@ -1,4 +1,5 @@
 import { Button } from '@tsynapse/ui';
+import { SheetManager } from '@tsynapse/ui/sheets';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { AllowButton } from '@/features/nodes/trust';

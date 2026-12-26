@@ -1,7 +1,7 @@
 import type { AgentSession } from '@tsynapse/api';
 import { Shrink } from '@tamagui/lucide-icons';
 import { BottomSheet, Button, Section } from '@tsynapse/ui';
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
+import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { Text, YStack } from 'tamagui';
 
 import { Meter } from '@/components/meter';
@@ -23,7 +23,7 @@ const makesRoom = '/compact';
 
 type RoomRequest = { readonly session: AgentSession };
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'session-room-sheet': SheetDefinition<{ payload: RoomRequest }>;
   }

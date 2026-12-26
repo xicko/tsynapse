@@ -1,5 +1,5 @@
-import { BottomSheet } from '@tsynapse/ui';
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
+import { BottomSheet, showToast } from '@tsynapse/ui';
+import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 
 import { SheetScroll } from '@/components/sheet-scroll';
 
@@ -14,7 +14,7 @@ import { idsOfMessage } from './same-message';
 
 const sheetId = 'notification-sheet';
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'notification-sheet': SheetDefinition<{
       payload: { readonly notificationId: string };

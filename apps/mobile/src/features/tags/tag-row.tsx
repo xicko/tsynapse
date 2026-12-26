@@ -1,8 +1,7 @@
 import type { Tag } from '@tsynapse/api';
 import { Nfc, Pencil, Trash2 } from '@tamagui/lucide-icons';
-import { Row, type MenuItem } from '@tsynapse/ui';
-
-import { openSheet } from '@/sheets/open-sheet';
+import { confirm, Row, type MenuItem } from '@tsynapse/ui';
+import { SheetManager } from '@tsynapse/ui/sheets';
 
 import { deedOf, isGone, lastTapOf } from './tag-words';
 import { useDeleteTag } from './tags-queries';

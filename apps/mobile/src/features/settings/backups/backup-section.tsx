@@ -1,5 +1,6 @@
 import { ArchiveRestore } from '@tamagui/lucide-icons';
 import { Group, Problem, Row, Section, StaleNotice } from '@tsynapse/ui';
+import { SheetManager } from '@tsynapse/ui/sheets';
 import { Text, YStack } from 'tamagui';
 
 import { useProblem } from '@/queries/use-problem';

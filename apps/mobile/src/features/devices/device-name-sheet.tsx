@@ -1,11 +1,11 @@
 import { Smartphone } from '@tamagui/lucide-icons';
-import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
+import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 
 import { ConfigForm, type ConfigSheet } from './config-form';
 import { tailnetNameOf } from './device-facts';
 import { useDevice } from './devices-queries';
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'device-name-sheet': SheetDefinition<ConfigSheet>;
   }

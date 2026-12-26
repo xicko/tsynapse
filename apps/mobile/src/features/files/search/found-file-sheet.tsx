@@ -1,7 +1,7 @@
 import type { FoundFile, Node } from '@tsynapse/api';
 import { Folder } from '@tamagui/lucide-icons';
 import { BottomSheet, Button } from '@tsynapse/ui';
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
+import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { Text, YStack } from 'tamagui';
 
 import { Fact } from '@/components/facts';
@@ -23,7 +23,7 @@ type Found = {
   readonly node: Pick<Node, 'id' | 'displayName'>;
 };
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'found-file-sheet': SheetDefinition<{ payload: Found }>;
   }

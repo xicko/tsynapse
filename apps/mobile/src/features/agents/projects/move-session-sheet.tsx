@@ -1,8 +1,8 @@
 import type { AgentSession } from '@tsynapse/api';
 import { FolderSync } from '@tamagui/lucide-icons';
 import { BottomSheet, Group, Row, showToast, SwitchRow } from '@tsynapse/ui';
+import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 import { YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
@@ -18,7 +18,7 @@ import { isLoneSession } from './project-words';
 
 const sheetId = 'move-session-sheet';
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'move-session-sheet': SheetDefinition<{ payload: { readonly sessionId: string } }>;
   }
