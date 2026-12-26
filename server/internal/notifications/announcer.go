@@ -247,11 +247,7 @@ func pushKeys(ids []uuid.UUID) []string {
 }
 
 func (a *announcer) send(ctx context.Context, message core.Message, events ...*occurrence) {
-	shownOn, expectedOn := a.events.tell(message.Key, events)
-	if !slices.Equal(shownOn, []string{message.ExcludeDeviceID}) {
-		message.AlreadyShownOn = shownOn
-	}
-	message.QuietOn = expectedOn
+	message.AlreadyShownOn, message.QuietOn = a.events.tell(message.Key, events)
 	a.echoes.remember(message)
 	if err := a.push.Send(ctx, message); err != nil {
 		a.logger.Error("a mirrored notification was not pushed", "key", message.Key, "error", err)

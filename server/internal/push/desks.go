@@ -2,6 +2,7 @@ package push
 
 import (
 	"context"
+	"slices"
 	"sync"
 	"time"
 
@@ -35,11 +36,11 @@ func (d *desks) note(deviceID string, inUse bool, now time.Time) {
 	d.until[deviceID] = now.Add(inUseFor)
 }
 
-func (d *desks) isAnyInUseExcept(deviceID string, now time.Time) bool {
+func (d *desks) isAnyInUse(now time.Time, shows func(deviceID string) bool) bool {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
 	for id, until := range d.until {
-		if id != deviceID && now.Before(until) {
+		if now.Before(until) && shows(id) {
 			return true
 		}
 	}
@@ -55,7 +56,10 @@ func (s *Service) noteActivity(ctx context.Context, input *ActivityInput) (*core
 }
 
 func (s *Service) isSeenAtADesk(ctx context.Context, outgoing core.Message) bool {
-	if !outgoing.OnComputers || !s.desks.isAnyInUseExcept(outgoing.ExcludeDeviceID, s.dependencies.Now()) {
+	shows := func(deviceID string) bool {
+		return slices.Contains(outgoing.AlreadyShownOn, deviceID) || outgoing.OnComputers && deviceID != outgoing.ExcludeDeviceID
+	}
+	if !s.desks.isAnyInUse(s.dependencies.Now(), shows) {
 		return false
 	}
 	settings, err := s.dependencies.Settings.Current(ctx)

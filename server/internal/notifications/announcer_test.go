@@ -77,7 +77,7 @@ func TestACatchUpGivesOneQuietMessage(t *testing.T) {
 			Data: map[string]string{
 				"deviceId": "phone1", "since": inMilliseconds(oldest.content.PostedAt), "until": inMilliseconds(newest.content.PostedAt),
 			},
-			ExcludeDeviceID: "phone1",
+			ExcludeDeviceID: "phone1", AlreadyShownOn: []string{"phone1"},
 		}
 		if got := fmt.Sprintf("%+v", sent[0]); got != fmt.Sprintf("%+v", want) {
 			t.Fatalf("pushed %s, want %+v", got, want)

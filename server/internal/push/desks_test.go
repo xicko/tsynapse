@@ -40,6 +40,12 @@ func TestPhonesStayQuietWhileAComputerShowsTheMessage(t *testing.T) {
 	wantRings(false, "somebody is there", nil)
 	wantRings(true, "computers do not show it", func(message *core.Message) { message.OnComputers = false })
 	wantRings(true, "it comes from that computer", func(message *core.Message) { message.ExcludeDeviceID = desk })
+	wantRings(false, "that computer shows it itself", func(message *core.Message) {
+		message.ExcludeDeviceID, message.AlreadyShownOn = desk, []string{desk}
+	})
+	wantRings(false, "that computer shows all of what is summed up", func(message *core.Message) {
+		message.ExcludeDeviceID, message.AlreadyShownOn, message.OnComputers = desk, []string{desk}, false
+	})
 	settings.Values.QuietWhileInUse = false
 	wantRings(true, "it is switched off", nil)
 	settings.Values.QuietWhileInUse = true

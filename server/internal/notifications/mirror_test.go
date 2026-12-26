@@ -47,6 +47,7 @@ func TestMirrorStoresPublishesAndPushes(t *testing.T) {
 		ExpiresAt:       h.clock.now().Add(copyUsefulFor),
 		Data:            map[string]string{"notificationId": result.NotificationID, "deviceId": phone.DeviceID},
 		ExcludeDeviceID: phone.DeviceID,
+		AlreadyShownOn:  []string{phone.DeviceID},
 	}
 	if len(sent) != 1 || !reflect.DeepEqual(sent[0], wantMessage) {
 		t.Fatalf("pushed %+v, want %+v", sent, wantMessage)

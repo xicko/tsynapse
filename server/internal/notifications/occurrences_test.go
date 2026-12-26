@@ -38,7 +38,7 @@ func TestOneEventOnFourPhonesRingsOnce(t *testing.T) {
 	inBubble(t, func(t *testing.T, a announced) {
 		a.showOnAll(t, "Invoice")
 		first := a.after(t, waitForOriginals, 1)[0]
-		if first.ExcludeDeviceID != "phone1" || len(first.AlreadyShownOn) != 0 {
+		if first.ExcludeDeviceID != "phone1" || !slices.Equal(first.AlreadyShownOn, []string{"phone1"}) {
 			t.Fatalf("the first one was held back: %+v", first)
 		}
 		a.showOnAll(t, "Another invoice")
