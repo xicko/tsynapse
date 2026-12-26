@@ -84,7 +84,7 @@ export function plan({ base, platform }) {
         needs: ['android', 'java'],
         workflow: 'android.yml',
         heavy: true,
-        minutes: 30,
+        minutes: 60,
       },
     ],
     [
