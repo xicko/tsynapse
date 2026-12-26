@@ -16,10 +16,15 @@ const (
 type sentMessage struct {
 	id        string
 	at        time.Time
-	holders   map[target]struct{}
+	holders   map[target]heldMessage
 	needless  map[string]struct{}
 	items     []string
 	isRequest bool
+}
+
+type heldMessage struct {
+	message
+	sentAt time.Time
 }
 
 type withdrawnMessage struct {
@@ -132,17 +137,17 @@ func (l *ledger) read(deviceID, key, id string) (isNewest bool) {
 	return true
 }
 
-func (l *ledger) begin(to target, key string) bool {
+func (l *ledger) begin(to target, outgoing message) bool {
 	l.mutex.Lock()
 	defer l.mutex.Unlock()
-	if _, isWithdrawn := l.withdrawn[key]; isWithdrawn {
+	if _, isWithdrawn := l.withdrawn[outgoing.Key]; isWithdrawn {
 		return false
 	}
-	started := l.entry(key)
+	started := l.entry(outgoing.Key)
 	if _, isNeedless := started.needless[to.deviceID]; isNeedless {
 		return false
 	}
-	started.holders[to] = struct{}{}
+	started.holders[to] = heldMessage{message: outgoing, sentAt: l.now()}
 	return true
 }
 
@@ -222,7 +227,7 @@ func (l *ledger) takenFrom(deviceID string) []string {
 func (l *ledger) entry(key string) *sentMessage {
 	found, known := l.sent[key]
 	if !known {
-		found = &sentMessage{holders: map[target]struct{}{}, needless: map[string]struct{}{}}
+		found = &sentMessage{holders: map[target]heldMessage{}, needless: map[string]struct{}{}}
 		l.sent[key] = found
 	}
 	found.at = l.now()
@@ -232,6 +237,9 @@ func (l *ledger) entry(key string) *sentMessage {
 func (l *ledger) forgetOld() {
 	now := l.now()
 	maps.DeleteFunc(l.sent, func(_ string, one *sentMessage) bool { return now.Sub(one.at) >= rememberSentFor })
+	for _, one := range l.sent {
+		one.forgetEnded(now)
+	}
 	maps.DeleteFunc(l.withdrawn, func(_ string, at time.Time) bool { return now.Sub(at) >= rememberWithdrawnFor })
 	maps.DeleteFunc(l.gone, func(_ string, at time.Time) bool { return now.Sub(at) >= rememberWithdrawnFor })
 	for deviceID, keys := range l.taken {

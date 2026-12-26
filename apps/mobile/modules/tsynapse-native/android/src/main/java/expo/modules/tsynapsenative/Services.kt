@@ -38,9 +38,16 @@ import expo.modules.tsynapsenative.mirror.RemovalReport
 import expo.modules.tsynapsenative.neighbours.LocalNetworks
 import expo.modules.tsynapsenative.neighbours.NeighbourReporter
 import expo.modules.tsynapsenative.push.FirebasePushTokens
+import expo.modules.tsynapsenative.push.LostMessages
+import expo.modules.tsynapsenative.push.MessageShade
+import expo.modules.tsynapsenative.push.OnScreen
 import expo.modules.tsynapsenative.push.PushRegistration
 import expo.modules.tsynapsenative.push.PushTokens
+import expo.modules.tsynapsenative.push.PushedMessage
 import expo.modules.tsynapsenative.push.ReadMessage
+import expo.modules.tsynapsenative.push.asRead
+import expo.modules.tsynapsenative.ring.Way
+import expo.modules.tsynapsenative.ring.ringing
 import expo.modules.tsynapsenative.root.AppOnPhone
 import expo.modules.tsynapsenative.root.RootAccess
 import expo.modules.tsynapsenative.root.RootCommand
@@ -231,6 +238,8 @@ internal class Services(
     settleLater = schedule::settleBubblesLater,
     allowWithRoot = ::allowBubbles,
   )
+  private val shade = MessageShade(context)
+  val lostMessages = LostMessages(settings, hub, shade, show = ::showMessage)
   private val quickCalls = HubCalls(tailnetGuard, settings::hubUrl, TIME_FOR_A_TAP)
   val tags = TagApi(quickCalls)
   val waker = Waker(TileMemory(database), WakeApi(quickCalls), hasHub = { settings.hubUrl != null }, scope)
@@ -279,6 +288,14 @@ internal class Services(
   fun listenerConnected(active: List<StatusBarNotification>, isSilent: (key: String) -> Boolean = { false }) {
     network.start()
     mirror.listenerConnected(active, isSilent)
+  }
+
+  fun showMessage(message: PushedMessage) {
+    when {
+      bubbles.isOnPage(message) || OnScreen.shows(message) -> message.asRead()?.let(::messageRead)
+      !bubbles.show(message) -> shade.show(message)
+    }
+    if (message.ringing == Way.LIGHT) schedule.blink(message.key)
   }
 
   fun messageRead(message: ReadMessage) {

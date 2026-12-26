@@ -5,6 +5,7 @@ import android.os.Build
 import android.provider.MediaStore
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
+import androidx.work.Data
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.ListenableWorker
@@ -80,6 +81,17 @@ internal class WorkSchedule(context: Context) : UpdatePlans, ScreenshotWatch {
       request.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
     }
     work.enqueueUniqueWork(INBOX, ExistingWorkPolicy.KEEP, request.build())
+  }
+
+  fun bringBackMessages(lastArrivedAt: Long) {
+    val request = OneTimeWorkRequest.Builder(LostMessagesWorker::class.java)
+      .setInputData(Data.Builder().putLong(LAST_ARRIVED_AT, lastArrivedAt).build())
+      .setConstraints(whenConnected)
+      .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      request.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+    }
+    work.enqueueUniqueWork(LOST_MESSAGES, ExistingWorkPolicy.KEEP, request.build())
   }
 
   fun blink(key: String) {
@@ -189,6 +201,8 @@ internal class WorkSchedule(context: Context) : UpdatePlans, ScreenshotWatch {
     const val LATE_WIDGETS = "late-widgets"
     const val BUBBLES = "bubbles"
     const val BLINK = "blink"
+    const val LOST_MESSAGES = "lost-messages"
+    const val LAST_ARRIVED_AT = "last-arrived-at"
     const val SCREENSHOTS = "screenshots"
     const val SCREENSHOT_WATCH = "screenshot-watch"
     const val UPDATE = "update"

@@ -59,6 +59,15 @@ internal class InboxWorker(context: Context, parameters: WorkerParameters) : Ser
   }
 }
 
+internal class LostMessagesWorker(context: Context, parameters: WorkerParameters) :
+  ServiceWorker(context, parameters) {
+
+  override suspend fun run(services: Services): Boolean {
+    services.deliver()
+    return services.lostMessages.bringBack(inputData.getLong(WorkSchedule.LAST_ARRIVED_AT, 0))
+  }
+}
+
 internal class GroupNewsWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
   override suspend fun run(services: Services): Boolean {
     services.transfers.tellAboutIncompleteGroups()

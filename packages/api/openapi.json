@@ -9335,6 +9335,49 @@
         ],
         "type": "object"
       },
+      "UnreadMessage": {
+        "additionalProperties": false,
+        "properties": {
+          "data": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The same as in the data message of Firebase",
+            "type": "object"
+          },
+          "sentAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sentAt",
+          "data"
+        ],
+        "type": "object"
+      },
+      "UnreadMessages": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "At most 40, because a phone shows no more: the requests of agents, then the others, then the copies of notifications, each newest first",
+            "items": {
+              "$ref": "#/components/schemas/UnreadMessage"
+            },
+            "type": "array"
+          },
+          "knownSince": {
+            "description": "When the hub started. It does not know what it sent before",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "knownSince"
+        ],
+        "type": "object"
+      },
       "UpdateBackupSettingsInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -16050,6 +16093,48 @@
           }
         },
         "summary": "Let an Android phone ring at alarm volume, or blink, for up to 2 minutes, so that somebody finds it",
+        "tags": [
+          "push"
+        ]
+      }
+    },
+    "/devices/{deviceId}/unread-messages": {
+      "get": {
+        "operationId": "list-unread-messages",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadMessages"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the messages that the calling phone should show: sent to it, still useful, and neither read nor taken back. For a phone that Firebase tells that it threw messages away",
         "tags": [
           "push"
         ]

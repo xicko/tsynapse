@@ -41,10 +41,11 @@ internal fun readPushed(message: RemoteMessage, now: Long): PushedMessage? {
   )
 }
 
-private fun readData(message: RemoteMessage, now: Long): PushedMessage? {
-  val data = message.data
+private fun readData(message: RemoteMessage, now: Long): PushedMessage? =
+  readDrawn(message.data, message.sentTime, message.timeOnTheWay(now), message.messageId)
+
+internal fun readDrawn(data: Map<String, String>, sentAt: Long, onTheWay: Long, messageId: String? = null): PushedMessage? {
   val key = data["key"] ?: return null
-  val onTheWay = message.timeOnTheWay(now)
   val givesWay = data["givesWay"] == "true"
   val since = data["since"]?.toLongOrNull()
   val until = data["until"]?.toLongOrNull()
@@ -58,8 +59,8 @@ private fun readData(message: RemoteMessage, now: Long): PushedMessage? {
     happenedAt = data["happenedAt"]?.toLongOrNull(),
     period = if (since != null && until != null) since to until else null,
     endsIn = data["endsIn"]?.toLongOrNull()?.let { whatIsLeftOf(it, onTheWay) },
-    messageId = message.messageId,
-    sentAt = message.sentTime,
+    messageId = messageId,
+    sentAt = sentAt,
     data = data,
   )
 }

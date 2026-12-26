@@ -13,6 +13,7 @@ import android.os.Bundle
 import com.google.firebase.messaging.RemoteMessage
 import expo.modules.tsynapsenative.storage.Removals
 import expo.modules.tsynapsenative.storage.ServiceDatabase
+import expo.modules.tsynapsenative.testing.TestHub
 import expo.modules.tsynapsenative.testing.TestServices
 import expo.modules.tsynapsenative.testing.context
 import expo.modules.tsynapsenative.testing.waitUntil
@@ -235,7 +236,7 @@ class PushServiceTest {
     services.current.settings.useHub(services.hub.url)
     service.onMessageReceived(data("note:1"))
     service.onMessageReceived(data("approval:1", "approvalId" to "1"))
-    service.onDeletedMessages()
+    MessageShade(context).tellAboutLostMessages()
     assertNull(posted("approval:1").deleteIntent)
     assertNull(posted("lost-messages").deleteIntent)
     SwipedAway().onReceive(context, shadowOf(posted("note:1").deleteIntent).savedIntent)
@@ -324,10 +325,24 @@ class PushServiceTest {
   }
 
   @Test
-  fun `says that messages were lost on the way`() {
+  fun `asks the hub when messages were lost on the way`() {
+    services.current.settings.useHub(services.hub.url)
+    services.current.settings.lastMessageAt = 1_767_323_045_678
+    services.hub.respond = { request ->
+      if (request.path.endsWith("/unread-messages")) {
+        TestHub.json(
+          "{\"knownSince\":\"2026-01-01T00:00:00Z\",\"items\":[" +
+            "{\"sentAt\":\"2026-01-02T04:00:00.123456789Z\",\"data\":{\"key\":\"note:1\",\"id\":\"1\",\"category\":\"note\"}}]}"
+        )
+      } else {
+        null
+      }
+    }
     service.onDeletedMessages()
     service.onDeletedMessages()
-    val told = notifications.activeNotifications.single().notification
-    assertEquals("Some messages did not reach this phone", told.extras.getString(Notification.EXTRA_TITLE))
+    services.allowToRun(services.active("lost-messages").single())
+    waitUntil("it asked") { services.active("lost-messages").isEmpty() }
+    assertEquals("notes", posted("note:1").channelId)
+    assertEquals(1, notifications.activeNotifications.size)
   }
 }

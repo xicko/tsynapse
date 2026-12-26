@@ -155,7 +155,7 @@ func (c *courier) drop(key target, unsent message, reason error) {
 }
 
 func (c *courier) mayBegin(key target, next message) bool {
-	return !next.isShown() || c.withdrawals.ledger.begin(key, next.Key)
+	return !next.isShown() || c.withdrawals.ledger.begin(key, next)
 }
 
 func (c *courier) leave(key target, outgoing message, err error) {

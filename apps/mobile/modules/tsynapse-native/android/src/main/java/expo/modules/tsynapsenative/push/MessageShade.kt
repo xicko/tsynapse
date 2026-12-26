@@ -42,7 +42,7 @@ internal class MessageShade(private val context: Context) {
   }
 
   fun follow(key: String, text: String, again: NotificationCompat.Action?) {
-    val shown = notifications.activeNotifications.find { it.tag == key && it.id == PUSHED }?.notification
+    val shown = shown(key)
     if (shown == null || !mayNotify(context)) return
     val builder = NotificationCompat.Builder(context, NotificationCompat.getChannelId(shown) ?: Channels.DEFAULT)
       .setSmallIcon(R.drawable.tsynapse_notification)
@@ -62,7 +62,12 @@ internal class MessageShade(private val context: Context) {
 
   fun remove(key: String) = notifications.cancel(key, PUSHED)
 
-  fun shows(key: String): Boolean = notifications.activeNotifications.any { it.tag == key && it.id == PUSHED }
+  fun shows(key: String): Boolean = shown(key) != null
+
+  fun shows(key: String, id: String?): Boolean = id != null && shown(key)?.extras?.getString(ID) == id
+
+  private fun shown(key: String): Notification? =
+    notifications.activeNotifications.find { it.tag == key && it.id == PUSHED }?.notification
 
   fun tellAboutLostMessages() = show(
     PushedMessage(
@@ -73,6 +78,8 @@ internal class MessageShade(private val context: Context) {
       channel = Channels.DEFAULT,
     )
   )
+
+  fun forgetLostMessages() = remove(LOST_MESSAGES)
 
   private fun makeRoom(shown: List<StatusBarNotification>) {
     val tooMany = shown.size - MOST_SHOWN + 1
