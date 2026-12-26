@@ -8,8 +8,21 @@ import { appFont } from './font';
 import { motion, settle } from './motion';
 import { themes } from './themes';
 import { tokens } from './tokens';
+import { useTransitions } from './transitions';
 
 const settleOut = Easing.bezier(...settle);
+
+const withMoti = createAnimations({
+  quick: { type: 'timing', duration: motion.quick, easing: settleOut },
+  standard: { type: 'timing', duration: motion.standard, easing: settleOut },
+  relaxed: { type: 'timing', duration: motion.relaxed, easing: settleOut },
+});
+
+const withTransitions: typeof withMoti = {
+  ...withMoti,
+  usePresence: () => [true, null, null],
+  useAnimations: useTransitions,
+};
 
 export const tamaguiConfig = createTamagui({
   ...defaultConfig,
@@ -17,11 +30,7 @@ export const tamaguiConfig = createTamagui({
   themes,
   fonts: { body: appFont, heading: appFont },
   defaultProps: { Button: Platform.OS === 'web' ? {} : { accessible: true } },
-  animations: createAnimations({
-    quick: { type: 'timing', duration: motion.quick, easing: settleOut },
-    standard: { type: 'timing', duration: motion.standard, easing: settleOut },
-    relaxed: { type: 'timing', duration: motion.relaxed, easing: settleOut },
-  }),
+  animations: Platform.OS === 'web' ? withMoti : withTransitions,
 });
 
 type AppConfig = typeof tamaguiConfig;

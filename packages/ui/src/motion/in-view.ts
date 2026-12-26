@@ -8,11 +8,13 @@ export function useInView(part: RefObject<Seen | null>, watches: boolean): boole
 
   useEffect(() => {
     if (!watches || !sight) return undefined;
-    return sight.watch(() => {
+    const look = () => {
       const frame = sight.frame()?.getBoundingClientRect?.();
       const box = part.current?.getBoundingClientRect?.();
       setIsSeen(!frame || !box || isWithin(box, frame));
-    });
+    };
+    look();
+    return sight.watch(look);
   }, [part, watches, sight]);
 
   return isSeen;

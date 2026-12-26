@@ -1,6 +1,6 @@
 import { useRef, useState, type ComponentRef } from 'react';
-import { View, type ViewStyle } from 'react-native';
-import Animated, { css, cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import { Platform, View, type ViewStyle } from 'react-native';
+import Animated, { css, cubicBezier, steps, useReducedMotion } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useTheme } from 'tamagui';
 
@@ -27,6 +27,8 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
 const curve = cubicBezier(...settle);
 const turning = css.keyframes({ to: { transform: [{ rotate: '360deg' }] } });
 const oneTurn = 950;
+const stepsASecond = 30;
+const pace = Platform.OS === 'web' ? 'linear' : steps(Math.round((oneTurn / 1000) * stepsASecond));
 const markWaits = 120;
 const middle = canvas / 2;
 const viewBox = `0 0 ${canvas} ${canvas}`;
@@ -106,7 +108,7 @@ function LivingRing({ size, color, state, turns, rests, isCool, isCalm }: Living
                 animationDuration: oneTurn,
                 animationDelay: turnDelay,
                 animationIterationCount: 'infinite',
-                animationTimingFunction: 'linear',
+                animationTimingFunction: pace,
                 animationPlayState: isRunning ? 'running' : 'paused',
               }
             : {},
