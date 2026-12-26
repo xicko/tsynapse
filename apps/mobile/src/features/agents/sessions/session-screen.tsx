@@ -24,6 +24,7 @@ import { PausedHere } from '../load/paused-here';
 import { Notice } from '../notice';
 import { hasEnded } from '../overview/arrange-sessions';
 import { QueuedMessages } from '../queue/queued-messages';
+import { RunningSites } from '../sites/running-sites';
 import { SuggestionArea } from '../suggestions/suggestion-area';
 import { SessionTasks } from '../tasks/session-tasks';
 import { revealHidden } from '../text/plain-text';
@@ -87,6 +88,7 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
               above={
                 <>
                   <PhoneOfSession session={session} />
+                  <RunningSites session={session} computer={name} />
                   {away ? (
                     <Notice
                       title={`${name} is not connected`}

@@ -6,6 +6,8 @@ import { openDevice } from '@/features/devices/use-device-menu';
 
 import { useNamedDevice } from '../../computers/named-device';
 import { usePages } from '../../pages/pages-of';
+import { siteAt, type SiteAddress } from '../../sites/site-address';
+import { useOpenSite } from '../../sites/site-queries';
 import type { Alignment } from '../markdown/blocks';
 import { parseInline } from '../markdown/inline';
 import { codeStyle } from '../monospace';
@@ -111,16 +113,34 @@ function PageText({ address, ...group }: GroupProps & { readonly address: string
   );
 }
 
+type SiteLinkProps = GroupProps & { readonly site: SiteAddress; readonly sessionId: string };
+
+function SiteLink({ site: { port, path }, sessionId, ...group }: SiteLinkProps) {
+  const { mutate } = useOpenSite(sessionId, port);
+  return (
+    <LinkText open={() => mutate(path)}>
+      <Runs isLink {...group} />
+    </LinkText>
+  );
+}
+
+function AddressText({ target, ...group }: GroupProps & { readonly target: string }) {
+  const pages = usePages();
+  const site = siteAt(target);
+  if (pages && site) return <SiteLink site={site} sessionId={pages.sessionId} {...group} />;
+  return (
+    <LinkText open={() => void askToOpen(target)}>
+      <Runs isLink {...group} />
+    </LinkText>
+  );
+}
+
 function GroupText(props: GroupProps) {
   const { target, device, page } = props.group;
   if (page !== undefined) return <PageText address={page} {...props} />;
   if (device !== undefined) return <DeviceText name={device} {...props} />;
   if (target === undefined) return <Runs isLink={false} {...props} />;
-  return (
-    <LinkText open={() => void askToOpen(target)}>
-      <Runs isLink {...props} />
-    </LinkText>
-  );
+  return <AddressText target={target} {...props} />;
 }
 
 type InlineTextProps = {

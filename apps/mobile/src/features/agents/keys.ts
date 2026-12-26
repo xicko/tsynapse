@@ -51,6 +51,10 @@ export const agentKeys = {
   page: (pageId: string) => ['agents', 'page', pageId],
   givePage: (pageId: string) => ['agents', 'give-page', pageId],
   pageAt: (sessionId: string, address: string) => ['agents', 'page-at', sessionId, address],
+  sites: (sessionId: string) => ['agents', 'sites', sessionId],
+  sitesWhile: (sessionId: string, state: string) => ['agents', 'sites', sessionId, state],
+  openSite: (sessionId: string, port: number) => ['agents', 'open-site', sessionId, port],
+  closeSite: (sessionId: string, port: number) => ['agents', 'close-site', sessionId, port],
   changes: (sessionId: string) => ['agents', 'changes', sessionId],
   changesWhile: (sessionId: string, state: string, range: string) => [
     'agents',

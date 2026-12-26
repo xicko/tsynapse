@@ -1,4 +1,5 @@
 import { barePageAt, isPathOfAPage, namesAPage, startsAPath } from '../../pages/page-address';
+import { siteAt } from '../../sites/site-address';
 
 import { bareTargetAt, deviceIn, isOpenable, longestTarget } from './link-targets';
 
@@ -173,7 +174,12 @@ class InlineReader {
     const isPadded = inside.startsWith(' ') && inside.endsWith(' ') && inside.trim() !== '';
     this.flush(found === undefined ? end : end + length);
     const code = isPadded ? inside.slice(1, -1) : inside;
-    this.pushPage(code, { kind: 'code', text: code }, !this.isInLink && isPathOfAPage(code));
+    const shown: Span = { kind: 'code', text: code };
+    if (!this.isInLink && found !== undefined && siteAt(code)) {
+      this.push({ kind: 'link', target: code, spans: [shown] }, 1);
+    } else {
+      this.pushPage(code, shown, !this.isInLink && isPathOfAPage(code));
+    }
   }
 
   private pushPage(address: string, shown: Span, isPage = true) {

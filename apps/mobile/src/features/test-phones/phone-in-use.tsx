@@ -1,8 +1,8 @@
 import type { AgentSession, Device, PhoneUse, TestPhone } from '@tsynapse/api';
 import { Button, Reveal } from '@tsynapse/ui';
-import type { ReactNode } from 'react';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { View } from 'tamagui';
 
+import { ActionLine } from '@/components/action-line';
 import { openSession } from '@/features/agents/open-agent';
 import { revealHidden } from '@/features/agents/text/plain-text';
 import { useDevices } from '@/features/devices/devices-queries';
@@ -18,30 +18,6 @@ import {
   useTakeBackTestPhone,
   useTestPhone,
 } from './test-phone-queries';
-
-const roomForText = 150;
-
-type UseLineProps = {
-  readonly title: string;
-  readonly detail: string;
-  readonly children: ReactNode;
-};
-
-function UseLine({ title, detail, children }: UseLineProps) {
-  return (
-    <XStack items="center" flexWrap="wrap" columnGap="$3" rowGap="$2">
-      <YStack role="status" grow={1} shrink={1} flexBasis={roomForText} minW={0}>
-        <Text fontSize="$2" fontWeight="600" numberOfLines={2}>
-          {title}
-        </Text>
-        <Text fontSize="$2" color="$textMuted" numberOfLines={2}>
-          {detail}
-        </Text>
-      </YStack>
-      <XStack gap="$2">{children}</XStack>
-    </XStack>
-  );
-}
 
 type StopProps = { readonly deviceId: string; readonly name: string };
 
@@ -68,7 +44,7 @@ type UsedPhoneProps = {
 
 function UsedPhone({ use, device, now }: UsedPhoneProps) {
   return (
-    <UseLine
+    <ActionLine
       title="An agent uses this phone"
       detail={`Since ${clockTime(use.since, now)}: ${revealHidden(use.title)}`}
     >
@@ -76,7 +52,7 @@ function UsedPhone({ use, device, now }: UsedPhoneProps) {
         Session
       </Button>
       <StopUse deviceId={device.id} name={device.displayName} />
-    </UseLine>
+    </ActionLine>
   );
 }
 
@@ -89,14 +65,14 @@ type RestingPhoneProps = {
 function RestingPhone({ until, deviceId, now }: RestingPhoneProps) {
   const { mutate, isPending } = useAllowTestPhone(deviceId);
   return (
-    <UseLine
+    <ActionLine
       title="Taken back from the agents"
       detail={`They can use it again at ${clockTime(until, now)}`}
     >
       <Button look="outline" height={44} px="$3" busy={isPending} onPress={() => mutate(true)}>
         Allow it now
       </Button>
-    </UseLine>
+    </ActionLine>
   );
 }
 
@@ -120,7 +96,7 @@ function RealPhone({ phone }: { readonly phone: TestPhone }) {
   const device = useDevices().data?.find(({ id }) => id === phone.deviceId);
   const name = device?.displayName ?? 'a phone';
   return (
-    <UseLine title={`Uses ${name}`} detail="It sees the screen and can press everything">
+    <ActionLine title={`Uses ${name}`} detail="It sees the screen and can press everything">
       <Button
         look="outline"
         height={44}
@@ -131,7 +107,7 @@ function RealPhone({ phone }: { readonly phone: TestPhone }) {
         Watch
       </Button>
       <StopUse deviceId={phone.deviceId} name={name} />
-    </UseLine>
+    </ActionLine>
   );
 }
 
@@ -139,7 +115,7 @@ function SimulatedPhone({ use }: { readonly use: PhoneUse }) {
   const { mutate, isPending } = useStopSimulatedPhone(use.sessionId);
   const computer = useDevices().data?.find(({ id }) => id === use.nodeId);
   return (
-    <UseLine
+    <ActionLine
       title="Uses a simulated phone"
       detail={`It runs on ${computer?.displayName ?? 'its computer'}, only for this session`}
     >
@@ -152,7 +128,7 @@ function SimulatedPhone({ use }: { readonly use: PhoneUse }) {
       >
         Stop
       </Button>
-    </UseLine>
+    </ActionLine>
   );
 }
 

@@ -36,7 +36,7 @@ Each larger part has a file of its own:
 | [phone-control.md](architecture/phone-control.md) | ADB, commands, the screen of a phone, and a phone for tests by agents |
 | [agents.md](architecture/agents.md) | sessions of coding agents, their limits and the queue for heavy work |
 | [agent-pages.md](architecture/agent-pages.md) | how the app shows a session and takes messages |
-| [shown-pages.md](architecture/shown-pages.md) | HTML pages and pictures that an agent shows in the chat |
+| [shown-pages.md](architecture/shown-pages.md) | HTML pages and pictures that an agent shows in the chat, and web pages that it runs |
 | [projects.md](architecture/projects.md) | projects, and agents that lead others |
 | [left-for-the-owner.md](architecture/left-for-the-owner.md) | questions, things to try and things to do that agents leave to the owner |
 | [operation.md](architecture/operation.md) | installation, updates, backups and what the hub notices by itself |

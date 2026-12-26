@@ -406,6 +406,7 @@ An agent runs with the rights of the user who runs the node. `agent` works only 
   - A link leads to `http`, `https` or `mailto` and nowhere else. An address with a login, a backslash, an escaped host or a hidden character is no link, and is written next to its text. One of more than 600 characters stays as it was written, because the question on a small phone could not show it whole. On the web a link is not an `<a>`, so no browser opens, loads or previews it by itself.
   - A link to `tsynapse://devices/<id or name>` names a device of the tailnet. The app looks it up in the list of the hub and shows a card with the name and the state from there, whatever the text of the link says. The buttons on it open its screen or a terminal, or wake it, and the app builds their addresses from the device. Nothing on the card turns a device off or runs a command, and nothing opens without a press. A name that is not in the list, or that two devices have, stays plain text. A paragraph gets at most 3 cards.
   - A tap on a link opens nothing. It first asks, with the host, the whole address, and a warning when letters of the host can look like others. The text of a link can name another address, the question cannot.
+  - The one link that opens without a question leads to `localhost` of the agent's computer. It reaches nothing but a [web page that this agent runs](#web-pages-that-an-agent-runs), whatever its text says.
   - Hidden characters are written out in every part of it, also in code, tables and the text of links. "Copy" takes the text as the agent wrote it, with these characters.
   - An answer cannot look like a request for permission. That has its own card outside of the timeline and its own page. A task in a list is a picture of a box and cannot be pressed, and the name above a block of code comes from a list in the app, not from the answer.
   - What a helper wrote is shown only on the page of the helper, by the same rules. A task that the agent gave it says that it comes from the agent. Its description and its kind are one short line, with hidden characters made visible.
@@ -542,6 +543,20 @@ An agent can show a picture in the chat. It can hold what the agent read, and te
 - **The hub checks again** and finds the type in the bytes. SVG and HTML are no pictures. It takes a picture only from the computer of the session, and only while that session runs. A session that may only read shows none.
 - **A picture is no message of tsynapse.** It has a frame, and "Picture from the agent" stands below it. A request for permission has its own card and is never a picture.
 - **Nothing is asked for elsewhere.** The app loads it only from the hub.
+
+## Web pages that an agent runs
+
+An agent often starts a web server that listens on `localhost`. Such a server asks nobody who calls and often gives out more than its page, for example the source code. So the node never makes it reachable for the tailnet. It opens a door for one device (`node/agent/sites`):
+
+- **Only a press opens it.** The device that asks the hub gets the door, and no other one. The node asks Tailscale who is at the other end of each new connection. For anybody else the connection ends without an answer.
+- **Another program on that device does not come in either,** and neither does another web page in its browser. The address has 128 random bits, which the first visit turns into a cookie (`HttpOnly`, `SameSite=Lax`). Every request needs it, and a socket also needs the right `Origin`. The program of the agent never sees the cookie.
+- **Only what the agent runs.** The hub names a session and a port. The node connects to it only while a program of this session listens there, and looks again before each new connection, so a door never leads to a program that took the port later. Where another program shares the port, there is no door.
+- **It listens on the Tailscale address** of the computer and on no other. The hub names that address, the node checks that it is its own, and the hub refuses an address from the node that leads elsewhere.
+- **It closes** after 30 minutes without a request, with the session and with the node, and when any device presses "Close". There are at most 5.
+- **The cookie has no `Secure`,** because the door speaks plain `http`, like the hub without a certificate. WireGuard encrypts the way between the two devices.
+- **Kept:** the audit log has `agent.site` with the session, also when it was refused. Addresses, paths and content are not logged.
+
+**What it does not lock.** This is a web page in the browser, not in the app, and it can do there what every web page can. It is not held back from the network like the [pages](#pages-of-an-agent) that an agent shows in the app. It cannot drive the hub, because the hub refuses the origin of another page.
 
 ## NFC tags
 

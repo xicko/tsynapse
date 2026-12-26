@@ -377,6 +377,7 @@ export function installFakeAgents() {
     hub.answer('get', '/agent-sessions/{sessionId}/messages', { items: [] });
     hub.answer('get', '/agent-sessions/{sessionId}/changes', noChanges);
     hub.answer('get', '/agent-sessions/{sessionId}/turns', { items: [] });
+    hub.answer('get', '/agent-sessions/{sessionId}/sites', { items: [] });
     hub.answer('get', '/agent-sessions/{sessionId}/events', (request) =>
       eventsAfter(sessionIn(request).id, request.query),
     );

@@ -13,6 +13,7 @@ export function PagesOf({ sessionId, children }: PagesOfProps) {
 }
 
 export type Pages = {
+  readonly sessionId: string;
   readonly open: (pageId: string) => void;
   readonly openAt: (address: string) => void;
 };
@@ -21,6 +22,7 @@ export function usePages(): Pages | undefined {
   const sessionId = use(SessionOfPages);
   if (sessionId === undefined) return undefined;
   return {
+    sessionId,
     open: (pageId) => openPageOf(sessionId, pageId),
     openAt: (address) => {
       useWantedPages.getState().want(sessionId, address);
