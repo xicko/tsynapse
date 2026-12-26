@@ -49,7 +49,7 @@ impl Source for Shop {
     }
 
     fn name(update: &Self::Update) -> String {
-        (*update).into()
+        update.split(" at ").next().unwrap().into()
     }
 
     async fn download(&self, update: &Self::Update) -> Result<Vec<u8>> {
@@ -173,6 +173,24 @@ fn failed(release: &str, reason: &Error) -> Step {
 }
 
 #[test]
+fn a_file_comes_from_the_address_that_answered_last() {
+    let bench = Bench::new(Some("two at the usual address"), None, QUICK);
+    bench.hub.is_switched_off.store(true, SeqCst);
+    bench.follower.look();
+    bench.until(&Step::OnHub {
+        release: "two".into(),
+    });
+    *bench.hub.release.lock().unwrap() = Some("two at the other address");
+    bench.follower.install();
+    bench.until(&installing("two"));
+    bench.nothing_more();
+    assert_eq!(
+        bench.installs(),
+        [("two at the other address".into(), true)]
+    );
+}
+
+#[test]
 fn a_new_version_is_installed_once_nothing_is_in_the_way() {
     let bench = Bench::new(Some("two"), None, QUICK);
     *bench.hub.obstacle.lock().unwrap() = Some("the window is open");
@@ -216,6 +234,7 @@ fn a_closed_window_asks_once_and_installs_after_some_time_without_an_answer() {
     }
     assert!(bench.installs().is_empty());
     bench.until(&installing("two"));
+    bench.nothing_more();
     assert_eq!(*bench.hub.questions.lock().unwrap(), ["two"]);
     assert_eq!(bench.installs(), [("two".to_owned(), false)]);
 }
@@ -244,6 +263,7 @@ fn later_holds_for_this_version_until_it_is_over_or_a_press() {
     bench.until(&put_off("two"));
     bench.follower.install();
     assert_eq!(bench.next(), installing("two"));
+    bench.nothing_more();
     assert_eq!(bench.installs(), [("two".to_owned(), true)]);
 }
 

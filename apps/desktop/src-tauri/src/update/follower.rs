@@ -211,7 +211,11 @@ impl<S: Source> Round<S> {
         match self.source.look().await {
             Ok(Some(update)) => {
                 let release = S::name(&update);
-                if self.found.as_ref().map(|found| &found.release) != Some(&release) {
+                let has_the_file = self
+                    .found
+                    .as_ref()
+                    .is_some_and(|found| found.release == release && found.content.is_some());
+                if !has_the_file {
                     self.found = Some(Found {
                         update,
                         release,

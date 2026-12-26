@@ -8,7 +8,11 @@ use std::{
 
 use tauri::{AppHandle, Manager, Runtime};
 use tauri_plugin_updater::{Error as UpdaterError, Update, UpdaterExt};
-use tokio::{sync::Notify, time::timeout};
+use tokio::{
+    sync::Notify,
+    task::JoinSet,
+    time::{sleep, timeout},
+};
 
 use super::{
     follower::{Source, Step},
@@ -23,6 +27,7 @@ use crate::{
     stage, tray, window,
 };
 
+const HEAD_START: Duration = Duration::from_millis(2_500);
 const LONGEST_LOOK: Duration = Duration::from_secs(30);
 const LONGEST_DOWNLOAD: Duration = Duration::from_secs(3_600);
 const LARGEST_FILE: usize = 500 << 20;
@@ -54,6 +59,33 @@ async fn look<R: Runtime>(
         return Ok(Some(update));
     }
     Ok(None)
+}
+
+async fn look_at_each<R: Runtime>(
+    app: &AppHandle<R>,
+    addresses: Vec<String>,
+    package: &'static str,
+    before_exit: impl Fn() + Clone + Send + Sync + 'static,
+) -> Result<Option<Update>> {
+    let mut looks = JoinSet::new();
+    let mut wait = Duration::ZERO;
+    for address in addresses {
+        let (app, before_exit) = (app.clone(), before_exit.clone());
+        looks.spawn(async move {
+            sleep(wait).await;
+            look(&app, &address, package, before_exit).await
+        });
+        wait += HEAD_START;
+    }
+    let mut failure = Error::HubSilent;
+    while let Some(ended) = looks.join_next().await {
+        match ended {
+            Ok(Ok(found)) => return Ok(found),
+            Ok(Err(error)) => failure = error,
+            Err(error) => log::error!("the look for an update ended early: {error}"),
+        }
+    }
+    Err(failure)
 }
 
 async fn download(
@@ -122,12 +154,14 @@ impl Source for Shop {
     type Update = Update;
 
     async fn look(&self) -> Result<Option<Update>> {
-        let Some(hub) = self.desktop.settings().hub else {
+        let settings = self.desktop.settings();
+        let Some(hub) = settings.hub else {
             return Ok(None);
         };
+        let addresses = [vec![hub], settings.other_addresses].concat();
         let leaving = (self.app.clone(), Arc::clone(&self.desktop));
         let before_exit = move || super::make_room(&leaving.0, &leaving.1);
-        let found = look(&self.app, &hub, self.package, before_exit).await?;
+        let found = look_at_each(&self.app, addresses, self.package, before_exit).await?;
         system::reached_the_hub(&self.app);
         Ok(found)
     }

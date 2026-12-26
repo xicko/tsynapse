@@ -1,6 +1,7 @@
 import { act, screen, waitFor } from '@testing-library/react-native';
 
 import { useHubStore } from '@/hub/hub-store';
+import { saveRoute } from '@/hub/saved-route';
 import { installFakeShell } from '@/testing/fake-shell';
 import { renderInApp } from '@/testing/render-in-app';
 import { useThemeStore } from '@/theme/theme-store';
@@ -22,6 +23,20 @@ test('the desktop app follows the hub and the theme of the page', async () => {
   act(() => useThemeStore.getState().choose('light'));
   await waitFor(() => expect(useDesktopStore.getState().state?.theme).toBe('light'));
   expect(shell.calls.watch).toHaveBeenCalledTimes(1);
+});
+
+test('the desktop app learns every address of its hub, also a new one', async () => {
+  const usual = 'http://100.64.0.1:7420';
+  const overIPv6 = 'http://[fd7a:115c:a1e0::1]:7420';
+  act(() => useHubStore.getState().saveHubUrl(usual));
+  renderInApp(<DesktopLink />);
+  await waitFor(() => expect(shell.calls.setHub).toHaveBeenLastCalledWith(usual, []));
+  act(() => saveRoute(usual, { hubId: 'hub-1', others: [overIPv6], present: usual }));
+  await waitFor(() => expect(shell.calls.setHub).toHaveBeenLastCalledWith(usual, [overIPv6]));
+  act(() => useHubStore.getState().saveHubUrl('http://100.64.0.9:7420'));
+  await waitFor(() =>
+    expect(shell.calls.setHub).toHaveBeenLastCalledWith('http://100.64.0.9:7420', []),
+  );
 });
 
 test('the page works in a browser, where there is no desktop app', () => {

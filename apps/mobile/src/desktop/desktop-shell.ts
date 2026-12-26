@@ -62,7 +62,7 @@ export type DesktopShell = {
   readonly watch: (onState: (state: DesktopState) => void) => Promise<void>;
   readonly listen: (onErrand: (errand: Errand) => void) => Promise<void>;
   readonly findHubs: () => Promise<readonly FoundHub[]>;
-  readonly setHub: (address: string | null) => Promise<void>;
+  readonly setHub: (address: string | null, others: readonly string[]) => Promise<void>;
   readonly setTheme: (theme: ThemeChoice) => Promise<void>;
   readonly setNode: (on: boolean) => Promise<void>;
   readonly setPower: (on: boolean) => Promise<void>;

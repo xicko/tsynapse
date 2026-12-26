@@ -50,6 +50,8 @@ pub struct Settings {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub update_put_off: Option<PutOff>,
     pub hub: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub other_addresses: Vec<String>,
     pub hub_device: Option<String>,
     pub theme: Theme,
     pub node: bool,
@@ -70,6 +72,7 @@ impl Default for Settings {
         Self {
             update_put_off: None,
             hub: None,
+            other_addresses: Vec::new(),
             hub_device: None,
             theme: Theme::default(),
             node: true,
@@ -102,6 +105,7 @@ impl Settings {
             self.receive_folder = None;
             self.mirror = false;
             self.hub_device = None;
+            self.other_addresses.clear();
             self.hub = hub;
         }
     }
@@ -182,6 +186,7 @@ mod tests {
     fn chosen() -> Settings {
         Settings {
             hub: Some("http://hub.test:7420".into()),
+            other_addresses: vec!["http://[fd7a:115c:a1e0::1]:7420".into()],
             hub_device: Some("nHUB1CNTRL".into()),
             terminal: true,
             agent: true,
@@ -249,6 +254,7 @@ mod tests {
         settings.use_hub(Some("http://other.test:7420".into()));
         assert!(!settings.terminal && !settings.agent && !settings.mirror);
         assert_eq!(settings.hub_device, None);
+        assert!(settings.other_addresses.is_empty());
         assert_eq!(settings.receive_folder, None);
         assert_eq!(settings.agent_folders, ["/work/one"]);
         assert_eq!(settings.hub.as_deref(), Some("http://other.test:7420"));

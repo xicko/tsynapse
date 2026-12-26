@@ -2,6 +2,7 @@ import { showToast } from '@tsynapse/ui';
 import { useEffect } from 'react';
 
 import { useHubStore } from '@/hub/hub-store';
+import { useOtherAddresses } from '@/hub/saved-route';
 import { useThemeStore } from '@/theme/theme-store';
 
 import type { DesktopShell } from './desktop-shell';
@@ -16,6 +17,7 @@ function report(error: unknown) {
 
 function ShellLink({ shell }: { readonly shell: DesktopShell }) {
   const hubUrl = useHubStore((state) => state.hubUrl);
+  const others = useOtherAddresses(hubUrl);
   const theme = useThemeStore((state) => state.choice);
   useKeepUnfinishedWork();
 
@@ -24,8 +26,8 @@ function ShellLink({ shell }: { readonly shell: DesktopShell }) {
   }, [shell]);
 
   useEffect(() => {
-    shell.setHub(hubUrl).catch(report);
-  }, [shell, hubUrl]);
+    shell.setHub(hubUrl, others).catch(report);
+  }, [shell, hubUrl, others]);
 
   useEffect(() => {
     shell.setTheme(theme).catch(report);

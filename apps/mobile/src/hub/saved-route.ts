@@ -1,3 +1,6 @@
+import { useMemo } from 'react';
+import { useMMKVString } from 'react-native-mmkv';
+
 import { storage, storageKeys } from '@/storage/storage';
 
 import { isLoopback, parseHubAddress } from './address';
@@ -25,11 +28,9 @@ export function othersFor(hubUrl: string, named: readonly unknown[]): readonly s
   return [...new Set(addresses)];
 }
 
-export function savedRoute(hubUrl: string): Route | undefined {
+function routeIn(text: string | undefined, hubUrl: string): Route | undefined {
   try {
-    const kept = JSON.parse(storage.getString(storageKeys.hubRoute) ?? '') as Partial<
-      Record<string, unknown>
-    >;
+    const kept = JSON.parse(text ?? '') as Partial<Record<string, unknown>>;
     if (kept.hubUrl !== hubUrl || typeof kept.hubId !== 'string') return undefined;
     const others = othersFor(hubUrl, Array.isArray(kept.others) ? kept.others : []);
     const present = others.find((address) => address === kept.present) ?? hubUrl;
@@ -37,6 +38,18 @@ export function savedRoute(hubUrl: string): Route | undefined {
   } catch {
     return undefined;
   }
+}
+
+export function savedRoute(hubUrl: string): Route | undefined {
+  return routeIn(storage.getString(storageKeys.hubRoute), hubUrl);
+}
+
+export function useOtherAddresses(hubUrl: string | null): readonly string[] {
+  const [text] = useMMKVString(storageKeys.hubRoute, storage);
+  return useMemo(
+    () => (hubUrl === null ? [] : (routeIn(text, hubUrl)?.others ?? [])),
+    [text, hubUrl],
+  );
 }
 
 export function saveRoute(hubUrl: string, route: Route): void {

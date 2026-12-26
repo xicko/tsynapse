@@ -188,6 +188,47 @@ fn a_hub_that_is_away_is_told_as_that() {
 }
 
 #[test]
+fn an_update_comes_from_another_address_when_the_usual_one_is_silent() {
+    let (public, secret) = key();
+    let content = b"the next version".to_vec();
+    let signature = sign(&secret, &content, "2.0.0");
+    let hub = Hub::with(release("2.0.0", &signature), content.clone());
+    let app = app(&public);
+    let silent = TcpListener::bind("127.0.0.1:0").unwrap();
+    let usual = format!("http://{}", silent.local_addr().unwrap());
+    let looks = look_at_each(app.handle(), vec![usual, hub.address.clone()], "app", || {});
+    let update = block_on(looks).unwrap().unwrap();
+    assert_eq!(
+        update.download_url.as_str(),
+        format!("{}{FILE}", hub.address)
+    );
+    let fetched = block_on(download(&update, LARGEST_FILE, |_, _| {}));
+    assert_eq!(fetched.unwrap(), content);
+}
+
+#[test]
+fn nobody_asks_another_address_while_the_usual_one_answers() {
+    let app = app(&key().0);
+    let usual = Hub::new(|_| (204, Vec::new()));
+    let other = Hub::with(release("2.0.0", "x"), Vec::new());
+    let addresses = vec![usual.address, other.address];
+    let found = block_on(look_at_each(app.handle(), addresses, "app", || {}));
+    assert!(found.unwrap().is_none());
+    assert!(other.asked.lock().unwrap().is_empty());
+}
+
+#[test]
+fn another_address_outside_the_tailnet_is_not_asked_either() {
+    let app = app(&key().0);
+    let addresses = vec![
+        "http://192.0.2.1:7420".into(),
+        "http://192.0.2.2:7420".into(),
+    ];
+    let refused = block_on(look_at_each(app.handle(), addresses, "app", || {}));
+    assert!(matches!(refused, Err(Error::HubOutside)));
+}
+
+#[test]
 fn a_file_without_an_end_is_not_taken_into_memory() {
     let (public, secret) = key();
     let content = vec![7; 4 << 20];

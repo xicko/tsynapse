@@ -37,10 +37,13 @@ pub async fn find_hubs(desktop: App<'_>) -> Result<Vec<FoundHub>> {
 }
 
 #[tauri::command]
-pub fn set_hub(desktop: App<'_>, address: Option<String>) -> Result<()> {
+pub fn set_hub(desktop: App<'_>, address: Option<String>, others: Vec<String>) -> Result<()> {
     let hub = address.as_deref().map(hub_address).transpose()?;
+    let others = others.iter().map(|other| hub_address(other));
+    let others = others.collect::<std::result::Result<_, _>>()?;
     desktop.change(|settings| {
         settings.use_hub(hub);
+        settings.other_addresses = others;
         Ok(())
     })?;
     Ok(())
