@@ -77,10 +77,11 @@ test('another number of columns shows each card once', async () => {
   agents.session({ title: 'title two' });
   await agents.open('/agents');
   await screen.findByText('title one');
+  const drawn = () => screen.getAllByText(/^title/, { includeHiddenElements: true });
   resizeWindow(900);
-  expect(screen.getAllByText(/^title/)).toHaveLength(2);
+  expect(drawn()).toHaveLength(2);
   resizeWindow(600);
-  expect(screen.getAllByText(/^title/)).toHaveLength(2);
+  expect(drawn()).toHaveLength(2);
 });
 
 describe('beside a session', () => {
