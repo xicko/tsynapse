@@ -153,7 +153,7 @@ function checkTheRest(files, root, base) {
     powershell: matches(powerShell) && {},
     workflows: touches('.github') && {},
     desktop: touches('apps/desktop/src-tauri') && {},
-    android: matches(/^apps\/mobile\/modules\/[^/]+\/android\//) && {},
+    android: matches(/^apps\/mobile\/modules\/(lint\.gradle$|[^/]+\/android\/)/) && {},
   };
 }
 

@@ -126,12 +126,12 @@ internal class BubbleNotice(private val context: Context) {
       .setDesiredHeight(HEIGHT_DP)
       .setAutoExpandBubble(opens)
       .setSuppressNotification(isRead)
-      .setDeleteIntent(PendingIntent.getBroadcast(context, 0, closed, fixed))
+      .setDeleteIntent(PendingIntent.getBroadcast(context, 0, closed, FIXED))
       .build()
   }
 
   private companion object {
-    const val fixed = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    const val FIXED = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     val changeable = PendingIntent.FLAG_UPDATE_CURRENT or
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
   }

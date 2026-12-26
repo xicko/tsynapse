@@ -29,7 +29,8 @@ import kotlin.concurrent.thread
 
 private const val DESK = """"id":"desk-1","displayName":"desk""""
 private const val ASLEEP = """{$DESK,"online":false,"wakeHelp":{"chance":"likely"}}"""
-private const val WAKING = """{$DESK,"online":false,"wakeHelp":{"chance":"likely"},"lastWake":{"startedAt":"2026-01-02T03:04:05Z","cameOnline":false}}"""
+private const val LAST_WAKE = """"lastWake":{"startedAt":"2026-01-02T03:04:05Z","cameOnline":false}"""
+private const val WAKING = """{$DESK,"online":false,"wakeHelp":{"chance":"likely"},$LAST_WAKE}"""
 private const val AWAKE = """{$DESK,"online":true,"wakeHelp":{"chance":"likely"}}"""
 
 @RunWith(RobolectricTestRunner::class)

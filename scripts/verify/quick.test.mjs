@@ -142,6 +142,7 @@ test('native code, scripts and the deployment start their own tests', () => {
   assert.ok(namesFor('apps/desktop/src-tauri/src/lib.rs').includes('desktop'));
   const kotlin = 'apps/mobile/modules/tsynapse-native/android/src/main/java/expo/Any.kt';
   assert.ok(namesFor(kotlin).includes('android'));
+  assert.ok(namesFor('apps/mobile/modules/lint.gradle').includes('android'));
   const scripts = chosenFor('scripts/verify/quick.mjs').scripts;
   assert.deepEqual(scripts, ['node --test scripts/**/*.test.mjs']);
   const hub = chosenFor('deploy/hub.sh');

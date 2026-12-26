@@ -1,9 +1,12 @@
 import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 
 import { readRequest } from './request-text.mjs';
 
 const main = 'origin/main';
 const notCommitted = /^0+$/;
+const onlyFormat = '.git-blame-ignore-revs';
 const ofRequest = /^\w+ Merge pull request #\d+ |\(#\d+\)$/;
 const largest = 64 * 1024 * 1024;
 
@@ -51,7 +54,11 @@ export function openHistory({ folder, environment }) {
 
   return {
     commitsOf(path, first, last) {
-      const lines = list('blame', '-w', '-C', '-L', `${first},${last}`, '--porcelain', '--', path);
+      const ignored = existsSync(join(folder, onlyFormat))
+        ? ['--ignore-revs-file', onlyFormat]
+        : [];
+      const given = ['-w', '-C', ...ignored, '-L', `${first},${last}`, '--porcelain'];
+      const lines = list('blame', ...given, '--', path);
       const commits = lines.map((line) => /^([0-9a-f]{40}) \d+ \d+/.exec(line)?.[1]);
       const known = new Set(commits.filter((commit) => commit && !notCommitted.test(commit)));
       if (known.size < 2) return [...known];

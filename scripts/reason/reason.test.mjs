@@ -69,6 +69,15 @@ test('a line leads to its commit, its request and what repaired it, without GitH
   assert.deepEqual(more, []);
 });
 
+test('a commit that only changed the form of the code is left out', async (t) => {
+  const { ask, git, save } = await newHistory(t);
+  save('a.txt', 'call(one)\n', 'feat(tools): call it');
+  save('a.txt', 'call(one,)\n', 'style(tools): write commas');
+  assert.match(ask('a.txt:1'), /style\(tools\): write commas/);
+  save('.git-blame-ignore-revs', `${git('rev-parse', 'HEAD')}\n`, 'chore(tools): name the form');
+  assert.match(ask('a.txt:1'), /feat\(tools\): call it/);
+});
+
 test('commits of the same second stand with the newest first', async (t) => {
   const { ask, git, save } = await newHistory(t, { secondsApart: 0 });
   const first = save('a.txt', 'one\ntwo\nthree\n', 'feat(tools): write words');

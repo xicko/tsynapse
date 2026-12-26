@@ -35,7 +35,7 @@ internal class RemovalReport(
   }
 
   private fun isSettledBy(answer: HubAnswer) =
-    answer is HubAnswer.Accepted || answer is HubAnswer.Refused && (answer.isFinal || answer.status in unknownRoute)
+    answer is HubAnswer.Accepted || (answer is HubAnswer.Refused && (answer.isFinal || answer.status in unknownRoute))
 }
 
 private fun RemovalBatch.toShownJson(sentAt: Long): String {
