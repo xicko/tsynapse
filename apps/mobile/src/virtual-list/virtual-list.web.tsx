@@ -15,10 +15,10 @@ import {
 import { ScrollView, type ScrollViewInstance, type ScrollViewProps } from 'react-native';
 
 import {
-  isAboveView,
   measureNewRows,
   measureWhileShown,
   observeWhileShown,
+  pushesWhatIsRead,
   scrollInScrollView,
 } from './in-scroll-view';
 import { nearIndexes } from './near-indexes';
@@ -109,7 +109,7 @@ export function VirtualList<Row>({
   });
 
   useLayoutEffect(() => {
-    virtualizer.shouldAdjustScrollPositionOnItemSizeChange = isAboveView;
+    virtualizer.shouldAdjustScrollPositionOnItemSizeChange = pushesWhatIsRead;
     known.current = virtualizer;
   }, [virtualizer]);
 

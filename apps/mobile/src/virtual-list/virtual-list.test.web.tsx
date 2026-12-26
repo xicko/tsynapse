@@ -6,6 +6,8 @@ import { VirtualList } from './virtual-list.web';
 
 const viewport = 800;
 const rowHeight = 50;
+const shortHeight = 20;
+const headerHeight = 92;
 const mostMounted = (viewport + 2 * 1_500) / rowHeight + 2;
 
 type Row = { readonly id: number; readonly isDay?: boolean };
@@ -13,6 +15,7 @@ type Shown = {
   readonly rows: readonly Row[];
   readonly opensAt: 'start' | 'end';
   readonly keeps?: 'start' | 'end' | undefined;
+  readonly hasHeader?: boolean;
 };
 
 const useShown = create<Shown>(() => ({ rows: [], opensAt: 'start' }));
@@ -25,7 +28,7 @@ const keyOf = ({ id }: Row) => id.toString();
 const renderRow = ({ id }: Row) => <p>{id}</p>;
 
 function Rows() {
-  const { rows, opensAt, keeps } = useShown();
+  const { rows, opensAt, keeps, hasHeader } = useShown();
   if (rows.length === 0) return null;
   return (
     <VirtualList
@@ -37,6 +40,7 @@ function Rows() {
       usualHeight={rowHeight}
       opensAt={opensAt}
       {...(keeps ? { keeps } : {})}
+      {...(hasHeader ? { header: <header /> } : {})}
       headings={rows.flatMap(({ isDay }, index) => (isDay ? [index] : []))}
       onNearLastRow={nearLastRow}
     />
@@ -46,20 +50,22 @@ function Rows() {
 const mounted = () => [...document.querySelectorAll<HTMLElement>('[data-index]')];
 const marginOf = ({ style }: HTMLElement) => parseFloat(style.marginTop);
 const idOf = ({ textContent }: HTMLElement) => Number(textContent);
+const heightOf = (row: HTMLElement) => (idOf(row) < 0 ? shortHeight : rowHeight);
+const aboveRows = () => (useShown.getState().hasHeader ? headerHeight : 0);
 const list = () => document.querySelector<HTMLElement>('[data-testid=rows]') ?? document.body;
 
 function contentHeight(): number {
   const rows = mounted();
   const below = parseFloat(rows[0]?.parentElement?.style.paddingBottom ?? '0');
-  return rows.reduce((height, row) => height + marginOf(row) + rowHeight, below);
+  return rows.reduce((height, row) => height + marginOf(row) + heightOf(row), aboveRows() + below);
 }
 
 function topOf(id: number): number | undefined {
-  let top = -list().scrollTop;
+  let top = aboveRows() - list().scrollTop;
   for (const row of mounted()) {
     top += marginOf(row);
     if (idOf(row) === id) return top;
-    top += rowHeight;
+    top += heightOf(row);
   }
   return undefined;
 }
@@ -77,13 +83,14 @@ let remove = () => Promise.resolve();
 
 beforeEach(async () => {
   nearLastRow.mockClear();
-  useShown.setState({ rows: [], opensAt: 'start', keeps: undefined });
+  useShown.setState({ rows: [], opensAt: 'start', keeps: undefined, hasHeader: false });
   remove = await drawInBrowser(<Rows />, 1_000, viewport);
   Object.defineProperties(HTMLElement.prototype, {
     offsetHeight: {
       configurable: true,
       get(this: HTMLElement) {
-        return this.dataset['index'] === undefined ? 0 : rowHeight;
+        if (this.firstElementChild?.tagName === 'HEADER') return headerHeight;
+        return this.dataset['index'] === undefined ? 0 : heightOf(this);
       },
     },
     scrollHeight: { configurable: true, get: contentHeight },
@@ -124,6 +131,15 @@ test('keeps what is read in its place when earlier rows come', async () => {
   await show({ rows: rowsFrom(800, 400) });
   expect(before).toBe(100);
   expect(topOf(1_010)).toBe(before);
+});
+
+test('keeps what is read in its place when shorter rows come where the header was', async () => {
+  await show({ rows: rowsFrom(0, 200), opensAt: 'end', hasHeader: true });
+  await scrollTo(80);
+  const before = topOf(0);
+  await show({ rows: rowsFrom(-100, 300) });
+  expect(before).toBe(12);
+  expect(topOf(0)).toBe(before);
 });
 
 test('opens at the start and still keeps the place when it is told to', async () => {

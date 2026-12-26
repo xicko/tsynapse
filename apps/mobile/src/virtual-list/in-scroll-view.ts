@@ -27,8 +27,9 @@ export const scrollInScrollView: Options['scrollToFn'] = (offset, { adjustments 
   if (list.scrollElement) list.scrollElement.scrollTop = offset + adjustments;
 };
 
-export function isAboveView({ end }: VirtualItem, _: number, { scrollOffset }: List): boolean {
-  return end <= (scrollOffset ?? 0);
+export function pushesWhatIsRead({ key, start, end }: VirtualItem, _: number, list: List): boolean {
+  const offset = list.scrollOffset ?? 0;
+  return list.itemSizeCache.has(key) ? end <= offset : start < offset;
 }
 
 export function measureNewRows(list: List): void {
