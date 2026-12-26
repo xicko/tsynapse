@@ -3450,12 +3450,16 @@
             "format": "date-time",
             "type": "string"
           },
+          "nearby": {
+            "type": "boolean"
+          },
           "service": {
             "type": "string"
           }
         },
         "required": [
           "service",
+          "nearby",
           "count",
           "firstAt",
           "lastAt"
