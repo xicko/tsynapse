@@ -35,7 +35,7 @@ export function plan({ base, platform }) {
       {
         name: 'apps-test',
         commands: ['pnpm turbo run test'],
-        environment: { TURBO_CONCURRENCY: '1' },
+        environment: { TURBO_CONCURRENCY: '1', APP_TEST_HELPERS: '4' },
         cost: 9,
         minutes: 40,
       },

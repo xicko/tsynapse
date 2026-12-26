@@ -7,8 +7,8 @@ import { takeAllTurns, takeTurn } from './turn.mjs';
 
 const program = fileURLToPath(import.meta.url);
 
-export function openGuard({ ports, alone, folder, onWait, onLost }) {
-  const order = JSON.stringify({ ports, alone, holder: { folder, pid: process.pid } });
+export function openGuard({ ports, alone, folder, minutes, onWait, onLost }) {
+  const order = JSON.stringify({ ports, alone, minutes, holder: { folder, pid: process.pid } });
   const child = spawn(process.execPath, [program, order], {
     detached: true,
     stdio: ['pipe', 'pipe', 'inherit'],
@@ -40,6 +40,9 @@ export function openGuard({ ports, alone, folder, onWait, onLost }) {
   return {
     ready,
     close,
+    letExit() {
+      for (const each of [child, child.stdin, child.stdout]) each.unref();
+    },
     follow(group) {
       const followed = followGroups(group);
       running.add(followed);
@@ -53,7 +56,7 @@ export function openGuard({ ports, alone, folder, onWait, onLost }) {
   };
 }
 
-async function guard({ ports, alone, holder }) {
+async function guard({ ports, alone, minutes, holder }) {
   const groups = new Set();
   const say = (news) => process.stdout.write(`${JSON.stringify(news)}\n`);
   const finish = async () => {
@@ -73,6 +76,7 @@ async function guard({ ports, alone, holder }) {
     const take = alone ? takeAllTurns : takeTurn;
     await take({ ports, holder, onWait: (other) => say({ waitsFor: other }) });
     say({ ready: true });
+    if (minutes) setTimeout(finish, minutes * 60_000);
   } catch (error) {
     say({ failure: error.message });
     process.exitCode = 1;

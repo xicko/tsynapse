@@ -1,1 +1,3 @@
-module.exports = require('./jest');
+const { inTurn } = require('./jest/in-turn');
+
+module.exports = inTurn(require('./jest'));

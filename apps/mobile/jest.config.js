@@ -1,4 +1,5 @@
 const { maxWorkers, testTimeout, workerIdleMemoryLimit, ...base } = require('@tsynapse/ui/jest');
+const { inTurn } = require('@tsynapse/ui/jest/in-turn');
 
 const moduleNameMapper = {
   '^@/(.*)$': '<rootDir>/src/$1',
@@ -34,4 +35,9 @@ const browser = {
   transformIgnorePatterns: base.transformIgnorePatterns,
 };
 
-module.exports = { maxWorkers, testTimeout, workerIdleMemoryLimit, projects: [app, browser] };
+module.exports = inTurn({
+  maxWorkers,
+  testTimeout,
+  workerIdleMemoryLimit,
+  projects: [app, browser],
+});

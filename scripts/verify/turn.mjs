@@ -3,6 +3,7 @@ import { createInterface } from 'node:readline';
 import { setTimeout as wait } from 'node:timers/promises';
 
 export const buildPort = 17431;
+export const testPort = 17432;
 
 const firstPort = 17429;
 const capacityForTwo = 10;
@@ -12,8 +13,8 @@ const pause = 100;
 const headStart = 1000;
 const longestWait = 50 * 60_000;
 
-export function placesOf(capacity) {
-  return capacity >= capacityForTwo ? [firstPort, firstPort + 1] : [firstPort];
+export function placesOf(capacity, port = firstPort) {
+  return capacity >= capacityForTwo ? [port, port + 1] : [port];
 }
 
 function listen(port, holder) {

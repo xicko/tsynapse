@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./fonts": "./src/fonts/index.ts",
     "./jest": "./jest/index.js",
+    "./jest/in-turn": "./jest/in-turn.js",
     "./testing": "./src/testing/contrast.ts"
   },
   "scripts": {

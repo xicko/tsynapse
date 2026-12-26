@@ -102,11 +102,15 @@ function checkApps(files, root) {
     'apps-types': turbo('typecheck', [...new Set(typed)]),
     'apps-test': [...turbo('test', [...new Set(small)]), ...testMobile(change)],
   };
-  const costs = { 'apps-lint': 2, 'apps-types': 2, 'apps-test': 5 };
+  const settings = {
+    'apps-lint': { cost: 2 },
+    'apps-types': { cost: 2 },
+    'apps-test': { cost: 5, environment: { TURBO_CONCURRENCY: '1' } },
+  };
   return Object.fromEntries(
     Object.entries(parts).map(([name, commands]) => [
       name,
-      commands.length > 0 && { commands, cost: costs[name] },
+      commands.length > 0 && { commands, ...settings[name] },
     ]),
   );
 }
