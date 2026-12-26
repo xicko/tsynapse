@@ -2,6 +2,7 @@ package push
 
 import (
 	"context"
+	"errors"
 	"maps"
 	"sync/atomic"
 	"testing"
@@ -12,10 +13,14 @@ import (
 
 type onePhone struct {
 	core.Devices
-	online atomic.Bool
+	online  atomic.Bool
+	problem atomic.Pointer[error]
 }
 
 func (o *onePhone) Find(_ context.Context, deviceID string) (core.Device, error) {
+	if problem := o.problem.Load(); problem != nil {
+		return core.Device{}, *problem
+	}
 	return core.Device{ID: deviceID, Online: o.online.Load()}, nil
 }
 
@@ -162,4 +167,44 @@ func TestManyRequestsThatAreAnsweredSoonWakeAPhoneOnce(t *testing.T) {
 	if words[waitsAloud] != 2 {
 		t.Fatalf("one that rings much later gave %v", words)
 	}
+}
+
+func TestAPhoneThatCannotBeLookedUpIsLookedUpAgain(t *testing.T) {
+	t.Parallel()
+	watch := newBeforeUnlock(quickPace, time.Now, func(string, message) {})
+	phone := &onePhone{}
+	sending := &courier{devices: phone, beforeUnlock: watch, now: time.Now}
+	watch.sent("n1", message{})
+
+	broken := errors.New("the database is away")
+	phone.problem.Store(&broken)
+	var failed *failure
+	if err := sending.tellBeforeUnlock(t.Context(), "n1", "token", message{}); !errors.As(err, &failed) || !failed.temporary() || !errors.Is(failed.cause, broken) {
+		t.Fatalf("a failed look gave %v", err)
+	}
+	if known := watch.phones["n1"]; known == nil || !known.looksAgain {
+		t.Fatalf("a failed look counts as online: %+v", known)
+	}
+	phone.problem.Store(&core.ErrNotFound)
+	if err := sending.tellBeforeUnlock(t.Context(), "n1", "token", message{}); err != nil {
+		t.Fatalf("a phone that is gone gave %v", err)
+	}
+	if left := maps.Clone(watch.phones); len(left) != 0 {
+		t.Fatalf("still watches %v", left)
+	}
+}
+
+func TestACopiedTextIsNothingThatWaits(t *testing.T) {
+	t.Parallel()
+	running := newHarness(t)
+	running.UseDevices(&onePhone{})
+	running.registerDrawing(t, map[string]string{"n1": "phone"})
+	running.start(t)
+	running.push(t, core.Message{Title: "Chat", Key: "notification:1", Quiet: true, GivesWay: true})
+	eventually(t, "the first word", func() bool { return len(running.wordsBeforeUnlock()) == 1 })
+	running.Nudge("n1", core.NudgeClipboard)
+	eventually(t, "the nudge", func() bool { return len(running.nudgedTokens()) == 1 })
+	time.Sleep(200 * time.Millisecond)
+	wantTokens(t, running.wordsBeforeUnlock(), "quietly NORMAL")
+	running.finish(t)
 }

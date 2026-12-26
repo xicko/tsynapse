@@ -2,6 +2,8 @@ package push
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"sync"
 	"time"
 
@@ -98,6 +100,13 @@ func (b *beforeUnlock) isOnline(deviceID string) {
 	}
 }
 
+func (b *beforeUnlock) forget(deviceID string) {
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
+	delete(b.phones, deviceID)
+	delete(b.lastToldLoud, deviceID)
+}
+
 func (b *beforeUnlock) wordFor(deviceID string, somethingWaits bool) string {
 	b.mutex.Lock()
 	defer b.mutex.Unlock()
@@ -146,7 +155,13 @@ func (b *beforeUnlock) told(deviceID, word string) {
 
 func (c *courier) tellBeforeUnlock(ctx context.Context, deviceID, token string, outgoing message) error {
 	device, err := c.devices.Find(ctx, deviceID)
-	if err != nil || device.Online {
+	switch {
+	case errors.Is(err, core.ErrNotFound):
+		c.beforeUnlock.forget(deviceID)
+		return nil
+	case err != nil:
+		return &failure{provider: providerStore, cause: fmt.Errorf("look whether the phone is online: %w", err)}
+	case device.Online:
 		c.beforeUnlock.isOnline(deviceID)
 		return nil
 	}
