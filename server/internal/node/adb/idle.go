@@ -14,6 +14,8 @@ const (
 )
 
 type openConnections struct {
+	closing sync.Mutex
+
 	mutex sync.Mutex
 	used  map[string]time.Time
 	held  map[string]int
@@ -37,6 +39,8 @@ func (o *openConnections) use(serial string) {
 }
 
 func (o *openConnections) hold(serial string) (release func()) {
+	o.closing.Lock()
+	defer o.closing.Unlock()
 	o.mutex.Lock()
 	defer o.mutex.Unlock()
 	if o.held == nil {
@@ -67,10 +71,10 @@ func (o *openConnections) takeIdle() []string {
 	return idle
 }
 
-func (o *openConnections) areGone() bool {
+func (o *openConnections) areThere() bool {
 	o.mutex.Lock()
 	defer o.mutex.Unlock()
-	return len(o.used) == 0 && len(o.held) == 0
+	return len(o.used) > 0 || len(o.held) > 0
 }
 
 func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
@@ -79,12 +83,14 @@ func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
 	for _, views := range e.live {
 		running.Go(func() { _ = views.Run(ctx, hub) })
 	}
-	if err := e.leaveUsualServer(ctx); err != nil {
-		e.logger.Warn("take the phones out of the usual adb server", "error", err)
+	if !e.isSimulated {
+		e.phones.DismissLeftover(ctx)
 	}
 	ticker := time.NewTicker(idleInterval)
 	defer ticker.Stop()
+	var failure string
 	for {
+		failure = e.leaveUsualServer(ctx, failure)
 		select {
 		case <-ctx.Done():
 			return nil
@@ -94,14 +100,32 @@ func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
 	}
 }
 
+func (e *Executor) leaveUsualServer(ctx context.Context, failureBefore string) (failure string) {
+	if e.isSimulated {
+		return ""
+	}
+	err := e.usual.GoOn(ctx)
+	if err == nil || ctx.Err() != nil {
+		return ""
+	}
+	if err.Error() != failureBefore {
+		e.logger.Warn("take the phones out of the usual adb server", "error", err)
+	}
+	return err.Error()
+}
+
 func (e *Executor) closeIdle(ctx context.Context) {
+	e.closeUnused(ctx)
+	e.phones.EndUnless(e.connections.areThere)
+}
+
+func (e *Executor) closeUnused(ctx context.Context) {
+	e.connections.closing.Lock()
+	defer e.connections.closing.Unlock()
 	for _, serial := range e.connections.takeIdle() {
 		if _, err := e.control(ctx, listTimeout, "disconnect", serial); err != nil {
 			e.connections.opened(serial)
 			e.logger.Warn("close an adb connection that nobody uses", "error", err)
 		}
-	}
-	if e.connections.areGone() {
-		e.network.EndUnused()
 	}
 }

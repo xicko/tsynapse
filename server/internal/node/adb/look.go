@@ -161,7 +161,7 @@ func (e *Executor) capture(ctx context.Context, timeout time.Duration, limit int
 		return nil, err
 	}
 	output := &boundedOutput{limit: limit}
-	environment, release, err := e.environmentFor(limited, isForAddress(arguments))
+	environment, release, err := e.environmentFor(limited)
 	if err != nil {
 		return nil, err
 	}

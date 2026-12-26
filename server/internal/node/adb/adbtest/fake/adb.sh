@@ -16,7 +16,9 @@ version)
   ;;
 esac
 printf '%s\n' "$*" >>"$FAKE_PHONE/calls"
-printf '%s %s\n' "${ADB_USB:-1}" "$*" >>"$FAKE_PHONE/sees-usb"
+if [ -z "$ADB_SERVER_SOCKET" ]; then
+  printf '%s\n' "$*" >>"$FAKE_PHONE/usual-server"
+fi
 
 if [ "$1" = -s ]; then
   shift 2
@@ -29,9 +31,7 @@ devices)
   while [ -f "$FAKE_PHONE/held-lists" ]; do
     sleep 0.05
   done
-  if [ "$ADB_USB" != 0 ] && [ -f "$FAKE_PHONE/cables" ]; then
-    cat "$FAKE_PHONE/cables"
-  elif [ -f "$FAKE_PHONE/devices" ]; then
+  if [ -f "$FAKE_PHONE/devices" ]; then
     cat "$FAKE_PHONE/devices"
   else
     echo "List of devices attached"
@@ -51,6 +51,10 @@ pair)
   grep -q '^Successfully' "$FAKE_PHONE/pair"
   ;;
 disconnect)
+  if [ -f "$FAKE_PHONE/devices-after-disconnect" ]; then
+    sleep 0.2
+    mv "$FAKE_PHONE/devices-after-disconnect" "$FAKE_PHONE/devices"
+  fi
   echo "disconnected $2"
   ;;
 shell)

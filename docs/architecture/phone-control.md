@@ -10,6 +10,7 @@ The hub needs one port for each phone. It takes the first that is known: the one
 - **Which computer:** first the one of the hub, then one at the same [place](devices.md#places) as the phone, then any other. For the screen the one at the same place comes first, because video is large.
 - **One computer asks at a time.** A phone has to allow the key of each computer on its screen. A command never makes a second computer ask.
 - **A command that may have run is never repeated.** It has 30 seconds.
+- **`adb devices` does not show these phones,** because the node has an ADB server of its own. A terminal or an agent that needs one runs `adb connect <address>:<port>`. That starts the usual server, which [every account on the computer can use](../security.md#phones-over-adb) until `adb kill-server`.
 - **A failure has a cause,** a fixed word in the `type` of the problem (`urn:tsynapse:adb:…`). The app chooses its button by it and never reads the sentence.
 
 `foundAdbPort` in the device says what was found and by whom, also while a typed port hides it.

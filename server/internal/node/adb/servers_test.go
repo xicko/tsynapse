@@ -5,6 +5,7 @@ package adb
 import (
 	"log/slog"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/config"
@@ -12,81 +13,74 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-func TestADeviceOnACableIsNeverTakenForAPhoneWithAnAddress(t *testing.T) {
+func TestNothingGoesToTheUsualServer(t *testing.T) {
 	t.Parallel()
 	const pin = "input text 24682468\n"
-	for name, cables := range map[string][]string{
-		"it calls itself like the phone": {phoneSerial + "        device usb:1-1 product:strange model:Stranger device:x transport_id:9"},
-		"on Windows":                     {phoneSerial + "        device product:strange model:Stranger device:x transport_id:9"},
-		"it forges a line":               {"strange", phoneSerial + " device product:strange model:Stranger device:x transport_id:1", "x       device usb:1-1 transport_id:9"},
-	} {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			phone := adbtest.New(t)
-			phone.ListCables(cables...)
-			phone.AnswerConnect("failed to connect to '" + phoneSerial + "': Connection refused")
-			executor := newExecutor(t, phone.Path)
-			listed := func() []nodelink.ADBDevice {
-				t.Helper()
-				answer, err := call[nodelink.ADBDevices](t.Context(), t, executor, nodelink.MethodADBDevices, struct{}{})
-				if err != nil {
-					t.Fatal(err)
-				}
-				return slices.DeleteFunc(answer.Devices, func(device nodelink.ADBDevice) bool { return device.Serial != phoneSerial })
-			}
-			if found := listed(); len(found) != 0 {
-				t.Fatalf("before the phone is connected the node lists %+v", found)
-			}
-			if device, err := call[nodelink.ADBDevice](t.Context(), t, executor, nodelink.MethodADBConnect, nodelink.ADBConnect{Serial: phoneSerial}); !nodelink.HasCode(err, nodelink.CodeUnavailable) {
-				t.Fatalf("a phone that is away connects as %+v, %v", device, err)
-			}
-			if view, err := executor.LiveView(t.Context(), nodelink.TerminalOpen{Serial: phoneSerial}); !nodelink.HasCode(err, nodelink.CodeUnavailable) {
-				t.Fatalf("a phone that is away is shown live: %q, %v", view.Arguments, err)
-			}
-
-			phone.ListAfterConnect(phoneSerial + " device model:Sample_7 transport_id:1")
-			phone.AnswerConnect("connected to " + phoneSerial)
-			if _, err := call[nodelink.ADBDevice](t.Context(), t, executor, nodelink.MethodADBConnect, nodelink.ADBConnect{Serial: phoneSerial}); err != nil {
-				t.Fatal(err)
-			}
-			if found := listed(); len(found) != 1 || found[0].Model != "Sample 7" {
-				t.Fatalf("beside the strange device the node lists %+v", found)
-			}
-			request := nodelink.ADBRun{Serial: phoneSerial, Arguments: []string{"shell", "cat"}, Input: pin}
-			if answer, err := call[nodelink.ADBResult](t.Context(), t, executor, nodelink.MethodADBRun, request); err != nil || answer.Output != pin {
-				t.Fatalf("the phone got %+v, %v", answer, err)
-			}
-			if _, err := executor.LookAt(t.Context(), phoneSerial, 100); err == nil {
-				t.Fatal("a phone without a picture was looked at")
-			}
-			view, err := executor.LiveView(t.Context(), nodelink.TerminalOpen{Serial: phoneSerial})
-			if err != nil || !slices.Contains(view.Environment, "ADB_USB=0") {
-				t.Fatalf("a live view may see the cable: %v", err)
-			}
-			view.Ended()
-			if calls := phone.CallsThatSeeCables(); slices.ContainsFunc(calls, func(call string) bool { return call != "devices -l" }) {
-				t.Fatalf("the strange device could get %q", calls)
-			}
-		})
+	phone := adbtest.New(t)
+	phone.AnswerConnect("failed to connect to '" + phoneSerial + "': Connection refused")
+	phone.AnswerPair("Successfully paired")
+	executor := newExecutor(t, phone.Path)
+	if listed, err := call[nodelink.ADBDevices](t.Context(), t, executor, nodelink.MethodADBDevices, struct{}{}); err != nil || len(listed.Devices) != 0 || len(phone.Calls()) != 0 {
+		t.Fatalf("before the first phone the node lists %+v, %v after %q", listed, err, phone.Calls())
+	}
+	if device, err := call[nodelink.ADBDevice](t.Context(), t, executor, nodelink.MethodADBConnect, nodelink.ADBConnect{Serial: phoneSerial}); !nodelink.HasCode(err, nodelink.CodeUnavailable) {
+		t.Fatalf("a phone that is away connects as %+v, %v", device, err)
+	}
+	if view, err := executor.LiveView(t.Context(), nodelink.TerminalOpen{Serial: phoneSerial}); !nodelink.HasCode(err, nodelink.CodeUnavailable) {
+		t.Fatalf("a phone that is away is shown live: %q, %v", view.Arguments, err)
+	}
+	phone.ListAfterConnect(phoneSerial + " device")
+	phone.AnswerConnect("connected to " + phoneSerial)
+	if err := executor.ConnectTo(t.Context(), phoneSerial); err != nil {
+		t.Fatal(err)
+	}
+	if listed, err := call[nodelink.ADBDevices](t.Context(), t, executor, nodelink.MethodADBDevices, struct{}{}); err != nil || len(listed.Devices) != 1 {
+		t.Fatalf("with one phone the node lists %+v, %v", listed, err)
+	}
+	request := nodelink.ADBRun{Serial: phoneSerial, Arguments: []string{"shell", "cat"}, Input: pin}
+	if answer, err := call[nodelink.ADBResult](t.Context(), t, executor, nodelink.MethodADBRun, request); err != nil || answer.Output != pin {
+		t.Fatalf("the phone got %+v, %v", answer, err)
+	}
+	if _, err := executor.LookAt(t.Context(), phoneSerial, 100); err == nil {
+		t.Fatal("a phone without a picture was looked at")
+	}
+	if _, err := call[nodelink.ADBPaired](t.Context(), t, executor, nodelink.MethodADBPair, nodelink.ADBPair{Address: "100.64.0.7:37123", Code: "123456"}); err != nil {
+		t.Fatal(err)
+	}
+	view, err := executor.LiveView(t.Context(), nodelink.TerminalOpen{Serial: phoneSerial})
+	if err != nil || !slices.Contains(view.Environment, "ADB_USB=0") || !slices.ContainsFunc(view.Environment, func(variable string) bool { return strings.HasPrefix(variable, "ADB_SERVER_SOCKET=") }) {
+		t.Fatalf("a live view may use another server: %v", err)
+	}
+	view.Ended()
+	executor.letTimePass(2 * idleLimit)
+	executor.closeIdle(t.Context())
+	if disconnects(phone) != 1 {
+		t.Fatal("the phone was not let go")
+	}
+	if calls := phone.CallsToTheUsualServer(); len(calls) != 0 {
+		t.Fatalf("the usual server got %q", calls)
 	}
 }
 
 func TestASimulatedPhoneStaysWithItsOwnServer(t *testing.T) {
 	t.Parallel()
 	phone := adbtest.New(t)
-	phone.ListCables(phoneSerial + " device")
+	phone.List(phoneSerial + " device")
 	settings := config.Node{ADBPath: phone.Path, StateDir: t.TempDir()}
 	executor := NewSimulated("localfilesystem:/simulated/adb.sock", settings, slog.New(slog.DiscardHandler))
 	t.Cleanup(executor.Close)
+	if listed, err := call[nodelink.ADBDevices](t.Context(), t, executor, nodelink.MethodADBDevices, struct{}{}); err != nil || len(listed.Devices) != 1 {
+		t.Fatalf("a simulated phone is listed as %+v, %v", listed, err)
+	}
 	if err := executor.ConnectTo(t.Context(), phoneSerial); err != nil {
 		t.Fatal(err)
 	}
-	environment, release, err := executor.environmentFor(t.Context(), true)
+	environment, release, err := executor.environmentFor(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer release()
-	if executor.network.IsRunning() || environment[len(environment)-1] != "ADB_SERVER_SOCKET=localfilesystem:/simulated/adb.sock" {
+	if executor.phones.IsRunning() || environment[len(environment)-1] != "ADB_SERVER_SOCKET=localfilesystem:/simulated/adb.sock" {
 		t.Fatal("a simulated phone is reached with the server for the phones of the owner")
 	}
 }

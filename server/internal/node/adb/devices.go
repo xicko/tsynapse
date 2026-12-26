@@ -3,6 +3,7 @@ package adb
 import (
 	"context"
 	"encoding/json"
+	"net/netip"
 	"regexp"
 	"slices"
 	"strings"
@@ -25,20 +26,14 @@ var (
 )
 
 func (e *Executor) devices(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
-	devices, err := e.list(ctx, false)
+	if !e.isSimulated && !e.phones.IsRunning() {
+		return nodelink.ADBDevices{Devices: []nodelink.ADBDevice{}}, nil
+	}
+	devices, err := e.list(ctx)
 	if err != nil {
 		return nil, err
 	}
-	devices = slices.DeleteFunc(devices, func(device nodelink.ADBDevice) bool { return isAddress(device.Serial) })
-	if !e.network.IsRunning() {
-		return nodelink.ADBDevices{Devices: devices}, nil
-	}
-	phones, err := e.list(ctx, true)
-	if err != nil {
-		return nil, err
-	}
-	phones = slices.DeleteFunc(phones, func(device nodelink.ADBDevice) bool { return !isAddress(device.Serial) })
-	return nodelink.ADBDevices{Devices: slices.Concat(phones, devices)}, nil
+	return nodelink.ADBDevices{Devices: devices}, nil
 }
 
 func (e *Executor) connect(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
@@ -46,7 +41,7 @@ func (e *Executor) connect(ctx context.Context, body json.RawMessage, _ *nodelin
 	if err := json.Unmarshal(body, &request); err != nil {
 		return nil, errInvalidRequest
 	}
-	if !isAddress(request.Serial) {
+	if address, err := netip.ParseAddrPort(request.Serial); err != nil || address.Port() == 0 {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the serial must be an address and a port")
 	}
 	return e.connectTo(ctx, request.Serial)
@@ -61,6 +56,7 @@ func (e *Executor) ConnectTo(ctx context.Context, serial string) error {
 }
 
 func (e *Executor) connectTo(ctx context.Context, serial string) (nodelink.ADBDevice, error) {
+	defer e.connections.hold(serial)()
 	device, found, err := e.find(ctx, serial)
 	if err != nil {
 		return nodelink.ADBDevice{}, err
@@ -90,7 +86,7 @@ func (e *Executor) connectTo(ctx context.Context, serial string) (nodelink.ADBDe
 }
 
 func (e *Executor) find(ctx context.Context, serial string) (nodelink.ADBDevice, bool, error) {
-	devices, err := e.list(ctx, isAddress(serial))
+	devices, err := e.list(ctx)
 	if err != nil {
 		return nodelink.ADBDevice{}, false, err
 	}
@@ -101,8 +97,8 @@ func (e *Executor) find(ctx context.Context, serial string) (nodelink.ADBDevice,
 	return devices[index], true, nil
 }
 
-func (e *Executor) list(ctx context.Context, overNetwork bool) ([]nodelink.ADBDevice, error) {
-	result, err := e.controlWith(ctx, overNetwork, listTimeout, "", "devices", "-l")
+func (e *Executor) list(ctx context.Context) ([]nodelink.ADBDevice, error) {
+	result, err := e.control(ctx, listTimeout, "devices", "-l")
 	if err != nil {
 		return nil, err
 	}

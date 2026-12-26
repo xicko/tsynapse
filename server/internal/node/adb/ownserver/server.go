@@ -16,8 +16,6 @@ const (
 	startPatience = 5 * time.Second
 	dialPause     = 20 * time.Millisecond
 	stopPatience  = time.Second
-
-	socketFile = "unix"
 )
 
 var (
@@ -25,19 +23,6 @@ var (
 
 	onlyNetwork = []string{"ADB_USB=0", "ADB_MDNS=0", "ADB_LOCAL_TRANSPORT_MAX_PORT=0"}
 )
-
-type address struct {
-	network string
-	path    string
-	folder  string
-}
-
-func (a address) socket() string {
-	if a.network == socketFile {
-		return "localfilesystem:" + a.path
-	}
-	return "tcp:" + a.path
-}
 
 type Server struct {
 	address address
@@ -49,19 +34,23 @@ func start(ctx context.Context, program, folder, name string, environment []stri
 	if err := obeys(ctx, program); err != nil {
 		return nil, err
 	}
+	dismissLeftovers(ctx, folder, name)
 	chosen, err := chooseAddress(folder, name)
 	if err != nil {
 		return nil, fmt.Errorf("choose where the adb server of tsyn listens: %w", err)
 	}
+	if err := chosen.keep(); err != nil {
+		chosen.tidy()
+		return nil, fmt.Errorf("keep where the adb server of tsyn listens: %w", err)
+	}
 	life, end := context.WithCancel(context.WithoutCancel(ctx))
 	server := &Server{address: chosen, end: end, ended: make(chan struct{})}
-	server.dismissLeftover(ctx)
 	command := exec.CommandContext(life, program)
-	command.Args = append(command.Args, "-L", chosen.socket(), "server", "nodaemon")
+	command.Args = append(command.Args, "-L", chosen.listening(), "server", "nodaemon")
 	command.Env = slices.Concat(os.Environ(), onlyNetwork, environment)
 	if err := command.Start(); err != nil {
 		end()
-		server.tidy()
+		chosen.tidy()
 		return nil, fmt.Errorf("start the adb server of tsyn: %w", err)
 	}
 	go func() {
@@ -76,7 +65,7 @@ func start(ctx context.Context, program, folder, name string, environment []stri
 }
 
 func (s *Server) Socket() string {
-	return s.address.socket()
+	return s.address.reached()
 }
 
 func (s *Server) Environment() []string {
@@ -84,7 +73,7 @@ func (s *Server) Environment() []string {
 }
 
 func (s *Server) Dial(ctx context.Context) (net.Conn, error) {
-	return (&net.Dialer{}).DialContext(ctx, s.address.network, s.address.path)
+	return s.address.Dial(ctx)
 }
 
 func (s *Server) wait(ctx context.Context) error {
@@ -93,7 +82,11 @@ func (s *Server) wait(ctx context.Context) error {
 	for {
 		connection, err := s.Dial(ctx)
 		if err == nil {
-			return connection.Close()
+			err = connection.Close()
+			if s.isEnded() {
+				return errStopped
+			}
+			return err
 		}
 		select {
 		case <-ctx.Done():
@@ -108,29 +101,7 @@ func (s *Server) wait(ctx context.Context) error {
 func (s *Server) stop() {
 	s.end()
 	<-s.ended
-	s.tidy()
-}
-
-func (s *Server) dismissLeftover(ctx context.Context) {
-	ctx, cancel := context.WithTimeout(ctx, stopPatience)
-	defer cancel()
-	if connection, err := Send(ctx, s, "host:kill"); err == nil {
-		_ = connection.Close()
-	}
-	s.removeSocket()
-}
-
-func (s *Server) removeSocket() {
-	if s.address.network == socketFile {
-		_ = os.Remove(s.address.path)
-	}
-}
-
-func (s *Server) tidy() {
-	s.removeSocket()
-	if s.address.folder != "" {
-		_ = os.Remove(s.address.folder)
-	}
+	s.address.tidy()
 }
 
 type Servers struct {
@@ -183,11 +154,19 @@ func (s *Servers) Hold(ctx context.Context) (*Server, func(), error) {
 	return held, sync.OnceFunc(func() { s.release(held) }), nil
 }
 
-func (s *Servers) EndUnused() {
+func (s *Servers) EndUnless(isNeeded func() bool) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	if s.running != nil && s.users == 0 {
+	if s.running != nil && s.users == 0 && !isNeeded() {
 		s.end()
+	}
+}
+
+func (s *Servers) DismissLeftover(ctx context.Context) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	if s.running == nil {
+		dismissLeftovers(ctx, s.folder, s.name)
 	}
 }
 

@@ -219,9 +219,6 @@ func TestDevicesAreParsed(t *testing.T) {
 	phone.List(
 		"100.64.0.7:5555        device product:seven model:Sample_7 device:seven transport_id:1",
 		"[fd7a::7]:5555         offline transport_id:2",
-		"emulator-5554          device model:Sample transport_id:3",
-	)
-	phone.ListCables(
 		"0123456789ABCDEF       unauthorized usb:1-1 transport_id:3",
 		"FEDCBA                 no permissions (missing udev rules? user is in the plugdev group); see [http://example.com] usb:1-2 transport_id:4",
 		"adb-SAMPLE-abc (2)._adb-tls-connect._tcp device product:six model:Sample_6 device:six transport_id:5",

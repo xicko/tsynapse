@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"image/jpeg"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -15,7 +14,6 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/node/adb/adbtest"
 	"github.com/xicko/tsynapse/server/internal/node/adb/look"
-	"github.com/xicko/tsynapse/server/internal/node/executabletest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -103,12 +101,8 @@ func TestALookWithoutAPictureSaysSo(t *testing.T) {
 
 func TestAPhoneCannotFillTheMemoryOfTheComputer(t *testing.T) {
 	t.Parallel()
-	talkative := filepath.Join(t.TempDir(), "adb")
-	if err := executabletest.WriteFile(talkative, []byte("#!/bin/sh\nhead -c 5000000 /dev/zero\n"), 0o700); err != nil {
-		t.Fatal(err)
-	}
-	executor := newExecutor(t, talkative)
-	if output, err := executor.capture(t.Context(), time.Minute, 1000, "shell"); !errors.Is(err, errTooMuch) || len(output) > 0 {
+	executor := newExecutor(t, adbtest.New(t).Path)
+	if output, err := executor.capture(t.Context(), time.Minute, 1000, "shell", "head -c 5000000 /dev/zero"); !errors.Is(err, errTooMuch) || len(output) > 0 {
 		t.Fatalf("%d bytes were taken, %v", len(output), err)
 	}
 }

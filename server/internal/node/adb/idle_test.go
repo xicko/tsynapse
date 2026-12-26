@@ -3,7 +3,8 @@
 package adb
 
 import (
-	"slices"
+	"context"
+	"sync"
 	"testing"
 	"time"
 
@@ -63,13 +64,12 @@ func TestAConnectionThatNobodyUsesIsClosed(t *testing.T) {
 func TestTheServerOfThePhonesEndsWithTheirLastConnection(t *testing.T) {
 	t.Parallel()
 	phone := adbtest.New(t)
-	phone.ListCables(phoneSerial+" device transport_id:4", "USB0123 device usb:1-1 transport_id:5")
 	phone.List(phoneSerial + " device transport_id:1")
 	executor := newExecutor(t, phone.Path)
 	if _, err := call[nodelink.ADBDevices](t.Context(), t, executor, nodelink.MethodADBDevices, struct{}{}); err != nil {
 		t.Fatal(err)
 	}
-	if executor.network.IsRunning() {
+	if executor.phones.IsRunning() {
 		t.Fatal("a look at the phones started a server")
 	}
 	connect := func() {
@@ -81,7 +81,7 @@ func TestTheServerOfThePhonesEndsWithTheirLastConnection(t *testing.T) {
 	connect()
 	executor.letTimePass(idleLimit - time.Minute)
 	executor.closeIdle(t.Context())
-	if !executor.network.IsRunning() {
+	if !executor.phones.IsRunning() {
 		t.Fatal("the server ended with a connection in use")
 	}
 	view, err := executor.LiveView(t.Context(), nodelink.TerminalOpen{Serial: phoneSerial})
@@ -90,20 +90,66 @@ func TestTheServerOfThePhonesEndsWithTheirLastConnection(t *testing.T) {
 	}
 	executor.letTimePass(2 * idleLimit)
 	executor.closeIdle(t.Context())
-	if !executor.network.IsRunning() {
+	if !executor.phones.IsRunning() {
 		t.Fatal("the server ended under a live view")
 	}
 	view.Ended()
 	executor.letTimePass(2 * idleLimit)
 	executor.closeIdle(t.Context())
-	if executor.network.IsRunning() {
+	if executor.phones.IsRunning() {
 		t.Fatal("the server stays without a connection")
 	}
 	connect()
-	if !executor.network.IsRunning() {
+	if !executor.phones.IsRunning() {
 		t.Fatal("the server did not come back")
 	}
-	if calls := phone.CallsThatSeeCables(); slices.ContainsFunc(calls, func(call string) bool { return call != "devices -l" }) {
-		t.Fatalf("connections of somebody else were touched: %q", calls)
+}
+
+func TestThePhonesKeepTheirServerWhileTheyConnect(t *testing.T) {
+	t.Parallel()
+	phone := adbtest.New(t)
+	phone.List(phoneSerial + " device")
+	executor := newExecutor(t, phone.Path)
+	ctx, stop := context.WithCancel(t.Context())
+	var looking sync.WaitGroup
+	defer looking.Wait()
+	defer stop()
+	looking.Go(func() {
+		for ctx.Err() == nil {
+			executor.closeIdle(ctx)
+		}
+	})
+	for range 20 {
+		if err := executor.ConnectTo(t.Context(), phoneSerial); err != nil {
+			t.Fatal(err)
+		}
+		if !executor.phones.IsRunning() {
+			t.Fatal("the server ended while a phone connected")
+		}
+		executor.letTimePass(2 * idleLimit)
+	}
+}
+
+func TestAPhoneThatIsJustLetGoConnectsAgain(t *testing.T) {
+	t.Parallel()
+	phone := adbtest.New(t)
+	phone.List(phoneSerial + " device")
+	executor := newExecutor(t, phone.Path)
+	if err := executor.ConnectTo(t.Context(), phoneSerial); err != nil {
+		t.Fatal(err)
+	}
+	executor.letTimePass(2 * idleLimit)
+	phone.ListAfterDisconnect()
+	phone.ListAfterConnect(phoneSerial + " device")
+	phone.AnswerConnect("connected to " + phoneSerial)
+	var closing sync.WaitGroup
+	closing.Go(func() { executor.closeIdle(t.Context()) })
+	waitUntil(t, "the phone is let go", func() bool { return disconnects(phone) == 1 })
+	if err := executor.ConnectTo(t.Context(), phoneSerial); err != nil {
+		t.Fatal(err)
+	}
+	closing.Wait()
+	if _, found, err := executor.find(t.Context(), phoneSerial); err != nil || !found {
+		t.Fatalf("the phone was let go after it connected again, %v", err)
 	}
 }

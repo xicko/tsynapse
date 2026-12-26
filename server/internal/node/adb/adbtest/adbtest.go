@@ -77,20 +77,9 @@ func (p *Phone) Version(version string) {
 	p.write("version", "Android Debug Bridge version 1.0.41\nVersion "+version+"\n")
 }
 
-func (p *Phone) ListCables(lines ...string) {
+func (p *Phone) CallsToTheUsualServer() []string {
 	p.t.Helper()
-	p.write("cables", header+strings.Join(lines, "\n")+"\n\n")
-}
-
-func (p *Phone) CallsThatSeeCables() []string {
-	p.t.Helper()
-	var calls []string
-	for _, call := range p.lines("sees-usb") {
-		if arguments, sees := strings.CutPrefix(call, "1 "); sees {
-			calls = append(calls, arguments)
-		}
-	}
-	return calls
+	return p.lines("usual-server")
 }
 
 func (p *Phone) List(lines ...string) {
@@ -101,6 +90,11 @@ func (p *Phone) List(lines ...string) {
 func (p *Phone) ListAfterConnect(lines ...string) {
 	p.t.Helper()
 	p.write("devices-after-connect", header+strings.Join(lines, "\n")+"\n\n")
+}
+
+func (p *Phone) ListAfterDisconnect(lines ...string) {
+	p.t.Helper()
+	p.write("devices-after-disconnect", header+strings.Join(lines, "\n")+"\n\n")
 }
 
 func (p *Phone) AnswerConnect(output string) {

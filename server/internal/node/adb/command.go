@@ -13,7 +13,7 @@ import (
 
 const pipeGrace = time.Second
 
-func (e *Executor) execute(ctx context.Context, overNetwork bool, timeout time.Duration, input string, arguments ...string) (nodelink.ADBResult, error) {
+func (e *Executor) execute(ctx context.Context, timeout time.Duration, input string, arguments ...string) (nodelink.ADBResult, error) {
 	limited, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
@@ -22,7 +22,7 @@ func (e *Executor) execute(ctx context.Context, overNetwork bool, timeout time.D
 		return nodelink.ADBResult{}, err
 	}
 	output := &cappedOutput{}
-	environment, release, err := e.environmentFor(limited, overNetwork)
+	environment, release, err := e.environmentFor(limited)
 	if err != nil {
 		return nodelink.ADBResult{}, err
 	}

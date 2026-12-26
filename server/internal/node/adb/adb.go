@@ -13,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/node/adb/ownserver"
+	"github.com/xicko/tsynapse/server/internal/node/adb/usual"
 	"github.com/xicko/tsynapse/server/internal/node/tools"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -30,7 +31,8 @@ type Executor struct {
 	commands    slots
 	controls    slots
 
-	network     *ownserver.Servers
+	phones      *ownserver.Servers
+	usual       *usual.Leaving
 	connections openConnections
 	helpers     helpers
 	live        []LiveViews
@@ -43,7 +45,8 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		commands: make(slots, commandLimit),
 		controls: make(slots, controlLimit),
 	}
-	executor.network = ownserver.NewLingering(settings.StateDir, "phones", executor.Program)
+	executor.phones = ownserver.NewLingering(settings.StateDir, "phones", executor.Program)
+	executor.usual = usual.NewLeaving(usual.Find(), settings.StateDir)
 	return executor
 }
 

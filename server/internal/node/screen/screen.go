@@ -39,7 +39,10 @@ func (s *Screens) Handlers(node.Caller) map[string]nodelink.Handler {
 	return map[string]nodelink.Handler{nodelink.MethodADBScreen: s.show}
 }
 
-func (s *Screens) Run(context.Context, node.Caller) error { return nil }
+func (s *Screens) Run(ctx context.Context, _ node.Caller) error {
+	s.servers.DismissLeftover(ctx)
+	return nil
+}
 
 func (s *Screens) Busy() string {
 	s.mutex.Lock()

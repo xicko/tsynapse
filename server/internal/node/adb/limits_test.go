@@ -55,6 +55,11 @@ func TestListingWaitsForItsTurn(t *testing.T) {
 	phone := adbtest.New(t)
 	phone.HoldLists()
 	executor := newExecutor(t, phone.Path)
+	_, release, err := executor.phones.Hold(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
 	list := func(ctx context.Context) error {
 		_, err := call[nodelink.ADBDevices](ctx, t, executor, nodelink.MethodADBDevices, struct{}{})
 		return err

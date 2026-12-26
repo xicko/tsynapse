@@ -61,7 +61,7 @@ func (e *Executor) Close() {
 	for _, views := range e.live {
 		views.Close()
 	}
-	e.network.End()
+	e.phones.End()
 }
 
 func (e *Executor) LiveView(ctx context.Context, request nodelink.TerminalOpen) (node.LiveView, error) {
@@ -71,6 +71,15 @@ func (e *Executor) LiveView(ctx context.Context, request nodelink.TerminalOpen) 
 	if err := checkCommand(request.Serial, request.Command); err != nil {
 		return node.LiveView{}, err
 	}
+	rest := e.connections.hold(request.Serial)
+	view, err := e.heldLiveView(ctx, request, rest)
+	if err != nil {
+		rest()
+	}
+	return view, err
+}
+
+func (e *Executor) heldLiveView(ctx context.Context, request nodelink.TerminalOpen, rest func()) (node.LiveView, error) {
 	device, found, err := e.find(ctx, request.Serial)
 	if err != nil {
 		return node.LiveView{}, err
@@ -82,11 +91,10 @@ func (e *Executor) LiveView(ctx context.Context, request nodelink.TerminalOpen) 
 	if err != nil {
 		return node.LiveView{}, err
 	}
-	environment, release, err := e.environmentFor(ctx, isAddress(request.Serial))
+	environment, release, err := e.environmentFor(ctx)
 	if err != nil {
 		return node.LiveView{}, err
 	}
-	rest := e.connections.hold(request.Serial)
 	return node.LiveView{
 		Path:        path,
 		Arguments:   slices.Concat([]string{path, "-s", request.Serial}, onScreen(request.Command)),
