@@ -41,10 +41,11 @@ type BaseProps = ComponentProps<typeof BaseButton>;
 
 export type ButtonProps = Omit<
   BaseProps,
-  'variant' | 'theme' | 'themeInverse' | 'chromeless' | 'aria-busy' | 'aria-disabled'
+  'variant' | 'theme' | 'themeInverse' | 'chromeless' | 'aria-busy' | 'aria-disabled' | 'children'
 > & {
   readonly look?: ButtonLook;
   readonly busy?: boolean;
+  readonly children?: ReactNode;
 };
 
 const dimmed = 0.45;
