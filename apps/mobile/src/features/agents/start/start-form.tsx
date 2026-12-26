@@ -27,6 +27,9 @@ import { useRecentSessions } from '../overview/overview-queries';
 import { wasRefused } from '../refused';
 import { SuggestionsBelow } from '../suggestions/suggestion-list';
 import { useSuggestions } from '../suggestions/use-suggestions';
+import { MicrophoneButton } from '../voice/microphone-button';
+import { offersVoice, useVoice } from '../voice/use-voice';
+import { WithVoice } from '../voice/voice-strip';
 
 import {
   choicesOf,
@@ -98,6 +101,7 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
   const sessions = useRecentSessions().data ?? [];
   const { text, setText, forgetIfStill, keyFor } = useDraft(draftName, prompt);
   const attachments = useAttachments(draftName, attached);
+  const voice = useVoice(draftName, prompt);
   const start = useStart((started) => {
     forgetIfStill(started.prompt);
     attachments.forgetSent(started.attachments ?? []);
@@ -234,19 +238,29 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
         >
           <YStack gap="$4">
             <YStack gap="$2">
-              <View onLayout={onLayout}>
-                <MultilineField
-                  label="What should it do?"
-                  value={text}
-                  onChangeText={setText}
-                  onSubmit={submit}
-                  takesKey={takesKey}
-                  error={tried ? (promptError ?? fieldErrors(start.error)['prompt']) : undefined}
-                  maxLength={promptLimit}
-                  minH={120}
-                  {...field}
-                />
-              </View>
+              <WithVoice voice={voice} below>
+                <View onLayout={onLayout}>
+                  <MultilineField
+                    label="What should it do?"
+                    value={text}
+                    onChangeText={setText}
+                    onSubmit={submit}
+                    takesKey={takesKey}
+                    error={tried ? (promptError ?? fieldErrors(start.error)['prompt']) : undefined}
+                    maxLength={promptLimit}
+                    minH={120}
+                    {...(offersVoice
+                      ? {
+                          pr: 44,
+                          corner: (
+                            <MicrophoneButton voice={voice} label="Speak what it should do" />
+                          ),
+                        }
+                      : {})}
+                    {...field}
+                  />
+                </View>
+              </WithVoice>
               <AttachedStrip
                 shown={attachments.shown}
                 onRemove={attachments.remove}

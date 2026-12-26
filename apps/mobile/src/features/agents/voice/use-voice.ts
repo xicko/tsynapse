@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 
+import { keepInitial } from '@/drafts/use-draft';
 import { useHub } from '@/hub/hub-session';
 
 import { cancel, finish, getEnglish, interrupt, speak, turnIntoText } from './dictation';
@@ -11,9 +12,15 @@ export const offersVoice = engine !== undefined;
 
 export type Voice = ReturnType<typeof useVoice>;
 
-const isShown = (recording: Recording | undefined) => recording && !recording.cancelled;
+const shown = (recording: Recording | undefined) =>
+  recording?.cancelled === false ? recording : undefined;
 
-export function useVoice(draftName: string) {
+export function useHasRecording(draftName: string): boolean {
+  const { hubUrl } = useHub();
+  return useRecordingStore(({ byDraft }) => shown(byDraft[`${hubUrl}/${draftName}`]) !== undefined);
+}
+
+export function useVoice(draftName: string, initial = '') {
   const { hubUrl } = useHub();
   const draft = `${hubUrl}/${draftName}`;
   const recording = useRecordingStore(({ byDraft }) => byDraft[draft]);
@@ -22,10 +29,13 @@ export function useVoice(draftName: string) {
   useFocusEffect(useCallback(() => () => void interrupt(draft, 'away'), [draft]));
   return {
     draft,
-    recording: isShown(recording) ? recording : undefined,
+    recording: shown(recording),
     doing,
     note,
-    speak: () => void speak(draft),
+    speak: () => {
+      keepInitial(draft, initial);
+      void speak(draft);
+    },
     finish: () => void finish(draft),
     cancel: () => void cancel(draft),
     turnIntoText: () => void turnIntoText(draft),

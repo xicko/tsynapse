@@ -174,13 +174,15 @@ function partOf(voice: Voice, hasRoomForWords: boolean): Shown | undefined {
   return { at: 'kept', part: <KeptPart voice={voice} recording={recording} /> };
 }
 
-function VoiceStrip({ voice }: { readonly voice: Voice }) {
+type VoiceStripProps = { readonly voice: Voice; readonly below: boolean };
+
+function VoiceStrip({ voice, below }: VoiceStripProps) {
   const hasRoomForWords = useLiveStore(({ byDraft }) => voice.draft in byDraft);
   const shown = partOf(voice, hasRoomForWords);
   return (
     <Reveal open={shown !== undefined} follows>
       {shown ? (
-        <View pb="$2">
+        <View {...(below ? { pt: '$2' } : { pb: '$2' })}>
           <Swap at={shown.at}>{shown.part}</Swap>
         </View>
       ) : null}
@@ -190,19 +192,24 @@ function VoiceStrip({ voice }: { readonly voice: Voice }) {
 
 type WithVoiceProps = {
   readonly voice: Voice;
-  readonly tallest: number;
+  readonly tallest?: number;
+  readonly below?: boolean;
   readonly children: ReactNode;
 };
 
-export function WithVoice({ voice, tallest, children }: WithVoiceProps) {
+export function WithVoice({ voice, tallest, below = false, children }: WithVoiceProps) {
   const { fontScale } = useWindowDimensions();
   if (!offersVoice) return children;
+  const strip = (
+    <GivingWay when="late">
+      <VoiceStrip voice={voice} below={below} />
+    </GivingWay>
+  );
   return (
-    <YStack maxH={tallest * Math.max(fontScale, 1)}>
-      <GivingWay when="late">
-        <VoiceStrip voice={voice} />
-      </GivingWay>
+    <YStack {...(tallest ? { maxH: tallest * Math.max(fontScale, 1) } : {})}>
+      {below ? null : strip}
       {children}
+      {below ? strip : null}
     </YStack>
   );
 }

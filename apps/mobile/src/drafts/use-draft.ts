@@ -17,6 +17,11 @@ export function keepKeyOfDraft(hubUrl: string, name: string, text: string, sentA
   useDraftStore.getState().keepKey(keyOf(hubUrl, name), text, sentAs);
 }
 
+export function keepInitial(key: string, initial: string): void {
+  const { texts, write } = useDraftStore.getState();
+  if (initial && texts[key] === undefined) write(key, initial);
+}
+
 type Draft = {
   readonly key: string;
   readonly text: string;

@@ -1,6 +1,6 @@
 import { FieldNote } from '@tsynapse/ui';
-import { useId, type ComponentProps } from 'react';
-import { Text, TextArea, YStack } from 'tamagui';
+import { useId, type ComponentProps, type ReactNode } from 'react';
+import { Text, TextArea, View, YStack } from 'tamagui';
 
 import { useGrowingField } from '@/components/use-growing-field';
 
@@ -17,6 +17,7 @@ type MultilineFieldProps = Omit<
   readonly error?: string | undefined;
   readonly onSubmit?: () => void;
   readonly takesKey?: (key: string) => boolean;
+  readonly corner?: ReactNode;
 };
 
 type KeyEvent = {
@@ -48,6 +49,7 @@ export function MultilineField({
   takesKey,
   value,
   tallest,
+  corner,
   ...input
 }: MultilineFieldProps) {
   const id = useId();
@@ -62,6 +64,23 @@ export function MultilineField({
     event.preventDefault();
     onSubmit?.();
   };
+  const area = (
+    <TextArea
+      height="auto"
+      shrink={1}
+      borderWidth={1}
+      borderColor={error ? '$danger' : '$borderColor'}
+      verticalAlign="top"
+      placeholderTextColor="$textMuted"
+      onKeyPress={onKeyPress}
+      {...input}
+      {...growing}
+      value={value}
+      aria-label={label}
+      aria-invalid={error !== undefined}
+      aria-describedby={error || hint ? id : undefined}
+    />
+  );
   return (
     <YStack gap="$2" shrink={1} minH={0}>
       {labelShown ? (
@@ -69,21 +88,14 @@ export function MultilineField({
           {label}
         </Text>
       ) : null}
-      <TextArea
-        height="auto"
-        shrink={1}
-        borderWidth={1}
-        borderColor={error ? '$danger' : '$borderColor'}
-        verticalAlign="top"
-        placeholderTextColor="$textMuted"
-        onKeyPress={onKeyPress}
-        {...input}
-        {...growing}
-        value={value}
-        aria-label={label}
-        aria-invalid={error !== undefined}
-        aria-describedby={error || hint ? id : undefined}
-      />
+      {corner ? (
+        <View shrink={1} minH={0}>
+          {area}
+          {corner}
+        </View>
+      ) : (
+        area
+      )}
       <FieldNote id={id} hint={hint} error={error} />
     </YStack>
   );

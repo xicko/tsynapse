@@ -4,6 +4,8 @@ import { Button, Reveal, SmoothHeight, Swap } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
 import { Text, View, XStack, YStack } from 'tamagui';
 
+import { givesWay } from '@/components/giving-way';
+import { useCaret } from '@/drafts/use-caret';
 import { useDraft } from '@/drafts/use-draft';
 import { failureMessage } from '@/hub/failure';
 import { isMissing } from '@/hub/is-missing';
@@ -24,6 +26,9 @@ import { SquareButton } from '../sessions/square-button';
 import { useStart } from '../start/start-queries';
 import { useComputers } from '../use-computers';
 import { useProviderAt } from '../use-providers';
+import { MicrophoneButton } from '../voice/microphone-button';
+import { offersVoice, useHasRecording, useVoice } from '../voice/use-voice';
+import { WithVoice } from '../voice/voice-strip';
 
 import { questionDraft, useAskBoxStore } from './ask-box-store';
 import { NobodyAnswers } from './nobody-answers';
@@ -112,6 +117,8 @@ function AskField({ onClose }: { readonly onClose: () => void }) {
   const first = known?.items[0];
   const offered = useProviderAt(first);
   const attachments = useAttachments(questionDraft);
+  const caret = useCaret(questionDraft);
+  const voice = useVoice(questionDraft);
   const start = useStart((asked) => {
     forgetIfStill(asked.prompt);
     attachments.forgetSent(asked.attachments ?? []);
@@ -156,28 +163,37 @@ function AskField({ onClose }: { readonly onClose: () => void }) {
         onRemove={attachments.remove}
         onTryAgain={attachments.tryAgain}
       />
-      <View>
-        <MultilineField
-          label="Your question"
-          labelShown={false}
-          placeholder="Ask anything, or give a small job"
-          autoFocus
-          value={text}
-          onChangeText={setText}
-          onSubmit={ask}
-          takesKey={(key) => {
-            if (key === 'Escape') onClose();
-            return key === 'Escape';
-          }}
-          maxLength={longestQuestion}
-          minH={44}
-          tallest={tallestField}
-          pl={44}
-        />
-        <View position="absolute" l={0} b={0}>
-          <AttachButton look="ghost" count={attachments.shown.length} onPicked={attachments.add} />
+      <WithVoice voice={voice} tallest={tallestField} below>
+        <View shrink={givesWay.early} minH={44}>
+          <MultilineField
+            label="Your question"
+            labelShown={false}
+            placeholder="Ask anything, or give a small job"
+            autoFocus
+            value={text}
+            onChangeText={setText}
+            onSubmit={ask}
+            takesKey={(key) => {
+              if (key === 'Escape') onClose();
+              return key === 'Escape';
+            }}
+            maxLength={longestQuestion}
+            minH={44}
+            tallest={tallestField}
+            pl={44}
+            {...(offersVoice ? { pr: 44 } : {})}
+            {...caret}
+          />
+          <View position="absolute" l={0} b={0}>
+            <AttachButton
+              look="ghost"
+              count={attachments.shown.length}
+              onPicked={attachments.add}
+            />
+          </View>
+          {offersVoice ? <MicrophoneButton voice={voice} label="Speak a question" /> : null}
         </View>
-      </View>
+      </WithVoice>
       <Reveal open={toKnow !== undefined} inGap="$2">
         <Text fontSize="$2" color="$warningText">
           {toKnow}
@@ -208,7 +224,10 @@ function AskField({ onClose }: { readonly onClose: () => void }) {
 function AskButton({ onPress }: { readonly onPress: () => void }) {
   const { text } = useDraft(questionDraft);
   const { isEmpty } = useAttachments(questionDraft);
-  const begun = text.trim() || (isEmpty ? '' : 'Pictures or files');
+  const hasRecording = useHasRecording(questionDraft);
+  const begun =
+    text.trim() ||
+    (hasRecording ? 'What you said is still here' : isEmpty ? '' : 'Pictures or files');
   return (
     <Button
       look="outline"
