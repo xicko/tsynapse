@@ -18,6 +18,8 @@ export function screenFor(message: OpenedMessage): Href | undefined {
       return { pathname: '/devices/[deviceId]', params: { deviceId } };
     case 'computers':
       return '/nodes';
+    case 'clipboard':
+      return '/copied';
     case 'files':
       if (isUuid(groupId)) return { pathname: '/storage', params: { open: `group-${groupId}` } };
       return openedIn('/storage', fileId);

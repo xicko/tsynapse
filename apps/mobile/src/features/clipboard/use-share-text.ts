@@ -3,18 +3,13 @@ import { confirm, showToast } from '@tsynapse/ui';
 import { showFailure } from '@/hub/show-failure';
 
 import { secretKindOf, useSendClip, type SecretKind } from './clip-queries';
+import { nameOfSecret } from './secret-names';
 
 const mostBytes = 100 * 1024;
 
-const names: Readonly<Record<SecretKind, string>> = {
-  code: 'a one-time code',
-  key: 'a key',
-  password: 'a password',
-};
-
 const askAbout = (kind: SecretKind) =>
   confirm({
-    title: `This looks like ${names[kind]}`,
+    title: `This looks like ${nameOfSecret(kind)}`,
     message:
       'It was not shared. You can send this one: it is hidden in the list, and the hub forgets it after 10 minutes.',
     confirmLabel: 'Send this one',

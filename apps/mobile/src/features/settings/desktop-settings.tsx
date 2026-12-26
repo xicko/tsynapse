@@ -1,6 +1,7 @@
 import type { DesktopShell, DesktopState } from '@/desktop/desktop-shell';
 import { useDesktopStore } from '@/desktop/desktop-store';
 import { findShell } from '@/desktop/shell';
+import { ClipboardProblem } from '@/features/clipboard/clipboard-problem';
 
 import { AgentFolders } from './agent-folders';
 import { ConnectedElsewhere } from './connected-elsewhere';
@@ -22,6 +23,9 @@ const agentNote =
 
 const receiveNote =
   'Your other devices can send files straight into a folder that you choose. A file never replaces another one. Changing the hub turns it off.';
+
+const clipboardNote =
+  'What you copy here goes to your other devices, and what you copy there comes here. It begins when "Share what I copy" is on under Copied. What a password manager marks, and what looks like a password or a code, stays here.';
 
 const stayAwakeNote =
   'Keeps this computer from falling asleep while an agent works, a terminal is in use or a file arrives. On battery it does so only above 20%. With a closed lid it sleeps anyway.';
@@ -93,6 +97,14 @@ function ShellSettings({ shell, state }: DesktopProps) {
         change={shell.setNotifications}
       >
         <NewsProblem status={state.newsStatus} />
+      </DesktopSwitch>
+      <DesktopSwitch
+        label="Share the clipboard of this computer"
+        note={clipboardNote}
+        value={state.clipboard}
+        change={shell.setClipboard}
+      >
+        <ClipboardProblem problem={state.clipboardProblem} />
       </DesktopSwitch>
       <DesktopSwitch
         label="Start at login"

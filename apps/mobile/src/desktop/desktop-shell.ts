@@ -28,6 +28,12 @@ export type DesktopUpdate =
   | { readonly step: 'downloading'; readonly release: string; readonly percent: number }
   | { readonly step: 'ready' | 'failed'; readonly release: string; readonly reason: string };
 
+export type KeptText = {
+  readonly id: string;
+  readonly kind: string;
+  readonly since: number;
+};
+
 export type DesktopState = {
   readonly hub: string | null;
   readonly hubDevice: string | null;
@@ -42,6 +48,9 @@ export type DesktopState = {
   readonly stayAwake: boolean;
   readonly tray: boolean;
   readonly notifications: boolean;
+  readonly clipboard: boolean;
+  readonly clipboardProblem: string | null;
+  readonly kept: KeptText | null;
   readonly nodeReport: NodeReport;
   readonly newsStatus: ProgramStatus;
   readonly startAtLogin: boolean;
@@ -77,6 +86,8 @@ export type DesktopShell = {
   readonly setStartAtLogin: (on: boolean) => Promise<void>;
   readonly setTray: (on: boolean) => Promise<void>;
   readonly setNotifications: (on: boolean) => Promise<void>;
+  readonly setClipboard: (on: boolean) => Promise<void>;
+  readonly sendKept: (id: string) => Promise<void>;
   readonly setUpdateByItself: (on: boolean) => Promise<void>;
   readonly checkForUpdate: () => Promise<void>;
   readonly installUpdate: () => Promise<void>;

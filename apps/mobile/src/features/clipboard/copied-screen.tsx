@@ -16,20 +16,21 @@ import { ClipComposer } from './clip-composer';
 import { useClips } from './clip-queries';
 import { ClipRow } from './clip-row';
 import { isKept } from './clip-text';
+import { KeptHere } from './kept-here';
 import { SearchRow } from './search-row';
 import { ShareSwitch } from './share-switch';
 
 const wholePage = { flex: 1 };
 
 const rules = [
-  'Send a text here or with "tsyn copy" in a terminal, and take it on any other device.',
+  'What you copy on a computer with the tsynapse app goes to all your devices by itself. From a phone or a browser you send it here, and in a terminal with "tsyn copy".',
   'The hub sees the text. It keeps it for a day in its memory, never on its disk and in no backup.',
   'A password, a key or a one-time code is held back until you send it yourself. A password that is made of ordinary words looks like any other text, so do not copy such a one while this is on.',
 ];
 
 const nothingYet = {
   title: 'Nothing here yet',
-  message: 'What you send from one device appears here on all of them, for a day.',
+  message: 'What you copy on a computer with the app, or send from any device, is here for a day.',
 };
 
 type PartProps = { readonly settings: Settings };
@@ -78,6 +79,7 @@ function Shared({ settings }: PartProps) {
     <>
       <PageColumn kind="list" pt={pageEdge} gap="$3">
         <ClipComposer />
+        <KeptHere now={now} />
         <Reveal open={typed !== '' || kept?.length !== 0} inGap="$3">
           <SearchRow typed={typed} onType={setTyped} />
         </Reveal>
