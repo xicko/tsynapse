@@ -1,4 +1,4 @@
-import { Button, motion, Reveal, RollingText, settle, StateRing } from '@tsynapse/ui';
+import { Button, motion, ProgressBar, Reveal, RollingText, settle, StateRing } from '@tsynapse/ui';
 import type { AgentTask, AgentTasks } from '@tsynapse/api';
 import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
 import { useState } from 'react';
@@ -51,21 +51,7 @@ function TaskRow({ task: { text, state }, rests }: TaskRowProps) {
 }
 
 function DoneLine({ tasks: { done, total } }: { readonly tasks: AgentTasks }) {
-  const isCalm = useReducedMotion();
-  const moves = {
-    transitionProperty: 'width',
-    transitionDuration: motion.standard,
-    transitionTimingFunction: curve,
-  } as const;
-  return (
-    <View height={2} bg="$borderColor">
-      <Animated.View
-        style={[{ width: `${(done * 100) / Math.max(total, 1)}%` }, isCalm ? undefined : moves]}
-      >
-        <View height={2} bg="$success" />
-      </Animated.View>
-    </View>
-  );
+  return <ProgressBar percent={(done * 100) / Math.max(total, 1)} tone="success" thin />;
 }
 
 type TaskBarProps = {

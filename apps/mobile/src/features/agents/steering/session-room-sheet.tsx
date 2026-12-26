@@ -4,6 +4,7 @@ import { BottomSheet, Button, Section } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 import { Text, YStack } from 'tamagui';
 
+import { Meter } from '@/components/meter';
 import { Failure } from '@/components/failure';
 import { SheetScroll } from '@/components/sheet-scroll';
 import { timeUntil } from '@/time/format-time';
@@ -14,7 +15,6 @@ import { useSendMessage, useSession } from '../sessions/session-queries';
 import { revealHidden } from '../text/plain-text';
 import { isOffered, useSessionProvider } from '../use-providers';
 
-import { Meter } from './meter';
 import { inThousands, percentOf } from './room';
 
 const sheetId = 'session-room-sheet';

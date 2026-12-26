@@ -1,6 +1,6 @@
 import type { AgentSession } from '@tsynapse/api';
 
-import { inThousands, isNearlyFull, percentOf } from './room';
+import { inThousands, percentOf } from './room';
 import { changesTo, goesBeyond, inShort } from './settings';
 
 const session: AgentSession = {
@@ -68,7 +68,6 @@ test('the room is a share of what fits', () => {
   expect(percentOf({ used: 81_000, size: 200_000 })).toBe(41);
   expect(percentOf({ used: 5, size: 0 })).toBe(0);
   expect(percentOf({ used: 300, size: 200 })).toBe(100);
-  expect([79, 80].map(isNearlyFull)).toEqual([false, true]);
   const counts = [950, 81_400, 999_499, 999_500, 1_250_000, 9_960_000, 14_200_000, 2_100_000_000];
   expect(counts.map(inThousands)).toEqual([
     '950',

@@ -1,8 +1,7 @@
-import { Card, confirm, Reveal } from '@tsynapse/ui';
+import { Card, confirm, ProgressBar, Reveal } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { FileRow } from '../file-row';
-import { ProgressBar } from '../progress-bar';
 import type { TransferEngine } from './engine';
 import { isSaved, isSent, type Transfer } from './transfer';
 import { PauseButton, RemedyButtons, RemoveButton } from './transfer-buttons';
@@ -40,7 +39,11 @@ type ProgressProps = {
 export function Progress({ name, percent, moving, pace }: ProgressProps) {
   return (
     <YStack gap="$2">
-      <ProgressBar label={`Progress of ${name}`} percent={percent} quiet={!moving} />
+      <ProgressBar
+        label={`Progress of ${name}`}
+        percent={percent}
+        tone={moving ? 'accent' : 'quiet'}
+      />
       <Reveal open={pace !== undefined} inGap="$2">
         <Text fontSize="$2" color="$textMuted">
           {pace}

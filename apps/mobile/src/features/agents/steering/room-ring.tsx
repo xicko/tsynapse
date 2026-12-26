@@ -1,7 +1,6 @@
+import { fullnessOf } from '@tsynapse/ui';
 import Svg, { Circle } from 'react-native-svg';
 import { useTheme } from 'tamagui';
-
-import { isNearlyFull } from './room';
 
 const size = 20;
 const line = 2.5;
@@ -10,9 +9,9 @@ const radius = (size - line) / 2;
 const around = 2 * Math.PI * radius;
 
 export function RoomRing({ percent }: { readonly percent: number }) {
-  const { borderStrong, textMuted, warningText } = useTheme();
+  const { borderStrong, dangerText, textMuted, warningText } = useTheme();
   const circle = { cx: middle, cy: middle, r: radius, strokeWidth: line, fill: 'none' } as const;
-  const color = isNearlyFull(percent) ? warningText : textMuted;
+  const color = { calm: textMuted, close: warningText, full: dangerText }[fullnessOf(percent)];
   return (
     <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
       <Circle {...circle} stroke={borderStrong.val} />

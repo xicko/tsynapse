@@ -1,3 +1,4 @@
+import { ProgressBar } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { reachable } from '@/components/reachable';
@@ -5,7 +6,6 @@ import { useProblem } from '@/queries/use-problem';
 
 import { formatBytes, percentOf } from './file-facts';
 import { useFileSpace } from './files-queries';
-import { ProgressBar } from './progress-bar';
 
 const pressed = {
   hoverStyle: { opacity: 0.85 },
@@ -36,7 +36,7 @@ export function FileSpace({ onPress }: FileSpaceProps) {
               : 'Reading the free space on the hub…'}
           </Text>
         </XStack>
-        <ProgressBar label="Used space on the hub" percent={0} quiet thin />
+        <ProgressBar label="Used space on the hub" percent={0} tone="quiet" thin />
       </YStack>
     );
   }
@@ -68,7 +68,7 @@ export function FileSpace({ onPress }: FileSpaceProps) {
           {used}
         </Text>
       </XStack>
-      <ProgressBar label="Used space on the hub" percent={percent} quiet thin />
+      <ProgressBar label="Used space on the hub" percent={percent} tone="used" thin />
     </YStack>
   );
 }

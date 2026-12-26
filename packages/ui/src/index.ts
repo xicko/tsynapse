@@ -14,6 +14,8 @@ export { IconButton } from './components/icon-button';
 export { HeaderButton } from './components/header-button';
 export { Group, GroupPart, Row, RowButton, SwitchRow } from './components/list';
 export { Name } from './components/name';
+export { fullnessOf } from './components/fullness';
+export { ProgressBar } from './components/progress-bar';
 export { Problem } from './components/problem';
 export { PageTabs, type PageTab } from './components/page-tabs';
 export { PlatformIcon } from './components/platform-icon';

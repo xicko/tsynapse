@@ -1,12 +1,11 @@
 import { X } from '@tamagui/lucide-icons';
-import { Button, FadeIn, motion, Problem, Reveal, settle } from '@tsynapse/ui';
+import { Button, FadeIn, motion, Problem, ProgressBar, Reveal, settle } from '@tsynapse/ui';
 import { useRef } from 'react';
 import { ScrollView, type ScrollViewInstance } from 'react-native';
 import Animated, { Easing, LinearTransition } from 'react-native-reanimated';
 import { View, XStack, YStack } from 'tamagui';
 
 import { reachable } from '@/components/reachable';
-import { ProgressBar } from '@/features/files/progress-bar';
 import { useHubAddress } from '@/hub/use-hub-address';
 
 import { attachmentAddress } from './attachment';

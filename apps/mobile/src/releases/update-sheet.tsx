@@ -1,9 +1,7 @@
-import { BottomSheet, Reveal, SheetButton, SheetButtons, Swap } from '@tsynapse/ui';
+import { BottomSheet, ProgressBar, Reveal, SheetButton, SheetButtons, Swap } from '@tsynapse/ui';
 import { useEffect, useState } from 'react';
 import { SheetManager, type SheetDefinition } from 'react-native-actions-sheet';
 import { Text, YStack } from 'tamagui';
-
-import { ProgressBar } from '@/features/files/progress-bar';
 
 import { useUpdateOffer, type OfferPhase, type UpdateOffer } from './update-offer';
 

@@ -1,13 +1,7 @@
 import type { AgentRoom } from '@tsynapse/api';
 
-const nearlyFull = 80;
-
 export function percentOf({ used, size }: AgentRoom): number {
   return size > 0 ? Math.min(100, Math.max(0, Math.round((used / size) * 100))) : 0;
-}
-
-export function isNearlyFull(percent: number): boolean {
-  return percent >= nearlyFull;
 }
 
 const steps = [

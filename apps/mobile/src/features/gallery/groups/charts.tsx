@@ -1,18 +1,18 @@
+import { ProgressBar } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
+import { Meter } from '@/components/meter';
 import { LimitBars } from '@/features/agents/accounts/limit-bars';
 import { DivisionBar } from '@/features/agents/load/division-bar';
-import { Meter } from '@/features/agents/steering/meter';
 import { RoomRing } from '@/features/agents/steering/room-ring';
 import { BatteryBar } from '@/features/devices/battery-bar';
 import { BatteryMark } from '@/features/devices/battery-mark';
-import { ProgressBar } from '@/features/files/progress-bar';
 
 import { ago, batteryWith, mockNow } from '../mock-parts';
 import { InLine, State, type ShownProps, type SpecimenGroup } from '../specimen';
 
 const hundred = 100;
-const levels = [0, 14, 55, hundred];
+const levels = [0, 14, 55, 86, hundred];
 
 const percentOf = (share: number) => Math.min(hundred, Math.round(share * hundred));
 
@@ -26,7 +26,19 @@ function Limits({ data }: ShownProps) {
 }
 
 function Meters({ data }: ShownProps) {
-  return <Meter name={data.line} percent={percentOf(data.share)} note={data.text.slice(0, 120)} />;
+  return (
+    <YStack gap="$4">
+      {[data.share, 0.86, 1].map((share) => (
+        <Meter
+          key={share}
+          name={data.line}
+          percent={percentOf(share)}
+          note={data.text.slice(0, 120)}
+          {...(share > data.share ? { warning: data.problem } : {})}
+        />
+      ))}
+    </YStack>
+  );
 }
 
 function Progress({ data }: ShownProps) {
@@ -34,12 +46,15 @@ function Progress({ data }: ShownProps) {
   return (
     <YStack gap="$3">
       <ProgressBar label={data.line} percent={percent} />
-      <State name="quiet">
-        <ProgressBar label={data.line} percent={percent} quiet />
+      <State name="quiet, success, thin">
+        <ProgressBar percent={percent} tone="quiet" />
+        <ProgressBar percent={percent} tone="success" />
+        <ProgressBar percent={percent} tone="success" thin />
       </State>
-      <State name="at its start and at its end">
-        <ProgressBar label="Start" percent={0} />
-        <ProgressBar label="End" percent={hundred} />
+      <State name="how much is used">
+        {levels.map((level) => (
+          <ProgressBar key={level} percent={level} tone="used" />
+        ))}
       </State>
     </YStack>
   );
@@ -100,11 +115,11 @@ function BatteryMarks() {
 export const charts: SpecimenGroup = {
   title: 'Bars and charts',
   specimens: [
+    { name: 'ProgressBar', Shown: Progress },
+    { name: 'Meter', Shown: Meters },
     { name: 'LimitBars', of: 'agents', Shown: Limits },
-    { name: 'Meter', of: 'agents', Shown: Meters },
     { name: 'DivisionBar', of: 'agents', Shown: Division },
     { name: 'RoomRing', of: 'agents', Shown: RoomRings },
-    { name: 'ProgressBar', of: 'files', Shown: Progress },
     { name: 'BatteryBar', of: 'devices', Shown: BatteryBars },
     { name: 'BatteryMark', of: 'devices', Shown: BatteryMarks },
   ],
