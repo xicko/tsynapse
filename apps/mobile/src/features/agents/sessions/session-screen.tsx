@@ -27,6 +27,7 @@ import { QueuedMessages } from '../queue/queued-messages';
 import { SuggestionArea } from '../suggestions/suggestion-area';
 import { SessionTasks } from '../tasks/session-tasks';
 import { revealHidden } from '../text/plain-text';
+import { QuoteInto } from '../text/quote/quote-into';
 import { useComputers } from '../use-computers';
 import { useStandstill } from '../use-standstill';
 import { WorktreeGone } from '../worktrees/worktree-details';
@@ -70,14 +71,14 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
             <ProjectLine session={session} />
             <SessionTasks tasks={session.tasks} rests={session.state !== 'working'} />
             <View grow={1} shrink={givesWay.early} flexBasis={usualTimeline} minH={0}>
-              <PagesOf sessionId={session.id}>
+              <QuoteInto draftName={sessionDraft(session.id)}>
                 <SessionTimeline
                   key={from ?? 'end'}
                   session={session}
                   standsStill={standstill !== undefined}
                   from={from}
                 />
-              </PagesOf>
+              </QuoteInto>
             </View>
             <BottomBar
               urgent={<WaitingCard approval={approval} />}

@@ -38,6 +38,7 @@ import { PublishSheet } from '@/features/agents/publish/publish-sheet';
 import { QueuedMessageSheet } from '@/features/agents/queue/queued-message-sheet';
 import { SessionRoomSheet } from '@/features/agents/steering/session-room-sheet';
 import { SessionSettingsSheet } from '@/features/agents/steering/session-settings-sheet';
+import { QuoteSheet } from '@/features/agents/text/quote/quote-sheet';
 import { BackupSheet } from '@/features/settings/backups/backup-sheet';
 import { ComputerPolicySheet } from '@/features/settings/computer-policy-sheet';
 import { HubAddressSheet } from '@/features/settings/hub-address-sheet';
@@ -86,6 +87,7 @@ export const sheets = {
   'project-name-sheet': ProjectNameSheet,
   'publish-sheet': PublishSheet,
   'queued-message-sheet': QueuedMessageSheet,
+  'quote-sheet': QuoteSheet,
   'remote-device-sheet': RemoteDeviceSheet,
   'session-name-sheet': SessionNameSheet,
   'session-room-sheet': SessionRoomSheet,
