@@ -29,6 +29,13 @@ async function open() {
   expect(await pages()).toBeOnTheScreen();
 }
 
+async function read(begin: number, end: number) {
+  const arrived = jest.fn<undefined, [string]>();
+  void reader().readPart(begin, end).then(arrived);
+  await waitFor(() => expect(arrived).toHaveBeenCalled());
+  return decodeBase64(arrived.mock.calls[0]?.[0] ?? '');
+}
+
 beforeEach(() => {
   resetFileSystem();
   files = new FakeFiles(hub);
@@ -38,9 +45,7 @@ beforeEach(() => {
 test('the reader gets only the parts of the PDF that it asks for', async () => {
   await open();
   expect(reader().sizeBytes).toBe(1_000);
-  let part = '';
-  await act(async () => void (part = await reader().readPart(200, 300)));
-  expect(decodeBase64(part)).toEqual(content.slice(200, 300));
+  expect(await read(200, 300)).toEqual(content.slice(200, 300));
   expect(files.ranges).toEqual(['bytes=200-299']);
   act(() => reader().onPage(2, 12));
   expect(screen.getByText('2 of 12')).toBeOnTheScreen();
@@ -52,9 +57,7 @@ test('a part that does not arrive is asked for again', async () => {
   await open();
   let failures = 1;
   files.beforeRead = () => (failures-- > 0 ? problem(503, { detail: 'later' }) : undefined);
-  let part = '';
-  await act(async () => void (part = await reader().readPart(0, 10)));
-  expect(decodeBase64(part)).toEqual(content.slice(0, 10));
+  expect(await read(0, 10)).toEqual(content.slice(0, 10));
 });
 
 test('a PDF that cannot be shown says why and can be tried again', async () => {
