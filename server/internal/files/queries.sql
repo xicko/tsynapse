@@ -74,16 +74,41 @@ LIMIT sqlc.arg('row_limit')::bigint;
 -- name: SetViewType :exec
 UPDATE files SET view_type = sqlc.arg('view_type')::text WHERE id = sqlc.arg('id');
 
--- name: GetThumbnail :one
-SELECT content FROM file_thumbnails WHERE file_id = sqlc.arg('file_id');
+-- name: GetPreview :one
+SELECT files.preview_id, files.preview_sha256, file_thumbnails.content AS thumbnail
+FROM files
+LEFT JOIN file_thumbnails ON file_thumbnails.file_id = files.id
+WHERE files.id = sqlc.arg('file_id');
 
--- name: SaveThumbnail :execrows
-WITH pictured AS (
-    UPDATE files SET has_thumbnail = true WHERE id = sqlc.arg('file_id') RETURNING id
-)
-INSERT INTO file_thumbnails (file_id, content, created_at)
-SELECT pictured.id, sqlc.arg('content'), sqlc.arg('now') FROM pictured
-ON CONFLICT (file_id) DO UPDATE SET content = excluded.content, created_at = excluded.created_at;
+-- name: LockPreview :one
+SELECT preview_id FROM files WHERE id = sqlc.arg('file_id') FOR UPDATE;
+
+-- name: SetPreview :exec
+UPDATE files
+SET has_thumbnail = true,
+    preview_id = sqlc.arg('preview_id')::uuid,
+    preview_bytes = sqlc.arg('preview_bytes')::bigint,
+    preview_sha256 = sqlc.arg('preview_sha256')::bytea
+WHERE id = sqlc.arg('file_id');
+
+-- name: ForgetPreview :execrows
+UPDATE files
+SET has_thumbnail = NULL,
+    preview_id = NULL,
+    preview_bytes = NULL,
+    preview_sha256 = NULL
+WHERE id = sqlc.arg('id') AND preview_id = sqlc.arg('preview_id')::uuid;
+
+-- name: FindPreviewIDs :many
+SELECT preview_id::uuid FROM files WHERE preview_id = ANY(sqlc.arg('ids')::uuid[]);
+
+-- name: ListThumbnails :many
+SELECT * FROM file_thumbnails ORDER BY file_id LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: DropThumbnail :execrows
+DELETE FROM file_thumbnails
+WHERE file_id = sqlc.arg('file_id')
+  AND created_at = coalesce(sqlc.narg('created_at')::timestamptz, created_at);
 
 -- name: HaveNoThumbnail :exec
 UPDATE files SET has_thumbnail = false WHERE id = sqlc.arg('id') AND has_thumbnail IS NULL;
@@ -138,8 +163,8 @@ LIMIT sqlc.arg('row_limit')::bigint;
 -- name: DeleteArrivals :execrows
 DELETE FROM file_arrivals WHERE arrived_at <= sqlc.arg('arrived_before')::timestamptz;
 
--- name: DiscardUpload :execrows
-DELETE FROM files WHERE id = $1 AND completed_at IS NULL;
+-- name: DiscardUpload :many
+DELETE FROM files WHERE id = $1 AND completed_at IS NULL RETURNING *;
 
 -- name: DeleteFiles :many
 DELETE FROM files
@@ -216,7 +241,7 @@ WHERE files.id = stopped.id
   AND stopped.total >= sqlc.arg('missing')::bigint
   AND files.completed_at IS NULL
   AND files.updated_at <= sqlc.arg('stopped_before')::timestamptz
-RETURNING files.id;
+RETURNING files.id, files.preview_id;
 
 -- name: ListFileIDs :many
 SELECT id FROM files WHERE id > sqlc.arg('after') ORDER BY id LIMIT sqlc.arg('row_limit')::bigint;
@@ -225,7 +250,7 @@ SELECT id FROM files WHERE id > sqlc.arg('after') ORDER BY id LIMIT sqlc.arg('ro
 SELECT id FROM files WHERE id = ANY(sqlc.arg('ids')::uuid[]);
 
 -- name: DeleteLostFile :many
-DELETE FROM files WHERE id = $1 RETURNING (completed_at IS NOT NULL)::boolean AS completed;
+DELETE FROM files WHERE id = $1 RETURNING *;
 
 -- name: HasFiles :one
 SELECT EXISTS (SELECT 1 FROM files);

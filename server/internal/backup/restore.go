@@ -76,6 +76,7 @@ type loader struct {
 	files     *stagedFiles
 	options   Options
 	summary   *Summary
+	previews  map[uuid.UUID]struct{}
 }
 
 func (l *loader) run(ctx context.Context, transaction pgx.Tx) error {
@@ -143,8 +144,14 @@ func (l *loader) accept(ctx context.Context, transaction pgx.Tx, name string, co
 		if err != nil {
 			return stray(name)
 		}
-		l.summary.Files++
-		return l.files.add(fileID, content)
+		stored, isPreview, err := l.nameOf(ctx, store.New(transaction), fileID)
+		if err != nil {
+			return err
+		}
+		if !isPreview {
+			l.summary.Files++
+		}
+		return l.files.add(stored, content)
 	}
 	if name == contentsName && l.described.isPacked() {
 		return l.takeBack(ctx, content)
@@ -175,6 +182,9 @@ func (l *loader) takeBack(ctx context.Context, list io.Reader) error {
 	}
 	for _, content := range contents {
 		found, err := l.files.takeBack(ctx, content)
+		if content.IsPreview && ctx.Err() == nil {
+			continue
+		}
 		if err != nil {
 			return err
 		}

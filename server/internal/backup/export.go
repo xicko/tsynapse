@@ -55,6 +55,14 @@ func (v *Vault) Export(ctx context.Context, name string, output io.Writer, witho
 		if !v.has(content) {
 			continue
 		}
+		if content.IsPreview {
+			if preview, isWhole := readPreview(v.folder, contentName(content.SHA256), content); isWhole {
+				if err := exported.addBytes(filesPart+content.ID.String(), preview); err != nil {
+					return summary, err
+				}
+			}
+			continue
+		}
 		if err := v.exportContent(ctx, exported, content); err != nil {
 			return summary, err
 		}
@@ -64,7 +72,7 @@ func (v *Vault) Export(ctx context.Context, name string, output io.Writer, witho
 }
 
 func (v *Vault) checkPresent(contents []Content, withoutMissing bool, summary *Summary) error {
-	for _, content := range contents {
+	for _, content := range withoutPreviews(contents) {
 		if !v.has(content) {
 			summary.Lost = append(summary.Lost, content.ID)
 		}

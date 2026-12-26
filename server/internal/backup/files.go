@@ -20,8 +20,8 @@ const (
 
 type stagedFiles struct {
 	folder     *os.Root
-	ids        []uuid.UUID
-	replacing  []uuid.UUID
+	names      []string
+	replacing  []string
 	unfinished []uuid.UUID
 }
 
@@ -41,20 +41,20 @@ func stageFiles(directory string) (*stagedFiles, error) {
 	return staged, nil
 }
 
-func stagedName(id uuid.UUID) string {
-	return stagingName + "/" + id.String()
+func stagedName(name string) string {
+	return stagingName + "/" + name
 }
 
-func (s *stagedFiles) add(id uuid.UUID, content io.Reader) error {
-	if err := writeFile(s.folder, stagedName(id), content); err != nil {
+func (s *stagedFiles) add(name string, content io.Reader) error {
+	if err := writeFile(s.folder, stagedName(name), content); err != nil {
 		return fmt.Errorf("restore a file: %w", err)
 	}
-	s.ids = append(s.ids, id)
+	s.names = append(s.names, name)
 	return nil
 }
 
 func (s *stagedFiles) takeBack(ctx context.Context, content Content) (bool, error) {
-	name, kept := content.ID.String(), keptContent(content.SHA256)
+	name, kept := content.storedName(), keptContent(content.SHA256)
 	present, presentErr := s.folder.Stat(name)
 	saved, savedErr := s.folder.Lstat(kept)
 	hasSaved := savedErr == nil && isContent(saved, content)
@@ -72,25 +72,27 @@ func (s *stagedFiles) takeBack(ctx context.Context, content Content) (bool, erro
 	if isSame, err := matches(ctx, s.folder, kept, content); !isSame || err != nil {
 		return false, err
 	}
-	s.replacing = append(s.replacing, content.ID)
-	if errors.Is(presentErr, fs.ErrNotExist) && s.folder.Link(kept, stagedName(content.ID)) == nil {
-		return true, nil
+	if !errors.Is(presentErr, fs.ErrNotExist) || s.folder.Link(kept, stagedName(name)) != nil {
+		if err := copyFile(ctx, s.folder, kept, stagedName(name)); err != nil {
+			return true, err
+		}
 	}
-	return true, copyFile(ctx, s.folder, kept, stagedName(content.ID))
+	s.replacing = append(s.replacing, name)
+	return true, nil
 }
 
 func (s *stagedFiles) publish(ctx context.Context) error {
-	for _, id := range s.ids {
-		present, err := s.isPresent(ctx, id)
+	for _, name := range s.names {
+		present, err := s.isPresent(ctx, name)
 		if err != nil {
 			return fmt.Errorf("compare a file with the backup: %w", err)
 		}
 		if !present {
-			s.replacing = append(s.replacing, id)
+			s.replacing = append(s.replacing, name)
 		}
 	}
-	for _, id := range s.replacing {
-		if err := s.folder.Rename(stagedName(id), id.String()); err != nil {
+	for _, name := range s.replacing {
+		if err := s.folder.Rename(stagedName(name), name); err != nil {
 			return fmt.Errorf("put a file in place: %w", err)
 		}
 	}
@@ -110,20 +112,20 @@ func (s *stagedFiles) separate(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return err
 	}
-	own := stagedName(id) + partSuffix
+	own := stagedName(id.String()) + partSuffix
 	if err := copyFile(ctx, s.folder, id.String(), own); err != nil {
 		return err
 	}
 	return s.folder.Rename(own, id.String())
 }
 
-func (s *stagedFiles) isPresent(ctx context.Context, id uuid.UUID) (bool, error) {
-	present, err := s.folder.Open(id.String())
+func (s *stagedFiles) isPresent(ctx context.Context, name string) (bool, error) {
+	present, err := s.folder.Open(name)
 	if err != nil {
 		return false, nil
 	}
 	defer func() { _ = present.Close() }()
-	saved, err := s.folder.Open(stagingName + "/" + id.String())
+	saved, err := s.folder.Open(stagedName(name))
 	if err != nil {
 		return false, err
 	}

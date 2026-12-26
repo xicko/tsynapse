@@ -62,7 +62,7 @@ func (q *Queries) ListAttachmentNames(ctx context.Context, ids []uuid.UUID) ([]s
 }
 
 const listAttachments = `-- name: ListAttachments :many
-SELECT id, size_bytes AS received_bytes, sha256, true::boolean AS completed FROM agent_attachments ORDER BY id
+SELECT id, size_bytes AS received_bytes, sha256, true::boolean AS completed, false::boolean AS is_preview FROM agent_attachments ORDER BY id
 `
 
 type ListAttachmentsRow struct {
@@ -70,6 +70,7 @@ type ListAttachmentsRow struct {
 	ReceivedBytes int64
 	Sha256        []byte
 	Completed     bool
+	IsPreview     bool
 }
 
 func (q *Queries) ListAttachments(ctx context.Context) ([]ListAttachmentsRow, error) {
@@ -86,6 +87,7 @@ func (q *Queries) ListAttachments(ctx context.Context) ([]ListAttachmentsRow, er
 			&i.ReceivedBytes,
 			&i.Sha256,
 			&i.Completed,
+			&i.IsPreview,
 		); err != nil {
 			return nil, err
 		}
@@ -137,7 +139,7 @@ func (q *Queries) ListColumns(ctx context.Context) ([]ListColumnsRow, error) {
 }
 
 const listContents = `-- name: ListContents :many
-SELECT id, received_bytes, sha256, (completed_at IS NOT NULL)::boolean AS completed FROM files ORDER BY id
+SELECT id, received_bytes, sha256, (completed_at IS NOT NULL)::boolean AS completed, false::boolean AS is_preview FROM files ORDER BY id
 `
 
 type ListContentsRow struct {
@@ -145,6 +147,7 @@ type ListContentsRow struct {
 	ReceivedBytes int64
 	Sha256        []byte
 	Completed     bool
+	IsPreview     bool
 }
 
 func (q *Queries) ListContents(ctx context.Context) ([]ListContentsRow, error) {
@@ -161,6 +164,7 @@ func (q *Queries) ListContents(ctx context.Context) ([]ListContentsRow, error) {
 			&i.ReceivedBytes,
 			&i.Sha256,
 			&i.Completed,
+			&i.IsPreview,
 		); err != nil {
 			return nil, err
 		}
@@ -189,6 +193,45 @@ func (q *Queries) ListNames(ctx context.Context, ids []uuid.UUID) ([]string, err
 			return nil, err
 		}
 		items = append(items, name)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPreviews = `-- name: ListPreviews :many
+SELECT preview_id::uuid AS id, preview_bytes::bigint AS received_bytes, preview_sha256 AS sha256, true::boolean AS completed, true::boolean AS is_preview
+FROM files WHERE preview_id IS NOT NULL ORDER BY preview_id
+`
+
+type ListPreviewsRow struct {
+	ID            uuid.UUID
+	ReceivedBytes int64
+	Sha256        []byte
+	Completed     bool
+	IsPreview     bool
+}
+
+func (q *Queries) ListPreviews(ctx context.Context) ([]ListPreviewsRow, error) {
+	rows, err := q.db.Query(ctx, listPreviews)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPreviewsRow{}
+	for rows.Next() {
+		var i ListPreviewsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.ReceivedBytes,
+			&i.Sha256,
+			&i.Completed,
+			&i.IsPreview,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

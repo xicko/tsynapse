@@ -2,7 +2,6 @@ package backup
 
 import (
 	"context"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -82,14 +81,17 @@ func (v *Vault) adoptAll(ctx context.Context, taken *snapshot, saved *Saved) ([]
 		if !row.Completed {
 			continue
 		}
-		content := Content{ID: row.ID, Size: row.ReceivedBytes, SHA256: hex.EncodeToString(row.Sha256)}
+		content := describe(row)
 		if v.has(content) {
 			kept = append(kept, content)
 			continue
 		}
 		adopted, err := v.adopt(ctx, taken.files, &content)
-		if err != nil {
+		if err != nil && (!content.IsPreview || ctx.Err() != nil || errors.As(err, new(*NoRoomError))) {
 			return nil, err
+		}
+		if content.IsPreview && (err != nil || !adopted) {
+			continue
 		}
 		if !adopted {
 			taken.summary.Lost = append(taken.summary.Lost, row.ID)
@@ -98,7 +100,7 @@ func (v *Vault) adoptAll(ctx context.Context, taken *snapshot, saved *Saved) ([]
 		kept = append(kept, content)
 		saved.Added = append(saved.Added, content.SHA256)
 	}
-	taken.summary.Files = len(kept)
+	taken.summary.Files = len(withoutPreviews(kept))
 	if len(saved.Added) == 0 {
 		return kept, nil
 	}
@@ -106,7 +108,7 @@ func (v *Vault) adoptAll(ctx context.Context, taken *snapshot, saved *Saved) ([]
 }
 
 func (v *Vault) adopt(ctx context.Context, files *os.Root, content *Content) (bool, error) {
-	name := content.ID.String()
+	name := content.storedName()
 	present, err := files.Stat(name)
 	if errors.Is(err, fs.ErrNotExist) || err == nil && !isContent(present, *content) {
 		return false, nil
@@ -135,7 +137,7 @@ func (v *Vault) adopt(ctx context.Context, files *os.Root, content *Content) (bo
 }
 
 func (v *Vault) adoptCopy(ctx context.Context, files *os.Root, content Content) error {
-	source, err := files.Open(content.ID.String())
+	source, err := files.Open(content.storedName())
 	if err != nil {
 		return fmt.Errorf("open a file: %w", err)
 	}
@@ -194,7 +196,7 @@ func (v *Vault) publish(ctx context.Context, part, name string) error {
 	if err != nil {
 		return fmt.Errorf("check the backup that was just written: %w", err)
 	}
-	if len(missing) > 0 {
+	if missing = withoutPreviews(missing); len(missing) > 0 {
 		return fmt.Errorf("%d files disappeared while the backup was written", len(missing))
 	}
 	if err := v.folder.Rename(part, name); err != nil {

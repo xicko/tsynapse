@@ -6,6 +6,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"strings"
 
 	"github.com/google/uuid"
 )
@@ -74,13 +75,13 @@ func rewind(file *os.File, offset int64) error {
 	return nil
 }
 
-func (d disk) remove(id uuid.UUID) error {
+func (d disk) remove(name string) error {
 	root, err := d.open()
 	if err != nil {
 		return err
 	}
 	defer root.Close()
-	return removeContent(root, id)
+	return removeStored(root, name)
 }
 
 func createContent(root *os.Root, id uuid.UUID) error {
@@ -92,23 +93,32 @@ func createContent(root *os.Root, id uuid.UUID) error {
 }
 
 func removeContent(root *os.Root, id uuid.UUID) error {
-	if err := root.Remove(id.String()); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	return removeStored(root, id.String())
+}
+
+func removeStored(root *os.Root, name string) error {
+	if err := root.Remove(name); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("remove the content: %w", err)
 	}
 	return nil
 }
 
-func storedIDs(root *os.Root) ([]uuid.UUID, error) {
+func storedIDs(root *os.Root) (contents, previews []uuid.UUID, err error) {
 	entries, err := fs.ReadDir(root.FS(), ".")
 	if err != nil {
-		return nil, fmt.Errorf("list the files directory: %w", err)
+		return nil, nil, fmt.Errorf("list the files directory: %w", err)
 	}
-	ids := make([]uuid.UUID, 0, len(entries))
 	for _, entry := range entries {
-		id, err := uuid.Parse(entry.Name())
-		if err == nil && id.String() == entry.Name() && entry.Type().IsRegular() {
-			ids = append(ids, id)
+		name, isPreview := strings.CutSuffix(entry.Name(), previewSuffix)
+		id, err := uuid.Parse(name)
+		if err != nil || id.String() != name || !entry.Type().IsRegular() {
+			continue
+		}
+		if isPreview {
+			previews = append(previews, id)
+		} else {
+			contents = append(contents, id)
 		}
 	}
-	return ids, nil
+	return contents, previews, nil
 }

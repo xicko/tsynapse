@@ -152,12 +152,11 @@ func (s *Service) discard(ctx context.Context, id uuid.UUID) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("discard the upload: %w", err)
 	}
-	if deleted == 0 {
-		return false, nil
+	for _, upload := range deleted {
+		s.leases.interrupt(id, errNoUpload)
+		s.removeStored(upload)
 	}
-	s.leases.interrupt(id, errNoUpload)
-	s.removeContent(id)
-	return true, nil
+	return len(deleted) > 0, nil
 }
 
 func (s *Service) announce(ctx context.Context, sender identity.Caller, file store.File) {

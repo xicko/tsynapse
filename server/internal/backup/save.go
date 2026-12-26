@@ -117,9 +117,11 @@ func (s *snapshot) saveEverything(ctx context.Context, output io.Writer) error {
 		if err != nil {
 			return err
 		}
-		if saved {
+		switch {
+		case content.IsPreview:
+		case saved:
 			s.summary.Files++
-		} else {
+		default:
 			s.summary.Lost = append(s.summary.Lost, content.ID)
 		}
 	}
@@ -241,6 +243,13 @@ func openFiles(directory, storeID string, needed bool) (*os.Root, error) {
 }
 
 func saveContent(ctx context.Context, folder *os.Root, archive *archiveWriter, content store.ListContentsRow) (bool, error) {
+	if content.IsPreview {
+		preview, isWhole := readPreview(folder, previewName(content.ID), describe(content))
+		if !isWhole {
+			return false, nil
+		}
+		return true, archive.addBytes(filesPart+content.ID.String(), preview)
+	}
 	file, err := folder.Open(content.ID.String())
 	if errors.Is(err, fs.ErrNotExist) {
 		return false, nil

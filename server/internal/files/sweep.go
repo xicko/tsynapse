@@ -36,7 +36,7 @@ func (s *Service) expire(ctx context.Context) error {
 	}
 	for _, file := range expired {
 		s.leases.interrupt(file.ID, errNoUpload)
-		s.removeContent(file.ID)
+		s.removeStored(file)
 		if file.CompletedAt != nil {
 			s.publishDeleted(file.ID)
 		}
@@ -96,7 +96,7 @@ func (s *Service) claim(ctx context.Context, root *os.Root) (bool, error) {
 	if err != nil || recognized {
 		return recognized, err
 	}
-	stored, err := storedIDs(root)
+	contents, previews, err := storedIDs(root)
 	if err != nil {
 		return false, err
 	}
@@ -104,7 +104,7 @@ func (s *Service) claim(ctx context.Context, root *os.Root) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	if known || len(stored) > 0 {
+	if known || len(contents)+len(previews) > 0 {
 		return false, nil
 	}
 	id := uuid.New()
@@ -118,22 +118,27 @@ func (s *Service) claim(ctx context.Context, root *os.Root) (bool, error) {
 }
 
 func (s *Service) removeOrphans(ctx context.Context, root *os.Root) error {
-	stored, err := storedIDs(root)
+	contents, previews, err := storedIDs(root)
 	if err != nil {
 		return err
 	}
-	for batch := range slices.Chunk(stored, sweepBatch) {
-		if err := s.removeOrphansIn(ctx, root, batch); err != nil {
+	for batch := range slices.Chunk(contents, sweepBatch) {
+		if err := s.removeOrphansIn(ctx, root, batch, s.knownContents, uuid.UUID.String); err != nil {
+			return err
+		}
+	}
+	for batch := range slices.Chunk(previews, sweepBatch) {
+		if err := s.removeOrphansIn(ctx, root, batch, s.queries.FindPreviewIDs, previewName); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (s *Service) removeOrphansIn(ctx context.Context, root *os.Root, batch []uuid.UUID) error {
+func (s *Service) removeOrphansIn(ctx context.Context, root *os.Root, batch []uuid.UUID, find func(context.Context, []uuid.UUID) ([]uuid.UUID, error), nameOf func(uuid.UUID) string) error {
 	s.admission.Lock()
 	defer s.admission.Unlock()
-	known, err := s.knownContents(ctx, batch)
+	known, err := find(ctx, batch)
 	if err != nil {
 		return err
 	}
@@ -141,7 +146,7 @@ func (s *Service) removeOrphansIn(ctx context.Context, root *os.Root, batch []uu
 		if slices.Contains(known, id) || s.receiving[id] {
 			continue
 		}
-		if err := removeContent(root, id); err != nil {
+		if err := removeStored(root, nameOf(id)); err != nil {
 			return err
 		}
 	}
@@ -179,9 +184,10 @@ func (s *Service) forgetIfLost(ctx context.Context, root *os.Root, id uuid.UUID)
 	if err != nil {
 		return fmt.Errorf("delete the row of a lost file: %w", err)
 	}
-	for _, completed := range deleted {
+	for _, file := range deleted {
 		s.dependencies.Logger.Warn("forgot a file whose content is gone", "file", id)
-		if completed {
+		s.removePreview(file.PreviewID)
+		if file.CompletedAt != nil {
 			s.publishDeleted(id)
 		}
 	}

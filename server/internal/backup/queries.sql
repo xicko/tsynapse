@@ -27,10 +27,14 @@ WHERE activity.datname = current_database()
     AND activity.backend_type = 'client backend';
 
 -- name: ListContents :many
-SELECT id, received_bytes, sha256, (completed_at IS NOT NULL)::boolean AS completed FROM files ORDER BY id;
+SELECT id, received_bytes, sha256, (completed_at IS NOT NULL)::boolean AS completed, false::boolean AS is_preview FROM files ORDER BY id;
 
 -- name: ListAttachments :many
-SELECT id, size_bytes AS received_bytes, sha256, true::boolean AS completed FROM agent_attachments ORDER BY id;
+SELECT id, size_bytes AS received_bytes, sha256, true::boolean AS completed, false::boolean AS is_preview FROM agent_attachments ORDER BY id;
+
+-- name: ListPreviews :many
+SELECT preview_id::uuid AS id, preview_bytes::bigint AS received_bytes, preview_sha256 AS sha256, true::boolean AS completed, true::boolean AS is_preview
+FROM files WHERE preview_id IS NOT NULL ORDER BY preview_id;
 
 -- name: ListUnfinished :many
 SELECT id FROM files WHERE completed_at IS NULL ORDER BY id;

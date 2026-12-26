@@ -8,12 +8,19 @@ import (
 	"io"
 
 	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/backup/store"
 )
 
 type Content struct {
-	ID     uuid.UUID `json:"id"`
-	Size   int64     `json:"size"`
-	SHA256 string    `json:"sha256"`
+	ID        uuid.UUID `json:"id"`
+	Size      int64     `json:"size"`
+	SHA256    string    `json:"sha256"`
+	IsPreview bool      `json:"preview,omitempty"`
+}
+
+func describe(row store.ListContentsRow) Content {
+	return Content{ID: row.ID, Size: row.ReceivedBytes, SHA256: hex.EncodeToString(row.Sha256), IsPreview: row.IsPreview}
 }
 
 func (a *archiveWriter) addContents(encoded []byte) error {

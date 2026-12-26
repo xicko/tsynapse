@@ -85,6 +85,8 @@ func (s *Service) Run(ctx context.Context) error {
 
 	s.attempt(ctx, "delete expired files", s.expire)
 	s.attempt(ctx, "match files with their rows", s.reconcile)
+	moving := time.NewTimer(movePace)
+	defer moving.Stop()
 	for {
 		select {
 		case <-ctx.Done():
@@ -93,6 +95,16 @@ func (s *Service) Run(ctx context.Context) error {
 			s.attempt(ctx, "delete expired files", s.expire)
 		case <-reconciliation.C:
 			s.attempt(ctx, "match files with their rows", s.reconcile)
+		case <-moving.C:
+			s.attempt(ctx, "move previews out of the database", func(ctx context.Context) error {
+				areLeft, err := s.movePreviews(ctx)
+				if err != nil {
+					moving.Reset(reconcileInterval)
+				} else if areLeft {
+					moving.Reset(movePace)
+				}
+				return err
+			})
 		}
 	}
 }
@@ -137,9 +149,14 @@ func (s *Service) remove(ctx context.Context, id uuid.UUID) error {
 }
 
 func (s *Service) removeContent(id uuid.UUID) {
-	if err := s.disk.remove(id); err != nil {
+	if err := s.disk.remove(id.String()); err != nil {
 		s.dependencies.Logger.Error("leave content for the next cleanup", "file", id, "error", err)
 	}
+}
+
+func (s *Service) removeStored(file store.File) {
+	s.removeContent(file.ID)
+	s.removePreview(file.PreviewID)
 }
 
 func (s *Service) publishDeleted(id uuid.UUID) {

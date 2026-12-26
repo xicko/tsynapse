@@ -27,10 +27,11 @@ How the hub is installed, updated and backed up, and how it looks after itself.
 `backup` writes and reads them, `backups` decides when, and `hub.sh` uses the same code through `tsyn`.
 
 - **What is in one:** `backup.json` with the version and the schema, each table as compressed `COPY` text, and a checksum of each part at the end. A complete file, as `tsyn backup` writes it, also has the content of every file and of every attachment of an agent session. The older format without compression still works.
-- **The vault** is `.backups` in `TSYN_FILES_DIR`. A backup there has no contents but a list of them with their SHA-256. `contents/<sha256>` is a hard link to the file of the hub, so it costs nothing until the hub deletes that file, and it is a copy where the disk knows no links. Content of an unfinished upload is left out, because its sender still has it.
+- **The vault** is `.backups` in `TSYN_FILES_DIR`. A backup there has no contents but a list of them with their SHA-256. `contents/<sha256>` is a hard link to the file of the hub, so it costs nothing until the hub deletes that file, and it is a copy where the disk knows no links. Content of an unfinished upload is left out, because its sender still has it. The [previews of files](files.md) are in the list too, marked with `preview`.
 - **A name without `.part` means complete.** A backup is written under another name, brought to the disk, read again and compared, and only then renamed. The same goes for each content. What a crash left behind is removed the next time. One lock file keeps the hub and `hub.sh` from working on the vault at once.
 - **When:** `backups` looks every 5 minutes, the first time 5 minutes after the start. A backup is due when the last good one is older than the last chosen hour, so a night that the hub was off is made up for. After a failure it tries again after 10 minutes, 30 minutes and then every 2 hours.
 - **Checks:** new contents are read again at once and all others once a week, a part each night. A damaged content is set aside, and the next backup saves it again if the hub still has it. A backup that is damaged no longer counts. Once a week the newest one is restored into the database `<name>_trial`, which is deleted again.
+- **A preview never stops anything.** One that is lost or damaged is left out of a backup, a copy, an export or a restore, and is not counted as a lost file.
 - **Room:** a backup leaves at least 512 MiB of the disk free. Uploads leave 1 GiB, so a disk that uploads filled still has room for one. If it does not fit, the oldest ones go, but never the last two good ones, and never the last one from before an update until it is 14 days old.
 - **An update** saves into the vault too, so the hub stands still only while the database is copied.
 
@@ -58,14 +59,14 @@ The hub has to fit on a small server for years, so nothing in the database grows
 
 | Kind | Kept | Takes |
 | --- | --- | --- |
-| Previews of files | with the file | about 16 KB each, and as much again in every kept backup |
+| Previews of files | with the file | about 16 KB each on the disk, once for the hub and all its backups. In the database about 200 bytes each, and as much in every kept backup |
 | Output of agents | 90 days | about 1.6 KB for an edit of 1 KB |
 | Notifications | 30 days | about 0.6 KB each |
 | Audit log | 180 days | |
 | Runs of schedules | the newest 200 entries of each schedule | |
 | Programs of a computer | the last list, until a year after its last answer | a few KB for each computer |
 
-With 300 notifications a day, 30 agents a month and 1,500 files, that is about 50 MB. Half of it is previews.
+With 300 notifications a day, 30 agents a month and 1,500 files, that is about 25 MB, and 24 MB of previews beside it. Measured with 1,500 previews of 17 KB: moving them out of the database made it 29 MB smaller, and each kept backup takes 0.7 MB instead of 28 MB.
 
 - **Runs that ended the same way are one entry.** The newest 50 runs of a schedule stay as they are. An older one joins the entry before it when both have the same end, the same message and the same reason to start. The entry has the number of runs and the time of the first and the last one, so a failure and the recovery after it stay visible one by one.
 - **The text of an edit is stored once.** An agent sends it with the tool, so that a request can show it, and again as the diff of the result. When the diff is stored, the hub keeps only the first line of the tool, which is the path (`agents/edit_text.go`). An edit that failed, or that has a file without a diff, keeps its text. This made an edit a third smaller and its part of a backup a quarter. Edits from before stay as they are until their 90 days are over.

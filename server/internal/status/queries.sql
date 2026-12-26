@@ -13,6 +13,6 @@ SELECT coalesce(sum(size), 0)::bigint AS size_bytes FROM pg_catalog.pg_ls_waldir
 
 -- name: MeasureContents :one
 SELECT (
-    (SELECT coalesce(sum(received_bytes), 0) FROM files)
+    (SELECT coalesce(sum(received_bytes + coalesce(preview_bytes, 0)), 0) FROM files)
     + (SELECT coalesce(sum(size_bytes), 0) FROM agent_attachments)
 )::bigint AS size_bytes;

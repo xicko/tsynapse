@@ -78,7 +78,7 @@ func (v *Vault) IsWhole(name string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	for _, content := range contents {
+	for _, content := range withoutPreviews(contents) {
 		if !v.has(content) {
 			return false, nil
 		}
@@ -158,7 +158,7 @@ func (v *Vault) copyContents(ctx context.Context, source Source, missing []Conte
 		if err != nil {
 			return err
 		}
-		if !isWhole {
+		if !isWhole && !content.IsPreview {
 			unusable = append(unusable, checksum)
 		}
 	}

@@ -105,8 +105,9 @@ func (s *Service) reclaim(ctx context.Context, root *os.Root, missing int64) err
 	if err != nil {
 		return fmt.Errorf("take back the space of unfinished uploads: %w", err)
 	}
-	for _, id := range reclaimed {
-		s.discardContent(root, id)
+	for _, upload := range reclaimed {
+		s.discardContent(root, upload.ID)
+		s.removePreview(upload.PreviewID)
 	}
 	return nil
 }

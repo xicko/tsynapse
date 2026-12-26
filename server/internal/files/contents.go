@@ -77,6 +77,12 @@ func (s *Service) admitContent(ctx context.Context, id uuid.UUID, size int64) (*
 	return root, nil
 }
 
+func (s *Service) expect(id uuid.UUID) {
+	s.admission.Lock()
+	defer s.admission.Unlock()
+	s.receiving[id] = true
+}
+
 func (s *Service) prepareContent(ctx context.Context, root *os.Root, id uuid.UUID, size int64) error {
 	claimed, err := s.claim(ctx, root)
 	if err != nil {

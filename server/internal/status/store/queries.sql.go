@@ -55,7 +55,7 @@ func (q *Queries) MeasureChangeLog(ctx context.Context) (int64, error) {
 
 const measureContents = `-- name: MeasureContents :one
 SELECT (
-    (SELECT coalesce(sum(received_bytes), 0) FROM files)
+    (SELECT coalesce(sum(received_bytes + coalesce(preview_bytes, 0)), 0) FROM files)
     + (SELECT coalesce(sum(size_bytes), 0) FROM agent_attachments)
 )::bigint AS size_bytes
 `

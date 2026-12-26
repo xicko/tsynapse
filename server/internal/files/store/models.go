@@ -33,6 +33,9 @@ type File struct {
 	HasThumbnail    *bool
 	GroupID         *uuid.UUID
 	Folder          string
+	PreviewID       *uuid.UUID
+	PreviewBytes    *int64
+	PreviewSha256   []byte
 }
 
 type FileArrival struct {
@@ -61,4 +64,10 @@ type FileGroup struct {
 	ArrivedAt     *time.Time
 	CreatedAt     time.Time
 	DeletedAt     *time.Time
+}
+
+type FileThumbnail struct {
+	FileID    uuid.UUID
+	Content   []byte
+	CreatedAt time.Time
 }
