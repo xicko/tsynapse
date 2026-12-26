@@ -1,4 +1,5 @@
 import {
+  AnnotationEditorType,
   AnnotationMode,
   getDocument,
   PDFDataRangeTransport,
@@ -52,7 +53,10 @@ export function createReader(container: HTMLDivElement, pages: HTMLDivElement, r
     eventBus,
     linkService,
     annotationMode: AnnotationMode.ENABLE,
+    annotationEditorMode: AnnotationEditorType.DISABLE,
+    enableSelectionRendering: false,
     maxCanvasPixels: mostPixels,
+    removePageBorders: true,
   });
   linkService.setViewer(viewer);
 

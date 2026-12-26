@@ -1,6 +1,6 @@
 'use dom';
 
-import 'pdfjs-dist/legacy/web/pdf_viewer.css';
+import './reader.css';
 
 import { useEffect, useEffectEvent, useRef } from 'react';
 
