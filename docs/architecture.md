@@ -75,7 +75,7 @@ The code of the server is in `server/internal`, one folder for each part. To fol
 | `agents`, `accounts`, `load` | sessions and projects of coding agents, the limits of their accounts, and what agents take from a computer |
 | `devicetools`, `testphones` | what an agent may see of the devices and do with them, and which phones it may use for tests |
 | `jobs`, `tags`, `actions` | schedules, NFC tags, and the list of what a tag can do. `jobs/cron` reads the times of a schedule |
-| `settings`, `audit`, `status`, `care` | the switches of the hub, who did what, how the hub is doing, and the problems that it finds by itself |
+| `settings`, `audit`, `status`, `care`, `security` | the switches of the hub, who did what, how the hub is doing, the problems that it finds by itself, and what happened to the devices that matters for their security |
 | `backups`, `programs`, `packages`, `licenses` | the backup of every night, `tsyn` and the apps for other devices, the programs on each computer, and the licenses of the libraries |
 
 **The node.** `node` holds the link and starts one part for each thing that the hub may use:

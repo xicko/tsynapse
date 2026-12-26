@@ -168,20 +168,6 @@ A new computer runs a script that it got from the hub over plain HTTP. What make
 - **A running node answers on loopback what it does,** for an installation that is about to start it again. The page needs a token from `node.bell`, which only that user can read, takes no request from a browser, and tells the names of the folders in which agents work, but no title and no text. It can also keep the node from beginning new work, only for as long as the one who asks stays connected. Whoever can read the file runs as that user and could end the node anyway.
 - `node.env` and `node.log` can only be read by that user. `tsyn node` refuses a settings file that others can read.
 
-## The command from GitHub
-
-`install.sh` of a release on GitHub finds the hub of the tailnet and hands the computer over to it, or makes a Linux computer the hub. It trusts less than its place on the internet:
-
-- **The script knows its version and the public keys of its maker.** Whoever builds the release fills them in. It fetches the files of this one release, and accepts their list only with a signature of one of these keys. The list also has to name that version, so an older release in the same place is refused.
-- **Nothing runs before it was checked:** first the signature of the list, then the SHA-256 of each file. A download that breaks off or a changed file ends the script, and what arrived is deleted.
-- **It does nothing before its last line has arrived.**
-- **The script itself comes over HTTPS from GitHub, and nothing else proves it.** Whoever can change it there can run programs on every computer that installs from then on. Installed computers keep the keys that they know and refuse a release with others.
-- **Only a hub of the own tailnet counts:** a device of the same login, or one with a tag. `--hub` chooses one of those and cannot name another address.
-- **It refuses root.** Each step that needs it is named with its reason and its whole line, and runs only after a yes at the terminal. There are three: connecting Tailscale, starting Docker, and letting the account use Docker.
-- **It updates the hub of this computer only** when that one was signed with a key that the script knows, and only to a release that was built later. The time is in the signed list of both. A newer hub, one whose time cannot be read, and one from a release of its owner's own are left alone.
-
-`pnpm release --publish` refuses while the repository is not public, for a commit that is not on `main` at GitHub, and without signatures. It asks for the visibility once more right before the upload.
-
 ## Updates of the nodes
 
 A node installs a new version of itself. **The hub must not get the power to run code of its choice that way**, because a computer may allow it less than a terminal.
@@ -640,6 +626,7 @@ Neither the texts nor the summary are in a log. The hub stores a summary only wh
   - `place`, `connection` and the helpers and `lastBeside` in `wakeHelp` are answered only to a login that owns the device. Another login of the tailnet and a tagged machine do not get them. A device with a tag has no owner, so every login that may call the hub gets them.
   - The log names a device but never its place or address, and events and push messages have nothing of it.
 - A message about a problem names the device and what to do, never the content of a note, file or notification. Who muted a kind of problem is in the audit log as `problems.mute`.
+- The list of [security events](architecture/operation.md#security-events) has a kind, the ids and names of the devices, a number and two times, for 180 days after the last one. It holds no command, text, file name, password or name of an account, and it is no reason to refuse anything: it only tells. Every login that may call the hub can read it and choose what is noted. Such a choice is in the audit log as `security.choose`, with the kind and the choice.
 - The log of the hub names the device and the app of each request, or the address of a caller that Tailscale does not know. It has no query and no body. `GET /hub/status` has the names of devices and no address or login.
 - **What is copied is shared only after the owner turned it on,** once for the whole hub. Then the hub sees each shared text and keeps it in its memory for a day, never in the database, a backup, a log, an event or a push message. The app says so at the switch. Only a pinned text is stored.
   - A clipboard belongs to one login. Another login sees nothing of it, and a tagged machine gets 403, because it belongs to nobody.

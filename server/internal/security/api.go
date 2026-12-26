@@ -1,0 +1,152 @@
+package security
+
+import (
+	"context"
+	"encoding/base64"
+	"encoding/binary"
+	"fmt"
+	"math"
+	"net/http"
+	"time"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/security/store"
+)
+
+const (
+	tag          = "security"
+	chooseAction = "security.choose"
+	timeLength   = 8
+)
+
+var farthest = time.Date(9999, time.January, 1, 0, 0, 0, 0, time.UTC)
+
+type SecurityEvent struct {
+	ID            string    `json:"id" format:"uuid"`
+	Kind          string    `json:"kind"`
+	DeviceID      string    `json:"deviceId" doc:"The device that it is about"`
+	DeviceName    string    `json:"deviceName" doc:"Its name at that time"`
+	OtherDeviceID string    `json:"otherDeviceId,omitempty" doc:"The device that had the name before"`
+	OtherName     string    `json:"otherName,omitempty" doc:"The name of that device at that time. Absent when it was no longer in the tailnet"`
+	Title         string    `json:"title" doc:"For a person to read"`
+	Detail        string    `json:"detail" doc:"What it means and what to do"`
+	Count         int64     `json:"count" doc:"How often it happened between the first and the last time"`
+	FirstAt       time.Time `json:"firstAt"`
+	LastAt        time.Time `json:"lastAt"`
+}
+
+type SecurityKind struct {
+	Kind   string `json:"kind"`
+	Label  string `json:"label" doc:"For a person to read"`
+	Choice string `json:"choice" enum:"off,list,message" doc:"Whether it is not noted at all, only listed, or also told with a push message"`
+}
+
+type SecurityKindList struct {
+	Items []SecurityKind `json:"items" nullable:"false"`
+}
+
+type UpdateSecurityKindInput struct {
+	Kind string `path:"kind" maxLength:"64"`
+	Body struct {
+		Choice string `json:"choice" enum:"off,list,message"`
+	}
+}
+
+func (s *Service) Register(api huma.API, _ chi.Router) {
+	huma.Register(api, core.Operation("list-security-events", http.MethodGet, "/security-events", tag, "List what happened to the devices that matters for their security, the last first", http.StatusOK), s.list)
+	huma.Register(api, core.Operation("list-security-kinds", http.MethodGet, "/security-kinds", tag, "List which kinds of security events there are and what was chosen for each", http.StatusOK), s.listKinds)
+	huma.Register(api, core.Operation("update-security-kind", http.MethodPatch, "/security-kinds/{kind}", tag, "Choose what becomes of a kind of security event", http.StatusOK), s.choose)
+}
+
+func (s *Service) list(ctx context.Context, input *core.PageInput) (*core.Output[core.Page[SecurityEvent]], error) {
+	beforeAt, beforeID, err := decodeCursor(input.Cursor)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.queries.ListEvents(ctx, store.ListEventsParams{BeforeAt: beforeAt, BeforeID: beforeID, RowLimit: int64(input.Limit) + 1})
+	if err != nil {
+		return nil, fmt.Errorf("list the security events: %w", err)
+	}
+	page := core.Page[SecurityEvent]{Items: make([]SecurityEvent, 0, len(rows))}
+	for index, row := range rows {
+		if index == input.Limit {
+			page.NextCursor = cursorAfter(rows[index-1])
+			break
+		}
+		page.Items = append(page.Items, toEvent(row))
+	}
+	return &core.Output[core.Page[SecurityEvent]]{Body: page}, nil
+}
+
+func toEvent(row store.SecurityEvent) SecurityEvent {
+	title, detail := say(row)
+	return SecurityEvent{
+		ID:            row.ID.String(),
+		Kind:          row.Kind,
+		DeviceID:      row.DeviceID,
+		DeviceName:    row.DeviceName,
+		OtherDeviceID: row.OtherDeviceID,
+		OtherName:     row.OtherName,
+		Title:         title,
+		Detail:        detail,
+		Count:         row.Count,
+		FirstAt:       row.FirstAt,
+		LastAt:        row.LastAt,
+	}
+}
+
+func cursorAfter(last store.SecurityEvent) string {
+	return base64.RawURLEncoding.EncodeToString(append(binary.BigEndian.AppendUint64(nil, uint64(last.LastAt.UnixMicro())), last.ID[:]...))
+}
+
+func decodeCursor(cursor string) (time.Time, uuid.UUID, error) {
+	if cursor == "" {
+		return farthest, uuid.Max, nil
+	}
+	invalidCursor := huma.Error400BadRequest("the cursor is not valid")
+	decoded, err := base64.RawURLEncoding.DecodeString(cursor)
+	if err != nil || len(decoded) != timeLength+len(uuid.UUID{}) {
+		return time.Time{}, uuid.Nil, invalidCursor
+	}
+	micros := binary.BigEndian.Uint64(decoded)
+	if micros > math.MaxInt64 {
+		return time.Time{}, uuid.Nil, invalidCursor
+	}
+	at := time.UnixMicro(int64(micros))
+	if at.After(farthest) {
+		return time.Time{}, uuid.Nil, invalidCursor
+	}
+	return at, uuid.UUID(decoded[timeLength:]), nil
+}
+
+func (s *Service) listKinds(ctx context.Context, _ *core.Empty) (*core.Output[SecurityKindList], error) {
+	choices, err := s.choices(ctx)
+	if err != nil {
+		return nil, err
+	}
+	listed := SecurityKindList{Items: make([]SecurityKind, 0, len(kinds))}
+	for _, known := range kinds {
+		listed.Items = append(listed.Items, SecurityKind{Kind: string(known.id), Label: known.label, Choice: choices[known.id]})
+	}
+	return &core.Output[SecurityKindList]{Body: listed}, nil
+}
+
+func (s *Service) choose(ctx context.Context, input *UpdateSecurityKindInput) (*core.Output[SecurityKind], error) {
+	known, isKnown := find(input.Kind)
+	if !isKnown {
+		return nil, huma.Error404NotFound("the hub does not note this kind of security event")
+	}
+	choice := input.Body.Choice
+	if err := s.queries.StoreChoice(ctx, store.StoreChoiceParams{Kind: input.Kind, Choice: choice, ChosenAt: s.dependencies.Now()}); err != nil {
+		return nil, fmt.Errorf("choose what becomes of a security event: %w", err)
+	}
+	if err := s.dependencies.Audit.Record(ctx, chooseAction, input.Kind+" "+choice, core.Succeeded); err != nil {
+		s.dependencies.Logger.Error("record what was chosen for security events", "error", err)
+	}
+	s.publish()
+	return &core.Output[SecurityKind]{Body: SecurityKind{Kind: input.Kind, Label: known.label, Choice: choice}}, nil
+}

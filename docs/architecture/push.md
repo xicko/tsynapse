@@ -27,7 +27,8 @@ A feature calls `core.Push.Send` and goes on. The message waits in memory, and `
   | what agents did by themselves          | `morning`               | 12 hours |
   | a health change                        | `job:<id>`              | 24 hours |
   | a reminder or a day count              | `job:<id>`              | 12 hours |
-  | a device that came, went or was added  | `device:<id>`, `devices` for several at once | 1 hour |
+  | a device that came or went             | `device:<id>`, `devices` for several at once | 1 hour |
+  | a security event                       | `security:<kind>:<device ids>`, `security` for several at once | 3 days |
   | a note                                 | `note:<id>`             | 24 hours |
   | new files of a device                  | `files:<device id>`     | 24 hours |
   | files that a device has not taken      | `expiring:<device id>`  | until they are deleted, a day |

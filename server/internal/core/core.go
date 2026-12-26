@@ -43,6 +43,7 @@ type Dependencies struct {
 	Push     Push
 	Settings Settings
 	Audit    Audit
+	Security Security
 	Backups  Backups
 	Contents Contents
 	Phones   Phones

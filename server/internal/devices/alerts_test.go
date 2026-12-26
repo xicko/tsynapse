@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"tailscale.com/ipn/ipnstate"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/devices/store"
 )
@@ -18,23 +20,22 @@ func TestPresence(t *testing.T) {
 		states []string
 		want   []string
 	}{
-		"first sync":                 {states: []string{up, up}},
-		"first sync offline":         {states: []string{down, down, down}},
-		"goes offline":               {states: []string{up, down, down, down}, want: []string{"2 " + offlineBody}},
-		"comes online":               {states: []string{down, up, up, up}, want: []string{"2 " + onlineBody}},
-		"flap down":                  {states: []string{up, down, up, up}},
-		"flap up":                    {states: []string{down, up, down, down}},
-		"flaps forever":              {states: []string{up, down, up, down, up, down}},
-		"down and up again":          {states: []string{up, down, down, up, up}, want: []string{"2 " + offlineBody, "4 " + onlineBody}},
-		"added":                      {states: []string{absent, up, up}, want: []string{"1 " + addedBody}},
-		"added offline":              {states: []string{absent, down, down, up, up}, want: []string{"1 " + addedBody, "4 " + onlineBody}},
-		"missing for one sync":       {states: []string{up, absent, up, up}},
-		"leaves and returns":         {states: []string{up, absent, absent, up, up}, want: []string{"3 " + addedBody}},
-		"leaves":                     {states: []string{up, absent, absent, absent}},
-		"offline around a gap":       {states: []string{up, down, absent, down}, want: []string{"3 " + offlineBody}},
-		"offline first after a gap":  {states: []string{up, absent, down, down}, want: []string{"3 " + offlineBody}},
-		"leaves twice for one sync":  {states: []string{up, absent, up, absent, up}},
-		"added again after a return": {states: []string{up, absent, absent, up, absent, absent, up}, want: []string{"3 " + addedBody, "6 " + addedBody}},
+		"first sync":                {states: []string{up, up}},
+		"first sync offline":        {states: []string{down, down, down}},
+		"goes offline":              {states: []string{up, down, down, down}, want: []string{"2 " + offlineBody}},
+		"comes online":              {states: []string{down, up, up, up}, want: []string{"2 " + onlineBody}},
+		"flap down":                 {states: []string{up, down, up, up}},
+		"flap up":                   {states: []string{down, up, down, down}},
+		"flaps forever":             {states: []string{up, down, up, down, up, down}},
+		"down and up again":         {states: []string{up, down, down, up, up}, want: []string{"2 " + offlineBody, "4 " + onlineBody}},
+		"added":                     {states: []string{absent, up, up}},
+		"added offline":             {states: []string{absent, down, down, up, up}, want: []string{"4 " + onlineBody}},
+		"missing for one sync":      {states: []string{up, absent, up, up}},
+		"leaves and returns":        {states: []string{up, absent, absent, up, up}},
+		"leaves":                    {states: []string{up, absent, absent, absent}},
+		"offline around a gap":      {states: []string{up, down, absent, down}, want: []string{"3 " + offlineBody}},
+		"offline first after a gap": {states: []string{up, absent, down, down}, want: []string{"3 " + offlineBody}},
+		"leaves twice for one sync": {states: []string{up, absent, up, absent, up}},
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -66,13 +67,13 @@ func TestAlertsAreSent(t *testing.T) {
 	bench.sync(offline(phone()), server())
 	bench.sync(phone(), server())
 	bench.sync(phone(), server())
-	bench.wantAlerts("server: Added to the tailnet", "phone: Now offline", "phone: Now online")
+	bench.wantAlerts("phone: Now offline", "phone: Now online")
 
-	got := bench.Push.Sent()[1]
+	got := bench.Push.Sent()[0]
 	if got.ExcludeDeviceID != phoneID || got.Data["deviceId"] != phoneID || got.Category != "devices" || !got.Urgent {
 		t.Fatalf("message = %+v", got)
 	}
-	if back := bench.Push.Sent()[2]; got.Key != "device:"+phoneID || back.Key != got.Key {
+	if back := bench.Push.Sent()[1]; got.Key != "device:"+phoneID || back.Key != got.Key {
 		t.Errorf("the keys %q and %q leave an old state beside the new one", got.Key, back.Key)
 	}
 	if left := got.ExpiresAt.Sub(bench.clock.read()); left <= 0 || left > alertUsefulFor {
@@ -92,11 +93,10 @@ func TestDevicesThatChangeTogetherGiveOneMessage(t *testing.T) {
 	}
 	bench.wantAlerts(
 		"3 devices: Now offline: phone, server, tablet",
-		"desk: Added to the tailnet",
 		"2 devices: Now online: phone, server",
 	)
 	sent := bench.Push.Sent()
-	if sent[0].Key != "devices" || sent[2].Key != "devices" || sent[0].ExcludeDeviceID != "" || !sent[0].Urgent {
+	if sent[0].Key != "devices" || sent[1].Key != "devices" || sent[0].ExcludeDeviceID != "" || !sent[0].Urgent {
 		t.Errorf("messages = %+v", sent)
 	}
 	mixed := alertMessage([]toldAlert{
@@ -173,18 +173,21 @@ func (brokenSettings) Current(context.Context) (core.SettingsValues, error) {
 
 func TestAFailedAlertDoesNotStopTheSync(t *testing.T) {
 	t.Parallel()
-	bench := newBench(t, phone())
+	tablet := func() *ipnstate.PeerStatus { return peerOf("n4", "tablet", "android", "100.64.0.4") }
+	bench := newBench(t, server(), tablet())
 	push := &brokenPush{}
 	bench.service.dependencies.Push = push
-	bench.sync(phone(), server(), peerOf("n4", "tablet", "android", "100.64.0.4"))
+	for range 2 {
+		bench.sync(offline(server()), offline(tablet()))
+	}
 	if push.calls != 1 {
 		t.Fatalf("tried %d messages, want 1 for both devices", push.calls)
 	}
 
 	bench.service.dependencies.Settings = brokenSettings{}
-	bench.sync(phone())
-	bench.sync(phone())
-	bench.sync(phone(), server())
+	for range 2 {
+		bench.sync(server(), tablet())
+	}
 	if push.calls != 1 {
 		t.Fatal("an alert was sent without knowing whether alerts are on")
 	}

@@ -39,6 +39,7 @@ type EventPayloads = {
   'backups.updated': undefined;
   'folders.updated': undefined;
   'problem.updated': undefined;
+  'security.updated': undefined;
   'terminals.updated': undefined;
   'clipboard.updated': undefined;
   'message.announced': undefined;
@@ -91,6 +92,7 @@ const eventTypes: Record<HubEventType, true> = {
   'backups.updated': true,
   'folders.updated': true,
   'problem.updated': true,
+  'security.updated': true,
   'terminals.updated': true,
   'clipboard.updated': true,
   'message.announced': true,

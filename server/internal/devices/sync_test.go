@@ -256,6 +256,7 @@ func TestFailedWriteIsNotPublishedAndIsTriedAgain(t *testing.T) {
 		t.Fatal("the sync reported success")
 	}
 	bench.wantEvents()
+	bench.wantUnusual()
 	if !bench.device(phoneID).Online {
 		t.Fatal("half of the sync was stored")
 	}
@@ -265,7 +266,7 @@ func TestFailedWriteIsNotPublishedAndIsTriedAgain(t *testing.T) {
 	}
 	bench.sync(offline(phone()), server())
 	bench.wantEvents(synced(), updated(phoneID))
-	bench.wantAlerts("server: Added to the tailnet")
+	bench.wantUnusual(core.SecurityEvent{Kind: core.NewDevice, DeviceID: serverID, DeviceName: "server"})
 }
 
 func TestRunSyncsAtStartAndKeepsGoing(t *testing.T) {

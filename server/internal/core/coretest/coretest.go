@@ -43,6 +43,7 @@ type Fixture struct {
 	Push         *Push
 	Settings     *Settings
 	Audit        *Audit
+	Security     *Security
 	Backups      *Backups
 	Phones       *Phones
 	Places       *Places
@@ -62,6 +63,7 @@ func New(database *pgxpool.Pool) *Fixture {
 		Push:     &Push{},
 		Settings: &Settings{Values: core.SettingsValues{AlertsEnabled: true, WakeEnabled: true, AgentAnswer: 8 * time.Hour, QuietWhileInUse: true, AgentHistory: 90 * 24 * time.Hour, AgentsGoOn: true}},
 		Audit:    &Audit{},
+		Security: &Security{},
 		Backups:  &Backups{},
 		Phones:   &Phones{},
 		Places:   &Places{},
@@ -80,6 +82,7 @@ func New(database *pgxpool.Pool) *Fixture {
 		Push:     fixture.Push,
 		Settings: fixture.Settings,
 		Audit:    fixture.Audit,
+		Security: fixture.Security,
 		Backups:  fixture.Backups,
 		Phones:   fixture.Phones,
 		Places:   fixture.Places,
@@ -438,6 +441,25 @@ func (a *Audit) Entries() []AuditEntry {
 	a.mutex.Lock()
 	defer a.mutex.Unlock()
 	return slices.Clone(a.entries)
+}
+
+type Security struct {
+	mutex sync.Mutex
+	noted []core.SecurityEvent
+}
+
+func (s *Security) Note(_ context.Context, happened ...core.SecurityEvent) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	s.noted = append(s.noted, happened...)
+}
+
+func (s *Security) TakeNoted() []core.SecurityEvent {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	taken := s.noted
+	s.noted = nil
+	return taken
 }
 
 type Backups struct {

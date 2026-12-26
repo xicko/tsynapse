@@ -89,6 +89,9 @@ WHERE devices.id = @id AND devices.removed_at IS NULL;
 -- name: ListSyncedDevices :many
 SELECT * FROM devices WHERE removed_at IS NULL;
 
+-- name: ListKnownNames :many
+SELECT id, name FROM devices ORDER BY synced_at;
+
 -- name: StoreDevice :exec
 INSERT INTO devices (id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, key_expired, joined_at, is_exit_node, offered_networks, first_synced_at, synced_at)
 VALUES (@id, @name, @hostname, @os, @owner_login, @addresses, @tags, @online, @last_seen_at, @key_expires_at, @key_expired, @joined_at, @is_exit_node, @offered_networks, @synced_at, @synced_at)

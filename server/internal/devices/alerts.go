@@ -28,7 +28,6 @@ type toldAlert struct {
 }
 
 const (
-	addedBody   = "Added to the tailnet"
 	onlineBody  = "Now online"
 	offlineBody = "Now offline"
 )
@@ -42,7 +41,6 @@ type sighting struct {
 }
 
 type presence struct {
-	started   bool
 	sightings map[string]sighting
 }
 
@@ -58,9 +56,6 @@ func (p *presence) next(observed []store.Device, power *powerChanges, now time.T
 		body := ""
 		switch {
 		case !known:
-			if p.started {
-				body = addedBody
-			}
 		case previous.latest != device.Online:
 			seen.settled = previous.settled
 		case device.Online && !previous.settled:
@@ -86,7 +81,6 @@ func (p *presence) next(observed []store.Device, power *powerChanges, now time.T
 		}
 	}
 	p.sightings = current
-	p.started = true
 	return alerts
 }
 
@@ -137,7 +131,7 @@ func alertMessage(told []toldAlert) core.Message {
 		}
 	}
 	var parts []string
-	for _, body := range []string{offlineBody, onlineBody, addedBody} {
+	for _, body := range []string{offlineBody, onlineBody} {
 		var names []string
 		for _, one := range told {
 			if one.body == body {

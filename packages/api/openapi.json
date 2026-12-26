@@ -7481,6 +7481,25 @@
         ],
         "type": "object"
       },
+      "PageSecurityEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SecurityEvent"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "description": "Absent on the last page",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "PageTag": {
         "additionalProperties": false,
         "properties": {
@@ -8528,6 +8547,109 @@
         ],
         "type": "object"
       },
+      "SecurityEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "description": "How often it happened between the first and the last time",
+            "format": "int64",
+            "type": "integer"
+          },
+          "detail": {
+            "description": "What it means and what to do",
+            "type": "string"
+          },
+          "deviceId": {
+            "description": "The device that it is about",
+            "type": "string"
+          },
+          "deviceName": {
+            "description": "Its name at that time",
+            "type": "string"
+          },
+          "firstAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "lastAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "otherDeviceId": {
+            "description": "The device that had the name before",
+            "type": "string"
+          },
+          "otherName": {
+            "description": "The name of that device at that time. Absent when it was no longer in the tailnet",
+            "type": "string"
+          },
+          "title": {
+            "description": "For a person to read",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "deviceId",
+          "deviceName",
+          "title",
+          "detail",
+          "count",
+          "firstAt",
+          "lastAt"
+        ],
+        "type": "object"
+      },
+      "SecurityKind": {
+        "additionalProperties": false,
+        "properties": {
+          "choice": {
+            "description": "Whether it is not noted at all, only listed, or also told with a push message",
+            "enum": [
+              "off",
+              "list",
+              "message"
+            ],
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "description": "For a person to read",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "choice"
+        ],
+        "type": "object"
+      },
+      "SecurityKindList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SecurityKind"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "SeeSessionInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -9550,6 +9672,23 @@
         },
         "required": [
           "muted"
+        ],
+        "type": "object"
+      },
+      "UpdateSecurityKindInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "choice": {
+            "enum": [
+              "off",
+              "list",
+              "message"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "choice"
         ],
         "type": "object"
       },
@@ -19302,6 +19441,147 @@
         "summary": "Stop to show a screen",
         "tags": [
           "screens"
+        ]
+      }
+    },
+    "/security-events": {
+      "get": {
+        "operationId": "list-security-events",
+        "parameters": [
+          {
+            "description": "How many items to return",
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 30,
+              "description": "How many items to return",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The nextCursor of the previous page",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "The nextCursor of the previous page",
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageSecurityEvent"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List what happened to the devices that matters for their security, the last first",
+        "tags": [
+          "security"
+        ]
+      }
+    },
+    "/security-kinds": {
+      "get": {
+        "operationId": "list-security-kinds",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityKindList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List which kinds of security events there are and what was chosen for each",
+        "tags": [
+          "security"
+        ]
+      }
+    },
+    "/security-kinds/{kind}": {
+      "patch": {
+        "operationId": "update-security-kind",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSecurityKindInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityKind"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Choose what becomes of a kind of security event",
+        "tags": [
+          "security"
         ]
       }
     },

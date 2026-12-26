@@ -48,6 +48,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/programs"
 	"github.com/xicko/tsynapse/server/internal/push"
 	"github.com/xicko/tsynapse/server/internal/screens"
+	"github.com/xicko/tsynapse/server/internal/security"
 	"github.com/xicko/tsynapse/server/internal/settings"
 	"github.com/xicko/tsynapse/server/internal/status"
 	"github.com/xicko/tsynapse/server/internal/tags"
@@ -100,6 +101,8 @@ func (h *Hub) buildModules() []core.Module {
 	dependencies.Settings = settingsService
 	pushService := push.New(dependencies)
 	dependencies.Push = pushService
+	securityService := security.New(dependencies)
+	dependencies.Security = securityService
 	devicesService := devices.New(dependencies)
 	dependencies.Devices = devicesService
 	dependencies.Places = devicesService
@@ -179,6 +182,7 @@ func (h *Hub) buildModules() []core.Module {
 		programsService,
 		backupsService,
 		h.care,
+		securityService,
 		licenses.Module{},
 		status.New(dependencies, status.Sources{Computers: nodesService, Notifications: notificationsService, Push: pushService, Backups: backupsService}),
 	}

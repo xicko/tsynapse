@@ -703,6 +703,35 @@ func (q *Queries) ListKnownDevices(ctx context.Context) ([]Device, error) {
 	return items, nil
 }
 
+const listKnownNames = `-- name: ListKnownNames :many
+SELECT id, name FROM devices ORDER BY synced_at
+`
+
+type ListKnownNamesRow struct {
+	ID   string
+	Name string
+}
+
+func (q *Queries) ListKnownNames(ctx context.Context) ([]ListKnownNamesRow, error) {
+	rows, err := q.db.Query(ctx, listKnownNames)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListKnownNamesRow{}
+	for rows.Next() {
+		var i ListKnownNamesRow
+		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listOpenWakes = `-- name: ListOpenWakes :many
 SELECT device_id, attempted_at, finished_at, came_online, sure FROM device_wakes WHERE finished_at IS NULL ORDER BY attempted_at
 `

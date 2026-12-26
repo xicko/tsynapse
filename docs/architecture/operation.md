@@ -12,7 +12,6 @@ How the hub is installed, updated and backed up, and how it looks after itself.
 - **The image of the hub** is made without `docker build`, because each build left about 1.6 GB in the build cache, which all projects on that computer share. `deploy/image.sh` starts the Postgres image, which the hub needs anyway, puts the programs, the web app and the certificates into one folder there and hands it to `docker import`. The settings of the image are in `deploy/image.conf`. After an update only the release that runs and the one before stay. Images that lost their name are found by the label `tsynapse=hub`, so nothing of another project is touched. When Docker cannot remove an old version, the update goes on and the next one tries again.
 - **Postgres** has no network. The hub reaches it through a socket in a volume that both share, with a password that the first install makes up.
 - **A new computer** gets the install script from the hub, `GET /api/v1/install.sh` or `install.ps1`. The script picks the program by system, processor and version of macOS, checks its SHA-256 and starts `tsyn install`.
-- **`install.sh`** in the root of the repository is the source of the command for a release on GitHub. `pnpm release --publish` fills in the version and the keys and puts it there with the programs, the apps, the archive of the hub and their signed list. `--dry-run` builds the same, publishes nothing and says which files there would be. They stay in `deploy/dist/github-<version>`, and `TSYNAPSE_DOWNLOADS` lets the script take them from another place, for a trial. It looks for a hub up to four times within some seconds before it says that there is none, because a tailnet that was just connected needs a moment, and a second hub would be a trap. What it checks is in [security.md](../security.md#the-command-from-github).
 - **`tsyn install`** copies the program, writes `node.env` and sets up a systemd user unit, a launchd agent or a scheduled task that runs `tsyn node --settings node.env`. Then it reads the log of the node until the node is linked or 30 seconds are over, 90 on Windows. The node always writes that line, whatever `TSYN_LOG_LEVEL` says. Doing it again updates the program and keeps the settings. When the hub is another device than before, the node loses `terminal`, `agent`, `notifications` and `files` until they are named again.
 - **An installation asks the node before it starts it again** (`install/at_work.go`). A running node has a page on loopback (`node/bell`), and `node.bell` in the settings folder names its address and a token. `POST /work` lists what a new start would end: agents that work, wait for an answer or have something in the background, terminals and commands that end with the node, phones that are shown live, files and copies on their way. `PUT /work` closes the door of the node when that list is empty, so nothing begins between the question and the new start. The door stays closed only while this request is open. When the installation fails or is stopped, the request ends and the node goes on.
   - The agent or the terminal in which the command was typed is named, but never waited for. The agent is known by `AGENT_SESSION_ID`, and a shell that ends with the node has `TSYN_TERMINAL_ENDS_WITH_NODE`.
@@ -64,6 +63,7 @@ The hub has to fit on a small server for years, so nothing in the database grows
 | Output of agents | 90 days | about 1.6 KB for an edit of 1 KB |
 | Notifications | 30 days | about 0.6 KB each |
 | Audit log | 180 days | |
+| Security events | 180 days after the last time | one row a day for what repeats |
 | Runs of schedules | the newest 200 entries of each schedule | |
 | Programs of a computer | the last list, until a year after its last answer | a few KB for each computer |
 
@@ -126,6 +126,22 @@ A feature hands `hub` a `core.Check` for each kind of problem, and `care` decide
 - **On a Mac** that seems low, macOS is asked how much it can free by itself.
 
 The hub keeps the last report of each computer in its row in `nodes`. When a computer goes off with a full disk, the problem stays for 3 days, because it may be the reason. `GET /nodes` has it as `disks`, and the page of a computer shows it under **Free room**, with the age when it is older than 2 hours. The disk of the computer that the hub runs on is there too, but only `disk` warns about it.
+
+## Security events
+
+What happened to the devices that matters for their security is a short list, `GET /security-events`. It is not a copy of a log. `core.Security` takes what a feature noticed, and `security` alone decides whether it is stored, joined or told.
+
+- **What happens again within 24 hours is one row:** the same kind, about the same device, with the same other device. The row has the number and the first and the last time, and the list is sorted by the last one. So something that happens every minute is one row a day and one message.
+- **Each kind has a choice,** `PATCH /security-kinds/{kind}`: `off` stores nothing, `list` only stores, `message` also tells. The switch for alerts about devices does not matter here. A hub whose owner had turned those off starts with `list` for new devices.
+- **Several at a time** make one message with their titles.
+- **It is told once.** `told_at` remembers it, so a message that could not be handed over is tried when it happens again.
+
+| Kind | Noted when | At first |
+| --- | --- | --- |
+| `new-device` | Tailscale names a device whose id the hub has never seen. A device that was away and comes back is not new. One that came while the hub was off is noted at its next start. The devices of the first sync of a hub are not | `message` |
+| `moved-name` | a device has a name in the tailnet that another device had last. It takes the place of `new-device`. Whoever uses the name, for example for `ssh`, reaches another computer | `message` |
+
+The device sync finds both (`devices/unusual.go`), by comparing ids and names with all devices that the hub has ever stored. A failure of the list never stops the sync.
 
 ## How the hub is doing
 

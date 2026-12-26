@@ -2758,6 +2758,57 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/security-events': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List what happened to the devices that matters for their security, the last first */
+    readonly get: operations['list-security-events'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/security-kinds': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List which kinds of security events there are and what was chosen for each */
+    readonly get: operations['list-security-kinds'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/security-kinds/{kind}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    /** Choose what becomes of a kind of security event */
+    readonly patch: operations['update-security-kind'];
+    readonly trace?: never;
+  };
   readonly '/settings': {
     readonly parameters: {
       readonly query?: never;
@@ -6135,6 +6186,11 @@ export interface components {
       /** @description Absent on the last page */
       readonly nextCursor?: string;
     };
+    readonly PageSecurityEvent: {
+      readonly items: readonly components['schemas']['SecurityEvent'][];
+      /** @description Absent on the last page */
+      readonly nextCursor?: string;
+    };
     readonly PageTag: {
       readonly items: readonly components['schemas']['Tag'][];
       /** @description Absent on the last page */
@@ -6509,6 +6565,45 @@ export interface components {
        * @description Pixels
        */
       readonly longestSide: number;
+    };
+    readonly SecurityEvent: {
+      /**
+       * Format: int64
+       * @description How often it happened between the first and the last time
+       */
+      readonly count: number;
+      /** @description What it means and what to do */
+      readonly detail: string;
+      /** @description The device that it is about */
+      readonly deviceId: string;
+      /** @description Its name at that time */
+      readonly deviceName: string;
+      /** Format: date-time */
+      readonly firstAt: string;
+      /** Format: uuid */
+      readonly id: string;
+      readonly kind: string;
+      /** Format: date-time */
+      readonly lastAt: string;
+      /** @description The device that had the name before */
+      readonly otherDeviceId?: string;
+      /** @description The name of that device at that time. Absent when it was no longer in the tailnet */
+      readonly otherName?: string;
+      /** @description For a person to read */
+      readonly title: string;
+    };
+    readonly SecurityKind: {
+      /**
+       * @description Whether it is not noted at all, only listed, or also told with a push message
+       * @enum {string}
+       */
+      readonly choice: 'off' | 'list' | 'message';
+      readonly kind: string;
+      /** @description For a person to read */
+      readonly label: string;
+    };
+    readonly SecurityKindList: {
+      readonly items: readonly components['schemas']['SecurityKind'][];
     };
     readonly SeeSessionInputBody: {
       /**
@@ -6893,6 +6988,10 @@ export interface components {
     };
     readonly UpdateProblemKindInputBody: {
       readonly muted: boolean;
+    };
+    readonly UpdateSecurityKindInputBody: {
+      /** @enum {string} */
+      readonly choice: 'off' | 'list' | 'message';
     };
     readonly UpdateSettingsInputBody: {
       /** Format: int32 */
@@ -7303,6 +7402,7 @@ export type PageNote = components['schemas']['PageNote'];
 export type PageNotification = components['schemas']['PageNotification'];
 export type PageNotificationRule = components['schemas']['PageNotificationRule'];
 export type PagePinnedClip = components['schemas']['PagePinnedClip'];
+export type PageSecurityEvent = components['schemas']['PageSecurityEvent'];
 export type PageTag = components['schemas']['PageTag'];
 export type PageWaitingFile = components['schemas']['PageWaitingFile'];
 export type PageWithdrawnMessage = components['schemas']['PageWithdrawnMessage'];
@@ -7342,6 +7442,9 @@ export type RunAdbInputBody = components['schemas']['RunADBInputBody'];
 export type RunDelivery = components['schemas']['RunDelivery'];
 export type Screen = components['schemas']['Screen'];
 export type ScreenQuality = components['schemas']['ScreenQuality'];
+export type SecurityEvent = components['schemas']['SecurityEvent'];
+export type SecurityKind = components['schemas']['SecurityKind'];
+export type SecurityKindList = components['schemas']['SecurityKindList'];
 export type SeeSessionInputBody = components['schemas']['SeeSessionInputBody'];
 export type SentMessage = components['schemas']['SentMessage'];
 export type SessionLoad = components['schemas']['SessionLoad'];
@@ -7379,6 +7482,7 @@ export type UpdateJobInputBody = components['schemas']['UpdateJobInputBody'];
 export type UpdatePlaceInputBody = components['schemas']['UpdatePlaceInputBody'];
 export type UpdatePresenceInputBody = components['schemas']['UpdatePresenceInputBody'];
 export type UpdateProblemKindInputBody = components['schemas']['UpdateProblemKindInputBody'];
+export type UpdateSecurityKindInputBody = components['schemas']['UpdateSecurityKindInputBody'];
 export type UpdateSettingsInputBody = components['schemas']['UpdateSettingsInputBody'];
 export type UpdateTagInputBody = components['schemas']['UpdateTagInputBody'];
 export type Upload = components['schemas']['Upload'];
@@ -13623,6 +13727,104 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-security-events': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description How many items to return */
+        readonly limit?: number;
+        /** @description The nextCursor of the previous page */
+        readonly cursor?: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['PageSecurityEvent'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-security-kinds': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['SecurityKindList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'update-security-kind': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly kind: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['UpdateSecurityKindInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['SecurityKind'];
+        };
       };
       /** @description Error */
       readonly default: {

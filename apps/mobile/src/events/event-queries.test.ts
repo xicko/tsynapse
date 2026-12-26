@@ -131,6 +131,7 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   'backups.updated': ['backups'],
   'folders.updated': ['folders'],
   'problem.updated': ['problems'],
+  'security.updated': [],
   'terminals.updated': ['terminals'],
   'clipboard.updated': ['clips'],
   'message.announced': [],

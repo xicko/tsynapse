@@ -1,0 +1,156 @@
+package security
+
+import (
+	"context"
+	"net/http"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/events"
+)
+
+func TestWhatHappensAgainWithinADayIsOneRow(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	began := bench.now
+	for range 3 {
+		bench.note(movedName("n5", "n3"))
+		bench.now = bench.now.Add(time.Hour)
+	}
+	bench.note(movedName("n3", "n5"))
+	items := bench.wantListed("server is another device now", "server is another device now")
+	if other := items[0]; other.Count != 1 || other.DeviceID != "n3" || other.OtherDeviceID != "n5" {
+		t.Errorf("the way back = %+v", other)
+	}
+	if joined := items[1]; joined.Count != 3 || !joined.FirstAt.Equal(began) || !joined.LastAt.Equal(began.Add(2*time.Hour)) {
+		t.Errorf("the joined row = %+v", joined)
+	}
+	bench.wantTold("server is another device now", "server is another device now")
+
+	bench.now = began.Add(joinedWithin)
+	bench.note(movedName("n5", "n3"))
+	if items := bench.page("").Items; len(items) != 3 || items[0].Count != 1 {
+		t.Errorf("a day later = %+v", items)
+	}
+	bench.wantTold("server is another device now")
+}
+
+func TestEachKindHasItsChoice(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	bench.choose(core.NewDevice, inList)
+	bench.choose(core.MovedName, off)
+	bench.note(newDevice("n4", "tablet"), movedName("n5", "n3"))
+	bench.wantListed("New device: tablet")
+	bench.wantTold()
+
+	bench.choose(core.MovedName, withMessage)
+	bench.note(movedName("n5", "n3"))
+	bench.wantTold("server is another device now")
+
+	response := bench.api.Get("/security-kinds")
+	coretest.WantStatus(t, response.Code, http.StatusOK)
+	got := coretest.Decode[SecurityKindList](t, response.Body.Bytes())
+	want := []SecurityKind{
+		{Kind: "new-device", Label: "A new device is in the tailnet", Choice: inList},
+		{Kind: "moved-name", Label: "A known name belongs to another device", Choice: withMessage},
+	}
+	if !slices.Equal(got.Items, want) {
+		t.Errorf("kinds = %+v, want %+v", got.Items, want)
+	}
+	coretest.WantStatus(t, bench.api.Patch("/security-kinds/weather", map[string]any{"choice": off}).Code, http.StatusNotFound)
+	coretest.WantStatus(t, bench.api.Patch("/security-kinds/new-device", map[string]any{"choice": "loud"}).Code, http.StatusUnprocessableEntity)
+
+	recorded := bench.Audit.Entries()
+	if len(recorded) != 3 || recorded[1] != (coretest.AuditEntry{Action: "security.choose", Target: "moved-name off", Outcome: core.Succeeded}) {
+		t.Errorf("audit log = %+v", recorded)
+	}
+	if last := bench.Events.Published(); len(last) == 0 || last[len(last)-1] != events.SecurityUpdated {
+		t.Errorf("events = %v", last)
+	}
+}
+
+func TestTheMessageNamesTheDeviceAndWhatToDo(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	bench.note(newDevice("n4", "tablet"))
+	only := bench.Push.Sent()[0]
+	if only.Title != "New device: tablet" || !strings.Contains(only.Body, "remove it") || !only.Urgent || !only.OnlyPushed {
+		t.Errorf("message = %+v", only)
+	}
+	if only.Category != "devices" || only.Data["deviceId"] != "n4" || only.ExcludeDeviceID != "n4" || only.Key != "security:new-device:n4" {
+		t.Errorf("message = %+v", only)
+	}
+	if left := only.ExpiresAt.Sub(bench.now); left != usefulFor {
+		t.Errorf("the message is useful for %v", left)
+	}
+
+	renamed := movedName("n6", "n3")
+	renamed.OtherName = "server-1"
+	bench.note(renamed, newDevice("n5", "desk"))
+	bench.note(movedName("n7", "n3"))
+	if key := bench.Push.Sent()[2].Key; key != "security:moved-name:n7:n3" {
+		t.Errorf("the key is %q", key)
+	}
+	several := bench.Push.Sent()[1]
+	if several.Title != "2 changes in the tailnet" || several.Body != "New device: desk\nserver is another device now" || several.ExcludeDeviceID != "" {
+		t.Errorf("message about several = %+v", several)
+	}
+	for _, item := range bench.page("").Items {
+		if item.DeviceID == "n6" && !strings.Contains(item.Detail, "is called server-1 now") {
+			t.Errorf("the detail does not name the device from before: %q", item.Detail)
+		}
+	}
+}
+
+func TestTheListGoesOnFromPageToPage(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	bench.note(newDevice("n1", "one"), newDevice("n2", "two"), newDevice("n3", "three"))
+	bench.now = bench.now.Add(time.Minute)
+	bench.note(newDevice("n1", "one"))
+
+	var got []string
+	query := "?limit=1"
+	for range 5 {
+		page := bench.page(query)
+		got = append(got, titlesOf(page.Items)...)
+		if page.NextCursor == "" {
+			break
+		}
+		query = "?limit=1&cursor=" + page.NextCursor
+	}
+	if want := []string{"New device: one", "New device: three", "New device: two"}; !slices.Equal(got, want) {
+		t.Errorf("listed %q, want %q", got, want)
+	}
+	for _, cursor := range []string{"nonsense", "__________________________________8"} {
+		coretest.WantStatus(t, bench.api.Get("/security-events?cursor="+cursor).Code, http.StatusBadRequest)
+	}
+}
+
+func TestARequestThatEndsDoesNotHideWhatItDid(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	ended, end := context.WithCancel(t.Context())
+	end()
+	bench.service.Note(ended, newDevice("n4", "tablet"))
+	bench.wantListed("New device: tablet")
+	bench.wantTold("New device: tablet")
+}
+
+func TestOldEventsGo(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	bench.note(newDevice("n1", "one"), newDevice("n2", "two"))
+	bench.now = bench.now.Add(time.Hour)
+	bench.note(newDevice("n2", "two"))
+	bench.now = bench.now.Add(retention)
+	if err := bench.service.expire(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	bench.wantListed("New device: two")
+}
