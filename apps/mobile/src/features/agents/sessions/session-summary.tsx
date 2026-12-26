@@ -8,7 +8,7 @@ import { Fact, Facts } from '@/components/facts';
 import { GivingWay } from '@/components/giving-way';
 import { PageColumn } from '@/components/page-column';
 import { useWaysToScreens } from '@/features/devices/remote-desktop';
-import { wayToScreen } from '@/features/devices/show-controls';
+import { wayToScreen } from '@/features/devices/way-to-screen';
 import { fullTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 

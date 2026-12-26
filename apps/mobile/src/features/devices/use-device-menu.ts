@@ -1,39 +1,23 @@
 import type { Device } from '@tsynapse/api';
-import {
-  Copy,
-  Info,
-  Pencil,
-  Power,
-  ScreenShare,
-  Send,
-  SlidersHorizontal,
-  Smartphone,
-} from '@tamagui/lucide-icons';
+import { Copy, Info, Pencil, Power, ScreenShare, Send, Smartphone } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
-import { router } from 'expo-router';
 import { SheetManager } from 'react-native-actions-sheet';
 
 import { copyText } from '@/components/copy-text';
 import { openUploadSheet } from '@/features/files/open-upload-sheet';
 import { useRecipients } from '@/features/files/use-recipients';
 import { openShell } from '@/features/remote/open-shell';
-import { hasDetails } from '@/navigation/layout-store';
-import { openOnTab } from '@/navigation/places';
 
 import { adbAddress, isAndroid, isComputer, mainAddress } from './device-facts';
 import { macAddressOf } from './mac-address';
+import { openDevice } from './open-device';
 import { possiblePower } from './power/power-menu';
 import { isRestarting } from './power/power-view';
 import { useChangePower, type ChangePower } from './power/use-power';
 import { useWaysToScreens, type WaysToScreens } from './remote-desktop';
-import { showControls, wayToScreen } from './show-controls';
 import { useWake } from './use-wake';
 import { whyNobodyWakes } from './wake-help';
-
-export function openDevice({ id }: Pick<Device, 'id'>): void {
-  if (hasDetails()) openOnTab({ pathname: '/devices', params: { show: id } });
-  else router.push({ pathname: '/devices/[deviceId]', params: { deviceId: id } });
-}
+import { wayToScreen } from './way-to-screen';
 
 function whyNotWaked(device: Device, waking: boolean): string | undefined {
   if (device.current || device.online) return 'It is on';
@@ -90,12 +74,6 @@ export function deviceMenu(
     ...items,
     { name: 'copy-name', label: 'Copy name', icon: Copy, run: copyName },
     { name: 'rename', label: 'Rename', icon: Pencil, run: rename },
-    {
-      name: 'more',
-      label: 'All controls',
-      icon: SlidersHorizontal,
-      run: () => showControls(device),
-    },
   ];
 }
 

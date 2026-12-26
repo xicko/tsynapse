@@ -86,7 +86,7 @@ test('devices of other people have a group of their own and are not counted', as
   expect(screen.getByRole('heading', { name: 'Other people' })).toBeOnTheScreen();
   expect(screen.getByText('1 online · 0 offline')).toBeOnTheScreen();
   expect(screen.getAllByText(/friend@example\.com$/)).toHaveLength(2);
-  expect(screen.getByRole('button', { name: 'Control their-desk' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'More for their-desk' })).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Open the screen of their-desk' })).toBeNull();
 });
 

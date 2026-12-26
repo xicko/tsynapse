@@ -2,7 +2,7 @@ import type { AgentProject } from '@tsynapse/api';
 import { Group, PlatformIcon, Row } from '@tsynapse/ui';
 import { View } from 'tamagui';
 
-import { openDevice } from '@/features/devices/use-device-menu';
+import { openDevice } from '@/features/devices/open-device';
 import { shortTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 

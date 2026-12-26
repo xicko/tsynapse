@@ -28,7 +28,6 @@ const always = {
   'Copy IP': 'possible',
   'Copy name': 'possible',
   Rename: 'possible',
-  'All controls': 'possible',
 };
 
 test('a phone with a port has a shell, but not while it is offline', () => {

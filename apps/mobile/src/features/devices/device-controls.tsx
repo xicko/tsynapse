@@ -2,7 +2,6 @@ import type { Device } from '@tsynapse/api';
 import {
   Bot,
   IdCard,
-  Info,
   Package,
   PawPrint,
   Pencil,
@@ -38,15 +37,9 @@ import { RingRows } from './ring-rows';
 import { WakeButton } from './wake-button';
 import { TileRow } from './waking/tile-row';
 
-type ControlsProps = {
-  readonly device: Device;
-  readonly leave?: () => Promise<unknown>;
-  readonly opensScreen?: boolean;
-};
+type ControlsProps = { readonly device: Device };
 
-const stay = () => Promise.resolve();
-
-function AndroidControls({ device, leave = stay }: ControlsProps) {
+function AndroidControls({ device }: ControlsProps) {
   const address = adbAddress(device);
   const { phones } = usePhonesOnCable(address === undefined);
   const isOnCable = phones?.has(device.id) ?? false;
@@ -62,16 +55,8 @@ function AndroidControls({ device, leave = stay }: ControlsProps) {
       />
       {address || isOnCable ? (
         <>
-          <Row
-            title="Phone control"
-            icon={Smartphone}
-            onPress={() => void leave().then(() => openShell(device.id))}
-          />
-          <Row
-            title="See the screen"
-            icon={ScreenShare}
-            onPress={() => void leave().then(() => openScreen(device.id))}
-          />
+          <Row title="Phone control" icon={Smartphone} onPress={() => openShell(device.id)} />
+          <Row title="See the screen" icon={ScreenShare} onPress={() => openScreen(device.id)} />
         </>
       ) : null}
     </>
@@ -87,31 +72,23 @@ function PowerWithoutProgram({ device }: ControlsProps) {
 
 type ComputerProps = ControlsProps & { readonly hasPower: boolean; readonly hasTsyn: boolean };
 
-function ComputerControls({
-  device,
-  leave = stay,
-  opensScreen = false,
-  hasPower,
-  hasTsyn,
-}: ComputerProps) {
+function ComputerControls({ device, hasPower, hasTsyn }: ComputerProps) {
   const macAddress = macAddressOf(device);
   const isSomewhereElse = !device.current && !device.hostsHub;
   return (
     <>
       {isSomewhereElse && !hasPower ? <PowerWithoutProgram device={device} /> : null}
       <TileRow device={device} />
-      <RemoteDesktopRow device={device} leave={leave} startsNow={opensScreen} />
+      <RemoteDesktopRow device={device} />
       {hasTsyn ? (
         <Row
           title="Installed programs"
           icon={Package}
           onPress={() =>
-            void leave().then(() =>
-              router.push({
-                pathname: '/devices/programs/[deviceId]',
-                params: { deviceId: device.id },
-              }),
-            )
+            router.push({
+              pathname: '/devices/programs/[deviceId]',
+              params: { deviceId: device.id },
+            })
           }
         />
       ) : null}
@@ -136,7 +113,7 @@ function ComputerControls({
   );
 }
 
-export function DeviceControls({ device, leave, opensScreen }: ControlsProps) {
+export function DeviceControls({ device }: ControlsProps) {
   const address = mainAddress(device);
   const node = useNodes().data?.find(({ id }) => id === device.id);
   const hasPower =
@@ -145,20 +122,6 @@ export function DeviceControls({ device, leave, opensScreen }: ControlsProps) {
     <YStack gap="$3">
       {hasPower ? <PowerSection device={device} node={node} /> : null}
       <Group>
-        {leave ? (
-          <Row
-            title="Details"
-            icon={Info}
-            onPress={() =>
-              void leave().then(() =>
-                router.push({
-                  pathname: '/devices/[deviceId]',
-                  params: { deviceId: device.id },
-                }),
-              )
-            }
-          />
-        ) : null}
         {address ? <CopyRow label="Copy IP" text={address} /> : null}
         <Row
           title="Rename"
@@ -175,15 +138,9 @@ export function DeviceControls({ device, leave, opensScreen }: ControlsProps) {
             onPress={() => openCharacters(device.id)}
           />
         ) : null}
-        {isAndroid(device) ? <AndroidControls device={device} leave={leave} /> : null}
+        {isAndroid(device) ? <AndroidControls device={device} /> : null}
         {isComputer(device) ? (
-          <ComputerControls
-            device={device}
-            leave={leave}
-            opensScreen={opensScreen}
-            hasPower={hasPower}
-            hasTsyn={node !== undefined}
-          />
+          <ComputerControls device={device} hasPower={hasPower} hasTsyn={node !== undefined} />
         ) : null}
         {device.config.agentUse && !device.belongsToOther ? (
           <Row

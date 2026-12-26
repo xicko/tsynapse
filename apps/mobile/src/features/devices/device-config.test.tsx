@@ -6,6 +6,7 @@ import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
 import { openApp } from '@/testing/open-app';
 import { closeSheet } from '@/testing/open-shell-tab';
+import { resizeWindow, restoreWindow } from '@/testing/resize-window';
 
 import { originOfMacAddress } from './mac-address';
 
@@ -31,13 +32,16 @@ beforeEach(() => {
   hub.answer('patch', '/devices/{deviceId}/config', store);
 });
 
+afterEach(restoreWindow);
+
 async function openControls() {
+  resizeWindow(1280);
   await openApp(hub, '/devices');
-  fireEvent(await screen.findByRole('button', { name: /^phone, / }), 'longPress');
+  fireEvent.press(await screen.findByRole('button', { name: /^phone, / }));
   await screen.findByRole('switch', { name: 'Battery sync' });
 }
 
-test('a change shows at once in the sheet and in the list, and sends only that field', async () => {
+test('a change shows at once on the page and in the list, and sends only that field', async () => {
   const saving = createGate();
   hub.answer('patch', '/devices/{deviceId}/config', async (request) => {
     await saving.pass();
@@ -173,7 +177,7 @@ test('a hub that stops answering gets the change when it is back', async () => {
   expect(batterySync()).not.toBeChecked();
 });
 
-test('a change made elsewhere reaches the open sheet', async () => {
+test('a change made elsewhere reaches the open page', async () => {
   await openControls();
   await hub.connect();
   phone = { ...phone, config: { ...phone.config, alertsEnabled: false } };
@@ -240,10 +244,9 @@ describe('the ADB port', () => {
     save();
     await waitFor(() => expect(saving.wasReached()).toBe(true));
     await closeSheet('adb-port-sheet');
-    await closeSheet('device-control-sheet');
 
     hub.answer('get', '/devices/{deviceId}', () => tablet);
-    fireEvent(screen.getByRole('button', { name: /^tablet, / }), 'longPress');
+    fireEvent.press(screen.getByRole('button', { name: /^tablet, / }));
     fireEvent.press(await screen.findByRole('button', { name: 'Set ADB port' }));
     fireEvent.changeText(await screen.findByLabelText('ADB port'), '41');
     saving.open();

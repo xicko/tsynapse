@@ -12,8 +12,8 @@ import { mainAddress, ownerOf, summaryOf, systemOf } from './device-facts';
 import { keyWarning } from './device-key';
 import { DeviceMark } from './device-mark';
 import { powerStateOf } from './power/power-view';
-import { showControls } from './show-controls';
-import { openDevice, useDeviceMenu } from './use-device-menu';
+import { openDevice } from './open-device';
+import { useDeviceMenu } from './use-device-menu';
 
 type DeviceRowProps = {
   readonly device: Device;
@@ -47,6 +47,7 @@ export function DeviceRow(props: DeviceRowProps) {
   const { displayName, battery } = device;
   const warning = keyWarning(device, now);
   const workingAgents = useWorkingAgents(device);
+  const menu = useDeviceMenu(device);
   return (
     <XStack {...takesDropsFor(device.id)} items="center" bg={shown ? '$accentSurface' : '$surface'}>
       <View flex={1} minW={0}>
@@ -64,13 +65,12 @@ export function DeviceRow(props: DeviceRowProps) {
               <StatusDot tone={device.online ? 'success' : 'neutral'} />
             </XStack>
           }
-          actions={useDeviceMenu(device)}
+          actions={menu}
           onPress={() => openDevice(device)}
-          onLongPress={() => showControls(device)}
         />
       </View>
       <View pr="$2">
-        <UsualAction device={device} />
+        <UsualAction device={device} menu={menu} />
       </View>
     </XStack>
   );

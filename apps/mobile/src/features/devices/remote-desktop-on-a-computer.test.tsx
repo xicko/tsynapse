@@ -17,7 +17,7 @@ const opener = () => screen.queryByRole('button', { name: /^Open the screen of/ 
 
 function show(os: string) {
   hub.respond('get', '/devices', () => Response.json({ items: [] }));
-  renderWithHub(hub, <UsualAction device={createDevice({ os, addresses })} />);
+  renderWithHub(hub, <UsualAction device={createDevice({ os, addresses })} menu={[]} />);
 }
 
 test('the desktop app opens the screen itself, and names only the system and the address', async () => {

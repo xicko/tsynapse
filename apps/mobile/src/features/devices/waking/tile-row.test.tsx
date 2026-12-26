@@ -17,9 +17,7 @@ const row = /^Tile in the quick settings/;
 async function openControls(device: Device) {
   hub.answer('get', '/devices', { items: [device] });
   hub.answer('get', '/devices/{deviceId}', device);
-  await openApp(hub, '/devices');
-  const name = new RegExp(`^${device.displayName}, `);
-  fireEvent(await screen.findByRole('button', { name }), 'longPress');
+  await openApp(hub, `/devices/${device.id}`);
   await screen.findByRole('switch', { name: 'Battery sync' });
 }
 

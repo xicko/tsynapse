@@ -1,6 +1,6 @@
 import type { Device } from '@tsynapse/api';
-import { Power, ScreenShare, SlidersHorizontal, Smartphone } from '@tamagui/lucide-icons';
-import { IconButton } from '@tsynapse/ui';
+import { Ellipsis, Power, ScreenShare, Smartphone } from '@tamagui/lucide-icons';
+import { IconButton, showMenu, type MenuItem } from '@tsynapse/ui';
 
 import { openShell } from '@/features/remote/open-shell';
 import { useNow } from '@/time/use-now';
@@ -10,7 +10,6 @@ import { useDevices } from './devices-queries';
 import { macAddressOf } from './mac-address';
 import { isRestarting } from './power/power-view';
 import { openRemoteDesktop, remoteDesktopOf, useWaysToScreens } from './remote-desktop';
-import { showControls } from './show-controls';
 import { useWake } from './use-wake';
 import { whoWakes, whyNobodyWakes } from './wake-help';
 import { wakeResultOf } from './wake-result';
@@ -28,7 +27,9 @@ function WakeAction({ device }: DeviceProps) {
   return <IconButton label={label} icon={Power} busy={waking || restarting} onPress={wake} />;
 }
 
-export function UsualAction({ device }: DeviceProps) {
+type UsualActionProps = DeviceProps & { readonly menu: readonly MenuItem[] };
+
+export function UsualAction({ device, menu }: UsualActionProps) {
   const { id, displayName, online, current, belongsToOther } = device;
   const ways = useWaysToScreens();
   const mayWake = isComputer(device) && !device.hostsHub && macAddressOf(device) !== undefined;
@@ -58,9 +59,9 @@ export function UsualAction({ device }: DeviceProps) {
   }
   return (
     <IconButton
-      label={`Control ${displayName}`}
-      icon={SlidersHorizontal}
-      onPress={() => showControls(device)}
+      label={`More for ${displayName}`}
+      icon={Ellipsis}
+      onPress={(pressed) => showMenu(displayName, menu, pressed)}
     />
   );
 }

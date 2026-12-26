@@ -8,7 +8,6 @@ import { AdbPortSheet } from '@/features/devices/adb-port-sheet';
 import { AgentUseSheet } from '@/features/devices/agent-use-sheet';
 import { AlwaysOnSheet } from '@/features/devices/always-on-sheet';
 import { CharacterSheet } from '@/features/devices/characters/character-sheet';
-import { DeviceControlSheet } from '@/features/devices/device-control-sheet';
 import { DeviceNameSheet } from '@/features/devices/device-name-sheet';
 import { MacAddressSheet } from '@/features/devices/mac-address-sheet';
 import { PlaceSheet } from '@/features/devices/place-sheet';
@@ -71,7 +70,6 @@ export const sheets = {
   'computer-policy-sheet': ComputerPolicySheet,
   'confirm-sheet': ConfirmSheet,
   'connection-sheet': ConnectionSheet,
-  'device-control-sheet': DeviceControlSheet,
   'device-name-sheet': DeviceNameSheet,
   'file-sheet': FileSheet,
   'folder-sheet': FolderSheet,

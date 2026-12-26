@@ -2,7 +2,7 @@ import { memo, useMemo, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { Text } from 'tamagui';
 
-import { openDevice } from '@/features/devices/use-device-menu';
+import { openDevice } from '@/features/devices/open-device';
 
 import { useNamedDevice } from '../../computers/named-device';
 import { usePages } from '../../pages/pages-of';

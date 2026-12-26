@@ -175,7 +175,7 @@ test('the list says who wakes a device, and offers no wake that nobody can send'
   await hub.connect();
   devices = [mini, { ...desk, wakeHelp: { chance: 'no-node', helpers: [] } }, server];
   hub.publish({ type: 'node.updated', data: { nodeId: 'mini' } });
-  expect(await screen.findByRole('button', { name: 'Control desk' })).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: 'More for desk' })).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /^Wake desk/ })).toBeNull();
 });
 

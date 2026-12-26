@@ -14,8 +14,7 @@ async function openControls(device = pixel) {
   hub.answer('get', '/devices/{deviceId}', device);
   hub.answer('get', '/adb/connections', { items: [] });
   hub.answer('get', '/nodes', { items: [] });
-  await openApp(hub, '/devices');
-  fireEvent(await button(new RegExp(`^${device.displayName}, `)), 'longPress');
+  await openApp(hub, `/devices/${device.id}`);
   await screen.findByRole('switch', { name: 'Battery sync' });
 }
 
