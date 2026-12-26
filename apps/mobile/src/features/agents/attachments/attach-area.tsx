@@ -7,6 +7,7 @@ export type AttachAreaProps = {
   readonly initial?: readonly Attached[];
   readonly to?: string;
   readonly closed?: boolean;
+  readonly onlyInside?: boolean;
   readonly children: ReactNode;
 };
 

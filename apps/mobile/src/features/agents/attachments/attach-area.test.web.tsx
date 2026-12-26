@@ -71,6 +71,9 @@ function Page() {
         <AttachButton count={attachments.shown.length} onPicked={attachments.add} />
       </AttachArea>
       <div id="elsewhere" />
+      <AttachArea draftName="question" onlyInside>
+        <textarea id="question" />
+      </AttachArea>
       <button id="cover" onClick={() => setOver(!isOver)} />
       {isOver ? <div role="dialog" /> : null}
       <MenuHost />
@@ -257,4 +260,15 @@ test('the button opens a menu, and the camera is only offered on a touch screen'
   await doing(() => input?.dispatchEvent(new Event('change')));
   expect(removable()).toEqual(['a.png']);
   click.mockRestore();
+});
+
+test('what is pasted goes to the field in which somebody writes, and the box takes nothing else', async () => {
+  const draftOf = (name: string) =>
+    (useAttachmentStore.getState().byDraft[`http://hub.test/${name}`] ?? []).map(
+      ({ name: file }) => file,
+    );
+  await paste(byId('question'), [picture('one.png', 'image/png', small)]);
+  expect([draftOf('question'), draftOf('agent/1')]).toEqual([['one.png'], []]);
+  await paste(byId('elsewhere'), [picture('two.png', 'image/png', small)]);
+  expect([draftOf('question'), draftOf('agent/1')]).toEqual([['one.png'], ['two.png']]);
 });

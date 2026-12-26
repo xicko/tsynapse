@@ -1,10 +1,11 @@
 import { useSettled } from '@/components/use-settled';
 import { shortestSearch } from '@/features/files/search/search-queries';
+import { useHub } from '@/hub/hub-session';
 
 import { useComputerEntries, useDeviceEntries } from './device-entries';
 import type { Entry } from './entry';
 import { findEntries } from './find-entries';
-import { searchEntry, useActionEntries, usePageEntries } from './page-entries';
+import { askEntry, searchEntry, useActionEntries, usePageEntries } from './page-entries';
 import { usePaletteStore } from './palette-store';
 import {
   useFileEntries,
@@ -18,9 +19,11 @@ type EntryGroup = { readonly title?: string; readonly entries: readonly Entry[] 
 
 export function useEntryGroups(typed: string) {
   const wanted = typed.trim();
+  const { hubUrl } = useHub();
   const recent = usePaletteStore((state) => state.recent);
   const pages = usePageEntries();
   const actions = useActionEntries();
+  const ask = askEntry(wanted, hubUrl);
   const everywhere = searchEntry(wanted);
   const parts = [
     useDeviceEntries(),
@@ -33,16 +36,16 @@ export function useEntryGroups(typed: string) {
   ];
   const entries = [...pages, ...actions, ...parts.flatMap((part) => part.entries)];
   const used = recent.flatMap(
-    (id) => [...entries, everywhere].find((entry) => entry.id === id) ?? [],
+    (id) => [...entries, ask, everywhere].find((entry) => entry.id === id) ?? [],
   );
   const unused = (some: readonly Entry[]) => some.filter((entry) => !used.includes(entry));
   const start: readonly EntryGroup[] = [
     { title: 'Used last', entries: used },
-    { title: 'Actions', entries: unused([...actions, everywhere]) },
+    { title: 'Actions', entries: unused([ask, ...actions, everywhere]) },
     { title: 'Pages', entries: unused(pages) },
   ];
-  const onComputers = wanted.length >= shortestSearch ? [everywhere] : [];
-  const groups = wanted ? [{ entries: [...findEntries(entries, wanted), ...onComputers] }] : start;
+  const below = wanted.length >= shortestSearch ? [ask, everywhere] : [];
+  const groups = wanted ? [{ entries: [...findEntries(entries, wanted), ...below] }] : start;
   return {
     groups: groups.filter((group) => group.entries.length > 0),
     isPending: parts.some((part) => part.isPending),

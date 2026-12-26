@@ -2,6 +2,7 @@ import {
   Bot,
   FileSearch,
   Keyboard,
+  MessageCircleQuestion,
   Moon,
   PanelLeftClose,
   Plus,
@@ -12,7 +13,9 @@ import {
 import { router, usePathname } from 'expo-router';
 import { SheetManager } from 'react-native-actions-sheet';
 
+import { addToDraft } from '@/drafts/use-draft';
 import { startHref } from '@/features/agents/agent-routes';
+import { openAskBox, questionDraft } from '@/features/agents/questions/ask-box-store';
 import { openUploadSheet } from '@/features/files/open-upload-sheet';
 import { openFileSearch } from '@/features/files/search/open-search';
 import { pageKeyLabel } from '@/keyboard/page-keys';
@@ -44,6 +47,21 @@ const themeLabels: Readonly<Record<ThemeChoice, string>> = {
   light: 'Use the light theme',
   dark: 'Use the dark theme',
 };
+
+export function askEntry(words: string, hubUrl: string): Entry {
+  return {
+    id: 'ask',
+    kind: 'Action',
+    label: words ? `Ask “${words}”` : 'Ask anything',
+    detail: words ? 'You see who answers before it is sent' : undefined,
+    words: 'question claude codex',
+    icon: MessageCircleQuestion,
+    run: () => {
+      if (words) addToDraft(hubUrl, questionDraft, words);
+      openAskBox();
+    },
+  };
+}
 
 export function searchEntry(words: string): Entry {
   return {

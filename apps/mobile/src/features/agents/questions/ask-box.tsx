@@ -2,7 +2,6 @@ import { ApiError } from '@tsynapse/api';
 import { ArrowUp, ChevronDown, MessageCircleQuestion, X } from '@tamagui/lucide-icons';
 import { Button, Reveal, SmoothHeight, Swap } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
-import { useState } from 'react';
 import { Text, View, XStack, YStack } from 'tamagui';
 
 import { useDraft } from '@/drafts/use-draft';
@@ -12,6 +11,11 @@ import { useOffline } from '@/hub/use-offline';
 import { useNow } from '@/time/use-now';
 
 import { useAccountCheck } from '../accounts/account-queries';
+import { AttachArea } from '../attachments/attach-area';
+import { AttachButton } from '../attachments/attach-button';
+import { AttachedStrip } from '../attachments/attached-strip';
+import { isAttachmentGone } from '../attachments/gone';
+import { useAttachments } from '../attachments/use-attachments';
 import { MultilineField } from '../multiline-field';
 import { Notice } from '../notice';
 import { openSession } from '../open-agent';
@@ -21,12 +25,12 @@ import { useStart } from '../start/start-queries';
 import { useComputers } from '../use-computers';
 import { useProviderAt } from '../use-providers';
 
+import { questionDraft, useAskBoxStore } from './ask-box-store';
 import { NobodyAnswers } from './nobody-answers';
 import { useAnswerer, useQuestionChoices } from './question-queries';
 import { targetOf, whatToKnow, whoAnswers } from './question-words';
 import { openWhoAnswers } from './who-answers-sheet';
 
-const questionDraft = 'question';
 const longestQuestion = 100_000;
 const tallestField = 160;
 
@@ -107,22 +111,34 @@ function AskField({ onClose }: { readonly onClose: () => void }) {
   const known = choices.isPlaceholderData || offline ? undefined : choices.data;
   const first = known?.items[0];
   const offered = useProviderAt(first);
-  const start = useStart(({ prompt }) => forgetIfStill(prompt));
+  const attachments = useAttachments(questionDraft);
+  const start = useStart((asked) => {
+    forgetIfStill(asked.prompt);
+    attachments.forgetSent(asked.attachments ?? []);
+  });
   const toKnow = known && whatToKnow(known.items, chosen, nameOf, now);
-  const isReady = first !== undefined && text.trim() !== '';
+  const isBlank = text.trim() === '' && attachments.isEmpty;
+  const isReady = first !== undefined && !isBlank && attachments.isUploaded;
   useAccountCheck(useIsFocused());
 
   const ask = () => {
     if (!first || !isReady || start.isPending) return;
     const target = targetOf(first, chosen, offered);
+    const { ids } = attachments;
     start.mutate(
-      { start: { prompt: text, targets: [target] }, key: keyFor(text, JSON.stringify(target)) },
+      {
+        start: { prompt: text, targets: [target], ...(ids.length > 0 ? { attachments: ids } : {}) },
+        key: keyFor(text, JSON.stringify([target, ids])),
+      },
       {
         onSuccess: ({ items: [asked] }) => {
           onClose();
           if (asked) openSession(asked.id);
         },
-        onError: () => void choices.refetch(),
+        onError: (error) => {
+          if (isAttachmentGone(error)) attachments.uploadAll();
+          void choices.refetch();
+        },
       },
     );
   };
@@ -135,22 +151,33 @@ function AskField({ onClose }: { readonly onClose: () => void }) {
 
   return (
     <YStack gap="$2">
-      <MultilineField
-        label="Your question"
-        labelShown={false}
-        placeholder="Ask anything, or give a small job"
-        autoFocus
-        value={text}
-        onChangeText={setText}
-        onSubmit={ask}
-        takesKey={(key) => {
-          if (key === 'Escape') onClose();
-          return key === 'Escape';
-        }}
-        maxLength={longestQuestion}
-        minH={72}
-        tallest={tallestField}
+      <AttachedStrip
+        shown={attachments.shown}
+        onRemove={attachments.remove}
+        onTryAgain={attachments.tryAgain}
       />
+      <View>
+        <MultilineField
+          label="Your question"
+          labelShown={false}
+          placeholder="Ask anything, or give a small job"
+          autoFocus
+          value={text}
+          onChangeText={setText}
+          onSubmit={ask}
+          takesKey={(key) => {
+            if (key === 'Escape') onClose();
+            return key === 'Escape';
+          }}
+          maxLength={longestQuestion}
+          minH={72}
+          tallest={tallestField}
+          pl={44}
+        />
+        <View position="absolute" l={0} b={0}>
+          <AttachButton look="ghost" count={attachments.shown.length} onPicked={attachments.add} />
+        </View>
+      </View>
       <Reveal open={toKnow !== undefined} inGap="$2">
         <Text fontSize="$2" color="$warningText">
           {toKnow}
@@ -180,7 +207,8 @@ function AskField({ onClose }: { readonly onClose: () => void }) {
 
 function AskButton({ onPress }: { readonly onPress: () => void }) {
   const { text } = useDraft(questionDraft);
-  const begun = text.trim();
+  const { isEmpty } = useAttachments(questionDraft);
+  const begun = text.trim() || (isEmpty ? '' : 'Pictures or files');
   return (
     <Button
       look="outline"
@@ -209,14 +237,16 @@ function AskButton({ onPress }: { readonly onPress: () => void }) {
 }
 
 export function AskBox() {
-  const [open, setOpen] = useState(false);
+  const { open, times, show, hide } = useAskBoxStore();
   return (
     <SmoothHeight>
       <Swap at={open ? 'field' : 'button'}>
         {open ? (
-          <AskField onClose={() => setOpen(false)} />
+          <AttachArea draftName={questionDraft} to="your question" onlyInside>
+            <AskField key={times} onClose={hide} />
+          </AttachArea>
         ) : (
-          <AskButton onPress={() => setOpen(true)} />
+          <AskButton onPress={show} />
         )}
       </Swap>
     </SmoothHeight>

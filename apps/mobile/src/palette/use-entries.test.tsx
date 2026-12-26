@@ -1,14 +1,22 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
 
+import { savedDrafts } from '@/drafts/draft-store';
+import { useAskBoxStore } from '@/features/agents/questions/ask-box-store';
 import { computer, installFakeAgents } from '@/features/agents/testing/fake-agents';
 import { HubSessionProvider } from '@/hub/hub-session';
+import { openPage } from '@/navigation/places';
 import { createDevice } from '@/testing/device-fixture';
 import { problem } from '@/testing/fake-hub';
 import { createJob } from '@/testing/job-fixture';
 
 import { usePaletteStore } from './palette-store';
 import { useEntryGroups } from './use-entries';
+
+jest.mock('@/navigation/places', () => ({
+  ...jest.requireActual<object>('@/navigation/places'),
+  openPage: jest.fn(),
+}));
 
 const agents = installFakeAgents();
 const { hub } = agents;
@@ -106,6 +114,20 @@ test('shows the rest when a part of the hub does not answer', async () => {
   const { groups, isMissing } = await entriesFor('office');
   expect(isMissing).toBe(true);
   expect(groups[0]?.entries.length).toBeGreaterThan(0);
+});
+
+test('asking comes below what was found, and sends nothing by itself', async () => {
+  const { groups } = await entriesFor('office');
+  const entries = groups.flatMap((group) => group.entries);
+  const ask = entries.at(-2);
+  expect(ask?.label).toBe('Ask “office”');
+  expect(entries.length).toBeGreaterThan(2);
+  act(() => ask?.run());
+  expect(savedDrafts()).toEqual({ [`${hub.url}/question`]: 'office' });
+  expect(useAskBoxStore.getState().open).toBe(true);
+  expect(openPage).toHaveBeenCalledWith('/agents');
+  expect(hub.countOf('post', '/agent-sessions')).toBe(0);
+  expect((await labelsFor('')).filter((label) => label === 'Ask anything')).toHaveLength(1);
 });
 
 test('looks on all computers only after it was chosen, and always comes last', async () => {

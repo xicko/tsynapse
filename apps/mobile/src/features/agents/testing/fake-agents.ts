@@ -23,6 +23,7 @@ import { savedLooks, useLastLookStore } from '../changes/last-look-store';
 import { savedSeen, useSeenStore } from '../overview/seen-store';
 import { savedWhen, useWhenStore } from '../queue/when-store';
 import { savedAnswerers, useAnswererStore } from '../questions/answerer-store';
+import { useAskBoxStore } from '../questions/ask-box-store';
 import { savedStarts, useLastStartStore } from '../start/last-start-store';
 import { useUnfoldedStore } from '../text/unfolded-store';
 import { useLiveStore } from '../voice/live-store';
@@ -330,6 +331,7 @@ export function installFakeAgents() {
     useSeenStore.setState({ byHub: savedSeen() });
     useLastStartStore.setState({ byHub: savedStarts() });
     useAnswererStore.setState({ byHub: savedAnswerers() });
+    useAskBoxStore.setState({ open: false });
     useLookedAtStore.setState(useLookedAtStore.getInitialState(), true);
     useCommentStore.setState({ bySession: savedComments() });
     useLastLookStore.setState({ looks: savedLooks() });

@@ -7,6 +7,7 @@ import type { Picked } from '@/features/agents/attachments/on-device/types';
 import { attach } from '@/features/agents/attachments/uploads';
 import { startHref } from '@/features/agents/agent-routes';
 import { openSession } from '@/features/agents/open-agent';
+import { openAskBox, questionDraft } from '@/features/agents/questions/ask-box-store';
 import { sessionDraft } from '@/features/agents/sessions/session-draft';
 import { startDraft } from '@/features/agents/start/start-draft';
 import { chosenFrom } from '@/features/files/on-device/picked-file';
@@ -47,13 +48,21 @@ export function giveToDevices(hubUrl: string, { files, text }: Given): void {
   if (files.length > 0) openUploadSheet(files.map(chosenFrom));
 }
 
-export function giveToAgent({ api, hubUrl }: Hub, given: Given, sessionId?: string): void {
-  const draft = sessionId === undefined ? startDraft() : sessionDraft(sessionId);
+function addTo(draft: string, { api, hubUrl }: Hub, given: Given): void {
   const text = [given.text, given.caption].filter(Boolean).join('\n');
   if (text) addToDraft(hubUrl, draft, text);
   if (given.files.length > 0) {
     attach({ api, draft: `${hubUrl}/${draft}`, initial: [] }, given.files.map(pickedFrom));
   }
+}
+
+export function askAbout(hub: Hub, given: Given): void {
+  addTo(questionDraft, hub, given);
+  openAskBox();
+}
+
+export function giveToAgent(hub: Hub, given: Given, sessionId?: string): void {
+  addTo(sessionId === undefined ? startDraft() : sessionDraft(sessionId), hub, given);
   if (sessionId === undefined) openPage(startHref());
   else openSession(sessionId);
 }

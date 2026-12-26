@@ -1,7 +1,7 @@
 import { Paperclip } from '@tamagui/lucide-icons';
 import { FadeIn, showToast } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
-import { useEffect, useEffectEvent, useState, type DragEvent } from 'react';
+import { useEffect, useEffectEvent, useRef, useState, type DragEvent } from 'react';
 import { StyleSheet } from 'react-native';
 import { Text, View, XStack } from 'tamagui';
 
@@ -22,6 +22,10 @@ const wholePage = {
   minWidth: 0,
   minHeight: 0,
 } as const;
+
+const areaMark = 'data-attach-area';
+const areaOf = (target: EventTarget | null) =>
+  target instanceof Element ? target.closest(`[${areaMark}]`) : null;
 
 const inFront = [StyleSheet.absoluteFill, { zIndex: 10, pointerEvents: 'none' }] as const;
 
@@ -64,14 +68,18 @@ export function AttachArea({
   initial,
   to = 'your message',
   closed = false,
+  onlyInside = false,
   children,
 }: AttachAreaProps) {
+  const own = useRef<HTMLDivElement>(null);
   const place = usePlace(draftName, initial);
   const isFocused = useIsFocused();
   const [over, setOver] = useState(false);
 
   const paste = useEffectEvent((event: ClipboardEvent) => {
     if (closed || event.defaultPrevented || !isFocused || isCovered()) return;
+    const area = areaOf(event.target);
+    if (area ? area !== own.current : onlyInside) return;
     const files = readPaste(event.clipboardData, isTyping(event.target), new Date());
     if (files.length === 0) return;
     event.preventDefault();
@@ -106,7 +114,14 @@ export function AttachArea({
   };
 
   return (
-    <div style={wholePage} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
+    <div
+      ref={own}
+      {...{ [areaMark]: '' }}
+      style={wholePage}
+      onDragOver={onDragOver}
+      onDragLeave={onDragLeave}
+      onDrop={onDrop}
+    >
       {children}
       {over ? <DropHint to={to} /> : null}
     </div>

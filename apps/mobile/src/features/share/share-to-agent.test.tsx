@@ -3,6 +3,7 @@ import { File, Paths } from 'expo-file-system';
 import type { PickedDocument, SharedContent } from 'tsynapse-native';
 
 import { savedDrafts } from '@/drafts/draft-store';
+import { useAttachmentStore } from '@/features/agents/attachments/attachment-store';
 import { installFakeAgents } from '@/features/agents/testing/fake-agents';
 import { installFakeAttachments } from '@/features/agents/testing/fake-attachments';
 import { phone, resetPhone } from '@/testing/fake-phone';
@@ -67,6 +68,37 @@ test('files and the words with them go into the first prompt of a new agent', as
   await waitFor(() => expect(attachments.known.received).toHaveLength(1));
   expect(attachments.known.received[0]?.name).toBe('log.txt');
   expect(written()).toEqual(['/agent-attachments']);
+});
+
+test('a picture and its words can be asked about, and nothing is sent before Ask', async () => {
+  hub.answer('get', '/agent-question-choices', {
+    items: [{ nodeId: 'desk', provider: 'claude', left: 62, effort: 'low', reason: 'it has room' }],
+    obstacles: [],
+  });
+  const answer = agents.session({ title: 'What broke?', directory: '', question: true });
+  hub.answer('post', '/agent-sessions', { items: [answer] });
+  const { app } = await openWithAgents();
+  share({ files: [await documentWith('log.txt', 'it broke')], text: 'What broke?' });
+  await choose(/^Ask, /);
+  expect(await screen.findByLabelText('Your question')).toHaveDisplayValue('What broke?');
+  expect(await screen.findByLabelText('Remove log.txt')).toBeOnTheScreen();
+  await screen.findByText('Claude Code on desk, 62% left');
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Ask' })).toBeEnabled());
+  expect(written()).not.toContain('/agent-sessions');
+  fireEvent.press(screen.getByRole('button', { name: 'Ask' }));
+  await waitFor(() => expect(app.getPathname()).toBe(`/agents/${answer.id}`));
+  const asked = hub.requests.filter(
+    ({ method, path }) => method === 'POST' && path === '/agent-sessions',
+  );
+  expect(asked.map(({ body }) => body)).toEqual([
+    {
+      prompt: 'What broke?',
+      targets: [{ nodeId: 'desk', provider: 'claude', question: true, effort: 'low' }],
+      attachments: [attachments.known.received[0]?.id],
+    },
+  ]);
+  expect(savedDrafts()).toEqual({});
+  expect(useAttachmentStore.getState().byDraft).toEqual({});
 });
 
 test('the notes and the files stay one press away, and get no words that came with a file', async () => {

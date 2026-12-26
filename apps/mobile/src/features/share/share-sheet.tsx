@@ -1,5 +1,5 @@
 import type { AgentSession } from '@tsynapse/api';
-import { Bot, Folder, MessageCircle, Plus } from '@tamagui/lucide-icons';
+import { Bot, Folder, MessageCircle, MessageCircleQuestion, Plus } from '@tamagui/lucide-icons';
 import { BottomSheet, Group, Row, Section } from '@tsynapse/ui';
 import { useEffect, useRef } from 'react';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
@@ -18,7 +18,7 @@ import { useHub } from '@/hub/hub-session';
 import { closeSheets } from '@/navigation/close-sheets';
 import { useNow } from '@/time/use-now';
 
-import { discardGiven, giveToAgent, giveToDevices, pageIn, type Given } from './given';
+import { askAbout, discardGiven, giveToAgent, giveToDevices, pageIn, type Given } from './given';
 
 const sheetId = 'share-sheet';
 const mostSessions = 8;
@@ -74,6 +74,12 @@ function AgentChoices({ given, onChoose }: ChoicesProps) {
   return (
     <Section label="Agents">
       <Group>
+        <Row
+          title="Ask"
+          detail="Whoever has room answers"
+          icon={MessageCircleQuestion}
+          onPress={() => onChoose(() => askAbout(hub, given))}
+        />
         <Row
           title="New agent"
           detail="In its first prompt"
