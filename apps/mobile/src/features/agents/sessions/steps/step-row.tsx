@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
 import { Button, FadeIn, Reveal, StateRing } from '@tsynapse/ui';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { Text, View, XStack, YStack } from 'tamagui';
 
 import { useUnfoldedStore } from '../../text/unfolded-store';
@@ -57,15 +57,16 @@ export function StepMark({ step }: { readonly step: Step }) {
 
 const still = { role: 'none', tabIndex: -1, cursor: 'default', pressStyle: {} } as const;
 
-type FoldButtonProps = {
-  readonly open: boolean | undefined;
+type FlatRowProps = Pick<
+  ComponentProps<typeof Button>,
+  'aria-label' | 'aria-expanded' | 'onPress'
+> & {
   readonly sign: ReactNode;
-  readonly onPress: () => void;
+  readonly end?: ReactNode;
   readonly children: ReactNode;
 };
 
-export function FoldButton({ open, sign, onPress, children }: FoldButtonProps) {
-  const Chevron = open ? ChevronUp : ChevronDown;
+export function FlatRow({ sign, end, children, onPress, ...told }: FlatRowProps) {
   return (
     <Button
       look="ghost"
@@ -75,16 +76,36 @@ export function FoldButton({ open, sign, onPress, children }: FoldButtonProps) {
       px="$2"
       py={0}
       justify="flex-start"
-      {...(open === undefined ? still : { 'aria-expanded': open, onPress })}
+      {...(onPress ? { ...told, onPress } : still)}
     >
       <XStack flex={1} minW={0} items="center" gap="$2">
         {sign}
         {children}
-        <View width={16}>
-          {open === undefined ? null : <Chevron size={16} color="$textMuted" />}
-        </View>
+        <View width={16}>{end}</View>
       </XStack>
     </Button>
+  );
+}
+
+type FoldButtonProps = {
+  readonly open: boolean | undefined;
+  readonly sign: ReactNode;
+  readonly onPress: () => void;
+  readonly children: ReactNode;
+};
+
+export function FoldButton({ open, sign, onPress, children }: FoldButtonProps) {
+  if (open === undefined) return <FlatRow sign={sign}>{children}</FlatRow>;
+  const Chevron = open ? ChevronUp : ChevronDown;
+  return (
+    <FlatRow
+      sign={sign}
+      end={<Chevron size={16} color="$textMuted" />}
+      aria-expanded={open}
+      onPress={onPress}
+    >
+      {children}
+    </FlatRow>
   );
 }
 

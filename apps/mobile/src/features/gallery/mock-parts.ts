@@ -30,6 +30,29 @@ export function markdownFrom({ line, text, items }: MockData): string {
   ].join('\n\n');
 }
 
+function quoted(text: string): string {
+  return text
+    .split('\n')
+    .map((line) => `> ${line}`)
+    .join('\n');
+}
+
+export function newsFrom(data: MockData): string {
+  const [computer = ''] = data.labels;
+  const parts = data.items.slice(0, 12).map(({ title }, index) => {
+    const name = `${title} (${index.toString(16).padStart(6, '0')}) on ${computer}`;
+    if (index % 3 === 1) return `${name} failed: ${data.problem}`;
+    const does = index % 3 === 0 ? 'ended its turn. Its last message:' : 'writes to you:';
+    return `${name} ${does}\n\n${quoted(index === 0 ? markdownFrom(data) : data.text)}`;
+  });
+  return ['News of the workers.', ...parts].join('\n\n');
+}
+
+export function letterFrom(data: MockData): string {
+  const opening = 'The manager of this project, another agent, gives you this task:';
+  return `${opening}\n\n${quoted(markdownFrom(data))}`;
+}
+
 export function changeFrom({ line, address, count }: MockData): AgentChange {
   return {
     path: `src/${address}/settings-page.tsx`,

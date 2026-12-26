@@ -17,6 +17,7 @@ import { createArrivals } from './arrivals';
 import { ArrivingRow } from './arriving-row';
 import { EarlierHeader } from './earlier-header';
 import { LatestButton } from './latest-button';
+import { useSoughtLetter } from './letters/use-sought-letter';
 import { isStep, statusOf, type Step } from './steps/step';
 import { StepsFrom } from './steps/whole-step';
 import { useTimeline, type LoadedTimeline } from './timeline';
@@ -61,6 +62,7 @@ function Output({ session, standsStill, from, timeline, end }: OutputProps) {
   const { events, pageStarts, earlier, caughtUp, full } = timeline;
   const live = useLive(session, events);
   useForgetEarlier(earlier, end);
+  useSoughtLetter(session.id, events, from);
   const { list, following, moved, held, resized, jumpToEnd } = end;
   const newest = events.at(-1)?.sequence ?? 0;
   const now = useNow(dayChangeCheck);

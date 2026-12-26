@@ -38,6 +38,7 @@ import { ProjectNameSheet } from '@/features/agents/projects/project-name-sheet'
 import { PublishSheet } from '@/features/agents/publish/publish-sheet';
 import { WhoAnswersSheet } from '@/features/agents/questions/who-answers-sheet';
 import { QueuedMessageSheet } from '@/features/agents/queue/queued-message-sheet';
+import { LetterSheet } from '@/features/agents/sessions/letters/letter-sheet';
 import { SessionRoomSheet } from '@/features/agents/steering/session-room-sheet';
 import { SessionSettingsSheet } from '@/features/agents/steering/session-settings-sheet';
 import { QuoteSheet } from '@/features/agents/text/quote/quote-sheet';
@@ -82,6 +83,7 @@ export const sheets = {
   'join-project-sheet': JoinProjectSheet,
   'hand-over-sheet': HandOverSheet,
   'later-sheet': LaterSheet,
+  'letter-sheet': LetterSheet,
   'mac-address-sheet': MacAddressSheet,
   'menu-sheet': MenuSheet,
   'move-session-sheet': MoveSessionSheet,

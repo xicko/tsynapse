@@ -4,6 +4,8 @@ import { SessionCard } from '@/features/agents/overview/session-card';
 import { PageCard } from '@/features/agents/pages/page-card';
 import { PictureCard } from '@/features/agents/pictures/picture-card';
 import { StateLine } from '@/features/agents/session-state';
+import { letterOf } from '@/features/agents/sessions/letters/letter';
+import { LetterRow } from '@/features/agents/sessions/letters/letter-row';
 import { DiffView } from '@/features/agents/sessions/steps/diff-view';
 import { StepRow } from '@/features/agents/sessions/steps/step-row';
 import { SessionTasks } from '@/features/agents/tasks/session-tasks';
@@ -11,7 +13,15 @@ import { AnswerText } from '@/features/agents/text/answer-text';
 import { FoldableText } from '@/features/agents/text/foldable-text';
 import { NoteBubble } from '@/features/notes/note-bubble';
 
-import { changeFrom, eventWith, markdownFrom, mockNow, sessionWith } from '../mock-parts';
+import {
+  changeFrom,
+  eventWith,
+  letterFrom,
+  markdownFrom,
+  mockNow,
+  newsFrom,
+  sessionWith,
+} from '../mock-parts';
 import { State, type ShownProps, type SpecimenGroup } from '../specimen';
 
 const sessionStates = ['working', 'waiting', 'idle', 'stopped', 'failed'] as const;
@@ -54,6 +64,34 @@ function Steps({ data }: ShownProps) {
 
 function Diffs({ data }: ShownProps) {
   return <DiffView id="gallery-diff" change={changeFrom(data)} isOnlyOne />;
+}
+
+function Letters({ data }: ShownProps) {
+  const events = [
+    eventWith(newsFrom(data), { kind: 'prompt', detail: 'crew' }),
+    eventWith(newsFrom({ ...data, items: data.items.slice(0, 1) }), {
+      kind: 'prompt',
+      detail: 'crew',
+    }),
+    eventWith(data.text, { kind: 'prompt', detail: 'crew' }),
+    eventWith(letterFrom(data), { kind: 'prompt', detail: 'manager' }),
+  ];
+  return (
+    <YStack px="$2">
+      {events.map((event, index) => {
+        const letter = letterOf(event);
+        return letter ? (
+          <LetterRow
+            key={index}
+            id={`gallery-letter-${index}`}
+            event={event}
+            letter={letter}
+            now={mockNow}
+          />
+        ) : null;
+      })}
+    </YStack>
+  );
 }
 
 function Pages({ data }: ShownProps) {
@@ -120,6 +158,7 @@ export const messages: SpecimenGroup = {
     { name: 'AnswerText', of: 'agents', Shown: Answers },
     { name: 'FoldableText', of: 'agents', Shown: Foldable },
     { name: 'StepRow', of: 'agents', Shown: Steps },
+    { name: 'LetterRow', of: 'agents', Shown: Letters },
     { name: 'DiffView', of: 'agents', Shown: Diffs },
     { name: 'PageCard', of: 'agents', Shown: Pages },
     { name: 'PictureCard', of: 'agents', Shown: Pictures },
