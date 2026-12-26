@@ -66,6 +66,7 @@ export type OpenedMessage = {
   readonly noteId?: string;
   readonly notificationId?: string;
   readonly sessionId?: string;
+  readonly shows?: string;
 };
 
 export type BackgroundServices = {

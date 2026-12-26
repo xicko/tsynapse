@@ -9,6 +9,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/lockedpage"
 )
 
 type AgentPage struct {
@@ -33,14 +34,12 @@ type PagePathInput struct {
 
 type PageViewInput struct {
 	PagePathInput
-	Replies bool   `query:"replies" doc:"With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never sends it by itself"`
-	Into    string `header:"Sec-Fetch-Dest"`
-	host    string
+	lockedpage.Input
 }
 
-func (i *PageViewInput) Resolve(ctx huma.Context) []error {
-	i.host = ctx.Host()
-	return nil
+type AttachedPageInput struct {
+	AttachmentPathInput
+	lockedpage.Input
 }
 
 func (s *Service) registerPages(api huma.API) {
@@ -50,13 +49,12 @@ func (s *Service) registerPages(api huma.API) {
 	huma.Register(api, core.Operation("get-agent-page", http.MethodGet, "/agent-pages/{pageId}", tag, "Read what is known about a page of an agent", http.StatusOK), s.getPage)
 	huma.Register(api, pageOperation("view-agent-page", "/agent-pages/{pageId}/view", "Show a page of an agent in a locked frame"), s.viewPage)
 	huma.Register(api, pageOperation("get-agent-page-document", "/agent-pages/{pageId}/document", "Get the page of an agent for that frame"), s.getPageDocument)
+	huma.Register(api, pageOperation("view-agent-attachment-page", "/agent-attachments/{attachmentId}/page/view", "Show an attached HTML file in a locked frame"), s.viewAttachedPage)
+	huma.Register(api, pageOperation("get-agent-attachment-page-document", "/agent-attachments/{attachmentId}/page/document", "Get the attached HTML file for that frame"), s.getAttachedPageDocument)
 }
 
 func pageOperation(id, path, summary string) huma.Operation {
-	operation := core.Operation(id, http.MethodGet, path, tag, summary, http.StatusOK)
-	operation.Description = "The page may run its own scripts. It reaches no network, no storage, not the hub and not the app."
-	operation.Responses = map[string]*huma.Response{"200": {Description: "A page for a browser", Content: map[string]*huma.MediaType{pageType: {Schema: &huma.Schema{Type: huma.TypeString}}}}}
-	return operation
+	return lockedpage.Describe(core.Operation(id, http.MethodGet, path, tag, summary, http.StatusOK))
 }
 
 func (s *Service) openPage(ctx context.Context, input *OpenAgentPageInput) (*PrivateOutput[AgentPage], error) {

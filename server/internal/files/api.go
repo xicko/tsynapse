@@ -8,6 +8,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/lockedpage"
 )
 
 const (
@@ -33,6 +34,7 @@ type File struct {
 	GroupID *string `json:"groupId,omitempty" format:"uuid" doc:"The group that the file was sent in"`
 	Folder  string  `json:"folder,omitempty" doc:"The folder of the file inside its group, its parts split by a slash"`
 
+	IsPage       bool   `json:"isPage,omitempty" doc:"Whether the hub shows it as a page: an HTML file with text, of at most 16 MB. Its scripts run, and it reaches nothing"`
 	ViewType     string `json:"viewType,omitempty" doc:"The type with which the hub sends the file to look at it. Absent when it can only be downloaded"`
 	HasThumbnail bool   `json:"hasThumbnail,omitempty" doc:"Whether there is a small picture of it"`
 }
@@ -193,6 +195,11 @@ type ViewInput struct {
 	IfNoneMatch string `header:"If-None-Match" doc:"Send nothing if this is still the ETag"`
 }
 
+type PageInput struct {
+	PathInput
+	lockedpage.Input
+}
+
 type ThumbnailInput struct {
 	PathInput
 	RawBody []byte `contentType:"image/jpeg"`
@@ -211,6 +218,8 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("delete-file", http.MethodDelete, "/files/{fileId}", tag, "Delete a file", http.StatusNoContent), s.deleteFile)
 	huma.Register(api, contentOperation(), s.getFileContent)
 	huma.Register(api, viewOperation(), s.getFileView)
+	huma.Register(api, pageOperation("view-file-page", "/files/{fileId}/page/view", "Show an HTML file in a locked frame"), s.viewPage)
+	huma.Register(api, pageOperation("get-file-page-document", "/files/{fileId}/page/document", "Get the HTML file for that frame"), s.getPageDocument)
 	huma.Register(api, thumbnailOperation(), s.getThumbnail)
 	huma.Register(api, newThumbnailOperation(), s.putThumbnail)
 	huma.Register(api, core.Operation("list-file-entries", http.MethodGet, "/file-entries", tag, "List files, and groups of files that were sent together as one entry each", http.StatusOK), s.listFileEntries)
@@ -250,13 +259,17 @@ func zipOperation() huma.Operation {
 
 func viewOperation() huma.Operation {
 	operation := core.Operation("get-file-view", http.MethodGet, "/files/{fileId}/view", tag, "Look at a picture, a video, a sound, a PDF or a text without downloading it", http.StatusOK)
-	operation.Description = "The hub finds the type in the content. HTML and SVG come as plain text, and every other kind of file is refused with 415."
+	operation.Description = "The hub finds the type in the content. HTML and SVG come as plain text, and an HTML file has a view as a page of its own, and every other kind of file is refused with 415."
 	operation.Responses = map[string]*huma.Response{
 		"200": binaryResponse("The whole file, with its own type"),
 		"206": binaryResponse("The requested range"),
 		"304": {Description: "The file is still the same"},
 	}
 	return operation
+}
+
+func pageOperation(id, path, summary string) huma.Operation {
+	return lockedpage.Describe(core.Operation(id, http.MethodGet, path, tag, summary, http.StatusOK))
 }
 
 func thumbnailOperation() huma.Operation {

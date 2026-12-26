@@ -165,6 +165,26 @@ class TransferNoticeTest {
   }
 
   @Test
+  fun `a page that arrived opens in the app and not in another one`() {
+    granted()
+    fun told(name: String, size: Long): Notification {
+      val ending = received("1")
+      OutcomeNotice(context).tell(ending.copy(transfer = ending.transfer.copy(name = name, size = size, fileId = "file-1")))
+      return checkNotNull(shown())
+    }
+    val page = told("Plan.HTML", 200)
+    listOf(page.intentOf("Open"), shadowOf(page.contentIntent).savedIntent).forEach { intent ->
+      assertEquals(context.packageName, intent.component?.packageName ?: intent.`package`)
+      assertEquals("file-1", intent.getStringExtra("fileId"))
+      assertEquals("page", intent.getStringExtra("shows"))
+    }
+    assertEquals(listOf("Open", "Share"), page.actions.map { it.title.toString() })
+    listOf(told("plan.html.zip", 200), told("large.html", 17 * MIB)).forEach { other ->
+      assertEquals(Intent.ACTION_VIEW, other.intentOf("Open").action)
+    }
+  }
+
+  @Test
   fun `a download by hand is told quietly and goes when the app opens`() {
     granted()
     val outcomes = OutcomeNotice(context)

@@ -72,7 +72,9 @@ pub fn is_page_of_agent(url: &Url, hub: &str) -> bool {
         return false;
     };
     let parts: Vec<_> = url.path().split('/').collect();
-    let ["", "api", "v1", "agent-pages", id, "view" | "document"] = parts[..] else {
+    let (["", "api", "v1", "agent-pages", id, "view" | "document"]
+    | ["", "api", "v1", "agent-attachments" | "files", id, "page", "view" | "document"]) = parts[..]
+    else {
         return false;
     };
     same_origin(url, &hub)
@@ -153,6 +155,22 @@ mod tests {
             ),
             (
                 format!("http://hub.test:7420@evil.test/api/v1/agent-pages/{id}/view"),
+                false,
+            ),
+            (
+                format!("http://hub.test:7420/api/v1/files/{id}/page/view?replies=true"),
+                true,
+            ),
+            (
+                format!("http://hub.test:7420/api/v1/agent-attachments/{id}/page/document"),
+                true,
+            ),
+            (
+                format!("http://hub.test:7420/api/v1/files/{id}/view"),
+                false,
+            ),
+            (
+                format!("http://hub.test:7420/api/v1/files/{id}/page/content"),
                 false,
             ),
             (

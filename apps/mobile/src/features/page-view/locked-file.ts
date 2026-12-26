@@ -1,6 +1,6 @@
 import { safeFileName } from '@/features/files/on-device/safe-file-name';
 
-import { removeHidden } from '../text/plain-text';
+import { removeHidden } from '@/features/agents/text/plain-text';
 
 export type PageFile = { readonly name: string; readonly html: string };
 

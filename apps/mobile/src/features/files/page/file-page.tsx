@@ -1,0 +1,94 @@
+import { Info } from '@tamagui/lucide-icons';
+import type { File as HubFile } from '@tsynapse/api';
+import { Button, EmptyState } from '@tsynapse/ui';
+import { useLocalSearchParams } from 'expo-router';
+import type { ReactNode } from 'react';
+import { SheetManager } from 'react-native-actions-sheet';
+import { View, XStack } from 'tamagui';
+
+import { copyText } from '@/components/copy-text';
+import { PageWithBar } from '@/features/agents/bottom-bar';
+import { OpenInBrowser } from '@/features/page-view/open-in-browser';
+import { PageContent } from '@/features/page-view/page-content';
+import { PageHead } from '@/features/page-view/page-head';
+import { BesideList } from '@/navigation/details/beside-list';
+import { useShownItem } from '@/navigation/details/shown-item';
+import { SidePanel, usePanelPlace } from '@/navigation/side-panel/side-panel';
+import { QueryView } from '@/queries/query-view';
+
+import { useFile } from '../files-queries';
+
+import { closeFilePage } from './open-file-page';
+
+const words = { heading: 'The page offers this text', take: 'Copy it' };
+
+function Actions({ file }: { readonly file: HubFile }) {
+  const isPanel = usePanelPlace() !== undefined;
+  return (
+    <XStack>
+      {isPanel ? null : (
+        <Button
+          look="ghost"
+          width={44}
+          height={44}
+          p={0}
+          aria-label="Details, download and share"
+          icon={<Info size={20} />}
+          onPress={() => void SheetManager.show('file-sheet', { payload: { fileId: file.id } })}
+        />
+      )}
+      <OpenInBrowser place={`/files/${file.id}/page`} />
+    </XStack>
+  );
+}
+
+function FilePage({ fileId }: { readonly fileId: string }) {
+  const query = useFile(fileId);
+  const file = query.data;
+  return (
+    <View flex={1} bg="$background">
+      <PageWithBar>
+        <PageHead title={file?.name ?? 'Page'} back="Back to the file" onClose={closeFilePage}>
+          {file?.isPage ? <Actions file={file} /> : null}
+        </PageHead>
+        <QueryView query={query} loading="Getting the page…" failed="Could not get the page">
+          {({ id, name, isPage }) =>
+            isPage ? (
+              <PageContent
+                place={`/files/${id}/page`}
+                title={name}
+                words={words}
+                onTake={(offered) => void copyText(offered, 'Text')}
+              />
+            ) : (
+              <EmptyState
+                title="This file cannot be shown as a page"
+                message="It is too large, or it holds no text. Download it instead."
+              />
+            )
+          }
+        </QueryView>
+      </PageWithBar>
+    </View>
+  );
+}
+
+type FileBesideProps = { readonly entryId: string; readonly children: ReactNode };
+
+export function FileBeside({ entryId, children }: FileBesideProps) {
+  const isOpen = useShownItem('page').isShown(entryId) === true;
+  return (
+    <SidePanel label="Page" panel={isOpen ? <FilePage key={entryId} fileId={entryId} /> : null}>
+      {children}
+    </SidePanel>
+  );
+}
+
+export function FilePageScreen() {
+  const { fileId } = useLocalSearchParams<{ fileId: string }>();
+  return (
+    <BesideList list="/storage" itemId={fileId} as="page" within={fileId}>
+      <FilePage fileId={fileId} />
+    </BesideList>
+  );
+}

@@ -7,9 +7,9 @@ import { View } from 'tamagui';
 
 import { useHubAddress } from '@/hub/use-hub-address';
 
-import { framedAddress, staysInPage } from './page-address';
+import { framedAddress, staysInPage } from './page-place';
 import type { PageFrameProps } from './page-frame-props';
-import { offeredBy } from './reply';
+import { offeredBy } from './offered';
 
 const everyAddressAsksUs = ['*'];
 const locked = {
@@ -29,7 +29,7 @@ const locked = {
 } as const;
 const openNothing = () => undefined;
 
-export function PageFrame({ pageId, title, onOffered }: PageFrameProps) {
+export function PageFrame({ place, title, onOffered }: PageFrameProps) {
   const hubAddress = useHubAddress();
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<'loading' | 'shown' | 'failed'>('loading');
@@ -68,9 +68,9 @@ export function PageFrame({ pageId, title, onOffered }: PageFrameProps) {
           key={attempt}
           {...locked}
           aria-label={title}
-          source={{ uri: framedAddress(hubAddress, pageId) }}
+          source={{ uri: framedAddress(hubAddress, place) }}
           originWhitelist={everyAddressAsksUs}
-          onShouldStartLoadWithRequest={({ url }) => staysInPage(url, hubAddress, pageId)}
+          onShouldStartLoadWithRequest={({ url }) => staysInPage(url, hubAddress, place)}
           onOpenWindow={openNothing}
           onMessage={({ nativeEvent }) => {
             const text = offeredBy(nativeEvent.data);

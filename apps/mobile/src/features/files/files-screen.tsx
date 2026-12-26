@@ -19,10 +19,13 @@ import { useNewArrivals } from './arrived/seen-arrivals';
 import { FilesTab } from './files-tab';
 import { useFiles } from './files-queries';
 import type { FileOrder } from './keys';
-import { downloadStore } from './on-device/downloads';
-import { SentTab } from './sent/sent-tab';
-import { newsOf, underWay, type FilesTabName } from './transfers/transfer-news';
-import { useTransfers } from './transfers/use-transfers';
+import { MoreFiles } from './more-files';
+import { openUploadSheet } from './open-upload-sheet';
+import { FileBeside } from './page/file-page';
+import { openFileSearch } from './search/open-search';
+import { shortestSearch } from './search/search-queries';
+import { TransfersPanel } from './transfers/transfers-panel';
+import { SortedBySize } from './sorted-by-size';
 import { useChosenEntries } from './use-chosen-entries';
 import { openEntry } from './use-entry-menu';
 
@@ -63,33 +66,60 @@ export function FilesScreen() {
 
   return (
     <View flex={1} bg="$background">
-      <PageTabs
-        label="Kinds of files"
-        tabs={tabs}
-        selected={tab}
-        onSelect={setTab}
-        instead={
-          selection.choosing && tab === 'files' ? (
-            <SelectionBar selection={selection} actions={actions} />
-          ) : undefined
-        }
+      <ListAndDetails
+        shown={shown}
+        nothing={noFile}
+        details={(id) => (
+          <FileBeside entryId={id}>
+            <EntryPage entryId={id} />
+          </FileBeside>
+        )}
       >
-        {tab === 'files' ? (
-          <FilesTab
-            files={files}
-            chosen={chosen}
-            typed={typed}
-            search={search}
-            order={order}
-            news={newsOf(transfers, newArrivals)}
-            onType={setTyped}
-            onOrder={setOrder}
-            onTab={setTab}
-          />
-        ) : tab === 'arrived' ? (
-          <ArrivedTab />
-        ) : tab === 'sent' ? (
-          <SentTab />
+        <PageColumn kind="list" pb="$2" gap="$3">
+          <Swap at={selection.choosing ? 'selection' : 'search'}>
+            {selection.choosing ? (
+              <SelectionBar selection={selection} actions={actions} />
+            ) : (
+              <XStack>
+                <SearchField label="Search files" value={typed} onChange={setTyped} />
+              </XStack>
+            )}
+          </Swap>
+          <Reveal open={search.length >= shortestSearch} inGap="$3">
+            <Button
+              look="outline"
+              self="flex-start"
+              icon={FileSearch}
+              onPress={() => openFileSearch(search)}
+            >
+              Search on all computers
+            </Button>
+          </Reveal>
+          <FileSpace onPress={() => setOrder('size')} />
+          <Reveal open={order === 'size'} inGap="$3">
+            <SortedBySize onClear={() => setOrder('newest')} />
+          </Reveal>
+          <MoreFiles now={now} />
+        </PageColumn>
+        <TransfersPanel />
+        <GroupedList
+          query={files}
+          loading="Loading files…"
+          failed="Could not load files"
+          empty={search ? nothingFound : nothingYet}
+          keyOf={({ id }) => id}
+          renderItem={(entry) => (
+            <EntryListRow
+              entry={entry}
+              now={now}
+              shown={isShown(entry.id)}
+              selection={selection}
+              selectionActions={selectionMenu(selection, actions)}
+            />
+          )}
+        />
+        {wide ? (
+          <HeaderAction {...upload} />
         ) : (
           <FoldersTab />
         )}

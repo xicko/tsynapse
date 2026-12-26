@@ -44,6 +44,7 @@ type Service struct {
 	patience     time.Duration
 	stopping     context.Context
 	stop         context.CancelCauseFunc
+	framers      []string
 }
 
 func New(dependencies core.Dependencies) *Service {
@@ -51,6 +52,7 @@ func New(dependencies core.Dependencies) *Service {
 	made := &Service{
 		dependencies: dependencies,
 		queries:      store.New(dependencies.Database),
+		framers:      dependencies.Config.Origins(),
 		disk:         disk{directory: dependencies.Config.FilesDir},
 		leases:       newLeases(),
 		drawing:      make(chan struct{}, 1),

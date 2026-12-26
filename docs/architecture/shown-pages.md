@@ -18,6 +18,16 @@ An agent can show an HTML page instead of a long text: a comparison, a chart, or
 - **Sharing** takes the page itself, with a policy in its first line that keeps it from the network in any browser. "Open in the browser" opens the view of the hub, which offers no text there.
 - **In a wide window** it stands in [the panel beside the chat](agent-pages.md#the-panel-beside-the-chat).
 
+## Pages in Files and in an attachment
+
+An HTML file opens in the same view, wherever it came from. `features/page-view` has the frame, the head and the offered text, and `server/internal/lockedpage` the lock.
+
+- **Which files:** `.html` and `.htm` with text, at most 16 MB. The hub says it with `isPage`, so an older hub offers nothing that it cannot show. A page in another encoding is sent in UTF-8.
+- **In Files** a file has "Open the page" in its details and in its menu. On a phone the page fills the screen, and "Details" leads to download, share and "Open in another app". In a wide window it stands beside the details (`/storage?show=…&page=…`).
+- **An attached page in a chat** opens like a page of the agent, and its text goes into the message field.
+- **The notice about a received file** on an Android phone opens a page in the app, by a press on it and by "Open". Every other file opens as before.
+- **A text that such a page offers** is only copied, after a press, because there is no chat to put it in.
+
 ## Pictures
 
 An agent can show a screenshot of what it built, a drawing or a photo. It stands in the chat and opens large with a press.

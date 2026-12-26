@@ -48,7 +48,7 @@ func TestAPageIsLockedInItsFrame(t *testing.T) {
 		"the page": {document.Header(), map[string]string{"Connection-Allowlist": "()", "Content-Security-Policy": locked + "frame-src 'none'"}},
 	} {
 		for header, want := range map[string]string{
-			"Cache-Control": "no-store", "Content-Type": "text/html; charset=utf-8", "Permissions-Policy": pageFeatures,
+			"Cache-Control": "no-store", "Content-Type": "text/html; charset=utf-8", "Permissions-Policy": "camera=(), microphone=(), geolocation=(), display-capture=(), usb=(), bluetooth=(), serial=(), hid=(), payment=(), local-fonts=()",
 			"Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", "X-DNS-Prefetch-Control": "off",
 		} {
 			test.want[header] = want
@@ -73,28 +73,32 @@ func TestAPageIsLockedInItsFrame(t *testing.T) {
 func TestAPageOffersATextOnlyWhenTheAppAsks(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)
-	id := b.shownPage(byteOrder + planPage)
+	id := b.shownPage("\uFEFF" + planPage)
 	shell, document := b.got("/agent-pages/"+id+"/view?replies=true").Body.String(), b.got("/agent-pages/"+id+"/document?replies=true")
 	if !strings.Contains(shell, `src="document?replies=true"`) || strings.Count(shell, "<script") != 1 || strings.Contains(shell, "alert(1)</script>") {
 		t.Fatalf("the frame is %s", shell)
 	}
-	if document.Body.String() != pageReplies+planPage || document.Header().Get("Content-Security-Policy") != locked+"frame-src 'none'" {
+	if !strings.HasSuffix(document.Body.String(), "</script>"+planPage) || document.Header().Get("Content-Security-Policy") != locked+"frame-src 'none'" {
 		t.Fatalf("the page is %s", document.Body)
 	}
 }
 
-func TestTheFrameNamesOnlyAPlainHost(t *testing.T) {
+func TestAnAttachedPageIsLockedLikeThePageOfAnAgent(t *testing.T) {
 	t.Parallel()
-	for host, want := range map[string]string{
-		"hub.example.ts.net":      "http://hub.example.ts.net/api/v1/agent-pages/1/document https://hub.example.ts.net/api/v1/agent-pages/1/document",
-		"127.0.0.1:7420":          "http://127.0.0.1:7420/api/v1/agent-pages/1/document https://127.0.0.1:7420/api/v1/agent-pages/1/document",
-		"[::1]:7420":              sameHost,
-		"a; script-src *":         sameHost,
-		"a https://evil.example ": sameHost,
-		"":                        sameHost,
-	} {
-		if got := strings.Join(documentAddresses(host, "1"), " "); got != want {
-			t.Errorf("%q becomes %q, want %q", host, got, want)
-		}
+	b := newBench(t)
+	attach := func(name, content string) string {
+		response := b.phone.Post("/agent-attachments?name="+name, "Content-Type: "+binaryType, strings.NewReader(content))
+		coretest.WantStatus(t, response.Code, http.StatusCreated)
+		return coretest.Decode[AgentAttachment](t, response.Body.Bytes()).ID
 	}
+	id := attach("plan.htm", planPage)
+	frame, document := b.got("/agent-attachments/"+id+"/page/view?replies=true", "Host: example.com"), b.got("/agent-attachments/"+id+"/page/document?replies=true")
+	if policy := frame.Header().Get("Content-Security-Policy"); !strings.HasPrefix(policy, locked+"frame-src http://example.com/api/v1/agent-attachments/"+id+"/page/document ") {
+		t.Fatalf("the frame has the policy %q", policy)
+	}
+	if policy := document.Header().Get("Content-Security-Policy"); policy != locked+"frame-src 'none'" || !strings.HasSuffix(document.Body.String(), planPage) {
+		t.Fatalf("the page has the policy %q and is %s", policy, document.Body)
+	}
+	coretest.WantStatus(t, b.phone.Get("/agent-attachments/"+attach("notes.txt", planPage)+"/page/view").Code, http.StatusNotFound)
+	coretest.WantStatus(t, b.phone.Get("/agent-attachments/"+attach("program.html", "\x7fELF\x02\x01\x01\x00\x00")+"/page/document").Code, http.StatusNotFound)
 }

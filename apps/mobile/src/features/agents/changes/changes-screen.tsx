@@ -15,12 +15,12 @@ import { columnStyle, PageColumn, pageEdge, spaceBelow } from '@/components/page
 import { WakeOffer } from '@/features/files/wake-offer';
 import { BesideList } from '@/navigation/details/beside-list';
 import { PageTitle } from '@/navigation/details/page-title';
+import { PanelHead } from '@/navigation/side-panel/panel-head';
 import { usePanelPlace } from '@/navigation/side-panel/side-panel';
 import { QueryView } from '@/queries/query-view';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
 import { useNow } from '@/time/use-now';
 
-import { PanelHead } from '../beside/panel-head';
 import { BottomBar, PageWithBar } from '../bottom-bar';
 import { workplaceName } from '../names';
 import { closeBeside, returnToSession } from '../open-agent';
@@ -206,7 +206,14 @@ function problemText({ error, range, computer, away }: ProblemProps) {
 
 function Head({ sessionId }: { readonly sessionId: string }) {
   if (!usePanelPlace()) return <PageTitle>Changes</PageTitle>;
-  return <PanelHead title="Changes" what="the changes" onClose={() => closeBeside(sessionId)} />;
+  return (
+    <PanelHead
+      title="Changes"
+      what="the changes"
+      back="Back to the agent"
+      onClose={() => closeBeside(sessionId)}
+    />
+  );
 }
 
 type LineBarProps = { readonly open: boolean; readonly children: ReactNode };

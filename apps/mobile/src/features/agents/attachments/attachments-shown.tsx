@@ -3,6 +3,8 @@ import { XStack } from 'tamagui';
 
 import { useHubAddress } from '@/hub/use-hub-address';
 
+import { usePages } from '../pages/pages-of';
+
 import { attachmentAddress } from './attachment';
 import { AttachmentTile } from './attachment-tile';
 
@@ -12,6 +14,7 @@ type AttachmentsShownProps = { readonly attachments: readonly AgentAttachment[] 
 
 export function AttachmentsShown({ attachments = [] }: AttachmentsShownProps) {
   const hubAddress = useHubAddress();
+  const pages = usePages();
   if (attachments.length === 0) return null;
   return (
     <XStack flexWrap="wrap" gap="$2">
@@ -21,6 +24,7 @@ export function AttachmentsShown({ attachments = [] }: AttachmentsShownProps) {
           attachment={attachment}
           address={attachmentAddress(hubAddress, attachment.id)}
           side={side}
+          onOpen={attachment.isPage && pages ? () => pages.openAttached(attachment) : undefined}
         />
       ))}
     </XStack>

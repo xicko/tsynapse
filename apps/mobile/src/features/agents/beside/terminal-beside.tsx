@@ -10,12 +10,12 @@ import { TerminalPane } from '@/features/terminals/pane/terminal-pane';
 import { usePlaceName } from '@/features/terminals/places';
 import { useRefreshTerminals, useTerminals } from '@/features/terminals/terminals-queries';
 import { openOnTab } from '@/navigation/places';
+import { PanelHead } from '@/navigation/side-panel/panel-head';
 import { QueryView } from '@/queries/query-view';
 
 import { closeBeside } from '../open-agent';
 import { useSession } from '../sessions/session-queries';
 
-import { PanelHead } from './panel-head';
 import { useSessionTerminal } from './use-session-terminal';
 
 type ShownTerminalProps = {
@@ -46,6 +46,7 @@ function ShownTerminal({ session, terminalId, terminals }: ShownTerminalProps) {
       <PanelHead
         title={title || `Terminal on ${computer}`}
         what="the terminal"
+        back="Back to the agent"
         closeRef={closeButton}
         onClose={close}
       >
@@ -102,7 +103,12 @@ export function TerminalBeside({ sessionId, terminalId }: TerminalBesideProps) {
         <ShownTerminal session={session} terminalId={terminalId} terminals={data} />
       ) : (
         <>
-          <PanelHead title="Terminal" what="the terminal" onClose={() => closeBeside(sessionId)} />
+          <PanelHead
+            title="Terminal"
+            what="the terminal"
+            back="Back to the agent"
+            onClose={() => closeBeside(sessionId)}
+          />
           <QueryView
             query={{ data: undefined, error, refetch }}
             loading="Looking for the terminal…"

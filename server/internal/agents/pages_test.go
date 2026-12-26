@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/lockedpage"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -58,7 +59,7 @@ func TestAnAgentShowsAPageInTheChat(t *testing.T) {
 		t.Fatalf("the page was refused: %s", answer.Text)
 	}
 	shown := b.events(session.ID)[1]
-	want := AgentAttachment{ID: id, Name: "The plan.html", MediaType: pageType, SizeBytes: int64(len(planPage))}
+	want := AgentAttachment{ID: id, Name: "The plan.html", MediaType: lockedpage.MediaType, SizeBytes: int64(len(planPage)), IsPage: true}
 	if shown.Kind != kindPage || shown.Text != "The plan" || !slices.Equal(shown.Attachments, []AgentAttachment{want}) {
 		t.Fatalf("the chat has %+v", shown)
 	}

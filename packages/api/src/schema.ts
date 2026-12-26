@@ -146,6 +146,46 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-attachments/{attachmentId}/page/document': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /**
+     * Get the attached HTML file for that frame
+     * @description The page may run its own scripts. It reaches no network, no storage, not the hub and not the app.
+     */
+    readonly get: operations['get-agent-attachment-page-document'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-attachments/{attachmentId}/page/view': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /**
+     * Show an attached HTML file in a locked frame
+     * @description The page may run its own scripts. It reaches no network, no storage, not the hub and not the app.
+     */
+    readonly get: operations['view-agent-attachment-page'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-branches': {
     readonly parameters: {
       readonly query?: never;
@@ -1979,6 +2019,46 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/files/{fileId}/page/document': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /**
+     * Get the HTML file for that frame
+     * @description The page may run its own scripts. It reaches no network, no storage, not the hub and not the app.
+     */
+    readonly get: operations['get-file-page-document'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/files/{fileId}/page/view': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /**
+     * Show an HTML file in a locked frame
+     * @description The page may run its own scripts. It reaches no network, no storage, not the hub and not the app.
+     */
+    readonly get: operations['view-file-page'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/files/{fileId}/thumbnail': {
     readonly parameters: {
       readonly query?: never;
@@ -2009,7 +2089,7 @@ export interface paths {
     };
     /**
      * Look at a picture, a video, a sound, a PDF or a text without downloading it
-     * @description The hub finds the type in the content. HTML and SVG come as plain text, and every other kind of file is refused with 415.
+     * @description The hub finds the type in the content. HTML and SVG come as plain text, and an HTML file has a view as a page of its own, and every other kind of file is refused with 415.
      */
     readonly get: operations['get-file-view'];
     readonly put?: never;
@@ -3200,6 +3280,8 @@ export interface components {
     readonly AgentAttachment: {
       /** Format: uuid */
       readonly id: string;
+      /** @description Whether the hub can show it as a page: an HTML file of at most 16 MB */
+      readonly isPage?: boolean;
       /** @description Found in the content. PNG, JPEG, GIF and WebP are shown to the agent, everything else is a file that it can read */
       readonly mediaType: string;
       readonly name: string;
@@ -4922,6 +5004,8 @@ export interface components {
       readonly hasThumbnail?: boolean;
       /** Format: uuid */
       readonly id: string;
+      /** @description Whether the hub shows it as a page: an HTML file with text, of at most 16 MB. Its scripts run, and it reaches nothing */
+      readonly isPage?: boolean;
       readonly mediaType: string;
       readonly name: string;
       /** @description The computer or phone that the file is for. Absent when it is for every device */
@@ -6835,6 +6919,8 @@ export interface components {
       readonly hasThumbnail?: boolean;
       /** Format: uuid */
       readonly id: string;
+      /** @description Whether the hub shows it as a page: an HTML file with text, of at most 16 MB. Its scripts run, and it reaches nothing */
+      readonly isPage?: boolean;
       readonly mediaType: string;
       readonly name: string;
       /** @description The computer or phone that the file is for. Absent when it is for every device */
@@ -7508,6 +7594,78 @@ export interface operations {
       };
     };
   };
+  readonly 'get-agent-attachment-page-document': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never uses it by itself */
+        readonly replies?: boolean;
+      };
+      readonly header?: {
+        readonly 'Sec-Fetch-Dest'?: string;
+      };
+      readonly path: {
+        readonly attachmentId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description A page for a browser */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'text/html': string;
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'view-agent-attachment-page': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never uses it by itself */
+        readonly replies?: boolean;
+      };
+      readonly header?: {
+        readonly 'Sec-Fetch-Dest'?: string;
+      };
+      readonly path: {
+        readonly attachmentId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description A page for a browser */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'text/html': string;
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'list-agent-branches': {
     readonly parameters: {
       readonly query: {
@@ -7865,7 +8023,7 @@ export interface operations {
   readonly 'get-agent-page-document': {
     readonly parameters: {
       readonly query?: {
-        /** @description With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never sends it by itself */
+        /** @description With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never uses it by itself */
         readonly replies?: boolean;
       };
       readonly header?: {
@@ -7901,7 +8059,7 @@ export interface operations {
   readonly 'view-agent-page': {
     readonly parameters: {
       readonly query?: {
-        /** @description With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never sends it by itself */
+        /** @description With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never uses it by itself */
         readonly replies?: boolean;
       };
       readonly header?: {
@@ -11651,6 +11809,78 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-file-page-document': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never uses it by itself */
+        readonly replies?: boolean;
+      };
+      readonly header?: {
+        readonly 'Sec-Fetch-Dest'?: string;
+      };
+      readonly path: {
+        readonly fileId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description A page for a browser */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'text/html': string;
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'view-file-page': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never uses it by itself */
+        readonly replies?: boolean;
+      };
+      readonly header?: {
+        readonly 'Sec-Fetch-Dest'?: string;
+      };
+      readonly path: {
+        readonly fileId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description A page for a browser */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'text/html': string;
+        };
       };
       /** @description Error */
       readonly default: {

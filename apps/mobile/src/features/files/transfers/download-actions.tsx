@@ -29,7 +29,9 @@ function ActionButton({ text, label, ...button }: ActionButtonProps) {
   );
 }
 
-export function DownloadActions({ transfer }: { readonly transfer: Transfer }) {
+type DownloadActionsProps = { readonly transfer: Transfer; readonly opensHere?: boolean };
+
+export function DownloadActions({ transfer, opensHere = false }: DownloadActionsProps) {
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>();
   const { record } = transfer;
@@ -49,8 +51,8 @@ export function DownloadActions({ transfer }: { readonly transfer: Transfer }) {
         {saved ? (
           <ActionButton
             icon={ExternalLink}
-            text="Open"
-            label={`Open ${name}`}
+            text={opensHere ? 'Open in another app' : 'Open'}
+            label={`Open ${name}${opensHere ? ' in another app' : ''}`}
             disabled={busy}
             onPress={() => void act(openDownload)}
           />

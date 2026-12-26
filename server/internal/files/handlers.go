@@ -194,6 +194,7 @@ func fileFrom(row store.File) File {
 
 		Folder: row.Folder,
 
+		IsPage:       isPage(row),
 		ViewType:     viewTypeOf(row),
 		HasThumbnail: hasThumbnail(row),
 	}

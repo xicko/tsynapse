@@ -2,13 +2,13 @@ import { useEffect, useEffectEvent, useRef } from 'react';
 
 import { useHubAddress } from '@/hub/use-hub-address';
 
-import { framedAddress } from './page-address';
+import { framedAddress } from './page-place';
 import type { PageFrameProps } from './page-frame-props';
-import { offeredBy } from './reply';
+import { offeredBy } from './offered';
 
 const wholeRoom = { display: 'block', width: '100%', height: '100%', border: 0 } as const;
 
-export function PageFrame({ pageId, title, onOffered }: PageFrameProps) {
+export function PageFrame({ place, title, onOffered }: PageFrameProps) {
   const hubAddress = useHubAddress();
   const frame = useRef<HTMLIFrameElement>(null);
 
@@ -29,7 +29,7 @@ export function PageFrame({ pageId, title, onOffered }: PageFrameProps) {
       ref={frame}
       title={title}
       sandbox="allow-scripts"
-      src={framedAddress(hubAddress, pageId)}
+      src={framedAddress(hubAddress, place)}
       style={wholeRoom}
     />
   );

@@ -50,7 +50,7 @@ func (d described) event(row store.AgentEvent) (AgentEvent, error) {
 }
 
 func toAttachment(row store.AgentAttachment) AgentAttachment {
-	return AgentAttachment{ID: row.ID.String(), Name: row.Name, MediaType: row.MediaType, SizeBytes: row.SizeBytes}
+	return AgentAttachment{ID: row.ID.String(), Name: row.Name, MediaType: row.MediaType, SizeBytes: row.SizeBytes, IsPage: isPage(row)}
 }
 
 func attachmentsOfSessions(rows []store.AgentSession) []uuid.UUID {

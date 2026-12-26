@@ -27,7 +27,9 @@ type DownloadProps = { readonly file: HubFile; readonly onStarted: () => void };
 function PhoneDownload({ file, onStarted }: DownloadProps) {
   const engine = useTransferEngine();
   const transfer = useDownloadOf(file.id);
-  if (transfer?.phase.name === 'finished') return <DownloadActions transfer={transfer} />;
+  if (transfer?.phase.name === 'finished') {
+    return <DownloadActions transfer={transfer} opensHere={file.isPage === true} />;
+  }
   const running = transfer !== undefined && isRunning(transfer);
   const download = () => {
     engine.download([file]);
@@ -36,7 +38,7 @@ function PhoneDownload({ file, onStarted }: DownloadProps) {
   return (
     <Button
       justify="flex-start"
-      look="primary"
+      look={file.isPage ? 'outline' : 'primary'}
       icon={Download}
       disabled={running}
       onPress={download}

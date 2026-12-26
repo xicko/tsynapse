@@ -62,6 +62,7 @@ var measuredPictures = map[string]func(io.Reader) (image.Config, error){
 type AgentAttachment struct {
 	ID        string `json:"id" format:"uuid"`
 	Name      string `json:"name"`
+	IsPage    bool   `json:"isPage,omitempty" doc:"Whether the hub can show it as a page: an HTML file of at most 16 MB"`
 	MediaType string `json:"mediaType" doc:"Found in the content. PNG, JPEG, GIF and WebP are shown to the agent, everything else is a file that it can read"`
 	SizeBytes int64  `json:"sizeBytes"`
 }

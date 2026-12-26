@@ -9,13 +9,19 @@ private const val ANY_TYPE = "*/*"
 private const val APP_PACKAGE = "application/vnd.android.package-archive"
 private val opensWithoutAsking = setOf("image", "video", "audio")
 
-internal data class SavedFile(val uri: Uri, val mediaType: String?) {
+private const val MOST_OF_A_PAGE = 16L shl 20
+private val pageEndings = setOf("html", "htm")
+
+internal data class SavedFile(val uri: Uri, val mediaType: String?, val pageId: String? = null) {
   val type: String
     get() = mediaType ?: ANY_TYPE
 }
 
 internal val Transfer.savedFile: SavedFile?
-  get() = savedUri?.let { SavedFile(Uri.parse(it), mediaType) }
+  get() = savedUri?.let { SavedFile(Uri.parse(it), mediaType, pageId) }
+
+private val Transfer.pageId: String?
+  get() = fileId.takeIf { name.substringAfterLast('.', "").lowercase() in pageEndings && size in 1..MOST_OF_A_PAGE }
 
 internal fun openIntent(file: SavedFile): Intent {
   if (file.type == APP_PACKAGE) return Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).asNewTask()

@@ -521,7 +521,9 @@ An agent sees which devices the owner has, can wake one, can send files to one, 
 
 An agent can show an HTML page, and the page may run scripts after the owner opened it. Treat it as a page from a stranger: an agent may have copied anything into it from a web page or a repository. It must not reach the hub, the app, another page or the internet, because it can hold what the agent read on the computer.
 
-**What locks it.** The view of the hub (`agents/pages_view.go`) shows it in a frame with `sandbox="allow-scripts"` and nothing more. Both documents have these headers, so opening the address of the view in a browser is as safe as the frame in the app:
+**The same lock holds for every HTML file** that the app shows as a page: one in Files, also when it came from another device, and one that is attached in a chat. `/files/{id}/page/view` and `/agent-attachments/{id}/page/view` use the same code.
+
+**What locks it.** The view of the hub (`lockedpage`) shows it in a frame with `sandbox="allow-scripts"` and nothing more. Both documents have these headers, so opening the address of the view in a browser is as safe as the frame in the app:
 
 | Header | What it stops |
 | --- | --- |
@@ -545,6 +547,7 @@ A file outside is refused with the same words whether it exists or not. Neither 
 
 - The app takes it only from its own frame, and cuts it at 20,000 characters.
 - Characters that nobody sees are removed: control characters, marks that change the direction of writing, and tags. They could tell the agent something that the owner did not read.
+- For a file that is no part of a chat, the press only copies the text. The page cannot write to the clipboard by itself.
 - It begins with a line that names the page, so it cannot start a command. An `@` before a name gets a backslash, because Claude Code would read the file with that name.
 
 **On a phone** the web view has no storage, no files, no location, no camera and no microphone. It stays with the two addresses of the page: a press on a link leads nowhere, and never opens another app.
@@ -689,7 +692,7 @@ Neither the texts nor the summary are in a log. The hub stores a summary only wh
 - The names and addresses of these files, the keys of unfinished transfers and their hashes are in the database of the native module, which no backup contains. The notification shows the name of a file, also on the lock screen if the phone is set to show content there. The log has only sizes and counts.
 - Transfers on Android use the same guard as the other services: once the hub is known to be on the tailnet, nothing is sent to an address outside it.
 - Files are downloaded only as attachments of type `application/octet-stream` with `nosniff`, whatever type the uploader claimed.
-- **A file that is looked at gets its type from its content,** out of a fixed list of pictures, videos, sounds, PDF and plain text. HTML and SVG are sent as plain text, and everything else is refused. The answer has `nosniff` and a policy that runs nothing. A PDF comes without that policy, because Chrome does not show one with it.
+- **A file that is looked at gets its type from its content,** out of a fixed list of pictures, videos, sounds, PDF and plain text. HTML and SVG are sent as plain text there, and an HTML file has a [locked page](#pages-of-an-agent) of its own beside that, and everything else is refused. The answer has `nosniff` and a policy that runs nothing. A PDF comes without that policy, because Chrome does not show one with it.
 - **Small pictures** are drawn by the hub, one at a time and only when the decoded picture needs less than 160 MB. A device can add one only for a file that it sends itself, and the hub decodes it before keeping it.
 
 ## Reporting

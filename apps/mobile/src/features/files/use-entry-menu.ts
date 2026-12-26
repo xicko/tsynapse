@@ -1,5 +1,5 @@
 import type { File as HubFile } from '@tsynapse/api';
-import { Copy, Download, Info, ListChecks, Trash2 } from '@tamagui/lucide-icons';
+import { Copy, Download, Info, ListChecks, PanelsTopLeft, Trash2 } from '@tamagui/lucide-icons';
 import { confirm, showToast, type MenuItem } from '@tsynapse/ui';
 import { SheetManager } from 'react-native-actions-sheet';
 
@@ -14,6 +14,7 @@ import { groupIdOf, nameOf, type StoredEntry } from './file-entries';
 import { useDeleteFiles } from './file-removal';
 import { useBrowserDownload } from './files-queries';
 import { downloadStore } from './on-device/downloads';
+import { openFilePage } from './page/open-file-page';
 import { usePhoneDownload } from './transfers/use-phone-download';
 
 export function openEntry(entryId: string): void {
@@ -80,7 +81,19 @@ export function useEntryMenu(
     if (downloadStore) phone.mutate([entry], { onError });
     else download({ onError });
   };
+  const page: readonly MenuItem[] =
+    'file' in entry && entry.file.isPage
+      ? [
+          {
+            name: 'page',
+            label: 'Open the page',
+            icon: PanelsTopLeft,
+            run: () => void openFilePage(entry.id),
+          },
+        ]
+      : [];
   return [
+    ...page,
     { name: 'open', label: 'Details', icon: Info, run: () => openEntry(entry.id) },
     { name: 'download', label: 'Download', icon: Download, run: fetchFiles },
     {

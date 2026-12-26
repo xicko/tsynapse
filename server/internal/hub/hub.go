@@ -147,7 +147,10 @@ func (h *Hub) buildModules() []core.Module {
 		devicesService.Checks(), nodesService.Checks(), filesService.Checks(), pushService.Checks(), backupsService.Checks(), agentsService.Checks(),
 	))
 	h.heard = devicesService.Heard
-	h.framed = agentsService.ShowPagesIn
+	h.framed = func(origins []string) {
+		agentsService.ShowPagesIn(origins)
+		filesService.ShowPagesIn(origins)
+	}
 
 	return []core.Module{
 		settingsService,

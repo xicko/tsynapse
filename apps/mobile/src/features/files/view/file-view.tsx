@@ -1,5 +1,5 @@
 import type { File as HubFile } from '@tsynapse/api';
-import { ExternalLink, Maximize2, Play } from '@tamagui/lucide-icons';
+import { ExternalLink, Maximize2, PanelsTopLeft, Play } from '@tamagui/lucide-icons';
 import { Button } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
@@ -9,6 +9,7 @@ import { reachable } from '@/components/reachable';
 import { useHubAddress } from '@/hub/use-hub-address';
 import { openAddress } from '@/features/notes/open-address';
 
+import { openFilePage } from '../page/open-file-page';
 import { thumbnailAddress, viewAddress } from './addresses';
 import { NotShown } from './not-shown';
 import { Picture } from './picture';
@@ -119,13 +120,26 @@ export function FileView({ file, inRow }: FileViewProps) {
   const { height: windowHeight } = useWindowDimensions();
   const [failedAt, setFailedAt] = useState<string>();
   const kind = viewKindOf(file);
+  const side: ShownProps['side'] = inRow ? 'flex-start' : 'stretch';
   const address = viewAddress(hubAddress, file.id);
+  if (file.isPage) {
+    return (
+      <Button
+        self={side}
+        justify="flex-start"
+        look="primary"
+        icon={PanelsTopLeft}
+        onPress={() => void openFilePage(file.id)}
+      >
+        Open the page
+      </Button>
+    );
+  }
   if (!kind) return null;
   if (failedAt === address) {
     return <NotShown what={kind} onRetry={() => setFailedAt(undefined)} />;
   }
   const height = Math.min(highest, windowHeight * shareOfWindow);
-  const side: ShownProps['side'] = inRow ? 'flex-start' : 'stretch';
   const shown = { file, address, height, side, onFailed: () => setFailedAt(address) };
   switch (kind) {
     case 'picture':

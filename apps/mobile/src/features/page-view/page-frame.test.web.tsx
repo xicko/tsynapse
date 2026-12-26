@@ -16,7 +16,9 @@ const say = (source: Window | null, text: string) =>
 
 test('the frame is locked, and only its own page can offer a text', async () => {
   const offered = jest.fn();
-  const remove = await drawInBrowser(<PageFrame pageId="one" title="Plan" onOffered={offered} />);
+  const remove = await drawInBrowser(
+    <PageFrame place="/agent-pages/one" title="Plan" onOffered={offered} />,
+  );
   expect(frame().getAttribute('sandbox')).toBe('allow-scripts');
   expect(frame().src).toBe('http://hub.test:7420/api/v1/agent-pages/one/view?replies=true');
   await say(window, 'from the app');

@@ -19,6 +19,7 @@ type AttachmentTileProps = {
   readonly address: string | undefined;
   readonly side: number;
   readonly bad?: boolean;
+  readonly onOpen?: (() => void) | undefined;
   readonly children?: ReactNode;
 };
 
@@ -43,19 +44,21 @@ export function AttachmentTile({
   address,
   side,
   bad = false,
+  onOpen,
   children,
 }: AttachmentTileProps) {
   const [open, setOpen] = useState(false);
   const [broken, setBroken] = useState<string>();
   const isPicture = kindOf(name, mediaType) === 'image';
   const shown = isShown(mediaType) && address !== broken ? address : undefined;
-  const pressing = shown
+  const look = shown ? () => setOpen(true) : onOpen;
+  const pressing = look
     ? {
         ...reachable,
         role: 'button' as const,
-        'aria-label': `Look at ${name}`,
+        'aria-label': shown ? `Look at ${name}` : `Open the page ${name}`,
         cursor: 'pointer' as const,
-        onPress: () => setOpen(true),
+        onPress: look,
       }
     : { ...reachable, 'aria-label': name };
   return (

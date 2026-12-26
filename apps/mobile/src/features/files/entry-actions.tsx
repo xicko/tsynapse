@@ -18,7 +18,7 @@ export function BrowserDownload({ entry, onStarted }: BrowserDownloadProps) {
     <>
       <Button
         justify="flex-start"
-        look="primary"
+        look={'file' in entry && entry.file.isPage ? 'outline' : 'primary'}
         icon={Download}
         busy={isPending}
         onPress={() => download({ onSuccess: onStarted })}

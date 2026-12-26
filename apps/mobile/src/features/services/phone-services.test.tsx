@@ -162,6 +162,12 @@ test('a locked app offers nothing that needs root', async () => {
 test.each<[string, OpenedMessage, string, string]>([
   ['notification', { category: 'notification', notificationId: itemId }, '/notifications', itemId],
   ['file', { category: 'files', fileId: itemId }, '/storage', itemId],
+  [
+    'page',
+    { category: 'files', fileId: itemId, shows: 'page' },
+    `/storage/pages/${itemId}`,
+    itemId,
+  ],
   ['group of files', { category: 'files', groupId: itemId }, '/storage', itemId],
   ['schedule', { category: 'jobs', jobId: itemId }, `/jobs/${itemId}`, itemId],
   [
@@ -184,6 +190,7 @@ test.each<[string, OpenedMessage, string, string]>([
 test.each<[OpenedMessage, string]>([
   [{ category: 'notification', notificationId: '../settings' }, '/notifications'],
   [{ category: 'files', fileId: '' }, '/storage'],
+  [{ category: 'files', fileId: '../settings', shows: 'page' }, '/storage'],
   [{ category: 'files', groupId: '../settings' }, '/storage'],
   [{ category: 'jobs', jobId: '../../settings' }, '/crons'],
   [{ category: 'devices', deviceId: '../settings' }, '/devices'],

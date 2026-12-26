@@ -20,12 +20,12 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/lockedpage"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 const (
 	kindPage     = "page"
-	pageType     = "text/html"
 	pageEnding   = ".html"
 	untitledPage = "Page"
 
@@ -137,7 +137,7 @@ func (s *Service) keepPage(ctx context.Context, queries *store.Queries, sessionI
 	if err := s.attach(ctx, queries, sessionID, []uuid.UUID{content.ID}); err != nil {
 		return keptPage{}, err
 	}
-	named, err := queries.NameAgentAttachment(ctx, store.NameAgentAttachmentParams{ID: content.ID, Name: title + pageEnding, MediaType: pageType})
+	named, err := queries.NameAgentAttachment(ctx, store.NameAgentAttachmentParams{ID: content.ID, Name: title + pageEnding, MediaType: lockedpage.MediaType})
 	if err != nil {
 		return keptPage{}, fmt.Errorf("name a page: %w", err)
 	}

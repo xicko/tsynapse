@@ -1,5 +1,3 @@
-import { apiUrl } from '@tsynapse/api';
-
 const longest = 600;
 const file = 'file://';
 const ending = /\.html?(?:#[^\s#]*)?$/i;
@@ -30,21 +28,4 @@ export function barePageAt(text: string, from: number): string | undefined {
 export function mayBecomeAPage(start: string): boolean {
   const lower = start.toLowerCase();
   return file.startsWith(lower) || lower.startsWith(file);
-}
-
-const pageAddress = (hubUrl: string, pageId: string, what: 'view' | 'document') =>
-  `${apiUrl(hubUrl)}/agent-pages/${pageId}/${what}`;
-
-export const viewAddress = (hubUrl: string, pageId: string) => pageAddress(hubUrl, pageId, 'view');
-
-export const framedAddress = (hubUrl: string, pageId: string) =>
-  `${viewAddress(hubUrl, pageId)}?replies=true`;
-
-export function staysInPage(target: string, hubUrl: string, pageId: string): boolean {
-  if (target === 'about:blank' || target === 'about:srcdoc') return true;
-  const [address] = target.split(/[?#]/, 1);
-  return (
-    address === pageAddress(hubUrl, pageId, 'view') ||
-    address === pageAddress(hubUrl, pageId, 'document')
-  );
 }

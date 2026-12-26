@@ -1,60 +1,73 @@
 import type { AgentPage } from '@tsynapse/api';
 import { EmptyState, LoadingState } from '@tsynapse/ui';
-import { Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useLocalSearchParams } from 'expo-router';
+import { useEffect } from 'react';
 import { Text, View } from 'tamagui';
 
 import { addToDraft } from '@/drafts/use-draft';
+import { OpenInBrowser } from '@/features/page-view/open-in-browser';
+import { PageContent } from '@/features/page-view/page-content';
+import { PageHead } from '@/features/page-view/page-head';
+import type { PagePlace } from '@/features/page-view/page-place';
 import { useHub } from '@/hub/hub-session';
 import { BesideList } from '@/navigation/details/beside-list';
 import { usePanelPlace } from '@/navigation/side-panel/side-panel';
 import { QueryView } from '@/queries/query-view';
 
-import { PanelHead } from '../beside/panel-head';
 import { PageWithBar } from '../bottom-bar';
 import { closeBeside, keepPageInAddress } from '../open-agent';
 import { sessionDraft } from '../sessions/session-draft';
 import { revealHidden } from '../text/plain-text';
 
+import { attachedIn, useAttachedNames } from './attached-page';
 import { PageActions } from './page-actions';
-import { PageFrame } from './page-frame';
 import { usePage, usePageAt } from './page-queries';
 import { messageFrom } from './reply';
-import { ReplyStrip } from './reply-strip';
 import { useWantedPages, wantedPage } from './wanted-page';
 
-type PagePlace = { readonly sessionId: string; readonly pageId: string };
+type PageOfSession = { readonly sessionId: string; readonly pageId: string };
 
 const loading = 'Getting the page…';
 const failed = 'Could not get the page';
 
+const words = {
+  heading: 'The page offers this text for your message',
+  take: 'Put it into the message',
+};
+
 type HeadProps = { readonly sessionId: string; readonly page?: AgentPage | undefined };
 
 function Head({ sessionId, page }: HeadProps) {
-  const title = page ? revealHidden(page.title) : 'Page';
-  const actions = page ? <PageActions page={page} /> : null;
-  if (!usePanelPlace()) return <Stack.Screen options={{ title, headerRight: () => actions }} />;
   return (
-    <PanelHead title={title} what="the page" onClose={() => closeBeside(sessionId)}>
-      {actions}
-    </PanelHead>
+    <PageHead
+      title={page ? revealHidden(page.title) : 'Page'}
+      back="Back to the agent"
+      onClose={() => closeBeside(sessionId)}
+    >
+      {page ? <PageActions page={page} /> : null}
+    </PageHead>
   );
+}
+
+type OfferedPageProps = {
+  readonly sessionId: string;
+  readonly place: PagePlace;
+  readonly title: string;
+};
+
+function OfferedPage({ sessionId, place, title }: OfferedPageProps) {
+  const { hubUrl } = useHub();
+  const isBeside = usePanelPlace() === 'beside';
+  const take = (offered: string) => {
+    addToDraft(hubUrl, sessionDraft(sessionId), messageFrom(title, offered), '\n\n');
+    if (!isBeside) closeBeside(sessionId);
+  };
+  return <PageContent place={place} title={revealHidden(title)} words={words} onTake={take} />;
 }
 
 type ShownPageProps = { readonly sessionId: string; readonly page: AgentPage };
 
 function ShownPage({ sessionId, page }: ShownPageProps) {
-  const { hubUrl } = useHub();
-  const { bottom } = useSafeAreaInsets();
-  const isBeside = usePanelPlace() === 'beside';
-  const [offered, setOffered] = useState<string>();
-  const take = () => {
-    if (offered === undefined) return;
-    addToDraft(hubUrl, sessionDraft(sessionId), messageFrom(page.title, offered), '\n\n');
-    setOffered(undefined);
-    if (!isBeside) closeBeside(sessionId);
-  };
   return (
     <>
       {page.kept ? (
@@ -62,16 +75,31 @@ function ShownPage({ sessionId, page }: ShownPageProps) {
           The computer is away. This is the page as it was the last time.
         </Text>
       ) : null}
-      <View flex={1} minH={0}>
-        <PageFrame pageId={page.id} title={revealHidden(page.title)} onOffered={setOffered} />
-      </View>
-      <ReplyStrip offered={offered} onTake={take} onLeave={() => setOffered(undefined)} />
-      {offered === undefined ? <View height={bottom} /> : null}
+      <OfferedPage sessionId={sessionId} place={`/agent-pages/${page.id}`} title={page.title} />
     </>
   );
 }
 
-function KnownPage({ sessionId, pageId }: PagePlace) {
+type AttachedPageProps = { readonly sessionId: string; readonly attachmentId: string };
+
+function AttachedPage({ sessionId, attachmentId }: AttachedPageProps) {
+  const title = useAttachedNames(({ names }) => names[attachmentId]) ?? 'Attached page';
+  const place = `/agent-attachments/${attachmentId}/page` as const;
+  return (
+    <>
+      <PageHead
+        title={revealHidden(title)}
+        back="Back to the agent"
+        onClose={() => closeBeside(sessionId)}
+      >
+        <OpenInBrowser place={place} />
+      </PageHead>
+      <OfferedPage sessionId={sessionId} place={place} title={title} />
+    </>
+  );
+}
+
+function KnownPage({ sessionId, pageId }: PageOfSession) {
   const query = usePage(pageId);
   return (
     <>
@@ -83,7 +111,7 @@ function KnownPage({ sessionId, pageId }: PagePlace) {
   );
 }
 
-function FoundPage({ pageId }: Pick<PagePlace, 'pageId'>) {
+function FoundPage({ pageId }: Pick<PageOfSession, 'pageId'>) {
   useEffect(() => keepPageInAddress(pageId), [pageId]);
   return <LoadingState message={loading} />;
 }
@@ -101,13 +129,16 @@ function WantedPage({ sessionId, address }: WantedPageProps) {
   );
 }
 
-export function PagePage({ sessionId, pageId }: PagePlace) {
+export function PagePage({ sessionId, pageId }: PageOfSession) {
   const address = useWantedPages(({ addresses }) => addresses[sessionId]);
   const isWanted = pageId === wantedPage;
+  const attachmentId = attachedIn(pageId);
   return (
     <View flex={1} bg="$background">
       <PageWithBar>
-        {!isWanted ? (
+        {attachmentId !== undefined ? (
+          <AttachedPage key={pageId} sessionId={sessionId} attachmentId={attachmentId} />
+        ) : !isWanted ? (
           <KnownPage key={pageId} sessionId={sessionId} pageId={pageId} />
         ) : address === undefined ? (
           <>
@@ -126,7 +157,7 @@ export function PagePage({ sessionId, pageId }: PagePlace) {
 }
 
 export function PageScreen() {
-  const { sessionId, pageId } = useLocalSearchParams<PagePlace>();
+  const { sessionId, pageId } = useLocalSearchParams<PageOfSession>();
   return (
     <BesideList list="/agents" itemId={pageId} as="page" within={sessionId}>
       <PagePage sessionId={sessionId} pageId={pageId} />

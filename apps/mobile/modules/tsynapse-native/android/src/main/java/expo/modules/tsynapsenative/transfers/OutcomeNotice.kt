@@ -94,7 +94,7 @@ internal class OutcomeNotice(private val context: Context) {
       .setSmallIcon(R.drawable.tsynapse_notification)
       .setContentTitle(title)
       .setContentText(if (told.size == 1) last.text else last.name)
-      .setContentIntent(openAppIntent(context, TAG, storagePage))
+      .setContentIntent(pageOf(kind, told.values) ?: openAppIntent(context, TAG, storagePage))
       .setAutoCancel(true)
       .setOnlyAlertOnce(true)
       .setLocalOnly(true)
@@ -135,9 +135,18 @@ internal class OutcomeNotice(private val context: Context) {
   private fun addActions(notice: NotificationCompat.Builder, saved: List<SavedFile>) {
     if (saved.isEmpty() || saved.size > MOST_SHARED) return
     saved.singleOrNull()?.let {
-      notice.addAction(0, context.getString(R.string.tsynapse_file_open), start(1, openIntent(it)))
+      notice.addAction(0, context.getString(R.string.tsynapse_file_open), pageOf(it) ?: start(1, openIntent(it)))
     }
     notice.addAction(0, context.getString(R.string.tsynapse_file_share), start(2, shareIntent(saved)))
+  }
+
+  private fun pageOf(kind: Kind, told: Collection<News>): PendingIntent? {
+    if (kind != Kind.RECEIVED) return null
+    return told.flatMap { it.saved }.singleOrNull()?.let(::pageOf)
+  }
+
+  private fun pageOf(file: SavedFile): PendingIntent? = file.pageId?.let {
+    openAppIntent(context, "$TAG page", storagePage + mapOf("fileId" to it, "shows" to "page"))
   }
 
   private fun start(request: Int, intent: Intent): PendingIntent {

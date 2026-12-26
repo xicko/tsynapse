@@ -525,6 +525,10 @@
             "format": "uuid",
             "type": "string"
           },
+          "isPage": {
+            "description": "Whether the hub can show it as a page: an HTML file of at most 16 MB",
+            "type": "boolean"
+          },
           "mediaType": {
             "description": "Found in the content. PNG, JPEG, GIF and WebP are shown to the agent, everything else is a file that it can read",
             "type": "string"
@@ -4610,6 +4614,10 @@
           "id": {
             "format": "uuid",
             "type": "string"
+          },
+          "isPage": {
+            "description": "Whether the hub shows it as a page: an HTML file with text, of at most 16 MB. Its scripts run, and it reaches nothing",
+            "type": "boolean"
           },
           "mediaType": {
             "type": "string"
@@ -9631,6 +9639,10 @@
             "format": "uuid",
             "type": "string"
           },
+          "isPage": {
+            "description": "Whether the hub shows it as a page: an HTML file with text, of at most 16 MB. Its scripts run, and it reaches nothing",
+            "type": "boolean"
+          },
           "mediaType": {
             "type": "string"
           },
@@ -10281,6 +10293,126 @@
         ]
       }
     },
+    "/agent-attachments/{attachmentId}/page/document": {
+      "get": {
+        "description": "The page may run its own scripts. It reaches no network, no storage, not the hub and not the app.",
+        "operationId": "get-agent-attachment-page-document",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attachmentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never uses it by itself",
+            "explode": false,
+            "in": "query",
+            "name": "replies",
+            "schema": {
+              "description": "With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never uses it by itself",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Sec-Fetch-Dest",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A page for a browser"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get the attached HTML file for that frame",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-attachments/{attachmentId}/page/view": {
+      "get": {
+        "description": "The page may run its own scripts. It reaches no network, no storage, not the hub and not the app.",
+        "operationId": "view-agent-attachment-page",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attachmentId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never uses it by itself",
+            "explode": false,
+            "in": "query",
+            "name": "replies",
+            "schema": {
+              "description": "With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never uses it by itself",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Sec-Fetch-Dest",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A page for a browser"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Show an attached HTML file in a locked frame",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
     "/agent-branches": {
       "get": {
         "operationId": "list-agent-branches",
@@ -10847,12 +10979,12 @@
             }
           },
           {
-            "description": "With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never sends it by itself",
+            "description": "With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never uses it by itself",
             "explode": false,
             "in": "query",
             "name": "replies",
             "schema": {
-              "description": "With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never sends it by itself",
+              "description": "With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never uses it by itself",
               "type": "boolean"
             }
           },
@@ -10907,12 +11039,12 @@
             }
           },
           {
-            "description": "With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never sends it by itself",
+            "description": "With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never uses it by itself",
             "explode": false,
             "in": "query",
             "name": "replies",
             "schema": {
-              "description": "With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never sends it by itself",
+              "description": "With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never uses it by itself",
               "type": "boolean"
             }
           },
@@ -16636,6 +16768,126 @@
         ]
       }
     },
+    "/files/{fileId}/page/document": {
+      "get": {
+        "description": "The page may run its own scripts. It reaches no network, no storage, not the hub and not the app.",
+        "operationId": "get-file-page-document",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never uses it by itself",
+            "explode": false,
+            "in": "query",
+            "name": "replies",
+            "schema": {
+              "description": "With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never uses it by itself",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Sec-Fetch-Dest",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A page for a browser"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Get the HTML file for that frame",
+        "tags": [
+          "files"
+        ]
+      }
+    },
+    "/files/{fileId}/page/view": {
+      "get": {
+        "description": "The page may run its own scripts. It reaches no network, no storage, not the hub and not the app.",
+        "operationId": "view-file-page",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fileId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never uses it by itself",
+            "explode": false,
+            "in": "query",
+            "name": "replies",
+            "schema": {
+              "description": "With it the page can offer a text, which the view passes on to the app. The app shows it to the owner and never uses it by itself",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Sec-Fetch-Dest",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "A page for a browser"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Show an HTML file in a locked frame",
+        "tags": [
+          "files"
+        ]
+      }
+    },
     "/files/{fileId}/thumbnail": {
       "get": {
         "operationId": "get-file-thumbnail",
@@ -16745,7 +16997,7 @@
     },
     "/files/{fileId}/view": {
       "get": {
-        "description": "The hub finds the type in the content. HTML and SVG come as plain text, and every other kind of file is refused with 415.",
+        "description": "The hub finds the type in the content. HTML and SVG come as plain text, and an HTML file has a view as a page of its own, and every other kind of file is refused with 415.",
         "operationId": "get-file-view",
         "parameters": [
           {

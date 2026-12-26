@@ -90,6 +90,33 @@ test('a page that the computer does not give says why', async () => {
   expect(screen.getByText(/only a page in the folder of the session/)).toBeOnTheScreen();
 });
 
+test('an attached page opens like one of an agent, and only when the hub calls it one', async () => {
+  const session = agents.session({ state: 'idle' });
+  const attached = { mediaType: 'application/octet-stream', sizeBytes: 2_048 };
+  agents.write(session, {
+    kind: 'prompt',
+    text: 'Read these',
+    attachments: [
+      { id: pageId, name: 'plan.html', isPage: true, ...attached },
+      { id: idOf(901), name: 'large.html', ...attached },
+    ],
+  });
+  const app = await agents.open(`/agents/${session.id}`);
+  const tile = await screen.findByRole('button', { name: 'Open the page plan.html' });
+  expect(screen.queryByRole('button', { name: /large\.html/ })).toBeNull();
+  fireEvent.press(tile);
+  await waitFor(() =>
+    expect(app.getPathname()).toBe(`/agents/pages/${session.id}/attached-${pageId}`),
+  );
+  expect(view().props['source']).toEqual({
+    uri: `${hub.url}/api/v1/agent-attachments/${pageId}/page/view?replies=true`,
+  });
+  offer('A: yes');
+  fireEvent.press(await screen.findByRole('button', { name: 'Put it into the message' }));
+  await waitFor(() => expect(app.getPathname()).toBe(`/agents/${session.id}`));
+  expect(field().props['value']).toBe('From the page “plan.html”:\n\nA: yes');
+});
+
 describe('in a wide window', () => {
   async function openBeside(width: number) {
     resizeWindow(width);

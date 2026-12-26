@@ -2,7 +2,7 @@ import { growthOf, surelyNotLinear } from '@/testing/growth-of';
 
 import { parseInline, type Span } from '../text/markdown/inline';
 
-import { mayBecomeAPage, staysInPage } from './page-address';
+import { mayBecomeAPage } from './page-address';
 
 function shown(spans: readonly Span[]): string {
   return spans
@@ -52,24 +52,4 @@ test('a long text with many paths is read in linear time', () => {
 test('an address that is still being written is held back', () => {
   expect(['f', 'file:/', 'file:///home/me'].every(mayBecomeAPage)).toBe(true);
   expect(mayBecomeAPage('fine')).toBe(false);
-});
-
-test('the web view stays with its page', () => {
-  const hub = 'http://hub.test:7420';
-  const page = `${hub}/api/v1/agent-pages/one`;
-  const stays = (target: string) => staysInPage(target, hub, 'one');
-  expect(
-    [`${page}/view?replies=true`, `${page}/document?replies=true#a`, 'about:srcdoc'].every(stays),
-  ).toBe(true);
-  expect(
-    [
-      hub,
-      `${page}/viewer`,
-      `${hub}/api/v1/agent-pages/two/view`,
-      `${page}/view/../../two/view`,
-      'http://hub.test:7420.example.com/api/v1/agent-pages/one/view',
-      'javascript:alert(1)',
-      'tel:123',
-    ].some(stays),
-  ).toBe(false);
 });

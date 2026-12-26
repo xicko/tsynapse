@@ -3,6 +3,7 @@ import type { OpenedMessage } from 'tsynapse-native';
 
 import { isUuid } from '@/components/is-uuid';
 import { agentPushHref, awayHref } from '@/features/agents/agent-routes';
+import { filePageHref } from '@/features/files/page/open-file-page';
 
 const tailnetId = /^[\da-z]{1,64}$/i;
 
@@ -22,6 +23,7 @@ export function screenFor(message: OpenedMessage): Href | undefined {
       return '/copied';
     case 'files':
       if (isUuid(groupId)) return { pathname: '/storage', params: { open: `group-${groupId}` } };
+      if (message.shows === 'page' && isUuid(fileId)) return filePageHref(fileId);
       return openedIn('/storage', fileId);
     case 'jobs':
       if (!isUuid(jobId)) return '/crons';
