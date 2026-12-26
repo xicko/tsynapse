@@ -1,5 +1,5 @@
 import type { Device } from '@tsynapse/api';
-import { BottomSheet, useShowsDialogs } from '@tsynapse/ui';
+import { BottomSheet, Problem, useShowsDialogs } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 import { styled, Text, View, XStack, YStack } from 'tamagui';
@@ -11,7 +11,6 @@ import { failureMessage } from '@/hub/failure';
 import { useConfigSwitch, useUnsavedConfig } from '../device-config';
 import { KindPicture } from '../device-mark';
 import { useDevice, useDevices } from '../devices-queries';
-import { Problem } from '../problem';
 
 import { Character } from './character';
 import { characterOf, characters, noCharacter } from './characters';
@@ -124,7 +123,7 @@ function CharacterChoices({ device }: { readonly device: Device }) {
           It walks while agents work on the device, and sleeps while the device is offline.
         </Text>
       </XStack>
-      <Problem message={error ? failureMessage(error) : undefined} />
+      <Problem>{error ? failureMessage(error) : undefined}</Problem>
       <XStack role="radiogroup" aria-label="Character" flexWrap="wrap" mx="$-0.5">
         {characters.map((character) => (
           <CharacterChoice

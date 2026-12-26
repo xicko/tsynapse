@@ -32,7 +32,9 @@ export function PageFrame({ children }: PageProps) {
         <RequestLine />
       </View>
       <View style={shownPage}>
-        <RestsWhen resting={!focused}>{children}</RestsWhen>
+        <PageIsShown value={focused}>
+          <RestsWhen resting={!focused}>{children}</RestsWhen>
+        </PageIsShown>
       </View>
     </View>
   );

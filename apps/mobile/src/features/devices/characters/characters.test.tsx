@@ -70,7 +70,7 @@ test.each([
   hub.answer('get', '/nodes', { items: [computer('attic', { connected })] });
   hub.answer('get', '/agent-sessions', ({ query }) => ({
     items:
-      query['state'] === 'working'
+      query['state'] === 'at_work'
         ? ['one', 'two'].map((id) => ({ id, nodeId: 'attic', state: 'working' }) as AgentSession)
         : [],
   }));

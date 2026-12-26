@@ -1,4 +1,4 @@
-import type { AgentSession, Api } from '@tsynapse/api';
+import { ApiError, type AgentSession, type Api } from '@tsynapse/api';
 import { queryOptions, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
@@ -12,6 +12,10 @@ import { usePollingWithoutEvents } from '../polling';
 const pageSize = 100;
 const checkInterval = 15_000;
 const runningStates = ['waiting', 'working', 'starting'] as const;
+
+type Asked = 'at_work' | (typeof runningStates)[number];
+
+const isUnknownToHub = (error: unknown) => error instanceof ApiError && error.status === 422;
 
 const runningSessionsOptions = (api: Api) =>
   queryOptions({

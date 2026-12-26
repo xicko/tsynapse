@@ -142,7 +142,7 @@ func TestSyncKeepsWhatTailscaleReports(t *testing.T) {
 	if got.KeyExpiresAt == nil || !got.KeyExpiresAt.Equal(expiry) || got.LastSeenAt == nil || !got.LastSeenAt.Equal(lastSeen.Truncate(time.Microsecond)) {
 		t.Errorf("times = %v, %v", got.KeyExpiresAt, got.LastSeenAt)
 	}
-	if got.Config != (DeviceConfig{BatterySyncEnabled: true, AlertsEnabled: true, AgentUse: core.AgentsAsk, Character: characters[1]}) {
+	if got.Config != (DeviceConfig{BatterySyncEnabled: true, AlertsEnabled: true, AgentUse: core.AgentsAsk, AlwaysOn: alwaysOnAutomatic, Character: characters[1]}) {
 		t.Errorf("config = %+v", got.Config)
 	}
 

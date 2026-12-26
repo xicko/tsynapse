@@ -31,6 +31,7 @@ type DeviceConfig struct {
 	MACAddress         string `json:"macAddress,omitempty" doc:"Typed by the owner. It wins over networkCards"`
 	ADBPort            int    `json:"adbPort,omitempty" doc:"Typed by the owner. It wins over foundAdbPort"`
 	AgentUse           string `json:"agentUse" required:"false" enum:"ask,allow,never" doc:"What agents may do with the device. With ask they see it, and the owner is asked before they do something with it. With allow nobody is asked. With never it does not exist for them"`
+	AlwaysOn           string `json:"alwaysOn" required:"false" enum:"automatic,yes,no" doc:"Whether the hub says that this computer is gone. With automatic it does so when the computer was on nearly all the time in its last 7 days"`
 	Character          string `json:"character,omitempty" doc:"The small animal that stands for the device, for example penguin. The hub gives each device another one while there are enough. With none it has the picture of its kind. Missing until the hub gave one. A client shows the picture of its kind for a name that it does not know"`
 }
 
@@ -98,6 +99,7 @@ type UpdateDeviceConfigInput struct {
 		MACAddress         *string `json:"macAddress,omitempty" doc:"An empty string removes it" pattern:"^$|^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$"`
 		ADBPort            *int    `json:"adbPort,omitempty" doc:"Zero removes it" minimum:"0" maximum:"65535"`
 		AgentUse           *string `json:"agentUse,omitempty" enum:"ask,allow,never" doc:"Every device of the owner can make it stricter. Only one that may trust a computer can give agents more"`
+		AlwaysOn           *string `json:"alwaysOn,omitempty" enum:"automatic,yes,no"`
 		Character          *string `json:"character,omitempty" doc:"The name of an animal, or none for the picture of its kind" maxLength:"32" pattern:"^[a-z0-9]+(-[a-z0-9]+)*$"`
 	}
 }

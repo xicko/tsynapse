@@ -31,7 +31,7 @@ func TestChangeConfig(t *testing.T) {
 		{map[string]any{"name": " "}, DeviceConfig{AlertsEnabled: true}, false},
 	}
 	for _, step := range steps {
-		step.want.AgentUse, step.want.Character = core.AgentsAsk, character
+		step.want.AgentUse, step.want.AlwaysOn, step.want.Character = core.AgentsAsk, alwaysOnAutomatic, character
 		response := bench.api.Patch("/devices/"+phoneID+"/config", step.change)
 		coretest.WantStatus(t, response.Code, http.StatusOK)
 		if got := coretest.Decode[DeviceConfig](t, response.Body.Bytes()); got != step.want {
@@ -46,7 +46,7 @@ func TestChangeConfig(t *testing.T) {
 			bench.wantEvents(updated(phoneID))
 		}
 	}
-	if got := bench.device(serverID).Config; got != (DeviceConfig{BatterySyncEnabled: true, AlertsEnabled: true, AgentUse: core.AgentsAsk, Character: characterOfServer}) {
+	if got := bench.device(serverID).Config; got != (DeviceConfig{BatterySyncEnabled: true, AlertsEnabled: true, AgentUse: core.AgentsAsk, AlwaysOn: alwaysOnAutomatic, Character: characterOfServer}) {
 		t.Fatalf("another device changed to %+v", got)
 	}
 }
@@ -108,7 +108,7 @@ func TestRacingConfigChangesKeepEachOther(t *testing.T) {
 			group.Go(func() { bench.api.Patch("/devices/"+phoneID+"/config", change) })
 		}
 		group.Wait()
-		want := DeviceConfig{BatterySyncEnabled: true, MACAddress: "00:00:5e:00:53:01", ADBPort: 5555, AgentUse: core.AgentsAsk, Character: character}
+		want := DeviceConfig{BatterySyncEnabled: true, MACAddress: "00:00:5e:00:53:01", ADBPort: 5555, AgentUse: core.AgentsAsk, AlwaysOn: alwaysOnAutomatic, Character: character}
 		if got := bench.device(phoneID).Config; got != want {
 			t.Fatalf("config = %+v, want %+v", got, want)
 		}

@@ -6,6 +6,7 @@ import {
   Package,
   PawPrint,
   Pencil,
+  Plug,
   ScreenShare,
   Smartphone,
 } from '@tamagui/lucide-icons';
@@ -20,6 +21,8 @@ import { TestPhoneSwitch } from '@/features/test-phones/test-phone-switch';
 
 import { agentUseTitle } from './agent-use';
 import { openAgentUse } from './agent-use-sheet';
+import { alwaysOnTitle } from './always-on';
+import { openAlwaysOn } from './always-on-sheet';
 import { openCharacters } from './characters/character-sheet';
 import { characterOf } from './characters/characters';
 import { ConfigSwitches } from './config-switches';

@@ -4,7 +4,6 @@ import { Text, YStack } from 'tamagui';
 
 import { CardButton } from '@/features/agents/card-button';
 import { MultilineField } from '@/features/agents/multiline-field';
-import { SquareButton } from '@/features/agents/sessions/square-button';
 import { Character } from '@/features/devices/characters/character';
 import { characters } from '@/features/devices/characters/characters';
 import { CopyButton, CopyRow } from '@/features/devices/copy-button';
