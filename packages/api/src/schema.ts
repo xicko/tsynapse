@@ -4531,7 +4531,7 @@ export interface components {
        * @description Files with changes that are not committed
        */
       readonly files: number;
-      /** @description The first files that Git ignores and that look made by hand, such as .env */
+      /** @description The first files that Git ignores and that no tool makes again, such as .env or a local database */
       readonly ignored: readonly string[];
       /**
        * Format: int64

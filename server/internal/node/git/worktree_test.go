@@ -4,6 +4,7 @@ package git
 
 import (
 	"errors"
+	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
@@ -43,6 +44,14 @@ func (b *bench) in(worktree Worktree) *bench {
 	other := *b
 	other.folder = worktree.Path
 	return &other
+}
+
+func numbered(pattern string, count int) []string {
+	names := make([]string, 0, count)
+	for number := range count {
+		names = append(names, fmt.Sprintf(pattern, number))
+	}
+	return names
 }
 
 func TestBranchesComeNewestFirst(t *testing.T) {
@@ -145,16 +154,34 @@ func TestWhatAWorktreeHoldsIsCounted(t *testing.T) {
 		change func(b *bench)
 		left   Left
 	}{
-		"a changed file":  {func(b *bench) { b.write("a.txt", "two\n") }, Left{Files: 1}},
-		"a staged file":   {func(b *bench) { b.write("a.txt", "two\n"); b.git(b.folder, "add", "-A") }, Left{Files: 1}},
-		"a new file":      {func(b *bench) { b.write("new.txt", "two\n") }, Left{Files: 1}},
-		"a deleted file":  {func(b *bench) { b.remove("a.txt") }, Left{Files: 1}},
-		"an ignored file": {func(b *bench) { b.write("x.log", "two\n") }, Left{}},
-		"an ignored file made by hand": {func(b *bench) {
-			for _, name := range []string{".env", "in/.env.test", "secrets/shop.key", "secrets/notes.txt", "node_modules/a/test.key", "node_modules/.env"} {
+		"a changed file": {func(b *bench) { b.write("a.txt", "two\n") }, Left{Files: 1}},
+		"a staged file":  {func(b *bench) { b.write("a.txt", "two\n"); b.git(b.folder, "add", "-A") }, Left{Files: 1}},
+		"a new file":     {func(b *bench) { b.write("new.txt", "two\n") }, Left{Files: 1}},
+		"a deleted file": {func(b *bench) { b.remove("a.txt") }, Left{Files: 1}},
+		"ignored files": {func(b *bench) {
+			for _, name := range []string{".env", "in/.env.test", "in/x.log", "secrets/deep/shop.key", "secrets/notes.txt", "secrets/old/.git/config", "secrets/old/.git/HEAD", "data/local.db"} {
 				b.write(name, "two\n")
 			}
-		}, Left{Handmade: []string{".env", "in/.env.test", "secrets/shop.key"}}},
+		}, Left{Ignored: []string{".env", "data/local.db", "in/.env.test", "in/x.log", "secrets/notes.txt", "secrets/deep/shop.key", "secrets/old/.git"}, IgnoredCount: 7}},
+		"what a tool makes again": {func(b *bench) {
+			for _, name := range []string{"node_modules/a/.env", "secrets/Node_Modules/a.js", "secrets/.DS_Store", "secrets/a.pyc", "secrets/python/pyvenv.cfg", "secrets/python/a.py", "secrets/made/a.bin"} {
+				b.write(name, "two\n")
+			}
+			b.write("secrets/made/CACHEDIR.TAG", "Signature: 8a477f597d28d172789f06886806bc55\n")
+			if err := os.Symlink(b.home, filepath.Join(b.folder, "secrets", "build")); err != nil {
+				b.t.Fatal(err)
+			}
+		}, Left{}},
+		"a file with the name of such a folder": {func(b *bench) {
+			b.write("secrets/build", "two\n")
+			b.write("secrets/notes/CACHEDIR.TAG", "mine\n")
+		}, Left{Ignored: []string{"secrets/build", "secrets/notes/CACHEDIR.TAG"}, IgnoredCount: 2}},
+		"many ignored files": {func(b *bench) {
+			for number := range 30 {
+				b.write(fmt.Sprintf("data/%02d/a.sql", number), "two\n")
+			}
+			b.write("secrets/notes.txt", "two\n")
+		}, Left{Ignored: append([]string{"secrets/notes.txt"}, numbered("data/%02d/a.sql", 19)...), IgnoredCount: 31}},
 		"a clone inside": {func(b *bench) { b.git(b.folder, "init", "-q", "clone") }, Left{Files: 1}},
 		"a commit":       {func(b *bench) { b.git(b.folder, "commit", "-q", "--allow-empty", "-m", "x") }, Left{Commits: 1}},
 		"a commit elsewhere": {func(b *bench) {
@@ -169,7 +196,7 @@ func TestWhatAWorktreeHoldsIsCounted(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			b := newBench(t)
-			b.repository(map[string]string{"a.txt": "one\n", ".gitignore": "*.log\n.env*\n*.key\nnode_modules/\nsecrets/\n"})
+			b.repository(map[string]string{"a.txt": "one\n", ".gitignore": "*.log\n.env*\n*.db\nnode_modules/\nsecrets/\ndata/\n"})
 			made := b.made("main")
 			one.change(b.in(made))
 			if left := b.left(made); !reflect.DeepEqual(left, one.left) {

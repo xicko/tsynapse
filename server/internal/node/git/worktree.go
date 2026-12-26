@@ -27,14 +27,15 @@ type Worktree struct {
 }
 
 type Left struct {
-	Files    int64
-	Commits  int64
-	Loose    int64
-	Handmade []string
+	Files        int64
+	Commits      int64
+	Loose        int64
+	Ignored      []string
+	IgnoredCount int64
 }
 
 func (l Left) IsClean() bool {
-	return l.Files == 0 && l.Loose == 0 && len(l.Handmade) == 0
+	return l.Files == 0 && l.Loose == 0 && l.IgnoredCount == 0
 }
 
 func (p Program) write(ctx context.Context, folder string, arguments ...string) error {
@@ -149,11 +150,11 @@ func (p Program) LookAtWorktree(ctx context.Context, directory string, worktree 
 	if err != nil {
 		return Left{}, err
 	}
-	handmade, err := inside.handmade(ctx)
+	ignored, err := inside.ignored(ctx)
 	if err != nil {
 		return Left{}, err
 	}
-	return Left{Files: files, Commits: unique, Loose: loose, Handmade: handmade}, nil
+	return Left{Files: files, Commits: unique, Loose: loose, Ignored: ignored.names, IgnoredCount: ignored.count}, nil
 }
 
 func (p Program) headOf(ctx context.Context, folder string) (string, error) {

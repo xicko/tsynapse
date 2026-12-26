@@ -75,7 +75,7 @@ type AgentWorktreeRemoval struct {
 	Files   int64 `json:"files" doc:"Files with changes that are not committed"`
 	Commits int64 `json:"commits" doc:"Commits that are on no branch"`
 
-	Ignored      []string `json:"ignored" nullable:"false" doc:"The first files that Git ignores and that look made by hand, such as .env"`
+	Ignored      []string `json:"ignored" nullable:"false" doc:"The first files that Git ignores and that no tool makes again, such as .env or a local database"`
 	IgnoredCount int64    `json:"ignoredCount" doc:"How many of them there are"`
 }
 

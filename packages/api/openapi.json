@@ -3010,7 +3010,7 @@
             "type": "integer"
           },
           "ignored": {
-            "description": "The first files that Git ignores and that look made by hand, such as .env",
+            "description": "The first files that Git ignores and that no tool makes again, such as .env or a local database",
             "items": {
               "type": "string"
             },

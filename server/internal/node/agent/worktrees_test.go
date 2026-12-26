@@ -138,7 +138,7 @@ func TestAWorktreeWithChangesNeedsAYes(t *testing.T) {
 	}
 }
 
-func TestAFileMadeByHandNeedsAYesToo(t *testing.T) {
+func TestAnIgnoredFileNeedsAYesToo(t *testing.T) {
 	t.Parallel()
 	b := startBench(t, nil)
 	folder := b.computer.Repository("app", map[string]string{".gitignore": "*.key\n"})
@@ -147,7 +147,7 @@ func TestAFileMadeByHandNeedsAYesToo(t *testing.T) {
 	b.waitForState(request.SessionID, stateIdle)
 	b.end(request.SessionID)
 	left := b.removeWorktree(request.SessionID, false)
-	if left.Removed || left.IgnoredCount != 31 || len(left.Ignored) != ignoredNamed || left.Ignored[0] != "10.key" || !exists(t, place.Directory) {
+	if left.Removed || left.IgnoredCount != 31 || len(left.Ignored) != 20 || left.Ignored[0] != "10.key" || !exists(t, place.Directory) {
 		t.Fatalf("without a yes the answer is %+v", left)
 	}
 	if left := b.removeWorktree(request.SessionID, true); !left.Removed || exists(t, place.Directory) {
@@ -158,8 +158,8 @@ func TestAFileMadeByHandNeedsAYesToo(t *testing.T) {
 func TestADeletedSessionTakesOnlyACleanWorktreeAlong(t *testing.T) {
 	t.Parallel()
 	b := startBench(t, nil)
-	folder := b.computer.Repository("app", map[string]string{"a.txt": "one\n", ".gitignore": ".env\n*.log\n"})
-	clean, dirty := b.request(claudeName, folder, "run echo two > b.log"), b.request(claudeName, folder, "run echo two > b.txt")
+	folder := b.computer.Repository("app", map[string]string{"a.txt": "one\n", ".gitignore": ".env\n*.pyc\n"})
+	clean, dirty := b.request(claudeName, folder, "run echo two > b.pyc"), b.request(claudeName, folder, "run echo two > b.txt")
 	secret := b.request(claudeName, folder, "run echo two > .env")
 	places := map[string]nodelink.AgentWorktree{clean.SessionID: b.apart(clean), dirty.SessionID: b.apart(dirty), secret.SessionID: b.apart(secret)}
 	for id := range places {

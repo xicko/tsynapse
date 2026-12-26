@@ -90,7 +90,7 @@ test('an agent that works keeps its worktree', async () => {
 
 const nothing = { removed: false, files: 0, commits: 0, ignored: [], ignoredCount: 0 };
 
-test('files that Git ignores are named when they look made by hand', () => {
+test('files that Git ignores are named, and the rest is counted', () => {
   const ignored = ['.env', 'certs/dev.key', 'a.pem', 'b.pem', 'c.pem', 'd.pem'];
   expect(whatIsLost({ ...nothing, ignored: ['.env'], ignoredCount: 1 })).toBe(
     'Git ignores .env, so it is in no commit. This cannot be undone.',
