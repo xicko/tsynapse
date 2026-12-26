@@ -16414,6 +16414,48 @@
         ]
       }
     },
+    "/devices/{deviceId}/unread-messages": {
+      "get": {
+        "operationId": "list-unread-messages",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadMessages"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the messages that the calling phone should show: sent to it, still useful, and neither read nor taken back. For a phone that Firebase tells that it threw messages away",
+        "tags": [
+          "push"
+        ]
+      }
+    },
     "/devices/{deviceId}/vital-history": {
       "get": {
         "operationId": "get-device-vital-history",
