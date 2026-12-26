@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { memo, useState } from 'react';
 import { useColorScheme } from 'react-native';
@@ -11,6 +12,8 @@ import { GalleryBar } from './gallery-bar';
 import { amounts, dataFor, type Amount } from './mock-data';
 import type { Specimen, SpecimenGroup } from './specimen';
 import { specimenGroups } from './specimen-groups';
+
+const asksNobody = new QueryClient({ defaultOptions: { queries: { enabled: false } } });
 
 export const testIdOf = ({ name, of = 'all' }: Pick<Specimen, 'name' | 'of'>): string =>
   `specimen-${name}-${of}`;
@@ -63,9 +66,11 @@ export function GalleryScreen() {
       <YStack flex={1} bg="$background">
         <ScrollView flex={1}>
           <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$8">
-            {specimenGroups.map((group) => (
-              <Shelves key={group.title} group={group} amount={amount} />
-            ))}
+            <QueryClientProvider client={asksNobody}>
+              {specimenGroups.map((group) => (
+                <Shelves key={group.title} group={group} amount={amount} />
+              ))}
+            </QueryClientProvider>
           </PageColumn>
         </ScrollView>
         <GalleryBar amount={amount} theme={choice} onAmount={setAmount} onTheme={setChoice} />
