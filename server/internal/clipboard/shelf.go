@@ -79,6 +79,18 @@ func (s *shelf) newest(owner string, now time.Time) (clip, bool) {
 	return clips[len(clips)-1], true
 }
 
+func (s *shelf) find(owner string, id uuid.UUID, now time.Time) (clip, bool) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	clips := alive(s.clips[owner], now)
+	s.clips[owner] = clips
+	place := slices.IndexFunc(clips, func(one clip) bool { return one.id == id })
+	if place < 0 {
+		return clip{}, false
+	}
+	return clips[place], true
+}
+
 func (s *shelf) before(owner string, id uuid.UUID, search string, count int, now time.Time) []clip {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()

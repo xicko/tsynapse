@@ -1059,7 +1059,7 @@ export interface paths {
     readonly put?: never;
     /** Share a copied text with the caller's other devices */
     readonly post: operations['share-clip'];
-    /** Forget everything that the caller copied */
+    /** Forget everything that the caller copied, except what is pinned */
     readonly delete: operations['delete-clips'];
     readonly options?: never;
     readonly head?: never;
@@ -1083,6 +1083,40 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/clips/pins': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List what the caller pinned, newest first. It is there although the shared clipboard is off */
+    readonly get: operations['list-pinned-clips'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/clips/pins/{pinId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    readonly post?: never;
+    /** Remove a pinned text from the database */
+    readonly delete: operations['unpin-clip'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/clips/{clipId}': {
     readonly parameters: {
       readonly query?: never;
@@ -1095,6 +1129,23 @@ export interface paths {
     readonly post?: never;
     /** Forget one copied text */
     readonly delete: operations['delete-clip'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/clips/{clipId}/pin': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Keep a copied text in the database until it is removed */
+    readonly post: operations['pin-clip'];
+    readonly delete?: never;
     readonly options?: never;
     readonly head?: never;
     readonly patch?: never;
@@ -5404,6 +5455,11 @@ export interface components {
       /** @description Absent on the last page */
       readonly nextCursor?: string;
     };
+    readonly PagePinnedClip: {
+      readonly items: readonly components['schemas']['PinnedClip'][];
+      /** @description Absent on the last page */
+      readonly nextCursor?: string;
+    };
     readonly PageTag: {
       readonly items: readonly components['schemas']['Tag'][];
       /** @description Absent on the last page */
@@ -5436,6 +5492,16 @@ export interface components {
        * @description When the agent did the last thing on the phone
        */
       readonly usedAt: string;
+    };
+    readonly PinnedClip: {
+      /** @description Where it was copied */
+      readonly deviceId: string;
+      readonly deviceName: string;
+      /** Format: uuid */
+      readonly id: string;
+      /** Format: date-time */
+      readonly pinnedAt: string;
+      readonly text: string;
     };
     readonly Place: {
       /** @description Its address on that network */
@@ -6478,11 +6544,13 @@ export type PageJobRun = components['schemas']['PageJobRun'];
 export type PageNote = components['schemas']['PageNote'];
 export type PageNotification = components['schemas']['PageNotification'];
 export type PageNotificationRule = components['schemas']['PageNotificationRule'];
+export type PagePinnedClip = components['schemas']['PagePinnedClip'];
 export type PageTag = components['schemas']['PageTag'];
 export type PageWaitingFile = components['schemas']['PageWaitingFile'];
 export type PageWithdrawnMessage = components['schemas']['PageWithdrawnMessage'];
 export type PatchBarkInputBody = components['schemas']['PatchBarkInputBody'];
 export type PhoneUse = components['schemas']['PhoneUse'];
+export type PinnedClip = components['schemas']['PinnedClip'];
 export type Place = components['schemas']['Place'];
 export type Power = components['schemas']['Power'];
 export type PowerChange = components['schemas']['PowerChange'];
@@ -8951,6 +9019,70 @@ export interface operations {
       };
     };
   };
+  readonly 'list-pinned-clips': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description How many items to return */
+        readonly limit?: number;
+        /** @description The nextCursor of the previous page */
+        readonly cursor?: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['PagePinnedClip'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'unpin-clip': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly pinId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'delete-clip': {
     readonly parameters: {
       readonly query?: never;
@@ -8968,6 +9100,39 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'pin-clip': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly clipId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description Created */
+      readonly 201: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly Location?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['PinnedClip'];
+        };
       };
       /** @description Error */
       readonly default: {

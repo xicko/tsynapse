@@ -6761,6 +6761,25 @@
         ],
         "type": "object"
       },
+      "PagePinnedClip": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PinnedClip"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "description": "Absent on the last page",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "PageTag": {
         "additionalProperties": false,
         "properties": {
@@ -6861,6 +6880,37 @@
           "title",
           "since",
           "usedAt"
+        ],
+        "type": "object"
+      },
+      "PinnedClip": {
+        "additionalProperties": false,
+        "properties": {
+          "deviceId": {
+            "description": "Where it was copied",
+            "type": "string"
+          },
+          "deviceName": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "pinnedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "deviceId",
+          "deviceName",
+          "text",
+          "pinnedAt"
         ],
         "type": "object"
       },
@@ -12683,7 +12733,7 @@
             "description": "Error"
           }
         },
-        "summary": "Forget everything that the caller copied",
+        "summary": "Forget everything that the caller copied, except what is pinned",
         "tags": [
           "clipboard"
         ]
@@ -12864,6 +12914,106 @@
         ]
       }
     },
+    "/clips/pins": {
+      "get": {
+        "operationId": "list-pinned-clips",
+        "parameters": [
+          {
+            "description": "How many items to return",
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 30,
+              "description": "How many items to return",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The nextCursor of the previous page",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "The nextCursor of the previous page",
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagePinnedClip"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List what the caller pinned, newest first. It is there although the shared clipboard is off",
+        "tags": [
+          "clipboard"
+        ]
+      }
+    },
+    "/clips/pins/{pinId}": {
+      "delete": {
+        "operationId": "unpin-clip",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pinId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Remove a pinned text from the database",
+        "tags": [
+          "clipboard"
+        ]
+      }
+    },
     "/clips/{clipId}": {
       "delete": {
         "operationId": "delete-clip",
@@ -12894,6 +13044,60 @@
           }
         },
         "summary": "Forget one copied text",
+        "tags": [
+          "clipboard"
+        ]
+      }
+    },
+    "/clips/{clipId}/pin": {
+      "post": {
+        "operationId": "pin-clip",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clipId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PinnedClip"
+                }
+              }
+            },
+            "description": "Created",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Keep a copied text in the database until it is removed",
         "tags": [
           "clipboard"
         ]

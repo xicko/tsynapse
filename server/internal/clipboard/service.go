@@ -10,6 +10,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
 
+	"github.com/xicko/tsynapse/server/internal/clipboard/store"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/identity"
@@ -34,6 +35,7 @@ var (
 
 type Service struct {
 	shelf    *shelf
+	pins     *store.Queries
 	events   events.Publisher
 	settings core.Settings
 	devices  core.Devices
@@ -44,6 +46,7 @@ type Service struct {
 func New(dependencies core.Dependencies) *Service {
 	return &Service{
 		shelf:    newShelf(),
+		pins:     store.New(dependencies.Database),
 		events:   dependencies.Events,
 		settings: dependencies.Settings,
 		devices:  dependencies.Devices,
@@ -98,7 +101,7 @@ func (s *Service) share(ctx context.Context, caller identity.Caller, text, key s
 		return clip{}, errOff
 	}
 	if kind := secrecy.Guess(text); !sensitive && kind != secrecy.Nothing {
-		return clip{}, errHeld(kind)
+		return clip{}, errSecret(kind, "body.text", "This looks like "+nameOf(kind)+". It was not kept. Send it as sensitive to share it anyway.")
 	}
 	id, err := uuid.NewV7()
 	if err != nil {
@@ -119,13 +122,13 @@ func (s *Service) share(ctx context.Context, caller identity.Caller, text, key s
 	return kept, nil
 }
 
-func errHeld(kind secrecy.Kind) error {
+func errSecret(kind secrecy.Kind, location, detail string) error {
 	return &huma.ErrorModel{
 		Type:   core.ProblemType(heldProblem),
 		Status: http.StatusUnprocessableEntity,
 		Title:  http.StatusText(http.StatusUnprocessableEntity),
-		Detail: "This looks like " + nameOf(kind) + ". It was not kept. Send it as sensitive to share it anyway.",
-		Errors: []*huma.ErrorDetail{{Location: "body.text", Message: string(kind)}},
+		Detail: detail,
+		Errors: []*huma.ErrorDetail{{Location: location, Message: string(kind)}},
 	}
 }
 

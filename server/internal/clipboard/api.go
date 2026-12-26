@@ -77,7 +77,8 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	sharing.MaxBodyBytes = bodyLimit
 	huma.Register(api, sharing, s.create)
 	huma.Register(api, core.Operation("delete-clip", http.MethodDelete, "/clips/{clipId}", tag, "Forget one copied text", http.StatusNoContent), s.delete)
-	huma.Register(api, core.Operation("delete-clips", http.MethodDelete, "/clips", tag, "Forget everything that the caller copied", http.StatusNoContent), s.deleteAll)
+	s.registerPins(api)
+	huma.Register(api, core.Operation("delete-clips", http.MethodDelete, "/clips", tag, "Forget everything that the caller copied, except what is pinned", http.StatusNoContent), s.deleteAll)
 }
 
 func (s *Service) list(ctx context.Context, input *ListInput) (*output[core.Page[Clip]], error) {
@@ -136,7 +137,7 @@ func (s *Service) delete(ctx context.Context, input *PathInput) (*core.Empty, er
 	}
 	id, err := uuid.Parse(input.ClipID)
 	if err != nil || !s.shelf.remove(owner.Login, id) {
-		return nil, huma.Error404NotFound("this text is not there any more")
+		return nil, errGone()
 	}
 	s.tell()
 	return nil, nil
@@ -151,6 +152,10 @@ func (s *Service) deleteAll(ctx context.Context, _ *core.Empty) (*core.Empty, er
 		s.tell()
 	}
 	return nil, nil
+}
+
+func errGone() error {
+	return huma.Error404NotFound("this text is not there any more")
 }
 
 func ownerOf(ctx context.Context) (identity.Caller, error) {
