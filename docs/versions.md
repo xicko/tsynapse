@@ -30,6 +30,13 @@ A single field has no such mark. When 90 days have passed since the release in w
 
 ## What checks it
 
+`pnpm check:last-release` builds `tsyn` of the last release and runs it. It takes about a minute, needs `pnpm server:db`, and belongs before each release, after `pnpm verify --all`. It checks that
+
+- the old node links to the new hub and answers a question, and the new node does the same with the old hub,
+- the old hub either refuses the data that the new version prepared, or answers every question of its own API that needs no parameter without an error.
+
+So a column that was dropped without a mark in the migration is found here. The database is nearly empty, and nothing is written with the old version.
+
 `pnpm check:contract` compares the contract of the API, `packages/api/openapi.json`, and that of the link, `server/internal/linkcontract/link.json`, with the last release. It needs a few seconds, and `pnpm check:scripts` runs it too. [`oasdiff`](https://github.com/oasdiff/oasdiff) judges both, and the files in `scripts/contract` hold the levels that differ from its own.
 
 - **The last release** is the newest tag `v*` or `released/*` below the present commit. `pnpm release --install` sets `released/<version>` on the computer where it runs. Without any tag, the last commit that the branch shares with `origin/main` takes its place.

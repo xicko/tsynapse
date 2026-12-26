@@ -133,13 +133,24 @@ func startHubProgram(t *testing.T, settings config.Hub) (stop func()) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, kill := context.WithCancel(context.Background())
-	running := exec.CommandContext(ctx, executable, "hub")
-	running.Env = []string{
-		"HOME=" + t.TempDir(), "PATH=/usr/bin:/bin", roleSetting + "=" + programRole, exitAtOnce,
+	stop = startProgram(t, io.Discard, append(environmentOf(settings), "HOME="+t.TempDir()), executable, "hub")
+	waitUntil(t, "the hub is ready", func() bool { return hub.CheckReady(t.Context(), settings) == nil })
+	return stop
+}
+
+func environmentOf(settings config.Hub) []string {
+	return []string{
 		"TSYN_ENV=" + string(settings.Environment), "TSYN_LISTEN=" + settings.Listen, "TSYN_DATABASE_URL=" + settings.DatabaseURL,
 		"TSYN_FILES_DIR=" + settings.FilesDir, "TSYN_PROGRAMS_DIR=" + settings.ProgramsDir, "TSYN_TAILSCALE_SOCKET=" + settings.TailscaleSocket,
 	}
+}
+
+func startProgram(t *testing.T, output io.Writer, environment []string, executable string, arguments ...string) (stop func()) {
+	t.Helper()
+	ctx, kill := context.WithCancel(context.Background())
+	running := exec.CommandContext(ctx, executable, arguments...)
+	running.Env = slices.Concat(environment, []string{"PATH=/usr/bin:/bin", roleSetting + "=" + programRole, exitAtOnce})
+	running.Stdout, running.Stderr = output, output
 	if err := running.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -151,7 +162,6 @@ func startHubProgram(t *testing.T, settings config.Hub) (stop func()) {
 		kill()
 	})
 	t.Cleanup(stop)
-	waitUntil(t, "the hub is ready", func() bool { return hub.CheckReady(t.Context(), settings) == nil })
 	return stop
 }
 
