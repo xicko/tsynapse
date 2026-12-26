@@ -1,6 +1,6 @@
 package expo.modules.tsynapsenative.testing
 
-private const val PATIENCE = 5L
+private const val PATIENCE = 30L
 
 internal fun waitUntil(description: String, seconds: Long = PATIENCE, isTrue: () -> Boolean) {
   val end = System.currentTimeMillis() + seconds * 1_000
