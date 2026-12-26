@@ -24,6 +24,7 @@ internal class HubCalls private constructor(private val client: OkHttpClient, pr
   constructor(tailnetGuard: TailnetGuard, hubUrl: () -> String?, limitMillis: Long) : this(
     OkHttpClient.Builder()
       .callTimeout(limitMillis, TimeUnit.MILLISECONDS)
+      .readTimeout(limitMillis, TimeUnit.MILLISECONDS)
       .followRedirects(false)
       .proxy(Proxy.NO_PROXY)
       .addNetworkInterceptor(tailnetGuard)
