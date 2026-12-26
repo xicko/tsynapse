@@ -19,7 +19,7 @@
   },
   "scripts": {
     "lint": "eslint --max-warnings 0 .",
-    "test": "jest && node --test jest/*.test.mjs",
+    "test": "node --test jest/*.test.mjs && jest",
     "typecheck": "tsc --noEmit"
   },
   "peerDependencies": {
