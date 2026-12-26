@@ -72,12 +72,14 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
             <SessionTasks tasks={session.tasks} rests={session.state !== 'working'} />
             <View grow={1} shrink={givesWay.early} flexBasis={usualTimeline} minH={0}>
               <QuoteInto draftName={sessionDraft(session.id)}>
-                <SessionTimeline
-                  key={from ?? 'end'}
-                  session={session}
-                  standsStill={standstill !== undefined}
-                  from={from}
-                />
+                <PagesOf sessionId={session.id}>
+                  <SessionTimeline
+                    key={from ?? 'end'}
+                    session={session}
+                    standsStill={standstill !== undefined}
+                    from={from}
+                  />
+                </PagesOf>
               </QuoteInto>
             </View>
             <BottomBar
