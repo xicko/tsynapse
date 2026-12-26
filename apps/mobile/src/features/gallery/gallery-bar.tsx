@@ -1,5 +1,5 @@
 import { Moon, Sun, SunMoon } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
+import { Button, IconButton } from '@tsynapse/ui';
 import { XStack } from 'tamagui';
 
 import { themeChoices, type ThemeChoice } from '@/theme/theme-store';
@@ -57,13 +57,9 @@ export function GalleryBar({ amount, theme, onAmount, onTheme }: GalleryBarProps
           </Button>
         ))}
       </XStack>
-      <Button
-        look="ghost"
-        width={44}
-        height={44}
-        p={0}
+      <IconButton
         icon={themeIcons[theme]}
-        aria-label={`Theme: ${themeNames[theme]}. Change it`}
+        label={`Theme: ${themeNames[theme]}. Change it`}
         onPress={() => onTheme(after(theme))}
       />
     </XStack>

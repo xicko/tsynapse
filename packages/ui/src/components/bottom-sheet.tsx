@@ -5,7 +5,7 @@ import { Text, useTheme, View, XStack, YStack } from 'tamagui';
 
 import { motion } from '../theme/motion';
 import { ToastHost } from '../toast/toast';
-import { Button } from './button';
+import { IconButton } from './icon-button';
 import { DialogFrame, type DialogForm } from './dialog-frame';
 import { useShowsDialogs } from './dialog-window';
 import { Reveal, SmoothHeight } from './reveal';
@@ -45,15 +45,7 @@ function SheetHeader({ title, subtitle, onClose }: SheetHeaderProps) {
           </Text>
         </Reveal>
       </YStack>
-      <Button
-        look="ghost"
-        width={44}
-        height={44}
-        p={0}
-        icon={<X size={20} />}
-        aria-label="Close"
-        onPress={onClose}
-      />
+      <IconButton label="Close" icon={X} onPress={onClose} />
     </XStack>
   );
 }

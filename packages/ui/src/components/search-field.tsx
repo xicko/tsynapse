@@ -1,7 +1,7 @@
 import { Search, X } from '@tamagui/lucide-icons';
 import { Input, View, XStack } from 'tamagui';
 
-import { Button } from './button';
+import { IconButton } from './icon-button';
 import { FadeIn } from './fade-in';
 
 type SearchFieldProps = {
@@ -46,15 +46,7 @@ export function SearchField({
       {value ? (
         <View position="absolute" r={0}>
           <FadeIn>
-            <Button
-              look="ghost"
-              width={44}
-              height={44}
-              p={0}
-              aria-label="Clear the search"
-              icon={X}
-              onPress={() => onChange('')}
-            />
+            <IconButton label="Clear the search" icon={X} onPress={() => onChange('')} />
           </FadeIn>
         </View>
       ) : null}

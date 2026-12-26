@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import type { AgentPage } from '@tsynapse/api';
-import { Button, showToast } from '@tsynapse/ui';
+import { IconButton, showToast } from '@tsynapse/ui';
 import { XStack } from 'tamagui';
 
 import { lockedFile } from '@/features/page-view/locked-file';
@@ -11,8 +11,6 @@ import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
 
 import { agentKeys } from '../keys';
-
-const square = { look: 'ghost', width: 44, height: 44, p: 0 } as const;
 
 export function PageActions({ page }: { readonly page: AgentPage }) {
   const { api } = useHub();
@@ -32,10 +30,9 @@ export function PageActions({ page }: { readonly page: AgentPage }) {
   });
   return (
     <XStack>
-      <Button
-        {...square}
-        aria-label={givingPage.label}
-        icon={<givingPage.icon size={20} />}
+      <IconButton
+        label={givingPage.label}
+        icon={givingPage.icon}
         busy={giving.isPending}
         onPress={() => giving.mutate()}
       />

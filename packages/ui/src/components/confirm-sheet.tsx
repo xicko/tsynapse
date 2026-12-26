@@ -3,7 +3,7 @@ import { SheetManager, type SheetDefinition, type SheetProps } from 'react-nativ
 import { Text } from 'tamagui';
 
 import { BottomSheet } from './bottom-sheet';
-import { Button } from './button';
+import { IconButton } from './icon-button';
 import { SheetButton, SheetButtons } from './sheet-buttons';
 
 const sheetId = 'confirm-sheet';
@@ -47,13 +47,11 @@ export function ConfirmSheet({ payload }: SheetProps<'confirm-sheet'>) {
       <Text>{payload?.message}</Text>
       <SheetButtons>
         {instead ? (
-          <Button
-            width={44}
-            height={44}
-            p={0}
+          <IconButton
+            look="secondary"
             mr="auto"
+            label={instead.label}
             icon={instead.icon}
-            aria-label={instead.label}
             onPress={chooseInstead}
           />
         ) : null}
