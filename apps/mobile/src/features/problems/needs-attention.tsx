@@ -49,8 +49,7 @@ function ProblemCard({ problem, label, now }: ProblemCardProps) {
 }
 
 export function NeedsAttention() {
-  const query = useProblems();
-  const { problems, kinds } = query;
+  const { query, problems, kinds } = useProblems();
   useTellMissing(query, 'what needs attention');
   const now = useNow();
   return (

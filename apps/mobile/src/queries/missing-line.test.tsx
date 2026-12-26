@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { Button } from '@tsynapse/ui';
-import { useState } from 'react';
+import { Button, ErrorState, StaleNotice } from '@tsynapse/ui';
+import { useState, type ReactNode } from 'react';
 import { Text } from 'tamagui';
 
 import { useDevices } from '@/features/devices/devices-queries';
@@ -41,12 +41,15 @@ function Parts({ expectsDevices }: PartsProps) {
   );
 }
 
-function Page(props: PartsProps) {
+function Page({ children, ...props }: PartsProps & { readonly children?: ReactNode }) {
   const parts = usePageParts();
   return (
     <PartsOfPage value={parts}>
       <MissingLine parts={parts} />
-      <Parts {...props} />
+      <HearsPage parts={parts}>
+        <Parts {...props} />
+        {children}
+      </HearsPage>
     </PartsOfPage>
   );
 }

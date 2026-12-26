@@ -6,8 +6,7 @@ import { useTellMissing } from '@/queries/missing-parts';
 import { useMute, useProblems } from './problems-queries';
 
 export function ProblemMessages() {
-  const query = useProblems();
-  const { kinds, unsaved, waits } = query;
+  const { query, kinds, unsaved, waits } = useProblems();
   useTellMissing(query, 'what sends a message');
   const mute = useMute();
   if (kinds.length === 0) return null;
