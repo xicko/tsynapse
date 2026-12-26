@@ -1,4 +1,5 @@
 import type { X } from '@tamagui/lucide-icons';
+import type { GestureResponderEvent } from 'react-native';
 
 import { IconButton } from './icon-button';
 
@@ -10,6 +11,14 @@ type HeaderButtonProps = {
   readonly opensMenu?: boolean;
 };
 
-export function HeaderButton(props: HeaderButtonProps) {
-  return <IconButton look="secondary" self="center" m="$3" {...props} />;
+export function HeaderButton({ opensMenu = false, ...button }: HeaderButtonProps) {
+  return (
+    <IconButton
+      {...(opensMenu ? { 'aria-haspopup': 'menu' as const } : {})}
+      look="secondary"
+      self="center"
+      m="$3"
+      {...button}
+    />
+  );
 }

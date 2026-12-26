@@ -11,7 +11,10 @@ let remove: (() => Promise<void>) | undefined;
 
 const hint = () => document.querySelector('[role="tooltip"]')?.textContent;
 const button = (name: string) => document.querySelector<HTMLElement>(`[aria-label="${name}"]`);
-const pass = (duration: number) => act(() => void jest.advanceTimersByTime(duration));
+const pass = (duration: number) =>
+  act(() => {
+    jest.advanceTimersByTime(duration);
+  });
 
 function pointAt(target: Element | null, pointerType = 'mouse') {
   const event = Object.assign(new Event('pointerover', { bubbles: true }), { pointerType });

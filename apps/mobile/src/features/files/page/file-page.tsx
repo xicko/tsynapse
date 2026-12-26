@@ -1,6 +1,6 @@
 import { ExternalLink, Info } from '@tamagui/lucide-icons';
 import type { File as HubFile } from '@tsynapse/api';
-import { Button, EmptyState, Reveal } from '@tsynapse/ui';
+import { Button, EmptyState, IconButton, Reveal } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { SheetManager } from 'react-native-actions-sheet';

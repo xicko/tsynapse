@@ -1,5 +1,5 @@
 import { ExternalLink } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
+import { IconButton } from '@tsynapse/ui';
 
 import { openAddress } from '@/features/notes/open-address';
 import { useHubAddress } from '@/hub/use-hub-address';

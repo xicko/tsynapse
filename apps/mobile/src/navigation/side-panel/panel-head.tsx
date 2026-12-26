@@ -27,7 +27,7 @@ export function PanelHead({ title, what, back, onClose, closeRef, children }: Pa
     >
       <IconButton
         {...(closeRef ? { ref: closeRef } : {})}
-        label={isBeside ? `Close ${what}` : 'Back to the agent'}
+        label={isBeside ? `Close ${what}` : back}
         icon={isBeside ? X : ArrowLeft}
         iconSize={18}
         onPress={onClose}
