@@ -1,4 +1,4 @@
-import type { ChosenList, Device, DevicePackages } from '@tsynapse/api';
+import type { Api, ChosenList, Device, DevicePackages } from '@tsynapse/api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { hubFetchWithin } from '@/hub/hub-fetch';
@@ -13,6 +13,15 @@ const readingLimit = 270_000;
 
 const pathOf = (deviceId: Device['id']) => ({ params: { path: { deviceId } } });
 
+const readPrograms = (api: Api, deviceId: Device['id'], signal?: AbortSignal) =>
+  unwrap(
+    api.POST('/devices/{deviceId}/package-readings', {
+      ...pathOf(deviceId),
+      fetch: hubFetchWithin(readingLimit),
+      ...(signal && { signal }),
+    }),
+  );
+
 export function usePrograms(deviceId: Device['id']) {
   const { api } = useHub();
   return useQuery({
@@ -26,13 +35,7 @@ export function useReadPrograms(deviceId: Device['id']) {
   const { api } = useHub();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (): Promise<DevicePackages> =>
-      unwrap(
-        api.POST('/devices/{deviceId}/package-readings', {
-          ...pathOf(deviceId),
-          fetch: hubFetchWithin(readingLimit),
-        }),
-      ),
+    mutationFn: (): Promise<DevicePackages> => readPrograms(api, deviceId),
     onSuccess: (programs) => queryClient.setQueryData(deviceKeys.programs(deviceId), programs),
     onError: (error) => showFailure('Could not read the programs', error),
   });
@@ -46,9 +49,7 @@ export function useProgramsNow(deviceId: Device['id']) {
   return useQuery({
     queryKey: deviceKeys.programsNow(deviceId),
     queryFn: async ({ signal }): Promise<DevicePackages> => {
-      const read = await unwrap(
-        api.POST('/devices/{deviceId}/package-readings', { ...pathOf(deviceId), signal }),
-      );
+      const read = await readPrograms(api, deviceId, signal);
       queryClient.setQueryData(deviceKeys.programs(deviceId), read);
       return read;
     },

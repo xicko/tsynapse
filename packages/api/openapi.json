@@ -15031,6 +15031,51 @@
         ]
       }
     },
+    "/devices/{deviceId}/opened-pages": {
+      "post": {
+        "operationId": "open-page",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenPageInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Offer a web page on one computer, where a press on the message opens it",
+        "tags": [
+          "push"
+        ]
+      }
+    },
     "/devices/{deviceId}/package-files": {
       "post": {
         "operationId": "write-package-file",

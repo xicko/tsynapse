@@ -65,7 +65,7 @@ type DeviceInput struct {
 
 func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("get-device-packages", http.MethodGet, "/devices/{deviceId}/packages", tag, "Read which programs are installed on a computer, as the hub remembers them", http.StatusOK), s.get)
-	huma.Register(api, core.Operation("read-device-packages", http.MethodPost, "/devices/{deviceId}/package-readings", tag, "Ask a computer now which programs are installed. This can take a minute and a half", http.StatusOK), s.readNow)
+	huma.Register(api, core.Operation("read-device-packages", http.MethodPost, "/devices/{deviceId}/package-readings", tag, "Ask a computer now which programs are installed. This can take four minutes", http.StatusOK), s.readNow)
 	huma.Register(api, core.Operation("list-package-lists", http.MethodGet, "/package-lists", tag, "List the computers whose programs the hub remembers, also those that are gone", http.StatusOK), s.listComputers)
 	huma.Register(api, core.Operation("forget-device-packages", http.MethodDelete, "/devices/{deviceId}/packages", tag, "Forget the programs of a computer. One that is still there is asked again", http.StatusNoContent), s.forget)
 	huma.Register(api, core.Operation("write-package-file", http.MethodPost, "/devices/{deviceId}/package-files", tag, "Write a list of programs on a computer, in the form that its package manager installs from", http.StatusOK), s.writeFile)

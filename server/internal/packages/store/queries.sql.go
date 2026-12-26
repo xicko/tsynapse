@@ -83,8 +83,8 @@ func (q *Queries) ListComputers(ctx context.Context) ([]ListComputersRow, error)
 	return items, nil
 }
 
-const listFresh = `-- name: ListFresh :many
-SELECT node_id FROM package_lists WHERE read_at > $1
+const listReadSince = `-- name: ListReadSince :many
+SELECT node_id, lists, read_at FROM package_lists WHERE read_at > $1
 `
 
 func (q *Queries) ListReadSince(ctx context.Context, since time.Time) ([]PackageList, error) {

@@ -191,7 +191,7 @@ The hub remembers which programs each computer has, so that the list is there on
 - **Only names.** The node and the hub both compare each name with the form that its package manager allows (`nodelink/packages.go`) and drop everything else: a path, an address, a version. A list has at most 2,000 names for each manager.
 - **Gentle.** A program that is asked runs with low priority, without a terminal and without an input, so it can ask for no password, and all of them together are stopped after 4 minutes. The first `winget export` after a start took a minute on a real computer, later ones 15 to 20 seconds. `winget` gets no yes to an agreement. When it needs one for the Microsoft Store, only its own source is read, and the list says so.
 - **A list is never lost to a mistake.** When a manager does not answer, its last good list stays, with the reason. When a manager is gone from the computer, for example after the disk was wiped, its list stays for 90 days.
-- **A computer that did not answer** is asked again after a day. One that is off, or whose `tsyn` is too old, is asked at the next look.
+- **A computer that did not answer** is asked again after a day, and so is one on which a package manager gave nothing. One that is off, or whose `tsyn` is too old, is asked at the next look.
 - **A computer that is gone** keeps its list for a year after its last answer, or until the owner lets the hub forget it. `GET /package-lists` names every computer with a list, also those that left the tailnet.
 
 ### A new computer like an old one

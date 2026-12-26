@@ -28,7 +28,7 @@ func (s *Service) readOldLists(ctx context.Context) {
 	if err := s.queries.ForgetSilent(ctx, s.now().Add(-keptInSilence)); err != nil {
 		s.logger.Error("forget the programs of computers that were silent for a year", "error", err)
 	}
-	fresh, err := s.queries.ListFresh(ctx, s.now().Add(-readAgain))
+	fresh, err := s.freshOnes(ctx)
 	if err != nil {
 		s.logger.Error("find the computers whose programs were read lately", "error", err)
 		return
