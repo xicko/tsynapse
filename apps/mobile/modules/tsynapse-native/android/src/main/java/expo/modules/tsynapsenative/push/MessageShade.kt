@@ -9,6 +9,10 @@ import androidx.core.app.NotificationManagerCompat
 import expo.modules.tsynapsenative.R
 import expo.modules.tsynapsenative.bubble.answerAction
 import expo.modules.tsynapsenative.connection.mayNotify
+import expo.modules.tsynapsenative.ring.Way
+import expo.modules.tsynapsenative.ring.ring
+import expo.modules.tsynapsenative.ring.ringing
+import expo.modules.tsynapsenative.ring.untilStopped
 
 private const val PUSHED = 0
 private const val MOST_SHOWN = 40
@@ -58,6 +62,8 @@ internal class MessageShade(private val context: Context) {
 
   fun remove(key: String) = notifications.cancel(key, PUSHED)
 
+  fun shows(key: String): Boolean = notifications.activeNotifications.any { it.tag == key && it.id == PUSHED }
+
   fun tellAboutLostMessages() = show(
     PushedMessage(
       key = LOST_MESSAGES,
@@ -103,7 +109,9 @@ internal class MessageShade(private val context: Context) {
     builder.extras.putString(ID, message.id)
     builder.extras.putBoolean(GIVES_WAY, message.givesWay)
     builder.extras.putLong(SENT_AT, message.sentAt)
-    return builder.build()
+    val way = message.ringing ?: return builder.build()
+    val ringing = builder.ring(context, message.key, way).build()
+    return if (way == Way.SOUND) ringing.untilStopped() else ringing
   }
 
   private fun periodText(since: Long, until: Long): String {

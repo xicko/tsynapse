@@ -8248,6 +8248,16 @@
         ],
         "type": "object"
       },
+      "RingDeviceInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "silently": {
+            "description": "Let the light of the camera blink and make no sound",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "RunADBInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -15482,6 +15492,84 @@
           }
         },
         "summary": "Say which push messages were opened or removed on the calling device, so that they leave the others",
+        "tags": [
+          "push"
+        ]
+      }
+    },
+    "/devices/{deviceId}/ring": {
+      "delete": {
+        "operationId": "stop-ringing",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Stop a phone that rings or blinks",
+        "tags": [
+          "push"
+        ]
+      },
+      "post": {
+        "operationId": "ring-device",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RingDeviceInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Let an Android phone ring at alarm volume, or blink, for up to 2 minutes, so that somebody finds it",
         "tags": [
           "push"
         ]

@@ -68,7 +68,7 @@
       android:exported="false" />
 
     <receiver
-      android:name=".atwork.PutAway"
+      android:name=".ring.StopRinging"
       android:exported="false" />
 
     <receiver

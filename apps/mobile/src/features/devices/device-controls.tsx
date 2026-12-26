@@ -19,6 +19,7 @@ import { macAddressOf } from './mac-address';
 import { NeedsProgram } from './power/needs-program';
 import { PowerSection } from './power/power-section';
 import { RemoteDesktopRow } from './remote-desktop-row';
+import { RingRows } from './ring-rows';
 import { WakeButton } from './wake-button';
 import { TileRow } from './waking/tile-row';
 
@@ -34,6 +35,7 @@ function AndroidControls({ device, leave = stay }: ControlsProps) {
   const address = adbAddress(device);
   return (
     <>
+      {device.current ? null : <RingRows device={device} />}
       <Row
         title={address ? `ADB port: ${adbPortOf(device)}` : 'Set ADB port'}
         icon={IdCard}

@@ -13,6 +13,8 @@
   <string name="tsynapse_channel_problems">Problems and updates of tsynapse</string>
   <string name="tsynapse_channel_default">Everything else</string>
   <string name="tsynapse_channel_quiet">Summaries without a sound</string>
+  <string name="tsynapse_channel_ring">Ring to find this phone</string>
+  <string name="tsynapse_ring_stop">Stop</string>
   <string name="tsynapse_channel_connection">Connection</string>
   <string name="tsynapse_channel_transfers">File transfers</string>
   <string name="tsynapse_copy">Copy</string>

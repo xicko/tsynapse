@@ -72,6 +72,8 @@ func (s *Service) Register(parent huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("broadcast", http.MethodPost, "/broadcasts", tag, "Send a push message to every device", http.StatusAccepted), s.broadcast)
 	huma.Register(api, core.Operation("list-message-computers", http.MethodGet, "/message-computers", tag, "List the computers that show messages, so that a page can be opened there", http.StatusOK), s.listComputers)
 	huma.Register(api, core.Operation("open-page", http.MethodPost, "/devices/{deviceId}/opened-pages", tag, "Offer a web page on one computer, where a press on the message opens it", http.StatusAccepted), s.openPage)
+	huma.Register(api, core.Operation("ring-device", http.MethodPost, "/devices/{deviceId}/ring", tag, "Let an Android phone ring at alarm volume, or blink, for up to 2 minutes, so that somebody finds it", http.StatusAccepted), s.ring)
+	huma.Register(api, core.Operation("stop-ringing", http.MethodDelete, "/devices/{deviceId}/ring", tag, "Stop a phone that rings or blinks", http.StatusNoContent), s.stopRinging)
 	huma.Register(api, core.Operation("tell-finished-command", http.MethodPost, "/finished-commands", tag, "Tell every device that a command on the calling computer has ended", http.StatusAccepted), s.tellFinished)
 }
 

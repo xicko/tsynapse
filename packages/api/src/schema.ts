@@ -1693,6 +1693,24 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/devices/{deviceId}/ring': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Let an Android phone ring at alarm volume, or blink, for up to 2 minutes, so that somebody finds it */
+    readonly post: operations['ring-device'];
+    /** Stop a phone that rings or blinks */
+    readonly delete: operations['stop-ringing'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/devices/{deviceId}/wake': {
     readonly parameters: {
       readonly query?: never;
@@ -6243,6 +6261,10 @@ export interface components {
       /** @description The device that shall get it. Without it the calling device does */
       readonly to?: string;
     };
+    readonly RingDeviceInputBody: {
+      /** @description Let the light of the camera blink and make no sound */
+      readonly silently?: boolean;
+    };
     readonly RunADBInputBody: {
       /** @description The arguments after adb, one item each */
       readonly arguments: readonly string[] | null;
@@ -7071,6 +7093,7 @@ export type ReportAdbPortInputBody = components['schemas']['ReportADBPortInputBo
 export type ReportDeliveryInputBody = components['schemas']['ReportDeliveryInputBody'];
 export type ReportNeighboursInputBody = components['schemas']['ReportNeighboursInputBody'];
 export type RequestFileInputBody = components['schemas']['RequestFileInputBody'];
+export type RingDeviceInputBody = components['schemas']['RingDeviceInputBody'];
 export type RunAdbInputBody = components['schemas']['RunADBInputBody'];
 export type Screen = components['schemas']['Screen'];
 export type ScreenQuality = components['schemas']['ScreenQuality'];
@@ -10839,6 +10862,68 @@ export interface operations {
         readonly 'application/json': components['schemas']['ReadMessagesInputBody'];
       };
     };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'ring-device': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['RingDeviceInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description Accepted */
+      readonly 202: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'stop-ringing': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
     readonly responses: {
       /** @description No Content */
       readonly 204: {

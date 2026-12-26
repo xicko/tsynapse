@@ -3,7 +3,8 @@ package expo.modules.tsynapsenative.push
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import expo.modules.tsynapsenative.Services
-import expo.modules.tsynapsenative.atwork.readAgentsAtWork
+import expo.modules.tsynapsenative.ring.Way
+import expo.modules.tsynapsenative.ring.ringing
 import expo.modules.tsynapsenative.schedule.WorkSchedule
 
 private const val NUDGE = "nudge"
@@ -34,6 +35,7 @@ internal class PushService : FirebaseMessagingService() {
       isOnScreen -> message.asRead()?.let(services::messageRead)
       !services.bubbles.show(message) -> MessageShade(this).show(message)
     }
+    if (message.ringing == Way.LIGHT) WorkSchedule(this).blink(message.key)
   }
 
   override fun onDeletedMessages() = MessageShade(this).tellAboutLostMessages()

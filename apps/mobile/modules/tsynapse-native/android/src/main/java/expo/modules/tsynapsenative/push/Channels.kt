@@ -6,7 +6,8 @@ import androidx.core.app.NotificationChannelGroupCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.tsynapsenative.R
-import expo.modules.tsynapsenative.connection.mayNotify
+import expo.modules.tsynapsenative.ring.alarmSound
+import expo.modules.tsynapsenative.ring.asAnAlarm
 
 private const val MESSAGES = "messages"
 private const val THIS_PHONE = "this-phone"
@@ -14,6 +15,7 @@ private const val BEFORE_THERE_WERE_KINDS = "urgent"
 
 internal object Channels {
   const val APPROVALS = "approvals"
+  const val RING = "ring"
   const val DEVICES = "devices"
   const val DEFAULT = "default"
   const val QUIET = "quiet"
@@ -28,7 +30,7 @@ internal object Channels {
   private const val JOBS = "jobs"
   private const val MIRRORED = "mirrored"
 
-  private val loud = setOf(APPROVALS, DEVICES, NOTES, JOBS, MIRRORED)
+  private val loud = setOf(APPROVALS, RING, DEVICES, NOTES, JOBS, MIRRORED)
 
   fun forMessage(requested: String?, data: Map<String, String>): String = when {
     requested == QUIET -> QUIET
@@ -44,6 +46,7 @@ internal object Channels {
     "note" -> NOTES
     "notification" -> MIRRORED
     "problems" -> PROBLEMS
+    "ring" -> RING
     else -> DEFAULT
   }
 
@@ -74,6 +77,7 @@ internal object Channels {
         message(context, PROBLEMS, R.string.tsynapse_channel_problems),
         message(context, DEFAULT, R.string.tsynapse_channel_default),
         message(context, QUIET, R.string.tsynapse_channel_quiet),
+        ringing(context),
         ofThisPhone(context, CONNECTION, R.string.tsynapse_channel_connection),
         ofThisPhone(context, TRANSFERS, R.string.tsynapse_channel_transfers),
       )
@@ -98,6 +102,14 @@ internal object Channels {
 
   private fun ofThisPhone(context: Context, id: String, name: Int) =
     channel(context, id, name, NotificationManagerCompat.IMPORTANCE_LOW, THIS_PHONE)
+
+  private fun ringing(context: Context) =
+    NotificationChannelCompat.Builder(RING, NotificationManagerCompat.IMPORTANCE_HIGH)
+      .setName(context.getString(R.string.tsynapse_channel_ring))
+      .setGroup(THIS_PHONE)
+      .setSound(alarmSound, asAnAlarm)
+      .setVibrationEnabled(true)
+      .build()
 
   private fun importanceOf(id: String): Int = when (id) {
     in loud -> NotificationManagerCompat.IMPORTANCE_HIGH

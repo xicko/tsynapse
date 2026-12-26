@@ -14,6 +14,8 @@ import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import expo.modules.tsynapsenative.ring.BlinkWorker
+import expo.modules.tsynapsenative.ring.blinksFor
 import expo.modules.tsynapsenative.screenshots.ScreenshotWatch
 import expo.modules.tsynapsenative.update.LEFT_ALONE_MINUTES
 import expo.modules.tsynapsenative.update.UpdatePlans
@@ -78,6 +80,14 @@ internal class WorkSchedule(context: Context) : UpdatePlans, ScreenshotWatch {
       request.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
     }
     work.enqueueUniqueWork(INBOX, ExistingWorkPolicy.KEEP, request.build())
+  }
+
+  fun blink(key: String) {
+    val request = OneTimeWorkRequest.Builder(BlinkWorker::class.java).setInputData(blinksFor(key))
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      request.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+    }
+    work.enqueueUniqueWork(BLINK, ExistingWorkPolicy.REPLACE, request.build())
   }
 
   fun tellAboutGroupsLater() {
@@ -178,6 +188,7 @@ internal class WorkSchedule(context: Context) : UpdatePlans, ScreenshotWatch {
     const val WIDGETS = "widgets"
     const val LATE_WIDGETS = "late-widgets"
     const val BUBBLES = "bubbles"
+    const val BLINK = "blink"
     const val SCREENSHOTS = "screenshots"
     const val SCREENSHOT_WATCH = "screenshot-watch"
     const val UPDATE = "update"
