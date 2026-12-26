@@ -35,6 +35,11 @@ export function waitText({ status, message }: Pick<JobRun, 'status' | 'message'>
   return message ? `waits, because ${message}` : 'running now';
 }
 
+export function wokenText({ status, message, wokenAt }: JobRun): string | undefined {
+  const isWaiting = status === 'running' && Boolean(message);
+  return wokenAt && !isWaiting && status !== 'skipped' ? 'Woke the computer' : undefined;
+}
+
 export function limitText({ limits, runsMade = 0 }: Pick<Job, 'limits' | 'runsMade'>) {
   const { endsAt, mostRuns } = limits ?? {};
   if (mostRuns) return `Ran ${runsMade} of ${mostRuns} times`;

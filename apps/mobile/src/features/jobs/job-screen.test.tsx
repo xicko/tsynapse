@@ -40,10 +40,16 @@ test('opens the history of a job from the list and goes back', async () => {
   expect(app.getPathname()).toBe('/jobs/job-1');
 });
 
-test('a run says that the computer was woken for it', async () => {
-  runs = [createRun({ finishedAt: undefined, wokenAt: '2026-01-02T03:04:06Z' })];
+test('only a run whose prompt went out says that it woke the computer', async () => {
+  const wokenAt = '2026-01-02T03:04:06Z';
+  runs = [
+    createRun({ id: 'run-3', status: 'running', wokenAt, message: 'the computer is waking up' }),
+    createRun({ id: 'run-2', status: 'skipped', wokenAt, message: 'nobody came' }),
+    createRun({ id: 'run-1', wokenAt }),
+  ];
   await open();
-  expect(await screen.findByText('On schedule · Woke the computer')).toBeOnTheScreen();
+  expect(await screen.findAllByText('On schedule')).toHaveLength(2);
+  expect(screen.getByText('On schedule · Woke the computer')).toBeOnTheScreen();
 });
 
 test('older runs that ended the same way are one entry with their number and both ends', async () => {

@@ -15,14 +15,14 @@ import { useProblem } from '@/queries/use-problem';
 import { runLabel, runLength, runState, runTime } from './job-text';
 import { useJobRuns } from './jobs-queries';
 import { SessionLink } from './prompt-target';
+import { wokenText } from './prompt-text';
 
 const shortWait = 200;
 const keyOf = ({ id }: JobRun) => id;
 const triggers = { schedule: 'On schedule', manual: 'By hand' } as const;
 
 function RunRow({ run, now }: { readonly run: JobRun; readonly now: number }) {
-  const woken = run.wokenAt ? 'Woke the computer' : undefined;
-  const facts = [triggers[run.trigger], woken, runLength(run)].filter(Boolean).join(' · ');
+  const facts = [triggers[run.trigger], wokenText(run), runLength(run)].filter(Boolean).join(' · ');
   return (
     <YStack px="$4" py="$3" gap="$1" borderTopWidth={1} borderColor="$borderColor">
       <XStack justify="space-between" flexWrap="wrap" gap="$2">
