@@ -4,6 +4,7 @@ import { BottomSheet, Button, Reveal } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 import { Text, YStack } from 'tamagui';
 
+import { Fact, Facts } from '@/components/facts';
 import { Notice } from '@/components/notice';
 import { FormButtons } from '@/components/form-buttons';
 import { SheetScroll } from '@/components/sheet-scroll';
@@ -13,7 +14,6 @@ import { useDraft } from '@/drafts/use-draft';
 import { WakeOffer } from '@/features/files/wake-offer';
 import { failureMessage } from '@/hub/failure';
 
-import { Fact, Facts } from '../facts';
 import { MultilineField } from '../multiline-field';
 import { openSession } from '../open-agent';
 import { agentWords } from '../running-model';

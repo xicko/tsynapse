@@ -3,13 +3,13 @@ import { Download, Folder } from '@tamagui/lucide-icons';
 import { Button, ErrorState, LoadingState } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
+import { Fact } from '@/components/facts';
 import { useProblem } from '@/queries/use-problem';
 import { fullTime, timeAgo, timeUntil } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { BrowserDownload, DeleteButton, type DetailsActions } from './entry-actions';
 import { groupCount } from './entry-text';
-import { Fact } from './fact';
 import { entryOfFile, groupEntryId } from './file-entries';
 import { deliveryDetails, formatBytes } from './file-facts';
 import { FileRow } from './file-row';
@@ -68,7 +68,7 @@ function SentIn({ groupId, folder, inRow }: SentInProps) {
   const { data } = useFileGroup(groupId);
   if (!data) return null;
   const place = [data.name, folder].filter(Boolean).join('/');
-  if (!inRow) return <Fact label="Sent in" value={place} />;
+  if (!inRow) return <Fact label="Sent in">{place}</Fact>;
   return (
     <Button
       self="flex-start"
@@ -105,12 +105,14 @@ function Details({ file, inRow = false, onStarted, onDelete }: DetailsProps) {
         <DeleteButton entry={entry} onDelete={onDelete} />
       </Actions>
       {groupId ? <SentIn groupId={groupId} folder={folder} inRow={inRow} /> : null}
-      <Fact label="Type" value={mediaType} />
-      <Fact label="From" value={deviceName} />
-      <Fact label="Delivery" value={delivery} />
-      <Fact label="Added" value={`${fullTime(createdAt, now)} (${timeAgo(createdAt, now)})`} />
-      <Fact label="Expires" value={expires} />
-      <Fact label="SHA-256" value={sha256} />
+      <Fact label="Type">{mediaType}</Fact>
+      <Fact label="From">{deviceName}</Fact>
+      <Fact label="Delivery">{delivery}</Fact>
+      <Fact label="Added">{`${fullTime(createdAt, now)} (${timeAgo(createdAt, now)})`}</Fact>
+      <Fact label="Expires">{expires}</Fact>
+      <Fact label="SHA-256" code>
+        {sha256}
+      </Fact>
     </YStack>
   );
 }

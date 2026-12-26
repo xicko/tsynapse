@@ -1,6 +1,6 @@
 import type { AgentSession } from '@tsynapse/api';
 
-import { Fact } from './facts';
+import { Fact } from '@/components/facts';
 
 export function FolderFact({ session }: { readonly session: AgentSession }) {
   if (session.question) return <Fact label="Folder">An empty one, made for this question</Fact>;

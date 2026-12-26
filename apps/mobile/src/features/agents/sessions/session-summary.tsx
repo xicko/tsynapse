@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp, ScreenShare } from '@tamagui/lucide-icons';
 import { useState } from 'react';
 import { Text, View, XStack, YStack } from 'tamagui';
 
+import { Fact, Facts } from '@/components/facts';
 import { GivingWay } from '@/components/giving-way';
 import { PageColumn } from '@/components/page-column';
 import { useWaysToScreens } from '@/features/devices/remote-desktop';
@@ -15,7 +16,6 @@ import { BesideButtons } from '../beside/beside-buttons';
 import { ChangedFiles } from '../changes/changed-files';
 import { ComputerButtons } from '../computers/computer-card';
 import { useNamedDevice } from '../computers/named-device';
-import { Fact, Facts } from '../facts';
 import { FolderFact } from '../folder-fact';
 import { LinkedSessions } from '../forks/fork-links';
 import { LoadFact } from '../load/load-fact';

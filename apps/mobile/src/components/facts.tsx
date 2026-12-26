@@ -1,15 +1,16 @@
 import type { ReactNode } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 
-import { PlainText } from './text/plain-text-view';
+import { PlainText } from '@/features/agents/text/plain-text-view';
 
 type FactProps = {
   readonly label: string;
-  readonly children: string;
+  readonly children: string | undefined;
   readonly code?: boolean;
 };
 
 export function Fact({ label, children, code = false }: FactProps) {
+  if (!children) return null;
   return (
     <XStack gap="$3" items="flex-start">
       <Text width={84} shrink={0} fontSize="$2" lineHeight={24} color="$textMuted">

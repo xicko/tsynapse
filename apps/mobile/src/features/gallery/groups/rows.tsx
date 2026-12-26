@@ -16,6 +16,7 @@ import { useState } from 'react';
 import { Text, View, YStack } from 'tamagui';
 
 import { ActionLine } from '@/components/action-line';
+import { Fact, Facts } from '@/components/facts';
 import { GivingWay } from '@/components/giving-way';
 import { PageColumn } from '@/components/page-column';
 
@@ -101,6 +102,18 @@ function Cards({ data }: ShownProps) {
         <Text>{data.address}</Text>
       </Card>
     </YStack>
+  );
+}
+
+function FactLines({ data }: ShownProps) {
+  return (
+    <Facts>
+      <Fact label="Name">{data.items[0]?.title}</Fact>
+      <Fact label="Command" code>
+        {data.address}
+      </Fact>
+      <Fact label="About">{data.text}</Fact>
+    </Facts>
   );
 }
 
@@ -192,6 +205,7 @@ export const rows: SpecimenGroup = {
     { name: 'RowButton', Shown: RowButtons },
     { name: 'GroupPart', Shown: Parts },
     { name: 'Card', Shown: Cards },
+    { name: 'Facts', also: ['Fact'], Shown: FactLines },
     { name: 'Section', Shown: Sections },
     { name: 'ActionLine', Shown: Lines },
     { name: 'PageTabs', Shown: Tabs },

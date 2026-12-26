@@ -1,6 +1,6 @@
 import type { AgentSession } from '@tsynapse/api';
 
-import { Fact } from '../facts';
+import { Fact } from '@/components/facts';
 
 import { useFolderChanges } from './change-queries';
 import { countOfFiles, filesText } from './counts';

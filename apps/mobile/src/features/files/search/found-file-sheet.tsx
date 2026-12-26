@@ -4,12 +4,11 @@ import { BottomSheet, Button } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 import { Text, YStack } from 'tamagui';
 
+import { Fact } from '@/components/facts';
 import { SheetScroll } from '@/components/sheet-scroll';
-import { revealHidden } from '@/features/agents/text/plain-text';
 import { fullTime, timeAgo } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
-import { Fact } from '../fact';
 import { formatBytes } from '../file-facts';
 import { FileRow } from '../file-row';
 
@@ -66,12 +65,13 @@ function FoundFileDetails({ file, node }: Found) {
           </YStack>
         ))}
       </YStack>
-      <Fact label="On" value={node.displayName} />
-      <Fact label="Path" value={revealHidden(path)} />
-      <Fact
-        label="Changed"
-        value={changedAt && `${fullTime(changedAt, now)} (${timeAgo(changedAt, now)})`}
-      />
+      <Fact label="On">{node.displayName}</Fact>
+      <Fact label="Path" code>
+        {path}
+      </Fact>
+      <Fact label="Changed">
+        {changedAt && `${fullTime(changedAt, now)} (${timeAgo(changedAt, now)})`}
+      </Fact>
     </YStack>
   );
 }

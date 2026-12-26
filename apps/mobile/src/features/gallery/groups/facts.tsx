@@ -3,13 +3,11 @@ import { useState } from 'react';
 import { Text, YStack } from 'tamagui';
 
 import { CardButton } from '@/features/agents/card-button';
-import { Fact as FactOfAgents, Facts } from '@/features/agents/facts';
 import { MultilineField } from '@/features/agents/multiline-field';
 import { CopyButton, CopyRow } from '@/features/devices/copy-button';
 import { OnlineBadge } from '@/features/devices/device-badges';
 import { DeviceMark } from '@/features/devices/device-mark';
 import { FactRow, FactSection } from '@/features/devices/fact-section';
-import { Fact as FactOfFiles } from '@/features/files/fact';
 import { FileBadge, IconBadge } from '@/features/files/file-badge';
 import { FileRow } from '@/features/files/file-row';
 import { AppIcon } from '@/features/notifications/app-icon';
@@ -28,26 +26,6 @@ function DeviceFacts({ data }: ShownProps) {
       <FactRow label="Address" value={data.address} onChange={nothingHappens} />
       <FactRow label="Nothing known" value={undefined} />
     </FactSection>
-  );
-}
-
-function AgentFacts({ data }: ShownProps) {
-  return (
-    <Facts>
-      <FactOfAgents label="Name">{data.items[0]?.title ?? ''}</FactOfAgents>
-      <FactOfAgents label="Command" code>
-        {data.address}
-      </FactOfAgents>
-    </Facts>
-  );
-}
-
-function FileFacts({ data }: ShownProps) {
-  return (
-    <YStack gap="$3">
-      <FactOfFiles label="Name" value={data.items[0]?.title} />
-      <FactOfFiles label="From" value={data.address} />
-    </YStack>
   );
 }
 
@@ -168,8 +146,6 @@ export const facts: SpecimenGroup = {
   title: 'Facts, files and small buttons',
   specimens: [
     { name: 'FactSection', also: ['FactRow'], of: 'devices', Shown: DeviceFacts },
-    { name: 'Facts', also: ['Fact'], of: 'agents', Shown: AgentFacts },
-    { name: 'Fact', of: 'files', Shown: FileFacts },
     { name: 'FileRow', of: 'files', Shown: Files },
     { name: 'FileBadge', also: ['IconBadge'], of: 'files', Shown: FileBadges },
     { name: 'AppIcon', of: 'notifications', Shown: AppIcons },

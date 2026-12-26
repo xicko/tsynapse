@@ -1,6 +1,7 @@
 import { Text, YStack } from 'tamagui';
 
-import { Fact, Facts } from '../facts';
+import { Fact, Facts } from '@/components/facts';
+
 import { FolderFact } from '../folder-fact';
 import { nameOfAsker } from '../helpers/helper-words';
 import { providerName } from '../names';

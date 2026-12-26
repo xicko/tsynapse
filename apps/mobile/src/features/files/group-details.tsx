@@ -5,6 +5,7 @@ import type { ReactElement } from 'react';
 import type { FlatListProps } from 'react-native';
 import { Text, XStack, YStack } from 'tamagui';
 
+import { Fact } from '@/components/facts';
 import { problemOf } from '@/hub/failure';
 import { GroupedRowView, groupedRows, type GroupedRow } from '@/queries/grouped-list';
 import { useProblem } from '@/queries/use-problem';
@@ -13,7 +14,6 @@ import { useNow } from '@/time/use-now';
 
 import { BrowserDownload, DeleteButton, type DetailsActions } from './entry-actions';
 import { countOf, groupCount, groupDelivery } from './entry-text';
-import { Fact } from './fact';
 import { groupEntryId, type StoredEntry } from './file-entries';
 import { formatBytes } from './file-facts';
 import { useDeviceName, useFileGroup, useGroupFiles } from './files-queries';
@@ -102,14 +102,13 @@ function GroupFacts({ group, inRow, contents, onStarted, onDelete }: FactsProps)
         )}
         <DeleteButton entry={entry} onDelete={onDelete} />
       </Actions>
-      <Fact
-        label="Missing"
-        value={missing > 0 ? `${countOf(missing)} did not arrive yet` : undefined}
-      />
-      <Fact label="From" value={from} />
-      <Fact label="Delivery" value={delivery} />
-      <Fact label="Added" value={`${fullTime(createdAt, now)} (${timeAgo(createdAt, now)})`} />
-      <Fact label="Expires" value={expires} />
+      <Fact label="Missing">
+        {missing > 0 ? `${countOf(missing)} did not arrive yet` : undefined}
+      </Fact>
+      <Fact label="From">{from}</Fact>
+      <Fact label="Delivery">{delivery}</Fact>
+      <Fact label="Added">{`${fullTime(createdAt, now)} (${timeAgo(createdAt, now)})`}</Fact>
+      <Fact label="Expires">{expires}</Fact>
       {problem ? (
         <ErrorState
           title="Could not load the files in it"

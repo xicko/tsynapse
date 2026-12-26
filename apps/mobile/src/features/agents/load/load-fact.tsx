@@ -1,6 +1,6 @@
 import type { AgentSession } from '@tsynapse/api';
 
-import { Fact } from '../facts';
+import { Fact } from '@/components/facts';
 
 import { useAgentLoad } from './load-queries';
 import { memoryShown, percentShown } from './load-words';

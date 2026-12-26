@@ -1,7 +1,7 @@
 import type { AgentTokens } from '@tsynapse/api';
 import { Text, XStack, YStack } from 'tamagui';
 
-import { Fact } from '../facts';
+import { Fact } from '@/components/facts';
 
 import { exactly, usedOf } from './token-words';
 

@@ -4,10 +4,10 @@ import { Button } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { Text, YStack } from 'tamagui';
 
+import { Fact } from '@/components/facts';
 import { Notice } from '@/components/notice';
 
 import { startHref } from '../agent-routes';
-import { Fact } from '../facts';
 import { isRunning } from '../overview/arrange-sessions';
 import { stopFirst } from '../sessions/use-session-removal';
 
