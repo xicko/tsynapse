@@ -1,5 +1,5 @@
-import { Button } from '@tsynapse/ui';
-import { Input, Text, View, XGroup, YStack } from 'tamagui';
+import { Button, Problem } from '@tsynapse/ui';
+import { Input, View, XGroup, YStack } from 'tamagui';
 
 import { givesWay } from '@/components/giving-way';
 import { useGrowingField } from '@/components/use-growing-field';
@@ -56,11 +56,7 @@ export function NoteComposer({ text, full, onChange, onSend }: NoteComposerProps
 
   return (
     <YStack gap="$2">
-      {problem ? (
-        <Text role="alert" fontSize="$2" color="$dangerText">
-          {problem}
-        </Text>
-      ) : null}
+      {problem ? <Problem>{problem}</Problem> : null}
       <WithVoice voice={voice} tallest={tallest}>
         <XGroup shrink={givesWay.early} minH={44}>
           <View flex={1} minH={44}>

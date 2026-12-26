@@ -2,6 +2,7 @@ import type { AgentSession } from '@tsynapse/api';
 import { ArrowUp } from '@tamagui/lucide-icons';
 import { View, XStack, YStack } from 'tamagui';
 
+import { Failure } from '@/components/failure';
 import { givesWay } from '@/components/giving-way';
 import { useDraft } from '@/drafts/use-draft';
 import { useOffline } from '@/hub/use-offline';
@@ -25,7 +26,6 @@ import { MicrophoneButton } from '../voice/microphone-button';
 import { offersVoice, useVoice } from '../voice/use-voice';
 import { WithVoice } from '../voice/voice-strip';
 
-import { Failure } from './failure';
 import { isHubAway, useLaterMessages } from './later-queries';
 import { extrasOf } from './message-request';
 import { sessionDraft } from './session-draft';

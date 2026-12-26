@@ -1,5 +1,5 @@
 import type { Device } from '@tsynapse/api';
-import { Button } from '@tsynapse/ui';
+import { Button, Problem } from '@tsynapse/ui';
 import { useState } from 'react';
 import { H4, ScrollView, Text, XStack, YStack } from 'tamagui';
 
@@ -20,7 +20,6 @@ import { DiskSection } from './disk-section';
 import { FactRow, FactSection } from './fact-section';
 import { LostLineNote } from './lost-line-note';
 import { NetworkSection } from './network-section';
-import { Problem } from './problem';
 import { SenderSection } from './sender-section';
 import { TailnetSection } from './tailnet-section';
 import { ReadinessSection } from './waking/readiness-section';
@@ -49,9 +48,7 @@ function KeyWarning({ device, now }: DeviceProps & { readonly now: number }) {
   if (!warning) return null;
   return (
     <YStack gap="$2">
-      <Problem
-        message={`${warning}. Sign in to Tailscale on this device again, or turn off key expiry for it.`}
-      />
+      <Problem>{`${warning}. Sign in to Tailscale on this device again, or turn off key expiry for it.`}</Problem>
       <Button onPress={() => void openAddress(machinesPage)}>Open the Tailscale console</Button>
     </YStack>
   );

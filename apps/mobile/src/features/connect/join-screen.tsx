@@ -1,4 +1,4 @@
-import { Button, EmptyState } from '@tsynapse/ui';
+import { Button, EmptyState, Problem } from '@tsynapse/ui';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
 import { Platform } from 'react-native';
@@ -52,9 +52,9 @@ function Question({ hubUrl }: { readonly hubUrl: string }) {
         {hubUrl}
       </Text>
       {problem ? (
-        <Text role="alert" text="center" maxW={420} color="$dangerText">
+        <Problem text="center" maxW={420}>
           {problem}
-        </Text>
+        </Problem>
       ) : null}
       <Button look="primary" busy={checking} onPress={() => void connect()}>
         {checking ? 'Checking…' : 'Connect'}

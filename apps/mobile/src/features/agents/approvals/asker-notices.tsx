@@ -1,9 +1,8 @@
 import { Button } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
+import { Notice } from '@/components/notice';
 import { WakeOffer } from '@/features/files/wake-offer';
-
-import { Notice } from '../notice';
 
 import type { Asker } from './use-asker';
 

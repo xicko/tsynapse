@@ -1,5 +1,5 @@
 import type { AgentBranch, Node } from '@tsynapse/api';
-import { Reveal, TextField } from '@tsynapse/ui';
+import { Problem, Reveal, TextField } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Text, YStack } from 'tamagui';
 
@@ -37,9 +37,9 @@ function BranchChoice({ folder, branches, chosen, onChange }: BranchChoiceProps)
         ))}
       </YStack>
       {isThere ? null : (
-        <Text role="alert" px="$2" fontSize="$2" color="$warningText">
+        <Problem px="$2" tone="warning">
           {`The branch ${chosen} is not there any more. Pick another one.`}
-        </Text>
+        </Problem>
       )}
       {hasMoreBranches(branches) ? (
         <TextField

@@ -6,6 +6,7 @@ import {
   ErrorState,
   Group,
   LoadingState,
+  Problem,
   Reveal,
   SwitchRow,
 } from '@tsynapse/ui';
@@ -86,11 +87,7 @@ function Choices({ state }: { readonly state: BackupState }) {
         <Button icon={Save} disabled={busy} onPress={() => make.mutate()}>
           {busy ? 'Backing up…' : 'Back up now'}
         </Button>
-        {problem ? (
-          <Text fontSize="$2" color="$dangerText">
-            {problem}
-          </Text>
-        ) : null}
+        {problem ? <Problem lasts>{problem}</Problem> : null}
         <Text fontSize="$2" color="$textMuted" aria-live="polite">
           {`Last backup: ${detail}`}
         </Text>

@@ -1,6 +1,6 @@
 import type { Notification } from '@tsynapse/api';
 import { Ban, Filter, Trash2 } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
+import { Button, Problem } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { CopyButton } from '@/features/devices/copy-button';
@@ -64,11 +64,7 @@ export function NotificationActions({
   const remove = useDeleteNotification(id, idsOfMessage(notification));
   return (
     <>
-      {remove.error ? (
-        <Text role="alert" fontSize="$2" color="$dangerText">
-          {failureMessage(remove.error)}
-        </Text>
-      ) : null}
+      {remove.error ? <Problem>{failureMessage(remove.error)}</Problem> : null}
       <XStack gap="$2" flexWrap="wrap">
         <CopyButton label="Copy text" text={textOf(notification)} />
         <Button icon={Filter} onPress={() => onOnly({ id: appId, name: appNameOf(notification) })}>

@@ -1,5 +1,5 @@
 import type { AgentEvent } from '@tsynapse/api';
-import { Button } from '@tsynapse/ui';
+import { Button, Problem } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { clockTime } from '@/time/format-time';
@@ -91,9 +91,7 @@ export function StepDetails({ id, step: known, now }: StepDetailsProps) {
       </Part>
       {isCut ? (
         <XStack items="center" gap="$2">
-          <Text role="alert" flex={1} fontSize="$1" color="$dangerText">
-            Could not load the rest.
-          </Text>
+          <Problem flex={1}>Could not load the rest.</Problem>
           <Button look="outline" onPress={retry}>
             Try again
           </Button>

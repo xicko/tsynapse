@@ -2,7 +2,8 @@ import type { AgentSession } from '@tsynapse/api';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
 
-import { Failure } from './failure';
+import { Failure } from '@/components/failure';
+
 import { WaitingList, WaitingRow } from './waiting-list';
 import { useTakeBack, useWaitingMessages } from './waiting-queries';
 

@@ -1,5 +1,5 @@
 import { Server } from '@tamagui/lucide-icons';
-import { Group, Reveal, Row, Section } from '@tsynapse/ui';
+import { Group, Problem, Reveal, Row, Section } from '@tsynapse/ui';
 import { useEffect, useState } from 'react';
 import { Spinner, Text, XStack } from 'tamagui';
 
@@ -69,11 +69,7 @@ export function FoundHubs({ onConnected }: { readonly onConnected: (hubUrl: stri
               />
             ))}
           </Group>
-          {problem ? (
-            <Text role="alert" pt="$2" fontSize="$2" color="$dangerText">
-              {problem}
-            </Text>
-          ) : null}
+          {problem ? <Problem pt="$2">{problem}</Problem> : null}
         </Section>
       )}
     </Reveal>

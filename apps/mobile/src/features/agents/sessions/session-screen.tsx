@@ -2,6 +2,7 @@ import type { AgentSession } from '@tsynapse/api';
 import { useLocalSearchParams } from 'expo-router';
 import { View } from 'tamagui';
 
+import { Notice } from '@/components/notice';
 import { givesWay } from '@/components/giving-way';
 import { WakeOffer } from '@/features/files/wake-offer';
 import { PlannedPrompts } from '@/features/later/planned-prompts';
@@ -21,7 +22,6 @@ import { PagesOf } from '../pages/pages-of';
 import { ProjectLine } from '../projects/project-line';
 import { SharedTask } from '../hand-over/session-hand-over';
 import { PausedHere } from '../load/paused-here';
-import { Notice } from '../notice';
 import { hasEnded } from '../overview/arrange-sessions';
 import { QueuedMessages } from '../queue/queued-messages';
 import { RunningSites } from '../sites/running-sites';

@@ -1,14 +1,14 @@
 import type { Folder, FolderCheck, Node } from '@tsynapse/api';
 import { Check, FolderPlus } from '@tamagui/lucide-icons';
-import { BottomSheet, Button, Group, Reveal, SwitchRow, TextField } from '@tsynapse/ui';
+import { BottomSheet, Button, Group, Problem, Reveal, SwitchRow, TextField } from '@tsynapse/ui';
 import { useState } from 'react';
 import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 import { Text } from 'tamagui';
 
+import { Notice } from '@/components/notice';
 import { FormButtons } from '@/components/form-buttons';
 import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
-import { Notice } from '@/features/agents/notice';
 import { useNodes } from '@/features/nodes/nodes-queries';
 
 import { FolderComputers, FolderPlaces } from './folder-computers';
@@ -118,9 +118,9 @@ function FolderForm({ folder, folders, nodes }: FormProps) {
           </Text>
         </Reveal>
         <Reveal open={error !== null && joining.length > 0} inGap="$4">
-          <Text fontSize="$2" color="$dangerText">
+          <Problem lasts>
             The places could not be looked at. The hub does that again before anything begins.
-          </Text>
+          </Problem>
         </Reveal>
         <Reveal open={large.length > 0} inGap="$4">
           <Notice

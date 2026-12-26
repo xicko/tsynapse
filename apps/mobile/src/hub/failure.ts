@@ -11,6 +11,9 @@ export function failureMessage(error: unknown): string {
   return 'The hub sent an answer this app does not understand.';
 }
 
+export const problemOf = (error: unknown): string | undefined =>
+  error ? failureMessage(error) : undefined;
+
 export function fieldErrors(error: unknown): Readonly<Record<string, string>> {
   if (!(error instanceof ApiError)) return {};
   const found: Record<string, string> = {};

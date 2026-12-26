@@ -2,10 +2,11 @@ import type { AgentSession } from '@tsynapse/api';
 import { RotateCcw } from '@tamagui/lucide-icons';
 import { Button } from '@tsynapse/ui';
 
-import { Notice } from '../notice';
+import { Failure } from '@/components/failure';
+import { Notice } from '@/components/notice';
+
 import { revealHidden } from '../text/plain-text';
 
-import { Failure } from './failure';
 import { useAskAgain } from './session-queries';
 
 type AskAgainProps = {

@@ -3,13 +3,13 @@ import { ArrowUp, Pencil, X } from '@tamagui/lucide-icons';
 import { Button, FadeIn, Reveal, showToast } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
+import { Failure } from '@/components/failure';
 import { showFailure } from '@/hub/show-failure';
 
 import { attachedFrom, describeAttachments } from '../attachments/attachment';
 import { FoldedList } from '../folded-list';
 import { revealHidden } from '../text/plain-text';
 import { PlainText } from '../text/plain-text-view';
-import { Failure } from '../sessions/failure';
 import { useTakeBack, useWaitingMessages } from '../sessions/waiting-queries';
 
 import { describeHeld } from './held';

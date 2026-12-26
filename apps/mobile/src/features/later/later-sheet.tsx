@@ -1,6 +1,6 @@
 import type { AgentPrompt, Job } from '@tsynapse/api';
 import { CalendarClock, Check } from '@tamagui/lucide-icons';
-import { BottomSheet, Reveal } from '@tsynapse/ui';
+import { BottomSheet, Problem, Reveal } from '@tsynapse/ui';
 import { useState } from 'react';
 import type { SheetProps } from 'react-native-actions-sheet';
 import { Text, YStack } from 'tamagui';
@@ -77,9 +77,9 @@ function Target({ agent }: { readonly agent: AgentPrompt }) {
         {words}
       </Text>
       <Reveal open={withoutAuto !== undefined}>
-        <Text role="alert" pt="$1" fontSize="$2" color="$warningText">
+        <Problem pt="$1" tone="warning">
           {withoutAuto}
-        </Text>
+        </Problem>
       </Reveal>
     </YStack>
   );

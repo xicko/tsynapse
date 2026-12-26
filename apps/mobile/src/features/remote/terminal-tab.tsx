@@ -1,10 +1,9 @@
 import type { Device } from '@tsynapse/api';
-import { confirm } from '@tsynapse/ui';
+import { confirm, Problem } from '@tsynapse/ui';
 import { useRef, useState } from 'react';
 import { Platform, ScrollView, type ScrollViewInstance } from 'react-native';
 import { YStack } from 'tamagui';
 
-import { Problem } from '@/features/devices/problem';
 import { KeyboardFrame } from '@/keyboard/keyboard-frame';
 
 import { CommandCard } from './command-card';
@@ -97,7 +96,7 @@ export function TerminalTab({ device, draft, onDraft }: TerminalTabProps) {
             <EmptyTerminal starting={starting} onPick={edit} onLive={(words) => start(words)} />
           )}
         </ScrollView>
-        <Problem message={problem} />
+        <Problem>{problem}</Problem>
         <CommandSuggestions deviceId={device.id} typed={draft} onPick={edit} />
         <CommandField
           deviceId={device.id}

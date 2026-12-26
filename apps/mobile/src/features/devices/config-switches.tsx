@@ -1,12 +1,11 @@
 import type { Device } from '@tsynapse/api';
-import { Group, SwitchRow } from '@tsynapse/ui';
+import { Group, Problem, SwitchRow } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
 import { switchState } from '@/changes/switch-state';
 import { failureMessage } from '@/hub/failure';
 
 import { useConfigSwitch, useUnsavedConfig } from './device-config';
-import { Problem } from './problem';
 
 type ConfigSwitchesProps = {
   readonly device: Device;
@@ -34,7 +33,7 @@ export function ConfigSwitches({ device }: ConfigSwitchesProps) {
           onChange={(value) => change({ alertsEnabled: value })}
         />
       </Group>
-      <Problem message={error ? failureMessage(error) : undefined} />
+      <Problem>{error ? failureMessage(error) : undefined}</Problem>
     </YStack>
   );
 }

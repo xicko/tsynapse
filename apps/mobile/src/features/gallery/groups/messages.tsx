@@ -1,6 +1,5 @@
 import { YStack } from 'tamagui';
 
-import { Notice } from '@/features/agents/notice';
 import { SessionCard } from '@/features/agents/overview/session-card';
 import { PageCard } from '@/features/agents/pages/page-card';
 import { PictureCard } from '@/features/agents/pictures/picture-card';
@@ -65,15 +64,6 @@ function Pictures({ data }: ShownProps) {
   return <PictureCard event={eventWith(data.line, { kind: 'picture' })} now={mockNow} />;
 }
 
-function Notices({ data }: ShownProps) {
-  return (
-    <YStack gap="$3">
-      <Notice title={data.line} message={data.problem} />
-      <Notice title={data.line} message={data.problem} tone="error" />
-    </YStack>
-  );
-}
-
 function Tasks({ data }: ShownProps) {
   const items = data.items.map(({ title }, index) => ({
     text: title,
@@ -133,7 +123,6 @@ export const messages: SpecimenGroup = {
     { name: 'DiffView', of: 'agents', Shown: Diffs },
     { name: 'PageCard', of: 'agents', Shown: Pages },
     { name: 'PictureCard', of: 'agents', Shown: Pictures },
-    { name: 'Notice', of: 'agents', Shown: Notices },
     { name: 'SessionTasks', of: 'agents', Shown: Tasks },
     { name: 'StateLine', of: 'agents', Shown: Lines },
     { name: 'SessionCard', of: 'agents', Shown: Cards },

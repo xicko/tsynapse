@@ -1,5 +1,5 @@
 import type { BackupKeeper, BackupState, Node } from '@tsynapse/api';
-import { Group } from '@tsynapse/ui';
+import { Group, Problem } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 
@@ -23,11 +23,7 @@ function Computer({ name, detail, problem, children }: ComputerProps) {
         <Text fontSize="$3" fontWeight="500">
           {name}
         </Text>
-        {problem ? (
-          <Text fontSize="$2" color="$dangerText">
-            {problem}
-          </Text>
-        ) : null}
+        {problem ? <Problem lasts>{problem}</Problem> : null}
         <Text fontSize="$2" color="$textMuted">
           {detail}
         </Text>

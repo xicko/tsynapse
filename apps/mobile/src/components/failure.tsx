@@ -1,7 +1,7 @@
+import { wasRefused } from '@/features/agents/refused';
 import { failureMessage } from '@/hub/failure';
 
-import { Notice } from '../notice';
-import { wasRefused } from '../refused';
+import { Notice } from './notice';
 
 type FailureProps = { readonly what: string; readonly error: unknown };
 

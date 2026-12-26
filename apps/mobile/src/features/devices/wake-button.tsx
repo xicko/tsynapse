@@ -1,11 +1,10 @@
 import { Power } from '@tamagui/lucide-icons';
-import { Row } from '@tsynapse/ui';
+import { Problem, Row } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
 import { failureMessage } from '@/hub/failure';
 import { useNow } from '@/time/use-now';
 
-import { Problem } from './problem';
 import { useDevices } from './devices-queries';
 import { useWake, type Sleeper } from './use-wake';
 import { whoWakes, whyNobodyWakes } from './wake-help';
@@ -28,7 +27,7 @@ export function WakeButton({ device }: { readonly device: Sleeper }) {
       />
       {error ? (
         <YStack px="$4" pb="$2.5" bg="$surface">
-          <Problem message={failureMessage(error)} />
+          <Problem>{failureMessage(error)}</Problem>
         </YStack>
       ) : null}
     </YStack>

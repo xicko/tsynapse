@@ -3,9 +3,10 @@ import { Power } from '@tamagui/lucide-icons';
 import { Button } from '@tsynapse/ui';
 import { YStack } from 'tamagui';
 
+import { Failure } from '@/components/failure';
+
 import { hasEnded } from '../overview/arrange-sessions';
 
-import { Failure } from './failure';
 import { useEndingAgent } from './use-ending-agent';
 
 type EndAgentProps = { readonly session: AgentSession; readonly computer: string };

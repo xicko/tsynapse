@@ -1,11 +1,12 @@
 import type { AgentSession } from '@tsynapse/api';
 import { CalendarClock } from '@tamagui/lucide-icons';
-import { Button, FieldNote, Reveal, Section } from '@tsynapse/ui';
+import { Button, FieldNote, Problem, Reveal, Section } from '@tsynapse/ui';
 import { router, useIsFocused } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
 import { Text, View, XStack, YStack } from 'tamagui';
 
+import { Notice } from '@/components/notice';
 import { columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
 import { useDraft } from '@/drafts/use-draft';
 import { WakingNote } from '@/features/devices/waking/waking-note';
@@ -22,7 +23,6 @@ import { useAttachments } from '../attachments/use-attachments';
 import { BottomBar, PageWithBar } from '../bottom-bar';
 import { MultilineField } from '../multiline-field';
 import type { ApprovalPolicy } from '../names';
-import { Notice } from '../notice';
 import { useRecentSessions } from '../overview/overview-queries';
 import { wasRefused } from '../refused';
 import { SuggestionsBelow } from '../suggestions/suggestion-list';
@@ -282,9 +282,7 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
             </YStack>
             <Section label="Where">
               <Reveal open={tried && targetError !== undefined} inGap="$2">
-                <Text role="alert" fontSize="$2" color="$dangerText">
-                  {targetError}
-                </Text>
+                <Problem>{targetError}</Problem>
               </Reveal>
               <YStack gap="$2">
                 {options.map((option) => (

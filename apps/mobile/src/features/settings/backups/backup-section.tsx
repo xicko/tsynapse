@@ -1,5 +1,5 @@
 import { ArchiveRestore } from '@tamagui/lucide-icons';
-import { Group, Row, Section, StaleNotice } from '@tsynapse/ui';
+import { Group, Problem, Row, Section, StaleNotice } from '@tsynapse/ui';
 import { SheetManager } from 'react-native-actions-sheet';
 import { Text, YStack } from 'tamagui';
 
@@ -26,11 +26,7 @@ function FactLine({ title, fact }: FactLineProps) {
       <Text fontSize="$3" fontWeight="500">
         {title}
       </Text>
-      {fact.problem ? (
-        <Text fontSize="$2" color="$dangerText">
-          {fact.problem}
-        </Text>
-      ) : null}
+      {fact.problem ? <Problem lasts>{fact.problem}</Problem> : null}
       <Text fontSize="$2" color="$textMuted" aria-live="polite">
         {fact.detail}
       </Text>

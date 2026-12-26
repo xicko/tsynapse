@@ -1,5 +1,5 @@
 import type { Node } from '@tsynapse/api';
-import { Card, PlatformIcon, SmoothHeight } from '@tsynapse/ui';
+import { Card, PlatformIcon, Problem, SmoothHeight } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { takesDropsFor } from '@/features/files/drop-anywhere/takes-drops';
@@ -58,11 +58,7 @@ export function NodeCard({ node, now }: { readonly node: Node; readonly now: num
           {node.trust?.given.map((given) => (
             <Allowed key={given.capability} node={node} given={given} now={now} />
           ))}
-          {node.problem ? (
-            <Text fontSize="$2" color="$dangerText">
-              {node.problem}
-            </Text>
-          ) : null}
+          {node.problem ? <Problem lasts>{node.problem}</Problem> : null}
           {node.unavailableCapabilities?.map((lack) => (
             <Unavailable key={lack.capability} {...lack} />
           ))}

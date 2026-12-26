@@ -1,4 +1,4 @@
-import { Button, SmoothHeight, Swap } from '@tsynapse/ui';
+import { Button, Problem, SmoothHeight, Swap } from '@tsynapse/ui';
 import type { AdbResult, Device } from '@tsynapse/api';
 import { CornerUpLeft, Radio, Square } from '@tamagui/lucide-icons';
 import { useState } from 'react';
@@ -70,11 +70,7 @@ function Output({ result, onLive }: OutputProps) {
         </Text>
       ) : null}
       {timedOut ? <TimeIsOver onLive={onLive} /> : null}
-      {timedOut || exitCode === 0 ? null : (
-        <Text fontSize="$2" color="$dangerText">
-          {`Exit code ${exitCode}`}
-        </Text>
-      )}
+      {timedOut || exitCode === 0 ? null : <Problem lasts>{`Exit code ${exitCode}`}</Problem>}
     </YStack>
   );
 }

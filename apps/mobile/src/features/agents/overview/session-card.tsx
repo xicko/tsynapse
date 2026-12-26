@@ -1,6 +1,6 @@
 import type { AgentExcerpt, AgentSession } from '@tsynapse/api';
 import { Pin } from '@tamagui/lucide-icons';
-import { Badge } from '@tsynapse/ui';
+import { Badge, Problem } from '@tsynapse/ui';
 import { Text, XStack } from 'tamagui';
 
 import { shortTime } from '@/time/format-time';
@@ -101,9 +101,9 @@ export function SessionCard({
         </Text>
       )}
       {failure && !session.continues ? (
-        <Text fontSize="$2" color="$dangerText" numberOfLines={3}>
+        <Problem numberOfLines={3} lasts>
           {revealHidden(failure)}
-        </Text>
+        </Problem>
       ) : null}
       <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
         {place}

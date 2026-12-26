@@ -1,6 +1,5 @@
+import { Notice } from '@/components/notice';
 import { failureMessage } from '@/hub/failure';
-
-import { Notice } from '../notice';
 
 import { wasAnsweredBefore } from './approval-queries';
 

@@ -2,8 +2,9 @@ import { Button } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { YStack } from 'tamagui';
 
+import { Notice } from '@/components/notice';
+
 import { loadHref } from '../agent-routes';
-import { Notice } from '../notice';
 
 export function PausedHere({ computer }: { readonly computer: string }) {
   return (

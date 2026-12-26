@@ -1,10 +1,11 @@
 import type { FileGroup, File as HubFile } from '@tsynapse/api';
 import { Download } from '@tamagui/lucide-icons';
-import { Button, ErrorState, LoadingState, Row } from '@tsynapse/ui';
+import { Button, ErrorState, LoadingState, Problem, Row } from '@tsynapse/ui';
 import type { ReactElement } from 'react';
 import type { FlatListProps } from 'react-native';
 import { Text, XStack, YStack } from 'tamagui';
 
+import { problemOf } from '@/hub/failure';
 import { GroupedRowView, groupedRows, type GroupedRow } from '@/queries/grouped-list';
 import { useProblem } from '@/queries/use-problem';
 import { fullTime, timeAgo, timeUntil } from '@/time/format-time';
@@ -12,7 +13,7 @@ import { useNow } from '@/time/use-now';
 
 import { BrowserDownload, DeleteButton, type DetailsActions } from './entry-actions';
 import { countOf, groupCount, groupDelivery } from './entry-text';
-import { Fact, Failure } from './fact';
+import { Fact } from './fact';
 import { groupEntryId, type StoredEntry } from './file-entries';
 import { formatBytes } from './file-facts';
 import { useDeviceName, useFileGroup, useGroupFiles } from './files-queries';
@@ -59,7 +60,7 @@ function PhoneDownload({ entry, onStarted }: PhoneDownloadProps) {
       >
         {running ? 'Downloading…' : 'Download'}
       </Button>
-      <Failure error={error} />
+      <Problem>{problemOf(error)}</Problem>
     </>
   );
 }

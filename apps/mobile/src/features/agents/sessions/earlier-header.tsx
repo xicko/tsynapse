@@ -1,4 +1,4 @@
-import { Button } from '@tsynapse/ui';
+import { Button, Problem } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { Spinner, Text, YStack } from 'tamagui';
 
@@ -18,11 +18,7 @@ export function EarlierHeader({ earlier, start, removed, origin }: EarlierHeader
   return (
     <YStack minH={earlierHeight} items="center" justify="center" gap="$2">
       {loading ? <Spinner color="$color" /> : null}
-      {failed && !loading ? (
-        <Text role="alert" color="$dangerText">
-          Could not load what happened before.
-        </Text>
-      ) : null}
+      {failed && !loading ? <Problem>Could not load what happened before.</Problem> : null}
       {available && !loading ? <Button onPress={load}>Show earlier</Button> : null}
       {available || loading ? null : (
         <>

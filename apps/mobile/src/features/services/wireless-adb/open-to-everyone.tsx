@@ -1,6 +1,8 @@
 import { Button } from '@tsynapse/ui';
 import { Lock, Unplug, X } from '@tamagui/lucide-icons';
-import { Text, YStack } from 'tamagui';
+import { Text } from 'tamagui';
+
+import { Notice } from '@/components/notice';
 
 import type { HubPortState } from './hub-port';
 import type { RootChange } from './wireless-adb-state';
@@ -23,8 +25,7 @@ function Explanation({ children }: { readonly children: string }) {
 export function OpenToEveryone({ port, hub, busy, onChange }: OpenToEveryoneProps) {
   const isUsed = hub.port === port;
   return (
-    <YStack role="alert" gap="$2" p="$3" rounded="$4" borderWidth={1} borderColor="$dangerBorder">
-      <Text fontWeight="600" color="$dangerText">{`Port ${port} is open to every network`}</Text>
+    <Notice tone="error" title={`Port ${port} is open to every network`}>
       <Explanation>
         Something else on this phone opened it, for example a Magisk module, or the limit was lost.
         Every network this phone joins and every app on it can reach ADB.
@@ -47,6 +48,6 @@ export function OpenToEveryone({ port, hub, busy, onChange }: OpenToEveryoneProp
       <Button icon={X} disabled={busy} onPress={() => onChange('close')}>
         Close the port
       </Button>
-    </YStack>
+    </Notice>
   );
 }

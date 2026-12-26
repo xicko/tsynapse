@@ -4,13 +4,13 @@ import { Button, Card, FadeIn, PlatformIcon, Reveal } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 
+import { Notice } from '@/components/notice';
 import { sentence, type Obstacle } from '@/features/nodes/capabilities';
 import type { Answer } from '@/hub/unwrap';
 
 import { LimitsHere } from '../accounts/limits-here';
 import { effortsFor } from '../efforts';
 import { providerName } from '../names';
-import { Notice } from '../notice';
 import { PlainText } from '../text/plain-text-view';
 import { WorktreeChoice } from '../worktrees/worktree-choice';
 

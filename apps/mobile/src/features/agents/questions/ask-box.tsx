@@ -4,6 +4,7 @@ import { Button, Reveal, SmoothHeight, Swap } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
 import { Text, View, XStack, YStack } from 'tamagui';
 
+import { Notice } from '@/components/notice';
 import { givesWay } from '@/components/giving-way';
 import { useCaret } from '@/drafts/use-caret';
 import { useDraft } from '@/drafts/use-draft';
@@ -19,7 +20,6 @@ import { AttachedStrip } from '../attachments/attached-strip';
 import { isAttachmentGone } from '../attachments/gone';
 import { useAttachments } from '../attachments/use-attachments';
 import { MultilineField } from '../multiline-field';
-import { Notice } from '../notice';
 import { openSession } from '../open-agent';
 import { wasRefused } from '../refused';
 import { SquareButton } from '../sessions/square-button';

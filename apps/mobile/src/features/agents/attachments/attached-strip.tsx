@@ -1,9 +1,9 @@
 import { X } from '@tamagui/lucide-icons';
-import { Button, FadeIn, motion, Reveal, settle } from '@tsynapse/ui';
+import { Button, FadeIn, motion, Problem, Reveal, settle } from '@tsynapse/ui';
 import { useRef } from 'react';
 import { ScrollView, type ScrollViewInstance } from 'react-native';
 import Animated, { Easing, LinearTransition } from 'react-native-reanimated';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { reachable } from '@/components/reachable';
 import { ProgressBar } from '@/features/files/progress-bar';
@@ -74,9 +74,7 @@ function FailureLine({ item: { name, progress }, onTryAgain }: FailureLineProps)
   if (progress?.name !== 'failed') return null;
   return (
     <XStack items="center" gap="$2" minH={44}>
-      <Text role="alert" flex={1} fontSize="$2" color="$dangerText">
-        {`${name} was not uploaded. ${progress.problem}`}
-      </Text>
+      <Problem flex={1}>{`${name} was not uploaded. ${progress.problem}`}</Problem>
       {progress.again ? (
         <Button aria-label={`Upload ${name} again`} onPress={onTryAgain}>
           Try again

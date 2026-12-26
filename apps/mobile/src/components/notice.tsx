@@ -1,19 +1,21 @@
+import type { ReactNode } from 'react';
 import { Text, YStack } from 'tamagui';
 
-import { PlainText } from './text/plain-text-view';
+import { PlainText } from '@/features/agents/text/plain-text-view';
 
 type NoticeProps = {
   readonly title: string;
   readonly message?: string | undefined;
   readonly tone?: 'warning' | 'error';
+  readonly children?: ReactNode;
 };
 
-export function Notice({ title, message, tone = 'warning' }: NoticeProps) {
+export function Notice({ title, message, tone = 'warning', children }: NoticeProps) {
   const color = tone === 'error' ? '$dangerText' : '$warningText';
   return (
     <YStack
       role="alert"
-      gap="$1"
+      gap={children ? '$2' : '$1'}
       p="$3"
       rounded="$4"
       borderWidth={1}
@@ -27,6 +29,7 @@ export function Notice({ title, message, tone = 'warning' }: NoticeProps) {
           {message}
         </PlainText>
       ) : null}
+      {children}
     </YStack>
   );
 }

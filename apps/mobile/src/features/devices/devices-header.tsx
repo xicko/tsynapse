@@ -1,6 +1,6 @@
 import type { Device } from '@tsynapse/api';
 import { RefreshCw } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
+import { Button, Problem } from '@tsynapse/ui';
 import { Platform } from 'react-native';
 import { Text, YStack } from 'tamagui';
 
@@ -30,9 +30,9 @@ export function DevicesHeader({ devices, refreshing, onRefresh }: DevicesHeaderP
           {`${online} online · ${own.length - online} offline`}
         </Text>
         {outdatedSince ? (
-          <Text fontSize="$2" color="$dangerText">
+          <Problem lasts>
             {`Not updated since ${clockTime(outdatedSince, now)}. The hub does not hear from Tailscale.`}
-          </Text>
+          </Problem>
         ) : null}
       </YStack>
       <PresenceButton devices={devices} />

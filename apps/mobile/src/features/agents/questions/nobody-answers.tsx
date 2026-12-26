@@ -1,9 +1,9 @@
 import type { AgentQuestionObstacle } from '@tsynapse/api';
 import { YStack } from 'tamagui';
 
+import { Notice } from '@/components/notice';
 import { WakeOffer } from '@/features/files/wake-offer';
 
-import { Notice } from '../notice';
 import { useStartOptions } from '../start/start-queries';
 import { useComputers } from '../use-computers';
 

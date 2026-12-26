@@ -2,6 +2,7 @@ import { FileUp, FolderUp, Upload } from '@tamagui/lucide-icons';
 import {
   BottomSheet,
   Button,
+  Problem,
   Reveal,
   SheetButton,
   SheetButtons,
@@ -11,7 +12,7 @@ import {
 import { useState } from 'react';
 import { Platform } from 'react-native';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
-import { Text, YStack } from 'tamagui';
+import { YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
 import { useHub } from '@/hub/hub-session';
@@ -159,9 +160,7 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
             </YStack>
           </Reveal>
           <Reveal open={problem !== undefined} inGap="$4">
-            <Text role="alert" fontSize="$3" color="$dangerText">
-              {problem}
-            </Text>
+            <Problem>{problem}</Problem>
           </Reveal>
           <SheetButtons>
             <Button onPress={() => void SheetManager.hide(sheetId)}>Cancel</Button>

@@ -2,10 +2,10 @@ import { Button, StateRing } from '@tsynapse/ui';
 import type { AgentApproval, AgentSession } from '@tsynapse/api';
 import { Text, XStack, YStack } from 'tamagui';
 
+import { Notice } from '@/components/notice';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
-import { Notice } from '../notice';
 import { goOnToApproval, returnToSession } from '../open-agent';
 import { AskAgain, stoppedUnanswered } from '../sessions/ask-again';
 import { PlainText } from '../text/plain-text-view';

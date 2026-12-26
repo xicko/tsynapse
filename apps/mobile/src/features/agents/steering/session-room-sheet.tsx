@@ -4,12 +4,12 @@ import { BottomSheet, Button, Section } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 import { Text, YStack } from 'tamagui';
 
+import { Failure } from '@/components/failure';
 import { SheetScroll } from '@/components/sheet-scroll';
 import { timeUntil } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { isInTurn } from '../live/in-turn';
-import { Failure } from '../sessions/failure';
 import { useSendMessage, useSession } from '../sessions/session-queries';
 import { revealHidden } from '../text/plain-text';
 import { isOffered, useSessionProvider } from '../use-providers';

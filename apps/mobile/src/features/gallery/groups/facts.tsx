@@ -10,7 +10,6 @@ import { CopyButton, CopyRow } from '@/features/devices/copy-button';
 import { OnlineBadge } from '@/features/devices/device-badges';
 import { DeviceMark } from '@/features/devices/device-mark';
 import { FactRow, FactSection } from '@/features/devices/fact-section';
-import { Problem } from '@/features/devices/problem';
 import { Fact as FactOfFiles } from '@/features/files/fact';
 import { FileBadge, IconBadge } from '@/features/files/file-badge';
 import { FileRow } from '@/features/files/file-row';
@@ -52,10 +51,6 @@ function FileFacts({ data }: ShownProps) {
       <FactOfFiles label="From" value={data.address} />
     </YStack>
   );
-}
-
-function Problems({ data }: ShownProps) {
-  return <Problem message={data.problem} />;
 }
 
 function Files({ data }: ShownProps) {
@@ -187,7 +182,6 @@ export const facts: SpecimenGroup = {
     { name: 'FactSection', also: ['FactRow'], of: 'devices', Shown: DeviceFacts },
     { name: 'Facts', also: ['Fact'], of: 'agents', Shown: AgentFacts },
     { name: 'Fact', of: 'files', Shown: FileFacts },
-    { name: 'Problem', of: 'devices', Shown: Problems },
     { name: 'FileRow', of: 'files', Shown: Files },
     { name: 'FileBadge', also: ['IconBadge'], of: 'files', Shown: FileBadges },
     { name: 'AppIcon', of: 'notifications', Shown: AppIcons },

@@ -1,6 +1,6 @@
 import { Pencil, Trash2 } from '@tamagui/lucide-icons';
-import { Button, confirm } from '@tsynapse/ui';
-import { Text, XStack, YStack } from 'tamagui';
+import { Button, confirm, Problem } from '@tsynapse/ui';
+import { XStack, YStack } from 'tamagui';
 
 import { CopyButton } from '@/features/devices/copy-button';
 
@@ -64,9 +64,7 @@ export function WaitingRow({ note, endsRun, onEdit }: WaitingRowProps) {
     >
       {problem ? (
         <YStack items="flex-end" gap="$1">
-          <Text role="alert" fontSize="$2" color="$dangerText" text="right">
-            {`Not sent. ${problem}`}
-          </Text>
+          <Problem text="right">{`Not sent. ${problem}`}</Problem>
           <XStack gap="$2">
             <Button look="outline" onPress={edit}>
               Edit

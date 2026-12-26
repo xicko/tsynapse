@@ -1,5 +1,6 @@
 import { Text } from 'tamagui';
 
+import { Problem } from './problem';
 import { Reveal } from './reveal';
 
 type FieldNoteProps = {
@@ -9,17 +10,15 @@ type FieldNoteProps = {
 };
 
 export function FieldNote({ id, hint, error }: FieldNoteProps) {
-  const note = error || hint;
   return (
-    <Reveal open={Boolean(note)} follows inGap="$2">
-      <Text
-        id={id}
-        role={error ? 'alert' : undefined}
-        fontSize="$2"
-        color={error ? '$dangerText' : '$textMuted'}
-      >
-        {note}
-      </Text>
+    <Reveal open={Boolean(error || hint)} follows inGap="$2">
+      {error ? (
+        <Problem {...(id ? { id } : {})}>{error}</Problem>
+      ) : (
+        <Text id={id} fontSize="$2" color="$textMuted">
+          {hint}
+        </Text>
+      )}
     </Reveal>
   );
 }

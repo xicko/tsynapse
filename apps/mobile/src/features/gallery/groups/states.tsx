@@ -7,6 +7,7 @@ import {
   LoadingState,
   OfflineState,
   PlatformIcon,
+  Problem,
   StaleNotice,
   StateRing,
   StatusDot,
@@ -15,6 +16,9 @@ import {
 } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { Text, View, XStack, YStack } from 'tamagui';
+
+import { Failure } from '@/components/failure';
+import { Notice } from '@/components/notice';
 
 import { nothingHappens, State, type ShownProps, type SpecimenGroup } from '../specimen';
 
@@ -75,6 +79,27 @@ function Offline({ data }: ShownProps) {
 
 function Stale({ data }: ShownProps) {
   return <StaleNotice message={data.problem} onRetry={nothingHappens} />;
+}
+
+function Problems({ data }: ShownProps) {
+  return (
+    <YStack gap="$2">
+      <Problem>{data.problem}</Problem>
+      <Problem tone="warning">{data.problem}</Problem>
+    </YStack>
+  );
+}
+
+function Notices({ data }: ShownProps) {
+  return (
+    <YStack gap="$3">
+      <Notice title={data.line} message={data.text} />
+      <Notice title={data.line} message={data.problem} tone="error">
+        <Button onPress={nothingHappens}>{data.labels[0]}</Button>
+      </Notice>
+      <Failure what={data.labels[0] ?? ''} error={new Error(data.problem)} />
+    </YStack>
+  );
 }
 
 function Badges({ data }: ShownProps) {
@@ -144,6 +169,8 @@ export const states: SpecimenGroup = {
     { name: 'ErrorState', Shown: Failed },
     { name: 'OfflineState', Shown: Offline },
     { name: 'StaleNotice', Shown: Stale },
+    { name: 'Problem', Shown: Problems },
+    { name: 'Notice', also: ['Failure'], Shown: Notices },
     { name: 'Badge', Shown: Badges },
     { name: 'StatusDot', Shown: Dots },
     { name: 'StateRing', Shown: Rings },

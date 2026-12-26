@@ -1,5 +1,5 @@
 import { ArrowLeft, Check, Nfc, PenLine, Repeat } from '@tamagui/lucide-icons';
-import { SheetButton, SheetButtons, SmoothHeight, Swap } from '@tsynapse/ui';
+import { Problem, SheetButton, SheetButtons, SmoothHeight, Swap } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { Text, View, YStack } from 'tamagui';
 import type { NfcTags } from 'tsynapse-native';
@@ -24,9 +24,9 @@ function Saying({ icon: Icon, title, trouble, children }: SayingProps) {
         {title}
       </Text>
       {trouble ? (
-        <Text role="alert" text="center" maxW={420} color="$dangerText">
+        <Problem text="center" maxW={420}>
           {trouble}
-        </Text>
+        </Problem>
       ) : null}
       <Text text="center" maxW={420} color="$textMuted">
         {children}

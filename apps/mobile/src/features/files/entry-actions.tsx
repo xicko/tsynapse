@@ -1,7 +1,8 @@
 import { Download, Trash2 } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
+import { Button, Problem } from '@tsynapse/ui';
 
-import { Failure } from './fact';
+import { problemOf } from '@/hub/failure';
+
 import type { StoredEntry } from './file-entries';
 import { useDownloadWithBrowser, useEntryRemoval } from './use-entry-menu';
 
@@ -25,7 +26,7 @@ export function BrowserDownload({ entry, onStarted }: BrowserDownloadProps) {
       >
         {'group' in entry ? 'Download as a zip' : 'Download'}
       </Button>
-      <Failure error={error} />
+      <Problem>{problemOf(error)}</Problem>
     </>
   );
 }
@@ -44,7 +45,7 @@ export function DeleteButton({ entry, onDelete }: DeleteButtonProps) {
       >
         {isPending ? 'Deleting…' : 'Delete'}
       </Button>
-      <Failure error={error} />
+      <Problem>{problemOf(error)}</Problem>
     </>
   );
 }
