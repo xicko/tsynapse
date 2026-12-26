@@ -65,6 +65,8 @@ For both:
 ## Code
 
 - **No comments.** Not in code, SQL, YAML, shell, styles, markup or settings files. They go stale and mislead later work. Tool directives (`//go:build`, `//go:embed`, `-- +goose`, `-- name:`, shebangs) are allowed. `pnpm check:comments` fails on anything else. The reason for a change goes in the commit body, the pull request or `docs/`. If code needs explaining, rename or split it.
+- **Documents hold what the code cannot show:** how the parts fit together, why something is as it is, what must stay safe, and how to operate it. What a function does, with its steps and numbers, stays in the code and its tests.
+- **A document changes with a part, a promise, a reason or a step for the owner,** not with each behaviour. Shorten a page before you add a paragraph.
 - **Libraries first.** Do not write by hand what a well-known, maintained library already does. Use what the repository has: TanStack Query for server state, Zustand for client state, Expo Router, Tamagui, Reanimated, Gesture Handler, Huma, sqlc, goose and pgx. For something new, look for the usual library before writing code, and check its license, its last release, its size and that it runs on Safari 15.6 and macOS 12. Own code for a solved problem needs a row in [docs/decisions](docs/decisions.md) that names the library and what it cannot do.
 - **Standards first.** Where a published standard fits, follow it instead of inventing a format or a protocol.
 - **No suppressions.** Fix the finding instead of adding `nolint`, `eslint-disable`, `@ts-ignore` or `any`.
