@@ -44,6 +44,7 @@ type Service struct {
 	asking  singleflight.Group
 	mutex   sync.Mutex
 	judged  judged
+	seldom  seldom
 	waiting map[string]bool
 	judge   bool
 	trusted map[string]bool

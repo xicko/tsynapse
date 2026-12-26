@@ -111,6 +111,7 @@ A feature hands `hub` a `core.Check` for each kind of problem, and `care` decide
 | `tailnet` | Tailscale on the hub has not told the hub about the devices for 10 minutes |
 | `backup` | the last backup failed and there was no good one for 36 hours, or a trial could not restore the newest one |
 | `backup-copies` | a computer that is allowed to keep copies of the backups got no new one for 7 days |
+| `folders-apart` | a computer has not reached the others of a synced folder for a day, and all of them were on for the last hour. A computer that is off is no problem. While nobody has the page open, the hub asks every 30 minutes |
 | `agent-messages` | Claude Code or Codex sent a kind of message in the last 7 days that the node does not know. It ends when the computer runs a node that knows it. It is one problem for each program, with its version, the computers and the names |
 | `restarts` | the hub started 3 times in 10 minutes and nobody asked for it. The table `hub_starts` keeps the last 100 starts and why each one ended. It is over after an hour |
 

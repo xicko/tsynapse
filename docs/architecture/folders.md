@@ -44,6 +44,7 @@ The app says "In sync" only with a proof. While the page is open it asks `GET /f
 - **Not reached** means that the other computer is on, and no way leads to it. The reason comes from the last call of the engine: nothing answers (mostly a firewall), it answers and Syncthing does not listen, no network leads there, none of the two can be called, or the call breaks off. A computer that is off is no problem and is shown as off.
 - **A limit:** Syncthing notices a change on the disk after a moment. The node sets this to 1 second instead of the usual 10, so together with the 5 seconds between two questions the page can be wrong about a file that was saved in the last few seconds. When Syncthing cannot watch a folder at all, for example because Linux allows no more watches, it looks once a day, and the page says so instead.
 - **A cut that nobody hears of,** such as a firewall that begins to drop packets, ends a link only after several minutes. A file that changes in that time shows as not done.
+- **While nobody looks,** the hub asks every 30 minutes. When a computer has not reached the others for a day, although all of them are on, the owner hears it once ([problems](operation.md)). Syncthing remembers when it was, so a restart of the hub changes nothing. The message names the computers and not the folder.
 
 | State | When |
 | --- | --- |

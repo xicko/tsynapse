@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/folders/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -20,42 +21,43 @@ const (
 )
 
 type judged struct {
-	at     time.Time
-	states []FolderState
+	at        time.Time
+	computers []store.ListFolderComputersRow
+	states    []FolderState
 }
 
 func (s *Service) listStates(ctx context.Context, _ *core.Empty) (*core.Output[FolderStateList], error) {
-	states, err := s.states(ctx)
+	known, err := s.judgedNow(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return &core.Output[FolderStateList]{Body: FolderStateList{Items: states}}, nil
+	return &core.Output[FolderStateList]{Body: FolderStateList{Items: known.states}}, nil
 }
 
-func (s *Service) states(ctx context.Context) ([]FolderState, error) {
+func (s *Service) judgedNow(ctx context.Context) (judged, error) {
 	s.mutex.Lock()
 	known := s.judged
 	s.mutex.Unlock()
 	if since := s.dependencies.Now().Sub(known.at); known.states != nil && since >= 0 && since < statesLastFor {
-		return known.states, nil
+		return known, nil
 	}
 	answers := s.asking.DoChan(statesKey, func() (any, error) {
 		return s.askForStates(context.WithoutCancel(ctx))
 	})
 	select {
 	case <-ctx.Done():
-		return nil, ctx.Err()
+		return judged{}, ctx.Err()
 	case answer := <-answers:
-		states, _ := answer.Val.([]FolderState)
-		return states, answer.Err
+		now, _ := answer.Val.(judged)
+		return now, answer.Err
 	}
 }
 
-func (s *Service) askForStates(ctx context.Context) ([]FolderState, error) {
-	asked := s.dependencies.Now()
+func (s *Service) askForStates(ctx context.Context) (now judged, err error) {
+	now.at = s.dependencies.Now()
 	folders, err := s.queries.ListFolders(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("list the folders: %w", err)
+		return now, fmt.Errorf("list the folders: %w", err)
 	}
 	ids := make([]uuid.UUID, 0, len(folders))
 	for _, folder := range folders {
@@ -63,11 +65,11 @@ func (s *Service) askForStates(ctx context.Context) ([]FolderState, error) {
 	}
 	computers, err := s.queries.ListFolderComputers(ctx, ids)
 	if err != nil {
-		return nil, fmt.Errorf("list the computers of the folders: %w", err)
+		return now, fmt.Errorf("list the computers of the folders: %w", err)
 	}
 	trusted, err := s.whoIsTrusted(ctx)
 	if err != nil {
-		return nil, err
+		return now, err
 	}
 	able := s.dependencies.Nodes.WithCapability(nodelink.CapabilityFolders)
 	holders := map[uuid.UUID][]holder{}
@@ -81,18 +83,18 @@ func (s *Service) askForStates(ctx context.Context) ([]FolderState, error) {
 		joined[holding{computer.FolderID, computer.NodeID}] = computer.Joining
 	}
 	told := s.askEach(ctx, joined)
-	states := []FolderState{}
+	now.computers, now.states = computers, []FolderState{}
 	for _, folder := range folders {
 		beside := holders[folder.ID]
 		for index := range beside {
 			beside[index].told = told[holding{folder.ID, beside[index].nodeID}]
 		}
-		states = append(states, judge(folder.ID.String(), beside)...)
+		now.states = append(now.states, judge(folder.ID.String(), beside)...)
 	}
 	s.mutex.Lock()
-	s.judged = judged{at: asked, states: states}
+	s.judged = now
 	s.mutex.Unlock()
-	return states, nil
+	return now, nil
 }
 
 type holding struct {
