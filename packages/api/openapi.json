@@ -4106,6 +4106,27 @@
         ],
         "type": "object"
       },
+      "DevicePackages": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "One list for each package manager. Empty when the computer has none of the known ones, or was not asked yet",
+            "items": {
+              "$ref": "#/components/schemas/PackageList"
+            },
+            "type": "array"
+          },
+          "readAt": {
+            "description": "When the computer answered last. Missing when it was not asked yet",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "EditMessageInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -6474,6 +6495,68 @@
             "type": "boolean"
           }
         },
+        "type": "object"
+      },
+      "Package": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "description": "What it is for Homebrew, or store for a program that winget takes from the Microsoft Store",
+            "enum": [
+              "formula",
+              "cask",
+              "store"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "As the package manager calls it. For an app of the App Store the name that it shows",
+            "type": "string"
+          },
+          "number": {
+            "description": "The number of an app in the App Store. Missing when the Mac did not tell it",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "PackageList": {
+        "additionalProperties": false,
+        "properties": {
+          "manager": {
+            "enum": [
+              "homebrew",
+              "app_store",
+              "winget",
+              "apt"
+            ],
+            "type": "string"
+          },
+          "packages": {
+            "description": "What somebody installed with it, without what came along with those programs or with the system",
+            "items": {
+              "$ref": "#/components/schemas/Package"
+            },
+            "type": "array"
+          },
+          "problem": {
+            "description": "Why the list is not whole or not from the last time",
+            "type": "string"
+          },
+          "readAt": {
+            "description": "When the computer told these programs",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "manager",
+          "packages",
+          "readAt"
+        ],
         "type": "object"
       },
       "PageAgentApproval": {
@@ -14163,6 +14246,90 @@
         "summary": "Mirror up to 100 notifications from the calling device",
         "tags": [
           "notifications"
+        ]
+      }
+    },
+    "/devices/{deviceId}/package-readings": {
+      "post": {
+        "operationId": "read-device-packages",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevicePackages"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Ask a computer now which programs are installed. This can take a minute and a half",
+        "tags": [
+          "devices"
+        ]
+      }
+    },
+    "/devices/{deviceId}/packages": {
+      "get": {
+        "operationId": "get-device-packages",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DevicePackages"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read which programs are installed on a computer, as the hub remembers them",
+        "tags": [
+          "devices"
         ]
       }
     },

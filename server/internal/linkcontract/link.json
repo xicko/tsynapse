@@ -3837,6 +3837,67 @@
         ],
         "type": "object"
       },
+      "Package": {
+        "additionalProperties": true,
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "PackageList": {
+        "additionalProperties": true,
+        "properties": {
+          "manager": {
+            "type": "string"
+          },
+          "packages": {
+            "items": {
+              "$ref": "#/components/schemas/Package"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "problem": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "manager",
+          "packages"
+        ],
+        "type": "object"
+      },
+      "PackageLists": {
+        "additionalProperties": true,
+        "properties": {
+          "lists": {
+            "items": {
+              "$ref": "#/components/schemas/PackageList"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "lists"
+        ],
+        "type": "object"
+      },
       "PhoneElement": {
         "additionalProperties": true,
         "properties": {
@@ -7957,6 +8018,32 @@
         }
       }
     },
+    "/terminal.packages": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Nothing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackageLists"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/terminal.searchFiles": {
       "post": {
         "requestBody": {
@@ -8176,12 +8263,15 @@
                   "above",
                   "adb",
                   "agent",
+                  "app_store",
                   "approved",
+                  "apt",
                   "auto",
                   "backup",
                   "battery",
                   "binary",
                   "cable",
+                  "cask",
                   "changes_wanted",
                   "closed",
                   "commands",
@@ -8197,9 +8287,11 @@
                   "forgotten",
                   "fork",
                   "fork_earlier",
+                  "formula",
                   "give_back_phone",
                   "gone",
                   "helper",
+                  "homebrew",
                   "ignored",
                   "impossible",
                   "install_app",
@@ -8278,6 +8370,7 @@
                   "start_worker",
                   "stop_worker",
                   "stopped",
+                  "store",
                   "swipe",
                   "tablet",
                   "take_phone",
@@ -8296,6 +8389,7 @@
                   "wake_device",
                   "walk",
                   "windows_search",
+                  "winget",
                   "wired",
                   "wireless",
                   "without_limits",

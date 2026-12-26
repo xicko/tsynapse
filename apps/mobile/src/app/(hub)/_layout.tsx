@@ -94,6 +94,10 @@ export default function HubLayout() {
                   />
                   <Stack.Screen name="hub" options={page('Hub')} />
                   <Stack.Screen name="devices/[deviceId]" options={page('Device')} />
+                  <Stack.Screen
+                    name="devices/programs/[deviceId]"
+                    options={page('Installed programs')}
+                  />
                   <Stack.Screen name="jobs/[jobId]" options={page('Schedule')} />
                   <Stack.Screen
                     name="find"

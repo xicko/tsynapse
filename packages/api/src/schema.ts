@@ -1484,6 +1484,40 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/devices/{deviceId}/package-readings': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Ask a computer now which programs are installed. This can take a minute and a half */
+    readonly post: operations['read-device-packages'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/devices/{deviceId}/packages': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Read which programs are installed on a computer, as the hub remembers them */
+    readonly get: operations['get-device-packages'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/devices/{deviceId}/power': {
     readonly parameters: {
       readonly query?: never;
@@ -4397,6 +4431,15 @@ export interface components {
        */
       readonly syncedAt?: string;
     };
+    readonly DevicePackages: {
+      /** @description One list for each package manager. Empty when the computer has none of the known ones, or was not asked yet */
+      readonly items: readonly components['schemas']['PackageList'][];
+      /**
+       * Format: date-time
+       * @description When the computer answered last. Missing when it was not asked yet
+       */
+      readonly readAt?: string;
+    };
     readonly EditMessageInputBody: {
       /** @description The ids of all pictures and files that go with the new text */
       readonly attachments?: readonly string[];
@@ -5379,6 +5422,30 @@ export interface components {
       readonly tmux?: components['schemas']['TmuxChoice'];
       /** @description Let the new shell end with the node of its computer. Without this, a shell runs in a tmux of tsynapse where tmux 3.3 or newer is installed, so that it goes on when the node restarts */
       readonly withoutTmux?: boolean;
+    };
+    readonly Package: {
+      /**
+       * @description What it is for Homebrew, or store for a program that winget takes from the Microsoft Store
+       * @enum {string}
+       */
+      readonly kind?: 'formula' | 'cask' | 'store';
+      /** @description As the package manager calls it. For an app of the App Store the name that it shows */
+      readonly name: string;
+      /** @description The number of an app in the App Store. Missing when the Mac did not tell it */
+      readonly number?: string;
+    };
+    readonly PackageList: {
+      /** @enum {string} */
+      readonly manager: 'homebrew' | 'app_store' | 'winget' | 'apt';
+      /** @description What somebody installed with it, without what came along with those programs or with the system */
+      readonly packages: readonly components['schemas']['Package'][];
+      /** @description Why the list is not whole or not from the last time */
+      readonly problem?: string;
+      /**
+       * Format: date-time
+       * @description When the computer told these programs
+       */
+      readonly readAt: string;
     };
     readonly PageAgentApproval: {
       readonly items: readonly components['schemas']['AgentApproval'][];
@@ -6460,6 +6527,7 @@ export type DeviceConfig = components['schemas']['DeviceConfig'];
 export type DeviceFacts = components['schemas']['DeviceFacts'];
 export type DeviceInputInputBody = components['schemas']['DeviceInputInputBody'];
 export type DeviceList = components['schemas']['DeviceList'];
+export type DevicePackages = components['schemas']['DevicePackages'];
 export type EditMessageInputBody = components['schemas']['EditMessageInputBody'];
 export type ErrorDetail = components['schemas']['ErrorDetail'];
 export type ErrorModel = components['schemas']['ErrorModel'];
@@ -6529,6 +6597,8 @@ export type NotificationSenderList = components['schemas']['NotificationSenderLi
 export type OpenAgentPageInputBody = components['schemas']['OpenAgentPageInputBody'];
 export type OpenScreenInputBody = components['schemas']['OpenScreenInputBody'];
 export type OpenTerminalInputBody = components['schemas']['OpenTerminalInputBody'];
+export type Package = components['schemas']['Package'];
+export type PackageList = components['schemas']['PackageList'];
 export type PageAgentApproval = components['schemas']['PageAgentApproval'];
 export type PageAgentProject = components['schemas']['PageAgentProject'];
 export type PageAgentSearchHit = components['schemas']['PageAgentSearchHit'];
@@ -9884,6 +9954,68 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['MirrorBatchResult'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'read-device-packages': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['DevicePackages'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-device-packages': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['DevicePackages'];
         };
       };
       /** @description Error */

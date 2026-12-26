@@ -728,11 +728,11 @@ sql:
             go_type: net.HardwareAddr
   - engine: postgresql
     schema: internal/database/migrations
-    queries: internal/clipboard/queries.sql
+    queries: internal/packages/queries.sql
     gen:
       go:
         package: store
-        out: internal/clipboard/store
+        out: internal/packages/store
         sql_package: pgx/v5
         emit_pointers_for_null_types: true
         emit_empty_slices: true

@@ -43,6 +43,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodes"
 	"github.com/xicko/tsynapse/server/internal/notes"
 	"github.com/xicko/tsynapse/server/internal/notifications"
+	"github.com/xicko/tsynapse/server/internal/packages"
 	"github.com/xicko/tsynapse/server/internal/programs"
 	"github.com/xicko/tsynapse/server/internal/push"
 	"github.com/xicko/tsynapse/server/internal/screens"
@@ -158,7 +159,7 @@ func (h *Hub) buildModules() []core.Module {
 		filesService,
 		filesearch.New(dependencies),
 		fileRequestsService,
-		foldersService,
+		packages.New(dependencies),
 		terminalsService,
 		screens.New(dependencies),
 		agentsService,

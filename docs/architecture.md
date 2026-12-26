@@ -26,7 +26,7 @@ Each larger part has a file of its own:
 | File | About |
 | --- | --- |
 | [node-link.md](architecture/node-link.md) | the link between hub and computers, updates of `tsyn` and the apps |
-| [devices.md](architecture/devices.md) | what a device is, places, batteries, waking computers and turning them off, and what agents may do with a device |
+| [devices.md](architecture/devices.md) | what a device is, places, batteries, waking computers and turning them off, and the programs on them |
 | [notifications.md](architecture/notifications.md) | notifications that come from phones and computers |
 | [push.md](architecture/push.md) | messages that the hub sends, widgets and bubbles |
 | [clipboard.md](architecture/clipboard.md) | what is copied on one device and pasted on another |
@@ -67,6 +67,7 @@ Each larger part has a file of its own:
 | `node/clipboard`                  | `tsyn copy` and `tsyn paste`: shares a text of this computer and reads the latest one |
 | `node/filesearch`                 | asks this computer's own list of files, or walks through the home folder      |
 | `node/filerequests`               | sends a file of this computer that somebody asks for, with `node/send`        |
+| `node/packages`                   | reads which programs the package managers of this computer installed         |
 | `node/news`                       | `tsyn news`: what is new, for the desktop app                                 |
 | `node/update`                     | how a node follows its hub to another version of `tsyn`                       |
 | `importer`                        | `tsyn import-tsync`: copies the data of tsync                                 |
@@ -78,6 +79,7 @@ Each larger part has a file of its own:
 | `filesearch`                      | the feature that searches one computer for files by name, and keeps nothing   |
 | `folders`, `node/folders`         | which folders are kept equal on which computers, and the program that does it |
 | `filerequests`                    | the feature that asks a computer to send a file                               |
+| `packages`                        | the feature that remembers which programs each computer has                  |
 | `care`                            | the list of problems that the hub finds by itself, and the messages about them |
 | `status`                          | how the hub is doing: version, disk, database, push, computers, devices       |
 | `programs`                        | the feature that gives new computers `tsyn` and the script that installs it   |

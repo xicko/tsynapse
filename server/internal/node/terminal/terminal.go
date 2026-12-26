@@ -15,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/node/filerequests"
 	"github.com/xicko/tsynapse/server/internal/node/filesearch"
+	"github.com/xicko/tsynapse/server/internal/node/packages"
 	"github.com/xicko/tsynapse/server/internal/node/tmux"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -112,6 +113,7 @@ func (e *Executor) onlyForShells(hub node.Caller) map[string]nodelink.Handler {
 			return completeFolder(ctx, body)
 		},
 		nodelink.MethodFileSearch: filesearch.Handle,
+		nodelink.MethodPackages:   packages.Handle,
 		nodelink.MethodFileRequest: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 			return e.requests.Take(ctx, node.HubOf(hub), body)
 		},

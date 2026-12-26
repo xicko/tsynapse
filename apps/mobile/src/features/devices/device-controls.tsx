@@ -1,5 +1,5 @@
 import type { Device } from '@tsynapse/api';
-import { Bot, IdCard, Info, Pencil, ScreenShare, Smartphone } from '@tamagui/lucide-icons';
+import { IdCard, Info, Package, Pencil, ScreenShare, Smartphone } from '@tamagui/lucide-icons';
 import { Group, Row } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { SheetManager } from 'react-native-actions-sheet';
@@ -65,15 +65,35 @@ function PowerWithoutProgram({ device }: ControlsProps) {
   return macAddressOf(device) ? <WakeButton device={device} /> : null;
 }
 
-type ComputerProps = ControlsProps & { readonly hasPower: boolean };
+type ComputerProps = ControlsProps & { readonly hasPower: boolean; readonly hasTsyn: boolean };
 
-function ComputerControls({ device, leave = stay, opensScreen = false, hasPower }: ComputerProps) {
+function ComputerControls({
+  device,
+  leave = stay,
+  opensScreen = false,
+  hasPower,
+  hasTsyn,
+}: ComputerProps) {
   const macAddress = macAddressOf(device);
   const isSomewhereElse = !device.current && !device.hostsHub;
   return (
     <>
       {isSomewhereElse && !hasPower ? <PowerWithoutProgram device={device} /> : null}
       <RemoteDesktopRow device={device} leave={leave} startsNow={opensScreen} />
+      {hasTsyn ? (
+        <Row
+          title="Installed programs"
+          icon={Package}
+          onPress={() =>
+            void leave().then(() =>
+              router.push({
+                pathname: '/devices/programs/[deviceId]',
+                params: { deviceId: device.id },
+              }),
+            )
+          }
+        />
+      ) : null}
       {device.hostsHub ? null : (
         <Row
           title={macAddress ? `MAC address: ${macAddress}` : 'Set MAC address for Wake on LAN'}
@@ -125,6 +145,7 @@ export function DeviceControls({ device, leave, opensScreen }: ControlsProps) {
             leave={leave}
             opensScreen={opensScreen}
             hasPower={hasPower}
+            hasTsyn={node !== undefined}
           />
         ) : null}
         {device.config.agentUse && !device.belongsToOther ? (

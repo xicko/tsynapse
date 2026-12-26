@@ -59,6 +59,7 @@ The hub has to fit on a small server for years, so nothing in the database grows
 | Notifications | 30 days |
 | Audit log | 180 days |
 | Runs of schedules | the newest 200 entries of each schedule |
+| Programs of a computer | the last list, a few KB for each computer |
 
 With 300 notifications a day, 30 agents a month and 1,500 files, that is about 50 MB. Half of it is previews.
 

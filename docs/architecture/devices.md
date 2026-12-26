@@ -164,22 +164,24 @@ A node with `power` tells the hub with `power.offer` what its computer can do of
 - **A departure that somebody asked for is not an alert.** The first time that Tailscale sees the computer offline, the hub notes whether a request is behind it, so a later departure is news again. `stayed`, `failed` and a restart of more than 10 minutes bring the alert back.
 - **`wakeUp` says before the shutdown whether anything could wake the computer again.** It looks at the known network cards, the nodes that are connected now and the networks and places they share. It is the same word as `wakeHelp.chance`.
 
-## The devices of the owner for agents
+## Installed programs
 
-Every session that may do more than read can see the devices of the owner, wake one and send a file to one, over the same MCP server and the same call as the tools for phones. `devicetools` has the tools, `agents` knows the session and the answer of the owner, and `devices` knows the devices and wakes them as it does for the owner.
+The hub remembers which programs each computer has, so that the list is there on the day a computer breaks. The app shows it under **Devices**, *Installed programs*.
 
-| Tool | What it does |
-| --- | --- |
-| `list_devices` | name, system, on or off, when it was last seen, battery, whether it takes files, and what agents may do with it |
-| `wake_device` | wakes a device that is off, and waits up to 90 seconds until it is on |
-| `send_file` | sends a file or a folder of the session to a device, in the way of `tsyn send` |
+- **Once a week, asked by the hub.** Every 15 minutes the hub looks which connected computers with `terminal` have no list of the last 7 days, and asks one after the other with `terminal.packages`. *Read again* in the app asks at once. The answer is stored for the computer that was asked, so no computer can write the list of another one.
+- **What each system tells:**
 
-- **One setting for each device,** `agentUse` in its config: with `ask`, which is the default, agents see it and the owner is asked before each use. With `allow` nobody is asked. With `never` the device does not exist for them, and [a device of another person](#devices-of-other-people) never does.
-- **The hub says when to ask, and the computer asks.** The answer of the hub to a tool can be a question. The node then asks the owner with it, like for any other request of the session, and calls the tool again with the id of that request. The hub does it only when this session got a yes to exactly this question. So a request rings once, waits as long as every other one, and is asked in each policy, also in `auto`.
-- **A file goes from the computer of the agent, not through the tool.** The node packs what lies at the path and tells the hub its place in the folder, the size and the number of files. The owner is asked with these. After the yes the hub answers with the device, and the node sends as `tsyn send` does: straight to a computer when that works, else through the hub, where a device that is off fetches it later. What is sent is the list of files from before the question. A file whose size or time changed since then is not sent.
-- **Nobody is asked in vain.** A device that is on already, that cannot be woken or that takes no files, and a file outside the folder, is said to the agent before the owner hears of it.
-- **A tool may take as long as an answer,** up to 24 hours. By themselves, Claude Code gives up a silent call to an MCP server after 5 minutes, and Codex after the limit in its settings. The node sets a longer one for this server in both. Every call to the hub still ends after 5 minutes.
-- **Older versions:** an older node offers its agents no such tools, and an older hub gives none. The app shows the setting only when the hub knows it.
+| Manager | Read from | Left out |
+| --- | --- | --- |
+| Homebrew | the receipts in `Cellar` and `Caskroom`, on macOS and Linux | what only came along with another program |
+| App Store | the receipts of the programs in `/Applications`, and `mdls` for the number that installs one again | |
+| winget | `winget export` | every source except `winget` and `msstore` |
+| apt | `apt-mark showmanual` and `dpkg-query` | what the installer of the system brought, and packages that every Debian has |
+
+- **Only names.** The node and the hub both compare each name with the form that its package manager allows (`nodelink/packages.go`) and drop everything else: a path, an address, a version. A list has at most 2,000 names for each manager.
+- **Gentle.** A program that is asked runs with low priority, without a terminal and without an input, so it can ask for no password, and it is stopped after 90 seconds. `winget` gets no yes to an agreement. When it needs one for the Microsoft Store, only its own source is read, and the list says so.
+- **A list is never lost to a mistake.** When a manager does not answer, its last good list stays, with the reason. When a manager is gone from the computer, for example after the disk was wiped, its list stays for 90 days.
+- **A computer that did not answer** is asked again after a day. One that is off, or whose `tsyn` is too old, is asked at the next look.
 
 ## NFC tags
 

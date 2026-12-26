@@ -1,0 +1,96 @@
+package packages
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const (
+	communitySource = "winget"
+	storeSource     = "msstore"
+)
+
+var (
+	errWinget      = errors.New("winget did not say what is installed")
+	errWithoutMore = errors.New("winget did not say what came from the Microsoft Store")
+)
+
+type wingetList struct {
+	Sources []struct {
+		Packages []struct {
+			PackageIdentifier string
+		}
+		SourceDetails struct {
+			Name string
+		}
+	}
+}
+
+type winget struct {
+	program func(ctx context.Context) (string, error)
+	ask     func(ctx context.Context, program string, arguments ...string) (string, error)
+}
+
+func (w winget) source() source {
+	return source{manager: nodelink.ManagerWinget, read: w.read}
+}
+
+func (w winget) read(ctx context.Context) ([]nodelink.Package, error) {
+	program, err := w.program(ctx)
+	if err != nil {
+		return nil, errAbsent
+	}
+	folder, err := os.MkdirTemp("", "tsyn-packages-*")
+	if err != nil {
+		return nil, errWinget
+	}
+	defer func() { _ = os.RemoveAll(folder) }()
+	if found, err := w.export(ctx, program, filepath.Join(folder, "all.json")); err == nil {
+		return found, nil
+	}
+	found, err := w.export(ctx, program, filepath.Join(folder, "community.json"), "--source", communitySource)
+	if err != nil {
+		return nil, errWinget
+	}
+	return found, errWithoutMore
+}
+
+func (w winget) export(ctx context.Context, program, file string, more ...string) ([]nodelink.Package, error) {
+	arguments := append([]string{"export", "--output", file, "--disable-interactivity", "--nowarn"}, more...)
+	if _, err := w.ask(ctx, program, arguments...); err != nil {
+		return nil, err
+	}
+	written, err := os.ReadFile(file)
+	if err != nil {
+		return nil, errWinget
+	}
+	return parseWinget(written)
+}
+
+func parseWinget(written []byte) ([]nodelink.Package, error) {
+	var list wingetList
+	if err := json.Unmarshal(bytes.TrimPrefix(written, []byte("\ufeff")), &list); err != nil {
+		return nil, errWinget
+	}
+	found := []nodelink.Package{}
+	for _, source := range list.Sources {
+		var kind nodelink.PackageKind
+		switch source.SourceDetails.Name {
+		case communitySource:
+		case storeSource:
+			kind = nodelink.PackageStore
+		default:
+			continue
+		}
+		for _, listed := range source.Packages {
+			found = append(found, nodelink.Package{Name: listed.PackageIdentifier, Kind: kind})
+		}
+	}
+	return found, nil
+}
