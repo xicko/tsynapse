@@ -17,7 +17,7 @@ internal sealed interface PairingProblem {
 
 internal sealed interface PairingStep {
   data object Looking : PairingStep
-  data class Asking(val problem: PairingProblem? = null) : PairingStep
+  data class Asking(val time: Int, val problem: PairingProblem? = null) : PairingStep
   data object Sending : PairingStep
   data class Paired(val computer: String?) : PairingStep
 }
@@ -29,6 +29,7 @@ internal class Pairing(
 ) {
   private val steps = MutableStateFlow<PairingStep>(PairingStep.Looking)
   private var port: Int? = null
+  private var timesAsked = 0
 
   val step: StateFlow<PairingStep> = steps.asStateFlow()
 
@@ -38,22 +39,24 @@ internal class Pairing(
 
   private fun opened(newPort: Int) {
     port = newPort
-    if (steps.value is PairingStep.Looking || steps.value is PairingStep.Asking) steps.value = PairingStep.Asking()
+    if (steps.value is PairingStep.Looking || steps.value is PairingStep.Asking) steps.value = asking()
   }
+
+  private fun asking(problem: PairingProblem? = null) = PairingStep.Asking(++timesAsked, problem)
 
   suspend fun send(typed: String) {
     val asked = port
     if (asked == null || steps.value !is PairingStep.Asking) return
     val code = typed.filterNot(Char::isWhitespace)
     if (code.length != DIGITS || code.any { it !in '0'..'9' }) {
-      steps.value = PairingStep.Asking(PairingProblem.NotSixDigits)
+      steps.value = asking(PairingProblem.NotSixDigits)
       return
     }
     steps.value = PairingStep.Sending
     steps.value = when (val reply = pairAt(asked, code)) {
       is HubReply.Given -> PairingStep.Paired(reply.value)
-      is HubReply.Refused -> PairingStep.Asking(PairingProblem.Refused(reply.detail))
-      HubReply.Away -> PairingStep.Asking(PairingProblem.HubAway)
+      is HubReply.Refused -> asking(PairingProblem.Refused(reply.detail))
+      HubReply.Away -> asking(PairingProblem.HubAway)
     }
   }
 }

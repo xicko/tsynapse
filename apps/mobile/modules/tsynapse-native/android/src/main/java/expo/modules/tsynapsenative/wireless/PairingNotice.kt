@@ -18,6 +18,7 @@ private const val TAG = "tsynapse-pairing"
 private const val CODE = "tsynapse.pairing-code"
 private const val SERVICES_PAGE = "tsynapse://services"
 private const val RESULT = 2
+internal const val RUNNING_PAIRING = 7_201
 
 internal fun typedCode(intent: Intent): String? =
   RemoteInput.getResultsFromIntent(intent)?.getCharSequence(CODE)?.toString()
@@ -39,6 +40,10 @@ internal class PairingNotice(private val context: Context) {
       untilItEnds()
     }
     is PairingStep.Paired -> paired(step.computer ?: text(R.string.tsynapse_pair_done_computer))
+  }
+
+  fun change(step: PairingStep) {
+    if (mayNotify(context)) NotificationManagerCompat.from(context).notify(RUNNING_PAIRING, of(step))
   }
 
   fun tell(step: PairingStep.Paired) = tell(of(step))

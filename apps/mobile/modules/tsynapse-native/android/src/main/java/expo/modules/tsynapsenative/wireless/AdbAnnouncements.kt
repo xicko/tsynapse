@@ -32,7 +32,7 @@ internal class AdbAnnouncements(private val context: Context) {
     false
   }
 
-  fun follow(service: AdbService): Flow<AnnouncedAdb> = names(service.type).mapNotNull(::addressOf)
+  fun follow(service: AdbService): Flow<AnnouncedAdb> = names(service.type).mapNotNull { addressOf(it) }
 
   private suspend fun addressOf(service: NsdServiceInfo): AnnouncedAdb? {
     repeat(TRIES) {

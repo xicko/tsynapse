@@ -22,7 +22,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-private const val ID = 7_201
 private const val LONGEST = 170_000L
 
 internal class PairingService : Service() {
@@ -43,7 +42,7 @@ internal class PairingService : Service() {
   }
 
   private fun begin() {
-    show(PairingStep.Looking)
+    startInFront()
     work?.cancel()
     work = scope.launch {
       val services = withContext(Dispatchers.IO) { Services.of(this@PairingService) }
@@ -59,7 +58,7 @@ internal class PairingService : Service() {
     this@PairingService.pairing = pairing
     val looking = launch { pairing.look() }
     pairing.step
-      .onEach { if (it !is PairingStep.Paired) show(it) }
+      .onEach { if (it !is PairingStep.Paired) notice.change(it) }
       .filterIsInstance<PairingStep.Paired>()
       .first()
       .also { looking.cancel() }
@@ -70,12 +69,12 @@ internal class PairingService : Service() {
     typedCode(intent)?.let { scope.launch { current.send(it) } }
   }
 
-  private fun show(step: PairingStep) {
+  private fun startInFront() {
     val type = when {
       Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE
       else -> 0
     }
-    ServiceCompat.startForeground(this, ID, notice.of(step), type)
+    ServiceCompat.startForeground(this, RUNNING_PAIRING, notice.of(PairingStep.Looking), type)
   }
 
   override fun onTimeout(startId: Int) {
