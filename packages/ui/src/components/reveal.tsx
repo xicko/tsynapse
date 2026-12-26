@@ -199,8 +199,11 @@ function Fold({
 export function Reveal(props: RevealProps) {
   const duration = useReducedMotion() ? 0 : motion.standard;
   const shown = useLastShown(props.open, props.children, duration && duration + twoFrames);
-  const [openAtFirst] = useState(props.open && !props.appears);
-  if (!props.open && shown === null) return null;
+  const [openAtFirst, setOpenAtFirst] = useState(props.open && !props.appears);
+  if (!props.open && shown === null) {
+    if (openAtFirst) setOpenAtFirst(false);
+    return null;
+  }
   return (
     <Fold {...props} openAtFirst={openAtFirst} duration={duration}>
       {shown}

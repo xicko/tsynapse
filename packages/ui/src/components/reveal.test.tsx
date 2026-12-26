@@ -68,6 +68,17 @@ test('what was open from the start has its own height, and what opens later gets
   expect(heightNow()).toBe(90);
 });
 
+test('what was open from the start opens smoothly the next time', () => {
+  renderThemed(<Note openAtFirst />);
+  measured(40);
+  press();
+  act(() => jest.advanceTimersByTime(1_000));
+  press();
+  expect(heightNow()).toBe(0);
+  measured(40);
+  expect(heightNow()).toBe(40);
+});
+
 test('a frame with a height does not limit how high its content is measured', () => {
   renderThemed(<Note openAtFirst={false} />);
   press();
