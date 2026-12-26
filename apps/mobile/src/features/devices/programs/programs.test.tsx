@@ -92,6 +92,14 @@ test('a computer that is off still shows what the hub remembers', async () => {
   expect(screen.queryByRole('button', { name: 'Read again' })).not.toBeOnTheScreen();
 });
 
+test('says what did not load instead of that the computer does not run tsyn', async () => {
+  hub.fail('get', '/nodes', 500);
+  await agents.open('/devices/programs/mini');
+  expect(await screen.findByText('Did not load: computers')).toBeOnTheScreen();
+  expect(screen.getByText('firefox')).toBeOnTheScreen();
+  expect(screen.queryByText(/tsynapse does not run there/)).not.toBeOnTheScreen();
+});
+
 test('a list that cannot be read again stays and says why', async () => {
   hub.fail('post', '/devices/{deviceId}/package-readings', 504, {
     detail: 'the node did not answer in time',

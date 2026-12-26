@@ -9,6 +9,7 @@ import { isMissing } from '@/hub/is-missing';
 import { HeaderAction, NoHeaderAction } from '@/navigation/header-action';
 import { useHasSidebar } from '@/navigation/layout-store';
 import { QueryView } from '@/queries/query-view';
+import { together } from '@/queries/together';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
 import { openSheet } from '@/sheets/open-sheet';
 
@@ -45,16 +46,8 @@ function Nothing({ canBegin }: { readonly canBegin: boolean }) {
   );
 }
 
-function useFoldersAndNodes() {
-  const folders = useFolders();
-  const nodes = useNodes();
-  const refetch = () => Promise.all([folders.refetch(), nodes.refetch()]);
-  const data = folders.data && nodes.data && { folders: folders.data, nodes: nodes.data };
-  return { data, error: folders.error ?? nodes.error, refetch };
-}
-
 export function FoldersTab() {
-  const query = useFoldersAndNodes();
+  const query = together({ folders: useFolders(), nodes: useNodes() });
   const wide = useHasSidebar();
   const states = useFolderStates((query.data?.folders.length ?? 0) > 0);
   const { refreshing, refresh } = useManualRefresh(query.refetch);

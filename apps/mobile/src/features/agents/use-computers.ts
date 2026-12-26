@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
+import { useTellMissing } from '@/queries/missing-parts';
 
 import { agentKeys } from './keys';
 
@@ -17,7 +18,9 @@ export type Computers = {
 };
 
 export function useComputers(): Computers {
-  const { data, isPending, refetch } = useNodes();
+  const nodes = useNodes();
+  const { data, isPending, refetch } = nodes;
+  useTellMissing(nodes, 'computers');
   const get = (nodeId: string) => data?.find(({ id }) => id === nodeId);
   return {
     loading: isPending,
@@ -25,7 +28,7 @@ export function useComputers(): Computers {
     nameOf: (nodeId) => {
       const node = get(nodeId);
       if (node) return node.displayName;
-      return isPending ? '…' : 'Unknown computer';
+      return data ? 'Unknown computer' : '…';
     },
     refetch: () => void refetch(),
   };

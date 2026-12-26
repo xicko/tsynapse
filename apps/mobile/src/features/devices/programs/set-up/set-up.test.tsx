@@ -156,6 +156,12 @@ test('a computer without Homebrew gets its installer first', async () => {
   ]);
 });
 
+test('computers that do not load are a failure, not an endless wait', async () => {
+  hub.fail('get', '/nodes', 500);
+  await agents.open('/devices/set-up/mini');
+  expect(await screen.findByText('Could not load the lists of the computers')).toBeOnTheScreen();
+});
+
 test('the list of a computer that is gone can be forgotten', async () => {
   hub.respond('delete', '/devices/{deviceId}/packages', () => {
     hub.answer('get', '/package-lists', { items: [remembered('mini')] });

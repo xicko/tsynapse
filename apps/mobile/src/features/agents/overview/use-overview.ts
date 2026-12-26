@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useHubMissing } from '@/events/connection-watch';
 import { useHub } from '@/hub/hub-session';
 import { loadMore } from '@/queries/load-more';
+import { useLastingError } from '@/queries/use-lasting-error';
 
 import { useWaitingApprovals } from '../approvals/approval-queries';
 import { useStandstill } from '../use-standstill';
@@ -15,7 +16,6 @@ import { useQuestions } from '../questions/question-queries';
 import { arrangeProjects, type ArrangedProjects, type Reading } from './arrange-projects';
 import { useRecentSessions, useRunningSessions } from './overview-queries';
 import { hasNews, useSeenStore, type Seen } from './seen-store';
-import { useLastingError } from './use-lasting-error';
 
 export type Overview = ArrangedProjects & {
   readonly approvals: readonly AgentApproval[];
@@ -48,7 +48,6 @@ export function useOverview(now: number, shown?: string) {
   const sessions = isOlderHub ? [...(running.data ?? []), ...(recent.data ?? [])] : [];
   const projects = listed.data ?? sessions.map(projectOf);
   const reading = useReading(shown, projects, seen);
-  const approvalsError = useLastingError(approvals);
   const projectsError = useLastingError(listed);
   const runningError = useLastingError(running);
   const recentError = useLastingError(recent);
@@ -76,7 +75,7 @@ export function useOverview(now: number, shown?: string) {
       : undefined;
   const refetch = () => Promise.all(queries.map((query) => query.refetch()));
   const lastingError =
-    approvalsError ??
+    (approvals.data && approvals.error) ??
     projectsError ??
     questionsError ??
     runningError ??

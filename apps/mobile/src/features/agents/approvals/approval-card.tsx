@@ -2,6 +2,9 @@ import type { AgentApproval } from '@tsynapse/api';
 import { StateRing, Swap } from '@tsynapse/ui';
 import { Text, XStack } from 'tamagui';
 
+import { isMissing } from '@/hub/is-missing';
+import { useTellMissing } from '@/queries/missing-parts';
+
 import { CardButton } from '../card-button';
 import { askingHelper } from '../helpers/helper-words';
 import { providerName, workplaceName } from '../names';
@@ -45,7 +48,9 @@ type ApprovalCardProps = {
 };
 
 export function ApprovalCard({ approval, isClosed = false, shown }: ApprovalCardProps) {
-  const { data: session } = useSession(approval.sessionId);
+  const query = useSession(approval.sessionId);
+  const { data: session, error } = query;
+  useTellMissing(query, 'names of agents');
   const { nameOf } = useComputers();
   const worker = useAskingWorker(approval);
   const place = session
@@ -56,7 +61,9 @@ export function ApprovalCard({ approval, isClosed = false, shown }: ApprovalCard
         ...(worker.length > 0 ? [] : [workplaceName(session)]),
         providerName(session.provider),
       ].join(' · ')
-    : 'Loading where it asks…';
+    : isMissing(error)
+      ? 'Unknown agent'
+      : '…';
   const kind = kindOf(approval);
   const title = whatWaits(approval);
   const label =

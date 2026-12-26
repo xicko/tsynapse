@@ -14,6 +14,7 @@ import { useNow } from '@/time/use-now';
 import { asSentence, LeftOut } from '../left-out';
 import { providerName } from '../names';
 import { useAppVisible } from '../sessions/use-app-visible';
+import { useComputers } from '../use-computers';
 
 import { AccountCard } from './account-card';
 import { useAccountsPage } from './account-queries';
@@ -28,12 +29,10 @@ type WithoutProps = {
   readonly places: readonly AgentAccountPlace[];
   readonly problems: readonly AgentAccountProblem[];
   readonly away: readonly Node[];
-  readonly nodes: readonly Node[];
+  readonly nameOf: (nodeId: string) => string;
 };
 
-function Without({ places, problems, away, nodes }: WithoutProps) {
-  const nameOf = (nodeId: string) =>
-    nodes.find(({ id }) => id === nodeId)?.displayName ?? 'Unknown computer';
+function Without({ places, problems, away, nameOf }: WithoutProps) {
   return (
     <LeftOut
       rows={[
@@ -61,7 +60,8 @@ export function AccountsScreen() {
   const isVisible = useAppVisible();
   const looks = useIsFocused() && isVisible;
   const { query, problems, isTooOld, isAsking, ask } = useAccountsPage(looks);
-  const { data: nodes = [] } = useNodes();
+  const { data: nodes } = useNodes();
+  const { nameOf } = useComputers();
   const now = useNow();
   const { refreshing, refresh } = useManualRefresh(ask);
 
@@ -77,7 +77,7 @@ export function AccountsScreen() {
     <QueryView query={query} loading="Loading accounts…" failed="Could not load accounts">
       {({ items, without }) => {
         const places = [...without, ...items.flatMap((account) => account.places)];
-        const away = notAsked(nodes, places);
+        const away = notAsked(nodes ?? [], places);
         const isEmpty = items.length + without.length + problems.length + away.length === 0;
         return (
           <ScrollView
@@ -103,7 +103,7 @@ export function AccountsScreen() {
                   message="Log in to Claude Code or Codex on a computer that runs agents, and its limits appear here."
                 />
               ) : null}
-              <Without places={without} problems={problems} away={away} nodes={nodes} />
+              <Without places={without} problems={problems} away={away} nameOf={nameOf} />
             </PageColumn>
           </ScrollView>
         );

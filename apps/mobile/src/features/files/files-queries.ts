@@ -18,6 +18,7 @@ import { deviceKeys } from '@/features/devices/keys';
 import { useHub } from '@/hub/hub-session';
 import { isMissing } from '@/hub/is-missing';
 import { unwrap } from '@/hub/unwrap';
+import { useTellMissing } from '@/queries/missing-parts';
 import { pagedQueryOptions, type Page } from '@/queries/pages';
 
 import { entryOfFile, groupIdOf, storedEntries, type StoredEntry } from './file-entries';
@@ -171,10 +172,11 @@ export function useFileSpace() {
 
 export function useDeviceName(deviceId: string | undefined): string | undefined {
   const { api } = useHub();
-  const { data } = useQuery({
+  const query = useQuery({
     queryKey: deviceKeys.list,
     queryFn: ({ signal }): Promise<DeviceList> => unwrap(api.GET('/devices', { signal })),
     enabled: deviceId !== undefined,
   });
-  return data?.items.find(({ id }) => id === deviceId)?.displayName;
+  useTellMissing(query, 'devices');
+  return query.data?.items.find(({ id }) => id === deviceId)?.displayName;
 }

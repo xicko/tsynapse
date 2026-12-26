@@ -120,7 +120,11 @@ export function whyWithout(place: Pick<AgentAccountPlace, 'provider' | 'state' |
 
 type Known = Pick<Node, 'id' | 'displayName' | 'connected'>;
 
-export function placesShown(places: readonly AgentAccountPlace[], nodes: readonly Known[]) {
+export function placesShown(
+  places: readonly AgentAccountPlace[],
+  nodes: readonly Known[] | undefined,
+) {
+  if (!nodes) return places.length === 1 ? 'On 1 computer' : `On ${places.length} computers`;
   const names = places.map(({ nodeId }) => {
     const node = nodes.find(({ id }) => id === nodeId);
     if (!node) return 'a computer that is gone';

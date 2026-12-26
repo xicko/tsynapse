@@ -2,6 +2,8 @@ import type { Device } from '@tsynapse/api';
 
 import { useDevices } from '@/features/devices/devices-queries';
 
+import { useTellMissing } from './missing-parts';
+
 type TailnetDevices = {
   readonly devices: readonly Device[];
   readonly current: Device | undefined;
@@ -9,7 +11,9 @@ type TailnetDevices = {
 };
 
 export function useTailnetDevices(): TailnetDevices {
-  const { data } = useDevices();
+  const query = useDevices();
+  const { data } = query;
+  useTellMissing(query, 'devices');
   const devices = data ?? [];
   return {
     devices,

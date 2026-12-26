@@ -5,9 +5,12 @@ import { router } from 'expo-router';
 import { Platform } from 'react-native';
 import { Text, View, XStack } from 'tamagui';
 
+import { useTellMissing } from '@/queries/missing-parts';
+
 import { allRequestsHref } from '../agent-routes';
 import { openApproval } from '../open-agent';
 
+import { useWaitingApprovals } from './approval-queries';
 import { kindOf } from './asked-kind';
 import { useLookedAtStore } from './looked-at-store';
 import { useNewRequests } from './new-requests';
@@ -49,6 +52,7 @@ function textFor(requests: readonly AgentApproval[]): string {
 
 export function RequestLine() {
   const requests = useNewRequests();
+  useTellMissing(useWaitingApprovals(), 'requests of agents');
   const look = useLookedAtStore((state) => state.look);
   const text = textFor(requests);
   const hide = () => look(requests.map(({ id }) => id));

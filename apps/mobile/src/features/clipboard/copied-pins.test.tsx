@@ -102,6 +102,14 @@ test('an older hub without pins offers none', async () => {
   expect(screen.queryByRole('button', { name: 'Pin' })).not.toBeOnTheScreen();
 });
 
+test('does not say that nothing is here when the pinned texts did not load', async () => {
+  clips = [];
+  hub.fail('get', '/clips/pins', 500);
+  renderWithHub(hub, <CopiedScreen />);
+  expect(await screen.findByText('No other texts')).toBeOnTheScreen();
+  expect(screen.queryByText('Nothing here yet')).not.toBeOnTheScreen();
+});
+
 test('pinned texts are copied and removed also while nothing is shared', async () => {
   isShared = false;
   pins = [pinned('a', 'Kept text')];

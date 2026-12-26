@@ -122,7 +122,7 @@ test('a failure is explained, and what did load stays usable', async () => {
   agents.approval(session);
   hub.fail('get', '/agent-approvals', 500, { detail: 'the database is away' });
   await openList();
-  expect(await screen.findByText(/the database is away/)).toBeOnTheScreen();
+  expect(await screen.findByText('Did not load: requests of agents')).toBeOnTheScreen();
   expect(screen.getByText('title running')).toBeOnTheScreen();
 });
 
@@ -131,7 +131,7 @@ test('a new attempt for what did not load leaves the rest and the message in pla
   agents.approval(session);
   hub.fail('get', '/agent-approvals', 422, { detail: 'the database is away' });
   await openList();
-  await screen.findByText(/the database is away/);
+  await screen.findByText('Did not load: requests of agents');
   const slow = createGate();
   hub.answer('get', '/agent-approvals', async () => {
     await slow.pass();
@@ -140,10 +140,10 @@ test('a new attempt for what did not load leaves the rest and the message in pla
   await agents.wait(16_000);
   expect(slow.wasReached()).toBe(true);
   expect(screen.getByText('title running')).toBeOnTheScreen();
-  expect(screen.getByText(/the database is away/)).toBeOnTheScreen();
+  expect(screen.getByText('Did not load: requests of agents')).toBeOnTheScreen();
   slow.open();
   expect(await screen.findByText('Needs your answer')).toBeOnTheScreen();
-  expect(screen.queryByText(/the database is away/)).toBeNull();
+  await waitFor(() => expect(screen.queryByText(/^Did not load/)).not.toBeOnTheScreen());
 });
 
 test('without a hub it says so instead of showing an empty list', async () => {

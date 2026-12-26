@@ -1,12 +1,16 @@
 import { Group, Reveal } from '@tsynapse/ui';
 import { Text, YStack } from 'tamagui';
 
+import { useTellMissing } from '@/queries/missing-parts';
+
 import { usePins } from './pin-queries';
 import { PinRow } from './pin-row';
 import { useDeviceName } from './use-device-name';
 
 export function PinnedGroup() {
-  const { data: pins = [] } = usePins();
+  const query = usePins();
+  const { data: pins = [] } = query;
+  useTellMissing(query, 'pinned texts');
   const nameOf = useDeviceName();
   return (
     <Reveal open={pins.length > 0} inGap="$5">

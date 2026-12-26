@@ -16,7 +16,7 @@ import {
 
 type AccountCardProps = {
   readonly account: AgentAccount;
-  readonly nodes: readonly Node[];
+  readonly nodes: readonly Node[] | undefined;
   readonly now: number;
 };
 
@@ -56,7 +56,7 @@ export function AccountCard({ account, nodes, now }: AccountCardProps) {
         </PlainText>
         {failed.map((place) => (
           <PlainText key={place.nodeId} fontSize="$2" color="$warningText">
-            {`${nodes.find(({ id }) => id === place.nodeId)?.displayName ?? 'A computer'}: ${whyWithout(place)}`}
+            {`${nodes?.find(({ id }) => id === place.nodeId)?.displayName ?? 'A computer'}: ${whyWithout(place)}`}
           </PlainText>
         ))}
       </YStack>

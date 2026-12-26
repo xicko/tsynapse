@@ -1,19 +1,19 @@
 import type { Node, RememberedComputer } from '@tsynapse/api';
 import { SquareTerminal } from '@tamagui/lucide-icons';
-import { Button, Card, EmptyState, LoadingState, Reveal } from '@tsynapse/ui';
+import { Button, Card, EmptyState, Reveal } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Text, View, XStack, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { BottomBar, PageWithBar } from '@/features/agents/bottom-bar';
-import { obstacleTo } from '@/features/nodes/capabilities';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { QueryView } from '@/queries/query-view';
+import { together } from '@/queries/together';
 
 import { ProgramList } from '../program-list';
 import { usePrograms, useProgramsNow, useRememberedComputers } from '../programs-queries';
-import { noProgram, notOffered } from '../programs-words';
+import { obstacleAt } from '../programs-words';
 import { OfferList } from './offer-list';
 import { byHand, chosenFrom, offersFor, sourcesFor } from './set-up-plan';
 import { installLabel } from './set-up-words';
@@ -133,19 +133,17 @@ function SetUp({ node, sources }: SetUpProps) {
 
 export function SetUpScreen() {
   const { deviceId } = useLocalSearchParams<{ deviceId: string }>();
-  const nodes = useNodes();
-  const remembered = useRememberedComputers();
-  const node = nodes.data?.find(({ id }) => id === deviceId);
-  const obstacle = node ? obstacleTo(node, 'terminal', notOffered) : noProgram;
+  const query = together({ nodes: useNodes(), computers: useRememberedComputers() });
   return (
     <View flex={1} bg="$background">
       <QueryView
-        query={remembered}
+        query={query}
         loading="Loading the lists…"
         failed="Could not load the lists of the computers"
       >
-        {(computers) => {
-          if (!nodes.data) return <LoadingState message="Loading computers…" />;
+        {({ nodes, computers }) => {
+          const node = nodes.find(({ id }) => id === deviceId);
+          const obstacle = obstacleAt(deviceId, nodes);
           if (!node || obstacle) {
             return <EmptyState title={obstacle?.title ?? ''} message={obstacle?.help ?? ''} />;
           }

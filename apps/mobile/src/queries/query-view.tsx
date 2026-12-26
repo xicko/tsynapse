@@ -10,6 +10,7 @@ import { useReach } from '@/events/use-reach';
 import { isUnreachable } from '@/hub/failure';
 import { useOffline } from '@/hub/use-offline';
 
+import { useSaysItself } from './missing-parts';
 import { useProblem } from './use-problem';
 
 export type QueryState<Data> = Pick<UseQueryResult<Data>, 'data' | 'error'> & {
@@ -58,6 +59,8 @@ function QueryStates<Data>({
   const problem = useProblem(error);
   const away = offline || isUnreachable(error);
   const retry = () => void refetch();
+  const isAway = away || reach !== 'ok';
+  useSaysItself(fits === 'page' && data === undefined && (isAway || problem !== undefined));
 
   if (data !== undefined) {
     return (
@@ -69,7 +72,7 @@ function QueryStates<Data>({
       </>
     );
   }
-  if (away || reach !== 'ok') return <HubAway reach={reach} onRetry={retry} />;
+  if (isAway) return <HubAway reach={reach} onRetry={retry} />;
   if (problem) return <ErrorState title={failed} message={problem} onRetry={retry} />;
   return <LoadingState message={loading} />;
 }

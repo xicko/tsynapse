@@ -6,6 +6,8 @@ import { Platform, View } from 'react-native';
 import { PageIsShown } from '@/events/shown-age';
 import { RequestLine } from '@/features/agents/approvals/request-line';
 import { NewPageLine } from '@/page/new-page-line';
+import { MissingLine } from '@/queries/missing-line';
+import { PartsOfPage, usePageParts } from '@/queries/missing-parts';
 
 const shownPage = { flex: 1 };
 const lines = { overflow: 'hidden' } as const;
@@ -25,17 +27,21 @@ export function inPageFrame({ children }: PageProps) {
 
 export function PageFrame({ children }: PageProps) {
   const focused = useIsFocused();
+  const parts = usePageParts();
   return (
-    <View style={focused ? shownPage : hiddenPage}>
-      <View style={lines}>
-        <NewPageLine />
-        <RequestLine />
+    <PartsOfPage value={parts}>
+      <View style={focused ? shownPage : hiddenPage}>
+        <View style={lines}>
+          <NewPageLine />
+          <RequestLine />
+          <MissingLine parts={parts} />
+        </View>
+        <View style={shownPage}>
+          <PageIsShown value={focused}>
+            <RestsWhen resting={!focused}>{children}</RestsWhen>
+          </PageIsShown>
+        </View>
       </View>
-      <View style={shownPage}>
-        <PageIsShown value={focused}>
-          <RestsWhen resting={!focused}>{children}</RestsWhen>
-        </PageIsShown>
-      </View>
-    </View>
+    </PartsOfPage>
   );
 }

@@ -6,8 +6,9 @@ import { useState } from 'react';
 import { ScrollView, Text, View, XStack, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
-import { obstacleTo, type Obstacle } from '@/features/nodes/capabilities';
+import type { Obstacle } from '@/features/nodes/capabilities';
 import { useNodes } from '@/features/nodes/nodes-queries';
+import { useTellMissing } from '@/queries/missing-parts';
 import { QueryView } from '@/queries/query-view';
 import { useNow } from '@/time/use-now';
 
@@ -17,8 +18,7 @@ import { ProgramList } from './program-list';
 import {
   countOf,
   listsOf,
-  noProgram,
-  notOffered,
+  obstacleAt,
   summaryOf,
   titleOf,
   troubleOf,
@@ -158,13 +158,14 @@ function ComputerName({ deviceId, summary }: ComputerNameProps) {
 export function ProgramsScreen() {
   const { deviceId } = useLocalSearchParams<{ deviceId: string }>();
   const query = usePrograms(deviceId);
-  const node = useNodes().data?.find(({ id }) => id === deviceId);
+  const nodes = useNodes();
+  useTellMissing(nodes, 'computers');
   const now = useNow();
   return (
     <View flex={1} bg="$background">
       <QueryView query={query} loading="Loading the programs…" failed="Could not load the programs">
         {(programs) => {
-          const obstacle = node ? obstacleTo(node, 'terminal', notOffered) : noProgram;
+          const obstacle = nodes.data && obstacleAt(deviceId, nodes.data);
           const page = { deviceId, programs, obstacle };
           return (
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ grow: 1 }}>

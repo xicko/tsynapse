@@ -5,6 +5,7 @@ import { useSleepers } from '@/features/devices/waking/use-sleepers';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
+import { together } from '@/queries/together';
 import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import { agentKeys } from '../keys';
@@ -13,14 +14,9 @@ import { useProviders } from '../use-providers';
 import { startOptions } from './start-options';
 
 export function useStartOptions() {
-  const nodes = useNodes();
-  const providers = useProviders();
+  const { data, ...query } = together({ nodes: useNodes(), providers: useProviders() });
   const { mayWake } = useSleepers();
-  return {
-    data: nodes.data && providers.data && startOptions(nodes.data, providers.data, mayWake),
-    error: nodes.error ?? providers.error,
-    refetch: () => Promise.all([nodes.refetch(), providers.refetch()]),
-  };
+  return { ...query, data: data && startOptions(data.nodes, data.providers, mayWake) };
 }
 
 type Order = { readonly start: StartAgentsInputBody; readonly key: string };

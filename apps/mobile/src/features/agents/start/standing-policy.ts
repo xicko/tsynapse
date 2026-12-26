@@ -1,4 +1,5 @@
 import { useSettings } from '@/features/settings/settings-queries';
+import { useTellMissing } from '@/queries/missing-parts';
 
 import { providerName, type ApprovalPolicy } from '../names';
 import { markOf, policiesForNew, policyForNew, type PoliciesForNew } from '../policies-for-new';
@@ -28,7 +29,9 @@ export function agentsOf(options: readonly StartOption[], choices: Choices): rea
 }
 
 export function useStanding(options: readonly StartOption[], choices: Choices): Standing {
-  const settings: PoliciesForNew = useSettings().settings ?? noSettings;
+  const query = useSettings();
+  useTellMissing(query, 'settings');
+  const settings: PoliciesForNew = query.settings ?? noSettings;
   return {
     policies: policiesForNew(settings, placesOf(options, choices)),
     settings,

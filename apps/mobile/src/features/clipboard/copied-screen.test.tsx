@@ -53,6 +53,7 @@ beforeEach(() => {
     ...settings,
   }));
   hub.answer('get', '/clips', () => ({ items: clips }));
+  hub.answer('get', '/clips/pins', { items: [] });
   hub.answer('patch', '/settings', ({ body }) => {
     settings = { ...settings, ...(body as Partial<Settings>) };
     return { alertsEnabled: true, wakeEnabled: true, updatedAt: from(0), ...settings };

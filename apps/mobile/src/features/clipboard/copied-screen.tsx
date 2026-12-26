@@ -7,6 +7,7 @@ import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { useSettled } from '@/components/use-settled';
 import { useSettings } from '@/features/settings/settings-queries';
 import { GroupedList } from '@/queries/grouped-list';
+import { useTellMissing } from '@/queries/missing-parts';
 import { QueryView } from '@/queries/query-view';
 import { useNow } from '@/time/use-now';
 
@@ -38,6 +39,8 @@ const nothingYet = {
   message: 'What you copy on a computer with the app, or send from any device, is here for a day.',
 };
 
+const nothingElse = { ...nothingYet, title: 'No other texts' };
+
 type PartProps = { readonly settings: Settings };
 
 function NotShared({ settings }: PartProps) {
@@ -66,9 +69,11 @@ function Shared({ settings }: PartProps) {
   const search = useSettled(typed.trim());
   const now = useNow();
   const clips = useClips(search);
-  const { data: pins = [], isOffered: canPin } = usePins();
+  const pinned = usePins();
+  const { data: pins = [], isOffered: canPin, isFetched: knowsPins } = pinned;
+  const missesPins = useTellMissing(pinned, 'pinned texts');
   const nameOf = useDeviceName();
-  const entries = clips.data && entriesOf(pins, clips.data, search, now);
+  const entries = knowsPins && clips.data ? entriesOf(pins, clips.data, search, now) : undefined;
   const nothingFound = { title: 'Nothing found', message: `No text here has "${search}" in it.` };
 
   const header = (
@@ -95,7 +100,7 @@ function Shared({ settings }: PartProps) {
       headerStays
       loading="Loading what you copied…"
       failed="Could not load what you copied"
-      empty={search ? nothingFound : nothingYet}
+      empty={search ? nothingFound : missesPins ? nothingElse : nothingYet}
       keyOf={({ id }) => id}
       groupsOf={(items) => groupsOf(items, now)}
       renderItem={({ clip, pin }) =>
@@ -110,11 +115,11 @@ function Shared({ settings }: PartProps) {
 }
 
 export function CopiedScreen() {
-  const { settings, error, refetch } = useSettings();
+  const { settings, error, dataUpdatedAt, refetch } = useSettings();
   return (
     <View flex={1} bg="$background">
       <QueryView
-        query={{ data: settings, error, refetch }}
+        query={{ data: settings, error, dataUpdatedAt, refetch }}
         loading="Looking at your clipboard…"
         failed="Could not load your clipboard"
       >

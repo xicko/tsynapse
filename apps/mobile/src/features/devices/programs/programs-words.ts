@@ -1,6 +1,6 @@
-import type { DevicePackages, PackageList } from '@tsynapse/api';
+import type { DevicePackages, Node, PackageList } from '@tsynapse/api';
 
-import { sentence, type Obstacle } from '@/features/nodes/capabilities';
+import { obstacleTo, sentence, type Obstacle } from '@/features/nodes/capabilities';
 import { timeAgo } from '@/time/format-time';
 
 export type ShownList = Omit<PackageList, 'manager'> & {
@@ -23,15 +23,20 @@ const kindNames: Readonly<Record<NonNullable<Package['kind']>, string | undefine
 
 type Package = PackageList['packages'][number];
 
-export const notOffered: Obstacle = {
+const notOffered: Obstacle = {
   title: 'Does not offer a shell',
   help: 'Turn on "Shell on this computer" in the app there.',
 };
 
-export const noProgram: Obstacle = {
+const noProgram: Obstacle = {
   title: 'tsynapse does not run there',
   help: 'Set it up under Settings > Computers.',
 };
+
+export function obstacleAt(deviceId: string, nodes: readonly Node[]): Obstacle | undefined {
+  const node = nodes.find(({ id }) => id === deviceId);
+  return node ? obstacleTo(node, 'terminal', notOffered) : noProgram;
+}
 
 export const managerName = (manager: ShownList['manager']) => managerNames[manager];
 
