@@ -10,12 +10,15 @@ const detailsFrom = 1080;
 export const railWidth = 64;
 export const sidebarWidth = 232;
 
+export type ChosenWidth = 'listWidth' | 'panelWidth';
+
 type LayoutState = {
   readonly collapsed: boolean;
   readonly toggleSidebar: () => void;
   readonly listWidth: number | undefined;
-  readonly setListWidth: (width: number | undefined) => void;
-  readonly keepListWidth: () => void;
+  readonly panelWidth: number | undefined;
+  readonly setWidth: (of: ChosenWidth, width: number | undefined) => void;
+  readonly keepWidth: (of: ChosenWidth) => void;
 };
 
 export const useLayoutStore = create<LayoutState>((set, get) => ({
@@ -26,11 +29,12 @@ export const useLayoutStore = create<LayoutState>((set, get) => ({
     set({ collapsed });
   },
   listWidth: storage.getNumber(storageKeys.listWidth),
-  setListWidth: (listWidth) => set({ listWidth }),
-  keepListWidth: () => {
-    const { listWidth } = get();
-    if (listWidth === undefined) storage.delete(storageKeys.listWidth);
-    else storage.set(storageKeys.listWidth, listWidth);
+  panelWidth: storage.getNumber(storageKeys.panelWidth),
+  setWidth: (of, width) => set({ [of]: width }),
+  keepWidth: (of) => {
+    const width = get()[of];
+    if (width === undefined) storage.delete(storageKeys[of]);
+    else storage.set(storageKeys[of], width);
   },
 }));
 

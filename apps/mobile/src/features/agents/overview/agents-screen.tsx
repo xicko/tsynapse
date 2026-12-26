@@ -1,8 +1,8 @@
 import { Archive, Gauge, Plus } from '@tamagui/lucide-icons';
-import { Button, EmptyState, FadeIn, SearchField, Swap } from '@tsynapse/ui';
+import { Button, EmptyState, SearchField, Swap } from '@tsynapse/ui';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactElement } from 'react';
-import { FlatList, RefreshControl, StyleSheet } from 'react-native';
+import { FlatList, RefreshControl } from 'react-native';
 import { Text, View, XStack, YStack } from 'tamagui';
 
 import { textIn, useKeepInAddress } from '@/components/keep-in-address';
@@ -13,6 +13,7 @@ import { HeaderAction } from '@/navigation/header-action';
 import { ListAndDetails } from '@/navigation/details/list-and-details';
 import { useShownItem, type ShownItem } from '@/navigation/details/shown-item';
 import { useContentSize, useHasSidebar } from '@/navigation/layout-store';
+import { SidePanel } from '@/navigation/side-panel/side-panel';
 import { ListFooter } from '@/queries/query-list';
 import { MovingRowView } from '@/queries/moving-row-view';
 import { QueryView } from '@/queries/query-view';
@@ -243,23 +244,6 @@ const noAgent = {
   message: 'What it does and what it asks appear here.',
 };
 
-type ChatAndPageProps = { readonly sessionId: string; readonly pageId: string | undefined };
-
-function ChatAndPage({ sessionId, pageId }: ChatAndPageProps) {
-  return (
-    <>
-      <View flex={1} aria-hidden={pageId !== undefined}>
-        <SessionPage sessionId={sessionId} />
-      </View>
-      {pageId ? (
-        <FadeIn quick style={StyleSheet.absoluteFill}>
-          <PagePage sessionId={sessionId} pageId={pageId} />
-        </FadeIn>
-      ) : null}
-    </>
-  );
-}
-
 export function AgentsScreen() {
   const { hubUrl } = useHub();
   const begin = useSeenStore((state) => state.begin);
@@ -291,8 +275,20 @@ export function AgentsScreen() {
           if (id === changesKey) return <ChangesPage sessionId={id.slice('changes '.length)} />;
           const [kind, sessionId = '', helperId = ''] = id.split(' ');
           if (kind === 'project') return <ProjectPage projectId={sessionId} />;
-          if (kind === 'helper') return <HelperPage sessionId={sessionId} helperId={helperId} />;
-          return <ChatAndPage sessionId={id} pageId={page} />;
+          const isHelper = kind === 'helper';
+          const agent = isHelper ? sessionId : id;
+          return (
+            <SidePanel
+              label="Page from the agent"
+              panel={page ? <PagePage sessionId={agent} pageId={page} /> : null}
+            >
+              {isHelper ? (
+                <HelperPage sessionId={sessionId} helperId={helperId} />
+              ) : (
+                <SessionPage sessionId={id} />
+              )}
+            </SidePanel>
+          );
         }}
       >
         <PageColumn kind="list" pt="$2">

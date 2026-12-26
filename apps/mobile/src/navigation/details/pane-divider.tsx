@@ -1,5 +1,5 @@
-import type { ListWidth } from './use-list-width';
+import type { DividedWidth } from './divided-width';
 
-export function PaneDivider(_: ListWidth) {
+export function PaneDivider(_: DividedWidth) {
   return null;
 }

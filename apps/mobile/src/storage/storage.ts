@@ -21,6 +21,7 @@ export const storageKeys = {
   tabUse: 'tab-use',
   sidebarCollapsed: 'sidebar-collapsed',
   listWidth: 'list-width',
+  panelWidth: 'panel-width',
   hiddenTroubles: 'hidden-troubles',
   phoneSetUp: 'phone-set-up',
   remoteMemory: 'remote-memory',

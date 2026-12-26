@@ -90,16 +90,38 @@ test('a page that the computer does not give says why', async () => {
   expect(screen.getByText(/only a page in the folder of the session/)).toBeOnTheScreen();
 });
 
-test('a wide window shows the page over the chat and goes back to it', async () => {
-  resizeWindow(1280);
-  const opened = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
-  hub.answer('get', '/agent-pages/{pageId}', page());
-  const session = agents.session({ state: 'idle' });
-  const app = await agents.open(`/agents?show=${session.id}&page=${pageId}`);
-  await waitFor(() => expect(view()).toBeTruthy());
-  fireEvent.press(screen.getByRole('button', { name: 'Open in the browser' }));
-  expect(opened).toHaveBeenCalledWith(`${hub.url}/api/v1/agent-pages/${pageId}/view`);
-  fireEvent.press(screen.getByRole('button', { name: 'Back to the agent' }));
-  await waitFor(() => expect(app.getPathnameWithParams()).toBe(`/agents?show=${session.id}`));
-  expect(screen.queryByTestId('web view')).toBeNull();
+describe('in a wide window', () => {
+  async function openBeside(width: number) {
+    resizeWindow(width);
+    hub.answer('get', '/agent-pages/{pageId}', page());
+    const session = agents.session({ state: 'idle' });
+    const app = await agents.open(`/agents?show=${session.id}&page=${pageId}`);
+    await waitFor(() => expect(view()).toBeTruthy());
+    return { app, chat: `/agents?show=${session.id}` };
+  }
+
+  test('the page is beside the chat, which takes its text and stays', async () => {
+    const opened = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    const { app, chat } = await openBeside(1440);
+    fireEvent.press(screen.getByRole('button', { name: 'Open in the browser' }));
+    expect(opened).toHaveBeenCalledWith(`${hub.url}/api/v1/agent-pages/${pageId}/view`);
+    offer('A: yes');
+    fireEvent.press(await screen.findByRole('button', { name: 'Put it into the message' }));
+    expect(field().props['value']).toBe('From the page “Which way”:\n\nA: yes');
+    expect(view()).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Close the page' }));
+    await waitFor(() => expect(app.getPathnameWithParams()).toBe(chat));
+    await agents.wait(400);
+    expect(screen.queryByTestId('web view')).toBeNull();
+  });
+
+  test('without room for both the page covers the chat until it has given its text', async () => {
+    const { app, chat } = await openBeside(1100);
+    expect(screen.queryByRole('button', { name: 'Close the page' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Back to the agent' })).toBeOnTheScreen();
+    offer('A: yes');
+    fireEvent.press(await screen.findByRole('button', { name: 'Put it into the message' }));
+    await waitFor(() => expect(app.getPathnameWithParams()).toBe(chat));
+    expect(field().props['value']).toContain('A: yes');
+  });
 });

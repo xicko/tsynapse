@@ -3,10 +3,17 @@ import { storage, storageKeys } from '@/storage/storage';
 
 import { useLayoutStore } from '../layout-store';
 import { PaneDivider } from './pane-divider';
+import { usePanelWidth } from '../side-panel/use-panel-width';
+
 import { useListWidth } from './use-list-width';
 
 function Divider() {
   return <PaneDivider {...useListWidth()} />;
+}
+
+function PanelDivider() {
+  const { covers: _, ...divided } = usePanelWidth();
+  return <PaneDivider {...divided} />;
 }
 
 const divider = () => {
@@ -22,7 +29,7 @@ const press = (key: string) =>
 
 beforeEach(() => {
   HTMLElement.prototype.setPointerCapture = () => undefined;
-  useLayoutStore.setState({ listWidth: undefined });
+  useLayoutStore.setState({ listWidth: undefined, panelWidth: undefined });
 });
 
 test('dragging the divider changes the width and keeps it once it is let go', async () => {
@@ -65,6 +72,20 @@ test('the keys move the divider and a double click puts it back', async () => {
   expect(storage.getNumber(storageKeys.listWidth)).toBe(300);
   await pointer('dblclick', 0);
   expect(widthNow()).toBe(380);
+  expect(storage.getNumber(storageKeys.listWidth)).toBeUndefined();
+  await remove();
+});
+
+test('a panel at the right grows to the left and keeps its own width', async () => {
+  const remove = await drawInBrowser(<PanelDivider />, 1400);
+  const start = widthNow();
+  await pointer('pointerdown', 900);
+  await pointer('pointermove', 860);
+  await pointer('pointerup', 860);
+  expect(widthNow()).toBe(start + 40);
+  await press('ArrowRight');
+  expect(widthNow()).toBe(start + 16);
+  expect(storage.getNumber(storageKeys.panelWidth)).toBe(start + 16);
   expect(storage.getNumber(storageKeys.listWidth)).toBeUndefined();
   await remove();
 });

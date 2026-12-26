@@ -1,4 +1,4 @@
-import { ArrowLeft } from '@tamagui/lucide-icons';
+import { ArrowLeft, X } from '@tamagui/lucide-icons';
 import type { AgentPage } from '@tsynapse/api';
 import { Button, EmptyState, LoadingState } from '@tsynapse/ui';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -9,11 +9,11 @@ import { Text, View, XStack } from 'tamagui';
 import { addToDraft } from '@/drafts/use-draft';
 import { useHub } from '@/hub/hub-session';
 import { BesideList } from '@/navigation/details/beside-list';
-import { useHasDetails } from '@/navigation/layout-store';
+import { usePanelPlace } from '@/navigation/side-panel/side-panel';
 import { QueryView } from '@/queries/query-view';
 
 import { PageWithBar } from '../bottom-bar';
-import { keepPageInAddress, returnToSession } from '../open-agent';
+import { closePageOf, keepPageInAddress } from '../open-agent';
 import { sessionDraft } from '../sessions/session-draft';
 import { revealHidden } from '../text/plain-text';
 
@@ -34,7 +34,9 @@ type HeadProps = { readonly sessionId: string; readonly page?: AgentPage | undef
 function Head({ sessionId, page }: HeadProps) {
   const title = page ? revealHidden(page.title) : 'Page';
   const actions = page ? <PageActions page={page} /> : null;
-  if (!useHasDetails()) return <Stack.Screen options={{ title, headerRight: () => actions }} />;
+  const place = usePanelPlace();
+  const isBeside = place === 'beside';
+  if (!place) return <Stack.Screen options={{ title, headerRight: () => actions }} />;
   return (
     <XStack
       items="center"
@@ -49,9 +51,9 @@ function Head({ sessionId, page }: HeadProps) {
         width={44}
         height={44}
         p={0}
-        aria-label="Back to the agent"
-        icon={<ArrowLeft size={18} />}
-        onPress={() => returnToSession(sessionId)}
+        aria-label={isBeside ? 'Close the page' : 'Back to the agent'}
+        icon={isBeside ? <X size={18} /> : <ArrowLeft size={18} />}
+        onPress={() => closePageOf(sessionId)}
       />
       <Text role="heading" flex={1} minW={0} fontWeight="600" numberOfLines={1}>
         {title}
@@ -66,12 +68,13 @@ type ShownPageProps = { readonly sessionId: string; readonly page: AgentPage };
 function ShownPage({ sessionId, page }: ShownPageProps) {
   const { hubUrl } = useHub();
   const { bottom } = useSafeAreaInsets();
+  const isBeside = usePanelPlace() === 'beside';
   const [offered, setOffered] = useState<string>();
   const take = () => {
     if (offered === undefined) return;
     addToDraft(hubUrl, sessionDraft(sessionId), messageFrom(page.title, offered), '\n\n');
     setOffered(undefined);
-    returnToSession(sessionId);
+    if (!isBeside) closePageOf(sessionId);
   };
   return (
     <>

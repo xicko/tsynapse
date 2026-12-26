@@ -4,14 +4,19 @@ import { View, type TamaguiElement } from 'tamagui';
 import { pageEdge } from '@/components/page-column';
 
 import { useLayoutStore } from '../layout-store';
-import type { ListWidth } from './use-list-width';
+import type { DividedWidth } from './divided-width';
 
 const step = 24;
+const looks = {
+  listWidth: { label: 'Width of the list', towardsEnd: 1 },
+  panelWidth: { label: 'Width of the panel', towardsEnd: -1 },
+} as const;
 
-export function PaneDivider({ width, least, most }: ListWidth) {
+export function PaneDivider({ of, width, least, most }: DividedWidth) {
   const ref = useRef<TamaguiElement>(null);
-  const setListWidth = useLayoutStore((state) => state.setListWidth);
-  const keepListWidth = useLayoutStore((state) => state.keepListWidth);
+  const setWidth = useLayoutStore((state) => state.setWidth);
+  const keepWidth = useLayoutStore((state) => state.keepWidth);
+  const { label, towardsEnd } = looks[of];
 
   useEffect(() => {
     const divider = ref.current;
@@ -29,27 +34,27 @@ export function PaneDivider({ width, least, most }: ListWidth) {
       divider.setPointerCapture(event.pointerId);
     };
     const drag = ({ clientX }: PointerEvent) => {
-      if (grabbed) setListWidth(limit(grabbed.width + clientX - grabbed.at));
+      if (grabbed) setWidth(of, limit(grabbed.width + towardsEnd * (clientX - grabbed.at)));
     };
     const letGo = () => {
-      if (grabbed) keepListWidth();
+      if (grabbed) keepWidth(of);
       grabbed = undefined;
     };
     const press = (event: KeyboardEvent) => {
       const wanted = {
-        ArrowLeft: widthNow() - step,
-        ArrowRight: widthNow() + step,
+        ArrowLeft: widthNow() - towardsEnd * step,
+        ArrowRight: widthNow() + towardsEnd * step,
         Home: 0,
         End: Infinity,
       }[event.key];
       if (wanted === undefined || event.altKey || event.ctrlKey || event.metaKey) return;
       event.preventDefault();
-      setListWidth(limit(wanted));
-      keepListWidth();
+      setWidth(of, limit(wanted));
+      keepWidth(of);
     };
     const reset = () => {
-      setListWidth(undefined);
-      keepListWidth();
+      setWidth(of, undefined);
+      keepWidth(of);
     };
     const stop = new AbortController();
     const { signal } = stop;
@@ -60,14 +65,14 @@ export function PaneDivider({ width, least, most }: ListWidth) {
     divider.addEventListener('keydown', press, { signal });
     divider.addEventListener('dblclick', reset, { signal });
     return () => stop.abort();
-  }, [setListWidth, keepListWidth]);
+  }, [of, towardsEnd, setWidth, keepWidth]);
 
   return (
     <View z={1}>
       <View
         ref={ref}
         role="separator"
-        aria-label="Width of the list"
+        aria-label={label}
         aria-orientation="vertical"
         aria-valuemin={least}
         aria-valuemax={most}

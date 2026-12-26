@@ -35,11 +35,13 @@ export function openHelper(sessionId: string, helperId: string): void {
 }
 
 export function openPageOf(sessionId: string, pageId: string): void {
-  if (hasDetails()) {
-    openOnTab({ pathname: '/agents', params: { show: sessionId, page: pageId } });
-  } else {
-    router.push(pageHref(sessionId, pageId));
-  }
+  if (hasDetails()) router.setParams({ page: pageId });
+  else router.push(pageHref(sessionId, pageId));
+}
+
+export function closePageOf(sessionId: string): void {
+  if (hasDetails()) router.setParams({ page: undefined });
+  else returnToSession(sessionId);
 }
 
 export function keepPageInAddress(pageId: string): void {
