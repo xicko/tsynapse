@@ -51,6 +51,7 @@ export function startInHref(nodeId: string, folder: string): Href {
   return { pathname: '/agents/start', params: { on: nodeId, in: folder } };
 }
 
+export const allRequestsHref: Href = { pathname: '/agents', params: { q: '' } };
 export const awayHref: Href = '/agents/away';
 export const limitsHref: Href = '/agents/limits';
 export const loadHref: Href = '/agents/load';

@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { Platform } from 'react-native';
 import { Text, View, XStack } from 'tamagui';
 
+import { allRequestsHref } from '../agent-routes';
 import { openApproval } from '../open-agent';
 
 import { kindOf } from './asked-kind';
@@ -54,7 +55,7 @@ export function RequestLine() {
   const review = () => {
     const [first] = requests;
     if (first && requests.length === 1) openApproval(first.id);
-    else router.navigate('/agents');
+    else router.navigate(allRequestsHref);
   };
   return (
     <Reveal open={requests.length > 0}>

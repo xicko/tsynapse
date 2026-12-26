@@ -116,8 +116,43 @@ describe('beside a session', () => {
 });
 
 describe('a search', () => {
-  const typeSearch = (text: string) =>
-    fireEvent.changeText(screen.getByRole('searchbox', { name: 'Search agents' }), text);
+  const field = () => screen.getByRole('searchbox', { name: 'Search agents' });
+  const typeSearch = (text: string) => fireEvent.changeText(field(), text);
+
+  test('takes the place of the requests, so a new one is told', async () => {
+    const session = agents.session({ title: 'title cart' });
+    hub.answer('get', '/agent-search', { items: [{ session }] });
+    await agents.open('/agents?q=cart');
+    await screen.findByText('title cart');
+    await hub.connect();
+    agents.announceApproval(agents.approval(agents.session()));
+    expect(await screen.findByRole('button', one)).toBeOnTheScreen();
+    expect(screen.getByText('title cart')).toBeOnTheScreen();
+  });
+
+  test('makes room when several requests are opened', async () => {
+    hub.answer('get', '/agent-search', { items: [] });
+    agents.approval(agents.session());
+    agents.approval(agents.session());
+    const app = await agents.open('/agents?q=cart');
+    await press(two);
+    expect(await screen.findAllByRole('button', { name: /^Review the request/ })).toHaveLength(2);
+    expect(field()).toHaveDisplayValue('');
+    await agents.wait(1_000);
+    expect(app.getPathnameWithParams()).toBe('/agents');
+    expect(screen.queryByRole('button', two)).not.toBeOnTheScreen();
+  });
+
+  test('and a request beside it is told no longer', async () => {
+    resizeWindow(1280);
+    hub.answer('get', '/agent-search', { items: [] });
+    agents.approval(agents.session());
+    await agents.open('/agents?q=cart');
+    await press(one);
+    expect(await screen.findByRole('heading', { name: 'Request' })).toBeOnTheScreen();
+    await waitFor(() => expect(screen.queryByRole('button', one)).not.toBeOnTheScreen());
+    expect(field()).toHaveDisplayValue('cart');
+  });
 
   test('keeps what was found while its words go on, and never shows it for other words', async () => {
     const session = agents.session({ title: 'title cart' });

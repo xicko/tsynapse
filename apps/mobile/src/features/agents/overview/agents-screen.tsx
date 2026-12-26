@@ -87,12 +87,14 @@ function useShownAgents() {
 
 type ShownAgents = ReturnType<typeof useShownAgents>;
 
-function pageOf(tab: AgentsTabName, { requests, projects, sessions }: ShownAgents): string {
-  if (tab === 'agents') return overviewPage;
-  if (tab !== 'archive') return `${overviewPage}/${tab}`;
+type Part = AgentsTabName | 'search';
+
+function pageOf(part: Part, { requests, projects, sessions }: ShownAgents): string {
+  if (part === 'agents') return overviewPage;
+  if (part !== 'archive' && part !== 'search') return `${overviewPage}/${part}`;
   if (requests.shown) return `${overviewPage}/approvals/${requests.shown}`;
   if (projects.shown) return `${overviewPage}/projects/${projects.shown}`;
-  return `${overviewPage}/${sessions.shown ?? tab}`;
+  return `${overviewPage}/${sessions.shown ?? part}`;
 }
 
 type WithDetailsProps = {
@@ -130,7 +132,9 @@ export function AgentsScreen() {
   const { hubUrl } = useHub();
   const begin = useSeenStore((state) => state.begin);
   const address = useLocalSearchParams();
-  const [typed, setTyped] = useState(() => textIn(address, 'q') ?? '');
+  const asked = textIn(address, 'q');
+  const [typed, setTyped] = useState(asked ?? '');
+  if (asked === '' && typed !== '') setTyped('');
   const search = useSettled(typed.trim());
   const shown = useShownAgents();
   const wasArchive = textIn(address, 'archive') === 'yes';
@@ -142,7 +146,7 @@ export function AgentsScreen() {
   );
   const wide = useHasSidebar();
   useKeepInAddress({ q: search || undefined, archive: undefined });
-  useTellPart(pageOf(tab, shown));
+  useTellPart(pageOf(tab === 'agents' && search ? 'search' : tab, shown));
 
   useEffect(() => begin(hubUrl), [begin, hubUrl]);
 
