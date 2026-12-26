@@ -13,6 +13,7 @@ func TestAFinishedCommandIsTold(t *testing.T) {
 	t.Parallel()
 	running := newHarness(t)
 	running.dependencies.Settings = &coretest.Settings{Values: core.SettingsValues{QuietWhileInUse: true}}
+	running.UseDevices(&coretest.Devices{Items: []core.Device{{ID: coretest.Caller.DeviceID, Name: "localhost", OwnName: "Desk"}}})
 	api := coretest.Serve(t, running.Service, coretest.Caller)
 	desk := coretest.Caller.DeviceID
 	key := "Idempotency-Key: command-1"
@@ -27,7 +28,7 @@ func TestAFinishedCommandIsTold(t *testing.T) {
 	} {
 		coretest.WantStatus(t, api.Post("/finished-commands", key, step.ended).Code, http.StatusAccepted)
 		sent, found := running.next()
-		if !found || sent.Title != step.title || !strings.HasSuffix(sent.Body, step.body) || strings.HasPrefix(sent.Body, ",") || sent.Quiet || sent.Key != "command:command-1" {
+		if !found || sent.Title != step.title || !strings.HasSuffix(sent.Body, step.body) || !strings.HasPrefix(sent.Body, "Desk, ") || sent.Quiet || sent.Key != "command:command-1" {
 			t.Errorf("%v gives %+v", step.ended, sent)
 		}
 	}

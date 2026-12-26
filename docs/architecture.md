@@ -65,6 +65,8 @@ Each larger part has a file of its own:
 | `node/throttle/trial`             | `tsyn try-limit`: tries a limit with a load and prints what it took           |
 | `node/heavy`                      | `tsyn heavy`: the queue that lets heavy commands run one at a time            |
 | `node/clipboard`                  | `tsyn copy` and `tsyn paste`: shares a text of this computer and reads the latest one |
+| `node/running`                    | runs a command for `tsyn heavy` and `tsyn tell` and gives back its exit code  |
+| `node/tell`                       | `tsyn tell`: reports to the hub that a command has ended                      |
 | `node/filesearch`                 | asks this computer's own list of files, or walks through the home folder      |
 | `node/filerequests`               | sends a file of this computer that somebody asks for, with `node/send`        |
 | `node/packages`                   | reads which programs the package managers of this computer installed         |

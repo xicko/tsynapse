@@ -39,6 +39,7 @@ there are no accounts, no passwords and no cloud of ours. one small server of yo
 - **coding agents**: run [claude code](https://code.claude.com) and [codex](https://openai.com/codex/) on your own computers, from anywhere. watch them live, answer when they ask, look through the changes, talk instead of typing, plan work for the night.
 - **android control**: see and touch the screen of a phone, unlock it, open apps and run `adb` commands over the tailnet. more is possible with root, nothing needs it.
 - **notes and broadcasts**: a line from one device to all others.
+- **tell me when it is done**: `tsyn tell pnpm build` runs a command and sends one message with how it went.
 - **schedules**: reminders, day counters, health checks, and prompts for agents.
 - **it looks after itself**: a backup every night with a copy on one of your computers, signed updates, and a list of what needs your attention.
 

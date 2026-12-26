@@ -31,7 +31,7 @@ type FinishedCommandInput struct {
 func (s *Service) tellFinished(ctx context.Context, input *FinishedCommandInput) (*core.Empty, error) {
 	caller, _ := identity.FromContext(ctx)
 	ended := input.Body
-	how, body := "is done", caller.DeviceName+", "+inShort(time.Duration(ended.TookSeconds)*time.Second)
+	how, body := "is done", core.CallerName(ctx, s.dependencies.Devices, caller)+", "+inShort(time.Duration(ended.TookSeconds)*time.Second)
 	if ended.ExitCode != 0 {
 		how, body = "failed", fmt.Sprintf("%s, exit code %d", body, ended.ExitCode)
 	}

@@ -31,7 +31,7 @@ type Streams struct {
 }
 
 func Run(ctx context.Context, arguments, environment []string, streams Streams) error {
-	command, err := prepare(ctx, arguments, environment)
+	command, err := find(ctx, arguments, environment)
 	if err != nil {
 		return err
 	}
@@ -39,13 +39,17 @@ func Run(ctx context.Context, arguments, environment []string, streams Streams) 
 	return resultOf(command.Run())
 }
 
-func prepare(ctx context.Context, arguments, environment []string) (*exec.Cmd, error) {
+func find(ctx context.Context, arguments, environment []string) (*exec.Cmd, error) {
 	program, err := exec.LookPath(arguments[0])
 	if err != nil {
 		return nil, fmt.Errorf("start the command: %w", err)
 	}
+	return prepare(ctx, program, arguments[1:], environment), nil
+}
+
+func prepare(ctx context.Context, program string, arguments, environment []string) *exec.Cmd {
 	command := exec.CommandContext(ctx, program)
-	command.Args = append(command.Args, arguments[1:]...)
+	command.Args = append(command.Args, arguments...)
 	command.Env = append(os.Environ(), environment...)
 	command.Cancel = func() error {
 		if err := command.Process.Signal(syscall.SIGTERM); err != nil {
@@ -54,7 +58,7 @@ func prepare(ctx context.Context, arguments, environment []string) (*exec.Cmd, e
 		return nil
 	}
 	command.WaitDelay = endPatience
-	return command, nil
+	return command
 }
 
 func resultOf(err error) error {

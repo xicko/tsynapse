@@ -6,7 +6,7 @@ import (
 )
 
 func Remembering(ctx context.Context, arguments []string, streams Streams, longest int) (string, error) {
-	command, err := prepare(ctx, arguments, nil)
+	command, err := find(ctx, arguments, nil)
 	if err != nil {
 		return "", err
 	}

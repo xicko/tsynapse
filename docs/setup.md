@@ -173,6 +173,15 @@ pg_dump notes | tsyn send - --name notes.sql --keep 7d
 
 A folder keeps its structure and is one entry in the app, and so are more than 3 files. Without `--to` every device can fetch the file from the hub. A device is named as in the app, or by its first letters. A file goes straight to a computer that is on, and otherwise waits on the hub. After an interruption the same command goes on where it stopped, and it ends with 0 only when everything arrived. On a computer with only the desktop app, name the hub with `--hub` or `TSYN_HUB_URL`.
 
+## Hear when a command has ended
+
+```bash
+tsyn tell pnpm build
+tsyn tell --quiet ./sync-photos.sh
+```
+
+The command runs as usual, and one message then says whether it went well, how long it took and what its last line was. `--quiet` leaves that line out. Phones stay silent while you work at a computer that shows the message, too. The exit code is the one of the command, so it also fits into a script. After Ctrl+C nothing is sent.
+
 ## Update
 
 On the computer with this repository:
