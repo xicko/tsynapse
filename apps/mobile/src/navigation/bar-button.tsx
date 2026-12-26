@@ -1,3 +1,4 @@
+import { faded, focusRing } from '@tsynapse/ui';
 import { Platform } from 'react-native';
 import { styled, YStack, type YStackProps } from 'tamagui';
 
@@ -14,13 +15,8 @@ const Frame = styled(YStack, {
   bg: 'transparent',
   rounded: '$4',
   cursor: 'pointer',
-  pressStyle: { opacity: 0.7 },
-  focusVisibleStyle: {
-    outlineColor: '$outlineColor',
-    outlineStyle: 'solid',
-    outlineWidth: 2,
-    outlineOffset: -2,
-  },
+  pressStyle: { opacity: faded.pressed },
+  focusVisibleStyle: focusRing,
 });
 
 const reachable = Platform.OS === 'web' ? {} : { accessible: true };

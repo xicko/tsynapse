@@ -9,7 +9,9 @@ import {
 import { useReducedMotion } from 'react-native-reanimated';
 import { Tabs, Text, View } from 'tamagui';
 
-import { focusRing, reachable } from './pressable';
+import { faded } from '../theme/faded';
+import { focusRing } from '../theme/focus-ring';
+
 import { Swap } from './swap';
 import { TabLine, type TabPlace } from './tab-line';
 
@@ -110,8 +112,8 @@ function TabFace<Name extends string>({ tab, chosen, onWidth }: TabFaceProps<Nam
         rounded="$4"
         bg="transparent"
         cursor="pointer"
-        hoverStyle={{ opacity: 0.8 }}
-        pressStyle={{ opacity: 0.6 }}
+        hoverStyle={{ opacity: faded.hovered }}
+        pressStyle={{ opacity: faded.pressed }}
         focusVisibleStyle={{ ...focusRing, outlineOffset: -6 }}
       >
         <Icon size={18} color={color} />

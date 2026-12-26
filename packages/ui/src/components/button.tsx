@@ -12,6 +12,7 @@ import { Platform } from 'react-native';
 import { Button as BaseButton, Spinner, View } from 'tamagui';
 
 import { hintName } from '../hint/watch-hints';
+import { faded } from '../theme/faded';
 
 import { FadeIn } from './fade-in';
 import { unavailable } from './pressable';
@@ -115,7 +116,7 @@ function PlainButton({
       {...hintOf({ ...rest, children })}
       {...rest}
       icon={iconOf(icon, busy, isUnderRing)}
-      opacity={disabled && !busy ? unavailable : (opacity ?? 1)}
+      opacity={disabled && !busy ? faded.off : (opacity ?? 1)}
       disabled={off}
       aria-disabled={off}
       aria-busy={busy}

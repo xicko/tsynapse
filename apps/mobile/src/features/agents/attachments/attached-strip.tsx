@@ -1,8 +1,17 @@
 import { X } from '@tamagui/lucide-icons';
-import { Button, FadeIn, motion, Problem, ProgressBar, Reveal, settle } from '@tsynapse/ui';
+import {
+  Button,
+  faded,
+  FadeIn,
+  motion,
+  Problem,
+  ProgressBar,
+  Reveal,
+  settleEasing,
+} from '@tsynapse/ui';
 import { useRef } from 'react';
 import { ScrollView, type ScrollViewInstance } from 'react-native';
-import Animated, { Easing, LinearTransition, useReducedMotion } from 'react-native-reanimated';
+import Animated, { LinearTransition } from 'react-native-reanimated';
 import { View, XStack, YStack } from 'tamagui';
 
 import { reachable } from '@/components/reachable';
@@ -14,7 +23,7 @@ import { addressOfCopy } from './on-device/copies';
 import type { Shown } from './use-attachments';
 
 const side = 80;
-const gliding = LinearTransition.duration(motion.standard).easing(Easing.bezier(...settle));
+const gliding = LinearTransition.duration(motion.standard).easing(settleEasing);
 
 type TileProps = { readonly item: Shown; readonly onRemove: () => void };
 
@@ -33,7 +42,7 @@ function RemoveButton({ name, onPress }: { readonly name: string; readonly onPre
       items="flex-end"
       cursor="pointer"
       group
-      pressStyle={{ opacity: 0.6 }}
+      pressStyle={{ opacity: faded.pressed }}
       onPress={onPress}
     >
       <View width={24} height={24} rounded={12} items="center" justify="center" bg="$raised">

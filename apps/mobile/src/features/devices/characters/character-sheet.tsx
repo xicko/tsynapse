@@ -1,5 +1,5 @@
 import type { Device } from '@tsynapse/api';
-import { BottomSheet, Problem, useShowsDialogs } from '@tsynapse/ui';
+import { BottomSheet, focusRing, Problem, useShowsDialogs } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 import { styled, Text, View, XStack, YStack } from 'tamagui';
@@ -45,12 +45,7 @@ const Tile = styled(YStack, {
   cursor: 'pointer',
   hoverStyle: { bg: '$surfaceHover' },
   pressStyle: { bg: '$surfacePress' },
-  focusVisibleStyle: {
-    outlineColor: '$outlineColor',
-    outlineStyle: 'solid',
-    outlineWidth: 2,
-    outlineOffset: -2,
-  },
+  focusVisibleStyle: focusRing,
   variants: {
     chosen: {
       true: {

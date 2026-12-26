@@ -1,4 +1,4 @@
-import { motion } from '@tsynapse/ui';
+import { focusRing, motion } from '@tsynapse/ui';
 import { HeaderTitle } from 'expo-router/react-navigation';
 import { useEffect, useState } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
@@ -33,13 +33,8 @@ function ShowWhatToDo() {
       rounded="$3"
       bg="transparent"
       cursor="pointer"
-      focusVisibleStyle={{
-        outlineColor: '$outlineColor',
-        outlineStyle: 'solid',
-        outlineWidth: 2,
-        outlineOffset: -2,
-      }}
-      onPress={() => void openSheet('connection-sheet')}
+      focusVisibleStyle={focusRing}
+      onPress={() => void SheetManager.show('connection-sheet')}
     />
   );
 }

@@ -1,4 +1,4 @@
-import { ProgressBar } from '@tsynapse/ui';
+import { faded, focusRingOutside, ProgressBar } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { reachable } from '@/components/reachable';
@@ -8,14 +8,9 @@ import { formatBytes, percentOf } from './file-facts';
 import { useFileSpace } from './files-queries';
 
 const pressed = {
-  hoverStyle: { opacity: 0.85 },
-  pressStyle: { opacity: 0.7 },
-  focusVisibleStyle: {
-    outlineWidth: 2,
-    outlineStyle: 'solid',
-    outlineColor: '$accentText',
-    outlineOffset: 2,
-  },
+  hoverStyle: { opacity: faded.hovered },
+  pressStyle: { opacity: faded.pressed },
+  focusVisibleStyle: focusRingOutside,
 } as const;
 
 const textHeight = 28;

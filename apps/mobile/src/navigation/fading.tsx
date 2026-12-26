@@ -1,9 +1,7 @@
-import { motion, settle } from '@tsynapse/ui';
+import { motion, settleCurve } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
-import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
-
-const curve = cubicBezier(...settle);
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 type FadingProps = {
   readonly shown: boolean;
@@ -23,7 +21,7 @@ export function Fading({ shown, testID, style, children }: FadingProps) {
           opacity: shown ? 1 : 0,
           transitionProperty: 'opacity',
           transitionDuration: duration,
-          transitionTimingFunction: curve,
+          transitionTimingFunction: settleCurve,
         },
       ]}
     >

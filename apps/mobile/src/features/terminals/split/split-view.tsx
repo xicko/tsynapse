@@ -1,7 +1,7 @@
-import { motion, settle } from '@tsynapse/ui';
+import { motion, settleCurve } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { View as Box, type DimensionValue } from 'react-native';
-import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { View } from 'tamagui';
 
 import { DividerLine } from '@/navigation/details/divider-line';
@@ -13,7 +13,6 @@ import type { Area, Line } from './layout';
 import { PaneTitle } from './pane-title';
 import type { Split } from './use-split';
 
-const curve = cubicBezier(...settle);
 const half = 50;
 const besideText = 8;
 const whole: Area = { left: 0, top: 0, width: 100, height: 100 };
@@ -50,7 +49,7 @@ function Place({ area, isHeld, onChoose, children }: PlaceProps) {
         display,
         transitionProperty: ['left', 'top', 'width', 'height'],
         transitionDuration: duration,
-        transitionTimingFunction: curve,
+        transitionTimingFunction: settleCurve,
       }}
     >
       {children}

@@ -1,6 +1,6 @@
-import { motion, settle } from '@tsynapse/ui';
+import { motion, settleCurve } from '@tsynapse/ui';
 import { ScrollView } from 'react-native';
-import Animated, { css, cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import Animated, { css, useReducedMotion } from 'react-native-reanimated';
 import { Text, View, XStack } from 'tamagui';
 
 import { columnStyle } from '@/components/page-column';
@@ -19,7 +19,6 @@ const inset = 4;
 const mostRowsAbove = 7;
 const mostRowsBelow = 5;
 const gap = 8;
-const curve = cubicBezier(...settle);
 const appearing = css.keyframes({ from: { opacity: 0 }, to: { opacity: 1 } });
 const untilItIsWorthANote = 250;
 
@@ -71,11 +70,11 @@ function SuggestionList({ suggestions, mostRows }: SuggestionListProps) {
     animationName: appearing,
     animationDuration: motion.quick,
     animationDelay: items.length > 0 ? 0 : untilItIsWorthANote,
-    animationTimingFunction: curve,
+    animationTimingFunction: settleCurve,
     animationFillMode: 'backwards',
     transitionProperty: 'height',
     transitionDuration: motion.standard,
-    transitionTimingFunction: curve,
+    transitionTimingFunction: settleCurve,
   } as const;
   const asList: object = { id: listId, role: 'listbox', 'aria-label': label };
   return (

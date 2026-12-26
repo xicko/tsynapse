@@ -1,6 +1,6 @@
-import { motion, settle } from '@tsynapse/ui';
+import { motion, settleCurve } from '@tsynapse/ui';
 import { createContext, use, useState, type ReactNode } from 'react';
-import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { View, XStack } from 'tamagui';
 
 import { PaneDivider } from '../details/pane-divider';
@@ -8,8 +8,6 @@ import { PaneWidth, useContentSize } from '../layout-store';
 import { useMoving } from '../use-moving';
 
 import { usePanelWidth } from './use-panel-width';
-
-const curve = cubicBezier(...settle);
 
 type PanelPlace = 'beside' | 'over';
 
@@ -51,7 +49,7 @@ export function SidePanel({ label, panel, children }: SidePanelProps) {
           overflow: 'hidden',
           transitionProperty: covers ? 'opacity' : 'width',
           transitionDuration: moves ? duration : 0,
-          transitionTimingFunction: curve,
+          transitionTimingFunction: settleCurve,
         }}
       >
         {open || moves ? (

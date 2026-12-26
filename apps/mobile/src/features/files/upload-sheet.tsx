@@ -164,12 +164,7 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
           </Reveal>
           <SheetButtons>
             <Button onPress={() => void SheetManager.hide(sheetId)}>Cancel</Button>
-            <SheetButton
-              look="primary"
-              disabled={!ready}
-              opacity={ready ? 1 : 0.5}
-              onPress={upload}
-            >
+            <SheetButton look="primary" disabled={!ready} onPress={upload}>
               <SteadyCaption
                 icon={Upload}
                 shown={target ? 'Send' : 'Upload'}

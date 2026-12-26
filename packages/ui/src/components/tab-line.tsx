@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useTheme } from 'tamagui';
 
-import { motion, settle } from '../theme/motion';
+import { settleCurve } from '../theme/curves';
+import { motion } from '../theme/motion';
 
 const thickness = 2;
-const curve = cubicBezier(...settle);
 
 export type TabPlace = { readonly left: number; readonly width: number };
 
@@ -31,7 +31,7 @@ export function TabLine({ at, place: { left, width } }: TabLineProps) {
         transform: [{ translateX: left }, { scaleX: width }],
         transitionProperty: 'transform',
         transitionDuration: last.hasMoved && !isCalm ? motion.standard : 0,
-        transitionTimingFunction: curve,
+        transitionTimingFunction: settleCurve,
       }}
     />
   );

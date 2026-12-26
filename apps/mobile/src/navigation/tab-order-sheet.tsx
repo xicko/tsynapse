@@ -1,7 +1,7 @@
 import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
-import { BottomSheet, ChoiceGroup, Group, IconButton, motion, settle } from '@tsynapse/ui';
+import { BottomSheet, ChoiceGroup, Group, IconButton, motion, settleEasing } from '@tsynapse/ui';
 import type { SheetDefinition } from 'react-native-actions-sheet';
-import Animated, { Easing, LinearTransition } from 'react-native-reanimated';
+import Animated, { LinearTransition } from 'react-native-reanimated';
 import { Text, XStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
@@ -19,7 +19,7 @@ const orders = [
   { value: 'use', label: 'By use' },
   { value: 'own', label: 'My own order' },
 ] as const;
-const gliding = LinearTransition.duration(motion.standard).easing(Easing.bezier(...settle));
+const gliding = LinearTransition.duration(motion.standard).easing(settleEasing);
 
 type PlaceRowProps = {
   readonly tab: Tab;

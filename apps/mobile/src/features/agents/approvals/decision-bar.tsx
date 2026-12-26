@@ -86,7 +86,6 @@ export function DecisionBar({
           icon={Check}
           disabled={isPending || blocked !== undefined}
           busy={sending === 'allow'}
-          opacity={blocked === undefined ? 1 : 0.4}
           onPress={allow}
         >
           Allow
@@ -103,7 +102,6 @@ export function DecisionBar({
             key={mayAllow ? 'allow for session' : 'allow for session later'}
             look="outline"
             disabled={isPending || !mayAllow}
-            opacity={mayAllow ? 1 : 0.4}
             onPress={allowForSession}
           >
             Allow for this session

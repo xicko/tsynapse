@@ -1,11 +1,12 @@
 import {
   ChoiceGroup,
+  faded,
   FieldNote,
+  Group,
   MultiChoiceGroup,
   SearchField,
   Slider,
   SwitchRow,
-  Group,
   TextField,
   ToggleTrack,
 } from '@tsynapse/ui';
@@ -22,7 +23,13 @@ function TextFields({ data }: ShownProps) {
       <TextField label={label} hint={data.line} value={text} onChangeText={setText} />
       <TextField label="Empty" placeholder={data.line} value="" onChangeText={setText} />
       <TextField label="Wrong" error={data.problem} value={text} onChangeText={setText} />
-      <TextField label="Disabled" disabled opacity={0.45} value={text} onChangeText={setText} />
+      <TextField
+        label="Disabled"
+        disabled
+        opacity={faded.off}
+        value={text}
+        onChangeText={setText}
+      />
     </YStack>
   );
 }

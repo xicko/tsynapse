@@ -1,7 +1,7 @@
-import { EmptyState, motion, settle, Swap } from '@tsynapse/ui';
+import { EmptyState, motion, settleCurve, Swap } from '@tsynapse/ui';
 import { useDeferredValue, type ReactNode } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
-import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { View, XStack } from 'tamagui';
 
 import { PaneWidth, useContentSize, useHasDetails } from '../layout-store';
@@ -10,7 +10,6 @@ import { useListKeys } from './list-keys';
 import { PaneDivider } from './pane-divider';
 import { useListWidth } from './use-list-width';
 
-const curve = cubicBezier(...settle);
 const slides = Platform.OS === 'web';
 
 type ListPaneProps = {
@@ -32,7 +31,7 @@ function ListPane({ beside, width, children }: ListPaneProps) {
         flexShrink: beside ? 0 : 1,
         transitionProperty: 'maxWidth',
         transitionDuration: moves ? duration : 0,
-        transitionTimingFunction: curve,
+        transitionTimingFunction: settleCurve,
       }}
     >
       {children}

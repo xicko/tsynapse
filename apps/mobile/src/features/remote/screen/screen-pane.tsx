@@ -1,6 +1,6 @@
 import type { Device } from '@tsynapse/api';
 import { Eye } from '@tamagui/lucide-icons';
-import { Button, EmptyState, FadeIn, tamaguiConfig } from '@tsynapse/ui';
+import { Button, EmptyState, faded, FadeIn, tamaguiConfig } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 import { View, YStack } from 'tamagui';
@@ -55,7 +55,7 @@ function LiveScreen({ device }: { readonly device: Device }) {
         <View
           flex={1}
           m="$3"
-          opacity={isLive || !isShown ? 1 : 0.45}
+          opacity={isLive || !isShown ? 1 : faded.off}
           pointerEvents={isLive ? 'auto' : 'none'}
         >
           <PlayerView

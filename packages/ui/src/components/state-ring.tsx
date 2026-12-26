@@ -1,6 +1,6 @@
 import { useRef, useState, type ComponentRef } from 'react';
 import { View, type ViewStyle } from 'react-native';
-import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useTheme } from 'tamagui';
 
@@ -19,12 +19,12 @@ import {
 } from '../motion/ring-marks';
 import { Turning } from '../motion/turning';
 import { cooling, useDrawnState } from '../motion/use-drawn-state';
-import { motion, settle } from '../theme/motion';
+import { settleCurve } from '../theme/curves';
+import { motion } from '../theme/motion';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
-const curve = cubicBezier(...settle);
 const markWaits = 120;
 const middle = canvas / 2;
 const viewBox = `0 0 ${canvas} ${canvas}`;
@@ -92,7 +92,7 @@ function LivingRing({ size, color, state, turns, rests, isCool, isCalm }: Living
               strokeDasharray: [around * share, around],
               transitionProperty: ['strokeDasharray', 'stroke'],
               transitionDuration: [moves(motion.relaxed), moves(recolors)],
-              transitionTimingFunction: curve,
+              transitionTimingFunction: settleCurve,
             }}
           />
         </Svg>
@@ -115,7 +115,7 @@ function LivingRing({ size, color, state, turns, rests, isCool, isCalm }: Living
                 moves(recolors),
               ],
               transitionDelay: mark && !isCalm ? [markWaits, markWaits, 0] : 0,
-              transitionTimingFunction: curve,
+              transitionTimingFunction: settleCurve,
             }}
           />
         </Svg>

@@ -1,5 +1,5 @@
 import type { X } from '@tamagui/lucide-icons';
-import { motion } from '@tsynapse/ui';
+import { focusRing, motion } from '@tsynapse/ui';
 import type { ReactElement } from 'react';
 import { Platform } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
@@ -22,12 +22,7 @@ const Frame = styled(XStack, {
   cursor: 'pointer',
   hoverStyle: { bg: '$surfaceHover' },
   pressStyle: { bg: '$surfacePress' },
-  focusVisibleStyle: {
-    outlineColor: '$outlineColor',
-    outlineStyle: 'solid',
-    outlineWidth: 2,
-    outlineOffset: -2,
-  },
+  focusVisibleStyle: focusRing,
   variants: {
     current: { true: { bg: '$control', hoverStyle: { bg: '$control' } } },
   } as const,

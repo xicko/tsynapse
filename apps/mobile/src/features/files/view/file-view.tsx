@@ -1,6 +1,6 @@
 import type { File as HubFile } from '@tsynapse/api';
 import { BookOpen, ExternalLink, Maximize2, PanelsTopLeft, Play } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
+import { Button, faded, focusRingOutside } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
 import { View } from 'tamagui';
@@ -55,8 +55,8 @@ function PictureView({ file, address, height, onFailed }: ShownProps) {
         rounded="$5"
         overflow="hidden"
         cursor="pointer"
-        pressStyle={{ opacity: 0.85 }}
-        focusVisibleStyle={{ outlineWidth: 2, outlineStyle: 'solid', outlineColor: '$accentText' }}
+        pressStyle={{ opacity: faded.pressed }}
+        focusVisibleStyle={focusRingOutside}
         onPress={() => setOpen(true)}
       >
         <Picture address={address} label="" fit="contain" onFailed={onFailed} />

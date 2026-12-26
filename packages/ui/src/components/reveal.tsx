@@ -9,12 +9,11 @@ import {
   type ReactNode,
 } from 'react';
 import { Platform, View, type LayoutChangeEvent } from 'react-native';
-import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { getTokenValue } from 'tamagui';
 
-import { motion, settle } from '../theme/motion';
-
-const curve = cubicBezier(...settle);
+import { settleCurve } from '../theme/curves';
+import { motion } from '../theme/motion';
 
 type RevealProps = {
   readonly open: boolean;
@@ -186,7 +185,7 @@ function Fold({
         opacity: out ? 1 : 0,
         transitionProperty: ['height', 'opacity', 'marginTop'],
         transitionDuration: duration,
-        transitionTimingFunction: curve,
+        transitionTimingFunction: settleCurve,
       }}
     >
       <View onLayout={measure}>

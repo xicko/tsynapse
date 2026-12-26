@@ -1,3 +1,4 @@
+import { focusRingOutside } from '@tsynapse/ui';
 import { memo, useMemo, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { Text } from 'tamagui';
@@ -70,7 +71,7 @@ function LinkText({ open, children }: LinkProps) {
       role="link"
       color="$infoText"
       cursor="pointer"
-      focusVisibleStyle={{ outlineColor: '$outlineColor', outlineStyle: 'solid', outlineWidth: 2 }}
+      focusVisibleStyle={focusRingOutside}
       onPress={open}
       {...(Platform.OS === 'web' ? keys : {})}
     >

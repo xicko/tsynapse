@@ -1,4 +1,5 @@
-import { contrast, toRgb } from '../testing/contrast';
+import { contrast, mix, toRgb } from '../testing/contrast';
+import { faded } from './faded';
 import { neutrals, tones, type Tone } from './palette';
 import { themes } from './themes';
 
@@ -58,6 +59,13 @@ describe.each(names)('the %s theme', (name) => {
     for (const ground of [page, surface, raised]) {
       expect(between(theme.borderButton, ground)).toBeGreaterThanOrEqual(1.4);
       expect(between(theme.borderButton, ground)).toBeLessThan(visible);
+    }
+  });
+
+  test('keeps the text of what is over readable', () => {
+    for (const ground of [page, surface, raised]) {
+      const text = mix(toRgb(theme.color), toRgb(ground), faded.past);
+      expect(contrast(text, toRgb(ground))).toBeGreaterThanOrEqual(readable);
     }
   });
 

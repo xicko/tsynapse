@@ -1,3 +1,4 @@
+import { focusRingOutside } from '@tsynapse/ui';
 import { ArrowUpDown, ChevronRight, Inbox, Pause, TriangleAlert } from '@tamagui/lucide-icons';
 import { Text, XStack } from 'tamagui';
 
@@ -32,12 +33,7 @@ export function NewsLine({ news: { kind, text }, onPress }: NewsLineProps) {
       cursor="pointer"
       hoverStyle={{ bg: '$surfaceHover' }}
       pressStyle={{ bg: '$surfacePress' }}
-      focusVisibleStyle={{
-        outlineColor: '$outlineColor',
-        outlineStyle: 'solid',
-        outlineWidth: 2,
-        outlineOffset: 2,
-      }}
+      focusVisibleStyle={focusRingOutside}
       onPress={onPress}
     >
       <Icon size={18} color={color} />

@@ -1,6 +1,6 @@
 import type { Device } from '@tsynapse/api';
 import { Laptop, Monitor, Server, Smartphone, Tablet } from '@tamagui/lucide-icons';
-import { PlatformIcon } from '@tsynapse/ui';
+import { faded, PlatformIcon } from '@tsynapse/ui';
 import { Text, View } from 'tamagui';
 
 import { Character } from './characters/character';
@@ -72,7 +72,7 @@ export function KindPicture({ device }: DeviceProps) {
       justify="center"
       rounded="$4"
       bg="$control"
-      opacity={device.online ? 1 : 0.7}
+      opacity={device.online ? 1 : faded.past}
     >
       <Picture size={22} strokeWidth={1.7} color="$color" />
     </View>

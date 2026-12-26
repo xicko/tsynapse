@@ -1,4 +1,4 @@
-import { motion, settle } from '@tsynapse/ui';
+import { motion, settleEasing } from '@tsynapse/ui';
 import { StyleSheet, useWindowDimensions } from 'react-native';
 import {
   GestureDetector,
@@ -9,12 +9,7 @@ import {
   useSimultaneousGestures,
   useTapGesture,
 } from 'react-native-gesture-handler';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { Picture } from './picture';
@@ -25,7 +20,7 @@ const closer = 2.5;
 const farEnough = 120;
 const fastEnough = 900;
 const whole: Place = { scale: 1, x: 0, y: 0 };
-const calmly = { duration: motion.standard, easing: Easing.bezier(...settle) };
+const calmly = { duration: motion.standard, easing: settleEasing };
 
 export function ZoomPicture({ onLeave, ...picture }: ZoomPictureProps) {
   const frame = useWindowDimensions();

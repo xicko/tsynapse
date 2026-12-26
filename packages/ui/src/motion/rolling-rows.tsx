@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { css, cubicBezier } from 'react-native-reanimated';
+import Animated, { css } from 'react-native-reanimated';
 import { getFontSize, Text, type GetProps } from 'tamagui';
 
-import { motion, settle } from '../theme/motion';
+import { settleCurve } from '../theme/curves';
+import { motion } from '../theme/motion';
 
 import { wordsOf, type Roll, type Token } from './rolling-parts';
 
@@ -20,7 +21,6 @@ type Places = Map<string, Place>;
 type RowRef = RefObject<ComponentRef<typeof View> | null>;
 type Shift = { readonly x: number; readonly y: number } | 'other line';
 
-const curve = cubicBezier(...settle);
 const comesAfter = 50;
 const seenShift = 0.5;
 const widthOfSpace = 0.2688;
@@ -32,7 +32,7 @@ const shifted = (translateY: string) => ({ opacity: 0, transform: [{ translateY 
 const inPlace = { opacity: 1, transform: [{ translateY: '0%' }] };
 
 function rollOf(from: string, to: string) {
-  const timing = { animationTimingFunction: curve } as const;
+  const timing = { animationTimingFunction: settleCurve } as const;
   return {
     comes: {
       ...timing,
@@ -70,7 +70,7 @@ function glideFrom({ x, y }: Exclude<Shift, string>) {
       to: { transform: [{ translateX: 0 }, { translateY: 0 }] },
     },
     animationDuration: motion.relaxed,
-    animationTimingFunction: curve,
+    animationTimingFunction: settleCurve,
     animationFillMode: 'backwards',
   } as const;
 }

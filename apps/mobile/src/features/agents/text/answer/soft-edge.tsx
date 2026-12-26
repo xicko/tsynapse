@@ -1,14 +1,13 @@
-import { motion, settle } from '@tsynapse/ui';
+import { motion, settleCurve } from '@tsynapse/ui';
 import { useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
-import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useTheme } from 'tamagui';
 
 const widest = 96;
 const widthOfLetter = 0.32;
 const belowBaseline = 0.27;
 const restsAfter = 60;
-const curve = cubicBezier(...settle);
 const inTheLine =
   Platform.OS === 'web' ? ({ userSelect: 'none', display: 'inline-flex' } as object) : {};
 
@@ -66,7 +65,7 @@ export function SoftEdge({ at, grows, lineHeight }: SoftEdgeProps) {
           opacity: phase === 'fresh' ? 1 : 0,
           transitionProperty: 'opacity',
           transitionDuration: phase === 'fresh' ? 0 : motion.standard,
-          transitionTimingFunction: curve,
+          transitionTimingFunction: settleCurve,
         }}
       />
     </View>

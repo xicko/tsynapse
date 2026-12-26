@@ -1,12 +1,12 @@
 import { View as Group } from 'react-native';
-import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { View } from 'tamagui';
 
-import { motion, settle } from '../theme/motion';
+import { settleCurve } from '../theme/curves';
+import { motion } from '../theme/motion';
 
 import { fullnessOf } from './fullness';
 
-const curve = cubicBezier(...settle);
 const usualHeight = 6;
 const thinHeight = 3;
 const all = 100;
@@ -44,7 +44,7 @@ export function ProgressBar({ percent, label, tone = 'accent', thin = false }: P
             width: `${shown}%`,
             transitionProperty: 'width',
             transitionDuration: duration,
-            transitionTimingFunction: curve,
+            transitionTimingFunction: settleCurve,
           }}
         >
           <View

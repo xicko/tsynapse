@@ -1,12 +1,11 @@
-import { motion, settle, Swap } from '@tsynapse/ui';
+import { motion, settleCurve, Swap } from '@tsynapse/ui';
 import { useState, type ReactNode } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
-import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { Text, View } from 'tamagui';
 
 import { hasWords, paragraphsWith, useLiveStore, type LiveWords as Words } from './live-store';
 
-const curve = cubicBezier(...settle);
 const threeLines = 'A\nA\nA';
 const look = { fontSize: '$2', lineHeight: '$2' } as const;
 
@@ -33,7 +32,7 @@ function Rolling({ room, children }: RollingProps) {
         transform: [{ translateY: Math.min(room - (measured?.height ?? 0), 0) }],
         transitionProperty: 'transform',
         transitionDuration: isCalm || (measured?.isFirst ?? true) ? 0 : motion.standard,
-        transitionTimingFunction: curve,
+        transitionTimingFunction: settleCurve,
       }}
     >
       {children}

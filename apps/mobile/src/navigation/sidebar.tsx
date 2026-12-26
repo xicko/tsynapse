@@ -1,8 +1,9 @@
 import { PanelLeftClose, PanelLeftOpen, Search } from '@tamagui/lucide-icons';
-import { motion, settle, StatusDot } from '@tsynapse/ui';
+import { motion, settleCurve, StatusDot } from '@tsynapse/ui';
 import { usePathname } from 'expo-router';
 import { Platform, ScrollView } from 'react-native';
-import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import { SheetManager } from 'react-native-actions-sheet';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Separator, View, YStack } from 'tamagui';
 
@@ -21,7 +22,6 @@ import { useLive } from './use-live';
 import { useMoving } from './use-moving';
 import { useNotices } from './use-notices';
 
-const curve = cubicBezier(...settle);
 const slides = Platform.OS === 'web';
 
 function ConnectionRow({ open }: { readonly open: boolean }) {
@@ -131,7 +131,7 @@ export function Sidebar({ shown }: { readonly shown: boolean }) {
         overflow: 'hidden',
         transitionProperty: 'width',
         transitionDuration: duration,
-        transitionTimingFunction: curve,
+        transitionTimingFunction: settleCurve,
       }}
     >
       {isDrawn ? <Pages /> : null}

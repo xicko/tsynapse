@@ -1,4 +1,4 @@
-import { Button, menuTrigger, Reveal, type MenuItem } from '@tsynapse/ui';
+import { Button, faded, type MenuItem, menuTrigger, Reveal } from '@tsynapse/ui';
 import { useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { Text, View, XStack, YStack } from 'tamagui';
@@ -33,7 +33,7 @@ function pressable(label: string, body: string): object {
     'aria-label': label,
     accessibilityHint: 'Copies the note',
     onPress: () => copyNote(body),
-    pressStyle: { opacity: 0.7 },
+    pressStyle: { opacity: faded.pressed },
   };
 }
 

@@ -1,8 +1,17 @@
-import { Button, motion, ProgressBar, Reveal, RollingText, settle, StateRing } from '@tsynapse/ui';
+import {
+  Button,
+  faded,
+  motion,
+  ProgressBar,
+  Reveal,
+  RollingText,
+  settleCurve,
+  StateRing,
+} from '@tsynapse/ui';
 import type { AgentTask, AgentTasks } from '@tsynapse/api';
 import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
 import { useState } from 'react';
-import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { Text, View, XStack } from 'tamagui';
 
 import { GivingWay } from '@/components/giving-way';
@@ -14,8 +23,6 @@ import { revealHidden } from '../text/plain-text';
 import { howFar } from './task-words';
 
 const tallest = 240;
-const doneOpacity = 0.72;
-const curve = cubicBezier(...settle);
 
 const looks = {
   done: { sign: 'done', word: 'Done' },
@@ -38,10 +45,10 @@ function TaskRow({ task: { text, state }, rests }: TaskRowProps) {
         style={{
           flex: 1,
           minWidth: 0,
-          opacity: state === 'done' ? doneOpacity : 1,
+          opacity: state === 'done' ? faded.past : 1,
           transitionProperty: 'opacity',
           transitionDuration: isCalm ? 0 : motion.relaxed,
-          transitionTimingFunction: curve,
+          transitionTimingFunction: settleCurve,
         }}
       >
         <Text fontSize="$3">{shown}</Text>

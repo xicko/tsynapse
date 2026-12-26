@@ -3,6 +3,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import { StyleSheet } from 'react-native';
 import { styled, Text, View, XStack, YStack } from 'tamagui';
 
+import { focusRing } from '../theme/focus-ring';
+
 import { closeMenu, useOpenedMenu, type MenuItem, type OpenedMenu } from './open-menu';
 
 const edge = 8;
@@ -23,13 +25,7 @@ const Entry = styled(XStack, {
   cursor: 'pointer',
   hoverStyle: { bg: '$surfaceHover' },
   pressStyle: { bg: '$surfacePress' },
-  focusVisibleStyle: {
-    bg: '$surfaceHover',
-    outlineColor: '$outlineColor',
-    outlineStyle: 'solid',
-    outlineWidth: 2,
-    outlineOffset: -2,
-  },
+  focusVisibleStyle: { bg: '$surfaceHover', ...focusRing },
   variants: {
     off: { true: { cursor: 'default', hoverStyle: { bg: 'transparent' } } },
   } as const,

@@ -1,6 +1,6 @@
 import { Bot, X } from '@tamagui/lucide-icons';
 import type { AgentApproval } from '@tsynapse/api';
-import { Reveal } from '@tsynapse/ui';
+import { focusRing, Reveal } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
 import { Text, View, XStack } from 'tamagui';
@@ -25,12 +25,7 @@ const pressable = {
   items: 'center',
   cursor: 'pointer',
   pressStyle: { bg: '$accentBorder' },
-  focusVisibleStyle: {
-    outlineColor: '$outlineColor',
-    outlineStyle: 'solid',
-    outlineWidth: 2,
-    outlineOffset: -2,
-  },
+  focusVisibleStyle: focusRing,
 } as const;
 
 function textOf(request: AgentApproval): string {

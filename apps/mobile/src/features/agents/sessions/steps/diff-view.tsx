@@ -1,5 +1,5 @@
 import type { AgentChange } from '@tsynapse/api';
-import { Button } from '@tsynapse/ui';
+import { Button, faded } from '@tsynapse/ui';
 import { memo, useMemo } from 'react';
 import { ScrollView } from 'react-native';
 import { Text, XStack, YStack } from 'tamagui';
@@ -69,7 +69,7 @@ const Line = memo(
         borderLeftWidth={3}
         borderColor={mark ? '$warningText' : 'transparent'}
         cursor="pointer"
-        pressStyle={{ opacity: 0.6 }}
+        pressStyle={{ opacity: faded.pressed }}
         onPress={() => onPick(line)}
       >
         <Text minW={40} px="$2" text="right" fontSize="$1" lineHeight="$1" color={color}>

@@ -2,23 +2,19 @@ import { Trash2 } from '@tamagui/lucide-icons';
 import { createContext, use, type ReactNode } from 'react';
 import { Platform, StyleSheet, type LayoutChangeEvent } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 import { Text, XStack } from 'tamagui';
 
-import { motion, settle } from '../theme/motion';
+import { settleEasing } from '../theme/curves';
+import { motion } from '../theme/motion';
 
 const farEnough = 96;
 const fastEnough = 900;
 const leastOfAFlick = 40;
 const sidewaysAfter = 16;
 const upOrDownAfter = 8;
-const calmly = { duration: motion.standard, easing: Easing.bezier(...settle) };
+const calmly = { duration: motion.standard, easing: settleEasing };
 
 export const RowClosed = createContext<() => void>(() => undefined);
 

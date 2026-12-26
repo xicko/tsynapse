@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp } from '@tamagui/lucide-icons';
-import { Button, EmptyState, FadeIn } from '@tsynapse/ui';
+import { Button, EmptyState, faded, FadeIn } from '@tsynapse/ui';
 import { useEffect, useRef, type ReactElement } from 'react';
 import { View } from 'tamagui';
 
@@ -90,7 +90,12 @@ export function FeedList<Item extends FeedItem, FeedRow>({
   );
 
   return (
-    <View animation="standard" animateOnly={['opacity']} flex={1} opacity={feed.changing ? 0.5 : 1}>
+    <View
+      animation="standard"
+      animateOnly={['opacity']}
+      flex={1}
+      opacity={feed.changing ? faded.waiting : 1}
+    >
       <QueryView
         query={{ data: rows, error, dataUpdatedAt, refetch }}
         loading={loading}
