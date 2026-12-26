@@ -66,12 +66,19 @@ func (s *Service) countTokensOn(ctx context.Context, nodeID string) error {
 		if err != nil {
 			return err
 		}
-		counted := make([]uuid.UUID, 0, len(rows))
+		counted, changed := make([]uuid.UUID, 0, len(rows)), []uuid.UUID{}
 		for _, row := range rows {
-			if err := s.keepTokens(ctx, row, used[row.ID.String()]); err != nil {
+			isNews, err := s.keepTokens(ctx, row, used[row.ID.String()])
+			if err != nil {
 				return err
 			}
+			if isNews {
+				changed = append(changed, row.ID)
+			}
 			counted = append(counted, row.ID)
+		}
+		if err := s.announceTokens(ctx, changed); err != nil {
+			return err
 		}
 		if err := s.queries.NoteAgentTokensCounted(ctx, store.NoteAgentTokensCountedParams{CountedAt: countedAt, SessionIds: counted}); err != nil {
 			return fmt.Errorf("note which sessions were counted: %w", err)
@@ -103,7 +110,7 @@ func (s *Service) askTokens(ctx context.Context, nodeID string, rows []store.Lis
 	return used, nil
 }
 
-func (s *Service) keepTokens(ctx context.Context, row store.ListAgentSessionsToCountRow, spans []nodelink.AgentTokensInSpan) error {
+func (s *Service) keepTokens(ctx context.Context, row store.ListAgentSessionsToCountRow, spans []nodelink.AgentTokensInSpan) (isNews bool, err error) {
 	kept := store.KeepAgentTokensParams{SessionID: row.ID, Conversation: row.ResumeToken}
 	seen := map[time.Time]bool{}
 	for _, span := range spans[:min(len(spans), mostSpans)] {
@@ -119,14 +126,27 @@ func (s *Service) keepTokens(ctx context.Context, row store.ListAgentSessionsToC
 		kept.Outputs = append(kept.Outputs, span.Output)
 	}
 	if len(kept.Ats) == 0 {
-		return nil
+		return false, nil
 	}
 	changed, err := s.queries.KeepAgentTokens(ctx, kept)
 	if err != nil {
-		return fmt.Errorf("keep the tokens of a session: %w", err)
+		return false, fmt.Errorf("keep the tokens of a session: %w", err)
 	}
-	if changed > 0 && s.now().Sub(row.UpdatedAt) < worthTelling {
-		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: row.ID.String()})
+	return changed > 0 && s.now().Sub(row.UpdatedAt) < worthTelling, nil
+}
+
+func (s *Service) announceTokens(ctx context.Context, sessionIDs []uuid.UUID) error {
+	if len(sessionIDs) == 0 {
+		return nil
+	}
+	sums, err := s.sumTokens(ctx, sessionIDs)
+	if err != nil {
+		return err
+	}
+	for _, sessionID := range sessionIDs {
+		used := events.AgentSessionTokens(sums[sessionID])
+		numbers := events.AgentSessionNumbers{Tokens: &used}
+		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID.String(), Numbers: &numbers})
 	}
 	return nil
 }
@@ -140,6 +160,10 @@ func (s *Service) tokensOf(ctx context.Context, rows []store.AgentSession) (map[
 	for _, row := range rows {
 		ids = append(ids, row.ID)
 	}
+	return s.sumTokens(ctx, ids)
+}
+
+func (s *Service) sumTokens(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]AgentTokens, error) {
 	sums, err := s.queries.SumTokensOfAgentSessions(ctx, ids)
 	if err != nil {
 		return nil, fmt.Errorf("sum the tokens of sessions: %w", err)

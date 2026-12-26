@@ -30,6 +30,7 @@ type change struct {
 	mayGoOn   bool
 	limited   bool
 	touched   bool
+	onlyRoom  bool
 	arrived   bool
 	scheduled bool
 	byManager bool
@@ -90,12 +91,14 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 	if reflect.DeepEqual(c.session, before) {
 		return nil
 	}
-	c.touched = c.session.State != before.State || c.session.Failure != before.Failure || c.session.Unanswered != before.Unanswered ||
+	fillsRoom := c.session.RoomUsed != before.RoomUsed || c.session.RoomSize != before.RoomSize
+	isNews := c.session.State != before.State || c.session.Failure != before.Failure || c.session.Unanswered != before.Unanswered ||
 		before.QuietSince != nil || c.session.Continues != before.Continues || !sameMoment(c.session.ContinueAt, before.ContinueAt) || c.session.Background != before.Background ||
-		settingsOf(c.session) != settingsOf(before) || c.session.RoomUsed != before.RoomUsed || c.session.RoomSize != before.RoomSize ||
+		settingsOf(c.session) != settingsOf(before) ||
 		c.session.WorktreeDirectory != before.WorktreeDirectory || c.session.RunningModel != before.RunningModel || c.session.RunningEffort != before.RunningEffort ||
 		!bytes.Equal(c.session.Tasks, before.Tasks) || c.session.QueueHeld != before.QueueHeld ||
 		c.session.Helpers != before.Helpers
+	c.touched, c.onlyRoom = isNews || fillsRoom, fillsRoom && !isNews
 	if err := c.endScheduled(ctx, before); err != nil {
 		return err
 	}
@@ -226,6 +229,14 @@ func (c *change) settle(ctx context.Context, approvalID uuid.UUID, given answer)
 	return approval, nil
 }
 
+func (c *change) numbers() *events.AgentSessionNumbers {
+	if !c.onlyRoom || c.arrived {
+		return nil
+	}
+	room := events.AgentSessionRoom{Used: c.session.RoomUsed, Size: c.session.RoomSize}
+	return &events.AgentSessionNumbers{LastSequence: c.session.LastSequence, UpdatedAt: &c.session.UpdatedAt, Room: &room}
+}
+
 func (s *Service) announce(ctx context.Context, made *change) {
 	sessionID := made.session.ID.String()
 	s.live.stored(made.session, made.places)
@@ -243,7 +254,7 @@ func (s *Service) announce(ctx context.Context, made *change) {
 	}
 	s.announceCrew(made)
 	if made.touched || made.arrived {
-		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID})
+		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID, Numbers: made.numbers()})
 	}
 	if len(made.entries) > 0 {
 		s.events.Publish(events.AgentEventCreated, events.AgentEventData{SessionID: sessionID, Sequence: made.session.LastSequence})

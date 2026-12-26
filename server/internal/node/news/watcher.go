@@ -177,9 +177,15 @@ func (w *Watcher) listen(ctx context.Context, connection *websocket.Conn) error 
 		if err != nil {
 			return fmt.Errorf("read the events of the hub: %w", err)
 		}
-		var event struct{ Type events.Type }
+		var event struct {
+			Type events.Type
+			Data struct{ Numbers *struct{} }
+		}
 		if err := json.Unmarshal(content, &event); err != nil {
 			return fmt.Errorf("decode an event of the hub: %w", err)
+		}
+		if event.Data.Numbers != nil {
+			continue
 		}
 		w.desk.receive(event.Type)
 		if w.copying != nil {

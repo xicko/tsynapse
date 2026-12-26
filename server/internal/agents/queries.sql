@@ -2,7 +2,7 @@
 SELECT * FROM agent_sessions
 WHERE id < sqlc.arg('before')
     AND archived = sqlc.arg('archived')::boolean
-    AND (sqlc.arg('state')::text = '' OR state = sqlc.arg('state')::text)
+    AND (sqlc.arg('state')::text = '' OR state = sqlc.arg('state')::text OR (sqlc.arg('state')::text = 'at_work' AND state IN ('starting', 'working', 'waiting')))
     AND (sqlc.narg('group_id')::uuid IS NULL OR group_id = sqlc.narg('group_id')::uuid)
     AND (sqlc.narg('project_id')::uuid IS NULL OR project_id = sqlc.narg('project_id')::uuid)
     AND (is_question OR NOT sqlc.arg('only_questions')::boolean)
@@ -15,7 +15,7 @@ WHERE (sqlc.arg('before')::uuid = 'ffffffff-ffff-ffff-ffff-ffffffffffff' OR (pin
         SELECT earlier.pinned, earlier.updated_at, earlier.id FROM agent_sessions AS earlier WHERE earlier.id = sqlc.arg('before')::uuid
     ))
     AND archived = sqlc.arg('archived')::boolean
-    AND (sqlc.arg('state')::text = '' OR state = sqlc.arg('state')::text)
+    AND (sqlc.arg('state')::text = '' OR state = sqlc.arg('state')::text OR (sqlc.arg('state')::text = 'at_work' AND state IN ('starting', 'working', 'waiting')))
     AND (sqlc.narg('group_id')::uuid IS NULL OR group_id = sqlc.narg('group_id')::uuid)
     AND (sqlc.narg('project_id')::uuid IS NULL OR project_id = sqlc.narg('project_id')::uuid)
     AND (is_question OR NOT sqlc.arg('only_questions')::boolean)

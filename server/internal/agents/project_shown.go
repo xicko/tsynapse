@@ -163,7 +163,7 @@ func (s *Service) describeManagers(ctx context.Context, known describedProjects,
 		return err
 	}
 	for _, row := range rows {
-		known.managers[row.ID] = described.session(row)
+		known.managers[row.ID] = described.listed(row)
 	}
 	messages, err := s.queries.ListLastAgentMessages(ctx, ids)
 	if err != nil {

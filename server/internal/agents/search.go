@@ -80,7 +80,7 @@ func (s *Service) search(ctx context.Context, input *SearchInput) (*PrivateOutpu
 		return nil, err
 	}
 	page := core.NewPage(rows, input.Limit, func(row store.FindAgentSessionsRow) AgentSearchHit {
-		return AgentSearchHit{Session: known.session(row.AgentSession), Excerpt: toExcerpt(row, words)}
+		return AgentSearchHit{Session: known.listed(row.AgentSession), Excerpt: toExcerpt(row, words)}
 	}, func(row store.FindAgentSessionsRow) uuid.UUID { return row.AgentSession.ID })
 	return &PrivateOutput[core.Page[AgentSearchHit]]{CacheControl: privateAnswer, Body: page}, nil
 }

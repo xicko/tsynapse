@@ -51,7 +51,7 @@ func (s *Service) listSessions(ctx context.Context, input *ListInput) (*core.Out
 	if err != nil {
 		return nil, err
 	}
-	page := core.NewPage(rows, input.Limit, known.session, func(row store.AgentSession) uuid.UUID { return row.ID })
+	page := core.NewPage(rows, input.Limit, known.listed, func(row store.AgentSession) uuid.UUID { return row.ID })
 	return &core.Output[core.Page[AgentSession]]{Body: page}, nil
 }
 

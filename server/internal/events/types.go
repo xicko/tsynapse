@@ -1,5 +1,7 @@
 package events
 
+import "time"
+
 type Type string
 
 const (
@@ -81,7 +83,27 @@ type FileData struct {
 }
 
 type AgentSessionData struct {
-	SessionID string `json:"sessionId"`
+	SessionID string               `json:"sessionId"`
+	Numbers   *AgentSessionNumbers `json:"numbers,omitempty"`
+}
+
+type AgentSessionNumbers struct {
+	LastSequence int64               `json:"lastSequence,omitempty"`
+	UpdatedAt    *time.Time          `json:"updatedAt,omitempty"`
+	Room         *AgentSessionRoom   `json:"room,omitempty"`
+	Tokens       *AgentSessionTokens `json:"tokens,omitempty"`
+}
+
+type AgentSessionRoom struct {
+	Used int64 `json:"used"`
+	Size int64 `json:"size"`
+}
+
+type AgentSessionTokens struct {
+	Input      int64 `json:"input"`
+	CacheWrite int64 `json:"cacheWrite"`
+	CacheRead  int64 `json:"cacheRead"`
+	Output     int64 `json:"output"`
 }
 
 type AgentEventData struct {

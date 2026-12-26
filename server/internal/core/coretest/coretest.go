@@ -227,18 +227,25 @@ func (t *Tailnet) TakeAsked() []string {
 type Events struct {
 	mutex     sync.Mutex
 	published []events.Type
+	data      []any
 }
 
-func (e *Events) Publish(eventType events.Type, _ any) {
+func (e *Events) Publish(eventType events.Type, data any) {
 	e.mutex.Lock()
 	defer e.mutex.Unlock()
-	e.published = append(e.published, eventType)
+	e.published, e.data = append(e.published, eventType), append(e.data, data)
 }
 
 func (e *Events) Published() []events.Type {
 	e.mutex.Lock()
 	defer e.mutex.Unlock()
 	return slices.Clone(e.published)
+}
+
+func (e *Events) Data() []any {
+	e.mutex.Lock()
+	defer e.mutex.Unlock()
+	return slices.Clone(e.data)
 }
 
 type Releases struct {

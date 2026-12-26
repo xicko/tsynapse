@@ -1,3 +1,12 @@
+import type { AgentRoom, AgentTokens } from './schema.ts';
+
+export type SessionNumbers = {
+  readonly lastSequence?: number;
+  readonly updatedAt?: string;
+  readonly room?: AgentRoom;
+  readonly tokens?: AgentTokens;
+};
+
 type EventPayloads = {
   ready:
     | {
@@ -25,7 +34,7 @@ type EventPayloads = {
   'file.group.deleted': { readonly groupId: string };
   'file.arrived': { readonly deviceId: string };
   'file.arrivals.cleared': undefined;
-  'agent.session.updated': { readonly sessionId: string };
+  'agent.session.updated': { readonly sessionId: string; readonly numbers?: SessionNumbers };
   'agent.session.deleted': { readonly sessionId: string };
   'agent.event.created': { readonly sessionId: string; readonly sequence: number };
   'agent.helper.updated': { readonly sessionId: string; readonly revision: number };

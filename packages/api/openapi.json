@@ -2304,6 +2304,7 @@
             "type": "string"
           },
           "prompt": {
+            "description": "In a list of sessions or projects only its beginning. The session itself has all of it",
             "type": "string"
           },
           "provider": {
@@ -12183,17 +12184,20 @@
             }
           },
           {
+            "description": "at_work stands for starting, working and waiting together",
             "explode": false,
             "in": "query",
             "name": "state",
             "schema": {
+              "description": "at_work stands for starting, working and waiting together",
               "enum": [
                 "starting",
                 "working",
                 "waiting",
                 "idle",
                 "stopped",
-                "failed"
+                "failed",
+                "at_work"
               ],
               "type": "string"
             }

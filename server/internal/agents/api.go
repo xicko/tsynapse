@@ -49,7 +49,7 @@ type AgentSession struct {
 	Provider       string       `json:"provider"`
 	Directory      string       `json:"directory" doc:"Empty for a question, which works in a folder of its own"`
 	Title          string       `json:"title"`
-	Prompt         string       `json:"prompt"`
+	Prompt         string       `json:"prompt" doc:"In a list of sessions or projects only its beginning. The session itself has all of it"`
 	Model          string       `json:"model,omitempty"`
 	Effort         string       `json:"effort,omitempty" doc:"How hard the agent thinks. Missing while the agent decides it"`
 	ApprovalPolicy string       `json:"approvalPolicy" enum:"ask,read_only,edit,auto" doc:"With auto the program of the agent decides with a check of its own, and asks or stops what it does not want to decide"`
@@ -131,7 +131,7 @@ type StartAgentsInput struct {
 
 type ListInput struct {
 	core.PageInput
-	State   string `query:"state" enum:"starting,working,waiting,idle,stopped,failed"`
+	State   string `query:"state" enum:"starting,working,waiting,idle,stopped,failed,at_work" doc:"at_work stands for starting, working and waiting together"`
 	GroupID string `query:"groupId" format:"uuid"`
 	Order   string `query:"order" enum:"started,updated" default:"started" doc:"What comes first: the session that started last or the one that changed last, after the pinned ones. A session that changes between two pages can appear on both"`
 

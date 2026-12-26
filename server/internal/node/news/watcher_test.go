@@ -257,3 +257,21 @@ func TestAWrongAddressIsRefusedAtTheStart(t *testing.T) {
 		}
 	}
 }
+
+func TestNumbersOfASessionAreNoReasonToAskTheHub(t *testing.T) {
+	t.Parallel()
+	hub := newLiveHub(t)
+	watcher := watch(t, config.Node{HubURL: hub.server.URL})
+	connection := hub.socket()
+	hub.waitUntilRead()
+	const list = "/api/v1/agent-sessions"
+	before := hub.asked(list)
+	hub.publish(connection, `{"id":"2","type":"agent.session.updated","data":{"sessionId":"one","numbers":{"room":{"used":1,"size":2}}}}`)
+	hub.store("0194", "the first note")
+	hub.publish(connection, `{"id":"3","type":"note.created","data":{"noteId":"0194"}}`)
+	watcher.next()
+	if asked := hub.asked(list); asked != before {
+		t.Fatalf("numbers made the watcher ask %d times", asked-before)
+	}
+	watcher.end()
+}

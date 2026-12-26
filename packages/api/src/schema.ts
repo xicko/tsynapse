@@ -4202,6 +4202,7 @@ export interface components {
        * @description The project that the session belongs to. Missing for a moment after an update of the hub
        */
       readonly projectId?: string;
+      /** @description In a list of sessions or projects only its beginning. The session itself has all of it */
       readonly prompt: string;
       readonly provider: string;
       /** @description It began as a question without a folder. It belongs to no project, and it is archived 7 days after its last change unless it is pinned */
@@ -8850,7 +8851,9 @@ export interface operations {
         readonly limit?: number;
         /** @description The nextCursor of the previous page */
         readonly cursor?: string;
-        readonly state?: 'starting' | 'working' | 'waiting' | 'idle' | 'stopped' | 'failed';
+        /** @description at_work stands for starting, working and waiting together */
+        readonly state?:
+          'starting' | 'working' | 'waiting' | 'idle' | 'stopped' | 'failed' | 'at_work';
         readonly groupId?: string;
         /** @description What comes first: the session that started last or the one that changed last, after the pinned ones. A session that changes between two pages can appear on both */
         readonly order?: 'started' | 'updated';

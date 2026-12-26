@@ -77,7 +77,7 @@ func (s *Service) getMorning(ctx context.Context, _ *core.Empty) (*core.Output[A
 		Items: make([]AgentSession, 0, len(past.sessions)),
 	}
 	for _, session := range past.sessions {
-		told.Items = append(told.Items, known.session(session))
+		told.Items = append(told.Items, known.listed(session))
 	}
 	return &core.Output[AgentMorning]{Body: told}, nil
 }

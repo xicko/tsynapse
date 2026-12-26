@@ -9,6 +9,8 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 )
 
+const listedPrompt = 300
+
 type describedSessions struct {
 	known  described
 	goesOn map[uuid.UUID]bool
@@ -66,6 +68,12 @@ func (s *Service) betweenTurns(ctx context.Context, rows []store.AgentSession) (
 		goesOn[row.ID] = s.goesOn(row, waiting[row.ID])
 	}
 	return goesOn, nil
+}
+
+func (d describedSessions) listed(row store.AgentSession) AgentSession {
+	session := d.session(row)
+	session.Prompt = shortened(session.Prompt, listedPrompt)
+	return session
 }
 
 func (d describedSessions) session(row store.AgentSession) AgentSession {
