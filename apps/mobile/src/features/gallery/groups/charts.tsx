@@ -7,6 +7,8 @@ import { DivisionBar } from '@/features/agents/load/division-bar';
 import { RoomRing } from '@/features/agents/steering/room-ring';
 import { BatteryBar } from '@/features/devices/battery-bar';
 import { BatteryMark } from '@/features/devices/battery-mark';
+import { VitalRow } from '@/features/devices/vitals/vital-row';
+import { ProgressBar } from '@/features/files/progress-bar';
 
 import { ago, batteryWith, mockNow } from '../mock-parts';
 import { InLine, State, type ShownProps, type SpecimenGroup } from '../specimen';
@@ -112,6 +114,30 @@ function BatteryMarks() {
   );
 }
 
+const minutes = Array.from({ length: 60 }, (_, index) => 59 - index);
+
+function VitalRows({ data }: ShownProps) {
+  const swing = (minute: number) => (1 + Math.sin(minute / 6)) / 4;
+  const history = {
+    from: ago(60),
+    until: ago(0),
+    items: minutes
+      .filter((minute) => minute < 25 || minute > 35)
+      .map((minute) => ({
+        minute: ago(minute),
+        processor: percentOf(swing(minute) + data.share / 2),
+      })),
+  };
+  const line = { part: 'processor', history } as const;
+  return (
+    <YStack>
+      <VitalRow label="Processor" value={`${percentOf(data.share)}%`} line={line} />
+      <VitalRow label={data.labels[0] ?? ''} value={data.line} line={line} />
+      <VitalRow label="Temperature" value="Not available" isKnown={false} />
+    </YStack>
+  );
+}
+
 export const charts: SpecimenGroup = {
   title: 'Bars and charts',
   specimens: [
@@ -122,5 +148,6 @@ export const charts: SpecimenGroup = {
     { name: 'RoomRing', of: 'agents', Shown: RoomRings },
     { name: 'BatteryBar', of: 'devices', Shown: BatteryBars },
     { name: 'BatteryMark', of: 'devices', Shown: BatteryMarks },
+    { name: 'VitalRow', of: 'devices', Shown: VitalRows },
   ],
 };

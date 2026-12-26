@@ -59,12 +59,13 @@ type VitalRowProps = {
 export function VitalRow({ label, value, said, isKnown = true, lines = 1, line }: VitalRowProps) {
   return (
     <XStack items="center" gap="$3" minH={lines > 1 ? 48 : 36}>
-      <Text width={92} fontSize="$3" color="$textMuted">
+      <Text width={92} shrink={0} fontSize="$3" color="$textMuted">
         {label}
       </Text>
       {line ? <ThinLine {...line} /> : <View flex={1} />}
       <Text
         minW={128}
+        maxW="60%"
         text="right"
         fontSize="$3"
         fontWeight={isKnown ? '500' : '400'}
