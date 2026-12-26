@@ -339,4 +339,10 @@ If a computer writes `another computer answers at the address of the hub` instea
 | The desktop app came back in the old version | **Settings > Desktop app** says why. It tries that version again only when you press **Install and start again** |
 | A node does not link | Read its log: `node.log` in `~/.config/tsynapse`, in `~/Library/Application Support/tsynapse` or in `%APPDATA%\tsynapse` |
 
-To remove the hub, run `~/tsynapse/hub.sh remove`. The data stays until you add `--with-data`, which also deletes the backups. If you have a line with `hub.sh backup` in `crontab -e`, take it out too.
+## Remove everything
+
+1. **On each computer,** run `~/.local/bin/tsyn uninstall`, as in [step 3](#3-a-computer). It keeps the copies of the backups when the computer has some, and says where they are. The desktop app and the phone app go like any other app.
+2. **On the computer of the hub,** run `~/tsynapse/hub.sh remove`. The hub is gone then, and its data stays: `~/tsynapse/hub.sh start` brings everything back.
+3. **To delete the data too,** run `~/tsynapse/hub.sh remove --with-data`. This also deletes the backups on that computer, and nothing brings them back.
+
+If you have a line with `hub.sh backup` in `crontab -e`, take it out too.

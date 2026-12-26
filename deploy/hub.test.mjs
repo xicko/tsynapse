@@ -358,7 +358,7 @@ test('the hub can read a credentials file that nobody else can', async (t) => {
 test('removing the hub keeps its data until that is asked for', async (t) => {
   const computer = await computerWith(t, 'v1', 'v2');
   computer.write('a note');
-  succeeded(computer.hub('remove'));
+  assert.match(succeeded(computer.hub('remove')), /hub\.sh start brings the hub back/);
   assert.equal(computer.docker.running, null);
   assert.deepEqual(computer.docker.data.notes, ['a note']);
   succeeded(computer.hub('start'));

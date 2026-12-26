@@ -363,7 +363,7 @@ stay_with_newer() {
 remove() {
   if [ "${1:-}" != --with-data ]; then
     compose down --remove-orphans
-    say "the hub is removed. Its data stays in Docker and in $home. To delete that too: $home/hub.sh remove --with-data"
+    say "the hub is removed. Its data stays in Docker and in $home, and $home/hub.sh start brings the hub back. To delete the data and the backups too: $home/hub.sh remove --with-data"
     return
   fi
   compose down --remove-orphans --volumes
@@ -375,7 +375,8 @@ remove() {
     rm -rf "${home:?}/$name"
   done
   rmdir "$home" 2>/dev/null || true
-  say 'the hub, its data and its backups are gone'
+  say 'the hub, its data and its backups are gone. The image of Postgres stays in Docker, because something else may use it. Without that: docker image rm postgres:18-alpine'
+  say 'on each computer, tsyn uninstall removes the node'
 }
 
 main() {
