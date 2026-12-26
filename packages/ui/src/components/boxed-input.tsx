@@ -1,13 +1,14 @@
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { Input, styled, XStack } from 'tamagui';
 
-import { focusRing } from './pressable';
+import { focusRing } from '../theme/focus-ring';
+import { scale } from '../theme/scale';
 
 const Box = styled(XStack, {
   minW: 0,
   minH: '$true',
   items: 'center',
-  borderWidth: 1,
+  borderWidth: '$line.hairline',
   borderColor: '$borderColor',
   rounded: '$4',
   bg: '$field',
@@ -17,7 +18,7 @@ const Box = styled(XStack, {
   } as const,
 });
 
-const overTheEdge = { my: -1 } as const;
+const overTheEdge = { my: -scale.line.hairline } as const;
 
 type BoxedInputProps = ComponentProps<typeof Input> & {
   readonly before?: ReactNode;

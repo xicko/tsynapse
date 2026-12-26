@@ -1,5 +1,5 @@
 import { ArrowUp, Send } from '@tamagui/lucide-icons';
-import { Button, IconButton } from '@tsynapse/ui';
+import { Button, IconButton, scale } from '@tsynapse/ui';
 import { FieldWithEnd } from '@tsynapse/ui/fields/field-with-end';
 import { SecretField } from '@tsynapse/ui/fields/secret-field';
 import { TextBox } from '@tsynapse/ui/fields/text-box';
@@ -8,7 +8,7 @@ import { YStack } from 'tamagui';
 
 import { nothingHappens, type Family, type ShownProps } from '../specimen';
 
-const threeLines = 88;
+const threeLines = scale.size[11];
 const tallest = 160;
 
 function Boxes({ data }: ShownProps) {

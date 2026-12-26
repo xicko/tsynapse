@@ -1,10 +1,11 @@
 import { Search, X } from '@tamagui/lucide-icons';
 import { Spinner, View } from 'tamagui';
 
+import { faded } from '../theme/faded';
+import { scale } from '../theme/scale';
 import { BoxedInput } from './boxed-input';
 import { FadeIn } from './fade-in';
 import { IconButton } from './icon-button';
-import { unavailable } from './pressable';
 
 type SearchFieldProps = {
   readonly label: string;
@@ -16,7 +17,7 @@ type SearchFieldProps = {
   readonly onChange: (text: string) => void;
 };
 
-const iconSize = 18;
+const iconSize = scale.icon.standard;
 
 export function SearchField({
   label,
@@ -28,7 +29,7 @@ export function SearchField({
   onChange,
 }: SearchFieldProps) {
   return (
-    <View flex={1} minW={0} opacity={disabled ? unavailable : 1}>
+    <View flex={1} minW={0} opacity={disabled ? faded.off : 1}>
       <BoxedInput
         role="searchbox"
         aria-label={label}
@@ -45,7 +46,7 @@ export function SearchField({
         autoCapitalize="none"
         px="$2.5"
         before={
-          <View width={iconSize} height={iconSize} ml={13} justify="center" pointerEvents="none">
+          <View width={iconSize} height={iconSize} ml="$3" justify="center" pointerEvents="none">
             {busy ? (
               <FadeIn>
                 <Spinner aria-hidden size="small" color="$textMuted" />

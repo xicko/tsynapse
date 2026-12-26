@@ -267,11 +267,6 @@
       "count": 1
     }
   },
-  "src/features/agents/multiline-field.tsx": {
-    "design/line": {
-      "count": 1
-    }
-  },
   "src/features/agents/organize/session-name-sheet.tsx": {
     "design/size": {
       "count": 1
@@ -650,14 +645,6 @@
       "count": 1
     }
   },
-  "src/features/clipboard/clip-composer.tsx": {
-    "design/line": {
-      "count": 2
-    },
-    "design/size": {
-      "count": 2
-    }
-  },
   "src/features/clipboard/text-row.tsx": {
     "design/icon": {
       "count": 1
@@ -960,17 +947,6 @@
       "count": 2
     }
   },
-  "src/features/notes/note-composer.tsx": {
-    "design/line": {
-      "count": 2
-    },
-    "design/size": {
-      "count": 4
-    },
-    "design/space": {
-      "count": 1
-    }
-  },
   "src/features/notes/notes-screen.tsx": {
     "design/line": {
       "count": 1
@@ -1155,14 +1131,6 @@
   },
   "src/features/remote/screen/use-screen.ts": {
     "no-restricted-syntax": {
-      "count": 1
-    }
-  },
-  "src/features/remote/send-text-card.tsx": {
-    "design/line": {
-      "count": 1
-    },
-    "design/size": {
       "count": 1
     }
   },

@@ -46,7 +46,7 @@ export function TextBox({
     <TextArea
       height="auto"
       shrink={1}
-      borderWidth={1}
+      borderWidth="$line.hairline"
       borderColor={error ? '$danger' : '$borderColor'}
       verticalAlign="top"
       placeholderTextColor="$textMuted"

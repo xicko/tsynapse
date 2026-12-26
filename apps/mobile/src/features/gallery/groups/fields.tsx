@@ -1,6 +1,5 @@
 import {
   ChoiceGroup,
-  faded,
   FieldNote,
   Group,
   MultiChoiceGroup,

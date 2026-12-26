@@ -2,8 +2,8 @@ import { useId, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { Text, YStack } from 'tamagui';
 
+import { faded } from '../theme/faded';
 import { FieldNote } from './field-note';
-import { unavailable } from './pressable';
 
 export type FieldWords = {
   readonly label: string;
@@ -50,7 +50,7 @@ export function FieldFrame({
   return (
     <YStack
       gap="$2"
-      opacity={disabled ? unavailable : 1}
+      opacity={disabled ? faded.off : 1}
       {...(shrinks ? { shrink: 1, minH: 0 } : {})}
     >
       {labelShown ? (
