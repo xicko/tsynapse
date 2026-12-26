@@ -34,7 +34,7 @@ export async function checkEnd(browser, origin) {
   const list = page.getByTestId('timeline');
   await list.locator('[data-index]').first().waitFor();
   await page
-    .getByRole('button', { name: /^No connection to the hub/ })
+    .getByRole('button', { name: /^No connection/ })
     .first()
     .waitFor();
   for (const height of [tall, low, tall]) {

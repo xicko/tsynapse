@@ -96,7 +96,7 @@ async function checkPage({ browser, origin, height, isCrowded }) {
     }
   };
   await check('at first');
-  await shown('button', /^No connection to the hub/).waitFor();
+  await shown('button', /^No connection/).waitFor();
   await check('without the hub');
   await page.close();
 }
