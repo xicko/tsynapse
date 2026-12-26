@@ -146,6 +146,7 @@ test('a tag without a sticker is taken back', async () => {
   press('Cancel');
   await sheetToClose('Hold the phone on the sticker');
   await waitFor(() => expect(hub.countOf('delete', '/tags/{tagId}')).toBe(1));
+  expect(hub.guards.take()).toEqual(['DELETE /tags/{tagId} was sent without its undo']);
   expect(phone.stickerCalls.at(-1)).toBe('stop');
 });
 

@@ -1,0 +1,55 @@
+import type { paths } from '@tsynapse/api';
+
+export type Guard = 'question' | 'undo' | { readonly unasked: string };
+
+type Path = keyof paths;
+type Deleted = { [P in Path]: paths[P] extends { delete: object } ? P : never }[Path];
+type Ending = Extract<
+  Path,
+  `${string}-deletions` | `${string}/stop` | `${string}/merge` | `${string}/remove-worktree`
+>;
+
+export type Destroying = `DELETE ${Deleted}` | `POST ${Ending}`;
+
+export const guards: Readonly<Record<Destroying, Guard>> = {
+  'DELETE /agent-pause': { unasked: 'The agents go on' },
+  'DELETE /agent-sessions/{sessionId}': 'question',
+  'DELETE /agent-sessions/{sessionId}/messages/{messageId}': {
+    unasked: 'Its text can be kept as a draft',
+  },
+  'DELETE /agent-sessions/{sessionId}/sites/{port}/views': { unasked: 'It can be opened again' },
+  'DELETE /clips': 'question',
+  'DELETE /clips/pins/{pinId}': 'undo',
+  'DELETE /clips/{clipId}': 'undo',
+  'DELETE /devices/{deviceId}/bark': { unasked: 'It can be connected again' },
+  'DELETE /devices/{deviceId}/packages': 'question',
+  'DELETE /devices/{deviceId}/push-tokens/{provider}': { unasked: 'The app sends it again' },
+  'DELETE /devices/{deviceId}/ring': { unasked: 'It stops the noise' },
+  'DELETE /file-arrivals': 'question',
+  'DELETE /file-groups/{groupId}': { unasked: 'The app deletes groups with /file-deletions' },
+  'DELETE /files/{fileId}': 'question',
+  'DELETE /folders/{folderId}': 'question',
+  'DELETE /jobs/{jobId}': 'question',
+  'DELETE /nodes/{nodeId}': 'question',
+  'DELETE /nodes/{nodeId}/trust/{capability}': {
+    unasked: 'It asks only where agents or terminals end with it',
+  },
+  'DELETE /notes/{noteId}': 'undo',
+  'DELETE /notification-rules/{ruleId}': 'undo',
+  'DELETE /notifications/{notificationId}': 'undo',
+  'DELETE /screens/{screenId}': { unasked: 'It can be opened again' },
+  'DELETE /simulated-phones/{sessionId}': { unasked: 'The agent can start it again' },
+  'DELETE /tags/{tagId}': 'undo',
+  'DELETE /terminals/{terminalId}': 'question',
+  'DELETE /test-phones/{deviceId}': { unasked: 'It can be allowed again' },
+  'DELETE /test-phones/{deviceId}/use': { unasked: 'The agent can take it again' },
+  'DELETE /tmux-sessions/{nodeId}/{sessionId}': 'question',
+  'DELETE /uploads/{uploadId}': {
+    unasked: 'The row of the transfer asks, and the app also clears up after itself',
+  },
+  'POST /agent-projects/{projectId}/merge': 'question',
+  'POST /agent-sessions/{sessionId}/remove-worktree': 'question',
+  'POST /agent-sessions/{sessionId}/stop': 'question',
+  'POST /file-deletions': 'question',
+  'POST /notification-deletions': 'undo',
+};

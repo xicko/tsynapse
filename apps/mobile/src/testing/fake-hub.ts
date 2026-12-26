@@ -2,6 +2,7 @@ import type { ErrorModel, HubEvent, paths } from '@tsynapse/api';
 import { act, waitFor } from '@testing-library/react-native';
 
 import { FakeSocket, lastSocket } from './fake-socket';
+import { GuardWatch } from './guard-watch';
 
 type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 type Path = keyof paths;
@@ -88,6 +89,7 @@ export class FakeHub {
   readonly requests: FakeRequest[] = [];
   readonly computers = new Map<string, FakeHub>();
   readonly silentAddresses = new Set<string>();
+  readonly guards = new GuardWatch();
   reachable = true;
   private routes: Route[] = [];
   private unanswered = new Set<Request>();
@@ -142,6 +144,7 @@ export class FakeHub {
   private async handle(request: Request, init?: RequestInit): Promise<Response> {
     const received = await read(request);
     this.requests.push(received);
+    this.guards.look(received);
     if (!this.reachable) throw new TypeError('Network request failed');
     const route = this.routes.find(
       ({ method, pattern }) => method === received.method && pattern.test(received.path),
@@ -183,10 +186,12 @@ export function installFakeHub(): FakeHub {
   beforeEach(() => {
     FakeSocket.opened = [];
     hub.reset();
+    hub.guards.begin();
     Object.assign(globalThis, { fetch: hub.fetch, WebSocket: FakeSocket });
   });
   afterEach(() => {
     Object.assign(globalThis, original);
+    expect(hub.guards.end()).toEqual([]);
   });
 
   return hub;
