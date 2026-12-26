@@ -37,6 +37,24 @@ const stayAwakeNote =
 const powerNote =
   'Your other devices can put this computer to sleep, shut it down, restart it or lock it, also while somebody works here.';
 
+const nodeOff = {
+  title: 'Disconnect this computer?',
+  message: 'Every agent on this computer ends at once, and a terminal may end too.',
+  confirmLabel: 'Disconnect',
+};
+
+const terminalOff = {
+  title: 'Turn off the shell on this computer?',
+  message: 'Every terminal on this computer ends at once, with what runs in it.',
+  confirmLabel: 'Turn off',
+};
+
+const agentOff = {
+  title: 'Turn off agents on this computer?',
+  message: 'Every agent on this computer ends at once.',
+  confirmLabel: 'Turn off',
+};
+
 function RemoteAccess({ shell, state }: DesktopProps) {
   return (
     <>
@@ -61,12 +79,14 @@ function RemoteAccess({ shell, state }: DesktopProps) {
         note={terminalNote}
         value={state.terminal}
         change={shell.setTerminal}
+        offQuestion={terminalOff}
       />
       <DesktopSwitch
         label="Agents on this computer"
         note={agentNote}
         value={state.agent}
         change={shell.setAgent}
+        offQuestion={agentOff}
       >
         <AgentFolders shell={shell} folders={state.agentFolders} />
       </DesktopSwitch>
@@ -97,6 +117,7 @@ function ShellSettings({ shell, state }: DesktopProps) {
         label="Connect this computer to the hub"
         value={state.node}
         change={shell.setNode}
+        offQuestion={isElsewhere ? undefined : nodeOff}
       >
         <NodeStatusText report={state.nodeReport} />
       </DesktopSwitch>

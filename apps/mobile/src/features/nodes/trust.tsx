@@ -30,6 +30,11 @@ const consequences: Readonly<Record<TrustedCapability, string>> = {
     'Everyone who can use this hub can then choose a folder in the home folder of this computer. What is in it comes to the other computers that hold it, and what changes or is deleted there changes here, too.',
 };
 
+const endings: Readonly<Partial<Record<TrustedCapability, string>>> = {
+  terminal: 'Every terminal on this computer ends at once, with what runs in it.',
+  agent: 'Every agent on this computer ends at once.',
+};
+
 async function agrees(name: string, capability: TrustedCapability): Promise<boolean> {
   const agreed = await confirm({
     title: `Allow ${name} to ${uses[capability]}?`,
@@ -65,6 +70,13 @@ export function AllowButton({ node, capability, label = 'Allow' }: TrustButtonPr
 
 export function TakeBackButton({ node, capability, label = 'Take back' }: TrustButtonProps) {
   const { mutate, isPending } = useTrust(node.id, capability);
+  const takeBack = async () => {
+    const message = endings[capability];
+    const title = `${label} ${capabilityName(capability)} from ${node.displayName}?`;
+    if (message && !(await confirm({ title, message, confirmLabel: label, destroys: true })))
+      return;
+    mutate(false);
+  };
   return (
     <Button
       size="$3"
@@ -72,7 +84,7 @@ export function TakeBackButton({ node, capability, label = 'Take back' }: TrustB
       look="outline"
       busy={isPending}
       aria-label={`${label} ${capabilityName(capability)} from ${node.displayName}`}
-      onPress={() => mutate(false)}
+      onPress={() => void takeBack()}
     >
       {label}
     </Button>

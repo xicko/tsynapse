@@ -1,4 +1,5 @@
 import type { Node, WithheldCapability } from '@tsynapse/api';
+import { confirm } from '@tsynapse/ui';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { installFakeHub } from '@/testing/fake-hub';
@@ -10,6 +11,12 @@ import { DesktopSettings } from './desktop-settings';
 
 jest.mock('@/desktop/shell', () => jest.requireActual<object>('@/testing/fake-shell'));
 
+jest.mock('@tsynapse/ui', () => ({
+  ...jest.requireActual<object>('@tsynapse/ui'),
+  confirm: jest.fn(),
+}));
+
+const sure = jest.mocked(confirm);
 const hub = installFakeHub();
 const shell = installFakeShell();
 const button = (name: string) => screen.getByRole('switch', { name });
@@ -30,6 +37,7 @@ function computer(id: string, withheldCapabilities: readonly WithheldCapability[
 }
 
 beforeEach(() => {
+  sure.mockReset();
   hub.answer('get', '/nodes', { items: [] });
   hub.answer('get', '/me', {
     login: 'someone@example.com',
@@ -68,6 +76,20 @@ test('a shell stays off when the question of the system is answered with no', as
   await waitFor(() => expect(shell.calls.setTerminal).toHaveBeenCalledWith(true));
   await waitFor(() => expect(button('Shell on this computer')).not.toBeBusy());
   expect(button('Shell on this computer')).not.toBeChecked();
+});
+
+test.each([
+  ['Shell on this computer', 'setTerminal', 'Turn off the shell on this computer?'],
+  ['Agents on this computer', 'setAgent', 'Turn off agents on this computer?'],
+  ['Connect this computer to the hub', 'setNode', 'Disconnect this computer?'],
+] as const)('"%s" ends running work only after a yes', async (label, call, title) => {
+  await open({ node: true, terminal: true, agent: true });
+  sure.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  fireEvent.press(button(label));
+  await waitFor(() => expect(sure).toHaveBeenCalledWith(expect.objectContaining({ title })));
+  expect(shell.calls[call]).not.toHaveBeenCalled();
+  fireEvent.press(button(label));
+  await waitFor(() => expect(shell.calls[call]).toHaveBeenCalledWith(false));
 });
 
 test('folders are synced only when that is on, and the switch says what a deletion does', async () => {

@@ -1,7 +1,13 @@
 import type { AgentMorning, Settings } from '@tsynapse/api';
+import { confirm } from '@tsynapse/ui';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { installFakeAgents } from '@/features/agents/testing/fake-agents';
+
+jest.mock('@tsynapse/ui', () => ({
+  ...jest.requireActual<object>('@tsynapse/ui'),
+  confirm: jest.fn(),
+}));
 
 const agents = installFakeAgents();
 const { hub } = agents;
@@ -93,6 +99,22 @@ test('how long the output of agents is chosen here', async () => {
   await waitFor(() => expect(saved.agentHistoryDays).toBe(0));
   expect(screen.getByRole('radio', { name: 'For ever' })).toBeChecked();
   expect(screen.getByText(/Nothing goes by itself/)).toBeOnTheScreen();
+  expect(confirm).not.toHaveBeenCalled();
+});
+
+test('a shorter time deletes older output only after a yes', async () => {
+  saved = { ...saved, agentHistoryDays: 0 };
+  const sure = jest.mocked(confirm).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  await open();
+  fireEvent.press(await screen.findByRole('radio', { name: '30 days' }));
+  await waitFor(() =>
+    expect(sure).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Delete output older than 30 days?' }),
+    ),
+  );
+  expect(changes()).toEqual([]);
+  fireEvent.press(screen.getByRole('radio', { name: '30 days' }));
+  await waitFor(() => expect(changes()).toEqual([{ agentHistoryDays: 30 }]));
 });
 
 test('the owner sets when the morning message comes', async () => {
