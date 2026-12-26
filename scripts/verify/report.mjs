@@ -11,7 +11,7 @@ async function lastLines(log) {
 }
 
 export function openReport(write) {
-  const results = { passed: [], failed: [], skipped: [], byChance: [] };
+  const results = { passed: [], failed: [], skipped: [], untouched: [], byChance: [] };
   let isOpen = true;
   const say = (line) => isOpen && write(`${line}\n`);
   const record = (list, name) => isOpen && list.push(name);
@@ -27,8 +27,8 @@ export function openReport(write) {
       detail(byChance.map((test) => `failed by chance and passed alone: ${test}`));
       for (const test of byChance) record(results.byChance, test);
     },
-    skip(name, reason) {
-      record(results.skipped, name);
+    skip(name, reason, isUntouched = false) {
+      record(isUntouched ? results.untouched : results.skipped, name);
       say(`SKIP   ${name.padEnd(width)}${reason}`);
     },
     async fail(name, reasons, { took = 0, log } = {}) {
@@ -42,9 +42,15 @@ export function openReport(write) {
   };
 }
 
-export function conclude({ passed, failed, skipped, byChance }, { stages, quick, tree, problem }) {
-  const name = quick ? 'QUICK CHECK' : 'VERIFY';
-  const settled = [...passed, ...failed, ...skipped];
+const nameOf = ({ quick, onlyStatic }) => {
+  if (onlyStatic) return 'STATIC CHECK';
+  return quick ? 'QUICK CHECK' : 'VERIFY';
+};
+
+export function conclude({ passed, failed, skipped, untouched, byChance }, options) {
+  const { stages, quick, tree, problem } = options;
+  const name = nameOf(options);
+  const settled = [...passed, ...failed, ...skipped, ...untouched];
   const open = stages
     .flat()
     .map(({ name }) => name)

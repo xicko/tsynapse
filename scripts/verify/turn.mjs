@@ -4,6 +4,7 @@ import { setTimeout as wait } from 'node:timers/promises';
 
 export const buildPort = 17431;
 export const testPort = 17432;
+export const mergePort = 17434;
 
 const firstPort = 17429;
 const capacityForTwo = 10;

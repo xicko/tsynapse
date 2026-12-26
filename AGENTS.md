@@ -33,7 +33,8 @@ pnpm server:hub       # the hub on 127.0.0.1:7420 with the development identity
 pnpm generate         # sqlc, the OpenAPI document, the link of the nodes and the TypeScript client
 pnpm check:contract   # whether the last release still works with both contracts
 pnpm check:last-release # runs the last release beside this version, once on main before a release
-pnpm verify --quick   # what your change touches, the gate before a merge
+pnpm verify --quick   # what your change touches
+pnpm merge <number>   # the only way into main: joins the newest main, checks that tree, merges it
 pnpm verify --all     # everything the workflows run, once on main before a release
 ```
 
@@ -56,7 +57,7 @@ For both:
 - **They need** Go, Google Chrome, Postgres from `pnpm server:db` and a connection to GitHub. A check that cannot run is a failure.
 - **They refuse** files that are not committed, source files that Git ignores, files marked `skip-worktree` or `assume-unchanged`, and a branch that lacks commits of `origin/main`. For a stacked pull request, name the branch below: `pnpm verify --base origin/<branch>`.
 - **The desktop app and the Kotlin tests** need Rust, and the Android SDK with Java 17. Without `--all` and `--quick` they run when the change touches the paths in `desktop.yml` or `android.yml`.
-- **Two quick checks at a time on a computer,** each with half of it. A small computer runs one. A check without `--quick` runs alone. The others wait, and who waited longest is next. Builds with Rust or Gradle run one at a time. Ports 17429 to 17433 on loopback keep the runs apart.
+- **Two quick checks at a time on a computer,** each with half of it. A small computer runs one. A check without `--quick` runs alone. The others wait, and who waited longest is next. Builds with Rust or Gradle run one at a time. Ports 17429 to 17434 on loopback keep the runs apart.
 - **App tests of agents take turns,** with two helpers each and two runs at a time on a computer, also when Jest is started by hand. The others wait and say so. Inside of `tsyn heavy` they have their turn already and do not wait again. `packages/ui/jest/in-turn.js` does it wherever `AGENT_SESSION_ID` is set. People and GitHub are not limited.
 - **On a computer in use,** `--gentle` runs a check without `--quick` with half of the computer, too.
 - **To add or change a check,** edit the workflow and `scripts/verify/plan.mjs`. A test compares them.
@@ -120,7 +121,7 @@ For both:
 
 ## Pull requests
 
-**A pull request is merged only after `pnpm verify --quick` passed on its newest commit,** with the newest `main` merged in. **A release is made only from a commit of `main` on which `pnpm verify --all` passed.**
+**A pull request is merged only with `pnpm merge <number>`.** It joins the change with the newest `main` in a folder of its own, `.worktrees/merge`, runs the check on that tree and merges exactly this. When only words, tests or styles changed, that is `pnpm verify --static`, the quick check without its tests. Everything else gets `--quick`. Both flags can be given by hand, and `--only-check` tries it without a merge. The last line names what was left out. **A release is made only from a commit of `main` on which `pnpm verify --all` passed.**
 
 - **A failing test outside your change** does not hold you up. Run it once more alone. When it passes, write its name in the pull request and go on.
 - **Write tests for what can really break:** rules, data, security, a race. Not for every line and every look.

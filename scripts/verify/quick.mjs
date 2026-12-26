@@ -8,6 +8,7 @@ const appPackages = {
   'packages/api': ['typecheck', 'test'],
   'packages/ui': ['lint', 'typecheck', 'test'],
 };
+const withTests = ['server-test', 'apps-test', 'scripts', 'desktop', 'android'];
 const readOtherFolders = ['apps/desktop', 'packages/api'];
 const otherSystems = 'PLATFORMS=darwin/arm64 windows/amd64';
 const ofAllPackages =
@@ -134,7 +135,7 @@ function checkTheRest(files, root, base) {
   };
 }
 
-export function choosePartsFor(files, { root, base }) {
+export function choosePartsFor(files, { root, base, onlyStatic = false }) {
   const parts = {
     ...checkTheRest(files, root, base),
     ...checkServer(files, root),
@@ -143,7 +144,8 @@ export function choosePartsFor(files, { root, base }) {
   return (check) => {
     const part = parts[check.name];
     if (part === undefined) return { reason: 'only in the full check' };
-    if (!part) return { reason: 'nothing of it has changed' };
+    if (!part) return { reason: 'nothing of it has changed', isUntouched: true };
+    if (onlyStatic && withTests.includes(check.name)) return { reason: 'left to the quick check' };
     const { change, ...others } = part;
     const commands = change ? check.commands.map(change) : check.commands;
     return { check: { ...check, commands, ...others } };

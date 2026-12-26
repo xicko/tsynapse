@@ -119,8 +119,25 @@ test('a quick run names what it left out', async (t) => {
   assert.equal(passes, true, output);
   assert.match(output, /^SKIP +server-test +nothing of it has changed$/m);
   assert.match(output, /^SKIP +scrolling +only in the full check$/m);
-  assert.match(
-    last,
-    /^QUICK CHECK PASSED for tree \w+: 3 checks, left out: server-test, scrolling$/,
-  );
+  assert.match(last, /^QUICK CHECK PASSED for tree \w+: 3 checks, left out: scrolling$/);
+});
+
+test('the static part leaves every test to the quick check and says so', async (t) => {
+  const changed = ['server/internal/push/push.go', 'apps/mobile/src/app.tsx', 'scripts/merge.mjs'];
+  const select = choosePartsFor(changed, { root, base: 'origin/main', onlyStatic: true });
+  const left = checks.filter((check) => select(check).reason === 'left to the quick check');
+  assert.deepEqual(left.map(({ name }) => name).sort(), ['apps-test', 'scripts', 'server-test']);
+  const project = await newProject(t);
+  project.git('switch', '--quiet', '--create', 'change');
+  project.commit('server/internal/push/push.go', 'package push\n');
+  const stages = [
+    [{ name: 'install', commands: ['true'] }],
+    [
+      { name: 'server-lint', commands: ['true'] },
+      { name: 'server-test', commands: ['false'] },
+      { name: 'apps-lint', commands: ['false'] },
+    ],
+  ];
+  const { last, output } = await project.verify(stages, { quick: true, onlyStatic: true });
+  assert.match(last, /^STATIC CHECK PASSED for tree \w+: 3 checks, left out: server-test$/, output);
 });

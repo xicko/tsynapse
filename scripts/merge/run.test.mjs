@@ -1,0 +1,177 @@
+import assert from 'node:assert/strict';
+import { chmodSync, cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import { newProject } from '../verify/testing/project.mjs';
+import { readOptions } from './cli.mjs';
+import { depthFor } from './depth.mjs';
+import { mergeRequest } from './run.mjs';
+
+const standIn = fileURLToPath(new URL('testing/gh.mjs', import.meta.url));
+const titles = fileURLToPath(new URL('../check-commit.mjs', import.meta.url));
+const passing = "console.log('QUICK CHECK PASSED for tree abc: 2 checks');\n";
+
+async function newRequest(t, { path = 'server/new.go', content = 'new\n', ...more } = {}) {
+  const project = await newProject(t);
+  const { git, folder, outside } = project;
+  const check = more.check ?? passing;
+  project.write('scripts/verify.mjs', check.replaceAll('OUTSIDE', outside));
+  cpSync(titles, join(folder, 'scripts/check-commit.mjs'));
+  project.commit('.gitignore', '*.log\n.worktrees/\n');
+  git('push', '--quiet', 'origin', 'main');
+  git('switch', '--quiet', '--create', 'change');
+  project.commit(path, content);
+  const head = git('rev-parse', 'HEAD');
+  git('push', '--quiet', 'origin', 'HEAD:refs/pull/7/head');
+  git('switch', '--quiet', 'main');
+  const elsewhere = join(outside, 'elsewhere');
+  git('clone', '--quiet', '--branch', 'main', join(outside, 'origin.git'), elsewhere);
+  git('-C', elsewhere, 'config', 'user.name', 'Somebody');
+  git('-C', elsewhere, 'config', 'user.email', 'somebody@example.com');
+
+  const file = join(outside, 'request.json');
+  const request = {
+    ...{ author: { is_bot: false }, baseRefName: 'main', body: '**Not checked:** a Mac' },
+    ...{ headRefOid: head, isDraft: false, mergeCommit: null, number: 7, state: 'OPEN' },
+    ...{ title: 'feat(server): add something', elsewhere, silent: 0 },
+    ...more.request,
+  };
+  writeFileSync(file, JSON.stringify(request));
+  const programs = join(outside, 'programs');
+  project.write(
+    '../programs/gh',
+    `#!/bin/sh\nexec "${process.execPath}" "${standIn}" "${file}" "$@"\n`,
+  );
+  chmodSync(join(programs, 'gh'), 0o755);
+
+  return {
+    ...project,
+    elsewhere,
+    head,
+    place: join(folder, '.worktrees', 'merge'),
+    asked: () => readFileSync(`${file}.asked`, 'utf8').trim().split('\n'),
+    mainNow: () => git('ls-remote', 'origin', 'refs/heads/main').split('\t')[0],
+    async merge(options = {}) {
+      let output = '';
+      const passes = await mergeRequest({
+        ...{ number: 7, folder, port: project.ports[0], between: 1 },
+        environment: { ...process.env, PATH: `${programs}:${process.env.PATH}` },
+        write: (text) => (output += text),
+        ...options,
+      });
+      return { passes, output, last: output.trimEnd().split('\n').at(-1) };
+    },
+  };
+}
+
+test('a request that passes is merged as the tree that was checked', async (t) => {
+  const request = await newRequest(t);
+  const { passes, output, last } = await request.merge();
+  assert.equal(passes, true, output);
+  assert.match(last, /^#7 is merged as \w{8}\. QUICK CHECK PASSED for tree abc: 2 checks$/);
+  request.git('fetch', '--quiet', 'origin');
+  assert.equal(request.git('show', 'origin/main:server/new.go'), 'new');
+  assert.match(request.asked().join('\n'), new RegExp(`statuses/${request.head} .*context=gate`));
+});
+
+test('the check sees the change joined with the newest main', async (t) => {
+  const check = `import { existsSync } from 'node:fs';
+    console.log(existsSync('server/new.go') && existsSync('later.txt') ? 'both' : 'one');`;
+  const request = await newRequest(t, { check });
+  request.commit('later.txt', 'later\n');
+  request.git('push', '--quiet', 'origin', 'main');
+  const { output, last } = await request.merge({ onlyCheck: true });
+  assert.equal(last, '#7 may be merged. both', output);
+});
+
+test('a request that fails the check is not merged, and the next one finds a clean place', async (t) => {
+  const check = `import { writeFileSync } from 'node:fs';
+    writeFileSync('generated.txt', 'left over'); writeFileSync('new.txt', 'left over');
+    console.log('QUICK CHECK FAILED: server-lint'); process.exit(1);`;
+  const request = await newRequest(t, { check });
+  const before = request.mainNow();
+  for (let time = 0; time < 2; time += 1) {
+    const { passes, last } = await request.merge();
+    assert.equal(passes, false);
+    assert.equal(last, '#7 is not merged: QUICK CHECK FAILED: server-lint');
+  }
+  assert.equal(request.mainNow(), before);
+  assert.equal(existsSync(join(request.folder, 'new.txt')), false);
+  assert.equal(request.git('status', '--porcelain'), '');
+});
+
+test('the check begins again when main moves meanwhile', async (t) => {
+  const check = `import { execFileSync } from 'node:child_process';
+    import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+    appendFileSync('OUTSIDE/runs', 'x');
+    if (readFileSync('OUTSIDE/runs', 'utf8') === 'x') {
+      const git = (...rest) => execFileSync('git', ['-C', 'OUTSIDE/elsewhere', ...rest]);
+      writeFileSync('OUTSIDE/elsewhere/moved.txt', 'moved');
+      git('add', '--all'); git('commit', '--quiet', '--message', 'moved');
+      git('push', '--quiet', 'origin', 'HEAD:main');
+    }
+    console.log('passed');`;
+  const request = await newRequest(t, { check });
+  const { passes, output } = await request.merge();
+  assert.equal(passes, true, output);
+  assert.match(output, /main has moved while the check ran, so it begins again/);
+  assert.equal(readFileSync(join(request.outside, 'runs'), 'utf8'), 'xx');
+});
+
+for (const [what, more, reason] of [
+  ['a draft', { isDraft: true }, /it is a draft$/],
+  ['a merged request', { state: 'MERGED' }, /it is merged$/],
+  ['a stacked request', { baseRefName: 'feat/below' }, /it goes into feat\/below\. Merge/],
+  ['a text that leaves out what nobody tried', { body: '**Why:**' }, /add a part "Not checked"/i],
+  ['a title without a scope', { title: 'Add something' }, /expected "type\(scope\)/],
+  ['a head that nobody pushed', { headRefOid: 'other' }, /new commits just now/],
+]) {
+  test(`${what} is not merged`, async (t) => {
+    const request = await newRequest(t, { request: more });
+    const before = request.mainNow();
+    const { passes, last } = await request.merge();
+    assert.equal(passes, false);
+    assert.match(last, reason);
+    assert.equal(request.mainNow(), before);
+  });
+}
+
+test('a conflict names the files and what to do', async (t) => {
+  const request = await newRequest(t, { path: 'generated.txt', content: 'theirs\n' });
+  request.commit('generated.txt', 'ours\n');
+  request.git('push', '--quiet', 'origin', 'main');
+  const { passes, last } = await request.merge();
+  assert.equal(passes, false);
+  assert.match(last, /it conflicts with main in generated\.txt\. Merge origin\/main into/);
+});
+
+test('a lost connection to GitHub is tried again, and a lost answer is no second merge', async (t) => {
+  const request = await newRequest(t, { request: { silent: 2, losesAnswer: true } });
+  const { passes, output } = await request.merge();
+  assert.equal(passes, true, output);
+  assert.equal(request.asked().filter((line) => line.startsWith('pr merge')).length, 2);
+  request.git('fetch', '--quiet', 'origin');
+  assert.equal(request.git('rev-list', '--count', '--merges', 'origin/main'), '1');
+});
+
+test('only words, tests and styles are content with the static part', () => {
+  const words = ['docs/setup.md', 'docs/pictures/files-dark.webp', 'README.md'];
+  const tests = ['server/internal/push/push_test.go', 'apps/mobile/src/app.test.tsx'];
+  assert.equal(depthFor([...words, ...tests, 'apps/mobile/src/reader.css']), 'static');
+  assert.equal(depthFor([...words, 'apps/mobile/src/app.tsx']), 'quick');
+  assert.equal(depthFor(['server/internal/push/queries.sql']), 'quick');
+  assert.equal(
+    depthFor(['apps/mobile/modules/tsynapse-native/android/src/test/java/expo/AnyTest.kt']),
+    'quick',
+  );
+});
+
+test('the depth can be chosen by hand', () => {
+  assert.deepEqual(readOptions(['#12', '--static']), {
+    ...{ number: 12, depth: 'static', onlyCheck: false },
+  });
+  assert.throws(() => readOptions([]), /name one pull request/);
+  assert.throws(() => readOptions(['1', '--static', '--quick']), /exclude each other/);
+});

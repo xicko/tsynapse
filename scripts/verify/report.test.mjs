@@ -8,6 +8,7 @@ const complete = {
   passed: ['install', 'lint', 'clean'],
   failed: [],
   skipped: ['android'],
+  untouched: [],
   byChance: [],
 };
 const outcome = (results, more) =>

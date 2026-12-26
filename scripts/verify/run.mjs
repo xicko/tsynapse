@@ -54,9 +54,9 @@ async function choose(stages, { select, environment, report }) {
   for (const stage of stages) {
     const kept = [];
     for (const planned of stage) {
-      const { check, reason } = await select(planned);
+      const { check, reason, isUntouched } = await select(planned);
       if (!check) {
-        report.skip(planned.name, reason);
+        report.skip(planned.name, reason, isUntouched);
         continue;
       }
       const missing = await findMissing(check.needs ?? [], environment);
@@ -69,7 +69,7 @@ async function choose(stages, { select, environment, report }) {
 }
 
 async function perform(options, { report, environment, guard, sayWait }) {
-  const { folder, base, quick, stages, capacity, signal } = options;
+  const { folder, base, quick, onlyStatic, stages, capacity, signal } = options;
   const holder = { folder, pid: process.pid };
   const repository = openRepository(folder, environment);
   if (await isUnclean(repository, report)) return;
@@ -108,7 +108,7 @@ async function perform(options, { report, environment, guard, sayWait }) {
   if (report.results.failed.length > 0) return;
   const changed = await repository.changedSince(base);
   const select = quick
-    ? choosePartsFor(changed, { root: folder, base })
+    ? choosePartsFor(changed, { root: folder, base, onlyStatic })
     : await chooseByWorkflow(changed, options);
   const chosen = await choose(others, { select, environment, report });
   for (const stage of chosen) await runStage(stage, { capacity, start });
