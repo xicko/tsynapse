@@ -3,6 +3,7 @@
 package ownserver
 
 import (
+	"crypto/rand"
 	"os"
 	"path/filepath"
 	"strings"
@@ -11,12 +12,9 @@ import (
 
 func shortFolder(t *testing.T) string {
 	t.Helper()
-	folder, err := os.MkdirTemp("/tmp", "tsyn-test-")
-	if err != nil {
-		t.Fatal(err)
-	}
+	folder := "/tmp/tsyn-test-" + rand.Text()[:10]
 	t.Cleanup(func() { _ = os.RemoveAll(folder) })
-	return filepath.Join(folder, "tsynapse")
+	return folder
 }
 
 func TestTheSocketLiesWhereNoOtherAccountGets(t *testing.T) {
