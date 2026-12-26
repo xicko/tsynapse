@@ -170,7 +170,7 @@ function AskField({ onClose }: { readonly onClose: () => void }) {
             return key === 'Escape';
           }}
           maxLength={longestQuestion}
-          minH={72}
+          minH={44}
           tallest={tallestField}
           pl={44}
         />
