@@ -34,6 +34,7 @@ impl Fake {
         Box::new(move || Ok(Box::new(board.clone())))
     }
 
+    #[cfg(unix)]
     pub fn is_watched(&self) -> bool {
         self.with(|content| content.watchers > 0)
     }
