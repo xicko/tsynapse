@@ -1,3 +1,7 @@
 99e0e661723c322fcb27ad2610c8d2b780d32815:server/internal/backup/vault_test.go:generic-api-key:274
 f9340dd950962f437872c57e322131c55f1d39a0:apps/mobile/src/features/remote/recent-commands.test.ts:curl-auth-user:63
 560321b1f5d148b2b399e4a39e532fa3e3cabc89:server/internal/push/fake_bark_test.go:generic-api-key:17
+6db4c1fe5140c43d7691b394b1b26be03476b7ab:server/internal/secrecy/cases.json:jwt:75
+6db4c1fe5140c43d7691b394b1b26be03476b7ab:server/internal/secrecy/cases.json:private-key:65
+6db4c1fe5140c43d7691b394b1b26be03476b7ab:server/internal/secrecy/cases.json:github-pat:68
+6db4c1fe5140c43d7691b394b1b26be03476b7ab:server/internal/secrecy/cases.json:github-pat:69

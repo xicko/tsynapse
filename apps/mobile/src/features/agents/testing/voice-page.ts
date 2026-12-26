@@ -68,7 +68,7 @@ export function installVoicePage() {
     screen.unmount();
     await agents.wait(0);
     for (const [key, value] of kept) storage.set(key, value);
-    useRecordingStore.setState({ byDraft: savedRecordings(), doing: {}, notes: {} });
+    useRecordingStore.setState({ byDraft: savedRecordings(), doing: {}, seconds: {}, notes: {} });
     useLiveStore.setState(useLiveStore.getInitialState(), true);
   };
 

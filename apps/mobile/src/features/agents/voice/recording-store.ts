@@ -33,7 +33,7 @@ export type Recording = {
 export type Doing =
   | { readonly name: 'starting'; readonly isNew: boolean }
   | { readonly name: 'stopping' | 'recognizing' }
-  | { readonly name: 'recording'; readonly seconds: number; readonly isDeaf: boolean };
+  | { readonly name: 'recording'; readonly isDeaf: boolean };
 
 export type Note = 'impossible' | 'needs_english' | 'refused' | 'blocked';
 
@@ -42,10 +42,12 @@ type ByDraft<Value> = Readonly<Record<string, Value>>;
 type RecordingState = {
   readonly byDraft: ByDraft<Recording>;
   readonly doing: ByDraft<Doing>;
+  readonly seconds: ByDraft<number>;
   readonly notes: ByDraft<Note>;
   readonly keep: (draft: string, recording: Omit<Recording, 'changedAt'>) => void;
   readonly forget: (draft: string) => void;
   readonly tell: (draft: string, doing: Doing) => void;
+  readonly count: (draft: string, seconds: number) => void;
   readonly settle: (draft: string) => void;
   readonly note: (draft: string, note: Note | undefined) => void;
 };
@@ -90,6 +92,7 @@ export function savedRecordings(): ByDraft<Recording> {
 export const useRecordingStore = create<RecordingState>((set) => ({
   byDraft: savedRecordings(),
   doing: {},
+  seconds: {},
   notes: {},
   keep: (draft, kept) => {
     const recording: Recording = { ...kept, changedAt: Date.now() };
@@ -101,7 +104,12 @@ export const useRecordingStore = create<RecordingState>((set) => ({
     set(({ byDraft }) => ({ byDraft: without(byDraft, draft) }));
   },
   tell: (draft, doing) => set((state) => ({ doing: { ...state.doing, [draft]: doing } })),
-  settle: (draft) => set(({ doing }) => ({ doing: without(doing, draft) })),
+  count: (draft, passed) => set(({ seconds }) => ({ seconds: { ...seconds, [draft]: passed } })),
+  settle: (draft) =>
+    set(({ doing, seconds }) => ({
+      doing: without(doing, draft),
+      seconds: without(seconds, draft),
+    })),
   note: (draft, note) =>
     set(({ notes }) => ({
       notes: note ? { ...notes, [draft]: note } : without(notes, draft),

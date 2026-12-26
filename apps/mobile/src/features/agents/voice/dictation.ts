@@ -103,11 +103,11 @@ function follow(draft: string, microphone: Microphone, earlier: number): () => v
     for (const listener of levels) listener(share);
     const seconds = Math.floor((earlier + millis) / 1_000);
     const isDeaf = millis - heardAt >= deafAfter;
-    const before = stateOf().doing[draft];
+    const { doing, seconds: counted, tell, count } = stateOf();
+    const before = doing[draft];
     if (before?.name !== 'recording') return;
-    if (before.seconds !== seconds || before.isDeaf !== isDeaf) {
-      stateOf().tell(draft, { name: 'recording', seconds, isDeaf });
-    }
+    if (before.isDeaf !== isDeaf) tell(draft, { name: 'recording', isDeaf });
+    if (counted[draft] !== seconds) count(draft, seconds);
   }, everyTick);
   return () => clearInterval(timer);
 }
@@ -164,8 +164,8 @@ async function recordPart(
     return;
   }
   voice.keepAwake('recording', true);
-  const seconds = Math.floor(millis / 1_000);
-  stateOf().tell(draft, { name: 'recording', seconds, isDeaf: false });
+  stateOf().count(draft, Math.floor(millis / 1_000));
+  stateOf().tell(draft, { name: 'recording', isDeaf: false });
   const unfollow = follow(draft, microphone, millis);
   const watch = AppState.addEventListener('change', (state) => {
     if (state === 'background') void interrupt(draft, 'away');

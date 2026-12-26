@@ -8,7 +8,7 @@ import { GivingWay } from '@/components/giving-way';
 import { LevelMeter } from './level-meter';
 import { useLiveStore } from './live-store';
 import { LiveWords } from './live-words';
-import type { Note, Reason, Recording } from './recording-store';
+import { useRecordingStore, type Note, type Reason, type Recording } from './recording-store';
 import { offersVoice, type Voice } from './use-voice';
 
 const deaf =
@@ -50,15 +50,21 @@ function Words({ children }: { readonly children: ReactNode }) {
   );
 }
 
+function Clock({ draft, millis }: { readonly draft: string; readonly millis: number }) {
+  const seconds = useRecordingStore((state) => state.seconds[draft]);
+  return (
+    <Text role="timer" minW={44} fontVariant={['tabular-nums']} color="$color">
+      {clock(seconds ?? Math.floor(millis / 1_000))}
+    </Text>
+  );
+}
+
 function RecordingPart({ voice }: { readonly voice: Voice }) {
-  const { doing, recording, finish, cancel } = voice;
+  const { doing, draft, recording, finish, cancel } = voice;
   const isOff = doing?.name !== 'recording';
-  const seconds = isOff ? Math.floor((recording?.millis ?? 0) / 1_000) : doing.seconds;
   return (
     <XStack items="center" gap="$2" minH={44} role="group" aria-label="Recording">
-      <Text role="timer" minW={44} fontVariant={['tabular-nums']} color="$color">
-        {clock(seconds)}
-      </Text>
+      <Clock draft={draft} millis={recording?.millis ?? 0} />
       <View flex={1}>
         <LevelMeter />
       </View>

@@ -333,7 +333,7 @@ export function installFakeAgents() {
     useLastLookStore.setState({ looks: savedLooks() });
     useWhenStore.setState({ wanted: savedWhen() });
     useUnfoldedStore.setState(useUnfoldedStore.getInitialState(), true);
-    useRecordingStore.setState({ byDraft: savedRecordings(), doing: {}, notes: {} });
+    useRecordingStore.setState({ byDraft: savedRecordings(), doing: {}, seconds: {}, notes: {} });
     useLiveStore.setState(useLiveStore.getInitialState(), true);
 
     hub.answer('get', '/settings', {
