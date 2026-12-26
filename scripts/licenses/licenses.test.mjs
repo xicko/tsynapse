@@ -6,7 +6,7 @@ import { test } from 'node:test';
 
 import { partsOfProgram } from './cargo.mjs';
 import { describeWorks } from './document.mjs';
-import { worksInAndroid } from './maven.mjs';
+import { librariesIn, worksInAndroid } from './maven.mjs';
 import { textsIn, textsUpTo } from './texts.mjs';
 
 function folderWith(t, files) {
@@ -71,7 +71,8 @@ test('an Android library brings the text of its license, or the address of it', 
     sdk: { name: 'Terms of the SDK', url: 'https://sdk.test' },
   };
   const library = { uniqueId: 'a:b', artifactVersion: '1', website: 'https://b.test' };
-  const works = worksInAndroid({ libraries: [{ ...library, licenses: ['mit', 'sdk'] }], licenses });
+  const found = { libraries: [{ ...library, licenses: ['mit', 'sdk'] }], licenses };
+  const works = worksInAndroid(found, new Set(['a:b', 'a:b-jvm']));
   assert.deepEqual(works, [
     {
       name: 'a:b',
@@ -81,5 +82,24 @@ test('an Android library brings the text of its license, or the address of it', 
       texts: ['free', 'Terms of the SDK: https://sdk.test'],
     },
   ]);
-  assert.throws(() => worksInAndroid({ libraries: [], licenses }), /names no library/);
+  assert.throws(() => worksInAndroid(found, new Set(['a:b', 'a:c-android'])), /for a:c-android in/);
+  assert.throws(() => worksInAndroid(found, new Set()), /names no library/);
+  const bare = { libraries: [{ ...library, licenses: [] }], licenses };
+  assert.throws(() => worksInAndroid(bare, new Set(['a:b'])), /a:b .* names no license/);
+});
+
+test('the report of Gradle tells which libraries are in the Android app', () => {
+  const report = String.raw`
+releaseRuntimeClasspath - Runtime classpath of /release.
++--- project :expo
+|    +--- one.test:plain:1.0
+|    |    \--- one.test:newer:1.0 -> 1.2 (*)
+|    \--- one.test:own:2.0 -> project :own
++--- two.test:old-name:+ -> two.test:new-name:3.0
+\--- two.test:no-version -> 4.0
+
+(*) - Indicates repeated occurrences of a transitive dependency subtree.
+`;
+  const names = ['one.test:plain', 'one.test:newer', 'two.test:new-name', 'two.test:no-version'];
+  assert.deepEqual([...librariesIn(report)], names);
 });

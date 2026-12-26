@@ -17,10 +17,9 @@ test('only a release loads the plugin that lists the libraries', async () => {
   assert.match(root, /^buildscript \{\n {4}if \(System\.getenv\('TSYN_ANDROID_KEYSTORE'\)\) \{/);
   assert.ok(root.endsWith('}\nallprojects {}\n'));
   const app = (await build('appBuildGradle', 'android {}\n')).modResults.contents;
-  assert.match(
-    app,
-    /^android \{\}\n\nif \(System\.getenv\('TSYN_ANDROID_KEYSTORE'\)\) \{\n {4}apply/,
-  );
+  assert.ok(app.startsWith('android {}\n'));
+  const [, inRelease] = app.split("\nif (System.getenv('TSYN_ANDROID_KEYSTORE')) {\n");
+  assert.match(inRelease, /^ {4}apply plugin: [\s\S]+ disambiguationRules\.add\(PreferRelease\)/);
 });
 
 test('a second run changes nothing', async () => {

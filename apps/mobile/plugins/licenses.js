@@ -9,9 +9,21 @@ const download = `buildscript {
     }
 }
 `;
+const attributes = 'org.gradle.api.attributes';
+const buildType = 'com.android.build.api.attributes.BuildTypeAttr';
 const use = `
+class PreferRelease implements ${attributes}.AttributeDisambiguationRule<${buildType}> {
+    void execute(${attributes}.MultipleCandidatesDetails<${buildType}> choice) {
+        def release = choice.candidateValues.find { it.name == 'release' }
+        if (release) choice.closestMatch(release)
+    }
+}
+
 if (${isRelease}) {
     apply plugin: '${plugin}'
+    dependencies.attributesSchema {
+        attribute(${buildType}.ATTRIBUTE) { disambiguationRules.add(PreferRelease) }
+    }
 }
 `;
 

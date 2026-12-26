@@ -7,7 +7,8 @@ import { join } from 'node:path';
 
 import { findJava } from '../../scripts/java.mjs';
 import { licensesOfApp } from '../../scripts/licenses/app.mjs';
-import { worksInAndroid } from '../../scripts/licenses/maven.mjs';
+import { ask } from '../../scripts/licenses/ask.mjs';
+import { librariesIn, worksInAndroid } from '../../scripts/licenses/maven.mjs';
 import { root, run } from './run.mjs';
 import { refuseReadable, writeSecret } from './signing.mjs';
 import { minutesSince2026 } from './versions.mjs';
@@ -108,11 +109,14 @@ async function createKeystore(path, password) {
 }
 
 async function addLicenses(gradle, environment) {
-  const options = [':app:exportLibraryDefinitions', '-PaboutLibraries.exportVariant=release'];
-  run(gradle, ['-p', generated, ...options, '--no-daemon'], { environment });
+  const report = [':app:dependencies', '--configuration', 'releaseRuntimeClasspath'];
+  const definitions = [':app:exportLibraryDefinitions', '-PaboutLibraries.exportVariant=release'];
+  const options = ['-p', generated, ...report, ...definitions, '--no-daemon'];
+  const contained = ask(gradle, options, { folder: root, environment });
   const app = join(generated, 'app');
   const found = join(app, 'build', 'generated', 'aboutLibraries', 'aboutlibraries.json');
-  const works = worksInAndroid(JSON.parse(await readFile(found, 'utf8')));
+  const described = JSON.parse(await readFile(found, 'utf8'));
+  const works = worksInAndroid(described, librariesIn(contained));
   const assets = join(app, 'src', 'main', 'assets');
   await mkdir(assets, { recursive: true });
   await writeFile(join(assets, 'licenses.txt'), licensesOfApp(root, works));
