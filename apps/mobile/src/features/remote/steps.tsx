@@ -15,7 +15,7 @@ export function Steps({ title, steps, command }: Way) {
       <YStack gap="$2" px="$1">
         {steps.map((step, index) => (
           <XStack key={step} gap="$2">
-            <Text color="$textMuted">{`${index + 1}.`}</Text>
+            <Text minW={20} color="$textMuted">{`${index + 1}.`}</Text>
             <Text flex={1}>{step}</Text>
           </XStack>
         ))}
