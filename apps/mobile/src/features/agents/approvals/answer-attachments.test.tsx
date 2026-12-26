@@ -60,7 +60,9 @@ async function addPhoto(name: string, question = 0) {
   fireEvent.press(paperclip);
   fireEvent.press(await screen.findByRole('button', { name: 'Photos' }));
   await waitFor(() => expect(waitingPhotos()).toBe(0));
-  await waitFor(() => expect(screen.queryByRole('button', { name: 'Photos' })).toBeNull());
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: 'Photos' })).not.toBeOnTheScreen(),
+  );
 }
 
 test('a picture goes along with the choice that is tapped', async () => {

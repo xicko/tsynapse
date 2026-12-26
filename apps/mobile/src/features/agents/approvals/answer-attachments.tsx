@@ -7,7 +7,7 @@ import { useAttachments } from '../attachments/use-attachments';
 export function AnswerAttachments({ draftName }: { readonly draftName: string }) {
   const { shown, add, remove, tryAgain } = useAttachments(draftName);
   return (
-    <YStack>
+    <YStack gap="$2">
       <AttachedStrip shown={shown} onRemove={remove} onTryAgain={tryAgain} />
       <XStack>
         <AttachButton count={shown.length} onPicked={add} />

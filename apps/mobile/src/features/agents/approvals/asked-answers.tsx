@@ -1,5 +1,5 @@
 import type { AgentAnswer, AgentAttachment, AgentQuestion } from '@tsynapse/api';
-import { YStack } from 'tamagui';
+import { View, YStack } from 'tamagui';
 
 import { AttachmentsShown } from '../attachments/attachments-shown';
 import { PlainText } from '../text/plain-text-view';
@@ -24,7 +24,11 @@ function Answer({ words, ids, attachments }: AnswerProps) {
   return (
     <>
       {words ? <PlainText>{words}</PlainText> : null}
-      <AttachmentsShown attachments={shown} />
+      {shown.length > 0 ? (
+        <View pt="$1">
+          <AttachmentsShown attachments={shown} />
+        </View>
+      ) : null}
       {unseen > 0 ? (
         <PlainText fontSize="$2" color="$textMuted">
           {unseen === 1 ? 'With a picture or file' : `With ${unseen} pictures or files`}
