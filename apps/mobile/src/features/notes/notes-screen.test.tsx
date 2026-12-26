@@ -359,6 +359,8 @@ test.each(['light', 'dark'] as const)('every text is readable on the %s theme', 
   stored = [written('2'), written('1', { deviceId: 'desk', deviceName: 'desk.example.test' })];
   await openOnly('Note 2');
   await waitFor(() => expect(bubbles(/^You: Note 2/)).toHaveLength(1));
+  type('Note 3');
+  await waitFor(() => expect(button('Send')).toBeEnabled());
   const texts = paintedText(tamaguiConfig.themes[theme].background.val);
   expect(texts.map(({ text }) => text)).toEqual(
     expect.arrayContaining(['desk', 'Note 1', 'Note 2', 'Send']),
