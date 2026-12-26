@@ -31,6 +31,28 @@ func TestMirrorCountsCopiesAsOneApp(t *testing.T) {
 	}
 }
 
+func TestCopiesOfAnAppShareABundleOnEachDevice(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	h.alias(t, chatCopies)
+	fromPhone, fromTablet := h.serve(t, phone), h.serve(t, tablet)
+	mirror(t, fromPhone, phone, map[string]any{"appId": "com.example.chat", "title": "Ann"})
+	mirror(t, fromPhone, phone, map[string]any{"appId": "Net.Invented.Ruler", "title": "Ben"})
+	mirror(t, fromTablet, tablet, map[string]any{"appId": "org.sample.torch", "title": "Cem"})
+	mirror(t, fromTablet, tablet, map[string]any{"appId": "com.example.mail", "title": "Dan"})
+	bundles := []string{}
+	for _, message := range h.Push.Sent() {
+		bundles = append(bundles, message.Bundle)
+	}
+	want := []string{
+		phone.DeviceID + "/android/com.example.chat", phone.DeviceID + "/android/com.example.chat",
+		tablet.DeviceID + "/android/com.example.chat", tablet.DeviceID + "/android/com.example.mail",
+	}
+	if !slices.Equal(bundles, want) {
+		t.Fatalf("a phone shows them in the bundles %q, want %q", bundles, want)
+	}
+}
+
 func TestMirrorKeepsUnrelatedAppsApart(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)

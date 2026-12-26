@@ -14,7 +14,7 @@ import expo.modules.tsynapsenative.ring.ring
 import expo.modules.tsynapsenative.ring.ringing
 import expo.modules.tsynapsenative.ring.untilStopped
 
-private const val PUSHED = 0
+internal const val PUSHED = 0
 private const val MOST_SHOWN = 40
 private const val GOODBYE = 4_000L
 private const val ID = "tsynapse.id"
@@ -24,21 +24,21 @@ private const val LOST_MESSAGES = "lost-messages"
 
 internal class MessageShade(private val context: Context) {
   private val notifications = NotificationManagerCompat.from(context)
+  private val bundles = Bundles(context)
 
   fun show(message: PushedMessage) {
     if (!mayNotify(context) || RecentWithdrawals.covers(message)) return
     Channels.create(context)
     val (earlier, others) = notifications.activeNotifications.partition { it.tag == message.key }
     val repeated = message.id != null && earlier.any { it.notification.extras.getString(ID) == message.id }
-    makeRoom(others.filter { it.id == PUSHED })
+    val left = makeRoom(others)
     notifications.notify(message.key, PUSHED, draw(message, repeated))
+    bundles.settle(left, message)
   }
 
   fun takeBack(withdrawal: Withdrawal) {
     RecentWithdrawals.remember(withdrawal)
-    notifications.activeNotifications
-      .filter { it.id == PUSHED && it.tag in withdrawal.keys && withdrawal.covers(it.notification.sentAt) }
-      .forEach { notifications.cancel(it.tag, it.id) }
+    takeAway { it.tag in withdrawal.keys && withdrawal.covers(it.notification.sentAt) }
   }
 
   fun follow(key: String, text: String, again: NotificationCompat.Action?) {
@@ -60,7 +60,15 @@ internal class MessageShade(private val context: Context) {
     notifications.notify(key, PUSHED, builder.build())
   }
 
-  fun remove(key: String) = notifications.cancel(key, PUSHED)
+  fun remove(key: String) = takeAway { it.tag == key }
+
+  fun settle() = bundles.settle(notifications.activeNotifications)
+
+  private fun takeAway(isOver: (StatusBarNotification) -> Boolean) {
+    val (over, left) = notifications.activeNotifications.partition { it.id == PUSHED && isOver(it) }
+    over.forEach { notifications.cancel(it.tag, it.id) }
+    bundles.settle(left)
+  }
 
   fun shows(key: String): Boolean = shown(key) != null
 
@@ -81,13 +89,14 @@ internal class MessageShade(private val context: Context) {
 
   fun forgetLostMessages() = remove(LOST_MESSAGES)
 
-  private fun makeRoom(shown: List<StatusBarNotification>) {
-    val tooMany = shown.size - MOST_SHOWN + 1
-    if (tooMany <= 0) return
-    shown
+  private fun makeRoom(shown: List<StatusBarNotification>): List<StatusBarNotification> {
+    val messages = shown.filter { it.id == PUSHED }
+    val tooMany = messages.size + shown.count { it.id == BUNDLE } - MOST_SHOWN + 1
+    val giveWay = messages
       .sortedWith(compareByDescending<StatusBarNotification> { it.notification.givesWay }.thenBy { it.postTime })
-      .take(tooMany)
-      .forEach { notifications.cancel(it.tag, it.id) }
+      .take(maxOf(tooMany, 0))
+    giveWay.forEach { notifications.cancel(it.tag, it.id) }
+    return shown - giveWay.toSet()
   }
 
   private val Notification.givesWay: Boolean
@@ -107,6 +116,7 @@ internal class MessageShade(private val context: Context) {
       .setDeleteIntent(swipedAwayIntent(context, message))
       .setOnlyAlertOnce(repeated)
       .setAutoCancel(true)
+      .setGroup(message.bundle)
     if (message.channel != Channels.QUIET) builder.setDefaults(NotificationCompat.DEFAULT_ALL)
     message.happenedAt?.let { builder.setWhen(it).setShowWhen(true) }
     message.period?.let { (since, until) -> builder.setSubText(periodText(since, until)) }

@@ -95,8 +95,11 @@ func TestAnIPhoneCanGetTheCopiesToo(t *testing.T) {
 	running.start(t)
 	own := coretest.Serve(t, running.Service, identity.Caller{DeviceID: iPhone})
 	coretest.WantStatus(t, own.Patch(barkPath, map[string]any{"mirrored": true}).Code, http.StatusOK)
-	running.push(t, core.Message{Title: "chat", Category: "notification", Key: "notification:1", GivesWay: true})
-	running.wantOnTheIPhone(t, "the copy", "chat")
+	running.push(t, core.Message{Title: "pixel: Chat", Category: "notification", Key: "notification:1", GivesWay: true, Bundle: "n1/android/com.example.chat"})
+	running.wantOnTheIPhone(t, "the copy", "pixel: Chat")
+	if group := running.bark.sent()[0].Group; group != "pixel: Chat" {
+		t.Errorf("an iPhone stacks it under %q", group)
+	}
 	running.Withdraw("notification:1")
 	running.wantOnTheIPhone(t, "reading it elsewhere")
 	running.finish(t)

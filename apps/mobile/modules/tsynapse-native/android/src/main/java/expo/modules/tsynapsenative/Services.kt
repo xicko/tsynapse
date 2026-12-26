@@ -299,6 +299,7 @@ internal class Services(
   }
 
   fun messageRead(message: ReadMessage) {
+    shade.settle()
     tellRead(message)
     bubbles.wasRead(message)
   }

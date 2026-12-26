@@ -21,6 +21,7 @@ const (
 	bodyKey       = "body"
 	channelKey    = "channel"
 	givesWayKey   = "givesWay"
+	bundleKey     = "bundle"
 	happenedAtKey = "happenedAt"
 	endsInKey     = "endsIn"
 
@@ -105,6 +106,9 @@ func newFCMDataMessage(token string, outgoing message, now time.Time) fcmMessage
 	})
 	if outgoing.GivesWay {
 		data[givesWayKey] = "true"
+	}
+	if outgoing.Bundle != "" {
+		data[bundleKey] = outgoing.Bundle
 	}
 	if !outgoing.HappenedAt.IsZero() {
 		data[happenedAtKey] = strconv.FormatInt(outgoing.HappenedAt.UnixMilli(), 10)

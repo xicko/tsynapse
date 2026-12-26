@@ -224,6 +224,7 @@ func (a *announcer) aloneMessage(ctx context.Context, sender identity.Caller, it
 		Body:            text,
 		Category:        pushCategory,
 		Key:             key,
+		Bundle:          sender.DeviceID + "/" + a.aliases.keyOf(item.content.Platform, item.content.AppID),
 		GivesWay:        true,
 		OnComputers:     true,
 		HappenedAt:      item.content.PostedAt,

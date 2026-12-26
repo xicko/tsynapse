@@ -43,6 +43,7 @@ func TestMirrorStoresPublishesAndPushes(t *testing.T) {
 	wantMessage := core.Message{
 		Title: "phone: Chat", Body: "Ann\nSee you at six", Category: "notification", Urgent: true, GivesWay: true, OnComputers: true,
 		Key:             "notification:" + result.NotificationID,
+		Bundle:          phone.DeviceID + "/android/com.example.chat",
 		HappenedAt:      want.PostedAt,
 		ExpiresAt:       h.clock.now().Add(copyUsefulFor),
 		Data:            map[string]string{"notificationId": result.NotificationID, "deviceId": phone.DeviceID},

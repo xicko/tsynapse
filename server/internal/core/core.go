@@ -153,7 +153,7 @@ type Message struct {
 	Body            string
 	Category        string
 	Key             string
-	Reference       string
+	Bundle          string
 	Urgent          bool
 	Quiet           bool
 	GivesWay        bool

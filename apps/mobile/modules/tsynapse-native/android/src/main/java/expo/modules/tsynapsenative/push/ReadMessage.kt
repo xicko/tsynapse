@@ -36,7 +36,10 @@ internal fun swipedAwayIntent(context: Context, message: PushedMessage): Pending
 }
 
 internal class SwipedAway : BroadcastReceiver() {
-  override fun onReceive(context: Context, intent: Intent) = tellWhatWasRead(context, intent)
+  override fun onReceive(context: Context, intent: Intent) {
+    MessageShade(context).settle()
+    tellWhatWasRead(context, intent)
+  }
 }
 
 internal fun BroadcastReceiver.tellWhatWasRead(context: Context, intent: Intent) {

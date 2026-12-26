@@ -94,6 +94,9 @@ func (b *barkSender) message(ctx context.Context, key string, outgoing message, 
 	made.Body = shortenedBy(sizeAtApple, outgoing.Body, left)
 	made.Level = levelOf(outgoing)
 	made.Group = outgoing.Category
+	if outgoing.Bundle != "" {
+		made.Group = made.Title
+	}
 	made.URL = b.pages.linkTo(ctx, outgoing.Message)
 	made.TTL = int64(max(outgoing.ExpiresAt.Sub(now), time.Second) / time.Second)
 	return made

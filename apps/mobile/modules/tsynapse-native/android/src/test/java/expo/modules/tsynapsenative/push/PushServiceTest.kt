@@ -298,6 +298,59 @@ class PushServiceTest {
     assertTrue("notification:59" in shown && "notification:0" !in shown)
   }
 
+  private fun copy(key: String, bundle: String, vararg values: Pair<String, String>) =
+    service.onMessageReceived(data(key, "givesWay" to "true", "bundle" to bundle, *values))
+
+  private fun tags() = notifications.activeNotifications.map { it.tag }.toSet()
+
+  @Test
+  fun `copies of one app are a bundle from the second one on, and everything else stays outside`() {
+    copy("notification:1", "pixel/chat")
+    copy("notification:2", "pixel/mail")
+    service.onMessageReceived(data("approval:1"))
+    assertEquals(setOf("notification:1", "notification:2", "approval:1"), tags())
+
+    copy("notification:3", "pixel/chat", "title" to "pixel: Chat")
+    val cover = posted("pixel/chat")
+    assertEquals("pixel: Chat", cover.extras.getString(Notification.EXTRA_TITLE))
+    assertTrue(cover.flags and Notification.FLAG_GROUP_SUMMARY != 0)
+    assertEquals(Notification.GROUP_ALERT_CHILDREN, cover.groupAlertBehavior)
+    assertEquals(listOf("pixel/chat", "pixel/chat", null), listOf("notification:1", "notification:3", "approval:1").map { posted(it).group })
+    assertFalse("pixel/mail" in tags())
+  }
+
+  @Test
+  fun `a bundle leaves with the last but one`() {
+    val later = System.currentTimeMillis() + 1_000
+    listOf("1", "2", "3").forEach { copy("notification:$it", "pixel/chat") }
+    service.onMessageReceived(withdrawal("notification:1", sentAt = later))
+    assertEquals(setOf("notification:2", "notification:3", "pixel/chat"), tags())
+    notifications.cancel("notification:2", 0)
+    SwipedAway().onReceive(context, Intent())
+    assertEquals(setOf("notification:3"), tags())
+    notifications.notify("another notice of the app", 1, posted("notification:3"))
+    MessageShade(context).remove("notification:3")
+    assertEquals(setOf("another notice of the app"), tags())
+  }
+
+  @Test
+  fun `a bundle is silent when all of it is`() {
+    copy("notification:1", "pixel/chat", "channel" to "quiet")
+    copy("notification:2", "pixel/chat", "channel" to "quiet")
+    assertEquals("quiet", posted("pixel/chat").channelId)
+    copy("notification:3", "pixel/chat")
+    copy("notification:4", "pixel/chat", "channel" to "quiet")
+    assertEquals("mirrored", posted("pixel/chat").channelId)
+  }
+
+  @Test
+  fun `bundles take part in the room that Android gives`() {
+    repeat(120) { copy("notification:$it", "pixel/${it % 30}") }
+    service.onMessageReceived(data("approval:1"))
+    assertTrue(tags().size <= 41)
+    assertTrue("approval:1" in tags() && "notification:119" in tags())
+  }
+
   @Test
   fun `a request has a channel of its own that can pass Do Not Disturb`() {
     service.onMessageReceived(data("approval:1", "category" to "agents", "approvalId" to "1", "channel" to "urgent"))
