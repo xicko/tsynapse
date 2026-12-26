@@ -210,7 +210,7 @@ function Remote({ devices }: { readonly devices: readonly Device[] }) {
   if (!selected) {
     return (
       <>
-        <ChooseDevice />
+        <ChooseDevice phones={phones} />
         <EmptyState
           title="No device selected"
           message="Select the Android device to control. It needs wireless debugging and an ADB port."
@@ -220,7 +220,11 @@ function Remote({ devices }: { readonly devices: readonly Device[] }) {
   }
   return (
     <>
-      <PhoneHeader key={`${selected.id} ${adbAddress(selected)}`} device={selected} />
+      <PhoneHeader
+        key={`${selected.id} ${adbAddress(selected)}`}
+        device={selected}
+        phones={phones}
+      />
       <AgentOnPhone key={selected.id} device={selected} />
       <RemotePanel device={selected} section={section} onSection={show} />
     </>

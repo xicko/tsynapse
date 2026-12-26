@@ -27,8 +27,6 @@ import { NotificationSheet } from '@/features/notifications/notification-sheet';
 import { SummaryAppsSheet } from '@/features/notifications/summary-apps-sheet';
 import { AdbHelpSheet } from '@/features/remote/adb-help-sheet';
 import { CommandHistorySheet } from '@/features/remote/command-history-sheet';
-import { RemoteDeviceSheet } from '@/features/remote/remote-device-sheet';
-import { TurnsSheet } from '@/features/agents/changes/turns-sheet';
 import { ForkSheet } from '@/features/agents/forks/fork-sheet';
 import { SessionNameSheet } from '@/features/agents/organize/session-name-sheet';
 import { JoinProjectSheet } from '@/features/agents/projects/join-project-sheet';
@@ -93,7 +91,6 @@ export const sheets = {
   'publish-sheet': PublishSheet,
   'queued-message-sheet': QueuedMessageSheet,
   'quote-sheet': QuoteSheet,
-  'remote-device-sheet': RemoteDeviceSheet,
   'session-name-sheet': SessionNameSheet,
   'session-room-sheet': SessionRoomSheet,
   'session-settings-sheet': SessionSettingsSheet,
@@ -105,7 +102,6 @@ export const sheets = {
   'terminal-folder-sheet': TerminalFolderSheet,
   'terminal-options-sheet': TerminalOptionsSheet,
   'terminals-sheet': TerminalsSheet,
-  'turns-sheet': TurnsSheet,
   'update-sheet': UpdateSheet,
   'upload-sheet': UploadSheet,
   'who-answers-sheet': WhoAnswersSheet,

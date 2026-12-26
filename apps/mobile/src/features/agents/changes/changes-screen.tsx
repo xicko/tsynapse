@@ -290,7 +290,6 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
   return (
     <PageWithBar head={<Head sessionId={session.id} />}>
       <RangeBar
-        session={session}
         computer={name}
         turns={turns}
         problem={query.data && !known.data ? known.error : undefined}

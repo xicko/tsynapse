@@ -1,17 +1,16 @@
-import type { AgentSession, AgentTurn } from '@tsynapse/api';
+import type { AgentTurn } from '@tsynapse/api';
 import { ChevronDown } from '@tamagui/lucide-icons';
-import { Button, Reveal } from '@tsynapse/ui';
+import { Button, Reveal, showMenu } from '@tsynapse/ui';
 import { Text, XStack } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
 
 import { whoIsOlder } from './change-queries';
+import { rangeChoices, rangesTitle } from './range-choices';
 import { nameOfRange } from './range-text';
 import { everything, type Range } from './ranges';
-import { openTurns } from './turns-sheet';
 
 type RangeBarProps = {
-  readonly session: AgentSession;
   readonly computer: string;
   readonly turns: readonly AgentTurn[];
   readonly problem: unknown;
@@ -32,7 +31,7 @@ function olderText(problem: unknown, computer: string): string | undefined {
 }
 
 export function RangeBar(props: RangeBarProps) {
-  const { session, computer, turns, problem, range, lastLook, onChoose } = props;
+  const { computer, turns, problem, range, lastLook, onChoose } = props;
   const older = olderText(problem, computer);
   const name = nameOfRange(range, turns, lastLook);
   const isNew = range.name === 'after' && range.turn === lastLook;
@@ -54,7 +53,14 @@ export function RangeBar(props: RangeBarProps) {
                 justify="space-between"
                 aria-label={`Shown: ${name}. Choose other changes`}
                 iconAfter={<ChevronDown size={18} />}
-                onPress={() => openTurns({ session, range, lastLook, onChoose })}
+                aria-haspopup="menu"
+                onPress={(event) =>
+                  showMenu(
+                    rangesTitle,
+                    rangeChoices({ turns, range, lastLook, now: Date.now(), onChoose }),
+                    event,
+                  )
+                }
               >
                 {name}
               </Button>

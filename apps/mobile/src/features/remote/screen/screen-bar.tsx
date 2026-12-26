@@ -2,7 +2,6 @@ import type { Device } from '@tsynapse/api';
 import {
   ChevronLeft,
   Circle,
-  CircleDot,
   Ellipsis,
   Gauge,
   Keyboard as KeyboardIcon,
@@ -69,7 +68,7 @@ export function ScreenBar({ device, isLive, isDark, send, onDark, onKeyboard }: 
   const qualities = choices.map<MenuItem>(({ value, label }) => ({
     name: value,
     label,
-    icon: value === quality ? CircleDot : Circle,
+    chosen: value === quality,
     run: () => chooseQuality(value),
   }));
   const more: readonly MenuItem[] = [

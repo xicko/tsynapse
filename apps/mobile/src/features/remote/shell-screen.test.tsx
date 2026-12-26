@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub } from '@/testing/fake-hub';
@@ -50,7 +50,7 @@ describe('the next start', () => {
   test('opens on the phone and the part that were used last', async () => {
     const app = await openApp(hub, '/shell');
     fireEvent.press(await screen.findByRole('button', { name: 'Select device' }));
-    fireEvent.press(await screen.findByRole('radio', { name: /^tablet/ }));
+    fireEvent.press(await screen.findByRole('button', { name: /^tablet, / }));
     fireEvent.press(await tab('Tools'));
     app.unmount();
 
@@ -117,6 +117,9 @@ describe('in a wide window', () => {
   });
 });
 
+const offeredPhones = () =>
+  within(screen.getByTestId('menu-sheet')).getAllByRole('button', { name: /, / });
+
 describe('which device', () => {
   test('the only one with a port is selected by itself', async () => {
     hub.answer('get', '/devices', {
@@ -131,7 +134,7 @@ describe('which device', () => {
     expect(await screen.findByText('No device selected')).toBeOnTheScreen();
     expect(screen.queryByRole('tab', { name: 'Terminal' })).toBeNull();
     fireEvent.press(screen.getByRole('button', { name: 'Select device' }));
-    fireEvent.press(await screen.findByRole('radio', { name: 'tablet, 192.0.2.20:40123' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'tablet, 192.0.2.20:40123' }));
     expect(await screen.findByRole('button', { name: headerOf(tablet) })).toBeOnTheScreen();
     expect(screen.getByRole('tab', { name: 'Terminal' })).toBeOnTheScreen();
   });
@@ -141,10 +144,8 @@ describe('which device', () => {
     hub.answer('get', '/devices', { items: [drawer, phone, tablet] });
     await openApp(hub, '/shell');
     fireEvent.press(await screen.findByRole('button', { name: 'Select device' }));
-    const names = (await screen.findAllByRole('radio')).map((option): unknown => {
-      const { 'aria-label': label } = option.props as Record<string, unknown>;
-      return label;
-    });
+    await screen.findByRole('button', { name: /^phone, / });
+    const names = offeredPhones().map(({ props }): unknown => props['aria-label']);
     expect(names).toEqual([
       'phone, 192.0.2.10:5555',
       'tablet, 192.0.2.20:40123',
@@ -156,9 +157,13 @@ describe('which device', () => {
     const spare = createDevice({ id: 'spare', online: false });
     const askForPort = async () => {
       fireEvent.press(await screen.findByRole('button', { name: headerOf(phone) }));
-      expect(await screen.findAllByRole('radio')).toHaveLength(3);
+      expect(await screen.findByRole('button', { name: /^phone, 192/ })).toHaveProp(
+        'aria-current',
+        true,
+      );
+      expect(offeredPhones()).toHaveLength(3);
       fireEvent.press(
-        screen.getByRole('radio', { name: 'spare, Set an ADB port first (offline)' }),
+        screen.getByRole('button', { name: 'spare, Set an ADB port first (offline)' }),
       );
       return screen.findByLabelText('ADB port');
     };
@@ -179,13 +184,10 @@ describe('which device', () => {
       });
       await openShellTab(hub, 'Terminal');
       fireEvent.changeText(await askForPort(), '5555');
-      expect(screen.getByRole('radio', { name: /^phone/ })).toBeChecked();
+      expect(screen.getByRole('button', { name: headerOf(phone) })).toBeOnTheScreen();
       fireEvent.press(screen.getByRole('button', { name: 'Save' }));
       expect(await screen.findByRole('button', { name: /^Device: spare, / })).toBeOnTheScreen();
-      await waitFor(() =>
-        expect(screen.queryByTestId('remote-device-sheet')).not.toBeOnTheScreen(),
-      );
-      expect(screen.queryByTestId('adb-port-sheet')).not.toBeOnTheScreen();
+      await waitFor(() => expect(screen.queryByTestId('adb-port-sheet')).not.toBeOnTheScreen());
     });
 
     test('and without an answer leaves the device that was controlled', async () => {
@@ -193,8 +195,6 @@ describe('which device', () => {
       fireEvent.changeText(screen.getByLabelText('ADB command'), 'shell id');
       await askForPort();
       await closeSheet('adb-port-sheet');
-      expect(screen.getByRole('radio', { name: /^phone/ })).toBeChecked();
-      await closeSheet('remote-device-sheet');
       expect(screen.getByRole('button', { name: headerOf(phone) })).toBeOnTheScreen();
       expect(screen.getByLabelText('ADB command').props.value).toBe('shell id');
     });
@@ -227,7 +227,10 @@ describe('which device', () => {
     expect(await screen.findByText('No device selected')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Lock' })).toBeNull();
     fireEvent.press(screen.getByRole('button', { name: 'Select device' }));
-    expect(await screen.findByRole('radio', { name: /^tablet/ })).not.toBeChecked();
+    expect(await screen.findByRole('button', { name: /^tablet, / })).toHaveProp(
+      'aria-current',
+      false,
+    );
   });
 
   test('a device that was selected by itself is not replaced either', async () => {

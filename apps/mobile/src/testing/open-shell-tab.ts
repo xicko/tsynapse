@@ -77,7 +77,8 @@ export async function closeSheet(id: string) {
 
 export async function selectDevice(from: Device, to: Device) {
   fireEvent.press(screen.getByRole('button', { name: headerOf(from) }));
-  fireEvent.press(await screen.findByRole('radio', { name: new RegExp(`^${to.displayName}`) }));
-  await waitForElementToBeRemoved(() => screen.queryByTestId('remote-device-sheet'));
+  const menu = within(await screen.findByTestId('menu-sheet'));
+  fireEvent.press(menu.getByRole('button', { name: new RegExp(`^${to.displayName}`) }));
+  await waitForElementToBeRemoved(() => screen.queryByTestId('menu-sheet'));
   expect(screen.getByRole('button', { name: headerOf(to) })).toBeOnTheScreen();
 }

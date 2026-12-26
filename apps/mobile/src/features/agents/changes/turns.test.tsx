@@ -229,6 +229,7 @@ test('the list of turns grows when a turn ends', async () => {
   await hub.connect();
   act(() => hub.publish({ type: 'agent.session.updated', data: { sessionId: session.id } }));
   await waitFor(() => expect(hub.countOf('get', turnsPath)).toBeGreaterThan(1));
+  await agents.wait(100);
   fireEvent.press(button(/^Shown: Everything/));
   expect(await row(/^Turn 3: Do step 3/)).toBeOnTheScreen();
 });

@@ -1,13 +1,13 @@
 import type { Device } from '@tsynapse/api';
 import { ChevronDown } from '@tamagui/lucide-icons';
-import { Button, Reveal, StatusDot, type BadgeTone } from '@tsynapse/ui';
-import { SheetManager } from 'react-native-actions-sheet';
+import { Button, Reveal, showMenu, StatusDot, type BadgeTone } from '@tsynapse/ui';
 import { Spinner, Text, View, XStack, YStack } from 'tamagui';
 
-import { ObstacleLine } from './obstacle-line';
-import { usePhoneConnection, type PhoneConnection } from './phone-connection';
+import { useHasSidebar } from '@/navigation/layout-store';
 
-const openDevices = () => void SheetManager.show('remote-device-sheet');
+import { ObstacleLine } from './obstacle-line';
+import { phoneChoices, phonesTitle } from './phone-choices';
+import { usePhoneConnection, type PhoneConnection } from './phone-connection';
 
 const tones: Readonly<Record<PhoneConnection['kind'], BadgeTone>> = {
   checking: 'neutral',
@@ -21,30 +21,41 @@ function shortText(connection: PhoneConnection): string {
   return connection.kind === 'missing' ? 'Not connected' : connection.text;
 }
 
-export function ChooseDevice() {
+type PhonesProps = { readonly phones: readonly Device[] };
+
+export function ChooseDevice({ phones }: PhonesProps) {
   return (
     <View items="center" px="$3" py="$2" borderBottomWidth={1} borderBottomColor="$borderColor">
-      <Button look="outline" iconAfter={ChevronDown} onPress={openDevices}>
-        Select device
+      <Button
+        look="outline"
+        iconAfter={ChevronDown}
+        aria-haspopup="menu"
+        onPress={(event) => showMenu(phonesTitle, phoneChoices(phones, undefined), event)}
+      >
+        {phonesTitle}
       </Button>
     </View>
   );
 }
 
-export function PhoneHeader({ device }: { readonly device: Device }) {
+type PhoneHeaderProps = PhonesProps & { readonly device: Device };
+
+export function PhoneHeader({ device, phones }: PhoneHeaderProps) {
   const connection = usePhoneConnection(device);
   const waits = connection.kind === 'connecting' || connection.kind === 'checking';
   const state = shortText(connection);
+  const wide = useHasSidebar();
   return (
     <YStack borderBottomWidth={1} borderBottomColor="$borderColor">
       <Button
         look="ghost"
-        rounded={0}
+        {...(wide ? { self: 'center', maxW: '100%' } : { rounded: 0 })}
         height="auto"
         minH={48}
         py="$1.5"
         aria-label={`Device: ${device.displayName}, ${state}`}
-        onPress={openDevices}
+        aria-haspopup="menu"
+        onPress={(event) => showMenu(phonesTitle, phoneChoices(phones, device.id), event)}
       >
         <XStack items="center" gap="$2.5" maxW="100%">
           <View width={20} items="center">
