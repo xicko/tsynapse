@@ -35,6 +35,7 @@ func (c *courier) withdrawFrom(copies []needlessCopy) {
 	for _, one := range copies {
 		if c.withdrawals.ledger.spare(one.deviceID, one.key) {
 			c.withdrawals.from(one.deviceID, []string{one.key})
+			c.beforeUnlock.tookBack(one.deviceID)
 		}
 	}
 }

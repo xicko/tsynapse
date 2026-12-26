@@ -25,6 +25,7 @@ var quickPace = pace{
 	drain:        5 * time.Second,
 	withdrawals:  10 * time.Millisecond,
 	nudges:       50 * time.Millisecond,
+	untilAway:    100 * time.Millisecond,
 }
 
 type harness struct {

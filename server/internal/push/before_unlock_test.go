@@ -1,0 +1,137 @@
+package push
+
+import (
+	"context"
+	"maps"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+)
+
+type onePhone struct {
+	core.Devices
+	online atomic.Bool
+}
+
+func (o *onePhone) Find(_ context.Context, deviceID string) (core.Device, error) {
+	return core.Device{ID: deviceID, Online: o.online.Load()}, nil
+}
+
+func (h *harness) wordsBeforeUnlock() []string {
+	words := []string{}
+	for _, one := range h.fcm.sent() {
+		if one.Data[waitingKey] != "" {
+			words = append(words, one.Data[waitingKey]+" "+one.Android.Priority)
+		}
+	}
+	return words
+}
+
+func TestAPhoneThatIsAwayHearsThatSomethingWaitsAndNothingElse(t *testing.T) {
+	t.Parallel()
+	running := newHarness(t)
+	running.useNtfy()
+	running.UseDevices(&onePhone{})
+	running.registerDrawing(t, map[string]string{"n1": "phone"})
+	running.register(t, map[string]string{"n2": "older app"})
+	running.start(t)
+	hears := func(want ...string) {
+		t.Helper()
+		eventually(t, want[len(want)-1], func() bool { return len(running.wordsBeforeUnlock()) == len(want) })
+		wantTokens(t, running.wordsBeforeUnlock(), want...)
+	}
+	running.push(t, core.Message{Title: "Chat", Body: "Lunch?", Key: "notification:1", Quiet: true, GivesWay: true})
+	hears("quietly NORMAL")
+	running.push(t, core.Message{Title: "Fix the tests", Body: "waits for your answer", Key: "approval:1", Urgent: true})
+	hears("quietly NORMAL", "aloud HIGH")
+	running.Withdraw("approval:1", "notification:1")
+	hears("quietly NORMAL", "aloud HIGH", "nothing NORMAL")
+	running.finish(t)
+
+	for _, one := range running.fcm.sent() {
+		isSignal := one.Data[waitingKey] != ""
+		if one.Android.DirectBootOK != isSignal {
+			t.Fatalf("a text would reach a locked phone: %+v", one)
+		}
+		if isSignal && (one.Token != "phone" || len(one.Data) != 1 || one.Notification != nil || one.Android.Notification != nil || one.Android.CollapseKey == "") {
+			t.Fatalf("the signal says more than that something waits: %+v", one)
+		}
+	}
+	if shown := running.ntfy.sent(); len(shown) != 2 {
+		t.Fatalf("ntfy got %+v", shown)
+	}
+}
+
+func TestAPhoneThatRestartsStillLooksOnlineForAWhile(t *testing.T) {
+	t.Parallel()
+	running := newHarness(t)
+	phone := &onePhone{}
+	phone.online.Store(true)
+	running.UseDevices(phone)
+	running.pace.untilAway = time.Second
+	running.registerDrawing(t, map[string]string{"n1": "phone"})
+	running.start(t)
+	running.push(t, core.Message{Title: "Reminder", Key: "job:1", Urgent: true})
+	eventually(t, "the message", func() bool { return len(running.shown()) == 1 })
+	time.Sleep(200 * time.Millisecond)
+	phone.online.Store(false)
+	eventually(t, "the second look", func() bool { return len(running.wordsBeforeUnlock()) == 1 })
+	wantTokens(t, running.wordsBeforeUnlock(), "aloud HIGH")
+	running.finish(t)
+}
+
+func TestAnOnlinePhoneHearsNothingAndIsForgotten(t *testing.T) {
+	t.Parallel()
+	looks := make(chan string, 8)
+	watch := newBeforeUnlock(quickPace, time.Now, func(deviceID string, _ message) { looks <- deviceID })
+	watch.sent("n1", message{})
+	for range 2 {
+		watch.isOnline(<-looks)
+	}
+	if left := maps.Clone(watch.phones); len(left) != 0 {
+		t.Fatalf("still watches %v", left)
+	}
+	watch.tookBack("n1")
+	watch.sent("n1", message{Message: core.Message{Category: ringCategory}})
+	if word := watch.wordFor("n1", true); word != "" {
+		t.Fatalf("says %q about a phone that somebody looks for", word)
+	}
+}
+
+func TestTheSameWordIsNotRepeatedForAWhile(t *testing.T) {
+	t.Parallel()
+	now := time.Now()
+	watch := newBeforeUnlock(quickPace, func() time.Time { return now }, func(string, message) {})
+	quiet, loud := message{Message: core.Message{Quiet: true}}, message{}
+	steps := []struct {
+		name  string
+		sent  *message
+		waits bool
+		later time.Duration
+		want  string
+	}{
+		{"a quiet one", &quiet, true, 0, waitsQuietly},
+		{"another quiet one", &quiet, true, time.Minute, ""},
+		{"one that rings", &loud, true, time.Minute, waitsAloud},
+		{"a quiet one after it", &quiet, true, time.Minute, ""},
+		{"one that rings, much later", &loud, true, time.Hour, waitsAloud},
+		{"all are read", nil, false, time.Minute, nothingWaits},
+		{"nothing new", nil, false, time.Hour, ""},
+		{"a quiet one after all were read", &quiet, true, time.Minute, waitsQuietly},
+	}
+	for _, step := range steps {
+		now = now.Add(step.later)
+		if step.sent != nil {
+			watch.sent("n1", *step.sent)
+		}
+		word := watch.wordFor("n1", step.waits)
+		if word != step.want {
+			t.Fatalf("%s: says %q, want %q", step.name, word, step.want)
+		}
+		if word != "" {
+			watch.told("n1", word)
+		}
+	}
+}

@@ -39,8 +39,11 @@ type courier struct {
 	outcomes *outcomes
 	follow   follower
 
-	withdrawals *withdrawals
-	nudges      *nudges
+	devices core.Devices
+
+	withdrawals  *withdrawals
+	nudges       *nudges
+	beforeUnlock *beforeUnlock
 
 	mutex sync.Mutex
 	left  []leftMessage
@@ -56,6 +59,7 @@ func newCourier(work context.Context, queries *store.Queries, logger *slog.Logge
 	}
 	made.withdrawals = newWithdrawals(ledger, pace.withdrawals, now, toPhone)
 	made.nudges = newNudges(pace.nudges, now, toPhone)
+	made.beforeUnlock = newBeforeUnlock(pace, now, toPhone)
 	return made
 }
 
@@ -220,6 +224,8 @@ func (c *courier) sendToDevice(ctx context.Context, deviceID string, outgoing me
 	token := current[0].Token
 	drawsItself := current[0].Accepts == acceptsData
 	switch {
+	case outgoing.Category == beforeUnlockCategory && drawsItself:
+		err = c.tellBeforeUnlock(ctx, deviceID, token, outgoing)
 	case !outgoing.isShown() && drawsItself:
 		err = c.fcm.send(ctx, newFCMSignal(token, outgoing, c.now()))
 	case !outgoing.isShown():
@@ -253,6 +259,7 @@ func (c *courier) sendData(ctx context.Context, deviceID, token string, outgoing
 	err := c.fcm.send(ctx, made)
 	if err == nil {
 		c.shelf.put(deviceID, outgoing)
+		c.beforeUnlock.sent(deviceID, outgoing)
 	}
 	return err
 }

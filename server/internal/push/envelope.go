@@ -50,6 +50,7 @@ type fcmAndroid struct {
 	Priority     string                  `json:"priority"`
 	TimeToLive   string                  `json:"ttl"`
 	CollapseKey  string                  `json:"collapse_key,omitempty"`
+	DirectBootOK bool                    `json:"direct_boot_ok,omitempty"`
 	Notification *fcmAndroidNotification `json:"notification,omitempty"`
 }
 
@@ -127,6 +128,7 @@ func newFCMSignal(token string, outgoing message, now time.Time) fcmMessage {
 		return made
 	}
 	made.Android.CollapseKey = outgoing.Category
+	made.Android.DirectBootOK = outgoing.Category == beforeUnlockCategory
 	return made
 }
 

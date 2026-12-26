@@ -142,6 +142,7 @@ func (c *courier) withdraw(ctx context.Context, keys []string) {
 		switch holder.provider {
 		case providerFCM:
 			c.withdrawals.from(holder.deviceID, held)
+			c.beforeUnlock.tookBack(holder.deviceID)
 		case providerBark:
 			c.takeOffBark(holder, held)
 		}

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"net/netip"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -37,7 +38,7 @@ type message struct {
 }
 
 func (m message) isShown() bool {
-	return m.Category != withdrawalCategory && m.Category != nudgeCategory && m.Category != workCategory
+	return !slices.Contains([]string{withdrawalCategory, nudgeCategory, workCategory, beforeUnlockCategory}, m.Category)
 }
 
 type Service struct {
@@ -188,6 +189,7 @@ func (s *Service) Run(ctx context.Context) error {
 	}
 	courier.withdrawals.gatherer.End()
 	courier.nudges.gatherer.End()
+	courier.beforeUnlock.gatherer.End()
 	courier.lanes.wait()
 	s.keep(ctx, courier.left)
 	return nil
@@ -241,6 +243,7 @@ func (s *Service) newCourier(work context.Context, stopping <-chan struct{}) (*c
 	made := newCourier(work, s.queries, s.dependencies.Logger, s.dependencies.Now, s.pace, s.ledger, stopping)
 	made.outcomes = s.outcomes
 	made.follow = s.follow
+	made.devices = s.dependencies.Devices
 	made.bark = openBark(s.isRefused, s.pace.timeout, links)
 	s.bark.Store(made.bark)
 	if settings.FCMCredentialsFile != "" {
