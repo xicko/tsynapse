@@ -27,7 +27,8 @@ Each device has a small animal, so that devices are told apart at a glance. It s
 - **A name is text, not a fixed list.** An app shows the picture of the kind for a name that it does not know. With an older hub the field is missing, and the app shows no choice.
 - **The pictures** are in `apps/mobile/assets/characters`: 4 x 3 cells of 64 x 64 pixels with at most 32 colours. The first row is online, the second working, the third offline. A new character needs its picture, a line in `features/devices/characters/characters.ts` and one in `characters.go`. A test compares the two.
 - **Sharp at every size:** a pixel of the picture is always a whole number of pixels of the screen, so the size follows the screen and is at most the wanted one.
-- **It rests by itself.** The app sets the time in steps of 160 ms and wakes only when another cell comes. Nothing moves outside the visible part, in the background or with fewer animations, nor on a phone in the power saver.
+- **All move in one short moment, then stand still.** Time goes in steps of 160 ms, and 24 steps are a round. In steps 1 to 8 the characters blink, move the tail or walk, and in the rest of the round nothing changes (`poses.ts`, checked by a test). One timer in a browser, and one for each picture on a phone, wakes only when another cell comes. A device that is offline is a single picture without a timer.
+- **Nothing moves** outside the visible part, in the background or with fewer animations, nor on a phone in the power saver.
 
 ## Devices of other people
 
