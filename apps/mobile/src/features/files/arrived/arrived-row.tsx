@@ -4,7 +4,8 @@ import { shortTime, timeAgo } from '@/time/format-time';
 
 import { FileBadge } from '../file-badge';
 import { formatBytes } from '../file-facts';
-import { useArrivedActions, type Arrived } from './use-arrived-actions';
+import type { Arrived } from './open-kept';
+import { useArrivedActions } from './use-arrived-actions';
 
 type ArrivedRowProps = { readonly arrived: Arrived; readonly now: number };
 

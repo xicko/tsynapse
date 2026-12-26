@@ -14,6 +14,7 @@ import { FileSpace } from './file-space';
 import type { FileOrder } from './keys';
 import { NewsLine } from './news-line';
 import { OrderChoice } from './order-choice';
+import { FileBeside } from './page/file-page';
 import { openFileSearch } from './search/open-search';
 import { shortestSearch } from './search/search-queries';
 import type { FilesTabName, News } from './transfers/transfer-news';
@@ -85,7 +86,15 @@ export function FilesTab({
     </YStack>
   );
   return (
-    <ListAndDetails shown={shown} nothing={noFile} details={(id) => <EntryPage entryId={id} />}>
+    <ListAndDetails
+      shown={shown}
+      nothing={noFile}
+      details={(id) => (
+        <FileBeside entryId={id}>
+          <EntryPage entryId={id} />
+        </FileBeside>
+      )}
+    >
       <GroupedList
         query={files}
         header={header}

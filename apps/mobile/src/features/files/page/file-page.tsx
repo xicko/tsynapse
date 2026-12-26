@@ -46,11 +46,16 @@ function Actions({ file }: { readonly file: HubFile }) {
   );
 }
 
-function CopyButton({ onPress }: { readonly onPress: (() => void) | undefined }) {
+type CopyButtonProps = {
+  readonly onPress: (() => void) | undefined;
+  readonly isLast: boolean;
+};
+
+function CopyButton({ onPress, isLast }: CopyButtonProps) {
   const { bottom } = useSafeAreaInsets();
   return (
     <Reveal open={onPress !== undefined}>
-      <View items="center" px="$4" pt="$2" pb={bottom + 16}>
+      <View items="center" px="$4" pt="$2" pb={16 + (isLast ? bottom : 0)}>
         <Button icon={ExternalLink} disabled={!onPress} onPress={onPress}>
           Open the copy on this phone
         </Button>
@@ -96,7 +101,7 @@ function FilePage({ fileId }: { readonly fileId: string }) {
             )
           }
         </QueryView>
-        <CopyButton onPress={openCopy} />
+        <CopyButton onPress={openCopy} isLast={!file?.isPage} />
       </PageWithBar>
     </View>
   );

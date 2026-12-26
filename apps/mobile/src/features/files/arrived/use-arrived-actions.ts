@@ -1,28 +1,13 @@
-import { ExternalLink, FolderDown, Share2, X } from '@tamagui/lucide-icons';
-import { confirm, showToast, type MenuItem } from '@tsynapse/ui';
+import { ExternalLink, FolderDown, PanelsTopLeft, Share2, X } from '@tamagui/lucide-icons';
+import { confirm, type MenuItem } from '@tsynapse/ui';
 
 import { countOf } from '../entry-text';
 import { downloadStore } from '../on-device/downloads';
-import { isSaved, type DownloadRecord, type Transfer } from '../transfers/transfer';
-import {
-  openDownload,
-  saveDownload,
-  shareDownload,
-  type Action,
-} from '../transfers/download-deeds';
+import { mayBePage, openReceivedPage } from '../page/copy-on-phone';
+import { openDownload, saveDownload, shareDownload } from '../transfers/download-deeds';
+import { isSaved } from '../transfers/transfer';
 import { useTransferEngine } from '../transfers/use-transfers';
-
-export type Arrived = Transfer & { readonly record: DownloadRecord };
-
-async function run(action: Action, { record }: Arrived): Promise<void> {
-  const outcome = await action(record);
-  if (!outcome) return;
-  showToast({
-    title: outcome.text,
-    message: record.name,
-    ...(outcome.failed ? { tone: 'error' } : {}),
-  });
-}
+import { openKept, run, type Arrived } from './open-kept';
 
 function removalQuestion(kept: readonly Arrived[]) {
   const [first] = kept;
@@ -44,14 +29,18 @@ export function useArrivedActions() {
   };
 
   const openFirst = (arrived: Arrived) =>
-    void run(isSaved(arrived) ? openDownload : shareDownload, arrived);
+    void (mayBePage(arrived.record) ? openReceivedPage(arrived.record.fileId) : openKept(arrived));
 
   const menuOf = (arrived: Arrived): readonly MenuItem[] => {
     const saved = isSaved(arrived);
-    const openItem = { name: 'open', label: 'Open', icon: ExternalLink };
+    const isPage = mayBePage(arrived.record);
+    const openLabel = isPage ? 'Open in another app' : 'Open';
+    const openItem = { name: 'open', label: openLabel, icon: ExternalLink };
+    const pageItem = { name: 'page', label: 'Open the page', icon: PanelsTopLeft };
     const saveLabel = saved ? 'Save somewhere else' : 'Save to a folder';
     const saveItem = { name: 'save', label: saveLabel, icon: FolderDown };
     return [
+      ...(isPage ? [{ ...pageItem, run: () => void openReceivedPage(arrived.record.fileId) }] : []),
       ...(saved ? [{ ...openItem, run: () => void run(openDownload, arrived) }] : []),
       {
         name: 'share',

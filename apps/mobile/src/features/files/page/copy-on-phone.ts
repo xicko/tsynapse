@@ -1,12 +1,16 @@
-import { showToast } from '@tsynapse/ui';
 import { useEffect, useEffectEvent } from 'react';
 import { create } from 'zustand';
 
-import { openDownload } from '../transfers/download-deeds';
-import { isSaved, type DownloadRecord, type Transfer } from '../transfers/transfer';
+import { openKept, type Arrived } from '../arrived/open-kept';
+import { hasArrived } from '../arrived/seen-arrivals';
+import type { DownloadRecord, Transfer } from '../transfers/transfer';
 import { useDownloadOf } from '../transfers/use-transfers';
 
+import { openFilePage } from './open-file-page';
+
 const patience = 1_500;
+const mostBytes = 16 << 20;
+const pageEnding = /\.html?$/i;
 
 const useWantedCopy = create<{ readonly fileId?: string | undefined }>(() => ({}));
 
@@ -16,23 +20,25 @@ export function forgetWantedCopy(fileId: string): void {
   if (useWantedCopy.getState().fileId === fileId) useWantedCopy.setState({ fileId: undefined });
 }
 
-function savedRecord(transfer: Transfer | undefined): DownloadRecord | undefined {
-  if (!transfer || transfer.record.kind !== 'download') return undefined;
-  return isSaved(transfer) ? transfer.record : undefined;
+export const mayBePage = ({ name, sizeBytes }: Pick<DownloadRecord, 'name' | 'sizeBytes'>) =>
+  pageEnding.test(name) && sizeBytes > 0 && sizeBytes <= mostBytes;
+
+export function openReceivedPage(fileId: string): Promise<void> {
+  wantCopyIfLost(fileId);
+  return openFilePage(fileId);
 }
 
-async function openCopy(record: DownloadRecord): Promise<void> {
-  const outcome = await openDownload(record);
-  if (outcome) showToast({ title: outcome.text, message: record.name, tone: 'error' });
-}
+const isArrived = (transfer: Transfer | undefined): transfer is Arrived =>
+  transfer !== undefined && hasArrived(transfer);
 
 export function useCopyOnPhone(fileId: string, isLost: boolean): (() => void) | undefined {
-  const record = savedRecord(useDownloadOf(fileId));
+  const transfer = useDownloadOf(fileId);
+  const copy = isArrived(transfer) ? transfer : undefined;
   const isWanted = useWantedCopy((wanted) => wanted.fileId === fileId);
-  const opensByItself = isLost && isWanted && record !== undefined;
+  const opensByItself = isLost && isWanted && copy !== undefined;
   const open = useEffectEvent(() => {
     forgetWantedCopy(fileId);
-    if (record) void openCopy(record);
+    if (copy) void openKept(copy);
   });
 
   useEffect(() => {
@@ -43,5 +49,5 @@ export function useCopyOnPhone(fileId: string, isLost: boolean): (() => void) | 
 
   useEffect(() => () => forgetWantedCopy(fileId), [fileId]);
 
-  return isLost && record ? () => void openCopy(record) : undefined;
+  return isLost && copy ? () => void openKept(copy) : undefined;
 }

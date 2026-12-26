@@ -21,7 +21,8 @@ import { useTransfers } from '../transfers/use-transfers';
 import { UploadButton } from '../upload-button';
 import { ArrivedRow } from './arrived-row';
 import { hasArrived, useSeenArrivals } from './seen-arrivals';
-import { useArrivedActions, type Arrived } from './use-arrived-actions';
+import type { Arrived } from './open-kept';
+import { useArrivedActions } from './use-arrived-actions';
 
 type ArrivedListRow = TransferListRow | GroupedRow<Arrived>;
 

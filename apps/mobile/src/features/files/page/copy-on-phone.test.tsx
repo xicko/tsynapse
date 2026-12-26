@@ -5,7 +5,7 @@ import { useHubStore } from '@/hub/hub-store';
 import { installFakeHub } from '@/testing/fake-hub';
 import type * as PhoneFake from '@/testing/fake-phone';
 import { phone, resetPhone } from '@/testing/fake-phone';
-import { startApp } from '@/testing/open-app';
+import { openApp, startApp } from '@/testing/open-app';
 
 import { FakeFiles } from '../testing/fake-files';
 import type * as FilesFake from '../testing/fake-native-transfers';
@@ -24,6 +24,7 @@ jest.mock('../on-device/native-digest', () => jest.requireActual<object>('../tes
 
 const hub = installFakeHub();
 const theButton = { name: 'Open the copy on this phone' };
+const id = '0198c1a2-0000-7000-8000-000000000009';
 let files: FakeFiles;
 
 beforeEach(() => {
@@ -34,9 +35,9 @@ beforeEach(() => {
   hub.answer('get', '/devices', { items: [] });
 });
 
-function received(isPage = true) {
+function receive(isPage = true) {
   const content = new TextEncoder().encode('<p>Plan</p>');
-  const { id } = files.store('plan.html', content, isPage ? { isPage } : {});
+  files.store('plan.html', content, isPage ? { id, isPage } : { id });
   const saved: Partial<NativeTransfer> = {
     id: `download-${id}`,
     kind: 'download',
@@ -48,23 +49,22 @@ function received(isPage = true) {
     savedIn: 'Download/tsynapse',
   };
   fakePhone.shows({ hubUrl: hub.url, ...saved });
-  return id;
 }
 
-async function pressNotice(fileId: string) {
+async function pressNotice() {
   act(() => useHubStore.getState().saveHubUrl(hub.url));
-  phone.opened = { category: 'files', fileId, shows: 'page' };
+  phone.opened = { category: 'files', fileId: id, shows: 'page' };
   const app = await startApp();
-  await waitFor(() => expect(app.getPathname()).toBe(`/storage/pages/${fileId}`));
+  await waitFor(() => expect(app.getPathname()).toBe(`/storage/pages/${id}`));
 }
 
 const waitForTheCopy = () => jest.advanceTimersByTimeAsync(1_800);
 
 test('the notice opens the copy on the phone when the hub is out of reach', async () => {
-  const id = received();
+  receive();
   phone.tailnet = 'off';
   hub.reachable = false;
-  await pressNotice(id);
+  await pressNotice();
   await waitFor(() => expect(calls.open).toHaveBeenCalledWith(`download-${id}`), {
     timeout: 4_000,
   });
@@ -73,20 +73,36 @@ test('the notice opens the copy on the phone when the hub is out of reach', asyn
 });
 
 test('the notice opens the copy of a file that the hub cannot show', async () => {
-  const id = received(false);
-  await pressNotice(id);
+  receive(false);
+  await pressNotice();
   await waitFor(() => expect(calls.open).toHaveBeenCalledWith(`download-${id}`), {
     timeout: 4_000,
   });
 });
 
 test('a page that the hub shows opens no copy, also when it fails later', async () => {
-  const id = received();
-  await pressNotice(id);
+  receive();
+  await pressNotice();
   const view = await screen.findByTestId('web view');
   act(() => fireEvent(view, 'load'));
   act(() => fireEvent(view, 'error'));
   expect(await screen.findByRole('button', theButton)).toBeOnTheScreen();
   await act(waitForTheCopy);
   expect(calls.open).not.toHaveBeenCalled();
+});
+
+test('a page among the files that arrived opens in the app, and another app stays in its menu', async () => {
+  receive();
+  const app = await openApp(hub, '/storage?tab=arrived');
+  const row = await screen.findByRole('button', { name: /^plan\.html, / });
+  const actions = row.props['accessibilityActions'] as readonly { readonly label: string }[];
+  expect(actions.map(({ label }) => label)).toEqual(
+    expect.arrayContaining(['Open the page', 'Open in another app', 'Share']),
+  );
+  fireEvent(row, 'accessibilityAction', { nativeEvent: { actionName: 'open' } });
+  await waitFor(() => expect(calls.open).toHaveBeenCalledTimes(1));
+  fireEvent.press(row);
+  await waitFor(() => expect(app.getPathname()).toBe(`/storage/pages/${id}`));
+  expect(await screen.findByTestId('web view')).toBeOnTheScreen();
+  expect(calls.open).toHaveBeenCalledTimes(1);
 });
