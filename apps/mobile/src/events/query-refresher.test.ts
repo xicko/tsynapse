@@ -1,5 +1,7 @@
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
 
+import { createTurns } from '@/queries/turns';
+
 import { createQueryRefresher } from './query-refresher';
 
 type Answer = (value: string) => void;
@@ -20,7 +22,13 @@ function watchQuery() {
     answers[index]?.(value);
     await settle();
   };
-  return { answers, answer, queryClient, refresher: createQueryRefresher(queryClient), stop };
+  return {
+    answers,
+    answer,
+    queryClient,
+    refresher: createQueryRefresher(queryClient, createTurns()),
+    stop,
+  };
 }
 
 test('a burst of events costs one more fetch, and the last one is never lost', async () => {

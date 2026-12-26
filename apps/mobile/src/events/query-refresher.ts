@@ -1,11 +1,25 @@
-import { hashKey, type QueryClient, type QueryKey } from '@tanstack/react-query';
+import {
+  focusManager,
+  hashKey,
+  type QueryClient,
+  type QueryKey,
+  type InvalidateQueryFilters,
+} from '@tanstack/react-query';
+import { Platform } from 'react-native';
+
+import type { Turns } from '@/queries/turns';
 
 export type QueryRefresher = {
-  readonly refresh: (keys: readonly QueryKey[]) => void;
+  readonly refresh: (keys: readonly QueryKey[], rest?: number) => void;
   readonly refreshAll: () => void;
+  readonly startAgain: () => void;
 };
 
-async function letRunningFetchesFinish(queryClient: QueryClient, queryKey: QueryKey) {
+export function isInView(): boolean {
+  return Platform.OS !== 'web' || focusManager.isFocused();
+}
+
+export async function letRunningFetchesFinish(queryClient: QueryClient, queryKey: QueryKey) {
   const running = () =>
     queryClient
       .getQueryCache()
@@ -16,26 +30,21 @@ async function letRunningFetchesFinish(queryClient: QueryClient, queryKey: Query
   }
 }
 
-export function createQueryRefresher(queryClient: QueryClient): QueryRefresher {
-  const running = new Map<string, { again: boolean }>();
+export function createQueryRefresher(queryClient: QueryClient, turns: Turns): QueryRefresher {
+  const invalidate = (filters: InvalidateQueryFilters) =>
+    queryClient.invalidateQueries({ ...filters, refetchType: isInView() ? 'active' : 'none' });
 
-  async function run(queryKey: QueryKey, hash: string) {
-    const turn = { again: true };
-    running.set(hash, turn);
-    while (turn.again) {
-      await letRunningFetchesFinish(queryClient, queryKey);
-      turn.again = false;
-      await queryClient.invalidateQueries({ queryKey });
-    }
-    running.delete(hash);
-  }
-
-  function refresh(keys: readonly QueryKey[]) {
+  function refresh(keys: readonly QueryKey[], rest?: number) {
     for (const queryKey of keys) {
-      const hash = hashKey(queryKey);
-      const turn = running.get(hash);
-      if (turn) turn.again = true;
-      else void run(queryKey, hash);
+      if (!isInView()) {
+        void invalidate({ queryKey });
+        continue;
+      }
+      turns.take(hashKey(queryKey), {
+        before: () => letRunningFetchesFinish(queryClient, queryKey),
+        work: () => invalidate({ queryKey }),
+        ...(rest === undefined ? {} : { rest }),
+      });
     }
   }
 
@@ -45,5 +54,6 @@ export function createQueryRefresher(queryClient: QueryClient): QueryRefresher {
       const queries = queryClient.getQueryCache().getAll();
       refresh(queries.map(({ queryKey }) => queryKey));
     },
+    startAgain: () => void invalidate({}),
   };
 }

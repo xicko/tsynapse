@@ -11,6 +11,7 @@ import type {
   AgentSession,
   DecideApprovalInputBody,
   Node,
+  SessionNumbers,
 } from '@tsynapse/api';
 import { act } from '@testing-library/react-native';
 
@@ -46,6 +47,8 @@ const usualRules: readonly AgentHandOverRule[] = [
 
 const noAccounts: AgentAccountList = { items: [], without: [], problems: [] };
 const noLoad: AgentLoadList = { items: [], problems: [] };
+
+const atWork: readonly (string | undefined)[] = ['starting', 'working', 'waiting'];
 
 const start = Date.parse('2026-01-02T03:04:05Z');
 
@@ -296,6 +299,11 @@ export function installFakeAgents() {
       );
     },
 
+    announce({ id: sessionId }: AgentSession, numbers?: SessionNumbers) {
+      const data = { sessionId, ...(numbers ? { numbers } : {}) };
+      hub.publish({ type: 'agent.session.updated', data });
+    },
+
     announceEvents(session: AgentSession) {
       const sequence = known.events.get(session.id)?.length ?? 0;
       hub.publish({ type: 'agent.event.created', data: { sessionId: session.id, sequence } });
@@ -360,9 +368,10 @@ export function installFakeAgents() {
     hub.answer('get', '/agent-folders', { items: [], complete: false });
     hub.answer('get', '/agent-branches', { obstacle: 'no_repository', items: [] });
     hub.answer('get', '/agent-sessions', ({ query }) => {
+      const states = query['state'] === 'at_work' ? atWork : [query['state']];
       const sessions = known.sessions.filter(
         ({ state, archived, projectId, question = false }) =>
-          (!query['state'] || state === query['state']) &&
+          (!query['state'] || states.includes(state)) &&
           (!query['projectId'] || projectId === query['projectId']) &&
           (!query['question'] || String(question) === query['question']) &&
           (archived === undefined || archived === (query['archived'] === 'true')),

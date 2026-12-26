@@ -26,6 +26,17 @@ A client that falls behind is disconnected, and refetches when it reconnects. Th
 
 A client may ask for a heartbeat every 5 to 30 seconds with `GET /api/v1/events?heartbeat=5`, to notice sooner that a connection is dead. `heartbeatSeconds` in `ready` is what it gets. A hub that does not send it uses 30.
 
+## What an event costs
+
+Agents at work make dozens of events a minute, and every open window gets all of them. So an event costs as little as it can:
+
+- **A value that is not sensitive goes into the event** when it changes often and nothing else does. The client writes it into what it has.
+- **One thing changed, so one thing is fetched.** The client puts it into the lists it has. It fetches a list again only when the event changes what the list counts.
+- **Events that come in crowds become one.** The first one counts at once, the ones within the next 2 seconds together.
+- **A page that nobody sees fetches nothing.** The web and desktop app only note what is old, and fetch it when the page is seen again. The phone apps close the socket in the background.
+
+`apps/mobile/src/events/requests-of-events.test.tsx` counts the requests of an event on the main pages and holds the limits.
+
 ## Catalogue
 
 | Type                     | Data                         | Published when                                                                                        | Client does                                                         |
@@ -48,7 +59,7 @@ A client may ask for a heartbeat every 5 to 30 seconds with `GET /api/v1/events?
 | `file.deleted`           | `fileId`                     | a file is deleted or expires                                                                          | removes it from the cache                                           |
 | `file.arrived`           | `deviceId`                   | a computer has a file in its folder, also one that went straight to it; `deviceId` is that computer   | refetches the list of files that were sent to computers             |
 | `file.arrivals.cleared`  | none                         | somebody clears that list                                                                             | refetches it                                                        |
-| `agent.session.updated`  | `sessionId`                  | an agent session changes state, name, place, settings, tasks, model or what waits for it, or a device read further | refetches that session                                              |
+| `agent.session.updated`  | `sessionId`, sometimes `numbers` | an agent session changes state, name, place, settings, tasks, model or what waits for it, or a device read further. `numbers` holds how full the conversation is, the tokens, `lastSequence` and `updatedAt`. It is there only when nothing else changed | writes the numbers into what it has, without a request. Without `numbers` it fetches that session and puts it into its lists |
 | `agent.session.deleted`  | `sessionId`                  | an agent session is deleted, by hand or because of its age                                            | removes it from the lists                                           |
 | `agent.event.created`    | `sessionId`, `sequence`      | an agent session records output; one message can stand for several events, and `sequence` is the last | fetches events after its last sequence                              |
 | `agent.helper.updated`   | `sessionId`, `revision`      | a helper that an agent started begins, does something or ends; one message can stand for many changes  | fetches the helpers that changed after the last revision it has    |
@@ -71,4 +82,4 @@ A run of a job that starts has no event, except a prompt for an agent, which tel
 
 ## Adding an event
 
-Add the constant in `server/internal/events/types.go`, publish it after the write, add the client handler, and add a row above, all in one change.
+Add the constant in `server/internal/events/types.go`, publish it after the write, add the client handler, and add a row above, all in one change. When it can come often, add it to the test that counts requests.

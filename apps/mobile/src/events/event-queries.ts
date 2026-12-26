@@ -20,6 +20,21 @@ import { tagKeys } from '@/features/tags/keys';
 import { testPhoneKeys } from '@/features/test-phones/keys';
 import { withoutItem } from '@/queries/pages';
 
+const crowdRest = 2_000;
+const crowds: ReadonlySet<HubEvent['type']> = new Set([
+  'device.updated',
+  'devices.synced',
+  'node.updated',
+  'notification.created',
+  'agent.session.deleted',
+  'agent.project.updated',
+  'agent.limits.updated',
+]);
+
+export const restAfter = ({ type }: HubEvent) => (crowds.has(type) ? crowdRest : undefined);
+
+const projects = [agentKeys.projectList, agentKeys.hiddenProjects, agentKeys.openProjects];
+
 const listsOfFiles = [fileKeys.lists, fileKeys.groups, fileKeys.contents];
 
 export function staleQueries(event: HubEvent): readonly QueryKey[] {
@@ -96,19 +111,24 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
       ];
     }
     case 'agent.session.updated':
-      return [agentKeys.sessions, agentKeys.session(event.data.sessionId)];
+      return [agentKeys.sessions, agentKeys.session(event.data.sessionId), agentKeys.tokenUses];
     case 'agent.session.deleted':
-      return [agentKeys.sessions, agentKeys.session(event.data.sessionId), agentKeys.todos];
+      return [
+        agentKeys.sessions,
+        agentKeys.session(event.data.sessionId),
+        agentKeys.tokenUses,
+        agentKeys.todos,
+      ];
     case 'agent.event.created':
       return [agentKeys.events(event.data.sessionId)];
     case 'agent.helper.updated':
       return [agentKeys.helpers(event.data.sessionId)];
     case 'agent.approval.updated':
-      return [agentKeys.approvals, agentKeys.projects];
+      return [agentKeys.approvals, ...projects];
     case 'agent.project.updated':
-      return [agentKeys.sessions, agentKeys.openSessions];
+      return [agentKeys.sessions, agentKeys.openSessions, agentKeys.tokenUses];
     case 'agent.todos.updated':
-      return [agentKeys.todos, agentKeys.projects];
+      return [agentKeys.todos, ...projects];
     case 'agent.accounts.updated':
       return [agentKeys.accounts, agentKeys.questionChoices];
     case 'agent.limits.updated':

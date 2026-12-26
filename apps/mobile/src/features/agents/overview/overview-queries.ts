@@ -1,4 +1,4 @@
-import type { Api } from '@tsynapse/api';
+import { ApiError, type Api } from '@tsynapse/api';
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
@@ -13,24 +13,30 @@ const pageSize = 100;
 const checkInterval = 15_000;
 const runningStates = ['waiting', 'working', 'starting'] as const;
 
+type Asked = 'at_work' | (typeof runningStates)[number];
+
+const isUnknownToHub = (error: unknown) => error instanceof ApiError && error.status === 422;
+
 export function useRunningSessions(enabled = true) {
   const { api } = useHub();
   return useQuery({
     queryKey: agentKeys.runningSessions,
     queryFn: async ({ signal }) => {
-      const lists = await Promise.all(
-        runningStates.map((state) =>
-          allPages((cursor) =>
-            unwrap(
-              api.GET('/agent-sessions', {
-                params: { query: { state, limit: pageSize, cursor } },
-                signal,
-              }),
-            ),
+      const inState = (state: Asked) =>
+        allPages((cursor) =>
+          unwrap(
+            api.GET('/agent-sessions', {
+              params: { query: { state, limit: pageSize, cursor } },
+              signal,
+            }),
           ),
-        ),
-      );
-      return lists.flat();
+        );
+      try {
+        return await inState('at_work');
+      } catch (error) {
+        if (!isUnknownToHub(error)) throw error;
+        return (await Promise.all(runningStates.map(inState))).flat();
+      }
     },
     enabled,
     refetchInterval: usePollingWithoutEvents(checkInterval),

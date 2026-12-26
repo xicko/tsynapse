@@ -5,6 +5,7 @@ import { waitFor, within } from '@testing-library/react-native';
 import { screen } from 'expo-router/testing-library';
 
 import { computer, installFakeAgents } from '@/features/agents/testing/fake-agents';
+import { json, problem } from '@/testing/fake-hub';
 import { resizeWindow, restoreWindow } from '@/testing/resize-window';
 
 const agents = installFakeAgents();
@@ -57,9 +58,24 @@ describe.each([
     await open();
     await wantEntry('Agents, 1 request waits, 2 at work', true);
     expect(within(entry('Agents')).getByText('1')).toBeOnTheScreen();
-    for (const { id } of known.sessions) agents.change({ ...session, id }, { state: 'idle' });
-    announce(session.id);
+    for (const { id } of known.sessions) {
+      agents.change({ ...session, id }, { state: 'idle' });
+      announce(id);
+    }
     await wantEntry('Agents, 1 request waits', false);
+  });
+
+  test('asks an older hub for one state after the other', async () => {
+    agents.session({ state: 'waiting' });
+    agents.session({ state: 'working' });
+    agents.session({ state: 'idle' });
+    hub.respond('get', '/agent-sessions', ({ query }) =>
+      query['state'] === 'at_work'
+        ? problem(422, { detail: 'validation failed' })
+        : json(200, { items: known.sessions.filter(({ state }) => state === query['state']) }),
+    );
+    await open();
+    await wantEntry('Agents, 2 at work', true);
   });
 
   test('marks no agent whose computer is away or gone', async () => {

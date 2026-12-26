@@ -3,13 +3,15 @@ import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { createContext, use, useEffect, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 
-import { forgetDeleted, staleQueries } from '@/events/event-queries';
+import { forgetDeleted, restAfter, staleQueries } from '@/events/event-queries';
 import {
   createEventsConnection,
   type EventsConnection,
   type Ready,
 } from '@/events/events-connection';
 import { createQueryRefresher } from '@/events/query-refresher';
+import { createSessionNews } from '@/features/agents/sessions/session-news';
+import { createTurns } from '@/queries/turns';
 import { keepSaving, restoreQueries } from '@/saved/saved-queries';
 
 import { isLoopback } from './address';
@@ -47,7 +49,9 @@ function createSession(hubUrl: string): HubSession {
   const api = createApi({ hubUrl: route.address, fetch: hubFetch });
   const queryClient = createQueryClient(hubUrl);
   restoreQueries(queryClient, hubUrl);
-  const refresher = createQueryRefresher(queryClient);
+  const turns = createTurns();
+  const refresher = createQueryRefresher(queryClient, turns);
+  const readSessionNews = createSessionNews({ api, queryClient, refresher, turns });
   const listeners = new Set<HubListener>();
   let over = false;
   const learnRoute = () =>
@@ -61,14 +65,15 @@ function createSession(hubUrl: string): HubSession {
     onQuiet: route.doubt,
     onReady: (ready) => {
       if (ready.hubId) void learnRoute();
-      if (ready.resumed) void queryClient.invalidateQueries();
+      if (ready.resumed) refresher.startAgain();
       else refresher.refreshAll();
       rememberHeard(hubUrl);
       for (const { onReady } of listeners) onReady(ready);
     },
     onEvent: (event) => {
       forgetDeleted(queryClient, event);
-      refresher.refresh(staleQueries(event));
+      if (event.type === 'agent.session.updated') readSessionNews(event.data, staleQueries(event));
+      else refresher.refresh(staleQueries(event), restAfter(event));
       for (const { onEvent } of listeners) onEvent(event);
     },
   });
@@ -104,6 +109,7 @@ function createSession(hubUrl: string): HubSession {
         over = true;
         stopWatching();
         events.stop();
+        turns.end();
         queryClient.clear();
       };
     },

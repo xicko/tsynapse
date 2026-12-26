@@ -1,14 +1,8 @@
-import type { AgentProject, AgentSession } from '@tsynapse/api';
-import {
-  useQuery,
-  useQueryClient,
-  type MutationKey,
-  type QueryClient,
-} from '@tanstack/react-query';
+import type { AgentSession } from '@tsynapse/api';
+import { useQuery, useQueryClient, type MutationKey } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
-import { listedItems, type Pages } from '@/queries/pages';
 import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import type { LineComment } from '../changes/comment-store';
@@ -17,19 +11,10 @@ import { agentKeys } from '../keys';
 import { usePollingWithoutEvents } from '../polling';
 import type { When } from '../queue/when-store';
 
+import { knownSession } from './kept-sessions';
 import { postMessage } from './message-request';
 
 const checkInterval = 5_000;
-
-function knownSession(queryClient: QueryClient, sessionId: string): AgentSession | undefined {
-  const running = queryClient.getQueryData<readonly AgentSession[]>(agentKeys.runningSessions);
-  const recent = listedItems(
-    queryClient.getQueriesData<Pages<AgentSession>>({ queryKey: agentKeys.recentSessions }),
-  );
-  const projects = queryClient.getQueryData<readonly AgentProject[] | null>(agentKeys.projectList);
-  const managers = (projects ?? []).flatMap(({ manager }) => manager ?? []);
-  return [...(running ?? []), ...managers, ...recent].find(({ id }) => id === sessionId);
-}
 
 export function useSession(sessionId: string, enabled = true) {
   const { api } = useHub();
