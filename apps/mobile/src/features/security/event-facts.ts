@@ -1,5 +1,6 @@
 import type { SecurityEvent } from '@tsynapse/api';
 import {
+  BellOff,
   Bot,
   DoorOpen,
   EyeOff,
@@ -9,6 +10,7 @@ import {
   Smartphone,
   SquareTerminal,
   Tag,
+  Waypoints,
   type X,
 } from '@tamagui/lucide-icons';
 
@@ -19,13 +21,15 @@ const icons: Readonly<Record<string, typeof X>> = {
   'new-device': ShieldQuestion,
   'moved-name': Tag,
   'unknown-login': ShieldAlert,
+  'tunnel-login': Waypoints,
   'failed-logins': ShieldAlert,
-  'failed-logins-outside': KeyRound,
+  'failed-logins-counted': KeyRound,
   'known-login': DoorOpen,
   'terminal-opened': SquareTerminal,
   'phone-controlled': Smartphone,
   'agent-used': Bot,
   'kind-turned-off': EyeOff,
+  'kind-muted': BellOff,
 };
 
 export const iconOf = (kind: string) => icons[kind] ?? ShieldQuestion;

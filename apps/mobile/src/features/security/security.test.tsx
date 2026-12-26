@@ -77,8 +77,12 @@ test('each kind has its choice, and a computer that cannot see everything is nam
     { kind: 'known-login', label: 'A login from a device of the tailnet', choice: 'list' },
   ];
   hub.answer('get', '/security-kinds', () => ({ items: kinds }));
+  let failedLogins = false;
   hub.answer('get', '/security-watchers', () => ({
-    items: [{ deviceId: 'server', logins: true, failedLogins: false }],
+    items: [
+      { deviceId: 'server', logins: true, failedLogins },
+      { deviceId: 'mac', logins: false, failedLogins: false },
+    ],
   }));
   hub.answer('patch', '/security-kinds/{kind}', ({ body }) => {
     const [device, login] = kinds as [SecurityKind, SecurityKind];
@@ -95,5 +99,11 @@ test('each kind has its choice, and a computer that cannot see everything is nam
   expect(kinds.map(({ choice }) => choice)).toEqual(['message', 'off']);
 
   expect(await screen.findByText('Logins')).toBeOnTheScreen();
+  expect(screen.getByText('Nothing')).toBeOnTheScreen();
   expect(screen.getByText(/in the group systemd-journal/)).toBeOnTheScreen();
+
+  failedLogins = true;
+  hub.publish({ type: 'security.updated', data: undefined });
+  expect(await screen.findByText('Logins, also failed ones')).toBeOnTheScreen();
+  expect(screen.queryByText(/in the group systemd-journal/)).not.toBeOnTheScreen();
 });

@@ -24,7 +24,7 @@ function Watchers() {
   const { data } = useSecurityWatchers();
   const { nameOf } = useComputers();
   const watchers = data?.items ?? [];
-  const isBlind = watchers.some(({ failedLogins }) => !failedLogins);
+  const missesFailures = watchers.some(({ logins, failedLogins }) => logins && !failedLogins);
   return (
     <YStack gap="$2">
       {watchers.length > 0 ? (
@@ -39,8 +39,9 @@ function Watchers() {
         </FactSection>
       ) : null}
       <Text px="$1" fontSize="$2" color="$textMuted">
-        So far only computers with Linux notice logins.
-        {isBlind
+        Logins send at most 3 messages a day for each computer. The list has all of them. So far
+        only computers with Linux notice logins.
+        {missesFailures
           ? ' Failed ones are in the system journal. The account of tsynapse can read it when it is in the group systemd-journal.'
           : null}
       </Text>
