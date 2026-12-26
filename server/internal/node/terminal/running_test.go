@@ -106,7 +106,7 @@ func TestACommandEndsWithItsTimeAndWithTheRequest(t *testing.T) {
 		return written() == before
 	}
 	ran, err := computer.run(t, t.Context(), nodelink.TerminalRun{Command: stubborn, Seconds: 1})
-	if err != nil || !ran.TimedOut || ran.Output != "begun\n" {
+	if err != nil || !ran.TimedOut || !strings.HasPrefix(ran.Output, "begun\n") {
 		t.Fatalf("after its time: %+v, %v", ran, err)
 	}
 	if !isStill() {

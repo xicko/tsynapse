@@ -85,6 +85,11 @@ func TestAnOwnerAtTheComputerGetsRoom(t *testing.T) {
 	}
 }
 
+func standsStill(told syscall.WaitStatus) bool {
+	const stopped = 0x7f
+	return uint32(told)&0xff == stopped
+}
+
 func (b *bench) waitUntilItStandsStill(sessionID string) {
 	b.t.Helper()
 	running := b.executor.find(sessionID)
@@ -94,7 +99,7 @@ func (b *bench) waitUntilItStandsStill(sessionID string) {
 	agenttest.Eventually(b.t, "every thread of the agent stands still", func() bool {
 		var told syscall.WaitStatus
 		changed, err := syscall.Wait4(id, &told, syscall.WUNTRACED|syscall.WNOHANG, nil)
-		return err == nil && changed == id && told.Stopped()
+		return err == nil && changed == id && standsStill(told)
 	})
 }
 

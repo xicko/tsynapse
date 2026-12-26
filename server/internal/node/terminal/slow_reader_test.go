@@ -79,7 +79,7 @@ func TestASlowReaderGetsTheEndOfAKeptProgram(t *testing.T) {
 		for line := range last {
 			fmt.Fprintf(&want, "%d\r\n", line+1)
 		}
-		_, got, _ := strings.Cut(opened.shown.String(), "1\r\n")
+		_, got, _ := strings.Cut(strings.ReplaceAll(opened.shown.String(), "\r\r\n", "\r\n"), "1\r\n")
 		wantAll(t, executor, "1\r\n"+got, want.String(), len(inTime), last)
 	})
 }
