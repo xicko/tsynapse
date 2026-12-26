@@ -58,12 +58,12 @@ class SharedIntentTest {
   }
 
   @Test
-  fun `takes text, and the title of a page before its address`() {
+  fun `takes text, and the title of a page apart from its address`() {
     val address = "https://example.test/page"
     assertEquals("Milk", take(text(StringBuilder(" Milk\n")))?.text)
-    assertEquals("A page\n$address", take(text(address, "A page"))?.text)
-    assertEquals("A page: $address", take(text("A page: $address", "A page"))?.text)
-    assertEquals("Only a title", take(text(null, "Only a title"))?.text)
+    assertEquals(Shared(emptyList(), 0, address, title = "A page"), take(text(address, "A page")))
+    assertEquals(Shared(emptyList(), 0, "A page: $address"), take(text("A page: $address", "A page")))
+    assertEquals(Shared(emptyList(), 0, "Only a title"), take(text(null, "Only a title")))
     assertNull(take(text("  ")))
   }
 

@@ -26,7 +26,7 @@ import { useDeviceName } from './use-device-name';
 const wholePage = { flex: 1 };
 
 const rules = [
-  'What you copy on a computer with the tsynapse app goes to all your devices by itself. From a phone or a browser you send it here, and in a terminal with "tsyn copy".',
+  'What you copy on a computer with the tsynapse app goes to all your devices by itself. From a phone or a browser you send it here, and in a terminal with "tsyn copy". An Android phone also takes a text that you share with tsynapse.',
   'The hub sees the text. It keeps it for a day in its memory, never on its disk and in no backup. A text that you pin is the exception: it stays on the disk until you remove it.',
   'A password, a key or a one-time code is held back until you send it yourself. A password that is made of ordinary words looks like any other text, so do not copy such a one while this is on.',
 ];

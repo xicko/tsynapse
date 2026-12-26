@@ -45,7 +45,7 @@ function keepNote(body: string) {
 }
 
 function share(part: Partial<SharedContent>) {
-  phone.shared.push({ files: [], leftOut: 0, text: null, target: null, ...part });
+  phone.shared.push({ files: [], leftOut: 0, title: null, text: null, target: null, ...part });
   act(() => phone.sharedListeners.forEach((listener) => listener()));
 }
 
@@ -63,7 +63,7 @@ async function openMenu(body: string) {
 test('a shared link is offered on the computers that show messages, also without agents', async () => {
   showMessagesOn('attic', 'desk', 'phone');
   await startApp();
-  share({ text: `A page\n${link}` });
+  share({ title: 'A page', text: link });
   expect(await screen.findByText('Open it on')).toBeOnTheScreen();
   await button(/^Attic, Off now/);
   const offered = screen.getAllByRole('button', { name: /, (A message there|Off now)/ });

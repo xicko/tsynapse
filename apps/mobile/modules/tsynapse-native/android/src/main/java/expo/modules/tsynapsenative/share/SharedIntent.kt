@@ -17,6 +17,7 @@ internal data class Shared(
   val refused: Int,
   val text: String?,
   val targetToken: String? = null,
+  val title: String? = null,
 )
 
 private val Intent.isShare: Boolean
@@ -37,13 +38,16 @@ internal fun takeShared(context: Context, intent: Intent?): Shared? {
 }
 
 private fun read(context: Context, intent: Intent): Shared? {
+  val words = wordsIn(intent, Intent.EXTRA_TEXT)
   val offered = filesOf(intent)
   val files = offered.filter { mayRead(context, it) }.take(MOST_FILES)
   if (offered.isNotEmpty()) {
     val targetToken = intent.getStringExtra(ShortcutManagerCompat.EXTRA_SHORTCUT_ID)
-    return Shared(files, offered.size - files.size, joined(wordsOf(intent)), targetToken)
+    return Shared(files, offered.size - files.size, words, targetToken)
   }
-  return joined(titleOf(intent), wordsOf(intent))?.let { Shared(emptyList(), 0, it) }
+  val title = wordsIn(intent, Intent.EXTRA_SUBJECT)
+  if (words == null) return title?.let { Shared(emptyList(), 0, it) }
+  return Shared(emptyList(), 0, words, title = title?.takeUnless { it in words })
 }
 
 private fun filesOf(intent: Intent): List<Uri> = if (intent.action == Intent.ACTION_SEND) {
@@ -52,16 +56,8 @@ private fun filesOf(intent: Intent): List<Uri> = if (intent.action == Intent.ACT
   IntentCompat.getParcelableArrayListExtra(intent, Intent.EXTRA_STREAM, Uri::class.java).orEmpty().distinct()
 }
 
-private fun wordsOf(intent: Intent): String = trimmed(intent, Intent.EXTRA_TEXT)
-
-private fun titleOf(intent: Intent): String =
-  trimmed(intent, Intent.EXTRA_SUBJECT).takeUnless { it in wordsOf(intent) }.orEmpty()
-
-private fun trimmed(intent: Intent, name: String): String =
-  intent.getCharSequenceExtra(name)?.toString()?.trim().orEmpty()
-
-private fun joined(vararg lines: String): String? =
-  lines.filter(String::isNotEmpty).joinToString("\n").take(LONGEST_TEXT).ifEmpty { null }
+private fun wordsIn(intent: Intent, name: String): String? =
+  intent.getCharSequenceExtra(name)?.toString()?.trim()?.take(LONGEST_TEXT)?.ifEmpty { null }
 
 private fun mayRead(context: Context, uri: Uri): Boolean {
   val authority = uri.authority?.substringAfterLast('@') ?: return false

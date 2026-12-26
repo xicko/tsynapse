@@ -1,9 +1,10 @@
-import type { Api } from '@tsynapse/api';
+import type { Api, Settings } from '@tsynapse/api';
 import type { QueryClient } from '@tanstack/react-query';
 
 import { recentSessionsOptions } from '@/features/agents/overview/overview-queries';
 import { useLastStartStore } from '@/features/agents/start/last-start-store';
 import { pageComputersOptions } from '@/features/pages/page-computers';
+import { settingsOptions } from '@/features/settings/settings-queries';
 
 const longestWait = 1_500;
 
@@ -39,4 +40,12 @@ export function hasPageComputers({ api, queryClient }: Asked): Promise<boolean> 
       .query({ ...pageComputersOptions(api), staleTime: 'static' })
       .then(({ items }) => items.length > 0),
   );
+}
+
+const sharesCopies = (settings?: Settings) => settings?.clipboardShared === true;
+
+export async function hasSharedClipboard({ api, queryClient }: Asked): Promise<boolean> {
+  const options = settingsOptions(api);
+  const known = queryClient.getQueryData(options.queryKey);
+  return sharesCopies(known) || isKnownSoon(queryClient.query(options).then(sharesCopies));
 }

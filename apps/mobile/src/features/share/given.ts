@@ -18,6 +18,7 @@ import { openPage } from '@/navigation/places';
 export type Given = {
   readonly files: readonly PickedDocument[];
   readonly text: string;
+  readonly words: string;
   readonly caption: string;
 };
 

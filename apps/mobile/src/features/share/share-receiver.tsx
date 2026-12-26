@@ -19,7 +19,7 @@ import { openPage } from '@/navigation/places';
 import { DirectTargets, recipientOf } from './direct-targets';
 import { giveToDevices, pageIn, type Given } from './given';
 import { openShareSheet } from './share-sheet';
-import { hasAgents, hasPageComputers } from './what-can-take';
+import { hasAgents, hasPageComputers, hasSharedClipboard } from './what-can-take';
 
 function tellLeftOut(count: number) {
   showToast({
@@ -37,14 +37,17 @@ async function takeAll(share: ShareTarget): Promise<readonly SharedContent[]> {
   return shared ? [shared, ...(await takeAll(share))] : [];
 }
 
+const linesOf = (lines: readonly (string | null)[]) => lines.filter(Boolean).join('\n');
+
 function givenIn(shared: readonly SharedContent[]): Given {
   const free = shared.filter(({ target }) => !target);
-  const textOf = (contents: readonly SharedContent[]) =>
-    contents.flatMap(({ text }) => text ?? []).join('\n');
+  const alone = free.filter(({ files }) => files.length === 0);
+  const captions = free.filter(({ files }) => files.length > 0);
   return {
     files: free.flatMap(({ files }) => files),
-    text: textOf(free.filter(({ files }) => files.length === 0)),
-    caption: textOf(free.filter(({ files }) => files.length > 0)),
+    text: linesOf(alone.flatMap(({ title, text }) => [title, text])),
+    words: linesOf(alone.map(({ text }) => text)),
+    caption: linesOf(captions.map(({ text }) => text)),
   };
 }
 
@@ -71,15 +74,19 @@ async function receive({ share, api, hubUrl, engine, queryClient }: Receiver) {
   const isSending = aimed.some((content) => content.files.length > 0);
   if (!hasGiven && !isSending) return;
   const asked = { api, hubUrl, queryClient };
-  const [withAgents, withComputers] = await Promise.all([
+  const [withAgents, withComputers, withClipboard] = await Promise.all([
     hasGiven && hasAgents(asked),
     pageIn(given) !== undefined && hasPageComputers(asked),
+    given.words !== '' && given.files.length === 0 && hasSharedClipboard(asked),
   ]);
   await closeSheets();
   if (isSending) openPage({ pathname: '/storage', params: { tab: 'sent' } });
   if (!hasGiven) return;
-  if (withAgents || withComputers) openShareSheet({ given, withAgents });
-  else giveToDevices(hubUrl, given);
+  if (withAgents || withComputers || withClipboard) {
+    openShareSheet({ given, withAgents, withClipboard });
+    return;
+  }
+  giveToDevices(hubUrl, given);
 }
 
 export function ShareReceiver() {

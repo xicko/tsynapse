@@ -41,6 +41,7 @@ const file = (name: string): PickedDocument => ({
 const shareOf = (part: Partial<SharedContent>): SharedContent => ({
   files: [],
   leftOut: 0,
+  title: null,
   text: null,
   target: null,
   ...part,

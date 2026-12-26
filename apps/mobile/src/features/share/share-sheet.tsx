@@ -1,6 +1,13 @@
 import type { AgentSession } from '@tsynapse/api';
-import { Bot, Folder, MessageCircle, MessageCircleQuestion, Plus } from '@tamagui/lucide-icons';
-import { BottomSheet, Group, Row, Section } from '@tsynapse/ui';
+import {
+  Bot,
+  ClipboardCopy,
+  Folder,
+  MessageCircle,
+  MessageCircleQuestion,
+  Plus,
+} from '@tamagui/lucide-icons';
+import { BottomSheet, Group, Row, Section, showToast } from '@tsynapse/ui';
 import { useEffect, useRef } from 'react';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 
@@ -11,6 +18,7 @@ import { stateLabel } from '@/features/agents/session-state';
 import { revealHidden } from '@/features/agents/text/plain-text';
 import { useComputers } from '@/features/agents/use-computers';
 import { useStandstill } from '@/features/agents/use-standstill';
+import { useShareText } from '@/features/clipboard/use-share-text';
 import { usePageOffer } from '@/features/pages/offer-page';
 import { PageComputerRows } from '@/features/pages/page-computer-rows';
 import { usePageComputers } from '@/features/pages/page-computers';
@@ -24,7 +32,11 @@ const sheetId = 'share-sheet';
 const mostSessions = 8;
 const longestPreview = 120;
 
-type Question = { readonly given: Given; readonly withAgents: boolean };
+type Question = {
+  readonly given: Given;
+  readonly withAgents: boolean;
+  readonly withClipboard: boolean;
+};
 
 declare module 'react-native-actions-sheet' {
   interface Sheets {
@@ -108,7 +120,24 @@ function AgentChoices({ given, onChoose }: ChoicesProps) {
   );
 }
 
-function DeviceChoice({ given, onChoose }: ChoicesProps) {
+function ClipboardChoice({ given, onChoose }: ChoicesProps) {
+  const { share } = useShareText();
+  const copy = async () => {
+    if (await share(given.words)) showToast({ title: 'Copied for your other devices' });
+  };
+  return (
+    <Row
+      title="Clipboard"
+      detail="For your other devices"
+      icon={ClipboardCopy}
+      onPress={() => onChoose(() => void copy())}
+    />
+  );
+}
+
+type DeviceChoicesProps = ChoicesProps & { readonly withClipboard: boolean };
+
+function DeviceChoices({ given, withClipboard, onChoose }: DeviceChoicesProps) {
   const { hubUrl } = useHub();
   const toDevices = () => onChoose(() => giveToDevices(hubUrl, given));
   return (
@@ -118,11 +147,12 @@ function DeviceChoice({ given, onChoose }: ChoicesProps) {
       ) : (
         <Row title="Notes" detail="In your next note" icon={MessageCircle} onPress={toDevices} />
       )}
+      {withClipboard ? <ClipboardChoice given={given} onChoose={onChoose} /> : null}
     </Group>
   );
 }
 
-function ShareChoices({ given, withAgents }: Question) {
+function ShareChoices({ given, withAgents, withClipboard }: Question) {
   const chosen = useRef(false);
 
   useEffect(
@@ -141,7 +171,7 @@ function ShareChoices({ given, withAgents }: Question) {
   return (
     <BottomSheet id={sheetId} title="Where should it go?" subtitle={describe(given)}>
       <SheetScroll>
-        <DeviceChoice given={given} onChoose={choose} />
+        <DeviceChoices given={given} withClipboard={withClipboard} onChoose={choose} />
         <ComputerChoices given={given} onChoose={choose} />
         {withAgents ? <AgentChoices given={given} onChoose={choose} /> : null}
       </SheetScroll>

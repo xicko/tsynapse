@@ -32,7 +32,7 @@ async function documentWith(name: string, text: string): Promise<PickedDocument>
 }
 
 function share(part: Partial<SharedContent>) {
-  phone.shared.push({ files: [], leftOut: 0, text: null, target: null, ...part });
+  phone.shared.push({ files: [], leftOut: 0, title: null, text: null, target: null, ...part });
   act(() => phone.sharedListeners.forEach((listener) => listener()));
 }
 
@@ -129,7 +129,7 @@ test('an agent without its worktree cannot take a message and is not offered', a
 
 test('a share that starts the app asks the hub whether there are agents', async () => {
   const session = agents.session({ title: 'Repair the shop', state: 'idle' });
-  phone.shared = [{ files: [], leftOut: 0, text: link, target: null }];
+  phone.shared = [{ files: [], leftOut: 0, title: null, text: link, target: null }];
   const app = await agents.open('/devices');
   await choose(/^Repair the shop, desk · shop/);
   await waitFor(() => expect(app.getPathname()).toBe(`/agents/${session.id}`));

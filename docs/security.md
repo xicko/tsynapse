@@ -351,7 +351,7 @@ A node with `files` in `TSYN_NODE_CAPABILITIES` accepts files from other devices
 ### What other apps share
 
 - Every app on the phone can open the share screen of tsynapse, with any address. The app takes only `content://` addresses that belong to another app, so nobody can make it send a file of its own. It takes up to 100 files and 100,000 characters at a time.
-- Nothing is sent without a press on Send, and nothing is shown before the app is unlocked. The only exception is a device in the top row of the share sheet: the press on it is the confirmation, so the files are sent after unlocking.
+- Nothing is sent without a press on Send, or on Clipboard for a text, and nothing is shown before the app is unlocked. The only exception is a device in the top row of the share sheet: the press on it is the confirmation, so the files are sent after unlocking.
 - For that reason the top row does not use the ids of the devices. Each one has a random token of 128 bits that only the app and Android know. An app that makes up such an intent without the token gets the usual sheet. The token changes when the device is gone and comes back, and all of them end with the hub address.
 - The names of up to 8 devices are visible in the share sheet and in the menu of the app icon, also while the app is locked.
 
@@ -646,7 +646,7 @@ Neither the texts nor the summary are in a log. The hub stores a summary only wh
 - The log of the hub names the device and the app of each request, or the address of a caller that Tailscale does not know. It has no query and no body. `GET /hub/status` has the names of devices and no address or login.
 - **What is copied is shared only after the owner turned it on,** once for the whole hub. Then the hub sees each shared text and keeps it in its memory for a day, never in the database, a backup, a log, an event or a push message. The app says so at the switch. Only a pinned text is stored.
   - A clipboard belongs to one login. Another login sees nothing of it, and a tagged machine gets 403, because it belongs to nobody.
-  - A text that looks like a one-time code, a key or a password is held back on the device that copied it. The hub refuses it too, and its answer does not repeat it. Only a press on "Send this one" or `tsyn copy --secret` shares it, for 10 minutes.
+  - A text that looks like a one-time code, a key or a password is held back on the device that copied it. The hub refuses it too, and its answer does not repeat it. A phone and a browser do not know the rule: there the text reaches the hub, which refuses it and keeps nothing. Only a press on "Send this one" or `tsyn copy --secret` shares it, for 10 minutes.
   - This is a guess from the shape of the text. A password that is made of ordinary words looks like text and is shared like text.
   - **A device of the owner that somebody took over can put a text into this clipboard,** for example a command. So each text names the device that it came from, and a terminal of the app shows a text of several lines before it is pasted.
   - **A pinned text is in the database of the hub and in its backups, not encrypted,** until somebody removes the pin. The app says so before the first one. The hub refuses to pin what looks like a secret or was sent as one. Removing the pin deletes the row, but the backups that were made before still have the text, until the last of them is gone.

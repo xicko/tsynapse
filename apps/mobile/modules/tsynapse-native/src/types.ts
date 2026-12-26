@@ -182,6 +182,7 @@ export type DirectTarget = {
 export type SharedContent = {
   readonly files: readonly PickedDocument[];
   readonly leftOut: number;
+  readonly title: string | null;
   readonly text: string | null;
   readonly target: DirectTarget | null;
 };

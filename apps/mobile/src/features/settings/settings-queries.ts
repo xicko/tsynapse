@@ -1,5 +1,5 @@
-import type { Settings } from '@tsynapse/api';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import type { Api, Settings } from '@tsynapse/api';
+import { queryOptions, useMutation, useQuery } from '@tanstack/react-query';
 
 import { usePendingChanges } from '@/changes/use-pending-changes';
 import { waitForHub } from '@/changes/waiting-change';
@@ -13,12 +13,15 @@ import { withChange, type SettingsChange } from './settings-change';
 
 const saveLimit = 20_000;
 
-export function useSettings() {
-  const { api } = useHub();
-  const query = useQuery({
+export const settingsOptions = (api: Api) =>
+  queryOptions({
     queryKey: settingsKeys.current,
     queryFn: ({ signal }) => unwrap(api.GET('/settings', { signal })),
   });
+
+export function useSettings() {
+  const { api } = useHub();
+  const query = useQuery(settingsOptions(api));
   const changes = usePendingChanges<SettingsChange>(settingsKeys.change);
   const unsaved = changes.reduce<SettingsChange>((all, { values }) => ({ ...all, ...values }), {});
   const settings: Settings | undefined =

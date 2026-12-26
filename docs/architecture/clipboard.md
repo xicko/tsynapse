@@ -23,6 +23,12 @@ The desktop app shares what is copied by itself, on macOS, Windows and Linux wit
 - **Without the hub** the last 20 texts of 10 minutes wait in memory and then go out in order.
 - **Where it does not work, the app says why:** on a Mac that asks before each reading, and on Linux with Wayland. There `tsyn copy`, `tsyn paste` and the page **Copied** do it.
 
+## On an Android phone
+
+Android lets no app read the clipboard in the background. So a text leaves the phone only with a press.
+
+- **In the share menu.** A text that another app shares with tsynapse can go to the **Clipboard**, beside the notes and the agents, while the shared clipboard is on. The title that a browser sends along stays out of it, so that a page arrives as its address. What looks like a secret is asked about, as on the page **Copied**.
+
 ## The panel of the desktop app
 
 A small window shows the pins and the copied texts on top of any app. It searches while somebody types, and Enter puts the chosen text into the clipboard. `src-tauri/src/panel` opens and places it, and `features/panel` is its page.
