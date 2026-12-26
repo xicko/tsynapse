@@ -26,7 +26,7 @@
     "verify": "node scripts/verify.mjs"
   },
   "devDependencies": {
-    "@babel/parser": "^7.28.0",
+    "@babel/parser": "^8.1.9",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~58.0.4",
     "husky": "^9.1.7",
@@ -34,7 +34,7 @@
     "spdx-license-list": "^6.12.0",
     "turbo": "^2.11.17",
     "typescript": "catalog:",
-    "typescript-eslint": "^8.76.0",
+    "typescript-eslint": "^8.77.0",
     "yaml": "^2.9.1"
   }
 }

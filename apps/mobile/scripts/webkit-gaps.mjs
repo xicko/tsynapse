@@ -95,7 +95,7 @@ export const exceptions = [
   },
   {
     name: 'keys().find',
-    module: /\\\+native-intent/,
+    module: /NATIVE_INTENT_FILE_REGEX/,
     reason: 'the keys of a require.context are a list',
   },
   {
