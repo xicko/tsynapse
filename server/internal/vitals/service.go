@@ -14,6 +14,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/vitals/store"
 )
@@ -31,6 +32,7 @@ type Service struct {
 	queries *store.Queries
 	nodes   core.Nodes
 	devices core.Devices
+	isOwner func(caller identity.Caller, ownerLogin string) bool
 	logger  *slog.Logger
 	now     func() time.Time
 
@@ -44,6 +46,7 @@ func New(dependencies core.Dependencies) *Service {
 		queries:   store.New(dependencies.Database),
 		nodes:     dependencies.Nodes,
 		devices:   dependencies.Devices,
+		isOwner:   dependencies.IsOwner,
 		logger:    dependencies.Logger,
 		now:       dependencies.Now,
 		computers: map[string]*computer{},
@@ -141,7 +144,7 @@ func (s *Service) ask(ctx context.Context, nodeID string) (told nodelink.Vitals,
 }
 
 func (s *Service) live(ctx context.Context, input *vitalsInput) (*core.Output[ComputerVitals], error) {
-	if err := s.find(ctx, input.DeviceID); err != nil {
+	if err := s.requireOwner(ctx, input.DeviceID); err != nil {
 		return nil, err
 	}
 	asked := func(ctx context.Context) (nodelink.Vitals, error) { return s.ask(ctx, input.DeviceID) }
@@ -167,7 +170,7 @@ func (s *Service) computer(deviceID string) *computer {
 }
 
 func (s *Service) history(ctx context.Context, input *historyInput) (*core.Output[VitalHistory], error) {
-	if err := s.find(ctx, input.DeviceID); err != nil {
+	if err := s.requireOwner(ctx, input.DeviceID); err != nil {
 		return nil, err
 	}
 	until := s.now().UTC()
@@ -183,13 +186,16 @@ func (s *Service) history(ctx context.Context, input *historyInput) (*core.Outpu
 	return &core.Output[VitalHistory]{Body: kept}, nil
 }
 
-func (s *Service) find(ctx context.Context, deviceID string) error {
-	_, err := s.devices.Find(ctx, deviceID)
+func (s *Service) requireOwner(ctx context.Context, deviceID string) error {
+	device, err := s.devices.Find(ctx, deviceID)
 	if errors.Is(err, core.ErrNotFound) {
 		return huma.Error404NotFound("this device is not known")
 	}
 	if err != nil {
 		return fmt.Errorf("find a computer: %w", err)
+	}
+	if caller, _ := identity.FromContext(ctx); !s.isOwner(caller, device.OwnerLogin) {
+		return huma.Error403Forbidden("only its owner can see how busy this computer is")
 	}
 	return nil
 }

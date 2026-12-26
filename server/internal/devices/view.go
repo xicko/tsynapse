@@ -3,9 +3,7 @@ package devices
 import (
 	"context"
 	"fmt"
-	"strings"
 
-	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/devices/store"
 	"github.com/xicko/tsynapse/server/internal/identity"
 )
@@ -45,11 +43,7 @@ func (s *Service) view(ctx context.Context) (view, error) {
 }
 
 func (s *Service) mayLocate(caller identity.Caller, device store.Device) bool {
-	if s.dependencies.Config.Environment == config.Development {
-		return true
-	}
-	return len(caller.Tags) == 0 && caller.Login != "" &&
-		(device.OwnerLogin == "" || strings.EqualFold(device.OwnerLogin, caller.Login))
+	return s.dependencies.IsOwner(caller, device.OwnerLogin)
 }
 
 func (s *Service) toDevice(row store.GetDeviceRow, seen view) Device {

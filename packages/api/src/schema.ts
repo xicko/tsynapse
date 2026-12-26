@@ -1799,7 +1799,7 @@ export interface paths {
       readonly path?: never;
       readonly cookie?: never;
     };
-    /** Read how busy, full and warm a computer was, minute by minute, for up to 7 days */
+    /** Read how busy, full and warm a computer was, minute by minute, for up to 7 days. Only for its owner */
     readonly get: operations['get-device-vital-history'];
     readonly put?: never;
     readonly post?: never;
@@ -1816,7 +1816,7 @@ export interface paths {
       readonly path?: never;
       readonly cookie?: never;
     };
-    /** Ask a connected computer how busy, full and warm it is now */
+    /** Ask a connected computer how busy, full and warm it is now. Only for its owner */
     readonly get: operations['get-device-vitals'];
     readonly put?: never;
     readonly post?: never;

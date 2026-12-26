@@ -11,6 +11,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
+	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/vitals/store"
 )
@@ -109,6 +110,31 @@ func TestTheHistoryHasEveryMinuteOnce(t *testing.T) {
 		t.Errorf("the second minute has %+v", second)
 	}
 	coretest.WantStatus(t, api.Get("/devices/nOTHER/vital-history").Code, http.StatusNotFound)
+}
+
+func TestOnlyTheOwnerSeesWhenAComputerIsBusy(t *testing.T) {
+	t.Parallel()
+	b := newBench(t, func(string, any) (any, error) { return toldAt(100, 1000, 0), nil })
+	for name, test := range map[string]struct {
+		owner  string
+		caller identity.Caller
+		status int
+	}{
+		"the owner":                           {owner: "Me@example.com", caller: coretest.Caller, status: http.StatusOK},
+		"somebody else":                       {owner: "you@example.com", caller: coretest.Caller, status: http.StatusForbidden},
+		"a device with a tag":                 {owner: "me@example.com", caller: identity.Caller{DeviceID: "n2", Tags: []string{"tag:server"}}, status: http.StatusForbidden},
+		"a person, for a computer with a tag": {caller: coretest.Caller, status: http.StatusOK},
+		"a tag, for a computer with a tag":    {caller: identity.Caller{DeviceID: "n2", Tags: []string{"tag:server"}}, status: http.StatusForbidden},
+	} {
+		b.fixture.Devices.Items[0].OwnerLogin = test.owner
+		api := coretest.Serve(t, b.service, test.caller)
+		if code := api.Get("/devices/nDESK/vital-history").Code; code != test.status {
+			t.Errorf("%s gets %d for the history", name, code)
+		}
+		if code := api.Get("/devices/nDESK/vitals").Code; (code == http.StatusForbidden) != (test.status == http.StatusForbidden) {
+			t.Errorf("%s gets %d for the present", name, code)
+		}
+	}
 }
 
 func TestOldMinutesLeaveByAgeAndByNumber(t *testing.T) {

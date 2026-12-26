@@ -16464,7 +16464,7 @@
             "description": "Error"
           }
         },
-        "summary": "Read how busy, full and warm a computer was, minute by minute, for up to 7 days",
+        "summary": "Read how busy, full and warm a computer was, minute by minute, for up to 7 days. Only for its owner",
         "tags": [
           "devices"
         ]
@@ -16506,7 +16506,7 @@
             "description": "Error"
           }
         },
-        "summary": "Ask a connected computer how busy, full and warm it is now",
+        "summary": "Ask a connected computer how busy, full and warm it is now. Only for its owner",
         "tags": [
           "devices"
         ]

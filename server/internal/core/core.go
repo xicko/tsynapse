@@ -5,6 +5,7 @@ import (
 	"context"
 	"log/slog"
 	"net/netip"
+	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -61,6 +62,13 @@ func (d Dependencies) StillAllows(caller identity.Caller) bool {
 		return true
 	}
 	return identity.Policy{Logins: d.Config.AllowedLogins, Tags: d.Config.AllowedTags}.Allows(caller)
+}
+
+func (d Dependencies) IsOwner(caller identity.Caller, ownerLogin string) bool {
+	if d.Config.Environment == config.Development {
+		return true
+	}
+	return len(caller.Tags) == 0 && caller.Login != "" && (ownerLogin == "" || strings.EqualFold(ownerLogin, caller.Login))
 }
 
 func (d Dependencies) BelongsToOther(ownerLogin string) bool {
