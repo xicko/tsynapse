@@ -345,6 +345,7 @@ export type NativeTransfers = {
   readonly takeTheHub: (ids: readonly string[]) => Promise<void>;
   readonly allowMobileData: (ids: readonly string[]) => Promise<void>;
   readonly open: (id: string) => Promise<void>;
+  readonly openAddress: (address: string, mediaType: string, name: string) => Promise<void>;
   readonly share: (id: string) => Promise<void>;
   readonly cancel: (ids: readonly string[]) => Promise<void>;
 };

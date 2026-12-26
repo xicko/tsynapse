@@ -1,3 +1,5 @@
+import type { NativeTransfers } from 'tsynapse-native';
+
 import { downloadStore } from '../on-device/downloads';
 import type { DownloadRecord } from './transfer';
 
@@ -6,8 +8,11 @@ export type Action = (download: DownloadRecord) => Promise<Outcome | undefined>;
 
 const failure = (text: string): Outcome => ({ text, failed: true });
 
+const codeOf = (error: unknown) =>
+  error instanceof Error && 'code' in error ? error.code : undefined;
+
 function reasonOf(error: unknown): string | undefined {
-  const code = error instanceof Error && 'code' in error ? error.code : undefined;
+  const code = codeOf(error);
   if (code === 'ERR_FILE_MISSING') return 'The file is no longer on this phone.';
   if (code === 'ERR_NO_APP') return 'No app on this phone opens this file.';
   return undefined;
@@ -21,6 +26,24 @@ export const openDownload: Action = async (download) => {
     return failure(reasonOf(error) ?? 'The file could not be opened.');
   }
 };
+
+type OnHub = { readonly address: string; readonly viewType: string; readonly name: string };
+
+export async function openOnHub(
+  transfers: NativeTransfers,
+  { address, viewType, name }: OnHub,
+): Promise<Outcome | undefined> {
+  try {
+    await transfers.openAddress(address, viewType, name);
+    return undefined;
+  } catch (error) {
+    return failure(
+      codeOf(error) === 'ERR_NO_APP'
+        ? 'No app on this phone opens this file from the hub. Download it first.'
+        : 'The file could not be opened.',
+    );
+  }
+}
 
 export const saveDownload: Action = async (download) => {
   try {

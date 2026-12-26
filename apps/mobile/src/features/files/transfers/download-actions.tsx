@@ -1,7 +1,7 @@
-import { Button, Reveal } from '@tsynapse/ui';
+import { Button } from '@tsynapse/ui';
 import { ExternalLink, FolderDown, Share2 } from '@tamagui/lucide-icons';
 import { useState, type ComponentProps } from 'react';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { downloadStore } from '../on-device/downloads';
 import { isSaved, type Transfer } from './transfer';
@@ -12,6 +12,7 @@ import {
   type Action,
   type Outcome,
 } from './download-deeds';
+import { OutcomeLine } from './outcome-line';
 
 type ActionButtonProps = {
   readonly icon: ComponentProps<typeof Button>['icon'];
@@ -74,15 +75,7 @@ export function DownloadActions({ transfer, opensHere = false }: DownloadActions
           />
         ) : null}
       </XStack>
-      <Reveal open={outcome !== undefined} inGap="$3">
-        <Text
-          role={outcome?.failed ? 'alert' : 'status'}
-          fontSize="$3"
-          color={outcome?.failed ? '$dangerText' : '$textMuted'}
-        >
-          {outcome?.text}
-        </Text>
-      </Reveal>
+      <OutcomeLine outcome={outcome} />
     </YStack>
   );
 }

@@ -90,6 +90,7 @@ declare class TransfersModule extends NativeModule<TransferEvents> {
   takeTheHub: NativeTransfers['takeTheHub'];
   allowMobileData: NativeTransfers['allowMobileData'];
   open: NativeTransfers['open'];
+  openAddress: NativeTransfers['openAddress'];
   share: NativeTransfers['share'];
   cancel: NativeTransfers['cancel'];
 }
@@ -244,6 +245,7 @@ export const tsynapseNative: TsynapseNative = {
     takeTheHub: (ids) => transfers.takeTheHub(ids),
     allowMobileData: (ids) => transfers.allowMobileData(ids),
     open: (id) => transfers.open(id),
+    openAddress: (address, mediaType, name) => transfers.openAddress(address, mediaType, name),
     share: (id) => transfers.share(id),
     cancel: (ids) => transfers.cancel(ids),
   },

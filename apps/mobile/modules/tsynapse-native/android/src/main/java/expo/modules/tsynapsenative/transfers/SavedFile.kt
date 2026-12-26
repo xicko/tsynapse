@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 
 private const val ANY_TYPE = "*/*"
+private const val SHOWN_NAME = "title"
 private const val APP_PACKAGE = "application/vnd.android.package-archive"
 private val opensWithoutAsking = setOf("image", "video", "audio")
 
@@ -31,6 +32,12 @@ internal fun openIntent(file: SavedFile): Intent {
   val hasSurelyAnApp = file.type.substringBefore('/') in opensWithoutAsking
   return (if (hasSurelyAnApp) view else Intent.createChooser(view, null)).asNewTask()
 }
+
+internal fun openAddressIntent(address: Uri, mediaType: String, name: String): Intent =
+  Intent(Intent.ACTION_VIEW)
+    .setDataAndType(address, mediaType)
+    .putExtra(SHOWN_NAME, name)
+    .asNewTask()
 
 internal fun shareIntent(files: List<SavedFile>): Intent {
   val send = if (files.size == 1) {

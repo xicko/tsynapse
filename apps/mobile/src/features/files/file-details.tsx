@@ -21,10 +21,15 @@ import { isRunning } from './transfers/transfer';
 import { useDownloadOf, useTransferEngine } from './transfers/use-transfers';
 import { openEntry } from './use-entry-menu';
 import { FileView } from './view/file-view';
+import { OpenElsewhere } from './view/open-elsewhere';
 
-type DownloadProps = { readonly file: HubFile; readonly onStarted: () => void };
+type DownloadProps = {
+  readonly file: HubFile;
+  readonly inRow: boolean;
+  readonly onStarted: () => void;
+};
 
-function PhoneDownload({ file, onStarted }: DownloadProps) {
+function PhoneDownload({ file, inRow, onStarted }: DownloadProps) {
   const engine = useTransferEngine();
   const transfer = useDownloadOf(file.id);
   if (transfer?.phase.name === 'finished') {
@@ -36,15 +41,18 @@ function PhoneDownload({ file, onStarted }: DownloadProps) {
     onStarted();
   };
   return (
-    <Button
-      justify="flex-start"
-      look={file.isPage ? 'outline' : 'primary'}
-      icon={Download}
-      disabled={running}
-      onPress={download}
-    >
-      {running ? 'Downloading…' : 'Download'}
-    </Button>
+    <>
+      <Button
+        justify="flex-start"
+        look={file.isPage ? 'outline' : 'primary'}
+        icon={Download}
+        disabled={running}
+        onPress={download}
+      >
+        {running ? 'Downloading…' : 'Download'}
+      </Button>
+      <OpenElsewhere file={file} inRow={inRow} />
+    </>
   );
 }
 
@@ -90,7 +98,7 @@ function Details({ file, inRow = false, onStarted, onDelete }: DetailsProps) {
       <FileView key={file.id} file={file} inRow={inRow} />
       <Actions gap={inRow ? '$2' : '$3'} flexWrap={inRow ? 'wrap' : 'nowrap'}>
         {downloadStore ? (
-          <PhoneDownload file={file} onStarted={onStarted} />
+          <PhoneDownload file={file} inRow={inRow} onStarted={onStarted} />
         ) : (
           <BrowserDownload entry={entry} onStarted={onStarted} />
         )}

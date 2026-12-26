@@ -66,6 +66,7 @@ export const calls = {
   takeTheHub: jest.fn(answer),
   allowMobileData: jest.fn(answer),
   open: jest.fn(answer),
+  openAddress: jest.fn(answer),
   share: jest.fn(answer),
   cancel: jest.fn(answer),
   putDown: jest.fn(answer),

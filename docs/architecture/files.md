@@ -52,6 +52,7 @@ The page has tabs (`PageTabs` of `packages/ui`), and `tab` in the address says w
 
 - **Nothing that arrives makes the list smaller.** One line of 44 px tells the most urgent thing and leads to its tab: a file that needs help, then what is moving, then what is paused, then what arrived (`transfer-news.ts`).
 - **What arrived is new until somebody looked.** The ids of the files that were seen are kept on the device (`seen-arrivals.ts`). The number beside "Arrived" and the line go with them, the rows stay until they are cleared.
+- **"Open in another app"** on Android gives a film, a sound, a picture or a PDF to another app without a download. That app gets the address of `GET /files/{fileId}/view`, the type that the hub found and the name, and reads what it needs with ranges. When no app takes such an address, the page says so and asks for a download.
 - **A finished upload has no button to close it.** It is a row in "Sent" until the tab was looked at, and it is left out when the list of the hub has it already.
 
 ### Transfers on Android

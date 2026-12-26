@@ -107,6 +107,9 @@ class TransfersModule : Module() {
     AsyncFunction("takeTheHub") Coroutine { ids: List<String> -> transfers.takeTheHub(ids) }
     AsyncFunction("allowMobileData") Coroutine { ids: List<String> -> transfers.engine.useMobileData(ids) }
     AsyncFunction("open") { id: String -> start(openIntent(saved(id))) }
+    AsyncFunction("openAddress") { address: Uri, mediaType: String, name: String ->
+      start(openAddressIntent(address, mediaType, name))
+    }
     AsyncFunction("share") { id: String -> start(shareIntent(listOf(saved(id)))) }
     AsyncFunction("cancel") Coroutine { ids: List<String> -> transfers.engine.cancel(ids) }
   }

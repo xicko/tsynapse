@@ -694,6 +694,7 @@ Neither the texts nor the summary are in a log. The hub stores a summary only wh
 - Transfers on Android use the same guard as the other services: once the hub is known to be on the tailnet, nothing is sent to an address outside it.
 - Files are downloaded only as attachments of type `application/octet-stream` with `nosniff`, whatever type the uploader claimed.
 - **A file that is looked at gets its type from its content,** out of a fixed list of pictures, videos, sounds, PDF and plain text. HTML and SVG are sent as plain text there, and an HTML file has a [locked page](#pages-of-an-agent) of its own beside that, and everything else is refused. The answer has `nosniff` and a policy that runs nothing. A PDF comes without that policy, because Chrome does not show one with it.
+- **Another app on the phone gets the address of one file** when somebody presses "Open in another app". It gets no key with it. The hub answers because the request comes from this phone, as it answers every app there.
 - **Small pictures** are drawn by the hub, one at a time and only when the decoded picture needs less than 160 MB. A device can add one only for a file that it sends itself, and the hub decodes it before keeping it.
 
 ## Reporting

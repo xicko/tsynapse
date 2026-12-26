@@ -37,6 +37,7 @@ jest.mock('expo', () => {
     takeTheHub: jest.fn(() => Promise.resolve()),
     allowMobileData: jest.fn(() => Promise.resolve()),
     open: jest.fn(() => Promise.resolve()),
+    openAddress: jest.fn(() => Promise.resolve()),
     share: jest.fn(() => Promise.resolve()),
     setTargets: jest.fn(() => Promise.resolve()),
     setFetchesFiles: jest.fn(),
@@ -172,11 +173,12 @@ test('each request about files reaches its own function of the phone', async () 
   await transfers?.allowMobileData(['g']);
   await transfers?.open('h');
   await transfers?.share('i');
+  await transfers?.openAddress('http://hub.test/j', 'video/mp4', 'j.mp4');
   expect(transfers?.list()).toEqual([]);
   const files = ['pick', 'pickFolder', 'putDown', 'takeOver', 'wake'];
   const requests = [...files, 'upload', 'download', 'choose'];
   const changes = ['pause', 'resume', 'takeTheHub', 'cancel', 'allowMobileData', 'open', 'share'];
-  const received = [...requests, ...changes].map((name) => called(name)?.mock.calls);
+  const received = [...requests, ...changes, 'openAddress'].map((name) => called(name)?.mock.calls);
   expect(received).toEqual([
     [[true]],
     [[500, 10_000]],
@@ -193,6 +195,7 @@ test('each request about files reaches its own function of the phone', async () 
     [[['g']]],
     [['h']],
     [['i']],
+    [['http://hub.test/j', 'video/mp4', 'j.mp4']],
   ]);
 });
 
