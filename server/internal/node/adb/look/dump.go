@@ -3,6 +3,7 @@ package look
 import (
 	"bytes"
 	"errors"
+	"math"
 	"strings"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -27,19 +28,25 @@ func AddDumped(to *nodelink.ADBLook, output []byte) error {
 		return err
 	}
 	for index := range windows {
-		windows[index].complete()
+		windows[index].complete(area{left: math.MinInt32, top: math.MinInt32, right: math.MaxInt32, bottom: math.MaxInt32})
 	}
 	addWindows(to, windows)
 	return nil
 }
 
-func (n *node) complete() {
-	n.Visible = true
+func (n *node) complete(shown area) {
+	place, isPlaced := n.area()
+	if isPlaced {
+		place, n.Visible = place.within(shown)
+	}
+	if n.Scrollable && n.Visible {
+		shown = place
+	}
 	n.Editable = strings.HasSuffix(n.Class, "EditText")
 	if !n.Checkable {
 		n.Checked = nil
 	}
 	for index := range n.Children {
-		n.Children[index].complete()
+		n.Children[index].complete(shown)
 	}
 }
