@@ -31,14 +31,13 @@ type ProblemProps = {
 
 function Problem({ file, problem, onRetry }: ProblemProps) {
   return (
-    <View flex={1}>
-      <ErrorState title="Could not show the PDF" message={reasons[problem]} onRetry={onRetry} />
-      {problem === 'unreachable' ? null : (
-        <View items="center" px="$4" pb={100}>
-          <OpenElsewhere file={file} inRow />
-        </View>
-      )}
-    </View>
+    <ErrorState
+      title="Could not show the PDF"
+      message={reasons[problem]}
+      onRetry={problem === 'locked' ? undefined : onRetry}
+    >
+      {problem === 'unreachable' ? null : <OpenElsewhere file={file} place="middle" />}
+    </ErrorState>
   );
 }
 

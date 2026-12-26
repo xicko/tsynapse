@@ -12,9 +12,15 @@ import { OutcomeLine } from '../transfers/outcome-line';
 import { viewAddress } from './addresses';
 import { viewKindOf } from './view-kind';
 
-type OpenElsewhereProps = { readonly file: HubFile; readonly inRow: boolean };
+const places = {
+  row: { self: 'flex-start' },
+  column: { self: 'stretch' },
+  middle: { self: 'stretch', items: 'center' },
+} as const;
 
-export function OpenElsewhere({ file, inRow }: OpenElsewhereProps) {
+type OpenElsewhereProps = { readonly file: HubFile; readonly place: keyof typeof places };
+
+export function OpenElsewhere({ file, place }: OpenElsewhereProps) {
   const hubAddress = useHubAddress();
   const [busy, setBusy] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>();
@@ -32,11 +38,11 @@ export function OpenElsewhere({ file, inRow }: OpenElsewhereProps) {
     setBusy(false);
   };
   return (
-    <YStack self={inRow ? 'flex-start' : 'stretch'}>
+    <YStack {...places[place]}>
       <Button justify="flex-start" icon={ExternalLink} disabled={busy} onPress={() => void open()}>
         Open in another app
       </Button>
-      <OutcomeLine outcome={outcome} />
+      <OutcomeLine outcome={outcome} centered={place === 'middle'} />
     </YStack>
   );
 }

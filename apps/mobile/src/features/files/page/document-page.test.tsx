@@ -63,11 +63,18 @@ test('a part that does not arrive is asked for again', async () => {
   expect(await read(0, 10)).toEqual(content.slice(0, 10));
 });
 
-test('a PDF that cannot be shown says why and can be tried again', async () => {
+test('a PDF with a password says so and offers no other try, which would end the same', async () => {
   await open();
   act(() => reader().onProblem('locked'));
   expect(screen.getByText(/^It asks for a password/)).toBeOnTheScreen();
   expect(screen.queryByLabelText('Pages of paper.pdf')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+});
+
+test('a PDF that cannot be read says why and can be tried again', async () => {
+  await open();
+  act(() => reader().onProblem('broken'));
+  expect(screen.getByText(/^It is damaged/)).toBeOnTheScreen();
   await press('Retry');
   expect(await pages()).toBeOnTheScreen();
   act(() => reader().onProblem('unreachable'));

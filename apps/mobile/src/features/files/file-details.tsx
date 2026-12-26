@@ -54,7 +54,7 @@ function PhoneDownload({ file, inRow, onStarted }: DownloadProps) {
       >
         {running ? 'Downloading…' : 'Download'}
       </Button>
-      <OpenElsewhere file={file} inRow={inRow} />
+      <OpenElsewhere file={file} place={inRow ? 'row' : 'column'} />
     </>
   );
 }

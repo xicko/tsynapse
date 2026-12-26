@@ -16,7 +16,7 @@ const button = () => screen.queryByRole('button', { name: 'Open in another app' 
 
 function show(name: string, viewType?: string) {
   const file = new FakeFiles(hub).store(name, contentOf(10), viewType ? { viewType } : {});
-  renderWithHub(hub, <OpenElsewhere inRow file={file} />);
+  renderWithHub(hub, <OpenElsewhere place="row" file={file} />);
   return file;
 }
 
