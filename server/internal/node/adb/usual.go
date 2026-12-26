@@ -19,7 +19,7 @@ const (
 )
 
 func (e *Executor) leaveUsualServer(ctx context.Context) error {
-	if e.isSimulated || e.settings.StateDir == "" || e.Available(ctx) != nil {
+	if isInstalled := e.Available(ctx) == nil; !isInstalled || e.isSimulated || e.settings.StateDir == "" {
 		return nil
 	}
 	mark := filepath.Join(e.settings.StateDir, leftUsualServer)
