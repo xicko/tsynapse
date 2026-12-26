@@ -7,27 +7,31 @@ import (
 )
 
 func Around(folder string) string {
-	folder = filepath.Clean(folder)
-	for place := folder; ; place = filepath.Dir(place) {
-		found, err := os.Stat(filepath.Join(place, marker))
-		switch {
-		case err == nil && found.IsDir():
-			return place
-		case err == nil:
-			return mainFolder(place)
-		case filepath.Dir(place) == place:
-			return folder
+	top, isInside := Top(folder)
+	if !isInside {
+		return filepath.Clean(folder)
+	}
+	if found, err := os.Stat(filepath.Join(top, marker)); err == nil && !found.IsDir() {
+		return mainFolder(top)
+	}
+	return top
+}
+
+func Top(folder string) (top string, isInside bool) {
+	for top = filepath.Clean(folder); ; top = filepath.Dir(top) {
+		if _, err := os.Stat(filepath.Join(top, marker)); err == nil {
+			return top, true
+		}
+		if filepath.Dir(top) == top {
+			return "", false
 		}
 	}
 }
 
 func mainFolder(worktree string) string {
-	private, isNamed := strings.CutPrefix(lineOf(worktree, marker), "gitdir: ")
+	private, isNamed := privateFolder(worktree)
 	if !isNamed {
 		return worktree
-	}
-	if !filepath.IsAbs(private) {
-		private = filepath.Join(worktree, private)
 	}
 	common := lineOf(private, "commondir")
 	if common == "" {
@@ -40,6 +44,14 @@ func mainFolder(worktree string) string {
 		return common
 	}
 	return filepath.Dir(common)
+}
+
+func privateFolder(worktree string) (private string, isNamed bool) {
+	private, isNamed = strings.CutPrefix(lineOf(worktree, marker), "gitdir: ")
+	if isNamed && !filepath.IsAbs(private) {
+		private = filepath.Join(worktree, private)
+	}
+	return private, isNamed
 }
 
 func lineOf(folder, name string) string {

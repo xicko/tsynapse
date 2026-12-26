@@ -66,7 +66,7 @@ func Find(ctx context.Context, roots []string, limits Limits) Found {
 			found.Complete = false
 			break
 		}
-		if changedAt, isRepository := lastChange(next.path); isRepository {
+		if changedAt, isRepository := LastChange(next.path); isRepository {
 			found.Repositories = append(found.Repositories, Repository{Path: next.path, ChangedAt: changedAt})
 			if next.depth > 0 {
 				continue
@@ -116,13 +116,16 @@ func mayReadAll() bool {
 	return err == nil && onlyWithFullAccess.Close() == nil
 }
 
-func lastChange(folder string) (time.Time, bool) {
+func LastChange(folder string) (time.Time, bool) {
 	inside := filepath.Join(folder, marker)
 	details, err := os.Lstat(inside)
 	if err != nil {
 		return time.Time{}, false
 	}
 	latest := details.ModTime()
+	if private, isNamed := privateFolder(folder); isNamed && !details.IsDir() {
+		inside = private
+	}
 	for _, name := range []string{"HEAD", "index"} {
 		if changed, err := os.Lstat(filepath.Join(inside, name)); err == nil && changed.ModTime().After(latest) {
 			latest = changed.ModTime()
