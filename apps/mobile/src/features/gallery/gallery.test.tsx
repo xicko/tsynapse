@@ -10,6 +10,7 @@ import { specimenGroups } from './specimen-groups';
 
 const notShown: Readonly<Record<string, string>> = {
   AppErrorBoundary: 'the page of a crash, which ends everything around it',
+  PageErrorBoundary: 'the same for one page, which leaves the others alone',
   InSight: 'tells a part whether it is on the screen, and draws nothing',
   RestsWhen: 'lets what moves inside rest, and draws nothing',
   RowClosed: 'a context for the row that is swiped away',
