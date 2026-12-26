@@ -13,6 +13,8 @@ const (
 	unknownApp       = "unknown"
 	siteHint         = "x-kde-origin-name"
 	desktopEntryHint = "desktop-entry"
+	lowUrgency       = 0
+	lowPriority      = "low"
 )
 
 var (
@@ -76,6 +78,7 @@ func (r *busReader) readFreedesktop(body []any) (posted, bool) {
 		title:   title,
 		body:    withoutMarkup(text),
 		site:    textOf(hints[siteHint]),
+		silent:  isUnimportant(hints["urgency"]),
 		at:      r.now(),
 	}
 	if replaced != 0 {
@@ -100,11 +103,12 @@ func (r *busReader) readGTK(body []any) (posted, bool) {
 		text = withoutMarkup(textOf(content["markup-body"]))
 	}
 	post := posted{
-		appID: entryID(appID),
-		id:    id,
-		title: textOf(content["title"]),
-		body:  text,
-		at:    r.now(),
+		appID:  entryID(appID),
+		id:     id,
+		title:  textOf(content["title"]),
+		body:   text,
+		silent: textOf(content["priority"]) == lowPriority,
+		at:     r.now(),
 	}
 	return r.named(post).withLeadingSite(), true
 }
@@ -134,6 +138,11 @@ func isPassing(hints map[string]dbus.Variant) bool {
 		}
 	}
 	return false
+}
+
+func isUnimportant(urgency dbus.Variant) bool {
+	level, isKnown := urgency.Value().(byte)
+	return isKnown && level == lowUrgency
 }
 
 func isSet(hint dbus.Variant) bool {

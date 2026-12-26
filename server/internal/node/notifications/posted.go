@@ -32,6 +32,7 @@ type posted struct {
 	site     string
 	id       string
 	replaces bool
+	silent   bool
 	at       time.Time
 }
 
@@ -76,6 +77,7 @@ func (p posted) content(platform string) nodelink.MirroredNotification {
 		Body:         p.body,
 		Conversation: p.site,
 		PostedAt:     p.at.UTC(),
+		Silent:       p.silent,
 	}
 }
 

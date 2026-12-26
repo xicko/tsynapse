@@ -3980,6 +3980,9 @@
             "format": "date-time",
             "type": "string"
           },
+          "silent": {
+            "type": "boolean"
+          },
           "title": {
             "type": "string"
           }

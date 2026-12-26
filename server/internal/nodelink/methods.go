@@ -151,6 +151,7 @@ type MirroredNotification struct {
 	Body         string    `json:"body,omitempty"`
 	Conversation string    `json:"conversation,omitempty"`
 	PostedAt     time.Time `json:"postedAt"`
+	Silent       bool      `json:"silent,omitempty"`
 }
 
 type MirroredItem struct {

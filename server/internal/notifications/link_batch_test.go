@@ -56,6 +56,20 @@ func TestAComputerSendsABatchOnce(t *testing.T) {
 	}
 }
 
+func TestWhatAComputerFindsUnimportantIsKeptAndToldNobody(t *testing.T) {
+	t.Parallel()
+	h := newComputerHarness(t)
+	batch := h.computerBatch(1, 2)
+	batch.Items[0].Content.Silent = true
+	if receipt, err := h.sendBatch(t, laptop.DeviceID, batch); err != nil || receipt.LastSequence != 2 {
+		t.Fatalf("answered %+v, %v", receipt, err)
+	}
+	h.wantTotals(t, 2, 1, 1)
+	if pushed := h.Push.Sent()[0]; !strings.Contains(pushed.Body, "message 2") {
+		t.Fatalf("pushed %+v", pushed)
+	}
+}
+
 func TestABadItemOfAComputerIsCountedAndLeftOut(t *testing.T) {
 	t.Parallel()
 	h := newComputerHarness(t)

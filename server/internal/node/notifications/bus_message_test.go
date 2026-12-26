@@ -102,6 +102,18 @@ func TestReadsTheNotificationsOfTheDesktops(t *testing.T) {
 			notify("chat", 0, "Ann", "Hello", hints{"transient": hint(false), "urgency": hint(byte(2)), "resident": hint(true)}),
 			posted{appID: "chat", appName: "chat", title: "Ann", body: "Hello"},
 		},
+		"one of low urgency": {
+			notify("music", 0, "Song", "Ann", hints{"urgency": hint(byte(0))}),
+			posted{appID: "music", appName: "music", title: "Song", body: "Ann", silent: true},
+		},
+		"one that plays its own sound": {
+			notify("chat", 0, "Ann", "Hello", hints{"suppress-sound": hint(true), "urgency": hint(byte(1))}),
+			posted{appID: "chat", appName: "chat", title: "Ann", body: "Hello"},
+		},
+		"a GNOME app of low priority": {
+			addNotification("org.example.Chat", "7", hints{"title": hint("Synced"), "priority": hint("low")}),
+			posted{appID: "org.example.Chat", appName: "Example Chat", title: "Synced", id: "7", silent: true},
+		},
 		"a GNOME app": {
 			addNotification("org.example.Chat", "7", hints{"title": hint("Ann"), "body": hint("1 < 2 <b>"), "priority": hint("high")}),
 			posted{appID: "org.example.Chat", appName: "Example Chat", title: "Ann", body: "1 < 2 <b>", id: "7"},

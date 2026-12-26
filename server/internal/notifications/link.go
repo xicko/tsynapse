@@ -73,7 +73,7 @@ func (s *Service) mirrorHandler(nodeID string) nodelink.Handler {
 		if !s.singles.take(nodeID, s.now(), 1) {
 			return nil, errTooOften
 		}
-		content, err := contentOf(body)
+		content, _, err := contentOf(body)
 		if err != nil {
 			return nil, err
 		}
@@ -141,13 +141,13 @@ func (s *Service) untilLater(err error) error {
 	return errStorageAway
 }
 
-func contentOf(body json.RawMessage) (NotificationContent, error) {
+func contentOf(body json.RawMessage) (NotificationContent, appearance, error) {
 	var sent nodelink.MirroredNotification
 	if err := json.Unmarshal(body, &sent); err != nil {
-		return NotificationContent{}, errInvalidNotification
+		return NotificationContent{}, appearance{}, errInvalidNotification
 	}
 	if !slices.Contains(computerPlatforms, sent.Platform) || sent.PostedAt.IsZero() {
-		return NotificationContent{}, errInvalidNotification
+		return NotificationContent{}, appearance{}, errInvalidNotification
 	}
 	return NotificationContent{
 		Platform:     sent.Platform,
@@ -157,7 +157,7 @@ func contentOf(body json.RawMessage) (NotificationContent, error) {
 		Body:         shortened(sent.Body, longestBody),
 		Conversation: shortened(sent.Conversation, longestLine),
 		PostedAt:     sent.PostedAt,
-	}, nil
+	}, appearance{silent: sent.Silent}, nil
 }
 
 func batchOf(body json.RawMessage) (sentBatch, error) {
@@ -181,11 +181,11 @@ func batchOf(body json.RawMessage) (sentBatch, error) {
 		if item.Sequence < 1 {
 			return sentBatch{}, errInvalidBatch
 		}
-		content, err := contentOf(item.Content)
+		content, shown, err := contentOf(item.Content)
 		if err == nil {
 			content, err = normalized(content)
 		}
-		batch.items = append(batch.items, sentItem{sequence: item.Sequence, content: content, problem: err})
+		batch.items = append(batch.items, sentItem{appearance: shown, sequence: item.Sequence, content: content, problem: err})
 	}
 	return batch, nil
 }
