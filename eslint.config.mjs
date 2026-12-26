@@ -23,6 +23,68 @@ const looks = [
   },
 ];
 
+const layout =
+  '/^(all|(min|max)?-?(width|height)|top|right|bottom|left|start|end|inset|gap|lineHeight|letterSpacing|border.*Width|(flex|margin|padding|font|row|column).*)$/i';
+const inMotion = '[key.name=/^(transitionDuration|animationDuration)$/]';
+
+const outsideOfJavaScript = [
+  {
+    selector:
+      "ImportDeclaration[source.value='react-native'] > ImportSpecifier[imported.name=/^(Animated|LayoutAnimation|PanResponder)$/]",
+    message:
+      'Move with a CSS transition of Reanimated or with withTiming, and follow a finger with react-native-gesture-handler.',
+  },
+  {
+    selector:
+      'ImportDeclaration[source.value=/^react-native-(reanimated|worklets)$/] > ImportSpecifier[imported.name=/^(runOnJS|runOnUI)$/]',
+    message: 'Use scheduleOnRN and scheduleOnUI of react-native-worklets.',
+  },
+];
+const underTheFinger = [
+  {
+    selector: 'Property[key.name=/^(disableReanimated|runOnJS)$/][value.value=true]',
+    message:
+      'This follows the finger through JavaScript. Keep the place in a shared value and tell React with scheduleOnRN.',
+  },
+];
+const withoutLayout = [
+  {
+    selector: `:matches(Property[key.name=/^(transitionProperty|animateOnly)$/], JSXAttribute[name.name='animateOnly']) Literal[value=${layout}]`,
+    message:
+      'Each frame would lay the page out again. Move transform or opacity, or use Reveal for a height.',
+  },
+  {
+    selector:
+      "JSXOpeningElement:has(> JSXAttribute[name.name='animation']):not(:has(> JSXAttribute[name.name='animateOnly']))",
+    message: "Name what moves, for example animateOnly={['opacity']}.",
+  },
+];
+const lessMotion = [
+  {
+    selector: `Program:not(:has(ImportSpecifier[imported.name='useReducedMotion'])) :matches(Property${inMotion}, JSXAttribute[name.name='transition'])`,
+    message: 'Ask useReducedMotion of Reanimated first, and take no time when it says so.',
+  },
+  {
+    selector:
+      "Property:matches([key.name='animated'][value.value=true], [key.name='animation'][value.type='Literal'][value.value!='none'])",
+    message: 'Ask useReducedMotion of Reanimated first, and do not move when it says so.',
+  },
+];
+
+const movesWhatIsBeside = [
+  'apps/mobile/src/features/agents/suggestions/suggestion-list.tsx',
+  'apps/mobile/src/features/terminals/split/split-view.tsx',
+  'apps/mobile/src/navigation/{sidebar.tsx,use-title-place.ts}',
+  'apps/mobile/src/navigation/{details/list-and-details,side-panel/side-panel}.tsx',
+  'packages/ui/src/components/reveal.tsx',
+];
+const isAskedAbove = ['packages/ui/src/motion/{rolling-rows,turning.web}.tsx'];
+const waitsForRepair = ['packages/ui/src/components/{progress-bar,slider}.tsx'];
+
+const forbid = (...groups) => ({
+  'no-restricted-syntax': ['error', ...looks, ...groups.flat()],
+});
+
 export default defineConfig([
   globalIgnores(['**/dist/**', '**/.expo/**', '**/android/**', '**/ios/**', '**/*.d.ts']),
   expo,
@@ -45,7 +107,7 @@ export default defineConfig([
     linterOptions: { reportUnusedDisableDirectives: 'error', noInlineConfig: true },
     rules: {
       'no-console': 'error',
-      'no-restricted-syntax': ['error', ...looks],
+      ...forbid(),
     },
   },
   {
@@ -58,19 +120,19 @@ export default defineConfig([
   },
   { files: ['**/scripts/**'], rules: { 'no-console': 'off' } },
   {
+    files: typescriptFiles,
+    rules: forbid(outsideOfJavaScript, underTheFinger, withoutLayout, lessMotion),
+  },
+  { files: movesWhatIsBeside, rules: forbid(outsideOfJavaScript, underTheFinger, lessMotion) },
+  { files: isAskedAbove, rules: forbid(outsideOfJavaScript, underTheFinger, withoutLayout) },
+  { files: waitsForRepair, rules: forbid(outsideOfJavaScript, lessMotion) },
+  {
     files: ['**/*.test.tsx'],
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        ...looks,
-        {
-          selector:
-            "CallExpression[callee.name='waitFor'] MemberExpression[property.name='toBeNull']",
-          message:
-            'Each failed try prints the whole screen, which takes seconds. Use .not.toBeOnTheScreen() here.',
-        },
-      ],
-    },
+    rules: forbid({
+      selector: "CallExpression[callee.name='waitFor'] MemberExpression[property.name='toBeNull']",
+      message:
+        'Each failed try prints the whole screen, which takes seconds. Use .not.toBeOnTheScreen() here.',
+    }),
   },
   { files: ['**/jest/**'], languageOptions: { globals: { jest: 'readonly' } } },
   {

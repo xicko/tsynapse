@@ -14,7 +14,7 @@ export const useTransitions: Movement = ({ props, style }) => {
     style: [
       style,
       {
-        transitionProperty: (props.animateOnly as string[] | undefined) ?? 'all',
+        transitionProperty: (props.animateOnly as string[] | undefined) ?? 'none',
         transitionDuration: isCalm ? 0 : motion[pace],
         transitionTimingFunction: curve,
       },

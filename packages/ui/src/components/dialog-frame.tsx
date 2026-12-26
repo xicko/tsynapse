@@ -50,6 +50,7 @@ export function DialogFrame({ form, backdropId, header, children, onClose }: Dia
       />
       <YStack
         animation="quick"
+        animateOnly={['opacity']}
         enterStyle={{ opacity: 0 }}
         opacity={1}
         width="100%"

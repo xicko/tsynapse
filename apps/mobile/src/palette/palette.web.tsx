@@ -83,6 +83,7 @@ function PaletteWindow({ onClose }: { readonly onClose: () => void }) {
         testID="palette-backdrop"
         aria-hidden
         animation="quick"
+        animateOnly={['opacity']}
         enterStyle={{ opacity: 0 }}
         opacity={1}
         style={StyleSheet.absoluteFill}
@@ -94,6 +95,7 @@ function PaletteWindow({ onClose }: { readonly onClose: () => void }) {
         aria-modal
         aria-label="Search"
         animation="quick"
+        animateOnly={['opacity']}
         enterStyle={{ opacity: 0 }}
         opacity={1}
         mt={Math.round(height * 0.15)}
