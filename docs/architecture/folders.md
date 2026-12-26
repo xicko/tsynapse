@@ -27,7 +27,7 @@ The owner chooses a few small folders and the computers that hold them. A change
 - **A computer that was taken out** gets the files of the others when it comes back, and deletes none.
 - **What another computer deleted or replaced** lies in `.stversions` in the folder for 30 days. A file that was changed on two computers stays in both forms, one with `.sync-conflict-` in its name.
 - **Taking a computer out, or removing the folder, changes no file.**
-- `.DS_Store`, `Thumbs.db`, `desktop.ini` and `.git` stay on their own computer.
+- **Some files stay on their own computer:** `.git`, `.DS_Store` and the like, keys, settings of programs, browser profiles, and at the top of the folder `bin` and the PowerShell folders. The list is in `stays_out.go`. The node keeps it at the top of `.stignore`, because the first line that fits decides, and leaves the lines of the owner below it alone.
 
 ## The engine
 

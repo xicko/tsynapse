@@ -3,6 +3,7 @@ package folders
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -22,6 +23,11 @@ const (
 	mostCounted  = 100_000
 	countingTime = 8 * time.Second
 	longestPath  = 500
+)
+
+const (
+	holdsPrograms    = "programs start from the folder %s in it, so it is never synced"
+	endsWindowsDrops = ". "
 )
 
 type refusal string
@@ -52,8 +58,10 @@ const (
 )
 
 var (
-	settingsFolders = []string{"library", "appdata", "application data", "local settings"}
-	programFolders  = []string{"bin", "applications", "start menu"}
+	settingsFolders = []string{"library", "appdata", "application data", "local settings", "snap"}
+	programFolders  = []string{"applications", "start menu", "scoop"}
+	pathFolders     = []string{"bin", "shims"}
+	startFolders    = []string{"bin", "shims", "node_modules", "powershell", "windowspowershell"}
 	cloudFolders    = []string{"onedrive", "dropbox", "google drive", "googledrive", "icloud", "nextcloud", "owncloud", "pcloud", "proton drive", "megasync", "box sync"}
 	askedFolders    = []string{"desktop", "documents", "downloads", "movies", "music", "pictures"}
 )
@@ -166,11 +174,14 @@ func (r rules) allows(below string) error {
 	if slices.ContainsFunc(parts, func(part string) bool { return strings.HasPrefix(part, ".") }) {
 		return errHidden
 	}
+	for i, part := range parts {
+		parts[i] = strings.TrimRight(part, endsWindowsDrops)
+	}
 	first := parts[0]
 	switch {
 	case slices.Contains(settingsFolders, first):
 		return errSystem
-	case slices.Contains(programFolders, first):
+	case slices.Contains(programFolders, first), slices.ContainsFunc(parts, func(part string) bool { return slices.Contains(startFolders, part) }):
 		return errStarts
 	case slices.ContainsFunc(cloudFolders, func(name string) bool { return strings.HasPrefix(first, name) }):
 		return errCloud
@@ -214,6 +225,8 @@ func survey(ctx context.Context, at spot, ownMark string) (nodelink.FolderPlace,
 			return fs.SkipDir
 		case entry.Name() == marker:
 			return errSyncthing
+		case ownMark == "" && entry.IsDir() && filepath.Dir(path) == at.full && slices.Contains(pathFolders, strings.ToLower(entry.Name())):
+			return refusal(fmt.Sprintf(holdsPrograms, entry.Name()))
 		case entry.IsDir() || entry.Name() == ignoreFile:
 			return nil
 		}

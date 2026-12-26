@@ -33,8 +33,6 @@ const firstSettings = `<configuration version="51">
 </configuration>
 `
 
-var ignored = "(?d).DS_Store\n(?d)Thumbs.db\n(?d)desktop.ini\n" + repository + "\n"
-
 type options struct {
 	ListenAddresses       []string `json:"listenAddresses"`
 	GlobalAnnounceEnabled bool     `json:"globalAnnounceEnabled"`

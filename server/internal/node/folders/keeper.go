@@ -287,6 +287,9 @@ func (k *keeper) take(ctx context.Context, wanted nodelink.WantedFolder) (full s
 		if entry, err := os.Stat(filepath.Join(at.full, marker)); err != nil || !entry.IsDir() {
 			return at.full, true, errGone
 		}
+		if err := guard(at.full); err != nil {
+			return at.full, true, err
+		}
 		return at.full, false, nil
 	}
 	at, err := k.rules.find(wanted.Name, wanted.Path)
@@ -345,10 +348,16 @@ func prepare(full string) error {
 	if err := root.MkdirAll(marker, privateFolder); err != nil {
 		return err
 	}
-	if _, err := root.Lstat(ignoreFile); err == nil {
-		return nil
+	return keepOut(root)
+}
+
+func guard(full string) error {
+	root, err := os.OpenRoot(full)
+	if err != nil {
+		return err
 	}
-	return root.WriteFile(ignoreFile, []byte(ignored), privateFile)
+	defer func() { _ = root.Close() }()
+	return keepOut(root)
 }
 
 func (k *keeper) release(ctx context.Context, wanted []nodelink.WantedFolder) error {
@@ -380,9 +389,8 @@ func forget(full string) {
 		return
 	}
 	defer func() { _ = root.Close() }()
-	if content, err := root.ReadFile(ignoreFile); err == nil && string(content) == ignored {
-		_ = root.Remove(ignoreFile)
-	}
+	_ = takeOurLinesOut(root)
+	_ = root.Remove(halfIgnoreFile)
 	notes, _ := filepath.Glob(filepath.Join(full, marker, "syncthing-folder-*.txt"))
 	for _, note := range notes {
 		_ = root.Remove(filepath.Join(marker, filepath.Base(note)))

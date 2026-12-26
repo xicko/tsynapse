@@ -26,6 +26,9 @@ export function NotABackup() {
           What was deleted or replaced stays on the other computers for 30 days, in .stversions in
           the same folder.
         </Text>
+        <Text fontSize="$2" color="$textMuted">
+          Keys, settings of programs and browser profiles in a folder stay on their own computer.
+        </Text>
       </YStack>
     </XStack>
   );
