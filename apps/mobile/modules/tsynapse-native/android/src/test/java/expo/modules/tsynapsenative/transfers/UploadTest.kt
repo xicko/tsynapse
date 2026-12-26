@@ -212,10 +212,12 @@ class UploadTest {
     assertTrue(test.transfers.now().isEmpty())
     waitUntil("the hub threw it away") { hub.uploads.isEmpty() && test.table.all().isEmpty() }
 
-    hub.before = { if (it.method == "PATCH") problem(503) else null }
+    hub.before = { request ->
+      if (request.method == "DELETE") hub.uploads.values.filterNot { it.isComplete }.forEach { it.received.write(content) }
+      if (request.method == "PATCH") problem(503) else null
+    }
     test.upload("late.mp4", content)
     waitUntil("the hub knows it") { test.find("late.mp4")?.uploadId != null }
-    hub.uploads.values.single().received.write(content)
     runBlocking { test.transfers.engine.cancel(listOf("late.mp4")) }
     assertEquals(Outcome.TOO_LATE, test.waitForEnd("late.mp4"))
   }
