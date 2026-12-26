@@ -3,8 +3,9 @@ import { Platform } from 'react-native';
 import { Input, styled, Text, View, XStack } from 'tamagui';
 
 import { FieldFrame, useFieldWords, type FieldWords } from '../components/field-frame';
-import { focusRing } from '../components/pressable';
 import { useTypedText } from '../components/typed-texts';
+import { focusRing } from '../theme/focus-ring';
+import { oneOff } from '../theme/one-off';
 
 const Place = styled(View, {
   flex: 1,
@@ -12,7 +13,7 @@ const Place = styled(View, {
   minH: '$8',
   items: 'center',
   justify: 'center',
-  borderWidth: 1,
+  borderWidth: '$line.hairline',
   borderColor: '$borderColor',
   rounded: '$4',
   bg: '$field',
@@ -35,7 +36,8 @@ type CodeFieldProps = FieldWords & {
 const beyondDigits = /\D/g;
 const leftToRight = { direction: 'ltr' } as const;
 const over = { position: 'absolute', t: 0, b: 0, l: 0, r: 0 } as const;
-const unseen = Platform.OS === 'web' ? 0 : 0.02;
+const almostGone = oneOff(0.02, 'a phone ignores a field that is fully gone');
+const unseen = Platform.OS === 'web' ? 0 : almostGone;
 
 const fromAMessage = { autoComplete: 'one-time-code', textContentType: 'oneTimeCode' } as const;
 const fromAnotherScreen = { autoComplete: 'off', importantForAutofill: 'no' } as const;

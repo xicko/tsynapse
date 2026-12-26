@@ -1,5 +1,5 @@
 import { ArrowUp, Send } from '@tamagui/lucide-icons';
-import { Button, IconButton } from '@tsynapse/ui';
+import { Button, IconButton, scale } from '@tsynapse/ui';
 import { CodeField } from '@tsynapse/ui/fields/code-field';
 import { FieldWithEnd } from '@tsynapse/ui/fields/field-with-end';
 import { NumberField } from '@tsynapse/ui/fields/number-field';
