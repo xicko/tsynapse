@@ -1,6 +1,6 @@
 # Pages, pictures and web pages that an agent shows
 
-An agent can show an HTML page instead of a long text, a picture, or a web page that it runs. What each of them may not do is in [security.md](../security.md#pages-of-an-agent).
+An agent can show an HTML page instead of a long text, a picture, or a web page that it runs. What each of them may not do is in [security.md](../security-of-agents.md#pages-of-an-agent).
 
 ## Pages
 

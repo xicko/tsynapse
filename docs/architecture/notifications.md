@@ -35,7 +35,7 @@ When the owner turned it on, an agent on one of their computers sums up what cam
 - **The plain message comes at once.** The summary takes the place of its text later, without a sound, and does not bring back what was read.
 - **It costs nothing extra:** only accounts with a limit and enough room are asked, a few times a day at most. An account with an API key is never used.
 - **It is no session** and is stored nowhere. Claude Code runs without tools, and the node takes no answer from a process that has one. Codex needs 0.179.0 for the same.
-- **What may leave** is decided on the hub, see [security.md](../security.md#notifications-that-an-agent-sums-up).
+- **What may leave** is decided on the hub, see [security.md](../security-of-agents.md#notifications-that-an-agent-sums-up).
 
 ## An agent that reads them
 

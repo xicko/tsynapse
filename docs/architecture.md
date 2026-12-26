@@ -20,7 +20,7 @@ There is one server program, `tsyn`.
 
 Phones are not nodes. The mobile app talks to the hub like any other client.
 
-Each larger part has a page: what it is made of, what it promises, and what other programs demand of it. What a function does is in the code. Why something was chosen is in [decisions.md](decisions.md), and what must stay safe in [security.md](security.md).
+Each larger part has a page: what it is made of, what it promises, and what other programs demand of it. What a function does is in the code. Why something was chosen is in [decisions.md](decisions.md), and what must stay safe in [security.md](security.md) and [security-of-agents.md](security-of-agents.md).
 
 | Page | About |
 | --- | --- |

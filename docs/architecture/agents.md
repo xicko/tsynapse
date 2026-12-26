@@ -1,6 +1,6 @@
 # Coding agents
 
-How sessions of Claude Code and Codex run on a computer, ask the owner and are kept within limits. The reasons are in [agents.md](../decisions/agents.md) of the decisions, what an agent may do in [security.md](../security.md#coding-agents).
+How sessions of Claude Code and Codex run on a computer, ask the owner and are kept within limits. The reasons are in [agents.md](../decisions/agents.md) of the decisions, what an agent may do in [security.md](../security-of-agents.md).
 
 ## Sessions
 
@@ -43,7 +43,7 @@ A session is one conversation with an agent in one folder of one computer. The h
 
 The node writes the state of the folder into a private Git folder when a turn begins and when it ends, and compares. So files that a command made are there too, and files that Git ignores are not. The repository of the owner is not touched. **The node never commits and never pushes:** the button for it sends the agent a fixed message.
 
-A session can have a Git worktree of its own in `.worktrees` of the folder for agents. A worktree with changes stays when its session is deleted.
+A session can have a Git worktree of its own in `.worktrees` of the folder for agents. A worktree with changes stays when its session is deleted. Files of Git LFS are pointers there until somebody runs `git lfs pull`.
 
 ### Helpers
 

@@ -4,7 +4,7 @@ A self-hosted hub, mobile app and desktop app for every device on one person's t
 
 These are the rules for everybody who changes the code, people and coding agents.
 
-Read [docs/architecture.md](docs/architecture.md) first, then [docs/decisions.md](docs/decisions.md). Realtime work also needs [docs/realtime.md](docs/realtime.md), and anything that reaches a device needs [docs/security.md](docs/security.md).
+Read [docs/architecture.md](docs/architecture.md) first, then [docs/decisions.md](docs/decisions.md). Realtime work also needs [docs/realtime.md](docs/realtime.md), anything that reaches a device needs [docs/security.md](docs/security.md), and anything for coding agents [docs/security-of-agents.md](docs/security-of-agents.md).
 
 ## Layout
 
@@ -83,7 +83,7 @@ For both:
 - **The found value is used right away** and says where it comes from. A value typed by hand always wins and can be taken back.
 - **It repairs itself.** When an address, a port or a network changes, it is found again without a press.
 - **The default is the useful choice.** A switch exists for what costs money, battery or privacy, or reaches further into a device.
-- **Convenience never weakens** a check in [docs/security.md](docs/security.md).
+- **Convenience never weakens** a check in [docs/security.md](docs/security.md) or [docs/security-of-agents.md](docs/security-of-agents.md).
 
 ## Server
 
