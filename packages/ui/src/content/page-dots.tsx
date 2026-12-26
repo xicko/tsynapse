@@ -34,11 +34,11 @@ export function PageDots({ label, page: wanted, pages, onChange }: PageDotsProps
   if (pages <= 1) return null;
   const page = inside(wanted, pages);
   const hasDots = pages <= mostDots;
-  const shown = `${page.toLocaleString('en')} of ${pages.toLocaleString('en')}`;
+  const said = `Page ${page.toLocaleString('en')} of ${pages.toLocaleString('en')}`;
   return (
     <Dots
       label={label}
-      said={`Page ${shown}`}
+      said={said}
       index={page - 1}
       count={pages}
       hasDots={hasDots}
@@ -54,7 +54,7 @@ export function PageDots({ label, page: wanted, pages, onChange }: PageDotsProps
           ))
         ) : (
           <Text fontSize="$2" color="$textMuted" fontVariant={['tabular-nums']}>
-            {shown}
+            {said}
           </Text>
         )}
       </XStack>
