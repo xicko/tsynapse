@@ -12,6 +12,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/httperror"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -191,7 +192,9 @@ func farewellAfter(err error) farewell {
 	if !errors.As(core.NodeError(err), &problem) {
 		problem = &huma.ErrorModel{Status: http.StatusBadGateway, Title: http.StatusText(http.StatusBadGateway), Detail: "the screen was lost"}
 	}
-	return farewell{status: statusGone, reason: "the screen was lost", notice: problemNotice{Problem: problem}}
+	told := *problem
+	told.Detail = httperror.BeginLarge(problem.Detail)
+	return farewell{status: statusGone, reason: "the screen was lost", notice: problemNotice{Problem: &told}}
 }
 
 func textOf(notice any) message {

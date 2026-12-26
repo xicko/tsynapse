@@ -14,7 +14,7 @@ func Write(response http.ResponseWriter, status int, detail string) {
 	_ = json.NewEncoder(response).Encode(huma.ErrorModel{
 		Title:  http.StatusText(status),
 		Status: status,
-		Detail: detail,
+		Detail: BeginLarge(detail),
 	})
 }
 

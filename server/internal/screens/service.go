@@ -146,7 +146,7 @@ func (s *Service) explain(ctx context.Context, nodeID string, err error) error {
 	if node, findErr := s.dependencies.Devices.Find(ctx, nodeID); findErr == nil {
 		name = node.DisplayName()
 	}
-	return core.Problem(http.StatusServiceUnavailable, olderNode, fmt.Sprintf("%s runs an older version of tsyn, which cannot show the screen of a phone. Update it.", name))
+	return core.Problem(http.StatusServiceUnavailable, olderNode, fmt.Sprintf("An older version of tsyn runs on %s, which cannot show the screen of a phone. Update it.", name))
 }
 
 func (s *Service) reserve(owner string) bool {

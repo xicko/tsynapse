@@ -124,5 +124,5 @@ func (s *Service) explain(ctx context.Context, at place, err error) error {
 	if node, findErr := s.dependencies.Devices.Find(ctx, at.nodeID); findErr == nil {
 		name = node.DisplayName()
 	}
-	return core.Problem(http.StatusServiceUnavailable, olderNode, fmt.Sprintf("%s runs an older version of tsyn, which cannot show a phone live. Update it.", name))
+	return core.Problem(http.StatusServiceUnavailable, olderNode, fmt.Sprintf("An older version of tsyn runs on %s, which cannot show a phone live. Update it.", name))
 }

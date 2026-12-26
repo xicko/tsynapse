@@ -73,7 +73,7 @@ func apiConfig(version string, logger *slog.Logger) huma.Config {
 	config.Info.Description = "The tsynapse hub. The caller is identified by Tailscale, so requests carry no token."
 	config.Servers = []*huma.Server{{URL: BasePath}}
 	config.CreateHooks = nil
-	config.Transformers = []huma.Transformer{concealCauses(logger)}
+	config.Transformers = []huma.Transformer{concealCauses(logger), beginLarge}
 	config.RejectUnknownQueryParameters = true
 	return config
 }

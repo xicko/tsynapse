@@ -51,7 +51,7 @@ func TestUnexpectedErrorsStayOnTheHub(t *testing.T) {
 		t.Fatalf("the hub logged the error %d times, want 2: %s", count, log)
 	}
 	problem := coretest.Decode[map[string]any](t, h.get("/file-space").body)
-	if problem["detail"] != "unexpected error occurred" || problem["errors"] != nil {
+	if problem["detail"] != "Unexpected error occurred" || problem["errors"] != nil {
 		t.Fatalf("unexpected problem %v", problem)
 	}
 }

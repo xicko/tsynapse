@@ -25,7 +25,7 @@ func (s *Service) places(ctx context.Context, folderID, name string, computers [
 	var full []string
 	for _, check := range checks {
 		if check.Refusal != "" {
-			return nil, core.Problem(409, refusedKind, s.nameOf(ctx, check.NodeID)+": "+check.Refusal)
+			return nil, core.Problem(409, refusedKind, "On "+s.nameOf(ctx, check.NodeID)+": "+check.Refusal)
 		}
 		hasFiles := check.Files > 0 || check.More
 		if hasFiles {

@@ -78,7 +78,7 @@ func parseMACAddress(text *string) (net.HardwareAddr, error) {
 	}
 	address, err := net.ParseMAC(*text)
 	if err != nil {
-		return nil, huma.Error422UnprocessableEntity("macAddress must use one separator, like 00:00:5e:00:53:01")
+		return nil, huma.Error422UnprocessableEntity("the MAC address must use one separator, like 00:00:5e:00:53:01")
 	}
 	return address, nil
 }

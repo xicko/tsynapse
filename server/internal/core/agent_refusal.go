@@ -3,10 +3,10 @@ package core
 import (
 	"errors"
 	"strings"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/danielgtaylor/huma/v2"
+
+	"github.com/xicko/tsynapse/server/internal/httperror"
 )
 
 type AgentRefusal string
@@ -20,6 +20,5 @@ func ToldToAgent(err error) error {
 	if !errors.As(err, &problem) || problem.Detail == "" {
 		return err
 	}
-	first, width := utf8.DecodeRuneInString(problem.Detail)
-	return AgentRefusal(string(unicode.ToUpper(first)) + strings.TrimSuffix(problem.Detail[width:], ".") + ".")
+	return AgentRefusal(strings.TrimSuffix(httperror.BeginLarge(problem.Detail), ".") + ".")
 }

@@ -23,7 +23,7 @@ func ConfiguredDirectory(path string) (string, error) {
 
 func RealDirectory(path string) (string, error) {
 	if !filepath.IsAbs(path) {
-		return "", fmt.Errorf("%s is not an absolute path", path)
+		return "", fmt.Errorf("this is not an absolute path: %s", path)
 	}
 	resolved, err := filepath.EvalSymlinks(path)
 	if err != nil {

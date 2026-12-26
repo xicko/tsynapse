@@ -3,6 +3,7 @@ package adb
 import (
 	"context"
 	_ "embed"
+	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -19,7 +20,7 @@ const (
 	pictureSide = 1200
 
 	staysLocked = "The phone is locked, and agents have no tool to unlock it. The owner has to unlock it, and a phone for tests should have no lock screen."
-	noPictures  = " runs an older version of tsyn, which cannot show a phone to agents. It has to be updated."
+	noPictures  = "An older version of tsyn runs on %s, which cannot show a phone to agents. It has to be updated."
 )
 
 var (
@@ -92,7 +93,7 @@ func (s *Service) LookForAgent(ctx context.Context, deviceID string) (nodelink.A
 	err = s.call(ctx, nodeID, nodelink.MethodADBLook, nodelink.ADBLookAsk{Serial: device.serial, LongestSide: pictureSide}, &look)
 	switch {
 	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
-		return look, core.Problem(http.StatusServiceUnavailable, olderNode, s.nameOf(ctx, nodeID)+noPictures)
+		return look, core.Problem(http.StatusServiceUnavailable, olderNode, fmt.Sprintf(noPictures, s.nameOf(ctx, nodeID)))
 	case err != nil:
 		return look, core.NodeError(err)
 	case look.Width < 1 || look.Height < 1 || look.ScreenWidth < 1 || look.ScreenHeight < 1:

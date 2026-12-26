@@ -58,7 +58,7 @@ The code of the server is in `server/internal`, one folder for each part. To fol
 | --- | --- |
 | `hub` | builds every feature, wires them together, runs them |
 | `core` | the small interfaces that features share, paging and errors |
-| `httpx`, `httperror`, `health`, `web` | the router with its guards and log, answers for errors, whether the hub is ready, and the web app |
+| `httpx`, `httperror`, `health`, `web` | the router with its guards and log, answers for errors (each message begins with a large letter there), whether the hub is ready, and the web app |
 | `identity` | the caller, from Tailscale |
 | `config`, `version` | the [settings](settings.md) and the name of this build |
 | `database` | the connections and the migrations |

@@ -2,13 +2,14 @@ package adb
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-const noInstalls = " runs an older version of tsyn, which cannot install a build. It has to be updated."
+const noInstalls = "An older version of tsyn runs on %s, which cannot install a build. It has to be updated."
 
 func (s *Service) InstallForAgent(ctx context.Context, deviceID string, build core.PhoneBuild) (note string, err error) {
 	device, err := s.findForAgent(ctx, deviceID)
@@ -24,7 +25,7 @@ func (s *Service) InstallForAgent(ctx context.Context, deviceID string, build co
 	installed, err := s.install(ctx, nodeID, device.serial, build)
 	switch {
 	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
-		return "", core.Problem(http.StatusServiceUnavailable, olderNode, s.nameOf(ctx, nodeID)+noInstalls)
+		return "", core.Problem(http.StatusServiceUnavailable, olderNode, fmt.Sprintf(noInstalls, s.nameOf(ctx, nodeID)))
 	case err != nil:
 		return "", core.NodeError(err)
 	default:
