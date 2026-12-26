@@ -73,5 +73,6 @@ func (s *Service) PhoneUser(ctx context.Context, sessionID uuid.UUID) (core.Phon
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return core.PhoneUser{}, fmt.Errorf("find when the owner wrote to an agent: %w", err)
 	}
+	user.Simulates = s.simulatesOn(session.NodeID)
 	return user, nil
 }

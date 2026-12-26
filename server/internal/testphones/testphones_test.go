@@ -85,9 +85,9 @@ func (h *fakeHands) OpenForAgent(ctx context.Context, _, app string) error {
 	return h.note(ctx, "open "+app)
 }
 
-func (h *fakeHands) InstallForAgent(ctx context.Context, deviceID string, build core.PhoneBuild) error {
+func (h *fakeHands) InstallForAgent(ctx context.Context, deviceID string, build core.PhoneBuild) (string, error) {
 	content, _ := io.ReadAll(build.Content)
-	return h.note(ctx, "install "+string(content)+" on "+deviceID)
+	return "", h.note(ctx, "install "+string(content)+" on "+deviceID)
 }
 
 func (h *fakeHands) LogForAgent(ctx context.Context, _, app string, _ int) (string, error) {
@@ -95,9 +95,27 @@ func (h *fakeHands) LogForAgent(ctx context.Context, _, app string, _ int) (stri
 }
 
 type fakeUsers struct {
-	mutex   sync.Mutex
-	known   map[uuid.UUID]core.PhoneUser
-	changes int
+	mutex     sync.Mutex
+	known     map[uuid.UUID]core.PhoneUser
+	changes   int
+	simulated *fakeHands
+	ended     []uuid.UUID
+}
+
+func (u *fakeUsers) SimulatedPhone(uuid.UUID, uuid.UUID) core.PhoneHands {
+	return u.simulated
+}
+
+func (u *fakeUsers) EndSimulated(_ context.Context, useID uuid.UUID, _ string) {
+	u.mutex.Lock()
+	defer u.mutex.Unlock()
+	u.ended = append(u.ended, useID)
+}
+
+func (u *fakeUsers) endings() int {
+	u.mutex.Lock()
+	defer u.mutex.Unlock()
+	return len(u.ended)
 }
 
 func (u *fakeUsers) PhoneUser(_ context.Context, sessionID uuid.UUID) (core.PhoneUser, error) {
@@ -179,7 +197,7 @@ func newRig(t *testing.T) *rig {
 		t:       t,
 		fixture: coretest.New(pool),
 		hands:   &fakeHands{look: nodelink.ADBLook{Picture: []byte("jpeg"), Width: 540, Height: 1200, ScreenWidth: 1080, ScreenHeight: 2400}},
-		users:   &fakeUsers{known: map[uuid.UUID]core.PhoneUser{}},
+		users:   &fakeUsers{known: map[uuid.UUID]core.PhoneUser{}, simulated: &fakeHands{look: nodelink.ADBLook{Picture: []byte("jpeg"), Width: 540, Height: 1200, ScreenWidth: 540, ScreenHeight: 1200}}},
 		clock:   &clock{now: time.Date(2026, 12, 25, 12, 0, 0, 0, time.UTC)},
 	}
 	r.fixture.Devices.Items = []core.Device{

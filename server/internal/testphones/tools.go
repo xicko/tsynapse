@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"regexp"
 	"strings"
 	"time"
@@ -62,6 +63,7 @@ type hold struct {
 	sessionID uuid.UUID
 	deviceID  string
 	name      string
+	hands     core.PhoneHands
 	grip      *grip
 }
 
@@ -134,7 +136,10 @@ func (s *Service) use(ctx context.Context, user core.PhoneUser, ask core.PhoneAs
 }
 
 func (s *Service) act(ctx context.Context, use store.TestPhoneUse, action string, do func(ctx context.Context, held hold) (core.PhoneAnswer, error)) (core.PhoneAnswer, error) {
-	held := hold{sessionID: use.SessionID, deviceID: use.DeviceID, name: s.nameOf(ctx, use.DeviceID), grip: s.grips.of(use.ID)}
+	held := hold{sessionID: use.SessionID, deviceID: use.DeviceID, name: s.nameOfUse(ctx, use), hands: s.hands, grip: s.grips.of(use.ID)}
+	if use.IsSimulated {
+		held.hands = s.users.SimulatedPhone(use.SessionID, use.ID)
+	}
 	holding, letGo, err := held.grip.hold(ctx)
 	if errors.Is(err, errNoPhone) {
 		return core.PhoneAnswer{}, s.whyNone(ctx, use.SessionID)
@@ -147,7 +152,7 @@ func (s *Service) act(ctx context.Context, use store.TestPhoneUse, action string
 		return core.PhoneAnswer{}, err
 	}
 	answer, err := do(holding, held)
-	s.record(ctx, action, use.DeviceID, outcomeOf(err))
+	s.recordUse(ctx, action, use, outcomeOf(err))
 	if gone := s.noteUse(context.WithoutCancel(ctx), use); gone != nil {
 		return core.PhoneAnswer{}, gone
 	}
@@ -174,14 +179,18 @@ func (s *Service) listFor(ctx context.Context, user core.PhoneUser) (core.PhoneA
 	if err != nil {
 		return core.PhoneAnswer{}, err
 	}
-	if len(phones) == 0 {
+	if len(phones) == 0 && !user.Simulates {
 		return core.PhoneAnswer{}, errNoneMarked
 	}
 	text := "Phones for tests:\n" + s.describeAll(ctx, phones)
-	for _, phone := range phones {
-		if phone.use != nil && phone.use.SessionID == user.SessionID {
-			text += "\nYou hold " + phone.name + "."
-		}
+	if user.Simulates {
+		text = strings.TrimSuffix(text, "\n") + "\n- " + nodelink.SimulatedPhone + ": yours at once. " + aboutSimulated
+	}
+	use, err := s.queries.FindUseOfSession(ctx, user.SessionID)
+	if err == nil {
+		text += "\nYou hold " + s.nameOfUse(ctx, use) + "."
+	} else if !errors.Is(err, pgx.ErrNoRows) {
+		return core.PhoneAnswer{}, fmt.Errorf("find the phone of a session: %w", err)
 	}
 	return core.PhoneAnswer{Text: text}, nil
 }
@@ -198,11 +207,15 @@ func (s *Service) take(ctx context.Context, user core.PhoneUser, wanted nodelink
 	if err != nil {
 		return core.PhoneAnswer{}, err
 	}
-	if !isNew && wanted.Phone != "" && !strings.EqualFold(strings.TrimSpace(wanted.Phone), s.nameOf(ctx, use.DeviceID)) && wanted.Phone != use.DeviceID {
-		return core.PhoneAnswer{}, core.AgentRefusal("You hold " + s.nameOf(ctx, use.DeviceID) + " already. Give it back before you take another one.")
+	if !isNew && wanted.Phone != "" && !s.isPhoneOf(ctx, use, wanted.Phone) {
+		return core.PhoneAnswer{}, core.AgentRefusal("You hold " + s.nameOfUse(ctx, use) + " already. Give it back before you take another one.")
+	}
+	if use.IsSimulated && isNew {
+		s.recordUse(ctx, "take", use, core.Succeeded)
+		return core.PhoneAnswer{Text: "You hold the simulated phone now. Put your build on it with install_app, which starts it. Give it back with give_back_phone when you are done. After 10 minutes without use it ends. " + aboutSimulated}, nil
 	}
 	answer, err := s.act(ctx, use, "take", func(ctx context.Context, held hold) (core.PhoneAnswer, error) {
-		if err := s.hands.WakeForAgent(ctx, held.deviceID); err != nil {
+		if err := held.hands.WakeForAgent(ctx, held.deviceID); err != nil {
 			return core.PhoneAnswer{}, err
 		}
 		return s.show(ctx, held, 0)
@@ -213,7 +226,7 @@ func (s *Service) take(ctx context.Context, user core.PhoneUser, wanted nodelink
 	if err != nil {
 		return answer, err
 	}
-	answer.Text = "You hold " + s.nameOf(ctx, use.DeviceID) + " now. Give it back with give_back_phone when you are done. After 10 minutes without use it is free for others. " + answer.Text
+	answer.Text = "You hold " + s.nameOfUse(ctx, use) + " now. Give it back with give_back_phone when you are done. After 10 minutes without use it is free for others. " + answer.Text
 	return answer, nil
 }
 
@@ -223,11 +236,11 @@ func (s *Service) giveBack(ctx context.Context, user core.PhoneUser) (core.Phone
 		return core.PhoneAnswer{}, err
 	}
 	err = s.end(ctx, use, endedByAgent)
-	s.record(ctx, "give_back", use.DeviceID, outcomeOf(err))
+	s.recordUse(ctx, "give_back", use, outcomeOf(err))
 	if err != nil {
 		return core.PhoneAnswer{}, err
 	}
-	return core.PhoneAnswer{Text: "You gave " + s.nameOf(ctx, use.DeviceID) + " back."}, nil
+	return core.PhoneAnswer{Text: "You gave " + s.nameOfUse(ctx, use) + " back."}, nil
 }
 
 func (s *Service) show(ctx context.Context, held hold, after time.Duration) (core.PhoneAnswer, error) {
@@ -236,7 +249,7 @@ func (s *Service) show(ctx context.Context, held hold, after time.Duration) (cor
 	case <-ctx.Done():
 		return core.PhoneAnswer{}, ctx.Err()
 	}
-	look, err := s.hands.LookForAgent(ctx, held.deviceID)
+	look, err := held.hands.LookForAgent(ctx, held.deviceID)
 	if err != nil {
 		return core.PhoneAnswer{}, err
 	}
@@ -246,7 +259,7 @@ func (s *Service) show(ctx context.Context, held hold, after time.Duration) (cor
 }
 
 func (s *Service) look(ctx context.Context, held hold, _ struct{}) (core.PhoneAnswer, error) {
-	if err := s.hands.WakeForAgent(ctx, held.deviceID); err != nil {
+	if err := held.hands.WakeForAgent(ctx, held.deviceID); err != nil {
 		return core.PhoneAnswer{}, err
 	}
 	return s.show(ctx, held, 0)
@@ -256,7 +269,7 @@ func (s *Service) open(ctx context.Context, held hold, wanted nodelink.PhoneOpen
 	if !packageName.MatchString(wanted.App) || len(wanted.App) > 255 {
 		return core.PhoneAnswer{}, errBadApp
 	}
-	if err := s.hands.OpenForAgent(ctx, held.deviceID, wanted.App); err != nil {
+	if err := held.hands.OpenForAgent(ctx, held.deviceID, wanted.App); err != nil {
 		return core.PhoneAnswer{}, err
 	}
 	return s.show(ctx, held, s.pace.afterOpen)
@@ -271,14 +284,15 @@ func (s *Service) install(ctx context.Context, held hold, wanted nodelink.PhoneI
 		return core.PhoneAnswer{}, err
 	}
 	defer func() { _ = build.Content.Close() }()
-	if err := s.hands.InstallForAgent(ctx, held.deviceID, build); err != nil {
+	note, err := held.hands.InstallForAgent(ctx, held.deviceID, build)
+	if err != nil {
 		return core.PhoneAnswer{}, err
 	}
-	return core.PhoneAnswer{Text: "The build is on " + held.name + " now. Open it with open_app."}, nil
+	return core.PhoneAnswer{Text: strings.TrimSpace("The build is on " + held.name + " now. Open it with open_app. " + note)}, nil
 }
 
 func (s *Service) touch(ctx context.Context, held hold, touches ...core.PhoneTouch) (core.PhoneAnswer, error) {
-	if err := s.hands.TouchForAgent(ctx, held.deviceID, touches...); err != nil {
+	if err := held.hands.TouchForAgent(ctx, held.deviceID, touches...); err != nil {
 		return core.PhoneAnswer{}, err
 	}
 	return s.show(ctx, held, s.pace.afterTouch)
@@ -364,7 +378,7 @@ func (s *Service) readLog(ctx context.Context, held hold, wanted nodelink.PhoneL
 	if !packageName.MatchString(wanted.App) || len(wanted.App) > 255 {
 		return core.PhoneAnswer{}, errBadApp
 	}
-	lines, err := s.hands.LogForAgent(ctx, held.deviceID, wanted.App, min(max(cmp.Or(wanted.Lines, usualLines), 1), mostLines))
+	lines, err := held.hands.LogForAgent(ctx, held.deviceID, wanted.App, min(max(cmp.Or(wanted.Lines, usualLines), 1), mostLines))
 	if err != nil {
 		return core.PhoneAnswer{}, err
 	}

@@ -40,12 +40,16 @@ func (e *Executor) install(ctx context.Context, body json.RawMessage, stream *no
 	if err := receiveBuild(ctx, stream, folder); err != nil {
 		return nil, err
 	}
-	result, err := e.command(ctx, buildTimeout, "", "-s", request.Serial, "install", "-r", "-d", "-t", filepath.Join(folder, buildName))
+	return e.InstallFile(ctx, request.Serial, filepath.Join(folder, buildName))
+}
+
+func (e *Executor) InstallFile(ctx context.Context, serial, path string) (nodelink.ADBInstalled, error) {
+	result, err := e.command(ctx, buildTimeout, "", "-s", serial, "install", "-r", "-d", "-t", path)
 	switch {
 	case err != nil:
-		return nil, err
+		return nodelink.ADBInstalled{}, err
 	case result.TimedOut:
-		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "the phone did not finish the installation within %s. It may ask something on its screen", buildTimeout)
+		return nodelink.ADBInstalled{}, nodelink.Errorf(nodelink.CodeUnavailable, "the phone did not finish the installation within %s. It may ask something on its screen", buildTimeout)
 	}
 	return nodelink.ADBInstalled{Problem: problemOf(result)}, nil
 }

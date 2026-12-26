@@ -50,7 +50,7 @@ type PhoneHands interface {
 	LookForAgent(ctx context.Context, deviceID string) (nodelink.ADBLook, error)
 	TouchForAgent(ctx context.Context, deviceID string, touches ...PhoneTouch) error
 	OpenForAgent(ctx context.Context, deviceID, app string) error
-	InstallForAgent(ctx context.Context, deviceID string, build PhoneBuild) error
+	InstallForAgent(ctx context.Context, deviceID string, build PhoneBuild) (note string, err error)
 	LogForAgent(ctx context.Context, deviceID, app string, lines int) (string, error)
 }
 
@@ -60,11 +60,14 @@ type PhoneUser struct {
 	Title     string
 	IsActive  bool
 	SpokenAt  time.Time
+	Simulates bool
 }
 
 type PhoneUsers interface {
 	PhoneUser(ctx context.Context, sessionID uuid.UUID) (PhoneUser, error)
 	OpenBuild(ctx context.Context, sessionID uuid.UUID, file string) (PhoneBuild, error)
+	SimulatedPhone(sessionID, useID uuid.UUID) PhoneHands
+	EndSimulated(ctx context.Context, useID uuid.UUID, nodeID string)
 	PhonesChanged()
 }
 

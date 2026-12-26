@@ -8250,6 +8250,13 @@
           "refusal": {
             "description": "Why the calling device cannot mark a phone. Missing when it can",
             "type": "string"
+          },
+          "simulated": {
+            "description": "The sessions that use a simulated phone on their computer now. Missing when none does",
+            "items": {
+              "$ref": "#/components/schemas/PhoneUse"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -17163,6 +17170,40 @@
         "summary": "Change the settings",
         "tags": [
           "settings"
+        ]
+      }
+    },
+    "/simulated-phones/{sessionId}": {
+      "delete": {
+        "operationId": "stop-simulated-phone",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "End the simulated phone of a session. The session gets no phone again before the owner writes to it",
+        "tags": [
+          "test-phones"
         ]
       }
     },

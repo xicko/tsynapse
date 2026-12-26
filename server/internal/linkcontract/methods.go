@@ -134,6 +134,13 @@ var methods = map[string]method{
 	nodelink.MethodAgentCrewRole:  call(nodelink.AgentCrewRole{}, nothing{}),
 	nodelink.MethodAgentReadBuild: call(nodelink.AgentBuildAsk{}, nothing{}).carrying(nodelink.BuildTaken{}, nodelink.BuildPart{}),
 
+	nodelink.MethodAgentSimulates:        call(nodelink.AgentSimulates{}, nothing{}),
+	nodelink.MethodAgentInstallSimulated: call(nodelink.AgentSimulatedInstall{}, nodelink.AgentSimulatedInstalled{}).carrying(nodelink.BuildPart{}, nodelink.BuildTaken{}),
+	nodelink.MethodAgentLookSimulated:    call(nodelink.AgentSimulatedLook{}, nodelink.ADBLook{}),
+	nodelink.MethodAgentDoSimulated:      call(nodelink.AgentSimulatedSteps{}, nodelink.AgentSimulatedDone{}),
+	nodelink.MethodAgentLogSimulated:     call(nodelink.AgentSimulatedLogAsk{}, nodelink.AgentSimulatedLog{}),
+	nodelink.MethodAgentEndSimulated:     call(nodelink.AgentSimulated{}, nothing{}),
+
 	backuplink.MethodNewest: call(nothing{}, backuplink.Newest{}),
 	backuplink.MethodCopied: call(backuplink.Copied{}, nothing{}),
 	backuplink.MethodLook:   call(nothing{}, nothing{}),

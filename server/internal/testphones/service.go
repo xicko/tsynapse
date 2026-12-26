@@ -13,6 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/testphones/store"
 )
 
@@ -88,7 +89,7 @@ func (s *Service) list(ctx context.Context, _ *struct{}) (*core.Output[TestPhone
 	if err != nil {
 		return nil, fmt.Errorf("list the phones for tests: %w", err)
 	}
-	uses, err := s.openUses(ctx)
+	uses, simulated, err := s.openUses(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -104,29 +105,49 @@ func (s *Service) list(ctx context.Context, _ *struct{}) (*core.Output[TestPhone
 			item.RestsUntil = row.RestsUntil
 		}
 		if use, isUsed := uses[row.DeviceID]; isUsed {
-			user, err := s.users.PhoneUser(ctx, use.SessionID)
-			if err != nil && !errors.Is(err, core.ErrNotFound) {
+			if item.Use, err = s.shownUse(ctx, use); err != nil {
 				return nil, err
-			}
-			if err == nil {
-				item.Use = &PhoneUse{SessionID: use.SessionID.String(), NodeID: user.NodeID, Title: user.Title, Since: use.BeganAt, UsedAt: use.UsedAt}
 			}
 		}
 		list.Items = append(list.Items, item)
 	}
+	for _, use := range simulated {
+		shown, err := s.shownUse(ctx, use)
+		if err != nil {
+			return nil, err
+		}
+		if shown != nil {
+			list.Simulated = append(list.Simulated, *shown)
+		}
+	}
 	return &core.Output[TestPhoneList]{Body: list}, nil
 }
 
-func (s *Service) openUses(ctx context.Context) (map[string]store.TestPhoneUse, error) {
+func (s *Service) shownUse(ctx context.Context, use store.TestPhoneUse) (*PhoneUse, error) {
+	user, err := s.users.PhoneUser(ctx, use.SessionID)
+	if errors.Is(err, core.ErrNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &PhoneUse{SessionID: use.SessionID.String(), NodeID: user.NodeID, Title: user.Title, Since: use.BeganAt, UsedAt: use.UsedAt}, nil
+}
+
+func (s *Service) openUses(ctx context.Context) (real map[string]store.TestPhoneUse, simulated []store.TestPhoneUse, err error) {
 	rows, err := s.queries.ListOpenUses(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("list who uses a phone for tests: %w", err)
+		return nil, nil, fmt.Errorf("list who uses a phone for tests: %w", err)
 	}
-	uses := make(map[string]store.TestPhoneUse, len(rows))
+	real = make(map[string]store.TestPhoneUse, len(rows))
 	for _, use := range rows {
-		uses[use.DeviceID] = use
+		if use.IsSimulated {
+			simulated = append(simulated, use)
+		} else {
+			real[use.DeviceID] = use
+		}
 	}
-	return uses, nil
+	return real, simulated, nil
 }
 
 func (s *Service) allow(ctx context.Context, input *PathInput) (*core.Empty, error) {
@@ -221,6 +242,19 @@ func (s *Service) takeBack(ctx context.Context, input *PathInput) (*core.Empty, 
 	return nil, err
 }
 
+func (s *Service) stopSimulated(ctx context.Context, input *SimulatedInput) (*core.Empty, error) {
+	use, err := s.queries.FindUseOfSession(ctx, input.SessionID)
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && !use.IsSimulated {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("find the simulated phone of a session: %w", err)
+	}
+	err = s.end(context.WithoutCancel(ctx), use, endedByOwner)
+	s.recordUse(ctx, "take_back", use, outcomeOf(err))
+	return nil, err
+}
+
 func (s *Service) useOfPhone(ctx context.Context, deviceID string) (use store.TestPhoneUse, isUsed bool, err error) {
 	use, err = s.queries.FindUseOfPhone(ctx, deviceID)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -241,6 +275,14 @@ func (s *Service) record(ctx context.Context, action, deviceID string, outcome c
 	if err := s.dependencies.Audit.Record(context.WithoutCancel(ctx), "test_phone."+action, deviceID, outcome); err != nil {
 		s.dependencies.Logger.Error("record the use of a phone", "action", action, "device", deviceID, "error", err)
 	}
+}
+
+func (s *Service) recordUse(ctx context.Context, action string, use store.TestPhoneUse, outcome core.Outcome) {
+	target := use.DeviceID
+	if use.IsSimulated {
+		target = nodelink.SimulatedPhone + "@" + use.DeviceID
+	}
+	s.record(ctx, action, target, outcome)
 }
 
 func outcomeOf(err error) core.Outcome {

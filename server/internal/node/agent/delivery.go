@@ -26,6 +26,7 @@ func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
 	go e.tellAccounts(telling, hub)
 	go e.keepMeasuring(telling)
 	go e.learnLimit(telling, hub)
+	go e.tellSimulates(telling, hub)
 	err := e.exchange(ctx, hub)
 	if !errors.Is(err, errNotTrusted) {
 		return err

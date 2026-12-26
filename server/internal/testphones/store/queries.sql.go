@@ -38,6 +38,32 @@ func (q *Queries) AllowTestPhone(ctx context.Context, arg AllowTestPhoneParams) 
 	return result.RowsAffected(), nil
 }
 
+const beginSimulatedUse = `-- name: BeginSimulatedUse :execrows
+INSERT INTO test_phone_uses (id, device_id, session_id, began_at, used_at, is_simulated)
+VALUES ($1, $2, $3, $4::timestamptz, $4::timestamptz, true)
+ON CONFLICT DO NOTHING
+`
+
+type BeginSimulatedUseParams struct {
+	ID        uuid.UUID
+	NodeID    string
+	SessionID uuid.UUID
+	Now       time.Time
+}
+
+func (q *Queries) BeginSimulatedUse(ctx context.Context, arg BeginSimulatedUseParams) (int64, error) {
+	result, err := q.db.Exec(ctx, beginSimulatedUse,
+		arg.ID,
+		arg.NodeID,
+		arg.SessionID,
+		arg.Now,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const beginUse = `-- name: BeginUse :execrows
 INSERT INTO test_phone_uses (id, device_id, session_id, began_at, used_at)
 SELECT $1, test_phones.device_id, $2, $3::timestamptz, $3::timestamptz
@@ -106,7 +132,7 @@ func (q *Queries) EndUse(ctx context.Context, arg EndUseParams) (int64, error) {
 }
 
 const findLastUse = `-- name: FindLastUse :one
-SELECT id, device_id, session_id, began_at, used_at, ended_at, ended_by FROM test_phone_uses
+SELECT id, device_id, session_id, began_at, used_at, ended_at, ended_by, is_simulated FROM test_phone_uses
 WHERE session_id = $1 AND ended_at IS NOT NULL
 ORDER BY ended_at DESC
 LIMIT 1
@@ -123,6 +149,7 @@ func (q *Queries) FindLastUse(ctx context.Context, sessionID uuid.UUID) (TestPho
 		&i.UsedAt,
 		&i.EndedAt,
 		&i.EndedBy,
+		&i.IsSimulated,
 	)
 	return i, err
 }
@@ -145,7 +172,7 @@ func (q *Queries) FindTestPhone(ctx context.Context, deviceID string) (TestPhone
 }
 
 const findUseOfPhone = `-- name: FindUseOfPhone :one
-SELECT id, device_id, session_id, began_at, used_at, ended_at, ended_by FROM test_phone_uses WHERE device_id = $1 AND ended_at IS NULL
+SELECT id, device_id, session_id, began_at, used_at, ended_at, ended_by, is_simulated FROM test_phone_uses WHERE device_id = $1 AND ended_at IS NULL AND NOT is_simulated
 `
 
 func (q *Queries) FindUseOfPhone(ctx context.Context, deviceID string) (TestPhoneUse, error) {
@@ -159,12 +186,13 @@ func (q *Queries) FindUseOfPhone(ctx context.Context, deviceID string) (TestPhon
 		&i.UsedAt,
 		&i.EndedAt,
 		&i.EndedBy,
+		&i.IsSimulated,
 	)
 	return i, err
 }
 
 const findUseOfSession = `-- name: FindUseOfSession :one
-SELECT id, device_id, session_id, began_at, used_at, ended_at, ended_by FROM test_phone_uses WHERE session_id = $1 AND ended_at IS NULL
+SELECT id, device_id, session_id, began_at, used_at, ended_at, ended_by, is_simulated FROM test_phone_uses WHERE session_id = $1 AND ended_at IS NULL
 `
 
 func (q *Queries) FindUseOfSession(ctx context.Context, sessionID uuid.UUID) (TestPhoneUse, error) {
@@ -178,12 +206,14 @@ func (q *Queries) FindUseOfSession(ctx context.Context, sessionID uuid.UUID) (Te
 		&i.UsedAt,
 		&i.EndedAt,
 		&i.EndedBy,
+		&i.IsSimulated,
 	)
 	return i, err
 }
 
 const forbidTestPhone = `-- name: ForbidTestPhone :execrows
-DELETE FROM test_phones WHERE device_id = $1
+WITH ended AS (DELETE FROM test_phone_uses WHERE test_phone_uses.device_id = $1 AND NOT is_simulated)
+DELETE FROM test_phones WHERE test_phones.device_id = $1
 `
 
 func (q *Queries) ForbidTestPhone(ctx context.Context, deviceID string) (int64, error) {
@@ -206,7 +236,7 @@ func (q *Queries) IsAnyTestPhone(ctx context.Context) (bool, error) {
 }
 
 const listOpenUses = `-- name: ListOpenUses :many
-SELECT id, device_id, session_id, began_at, used_at, ended_at, ended_by FROM test_phone_uses WHERE ended_at IS NULL ORDER BY device_id
+SELECT id, device_id, session_id, began_at, used_at, ended_at, ended_by, is_simulated FROM test_phone_uses WHERE ended_at IS NULL ORDER BY device_id
 `
 
 func (q *Queries) ListOpenUses(ctx context.Context) ([]TestPhoneUse, error) {
@@ -226,6 +256,7 @@ func (q *Queries) ListOpenUses(ctx context.Context) ([]TestPhoneUse, error) {
 			&i.UsedAt,
 			&i.EndedAt,
 			&i.EndedBy,
+			&i.IsSimulated,
 		); err != nil {
 			return nil, err
 		}

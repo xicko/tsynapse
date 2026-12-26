@@ -22,10 +22,11 @@ const (
 )
 
 type Executor struct {
-	settings config.Node
-	logger   *slog.Logger
-	commands slots
-	controls slots
+	settings    config.Node
+	logger      *slog.Logger
+	environment []string
+	commands    slots
+	controls    slots
 
 	connections openConnections
 	helpers     helpers
@@ -39,6 +40,12 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		commands: make(slots, commandLimit),
 		controls: make(slots, controlLimit),
 	}
+}
+
+func NewOn(socket string, settings config.Node, logger *slog.Logger, environment ...string) *Executor {
+	executor := New(settings, logger)
+	executor.environment = append([]string{"ADB_SERVER_SOCKET=" + socket}, environment...)
+	return executor
 }
 
 func (e *Executor) Capability() nodelink.Capability {
@@ -87,10 +94,20 @@ func (e *Executor) run(ctx context.Context, body json.RawMessage, _ *nodelink.St
 	if request.TimeoutMS < 0 {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the timeout is negative")
 	}
-	arguments := append([]string{"-s", request.Serial}, request.Arguments...)
-	e.connections.use(request.Serial)
-	defer e.connections.use(request.Serial)
-	return e.command(ctx, timeoutFor(request.TimeoutMS), request.Input, arguments...)
+	return e.do(ctx, request.Serial, timeoutFor(request.TimeoutMS), request.Input, request.Arguments...)
+}
+
+func (e *Executor) Do(ctx context.Context, serial string, timeout time.Duration, arguments ...string) (nodelink.ADBResult, error) {
+	if err := checkCommand(serial, arguments); err != nil {
+		return nodelink.ADBResult{}, err
+	}
+	return e.do(ctx, serial, timeout, "", arguments...)
+}
+
+func (e *Executor) do(ctx context.Context, serial string, timeout time.Duration, input string, arguments ...string) (nodelink.ADBResult, error) {
+	e.connections.use(serial)
+	defer e.connections.use(serial)
+	return e.command(ctx, timeout, input, append([]string{"-s", serial}, arguments...)...)
 }
 
 func checkCommand(serial string, arguments []string) error {

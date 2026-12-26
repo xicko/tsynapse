@@ -2361,6 +2361,23 @@ export interface paths {
     readonly patch: operations['update-settings'];
     readonly trace?: never;
   };
+  readonly '/simulated-phones/{sessionId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    readonly post?: never;
+    /** End the simulated phone of a session. The session gets no phone again before the owner writes to it */
+    readonly delete: operations['stop-simulated-phone'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/tag-taps': {
     readonly parameters: {
       readonly query?: never;
@@ -5931,6 +5948,8 @@ export interface components {
       readonly items: readonly components['schemas']['TestPhone'][];
       /** @description Why the calling device cannot mark a phone. Missing when it can */
       readonly refusal?: string;
+      /** @description The sessions that use a simulated phone on their computer now. Missing when none does */
+      readonly simulated?: readonly components['schemas']['PhoneUse'][];
     };
     readonly TmuxAgent: {
       readonly directory?: string;
@@ -11973,6 +11992,35 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['Settings'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'stop-simulated-phone': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

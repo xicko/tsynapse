@@ -111,3 +111,16 @@ The owner can mark a phone as **for tests by agents**. No phone is marked at fir
 - **How the screen is read.** `uiautomator dump` fails while something on the screen moves. The node carries the snapshot helper of [agent-device](https://github.com/callstack/agent-device), an app of 57 kB that reads the tree of the accessibility service, and installs it on the phone the first time (`node/adb/look`). Without it a picture still comes, and no elements.
 - **Limits:** only letters, digits and signs of ASCII can be typed, because `input text` knows no others. There is no tool to unlock a phone with a PIN. A phone for tests should have none.
 - **Older versions:** an older node offers its agents no such tools. One that drives the phone and is older says that it needs an update.
+
+### A simulated phone
+
+One real phone is not enough for many agents at once. A computer on Linux that has Docker, `adb` and the image of [apksim](https://github.com/aglose/apksim) gives each of its sessions an Android of its own. `list_phones` shows it as `simulated`, and the same tools work on it.
+
+- **It is found by itself.** The node looks for the image every 5 minutes and tells the hub (`agent.simulates`). It never fetches the image, which has 1.8 GB: `docker pull` with the name in `node/simulated/docker.go` does, and then every session on this computer has the phone. Nobody marks it, because it holds nothing of the owner.
+- **`install_app` starts it.** One container runs one app, so there is nothing to see before a build is there. The first build takes about 15 seconds, the next one goes over it with `adb install` in a few. The app needs libraries for the processor of the computer, mostly `x86_64`, and the node says so before it starts anything.
+- **When the app ends, the container ends,** and `read_app_log` still shows why.
+- **Its shell is no real shell.** It knows no functions, no `if` and no pipes, so the scripts for a real phone fail there. The hub sends words (`agent.doSimulated`), and the node quotes each of them. Only `input` and `am` are allowed.
+- **Limits:** 4 phones at once on a computer, and none while less than 2 GB of its memory is free. Each has at most 1.5 GB and two processors. An app such as ours needs about 520 MB at rest.
+- **It ends** like the use of a real phone, and also when the node ends. If the hub is away, the node ends it after 15 minutes without use. What an earlier run left is removed at the next start.
+- **What it cannot prove:** push, because there are no Play Services, root, the notification listener, work in the background, battery, sleep and speed. A web view stays blank. The agent is told so when it takes the phone.
+- **In the app** the session shows it, with a button to stop it. There is no live view yet.

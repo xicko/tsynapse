@@ -59,22 +59,26 @@ func (e *Executor) look(ctx context.Context, body json.RawMessage, _ *nodelink.S
 	if err := json.Unmarshal(body, &request); err != nil || request.LongestSide < smallestSide || request.LongestSide > largestSide {
 		return nil, errInvalidRequest
 	}
-	if err := checkCommand(request.Serial, []string{"shell"}); err != nil {
-		return nil, err
+	return e.LookAt(ctx, request.Serial, request.LongestSide)
+}
+
+func (e *Executor) LookAt(ctx context.Context, serial string, longestSide int) (nodelink.ADBLook, error) {
+	if err := checkCommand(serial, []string{"shell"}); err != nil {
+		return nodelink.ADBLook{}, err
 	}
-	e.connections.use(request.Serial)
-	defer e.connections.use(request.Serial)
-	tree, unread := e.readTree(ctx, request.Serial)
+	e.connections.use(serial)
+	defer e.connections.use(serial)
+	tree, unread := e.readTree(ctx, serial)
 	if ctx.Err() != nil {
-		return nil, ctx.Err()
+		return nodelink.ADBLook{}, ctx.Err()
 	}
-	taken, err := e.capture(ctx, pictureTimeout, pictureLimit, "-s", request.Serial, "exec-out", "screencap", "-p")
+	taken, err := e.capture(ctx, pictureTimeout, pictureLimit, "-s", serial, "exec-out", "screencap", "-p")
 	if err != nil {
-		return nil, err
+		return nodelink.ADBLook{}, err
 	}
-	seen, err := look.Picture(taken, request.LongestSide)
+	seen, err := look.Picture(taken, longestSide)
 	if err != nil {
-		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "%s", err)
+		return nodelink.ADBLook{}, nodelink.Errorf(nodelink.CodeUnavailable, "%s", err)
 	}
 	if unread == nil {
 		unread = look.AddElements(&seen, tree)
@@ -149,7 +153,7 @@ func (e *Executor) capture(ctx context.Context, timeout time.Duration, limit int
 		return nil, err
 	}
 	output := &boundedOutput{limit: limit}
-	command := newCommand(limited, program, arguments)
+	command := e.newCommand(limited, program, arguments)
 	command.Stdout = output
 	err = command.Run()
 	switch {

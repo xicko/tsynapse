@@ -24,6 +24,9 @@ const (
 
 	longestWait = nodelink.LongestCrewWait
 	titleLimit  = 80
+
+	aboutSimulated = "It is an Android that your computer simulates for you alone. It runs one app that you install, built for the processor of your computer. " +
+		"It has no internet, no Play Services and so no push, no root and no lock screen. Web views stay blank, and the notification listener, work in the background, battery, sleep and speed prove nothing there. Use a real phone for those."
 )
 
 const (
@@ -83,6 +86,9 @@ func (s *Service) hasEnded(use store.TestPhoneUse, ended int64, err error) error
 	if ended > 0 {
 		s.grips.loosen(use.ID)
 		s.changed()
+		if use.IsSimulated {
+			go s.users.EndSimulated(context.Background(), use.ID, use.DeviceID)
+		}
 	}
 	return nil
 }
@@ -165,6 +171,9 @@ func (s *Service) takeFree(ctx context.Context, user core.PhoneUser, wanted stri
 	if err != nil {
 		return store.TestPhoneUse{}, err
 	}
+	if user.Simulates && (isSimulated(wanted) || wanted == "" && len(candidates) == 0) {
+		return s.simulate(ctx, user)
+	}
 	if len(candidates) == 0 {
 		return store.TestPhoneUse{}, errNoneMarked
 	}
@@ -185,15 +194,42 @@ func (s *Service) takeFree(ctx context.Context, user core.PhoneUser, wanted stri
 			return use, err
 		}
 	}
-	return store.TestPhoneUse{}, busyPhones("No phone is free for you now.\n" + s.describeAll(ctx, candidates) + "\nCall take_phone with wait_seconds to wait for it.")
+	return store.TestPhoneUse{}, busyPhones("No phone is free for you now.\n" + s.describeAll(ctx, candidates) + "\nCall take_phone with wait_seconds to wait for it." + orSimulated(user))
+}
+
+func (s *Service) simulate(ctx context.Context, user core.PhoneUser) (store.TestPhoneUse, error) {
+	use, isBegun, err := s.beginWith(ctx, user, func(id uuid.UUID, now time.Time) (int64, error) {
+		return s.queries.BeginSimulatedUse(ctx, store.BeginSimulatedUseParams{ID: id, NodeID: user.NodeID, SessionID: user.SessionID, Now: now})
+	})
+	if err == nil && !isBegun {
+		err = errNoPhone
+	}
+	return use, err
+}
+
+func isSimulated(wanted string) bool {
+	return strings.EqualFold(strings.TrimSpace(wanted), nodelink.SimulatedPhone)
+}
+
+func orSimulated(user core.PhoneUser) string {
+	if !user.Simulates {
+		return ""
+	}
+	return "\nOr take the phone \"" + nodelink.SimulatedPhone + "\", which is free at once. " + aboutSimulated
 }
 
 func (s *Service) begin(ctx context.Context, user core.PhoneUser, phone candidate) (store.TestPhoneUse, bool, error) {
+	return s.beginWith(ctx, user, func(id uuid.UUID, now time.Time) (int64, error) {
+		return s.queries.BeginUse(ctx, store.BeginUseParams{ID: id, DeviceID: phone.deviceID, SessionID: user.SessionID, Now: now})
+	})
+}
+
+func (s *Service) beginWith(ctx context.Context, user core.PhoneUser, insert func(id uuid.UUID, now time.Time) (int64, error)) (store.TestPhoneUse, bool, error) {
 	id, err := uuid.NewV7()
 	if err != nil {
 		return store.TestPhoneUse{}, false, fmt.Errorf("name the use of a phone: %w", err)
 	}
-	begun, err := s.queries.BeginUse(ctx, store.BeginUseParams{ID: id, DeviceID: phone.deviceID, SessionID: user.SessionID, Now: s.dependencies.Now()})
+	begun, err := insert(id, s.dependencies.Now())
 	if err != nil {
 		return store.TestPhoneUse{}, false, fmt.Errorf("begin the use of a phone: %w", err)
 	}
@@ -214,7 +250,7 @@ func (s *Service) candidates(ctx context.Context) ([]candidate, error) {
 	if err != nil {
 		return nil, fmt.Errorf("list the phones for tests: %w", err)
 	}
-	uses, err := s.openUses(ctx)
+	uses, _, err := s.openUses(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -263,6 +299,20 @@ func (s *Service) describe(ctx context.Context, phone candidate) string {
 	default:
 		return "free"
 	}
+}
+
+func (s *Service) nameOfUse(ctx context.Context, use store.TestPhoneUse) string {
+	if use.IsSimulated {
+		return "the simulated phone"
+	}
+	return s.nameOf(ctx, use.DeviceID)
+}
+
+func (s *Service) isPhoneOf(ctx context.Context, use store.TestPhoneUse, wanted string) bool {
+	if use.IsSimulated {
+		return isSimulated(wanted)
+	}
+	return wanted == use.DeviceID || strings.EqualFold(strings.TrimSpace(wanted), s.nameOf(ctx, use.DeviceID))
 }
 
 func (s *Service) nameOf(ctx context.Context, deviceID string) string {

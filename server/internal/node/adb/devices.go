@@ -41,31 +41,43 @@ func (e *Executor) connect(ctx context.Context, body json.RawMessage, _ *nodelin
 	if address, err := netip.ParseAddrPort(request.Serial); err != nil || address.Port() == 0 {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the serial must be an address and a port")
 	}
-	device, found, err := e.find(ctx, request.Serial)
+	return e.connectTo(ctx, request.Serial)
+}
+
+func (e *Executor) ConnectTo(ctx context.Context, serial string) error {
+	device, err := e.connectTo(ctx, serial)
+	if err == nil && device.State != stateReady {
+		return nodelink.Errorf(nodelink.CodeUnavailable, "the device is %s", device.State)
+	}
+	return err
+}
+
+func (e *Executor) connectTo(ctx context.Context, serial string) (nodelink.ADBDevice, error) {
+	device, found, err := e.find(ctx, serial)
 	if err != nil {
-		return nil, err
+		return nodelink.ADBDevice{}, err
 	}
 	if found && device.State == stateReady {
-		e.connections.use(request.Serial)
+		e.connections.use(serial)
 		return device, nil
 	}
 	if found {
-		if _, err := e.control(ctx, listTimeout, "disconnect", request.Serial); err != nil {
-			return nil, err
+		if _, err := e.control(ctx, listTimeout, "disconnect", serial); err != nil {
+			return nodelink.ADBDevice{}, err
 		}
 	}
-	attempt, err := e.control(ctx, connectTimeout, "connect", request.Serial)
+	attempt, err := e.control(ctx, connectTimeout, "connect", serial)
 	if err != nil {
-		return nil, err
+		return nodelink.ADBDevice{}, err
 	}
-	device, found, err = e.find(ctx, request.Serial)
+	device, found, err = e.find(ctx, serial)
 	if err != nil {
-		return nil, err
+		return nodelink.ADBDevice{}, err
 	}
 	if !found {
-		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "adb could not connect: %s", reason(attempt.Output))
+		return nodelink.ADBDevice{}, nodelink.Errorf(nodelink.CodeUnavailable, "adb could not connect: %s", reason(attempt.Output))
 	}
-	e.connections.opened(request.Serial)
+	e.connections.opened(serial)
 	return device, nil
 }
 

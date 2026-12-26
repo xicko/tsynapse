@@ -28,6 +28,12 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodAgentReadBuild: e.readBuild,
 		nodelink.MethodAgentPage:      e.page,
 
+		nodelink.MethodAgentInstallSimulated: e.installSimulated,
+		nodelink.MethodAgentLookSimulated:    e.lookSimulated,
+		nodelink.MethodAgentDoSimulated:      e.doSimulated,
+		nodelink.MethodAgentLogSimulated:     e.logSimulated,
+		nodelink.MethodAgentEndSimulated:     e.endSimulated,
+
 		nodelink.MethodAgentStartAttached: e.start,
 		nodelink.MethodAgentSendAttached:  e.send,
 		nodelink.MethodAgentSendNext:      e.sendNext,

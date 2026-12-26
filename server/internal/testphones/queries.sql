@@ -13,7 +13,8 @@ VALUES ($1, $2, $3, $4)
 ON CONFLICT (device_id) DO NOTHING;
 
 -- name: ForbidTestPhone :execrows
-DELETE FROM test_phones WHERE device_id = $1;
+WITH ended AS (DELETE FROM test_phone_uses WHERE test_phone_uses.device_id = $1 AND NOT is_simulated)
+DELETE FROM test_phones WHERE test_phones.device_id = $1;
 
 -- name: SetRest :execrows
 UPDATE test_phones SET rests_until = sqlc.narg('rests_until')
@@ -26,7 +27,7 @@ SELECT * FROM test_phone_uses WHERE ended_at IS NULL ORDER BY device_id;
 SELECT * FROM test_phone_uses WHERE session_id = $1 AND ended_at IS NULL;
 
 -- name: FindUseOfPhone :one
-SELECT * FROM test_phone_uses WHERE device_id = $1 AND ended_at IS NULL;
+SELECT * FROM test_phone_uses WHERE device_id = $1 AND ended_at IS NULL AND NOT is_simulated;
 
 -- name: FindLastUse :one
 SELECT * FROM test_phone_uses
@@ -40,6 +41,11 @@ SELECT sqlc.arg('id'), test_phones.device_id, sqlc.arg('session_id'), sqlc.arg('
 FROM test_phones
 WHERE test_phones.device_id = sqlc.arg('device_id')
     AND (test_phones.rests_until IS NULL OR test_phones.rests_until <= sqlc.arg('now')::timestamptz)
+ON CONFLICT DO NOTHING;
+
+-- name: BeginSimulatedUse :execrows
+INSERT INTO test_phone_uses (id, device_id, session_id, began_at, used_at, is_simulated)
+VALUES (sqlc.arg('id'), sqlc.arg('node_id'), sqlc.arg('session_id'), sqlc.arg('now')::timestamptz, sqlc.arg('now')::timestamptz, true)
 ON CONFLICT DO NOTHING;
 
 -- name: NoteUse :execrows

@@ -22,6 +22,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/agent/tokens"
 	"github.com/xicko/tsynapse/server/internal/node/heavy"
 	"github.com/xicko/tsynapse/server/internal/node/processes"
+	"github.com/xicko/tsynapse/server/internal/node/simulated"
 	"github.com/xicko/tsynapse/server/internal/node/skills"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -77,6 +78,7 @@ type Executor struct {
 	skillAbility   *answers[bool]
 	meter          *processes.Meter
 	tokens         *tokens.Book
+	simulated      *simulated.Phones
 	limit          *limitKeeper
 	queue          *heavy.Queue
 	queueProgram   string
@@ -118,6 +120,7 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		skillAbility: newSkillAbility(),
 		meter:        &processes.Meter{},
 		tokens:       tokens.NewBook(conversationHome),
+		simulated:    simulated.New(settings, logger),
 		limit:        newLimitKeeper(settings.LimitAgents, logger),
 
 		beginPatience: beginPatience,

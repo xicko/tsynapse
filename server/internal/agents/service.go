@@ -71,6 +71,7 @@ type Service struct {
 	careful       sync.Map
 	queues        sync.Map
 	withheld      sync.Map
+	simulators    sync.Map
 	live          *liveViews
 	crew          *crewBoard
 	contents      core.Contents
@@ -147,10 +148,11 @@ func (s *Service) Run(ctx context.Context) error {
 func (s *Service) LinkHandlers(nodeID string) map[string]nodelink.Handler {
 	link := &nodeHandlers{service: s, nodeID: nodeID}
 	return map[string]nodelink.Handler{
-		nodelink.MethodAgentEvents:   link.events,
-		nodelink.MethodAgentApproval: link.approval,
-		nodelink.MethodAgentSync:     link.sync,
-		nodelink.MethodAgentCrew:     link.crew,
+		nodelink.MethodAgentEvents:    link.events,
+		nodelink.MethodAgentApproval:  link.approval,
+		nodelink.MethodAgentSync:      link.sync,
+		nodelink.MethodAgentCrew:      link.crew,
+		nodelink.MethodAgentSimulates: link.simulates,
 	}
 }
 

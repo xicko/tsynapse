@@ -1988,6 +1988,144 @@
         ],
         "type": "object"
       },
+      "AgentSimulated": {
+        "additionalProperties": true,
+        "properties": {
+          "phoneId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "phoneId"
+        ],
+        "type": "object"
+      },
+      "AgentSimulatedDone": {
+        "additionalProperties": true,
+        "properties": {
+          "isRefused": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "AgentSimulatedInstall": {
+        "additionalProperties": true,
+        "properties": {
+          "phoneId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "phoneId",
+          "sessionId"
+        ],
+        "type": "object"
+      },
+      "AgentSimulatedInstalled": {
+        "additionalProperties": true,
+        "properties": {
+          "computer": {
+            "type": "string"
+          },
+          "hasEnded": {
+            "type": "boolean"
+          },
+          "problem": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "AgentSimulatedLog": {
+        "additionalProperties": true,
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "AgentSimulatedLogAsk": {
+        "additionalProperties": true,
+        "properties": {
+          "lines": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "phoneId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "phoneId",
+          "lines"
+        ],
+        "type": "object"
+      },
+      "AgentSimulatedLook": {
+        "additionalProperties": true,
+        "properties": {
+          "longestSide": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "phoneId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "phoneId",
+          "longestSide"
+        ],
+        "type": "object"
+      },
+      "AgentSimulatedSteps": {
+        "additionalProperties": true,
+        "properties": {
+          "commands": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "phoneId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "phoneId",
+          "commands"
+        ],
+        "type": "object"
+      },
+      "AgentSimulates": {
+        "additionalProperties": true,
+        "properties": {
+          "isOffered": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "isOffered"
+        ],
+        "type": "object"
+      },
       "AgentSkill": {
         "additionalProperties": true,
         "properties": {
@@ -5952,6 +6090,58 @@
         }
       }
     },
+    "/agent.doSimulated": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentSimulatedSteps"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSimulatedDone"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/agent.endSimulated": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentSimulated"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/agent.events": {
       "post": {
         "requestBody": {
@@ -6082,6 +6272,58 @@
         }
       }
     },
+    "/agent.installSimulated": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentSimulatedInstall"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSimulatedInstalled"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/agent.installSimulated/stream": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuildPart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildTaken"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/agent.interrupt": {
       "post": {
         "requestBody": {
@@ -6178,6 +6420,58 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AgentLoad"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/agent.logSimulated": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentSimulatedLogAsk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSimulatedLog"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/agent.lookSimulated": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentSimulatedLook"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ADBLook"
                 }
               }
             },
@@ -6401,6 +6695,32 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/AgentSend"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/agent.simulates": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentSimulates"
               }
             }
           },
@@ -7905,6 +8225,7 @@
                   "show_page",
                   "shut-down",
                   "signed_out",
+                  "simulated",
                   "sleep",
                   "slow",
                   "spotlight",

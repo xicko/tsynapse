@@ -19,11 +19,12 @@ type TestPhone struct {
 }
 
 type TestPhoneUse struct {
-	ID        uuid.UUID
-	DeviceID  string
-	SessionID uuid.UUID
-	BeganAt   time.Time
-	UsedAt    time.Time
-	EndedAt   *time.Time
-	EndedBy   string
+	ID          uuid.UUID
+	DeviceID    string
+	SessionID   uuid.UUID
+	BeganAt     time.Time
+	UsedAt      time.Time
+	EndedAt     *time.Time
+	EndedBy     string
+	IsSimulated bool
 }
