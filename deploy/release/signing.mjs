@@ -4,7 +4,7 @@ import { homedir, platform } from 'node:os';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 
 const purpose = 'tsynapse release 1\n';
-const keyName = 'signing-key.pem';
+export const keyName = 'signing-key.pem';
 const forOthers = 0o077;
 
 export function ownFolder(environment = process.env) {
@@ -84,5 +84,6 @@ export function adviceOn(folder) {
     'nobody. Computers, phones and desktop apps install an update only with these keys. If they are',
     'lost, the install command has to run once more on each computer, and the apps have to be',
     'installed by hand once more. A phone forgets the settings of the app then.',
+    'A spare key for your computers also helps when this one is stolen: pnpm release:keys --spare',
   ].join('\n');
 }

@@ -17,8 +17,23 @@ It takes a few minutes and prints the path of one file, `deploy/dist/tsynapse-<v
 | What is in it | What it signs |
 | --- | --- |
 | `signing-key.pem` | the release: the list of all programs and apps with their checksums |
+| `release-keys.json` | nothing. It says which keys your computers accept, once there is a spare one |
 | `android.keystore`, `android-password` | the Android app |
 | `desktop.key`, `desktop.key.pub` | the desktop app |
+
+**A spare key** saves the way to each computer when the first one is lost or stolen:
+
+```bash
+pnpm release:keys --spare
+```
+
+It makes a second key in `~/.tsynapse-release-spare`. Move that folder away from this computer, and not beside the copy of the first key. Your computers accept both keys after the next release. `pnpm release:keys` shows the keys. When you need the spare one:
+
+1. Copy its `signing-key.pem` to `~/.tsynapse-release`, and `release-keys.json` too if that is gone.
+2. `pnpm release:keys --drop <start of the old key>`, so that nobody can use the old one.
+3. Build and install a release, and make a new spare key.
+
+It helps only the computers. The Android app and the desktop app have one key each, so the copy of the folder stays important.
 
 **The Android app is in the release** when the Android SDK is on this computer, in its usual place or in `ANDROID_HOME`, together with a JDK of Java 17 or newer, which the build finds by itself. That build takes several minutes and several GB of disk until it is done. `--without-android` leaves it out. Push messages work only when `apps/mobile/google-services.json` is there during the build.
 
@@ -177,7 +192,7 @@ Both ways stop the hub for some seconds and save the data first. If the new vers
 **Run the command from step 3 once more on a computer**
 
 - that has a `tsyn` from before it could update itself,
-- when you lost the key and `pnpm release` made a new one, or
+- when you lost the key, had no spare one, and `pnpm release` made a new one, or
 - when the app says that it does not update by itself. The reason is next to it.
 
 It keeps the settings of the computer. The node of the desktop app changes only with the app.

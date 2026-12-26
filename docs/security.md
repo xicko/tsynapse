@@ -177,6 +177,7 @@ A node installs a new version of itself. **The hub must not get the power to run
 - **The settings of the computer stay.** A new version gets the same `node.env`, so an update never turns on `terminal` or `agent`.
 - `pnpm release --install` gives `ssh` the name of the hub after `--`, and refuses names that begin with a dash. The hub checks the SHA-256 of the archive that arrives and then runs the `hub.sh` in it.
 - **A lost key** costs nothing when the newest list names another one that is still there. Without a second key it costs one installation on each computer: move the old file away, build a release and run the install command there.
+- **A spare key** is made with `pnpm release:keys --spare`, in a folder of its own that belongs in another place. `pnpm release` refuses to sign with a key that the newest list does not have, and it makes no new key in place of one that is gone.
 - **A stolen key** alone is not enough, since the thief also needs the hub. A list without it ends its use on each computer that gets the next release. If the thief had the hub too, install each computer again.
 - **A `tsyn` from before the lists** passes over them and knows only the first key. As long as such computers are served, see [versions.md](versions.md), the first key has to sign the releases, or they need one installation.
 

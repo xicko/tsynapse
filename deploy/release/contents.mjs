@@ -41,7 +41,8 @@ export async function writeManifest({ folder, version, builtAt, programs, apps =
     for (const app of apps) release.apps.push(await measured(folder, app));
   }
   const signed = signer && signRelease({ builtAt, ...release }, signer);
-  const manifest = JSON.stringify({ ...release, ...signed }, null, 2);
+  const keys = signer?.lists?.length > 0 ? signer.lists : undefined;
+  const manifest = JSON.stringify({ ...release, ...signed, keys }, null, 2);
   await writeFile(join(folder, 'programs.json'), `${manifest}\n`);
 }
 

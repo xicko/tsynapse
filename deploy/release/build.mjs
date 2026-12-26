@@ -8,10 +8,11 @@ import { markRelease } from '../../scripts/last-release.mjs';
 import { withLicenses } from '../../scripts/licenses/go.mjs';
 import { buildApps, hasNewKey, planApps, planMacApp, summaryOf } from './apps.mjs';
 import { archiveOptions, writeChecksums, writeManifest } from './contents.mjs';
+import { releaseSigner } from './keys.mjs';
 import { checkVersion, goBuild, programs } from './programs.mjs';
 import { root, run } from './run.mjs';
 import { checkHost, explainStatus, findHost, installOn, rememberHost } from './server.mjs';
-import { adviceOn, ownFolder, prepareOwnFolder, signingKey } from './signing.mjs';
+import { adviceOn, ownFolder, prepareOwnFolder } from './signing.mjs';
 
 const releases = join(root, 'deploy', 'dist');
 const server = join(root, 'server');
@@ -85,7 +86,7 @@ async function release({ version, install, host: named, unsigned, desktop, ...op
   refuseUncommitted();
   const own = ownFolder();
   if (install || !unsigned) await prepareOwnFolder(own, root);
-  const signer = unsigned ? undefined : await signingKey(own);
+  const signer = unsigned ? undefined : await releaseSigner(own);
   const withoutAndroid = options['without-android'];
   const onlyMacos = options['only-macos'];
   const plan = onlyMacos
