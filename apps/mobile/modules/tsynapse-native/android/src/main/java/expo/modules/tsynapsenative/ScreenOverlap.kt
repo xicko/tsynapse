@@ -1,31 +1,18 @@
 package expo.modules.tsynapsenative
 
 import android.app.Activity
-import android.app.Application.ActivityLifecycleCallbacks
+import android.app.Application
 import android.os.Bundle
-import com.facebook.react.ReactActivity
+import expo.modules.core.interfaces.ReactActivityLifecycleListener
 
-internal class ScreenOverlap(
-  private val isAppScreen: (Activity) -> Boolean = { it is ReactActivity },
-  private val reload: () -> Unit,
-) : ActivityLifecycleCallbacks {
+internal class ScreenOverlap(private val oldOnesAreClosing: (Application) -> Unit) : ReactActivityLifecycleListener {
   private val open = mutableSetOf<Activity>()
 
-  override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
-    if (isAppScreen(activity)) open += activity
+  override fun onCreate(activity: Activity, savedInstanceState: Bundle?) {
+    open += activity
   }
 
-  override fun onActivityDestroyed(activity: Activity) {
-    if (open.remove(activity) && open.isNotEmpty()) reload()
+  override fun onDestroy(activity: Activity) {
+    if (open.remove(activity) && open.size == 1) oldOnesAreClosing(activity.application)
   }
-
-  override fun onActivityStarted(activity: Activity) = Unit
-
-  override fun onActivityResumed(activity: Activity) = Unit
-
-  override fun onActivityPaused(activity: Activity) = Unit
-
-  override fun onActivityStopped(activity: Activity) = Unit
-
-  override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
 }
