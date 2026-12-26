@@ -50,15 +50,20 @@ func (q *Queries) CountAddressesNear(ctx context.Context, arg CountAddressesNear
 
 const countAgain = `-- name: CountAgain :exec
 UPDATE security_events
-SET count = count + $1::bigint, last_at = $2, is_owed = is_owed OR ($3 AND told_at IS NULL)
-WHERE id = $4
+SET count = count + $1::bigint,
+    first_at = least(first_at, $2),
+    last_at = greatest(last_at, $3),
+    is_owed = is_owed OR ($4 AND told_at IS NULL AND count + $1::bigint > $5)
+WHERE id = $6
 `
 
 type CountAgainParams struct {
-	Added  int64
-	At     time.Time
-	IsOwed bool
-	ID     uuid.UUID
+	Added    int64
+	FirstAt  time.Time
+	At       time.Time
+	IsOwed   bool
+	MoreThan int64
+	ID       uuid.UUID
 }
 
 func (q *Queries) CountAgain(ctx context.Context, arg CountAgainParams) error {
@@ -66,6 +71,7 @@ func (q *Queries) CountAgain(ctx context.Context, arg CountAgainParams) error {
 		arg.Added,
 		arg.At,
 		arg.IsOwed,
+		arg.MoreThan,
 		arg.ID,
 	)
 	return err

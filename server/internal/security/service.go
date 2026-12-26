@@ -138,6 +138,7 @@ func (s *Service) store(ctx context.Context, queries *store.Queries, happened co
 	if now := s.dependencies.Now(); at.IsZero() || at.After(now) {
 		at = now
 	}
+	about, _ := find(string(happened.Kind))
 	count, firstAt := max(happened.Count, 1), at
 	if !happened.FirstAt.IsZero() && happened.FirstAt.Before(at) {
 		firstAt = happened.FirstAt
@@ -152,15 +153,30 @@ func (s *Service) store(ctx context.Context, queries *store.Queries, happened co
 		DayBefore:     dayBefore,
 		DayAfter:      dayAfter,
 	})
-	switch {
-	case errors.Is(err, pgx.ErrNoRows):
-	case err != nil:
-		return false, fmt.Errorf("find the last security event of its kind: %w", err)
-	case isReported && !at.After(last.LastAt):
-		return false, nil
-	case at.Sub(last.FirstAt) < joinedWithin:
-		if err := queries.CountAgain(ctx, store.CountAgainParams{ID: last.ID, Added: count, At: at, IsOwed: isOwed}); err != nil {
-			return false, fmt.Errorf("count a security event: %w", err)
+	if err == nil {
+		if err := queries.CountAgain(ctx, store.CountAgainParams{ID: joined, Added: count, FirstAt: firstAt, At: at, IsOwed: isOwed, MoreThan: about.moreThan}); err != nil {
+			return fmt.Errorf("count a security event: %w", err)
+		}
+		return nil
+	}
+	if !errors.Is(err, pgx.ErrNoRows) {
+		return fmt.Errorf("find the security event of its kind on that day: %w", err)
+	}
+	if happened.Address != "" && happened.Address != furtherAddresses {
+		listed, err := queries.CountAddressesNear(ctx, store.CountAddressesNearParams{
+			Kind:      string(happened.Kind),
+			DeviceID:  happened.DeviceID,
+			Besides:   furtherAddresses,
+			DayBefore: dayBefore,
+			DayAfter:  dayAfter,
+			Most:      mostAddresses,
+		})
+		if err != nil {
+			return fmt.Errorf("count the addresses of that day: %w", err)
+		}
+		if listed == mostAddresses {
+			happened.Address = furtherAddresses
+			return s.store(ctx, queries, happened, isOwed)
 		}
 	}
 	if happened, err = s.named(ctx, happened); err != nil {
@@ -177,7 +193,7 @@ func (s *Service) store(ctx context.Context, queries *store.Queries, happened co
 		Count:         count,
 		FirstAt:       firstAt,
 		At:            at,
-		IsOwed:        isOwed,
+		IsOwed:        isOwed && count > about.moreThan,
 		TurnedOff:     string(happened.TurnedOff),
 	})
 	if err != nil {

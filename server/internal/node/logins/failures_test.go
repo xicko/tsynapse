@@ -36,6 +36,20 @@ func TestOnlyAConnectionThatEndedWithoutALoginIsAFailure(t *testing.T) {
 		"Connection closed by invalid user admin UNKNOWN port 65535 [preauth]":                                            "",
 		"Connection closed by invalid user admin 203.0.113.9 port 99999 [preauth]":                                        "",
 	}
+	const oddSign = `\\377`
+	for start, signs := range map[string]string{
+		"Connection closed by invalid user ": strings.Repeat(oddSign, 88) + "xxxx 100.64.0.1 port 30001",
+		"Disconnecting invalid user ":        strings.Repeat(oddSign, 90) + "x 100.64.0.1 port 30005",
+	} {
+		if len(start+signs) != longestLine {
+			t.Fatalf("a line has %d characters, but the SSH server cuts at %d", len(start+signs), longestLine)
+		}
+		tests[start+signs] = theUnknown
+	}
+	longName := "Failed password for invalid user " + strings.Repeat(`\303\277`, 50)
+	tests[longName+" from 2001:1db8:1111:2222:3333:4444:5555:6666 port 43704 ssh2"] = "[2001:1db8:1111:2222:3333:4444:5555:6666]:43704"
+	tests[longName+" from 100.64.0.1 port 22 "+strings.Repeat("x", longestLine)] = theUnknown
+
 	for message, want := range tests {
 		got := ""
 		if from, isFailure := failureIn(message); isFailure {
@@ -96,6 +110,8 @@ func TestAFewFailuresNearbyAreNotTold(t *testing.T) {
 
 type fakeJournal struct {
 	mutex    sync.Mutex
+	isGone   bool
+	isSilent bool
 	entries  []string
 	read     int
 	places   []string
@@ -114,9 +130,21 @@ func (j *fakeJournal) fail(address string, times int) {
 	}
 }
 
-func (j *fakeJournal) look(_ context.Context, arguments []string, each func(line []byte)) error {
+func (j *fakeJournal) turnSilent(isSilent bool) {
 	j.mutex.Lock()
 	defer j.mutex.Unlock()
+	j.isSilent = isSilent
+}
+
+func (j *fakeJournal) look(ctx context.Context, arguments []string, each func(line []byte)) error {
+	j.mutex.Lock()
+	defer j.mutex.Unlock()
+	if j.isSilent {
+		j.mutex.Unlock()
+		<-ctx.Done()
+		j.mutex.Lock()
+		return ctx.Err()
+	}
 	index := slices.IndexFunc(arguments, func(argument string) bool {
 		return strings.HasPrefix(argument, "--since=") || strings.HasPrefix(argument, "--after-cursor=")
 	})
@@ -202,5 +230,104 @@ func wantCounts(t *testing.T, waiting nodelink.Logins, want map[string]int64) {
 		if got[address] != count {
 			t.Fatalf("counted %v, want %v", got, want)
 		}
+	}
+}
+
+func TestAComputerWithoutAJournalDoesNotClaimToSeeFailures(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		source := &fakeJournal{isGone: true}
+		keeper := keeping(nil, source.look, slog.New(slog.DiscardHandler))
+		ctx, end := context.WithCancel(t.Context())
+		defer end()
+		go keeper.Run(ctx)
+		time.Sleep(lookEvery + time.Second)
+		if keeper.Waiting().Sees.FailedLogins {
+			t.Error("it claims to see failed logins without a journal")
+		}
+		source.mutex.Lock()
+		source.isGone = false
+		source.mutex.Unlock()
+		source.fail("203.0.113.9", 2)
+		time.Sleep(lookEvery)
+		if waiting := keeper.Waiting(); !waiting.Sees.FailedLogins {
+			t.Error("it does not say that it sees failed logins by now")
+		} else {
+			wantCounts(t, waiting, map[string]int64{"outside": 2})
+		}
+	})
+}
+
+func TestAJournalThatHangsIsNotSeen(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		source := &fakeJournal{}
+		var log strings.Builder
+		keeper := keeping(nil, source.look, slog.New(slog.NewTextHandler(&log, nil)))
+		ctx, end := context.WithCancel(t.Context())
+		defer end()
+		go keeper.Run(ctx)
+		time.Sleep(time.Second)
+		if !keeper.Waiting().Sees.FailedLogins {
+			t.Fatal("it does not say that it sees failed logins")
+		}
+
+		source.turnSilent(true)
+		source.fail("203.0.113.9", 3)
+		time.Sleep(lookEvery + journalLimit)
+		if keeper.Waiting().Sees.FailedLogins {
+			t.Error("it claims to see failed logins in a journal that does not answer")
+		}
+		source.turnSilent(false)
+		time.Sleep(lookEvery + time.Second)
+		waiting := keeper.Waiting()
+		if !waiting.Sees.FailedLogins {
+			t.Error("it does not say that it sees failed logins again")
+		}
+		wantCounts(t, waiting, map[string]int64{"outside": 3})
+		end()
+		synctest.Wait()
+		if !strings.Contains(log.String(), errSilentJournal.Error()) {
+			t.Errorf("the log says %q", log.String())
+		}
+	})
+}
+
+func TestFailuresWaitForTheHubByTheHour(t *testing.T) {
+	t.Parallel()
+	keeper := keeping(nil, nil, slog.New(slog.DiscardHandler))
+	began := time.Date(2026, 5, 4, 12, 30, 0, 0, time.UTC)
+	const days = 60
+	for hour := range days * 24 {
+		keeper.addFailure(outside, began.Add(time.Duration(hour)*time.Hour))
+		keeper.addFailure(outside, began.Add(time.Duration(hour)*time.Hour-time.Minute))
+	}
+	if len(keeper.failed) != 2*mostWaiting {
+		t.Fatalf("%d hours wait", len(keeper.failed))
+	}
+	first := keeper.Waiting().Failed
+	if len(first) != nodelink.MostLogins || !first[0].LastAt.Equal(began.Add((days*24-2*mostWaiting)*time.Hour)) {
+		t.Errorf("%d hours are told, the first is %+v", len(first), first[0])
+	}
+	for _, failed := range first {
+		if failed.Count != 2 || failed.LastAt.Sub(failed.FirstAt) != time.Minute {
+			t.Errorf("an hour = %+v", failed)
+		}
+	}
+
+	if len(keeper.news) > 0 {
+		t.Error("every failure is told on its own")
+	}
+	keeper.announceFailures()
+	if len(keeper.news) != 1 {
+		t.Error("nobody hears of the failures")
+	}
+
+	crowded := keeping(nil, nil, slog.New(slog.DiscardHandler))
+	address := netip.MustParseAddr("fe80::1")
+	for range mostWaiting + 50 {
+		crowded.addFailure(source{address: address, isNearby: true}, began)
+		address = address.Next()
+	}
+	if folded := crowded.failed[counter{from: aFewNearby, hour: began.Truncate(time.Hour)}]; folded.Count != 50 || !folded.Nearby {
+		t.Errorf("what is beyond = %+v", folded)
 	}
 }

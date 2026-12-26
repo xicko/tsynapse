@@ -32,7 +32,10 @@ SELECT count(*) FROM (
 
 -- name: CountAgain :exec
 UPDATE security_events
-SET count = count + @added::bigint, last_at = @at, is_owed = is_owed OR (@is_owed AND told_at IS NULL)
+SET count = count + @added::bigint,
+    first_at = least(first_at, @first_at),
+    last_at = greatest(last_at, @at),
+    is_owed = is_owed OR (@is_owed AND told_at IS NULL AND count + @added::bigint > @more_than)
 WHERE id = @id;
 
 -- name: InsertEvent :exec

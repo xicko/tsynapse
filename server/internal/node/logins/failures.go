@@ -11,18 +11,36 @@ const (
 	failuresWithin = 10 * time.Minute
 	enoughFailures = 5
 	mostNear       = 1000
+	longestLine    = 500
 )
 
 var (
-	failedLine = regexp.MustCompile(`^(?:Connection (?:closed|reset) by|Disconnect(?:ed from|ing)) (?:authenticating|invalid) user (?:.* )?(\S+) port (\d+)(?:: .*)?(?: \[preauth\])?$`)
+	wrongPassword = regexp.MustCompile(`^Failed (?:password|keyboard-interactive/pam) for .* from (\S+) port (\d+) ssh2$`)
+	gaveUp        = regexp.MustCompile(`^(?:Connection (?:closed|reset) by|Disconnected from) (?:authenticating|invalid) user (?:.* )?(\S+) port (\d+)(?: \[preauth\])?$`)
+	anyPassword   = regexp.MustCompile(`^Failed (?:password|keyboard-interactive/pam) for `)
+	anyEnd        = regexp.MustCompile(`^(?:Connection (?:closed|reset) by|Disconnect(?:ed from|ing)) (?:authenticating|invalid) user `)
+	sentAway      = regexp.MustCompile(`^Disconnecting `)
+	anySource     = regexp.MustCompile(`(\S+) port (\d+)`)
 
 	tailscaleAddresses = netip.MustParsePrefix("100.64.0.0/10")
 )
 
-func failureIn(message string) (netip.AddrPort, bool) {
-	found := failedLine.FindStringSubmatch(message)
-	if found == nil {
-		return netip.AddrPort{}, false
+type failure struct {
+	sources    []netip.AddrPort
+	isPassword bool
+}
+
+func failureIn(message string) (failure, bool) {
+	isPassword := anyPassword.MatchString(message)
+	if !isPassword && !anyEnd.MatchString(message) {
+		return failure{}, false
+	}
+	if len(message) >= longestLine {
+		return failure{isPassword: isPassword}, true
+	}
+	if found := wrongPassword.FindStringSubmatch(message); found != nil {
+		from, isKnown := sourceIn(found)
+		return failure{sources: []netip.AddrPort{from}, isPassword: true}, isKnown
 	}
 	address, err := netip.ParseAddr(found[1])
 	if err != nil {

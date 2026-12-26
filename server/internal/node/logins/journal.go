@@ -8,6 +8,13 @@ import (
 	"time"
 )
 
+const journalLimit = 30 * time.Second
+
+var (
+	errNoJournal     = errors.New("this computer keeps no system journal")
+	errSilentJournal = fmt.Errorf("the system journal gave no answer within %v", journalLimit)
+)
+
 type journal struct {
 	read   func(ctx context.Context, arguments []string, each func(line []byte)) error
 	found  *failures
@@ -31,7 +38,20 @@ func (j *journal) look(ctx context.Context) error {
 		"_UID=0", "_COMM=sshd", "+", "_UID=0", "_COMM=sshd-session",
 	}, j.take)
 	if err != nil {
-		j.cursor = ""
+		j.isThere, j.cursor = false, ""
+	}
+	return err
+}
+
+func (j *journal) ask(ctx context.Context, each func(line []byte), wanted ...string) error {
+	arguments := append([]string{"--system", "--quiet", "--no-pager", "--output=json", "--output-fields=MESSAGE"}, wanted...)
+	limited, cancel := context.WithTimeoutCause(ctx, journalLimit, errSilentJournal)
+	defer cancel()
+	err := j.read(limited, arguments, each)
+	if limited.Err() != nil {
+		return context.Cause(limited)
+	}
+	if err != nil {
 		return fmt.Errorf("read the journal: %w", err)
 	}
 	return nil

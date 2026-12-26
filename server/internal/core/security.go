@@ -21,7 +21,11 @@ const (
 	UnknownLogin SecurityKind = "unknown-login"
 
 	FailedLogins        SecurityKind = "failed-logins"
+	FailedLoginsNearby  SecurityKind = "failed-logins-nearby"
 	FailedLoginsOutside SecurityKind = "failed-logins-outside"
+
+	KindTurnedOff SecurityKind = "kind-turned-off"
+	KindMuted     SecurityKind = "kind-muted"
 )
 
 type SecurityEvent struct {

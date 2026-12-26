@@ -390,9 +390,10 @@ func TestOnlyFailedLoginsNearbyAreTold(t *testing.T) {
 		count          int64
 		source, detail string
 	}{
-		"failed-logins-outside:":            {count: 320, detail: "Over SSH. That is usual"},
-		"failed-logins:":                    {count: 7, source: "n1", detail: "Over SSH from laptop, several times"},
-		"failed-logins:" + neighbourAddress: {count: 6, detail: "Over SSH from 192.168.1.9, which is none of your devices, several times"},
+		"Failed logins from the internet on server":        {count: 320, detail: "Over SSH, also from addresses that are not certain. That is usual"},
+		"A few failed logins from nearby on server":        {count: 3, detail: "Over SSH from the tailnet or the local network, only a few from each address at a time. A mistyped"},
+		"Failed logins on server":                          {count: 8, source: "n1", detail: "Over SSH from laptop, several times"},
+		"Failed logins on server from " + neighbourAddress: {count: 6, detail: "Over SSH from 192.168.1.9, which is none of your devices, several times"},
 	}
 	items := bench.page("").Items
 	for _, item := range items {
@@ -405,6 +406,65 @@ func TestOnlyFailedLoginsNearbyAreTold(t *testing.T) {
 		t.Errorf("listed %d rows", len(items))
 	}
 	bench.wantTold("2 security events")
+}
+
+func TestSlowGuessingNearbyRingsOnceADay(t *testing.T) {
+	t.Parallel()
+	const days, title = 3, "Many failed logins from nearby on server"
+	for name, everyHour := range map[string]int64{"one address": 24, "200 addresses": 4800} {
+		bench := newLoginBench(t)
+		address := netip.MustParseAddr("fe80::1")
+		for range mostMessages {
+			address = address.Next()
+			if err := bench.reportAll(nodelink.Logins{Failed: []nodelink.FailedLogins{bench.failedFrom(address.String(), 5, 0)}}); err != nil {
+				t.Fatal(err)
+			}
+			bench.now = bench.now.Add(time.Minute)
+		}
+		for range days * 24 {
+			slow := bench.failedFrom("", everyHour, 0)
+			slow.Nearby = true
+			if err := bench.reportAll(nodelink.Logins{Failed: []nodelink.FailedLogins{slow}}); err != nil {
+				t.Fatal(err)
+			}
+			bench.now = bench.now.Add(time.Hour)
+		}
+		var rung int
+		for _, message := range bench.Push.Sent() {
+			if message.Title != title {
+				continue
+			}
+			rung++
+			if !strings.Contains(message.Body, "More than 50 within a day look like somebody who guesses slowly.") {
+				t.Errorf("%s: the message says %q", name, message.Body)
+			}
+		}
+		if rung != days {
+			t.Errorf("%s: it rang %d times in %d days", name, rung, days)
+		}
+	}
+}
+
+func TestAFewMistypedPasswordsNearbyDoNotRing(t *testing.T) {
+	t.Parallel()
+	bench := newLoginBench(t)
+	mistype := func(count int64) {
+		t.Helper()
+		bench.now = bench.now.Add(time.Hour)
+		few := bench.failedFrom("", count, 0)
+		few.Nearby = true
+		if err := bench.reportAll(nodelink.Logins{Failed: []nodelink.FailedLogins{few}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	mistype(harmlessFailures - 1)
+	mistype(1)
+	if only := bench.wantListed("A few failed logins from nearby on server")[0]; only.Count != harmlessFailures || only.Address != "" {
+		t.Errorf("the row = %+v", only)
+	}
+	bench.wantTold()
+	mistype(1)
+	bench.wantTold("Many failed logins from nearby on server")
 }
 
 func TestAServerOnTheInternetGetsOneRowADayAndNeverRings(t *testing.T) {

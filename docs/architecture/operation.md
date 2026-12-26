@@ -97,19 +97,31 @@ A computer measures the disk with the home folder, and on Windows also the one w
 
 ## Security events
 
-What happened to the devices that matters for their security is a short list. It is no copy of a log, and it never refuses anything. A feature says what it noticed, and `security` alone decides whether it is stored, joined or told.
+What happened to the devices that matters for their security is a short list, `GET /security-events`. It is not a copy of a log. `core.Security` takes what a feature noticed, and `security` alone decides whether it is stored, joined or told.
+
+- **What happens again within 24 hours is one row:** the same kind, about the same device, with the same other device or address. The row has the number and the first and the last time, and the list is sorted by the last one. So something that happens every minute is one row a day and one message.
+- **Each kind has a choice,** `PATCH /security-kinds/{kind}`: `off` stores nothing, `list` only stores, `message` also tells. The switch for alerts about devices does not matter here. A hub whose owner had turned those off starts with `list` for new devices.
+- **Several at a time** make one message with their titles, at most 10 of them.
+- **Logins from a new source ring each time, up to 3 times in 24 hours** for each computer and kind, and the same source once. The third message says that further ones are only in the list. Several that are reported together make one message, with their number and some of the addresses. A login through a tunnel rings once.
+- **Slow guessing nearby rings once in 24 hours,** when the failed logins that are only a few from each address add up to more than 50.
+- **It is told once, and not forgotten before.** The row itself says that a message is owed (`is_owed`). One that could not be handed over is tried again every 5 minutes and after a restart, until the kind is no longer to be told.
+- **What happened at one moment is stored together or not at all.** `Note` answers whether it was stored, for a feature that can bring it again.
+- **One at a time changes the list,** and nobody waits for that longer than a few seconds. `NoteUse`, for what the owner does with a tap, does not wait at all: it writes beside the command, also when the app hangs up, and the hub finishes that before it ends.
 
 | Kind | Noted when | At first |
 | --- | --- | --- |
 | `new-device` | Tailscale names a device whose id the hub has never seen. A device that was away and comes back is not new. One that came while the hub was off is noted at its next start. The devices of the first sync of a hub are not | `message` |
 | `moved-name` | a device has a name in the tailnet that another device had last. It takes the place of `new-device`. Whoever uses the name, for example for `ssh`, reaches another computer | `message` |
 | `unknown-login` | somebody logged in to a computer from an address that is none of the devices, or that the computer does not name | `message` |
-| `failed-logins` | at least 5 connections over SSH within 10 minutes ended without a login, from one address of the tailnet or a private network | `message` |
-| `failed-logins-outside` | a connection over SSH from the internet ended without a login. All addresses together are one row a day for each computer | `list` |
-| `known-login` | somebody logged in to a computer from a device of the tailnet | `list` |
-| `terminal-opened` | a terminal of a computer was opened | `list` |
-| `phone-controlled` | a phone got a command, keys, a tap or an action on an app over ADB, or its screen or a live view was opened. Reading a state, the battery or the list of its apps does not count | `list` |
-| `agent-used` | an agent was started, got a message, or one of its requests was answered | `list` |
+| `tunnel-login` | somebody logged in to a computer from that computer itself, over `127.0.0.1` or its own address. A tunnel such as `ssh -R` looks like this, so nobody sees where it really came from. So does a program on the computer, and a computer whose Tailscale runs without a network card of its own (`--tun=userspace-networking`) | `message` |
+| `failed-logins` | at least 5 logins over SSH from one address of the tailnet or a private network failed within 10 minutes | `message` |
+| `failed-logins-nearby` | other logins over SSH from the tailnet or a private network failed, fewer than 5 at a time from each address. It is one number a day for each computer, and only one above 50 sends a message | `message` |
+| `failed-logins-outside` | any other login over SSH failed, from the internet or from an address that is not certain. It is one number a day for each computer | `list` |
+| `known-login` | somebody logged in to a computer from another device of the tailnet | `list` |
+| `terminal-opened` | a terminal of a computer was opened, or a device joined one that another device had opened | `list` |
+| `phone-controlled` | a phone got a command, keys, a tap or an action on an app over ADB, or its screen or a live view was opened, or joined by another device. Reading a state, the battery or the list of its apps does not count | `list` |
+| `agent-used` | an agent was started, got a message, or one of its requests was answered. Also when a waiting message got another text, when the agent may do more than before, and when a schedule for an agent was made, changed or started by hand | `list` |
+| `kind-turned-off`, `kind-muted` | somebody chose `off` for a kind, or `list` for one that sent a message. The row names the kind and the device. These two are always noted, so they are not among the kinds to choose from, and they never send a message | always listed |
 
 - **Each kind can be told, only listed or off.**
 - **What happens again within 24 hours is one row,** with its number and the first and last time. Logins from new addresses ring up to 3 times a day for each computer and kind.
@@ -130,11 +142,14 @@ What happened to the devices that matters for their security is a short list. It
 
 **Failed logins** come from the system journal, the only place that has them. `node/logins` asks `journalctl` once a minute for the new lines of the SSH server.
 
-- **A connection counts, not a line.** Only the line that says that a connection ended before anybody was logged in counts. So somebody whose fourth key fits is no failure.
-- **The end of the line is read, never the name.** Whoever tries to log in chooses the name, and could write another address into it.
+- **Each wrong password counts,** and so does a connection that ended without a login and without a password. Somebody whose fourth key fits is no failure.
+- **A line is only believed where a stranger cannot write.** Whoever tries to log in chooses the name and the service, and the SSH server writes both into its lines. So an address counts only at the fixed end of a line, or when it is the only one in it. A line such as `Disconnecting … Change of username` that names two is counted without an address.
+- **A line of 500 or more characters is counted without an address, too.** The SSH server cuts each line there, and one unusual sign in a name takes up to five characters. So a long name can push the real address off the end, and the line then ends with what the stranger wrote. A line about a wrong password has at most 494 characters.
 - The journal says itself that a line comes from a program of `root` with the name of the SSH server. No other program can write such a line.
-- What a computer sees starts with `tsyn`. A failure of a minute that the hub did not confirm is sent again with the same numbers, so nothing counts twice.
-- **Not every account may read the journal.** It takes one of the groups `adm`, `systemd-journal` or `wheel`, which the first account of most systems has. `tsyn` asks for no rights. `GET /security-watchers` says for each computer whether it sees logins and failed logins, and changes when that changes.
+- **Nothing is left out.** The node follows at most 1,000 addresses nearby. Then the one that was quiet for the longest gives way, and what it did is in the number. More than 500 numbers that wait for the hub become one for each hour.
+- What a computer sees starts with `tsyn`. What the hub did not confirm is sent again with the same numbers, and the hub knows it by its last time, so nothing counts twice. One report spans at most an hour of each address.
+- **Not every account may read the journal.** It takes one of the groups `adm`, `systemd-journal` or `wheel`, which the first account of most systems has. `tsyn` asks for no rights. `GET /security-watchers` says for each computer whether it sees logins and failed logins. The computer says so with every new link and when it changes. One without a journal does not see any.
+- **A journal that gives no answer within 30 seconds is not seen either.** The computer says so, stops `journalctl` and tries again a minute later, from the same place.
 
 **Whose address it is** says `DeviceAt` of `devices`: an address that Tailscale gave to a device, or the private address of a device that is online at the same [place](devices.md#places) as the computer. So a login over the home network is known, too. A private address elsewhere, or of a device that is off, is unknown.
 
