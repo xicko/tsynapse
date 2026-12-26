@@ -144,6 +144,7 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   'terminals.updated': ['terminals'],
   'clipboard.updated': ['clips'],
   'message.announced': [],
+  'rules.updated': [],
   'message.withdrawn': [],
 };
 

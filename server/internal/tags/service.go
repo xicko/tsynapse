@@ -140,6 +140,10 @@ func (s *Service) remove(ctx context.Context, input *PathInput) (*core.Empty, er
 }
 
 func (s *Service) encode(ctx context.Context, action core.Action) ([]byte, error) {
+	if action.Kind == core.ActionMessage {
+		return nil, huma.Error422UnprocessableEntity("a tag wakes a computer or runs a job",
+			&huma.ErrorDetail{Location: "body.action.kind", Message: "expected wake or run-job"})
+	}
 	_, err := s.actions.Target(ctx, action)
 	if errors.Is(err, core.ErrNotFound) {
 		return nil, huma.Error422UnprocessableEntity("the device or the job of this action does not exist",

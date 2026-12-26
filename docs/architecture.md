@@ -27,6 +27,7 @@ Each larger part has a page: what it is made of, what it promises, and what othe
 | [places.md](architecture/places.md) | which page a part of the app belongs to, and whether it is a sheet, a menu or a screen |
 | [node-link.md](architecture/node-link.md) | the link between hub and computers, updates of `tsyn` and the apps |
 | [devices.md](architecture/devices.md) | devices, places, waking and turning off |
+| [rules.md](architecture/rules.md) | what the hub does by itself when something happens |
 | [notifications.md](architecture/notifications.md) | notifications that come from phones and computers |
 | [push.md](architecture/push.md) | messages that the hub sends, widgets and bubbles |
 | [clipboard.md](architecture/clipboard.md) | what is copied on one device and pasted on another |
@@ -64,7 +65,7 @@ Names that do not say what is inside:
 | --- | --- |
 | `care`, `security`, `audit` | problems that the hub finds by itself, what happened to a device that matters for its security, and who did what |
 | `devicetools`, `testphones` | what an agent may do with devices, and which phones it may use for tests |
-| `actions` | the list of what an NFC tag can do |
+| `actions` | the list of what an NFC tag or a rule can do |
 | `hubproof`, `node/succession` | how a hub proves on a new server that it is the same one, and how a node believes it |
 | `livetext`, `scrollback` | the text that an agent is still writing, and the last output of a terminal |
 | `secrecy` | finds one-time codes, keys and passwords in a text that must not leave |

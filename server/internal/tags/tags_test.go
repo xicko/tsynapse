@@ -46,7 +46,12 @@ func (a *actionsStandIn) Target(_ context.Context, action core.Action) (core.Act
 	return target, nil
 }
 
-func (a *actionsStandIn) Run(_ context.Context, action core.Action) (string, error) {
+func (a *actionsStandIn) Preview(ctx context.Context, action core.Action) (string, error) {
+	target, err := a.Target(ctx, action)
+	return target.Name, err
+}
+
+func (a *actionsStandIn) Run(_ context.Context, _ core.ActionSource, action core.Action) (string, error) {
 	a.mutex.Lock()
 	defer a.mutex.Unlock()
 	a.ran = append(a.ran, action)
@@ -184,6 +189,7 @@ func TestTagsAreRefused(t *testing.T) {
 		"a blank name":       {"name": "  ", "action": wakeDesk},
 		"an unknown device":  {"name": "Desk", "action": core.Action{Kind: core.ActionWake, DeviceID: "other"}},
 		"an unknown action":  {"name": "Desk", "action": map[string]any{"kind": "explode"}},
+		"a message":          {"name": "Desk", "action": core.Action{Kind: core.ActionMessage, Text: "Hello"}},
 		"no action":          {"name": "Desk"},
 		"a name of one zero": {"name": "\x00", "action": wakeDesk},
 	} {

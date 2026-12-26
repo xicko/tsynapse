@@ -47,6 +47,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/packages"
 	"github.com/xicko/tsynapse/server/internal/programs"
 	"github.com/xicko/tsynapse/server/internal/push"
+	"github.com/xicko/tsynapse/server/internal/rules"
 	"github.com/xicko/tsynapse/server/internal/screens"
 	"github.com/xicko/tsynapse/server/internal/security"
 	"github.com/xicko/tsynapse/server/internal/settings"
@@ -142,7 +143,9 @@ func (h *Hub) buildModules() []core.Module {
 	foldersService.UseTrust(nodesService)
 	jobsService := jobs.New(dependencies, devicesService)
 	pushService.TellDeliveries(jobsService.NoteDeliveries)
-	actionsService := actions.New(devicesService, devicesService, jobsService)
+	actionsService := actions.New(dependencies, devicesService, jobsService)
+	rulesService := rules.New(dependencies, devicesService, actionsService)
+	devicesService.TellMoments(rulesService.Note)
 	testPhonesService.UseGivers(nodesService)
 	nodesService.UseTestPhones(testPhonesService)
 	devicesService.UseGivers(nodesService)
@@ -174,6 +177,7 @@ func (h *Hub) buildModules() []core.Module {
 		clipboardService,
 		jobsService,
 		tags.New(dependencies, actionsService),
+		rulesService,
 		filesService,
 		filesearch.New(dependencies),
 		fileRequestsService,

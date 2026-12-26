@@ -31,6 +31,7 @@ type UpdatePresenceInput struct {
 
 func (s *Service) keepPresence(ctx context.Context, now time.Time) error {
 	hasChanged := false
+	var moments []core.Moment
 	err := pgx.BeginFunc(ctx, s.dependencies.Database, func(transaction pgx.Tx) error {
 		queries := s.queries.WithTx(transaction)
 		if err := queries.ForgetPresence(ctx); err != nil {
@@ -44,7 +45,7 @@ func (s *Service) keepPresence(ctx context.Context, now time.Time) error {
 		if err != nil {
 			return fmt.Errorf("read who is at home: %w", err)
 		}
-		hasChanged, err = s.storePresence(ctx, queries, all, known, now)
+		moments, hasChanged, err = s.storePresence(ctx, queries, all, known, now)
 		return err
 	})
 	if err != nil {
@@ -53,10 +54,11 @@ func (s *Service) keepPresence(ctx context.Context, now time.Time) error {
 	if hasChanged {
 		s.dependencies.Events.Publish(events.PresenceUpdated, nil)
 	}
+	s.tellAll(moments)
 	return nil
 }
 
-func (s *Service) storePresence(ctx context.Context, queries *store.Queries, all []store.ListWhereaboutsRow, known []store.DevicePresence, now time.Time) (hasChanged bool, err error) {
+func (s *Service) storePresence(ctx context.Context, queries *store.Queries, all []store.ListWhereaboutsRow, known []store.DevicePresence, now time.Time) (moments []core.Moment, hasChanged bool, err error) {
 	phones := slices.DeleteFunc(slices.Clone(all), func(device store.ListWhereaboutsRow) bool { return !device.IsOwn || !isCarriable(device.Os) })
 	carried, isChosen := "", false
 	previous := map[string]store.DevicePresence{}
@@ -77,7 +79,10 @@ func (s *Service) storePresence(ctx context.Context, queries *store.Queries, all
 		}
 		stored := store.StorePresenceParams{DeviceID: phone.DeviceID, State: settled.State, Since: settled.Since}
 		if err := queries.StorePresence(ctx, stored); err != nil {
-			return false, fmt.Errorf("store whether a phone is at home: %w", err)
+			return nil, false, fmt.Errorf("store whether a phone is at home: %w", err)
+		}
+		if kind, isMoment := comingOrLeaving(previous[phone.DeviceID], settled); isMoment {
+			moments = append(moments, core.Moment{Kind: kind, DeviceID: phone.DeviceID})
 		}
 		changed = append(changed, phone.DeviceID)
 		if hasMoved(previous[phone.DeviceID], settled) {
@@ -91,10 +96,10 @@ func (s *Service) storePresence(ctx context.Context, queries *store.Queries, all
 	}
 	if found != carried {
 		if err := carry(ctx, queries, found, false, now); err != nil {
-			return false, err
+			return nil, false, err
 		}
 	}
-	return found != carried || slices.Contains(changed, found), nil
+	return moments, found != carried || slices.Contains(changed, found), nil
 }
 
 func carry(ctx context.Context, queries *store.Queries, deviceID string, isChosen bool, now time.Time) error {

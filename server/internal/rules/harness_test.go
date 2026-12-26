@@ -1,0 +1,160 @@
+package rules
+
+import (
+	"context"
+	"net/http"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2/humatest"
+
+	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/database/databasetest"
+	"github.com/xicko/tsynapse/server/internal/identity"
+)
+
+const (
+	deskID  = "desk"
+	phoneID = "phone"
+	jobID   = "0197f0a0-0000-7000-8000-000000000001"
+)
+
+var (
+	wakeDesk  = core.Action{Kind: core.ActionWake, DeviceID: deskID}
+	runReport = core.Action{Kind: core.ActionRunJob, JobID: jobID}
+
+	comesHome = RuleTrigger{Kind: core.MomentHome, DeviceID: phoneID}
+	deskOn    = RuleTrigger{Kind: core.MomentDeviceOn, DeviceID: deskID}
+	deskOff   = RuleTrigger{Kind: core.MomentDeviceOff, DeviceID: deskID}
+)
+
+type actionsStandIn struct {
+	names    map[core.Action]string
+	ran      []core.Action
+	callers  []string
+	failures map[core.Action]error
+}
+
+func (a *actionsStandIn) Target(_ context.Context, action core.Action) (core.ActionTarget, error) {
+	name, found := a.names[action]
+	if !found {
+		return core.ActionTarget{}, core.ErrNotFound
+	}
+	return core.ActionTarget{Name: name}, nil
+}
+
+func (a *actionsStandIn) Preview(ctx context.Context, action core.Action) (string, error) {
+	target, err := a.Target(ctx, action)
+	if err != nil {
+		return "", err
+	}
+	return "Does " + target.Name, a.failures[action]
+}
+
+func (a *actionsStandIn) Run(ctx context.Context, _ core.ActionSource, action core.Action) (string, error) {
+	target, err := a.Target(ctx, action)
+	if err != nil {
+		return "", err
+	}
+	a.ran = append(a.ran, action)
+	a.callers = append(a.callers, loginOf(ctx))
+	return "Did " + target.Name, a.failures[action]
+}
+
+type phonesStandIn struct {
+	ownerLogin string
+}
+
+func (p *phonesStandIn) MayFollow(ctx context.Context, deviceID string) error {
+	if deviceID != phoneID || loginOf(ctx) != p.ownerLogin {
+		return huma.Error404NotFound("the device does not exist")
+	}
+	return nil
+}
+
+type bench struct {
+	*coretest.Fixture
+	t       *testing.T
+	actions *actionsStandIn
+	phones  *phonesStandIn
+	service *Service
+	api     humatest.TestAPI
+	now     time.Time
+}
+
+func newBench(t *testing.T) *bench {
+	t.Helper()
+	made := &bench{Fixture: coretest.New(databasetest.New(t)), t: t, now: time.Date(2026, 12, 26, 12, 0, 0, 0, time.UTC)}
+	made.actions = &actionsStandIn{names: map[core.Action]string{wakeDesk: "desk", runReport: "Report"}, failures: map[core.Action]error{}}
+	made.phones = &phonesStandIn{ownerLogin: coretest.Caller.Login}
+	made.Devices.Items = []core.Device{{ID: deskID, Name: "desk.example.ts.net"}, {ID: phoneID, Name: "phone.example.ts.net"}}
+	made.Dependencies.Now = func() time.Time { return made.now }
+	made.Dependencies.Config = config.Hub{AllowedLogins: []string{coretest.Caller.Login}}
+	made.service = New(made.Dependencies, made.phones, made.actions)
+	made.api = made.serve(coretest.Caller)
+	return made
+}
+
+func (b *bench) serve(caller identity.Caller) humatest.TestAPI {
+	b.t.Helper()
+	return coretest.Serve(b.t, b.service, caller)
+}
+
+func (b *bench) create(name string, trigger RuleTrigger, actions ...core.Action) Rule {
+	b.t.Helper()
+	response := b.api.Post("/rules", map[string]any{"name": name, "trigger": trigger, "actions": actions, "enabled": true})
+	coretest.WantStatus(b.t, response.Code, http.StatusCreated)
+	return coretest.Decode[Rule](b.t, response.Body.Bytes())
+}
+
+func (b *bench) change(rule Rule, change map[string]any) Rule {
+	b.t.Helper()
+	response := b.api.Patch("/rules/"+rule.ID, change)
+	coretest.WantStatus(b.t, response.Code, http.StatusOK)
+	return coretest.Decode[Rule](b.t, response.Body.Bytes())
+}
+
+func (b *bench) happen(trigger RuleTrigger) {
+	b.t.Helper()
+	b.service.Note(core.Moment(trigger))
+	b.service.react(b.t.Context(), <-b.service.moments)
+}
+
+func (b *bench) try(rule Rule) RuleTrial {
+	b.t.Helper()
+	response := b.api.Post("/rules/" + rule.ID + "/trials")
+	coretest.WantStatus(b.t, response.Code, http.StatusOK)
+	return coretest.Decode[RuleTrial](b.t, response.Body.Bytes())
+}
+
+func (b *bench) read(rule Rule) Rule {
+	b.t.Helper()
+	response := b.api.Get("/rules/" + rule.ID)
+	coretest.WantStatus(b.t, response.Code, http.StatusOK)
+	return coretest.Decode[Rule](b.t, response.Body.Bytes())
+}
+
+func (b *bench) wantRan(want ...core.Action) {
+	b.t.Helper()
+	if !slices.Equal(b.actions.ran, want) {
+		b.t.Fatalf("ran %v, want %v", b.actions.ran, want)
+	}
+	b.actions.ran = nil
+}
+
+func (b *bench) wantRuns(rule Rule, want ...string) {
+	b.t.Helper()
+	response := b.api.Get("/rules/" + rule.ID + "/runs")
+	coretest.WantStatus(b.t, response.Code, http.StatusOK)
+	var got []string
+	for _, run := range coretest.Decode[core.Page[RuleRun]](b.t, response.Body.Bytes()).Items {
+		got = append(got, run.State+": "+run.Message)
+	}
+	if !slices.Equal(got, want) {
+		b.t.Fatalf("runs = %q, want %q", got, want)
+	}
+}

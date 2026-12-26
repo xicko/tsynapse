@@ -167,8 +167,14 @@
           "kind": {
             "enum": [
               "wake",
-              "run-job"
+              "run-job",
+              "message"
             ],
+            "type": "string"
+          },
+          "text": {
+            "description": "Only for message: what the devices of the owner show",
+            "maxLength": 500,
             "type": "string"
           }
         },
@@ -4036,6 +4042,44 @@
         ],
         "type": "object"
       },
+      "CreateRuleInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/Action"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "type": "array"
+          },
+          "enabled": {
+            "description": "A rule does nothing before it is turned on",
+            "type": "boolean"
+          },
+          "mostPerHour": {
+            "default": 6,
+            "format": "int32",
+            "maximum": 60,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "trigger": {
+            "$ref": "#/components/schemas/RuleTrigger"
+          }
+        },
+        "required": [
+          "name",
+          "trigger",
+          "actions"
+        ],
+        "type": "object"
+      },
       "CreateTagInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -7713,6 +7757,44 @@
         ],
         "type": "object"
       },
+      "PageRule": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Rule"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "description": "Absent on the last page",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "PageRuleRun": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RuleRun"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "description": "Absent on the last page",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "PageSecurityEvent": {
         "additionalProperties": false,
         "properties": {
@@ -8747,6 +8829,203 @@
             "type": "boolean"
           }
         },
+        "type": "object"
+      },
+      "Rule": {
+        "additionalProperties": false,
+        "properties": {
+          "actions": {
+            "description": "Done in this order. When one fails, the others still run",
+            "items": {
+              "$ref": "#/components/schemas/RuleAction"
+            },
+            "type": "array"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastRanAt": {
+            "description": "When it last did something. Absent before the first time",
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastRun": {
+            "$ref": "#/components/schemas/RuleRun",
+            "description": "The newest entry of its runs, also one that was skipped"
+          },
+          "mostPerHour": {
+            "description": "More often than this it is skipped",
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "trigger": {
+            "$ref": "#/components/schemas/RuleTrigger"
+          },
+          "triggerName": {
+            "description": "The name of the device. Absent when it is gone, and then the rule never runs",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "trigger",
+          "actions",
+          "mostPerHour",
+          "enabled",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "RuleAction": {
+        "additionalProperties": false,
+        "properties": {
+          "deviceId": {
+            "description": "Only for wake: the computer that is woken",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "jobId": {
+            "description": "Only for run-job: the job that runs now",
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "wake",
+              "run-job",
+              "message"
+            ],
+            "type": "string"
+          },
+          "targetName": {
+            "description": "The name of the device or the job, or the text of the message. Absent when it is gone, and then this action fails",
+            "type": "string"
+          },
+          "text": {
+            "description": "Only for message: what the devices of the owner show",
+            "maxLength": 500,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "type": "object"
+      },
+      "RuleRun": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "description": "The last time, when there were several",
+            "format": "date-time",
+            "type": "string"
+          },
+          "count": {
+            "description": "How often in a row it was skipped for this reason. Absent for once",
+            "format": "int32",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "message": {
+            "description": "What was done, or why not, in words",
+            "type": "string"
+          },
+          "state": {
+            "description": "skipped: it happened, and the rule did nothing",
+            "enum": [
+              "done",
+              "failed",
+              "skipped"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "message",
+          "at"
+        ],
+        "type": "object"
+      },
+      "RuleTrial": {
+        "additionalProperties": false,
+        "properties": {
+          "problem": {
+            "description": "Why the rule would be skipped now",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/RuleTrialStep"
+            },
+            "type": "array"
+          },
+          "works": {
+            "description": "True when nothing stands in the way now. Whether the rule is turned on does not count",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "works",
+          "steps"
+        ],
+        "type": "object"
+      },
+      "RuleTrialStep": {
+        "additionalProperties": false,
+        "properties": {
+          "problem": {
+            "description": "Why it would fail now",
+            "type": "string"
+          },
+          "text": {
+            "description": "What the action would do, in words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "RuleTrigger": {
+        "additionalProperties": false,
+        "properties": {
+          "deviceId": {
+            "description": "The device that it happens to",
+            "maxLength": 200,
+            "type": "string"
+          },
+          "kind": {
+            "description": "home and away: the phone comes home or leaves. Only the owner of the phone can use them",
+            "enum": [
+              "device-on",
+              "device-off",
+              "home",
+              "away"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
         "type": "object"
       },
       "RunADBInputBody": {
@@ -10147,6 +10426,37 @@
         "required": [
           "muted"
         ],
+        "type": "object"
+      },
+      "UpdateRuleInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/Action"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "type": "array"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "mostPerHour": {
+            "format": "int32",
+            "maximum": 60,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "trigger": {
+            "$ref": "#/components/schemas/RuleTrigger"
+          }
+        },
         "type": "object"
       },
       "UpdateSecurityKindInputBody": {
@@ -20190,6 +20500,344 @@
         "summary": "Download a program or an app",
         "tags": [
           "programs"
+        ]
+      }
+    },
+    "/rules": {
+      "get": {
+        "operationId": "list-rules",
+        "parameters": [
+          {
+            "description": "How many items to return",
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 30,
+              "description": "How many items to return",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The nextCursor of the previous page",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "The nextCursor of the previous page",
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageRule"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the caller's rules, newest first",
+        "tags": [
+          "rules"
+        ]
+      },
+      "post": {
+        "operationId": "create-rule",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRuleInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Rule"
+                }
+              }
+            },
+            "description": "Created",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Create a rule: when something happens, do something",
+        "tags": [
+          "rules"
+        ]
+      }
+    },
+    "/rules/{ruleId}": {
+      "delete": {
+        "operationId": "delete-rule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ruleId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Delete a rule and its runs",
+        "tags": [
+          "rules"
+        ]
+      },
+      "get": {
+        "operationId": "get-rule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ruleId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Rule"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read a rule",
+        "tags": [
+          "rules"
+        ]
+      },
+      "patch": {
+        "operationId": "update-rule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ruleId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRuleInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Rule"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Change a rule, or turn it on or off",
+        "tags": [
+          "rules"
+        ]
+      }
+    },
+    "/rules/{ruleId}/runs": {
+      "get": {
+        "operationId": "list-rule-runs",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ruleId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "How many items to return",
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 30,
+              "description": "How many items to return",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The nextCursor of the previous page",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "The nextCursor of the previous page",
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageRuleRun"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List when a rule ran or was skipped, newest first",
+        "tags": [
+          "rules"
+        ]
+      }
+    },
+    "/rules/{ruleId}/trials": {
+      "post": {
+        "operationId": "try-rule",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "ruleId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RuleTrial"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Say what a rule would do now, without doing it",
+        "tags": [
+          "rules"
         ]
       }
     },

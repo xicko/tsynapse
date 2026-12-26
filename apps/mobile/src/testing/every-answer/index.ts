@@ -5,6 +5,7 @@ import { fileAnswers } from './files.ts';
 import { hubAnswers } from './hub.ts';
 import { messageAnswers } from './messages.ts';
 import { oneAgentAnswers } from './one-agent.ts';
+import { ruleAnswers } from './rules.ts';
 
 export { ids, now } from './basics.ts';
 export const answersOfOne: Readonly<Record<string, unknown>> = answersOfOneDevice;
@@ -16,4 +17,5 @@ export const everyAnswer: EveryAnswer = {
   ...hubAnswers,
   ...messageAnswers,
   ...oneAgentAnswers,
+  ...ruleAnswers,
 };

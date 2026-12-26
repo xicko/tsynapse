@@ -1,0 +1,13 @@
+# Rules
+
+When this happens, do that.
+
+| Decision | Why |
+| --- | --- |
+| A rule has one thing that happens and up to three things to do, each from a fixed list. No conditions in a language of their own, no commands for a shell | A list can be read in a sentence, checked before it is saved and tried without harm. For more there are schedules and agents |
+| What a rule caused never starts another rule | Two rules that wake each other's computers would never end. Everything that belongs together fits into one rule |
+| Each rule has a limit for an hour, 6 unless its owner says otherwise | A device with a bad connection goes on and off all day. The limit also ends a loop that nobody thought of |
+| A rule is off until it is turned on | It acts while nobody looks |
+| A rule belongs to the person who made it, and nobody else sees it | Its runs tell when a phone came home |
+| A rule about home keeps its last run and those of the last hour. Others keep 20 | Twenty would be a diary of when somebody comes and goes |
+| The hub forgets within the rules what it woke when it restarts | It counts only for the 4 minutes in which the computer starts, and the limit still holds |

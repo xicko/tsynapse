@@ -74,7 +74,7 @@ func (s *Service) act(ctx context.Context, row store.Tag, locked bool) (TagTap, 
 		return TagTap{State: stateRepeated, Message: "Tapped twice, this counts once"}, nil
 	}
 	s.events.Publish(events.TagsUpdated, nil)
-	done, err := s.actions.Run(ctx, action)
+	done, err := s.actions.Run(ctx, core.ActionSource{Key: "tag:" + row.ID.String(), Name: row.Name}, action)
 	if err != nil {
 		return TagTap{}, inWords(err)
 	}

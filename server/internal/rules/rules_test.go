@@ -1,0 +1,228 @@
+package rules
+
+import (
+	"errors"
+	"net/http"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/danielgtaylor/huma/v2"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/identity"
+)
+
+const (
+	startedByRule = "skipped: “Arrive” caused this, and a rule never starts another one"
+	tooOften      = "skipped: It ran as often in the last hour as it may"
+)
+
+func TestARuleRunsWhenItsMomentComes(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	rule := bench.create("  Arrive ", comesHome, wakeDesk, runReport)
+	if rule.Name != "Arrive" || rule.TriggerName != "phone" || rule.MostPerHour != 6 || rule.LastRun != nil || rule.LastRanAt != nil ||
+		len(rule.Actions) != 2 || rule.Actions[0].TargetName != "desk" || rule.Actions[1].TargetName != "Report" {
+		t.Fatalf("made %+v", rule)
+	}
+	bench.happen(RuleTrigger{Kind: core.MomentAway, DeviceID: phoneID})
+	bench.happen(RuleTrigger{Kind: core.MomentHome, DeviceID: deskID})
+	bench.wantRan()
+
+	bench.happen(comesHome)
+	bench.wantRan(wakeDesk, runReport)
+	bench.wantRuns(rule, "done: Did desk\nDid Report")
+	if got := bench.read(rule); got.LastRanAt == nil || !got.LastRanAt.Equal(bench.now) || got.LastRun == nil || got.LastRun.State != stateDone {
+		t.Fatalf("the rule shows %+v", got)
+	}
+	if want := []string{coretest.Caller.Login, coretest.Caller.Login}; !slices.Equal(bench.actions.callers, want) {
+		t.Errorf("the actions ran for %q, want the owner of the rule", bench.actions.callers)
+	}
+	if want := []coretest.AuditEntry{{Action: "rule.run", Target: rule.ID, Outcome: core.Succeeded}}; !slices.Equal(bench.Audit.Entries(), want) {
+		t.Errorf("audit = %v", bench.Audit.Entries())
+	}
+}
+
+func TestARuleIsOffUntilItIsTurnedOn(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	response := bench.api.Post("/rules", map[string]any{"name": "Off", "trigger": deskOff, "actions": []core.Action{runReport}})
+	coretest.WantStatus(t, response.Code, http.StatusCreated)
+	rule := coretest.Decode[Rule](t, response.Body.Bytes())
+	bench.happen(deskOff)
+	bench.wantRan()
+	bench.wantRuns(rule)
+
+	bench.change(rule, map[string]any{"enabled": true})
+	bench.happen(deskOff)
+	bench.wantRan(runReport)
+}
+
+func TestOneFailureDoesNotStopTheOthers(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	rule := bench.create("Off", deskOff, wakeDesk, runReport)
+	bench.actions.failures[wakeDesk] = huma.Error503ServiceUnavailable("no other node is connected")
+	bench.happen(deskOff)
+	bench.wantRan(wakeDesk, runReport)
+	bench.wantRuns(rule, "failed: Did desk: no other node is connected\nDid Report")
+
+	bench.actions.failures[wakeDesk] = errors.New("password=secret")
+	delete(bench.actions.names, runReport)
+	bench.happen(deskOff)
+	bench.wantRuns(rule, "failed: Did desk: something went wrong in the hub\nWhat it was for is gone", "failed: Did desk: no other node is connected\nDid Report")
+	if got := bench.read(rule); got.Actions[1].TargetName != "" {
+		t.Errorf("the job that is gone is still named %q", got.Actions[1].TargetName)
+	}
+}
+
+func TestARuleNeverStartsAnother(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	bench.create("Arrive", comesHome, wakeDesk)
+	follows := bench.create("Desk is on", deskOn, runReport)
+
+	bench.happen(comesHome)
+	bench.now = bench.now.Add(2 * time.Minute)
+	bench.happen(deskOn)
+	bench.wantRan(wakeDesk)
+	bench.wantRuns(follows, startedByRule)
+
+	bench.happen(deskOn)
+	bench.wantRan(runReport)
+
+	bench.happen(comesHome)
+	bench.now = bench.now.Add(causedFor + time.Second)
+	bench.happen(deskOn)
+	bench.wantRan(wakeDesk, runReport)
+}
+
+func TestARuleHasALimitForAnHour(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	rule := bench.change(bench.create("Off", deskOff, runReport), map[string]any{"mostPerHour": 2})
+	for range 5 {
+		bench.now = bench.now.Add(time.Minute)
+		bench.happen(deskOff)
+	}
+	bench.wantRan(runReport, runReport)
+	bench.wantRuns(rule, tooOften, "done: Did Report", "done: Did Report")
+	got := bench.read(rule)
+	if got.LastRun.Count != 3 || !got.LastRun.At.Equal(bench.now) || !got.LastRanAt.Equal(bench.now.Add(-3*time.Minute)) {
+		t.Fatalf("the rule shows %+v and %+v", got, got.LastRun)
+	}
+	if trial := bench.try(rule); trial.Works || trial.Problem == "" {
+		t.Errorf("the trial says %+v", trial)
+	}
+	bench.now = bench.now.Add(time.Hour)
+	bench.happen(deskOff)
+	bench.wantRan(runReport)
+}
+
+func TestOnlyAFewRunsAreKept(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	often := bench.create("Off", deskOff, runReport)
+	home := bench.create("Arrive", comesHome, wakeDesk)
+	for range keptRuns + 5 {
+		bench.now = bench.now.Add(2 * time.Hour)
+		bench.happen(deskOff)
+		bench.happen(comesHome)
+	}
+	bench.wantRuns(often, slices.Repeat([]string{"done: Did Report"}, keptRuns)...)
+	bench.wantRuns(home, "done: Did desk")
+}
+
+func TestATrialDoesNothing(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	rule := bench.create("Off", deskOff, wakeDesk, runReport)
+	if trial := bench.try(rule); !trial.Works || trial.Problem != "" || !slices.Equal(trial.Steps, []RuleTrialStep{{Text: "Does desk"}, {Text: "Does Report"}}) {
+		t.Fatalf("the trial says %+v", trial)
+	}
+	bench.actions.failures[wakeDesk] = huma.Error403Forbidden("waking is off")
+	if trial := bench.try(rule); trial.Works || trial.Steps[0].Problem != "Waking is off" || trial.Steps[1].Problem != "" {
+		t.Fatalf("the trial says %+v", trial)
+	}
+	delete(bench.actions.failures, wakeDesk)
+	bench.Devices.Items = nil
+	if trial := bench.try(rule); trial.Works || trial.Problem == "" {
+		t.Fatalf("the trial says %+v without its device", trial)
+	}
+	bench.wantRan()
+	bench.wantRuns(rule)
+	if entries := bench.Audit.Entries(); len(entries) != 0 {
+		t.Errorf("audit = %v", entries)
+	}
+}
+
+func TestARuleBelongsToOnePerson(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	rule := bench.create("Arrive", comesHome, wakeDesk)
+	guest := bench.serve(identity.Caller{Login: "guest@example.com", DeviceID: "n9"})
+	for _, response := range []int{
+		guest.Get("/rules/" + rule.ID).Code,
+		guest.Get("/rules/" + rule.ID + "/runs").Code,
+		guest.Post("/rules/" + rule.ID + "/trials").Code,
+		guest.Patch("/rules/"+rule.ID, map[string]any{"enabled": false}).Code,
+		guest.Delete("/rules/" + rule.ID).Code,
+	} {
+		coretest.WantStatus(t, response, http.StatusNotFound)
+	}
+	if listed := coretest.Decode[core.Page[Rule]](t, guest.Get("/rules").Body.Bytes()); len(listed.Items) != 0 {
+		t.Errorf("a guest sees %+v", listed.Items)
+	}
+	coretest.WantStatus(t, guest.Post("/rules", map[string]any{"name": "Spy", "trigger": comesHome, "actions": []core.Action{runReport}}).Code, http.StatusUnprocessableEntity)
+	tagged := bench.serve(identity.Caller{DeviceID: "n8", Tags: []string{"tag:server"}})
+	coretest.WantStatus(t, tagged.Get("/rules").Code, http.StatusForbidden)
+
+	bench.phones.ownerLogin = "guest@example.com"
+	bench.happen(comesHome)
+	bench.phones.ownerLogin = coretest.Caller.Login
+	bench.service.dependencies.Config.AllowedLogins = []string{"guest@example.com"}
+	bench.happen(comesHome)
+	bench.wantRan()
+	bench.wantRuns(rule, "skipped: Its owner may not use this hub any more", "skipped: Only a phone or tablet of your own tells whether it is at home")
+}
+
+func TestWhatCannotWorkIsRefused(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	for name, body := range map[string]map[string]any{
+		"no name":          {"name": "  ", "trigger": deskOff, "actions": []core.Action{runReport}},
+		"no action":        {"name": "A", "trigger": deskOff, "actions": []core.Action{}},
+		"too many actions": {"name": "A", "trigger": deskOff, "actions": []core.Action{runReport, runReport, runReport, runReport}},
+		"unknown job":      {"name": "A", "trigger": deskOff, "actions": []core.Action{{Kind: core.ActionRunJob, JobID: strings.Replace(jobID, "1", "2", 1)}}},
+		"unknown device":   {"name": "A", "trigger": RuleTrigger{Kind: core.MomentDeviceOn, DeviceID: "n7"}, "actions": []core.Action{runReport}},
+		"no device":        {"name": "A", "trigger": RuleTrigger{Kind: core.MomentDeviceOn}, "actions": []core.Action{runReport}},
+		"a desk at home":   {"name": "A", "trigger": RuleTrigger{Kind: core.MomentHome, DeviceID: deskID}, "actions": []core.Action{runReport}},
+		"unknown trigger":  {"name": "A", "trigger": RuleTrigger{Kind: "full-moon", DeviceID: deskID}, "actions": []core.Action{runReport}},
+	} {
+		if response := bench.api.Post("/rules", body); response.Code != http.StatusUnprocessableEntity {
+			t.Errorf("%s: status = %d %s", name, response.Code, response.Body)
+		}
+	}
+	rule := bench.create("Off", deskOff, runReport)
+	coretest.WantStatus(t, bench.api.Patch("/rules/"+rule.ID, map[string]any{"actions": []core.Action{}}).Code, http.StatusUnprocessableEntity)
+	coretest.WantStatus(t, bench.api.Delete("/rules/"+rule.ID).Code, http.StatusNoContent)
+	coretest.WantStatus(t, bench.api.Delete("/rules/"+rule.ID).Code, http.StatusNotFound)
+	for range mostRules {
+		bench.create("Off", deskOff, runReport)
+	}
+	coretest.WantStatus(t, bench.api.Post("/rules", map[string]any{"name": "A", "trigger": deskOff, "actions": []core.Action{runReport}}).Code, http.StatusConflict)
+}
+
+func TestTooMuchAtOnceDoesNotHoldUpTheHub(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	for range waitingMoments + 10 {
+		bench.service.Note(core.Moment(deskOff))
+	}
+	if waiting := len(bench.service.moments); waiting != waitingMoments {
+		t.Fatalf("%d wait", waiting)
+	}
+}

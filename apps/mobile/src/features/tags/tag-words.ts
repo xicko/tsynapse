@@ -3,7 +3,7 @@ import type { StickerResult } from 'tsynapse-native';
 
 import { timeAgo } from '@/time/format-time';
 
-export type ActionKind = Tag['action']['kind'];
+export type ActionKind = Exclude<Tag['action']['kind'], 'message'>;
 
 const deeds: Readonly<Record<string, { readonly does: string; readonly gone: string }>> = {
   wake: { does: 'Wakes', gone: 'Its computer is gone' },

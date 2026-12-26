@@ -43,6 +43,7 @@ The hub has to fit on a small server for years, so nothing in the database grows
 | Audit log | 180 days |
 | Security events | 180 days after the last time. What repeats is one row a day |
 | Runs of schedules | the newest 200 entries of each. Older runs that ended the same way are one entry |
+| Runs of rules | the newest 20 of each and those of the last hour. Of a rule about home only the newest and those of the last hour |
 | State of a computer | 7 days, one entry a minute |
 | Programs of a computer | the last list, until a year after its last answer |
 | Log of changes of Postgres | at most 128 MB |

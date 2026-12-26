@@ -21,6 +21,10 @@ type doer struct {
 	err error
 }
 
+func (d *doer) Wakeable(context.Context, string) error {
+	return d.err
+}
+
 func (d *doer) Wake(_ context.Context, deviceID string) error {
 	d.did = append(d.did, "wake "+deviceID)
 	return d.err
@@ -38,10 +42,13 @@ func (d *doer) Start(_ context.Context, jobID uuid.UUID) error {
 	return d.err
 }
 
-func newService() (*Service, *doer) {
-	devices := &coretest.Devices{Items: []core.Device{{ID: "n1", Name: "desk.example.ts.net"}}}
+var source = core.ActionSource{Key: "tag:1", Name: "Door"}
+
+func newService() (*Service, *doer, *coretest.Fixture) {
+	fixture := coretest.New(nil)
+	fixture.Devices.Items = []core.Device{{ID: "n1", Name: "desk.example.ts.net"}}
 	hands := &doer{}
-	return New(devices, hands, hands), hands
+	return New(fixture.Dependencies, hands, hands), hands, fixture
 }
 
 func TestActionsAreDone(t *testing.T) {
@@ -49,24 +56,28 @@ func TestActionsAreDone(t *testing.T) {
 	for _, test := range []struct {
 		action core.Action
 		target core.ActionTarget
+		would  string
 		done   string
 		did    string
 	}{
-		{core.Action{Kind: core.ActionWake, DeviceID: "n1"}, core.ActionTarget{Name: "desk"}, "Waking desk", "wake n1"},
-		{core.Action{Kind: core.ActionRunJob, JobID: reportID}, core.ActionTarget{Name: "Report", StartsAgent: true}, "Started Report", "start " + reportID},
+		{core.Action{Kind: core.ActionWake, DeviceID: "n1"}, core.ActionTarget{Name: "desk"}, "Wakes desk", "Waking desk", "wake n1"},
+		{core.Action{Kind: core.ActionRunJob, JobID: reportID}, core.ActionTarget{Name: "Report", StartsAgent: true}, "Runs Report", "Started Report", "start " + reportID},
 	} {
-		service, hands := newService()
+		service, hands, _ := newService()
 		if target, err := service.Target(t.Context(), test.action); err != nil || target != test.target {
 			t.Errorf("Target(%v) = %+v, %v", test.action, target, err)
+		}
+		if would, err := service.Preview(t.Context(), test.action); err != nil || would != test.would {
+			t.Errorf("Preview(%v) = %q, %v", test.action, would, err)
 		}
 		if len(hands.did) != 0 {
 			t.Errorf("looking at %v did %q", test.action, hands.did)
 		}
-		if done, err := service.Run(t.Context(), test.action); err != nil || done != test.done || !slices.Equal(hands.did, []string{test.did}) {
+		if done, err := service.Run(t.Context(), source, test.action); err != nil || done != test.done || !slices.Equal(hands.did, []string{test.did}) {
 			t.Errorf("Run(%v) = %q, %v and did %q", test.action, done, err, hands.did)
 		}
 		hands.err = errors.New("no")
-		if _, err := service.Run(t.Context(), test.action); !errors.Is(err, hands.err) {
+		if _, err := service.Run(t.Context(), source, test.action); !errors.Is(err, hands.err) {
 			t.Errorf("Run(%v) hid the failure: %v", test.action, err)
 		}
 	}
@@ -74,16 +85,19 @@ func TestActionsAreDone(t *testing.T) {
 
 func TestWrongActionsAreNotDone(t *testing.T) {
 	t.Parallel()
-	service, hands := newService()
+	service, hands, fixture := newService()
 	for _, action := range []core.Action{
 		{},
 		{Kind: "explode", DeviceID: "n1"},
 		{Kind: core.ActionWake},
 		{Kind: core.ActionWake, DeviceID: "n1", JobID: reportID},
 		{Kind: core.ActionRunJob},
+		{Kind: core.ActionRunJob, JobID: "report"},
 		{Kind: core.ActionRunJob, JobID: reportID, DeviceID: "n1"},
+		{Kind: core.ActionMessage, Text: "  "},
+		{Kind: core.ActionMessage, Text: "Hello", DeviceID: "n1"},
 	} {
-		_, err := service.Run(t.Context(), action)
+		_, err := service.Run(t.Context(), source, action)
 		var status huma.StatusError
 		if !errors.As(err, &status) || status.GetStatus() != http.StatusUnprocessableEntity {
 			t.Errorf("Run(%v) = %v", action, err)
@@ -93,11 +107,36 @@ func TestWrongActionsAreNotDone(t *testing.T) {
 		{Kind: core.ActionWake, DeviceID: "n2"},
 		{Kind: core.ActionRunJob, JobID: uuid.NewString()},
 	} {
-		if _, err := service.Run(t.Context(), action); !errors.Is(err, core.ErrNotFound) {
+		if _, err := service.Run(t.Context(), source, action); !errors.Is(err, core.ErrNotFound) {
 			t.Errorf("Run(%v) = %v", action, err)
 		}
 	}
-	if len(hands.did) != 0 {
-		t.Fatalf("did %q", hands.did)
+	if len(hands.did) != 0 || len(fixture.Push.Sent()) != 0 {
+		t.Fatalf("did %q and sent %v", hands.did, fixture.Push.Sent())
+	}
+}
+
+func TestAMessageIsNamedAfterWhatSendsIt(t *testing.T) {
+	t.Parallel()
+	service, _, fixture := newService()
+	action := core.Action{Kind: core.ActionMessage, Text: "The door is open"}
+	if would, err := service.Preview(t.Context(), action); err != nil || would != "Sends The door is open" || len(fixture.Push.Sent()) != 0 {
+		t.Fatalf("Preview = %q, %v and sent %v", would, err, fixture.Push.Sent())
+	}
+	if done, err := service.Run(t.Context(), source, action); err != nil || done != "Sent a message" {
+		t.Fatalf("Run = %q, %v", done, err)
+	}
+	sent := fixture.Push.Sent()
+	if len(sent) != 1 || sent[0].Title != "Door" || sent[0].Body != "The door is open" || sent[0].Key != "tag:1" || sent[0].ExpiresAt.IsZero() {
+		t.Fatalf("sent %+v", sent)
+	}
+}
+
+func TestAPreviewSaysWhyAComputerCannotBeWoken(t *testing.T) {
+	t.Parallel()
+	service, hands, _ := newService()
+	hands.err = errors.New("no")
+	if would, err := service.Preview(t.Context(), core.Action{Kind: core.ActionWake, DeviceID: "n1"}); would != "Wakes desk" || !errors.Is(err, hands.err) {
+		t.Fatalf("Preview = %q, %v", would, err)
 	}
 }

@@ -42,6 +42,15 @@ func (s *Service) Wake(ctx context.Context, deviceID string) error {
 	return s.wake(ctx, deviceID, wakeAction)
 }
 
+func (s *Service) Wakeable(ctx context.Context, deviceID string) error {
+	row, err := s.find(ctx, deviceID)
+	if err != nil {
+		return err
+	}
+	_, _, err = s.planWake(ctx, row)
+	return err
+}
+
 func (s *Service) wake(ctx context.Context, deviceID, action string) error {
 	row, err := s.find(ctx, deviceID)
 	if err != nil {

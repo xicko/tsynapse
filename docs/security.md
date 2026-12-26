@@ -265,6 +265,12 @@ A computer accepts files only with `files`, which is off at first.
 - **A tap does only what a person can do in the app,** and nothing that could lose work. It counts now or never. A prompt to an agent asks for the app lock first.
 - **A sticker stays writable.** Somebody who can touch it can break it, but cannot make the hub do anything new.
 
+## Rules
+
+- **A rule does only what a person can do in the app,** from a fixed list, and nothing that could lose work. It takes no text from outside.
+- **It acts with the rights of who made it,** checked again at each run. One about home works only for the owner of the phone.
+- **Only that person sees it,** never a device with a tag. The audit log has an entry for each run, with the id of the rule.
+
 ## What is stored
 
 | What | Where | How long | Who can read it |
@@ -274,6 +280,7 @@ A computer accepts files only with `files`, which is off at first.
 | [Security events](architecture/operation.md#security-events): kind, devices, times, and the address of an unknown login | the hub | 180 days | every allowed login |
 | [Place](architecture/devices.md#places) of a device: a random id and its private address, only the last one | the hub | 90 days after the device was last online | the owner of a device at that place |
 | Whether a phone is at home, and since when, without a history | the hub | until the next change | the owner of the phone |
+| Rules and their last runs, also when a phone last came home | the hub and its backups | until the rule is deleted | who made the rule |
 | Texts of alerts, problems and broadcasts | the hub | until they are over, at most 7 days | every device that may call the hub |
 | Copied texts, after the owner turned it on | memory of the hub | a day, at most 10 minutes for a secret | the same login, never a tagged machine |
 | Pinned texts, not encrypted | the hub and its backups | until the pin is removed | the same login |

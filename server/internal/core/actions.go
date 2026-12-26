@@ -12,14 +12,21 @@ const WakePatience = 3 * time.Minute
 type ActionKind string
 
 const (
-	ActionWake   ActionKind = "wake"
-	ActionRunJob ActionKind = "run-job"
+	ActionWake    ActionKind = "wake"
+	ActionRunJob  ActionKind = "run-job"
+	ActionMessage ActionKind = "message"
 )
 
 type Action struct {
-	Kind     ActionKind `json:"kind" enum:"wake,run-job"`
+	Kind     ActionKind `json:"kind" enum:"wake,run-job,message"`
 	DeviceID string     `json:"deviceId,omitempty" maxLength:"200" doc:"Only for wake: the computer that is woken"`
 	JobID    string     `json:"jobId,omitempty" format:"uuid" doc:"Only for run-job: the job that runs now"`
+	Text     string     `json:"text,omitempty" maxLength:"500" doc:"Only for message: what the devices of the owner show"`
+}
+
+type ActionSource struct {
+	Key  string
+	Name string
 }
 
 type ActionTarget struct {
@@ -29,10 +36,12 @@ type ActionTarget struct {
 
 type Actions interface {
 	Target(ctx context.Context, action Action) (ActionTarget, error)
-	Run(ctx context.Context, action Action) (done string, err error)
+	Preview(ctx context.Context, action Action) (would string, err error)
+	Run(ctx context.Context, source ActionSource, action Action) (done string, err error)
 }
 
 type Waker interface {
+	Wakeable(ctx context.Context, deviceID string) error
 	Wake(ctx context.Context, deviceID string) error
 }
 

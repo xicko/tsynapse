@@ -39,7 +39,7 @@ const close = () => void SheetManager.hide(sheetId);
 
 function useTagDraft(tag?: Tag) {
   const targets = useTargets();
-  const [kind, setKind] = useState<ActionKind>(tag?.action.kind ?? 'wake');
+  const [kind, setKind] = useState<ActionKind>(tag?.action.kind === 'run-job' ? 'run-job' : 'wake');
   const [name, setName] = useState(tag?.name ?? '');
   const [picked, setPicked] = useState(tag && targetIdOf(tag.action));
   const choices = targets[kind];

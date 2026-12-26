@@ -16,6 +16,7 @@ Settled choices with the reason. Do not reopen one without a new reason. The cha
 | [agents.md](decisions/agents.md) | How agents are started, what they may do, how they wait, and how several work together. |
 | [agent-pages.md](decisions/agent-pages.md) | How the app shows an agent, reads its answers and takes messages and speech. |
 | [schedules.md](decisions/schedules.md) | Jobs, reminders, checks and prompts for later. |
+| [rules.md](decisions/rules.md) | What happens by itself when something else happens. |
 | [operation.md](decisions/operation.md) | Releases, the hub in Docker, updates of every program, backups, and problems that the hub finds by itself. |
 | [apps.md](decisions/apps.md) | Looks, lists, offline use and what the Android app does in the background. |
 | [desktop.md](decisions/desktop.md) | The window, its page, its messages and old versions of macOS. |

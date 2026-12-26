@@ -37,6 +37,7 @@ export const guards: Readonly<Record<Destroying, Guard>> = {
   'DELETE /notes/{noteId}': 'undo',
   'DELETE /notification-rules/{ruleId}': 'undo',
   'DELETE /notifications/{notificationId}': 'undo',
+  'DELETE /rules/{ruleId}': 'undo',
   'DELETE /screens/{screenId}': { unasked: 'It can be opened again' },
   'DELETE /simulated-phones/{sessionId}': { unasked: 'The agent can start it again' },
   'DELETE /tags/{tagId}': 'undo',

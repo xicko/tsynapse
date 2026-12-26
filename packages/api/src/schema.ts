@@ -2842,6 +2842,77 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/rules': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the caller's rules, newest first */
+    readonly get: operations['list-rules'];
+    readonly put?: never;
+    /** Create a rule: when something happens, do something */
+    readonly post: operations['create-rule'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/rules/{ruleId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Read a rule */
+    readonly get: operations['get-rule'];
+    readonly put?: never;
+    readonly post?: never;
+    /** Delete a rule and its runs */
+    readonly delete: operations['delete-rule'];
+    readonly options?: never;
+    readonly head?: never;
+    /** Change a rule, or turn it on or off */
+    readonly patch: operations['update-rule'];
+    readonly trace?: never;
+  };
+  readonly '/rules/{ruleId}/runs': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List when a rule ran or was skipped, newest first */
+    readonly get: operations['list-rule-runs'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/rules/{ruleId}/trials': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Say what a rule would do now, without doing it */
+    readonly post: operations['try-rule'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/screens': {
     readonly parameters: {
       readonly query?: never;
@@ -3353,7 +3424,9 @@ export interface components {
        */
       readonly jobId?: string;
       /** @enum {string} */
-      readonly kind: 'wake' | 'run-job';
+      readonly kind: 'wake' | 'run-job' | 'message';
+      /** @description Only for message: what the devices of the owner show */
+      readonly text?: string;
     };
     readonly ActivityInputBody: {
       /** @description Somebody works at the calling computer now, and it shows messages. Holds for two and a half minutes, so say it again every minute */
@@ -4981,6 +5054,18 @@ export interface components {
       readonly kind: 'app' | 'text';
       readonly pattern: string;
     };
+    readonly CreateRuleInputBody: {
+      readonly actions: readonly components['schemas']['Action'][];
+      /** @description A rule does nothing before it is turned on */
+      readonly enabled?: boolean;
+      /**
+       * Format: int32
+       * @default 6
+       */
+      readonly mostPerHour: number;
+      readonly name: string;
+      readonly trigger: components['schemas']['RuleTrigger'];
+    };
     readonly CreateTagInputBody: {
       readonly action: components['schemas']['Action'];
       readonly name: string;
@@ -6450,6 +6535,16 @@ export interface components {
       /** @description Absent on the last page */
       readonly nextCursor?: string;
     };
+    readonly PageRule: {
+      readonly items: readonly components['schemas']['Rule'][];
+      /** @description Absent on the last page */
+      readonly nextCursor?: string;
+    };
+    readonly PageRuleRun: {
+      readonly items: readonly components['schemas']['RuleRun'][];
+      /** @description Absent on the last page */
+      readonly nextCursor?: string;
+    };
     readonly PageSecurityEvent: {
       readonly items: readonly components['schemas']['SecurityEvent'][];
       /** @description Absent on the last page */
@@ -6823,6 +6918,89 @@ export interface components {
     readonly RingDeviceInputBody: {
       /** @description Let the light of the camera blink and make no sound */
       readonly silently?: boolean;
+    };
+    readonly Rule: {
+      /** @description Done in this order. When one fails, the others still run */
+      readonly actions: readonly components['schemas']['RuleAction'][];
+      /** Format: date-time */
+      readonly createdAt: string;
+      readonly enabled: boolean;
+      /** Format: uuid */
+      readonly id: string;
+      /**
+       * Format: date-time
+       * @description When it last did something. Absent before the first time
+       */
+      readonly lastRanAt?: string;
+      /** @description The newest entry of its runs, also one that was skipped */
+      readonly lastRun?: components['schemas']['RuleRun'];
+      /**
+       * Format: int32
+       * @description More often than this it is skipped
+       */
+      readonly mostPerHour: number;
+      readonly name: string;
+      readonly trigger: components['schemas']['RuleTrigger'];
+      /** @description The name of the device. Absent when it is gone, and then the rule never runs */
+      readonly triggerName?: string;
+    };
+    readonly RuleAction: {
+      /** @description Only for wake: the computer that is woken */
+      readonly deviceId?: string;
+      /**
+       * Format: uuid
+       * @description Only for run-job: the job that runs now
+       */
+      readonly jobId?: string;
+      /** @enum {string} */
+      readonly kind: 'wake' | 'run-job' | 'message';
+      /** @description The name of the device or the job, or the text of the message. Absent when it is gone, and then this action fails */
+      readonly targetName?: string;
+      /** @description Only for message: what the devices of the owner show */
+      readonly text?: string;
+    };
+    readonly RuleRun: {
+      /**
+       * Format: date-time
+       * @description The last time, when there were several
+       */
+      readonly at: string;
+      /**
+       * Format: int32
+       * @description How often in a row it was skipped for this reason. Absent for once
+       */
+      readonly count?: number;
+      /** Format: uuid */
+      readonly id: string;
+      /** @description What was done, or why not, in words */
+      readonly message: string;
+      /**
+       * @description skipped: it happened, and the rule did nothing
+       * @enum {string}
+       */
+      readonly state: 'done' | 'failed' | 'skipped';
+    };
+    readonly RuleTrial: {
+      /** @description Why the rule would be skipped now */
+      readonly problem?: string;
+      readonly steps: readonly components['schemas']['RuleTrialStep'][];
+      /** @description True when nothing stands in the way now. Whether the rule is turned on does not count */
+      readonly works: boolean;
+    };
+    readonly RuleTrialStep: {
+      /** @description Why it would fail now */
+      readonly problem?: string;
+      /** @description What the action would do, in words */
+      readonly text: string;
+    };
+    readonly RuleTrigger: {
+      /** @description The device that it happens to */
+      readonly deviceId?: string;
+      /**
+       * @description home and away: the phone comes home or leaves. Only the owner of the phone can use them
+       * @enum {string}
+       */
+      readonly kind: 'device-on' | 'device-off' | 'home' | 'away';
     };
     readonly RunADBInputBody: {
       /** @description The arguments after adb, one item each */
@@ -7361,6 +7539,14 @@ export interface components {
     readonly UpdateProblemKindInputBody: {
       readonly muted: boolean;
     };
+    readonly UpdateRuleInputBody: {
+      readonly actions?: readonly components['schemas']['Action'][];
+      readonly enabled?: boolean;
+      /** Format: int32 */
+      readonly mostPerHour?: number;
+      readonly name?: string;
+      readonly trigger?: components['schemas']['RuleTrigger'];
+    };
     readonly UpdateSecurityKindInputBody: {
       /** @enum {string} */
       readonly choice: 'off' | 'list' | 'message';
@@ -7703,6 +7889,7 @@ export type CreateJobInputBody = components['schemas']['CreateJobInputBody'];
 export type CreateNoteInputBody = components['schemas']['CreateNoteInputBody'];
 export type CreateNotificationRuleInputBody =
   components['schemas']['CreateNotificationRuleInputBody'];
+export type CreateRuleInputBody = components['schemas']['CreateRuleInputBody'];
 export type CreateTagInputBody = components['schemas']['CreateTagInputBody'];
 export type CreateUploadInputBody = components['schemas']['CreateUploadInputBody'];
 export type DatabaseTable = components['schemas']['DatabaseTable'];
@@ -7819,6 +8006,8 @@ export type PageNote = components['schemas']['PageNote'];
 export type PageNotification = components['schemas']['PageNotification'];
 export type PageNotificationRule = components['schemas']['PageNotificationRule'];
 export type PagePinnedClip = components['schemas']['PagePinnedClip'];
+export type PageRule = components['schemas']['PageRule'];
+export type PageRuleRun = components['schemas']['PageRuleRun'];
 export type PageSecurityEvent = components['schemas']['PageSecurityEvent'];
 export type PageTag = components['schemas']['PageTag'];
 export type PageWaitingFile = components['schemas']['PageWaitingFile'];
@@ -7858,6 +8047,12 @@ export type ReportDeliveryInputBody = components['schemas']['ReportDeliveryInput
 export type ReportNeighboursInputBody = components['schemas']['ReportNeighboursInputBody'];
 export type RequestFileInputBody = components['schemas']['RequestFileInputBody'];
 export type RingDeviceInputBody = components['schemas']['RingDeviceInputBody'];
+export type Rule = components['schemas']['Rule'];
+export type RuleAction = components['schemas']['RuleAction'];
+export type RuleRun = components['schemas']['RuleRun'];
+export type RuleTrial = components['schemas']['RuleTrial'];
+export type RuleTrialStep = components['schemas']['RuleTrialStep'];
+export type RuleTrigger = components['schemas']['RuleTrigger'];
 export type RunAdbInputBody = components['schemas']['RunADBInputBody'];
 export type RunDelivery = components['schemas']['RunDelivery'];
 export type Screen = components['schemas']['Screen'];
@@ -7907,6 +8102,7 @@ export type UpdateJobInputBody = components['schemas']['UpdateJobInputBody'];
 export type UpdatePlaceInputBody = components['schemas']['UpdatePlaceInputBody'];
 export type UpdatePresenceInputBody = components['schemas']['UpdatePresenceInputBody'];
 export type UpdateProblemKindInputBody = components['schemas']['UpdateProblemKindInputBody'];
+export type UpdateRuleInputBody = components['schemas']['UpdateRuleInputBody'];
 export type UpdateSecurityKindInputBody = components['schemas']['UpdateSecurityKindInputBody'];
 export type UpdateSettingsInputBody = components['schemas']['UpdateSettingsInputBody'];
 export type UpdateTagInputBody = components['schemas']['UpdateTagInputBody'];
@@ -14312,6 +14508,236 @@ export interface operations {
         };
         content: {
           readonly 'application/octet-stream': string;
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-rules': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description How many items to return */
+        readonly limit?: number;
+        /** @description The nextCursor of the previous page */
+        readonly cursor?: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['PageRule'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'create-rule': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['CreateRuleInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description Created */
+      readonly 201: {
+        headers: {
+          readonly Location?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['Rule'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-rule': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly ruleId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['Rule'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'delete-rule': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly ruleId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'update-rule': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly ruleId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['UpdateRuleInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['Rule'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-rule-runs': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description How many items to return */
+        readonly limit?: number;
+        /** @description The nextCursor of the previous page */
+        readonly cursor?: string;
+      };
+      readonly header?: never;
+      readonly path: {
+        readonly ruleId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['PageRuleRun'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'try-rule': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly ruleId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['RuleTrial'];
         };
       };
       /** @description Error */
