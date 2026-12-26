@@ -53,7 +53,7 @@ export function sessionWith(
     id: `gallery-${state}`,
     nodeId: 'desk',
     provider: 'claude',
-    directory: '/home/me/projects/shop',
+    directory: '/projects/shop',
     title,
     prompt: title,
     state,

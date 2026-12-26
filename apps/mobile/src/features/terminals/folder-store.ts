@@ -13,7 +13,7 @@ type FolderState = {
 
 export const placeOf = (hubUrl: string, nodeId: string) => `${hubUrl} ${nodeId}`;
 
-const withoutEnd = (folder: string) => folder.trim().replace(/(?<=[^\\/:])[\\/]+$/, '');
+const withoutEnd = (folder: string) => folder.trim().replace(/([^\\/:])[\\/]+$/, '$1');
 
 const isFolders = (value: unknown): value is readonly string[] =>
   Array.isArray(value) && value.every((folder) => typeof folder === 'string');
