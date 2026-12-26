@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/filelock"
+	"github.com/xicko/tsynapse/server/internal/node/processes"
 )
 
 const (
@@ -35,11 +36,19 @@ const (
 type Work struct {
 	SessionID string    `json:"sessionId,omitempty"`
 	Command   string    `json:"command"`
+	Alone     bool      `json:"alone,omitempty"`
 	Queued    time.Time `json:"queued"`
 	Began     time.Time `json:"began,omitzero"`
 }
 
 func (w Work) Runs() bool { return !w.Began.IsZero() }
+
+type Line struct {
+	Running []Work
+	Before  []Work
+
+	lastStart time.Time
+}
 
 type ticket struct {
 	number int
@@ -48,13 +57,18 @@ type ticket struct {
 
 type Queue struct {
 	folder    string
+	places    int
 	lookAgain time.Duration
 	longest   time.Duration
 	now       func() time.Time
+	measure   func(context.Context) (processes.Computer, error)
 }
 
-func In(stateFolder string) *Queue {
-	return &Queue{folder: filepath.Join(stateFolder, folderName), lookAgain: lookAgain, longest: longestAhead, now: time.Now}
+func In(stateFolder string, places int) *Queue {
+	return &Queue{
+		folder: filepath.Join(stateFolder, folderName), places: max(1, places),
+		lookAgain: lookAgain, longest: longestAhead, now: time.Now, measure: processes.ReadComputer,
+	}
 }
 
 type Turn struct {
@@ -80,24 +94,25 @@ func (q *Queue) List() ([]Work, error) {
 	return works, err
 }
 
-func (q *Queue) Wait(ctx context.Context, work Work, tell func(ahead []Work)) (*Turn, error) {
+func (q *Queue) Wait(ctx context.Context, work Work, tell func(Line)) (*Turn, error) {
 	work.Queued, work.Began = q.now(), time.Time{}
 	turn, err := q.join(ctx, work)
 	if err != nil {
 		return nil, err
 	}
-	told := -1
+	measured := &room{read: q.measure}
+	var told [2]int
 	for {
-		ahead, err := q.begin(ctx, turn, work)
+		line, hasBegun, err := q.begin(ctx, turn, work, measured)
 		if err != nil {
 			return nil, errors.Join(err, turn.End())
 		}
-		if len(ahead) == 0 {
+		if hasBegun {
 			return turn, nil
 		}
-		if len(ahead) != told {
-			told = len(ahead)
-			tell(ahead)
+		if counts := [2]int{len(line.Running), len(line.Before)}; counts != told {
+			told = counts
+			tell(line)
 		}
 		select {
 		case <-ctx.Done():
@@ -133,25 +148,54 @@ func (q *Queue) join(ctx context.Context, work Work) (turn *Turn, err error) {
 	return turn, err
 }
 
-func (q *Queue) begin(ctx context.Context, turn *Turn, work Work) (ahead []Work, err error) {
+func (q *Queue) begin(ctx context.Context, turn *Turn, work Work, measured *room) (line Line, hasBegun bool, err error) {
 	err = q.change(ctx, func(folder *os.Root) error {
-		waiting, _, err := tickets(folder)
+		all, _, err := tickets(folder)
 		if err != nil {
 			return err
 		}
-		for _, one := range waiting {
-			isStuck := one.work.Runs() && q.now().Sub(one.work.Began) > q.longest
-			if one.number < turn.number && !isStuck {
-				ahead = append(ahead, one.work)
-			}
-		}
-		if len(ahead) > 0 {
+		line = q.lineOf(turn.number, all)
+		if hasBegun = q.mayBegin(ctx, work, line, measured); !hasBegun {
 			return nil
 		}
 		work.Began = q.now()
 		return write(folder, turn.number, work)
 	})
-	return ahead, err
+	return line, hasBegun, err
+}
+
+func (q *Queue) lineOf(number int, all []ticket) (line Line) {
+	for _, one := range all {
+		switch {
+		case one.number == number:
+		case !one.work.Runs():
+			if one.number < number {
+				line.Before = append(line.Before, one.work)
+			}
+		default:
+			if one.work.Began.After(line.lastStart) {
+				line.lastStart = one.work.Began
+			}
+			if q.now().Sub(one.work.Began) <= q.longest {
+				line.Running = append(line.Running, one.work)
+			}
+		}
+	}
+	return line
+}
+
+func (q *Queue) mayBegin(ctx context.Context, work Work, line Line, measured *room) bool {
+	if len(line.Before) > 0 {
+		return false
+	}
+	if len(line.Running) == 0 {
+		return true
+	}
+	isAlone := func(one Work) bool { return one.Alone }
+	if isAlone(work) || slices.ContainsFunc(line.Running, isAlone) || len(line.Running) >= q.places {
+		return false
+	}
+	return measured.isThere(ctx, q.now(), line.lastStart)
 }
 
 func (t *Turn) End() error {

@@ -4796,7 +4796,7 @@ export interface components {
       readonly windows: string;
     };
     readonly ComputerLoad: {
-      /** @description The queue of heavy commands of that computer in its order, one of them runs at a time. Missing when it is empty */
+      /** @description The queue of heavy commands of that computer in its order. More than one runs only where that computer is set to allow it. Missing when it is empty */
       readonly heavy?: readonly components['schemas']['HeavyWork'][];
       /** @description What holds there now. Missing when that computer does not limit agents */
       readonly limit?: components['schemas']['HeldLimit'];

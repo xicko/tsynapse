@@ -25,7 +25,7 @@ type ComputerLoad struct {
 	Memory     MemoryLoad    `json:"memory"`
 	Sessions   []SessionLoad `json:"sessions" nullable:"false" doc:"The agent sessions whose program runs there"`
 	Limit      *HeldLimit    `json:"limit,omitempty" doc:"What holds there now. Missing when that computer does not limit agents"`
-	Heavy      []HeavyWork   `json:"heavy,omitempty" nullable:"false" doc:"The queue of heavy commands of that computer in its order, one of them runs at a time. Missing when it is empty"`
+	Heavy      []HeavyWork   `json:"heavy,omitempty" nullable:"false" doc:"The queue of heavy commands of that computer in its order. More than one runs only where that computer is set to allow it. Missing when it is empty"`
 }
 
 type HeavyWork struct {

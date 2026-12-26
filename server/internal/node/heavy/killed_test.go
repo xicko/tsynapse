@@ -26,7 +26,7 @@ func TestAPlaceIsFreeWhenItsProgramWasKilled(t *testing.T) {
 	if line, err := bufio.NewReader(output).ReadString('\n'); err != nil || line != "holds\n" {
 		t.Fatalf("the holder said %q, %v", line, err)
 	}
-	queue := In(state)
+	queue := In(state, 1)
 	if works, err := queue.List(); err != nil || len(works) != 1 || works[0].Command != "hold" {
 		t.Fatalf("the queue is %+v, %v", works, err)
 	}

@@ -42,6 +42,7 @@ The install command writes them to `node.env`: in `~/.config/tsynapse` on Linux,
 | `TSYN_NODE_KEEP_BACKUPS` | `--keep-backups` | Let a phone of yours choose this computer to keep copies of the backups | `true` |
 | `TSYN_NODE_UPDATE` | `--update` | Follow the hub to its version | `true` |
 | `TSYN_NODE_LIMIT_AGENTS` | | Hold agents under the limit that the app sets, with less priority than other programs | `true` |
+| `TSYN_NODE_HEAVY_PLACES` | | How many commands of `tsyn heavy` may run at a time while the computer has room for them. Only for a computer that is there for agents: where you work yourself, leave it at 1. It holds at once, without another `tsyn install` | `1` |
 | `TSYN_RELEASE_KEY` | `--release-key` | The public keys that may sign an update | those of the hub at the installation |
 | `TSYN_NODE_SHELL` | | The program that a terminal starts | the login shell |
 | `TSYN_NODE_PATH` | | The `PATH` of the node. On Linux and macOS each `tsyn install` writes the one of its shell here again | the one of the system |

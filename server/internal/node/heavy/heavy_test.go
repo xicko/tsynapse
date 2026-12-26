@@ -30,7 +30,7 @@ func TestMain(m *testing.M) {
 	case "fail":
 		os.Exit(7)
 	case "hold":
-		if _, err := In(os.Args[1]).Wait(context.Background(), Work{Command: "hold"}, func([]Work) {}); err != nil {
+		if _, err := In(os.Args[1], 1).Wait(context.Background(), Work{Command: "hold"}, unheard); err != nil {
 			os.Exit(1)
 		}
 		fmt.Println("holds")
@@ -40,12 +40,12 @@ func TestMain(m *testing.M) {
 
 func quick(t *testing.T) *Queue {
 	t.Helper()
-	queue := In(t.TempDir())
+	queue := In(t.TempDir(), 1)
 	queue.lookAgain = 5 * time.Millisecond
 	return queue
 }
 
-func unheard([]Work) {}
+func unheard(Line) {}
 
 func TestHeavyWorkRunsOneAtATimeInItsOrder(t *testing.T) {
 	t.Parallel()
@@ -60,12 +60,12 @@ func TestHeavyWorkRunsOneAtATimeInItsOrder(t *testing.T) {
 		}
 		group.Go(func() {
 			for {
-				ahead, err := queue.begin(t.Context(), turn, Work{Command: fmt.Sprint(index)})
+				_, hasBegun, err := queue.begin(t.Context(), turn, Work{Command: fmt.Sprint(index)}, nil)
 				if err != nil {
 					t.Error(err)
 					return
 				}
-				if len(ahead) == 0 {
+				if hasBegun {
 					break
 				}
 				time.Sleep(queue.lookAgain)
@@ -104,15 +104,15 @@ func TestTheQueueTellsWhatRunsAndWhatWaits(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	told := make(chan []Work, 5)
+	told := make(chan Line, 5)
 	ctx, stop := context.WithCancel(t.Context())
 	left := make(chan error)
 	go func() {
-		_, err := queue.Wait(ctx, Work{SessionID: "b", Command: "test"}, func(ahead []Work) { told <- ahead })
+		_, err := queue.Wait(ctx, Work{SessionID: "b", Command: "test"}, func(line Line) { told <- line })
 		left <- err
 	}()
-	if ahead := <-told; len(ahead) != 1 || ahead[0].Command != "build" || !ahead[0].Runs() {
-		t.Errorf("the second one was told %+v", ahead)
+	if line := <-told; len(line.Running) != 1 || line.Running[0].Command != "build" || len(line.Before) != 0 {
+		t.Errorf("the second one was told %+v", line)
 	}
 	works, err := queue.List()
 	if err != nil || len(works) != 2 || !works[0].Runs() || works[1].Runs() || works[1].SessionID != "b" {
@@ -148,8 +148,8 @@ func TestWorkThatNeverEndsDoesNotHoldTheQueueForever(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if ahead, err := queue.begin(t.Context(), third, Work{}); err != nil || len(ahead) != 2 {
-		t.Errorf("the third one waits for %v, %v", ahead, err)
+	if line, hasBegun, err := queue.begin(t.Context(), third, Work{}, nil); err != nil || hasBegun || len(line.Running) != 2 {
+		t.Errorf("the third one waits for %+v, %v", line, err)
 	}
 	if err := errors.Join(third.End(), next.End()); err != nil {
 		t.Error(err)
@@ -178,18 +178,18 @@ func TestRunGivesBackWhatTheCommandSaid(t *testing.T) {
 	var output, problems bytes.Buffer
 	streams := running.Streams{Output: &output, Errors: &problems}
 	t.Setenv(actVariable, "inside")
-	if err := queue.Run(t.Context(), "a", []string{program}, streams); err != nil || output.String() != "1" || problems.Len() != 0 {
+	if err := queue.Run(t.Context(), Work{SessionID: "a"}, []string{program}, streams); err != nil || output.String() != "1" || problems.Len() != 0 {
 		t.Errorf("the command said %q and %q, %v", output.String(), problems.String(), err)
 	}
 	t.Setenv(actVariable, "fail")
 	var ended running.Ended
-	if err := queue.Run(t.Context(), "a", []string{program}, streams); !errors.As(err, &ended) || ended.Code != 7 {
+	if err := queue.Run(t.Context(), Work{SessionID: "a"}, []string{program}, streams); !errors.As(err, &ended) || ended.Code != 7 {
 		t.Errorf("a command that fails gave %v", err)
 	}
-	if err := queue.Run(t.Context(), "a", nil, streams); !errors.Is(err, ErrNoCommand) {
+	if err := queue.Run(t.Context(), Work{SessionID: "a"}, nil, streams); !errors.Is(err, ErrNoCommand) {
 		t.Errorf("no command gave %v", err)
 	}
-	if err := queue.Run(t.Context(), "a", []string{"no such program"}, streams); err == nil {
+	if err := queue.Run(t.Context(), Work{SessionID: "a"}, []string{"no such program"}, streams); err == nil {
 		t.Error("a command that does not exist ran")
 	}
 	if works, err := queue.List(); err != nil || len(works) != 0 {
@@ -210,10 +210,10 @@ func TestRunSaysThatItWaits(t *testing.T) {
 	time.AfterFunc(150*time.Millisecond, func() { _ = first.End() })
 	t.Setenv(actVariable, "inside")
 	var problems bytes.Buffer
-	if err := queue.Run(t.Context(), "", []string{program}, running.Streams{Errors: &problems}); err != nil {
+	if err := queue.Run(t.Context(), Work{}, []string{program}, running.Streams{Errors: &problems}); err != nil {
 		t.Fatal(err)
 	}
-	for _, part := range []string{"waits. Now: make build, since ", "It starts now, after "} {
+	for _, part := range []string{"waits. 1 runs now: make build (since ", "It starts now, after "} {
 		if !strings.Contains(problems.String(), part) {
 			t.Errorf("it said %q, want %q in it", problems.String(), part)
 		}
@@ -224,7 +224,7 @@ func TestRunSaysThatItWaits(t *testing.T) {
 	}
 	defer func() { _ = held.End() }()
 	t.Setenv(insideVariable, "1")
-	if err := queue.Run(t.Context(), "", []string{program}, running.Streams{}); err != nil {
+	if err := queue.Run(t.Context(), Work{}, []string{program}, running.Streams{}); err != nil {
 		t.Errorf("heavy work inside of heavy work gave %v", err)
 	}
 }

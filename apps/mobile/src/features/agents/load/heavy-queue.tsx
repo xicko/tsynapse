@@ -48,7 +48,7 @@ export function HeavyQueue({ works }: { readonly works: readonly HeavyWork[] }) 
   return (
     <YStack gap="$2" testID="heavy-queue">
       <Text px="$1" fontSize="$2" color="$textMuted">
-        Heavy work, one at a time
+        Heavy work, in turns
       </Text>
       <Group>
         {works.map((work, place) =>

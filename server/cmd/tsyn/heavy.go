@@ -3,9 +3,13 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
+	"io/fs"
 	"os"
+	"path/filepath"
 
+	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/install"
 	"github.com/xicko/tsynapse/server/internal/node/heavy"
 	"github.com/xicko/tsynapse/server/internal/node/processes"
@@ -15,11 +19,34 @@ import (
 const tryLater = 75
 
 func runHeavy(ctx context.Context, arguments []string, input io.Reader, output io.Writer) error {
-	options := newOptions("heavy -- command", os.Stderr)
+	var work heavy.Work
+	options := newOptions("heavy [--alone] -- command", os.Stderr)
+	options.BoolVar(&work.Alone, "alone", false, "run no other heavy command beside this one, for a measurement")
 	if err := options.Parse(arguments); err != nil {
 		return err
 	}
-	return heavy.In(configFolder()).Run(ctx, processes.OwnMark(), options.Args(), running.Streams{Input: input, Output: output, Errors: os.Stderr})
+	folder := configFolder()
+	places, err := heavyPlaces(filepath.Join(folder, installedName))
+	if err != nil {
+		_, _ = fmt.Fprintln(os.Stderr, "tsynapse: Heavy commands run one at a time, because the settings cannot be read:", err)
+	}
+	work.SessionID = processes.OwnMark()
+	return heavy.In(folder, places).Run(ctx, work, options.Args(), running.Streams{Input: input, Output: output, Errors: os.Stderr})
+}
+
+func heavyPlaces(settingsFile string) (int, error) {
+	values, err := config.ReadFile(settingsFile)
+	if errors.Is(err, fs.ErrNotExist) {
+		return 1, nil
+	}
+	if err != nil {
+		return 1, err
+	}
+	settings, err := config.LoadNodeFrom(values)
+	if err != nil {
+		return 1, err
+	}
+	return int(settings.HeavyPlaces), nil
 }
 
 func exitCode(err error) (code int, isSaid bool) {

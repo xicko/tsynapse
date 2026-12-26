@@ -196,11 +196,15 @@ Each computer has one limit for all its agents together, from 0 to 100 percent o
 
 ## The queue for heavy work
 
-Two full test suites at once make a computer hard to use, and neither is done sooner. An agent runs a heavy command as `tsyn heavy -- <command>`, which waits until no other one runs on this computer, then runs it and gives back its output and its exit code. Whoever starts it says that it is heavy, and nothing is guessed from its name or from what it takes. The node tells each agent about it in the instructions of the session, with the path of the program (`node/agent/heavy.go`). The owner can use it in a terminal, too.
+Two full test suites at once make a computer hard to use, and neither is done sooner. An agent runs a heavy command as `tsyn heavy -- <command>`, which waits for its turn on this computer, then runs it and gives back its output and its exit code. Whoever starts it says that it is heavy, and nothing is guessed from its name or from what it takes. The node tells each agent about it in the instructions of the session, with the path of the program (`node/agent/heavy.go`). The owner can use it in a terminal, too.
 
 - **The queue is a folder** (`heavy` in the folder of the node, `node/heavy`). Each command holds the lock of its own file, so its place is free when its program ends, also after a crash. It works without the node and the hub.
 - **Heavy inside of heavy** does not wait: a command knows from `TSYN_HEAVY_TURN` that it runs in a turn already.
-- **A command that never ends** does not hold the others forever. After 30 minutes the next one starts beside it.
+- **One runs at a time,** unless `TSYN_NODE_HEAVY_PLACES` in `node.env` allows more. That setting belongs only on a computer that is there for agents. On a computer that its owner uses, 1 stays the rule, because a second build takes from the person and not from an agent. `tsyn heavy` reads the setting from the file at each start, not from its environment.
+- **A second one begins only where there is room** (`node/heavy/room.go`): 30 seconds after the last start, so that a command that just began is counted, and when for 10 seconds at least 12 GB of memory are available and in the mean at most half of the processors are busy. Heavy work outside of the queue counts, too, because the computer is measured and not the queue. When the owner limits agents to half of the processors or less, the processors never look full, and only the memory decides.
+- **Nobody overtakes.** The oldest one that waits begins next, also when a later one would need less.
+- **`tsyn heavy --alone -- <command>`** is for a measurement or a check of everything. It begins when nothing else runs, and nothing begins beside it. What waits behind it waits for its end, so it does not starve.
+- **A command that never ends** does not hold the others forever. After 30 minutes the next one starts beside it, also beside one with `--alone`.
 - **When the queue cannot be used**, the command says so and runs.
 - `GET /agent-load` tells the queue in `heavy`, and the app shows it below the computer. The first 120 characters of a command are shown and never logged.
 - With the policy that asks, `tsyn heavy -- pnpm test` is another command than `pnpm test`, so it is asked for once more. That is wanted: a rule that allowed everything behind `tsyn heavy` would allow every command.

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node/running"
@@ -18,7 +19,7 @@ const (
 
 var ErrNoCommand = errors.New("name the command: tsyn heavy -- make test")
 
-func (q *Queue) Run(ctx context.Context, sessionID string, arguments []string, streams running.Streams) (err error) {
+func (q *Queue) Run(ctx context.Context, work Work, arguments []string, streams running.Streams) (err error) {
 	if len(arguments) == 0 {
 		return ErrNoCommand
 	}
@@ -27,9 +28,10 @@ func (q *Queue) Run(ctx context.Context, sessionID string, arguments []string, s
 	}
 	began := time.Now()
 	hasWaited := false
-	turn, err := q.Wait(ctx, Work{SessionID: sessionID, Command: Shown(arguments)}, func(ahead []Work) {
+	work.Command = Shown(arguments)
+	turn, err := q.Wait(ctx, work, func(line Line) {
 		hasWaited = true
-		say(streams.Errors, waitingWords(ahead))
+		say(streams.Errors, waitingWords(line))
 	})
 	if ctx.Err() != nil {
 		return fmt.Errorf("wait for the turn: %w", err)
@@ -49,15 +51,26 @@ func say(output io.Writer, words string) {
 	_, _ = fmt.Fprintln(output, "tsynapse: "+words)
 }
 
-func waitingWords(ahead []Work) string {
-	words := "This computer does one heavy thing at a time, so this one waits. Now: " + ahead[0].Command
-	if ahead[0].Runs() {
-		words += ", since " + ahead[0].Began.Local().Format("15:04")
+func waitingWords(line Line) string {
+	words := "Heavy work takes turns on this computer, so this one waits. "
+	if count := len(line.Running); count > 0 {
+		running := make([]string, 0, count)
+		for _, one := range line.Running {
+			running = append(running, one.Command+" (since "+one.Began.Local().Format("15:04")+")")
+		}
+		words += counted(count, "runs", "run") + " now: " + strings.Join(running, ", ") + ". "
 	}
-	if more := len(ahead) - 1; more > 0 {
-		words += fmt.Sprintf(". Before this one: %d more", more)
+	if count := len(line.Before); count > 0 {
+		return words + counted(count, "waits", "wait") + " before this one."
 	}
-	return words + "."
+	return words + "This one is next."
+}
+
+func counted(count int, one, several string) string {
+	if count == 1 {
+		return "1 " + one
+	}
+	return fmt.Sprintf("%d %s", count, several)
 }
 
 func Shown(arguments []string) string {

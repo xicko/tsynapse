@@ -3,6 +3,8 @@ package main
 import (
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/xicko/tsynapse/server/internal/install"
@@ -19,5 +21,21 @@ func TestTheCodeOfAHeavyCommandIsGivenBack(t *testing.T) {
 	}
 	if code, isSaid := exitCode(errors.New("no")); code != 1 || isSaid {
 		t.Errorf("another problem gives %d, %t", code, isSaid)
+	}
+}
+
+func TestOnlyASettingOfTheNodeGivesMorePlaces(t *testing.T) {
+	t.Setenv("TSYN_NODE_HEAVY_PLACES", "9")
+	settings := filepath.Join(t.TempDir(), installedName)
+	if places, err := heavyPlaces(settings); places != 1 || err != nil {
+		t.Errorf("without settings there are %d places, %v", places, err)
+	}
+	for content, wanted := range map[string]int{"": 1, "TSYN_NODE_HEAVY_PLACES=2\n": 2, "TSYN_NODE_HEAVY_PLACES=two\n": 1} {
+		if err := os.WriteFile(settings, []byte("TSYN_HUB_URL=http://hub\n"+content), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if places, err := heavyPlaces(settings); places != wanted || (err != nil) != (content == "TSYN_NODE_HEAVY_PLACES=two\n") {
+			t.Errorf("%q gives %d places, %v", content, places, err)
+		}
 	}
 }

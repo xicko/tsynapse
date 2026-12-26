@@ -18,7 +18,7 @@ func TestAgentsAreToldHowToRunHeavyWork(t *testing.T) {
 		t.Errorf("without a queue an agent is told %q", told)
 	}
 	told := (run{queueProgram: "/opt/my apps/tsyn"}).aboutHeavyWork()
-	for _, part := range []string{`"/opt/my apps/tsyn" heavy -- `, "one heavy piece of work at a time", "servers or watchers"} {
+	for _, part := range []string{`"/opt/my apps/tsyn" heavy -- `, "takes turns", "--alone", "servers or watchers"} {
 		if !strings.Contains(told, part) {
 			t.Errorf("an agent is told %q, want %q in it", told, part)
 		}
@@ -41,7 +41,7 @@ func TestTheQueueOfHeavyWorkIsTold(t *testing.T) {
 		t.Fatalf("an empty queue is told as %+v", told)
 	}
 	sessionID := uuid.NewString()
-	first, err := heavy.In(state).Wait(t.Context(), heavy.Work{SessionID: sessionID, Command: "make\ntest"}, func([]heavy.Work) {})
+	first, err := heavy.In(state, 1).Wait(t.Context(), heavy.Work{SessionID: sessionID, Command: "make\ntest"}, func(heavy.Line) {})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +52,7 @@ func TestTheQueueOfHeavyWorkIsTold(t *testing.T) {
 	if err := first.End(); err != nil {
 		t.Fatal(err)
 	}
-	second, err := heavy.In(state).Wait(t.Context(), heavy.Work{SessionID: "not one of ours", Command: "make"}, func([]heavy.Work) {})
+	second, err := heavy.In(state, 1).Wait(t.Context(), heavy.Work{SessionID: "not one of ours", Command: "make"}, func(heavy.Line) {})
 	if err != nil {
 		t.Fatal(err)
 	}

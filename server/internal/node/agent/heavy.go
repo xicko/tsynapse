@@ -18,7 +18,7 @@ func (e *Executor) offerQueue(stateFolder string) {
 		e.logger.Warn("agents are not told about the queue for heavy work", "error", err)
 		return
 	}
-	e.queue, e.queueProgram = heavy.In(stateFolder), program
+	e.queue, e.queueProgram = heavy.In(stateFolder, 1), program
 }
 
 func (r run) aboutHeavyWork() string {
@@ -29,10 +29,11 @@ func (r run) aboutHeavyWork() string {
 	if runtime.GOOS == "windows" {
 		command = `& ` + command + "(without the & in Bash) "
 	}
-	return "This computer does one heavy piece of work at a time, for all agents together. " +
+	return "Heavy work takes turns on this computer, for all agents together. " +
 		"When a command keeps many processors busy for more than about a minute, such as a full build, a whole test suite or a container image, run it as: " +
-		command + "<your command>. It waits until no other heavy work runs, then runs your command and gives back its output and exit code. " +
+		command + "<your command>. It waits for its turn, then runs your command and gives back its output and exit code. " +
 		"Because it may wait long, start it in the background or with a long time limit. " +
+		"For a measurement, write --alone before the --, so nothing heavy runs beside it. " +
 		"Do not use it for short commands, servers or watchers."
 }
 
