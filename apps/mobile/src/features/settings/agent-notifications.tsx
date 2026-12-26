@@ -1,9 +1,9 @@
 import type { Settings } from '@tsynapse/api';
 import { ListChecks } from '@tamagui/lucide-icons';
 import { Group, Reveal, Row, SwitchRow } from '@tsynapse/ui';
+import { router } from 'expo-router';
 
 import { switchState } from '@/changes/switch-state';
-import { openSummaryApps } from '@/features/notifications/summary-apps-sheet';
 
 import type { SettingsChange } from './settings-change';
 
@@ -43,7 +43,7 @@ export function AgentNotifications({
           title="Apps for Agents"
           detail="Which ones an agent may read"
           icon={ListChecks}
-          onPress={openSummaryApps}
+          onPress={() => router.push('/settings/agent-apps')}
         />
       </Group>
     </Reveal>

@@ -1,5 +1,7 @@
 **Why:**
 
+**Ideas weighed:**
+
 **Where it belongs** (only when something new can be seen, see `docs/architecture/places.md`):
 
 - Who needs it, and how often?

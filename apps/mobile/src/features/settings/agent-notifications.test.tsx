@@ -1,7 +1,8 @@
 import type { Settings, SummaryApp } from '@tsynapse/api';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
+import { openApp } from '@/testing/open-app';
 import { renderWithHub } from '@/testing/render-with-hub';
 
 import { HubSettings } from './hub-settings';
@@ -19,7 +20,6 @@ const app = (appId: string, part: Partial<SummaryApp> = {}): SummaryApp => ({
 });
 const summing = () => screen.queryByRole('switch', { name: 'Sum up late notifications' });
 const reading = () => screen.queryByRole('switch', { name: 'Let agents read notifications' });
-const sheet = () => within(screen.getByTestId('summary-apps-sheet'));
 const patches = (path: string) =>
   hub.requests
     .filter((request) => request.method === 'PATCH' && request.path === path)
@@ -94,14 +94,15 @@ test('an older hub offers no summary', async () => {
 });
 
 test('the owner leaves out an app and allows another one, but never a bank', async () => {
-  renderWithHub(hub, <HubSettings />);
+  await openApp(hub, '/settings');
   fireEvent.press(await screen.findByRole('button', { name: /Apps for Agents/ }));
-  const choice = (name: string) => sheet().getByRole('switch', { name });
+  await waitFor(() => expect(screen).toHavePathname('/settings/agent-apps'));
+  const choice = (name: string) => screen.getByRole('switch', { name });
   await waitFor(() => expect(choice('Chat')).toBeChecked());
-  expect(sheet().getAllByRole('switch')).toHaveLength(3);
-  expect(sheet().getByText('Savings')).toBeOnTheScreen();
-  expect(sheet().queryByRole('switch', { name: 'Savings' })).toBeNull();
-  expect(sheet().getByText('macOS')).toBeOnTheScreen();
+  expect(screen.getAllByRole('switch')).toHaveLength(3);
+  expect(screen.getByText('Savings')).toBeOnTheScreen();
+  expect(screen.queryByRole('switch', { name: 'Savings' })).toBeNull();
+  expect(screen.getByText('macOS')).toBeOnTheScreen();
   expect(choice('Unknown')).not.toBeChecked();
 
   fireEvent.press(choice('Chat'));

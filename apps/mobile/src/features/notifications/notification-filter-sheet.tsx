@@ -12,12 +12,13 @@ import {
   SheetButtons,
   SwitchRow,
 } from '@tsynapse/ui';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 
 import { SheetScroll } from '@/components/sheet-scroll';
+import { closeSheets } from '@/navigation/close-sheets';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
-import { openSheet } from '@/sheets/open-sheet';
 
 import { deviceChoices } from './device-choices';
 import {
@@ -47,6 +48,11 @@ const platformChoices: readonly Choice<Platform | 'all'>[] = [
     icon: <PlatformIcon platform={value} size={16} />,
   })),
 ];
+
+async function showBlocked() {
+  await closeSheets();
+  router.push('/notifications/blocked');
+}
 
 export function NotificationFilterSheet({ payload }: SheetProps<'notification-filter-sheet'>) {
   const [filter, setFilter] = useState(payload?.filter ?? noFilter);
@@ -101,11 +107,7 @@ export function NotificationFilterSheet({ payload }: SheetProps<'notification-fi
           />
         </Group>
         <Group>
-          <Row
-            title="Blocked apps and words"
-            icon={Ban}
-            onPress={() => void openSheet('notification-rules-sheet')}
-          />
+          <Row title="Blocked apps and words" icon={Ban} onPress={() => void showBlocked()} />
         </Group>
       </SheetScroll>
       <SheetButtons>

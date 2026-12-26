@@ -24,9 +24,7 @@ import { AddComputerSheet } from '@/features/nodes/add-computer-sheet';
 import { NoteTextSheet } from '@/features/notes/note-text-sheet';
 import { NotificationFilterSheet } from '@/features/notifications/notification-filter-sheet';
 import { NotificationRuleSheet } from '@/features/notifications/notification-rule-sheet';
-import { NotificationRulesSheet } from '@/features/notifications/notification-rules-sheet';
 import { NotificationSheet } from '@/features/notifications/notification-sheet';
-import { SummaryAppsSheet } from '@/features/notifications/summary-apps-sheet';
 import { AdbHelpSheet } from '@/features/remote/adb-help-sheet';
 import { AdbPairSheet } from '@/features/remote/pair-sheet';
 import { CommandHistorySheet } from '@/features/remote/command-history-sheet';
@@ -89,7 +87,6 @@ export const sheets = {
   'note-text-sheet': NoteTextSheet,
   'notification-filter-sheet': NotificationFilterSheet,
   'notification-rule-sheet': NotificationRuleSheet,
-  'notification-rules-sheet': NotificationRulesSheet,
   'notification-sheet': NotificationSheet,
   'page-sheet': PageSheet,
   'place-sheet': PlaceSheet,
@@ -103,7 +100,6 @@ export const sheets = {
   'session-settings-sheet': SessionSettingsSheet,
   'share-sheet': ShareSheet,
   'shortcuts-sheet': ShortcutsSheet,
-  'summary-apps-sheet': SummaryAppsSheet,
   'tab-order-sheet': TabOrderSheet,
   'tag-sheet': TagSheet,
   'terminal-folder-sheet': TerminalFolderSheet,

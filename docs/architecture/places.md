@@ -25,4 +25,6 @@ The first line that fits is the answer.
 
 **One sheet at a time.** `openSheet` closes the sheet that is open, and lint refuses `SheetManager.show`. Only a menu and a question may stand on top of a sheet, because both are gone after one press.
 
+**A list that grows is a page.** Lint refuses `QueryList`, `GroupedList`, `FeedList` and `fetchNextPage` in a file named `*-sheet.tsx`.
+
 The table follows the guidelines of [Material 3](https://m3.material.io/components/bottom-sheets/guidelines) and [Apple](https://developer.apple.com/design/human-interface-guidelines/sheets).

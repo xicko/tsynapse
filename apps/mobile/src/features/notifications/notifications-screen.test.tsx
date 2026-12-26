@@ -61,7 +61,6 @@ beforeEach(() => {
     const found = stored.find(({ id }) => path.endsWith(`/${id}`));
     return found ? json(200, found) : problem(404);
   });
-  hub.answer('get', '/notification-rules', { items: [] });
 });
 
 afterEach(() => jest.useRealTimers());
@@ -294,13 +293,6 @@ test('closing the filters without Apply changes nothing', async () => {
   fireEvent.press(button('Close'));
   await sheetToClose('Apply');
   expect(lastQuery()).toEqual({ limit: '50' });
-});
-
-test('the rules for blocking open from the filters', async () => {
-  await open();
-  await openFilters();
-  fireEvent.press(button('Blocked apps and words'));
-  expect(await screen.findByText('Block rules')).toBeOnTheScreen();
 });
 
 describe('put away with a swipe', () => {

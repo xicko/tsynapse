@@ -62,6 +62,10 @@ function BackToFiles() {
   return <BackOrTo fallback="/storage" />;
 }
 
+function BackToNotifications() {
+  return <BackOrTo fallback="/notifications" />;
+}
+
 function agentPage(title: string) {
   return { title, headerLeft: BackToAgents };
 }
@@ -88,6 +92,7 @@ function HubPages() {
       <Stack.Screen name="services" options={page(servicesTitle)} />
       <Stack.Screen name="settings" options={page('Settings')} />
       <Stack.Screen name="settings/agents" options={page('Settings for agents')} />
+      <Stack.Screen name="settings/agent-apps" options={page('Apps for agents')} />
       <Stack.Screen name="settings/components" options={page('Components')} />
       <Stack.Screen name="settings/licenses" options={page('Licenses')} />
       <Stack.Screen name="settings/noted" options={page('What is noted')} />
@@ -114,6 +119,10 @@ function HubPages() {
       <Stack.Screen
         name="storage/pages/[fileId]"
         options={{ title: 'Page', headerLeft: BackToFiles }}
+      />
+      <Stack.Screen
+        name="notifications/blocked"
+        options={{ title: 'Blocked apps and words', headerLeft: BackToNotifications }}
       />
       <Stack.Screen name="agents/away" options={agentPage('While you were away')} />
       <Stack.Screen name="agents/limits" options={agentPage('Accounts and limits')} />

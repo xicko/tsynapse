@@ -182,6 +182,20 @@ export default defineConfig([
       ],
     },
   },
+  {
+    files: ['apps/mobile/src/**/*-sheet.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...looks,
+        {
+          selector: 'Identifier[name=/^(fetchNextPage|FeedList|GroupedList|QueryList)$/]',
+          message:
+            'A list that grows is a page with an address, not a sheet. See docs/architecture/places.md.',
+        },
+      ],
+    },
+  },
   { files: ['**/jest/**'], languageOptions: { globals: { jest: 'readonly' } } },
   {
     files: ['**/older-webkit.ts'],
