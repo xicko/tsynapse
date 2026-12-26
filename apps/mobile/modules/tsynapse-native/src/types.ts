@@ -390,8 +390,8 @@ export type TrustedApp = { readonly packageName: string; readonly name: string }
 
 export type PhoneClipboard = {
   readonly offer: (isShared: boolean) => void;
-  readonly trustedApps: () => readonly TrustedApp[];
-  readonly forgetApp: (packageName: string) => void;
+  readonly takesCopies: () => boolean;
+  readonly takeCopies: (enabled: boolean) => void;
   readonly hasTile: () => boolean;
   readonly addTile: () => Promise<TileOutcome>;
 };

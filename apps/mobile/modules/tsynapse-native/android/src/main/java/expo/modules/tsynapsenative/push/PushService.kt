@@ -9,6 +9,7 @@ import expo.modules.tsynapsenative.schedule.WorkSchedule
 
 private const val NUDGE = "nudge"
 private const val FILES = "files"
+private const val CLIPBOARD = "clipboard"
 
 internal class PushService : FirebaseMessagingService() {
   override fun onNewToken(token: String) {
@@ -20,8 +21,10 @@ internal class PushService : FirebaseMessagingService() {
     val services = Services.of(this)
     val now = System.currentTimeMillis()
     services.settings.lastMessageAt = now
-    if (message.data[NUDGE] == FILES) return services.lookForFiles()
-    if (BEFORE_UNLOCK in message.data) return
+    when (message.data[NUDGE]) {
+      FILES -> return services.lookForFiles()
+      CLIPBOARD -> return services.takeCopy()
+    }
     readAgentsAtWork(message, now)?.let { return services.showAgentsAtWork(it) }
     when (val withdrawal = readWithdrawal(message)) {
       null -> readPushed(message, now)?.let(services::showMessage)

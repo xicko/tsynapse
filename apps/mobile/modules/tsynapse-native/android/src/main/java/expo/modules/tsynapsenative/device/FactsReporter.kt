@@ -18,9 +18,10 @@ internal class FactsReporter(
     val facts = known.toJson()
     if (settings.hasSentFacts(facts, now() - atLeastEvery..now())) return true
     val answer = hub.asDevice(hubUrl) { url, deviceId ->
-      val answer = reportFacts(url, deviceId, facts)
-      val isTooNew = answer is HubAnswer.Refused && answer.status == NOT_UNDERSTOOD
-      if (isTooNew) reportFacts(url, deviceId, known.toJsonForOldHub()) else answer
+      known.toJsonForOldHubs().fold(reportFacts(url, deviceId, facts)) { answer, older ->
+        val isTooNew = answer is HubAnswer.Refused && answer.status == NOT_UNDERSTOOD
+        if (isTooNew) reportFacts(url, deviceId, older) else answer
+      }
     }
     if (answer == HubAnswer.Unreachable) return false
     if (answer is HubAnswer.Refused) logInfo("the hub refused what this device is: ${answer.status}")

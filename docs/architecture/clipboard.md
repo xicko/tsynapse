@@ -21,11 +21,28 @@ A program marks a text that nobody else should keep, with the marks of [nspasteb
 
 ## Sending from Android
 
-- **The menu of a marked text and the tile are there only while the clipboard is shared.** The app switches them on and off when it hears from the hub.
-- **Another app is asked about once,** because every app can open the window behind the menu with a text of its own. The yes ends with **Ask again** in the settings, when that app is installed again, and with another hub.
-- **Android names only an app that waits for an answer,** as Chrome does and Firefox does not. One without a name is asked about every time.
-- **Android cuts a marked text at 100,000 characters** and does not say so. Such a text is not sent.
-- **The clipboard of the phone stays as it is.** Android shows a preview at each write, which would cover the answer.
+## On an Android phone
+
+Android lets no app read the clipboard in the background, but it lets one write. So a text leaves the phone only with a press, and one from another device arrives by itself.
+
+- **In the share menu.** A text that another app shares with tsynapse can go to the **Clipboard**, beside the notes and the agents, while the shared clipboard is on. The title that a browser sends along stays out of it, so that a page arrives as its address. What looks like a secret is asked about, as on the page **Copied**.
+- **In the menu of a marked text.** Most apps show **Copy to other devices** there (`ACTION_PROCESS_TEXT`). The phone gets the marked text itself and does not read the clipboard. Some apps draw a menu of their own and leave it out.
+- **With a tile in the quick settings.** **Send what I copied** opens a small window, because only an app in front may read the clipboard, and a tile is none. The page **Copied** offers to add the tile. On a locked phone the press asks to unlock first.
+- **Both are there only while the clipboard is shared.** They are switched off until the app hears from the hub that the clipboard is shared, with the first text that arrives or when somebody opens the app, and again when that ends or the phone uses another hub.
+- **The window says what became of the text** and closes by itself (`clipboard/SendingActivity.kt`). It asks before it sends what the hub held back, and what an app on the phone marked as sensitive is not even sent to the hub before a yes. Nothing is kept for later.
+- **The clipboard of the phone stays as it is.** The marked text goes to the other devices only. Android shows a preview at each write, which would cover the answer.
+
+### What was copied elsewhere arrives
+
+1. The phone reports `receivesCopies` with its facts. **Copy it to this phone, too** on the page **Copied** turns it off for one phone.
+2. After a new copy the hub sends each phone of that person, except the one that sent it, a push message with nothing but `nudge: clipboard`.
+3. The phone asks `GET /clips/latest` and puts the text into its clipboard (`clipboard/Arrivals.kt`). The first time it says so in a message.
+
+- **Now or not at all.** The message lives for 10 minutes and a text that is older is left alone, so nobody finds something from this morning in the clipboard. What did not arrive is on the page **Copied**.
+- **A sensitive text does not arrive by itself.** The phone could not take it out again when its time is over, because it cannot see whether something else was copied since. It is on the page **Copied**.
+- **The phone cannot see what it replaces,** for the same reason. The newer copy wins, as on a computer, but here the hub goes by the time of the text alone.
+- **From Android 13 on the system shows its own small preview** at each text that arrives while the phone is unlocked. An app cannot turn that off.
+- **It needs Firebase,** like every message to the app. Without it a text is taken on the page **Copied**.
 
 ## The panel of the desktop app
 

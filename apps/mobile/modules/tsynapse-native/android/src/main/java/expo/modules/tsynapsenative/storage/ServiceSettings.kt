@@ -16,6 +16,7 @@ import expo.modules.tsynapsenative.storage.SettingName.FETCHES_FILES
 import expo.modules.tsynapsenative.storage.SettingName.HUB_ID
 import expo.modules.tsynapsenative.storage.SettingName.HUB_URL
 import expo.modules.tsynapsenative.storage.SettingName.LARGE_FILES_OVER_MOBILE_DATA
+import expo.modules.tsynapsenative.storage.SettingName.LAST_ARRIVAL
 import expo.modules.tsynapsenative.storage.SettingName.LAST_MESSAGE
 import expo.modules.tsynapsenative.storage.SettingName.LAST_STOP
 import expo.modules.tsynapsenative.storage.SettingName.MESSAGES_LOST
@@ -32,6 +33,8 @@ import expo.modules.tsynapsenative.storage.SettingName.SEND_TILE
 import expo.modules.tsynapsenative.storage.SettingName.SHARE_TARGETS
 import expo.modules.tsynapsenative.storage.SettingName.TAILNET_LEFT_OFF
 import expo.modules.tsynapsenative.storage.SettingName.TAKEN_FILES
+import expo.modules.tsynapsenative.storage.SettingName.TAKES_COPIES
+import expo.modules.tsynapsenative.storage.SettingName.TOLD_ARRIVALS
 import expo.modules.tsynapsenative.storage.SettingName.TOLD_GROUPS
 import expo.modules.tsynapsenative.storage.SettingName.TOLD_WAITING
 import expo.modules.tsynapsenative.storage.SettingName.TRUSTED_APPS
@@ -61,6 +64,8 @@ private val perHub = listOf(
   FACTS_SENT,
   NEIGHBOURS_LOOKED,
   WAKE_TILE,
+  LAST_ARRIVAL,
+  TOLD_ARRIVALS,
   WIDGET_DEVICES,
   WIDGET_REQUESTS,
   SHARE_TARGETS,
@@ -154,6 +159,18 @@ internal class ServiceSettings(
   var neighboursLookedAt: Long?
     get() = database.readableDatabase.readSetting(NEIGHBOURS_LOOKED)?.toLongOrNull()
     set(lookedAt) = write(NEIGHBOURS_LOOKED, lookedAt.toString())
+
+  var takesCopies: Boolean
+    get() = isOn(TAKES_COPIES, default = true)
+    set(enabled) = write(TAKES_COPIES, enabled.toString())
+
+  var lastArrival: String?
+    get() = database.readableDatabase.readSetting(LAST_ARRIVAL)
+    set(clipId) = write(LAST_ARRIVAL, clipId.orEmpty())
+
+  var hasToldAboutArrivals: Boolean
+    get() = isOn(TOLD_ARRIVALS, default = false)
+    set(told) = write(TOLD_ARRIVALS, told.toString())
 
   var hasSendTile: Boolean
     get() = isOn(SEND_TILE, default = false)

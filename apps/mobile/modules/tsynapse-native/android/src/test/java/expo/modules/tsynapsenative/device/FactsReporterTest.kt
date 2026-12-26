@@ -36,7 +36,8 @@ class FactsReporterTest {
     assertEquals("Google Example Phone", request.json.getString("model"))
     assertEquals("Android 16", request.json.getString("system"))
     assertFalse(request.json.getBoolean("receivesFiles"))
-    assertEquals(6, request.json.length())
+    assertFalse(request.json.getBoolean("receivesCopies"))
+    assertEquals(7, request.json.length())
     assertTrue(report())
     assertEquals(1, received().size)
   }
@@ -71,8 +72,19 @@ class FactsReporterTest {
     facts = facts.copy(receivesFiles = true)
     assertTrue(report())
     assertTrue(report())
-    assertEquals(listOf(6, 5), received().map { it.json.length() })
+    assertEquals(listOf(7, 6, 5), received().map { it.json.length() })
     assertEquals("Google Example Phone", received().last().json.getString("model"))
+  }
+
+  @Test
+  fun `a hub that does not know phones that take copies still hears that this one takes files`() {
+    fixture.hub.respond = {
+      if (it.path.endsWith("/facts") && it.json.has("receivesCopies")) TestHub.problem(422) else null
+    }
+    facts = facts.copy(receivesFiles = true, receivesCopies = true)
+    assertTrue(report())
+    assertEquals(listOf(7, 6), received().map { it.json.length() })
+    assertTrue(received().last().json.getBoolean("receivesFiles"))
   }
 
   @Test
@@ -99,9 +111,9 @@ class FactsReporterTest {
 
   @Test
   @Config(qualifiers = "sw411dp")
-  fun `a small screen is a phone`() = assertEquals("phone", PhoneFacts.read(context, receivesFiles = false).kind)
+  fun `a small screen is a phone`() = assertEquals("phone", PhoneFacts.read(context, receivesFiles = false, receivesCopies = false).kind)
 
   @Test
   @Config(qualifiers = "sw720dp")
-  fun `a large screen is a tablet`() = assertEquals("tablet", PhoneFacts.read(context, receivesFiles = false).kind)
+  fun `a large screen is a tablet`() = assertEquals("tablet", PhoneFacts.read(context, receivesFiles = false, receivesCopies = false).kind)
 }

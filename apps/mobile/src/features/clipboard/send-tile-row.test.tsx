@@ -49,6 +49,15 @@ test('an older hub changes nothing on the phone', async () => {
   expect(phone.offersSending).toBeUndefined();
 });
 
+test('this phone can stay out of it', async () => {
+  await openApp(hub, '/copied');
+  const taking = await screen.findByRole('switch', { name: 'Copy it to this phone, too' });
+  expect(taking).toBeChecked();
+  fireEvent.press(taking);
+  await waitFor(() => expect(taking).not.toBeChecked());
+  expect(phone.takesCopies).toBe(false);
+});
+
 test('the offer goes when the tile is there', async () => {
   await openApp(hub, '/copied');
   fireEvent.press(await screen.findByRole('button', { name: row }));

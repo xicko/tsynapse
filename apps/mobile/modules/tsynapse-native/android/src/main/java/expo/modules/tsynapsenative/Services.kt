@@ -12,6 +12,7 @@ import expo.modules.tsynapsenative.bubble.Answers
 import expo.modules.tsynapsenative.bubble.AppLock
 import expo.modules.tsynapsenative.bubble.Bubbles
 import expo.modules.tsynapsenative.bubble.SessionApi
+import expo.modules.tsynapsenative.clipboard.Arrivals
 import expo.modules.tsynapsenative.clipboard.ClipApi
 import expo.modules.tsynapsenative.clipboard.TrustedApps
 import expo.modules.tsynapsenative.clipboard.WaysToSend
@@ -116,9 +117,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 private const val TIME_FOR_A_TAP = 20_000L
-private const val UNTIL_ANDROID_HAS_TIDIED_UP = 5_000L
+private const val TIME_FOR_A_COPY = 8_000L
 
 internal class Services(
   private val context: Context,
@@ -235,7 +237,7 @@ internal class Services(
     watch = schedule,
   )
   val inbox: Inbox = Inbox(context, settings, hub, transfers)
-  val facts = FactsReporter(settings, hub) { PhoneFacts.read(context, receivesFiles = inbox.isOpen) }
+  val facts = FactsReporter(settings, hub) { PhoneFacts.read(context, receivesFiles = inbox.isOpen, receivesCopies = settings.takesCopies) }
   val shareTargets = ShareTargets(context, settings)
   val widgets = Widgets(context, settings, hub)
   val appLock = AppLock(settings)
@@ -260,7 +262,7 @@ internal class Services(
   val tags = TagApi(quickCalls)
   val clips = ClipApi(quickCalls)
   val waysToSend = WaysToSend(context, settings)
-  val trustedApps = TrustedApps(settings)
+  private val arrivals = Arrivals(context, settings, ClipApi(quickCalls.within(TIME_FOR_A_COPY)), waysToSend)
   val waker = Waker(TileMemory(database), WakeApi(quickCalls), hasHub = { settings.hubUrl != null }, scope)
   val rest = Rest(transfers.engine::isMoving)
   val updates = Updates(
@@ -435,6 +437,17 @@ internal class Services(
   fun fetchFiles(enabled: Boolean) {
     settings.fetchesFiles = enabled
     lookForFiles()
+  }
+
+  fun takeCopies(enabled: Boolean) {
+    settings.takesCopies = enabled
+    schedule.lookForFiles()
+  }
+
+  fun takeCopy() = try {
+    runBlocking { arrivals.look() }
+  } catch (failure: RuntimeException) {
+    logFailure("taking what was copied elsewhere", failure)
   }
 
   fun lookForFiles() {

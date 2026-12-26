@@ -22,11 +22,9 @@ class ClipboardModule : Module() {
 
     Function("offer") { isShared: Boolean -> services.waysToSend.offer(isShared) }
 
-    Function("trustedApps") {
-      services.trustedApps.all().map { mapOf("packageName" to it.packageName, "name" to it.name) }
-    }
+    Function("takesCopies") { services.settings.takesCopies }
 
-    Function("forgetApp") { packageName: String -> services.trustedApps.forget(packageName) }
+    Function("takeCopies") { enabled: Boolean -> services.takeCopies(enabled) }
 
     Function("hasTile") { services.settings.hasSendTile }
 
