@@ -18,6 +18,7 @@ const (
 	marker       = ".stfolder"
 	ignoreFile   = ".stignore"
 	repository   = ".git"
+	hubSettings  = "hub.env"
 	mostCounted  = 100_000
 	countingTime = 8 * time.Second
 	longestPath  = 500
@@ -40,6 +41,7 @@ const (
 	errRepository = refusal("there is a Git repository in this folder. Git keeps those equal, and Syncthing would damage them")
 	errSyncthing  = refusal("another Syncthing already keeps this folder equal")
 	errOverlaps   = refusal("this folder lies in another one that is kept equal, or holds one")
+	errHub        = refusal("the hub of tsynapse keeps its passwords and backups there, so it never leaves this computer")
 	errNoFolder   = refusal("there is a file with this name, not a folder")
 	errTooSlow    = refusal("this folder answers too slowly")
 	errHoldsFiles = refusal("there are files in this folder that were not there when it was chosen. Take this computer out of the folder and add it again")
@@ -96,15 +98,18 @@ func (r rules) find(name, path string) (spot, error) {
 			return spot{}, err
 		}
 	}
-	if isInRepository(home, real) {
+	switch {
+	case isBelowOneWith(repository, home, real):
 		return spot{}, errRepository
+	case isBelowOneWith(hubSettings, home, real):
+		return spot{}, errHub
 	}
 	return spot{shown: atHome + "/" + filepath.ToSlash(below), full: real}, nil
 }
 
-func isInRepository(home, full string) bool {
+func isBelowOneWith(name, home, full string) bool {
 	for at := full; at != home && at != filepath.Dir(at); at = filepath.Dir(at) {
-		if _, err := os.Lstat(filepath.Join(at, repository)); err == nil {
+		if _, err := os.Lstat(filepath.Join(at, name)); err == nil {
 			return true
 		}
 	}
@@ -202,6 +207,8 @@ func survey(ctx context.Context, at spot) (nodelink.FolderPlace, error) {
 			return fs.SkipAll
 		case entry.Name() == repository:
 			return errRepository
+		case entry.Name() == hubSettings:
+			return errHub
 		case entry.Name() == marker:
 			return errSyncthing
 		case entry.IsDir() || entry.Name() == ignoreFile:

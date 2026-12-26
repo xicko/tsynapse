@@ -8,6 +8,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/identity"
 )
 
 const tag = "folders"
@@ -77,7 +78,19 @@ type updateFolderInput struct {
 	}
 }
 
-func (s *Service) Register(api huma.API, _ chi.Router) {
+func onlyForAPerson(api huma.API) func(ctx huma.Context, next func(huma.Context)) {
+	return func(ctx huma.Context, next func(huma.Context)) {
+		if caller, _ := identity.FromContext(ctx.Context()); caller.Login == "" {
+			_ = huma.WriteErr(api, ctx, http.StatusForbidden, "synced folders belong to a person, and this device has no login")
+			return
+		}
+		next(ctx)
+	}
+}
+
+func (s *Service) Register(parent huma.API, _ chi.Router) {
+	api := huma.NewGroup(parent)
+	api.UseMiddleware(onlyForAPerson(parent))
 	huma.Register(api, core.Operation("list-folders", http.MethodGet, "/folders", tag, "List the folders that are kept equal on several computers", http.StatusOK), s.list)
 	huma.Register(api, core.Operation("check-folder", http.MethodPost, "/folder-checks", tag, "Ask the computers whether a folder can lie there, without changing anything", http.StatusOK), s.checkPlaces)
 	huma.Register(api, core.Operation("create-folder", http.MethodPost, "/folders", tag, "Keep a folder equal on the chosen computers", http.StatusCreated), s.create)

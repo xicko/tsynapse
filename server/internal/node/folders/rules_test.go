@@ -26,14 +26,16 @@ func homeWith(t *testing.T, folders ...string) string {
 
 func TestOnlyHarmlessFoldersOfTheHomeFolder(t *testing.T) {
 	t.Parallel()
-	home, elsewhere := homeWith(t, ".ssh", "code/app/.git", "code/app/docs", "Notes/old/.git", "Shared/.stfolder", "Plain/deep"), t.TempDir()
+	home, elsewhere := homeWith(t, ".ssh", "code/app/.git", "code/app/docs", "Notes/old/.git", "Shared/.stfolder", "Plain/deep", "Servers/hub/backups"), t.TempDir()
 	for name, target := range map[string]string{"keys": filepath.Join(home, ".ssh"), "out": elsewhere, "near": filepath.Join(home, "Plain"), "dead": filepath.Join(home, "nowhere")} {
 		if err := os.Symlink(target, filepath.Join(home, name)); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(home, "file"), nil, 0o600); err != nil {
-		t.Fatal(err)
+	for _, name := range []string{"file", "Servers/hub/hub.env"} {
+		if err := os.WriteFile(filepath.Join(home, name), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
 	for path, want := range map[string]error{
 		"~/Synced/Personal":            nil,
@@ -59,6 +61,10 @@ func TestOnlyHarmlessFoldersOfTheHomeFolder(t *testing.T) {
 		"~/code/app":                   errRepository,
 		"~/code/app/docs":              errRepository,
 		"~/Notes":                      errRepository,
+		"~/Servers":                    errHub,
+		"~/Servers/hub":                errHub,
+		"~/Servers/hub/backups":        errHub,
+		"~/Servers/hub/new":            errHub,
 		"~/Shared":                     errSyncthing,
 		"~/file":                       errNoFolder,
 	} {

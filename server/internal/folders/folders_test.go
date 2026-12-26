@@ -3,6 +3,7 @@ package folders
 import (
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"net/netip"
 	"slices"
 	"strings"
@@ -15,6 +16,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
 	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -269,6 +271,29 @@ func TestAComputerThatComesBackJoinsAnew(t *testing.T) {
 	b.wantLooks(tower, laptop, attic)
 	if len(b.wanted(tower)) != 0 {
 		t.Fatal("a removed folder is still wanted")
+	}
+}
+
+func TestOnlyAPersonSeesAndChangesFolders(t *testing.T) {
+	b := newBench(t)
+	folder := b.create(map[string]any{"name": "Personal", "computers": on(tower, laptop)})
+	b.toldToLook()
+	machine := coretest.Serve(t, b.service, identity.Caller{DeviceID: "nSERVER1CNTRL", Tags: []string{"tag:server"}})
+	body := map[string]any{"name": "Other", "computers": on(tower, attic)}
+	for name, response := range map[string]*httptest.ResponseRecorder{
+		"list":   machine.Get("/folders"),
+		"check":  machine.Post("/folder-checks", body),
+		"create": machine.Post("/folders", body),
+		"change": machine.Patch("/folders/"+folder.ID, body),
+		"remove": machine.Delete("/folders/" + folder.ID),
+	} {
+		if response.Code != http.StatusForbidden || strings.Contains(response.Body.String(), "Personal") {
+			t.Errorf("%s by a device without a login: %d %s", name, response.Code, response.Body)
+		}
+	}
+	b.wantLooks()
+	if left := b.only(); left.Name != "Personal" || len(left.Computers) != 2 {
+		t.Fatalf("the folder is now %+v", left)
 	}
 }
 
