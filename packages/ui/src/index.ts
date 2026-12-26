@@ -46,6 +46,7 @@ export { menuTrigger } from './menu/menu-trigger';
 export { type MenuItem } from './menu/open-menu';
 export { showMenu } from './menu/show-menu';
 export { RestsWhen, useAwake } from './motion/awake';
+export { useInView } from './motion/in-view';
 export { type RingState } from './motion/ring-marks';
 export { createSight, InSight } from './motion/sight';
 export { ScrollbarHost } from './scrollbar/scrollbar-host';

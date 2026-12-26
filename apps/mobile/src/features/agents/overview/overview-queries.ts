@@ -1,5 +1,5 @@
-import { ApiError, type Api } from '@tsynapse/api';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import type { AgentSession, Api } from '@tsynapse/api';
+import { queryOptions, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
@@ -13,13 +13,8 @@ const pageSize = 100;
 const checkInterval = 15_000;
 const runningStates = ['waiting', 'working', 'starting'] as const;
 
-type Asked = 'at_work' | (typeof runningStates)[number];
-
-const isUnknownToHub = (error: unknown) => error instanceof ApiError && error.status === 422;
-
-export function useRunningSessions(enabled = true) {
-  const { api } = useHub();
-  return useQuery({
+const runningSessionsOptions = (api: Api) =>
+  queryOptions({
     queryKey: agentKeys.runningSessions,
     queryFn: async ({ signal }) => {
       const inState = (state: Asked) =>
@@ -38,9 +33,28 @@ export function useRunningSessions(enabled = true) {
         return (await Promise.all(runningStates.map(inState))).flat();
       }
     },
+  });
+
+export function useRunningSessions(enabled = true) {
+  const { api } = useHub();
+  return useQuery({
+    ...runningSessionsOptions(api),
     enabled,
     refetchInterval: usePollingWithoutEvents(checkInterval),
   });
+}
+
+const isAtWork = ({ state }: AgentSession) => state === 'working' || state === 'starting';
+
+export function useAgentsAtWork(nodeId: string): number {
+  const { api } = useHub();
+  const { data = 0 } = useQuery({
+    ...runningSessionsOptions(api),
+    select: (sessions) =>
+      sessions.filter((session) => session.nodeId === nodeId && isAtWork(session)).length,
+    refetchInterval: usePollingWithoutEvents(checkInterval),
+  });
+  return data;
 }
 
 export const recentSessionsOptions = (api: Api) =>

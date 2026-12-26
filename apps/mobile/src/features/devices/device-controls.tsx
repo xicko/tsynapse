@@ -4,8 +4,8 @@ import {
   IdCard,
   Info,
   Package,
+  PawPrint,
   Pencil,
-  Plug,
   ScreenShare,
   Smartphone,
 } from '@tamagui/lucide-icons';
@@ -20,8 +20,8 @@ import { TestPhoneSwitch } from '@/features/test-phones/test-phone-switch';
 
 import { agentUseTitle } from './agent-use';
 import { openAgentUse } from './agent-use-sheet';
-import { alwaysOnTitle } from './always-on';
-import { openAlwaysOn } from './always-on-sheet';
+import { openCharacters } from './characters/character-sheet';
+import { characterOf } from './characters/characters';
 import { ConfigSwitches } from './config-switches';
 import { CopyRow } from './copy-button';
 import { adbAddress, adbPortOf, isAndroid, isComputer, mainAddress, ownerOf } from './device-facts';
@@ -161,6 +161,14 @@ export function DeviceControls({ device, leave, opensScreen }: ControlsProps) {
             void SheetManager.show('device-name-sheet', { payload: { deviceId: device.id } })
           }
         />
+        {device.config.character ? (
+          <Row
+            title="Character"
+            detail={characterOf(device.config.character)?.label ?? 'None'}
+            icon={PawPrint}
+            onPress={() => openCharacters(device.id)}
+          />
+        ) : null}
         {isAndroid(device) ? <AndroidControls device={device} leave={leave} /> : null}
         {isComputer(device) ? (
           <ComputerControls

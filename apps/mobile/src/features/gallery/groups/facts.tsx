@@ -4,6 +4,9 @@ import { Text, YStack } from 'tamagui';
 
 import { CardButton } from '@/features/agents/card-button';
 import { MultilineField } from '@/features/agents/multiline-field';
+import { SquareButton } from '@/features/agents/sessions/square-button';
+import { Character } from '@/features/devices/characters/character';
+import { characters } from '@/features/devices/characters/characters';
 import { CopyButton, CopyRow } from '@/features/devices/copy-button';
 import { OnlineBadge } from '@/features/devices/device-badges';
 import { DeviceMark } from '@/features/devices/device-mark';
@@ -17,6 +20,7 @@ import { deviceWith } from '../mock-parts';
 import { InLine, nothingHappens, State, type ShownProps, type SpecimenGroup } from '../specimen';
 
 const systems = ['windows', 'macOS', 'linux', 'android', 'iOS'];
+const characterStates = ['online', 'working', 'offline'] as const;
 const holds = ['off', 'once', 'locked'] as const;
 
 function DeviceFacts({ data }: ShownProps) {
@@ -58,6 +62,20 @@ function AppIcons({ data }: ShownProps) {
         <AppIcon key={key} name={title} url={undefined} />
       ))}
       <AppIcon name="With a picture" url={data.picture} />
+    </InLine>
+  );
+}
+
+function Characters() {
+  return (
+    <InLine>
+      {characters.slice(0, 6).map((character, index) => (
+        <Character
+          key={character.name}
+          character={character}
+          state={characterStates[index % 3] ?? 'online'}
+        />
+      ))}
     </InLine>
   );
 }
@@ -149,6 +167,7 @@ export const facts: SpecimenGroup = {
     { name: 'FileRow', of: 'files', Shown: Files },
     { name: 'FileBadge', also: ['IconBadge'], of: 'files', Shown: FileBadges },
     { name: 'AppIcon', of: 'notifications', Shown: AppIcons },
+    { name: 'Character', of: 'devices', Shown: Characters },
     { name: 'DeviceMark', of: 'devices', Shown: DeviceMarks },
     { name: 'OnlineBadge', of: 'devices', Shown: OnlineBadges },
     { name: 'CardButton', of: 'agents', Shown: CardButtons },
