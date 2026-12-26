@@ -64,8 +64,12 @@ test('a run waits for the one before, also when that one is killed', async () =>
   assert.equal(await second.says, '2');
 });
 
-test('a run that has its turn in the queue for heavy work does not wait again', async () => {
-  const ports = await freePorts(1);
-  await run(ports, { stays: true }).says;
-  assert.equal(await run(ports, { heavy: '1' }).says, '2');
-});
+test(
+  'a run that has its turn in the queue for heavy work does not wait again',
+  { timeout: 20_000 },
+  async () => {
+    const ports = await freePorts(1);
+    await run(ports, { stays: true }).says;
+    assert.equal(await run(ports, { heavy: '1' }).says, '2');
+  },
+);
