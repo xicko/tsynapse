@@ -5874,6 +5874,7 @@
                 "terminal",
                 "agent",
                 "files",
+                "folders",
                 "notifications",
                 "backup"
               ],
@@ -8430,6 +8431,7 @@
               "terminal",
               "agent",
               "files",
+              "folders",
               "notifications",
               "backup"
             ],

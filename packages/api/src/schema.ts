@@ -5098,6 +5098,7 @@ export interface components {
         | 'terminal'
         | 'agent'
         | 'files'
+        | 'folders'
         | 'notifications'
         | 'backup'
       )[];
@@ -5998,6 +5999,7 @@ export interface components {
         | 'terminal'
         | 'agent'
         | 'files'
+        | 'folders'
         | 'notifications'
         | 'backup';
       /** @description What the node said about it */
