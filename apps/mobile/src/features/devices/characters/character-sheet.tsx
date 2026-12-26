@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 import { styled, Text, View, XStack, YStack } from 'tamagui';
 
+import { reachable } from '@/components/reachable';
 import { SheetScroll } from '@/components/sheet-scroll';
 import { failureMessage } from '@/hub/failure';
 
@@ -75,7 +76,7 @@ function CharacterChoice({ label, wornBy, chosen, onChoose, children }: ChoicePr
   return (
     <View width={share} p="$0.5">
       <Tile
-        accessible
+        {...reachable}
         chosen={chosen}
         aria-checked={chosen}
         aria-label={wornBy ? `${label}, also ${wornBy}` : label}
