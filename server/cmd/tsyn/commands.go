@@ -38,6 +38,8 @@ var commands = map[string]command{
 	"status":       runStatus,
 	"find-hub":     runFindHub,
 	"send":         runSend,
+	"copy":         runCopy,
+	"paste":        runPaste,
 	"heavy":        runHeavy,
 	"try-limit":    runTryLimit,
 

@@ -31,6 +31,8 @@ Usage:
   tsyn node           run a node that links this computer to the hub
   tsyn news           print what is new from other devices, for the desktop app
   tsyn send           send files to a device, or to all of them
+  tsyn copy           share a text with the clipboards of all your devices
+  tsyn paste          print what was copied last on any of them
   tsyn find-hub       list the hubs on the devices of this tailnet, as JSON
   tsyn install        run the node whenever this computer is on
   tsyn uninstall      remove the node and everything that belongs to it
