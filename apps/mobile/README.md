@@ -135,13 +135,15 @@ One SQLite file in `storage/`, left out of backups, holds the address of the hub
 
 `tsynapseNative` from `tsynapse-native` has one entry for each feature. An entry is `null` where the platform does not have it, so a screen hides what it cannot do. On Android the module holds the hub address, because the services need it while the app is closed.
 
-The generated `android/` folder is not committed. The Kotlin tests and Android Lint need the Android SDK in `ANDROID_HOME` and Java 17 or newer:
+The generated `android/` folder is not committed. The Kotlin tests, ktlint and Android Lint need the Android SDK in `ANDROID_HOME` and Java 17 or newer:
 
 ```bash
 pnpm --filter @tsynapse/mobile test:android
 ```
 
-An error of Android Lint fails it. The warnings that were there before are in `lint-baseline.xml` of `tsynapse-native`. After some of them are repaired, `android/gradlew -p android :tsynapse-native:updateLintBaselineDebug` in this folder writes the file anew.
+`format:android` repairs most of what ktlint finds. Its settings are in the `.editorconfig` of the repository.
+
+An error of Android Lint fails `test:android`. The warnings that were there before are in `lint-baseline.xml` of `tsynapse-native`. After some of them are repaired, `android/gradlew -p android :tsynapse-native:updateLintBaselineDebug` in this folder writes the file anew.
 
 ### What the owner has to allow
 

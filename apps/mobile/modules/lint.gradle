@@ -5,3 +5,23 @@ android {
     disable += ['GradleDependency', 'NewerVersionAvailable']
   }
 }
+
+configurations { ktlint }
+
+dependencies {
+  ktlint('io.github.ktlint.core:ktlint-cli:2.0.0') {
+    attributes { attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling, Bundling.SHADOWED)) }
+  }
+}
+
+tasks.register('ktlintCheck', JavaExec) {
+  classpath = configurations.ktlint
+  mainClass = 'io.github.ktlint.core.Main'
+  args 'src/**/*.kt'
+}
+
+tasks.register('ktlintFormat', JavaExec) {
+  classpath = configurations.ktlint
+  mainClass = 'io.github.ktlint.core.Main'
+  args '--format', 'src/**/*.kt'
+}
