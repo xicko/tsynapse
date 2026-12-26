@@ -1,0 +1,162 @@
+import type { Clip, PinnedClip } from '@tsynapse/api';
+
+import type * as ClipQueries from '@/features/clipboard/clip-queries';
+import { useDesktopStore } from '@/desktop/desktop-store';
+import { findShell } from '@/desktop/shell';
+import { storage } from '@/storage/storage';
+import { doing, drawInBrowser } from '@/testing/draw-in-browser';
+import type * as FakeShell from '@/testing/fake-shell';
+import { installFakeShell } from '@/testing/fake-shell';
+
+import { PanelList } from './panel-list.web';
+
+const mockLists: { clips: Clip[]; pins: PinnedClip[] } = { clips: [], pins: [] };
+const mockPin = jest.fn<unknown, [Clip]>();
+const mockUnpin = jest.fn();
+const mockDelete = jest.fn();
+const mockDeleteAll = jest.fn();
+const mockRefetch = jest.fn(() => Promise.resolve());
+
+jest.mock('@/desktop/shell', () => jest.requireActual<typeof FakeShell>('@/testing/fake-shell'));
+jest.mock('@/queries/use-tailnet-devices', () => ({ useTailnetDevices: () => ({ devices: [] }) }));
+jest.mock('@/features/clipboard/clip-queries', () => ({
+  ...jest.requireActual<typeof ClipQueries>('@/features/clipboard/clip-queries'),
+  useClips: () => ({ data: mockLists.clips, hasNextPage: false, refetch: mockRefetch }),
+  useDeleteClip: () => ({ mutate: mockDelete }),
+  useDeleteClips: () => ({ mutate: mockDeleteAll }),
+}));
+jest.mock('@/features/clipboard/pin-queries', () => ({
+  usePins: () => ({ data: mockLists.pins, isOffered: true, refetch: mockRefetch }),
+  usePin: () => ({ mutate: mockPin }),
+  useUnpin: () => ({ mutate: mockUnpin }),
+}));
+
+const shell = installFakeShell();
+const from = { deviceId: 'desk', deviceName: 'Desk' };
+const inOneHour = () => new Date(Date.now() + 3_600_000).toISOString();
+const clip = (id: string, text: string, part: Partial<Clip> = {}): Clip => ({
+  id,
+  text,
+  copiedAt: new Date().toISOString(),
+  expiresAt: inOneHour(),
+  ...from,
+  ...part,
+});
+
+function Drawn() {
+  const state = useDesktopStore((store) => store.state);
+  const found = findShell();
+  return found && state ? <PanelList shell={found} state={state} /> : null;
+}
+
+const field = () => document.querySelector('input') as HTMLInputElement;
+const options = () => [...document.querySelectorAll('[role=option]')];
+const chosen = () => document.querySelector('[role=option][aria-selected=true]')?.textContent;
+const button = (name: string) =>
+  [...document.querySelectorAll<HTMLElement>('button, [role=button]')].find(
+    ({ textContent }) => textContent === name,
+  );
+const press = (key: string, held: KeyboardEventInit = {}, code = key) =>
+  doing(() => {
+    const event = { key, code, bubbles: true, cancelable: true, ...held };
+    (document.activeElement ?? window).dispatchEvent(new KeyboardEvent('keydown', event));
+  });
+const type = (text: string) =>
+  doing(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field(), text);
+    field().dispatchEvent(new Event('input', { bubbles: true }));
+  });
+async function isGone(text: string) {
+  for (let look = 0; look < 20 && document.body.textContent.includes(text); look += 1) {
+    await doing(() => undefined);
+  }
+  expect(document.body.textContent).not.toContain(text);
+}
+const taken = () => shell.calls.takeText.mock.lastCall?.[0];
+
+let remove: () => Promise<void>;
+
+beforeEach(async () => {
+  for (const mock of [mockPin, mockUnpin, mockDelete, mockDeleteAll]) mock.mockReset();
+  storage.clearAll();
+  jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Macintosh');
+  mockLists.pins = [{ id: 'p1', text: 'Pinned', pinnedAt: inOneHour(), ...from }];
+  mockLists.clips = [
+    clip('1', 'Newest'),
+    clip('2', 'secret 482913', { sensitive: true }),
+    clip('3', 'Buy milk'),
+  ];
+  remove = await drawInBrowser(<Drawn />, 380, 520);
+  await shell.show({ hub: 'http://hub.test' });
+  await doing(() => undefined);
+});
+
+afterEach(async () => {
+  await remove();
+  jest.restoreAllMocks();
+});
+
+test('Enter takes the newest text, also with pins above it', async () => {
+  expect(document.activeElement).toBe(field());
+  expect(options()).toHaveLength(4);
+  await press('Enter');
+  expect(taken()).toEqual({ text: 'Newest', secondsLeft: null });
+});
+
+test('the arrows choose, a number takes, and a secret keeps its time', async () => {
+  await press('ArrowUp');
+  expect(chosen()).toContain('Pinned');
+  await press('ArrowUp');
+  expect(chosen()).toContain('Pinned');
+  await press('3', { metaKey: true }, 'Digit3');
+  expect(taken()?.text).toBe('secret 482913');
+  expect(taken()?.secondsLeft).toBeGreaterThan(3000);
+  expect(document.body.textContent).not.toContain('482913');
+});
+
+test('typing searches, and leaving the window forgets what was typed', async () => {
+  await type('milk');
+  expect(options()).toHaveLength(1);
+  await press('Enter');
+  expect(taken()?.text).toBe('Buy milk');
+  await type('nothing like it');
+  expect(document.body.textContent).toContain('Nothing found');
+  await doing(() => window.dispatchEvent(new Event('blur')));
+  expect(field().value).toBe('');
+  expect(chosen()).toContain('Newest');
+});
+
+test('the first pin asks once, and a secret cannot be pinned', async () => {
+  await press('π', { altKey: true }, 'KeyP');
+  expect(mockPin).not.toHaveBeenCalled();
+  expect(document.body.textContent).toContain('in the backups too');
+  await press('Escape');
+  await isGone('in the backups too');
+  expect(shell.calls.hidePanel).not.toHaveBeenCalled();
+  await press('π', { altKey: true }, 'KeyP');
+  await doing(() => button('Pin it')?.click());
+  expect(mockPin).toHaveBeenCalledTimes(1);
+  await press('ArrowDown');
+  await press('π', { altKey: true }, 'KeyP');
+  expect(mockPin).toHaveBeenCalledTimes(1);
+  await press('ArrowDown');
+  await press('π', { altKey: true }, 'KeyP');
+  expect(mockPin.mock.lastCall?.[0].id).toBe('3');
+});
+
+test('a text is deleted with the keys, but not while somebody corrects the search', async () => {
+  await press('Backspace', { altKey: true });
+  expect(mockDelete).toHaveBeenLastCalledWith('1');
+  await type('milk');
+  await press('Backspace', { altKey: true });
+  expect(mockDelete).toHaveBeenCalledTimes(1);
+});
+
+test('Esc leaves, and what waits is shown on top', async () => {
+  await shell.show({ requestsWaiting: 2, clipboard: false });
+  expect(document.body.textContent).toContain('2 requests of agents wait');
+  await doing(() => button('Go on')?.click());
+  expect(shell.calls.setClipboard).toHaveBeenCalledWith(true);
+  await press('Escape');
+  expect(shell.calls.hidePanel).toHaveBeenCalled();
+});

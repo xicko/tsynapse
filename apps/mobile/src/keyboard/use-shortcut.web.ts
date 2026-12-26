@@ -1,11 +1,10 @@
 import { useEffect } from 'react';
 
 import { isCovered, isTyping } from './free-keys';
+import { onApple } from './on-apple';
 import type { ShortcutOptions } from './use-shortcut';
 
 const codes: Readonly<Record<string, string>> = { ',': 'Comma' };
-
-const onApple = () => /mac|iphone|ipad/i.test(navigator.userAgent);
 
 const inTerminal = (target: EventTarget | null) =>
   target instanceof Element && target.closest('.xterm') !== null;

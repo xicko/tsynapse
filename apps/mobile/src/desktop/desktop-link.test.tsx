@@ -1,4 +1,5 @@
 import { act, screen, waitFor } from '@testing-library/react-native';
+import { usePathname } from 'expo-router';
 
 import { useHubStore } from '@/hub/hub-store';
 import { saveRoute } from '@/hub/saved-route';
@@ -9,9 +10,15 @@ import { useThemeStore } from '@/theme/theme-store';
 import { DesktopLink } from './desktop-link';
 import { useDesktopStore } from './desktop-store';
 
+jest.mock('expo-router', () => ({
+  ...jest.requireActual<object>('expo-router'),
+  usePathname: jest.fn(() => '/devices'),
+}));
 jest.mock('./shell', () => jest.requireActual<object>('@/testing/fake-shell'));
 
 const shell = installFakeShell();
+
+beforeEach(() => jest.mocked(usePathname).mockReturnValue('/devices'));
 
 test('the desktop app follows the hub and the theme of the page', async () => {
   act(() => useHubStore.getState().saveHubUrl('http://one.test:7420'));
@@ -50,4 +57,12 @@ test('a refused hub is said, not swallowed', async () => {
   shell.refuse('setHub', 'the settings could not be saved: the disk is full');
   renderInApp(<DesktopLink />);
   expect(await screen.findByText(/the disk is full/)).toBeOnTheScreen();
+});
+
+test('the clipboard panel hears the state, and chooses neither hub nor theme', async () => {
+  jest.mocked(usePathname).mockReturnValue('/panel');
+  renderInApp(<DesktopLink />);
+  await waitFor(() => expect(useDesktopStore.getState().state).toBeDefined());
+  expect(shell.calls.setHub).not.toHaveBeenCalled();
+  expect(shell.calls.setTheme).not.toHaveBeenCalled();
 });

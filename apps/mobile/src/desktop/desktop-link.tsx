@@ -1,4 +1,5 @@
 import { showToast } from '@tsynapse/ui';
+import { usePathname } from 'expo-router';
 import { useEffect } from 'react';
 
 import { useHubStore } from '@/hub/hub-store';
@@ -10,20 +11,28 @@ import { useDesktopStore } from './desktop-store';
 import { findShell } from './shell';
 import { useKeepUnfinishedWork } from './unfinished-work';
 
+export const panelPath = '/panel';
+
 function report(error: unknown) {
   const message = error instanceof Error ? error.message : 'Try to open the app again.';
   showToast({ title: 'Desktop app', message, tone: 'error' });
 }
 
-function ShellLink({ shell }: { readonly shell: DesktopShell }) {
+type LinkProps = { readonly shell: DesktopShell };
+
+function WatchState({ shell }: LinkProps) {
+  useEffect(() => {
+    shell.watch((state) => useDesktopStore.setState({ state })).catch(report);
+  }, [shell]);
+
+  return null;
+}
+
+function TellChoices({ shell }: LinkProps) {
   const hubUrl = useHubStore((state) => state.hubUrl);
   const others = useOtherAddresses(hubUrl);
   const theme = useThemeStore((state) => state.choice);
   useKeepUnfinishedWork();
-
-  useEffect(() => {
-    shell.watch((state) => useDesktopStore.setState({ state })).catch(report);
-  }, [shell]);
 
   useEffect(() => {
     shell.setHub(hubUrl, others).catch(report);
@@ -38,5 +47,12 @@ function ShellLink({ shell }: { readonly shell: DesktopShell }) {
 
 export function DesktopLink() {
   const shell = findShell();
-  return shell ? <ShellLink shell={shell} /> : null;
+  const inPanel = usePathname() === panelPath;
+  if (!shell) return null;
+  return (
+    <>
+      <WatchState shell={shell} />
+      {inPanel ? null : <TellChoices shell={shell} />}
+    </>
+  );
 }

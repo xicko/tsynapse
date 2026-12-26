@@ -112,22 +112,23 @@ function createSession(hubUrl: string): HubSession {
 
 type HubSessionProviderProps = {
   readonly hubUrl: string;
+  readonly saves?: boolean;
   readonly children: ReactNode;
 };
 
-export function HubSessionProvider({ hubUrl, children }: HubSessionProviderProps) {
+export function HubSessionProvider({ hubUrl, saves = true, children }: HubSessionProviderProps) {
   const [session] = useState(() => createSession(hubUrl));
 
   useEffect(() => {
     const end = session.begin();
     const unfollow = followAppLifecycle(session);
-    const stopSaving = keepSaving(session.queryClient);
+    const stopSaving = saves ? keepSaving(session.queryClient) : undefined;
     return () => {
       unfollow();
-      stopSaving();
+      stopSaving?.();
       end();
     };
-  }, [session]);
+  }, [session, saves]);
 
   return (
     <HubContext value={session}>
