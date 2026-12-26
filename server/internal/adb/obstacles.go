@@ -16,6 +16,7 @@ const (
 	unconfirmed  = "adb:unconfirmed-port"
 	noComputer   = "adb:no-computer"
 	olderNode    = "adb:older-node"
+	olderADB     = "adb:older-adb"
 	offline      = "adb:offline"
 	refused      = "adb:refused"
 	silent       = "adb:silent"
@@ -43,8 +44,12 @@ const (
 	otherDetail   = "This port is from the page before. The window with the code shows another one."
 	dialogDetail  = " Keep the window with the code open. Its port is a new one each time."
 
-	onlyTailnetDetail = "Nothing answers on this port over Tailscale, and no computer of yours is in the network of the phone."
-	nowhereDetail     = "Nothing answers on this port."
+	nowhereDetail       = "Nothing answers on this port."
+	overTailscaleDetail = "Nothing answers on this port over Tailscale."
+	besideDetail        = " %s is in the network of the phone and can try it there."
+	leftDetail          = "This computer is not connected any more. Choose another one."
+	noPairing           = "%s runs an older version of tsyn, which cannot pair. Update it."
+	olderADBDetail      = "The adb on %s is too old to pair. Update it."
 )
 
 var (

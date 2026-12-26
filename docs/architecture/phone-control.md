@@ -29,9 +29,9 @@ The ADB feature needs one number for each phone. It comes from the first of thes
 
 **Wireless debugging needs pairing.** Its port lets in only computers that were paired once. The app takes the 6 digits and the port of the window "Pair device with pairing code" (`POST /devices/{id}/adb/pair`).
 
-- The hub picks the best trusted computer that the phone does not know yet, and the app names it. For a second computer the owner does it again.
-- The computer runs `adb pair` with the Tailscale address of the phone. When nobody answers there, a computer in the same network as the phone tries its address in that network. The hub knows both from its [places](devices.md#places). A wrong code is never tried a second time.
-- `adb` prints the same line for a wrong code and for a port where nobody listens. So the computer looks after a failure whether anything answers there. The window stays open after a wrong code, and the same code still works.
+- `GET` on the same path lists the trusted computers, the best one first and those that the phone already knows last. The app names the first one before the press and lets the owner choose another. The hub pairs exactly the named one, or says that it cannot. For a second computer the owner does it again.
+- The computer runs `adb pair` with the Tailscale address of the phone. When nobody answers there and the computer is in the same network as the phone, it tries the address in that network. The hub knows both from its [places](devices.md#places). When another computer is in that network, the hub names it, and the owner decides. A wrong code is never tried a second time.
+- `adb` prints the same line for a wrong code and for a port where nobody listens. So the computer looks after a failure whether anything answers there. The window stays open after a wrong code, and the same code still works. An `adb` before version 30 cannot pair, and the app says on which computer it is too old.
 - Wireless debugging has a second port, on the page before that window. It lets in paired computers and does not pair. The hub knows it from the phone and says so when somebody types it.
 - The owner takes the pairing back on the phone, under Paired devices. That can also take away the permission that the computer has over a cable.
 - A paired computer counts as allowed. When the phone stops knowing it, the hub notices with the next connection and offers to pair again.
@@ -50,7 +50,7 @@ The ADB feature needs one number for each phone. It comes from the first of thes
 | `not-allowed` | a computer waits for the prompt on the phone |
 | `not-ready` | adb lists the phone, but not as ready |
 | `no-port`, `unconfirmed-port` | the port is missing, or the hub only found it by trying |
-| `no-computer`, `older-node` | no linked computer can run ADB, or its version cannot do this |
+| `no-computer`, `older-node`, `older-adb` | no linked computer can run ADB, or the version of its tsyn or of its `adb` cannot do this |
 | `unfinished` | adb did not finish what the hub asked for |
 | `still-locked`, `lock-unknown`, `lock-screen-hidden` | how unlocking ended |
 

@@ -68,16 +68,31 @@ test('a silent phone is opened and closed once in the app', async () => {
 
 describe('a port of Wireless debugging that knows no computer', () => {
   const pairPath = '/devices/{deviceId}/adb/pair';
+  const laptop = { nodeId: 'laptop', displayName: 'laptop' };
+  const offerComputers = (...others: readonly (typeof laptop)[]) =>
+    hub.answer('get', pairPath, {
+      items: [{ nodeId: adbNode.id, displayName: adbNode.displayName }, ...others],
+    });
   const openSheet = async () => {
     refuse('unpaired', 'Pair this phone first.', 409);
     await openShellTab(hub, 'Actions');
     fireEvent.press(await button('Pair it'));
     return within(await screen.findByTestId('adb-pair-sheet'));
   };
-  const asked = () => hub.requests.filter(({ path }) => path.endsWith('/adb/pair'));
+  const asked = () =>
+    hub.requests.filter(({ method, path }) => method === 'POST' && path.endsWith('/adb/pair'));
+  const typeDialog = (sheet: Awaited<ReturnType<typeof openSheet>>) => {
+    fireEvent.changeText(sheet.getByLabelText('Code'), '012 345');
+    fireEvent.changeText(sheet.getByLabelText('Port'), 'Android_1A2B3C4D.local:37123');
+    fireEvent.press(sheet.getByRole('button', { name: 'Pair' }));
+  };
+
+  beforeEach(() => offerComputers());
 
   test('is paired with the code and the port of the dialog, and then connects', async () => {
     const sheet = await openSheet();
+    expect(await sheet.findByText(/^Pairs desk with this phone/)).toBeOnTheScreen();
+    expect(sheet.queryByRole('radio')).toBeNull();
     fireEvent.press(sheet.getByRole('button', { name: 'Pair' }));
     expect(sheet.getByText('Enter the 6 digits.')).toBeOnTheScreen();
     expect(sheet.getByText('Enter the number after the colon.')).toBeOnTheScreen();
@@ -88,17 +103,53 @@ describe('a port of Wireless debugging that knows no computer', () => {
       hub.answer('get', connections, { items: [connected] });
       return connected;
     });
-    fireEvent.changeText(sheet.getByLabelText('Code'), '012 345');
-    fireEvent.changeText(sheet.getByLabelText('Port'), 'Android_1A2B3C4D.local:37123');
-    fireEvent.press(sheet.getByRole('button', { name: 'Pair' }));
+    typeDialog(sheet);
     expect(await screen.findByText('desk is paired')).toBeOnTheScreen();
     expect(screen.getByText('With phone, in its own network')).toBeOnTheScreen();
-    expect(asked()[0]?.body).toEqual({ code: '012345', port: 37_123 });
+    expect(asked()[0]?.body).toEqual({ nodeId: adbNode.id, code: '012345', port: 37_123 });
     expect(await screen.findByText('Connected through desk')).toBeOnTheScreen();
+  });
+
+  test('is paired with the computer that was chosen', async () => {
+    offerComputers(laptop);
+    hub.answer('post', pairPath, { nodeId: laptop.nodeId });
+    const sheet = await openSheet();
+    expect(await sheet.findByRole('radio', { name: 'desk' })).toBeChecked();
+    fireEvent.press(sheet.getByRole('radio', { name: 'laptop' }));
+    expect(sheet.getByText(/^Pairs laptop with this phone/)).toBeOnTheScreen();
+    typeDialog(sheet);
+    expect(await screen.findByText('laptop is paired')).toBeOnTheScreen();
+    expect(asked()[0]?.body).toHaveProperty('nodeId', laptop.nodeId);
+  });
+
+  test('is not paired before a computer is named', async () => {
+    const detail = 'No computer that can run ADB is connected.';
+    hub.fail('get', pairPath, 503, { type: 'urn:tsynapse:adb:no-computer', detail });
+    const sheet = await openSheet();
+    expect(await sheet.findByText(detail)).toBeOnTheScreen();
+    expect(sheet.getByRole('button', { name: 'Pair' })).toBeDisabled();
+    offerComputers();
+    fireEvent.press(sheet.getByRole('button', { name: 'Try again' }));
+    expect(await sheet.findByText(/^Pairs desk with this phone/)).toBeOnTheScreen();
+    expect(sheet.getByRole('button', { name: 'Pair' })).toBeEnabled();
+  });
+
+  test('names the next computer when the named one has left', async () => {
+    offerComputers(laptop);
+    const sheet = await openSheet();
+    await sheet.findByText(/^Pairs desk with this phone/);
+    hub.answer('get', pairPath, { items: [laptop] });
+    const detail = 'This computer is not connected any more. Choose another one.';
+    hub.fail('post', pairPath, 409, { type: 'urn:tsynapse:adb:no-computer', detail });
+    typeDialog(sheet);
+    expect(await sheet.findByText(detail)).toBeOnTheScreen();
+    expect(await sheet.findByText(/^Pairs laptop with this phone/)).toBeOnTheScreen();
+    expect(asked()).toHaveLength(1);
   });
 
   test('says why it was not paired, and keeps what was typed', async () => {
     const sheet = await openSheet();
+    await sheet.findByText(/^Pairs desk with this phone/);
     const detail = 'The phone did not take this code.';
     hub.fail('post', pairPath, 409, { type: 'urn:tsynapse:adb:wrong-code', detail });
     fireEvent.changeText(sheet.getByLabelText('Code'), '111111');

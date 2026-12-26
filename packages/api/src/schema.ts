@@ -1446,11 +1446,15 @@ export interface paths {
       readonly path?: never;
       readonly cookie?: never;
     };
-    readonly get?: never;
+    /**
+     * List the computers that can be paired with an Android device
+     * @description Trusted and connected ones, the best one first. Those that the device already knows come last.
+     */
+    readonly get: operations['list-adb-pairing-computers'];
     readonly put?: never;
     /**
      * Pair a computer with the Wireless debugging of an Android device
-     * @description The hub picks one trusted computer that the device does not know yet, the best one first, and answers with it. When the device does not answer over Tailscale, a computer in the same network tries it there. The code and the port are the ones that Android shows under "Pair device with pairing code".
+     * @description The hub uses exactly the computer that is named. When the device does not answer over Tailscale and the computer is in the same network, it tries the device there. The code and the port are the ones that Android shows under "Pair device with pairing code".
      */
     readonly post: operations['pair-adb'];
     readonly delete?: never;
@@ -3215,10 +3219,17 @@ export interface components {
       readonly items: readonly components['schemas']['ADBConnection'][];
     };
     readonly ADBPairing: {
-      /** @description The device did not answer over Tailscale, so a computer in the same network paired it there */
+      /** @description The device did not answer over Tailscale, so the computer paired it in the network that both are in */
       readonly inItsNetwork?: boolean;
       /** @description The computer that the device knows now */
       readonly nodeId: string;
+    };
+    readonly ADBPairingComputer: {
+      readonly displayName: string;
+      readonly nodeId: string;
+    };
+    readonly ADBPairingComputerList: {
+      readonly items: readonly components['schemas']['ADBPairingComputer'][];
     };
     readonly ADBResult: {
       /** Format: int64 */
@@ -6304,6 +6315,8 @@ export interface components {
     };
     readonly PairADBInputBody: {
       readonly code: string;
+      /** @description The computer to pair, one of those that the hub lists for the device */
+      readonly nodeId: string;
       /**
        * Format: int32
        * @description The port in the window with the code, not the one of Wireless debugging itself
@@ -7351,6 +7364,8 @@ export interface components {
 export type AdbConnection = components['schemas']['ADBConnection'];
 export type AdbConnectionList = components['schemas']['ADBConnectionList'];
 export type AdbPairing = components['schemas']['ADBPairing'];
+export type AdbPairingComputer = components['schemas']['ADBPairingComputer'];
+export type AdbPairingComputerList = components['schemas']['ADBPairingComputerList'];
 export type AdbResult = components['schemas']['ADBResult'];
 export type ActOnAppInputBody = components['schemas']['ActOnAppInputBody'];
 export type Action = components['schemas']['Action'];
@@ -10756,6 +10771,37 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-adb-pairing-computers': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ADBPairingComputerList'];
+        };
       };
       /** @description Error */
       readonly default: {

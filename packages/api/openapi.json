@@ -54,7 +54,7 @@
         "additionalProperties": false,
         "properties": {
           "inItsNetwork": {
-            "description": "The device did not answer over Tailscale, so a computer in the same network paired it there",
+            "description": "The device did not answer over Tailscale, so the computer paired it in the network that both are in",
             "type": "boolean"
           },
           "nodeId": {
@@ -64,6 +64,37 @@
         },
         "required": [
           "nodeId"
+        ],
+        "type": "object"
+      },
+      "ADBPairingComputer": {
+        "additionalProperties": false,
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "nodeId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "displayName"
+        ],
+        "type": "object"
+      },
+      "ADBPairingComputerList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ADBPairingComputer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },
@@ -7658,6 +7689,11 @@
             "type": "string",
             "writeOnly": true
           },
+          "nodeId": {
+            "description": "The computer to pair, one of those that the hub lists for the device",
+            "maxLength": 64,
+            "type": "string"
+          },
           "port": {
             "description": "The port in the window with the code, not the one of Wireless debugging itself",
             "format": "int32",
@@ -7667,6 +7703,7 @@
           }
         },
         "required": [
+          "nodeId",
           "port",
           "code"
         ],
@@ -15242,8 +15279,49 @@
       }
     },
     "/devices/{deviceId}/adb/pair": {
+      "get": {
+        "description": "Trusted and connected ones, the best one first. Those that the device already knows come last.",
+        "operationId": "list-adb-pairing-computers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ADBPairingComputerList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the computers that can be paired with an Android device",
+        "tags": [
+          "adb"
+        ]
+      },
       "post": {
-        "description": "The hub picks one trusted computer that the device does not know yet, the best one first, and answers with it. When the device does not answer over Tailscale, a computer in the same network tries it there. The code and the port are the ones that Android shows under \"Pair device with pairing code\".",
+        "description": "The hub uses exactly the computer that is named. When the device does not answer over Tailscale and the computer is in the same network, it tries the device there. The code and the port are the ones that Android shows under \"Pair device with pairing code\".",
         "operationId": "pair-adb",
         "parameters": [
           {
