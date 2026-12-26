@@ -22,6 +22,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/adb"
 	"github.com/xicko/tsynapse/server/internal/node/adb/adbtest"
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/testphones"
 )
 
@@ -51,6 +52,9 @@ func (s *system) startPhone(nodeID string) *adbtest.Phone {
 		cancel()
 		<-finished
 	})
+	until.True(s.t, nodeID+" can run ADB", func() bool {
+		return slices.Contains(s.current.Load().fixture.Dependencies.Nodes.WithCapability(nodelink.CapabilityADB), nodeID)
+	})
 	return phone
 }
 
@@ -78,6 +82,11 @@ func TestAnAgentUsesAPhoneOfAnotherComputer(t *testing.T) {
 	session := s.start("crew take_phone {}", target("workshop", "claude", folder))[0]
 	answered := func(parts ...string) {
 		t.Helper()
+		defer func() {
+			if t.Failed() {
+				t.Logf("the agent was told %q", messages(s.timeline(session.ID)))
+			}
+		}()
 		until.True(t, "the agent is told "+strings.Join(parts, " and "), func() bool {
 			return slices.ContainsFunc(messages(s.timeline(session.ID)), func(text string) bool {
 				return !slices.ContainsFunc(parts, func(part string) bool { return !strings.Contains(text, part) })
@@ -108,7 +117,7 @@ func TestAnAgentUsesAPhoneOfAnotherComputer(t *testing.T) {
 	phone.RefuseInstall("adb: failed to install /tmp/build.apk: Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: Existing package com.example.shop signatures do not match newer version; ignoring!]")
 	coretest.WantStatus(t, s.say(session.ID, `crew install_app {"file":"out/private-name.apk"}`), http.StatusAccepted)
 	answered("failed: A build of this app that was signed with another key is on the phone.")
-	coretest.WantStatus(t, s.say(session.ID, `crew install_app {"file":"/etc/hostname"}`), http.StatusAccepted)
+	coretest.WantStatus(t, s.say(session.ID, `crew install_app {"file":"/etc/hosts"}`), http.StatusAccepted)
 	answered("failed: This file is outside the folders where agents may work.")
 
 	coretest.WantStatus(t, s.request(http.MethodDelete, "/test-phones/phone/use", nil, nil), http.StatusNoContent)
