@@ -80,7 +80,9 @@ export function EmptyState({
   );
 }
 
-export function ErrorState({ title, message, onRetry }: MessageProps & RetryProps) {
+type ErrorStateProps = MessageProps & RetryProps & { readonly children?: ReactNode };
+
+export function ErrorState({ title, message, onRetry, children }: ErrorStateProps) {
   return (
     <Centered>
       <View role="alert" gap="$2" items="center">
@@ -88,6 +90,7 @@ export function ErrorState({ title, message, onRetry }: MessageProps & RetryProp
         <Message>{message}</Message>
       </View>
       <RetryButton onRetry={onRetry} />
+      {children}
     </Centered>
   );
 }

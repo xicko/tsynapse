@@ -67,12 +67,15 @@ test('a script that is missing because the hub is away does not lose the page', 
 
 test('any other failure says what went wrong', () => {
   fail('TypeError');
-  expect(screen.getByText('This screen stopped working')).toBeOnTheScreen();
+  expect(screen.getByText('The app stopped working')).toBeOnTheScreen();
+  expect(screen.queryByText(/^Loading module/)).toBeNull();
+  fireEvent.press(screen.getByText('Details'));
+  expect(screen.getByText(/^Loading module/)).toBeOnTheScreen();
   expect(once).not.toHaveBeenCalled();
 });
 
 test('a script of an app that is not from the hub is a failure like any other', () => {
   jest.mocked(isPageOfHub).mockReturnValue(false);
   fail('AsyncRequireError');
-  expect(screen.getByText('This screen stopped working')).toBeOnTheScreen();
+  expect(screen.getByText('The app stopped working')).toBeOnTheScreen();
 });

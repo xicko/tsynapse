@@ -5,6 +5,7 @@ import { SheetProvider } from 'react-native-actions-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { WaitingChanges } from '@/changes/waiting-changes';
+import { PageErrorBoundary } from '@/components/app-error-boundary';
 import { ConnectionWatch } from '@/events/connection-watch';
 import { NewRequestWatch } from '@/features/agents/approvals/new-requests';
 import { todosTitle } from '@/features/agents/todos/todo-words';
@@ -62,12 +63,64 @@ function agentPage(title: string) {
   return { title, headerLeft: BackToAgents };
 }
 
-export default function HubLayout() {
-  const hubUrl = useHubStore((state) => state.hubUrl);
+function HubPages() {
   const { bottom } = useSafeAreaInsets();
   const titlePlace = useTitlePlace();
-  if (hubUrl === null) return <ConnectScreen />;
   const page = (title: string) => ({ title, contentStyle: { paddingBottom: bottom } });
+  return (
+    <Stack
+      screenOptions={{ ...pageOptions, ...titlePlace }}
+      screenLayout={StackPage}
+      unstable_screenErrorBoundary={PageErrorBoundary}
+    >
+      <Stack.Screen name="index" options={{ headerShown: false }} />
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="services" options={page(servicesTitle)} />
+      <Stack.Screen name="settings" options={page('Settings')} />
+      <Stack.Screen name="settings/agents" options={page('Settings for agents')} />
+      <Stack.Screen name="settings/components" options={page('Components')} />
+      <Stack.Screen name="settings/licenses" options={page('Licenses')} />
+      <Stack.Screen name="settings/skills" options={page('Skills')} />
+      <Stack.Screen name="settings/tags" options={page('NFC tags')} />
+      <Stack.Screen
+        name="setup"
+        options={{ ...page('Set Up This Phone'), headerLeft: noBackButton }}
+      />
+      <Stack.Screen name="hub" options={page('Hub')} />
+      <Stack.Screen name="devices/[deviceId]" options={page('Device')} />
+      <Stack.Screen name="devices/programs/[deviceId]" options={page('Installed programs')} />
+      <Stack.Screen
+        name="devices/set-up/[deviceId]"
+        options={page('Set up like another computer')}
+      />
+      <Stack.Screen name="jobs/[jobId]" options={page('Schedule')} />
+      <Stack.Screen
+        name="find"
+        options={{ title: 'Search all computers', headerLeft: BackToFiles }}
+      />
+      <Stack.Screen name="folders" options={{ title: 'Synced folders', headerLeft: BackToFiles }} />
+      <Stack.Screen
+        name="storage/pages/[fileId]"
+        options={{ title: 'Page', headerLeft: BackToFiles }}
+      />
+      <Stack.Screen name="agents/away" options={agentPage('While you were away')} />
+      <Stack.Screen name="agents/limits" options={agentPage('Accounts and limits')} />
+      <Stack.Screen name="agents/load" options={agentPage('What agents take')} />
+      <Stack.Screen name="agents/left" options={agentPage(todosTitle)} />
+      <Stack.Screen name="agents/start" options={agentPage('Start an agent')} />
+      <Stack.Screen name="agents/[sessionId]" options={agentPage('Agent')} />
+      <Stack.Screen name="agents/changes/[sessionId]" options={agentPage('Changes')} />
+      <Stack.Screen name="agents/helpers/[sessionId]/[helperId]" options={agentPage('Helper')} />
+      <Stack.Screen name="agents/pages/[sessionId]/[pageId]" options={agentPage('Page')} />
+      <Stack.Screen name="agents/projects/[projectId]" options={agentPage('Project')} />
+      <Stack.Screen name="agents/approvals/[approvalId]" options={agentPage('Request')} />
+    </Stack>
+  );
+}
+
+export default function HubLayout() {
+  const hubUrl = useHubStore((state) => state.hubUrl);
+  if (hubUrl === null) return <ConnectScreen />;
   return (
     <LockGate>
       <HubSessionProvider key={hubUrl} hubUrl={hubUrl}>
@@ -78,66 +131,7 @@ export default function HubLayout() {
             <LeftRecordings />
             <ConnectionWatch>
               <WithSidebar>
-                <Stack screenOptions={{ ...pageOptions, ...titlePlace }} screenLayout={StackPage}>
-                  <Stack.Screen name="index" options={{ headerShown: false }} />
-                  <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-                  <Stack.Screen name="services" options={page(servicesTitle)} />
-                  <Stack.Screen name="settings" options={page('Settings')} />
-                  <Stack.Screen name="settings/agents" options={page('Settings for agents')} />
-                  <Stack.Screen name="settings/components" options={page('Components')} />
-                  <Stack.Screen name="settings/licenses" options={page('Licenses')} />
-                  <Stack.Screen name="settings/noted" options={page('What is noted')} />
-                  <Stack.Screen name="settings/security" options={page('Security')} />
-                  <Stack.Screen name="settings/skills" options={page('Skills')} />
-                  <Stack.Screen name="settings/tags" options={page('NFC tags')} />
-                  <Stack.Screen
-                    name="setup"
-                    options={{ ...page('Set Up This Phone'), headerLeft: noBackButton }}
-                  />
-                  <Stack.Screen name="hub" options={page('Hub')} />
-                  <Stack.Screen name="devices/[deviceId]" options={page('Device')} />
-                  <Stack.Screen
-                    name="devices/programs/[deviceId]"
-                    options={page('Installed programs')}
-                  />
-                  <Stack.Screen
-                    name="devices/set-up/[deviceId]"
-                    options={page('Set up like another computer')}
-                  />
-                  <Stack.Screen name="jobs/[jobId]" options={page('Schedule')} />
-                  <Stack.Screen
-                    name="find"
-                    options={{ title: 'Search all computers', headerLeft: BackToFiles }}
-                  />
-                  <Stack.Screen
-                    name="folders"
-                    options={{ title: 'Synced folders', headerLeft: BackToFiles }}
-                  />
-                  <Stack.Screen
-                    name="storage/pages/[fileId]"
-                    options={{ title: 'Page', headerLeft: BackToFiles }}
-                  />
-                  <Stack.Screen name="agents/away" options={agentPage('While you were away')} />
-                  <Stack.Screen name="agents/limits" options={agentPage('Accounts and limits')} />
-                  <Stack.Screen name="agents/load" options={agentPage('What agents take')} />
-                  <Stack.Screen name="agents/left" options={agentPage(todosTitle)} />
-                  <Stack.Screen name="agents/start" options={agentPage('Start an agent')} />
-                  <Stack.Screen name="agents/[sessionId]" options={agentPage('Agent')} />
-                  <Stack.Screen name="agents/changes/[sessionId]" options={agentPage('Changes')} />
-                  <Stack.Screen
-                    name="agents/helpers/[sessionId]/[helperId]"
-                    options={agentPage('Helper')}
-                  />
-                  <Stack.Screen
-                    name="agents/pages/[sessionId]/[pageId]"
-                    options={agentPage('Page')}
-                  />
-                  <Stack.Screen name="agents/projects/[projectId]" options={agentPage('Project')} />
-                  <Stack.Screen
-                    name="agents/approvals/[approvalId]"
-                    options={agentPage('Request')}
-                  />
-                </Stack>
+                <HubPages />
               </WithSidebar>
             </ConnectionWatch>
             <AppSheets />
