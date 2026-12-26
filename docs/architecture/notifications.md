@@ -28,6 +28,19 @@ The list has all of them. `notifications/announcer.go` decides which ones are pu
 - **What a program itself calls unimportant,** what made no sound and what the owner had dismissed is stored and not pushed.
 - **A device that cannot read its notifications any more** gives one push. One that says nothing at all gives none, because the hub cannot tell a phone without the app from one that sleeps. The apps then say since when nothing was heard.
 
+## An answer from another device
+
+A notification that has a field for an answer on the phone can be answered from any device of the owner, and its own buttons can be pressed there. Off at first, and the switch is on the phone.
+
+```
+any device  -- POST .../answers -->  hub, in memory  -- nudge -->  phone  -- takes it once, answers in the app, says how it ended -->  hub  -->  any device
+```
+
+- **Only what is offered.** While its switch is on, a phone says with each notification if it has a field and which buttons. The hub refuses everything else.
+- **Never late.** What the phone does not fetch within 20 seconds is thrown away. An answer to a chat of an hour ago would come as a surprise.
+- **Never twice.** Each answer has a key from the app that asks, and the phone gets it once. When the phone fetched it and then said nothing more, the app says that nobody knows if it was sent.
+- **The text is in memory only,** until the phone fetched it, and never in a log. The audit log says who answered on which phone and how it ended.
+
 ## A summary by an agent
 
 When the owner turned it on, an agent on one of their computers sums up what came while a device was away.

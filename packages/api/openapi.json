@@ -3241,6 +3241,52 @@
         ],
         "type": "object"
       },
+      "AnswerInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "button": {
+            "description": "The title of the button to press instead",
+            "maxLength": 100,
+            "type": "string"
+          },
+          "key": {
+            "description": "Made by the caller. The same key again asks how the first one ended, and sends nothing twice",
+            "format": "uuid",
+            "type": "string"
+          },
+          "text": {
+            "description": "The answer. The hub keeps it in memory until the device fetched it",
+            "maxLength": 4000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
+      "AnswerResult": {
+        "additionalProperties": false,
+        "properties": {
+          "outcome": {
+            "description": "done: the device gave it to the app. gone: the device does not show the notification any more. changed: it shows another chat there now. off: the owner did not turn it on there. failed: Android or the app refused it. unreachable: the device did not fetch it in time, and never will. unknown: the device fetched it and did not say how it ended. Only done and unknown can have sent something",
+            "enum": [
+              "done",
+              "gone",
+              "changed",
+              "off",
+              "failed",
+              "unreachable",
+              "unknown"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome"
+        ],
+        "type": "object"
+      },
       "AnswerTodoInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -6691,6 +6737,10 @@
       "MirrorBatchItem": {
         "additionalProperties": true,
         "properties": {
+          "answerable": {
+            "description": "True when it has a field for an answer, and the owner lets other devices use it",
+            "type": "boolean"
+          },
           "appId": {
             "type": "string"
           },
@@ -6699,6 +6749,16 @@
           },
           "body": {
             "type": "string"
+          },
+          "buttons": {
+            "description": "Its own buttons that other devices may press. The hub keeps the first five",
+            "items": {
+              "$ref": "#/components/schemas/MirroredButton"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           },
           "conversation": {
             "type": "string"
@@ -6817,6 +6877,22 @@
         },
         "required": [
           "outcome"
+        ],
+        "type": "object"
+      },
+      "MirroredButton": {
+        "additionalProperties": true,
+        "properties": {
+          "harmless": {
+            "description": "True when its app says that it only marks, files or mutes",
+            "type": "boolean"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
         ],
         "type": "object"
       },
@@ -7174,6 +7250,10 @@
               "null"
             ]
           },
+          "answerable": {
+            "description": "True when it has a field for an answer on its device",
+            "type": "boolean"
+          },
           "appId": {
             "maxLength": 255,
             "minLength": 1,
@@ -7186,6 +7266,13 @@
           "body": {
             "maxLength": 10000,
             "type": "string"
+          },
+          "buttons": {
+            "description": "Its own buttons on its device, such as the one to mark a chat as read",
+            "items": {
+              "$ref": "#/components/schemas/NotificationButton"
+            },
+            "type": "array"
           },
           "conversation": {
             "maxLength": 1000,
@@ -7243,6 +7330,23 @@
         ],
         "type": "object"
       },
+      "NotificationButton": {
+        "additionalProperties": false,
+        "properties": {
+          "harmless": {
+            "description": "True when its app says that it only marks, files or mutes. Any other one needs a question first",
+            "type": "boolean"
+          },
+          "title": {
+            "maxLength": 100,
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "type": "object"
+      },
       "NotificationContent": {
         "additionalProperties": false,
         "properties": {
@@ -7291,8 +7395,19 @@
       "NotificationCopy": {
         "additionalProperties": false,
         "properties": {
+          "answerable": {
+            "description": "True when it has a field for an answer on its device",
+            "type": "boolean"
+          },
           "appId": {
             "type": "string"
+          },
+          "buttons": {
+            "description": "Its own buttons on its device, such as the one to mark a chat as read",
+            "items": {
+              "$ref": "#/components/schemas/NotificationButton"
+            },
+            "type": "array"
           },
           "deviceId": {
             "type": "string"
@@ -9701,6 +9816,25 @@
         ],
         "type": "object"
       },
+      "SettleAnswerInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "outcome": {
+            "enum": [
+              "done",
+              "gone",
+              "changed",
+              "off",
+              "failed"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcome"
+        ],
+        "type": "object"
+      },
       "ShareInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -10940,6 +11074,53 @@
         },
         "required": [
           "minute"
+        ],
+        "type": "object"
+      },
+      "WaitingAnswer": {
+        "additionalProperties": false,
+        "properties": {
+          "button": {
+            "type": "string"
+          },
+          "conversation": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "shownAs": {
+            "description": "What the device called the notification when it sent it",
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "title": {
+            "description": "The title that somebody saw while answering",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "shownAs"
+        ],
+        "type": "object"
+      },
+      "WaitingAnswers": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "Each one is handed over once",
+            "items": {
+              "$ref": "#/components/schemas/WaitingAnswer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },
@@ -17024,6 +17205,102 @@
         ]
       }
     },
+    "/devices/{deviceId}/notification-answers": {
+      "post": {
+        "operationId": "take-notification-answers",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaitingAnswers"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Take what the calling device has to answer or press",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/devices/{deviceId}/notification-answers/{answerId}": {
+      "put": {
+        "operationId": "settle-notification-answer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "answerId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettleAnswerInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Say how an answer ended on the calling device",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
     "/devices/{deviceId}/notification-removals": {
       "post": {
         "operationId": "remove-notifications",
@@ -20769,6 +21046,58 @@
           }
         },
         "summary": "Read a mirrored notification",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
+    "/notifications/{notificationId}/answers": {
+      "post": {
+        "operationId": "answer-notification",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "notificationId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerResult"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Answer a notification on its device, or press one of its buttons there",
         "tags": [
           "notifications"
         ]

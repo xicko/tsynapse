@@ -28,6 +28,7 @@ type NotificationCopy struct {
 	AppID       string     `json:"appId"`
 	DismissedAt *time.Time `json:"dismissedAt,omitempty" doc:"When it was opened or removed on that device"`
 	Silent      bool       `json:"silent,omitempty" doc:"True when it made no sound on that device"`
+	NotificationOffer
 }
 
 type Notification struct {
@@ -38,6 +39,8 @@ type Notification struct {
 
 	DismissedAt *time.Time `json:"dismissedAt,omitempty" doc:"When it was opened or removed on its device"`
 	Silent      bool       `json:"silent,omitempty" doc:"True when it made no sound on its device, so that no other one shows a message for it"`
+
+	NotificationOffer
 
 	CopyOf string             `json:"copyOf,omitempty" format:"uuid" doc:"The first notification about the same message, when another device or another copy of the app showed it before. It can be deleted already"`
 	AlsoOn []NotificationCopy `json:"alsoOn,omitempty" doc:"The other notifications about the same message, on other devices or from another copy of the app"`
@@ -68,6 +71,15 @@ type MirrorBatchItem struct {
 	ShownAs      string   `json:"shownAs,omitempty" doc:"Stays the same as long as the device shows one entry for it, such as a chat. At most 64 characters, a longer one is ignored"`
 	Silent       bool     `json:"silent,omitempty" doc:"True when it made no sound on the device. The hub stores it and tells nobody"`
 	Update       bool     `json:"update,omitempty" doc:"True when the app only changed the text of what is shown, such as the time until a delivery"`
+
+	Answerable bool             `json:"answerable,omitempty" doc:"True when it has a field for an answer, and the owner lets other devices use it"`
+	Buttons    []MirroredButton `json:"buttons,omitempty" doc:"Its own buttons that other devices may press. The hub keeps the first five, and leaves out one with a title of more than 100 characters"`
+}
+
+type MirroredButton struct {
+	_        struct{} `json:"-" additionalProperties:"true"`
+	Title    string   `json:"title"`
+	Harmless bool     `json:"harmless,omitempty" doc:"True when its app says that it only marks, files or mutes"`
 }
 
 type MirrorBatch struct {
@@ -181,6 +193,7 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.ServedUntil("2027-06-30", core.Operation("mirror-notification", http.MethodPost, "/devices/{deviceId}/notifications", tag, "Mirror a notification from the calling device", http.StatusOK)), s.mirror)
 	huma.Register(api, batchOperation(api), s.mirrorBatch)
 	huma.Register(api, core.Operation("remove-notifications", http.MethodPost, "/devices/{deviceId}/notification-removals", tag, "Say which notifications were opened or removed on the calling device", http.StatusNoContent), s.remove)
+	s.registerAnswers(api)
 	huma.Register(api, core.Operation("list-notifications", http.MethodGet, "/notifications", tag, "List mirrored notifications, the last shown first", http.StatusOK), s.list)
 	huma.Register(api, core.Operation("get-notification", http.MethodGet, "/notifications/{notificationId}", tag, "Read a mirrored notification", http.StatusOK), s.get)
 	huma.Register(api, core.Operation("delete-notification", http.MethodDelete, "/notifications/{notificationId}", tag, "Delete a mirrored notification", http.StatusNoContent), s.delete)

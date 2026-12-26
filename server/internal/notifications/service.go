@@ -31,15 +31,21 @@ type Service struct {
 	devices   core.Devices
 	nodes     core.Nodes
 	settings  core.Settings
+	audit     core.Audit
 	apps      *appDirectory
 	aliases   appAliases
 	echoes    *echoes
 	announcer *announcer
+	answers   *answerDesk
 	singles   *turns
 	batched   *turns
 	retention time.Duration
-	logger    *slog.Logger
-	now       func() time.Time
+
+	untilTaken   time.Duration
+	untilSettled time.Duration
+
+	logger *slog.Logger
+	now    func() time.Time
 }
 
 func New(dependencies core.Dependencies) *Service {
@@ -58,15 +64,21 @@ func New(dependencies core.Dependencies) *Service {
 		devices:   dependencies.Devices,
 		nodes:     dependencies.Nodes,
 		settings:  dependencies.Settings,
+		audit:     dependencies.Audit,
 		apps:      newAppDirectory(queries, newPlayStore(), dependencies.Logger, dependencies.Now),
 		aliases:   aliases,
 		echoes:    echoes,
 		announcer: announcer,
+		answers:   newAnswerDesk(),
 		singles:   newTurns(betweenTurns, mostAtOnce),
 		batched:   newTurns(betweenBatched, mostBatchedAtOnce),
 		retention: dependencies.Config.NotificationRetention,
-		logger:    dependencies.Logger,
-		now:       dependencies.Now,
+
+		untilTaken:   untilTaken,
+		untilSettled: untilSettled,
+
+		logger: dependencies.Logger,
+		now:    dependencies.Now,
 	}
 }
 
@@ -75,6 +87,7 @@ func (s *Service) Run(ctx context.Context) error {
 		return errors.New("TSYN_NOTIFICATION_RETENTION must be longer than zero")
 	}
 	defer s.announcer.end()
+	defer s.endAnswers()
 	group, ctx := errgroup.WithContext(ctx)
 	group.Go(func() error {
 		s.apps.run(ctx)

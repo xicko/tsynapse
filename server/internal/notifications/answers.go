@@ -1,0 +1,220 @@
+package notifications
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/identity"
+)
+
+const (
+	answerAction = "notification.answer"
+	pressAction  = "notification.press"
+
+	untilTaken   = 20 * time.Second
+	untilSettled = 15 * time.Second
+
+	mostButtons   = 5
+	longestButton = 100
+)
+
+type NotificationButton struct {
+	Title    string `json:"title" maxLength:"100"`
+	Harmless bool   `json:"harmless,omitempty" doc:"True when its app says that it only marks, files or mutes. Any other one needs a question first"`
+}
+
+type NotificationOffer struct {
+	Answerable bool                 `json:"answerable,omitempty" doc:"True when it has a field for an answer on its device"`
+	Buttons    []NotificationButton `json:"buttons,omitempty" nullable:"false" doc:"Its own buttons on its device, such as the one to mark a chat as read"`
+}
+
+type AnswerInput struct {
+	NotificationID string `path:"notificationId" format:"uuid"`
+	Body           struct {
+		Key    string `json:"key" format:"uuid" doc:"Made by the caller. The same key again asks how the first one ended, and sends nothing twice"`
+		Text   string `json:"text,omitempty" maxLength:"4000" doc:"The answer. The hub keeps it in memory until the device fetched it"`
+		Button string `json:"button,omitempty" maxLength:"100" doc:"The title of the button to press instead"`
+	}
+}
+
+type AnswerResult struct {
+	Outcome string `json:"outcome" enum:"done,gone,changed,off,failed,unreachable,unknown" doc:"done: the device gave it to the app. gone: the device does not show the notification any more. changed: it shows another chat there now. off: the owner did not turn it on there. failed: Android or the app refused it. unreachable: the device did not fetch it in time, and never will. unknown: the device fetched it and did not say how it ended. Only done and unknown can have sent something"`
+}
+
+type WaitingAnswer struct {
+	ID           string `json:"id" format:"uuid"`
+	ShownAs      string `json:"shownAs" doc:"What the device called the notification when it sent it"`
+	Title        string `json:"title,omitempty" doc:"The title that somebody saw while answering"`
+	Conversation string `json:"conversation,omitempty"`
+	Text         string `json:"text,omitempty"`
+	Button       string `json:"button,omitempty"`
+}
+
+type WaitingAnswers struct {
+	Items []WaitingAnswer `json:"items" nullable:"false" doc:"Each one is handed over once"`
+}
+
+type TakeAnswersInput struct {
+	DeviceID string `path:"deviceId" maxLength:"64"`
+}
+
+type SettleAnswerInput struct {
+	DeviceID string `path:"deviceId" maxLength:"64"`
+	AnswerID string `path:"answerId" format:"uuid"`
+	Body     struct {
+		Outcome string `json:"outcome" enum:"done,gone,changed,off,failed"`
+	}
+}
+
+func allows(offer NotificationOffer, button string) bool {
+	if button == "" {
+		return offer.Answerable
+	}
+	return slices.ContainsFunc(offer.Buttons, func(one NotificationButton) bool { return one.Title == button })
+}
+
+func storedButtons(buttons []NotificationButton) ([]byte, error) {
+	if len(buttons) == 0 {
+		return nil, nil
+	}
+	return json.Marshal(buttons)
+}
+
+func offerFrom(answerable bool, stored []byte) (NotificationOffer, error) {
+	offer := NotificationOffer{Answerable: answerable}
+	if stored == nil {
+		return offer, nil
+	}
+	if err := json.Unmarshal(stored, &offer.Buttons); err != nil {
+		return NotificationOffer{}, fmt.Errorf("read the buttons of a notification: %w", err)
+	}
+	return offer, nil
+}
+
+func (s *Service) answer(ctx context.Context, input *AnswerInput) (*core.Output[AnswerResult], error) {
+	caller, found := identity.FromContext(ctx)
+	if !found || caller.Login == "" {
+		return nil, huma.Error403Forbidden("only a person can answer a notification")
+	}
+	text := strings.TrimSpace(input.Body.Text)
+	if (text == "") == (input.Body.Button == "") {
+		return nil, huma.Error422UnprocessableEntity("either a text or a button is needed")
+	}
+	id, err := uuid.Parse(input.NotificationID)
+	if err != nil {
+		return nil, huma.Error404NotFound("the notification does not exist")
+	}
+	row, err := s.queries.FindToAnswer(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, huma.Error404NotFound("the notification does not exist")
+	}
+	if err != nil {
+		return nil, fmt.Errorf("read the notification to answer: %w", err)
+	}
+	offer, err := offerFrom(row.Answerable, row.Buttons)
+	if err != nil {
+		return nil, err
+	}
+	if row.ShownAs == "" || !allows(offer, input.Body.Button) {
+		return nil, huma.Error422UnprocessableEntity("the notification does not offer this")
+	}
+	if row.DismissedAt != nil {
+		return &core.Output[AnswerResult]{Body: AnswerResult{Outcome: outcomeGone}}, nil
+	}
+	held, isNew, err := s.answers.put(row.DeviceID, id.String(), WaitingAnswer{
+		ID:           input.Body.Key,
+		ShownAs:      row.ShownAs,
+		Title:        row.Title,
+		Conversation: row.Conversation,
+		Text:         text,
+		Button:       input.Body.Button,
+	}, s.now())
+	switch {
+	case errors.Is(err, errDeskFull):
+		return nil, huma.Error429TooManyRequests("too many answers wait for this device")
+	case errors.Is(err, errOtherAnswer):
+		return nil, huma.Error409Conflict("the key belongs to another answer")
+	case err != nil:
+		return nil, err
+	}
+	if isNew {
+		s.push.Nudge(row.DeviceID, core.NudgeAnswers)
+	}
+	outcome := s.outcomeOf(held)
+	if isNew {
+		s.recordAnswer(ctx, input.Body.Button != "", row.DeviceID, outcome)
+	}
+	return &core.Output[AnswerResult]{Body: AnswerResult{Outcome: outcome}}, nil
+}
+
+func (s *Service) outcomeOf(held *heldAnswer) string {
+	select {
+	case <-held.settled:
+	case <-held.taken:
+	case <-time.After(s.untilTaken):
+	}
+	outcome, isTaken := s.answers.giveUp(held, s.now())
+	if outcome != "" || !isTaken {
+		return outcome
+	}
+	select {
+	case <-held.settled:
+	case <-time.After(s.untilSettled):
+	}
+	return s.answers.stopWaiting(held, s.now())
+}
+
+func (s *Service) endAnswers() {
+	s.answers.endAll(s.now())
+}
+
+func (s *Service) recordAnswer(ctx context.Context, isPress bool, deviceID, outcome string) {
+	action := answerAction
+	if isPress {
+		action = pressAction
+	}
+	recorded := core.Failed
+	switch outcome {
+	case outcomeDone:
+		recorded = core.Succeeded
+	case "off":
+		recorded = core.Refused
+	}
+	if err := s.audit.Record(context.WithoutCancel(ctx), action, deviceID, recorded); err != nil {
+		s.logger.Error("record an answer to a notification", "error", err)
+	}
+}
+
+func (s *Service) takeAnswers(ctx context.Context, input *TakeAnswersInput) (*core.Output[WaitingAnswers], error) {
+	if _, err := core.RequireSelf(ctx, input.DeviceID); err != nil {
+		return nil, err
+	}
+	return &core.Output[WaitingAnswers]{Body: WaitingAnswers{Items: s.answers.take(input.DeviceID)}}, nil
+}
+
+func (s *Service) settleAnswer(ctx context.Context, input *SettleAnswerInput) (*core.Empty, error) {
+	if _, err := core.RequireSelf(ctx, input.DeviceID); err != nil {
+		return nil, err
+	}
+	if err := s.answers.settle(input.DeviceID, input.AnswerID, input.Body.Outcome, s.now()); err != nil {
+		return nil, huma.Error404NotFound("nobody waits for this answer")
+	}
+	return nil, nil
+}
+
+func (s *Service) registerAnswers(api huma.API) {
+	huma.Register(api, core.Operation("answer-notification", http.MethodPost, "/notifications/{notificationId}/answers", tag, "Answer a notification on its device, or press one of its buttons there", http.StatusOK), s.answer)
+	huma.Register(api, core.Operation("take-notification-answers", http.MethodPost, "/devices/{deviceId}/notification-answers", tag, "Take what the calling device has to answer or press", http.StatusOK), s.takeAnswers)
+	huma.Register(api, core.Operation("settle-notification-answer", http.MethodPut, "/devices/{deviceId}/notification-answers/{answerId}", tag, "Say how an answer ended on the calling device", http.StatusNoContent), s.settleAnswer)
+}

@@ -46,13 +46,15 @@ WITH claimed AS (
         ),
         title = $10::text,
         body = $11::text,
-        dismissed_at = $12::timestamptz
+        answerable = $12::boolean,
+        buttons = $13::jsonb,
+        dismissed_at = $14::timestamptz
     FROM claimed
-    WHERE $13::boolean AND notifications.id = (
+    WHERE $15::boolean AND notifications.id = (
         SELECT shown.id FROM notifications AS shown
         JOIN notification_sources AS shown_source ON shown_source.id = shown.source_id
         WHERE shown_source.device_id = $6::text
-          AND shown.shown_as = $14::text
+          AND shown.shown_as = $16::text
           AND shown.shown_as <> ''
           AND shown.dismissed_at IS NULL
         ORDER BY shown.id DESC
@@ -61,21 +63,23 @@ WITH claimed AS (
     RETURNING notifications.id
 ), added AS (
 INSERT INTO notifications (
-    id, source_id, title, body, conversation, posted_at, created_at, shown_as, silent, dismissed_at
+    id, source_id, title, body, conversation, posted_at, created_at, shown_as, silent, dismissed_at, answerable, buttons
 )
 SELECT
-    coalesce($15::uuid, uuidv7()),
+    coalesce($17::uuid, uuidv7()),
     notification_source_id(
         $6::text, $7::text, $8::text, $9::text
     ),
     $10::text,
     $11::text,
-    $16::text,
-    $17::timestamptz,
+    $18::text,
+    $19::timestamptz,
     $3::timestamptz,
-    $14::text,
-    $18::boolean,
-    $12::timestamptz
+    $16::text,
+    $20::boolean,
+    $14::timestamptz,
+    $12::boolean,
+    $13::jsonb
 FROM claimed
 WHERE NOT EXISTS (SELECT 1 FROM changed)
 RETURNING id
@@ -101,6 +105,8 @@ type InsertNotificationsParams struct {
 	AppName       string
 	Title         string
 	Body          string
+	Answerable    bool
+	Buttons       []byte
 	DismissedAt   *time.Time
 	IsUpdate      bool
 	ShownAs       string
@@ -125,6 +131,8 @@ func (q *Queries) InsertNotifications(ctx context.Context, arg []InsertNotificat
 			a.AppName,
 			a.Title,
 			a.Body,
+			a.Answerable,
+			a.Buttons,
 			a.DismissedAt,
 			a.IsUpdate,
 			a.ShownAs,

@@ -26,6 +26,7 @@ type appearance struct {
 	dismissed bool
 	silent    bool
 	isUpdate  bool
+	offer     NotificationOffer
 }
 
 type incoming struct {
@@ -59,6 +60,10 @@ func (s *Service) insert(ctx context.Context, queries *store.Queries, deviceID s
 	}
 	rows := make([]store.InsertNotificationsParams, 0, len(items))
 	for _, item := range items {
+		buttons, err := storedButtons(item.offer.Buttons)
+		if err != nil {
+			s.logger.Error("store the buttons of a notification", "error", err)
+		}
 		rows = append(rows, store.InsertNotificationsParams{
 			ID:            item.id,
 			DeviceID:      deviceID,
@@ -78,6 +83,8 @@ func (s *Service) insert(ctx context.Context, queries *store.Queries, deviceID s
 			Silent:        item.silent,
 			IsUpdate:      item.isUpdate,
 			DismissedAt:   item.dismissedAt(now),
+			Answerable:    item.offer.Answerable,
+			Buttons:       buttons,
 		})
 	}
 	queries.InsertNotifications(ctx, rows).QueryRow(report)

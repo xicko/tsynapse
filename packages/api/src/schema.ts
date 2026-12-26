@@ -1681,6 +1681,40 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/devices/{deviceId}/notification-answers': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Take what the calling device has to answer or press */
+    readonly post: operations['take-notification-answers'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/devices/{deviceId}/notification-answers/{answerId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    /** Say how an answer ended on the calling device */
+    readonly put: operations['settle-notification-answer'];
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/devices/{deviceId}/notification-removals': {
     readonly parameters: {
       readonly query?: never;
@@ -2786,6 +2820,23 @@ export interface paths {
     readonly post?: never;
     /** Delete a mirrored notification */
     readonly delete: operations['delete-notification'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/notifications/{notificationId}/answers': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Answer a notification on its device, or press one of its buttons there */
+    readonly post: operations['answer-notification'];
+    readonly delete?: never;
     readonly options?: never;
     readonly head?: never;
     readonly patch?: never;
@@ -4834,6 +4885,24 @@ export interface components {
       readonly key: string;
       readonly title: string;
     };
+    readonly AnswerInputBody: {
+      /** @description The title of the button to press instead */
+      readonly button?: string;
+      /**
+       * Format: uuid
+       * @description Made by the caller. The same key again asks how the first one ended, and sends nothing twice
+       */
+      readonly key: string;
+      /** @description The answer. The hub keeps it in memory until the device fetched it */
+      readonly text?: string;
+    };
+    readonly AnswerResult: {
+      /**
+       * @description done: the device gave it to the app. gone: the device does not show the notification any more. changed: it shows another chat there now. off: the owner did not turn it on there. failed: Android or the app refused it. unreachable: the device did not fetch it in time, and never will. unknown: the device fetched it and did not say how it ended. Only done and unknown can have sent something
+       * @enum {string}
+       */
+      readonly outcome: 'done' | 'gone' | 'changed' | 'off' | 'failed' | 'unreachable' | 'unknown';
+    };
     readonly AnswerTodoInputBody: {
       /**
        * Format: int64
@@ -6278,9 +6347,13 @@ export interface components {
       readonly [key: string]: unknown;
     };
     readonly MirrorBatchItem: {
+      /** @description True when it has a field for an answer, and the owner lets other devices use it */
+      readonly answerable?: boolean;
       readonly appId: string;
       readonly appName?: string;
       readonly body?: string;
+      /** @description Its own buttons that other devices may press. The hub keeps the first five */
+      readonly buttons?: readonly components['schemas']['MirroredButton'][] | null;
       readonly conversation?: string;
       /** @description True when it was already removed on the device */
       readonly dismissed?: boolean;
@@ -6326,6 +6399,13 @@ export interface components {
       readonly notificationId?: string;
       /** @enum {string} */
       readonly outcome: 'stored' | 'duplicate' | 'blocked';
+    };
+    readonly MirroredButton: {
+      /** @description True when its app says that it only marks, files or mutes */
+      readonly harmless?: boolean;
+      readonly title: string;
+    } & {
+      readonly [key: string]: unknown;
     };
     readonly MissingPower: {
       /** @enum {string} */
@@ -6458,9 +6538,13 @@ export interface components {
     readonly Notification: {
       /** @description The other notifications about the same message, on other devices or from another copy of the app */
       readonly alsoOn?: readonly components['schemas']['NotificationCopy'][] | null;
+      /** @description True when it has a field for an answer on its device */
+      readonly answerable?: boolean;
       readonly appId: string;
       readonly appName?: string;
       readonly body?: string;
+      /** @description Its own buttons on its device, such as the one to mark a chat as read */
+      readonly buttons?: readonly components['schemas']['NotificationButton'][];
       readonly conversation?: string;
       /**
        * Format: uuid
@@ -6485,6 +6569,11 @@ export interface components {
       readonly silent?: boolean;
       readonly title?: string;
     };
+    readonly NotificationButton: {
+      /** @description True when its app says that it only marks, files or mutes. Any other one needs a question first */
+      readonly harmless?: boolean;
+      readonly title: string;
+    };
     readonly NotificationContent: {
       readonly appId: string;
       readonly appName?: string;
@@ -6497,7 +6586,11 @@ export interface components {
       readonly title?: string;
     };
     readonly NotificationCopy: {
+      /** @description True when it has a field for an answer on its device */
+      readonly answerable?: boolean;
       readonly appId: string;
+      /** @description Its own buttons on its device, such as the one to mark a chat as read */
+      readonly buttons?: readonly components['schemas']['NotificationButton'][];
       readonly deviceId: string;
       /**
        * Format: date-time
@@ -7367,6 +7460,10 @@ export interface components {
       /** @description Allow wake-on-LAN */
       readonly wakeEnabled: boolean;
     };
+    readonly SettleAnswerInputBody: {
+      /** @enum {string} */
+      readonly outcome: 'done' | 'gone' | 'changed' | 'off' | 'failed';
+    };
     readonly ShareInputBody: {
       /** @description Share it although it looks like a password or a code. It is forgotten after 10 minutes */
       readonly sensitive?: boolean;
@@ -7840,6 +7937,21 @@ export interface components {
        */
       readonly temperature?: number;
     };
+    readonly WaitingAnswer: {
+      readonly button?: string;
+      readonly conversation?: string;
+      /** Format: uuid */
+      readonly id: string;
+      /** @description What the device called the notification when it sent it */
+      readonly shownAs: string;
+      readonly text?: string;
+      /** @description The title that somebody saw while answering */
+      readonly title?: string;
+    };
+    readonly WaitingAnswers: {
+      /** @description Each one is handed over once */
+      readonly items: readonly components['schemas']['WaitingAnswer'][];
+    };
     readonly WaitingFile: {
       /** Format: date-time */
       readonly createdAt: string;
@@ -8067,6 +8179,8 @@ export type AgentWorktree = components['schemas']['AgentWorktree'];
 export type AgentWorktreeRemoval = components['schemas']['AgentWorktreeRemoval'];
 export type AllowJobInputBody = components['schemas']['AllowJobInputBody'];
 export type Announcement = components['schemas']['Announcement'];
+export type AnswerInputBody = components['schemas']['AnswerInputBody'];
+export type AnswerResult = components['schemas']['AnswerResult'];
 export type AnswerTodoInputBody = components['schemas']['AnswerTodoInputBody'];
 export type ArrivedGroup = components['schemas']['ArrivedGroup'];
 export type AskOpinionInputBody = components['schemas']['AskOpinionInputBody'];
@@ -8176,6 +8290,7 @@ export type MirrorBatchItem = components['schemas']['MirrorBatchItem'];
 export type MirrorBatchOutcome = components['schemas']['MirrorBatchOutcome'];
 export type MirrorBatchResult = components['schemas']['MirrorBatchResult'];
 export type MirrorResult = components['schemas']['MirrorResult'];
+export type MirroredButton = components['schemas']['MirroredButton'];
 export type MissingPower = components['schemas']['MissingPower'];
 export type NetworkCard = components['schemas']['NetworkCard'];
 export type NetworkVitals = components['schemas']['NetworkVitals'];
@@ -8187,6 +8302,7 @@ export type NodeTrust = components['schemas']['NodeTrust'];
 export type NodeUpdate = components['schemas']['NodeUpdate'];
 export type Note = components['schemas']['Note'];
 export type Notification = components['schemas']['Notification'];
+export type NotificationButton = components['schemas']['NotificationButton'];
 export type NotificationContent = components['schemas']['NotificationContent'];
 export type NotificationCopy = components['schemas']['NotificationCopy'];
 export type NotificationDeletionInputBody = components['schemas']['NotificationDeletionInputBody'];
@@ -8281,6 +8397,7 @@ export type SeeSessionInputBody = components['schemas']['SeeSessionInputBody'];
 export type SentMessage = components['schemas']['SentMessage'];
 export type SessionLoad = components['schemas']['SessionLoad'];
 export type Settings = components['schemas']['Settings'];
+export type SettleAnswerInputBody = components['schemas']['SettleAnswerInputBody'];
 export type ShareInputBody = components['schemas']['ShareInputBody'];
 export type ShelfPlace = components['schemas']['ShelfPlace'];
 export type SoughtComputer = components['schemas']['SoughtComputer'];
@@ -8324,6 +8441,8 @@ export type UpdateTagInputBody = components['schemas']['UpdateTagInputBody'];
 export type Upload = components['schemas']['Upload'];
 export type VitalHistory = components['schemas']['VitalHistory'];
 export type VitalMinute = components['schemas']['VitalMinute'];
+export type WaitingAnswer = components['schemas']['WaitingAnswer'];
+export type WaitingAnswers = components['schemas']['WaitingAnswers'];
 export type WaitingFile = components['schemas']['WaitingFile'];
 export type WaitingMessage = components['schemas']['WaitingMessage'];
 export type WaitingMessageList = components['schemas']['WaitingMessageList'];
@@ -12053,6 +12172,71 @@ export interface operations {
       };
     };
   };
+  readonly 'take-notification-answers': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['WaitingAnswers'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'settle-notification-answer': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+        readonly answerId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['SettleAnswerInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'remove-notifications': {
     readonly parameters: {
       readonly query?: never;
@@ -14656,6 +14840,41 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'answer-notification': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly notificationId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['AnswerInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AnswerResult'];
+        };
       };
       /** @description Error */
       readonly default: {

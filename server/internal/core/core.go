@@ -190,6 +190,7 @@ type NudgeAbout string
 const (
 	NudgeFiles     NudgeAbout = "files"
 	NudgeClipboard NudgeAbout = "clipboard"
+	NudgeAnswers   NudgeAbout = "answers"
 )
 
 type Delivery struct {

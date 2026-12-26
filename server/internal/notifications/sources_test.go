@@ -83,7 +83,9 @@ func TestStoredNotificationsSurviveTheMoveToSources(t *testing.T) {
 		return up, down
 	}
 	up, down := read("20261226000007_notifications_sources.sql")
-	laterUp, laterDown := read("20261226000032_notifications_copies.sql")
+	copiesUp, copiesDown := read("20261226000032_notifications_copies.sql")
+	answersUp, answersDown := read("20261226000059_notifications_answers.sql")
+	laterUp, laterDown := copiesUp+answersUp, answersDown+copiesDown
 
 	h.apply(t, laterDown)
 	h.apply(t, down)

@@ -21,6 +21,7 @@ type pace struct {
 	withdrawals  time.Duration
 	nudges       time.Duration
 	copies       time.Duration
+	answers      time.Duration
 	untilAway    time.Duration
 }
 
@@ -36,6 +37,7 @@ var defaultPace = pace{
 	withdrawals:  2 * time.Second,
 	nudges:       15 * time.Second,
 	copies:       time.Second,
+	answers:      time.Second,
 	untilAway:    3 * time.Minute,
 }
 

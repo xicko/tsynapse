@@ -6,7 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
@@ -71,11 +73,23 @@ func (b MirrorBatch) report() senderReport {
 }
 
 func (i MirrorBatchItem) appearance() appearance {
-	made := appearance{shownAs: storable(i.ShownAs), distinct: i.Distinct, dismissed: i.Dismissed, silent: i.Silent, isUpdate: i.Update}
+	made := appearance{shownAs: storable(i.ShownAs), distinct: i.Distinct, dismissed: i.Dismissed, silent: i.Silent, isUpdate: i.Update, offer: i.offer()}
 	if len(made.shownAs) > longestShownAs {
 		made.shownAs = ""
 	}
 	return made
+}
+
+func (i MirrorBatchItem) offer() NotificationOffer {
+	offer := NotificationOffer{Answerable: i.Answerable}
+	for _, button := range i.Buttons {
+		title := strings.TrimSpace(storable(button.Title))
+		isUsable := title != "" && utf8.RuneCountInString(title) <= longestButton && !allows(offer, title)
+		if isUsable && len(offer.Buttons) < mostButtons {
+			offer.Buttons = append(offer.Buttons, NotificationButton{Title: title, Harmless: button.Harmless})
+		}
+	}
+	return offer
 }
 
 func (i MirrorBatchItem) content() (NotificationContent, error) {

@@ -26,6 +26,8 @@ WITH claimed AS (
         ),
         title = sqlc.arg('title')::text,
         body = sqlc.arg('body')::text,
+        answerable = sqlc.arg('answerable')::boolean,
+        buttons = sqlc.narg('buttons')::jsonb,
         dismissed_at = sqlc.narg('dismissed_at')::timestamptz
     FROM claimed
     WHERE sqlc.arg('is_update')::boolean AND notifications.id = (
@@ -41,7 +43,7 @@ WITH claimed AS (
     RETURNING notifications.id
 ), added AS (
 INSERT INTO notifications (
-    id, source_id, title, body, conversation, posted_at, created_at, shown_as, silent, dismissed_at
+    id, source_id, title, body, conversation, posted_at, created_at, shown_as, silent, dismissed_at, answerable, buttons
 )
 SELECT
     coalesce(sqlc.narg('id')::uuid, uuidv7()),
@@ -55,7 +57,9 @@ SELECT
     sqlc.arg('created_at')::timestamptz,
     sqlc.arg('shown_as')::text,
     sqlc.arg('silent')::boolean,
-    sqlc.narg('dismissed_at')::timestamptz
+    sqlc.narg('dismissed_at')::timestamptz,
+    sqlc.arg('answerable')::boolean,
+    sqlc.narg('buttons')::jsonb
 FROM claimed
 WHERE NOT EXISTS (SELECT 1 FROM changed)
 RETURNING id
@@ -188,6 +192,8 @@ SELECT
     notifications.posted_at,
     notifications.dismissed_at,
     notifications.silent,
+    notifications.answerable,
+    notifications.buttons,
     app_icons.app_name AS known_app_name,
     app_icons.icon_url,
     app_icons.recheck_at,
@@ -198,7 +204,9 @@ SELECT
             'deviceId', other_sources.device_id,
             'appId', other_sources.app_id,
             'dismissedAt', others.dismissed_at,
-            'silent', others.silent
+            'silent', others.silent,
+            'answerable', others.answerable,
+            'buttons', others.buttons
         ) ORDER BY others.id), '[]')::jsonb
         FROM notifications AS others
         JOIN notification_sources AS other_sources ON other_sources.id = others.source_id
@@ -216,6 +224,19 @@ LEFT JOIN app_icons
     AND app_icons.app_id = coalesce(sqlc.arg('aliases')::jsonb ->> lower(notification_sources.app_id), notification_sources.app_id)
 WHERE notifications.id = sqlc.arg('id');
 
+-- name: FindToAnswer :one
+SELECT
+    notification_sources.device_id,
+    notifications.shown_as,
+    notifications.title,
+    notifications.conversation,
+    notifications.dismissed_at,
+    notifications.answerable,
+    notifications.buttons
+FROM notifications
+JOIN notification_sources ON notification_sources.id = notifications.source_id
+WHERE notifications.id = sqlc.arg('id');
+
 -- name: ListNotifications :many
 SELECT
     notifications.id,
@@ -229,6 +250,8 @@ SELECT
     notifications.posted_at,
     notifications.dismissed_at,
     notifications.silent,
+    notifications.answerable,
+    notifications.buttons,
     app_icons.app_name AS known_app_name,
     app_icons.icon_url,
     app_icons.recheck_at,
@@ -239,7 +262,9 @@ SELECT
             'deviceId', other_sources.device_id,
             'appId', other_sources.app_id,
             'dismissedAt', others.dismissed_at,
-            'silent', others.silent
+            'silent', others.silent,
+            'answerable', others.answerable,
+            'buttons', others.buttons
         ) ORDER BY others.id), '[]')::jsonb
         FROM notifications AS others
         JOIN notification_sources AS other_sources ON other_sources.id = others.source_id

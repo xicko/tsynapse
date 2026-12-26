@@ -214,6 +214,45 @@ func (q *Queries) FindAppsByName(ctx context.Context, search string) ([]string, 
 	return items, nil
 }
 
+const findToAnswer = `-- name: FindToAnswer :one
+SELECT
+    notification_sources.device_id,
+    notifications.shown_as,
+    notifications.title,
+    notifications.conversation,
+    notifications.dismissed_at,
+    notifications.answerable,
+    notifications.buttons
+FROM notifications
+JOIN notification_sources ON notification_sources.id = notifications.source_id
+WHERE notifications.id = $1
+`
+
+type FindToAnswerRow struct {
+	DeviceID     string
+	ShownAs      string
+	Title        string
+	Conversation string
+	DismissedAt  *time.Time
+	Answerable   bool
+	Buttons      []byte
+}
+
+func (q *Queries) FindToAnswer(ctx context.Context, id uuid.UUID) (FindToAnswerRow, error) {
+	row := q.db.QueryRow(ctx, findToAnswer, id)
+	var i FindToAnswerRow
+	err := row.Scan(
+		&i.DeviceID,
+		&i.ShownAs,
+		&i.Title,
+		&i.Conversation,
+		&i.DismissedAt,
+		&i.Answerable,
+		&i.Buttons,
+	)
+	return i, err
+}
+
 const forgetMirrorQueues = `-- name: ForgetMirrorQueues :exec
 DELETE FROM mirror_queues WHERE last_received_at < $1
 `
@@ -282,6 +321,8 @@ SELECT
     notifications.posted_at,
     notifications.dismissed_at,
     notifications.silent,
+    notifications.answerable,
+    notifications.buttons,
     app_icons.app_name AS known_app_name,
     app_icons.icon_url,
     app_icons.recheck_at,
@@ -292,7 +333,9 @@ SELECT
             'deviceId', other_sources.device_id,
             'appId', other_sources.app_id,
             'dismissedAt', others.dismissed_at,
-            'silent', others.silent
+            'silent', others.silent,
+            'answerable', others.answerable,
+            'buttons', others.buttons
         ) ORDER BY others.id), '[]')::jsonb
         FROM notifications AS others
         JOIN notification_sources AS other_sources ON other_sources.id = others.source_id
@@ -328,6 +371,8 @@ type GetNotificationRow struct {
 	PostedAt     time.Time
 	DismissedAt  *time.Time
 	Silent       bool
+	Answerable   bool
+	Buttons      []byte
 	KnownAppName *string
 	IconUrl      *string
 	RecheckAt    *time.Time
@@ -350,6 +395,8 @@ func (q *Queries) GetNotification(ctx context.Context, arg GetNotificationParams
 		&i.PostedAt,
 		&i.DismissedAt,
 		&i.Silent,
+		&i.Answerable,
+		&i.Buttons,
 		&i.KnownAppName,
 		&i.IconUrl,
 		&i.RecheckAt,
@@ -515,6 +562,8 @@ SELECT
     notifications.posted_at,
     notifications.dismissed_at,
     notifications.silent,
+    notifications.answerable,
+    notifications.buttons,
     app_icons.app_name AS known_app_name,
     app_icons.icon_url,
     app_icons.recheck_at,
@@ -525,7 +574,9 @@ SELECT
             'deviceId', other_sources.device_id,
             'appId', other_sources.app_id,
             'dismissedAt', others.dismissed_at,
-            'silent', others.silent
+            'silent', others.silent,
+            'answerable', others.answerable,
+            'buttons', others.buttons
         ) ORDER BY others.id), '[]')::jsonb
         FROM notifications AS others
         JOIN notification_sources AS other_sources ON other_sources.id = others.source_id
@@ -598,6 +649,8 @@ type ListNotificationsRow struct {
 	PostedAt     time.Time
 	DismissedAt  *time.Time
 	Silent       bool
+	Answerable   bool
+	Buttons      []byte
 	KnownAppName *string
 	IconUrl      *string
 	RecheckAt    *time.Time
@@ -639,6 +692,8 @@ func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsPa
 			&i.PostedAt,
 			&i.DismissedAt,
 			&i.Silent,
+			&i.Answerable,
+			&i.Buttons,
 			&i.KnownAppName,
 			&i.IconUrl,
 			&i.RecheckAt,

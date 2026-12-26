@@ -58,7 +58,7 @@ func (s *Service) list(ctx context.Context, input *ListInput) (*core.Output[core
 	}
 	page := core.NewPage(rows, input.Limit, toNotification, func(row store.ListNotificationsRow) uuid.UUID { return row.ID })
 	for index := range page.Items {
-		if page.Items[index].AlsoOn, err = copiesIn(rows[index].AlsoOn); err != nil {
+		if err := page.Items[index].addFrom(rows[index]); err != nil {
 			return nil, err
 		}
 	}
@@ -84,7 +84,7 @@ func (s *Service) get(ctx context.Context, input *PathInput) (*core.Output[Notif
 	row := store.ListNotificationsRow(found)
 	s.refreshApp(row)
 	notification := toNotification(row)
-	if notification.AlsoOn, err = copiesIn(row.AlsoOn); err != nil {
+	if err := notification.addFrom(row); err != nil {
 		return nil, err
 	}
 	return &core.Output[Notification]{Body: notification}, nil
@@ -181,6 +181,14 @@ func toNotification(row store.ListNotificationsRow) Notification {
 		notification.CopyOf = row.CopyOf.String()
 	}
 	return notification
+}
+
+func (n *Notification) addFrom(row store.ListNotificationsRow) (err error) {
+	if n.AlsoOn, err = copiesIn(row.AlsoOn); err != nil {
+		return err
+	}
+	n.NotificationOffer, err = offerFrom(row.Answerable, row.Buttons)
+	return err
 }
 
 func copiesIn(listed []byte) ([]NotificationCopy, error) {
