@@ -40,11 +40,17 @@
     "@tamagui/radio-headless": "catalog:",
     "@tamagui/roving-focus": "catalog:",
     "@tamagui/use-direction": "catalog:",
-    "@tanstack/react-table": "9.3.8"
+    "@tanstack/react-table": "9.3.8",
+    "d3-scale": "4.0.3",
+    "d3-shape": "3.2.1",
+    "d3-time-format": "4.1.1"
   },
   "devDependencies": {
     "@react-native/jest-preset": "0.88.2",
     "@testing-library/react-native": "catalog:",
+    "@types/d3-scale": "4.0.9",
+    "@types/d3-shape": "3.2.0",
+    "@types/d3-time-format": "4.0.3",
     "@types/jest": "catalog:",
     "@types/react": "catalog:",
     "jest": "catalog:",

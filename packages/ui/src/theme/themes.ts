@@ -1,4 +1,4 @@
-import { neutrals, tones, white, type ThemeName, type Tone } from './palette';
+import { neutrals, series, tones, white, type ThemeName, type Tone } from './palette';
 
 type ToneTokens = Record<Tone | `${Tone}${'Text' | 'Surface' | 'Border'}`, string>;
 
@@ -27,6 +27,7 @@ function same<Name extends string>(name: Name, color: string) {
 }
 
 function baseTheme(name: ThemeName) {
+  const [series1, series2, series3, series4, series5] = series[name];
   const { page, surfaceHover, surfacePress, line, lineButton, lineStrong, text, ...rest } =
     neutrals[name];
   return {
@@ -54,6 +55,11 @@ function baseTheme(name: ThemeName) {
     borderStrong: lineStrong,
     outlineColor: tones[name].accent.text,
     ...toneTokens(name),
+    series1,
+    series2,
+    series3,
+    series4,
+    series5,
   };
 }
 

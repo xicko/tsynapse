@@ -58,6 +58,11 @@ export const tones = {
   },
 } as const;
 
+export const series = {
+  light: ['#4a58de', '#d95f1e', '#00977c', '#b07a00', '#d04f8f'],
+  dark: ['#7a87ff', '#e76624', '#00a888', '#d28e05', '#e24d8b'],
+} as const;
+
 export const white = '#ffffff';
 export const black = '#000000';
 

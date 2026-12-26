@@ -1,6 +1,6 @@
 import { contrast, mix, toRgb } from '../testing/contrast';
 import { faded } from './faded';
-import { neutrals, tones, type Tone } from './palette';
+import { neutrals, series, tones, type Tone } from './palette';
 import { themes } from './themes';
 
 const readable = 4.5;
@@ -66,6 +66,14 @@ describe.each(names)('the %s theme', (name) => {
     for (const ground of [page, surface, raised]) {
       const text = mix(toRgb(theme.color), toRgb(ground), faded.past);
       expect(contrast(text, toRgb(ground))).toBeGreaterThanOrEqual(readable);
+    }
+  });
+
+  test('shows every line of a chart', () => {
+    for (const color of series[name]) {
+      for (const ground of [page, surface, raised]) {
+        expect(between(color, ground)).toBeGreaterThanOrEqual(visible);
+      }
     }
   });
 

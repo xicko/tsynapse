@@ -6,7 +6,7 @@ import { faded } from '../theme/faded';
 import { Pagination } from './pagination';
 import { widthOf, type Column } from './table/columns';
 import { HeaderRow } from './table/header-row';
-import { InsteadOfRows, ProblemWithRetry } from './table/instead-of-rows';
+import { InsteadOfRows, ProblemWithRetry } from './shown/instead';
 import { Sideways } from './table/sideways';
 import { TableRow } from './table/table-row';
 import { useSortedPages, type SortedBy } from './table/use-sorted-pages';
