@@ -1,0 +1,9 @@
+#!/bin/sh
+echo "$*" >>"$FAKE_PHONE/simulator"
+if [ -f "$FAKE_PHONE/simulator-refuses" ]; then
+  cat "$FAKE_PHONE/simulator-refuses"
+elif [ "$2" = cancel ]; then
+  echo cancelled
+else
+  echo "picked [content://dev.apksim.files/0/file]"
+fi

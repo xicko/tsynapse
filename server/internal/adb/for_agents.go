@@ -64,6 +64,10 @@ func (s *Service) OpenForAgent(ctx context.Context, deviceID, app string) error 
 	return err
 }
 
+func (s *Service) PickForAgent(context.Context, string, string) error {
+	return huma.Error409Conflict("A real phone shows its picker on the screen. Look at the phone and tap what you want to choose.")
+}
+
 func (s *Service) LogForAgent(ctx context.Context, deviceID, app string, lines int) (string, error) {
 	script := "package=" + app + "\nlines=" + strconv.Itoa(lines) + "\n" + appLogScript
 	return s.performForAgent(ctx, deviceID, script, "", "The phone did not show the log of this app.")

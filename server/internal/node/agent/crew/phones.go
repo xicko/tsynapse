@@ -20,5 +20,6 @@ var phoneTools = []tool{
 	acting[nodelink.PhoneTypeAsk](nodelink.PhoneType, "Type on the phone", "Types a text into the field that has the focus on the phone. Tap the field first. Shows the screen after it."),
 	acting[nodelink.PhoneSwipeAsk](nodelink.PhoneSwipe, "Swipe on the phone", "Moves a finger over the screen of the phone, for example to scroll, and shows the screen after it."),
 	acting[nodelink.PhonePressAsk](nodelink.PhonePress, "Press a key of the phone", "Presses a key of the phone, such as back or home, and shows the screen after it."),
+	acting[nodelink.PhonePickAsk](nodelink.PhonePick, "Choose a file", "Gives a file of your computer to the app on a simulated phone that asks for a photo or a file. That phone does not show the picker of Android, and the answer to your last step says when the app waits. A real phone shows its picker, so tap there."),
 	looking[nodelink.PhoneLogAsk](nodelink.PhoneLog, "Read the log of an app", "Shows the last lines that one app wrote to the log of the phone that you hold, for example after it crashed."),
 }

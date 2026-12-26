@@ -35,6 +35,11 @@ func (p *Phone) Dump(nodes ...string) {
 	p.write("dump", `<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation="0">`+strings.Join(nodes, "")+"</hierarchy>UI hierchary dumped to: /dev/tty\n")
 }
 
+func (p *Phone) RefuseAnswers(output string) {
+	p.t.Helper()
+	p.write("simulator-refuses", output+"\n")
+}
+
 func (p *Phone) RefuseInstall(output string) {
 	p.t.Helper()
 	p.write("install-failure", output+"\n")

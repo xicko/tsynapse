@@ -90,6 +90,10 @@ func (h *fakeHands) InstallForAgent(ctx context.Context, deviceID string, build 
 	return "", h.note(ctx, "install "+string(content)+" on "+deviceID)
 }
 
+func (h *fakeHands) PickForAgent(ctx context.Context, _, file string) error {
+	return h.note(ctx, "pick "+file)
+}
+
 func (h *fakeHands) LogForAgent(ctx context.Context, _, app string, _ int) (string, error) {
 	return h.log, h.note(ctx, "log "+app)
 }

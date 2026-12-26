@@ -138,6 +138,52 @@ func TestTheScreenIsReadWithoutTheHelper(t *testing.T) {
 	}
 }
 
+func TestOnlyAnAppThatWaitsGetsAFile(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	if _, err := b.install(first, b.build()); err != nil {
+		t.Fatal(err)
+	}
+	waits := "[apksim] file picker waiting (image/*): answer with `pick FILE...` or `pick cancel`\n"
+	for said, wants := range map[string]bool{
+		"":                                      false,
+		"I/App: [apksim] file picker waiting\n": false,
+		waits:                                   true,
+		waits + "[apksim] control 10:00:00 shot --display 1.png\n": true,
+		waits + "[apksim] control 10:00:00 pick cancel\n":          false,
+		waits + "[apksim] control 10:00:00 pick cancel\n" + waits:  true,
+	} {
+		b.docker.Set("log", said)
+		if seen, err := b.phones.Look(t.Context(), first, 1200); err != nil || seen.WantsFile != wants {
+			t.Fatalf("after %q the app waits: %t, %v, want %t", said, seen.WantsFile, err, wants)
+		}
+	}
+
+	b.docker.Set("log", "")
+	_, err := b.phones.Pick(t.Context(), first, "photo.png", strings.NewReader("a photo"))
+	b.wantRefusal(err, "waits for a file")
+	if b.phone.Read("pushed") != "" {
+		t.Fatal("a file went to a phone on which nothing waits")
+	}
+	b.docker.Set("log", waits)
+	if done, err := b.phones.Pick(t.Context(), first, "my 'best' photo.png", strings.NewReader("a photo")); err != nil || done.IsRefused {
+		t.Fatalf("Pick() = %+v, %v", done, err)
+	}
+	if done, err := b.phones.PickNothing(t.Context(), first); err != nil || done.IsRefused {
+		t.Fatalf("PickNothing() = %+v, %v", done, err)
+	}
+	if content, answers := b.phone.Read("pushed"), b.phone.Read("simulator"); content != "a photo" || answers != "pick /sdcard/Download/my__best__photo.png\npick cancel\n" {
+		t.Fatalf("the phone got %q and the answers %q", content, answers)
+	}
+	b.phone.RefuseAnswers("no picker is waiting")
+	if done, err := b.phones.Pick(t.Context(), first, "photo.png", strings.NewReader("a photo")); err != nil || !done.IsRefused {
+		t.Fatalf("Pick() that the phone refuses = %+v, %v", done, err)
+	}
+	if left, err := os.ReadDir(filepath.Join(b.phones.folder, first)); err != nil || len(left) != 1 {
+		t.Fatalf("beside the build stay %v, %v", left, err)
+	}
+}
+
 func TestABuildThatCannotRunIsRefused(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)

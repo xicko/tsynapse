@@ -54,6 +54,18 @@ func (e *Executor) InstallFile(ctx context.Context, serial, path string) (nodeli
 	return nodelink.ADBInstalled{Problem: problemOf(result)}, nil
 }
 
+func (e *Executor) PushFile(ctx context.Context, serial, path, place string) error {
+	result, err := e.command(ctx, defaultTimeout, "", "-s", serial, "push", path, place)
+	switch {
+	case err != nil:
+		return err
+	case result.TimedOut || result.ExitCode != 0:
+		return nodelink.Errorf(nodelink.CodeUnavailable, "the file did not reach the phone")
+	default:
+		return nil
+	}
+}
+
 func receiveBuild(ctx context.Context, stream *nodelink.Stream, folder string) (err error) {
 	build, err := nodelink.ReceiveBuild(ctx, stream)
 	if err != nil {

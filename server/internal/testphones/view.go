@@ -88,6 +88,9 @@ func (v *view) words(phone string) string {
 	if v.Keyboard {
 		words += " The keyboard is open."
 	}
+	if v.WantsFile {
+		words += " The app waits for a photo or a file, and the picker of Android is not in the picture. Answer it with pick_file."
+	}
 	switch {
 	case v.Unreadable:
 		words += " The phone did not tell what is on it, so use x and y in the picture."

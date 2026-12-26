@@ -29,6 +29,7 @@ const (
 	appEndedAtStart = "The app ended while it started. read_app_log shows why."
 	nothingToOpen   = "This app is not on the simulated phone, or it has nothing to open."
 	noInput         = "The simulated phone did not accept the input."
+	noChoice        = "The simulated phone did not accept this file."
 	whereComputer   = "For the app, your computer is at %s. A server that the app needs has to listen there, or on all addresses."
 )
 
@@ -130,6 +131,18 @@ func (p simulatedPhone) InstallForAgent(ctx context.Context, nodeID string, buil
 		note = strings.Replace(whereComputer, "%s", installed.Computer, 1)
 	}
 	return note, core.InstallProblem(installed.Problem)
+}
+
+func (p simulatedPhone) PickForAgent(ctx context.Context, nodeID, file string) error {
+	var done nodelink.AgentSimulatedDone
+	asked := nodelink.AgentSimulatedPick{PhoneID: p.phoneID, SessionID: p.sessionID.String(), File: file}
+	if err := p.service.call(ctx, 2*nodelink.LongestSimulatedStep+simulatedGrace, nodeID, nodelink.MethodAgentPickSimulated, asked, &done); err != nil {
+		return core.NodeError(err)
+	}
+	if done.IsRefused {
+		return huma.Error409Conflict(noChoice)
+	}
+	return nil
 }
 
 func (p simulatedPhone) LogForAgent(ctx context.Context, nodeID, _ string, lines int) (string, error) {

@@ -23,18 +23,22 @@ func lineOf(command []string) (string, error) {
 	if len(command) == 0 || len(command) > mostWords || !slices.Contains(allowedPrograms, command[0]) {
 		return "", nodelink.Errorf(nodelink.CodeInvalid, "this command is not allowed on a simulated phone")
 	}
-	quoted := make([]string, 0, len(command))
-	for _, word := range command {
-		if strings.ContainsAny(word, "\x00\r\n") {
-			return "", nodelink.Errorf(nodelink.CodeInvalid, "a command for a simulated phone has one line")
-		}
-		quoted = append(quoted, quote+strings.ReplaceAll(word, quote, quoteInside)+quote)
+	if slices.ContainsFunc(command, func(word string) bool { return strings.ContainsAny(word, "\x00\r\n") }) {
+		return "", nodelink.Errorf(nodelink.CodeInvalid, "a command for a simulated phone has one line")
 	}
-	line := strings.Join(quoted, " ")
+	line := quoted(command...)
 	if len(line) > longestLine {
 		return "", nodelink.Errorf(nodelink.CodeInvalid, "a command for a simulated phone is too long")
 	}
 	return line, nil
+}
+
+func quoted(words ...string) string {
+	each := make([]string, 0, len(words))
+	for _, word := range words {
+		each = append(each, quote+strings.ReplaceAll(word, quote, quoteInside)+quote)
+	}
+	return strings.Join(each, " ")
 }
 
 func saysNo(output string) bool {

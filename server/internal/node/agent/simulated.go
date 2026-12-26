@@ -3,6 +3,9 @@ package agent
 import (
 	"context"
 	"encoding/json"
+	"io"
+	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -16,9 +19,13 @@ const (
 	mostLogLines      = 500
 	smallestPicture   = 200
 	largestPicture    = 2400
+	largestChosen     = 100 << 20
 )
 
-var errBadSimulated = nodelink.Errorf(nodelink.CodeInvalid, "the request for a simulated phone is not valid")
+var (
+	errBadSimulated = nodelink.Errorf(nodelink.CodeInvalid, "the request for a simulated phone is not valid")
+	errChosenTooBig = nodelink.Errorf(nodelink.CodeInvalid, "this file is larger than %d MB, too much for a simulated phone", largestChosen>>20)
+)
 
 func (e *Executor) tellSimulates(ctx context.Context, hub node.Caller) {
 	ticker := time.NewTicker(simulatorInterval)
@@ -68,6 +75,33 @@ func (e *Executor) doSimulated(ctx context.Context, body json.RawMessage, _ *nod
 		return nil, errBadSimulated
 	}
 	return e.simulated.Do(ctx, request.PhoneID, request.Commands)
+}
+
+func (e *Executor) pickSimulated(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+	var request nodelink.AgentSimulatedPick
+	if err := json.Unmarshal(body, &request); err != nil {
+		return nil, errBadSimulated
+	}
+	if request.File == "" {
+		return e.simulated.PickNothing(ctx, request.PhoneID)
+	}
+	running := e.find(request.SessionID)
+	if running == nil {
+		return nil, errNotRunning
+	}
+	chosen, err := openAllowed(slices.Concat(e.allowed(), []string{running.directory}), running.directory, request.File)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = chosen.Close() }()
+	details, err := chosen.Stat()
+	switch {
+	case err != nil:
+		return nil, errNoFile
+	case details.Size() > largestChosen:
+		return nil, errChosenTooBig
+	}
+	return e.simulated.Pick(ctx, request.PhoneID, filepath.Base(request.File), io.LimitReader(chosen, largestChosen))
 }
 
 func (e *Executor) logSimulated(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {

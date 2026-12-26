@@ -73,6 +73,32 @@ func TestEverySessionGetsASimulatedPhoneOfItsOwn(t *testing.T) {
 	}
 }
 
+func TestAnAgentHearsThatTheAppWaitsForAFile(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	session := r.simulating("Shop")
+	r.does(session, nodelink.PhoneTake, "")
+	r.does(session, nodelink.PhoneLook, "")
+	r.users.simulated.set(func(hands *fakeHands) { hands.look.WantsFile = true })
+	if text := r.does(session, nodelink.PhoneTap, `{"x":10,"y":20}`).Text; !strings.Contains(text, "Answer it with pick_file.") {
+		t.Fatalf("the agent hears %q", text)
+	}
+	r.users.simulated.set(func(hands *fakeHands) { hands.look.WantsFile = false })
+	if text := r.does(session, nodelink.PhonePick, `{"file":"photos/one.png"}`).Text; strings.Contains(text, "waits") {
+		t.Fatalf("the agent hears %q", text)
+	}
+	r.does(session, nodelink.PhonePick, "")
+	if steps := r.users.simulated.steps(); !slices.Contains(steps, "pick photos/one.png") || !slices.Contains(steps, "pick ") {
+		t.Fatalf("the simulated phone did %q", steps)
+	}
+	r.refuses(session, nodelink.PhonePick, `{"file":"`+strings.Repeat("a", longestPath+1)+`"}`, "too long")
+	for _, entry := range r.fixture.Audit.Entries() {
+		if strings.Contains(entry.Action+entry.Target, "one.png") {
+			t.Fatalf("the audit log names the file: %+v", entry)
+		}
+	}
+}
+
 func TestASimulatedPhoneEndsLikeARealOne(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)

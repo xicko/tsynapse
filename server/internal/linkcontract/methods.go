@@ -144,6 +144,7 @@ var methods = map[string]method{
 	nodelink.MethodAgentInstallSimulated: call(nodelink.AgentSimulatedInstall{}, nodelink.AgentSimulatedInstalled{}).carrying(nodelink.BuildPart{}, nodelink.BuildTaken{}),
 	nodelink.MethodAgentLookSimulated:    call(nodelink.AgentSimulatedLook{}, nodelink.ADBLook{}),
 	nodelink.MethodAgentDoSimulated:      call(nodelink.AgentSimulatedSteps{}, nodelink.AgentSimulatedDone{}),
+	nodelink.MethodAgentPickSimulated:    call(nodelink.AgentSimulatedPick{}, nodelink.AgentSimulatedDone{}),
 	nodelink.MethodAgentLogSimulated:     call(nodelink.AgentSimulatedLogAsk{}, nodelink.AgentSimulatedLog{}),
 	nodelink.MethodAgentEndSimulated:     call(nodelink.AgentSimulated{}, nothing{}),
 
@@ -179,6 +180,7 @@ var parts = map[string]exchange{
 	nodelink.MethodAgentCrew + "/" + nodelink.PhoneTap:     {asks: nodelink.PhoneTapAsk{}, answers: nothing{}},
 	nodelink.MethodAgentCrew + "/" + nodelink.PhoneType:    {asks: nodelink.PhoneTypeAsk{}, answers: nothing{}},
 	nodelink.MethodAgentCrew + "/" + nodelink.PhoneSwipe:   {asks: nodelink.PhoneSwipeAsk{}, answers: nothing{}},
+	nodelink.MethodAgentCrew + "/" + nodelink.PhonePick:    {asks: nodelink.PhonePickAsk{}, answers: nothing{}},
 	nodelink.MethodAgentCrew + "/" + nodelink.PhonePress:   {asks: nodelink.PhonePressAsk{}, answers: nothing{}},
 	nodelink.MethodAgentCrew + "/" + nodelink.PhoneLog:     {asks: nodelink.PhoneLogAsk{}, answers: nothing{}},
 }

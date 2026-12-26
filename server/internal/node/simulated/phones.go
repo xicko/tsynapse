@@ -288,6 +288,7 @@ func (p *Phones) with(ctx context.Context, phoneID string, do func(held *phone) 
 func (p *Phones) Look(ctx context.Context, phoneID string, longestSide int) (seen nodelink.ADBLook, err error) {
 	err = p.with(ctx, phoneID, func(held *phone) (err error) {
 		seen, err = held.drive.LookAt(ctx, held.serial, longestSide)
+		seen.WantsFile = err == nil && p.wantsFile(ctx, held)
 		return err
 	})
 	return seen, err

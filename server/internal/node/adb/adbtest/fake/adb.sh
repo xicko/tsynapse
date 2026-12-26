@@ -59,6 +59,10 @@ install)
   echo "Performing Streamed Install"
   echo "Success"
   ;;
+push)
+  cat "$2" >"$FAKE_PHONE/pushed"
+  echo "$3: 1 file pushed" | tee "$FAKE_PHONE/pushed-to"
+  ;;
 logcat)
   echo "$$" >"$FAKE_PHONE/logcat"
   line=0

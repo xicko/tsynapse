@@ -112,6 +112,9 @@
           "unreadable": {
             "type": "boolean"
           },
+          "wantsFile": {
+            "type": "boolean"
+          },
           "width": {
             "format": "int64",
             "type": "integer"
@@ -2105,6 +2108,25 @@
         "required": [
           "phoneId",
           "longestSide"
+        ],
+        "type": "object"
+      },
+      "AgentSimulatedPick": {
+        "additionalProperties": true,
+        "properties": {
+          "file": {
+            "type": "string"
+          },
+          "phoneId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "phoneId",
+          "sessionId"
         ],
         "type": "object"
       },
@@ -4183,6 +4205,15 @@
         ],
         "type": "object"
       },
+      "PhonePickAsk": {
+        "additionalProperties": true,
+        "properties": {
+          "file": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "PhonePressAsk": {
         "additionalProperties": true,
         "properties": {
@@ -6072,6 +6103,32 @@
         }
       }
     },
+    "/agent.crew/pick_file": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhonePickAsk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/agent.crew/press_key": {
       "post": {
         "requestBody": {
@@ -6974,6 +7031,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AgentPageFound"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/agent.pickSimulated": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentSimulatedPick"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSimulatedDone"
                 }
               }
             },
@@ -8870,6 +8953,7 @@
                   "other_host",
                   "pending",
                   "phone",
+                  "pick_file",
                   "plan",
                   "power",
                   "press_key",

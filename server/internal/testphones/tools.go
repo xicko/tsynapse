@@ -44,6 +44,7 @@ const (
 	errBadArguments = core.AgentRefusal("The hub cannot read what you asked for.")
 	errBadApp       = core.AgentRefusal("Name the app by its package, such as com.example.app.")
 	errNoFile       = core.AgentRefusal("Name the APK by its path on your computer.")
+	errLongPath     = core.AgentRefusal("This path is too long.")
 	errNoText       = core.AgentRefusal("Say what to type, up to 1,000 characters.")
 	errNotASCII     = core.AgentRefusal("Only letters, digits and signs of ASCII can be typed on a phone, such as a to z, 0 to 9 and punctuation.")
 	errUnknownKey   = core.AgentRefusal("This key is not known. There are back, home, recents, menu, enter, delete, tab, escape, up, down, left and right.")
@@ -80,6 +81,7 @@ var tools = map[string]tool{
 	nodelink.PhoneType:    {"type", asked((*Service).typeText)},
 	nodelink.PhoneSwipe:   {"swipe", asked((*Service).swipe)},
 	nodelink.PhonePress:   {"press", asked((*Service).press)},
+	nodelink.PhonePick:    {"pick", asked((*Service).pick)},
 	nodelink.PhoneLog:     {"log", asked((*Service).readLog)},
 }
 
@@ -331,6 +333,16 @@ func (s *Service) press(ctx context.Context, held hold, wanted nodelink.PhonePre
 		return core.PhoneAnswer{}, errUnknownKey
 	}
 	return s.touch(ctx, held, core.PhoneTouch{Kind: touchKey, Key: key})
+}
+
+func (s *Service) pick(ctx context.Context, held hold, wanted nodelink.PhonePickAsk) (core.PhoneAnswer, error) {
+	if len(wanted.File) > longestPath {
+		return core.PhoneAnswer{}, errLongPath
+	}
+	if err := held.hands.PickForAgent(ctx, held.deviceID, wanted.File); err != nil {
+		return core.PhoneAnswer{}, err
+	}
+	return s.show(ctx, held, s.pace.afterTouch)
 }
 
 func (s *Service) swipe(ctx context.Context, held hold, wanted nodelink.PhoneSwipeAsk) (core.PhoneAnswer, error) {
