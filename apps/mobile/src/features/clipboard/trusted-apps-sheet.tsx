@@ -1,4 +1,4 @@
-import { BottomSheet, Button, Group } from '@tsynapse/ui';
+import { BottomSheet, Button, Group, Name } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition } from 'react-native-actions-sheet';
 import { Text, XStack, YStack } from 'tamagui';
 import { tsynapseNative, type PhoneClipboard } from 'tsynapse-native';
@@ -33,7 +33,9 @@ function Apps({ clipboard }: { readonly clipboard: PhoneClipboard }) {
           {apps.map(({ packageName, name }) => (
             <XStack key={packageName} items="center" gap="$3" px="$4" py="$2.5">
               <YStack flex={1} minW={0} gap="$1">
-                <Text fontSize="$3">{name}</Text>
+                <Name fontSize="$3" lines={2}>
+                  {name}
+                </Name>
                 <Text fontSize="$2" color="$textMuted">
                   {packageName}
                 </Text>
