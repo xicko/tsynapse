@@ -4,95 +4,74 @@
 
 **your devices, one nervous system.**
 
-a self-hosted hub, mobile app and desktop app for every phone and computer on your tailnet.
+for one person with several phones and computers on a [tailscale](https://tailscale.com) network.
+see them all in one app, move files and notifications between them, open a terminal on any computer from the phone,
+and let coding agents work there while you are out. one small server of your own keeps it together: no account, no cloud.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/devices-dark.webp" />
+  <img src="docs/pictures/devices-light.webp" width="24%" alt="the list of devices with their batteries" />
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/agent-dark.webp" />
+  <img src="docs/pictures/agent-light.webp" width="24%" alt="a coding agent that asks before it adds a package" />
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/notifications-dark.webp" />
+  <img src="docs/pictures/notifications-light.webp" width="24%" alt="notifications of all devices in one list" />
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/terminal-dark.webp" />
+  <img src="docs/pictures/terminal-light.webp" width="24%" alt="a terminal of a computer on the phone" />
+</picture>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/desktop-dark.webp" />
+  <img src="docs/pictures/desktop-light.webp" width="97%" alt="projects of coding agents in a wide window" />
+</picture>
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
 [![Go](https://img.shields.io/badge/Go-1.27-00ADD8?logo=go&logoColor=white&style=flat-square)](https://go.dev/)
 [![Expo](https://img.shields.io/badge/Expo-58-000020?logo=expo&logoColor=white&style=flat-square)](https://expo.dev/)
-[![React Native](https://img.shields.io/badge/React_Native-0.88-61DAFB?logo=react&logoColor=black&style=flat-square)](https://reactnative.dev/)
 [![Tauri](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white&style=flat-square)](https://tauri.app/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white&style=flat-square)](https://www.postgresql.org/)
-[![Tailscale](https://img.shields.io/badge/Tailscale-networking-4B23D1?logo=tailscale&logoColor=white&style=flat-square)](https://tailscale.com/)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green?style=flat-square)](LICENSE)
-
-<img src="docs/pictures/devices.webp" width="19%" alt="the list of devices with their batteries" />
-<img src="docs/pictures/agent.webp" width="19%" alt="a coding agent that asks before it runs a command" />
-<img src="docs/pictures/notifications.webp" width="19%" alt="notifications of all devices in one list" />
-<img src="docs/pictures/terminal.webp" width="19%" alt="a terminal of a computer on the phone" />
-<img src="docs/pictures/files.webp" width="19%" alt="files that were sent between devices" />
-
-<img src="docs/pictures/desktop.webp" width="97%" alt="the projects of coding agents in the desktop app" />
 
 </div>
 
 ---
 
-you have a phone, a laptop, a computer under the desk and a server somewhere. [tailscale](https://tailscale.com) puts them into one private network. **tsynapse lets them work together:** one app shows them all, moves things between them and works on any of them from any other.
+## what it does
 
-there are no accounts, no passwords and no cloud of ours. one small server of your own is the hub, and only your tailnet can reach it.
+- **devices**: who is online and how full the batteries are. wake a computer, put it to sleep or lock it.
+- **notifications**: what arrives on your android phone shows on your other devices, with a button for one-time codes. read it once, and it is gone everywhere.
+- **files**: send files and folders from the share sheet, the app or a script. they go straight to a computer that is on, and go on after an interruption.
+- **terminals**: a shell on every computer, also from the phone. it stays open when the connection breaks.
+- **coding agents**: run [claude code](https://code.claude.com) and [codex](https://openai.com/codex/) on your own computers from anywhere. watch them, answer when they ask, look through the changes, plan work for the night.
+- **android control**: see and touch the screen of a phone, unlock it, open apps and run `adb` commands. nothing needs root.
+- **the small things**: notes to all devices, a shared clipboard, folders that stay equal, reminders and health checks, a message when a long command has ended.
+- **it looks after itself**: a backup every night with a copy on another computer, signed updates, and a list of what needs your attention.
 
-## features
+## what works where
 
-- **devices**: who is online and how full the batteries are, with a message when one goes away or comes back. wake a computer, put it to sleep, restart or lock it.
-- **notifications**: what arrives on your android phone shows on your other devices, with search, block rules and a button for one-time codes. read it once, and it is gone everywhere.
-- **files**: send files and folders from the share sheet, the app or a script with `tsyn send`. they go straight to a computer that is on, and go on after an interruption. an android phone can send its new screenshots to a computer by itself.
-- **terminals**: a shell on every computer, also from the phone. it stays open when the connection breaks, and it knows your `tmux` sessions. paste a picture, and it lands on that computer.
-- **coding agents**: run [claude code](https://code.claude.com) and [codex](https://openai.com/codex/) on your own computers, from anywhere. watch them live, answer when they ask, look through the changes, talk instead of typing, plan work for the night.
-- **android control**: see and touch the screen of a phone, unlock it, open apps and run `adb` commands over the tailnet. more is possible with root, nothing needs it.
-- **notes and broadcasts**: a line from one device to all others, typed or spoken.
-- **open it there**: share a link on the phone, and a message on your computer opens it with one press.
-- **tell me when it is done**: `tsyn tell pnpm build` runs a command and sends one message with how it went.
-- **schedules**: reminders, day counters, health checks, and prompts for agents.
-- **it looks after itself**: a backup every night with a copy on one of your computers, signed updates, and a list of what needs your attention.
+this is a young project, and most of it was tried by one person.
 
----
-
-## how it is built
-
-```mermaid
-flowchart LR
-  apps[phone, desktop and web app] -->|REST and events| hub[tsyn hub]
-  laptop[tsyn node on a laptop] -->|link| hub
-  server[tsyn node on a server] -->|link| hub
-  hub --> postgres[(postgres)]
-  hub -->|who is calling?| tailscale
-  hub -->|push| push[firebase, bark or ntfy]
-```
-
-| part | what it does | made with |
+| | what you get | what does not work |
 | :--- | :--- | :--- |
-| **hub** | one per tailnet. keeps the data, serves the api and the web app, sends push messages | go, postgres, docker |
-| **node** | runs on each computer that should do something. calls the hub, so no port has to be open | the same go program, `tsyn` |
-| **mobile and web app** | all screens, for android, ios and browsers | expo, react native, tamagui |
-| **desktop app** | the web app in a window of its own, with a node, a tray icon and notifications | tauri |
+| **android**<br>used every day | an app with everything above, also in the background | it is not in the play store, you build it with your hub |
+| **iphone**<br>tried | the web app in safari, with push messages through the free app [bark](https://github.com/Finb/Bark) | there is no app yet. so nothing runs in the background, and it does not hand over its own notifications |
+| **macos** 12 and newer<br>every day on apple silicon, only built for intel and macos 12 | terminals, agents and files on the mac, and a desktop app | macos lets no app read the notifications of others. it can sleep and lock, but not shut down from afar |
+| **windows** 10 and newer<br>tried | the same, and it hands over its notifications | a shell does not outlive a restart of `tsyn`, because there is no tmux. a new version of the desktop app takes one press |
+| **linux**<br>hub and computers every day, the desktop app only built | the hub itself, and everything for a computer | the desktop app shares the clipboard only with x11, and its updates take one press |
 
-more in [docs/architecture.md](docs/architecture.md).
-
----
-
-## requirements
-
-- **network**: [tailscale](https://tailscale.com/download) on every device, signed in with your account.
-- **hub**: one linux computer that is always on, with [docker](https://docs.docker.com/engine/install/) 25 or newer and the compose plugin. it can stand at home or be a rented server.
-- **to build a release**: git, [go](https://go.dev/dl/) 1.27, [node.js](https://nodejs.org) 24 with [pnpm](https://pnpm.io), about 8 gb of free disk, and the android sdk if you want the android app.
-- **push messages (optional)**: a free [firebase](https://firebase.google.com/) project of your own for android. an iphone needs only the free app [bark](https://github.com/Finb/Bark), or [ntfy](https://ntfy.sh).
-
-## platforms
-
-this is a young project, so here is how far each part was really tried:
-
-| | used every day | tried | only built |
-| :--- | :--- | :--- | :--- |
-| **hub** | linux with docker | | |
-| **node** | linux, macos (apple silicon) | windows | macos 12 (intel) |
-| **app** | android | web, macos, windows | linux |
-
-on an **iphone** the web app works in safari, and push messages come through bark or ntfy. a native app is not ready.
+the desktop apps have no certificate, so macos and windows warn before the first start.
 
 ---
 
-## installation
+## the way in
 
-there are no finished downloads yet, so you build a release once, on any linux computer or mac:
+you need [tailscale](https://tailscale.com/download) on every device, and one linux computer that is always on, with [docker](https://docs.docker.com/engine/install/) 25 or newer and the compose plugin.
+
+there are no finished downloads yet, so you build a release once, on any linux computer or mac with git, [go](https://go.dev/dl/) 1.27, [node.js](https://nodejs.org) 24, [pnpm](https://pnpm.io) and about 8 gb of free disk. with the android sdk the android app is in it too.
 
 ```bash
 git clone https://github.com/xicko/tsynapse.git
@@ -126,7 +105,6 @@ it prints the address of your hub. open it on any device. under **settings** you
 > tsynapse is made for **one person**. everybody whose login you allow can run commands on all devices that you connect. read [docs/security.md](docs/security.md) before you let somebody else in.
 
 - **shells, agents, received files and mirrored notifications are off** on every computer until you turn them on there. shells and agents also need a yes on your phone.
-- **the desktop apps have no certificate**, so macos and windows warn before the first start.
 - **coding agents use your own subscription** and run with your account on that computer.
 - tsynapse is not made or approved by tailscale, anthropic, openai or google.
 
@@ -141,7 +119,7 @@ pnpm server:hub                       # a hub on this computer only
 pnpm --filter @tsynapse/mobile web    # the app in the browser. its hub is http://127.0.0.1:7420
 ```
 
-[CONTRIBUTING.md](CONTRIBUTING.md) has the rest. found a hole? please report it [in private](SECURITY.md).
+[docs/architecture.md](docs/architecture.md) shows how it is built, and [CONTRIBUTING.md](CONTRIBUTING.md) has the rest. found a hole? please report it [in private](SECURITY.md).
 
 ## license
 

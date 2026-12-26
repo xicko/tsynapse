@@ -10,6 +10,16 @@ pnpm --filter @tsynapse/mobile build    # the web export in dist/, then a check 
 
 To see the export on a real hub, build it and run the hub with `TSYN_WEB_DIR` set to the full path of `apps/mobile/dist`.
 
+## Pictures
+
+```bash
+pnpm --filter @tsynapse/mobile build
+pnpm --filter @tsynapse/mobile pictures             # all of them, light and dark, into docs/pictures
+pnpm --filter @tsynapse/mobile pictures devices     # only one
+```
+
+They show the real app with the made-up home in `src/testing/pictured-home.ts`, at a fixed time, in the Chrome of this computer. Take them again when a page in them has changed. Nothing real belongs into that file.
+
 ## Where things are
 
 | Path | What |
