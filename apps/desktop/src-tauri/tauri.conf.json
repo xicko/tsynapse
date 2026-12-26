@@ -23,7 +23,7 @@
         "minHeight": 560,
         "center": true,
         "visible": false,
-        "backgroundColor": "#171717",
+        "backgroundColor": "#0e0f13",
         "backgroundThrottling": "disabled",
         "dragDropEnabled": false
       },
@@ -41,7 +41,7 @@
         "alwaysOnTop": true,
         "skipTaskbar": true,
         "visible": false,
-        "backgroundColor": "#171717",
+        "backgroundColor": "#0e0f13",
         "backgroundThrottling": "disabled",
         "dragDropEnabled": false
       }

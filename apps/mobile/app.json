@@ -7,7 +7,7 @@
     "platforms": ["ios", "android", "web"],
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "backgroundColor": "#171717",
+    "backgroundColor": "#0e0f13",
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "com.xicko.tsynapse",
@@ -40,8 +40,8 @@
       "bundler": "metro",
       "output": "single",
       "favicon": "./assets/icon.png",
-      "backgroundColor": "#171717",
-      "themeColor": "#171717"
+      "backgroundColor": "#0e0f13",
+      "themeColor": "#0e0f13"
     },
     "plugins": [
       "expo-router",
@@ -49,11 +49,11 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#ffffff",
+          "backgroundColor": "#f4f5f9",
           "image": "./assets/splash.png",
           "imageWidth": 200,
           "resizeMode": "contain",
-          "dark": { "backgroundColor": "#171717", "image": "./assets/splash.png" }
+          "dark": { "backgroundColor": "#0e0f13", "image": "./assets/splash.png" }
         }
       ],
       ["expo-build-properties", { "android": { "usesCleartextTraffic": true } }],

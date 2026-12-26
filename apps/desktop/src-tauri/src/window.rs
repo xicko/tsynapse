@@ -219,8 +219,8 @@ fn follow_system(app: &AppHandle, label: &str, theme: WindowTheme) {
 
 fn background(theme: WindowTheme) -> Color {
     match theme {
-        WindowTheme::Light => Color(0xff, 0xff, 0xff, 0xff),
-        _ => Color(0x17, 0x17, 0x17, 0xff),
+        WindowTheme::Light => Color(0xf4, 0xf5, 0xf9, 0xff),
+        _ => Color(0x0e, 0x0f, 0x13, 0xff),
     }
 }
 

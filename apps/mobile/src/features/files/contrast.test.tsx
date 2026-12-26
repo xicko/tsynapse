@@ -1,4 +1,5 @@
 import { act, screen } from '@testing-library/react-native';
+import { tamaguiConfig } from '@tsynapse/ui';
 
 import { useSelection } from '@/selection/use-selection';
 import { installFakeHub } from '@/testing/fake-hub';
@@ -51,10 +52,8 @@ function OneEntry({ entry }: { readonly entry: StoredEntry }) {
 
 afterEach(() => act(() => useThemeStore.setState({ theme: 'dark' })));
 
-test.each([
-  ['dark', '#171717'],
-  ['light', '#ffffff'],
-] as const)('every text of the screen is readable in the %s theme', async (theme, background) => {
+test.each(['dark', 'light'] as const)('every text is readable in the %s theme', async (theme) => {
+  const background = tamaguiConfig.themes[theme].background.val;
   act(() => useThemeStore.setState({ theme }));
   const expiresAt = new Date(now + 90_000).toISOString();
   const files = new FakeFiles(hub);
