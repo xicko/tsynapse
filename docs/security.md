@@ -45,25 +45,25 @@ The rest of this page lists the promises, for whoever changes the code or wants 
 
 ## Nodes
 
-What needs trust, and what does not:
-
-| Capability | Offered at first | Needs trust from another device |
-| --- | --- | --- |
-| battery, network cards, wake packets, numbers about the state | yes | no |
-| `power` | in a new installation, never by an update | no. Its owner decides at the computer |
-| `files`, `notifications` | no | no |
-| `adb` | in a new installation | yes |
-| `terminal`, `agent`, `folders` | no | yes |
-| `backup` | offered by every node | yes |
-
-- **Without trust a node gets no work,** and the hub refuses what it sends about it.
-- **Prefer the id of a device in `TSYN_TRUSTED_NODES`.** A computer picks its own name, and a name is free again after its device is gone. The hub ties a listed name to the first device that links under it, so do not list one before its computer is on the tailnet.
-- **A computer can lie only about itself.** The hub never replaces what a computer said about itself, or what somebody typed, by what another one says.
-- **A node trusted with `adb` can receive a PIN,** because the hub believes it about which phones it reaches.
-- **The state of a computer is private.** It has numbers only and no name of a program or a file. Only the owner of the computer reads it, because it shows when somebody works there.
-- **The computer of the hub always stays on.** The hub refuses to sleep, shut down, restart or lock it, because nothing could wake it again.
-- **A node checks the hub too.** It sends its first byte only when the connection runs through Tailscale to a device of the tailnet, or when the hub is on the same computer. `TSYN_HUB_DEVICE` ties it to one device. It follows no redirects and uses no proxy.
-- **A hub that moved proves its key.** To pose as the hub, somebody needs a backup or its disk, and also its address in the tailnet. When a node uses the name of the hub instead of its address, the name of a removed device is enough. After a backup got into wrong hands, `UPDATE hub_identity SET signing_seed = NULL` in the database makes a new key.
+- Every computer that may call the hub may link as a node, report its battery and its own network cards, mirror its own notifications, send wake packets, be turned off and receive files. The hub uses `adb`, `terminal`, `agent` and `folders`, and gives [copies of its backups](#copies-of-the-backups), only to nodes that are trusted with it: in `TSYN_TRUSTED_NODES`, for example `adb:nTESTa1CNTRL,terminal:laptop.example.ts.net`, or [in the app](#trust-from-the-app). Nobody is trusted at first.
+- A report of network cards and networks counts only for the device that the link belongs to, which the hub knows from Tailscale. A computer can lie only about itself, and then the wrong computer wakes when somebody wakes that one. It gets no access to anything. A node learns the MAC address of a computer when it shall wake it, but not in which network that computer is.
+- **`power` needs no trust.** A node that is asked to sleep or shut down learns only that, and what it says about it counts only for its own computer. The permission lies on the other side: whoever may use the hub can turn a computer off when its node offers `power`. So the owner of the computer decides it there, with `--capabilities` or the switch in the desktop app. It is on for a new installation. An update never turns it on, and the desktop app asks in a window of the system before it does.
+- **The state of a computer needs no capability either.** The hub asks every linked computer once a minute how busy, full and warm it is, how much went over its network and how long it has been running, and no setting of the computer turns that off. The answer has numbers only: no name of a program, a file, an address or a network card. The hub keeps them for 7 days, and its backups have them too.
+- **Only the owner of a computer reads its state,** now and before, because the numbers show when somebody works at it. That is the rule for its [place](architecture/devices.md#places), too. Another person on the same hub gets 403, and so does a device with a tag. A computer with a tag belongs to nobody, so every person who may use the hub reads its state. What the hub finds wrong with a computer is no secret among them: like every other problem, everybody hears that one is too hot or gone.
+- **The computer of the hub always stays on.** The hub knows its own device from Tailscale and refuses to wake it, put it to sleep, shut it down, restart it or lock it, with 409 and without an exception. Nothing could wake it again, because the hub is what wakes the others. The app shows none of this for it. A terminal or an agent on that computer can still do what its user may do there.
+- The audit log has every request as `device.power.<action>`, with `.forced` at the end when programs were closed without asking them.
+- Only a node that is trusted with `adb`, `terminal` or `agent` is asked for the network card of another computer. The hub refuses an address that already belongs to another device, and it never replaces what a computer said about itself or what somebody typed.
+- An Android phone with a login may look for network cards, too, but only for itself, with `GET` and `PUT /devices/{id}/neighbours`. The hub names the computers whose card nobody knows, and where each one told Tailscale it is. It takes a card only for one of these computers and at one of these addresses, with the same two limits as for a node. Such a phone could type a MAC address into the config anyway, so this gives it nothing new. A tagged phone is refused.
+- Trust works in both directions. A node that is not trusted gets no work for that capability, and the hub refuses what the node sends about it. The log and the node list name each capability that is not used and the entry that would change it.
+- **Prefer the device id.** Tailscale never gives an id to a second device. A name is free again once its device is removed or renamed, and a computer picks its own name, so a name alone is not safe.
+- The hub therefore ties a listed name to the first device that links under it. Another device with that name needs its id in the setting, also when it is the same computer added to the tailnet again. The hub forgets the device when it starts without the name in the setting. Do not list a name before its computer is on the tailnet, because another computer could take it first.
+- The hub believes a trusted node about which phones it reaches, so a node trusted with `adb` can receive a PIN or typed text meant for a phone.
+- Development mode only listens on loopback and trusts its own node while the setting is empty.
+- **A node checks the hub too.** It sends its first byte only when the connection runs through Tailscale and ends at a device of the tailnet, or when the hub is on the same computer. Without Tailscale a hub's name or address leads to whatever the network at hand puts there. The check asks the local Tailscale for both ends of the connection, so a network that hands out Tailscale addresses does not pass it.
+- `TSYN_HUB_DEVICE` ties a node to one hub by device id. Another device at the same address is refused, for example one that took a free name.
+- **A hub that moved to a new server is let in when it proves its key.** The node knows the public key from the time when it was linked to the agreed device. The proof signs a new challenge and the device id that Tailscale names for that connection, so a stranger can neither make one nor pass on the one of the real hub. Such a stranger gets one request, with nothing in it but the challenge. To pose as the hub, somebody needs both: a backup, or the disk of the server, and the address of the hub in the tailnet, which only an administrator of the tailnet can give away. If the node uses the name of the hub instead of its address, the name of a device that was removed is enough.
+- After a backup got into wrong hands, a new key is made by `UPDATE hub_identity SET signing_seed = NULL` in the database of the hub. Every node that links after that knows only the new one.
+- A node does not follow redirects and uses no proxy, so a hub cannot make it ask other addresses. The app does not follow redirects of a computer that receives a file either.
 
 ### Trust from the app
 

@@ -39,7 +39,7 @@ type warmth struct {
 }
 
 func (s *Service) Checks() []core.Check {
-	return []core.Check{{Kind: heatKind, Label: "A computer is too hot", Look: s.lookAtHeat}}
+	return []core.Check{{Kind: heatKind, Label: "A computer is too hot", Once: true, Look: s.lookAtHeat}}
 }
 
 func (s *Service) feel(deviceID string, minute time.Time, read ComputerVitals) {

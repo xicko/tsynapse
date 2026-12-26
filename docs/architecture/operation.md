@@ -60,16 +60,15 @@ The hub looks after itself every minute. What it finds is under **Settings > Nee
 
 For whoever writes a check:
 
-- **Name every subject you looked at,** also when all is well. One that is no longer named ends without a word.
-- **`Keeps` is the distance from the limit.** A known problem stays up to this level, so a disk at the limit does not come and go.
-- **`core.ErrTooEarly`** and any other error change nothing.
-
-What `care` does with it:
-
-- **Two looks in a row** open a problem or end it. A finding that is `Sure` opens it at once.
-- **Each is told once,** again when it gets worse or after 7 days, and once more when it is over. One that returns within a day is only listed, unless it is urgent.
-- **What is over leaves the phones.** Several at a time make one message, an urgent one comes alone.
-- **A muted kind** is listed and never told.
+- **A check names every subject it looked at**, a device or a part of the hub, also when all is well. `Level` 0 is well, and a higher number is worse. A subject that it no longer names ends without a word: a computer that was switched off, a device that left the tailnet.
+- **`Keeps` is the distance from the limit.** A known problem stays up to this level although the finding alone would not start one, so a disk that is just at the limit does not come and go. A check also uses it after a start of the hub, while it cannot say yet that a known problem is over.
+- **Two looks in a row** open a problem, and two end it. A finding that is `Sure` opens it at once.
+- **Each problem is told once**, again when its level rises, and once more when it is over. One that stays is told again after 7 days, unless the kind is `Once`. That is a key, whose levels are the reminders, and a computer that is too hot or gone, because nothing changed. The table `problems` remembers it, so a restart repeats nothing.
+- **What is over leaves the phones.** The word that a problem is over replaces the message about it. When several end together, or one ends without a word, the old messages are taken back.
+- **A problem that returns within a day** is listed and not told again, unless it is urgent.
+- **Several at a time** make one message with their titles. An urgent one always comes alone.
+- **Muting** belongs to a kind, with `PATCH /problem-kinds/{kind}`. A muted problem is listed, has no message and does not count for the dot at Settings. The switch for alerts about devices does not matter here, because that is about coming and going.
+- **`core.ErrTooEarly`** or any other error of a check changes nothing.
 
 | Kind | Found when |
 | --- | --- |
