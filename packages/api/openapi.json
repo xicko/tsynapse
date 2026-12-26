@@ -4568,6 +4568,40 @@
         ],
         "type": "object"
       },
+      "FinishedCommandInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "description": "What was run, without anything secret",
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "exitCode": {
+            "description": "0 when it went well",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "lastLine": {
+            "description": "The last line that it wrote",
+            "maxLength": 500,
+            "type": "string"
+          },
+          "tookSeconds": {
+            "format": "int64",
+            "maximum": 31536000,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "command",
+          "exitCode",
+          "tookSeconds"
+        ],
+        "type": "object"
+      },
       "Folder": {
         "additionalProperties": false,
         "properties": {
@@ -15511,6 +15545,53 @@
         "summary": "Look at a picture, a video, a sound, a PDF or a text without downloading it",
         "tags": [
           "files"
+        ]
+      }
+    },
+    "/finished-commands": {
+      "post": {
+        "operationId": "tell-finished-command",
+        "parameters": [
+          {
+            "description": "Made up by the client for one command. The same request sent again with it replaces the message instead of sending a second one",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "Made up by the client for one command. The same request sent again with it replaces the message instead of sending a second one",
+              "pattern": "^[0-9A-Za-z_-]{8,64}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinishedCommandInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Tell every device that a command on the calling computer has ended",
+        "tags": [
+          "push"
         ]
       }
     },

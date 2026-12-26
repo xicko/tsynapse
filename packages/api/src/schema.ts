@@ -1855,6 +1855,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/finished-commands': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Tell every device that a command on the calling computer has ended */
+    readonly post: operations['tell-finished-command'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/folder-checks': {
     readonly parameters: {
       readonly query?: never;
@@ -4653,6 +4670,19 @@ export interface components {
        */
       readonly usedBytes: number;
     };
+    readonly FinishedCommandInputBody: {
+      /** @description What was run, without anything secret */
+      readonly command: string;
+      /**
+       * Format: int64
+       * @description 0 when it went well
+       */
+      readonly exitCode: number;
+      /** @description The last line that it wrote */
+      readonly lastLine?: string;
+      /** Format: int64 */
+      readonly tookSeconds: number;
+    };
     readonly Folder: {
       /** @description The computers that hold it, the first one first */
       readonly computers: readonly components['schemas']['FolderComputer'][];
@@ -6539,6 +6569,7 @@ export type FileGroup = components['schemas']['FileGroup'];
 export type FileRequest = components['schemas']['FileRequest'];
 export type FileSearch = components['schemas']['FileSearch'];
 export type FileSpace = components['schemas']['FileSpace'];
+export type FinishedCommandInputBody = components['schemas']['FinishedCommandInputBody'];
 export type Folder = components['schemas']['Folder'];
 export type FolderCheck = components['schemas']['FolderCheck'];
 export type FolderCheckList = components['schemas']['FolderCheckList'];
@@ -10814,6 +10845,40 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  readonly 'tell-finished-command': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header: {
+        /** @description Made up by the client for one command. The same request sent again with it replaces the message instead of sending a second one */
+        readonly 'Idempotency-Key': string;
+      };
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['FinishedCommandInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description Accepted */
+      readonly 202: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
       };
     };
   };
