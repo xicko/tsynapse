@@ -51,6 +51,8 @@ type Executor struct {
 	settings       config.Node
 	fetch          fetcher
 	carry          carrier
+	upload         uploader
+	pageShelves    func() []string
 	attachments    *attachments
 	tracker        *tracker
 	worktrees      *worktrees

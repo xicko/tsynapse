@@ -57,6 +57,8 @@ type session struct {
 	limit         *limitKeeper
 	queueProgram  string
 	carry         carrier
+	upload        uploader
+	pageShelves   func() []string
 
 	box     *outbox
 	hub     *hubLink

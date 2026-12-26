@@ -112,7 +112,7 @@ func TestWhatIsNotSent(t *testing.T) {
 		want      string
 		asks      int
 	}{
-		"outside the folder": {"../../elsewhere", true, nil, "failed: ", 0},
+		"outside the folder": {"../../elsewhere", true, nil, "failed: " + errOutside.Error(), 0},
 		"a parent":           {"..", true, nil, "failed: " + errOutside.Error(), 0},
 		"after a no":         {"out/report.pdf", false, nil, "failed: This request was denied: not now", 1},
 		"without the hub":    {"out/report.pdf", true, errors.New("the hub is away"), "failed: out/report.pdf did not reach pocket: the hub is away", 2},

@@ -43,13 +43,10 @@ func TestOnlyWhatLiesInTheFolderIsPacked(t *testing.T) {
 			t.Errorf("%s is packed as %+v, %v, want %+v", path, packed, err, want)
 		}
 	}
-	for _, path := range []string{"stolen.pdf", "stolen", "stolen/report.pdf", outside, "..", "../..", "/"} {
+	for _, path := range []string{"stolen.pdf", "stolen", "stolen/report.pdf", outside, "..", "../..", "/", "none.pdf", "../none.pdf"} {
 		if packed, err := PackWithin(folder, path, Parcel{}); !errors.Is(err, ErrOutside) {
 			t.Errorf("%s is packed as %+v, %v", path, packed, err)
 		}
-	}
-	if _, err := PackWithin(folder, "none.pdf", Parcel{}); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("a file that is not there: %v", err)
 	}
 }
 

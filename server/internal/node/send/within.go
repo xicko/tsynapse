@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-var ErrOutside = errors.New("this is not in the folder")
+var ErrOutside = errors.New("there is no such file in the folder")
 
 type Contained struct {
 	Bundle    Bundle
@@ -73,11 +73,11 @@ func placeWithin(root, path string) (resolved, inside string, err error) {
 	}
 	target, err := filepath.EvalSymlinks(path)
 	if err != nil {
-		return "", "", err
+		return "", "", ErrOutside
 	}
 	inside, err = filepath.Rel(resolved, target)
 	if err != nil || !filepath.IsLocal(inside) {
-		return "", "", fmt.Errorf("%s: %w", path, ErrOutside)
+		return "", "", ErrOutside
 	}
 	return resolved, inside, nil
 }

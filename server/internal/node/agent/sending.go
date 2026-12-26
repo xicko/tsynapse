@@ -14,7 +14,7 @@ import (
 const sendPatience = 2 * time.Minute
 
 var (
-	errOutside     = errors.New("only what lies in the folder that you work in can be sent, and this does not")
+	errOutside     = errors.New("there is no such file in the folder that you work in. Only what lies there can be sent, so copy it there first")
 	errNoRecipient = errors.New("the hub did not say to whom the file goes, so nothing was sent")
 )
 

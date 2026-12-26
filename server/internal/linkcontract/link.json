@@ -5654,6 +5654,32 @@
         }
       }
     },
+    "/agent.crew/show_page": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentPageShown"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/agent.crew/start_worker": {
       "post": {
         "requestBody": {
@@ -7859,6 +7885,7 @@
                   "required",
                   "restart",
                   "room",
+                  "screenshot",
                   "send_file",
                   "server",
                   "settings",
