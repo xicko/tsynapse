@@ -110,7 +110,7 @@ function useClosesWithTheWindow(): void {
 
 function Menu({ items, x, y, leave, above = false }: OpenedMenu) {
   const box = useRef<HTMLElement>(null);
-  const [place, setPlace] = useState({ left: x, top: y });
+  const [place, setPlace] = useState({ left: edge, top: y });
   useClosesWithTheWindow();
 
   useLayoutEffect(() => {
