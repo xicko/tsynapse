@@ -36,6 +36,9 @@ export const agentKeys = {
     helperId,
   ],
   helper: (sessionId: string, helperId: string) => ['agents', 'helper', sessionId, helperId],
+  page: (pageId: string) => ['agents', 'page', pageId],
+  givePage: (pageId: string) => ['agents', 'give-page', pageId],
+  pageAt: (sessionId: string, address: string) => ['agents', 'page-at', sessionId, address],
   changes: (sessionId: string) => ['agents', 'changes', sessionId],
   changesWhile: (sessionId: string, state: string, range: string) => [
     'agents',

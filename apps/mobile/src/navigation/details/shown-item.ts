@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 
 import { useHasDetails } from '../layout-store';
 
-export type ShownAs = 'show' | 'request' | 'changes' | 'helper' | 'project';
+export type ShownAs = 'show' | 'request' | 'changes' | 'helper' | 'page' | 'project';
 
 export type ShownItem = {
   readonly shown: string | undefined;
@@ -17,6 +17,7 @@ export const showNothing = () =>
     request: undefined,
     changes: undefined,
     helper: undefined,
+    page: undefined,
     project: undefined,
   });
 

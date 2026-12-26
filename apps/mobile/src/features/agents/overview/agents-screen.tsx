@@ -1,8 +1,8 @@
 import { Archive, Gauge, Plus } from '@tamagui/lucide-icons';
-import { Button, EmptyState, SearchField, Swap } from '@tsynapse/ui';
+import { Button, EmptyState, FadeIn, SearchField, Swap } from '@tsynapse/ui';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactElement } from 'react';
-import { FlatList, RefreshControl } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet } from 'react-native';
 import { Text, View, XStack, YStack } from 'tamagui';
 
 import { textIn, useKeepInAddress } from '@/components/keep-in-address';
@@ -26,6 +26,7 @@ import { ApprovalPage } from '../approvals/approval-screen';
 import { HelperPage } from '../helpers/helper-screen';
 import { LoadStrip } from '../load/load-strip';
 import { ChangesPage } from '../changes/changes-screen';
+import { PagePage } from '../pages/page-screen';
 import { HiddenProjects } from '../projects/hidden-projects';
 import { ProjectCard } from '../projects/project-card';
 import { ProjectPage } from '../projects/project-screen';
@@ -242,12 +243,30 @@ const noAgent = {
   message: 'What it does and what it asks appear here.',
 };
 
+type ChatAndPageProps = { readonly sessionId: string; readonly pageId: string | undefined };
+
+function ChatAndPage({ sessionId, pageId }: ChatAndPageProps) {
+  return (
+    <>
+      <View flex={1} aria-hidden={pageId !== undefined}>
+        <SessionPage sessionId={sessionId} />
+      </View>
+      {pageId ? (
+        <FadeIn quick style={StyleSheet.absoluteFill}>
+          <PagePage sessionId={sessionId} pageId={pageId} />
+        </FadeIn>
+      ) : null}
+    </>
+  );
+}
+
 export function AgentsScreen() {
   const { hubUrl } = useHub();
   const begin = useSeenStore((state) => state.begin);
   const requests = useShownItem('request');
   const changes = useShownItem('changes');
   const helper = useShownItem('helper').shown;
+  const page = useShownItem('page').shown;
   const projects = useShownItem('project');
   const chosen = useShownItem();
   const sessions = changes.shown ? changes : chosen;
@@ -273,7 +292,7 @@ export function AgentsScreen() {
           const [kind, sessionId = '', helperId = ''] = id.split(' ');
           if (kind === 'project') return <ProjectPage projectId={sessionId} />;
           if (kind === 'helper') return <HelperPage sessionId={sessionId} helperId={helperId} />;
-          return <SessionPage sessionId={id} />;
+          return <ChatAndPage sessionId={id} pageId={page} />;
         }}
       >
         <PageColumn kind="list" pt="$2">

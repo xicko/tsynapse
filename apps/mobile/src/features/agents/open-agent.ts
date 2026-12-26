@@ -7,6 +7,7 @@ import {
   approvalHref,
   changesHref,
   helperHref,
+  pageHref,
   placeAt,
   projectHref,
   sessionHref,
@@ -31,6 +32,18 @@ export function openHelper(sessionId: string, helperId: string): void {
   } else {
     router.push(helperHref(sessionId, helperId));
   }
+}
+
+export function openPageOf(sessionId: string, pageId: string): void {
+  if (hasDetails()) {
+    openOnTab({ pathname: '/agents', params: { show: sessionId, page: pageId } });
+  } else {
+    router.push(pageHref(sessionId, pageId));
+  }
+}
+
+export function keepPageInAddress(pageId: string): void {
+  router.setParams(hasDetails() ? { page: pageId } : { pageId });
 }
 
 export function openProject(projectId: string): void {

@@ -1,10 +1,13 @@
+import { barePageAt, isPathOfAPage, namesAPage, startsAPath } from '../../pages/page-address';
+
 import { bareTargetAt, deviceIn, isOpenable, longestTarget } from './link-targets';
 
 export type Span =
   | { readonly kind: 'text' | 'code'; readonly text: string }
   | { readonly kind: 'strong' | 'emphasis' | 'deleted'; readonly spans: readonly Span[] }
   | { readonly kind: 'link'; readonly target: string; readonly spans: readonly Span[] }
-  | { readonly kind: 'device'; readonly device: string; readonly spans: readonly Span[] };
+  | { readonly kind: 'device'; readonly device: string; readonly spans: readonly Span[] }
+  | { readonly kind: 'page'; readonly address: string; readonly spans: readonly Span[] };
 
 type Opener = {
   readonly mark: string;
@@ -17,6 +20,7 @@ const deepest = 6;
 const mostSpans = 2_000;
 const escapable = /[!-/:-@[-`{-~]/;
 const isSpace = (character: string) => character === '' || /\s/.test(character);
+const continuesAnAddress = /[\p{L}\p{N}/\\.~:@#%&?=+-]/u;
 const isPunctuation = (character: string) => /[\p{P}\p{S}]/u.test(character);
 
 function runLength(text: string, from: number): number {
@@ -125,6 +129,7 @@ class InlineReader {
     const character = this.text[this.at] ?? '';
     if (character === '\\') this.readEscape();
     else if (character === '`') this.readCode();
+    else if ('f/~'.includes(character) && this.readPage()) return;
     else if ('*_~'.includes(character)) this.readMarks(character);
     else if ('!['.includes(character)) this.readLink();
     else if (character === '<') this.readWrappedAddress();
@@ -167,7 +172,25 @@ class InlineReader {
     const inside = this.text.slice(start, end).replace(/\n/g, ' ');
     const isPadded = inside.startsWith(' ') && inside.endsWith(' ') && inside.trim() !== '';
     this.flush(found === undefined ? end : end + length);
-    this.push({ kind: 'code', text: isPadded ? inside.slice(1, -1) : inside });
+    const code = isPadded ? inside.slice(1, -1) : inside;
+    this.pushPage(code, { kind: 'code', text: code }, !this.isInLink && isPathOfAPage(code));
+  }
+
+  private pushPage(address: string, shown: Span, isPage = true) {
+    if (isPage) this.push({ kind: 'page', address, spans: [shown] }, 1);
+    else this.push(shown);
+  }
+
+  private readPage(): boolean {
+    const before = this.text[this.at - 1] ?? '';
+    if (this.isInLink || this.steps <= 0 || continuesAnAddress.test(before)) return false;
+    if (!startsAPath(this.text, this.at)) return false;
+    const address = barePageAt(this.text, this.at);
+    this.steps -= address?.length ?? longestTarget;
+    if (address === undefined) return false;
+    this.flush(this.at + address.length);
+    this.pushPage(address, { kind: 'text', text: address });
+    return true;
   }
 
   private readLink() {
@@ -200,14 +223,13 @@ class InlineReader {
       ? merged([{ kind: 'text', text: label === '' ? 'Picture' : 'Picture: ' }, ...spans])
       : spans;
     const device = isPicture ? undefined : deviceIn(target);
-    if (device !== undefined || isOpenable(target)) {
+    const isPage = !isPicture && namesAPage(target);
+    if (device !== undefined || isPage || isOpenable(target)) {
       const unnamed: Span = { kind: 'text', text: device ?? target };
-      const shown = plainTextOf(named).trim() === '' ? [unnamed] : named;
-      const link: Span =
-        device === undefined
-          ? { kind: 'link', target, spans: shown }
-          : { kind: 'device', device, spans: shown };
-      this.push(link, depthOf(shown));
+      const spans = plainTextOf(named).trim() === '' ? [unnamed] : named;
+      if (device !== undefined) this.push({ kind: 'device', device, spans }, depthOf(spans));
+      else if (isPage) this.push({ kind: 'page', address: target, spans }, depthOf(spans));
+      else this.push({ kind: 'link', target, spans }, depthOf(spans));
       return;
     }
     for (const span of named) this.push(span, depthOf([span]));
@@ -221,12 +243,15 @@ class InlineReader {
     const end = this.steps > 0 ? this.text.slice(from, from + longestTarget).search(/[\s<>]/) : -1;
     this.steps -= end === -1 ? longestTarget : end;
     const target = end === -1 ? '' : this.text.slice(from, from + end);
-    if (this.isInLink || this.text[from + end] !== '>' || !isOpenable(target)) {
+    const isPage = target.startsWith('file:') && namesAPage(target);
+    if (this.isInLink || this.text[from + end] !== '>' || !(isPage || isOpenable(target))) {
       this.at += 1;
       return;
     }
     this.flush(from + end + 1);
-    this.push({ kind: 'link', target, spans: [{ kind: 'text', text: target }] });
+    const shown: Span = { kind: 'text', text: target };
+    if (isPage) this.pushPage(target, shown);
+    else this.push({ kind: 'link', target, spans: [shown] });
   }
 
   private readAddress() {

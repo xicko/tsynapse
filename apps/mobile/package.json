@@ -78,6 +78,7 @@
     "react-native-screens": "~4.31.0",
     "react-native-svg": "catalog:",
     "react-native-web": "catalog:",
+    "react-native-webview": "14.0.1",
     "react-native-worklets": "catalog:",
     "tamagui": "catalog:",
     "uqr": "^0.1.3",

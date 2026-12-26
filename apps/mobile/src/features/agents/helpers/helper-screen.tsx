@@ -11,6 +11,7 @@ import { useHasDetails } from '@/navigation/layout-store';
 import { QueryView } from '@/queries/query-view';
 
 import { openHelper, openSession } from '../open-agent';
+import { PagesOf } from '../pages/pages-of';
 import { revealHidden } from '../text/plain-text';
 
 import { RestsUnseen } from '../sessions/rests-unseen';
@@ -63,12 +64,14 @@ function LoadedHelper({ sessionId, fetched }: LoadedHelperProps) {
     <>
       <PageTitle>{revealHidden(helper.description || kindOfHelper(helper))}</PageTitle>
       <Summary sessionId={sessionId} helper={helper} />
-      <HelperTimeline
-        sessionId={sessionId}
-        helper={helper}
-        task={fetched.task ?? ''}
-        helpers={helpers}
-      />
+      <PagesOf sessionId={sessionId}>
+        <HelperTimeline
+          sessionId={sessionId}
+          helper={helper}
+          task={fetched.task ?? ''}
+          helpers={helpers}
+        />
+      </PagesOf>
     </>
   );
 }

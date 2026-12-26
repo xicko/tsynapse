@@ -1,0 +1,41 @@
+import { ChevronRight, PanelsTopLeft } from '@tamagui/lucide-icons';
+import type { AgentEvent } from '@tsynapse/api';
+import { Text, XStack, YStack } from 'tamagui';
+
+import { formatBytes } from '@/features/files/file-facts';
+import { clockTime } from '@/time/format-time';
+
+import { CardButton } from '../card-button';
+import { revealHidden } from '../text/plain-text';
+
+import { usePages } from './pages-of';
+
+type PageCardProps = { readonly event: AgentEvent; readonly now: number };
+
+export function PageCard({ event, now }: PageCardProps) {
+  const pages = usePages();
+  const { text = '', attachments: [content] = [], at } = event;
+  const title = revealHidden(text);
+  const facts = content
+    ? ['Page from the agent', formatBytes(content.sizeBytes), clockTime(at, now)]
+    : ['Page from the agent, no longer on the hub', clockTime(at, now)];
+  return (
+    <CardButton
+      label={content ? `Open the page ${title}` : `The page ${title} is no longer on the hub`}
+      onPress={content && pages ? () => pages.open(content.id) : undefined}
+    >
+      <XStack items="center" gap="$3">
+        <PanelsTopLeft size={20} color="$textMuted" />
+        <YStack flex={1} minW={0} gap="$1">
+          <Text fontWeight="600" numberOfLines={2}>
+            {title}
+          </Text>
+          <Text fontSize="$1" color="$textMuted">
+            {facts.join(' · ')}
+          </Text>
+        </YStack>
+        {content ? <ChevronRight size={18} color="$textMuted" /> : null}
+      </XStack>
+    </CardButton>
+  );
+}

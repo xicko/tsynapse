@@ -17,6 +17,7 @@ import { isOfWorkerIn } from '../approvals/new-requests';
 import { WaitingCard } from '../approvals/waiting-card';
 import { AttachArea } from '../attachments/attach-area';
 import { BottomBar, PageWithBar } from '../bottom-bar';
+import { PagesOf } from '../pages/pages-of';
 import { ProjectLine } from '../projects/project-line';
 import { SharedTask } from '../hand-over/session-hand-over';
 import { PausedHere } from '../load/paused-here';
@@ -69,12 +70,14 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
             <ProjectLine session={session} />
             <SessionTasks tasks={session.tasks} rests={session.state !== 'working'} />
             <View grow={1} shrink={givesWay.early} flexBasis={usualTimeline} minH={0}>
-              <SessionTimeline
-                key={from ?? 'end'}
-                session={session}
-                standsStill={standstill !== undefined}
-                from={from}
-              />
+              <PagesOf sessionId={session.id}>
+                <SessionTimeline
+                  key={from ?? 'end'}
+                  session={session}
+                  standsStill={standstill !== undefined}
+                  from={from}
+                />
+              </PagesOf>
             </View>
             <BottomBar
               urgent={<WaitingCard approval={approval} />}

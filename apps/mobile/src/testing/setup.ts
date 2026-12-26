@@ -28,6 +28,8 @@ jest.mock('react-native-reanimated/mock', () =>
   jest.requireActual<object>('react-native-reanimated'),
 );
 
+jest.mock('react-native-webview', () => jest.requireActual<object>('./fake-web-view'));
+
 configure({ asyncUtilTimeout: 10_000 });
 
 notifyManager.setNotifyFunction((notify) => act(notify));

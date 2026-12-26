@@ -5,11 +5,11 @@ import { useDraftStore } from './draft-store';
 
 const keyOf = (hubUrl: string, name: string) => `${hubUrl}/${name}`;
 
-export function addToDraft(hubUrl: string, name: string, more: string): void {
+export function addToDraft(hubUrl: string, name: string, more: string, between = '\n'): void {
   const { texts, write } = useDraftStore.getState();
   const key = keyOf(hubUrl, name);
   const text = texts[key];
-  write(key, text ? `${text}\n${more}` : more);
+  write(key, text ? `${text}${between}${more}` : more);
   forgetCaret(key);
 }
 

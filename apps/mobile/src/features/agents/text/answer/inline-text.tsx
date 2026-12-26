@@ -5,6 +5,7 @@ import { Text } from 'tamagui';
 import { openDevice } from '@/features/devices/use-device-menu';
 
 import { useNamedDevice } from '../../computers/named-device';
+import { usePages } from '../../pages/pages-of';
 import type { Alignment } from '../markdown/blocks';
 import { parseInline } from '../markdown/inline';
 import { codeStyle } from '../monospace';
@@ -92,8 +93,27 @@ function DeviceText({ name, ...group }: GroupProps & { readonly name: string }) 
   );
 }
 
+function PageText({ address, ...group }: GroupProps & { readonly address: string }) {
+  const pages = usePages();
+  if (pages) {
+    return (
+      <LinkText open={() => pages.openAt(address)}>
+        <Runs isLink {...group} />
+      </LinkText>
+    );
+  }
+  const isWritten = group.group.runs.some(({ text }) => text.includes(address));
+  return (
+    <>
+      <Runs isLink={false} {...group} />
+      {isWritten ? null : revealHidden(` (${address})`)}
+    </>
+  );
+}
+
 function GroupText(props: GroupProps) {
-  const { target, device } = props.group;
+  const { target, device, page } = props.group;
+  if (page !== undefined) return <PageText address={page} {...props} />;
   if (device !== undefined) return <DeviceText name={device} {...props} />;
   if (target === undefined) return <Runs isLink={false} {...props} />;
   return (

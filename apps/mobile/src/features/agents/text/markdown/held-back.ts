@@ -1,3 +1,5 @@
+import { mayBecomeAPage } from '../../pages/page-address';
+
 import type { Block } from './blocks';
 import { destinationAt } from './inline';
 import { interrupts, isBlank } from './lines';
@@ -85,7 +87,8 @@ function withoutUnfinishedLink(line: string): string {
   const wrapped = shown.lastIndexOf('<');
   if (wrapped === -1 || shown.length - wrapped > longestTarget) return shown;
   const address = shown.slice(wrapped + 1);
-  const isUnfinished = !/[\s>]/.test(address) && mayBecomeOpenable(address);
+  const mayBecomeALink = mayBecomeOpenable(address) || mayBecomeAPage(address);
+  const isUnfinished = !/[\s>]/.test(address) && mayBecomeALink;
   return isUnfinished ? shown.slice(0, wrapped) : shown;
 }
 

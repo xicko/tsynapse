@@ -30,6 +30,10 @@ export function helperHref(sessionId: string, helperId: string): Href {
   return { pathname: '/agents/helpers/[sessionId]/[helperId]', params: { sessionId, helperId } };
 }
 
+export function pageHref(sessionId: string, pageId: string): Href {
+  return { pathname: '/agents/pages/[sessionId]/[pageId]', params: { sessionId, pageId } };
+}
+
 export function projectHref(projectId: string): Href {
   return { pathname: '/agents/projects/[projectId]', params: { projectId } };
 }

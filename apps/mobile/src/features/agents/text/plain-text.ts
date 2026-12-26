@@ -80,6 +80,8 @@ const emojiRanges: readonly Range[] = [
 ];
 
 const unusual = /[^\n\t -~]/gu;
+const otherLineEnds = /\r\n?|[\u2028\u2029]/g;
+const otherSpaces = /[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/g;
 
 function isIn(ranges: readonly Range[], codePoint: number): boolean {
   return ranges.some(([first, last]) => codePoint >= first && codePoint <= last);
@@ -103,13 +105,25 @@ function belongsToEmoji(text: string, index: number, codePoint: number): boolean
   return isIn(emojiRanges, joined) && isIn(emojiRanges, after);
 }
 
-export function revealHidden(text: string): string {
+function replaceHidden(text: string, instead: (codePoint: number) => string): string {
   return text.replace(unusual, (character, index: number) => {
     const codePoint = character.codePointAt(0) ?? 0;
     if (codePoint === carriageReturn && text.charCodeAt(index + 1) === newline) return '';
     if (!isIn(hiddenRanges, codePoint) || belongsToEmoji(text, index, codePoint)) return character;
-    return `\\u{${codePoint.toString(16).toUpperCase().padStart(4, '0')}}`;
+    return instead(codePoint);
   });
+}
+
+export function revealHidden(text: string): string {
+  return replaceHidden(
+    text,
+    (codePoint) => `\\u{${codePoint.toString(16).toUpperCase().padStart(4, '0')}}`,
+  );
+}
+
+export function removeHidden(text: string): string {
+  const spaced = text.replace(otherLineEnds, '\n').replace(otherSpaces, ' ');
+  return replaceHidden(spaced, () => '');
 }
 
 type FoldLimit = { readonly lines: number; readonly characters: number };
