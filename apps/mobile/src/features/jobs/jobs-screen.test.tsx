@@ -87,9 +87,7 @@ test('puts what fails first and what is off last, each with its plan', async () 
   await open();
   const shown = screen.getAllByRole(/^(heading|switch)$/).map(nameOf);
   expect(shown).toEqual(['Failing', 'Site', 'On', 'Stand up', 'Off', 'Move']);
-  expect(
-    button(/^Site, Failed .* · status 503, Every 5 minutes \(New York\)/),
-  ).toBeOnTheScreen();
+  expect(button(/^Site, Failed .* · status 503, Every 5 minutes \(New York\)/)).toBeOnTheScreen();
   expect(button(/^Stand up, .* · next in 3 h$/)).toBeOnTheScreen();
   expect(button(/^Move, (?!.*(Failed|next))/)).toBeOnTheScreen();
 });
