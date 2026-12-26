@@ -12,7 +12,7 @@ public final class SpriteModule: Module {
       Prop("beat") { (view: SpriteView, beat: Int) in
         view.beat = TimeInterval(max(1, beat)) / 1000
       }
-      Prop("start") { (view: SpriteView, start: Int) in view.start = start }
+      Prop("phase") { (view: SpriteView, phase: Int) in view.phase = phase }
       Prop("moves") { (view: SpriteView, moves: Bool) in view.moves = moves }
 
       OnViewDidUpdateProps { (view: SpriteView) in view.refresh() }

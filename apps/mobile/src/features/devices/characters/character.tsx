@@ -18,7 +18,7 @@ type CharacterProps = {
 export function Character({ character, state, size = cellPixels, moves = true }: CharacterProps) {
   const isAwake = useAwake();
   const isCalm = useReducedMotion();
-  const { cells, startOf } = poses[state];
+  const { cells, phaseOf } = poses[state];
   const mayMove = moves && isAwake && !isCalm;
   return (
     <View aria-hidden pointerEvents="none">
@@ -26,7 +26,7 @@ export function Character({ character, state, size = cellPixels, moves = true }:
         source={character.source}
         cells={cells}
         size={sharpSize(size, PixelRatio.get())}
-        start={startOf(characters.indexOf(character))}
+        phase={phaseOf(characters.indexOf(character))}
         moves={mayMove && cells.length > 1}
       />
     </View>

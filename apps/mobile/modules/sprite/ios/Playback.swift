@@ -3,7 +3,7 @@ import Foundation
 struct Playback {
   let cells: [Int]
   let beat: TimeInterval
-  let start: Int
+  let phase: Int
 
   var still: Int { cells.first ?? 0 }
 
@@ -26,7 +26,7 @@ struct Playback {
   }
 
   private func cell(of beats: Int) -> Int {
-    let place = (beats + start) % cells.count
+    let place = (beats + phase) % cells.count
     return cells[place < 0 ? place + cells.count : place]
   }
 }

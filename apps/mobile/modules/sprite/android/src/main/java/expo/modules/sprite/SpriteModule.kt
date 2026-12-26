@@ -14,7 +14,7 @@ class SpriteModule : Module() {
       Prop("rows") { view: SpriteView, rows: Int -> view.rows = rows.coerceAtLeast(1) }
       Prop("cells") { view: SpriteView, cells: List<Int> -> view.cells = cells }
       Prop("beat") { view: SpriteView, beat: Long -> view.beat = beat.coerceAtLeast(1) }
-      Prop("start") { view: SpriteView, start: Long -> view.start = start }
+      Prop("phase") { view: SpriteView, phase: Long -> view.phase = phase }
       Prop("moves") { view: SpriteView, moves: Boolean -> view.moves = moves }
 
       OnViewDidUpdateProps { view: SpriteView -> view.refresh() }

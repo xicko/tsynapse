@@ -11,9 +11,9 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-function shownBy(cells: readonly number[], start = 0): readonly number[] {
+function shownBy(cells: readonly number[], phase = 0): readonly number[] {
   const shown: number[] = [];
-  stops.push(play({ cells, start, show: (cell) => shown.push(cell) }));
+  stops.push(play({ cells, phase, show: (cell) => shown.push(cell) }));
   return shown;
 }
 

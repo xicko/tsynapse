@@ -3,7 +3,7 @@ package expo.modules.sprite
 internal class Playback(
   private val cells: List<Int>,
   private val beat: Long,
-  private val start: Long,
+  private val phase: Long,
 ) {
   val still: Int = cells.firstOrNull() ?: 0
 
@@ -17,5 +17,5 @@ internal class Playback(
     return (beats + ahead) * beat - now
   }
 
-  private fun cellOf(beats: Long): Int = cells[Math.floorMod(beats + start, cells.size)]
+  private fun cellOf(beats: Long): Int = cells[Math.floorMod(beats + phase, cells.size)]
 }

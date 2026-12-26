@@ -25,7 +25,7 @@ class SpriteView(context: Context, appContext: AppContext) : ExpoView(context, a
   var rows = 1
   var cells = emptyList<Int>()
   var beat = 1L
-  var start = 0L
+  var phase = 0L
   var moves = false
 
   private val sharp = Paint().apply { isFilterBitmap = false }
@@ -48,7 +48,7 @@ class SpriteView(context: Context, appContext: AppContext) : ExpoView(context, a
 
   fun refresh() {
     load()
-    playback = Playback(cells, beat, start)
+    playback = Playback(cells, beat, phase)
     play()
   }
 

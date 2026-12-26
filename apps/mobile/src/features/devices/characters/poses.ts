@@ -2,7 +2,7 @@ export type CharacterState = 'online' | 'working' | 'offline';
 
 type Pose = {
   readonly cells: readonly number[];
-  readonly startOf: (place: number) => number;
+  readonly phaseOf: (place: number) => number;
 };
 
 export const beatsOfARound = 24;
@@ -23,8 +23,8 @@ export const poses: Readonly<Record<CharacterState, Pose>> = {
       ...round(still, tailLeft, tailLeft, tailRight, tailRight),
       ...round(still, still, blink),
     ],
-    startOf: (place) => (place % 3) * beatsOfARound - (place % 4),
+    phaseOf: (place) => (place % 3) * beatsOfARound - (place % 4),
   },
-  working: { cells: round(7, 4, 5, 6, 7, 4, 5, 6), startOf: () => 0 },
-  offline: { cells: [8], startOf: () => 0 },
+  working: { cells: round(7, 4, 5, 6, 7, 4, 5, 6), phaseOf: () => 0 },
+  offline: { cells: [8], phaseOf: () => 0 },
 };

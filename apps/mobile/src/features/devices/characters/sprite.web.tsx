@@ -11,7 +11,7 @@ function positionOf(cell: number): string {
   return `${across}% ${down}%`;
 }
 
-export function Sprite({ source, cells, size, start, moves }: SpriteProps) {
+export function Sprite({ source, cells, size, phase, moves }: SpriteProps) {
   const part = useRef<HTMLDivElement>(null);
   const isSeen = useInView(part, moves);
   const still = positionOf(cells[0] ?? 0);
@@ -24,12 +24,12 @@ export function Sprite({ source, cells, size, start, moves }: SpriteProps) {
         element.style.backgroundPosition = position;
       }
     };
-    const stop = play({ cells, start, show: (cell) => show(positionOf(cell)) });
+    const stop = play({ cells, phase, show: (cell) => show(positionOf(cell)) });
     return () => {
       stop();
       show(still);
     };
-  }, [cells, start, moves, isSeen, still]);
+  }, [cells, phase, moves, isSeen, still]);
 
   return (
     <div

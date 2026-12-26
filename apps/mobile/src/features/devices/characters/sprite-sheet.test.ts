@@ -2,7 +2,7 @@ import { characters } from './characters';
 import { beatsOfARound, beatsOfMovement, poses, type CharacterState } from './poses';
 import { beatsUntilChange, cellAt, sharpSize } from './sprite-sheet';
 
-test('a sheet is read in a circle, also before its start', () => {
+test('a sheet is read in a circle, also before its beginning', () => {
   expect([-1, 0, 3, 4].map((beats) => cellAt([5, 6, 7, 8], beats))).toEqual([8, 5, 8, 5]);
 });
 
@@ -19,11 +19,11 @@ test('one that sleeps is a single picture', () => {
 test.each<CharacterState>(['online', 'working'])(
   'all that are %s move in the same part of a round, and rest in the other',
   (state) => {
-    const { cells, startOf } = poses[state];
-    const starts = characters.map((_, place) => startOf(place));
+    const { cells, phaseOf } = poses[state];
+    const phases = characters.map((_, place) => phaseOf(place));
     const beats = cells.map((_, beats) => beats);
     const moving = beats.filter((now) =>
-      starts.some((start) => cellAt(cells, now + start) !== cellAt(cells, now - 1 + start)),
+      phases.some((phase) => cellAt(cells, now + phase) !== cellAt(cells, now - 1 + phase)),
     );
     const places = moving.map((now) => now % beatsOfARound);
     expect(cells.length % beatsOfARound).toBe(0);

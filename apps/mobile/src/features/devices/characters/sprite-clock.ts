@@ -2,7 +2,7 @@ import { beat, beatsUntilChange, cellAt } from './sprite-sheet';
 
 type Playing = {
   readonly cells: readonly number[];
-  readonly start: number;
+  readonly phase: number;
   readonly show: (cell: number) => void;
 };
 
@@ -16,9 +16,9 @@ function turn(): void {
   const now = performance.now();
   const beats = Math.floor(now / beat);
   let ahead = Infinity;
-  for (const { cells, start, show } of playing) {
-    show(cellAt(cells, beats + start));
-    ahead = Math.min(ahead, beatsUntilChange(cells, beats + start));
+  for (const { cells, phase, show } of playing) {
+    show(cellAt(cells, beats + phase));
+    ahead = Math.min(ahead, beatsUntilChange(cells, beats + phase));
   }
   if (ahead < Infinity) timer = setTimeout(turn, (beats + ahead) * beat - now + neverEarly);
 }

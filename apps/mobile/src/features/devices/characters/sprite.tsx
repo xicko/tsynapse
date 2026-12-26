@@ -1,17 +1,18 @@
 import { Asset } from 'expo-asset';
 import { requireNativeView } from 'expo';
 import { useEffect, useState } from 'react';
-import type { ViewProps } from 'react-native';
+import type { ViewProps, ViewStyle } from 'react-native';
 
 import { beat, columns, rows, type SpriteProps } from './sprite-sheet';
 
-type NativeProps = Omit<SpriteProps, 'source' | 'size'> &
-  Pick<ViewProps, 'style'> & {
-    readonly uri: string | undefined;
-    readonly columns: number;
-    readonly rows: number;
-    readonly beat: number;
-  };
+type OwnProps = Omit<SpriteProps, 'source' | 'size'> & {
+  readonly uri: string | undefined;
+  readonly columns: number;
+  readonly rows: number;
+  readonly beat: number;
+};
+type WithoutStyles<Props> = keyof Props & keyof ViewStyle extends never ? Props : never;
+type NativeProps = WithoutStyles<OwnProps> & Pick<ViewProps, 'style'>;
 
 const NativeSprite = requireNativeView<NativeProps>('TsynapseSprite');
 

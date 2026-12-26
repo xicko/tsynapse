@@ -7,12 +7,12 @@ final class SpriteView: ExpoView {
   var rows = 1
   var cells: [Int] = []
   var beat: TimeInterval = 1
-  var start = 0
+  var phase = 0
   var moves = false
 
   private let sheet = CALayer()
   private var loadedUri: URL?
-  private var playback = Playback(cells: [], beat: 1, start: 0)
+  private var playback = Playback(cells: [], beat: 1, phase: 0)
   private var turn: Timer?
   private var isInForeground = true
 
@@ -28,7 +28,7 @@ final class SpriteView: ExpoView {
 
   func refresh() {
     load()
-    playback = Playback(cells: cells, beat: beat, start: start)
+    playback = Playback(cells: cells, beat: beat, phase: phase)
     play()
   }
 

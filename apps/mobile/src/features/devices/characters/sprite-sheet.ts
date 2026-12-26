@@ -7,7 +7,7 @@ export type SpriteProps = {
   readonly source: number;
   readonly cells: readonly number[];
   readonly size: number;
-  readonly start: number;
+  readonly phase: number;
   readonly moves: boolean;
 };
 
