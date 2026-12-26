@@ -21,14 +21,6 @@ func (s Server) Dial(ctx context.Context) (net.Conn, error) {
 	return (&net.Dialer{}).DialContext(ctx, s.network, s.address)
 }
 
-func (s Server) isThere(ctx context.Context) bool {
-	connection, err := s.Dial(ctx)
-	if err == nil {
-		_ = connection.Close()
-	}
-	return err == nil
-}
-
 func findWith(setting func(string) string) Server {
 	named := setting("ADB_SERVER_SOCKET")
 	if path, isFile := strings.CutPrefix(named, "localfilesystem:"); isFile {
@@ -41,6 +33,9 @@ func findWith(setting func(string) string) Server {
 		if namedHost, namedPort, err := net.SplitHostPort(place); err == nil {
 			host, port = cmp.Or(namedHost, "127.0.0.1"), namedPort
 		}
+	}
+	if host == "localhost" {
+		host = "127.0.0.1"
 	}
 	return Server{network: "tcp", address: net.JoinHostPort(host, port)}
 }

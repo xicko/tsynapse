@@ -3,13 +3,14 @@ package usual
 import (
 	"context"
 	"fmt"
-	"net"
+	"math"
 	"net/netip"
 	"os/user"
+	"runtime"
 	"slices"
-	"strconv"
 	"time"
 
+	"github.com/shirou/gopsutil/v4/host"
 	connections "github.com/shirou/gopsutil/v4/net"
 	"github.com/shirou/gopsutil/v4/process"
 )
@@ -17,66 +18,84 @@ import (
 const (
 	listens       = "LISTEN"
 	isEstablished = "ESTABLISHED"
+	everyAddress  = "*"
 
-	startTolerance = time.Minute
+	startTolerance = 5 * time.Second
 )
 
 type program struct {
-	ID      int32     `json:"id"`
-	Started time.Time `json:"started"`
+	ID      int32         `json:"id"`
+	Started time.Duration `json:"started"`
 }
 
 func (p program) isSameAs(other program) bool {
-	return p.ID == other.ID && p.Started.Sub(other.Started).Abs() < startTolerance
+	return p.ID == other.ID && (p.Started-other.Started).Abs() < startTolerance
 }
 
-func (s Server) port() (uint32, bool) {
-	host, written, err := net.SplitHostPort(s.address)
-	if err != nil || s.network == socketFile {
-		return 0, false
-	}
-	address, err := netip.ParseAddr(host)
-	isHere := host == "localhost" || err == nil && address.IsLoopback()
-	port, err := strconv.ParseUint(written, 10, 16)
-	return uint32(port), isHere && err == nil
+func (s Server) place() (at netip.AddrPort, isHere bool) {
+	at, err := netip.ParseAddrPort(s.address)
+	return at, s.network != socketFile && err == nil && at.Addr().IsLoopback()
 }
 
 func (s Server) ownProgram(ctx context.Context) (found program, clients int, isFound bool, err error) {
-	port, isHere := s.port()
+	at, isHere := s.place()
 	if !isHere {
 		return program{}, 0, false, nil
 	}
 	open, err := connections.ConnectionsWithContext(ctx, "tcp")
 	if err != nil {
-		return program{}, 0, false, fmt.Errorf("look who listens on port %d: %w", port, err)
+		return program{}, 0, false, fmt.Errorf("look who listens on %s: %w", at, err)
 	}
-	open = slices.DeleteFunc(open, func(one connections.ConnectionStat) bool { return one.Laddr.Port != port })
+	open = slices.DeleteFunc(open, func(one connections.ConnectionStat) bool { return one.Laddr.Port != uint32(at.Port()) })
+	id := listenerAt(at.Addr(), open)
+	if id == 0 {
+		return program{}, 0, false, ctx.Err()
+	}
 	for _, one := range open {
-		switch {
-		case one.Status == isEstablished:
+		if one.Status == isEstablished && one.Pid == id {
 			clients++
-		case one.Status == listens && one.Pid != 0:
-			found.ID = one.Pid
 		}
 	}
-	if found.ID == 0 {
-		return program{}, 0, false, nil
-	}
-	started, isOwn := startOfOwn(ctx, found.ID)
-	found.Started = started
-	return found, clients, isOwn, ctx.Err()
+	started, isOwn := startOfOwn(ctx, id)
+	return program{ID: id, Started: started}, clients, isOwn, ctx.Err()
 }
 
-func startOfOwn(ctx context.Context, id int32) (started time.Time, isOwn bool) {
+func listenerAt(address netip.Addr, open []connections.ConnectionStat) (id int32) {
+	for _, one := range open {
+		if one.Status != listens {
+			continue
+		}
+		listened, err := netip.ParseAddr(one.Laddr.IP)
+		switch {
+		case err == nil && listened.Unmap() == address:
+			return one.Pid
+		case one.Laddr.IP == everyAddress, err == nil && listened.IsUnspecified():
+			id = one.Pid
+		}
+	}
+	return id
+}
+
+func startOfOwn(ctx context.Context, id int32) (started time.Duration, isOwn bool) {
 	other := &process.Process{Pid: id}
 	account, err := other.UsernameWithContext(ctx)
 	if err != nil {
-		return time.Time{}, false
+		return 0, false
 	}
 	own, err := user.Current()
 	if err != nil || own.Username != account {
-		return time.Time{}, false
+		return 0, false
 	}
-	milliseconds, err := other.CreateTimeWithContext(ctx)
-	return time.UnixMilli(milliseconds), err == nil
+	started, err = startOf(ctx, other)
+	return started, err == nil
+}
+
+func startOf(ctx context.Context, running *process.Process) (time.Duration, error) {
+	milliseconds, err := running.CreateTimeWithContext(ctx)
+	started := time.Duration(milliseconds) * time.Millisecond
+	if err != nil || runtime.GOOS != "linux" {
+		return started, err
+	}
+	boot, err := host.BootTimeWithContext(ctx)
+	return started - time.Duration(min(boot, math.MaxUint32))*time.Second, err
 }

@@ -1,6 +1,7 @@
 package usual
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -31,113 +32,109 @@ const (
 type note struct {
 	IsOver  bool     `json:"isOver,omitempty"`
 	Program *program `json:"program,omitempty"`
+	Phones  []string `json:"phones,omitempty"`
 }
 
 type Leaving struct {
-	server Server
-	folder string
-	isOver bool
+	server     Server
+	ownProgram func(ctx context.Context) (found program, clients int, isFound bool, err error)
+	folder     string
+	left       note
+	written    []byte
+	isKnown    bool
 }
 
 func NewLeaving(server Server, folder string) *Leaving {
-	return &Leaving{server: server, folder: folder, isOver: folder == ""}
+	return &Leaving{server: server, ownProgram: server.ownProgram, folder: folder}
 }
 
-func (l *Leaving) IsOver() bool { return l.isOver }
-
 func (l *Leaving) GoOn(ctx context.Context) error {
-	if l.isOver {
+	if l.folder == "" {
 		return nil
 	}
-	ctx, cancel := context.WithTimeout(ctx, patience)
-	defer cancel()
-	left, err := l.read()
+	if !l.isKnown {
+		if err := l.read(); err != nil {
+			return err
+		}
+	}
+	var failure error
+	if !l.left.IsOver {
+		ctx, cancel := context.WithTimeout(ctx, patience)
+		defer cancel()
+		failure = l.leave(ctx)
+	}
+	if l.left.Program == nil && !l.left.IsOver {
+		return failure
+	}
+	return errors.Join(failure, l.write())
+}
+
+func (l *Leaving) leave(ctx context.Context) error {
+	found, clients, isFound, err := l.ownProgram(ctx)
 	if err != nil {
 		return err
 	}
-	if left.IsOver {
-		l.isOver = true
+	if !isFound || l.left.Program != nil && !found.isSameAs(*l.left.Program) {
+		l.left = note{IsOver: true}
 		return nil
 	}
-	if left.Program == nil {
-		if left, err = l.takePhonesOut(ctx); err != nil {
+	if l.left.Program == nil {
+		devices, err := l.ask(ctx, "host:devices")
+		if errors.Is(err, ownserver.ErrRefused) {
+			l.left = note{IsOver: true}
+			return nil
+		}
+		if err != nil {
 			return err
 		}
+		l.left = note{Program: &found, Phones: slices.DeleteFunc(serialsIn(devices), isElsewhere)}
 	}
-	if !left.IsOver {
-		if left.IsOver, err = l.endUnused(ctx, *left.Program); err != nil || !left.IsOver {
-			return err
-		}
+	if clients > 0 {
+		return nil
 	}
-	if err := l.write(note{IsOver: true}); err != nil {
+	if err := l.takePhonesOut(ctx); err != nil {
 		return err
 	}
-	l.isOver = true
+	return l.endUnused(ctx)
+}
+
+func (l *Leaving) takePhonesOut(ctx context.Context) error {
+	for len(l.left.Phones) > 0 {
+		if _, err := l.ask(ctx, "host:disconnect:"+l.left.Phones[0]); err != nil && !errors.Is(err, ownserver.ErrRefused) {
+			return err
+		}
+		l.left.Phones = l.left.Phones[1:]
+	}
 	return nil
 }
 
-func (l *Leaving) takePhonesOut(ctx context.Context) (note, error) {
-	isThere := l.server.isThere(ctx)
-	if ctx.Err() != nil {
-		return note{}, ctx.Err()
-	}
-	if !isThere {
-		return note{IsOver: true}, nil
-	}
-	phones, err := l.ask(ctx, "host:devices")
-	if errors.Is(err, ownserver.ErrRefused) {
-		return note{IsOver: true}, nil
-	}
-	if err != nil {
-		return note{}, err
-	}
-	for _, serial := range serialsIn(phones) {
-		if at, err := netip.ParseAddrPort(serial); err != nil || !tsaddr.IsTailscaleIP(at.Addr()) {
-			continue
-		}
-		if _, err := l.ask(ctx, "host:disconnect:"+serial); err != nil && !errors.Is(err, ownserver.ErrRefused) {
-			return note{}, err
-		}
-	}
-	found, _, isFound, err := l.server.ownProgram(ctx)
-	if err != nil {
-		return note{}, err
-	}
-	if !isFound {
-		return note{IsOver: true}, nil
-	}
-	left := note{Program: &found}
-	return left, l.write(left)
-}
-
-func (l *Leaving) endUnused(ctx context.Context, before program) (isOver bool, err error) {
-	now, clients, isFound, err := l.server.ownProgram(ctx)
-	if err != nil {
-		return false, err
-	}
-	if !isFound || !now.isSameAs(before) {
-		return true, nil
-	}
-	if clients > 0 {
-		return false, nil
-	}
+func (l *Leaving) endUnused(ctx context.Context) error {
 	devices, err := l.ask(ctx, "host:devices")
 	if err != nil {
-		return false, err
+		return err
 	}
 	forwards, err := l.ask(ctx, "host:list-forward")
 	if err != nil {
-		return false, err
+		return err
 	}
-	isChosen := func(serial string) bool { return !strings.HasSuffix(serial, connectsByItself) }
 	if forwards != "" || slices.ContainsFunc(serialsIn(devices), isChosen) {
-		return false, nil
+		return nil
 	}
 	connection, err := ownserver.Send(ctx, l.server, "host:kill")
 	if err != nil {
-		return false, err
+		return err
 	}
-	return true, connection.Close()
+	l.left = note{IsOver: true}
+	return connection.Close()
+}
+
+func isElsewhere(serial string) bool {
+	at, err := netip.ParseAddrPort(serial)
+	return err != nil || !tsaddr.IsTailscaleIP(at.Addr())
+}
+
+func isChosen(serial string) bool {
+	return !strings.HasSuffix(strings.TrimSuffix(serial, "."), connectsByItself)
 }
 
 func (l *Leaving) ask(ctx context.Context, service string) (string, error) {
@@ -160,32 +157,29 @@ func serialsIn(devices string) []string {
 	return serials
 }
 
-func (l *Leaving) read() (note, error) {
+func (l *Leaving) read() error {
 	content, err := os.ReadFile(filepath.Join(l.folder, noteFile))
-	if errors.Is(err, fs.ErrNotExist) {
-		return note{}, nil
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
 	}
-	if err != nil {
-		return note{}, err
+	if json.Unmarshal(content, &l.left) != nil {
+		l.left = note{}
 	}
-	return parseNote(content), nil
+	l.written, l.isKnown = content, true
+	return nil
 }
 
-func parseNote(content []byte) note {
-	var left note
-	if json.Unmarshal(content, &left) != nil {
-		return note{}
-	}
-	return left
-}
-
-func (l *Leaving) write(left note) error {
-	content, err := json.Marshal(left)
-	if err != nil {
+func (l *Leaving) write() error {
+	content, err := json.Marshal(l.left)
+	if err != nil || bytes.Equal(content, l.written) {
 		return err
 	}
 	if err := os.MkdirAll(l.folder, folderMode); err != nil {
 		return fmt.Errorf("create the settings folder: %w", err)
 	}
-	return os.WriteFile(filepath.Join(l.folder, noteFile), content, noteMode)
+	if err := os.WriteFile(filepath.Join(l.folder, noteFile), content, noteMode); err != nil {
+		return err
+	}
+	l.written = content
+	return nil
 }
