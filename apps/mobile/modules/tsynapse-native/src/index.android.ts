@@ -263,15 +263,15 @@ export const tsynapseNative: TsynapseNative = {
     openSettings: () => bubbles.openSettings(),
     useLock: (minutes) => bubbles.useLock(minutes),
   },
-  tiles: {
-    chosen: () => tiles.chosen(),
-    choose: (computerId, computerName) => tiles.choose(computerId, computerName),
-  },
   tags: {
     readState: () => tags.readState(),
     write: (code, overwrite) => tags.write(code, overwrite),
     stop: () => tags.stop(),
     openSettings: () => tags.openSettings(),
+  },
+  tiles: {
+    chosen: () => tiles.chosen(),
+    choose: (computerId, computerName) => tiles.choose(computerId, computerName),
   },
   updates: {
     read: () => updates.read(),
