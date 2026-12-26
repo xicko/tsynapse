@@ -12,6 +12,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/node/running"
 )
 
 const actVariable = "TSYN_HEAVY_TEST"
@@ -171,13 +173,13 @@ func TestRunGivesBackWhatTheCommandSaid(t *testing.T) {
 		t.Fatal(err)
 	}
 	var output, problems bytes.Buffer
-	streams := Streams{Output: &output, Errors: &problems}
+	streams := running.Streams{Output: &output, Errors: &problems}
 	t.Setenv(actVariable, "inside")
 	if err := queue.Run(t.Context(), "a", []string{program}, streams); err != nil || output.String() != "1" || problems.Len() != 0 {
 		t.Errorf("the command said %q and %q, %v", output.String(), problems.String(), err)
 	}
 	t.Setenv(actVariable, "fail")
-	var ended Ended
+	var ended running.Ended
 	if err := queue.Run(t.Context(), "a", []string{program}, streams); !errors.As(err, &ended) || ended.Code != 7 {
 		t.Errorf("a command that fails gave %v", err)
 	}
@@ -205,7 +207,7 @@ func TestRunSaysThatItWaits(t *testing.T) {
 	time.AfterFunc(150*time.Millisecond, func() { _ = first.End() })
 	t.Setenv(actVariable, "inside")
 	var problems bytes.Buffer
-	if err := queue.Run(t.Context(), "", []string{program}, Streams{Errors: &problems}); err != nil {
+	if err := queue.Run(t.Context(), "", []string{program}, running.Streams{Errors: &problems}); err != nil {
 		t.Fatal(err)
 	}
 	for _, part := range []string{"waits. Now: make build, since ", "It starts now, after "} {
@@ -219,7 +221,7 @@ func TestRunSaysThatItWaits(t *testing.T) {
 	}
 	defer func() { _ = held.End() }()
 	t.Setenv(insideVariable, "1")
-	if err := queue.Run(t.Context(), "", []string{program}, Streams{}); err != nil {
+	if err := queue.Run(t.Context(), "", []string{program}, running.Streams{}); err != nil {
 		t.Errorf("heavy work inside of heavy work gave %v", err)
 	}
 }

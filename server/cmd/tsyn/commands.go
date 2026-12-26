@@ -42,6 +42,7 @@ var commands = map[string]command{
 	"copy":         runCopy,
 	"paste":        runPaste,
 	"heavy":        runHeavy,
+	"tell":         runTell,
 	"try-limit":    runTryLimit,
 
 	tmux.LauncherCommand: becomeShell,
@@ -167,6 +168,6 @@ func isTerminal(output io.Writer) bool {
 	return err == nil && information.Mode()&os.ModeCharDevice != 0
 }
 
-func tell(format string, values ...any) {
+func say(format string, values ...any) {
 	fmt.Fprintf(os.Stderr, "tsyn: "+format+"\n", values...)
 }

@@ -71,9 +71,9 @@ func keepBackup(ctx context.Context, settings config.Hub, reason string, output 
 
 func tellSaved(saved backup.Summary) {
 	for _, id := range saved.Lost {
-		tell("the content of the file %s is missing on disk, so the backup does not have it", id)
+		say("the content of the file %s is missing on disk, so the backup does not have it", id)
 	}
-	tell("saved %d rows and %d files", saved.Rows, saved.Files)
+	say("saved %d rows and %d files", saved.Rows, saved.Files)
 }
 
 func runBackups(_ context.Context, arguments []string, _ io.Reader, output io.Writer) error {
@@ -97,7 +97,7 @@ func listBackups(vault *backup.Vault, output io.Writer) error {
 		return err
 	}
 	if len(kept) == 0 {
-		tell("there is no backup yet")
+		say("there is no backup yet")
 		return nil
 	}
 	table := tabwriter.NewWriter(output, 0, 0, 2, ' ', 0)
@@ -156,14 +156,14 @@ func openKept(settings config.Hub, name string) (*os.File, error) {
 }
 
 func tellRestored(restored backup.Summary) {
-	tell("restored %d rows and %d files, saved by version %s on %s", restored.Rows, restored.Files, restored.Version, restored.CreatedAt.Format(time.RFC1123))
+	say("restored %d rows and %d files, saved by version %s on %s", restored.Rows, restored.Files, restored.Version, restored.CreatedAt.Format(time.RFC1123))
 	if len(restored.Lost) > 0 {
-		tell("%d files are not back, because their content is gone or damaged", len(restored.Lost))
+		say("%d files are not back, because their content is gone or damaged", len(restored.Lost))
 	}
 	if len(restored.LeftOut) > 0 {
-		tell("a newer version saved this backup. What this version does not know is left out: %s", strings.Join(restored.LeftOut, ", "))
+		say("a newer version saved this backup. What this version does not know is left out: %s", strings.Join(restored.LeftOut, ", "))
 	}
 	if len(restored.Unsaved) > 0 {
-		tell("a backup never holds the settings in hub.env and the keys. The hub that saved this one had these, check that this one has them too: %s", strings.Join(restored.Unsaved, ", "))
+		say("a backup never holds the settings in hub.env and the keys. The hub that saved this one had these, check that this one has them too: %s", strings.Join(restored.Unsaved, ", "))
 	}
 }

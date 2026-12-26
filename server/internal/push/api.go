@@ -69,6 +69,7 @@ func (s *Service) Register(parent huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("put-activity", http.MethodPut, "/devices/{deviceId}/activity", tag, "Say whether somebody works at the calling computer, so that the phones need not ring for what it shows", http.StatusNoContent), s.noteActivity)
 	huma.Register(api, core.Operation("test-push", http.MethodPost, "/devices/{deviceId}/push-tests", tag, "Send a test message to the calling device, and say why when that fails", http.StatusNoContent), s.test)
 	huma.Register(api, core.Operation("broadcast", http.MethodPost, "/broadcasts", tag, "Send a push message to every device", http.StatusAccepted), s.broadcast)
+	huma.Register(api, core.Operation("tell-finished-command", http.MethodPost, "/finished-commands", tag, "Tell every device that a command on the calling computer has ended", http.StatusAccepted), s.tellFinished)
 }
 
 func (s *Service) putToken(ctx context.Context, input *PushTokenInput) (*core.Empty, error) {

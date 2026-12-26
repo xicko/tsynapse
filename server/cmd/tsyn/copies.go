@@ -93,11 +93,11 @@ func withCopies(hub uuid.UUID, use func(vault *backup.Vault) error) (err error) 
 
 func listCopies(found []copiedBackup, output io.Writer) error {
 	if len(found) == 0 {
-		tell("there are no copies on this computer")
+		say("there are no copies on this computer")
 		return nil
 	}
 	if base, err := copies.Folder(); err == nil {
-		tell("the copies are in %s, one folder for each hub", base)
+		say("the copies are in %s, one folder for each hub", base)
 	}
 	table := tabwriter.NewWriter(output, 0, 0, 2, ' ', 0)
 	for _, one := range found {
@@ -121,9 +121,9 @@ func exportCopy(ctx context.Context, chosen copiedBackup, output io.Writer, with
 		if err != nil {
 			return fmt.Errorf("the file is not complete, delete it: %w", err)
 		}
-		tell("wrote %s of %s with %d files", chosen.Name, exported.CreatedAt.Format(time.RFC1123), exported.Files)
+		say("wrote %s of %s with %d files", chosen.Name, exported.CreatedAt.Format(time.RFC1123), exported.Files)
 		if len(exported.Lost) > 0 {
-			tell("%d files are not in it, because their content is not on this computer", len(exported.Lost))
+			say("%d files are not in it, because their content is not on this computer", len(exported.Lost))
 		}
 		return nil
 	})

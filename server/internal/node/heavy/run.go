@@ -6,11 +6,9 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
-	"strings"
-	"syscall"
 	"time"
-	"unicode"
+
+	"github.com/xicko/tsynapse/server/internal/node/running"
 )
 
 const (
@@ -20,17 +18,7 @@ const (
 
 var ErrNoCommand = errors.New("name the command: tsyn heavy -- make test")
 
-type Ended struct{ Code int }
-
-func (e Ended) Error() string { return fmt.Sprintf("the command ended with %d", e.Code) }
-
-type Streams struct {
-	Input  io.Reader
-	Output io.Writer
-	Errors io.Writer
-}
-
-func (q *Queue) Run(ctx context.Context, sessionID string, arguments []string, streams Streams) (err error) {
+func (q *Queue) Run(ctx context.Context, sessionID string, arguments []string, streams running.Streams) (err error) {
 	if len(arguments) == 0 {
 		return ErrNoCommand
 	}
@@ -73,49 +61,9 @@ func waitingWords(ahead []Work) string {
 }
 
 func Shown(arguments []string) string {
-	words := strings.Map(func(letter rune) rune {
-		if unicode.IsSpace(letter) {
-			return ' '
-		}
-		if !unicode.IsPrint(letter) {
-			return -1
-		}
-		return letter
-	}, strings.Join(arguments, " "))
-	words = strings.Join(strings.Fields(words), " ")
-	if letters := []rune(words); len(letters) > longestShown {
-		return string(letters[:longestShown-1]) + "…"
-	}
-	return words
+	return running.Shown(arguments, longestShown)
 }
 
-func run(ctx context.Context, arguments []string, streams Streams) error {
-	program, err := exec.LookPath(arguments[0])
-	if err != nil {
-		return fmt.Errorf("start the command: %w", err)
-	}
-	err = prepare(ctx, program, arguments[1:], streams).Run()
-	var ended *exec.ExitError
-	if errors.As(err, &ended) {
-		return Ended{Code: max(1, ended.ExitCode())}
-	}
-	if err != nil {
-		return fmt.Errorf("run the command: %w", err)
-	}
-	return nil
-}
-
-func prepare(ctx context.Context, program string, arguments []string, streams Streams) *exec.Cmd {
-	command := exec.CommandContext(ctx, program)
-	command.Args = append(command.Args, arguments...)
-	command.Env = append(os.Environ(), insideVariable+"=1")
-	command.Stdin, command.Stdout, command.Stderr = streams.Input, streams.Output, streams.Errors
-	command.Cancel = func() error {
-		if err := command.Process.Signal(syscall.SIGTERM); err != nil {
-			return command.Process.Kill()
-		}
-		return nil
-	}
-	command.WaitDelay = endPatience
-	return command
+func run(ctx context.Context, arguments []string, streams running.Streams) error {
+	return running.Run(ctx, arguments, []string{insideVariable + "=1"}, streams)
 }
