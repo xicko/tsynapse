@@ -1,30 +1,33 @@
-import type { DeviceConfig } from '@tsynapse/api';
+import { confirm } from '@tsynapse/ui';
 
-export type AgentUse = NonNullable<DeviceConfig['agentUse']>;
+import type { ConfigQuestion } from './config-choice';
 
-export const agentUses = [
-  {
-    value: 'ask',
-    title: 'Ask me first',
-    explanation:
-      'Agents see it in their list. You are asked each time before one wakes it or sends a file to it.',
-  },
-  {
-    value: 'allow',
-    title: 'Use it without asking',
-    explanation: 'Agents see it, and may wake it and send files to it when their task needs that.',
-  },
-  {
-    value: 'never',
-    title: 'Nothing',
-    explanation: 'Agents do not see it.',
-  },
-] as const satisfies readonly {
-  readonly value: AgentUse;
-  readonly title: string;
-  readonly explanation: string;
-}[];
-
-export function agentUseTitle(use: AgentUse): string | undefined {
-  return agentUses.find(({ value }) => value === use)?.title;
-}
+export const agentUse: ConfigQuestion<'agentUse'> = {
+  setting: 'agentUse',
+  label: 'What agents may do',
+  options: [
+    {
+      value: 'ask',
+      label: 'Ask me first',
+      explanation: 'You are asked before one wakes it or sends a file.',
+    },
+    {
+      value: 'allow',
+      label: 'Use it without asking',
+      explanation: 'Agents may wake it and send files to it.',
+    },
+    {
+      value: 'never',
+      label: 'Nothing',
+      explanation: 'Agents do not see it.',
+    },
+  ],
+  agrees: (value, { displayName }) =>
+    value === 'allow'
+      ? confirm({
+          title: `Let agents use ${displayName}?`,
+          message: 'They may then wake it and send files to it without asking you.',
+          confirmLabel: 'Allow',
+        })
+      : Promise.resolve(true),
+};

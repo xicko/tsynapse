@@ -4,6 +4,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub } from '@/testing/fake-hub';
 import { openApp } from '@/testing/open-app';
+import { sheetToClose } from '@/testing/sheet-to-close';
 
 const hub = installFakeHub();
 let attic: Device;
@@ -18,37 +19,52 @@ beforeEach(() => {
   });
 });
 
-const row = (use: string) =>
-  screen.findByRole('button', { name: new RegExp(`^What agents may do, ${use}`) });
-const press = (name: string | RegExp, role: 'button' | 'radio' = 'button') =>
+const press = (name: string, role: 'button' | 'radio' = 'button') =>
   fireEvent.press(screen.getByRole(role, { name }));
+const chosen = (name: string) => screen.getByRole('radio', { name });
 const changes = () =>
   hub.requests.filter(({ method }) => method === 'PATCH').map(({ body }) => body);
 
-async function openChoice() {
+async function openPage() {
   await openApp(hub, '/devices/attic');
-  fireEvent.press(await row('Ask me first'));
-  expect(await screen.findByRole('radio', { name: /^Ask me first/ })).toBeChecked();
+  expect(await screen.findByRole('radio', { name: 'Ask me first' })).toBeChecked();
 }
 
-test('the owner lets agents use a device without a question', async () => {
-  await openChoice();
-  press(/^Use it without asking/, 'radio');
-  press('Save');
-  expect(await row('Use it without asking')).toBeOnTheScreen();
-  expect(changes()).toEqual([{ agentUse: 'allow' }]);
+test('agents use a device without a question only after the owner agreed', async () => {
+  await openPage();
+  press('Use it without asking', 'radio');
+  await screen.findByText('Let agents use attic?');
+  press('Cancel');
+  await sheetToClose('Let agents use attic?');
+  expect(chosen('Ask me first')).toBeChecked();
+  expect(changes()).toEqual([]);
+
+  press('Use it without asking', 'radio');
+  await screen.findByText('Let agents use attic?');
+  press('Allow');
+  await waitFor(() => expect(chosen('Use it without asking')).toBeChecked());
+  await waitFor(() => expect(changes()).toEqual([{ agentUse: 'allow' }]));
+});
+
+test('closing a device for agents asks nothing', async () => {
+  await openPage();
+  press('Nothing', 'radio');
+  await waitFor(() => expect(chosen('Nothing')).toBeChecked());
+  await waitFor(() => expect(changes()).toEqual([{ agentUse: 'never' }]));
 });
 
 test('a device that may not allow it hears why, and nothing changes', async () => {
   hub.fail('patch', '/devices/{deviceId}/config', 403, {
     detail: 'only a phone or tablet can allow this',
   });
-  await openChoice();
-  press(/^Use it without asking/, 'radio');
-  press('Save');
-  await waitFor(() => expect(screen.getAllByRole('alert').length).toBeGreaterThan(0));
-  expect(screen.getAllByText('only a phone or tablet can allow this')).not.toHaveLength(0);
-  expect(attic.config.agentUse).toBe('ask');
+  await openPage();
+  press('Use it without asking', 'radio');
+  await screen.findByText('Let agents use attic?');
+  press('Allow');
+  await waitFor(() =>
+    expect(screen.getAllByText('only a phone or tablet can allow this')).not.toHaveLength(0),
+  );
+  expect(chosen('Ask me first')).toBeChecked();
 });
 
 test.each([
@@ -58,5 +74,5 @@ test.each([
   attic = createDevice({ id: 'attic', os: 'linux', ...own });
   await openApp(hub, '/devices/attic');
   expect(await screen.findByRole('button', { name: 'Rename' })).toBeOnTheScreen();
-  expect(screen.queryByRole('button', { name: /^What agents may do/ })).toBeNull();
+  expect(screen.queryByText('What agents may do')).toBeNull();
 });

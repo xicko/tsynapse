@@ -1,5 +1,5 @@
 import type { Device, UpdateDeviceConfigInputBody } from '@tsynapse/api';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub } from '@/testing/fake-hub';
@@ -18,18 +18,17 @@ beforeEach(() => {
   });
 });
 
-const row = (chosen: string) =>
-  screen.findByRole('button', { name: new RegExp(`^Always on, ${chosen}`) });
+const choice = (name: string) => screen.getByRole('radio', { name });
 
 test('the owner says that a computer may be off', async () => {
   await openApp(hub, '/devices/attic');
-  fireEvent.press(await row('Automatic'));
-  expect(await screen.findByRole('radio', { name: /^Automatic/ })).toBeChecked();
-  fireEvent.press(screen.getByRole('radio', { name: /^No/ }));
-  fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-  expect(await row('No')).toBeOnTheScreen();
-  const changes = hub.requests.filter(({ method }) => method === 'PATCH').map(({ body }) => body);
-  expect(changes).toEqual([{ alwaysOn: 'no' }]);
+  await screen.findByText('Always on');
+  expect(choice('Automatic')).toBeChecked();
+  fireEvent.press(choice('No'));
+  await waitFor(() => expect(choice('No')).toBeChecked());
+  expect(await screen.findByText('It may be off, so nobody misses it.')).toBeOnTheScreen();
+  const changes = () => hub.requests.filter(({ method }) => method === 'PATCH');
+  await waitFor(() => expect(changes().map(({ body }) => body)).toEqual([{ alwaysOn: 'no' }]));
 });
 
 test.each([
@@ -40,5 +39,5 @@ test.each([
   attic = createDevice({ id: 'attic', ...own });
   await openApp(hub, '/devices/attic');
   expect(await screen.findByRole('button', { name: 'Rename' })).toBeOnTheScreen();
-  expect(screen.queryByRole('button', { name: /^Always on/ })).toBeNull();
+  expect(screen.queryByText('Always on')).toBeNull();
 });

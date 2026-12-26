@@ -1,14 +1,5 @@
 import type { Device } from '@tsynapse/api';
-import {
-  Bot,
-  IdCard,
-  Package,
-  PawPrint,
-  Pencil,
-  Plug,
-  ScreenShare,
-  Smartphone,
-} from '@tamagui/lucide-icons';
+import { IdCard, Package, PawPrint, Pencil, ScreenShare, Smartphone } from '@tamagui/lucide-icons';
 import { Group, Row } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { YStack } from 'tamagui';
@@ -19,12 +10,11 @@ import { openScreen, openShell } from '@/features/remote/open-shell';
 import { TestPhoneSwitch } from '@/features/test-phones/test-phone-switch';
 import { openSheet } from '@/sheets/open-sheet';
 
-import { agentUseTitle } from './agent-use';
-import { openAgentUse } from './agent-use-sheet';
-import { alwaysOnTitle } from './always-on';
-import { openAlwaysOn } from './always-on-sheet';
+import { agentUse } from './agent-use';
+import { alwaysOn } from './always-on';
 import { openCharacters } from './characters/character-sheet';
 import { characterOf } from './characters/characters';
+import { ConfigChoice } from './config-choice';
 import { ConfigSwitches } from './config-switches';
 import { CopyRow } from './copy-button';
 import { adbAddress, adbPortOf, isAndroid, isComputer, mainAddress, ownerOf } from './device-facts';
@@ -97,14 +87,6 @@ function ComputerControls({ device, hasPower, hasTsyn }: ComputerProps) {
           onPress={() => void openSheet('mac-address-sheet', { deviceId: device.id })}
         />
       )}
-      {device.config.alwaysOn && !device.hostsHub ? (
-        <Row
-          title="Always on"
-          detail={alwaysOnTitle(device.config.alwaysOn)}
-          icon={Plug}
-          onPress={() => openAlwaysOn(device.id)}
-        />
-      ) : null}
     </>
   );
 }
@@ -136,16 +118,14 @@ export function DeviceControls({ device }: ControlsProps) {
         {isComputer(device) ? (
           <ComputerControls device={device} hasPower={hasPower} hasTsyn={node !== undefined} />
         ) : null}
-        {device.config.agentUse && !device.belongsToOther ? (
-          <Row
-            title="What agents may do"
-            detail={agentUseTitle(device.config.agentUse)}
-            icon={Bot}
-            onPress={() => openAgentUse(device.id)}
-          />
-        ) : null}
       </Group>
       <ConfigSwitches device={device} />
+      {device.config.alwaysOn && isComputer(device) && !device.hostsHub ? (
+        <ConfigChoice device={device} question={alwaysOn} selected={device.config.alwaysOn} />
+      ) : null}
+      {device.config.agentUse && !device.belongsToOther ? (
+        <ConfigChoice device={device} question={agentUse} selected={device.config.agentUse} />
+      ) : null}
       <TestPhoneSwitch device={device} />
     </YStack>
   );

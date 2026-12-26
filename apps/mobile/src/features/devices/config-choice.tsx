@@ -1,87 +1,59 @@
-import { Check } from '@tamagui/lucide-icons';
-import type { DeviceConfig } from '@tsynapse/api';
-import { showToast } from '@tsynapse/ui';
-import { useState } from 'react';
-import { Text, YStack } from 'tamagui';
+import type { Device, DeviceConfig } from '@tsynapse/api';
+import { ChoiceGroup } from '@tsynapse/ui';
+import { View } from 'tamagui';
 
-import { FormButtons } from '@/components/form-buttons';
-import { SheetScroll } from '@/components/sheet-scroll';
-import { useSheetOpen } from '@/components/use-sheet-open';
-import { ChoiceRow } from '@/features/agents/start/choice-row';
 import { failureMessage } from '@/hub/failure';
 
-import { useChangeConfig } from './device-config';
-import { useDevice } from './devices-queries';
+import { useConfigSwitch, useUnsavedConfig } from './device-config';
 
-type Setting = 'agentUse' | 'alwaysOn';
+type Values = { readonly [Key in 'agentUse' | 'alwaysOn']: NonNullable<DeviceConfig[Key]> };
+type Setting = keyof Values;
 
-export type ConfigOption<Value> = {
+type ConfigOption<Value> = {
   readonly value: Value;
-  readonly title: string;
-  readonly explanation: string;
+  readonly label: string;
+  readonly explanation?: string;
+};
+
+export type ConfigQuestion<Key extends Setting> = {
+  readonly setting: Key;
+  readonly label: string;
+  readonly options: readonly ConfigOption<Values[Key]>[];
+  readonly agrees?: (value: Values[Key], device: Device) => Promise<boolean>;
 };
 
 type ConfigChoiceProps<Key extends Setting> = {
-  readonly deviceId: string;
-  readonly setting: Key;
-  readonly label: string;
-  readonly options: readonly ConfigOption<NonNullable<DeviceConfig[Key]>>[];
-  readonly note: string;
-  readonly close: () => Promise<unknown>;
+  readonly device: Device;
+  readonly question: ConfigQuestion<Key>;
+  readonly selected: Values[Key];
 };
 
 export function ConfigChoice<Key extends Setting>({
-  deviceId,
-  setting,
-  label,
-  options,
-  note,
-  close,
+  device,
+  question,
+  selected,
 }: ConfigChoiceProps<Key>) {
-  const { data: device } = useDevice(deviceId);
-  const { change, saving, error } = useChangeConfig(deviceId);
-  const [picked, setPicked] = useState<NonNullable<DeviceConfig[Key]>>();
-  const open = useSheetOpen();
-  const current = device?.config[setting];
-  const chosen = picked ?? current;
-
-  const save = async () => {
-    if (saving) return;
-    if (picked !== undefined && picked !== current) {
-      if (!(await change({ [setting]: picked }))) return;
-      const title = options.find(({ value }) => value === picked)?.title;
-      showToast({ title: title ?? 'Saved', message: device?.displayName });
-    }
-    if (open.current) await close();
+  const { setting, label, options, agrees } = question;
+  const { change: unsaved, waits } = useUnsavedConfig()(device.id);
+  const { change, error } = useConfigSwitch(device.id);
+  const choose = async (value: Values[Key]) => {
+    if (value === selected) return;
+    if (!agrees || (await agrees(value, device))) change({ [setting]: value });
   };
-
   return (
-    <>
-      <SheetScroll>
-        <YStack role="radiogroup" aria-label={label}>
-          {options.map(({ value, title, explanation }) => (
-            <ChoiceRow
-              key={value}
-              kind="radio"
-              label={title}
-              explanation={explanation}
-              chosen={value === chosen}
-              onPress={() => setPicked(value)}
-            />
-          ))}
-        </YStack>
-        <Text fontSize="$2" color="$textMuted">
-          {note}
-        </Text>
-      </SheetScroll>
-      <FormButtons
-        submitLabel="Save"
-        icon={Check}
-        busy={saving}
-        problem={error ? failureMessage(error) : undefined}
-        onCancel={() => void close()}
-        onSubmit={() => void save()}
+    <View py="$2">
+      <ChoiceGroup<Values[Key]>
+        label={label}
+        choices={options}
+        selected={selected}
+        hint={
+          waits && unsaved[setting] !== undefined
+            ? 'Waits for the hub'
+            : options.find(({ value }) => value === selected)?.explanation
+        }
+        error={error ? failureMessage(error) : undefined}
+        onSelect={(value) => void choose(value)}
       />
-    </>
+    </View>
   );
 }
