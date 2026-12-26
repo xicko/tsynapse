@@ -4,6 +4,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { commitName } from '../../../scripts/commit-name.cjs';
+import { licensesOfApp } from '../../../scripts/licenses/app.mjs';
+import { worksInDesktop } from '../../../scripts/licenses/cargo.mjs';
 import { withLicenses } from '../../../scripts/licenses/go.mjs';
 import { checkMinimum } from './minimum.mjs';
 import { isForMac, nodeBuild, releaseOf, targetTriple } from './targets.mjs';
@@ -13,14 +15,18 @@ const triple = targetTriple({
   platform: process.platform,
   arch: process.arch,
 });
-const server = fileURLToPath(new URL('../../../server', import.meta.url));
-const binaries = fileURLToPath(new URL('../src-tauri/binaries', import.meta.url));
+const root = fileURLToPath(new URL('../../..', import.meta.url));
+const server = join(root, 'server');
+const crate = fileURLToPath(new URL('../src-tauri', import.meta.url));
+const binaries = join(crate, 'binaries');
 const release = releaseOf(process.env, commitName);
 const monterey = readFileSync(join(server, 'monterey', 'go.mod'), 'utf8');
 const build = nodeBuild(triple, binaries, monterey, release);
 
 mkdirSync(binaries, { recursive: true });
 writeFileSync(join(binaries, 'release'), release?.name ?? '');
+const parts = worksInDesktop({ folder: crate, triple });
+writeFileSync(join(binaries, 'licenses.txt'), licensesOfApp(root, parts));
 
 console.log(`build tsyn for ${triple}`);
 const licensed = withLicenses(build.arguments, { server, environment: build.environment });

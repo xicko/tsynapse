@@ -4,7 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
+import { partsOfProgram } from './cargo.mjs';
 import { describeWorks } from './document.mjs';
+import { worksInAndroid } from './maven.mjs';
 import { textsIn, textsUpTo } from './texts.mjs';
 
 function folderWith(t, files) {
@@ -48,4 +50,36 @@ test('a package without a text gets the standard one of each license it names', 
   assert.match(text, /MIT License/);
   assert.match(text, /ISC License/);
   assert.match(describeWorks([{ name: 'odd', version: '1', texts: [] }]), /brings no text/);
+});
+
+test('a crate that only builds or tests the desktop app is not a part of it', () => {
+  const needs = (pkg, ...kinds) => ({ pkg, dep_kinds: kinds.map((kind) => ({ kind })) });
+  const nodes = [
+    { id: 'app', deps: [needs('window', null), needs('compiler', 'build'), needs('trial', 'dev')] },
+    { id: 'window', deps: [needs('pixels', 'build', null)] },
+    { id: 'pixels', deps: [needs('window', null)] },
+    { id: 'compiler', deps: [needs('parser', null)] },
+    { id: 'trial', deps: [] },
+    { id: 'parser', deps: [] },
+  ];
+  assert.deepEqual([...partsOfProgram({ nodes, root: 'app' })], ['window', 'pixels']);
+});
+
+test('an Android library brings the text of its license, or the address of it', () => {
+  const licenses = {
+    mit: { name: 'MIT License', spdxId: 'MIT', url: 'https://mit.test', content: 'free\n' },
+    sdk: { name: 'Terms of the SDK', url: 'https://sdk.test' },
+  };
+  const library = { uniqueId: 'a:b', artifactVersion: '1', website: 'https://b.test' };
+  const works = worksInAndroid({ libraries: [{ ...library, licenses: ['mit', 'sdk'] }], licenses });
+  assert.deepEqual(works, [
+    {
+      name: 'a:b',
+      version: '1',
+      terms: 'MIT AND Terms of the SDK',
+      source: 'https://b.test',
+      texts: ['free', 'Terms of the SDK: https://sdk.test'],
+    },
+  ]);
+  assert.throws(() => worksInAndroid({ libraries: [], licenses }), /names no library/);
 });

@@ -24,4 +24,6 @@ The libraries that a build downloads are listed in `server/go.mod`, `pnpm-lock.y
 A finished program contains such libraries, so it brings their licenses along:
 
 - `tsyn licenses` prints those of `tsyn`.
-- The web app has them in `licenses.txt`, next to its first page. The desktop app contains the same file.
+- The web app has them in `licenses.txt`, next to its first page.
+- The desktop app has a file `licenses.txt` too, with its Rust libraries: in `Contents/Resources` on a Mac, in `/usr/lib/tsynapse` on Linux and beside the program on Windows.
+- The Android app has it as `assets/licenses.txt` in the APK, with its Android libraries. The iPhone app is only built by hand and does not have one yet.

@@ -1,11 +1,13 @@
 import { spawnSync } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { chmod, copyFile, readdir, readFile, rename, rm } from 'node:fs/promises';
+import { chmod, copyFile, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 import { findJava } from '../../scripts/java.mjs';
+import { licensesOfApp } from '../../scripts/licenses/app.mjs';
+import { worksInAndroid } from '../../scripts/licenses/maven.mjs';
 import { root, run } from './run.mjs';
 import { refuseReadable, writeSecret } from './signing.mjs';
 import { minutesSince2026 } from './versions.mjs';
@@ -105,6 +107,17 @@ async function createKeystore(path, password) {
   await rename(unfinished, path);
 }
 
+async function addLicenses(gradle, environment) {
+  const options = [':app:exportLibraryDefinitions', '-PaboutLibraries.exportVariant=release'];
+  run(gradle, ['-p', generated, ...options, '--no-daemon'], { environment });
+  const app = join(generated, 'app');
+  const found = join(app, 'build', 'generated', 'aboutLibraries', 'aboutlibraries.json');
+  const works = worksInAndroid(JSON.parse(await readFile(found, 'utf8')));
+  const assets = join(app, 'src', 'main', 'assets');
+  await mkdir(assets, { recursive: true });
+  await writeFile(join(assets, 'licenses.txt'), licensesOfApp(root, works));
+}
+
 export async function buildAndroid({ sdk, java, key, version, builtAt, folder }) {
   const versionCode = minutesSince2026(builtAt);
   console.log(`build ${fileName}`);
@@ -122,6 +135,7 @@ export async function buildAndroid({ sdk, java, key, version, builtAt, folder })
     environment,
   });
   const gradle = join(generated, 'gradlew');
+  await addLicenses(gradle, environment);
   const only = '-PreactNativeArchitectures=arm64-v8a';
   run(gradle, ['-p', generated, ':app:assembleRelease', only, '--no-daemon'], { environment });
   const built = join(generated, 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk');
