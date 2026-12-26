@@ -53,6 +53,7 @@ func (b *bench) withHelpers() *toldEvents {
 
 func (t *toldEvents) send(sent ...nodelink.AgentEvent) {
 	t.bench.t.Helper()
+	sent = slices.Clone(sent)
 	for index := range sent {
 		t.last++
 		sent[index].Number, sent[index].Run = t.last, t.run
