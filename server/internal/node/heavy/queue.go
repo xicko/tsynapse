@@ -39,6 +39,8 @@ type Work struct {
 	Alone     bool      `json:"alone,omitempty"`
 	Queued    time.Time `json:"queued"`
 	Began     time.Time `json:"began,omitzero"`
+
+	BeganAwake time.Duration `json:"beganAwake,omitempty"`
 }
 
 func (w Work) Runs() bool { return !w.Began.IsZero() }
@@ -47,7 +49,7 @@ type Line struct {
 	Running []Work
 	Before  []Work
 
-	lastStart time.Time
+	lastStart time.Duration
 }
 
 type ticket struct {
@@ -154,17 +156,20 @@ func (q *Queue) begin(ctx context.Context, turn *Turn, work Work, measured *room
 		if err != nil {
 			return err
 		}
-		line = q.lineOf(turn.number, all)
+		line = q.lineOf(ctx, turn.number, all)
 		if hasBegun = q.mayBegin(ctx, work, line, measured); !hasBegun {
 			return nil
 		}
 		work.Began = q.now()
+		if computer, err := q.measure(ctx); err == nil {
+			work.BeganAwake = processorTime(computer)
+		}
 		return write(folder, turn.number, work)
 	})
 	return line, hasBegun, err
 }
 
-func (q *Queue) lineOf(number int, all []ticket) (line Line) {
+func (q *Queue) lineOf(ctx context.Context, number int, all []ticket) (line Line) {
 	for _, one := range all {
 		switch {
 		case one.number == number:
@@ -173,15 +178,21 @@ func (q *Queue) lineOf(number int, all []ticket) (line Line) {
 				line.Before = append(line.Before, one.work)
 			}
 		default:
-			if one.work.Began.After(line.lastStart) {
-				line.lastStart = one.work.Began
-			}
-			if q.now().Sub(one.work.Began) <= q.longest {
+			line.lastStart = max(line.lastStart, one.work.BeganAwake)
+			if q.holds(ctx, one.work) {
 				line.Running = append(line.Running, one.work)
 			}
 		}
 	}
 	return line
+}
+
+func (q *Queue) holds(ctx context.Context, work Work) bool {
+	if q.now().Sub(work.Began) <= q.longest {
+		return true
+	}
+	computer, err := q.measure(ctx)
+	return err == nil && awakeSince(work.BeganAwake, computer) <= q.longest
 }
 
 func (q *Queue) mayBegin(ctx context.Context, work Work, line Line, measured *room) bool {
@@ -195,7 +206,7 @@ func (q *Queue) mayBegin(ctx context.Context, work Work, line Line, measured *ro
 	if isAlone(work) || slices.ContainsFunc(line.Running, isAlone) || len(line.Running) >= q.places {
 		return false
 	}
-	return measured.isThere(ctx, q.now(), line.lastStart)
+	return measured.isThere(ctx, line.lastStart)
 }
 
 func (t *Turn) End() error {

@@ -9,7 +9,10 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/processes"
 )
 
-const gibibyte = 1 << 30
+const (
+	gibibyte   = 1 << 30
+	processors = 16
+)
 
 type computer struct {
 	t         *testing.T
@@ -35,6 +38,7 @@ func newComputer(t *testing.T, places int) *computer {
 	c.queue = In(t.TempDir(), places)
 	c.queue.now = func() time.Time { return c.now }
 	c.queue.measure = func(context.Context) (processes.Computer, error) {
+		c.measured.Processors = processors
 		c.measured.Memory, c.measured.MemoryInUse = 24*gibibyte, 24*gibibyte-c.available
 		return c.measured, c.problem
 	}
@@ -97,11 +101,13 @@ func (w *waiter) end() {
 }
 
 func (c *computer) pass(span time.Duration) {
-	const processors = 16
 	c.now = c.now.Add(span)
-	c.measured.Busy += time.Duration(processors * c.busy * float64(span))
-	c.measured.Rested += time.Duration(processors * (1 - c.busy) * float64(span))
+	busy := time.Duration(processors * c.busy * float64(span))
+	c.measured.Busy += busy
+	c.measured.Rested += processors*span - busy
 }
+
+func (c *computer) sleep(span time.Duration) { c.now = c.now.Add(span) }
 
 func TestASecondCommandBeginsWhereThereIsRoom(t *testing.T) {
 	t.Parallel()
@@ -163,6 +169,54 @@ func TestRoomHasToLast(t *testing.T) {
 	c.busy = 0
 	if after, hasBegun := second.beginsWithin(time.Minute); !hasBegun || after > 2*watching {
 		t.Fatalf("after the processors rest it began: %t after %s", hasBegun, after)
+	}
+}
+
+func TestTheSleepOfTheComputerIsNoTimeOfACommand(t *testing.T) {
+	t.Parallel()
+	for name, one := range map[string]struct {
+		places    int
+		available int64
+		alone     bool
+	}{
+		"one place":                     {places: 1, available: 20 * gibibyte},
+		"not enough memory":             {places: 2, available: gibibyte},
+		"a command that is there alone": {places: 2, available: 20 * gibibyte, alone: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			c := newComputer(t, one.places)
+			c.available = one.available
+			if !c.join("first", one.alone).begins() {
+				t.Fatal("with an empty queue the first one does not begin")
+			}
+			second := c.join("second", false)
+			c.pass(5 * time.Second)
+			c.sleep(8 * time.Hour)
+			if after, hasBegun := second.beginsWithin(longestAhead - time.Minute); hasBegun {
+				t.Fatalf("the second one began %s after the sleep", after)
+			}
+			if _, hasBegun := second.beginsWithin(2 * time.Minute); !hasBegun {
+				t.Error("a command that never ends holds the queue")
+			}
+		})
+	}
+}
+
+func TestTheSleepOfTheComputerShowsNoRoom(t *testing.T) {
+	t.Parallel()
+	c := newComputer(t, 2)
+	c.startFirst()
+	second := c.join("second", false)
+	c.pass(5 * time.Second)
+	c.sleep(time.Minute)
+	const untilHalfWatched = settling + watching/2 - 5*time.Second
+	if after, hasBegun := second.beginsWithin(untilHalfWatched); hasBegun {
+		t.Fatalf("it began %s after the first sleep", after)
+	}
+	c.sleep(time.Minute)
+	if after, hasBegun := second.beginsWithin(time.Minute); !hasBegun || after != watching/2-time.Second {
+		t.Errorf("after the second sleep it began: %t after %s", hasBegun, after)
 	}
 }
 

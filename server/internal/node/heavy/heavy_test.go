@@ -224,7 +224,13 @@ func TestRunSaysThatItWaits(t *testing.T) {
 	}
 	defer func() { _ = held.End() }()
 	t.Setenv(insideVariable, "1")
-	if err := queue.Run(t.Context(), Work{}, []string{program}, running.Streams{}); err != nil {
-		t.Errorf("heavy work inside of heavy work gave %v", err)
+	for alone, wanted := range map[bool]string{false: "", true: "tsynapse: --alone changes nothing here, "} {
+		problems.Reset()
+		if err := queue.Run(t.Context(), Work{Alone: alone}, []string{program}, running.Streams{Errors: &problems}); err != nil {
+			t.Errorf("heavy work inside of heavy work gave %v", err)
+		}
+		if said := problems.String(); !strings.HasPrefix(said, wanted) || (said == "") == alone {
+			t.Errorf("with --alone %t it said %q", alone, said)
+		}
 	}
 }

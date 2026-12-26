@@ -15,25 +15,34 @@ const (
 )
 
 type room struct {
-	read  func(context.Context) (processes.Computer, error)
-	since time.Time
-	first processes.Computer
+	read      func(context.Context) (processes.Computer, error)
+	isWatched bool
+	first     processes.Computer
 }
 
-func (r *room) isThere(ctx context.Context, now, lastStart time.Time) bool {
+func processorTime(computer processes.Computer) time.Duration {
+	return computer.Busy + computer.Rested
+}
+
+func awakeSince(began time.Duration, computer processes.Computer) time.Duration {
+	return (processorTime(computer) - began) / time.Duration(max(1, computer.Processors))
+}
+
+func (r *room) isThere(ctx context.Context, lastStart time.Duration) bool {
 	computer, err := r.read(ctx)
-	if err != nil || now.Sub(lastStart) < settling || computer.Memory-computer.MemoryInUse < leastMemory {
-		r.since = time.Time{}
+	if err != nil || awakeSince(lastStart, computer) < settling || computer.Memory-computer.MemoryInUse < leastMemory {
+		r.isWatched = false
 		return false
 	}
-	if r.since.IsZero() {
-		r.since, r.first = now, computer
+	if !r.isWatched {
+		r.isWatched, r.first = true, computer
 		return false
 	}
-	if now.Sub(r.since) < watching {
+	began := processorTime(r.first)
+	if awakeSince(began, computer) < watching {
 		return false
 	}
-	busy, rested := computer.Busy-r.first.Busy, computer.Rested-r.first.Rested
-	r.since, r.first = now, computer
-	return busy+rested > 0 && float64(busy) <= mostBusy*float64(busy+rested)
+	busy, watched := computer.Busy-r.first.Busy, processorTime(computer)-began
+	r.first = computer
+	return float64(busy) <= mostBusy*float64(watched)
 }

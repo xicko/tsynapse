@@ -24,6 +24,9 @@ func (q *Queue) Run(ctx context.Context, work Work, arguments []string, streams 
 		return ErrNoCommand
 	}
 	if os.Getenv(insideVariable) != "" {
+		if work.Alone {
+			say(streams.Errors, "--alone changes nothing here, because this command is part of one that has its turn already. Put it on the outer command.")
+		}
 		return run(ctx, arguments, streams)
 	}
 	began := time.Now()
