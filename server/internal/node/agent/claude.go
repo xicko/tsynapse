@@ -98,6 +98,7 @@ func (claude) converse(run run, write func(message any) error) conversation {
 	}
 	return &claudeConversation{
 		run: run, report: run.report, goOn: run.goOn, write: write, drafts: claudeDrafts{live: run.live}, chosen: run.choices(),
+		checks:     claudeChecks{live: run.live, open: map[string]string{}},
 		unanswered: map[string]bool{}, tools: map[string]claudeStep{}, asked: map[string]context.CancelFunc{}, supersede: func() {},
 		hearings: map[string]claudeHearing{}, helpers: helpers,
 	}
@@ -106,6 +107,7 @@ func (claude) converse(run run, write func(message any) error) conversation {
 type claudeConversation struct {
 	run    run
 	drafts claudeDrafts
+	checks claudeChecks
 	report reporter
 	write  func(message any) error
 	tools  map[string]claudeStep
@@ -254,6 +256,8 @@ func (c *claudeConversation) receive(line []byte) {
 			c.tellsMode(line, false)
 		case "permission_denied":
 			c.wasDenied(line)
+		case "permission_check_status":
+			c.checks.follow(line)
 		}
 		c.tasks.follow(event.Subtype, line, c.report)
 		c.helpers.follow(event.Subtype, line)
@@ -353,6 +357,7 @@ func claudeOutput(content json.RawMessage) string {
 func (c *claudeConversation) finish(result claudeResult) {
 	spoke := c.spoke
 	c.spoke = false
+	c.checks.leave()
 	c.showsWaiting()
 	hasFailed := result.IsError || result.Subtype != "success"
 	if hasFailed || result.isCutShort() {

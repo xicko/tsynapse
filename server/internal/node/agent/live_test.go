@@ -101,6 +101,34 @@ func workingCodex(t *testing.T) *codexBench {
 	return b
 }
 
+func TestAStepIsCheckedOnlyUntilSomethingElseIsKnown(t *testing.T) {
+	t.Parallel()
+	check := func(status, call string) string {
+		return `{"type":"system","subtype":"permission_check_status","status":"` + status + `","tool_use_id":"` + call + `"}`
+	}
+	for name, test := range map[string]struct {
+		lines []string
+		want  []string
+	}{
+		"the check says that it is over": {[]string{check("checking", "a"), check("checking", "a"), check("done", "a"), check("done", "a")}, []string{"opens checking0", "drops checking0"}},
+		"the step has its result": {
+			[]string{check("checking", "a"), `{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"a","content":"ok"}]}}`, check("done", "a")},
+			[]string{"opens checking0", "drops checking0"},
+		},
+		"the turn is over":  {[]string{check("checking", "a"), `{"type":"result","subtype":"success","result":"ok"}`, check("done", "a")}, []string{"opens checking0", "drops checking0"}},
+		"nothing was begun": {[]string{check("done", "a"), check("checking", ""), `{"type":"system","subtype":"permission_check_status","status":5}`}, nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			report, talk, _ := converseWithClaude(t)
+			for _, line := range test.lines {
+				talk.receive([]byte(line))
+			}
+			wantLive(t, report, test.want...)
+		})
+	}
+}
+
 func TestCodexPiecesBecomeLiveText(t *testing.T) {
 	t.Parallel()
 	b := workingCodex(t)

@@ -47,6 +47,8 @@ func TestWhatCountsAsUnknown(t *testing.T) {
 	report, claude, _ := converseWithClaude(t)
 	for _, line := range []string{
 		`{"type":"system","subtype":"hook_started"}`, `{"type":"keep_alive"}`, `not json`,
+		`{"type":"command_lifecycle","command_uuid":"one","state":"queued"}`, `{"type":"system","subtype":"vcs_state_changed"}`,
+		`{"type":"system","subtype":"code_change_published"}`, `{"type":"system","subtype":"permission_check_status"}`,
 		`{"type":"brand_new"}`, `{"type":5}`, `{}`,
 		`{"type":"control_request","request_id":"one","request":{"subtype":"brand_new"}}`,
 		`{"type":"control_request","request_id":"two","request":{"subtype":"elicitation"}}`,

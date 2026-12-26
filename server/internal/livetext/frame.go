@@ -9,6 +9,7 @@ const (
 	Message  = "message"
 	Thinking = "thinking"
 	Output   = "output"
+	Checking = "checking"
 
 	namedBlocks = 100
 	recentEnds  = 32
@@ -48,6 +49,7 @@ var allowances = map[string]allowance{
 	Message:  {open: 4, bytes: 64 << 10},
 	Thinking: {open: 4, bytes: 16 << 10},
 	Output:   {open: 8, bytes: 16 << 10},
+	Checking: {open: 8, bytes: 1 << 10},
 }
 
 func (f Frame) isValid() bool {

@@ -1,4 +1,4 @@
-export type LiveKind = 'message' | 'thinking' | 'output';
+export type LiveKind = 'message' | 'thinking' | 'output' | 'checking';
 
 export type LiveBlock = {
   readonly id: string;
@@ -20,7 +20,12 @@ export type LiveFrame =
 
 type Fields = Readonly<Record<string, unknown>>;
 
-const kinds: ReadonlySet<unknown> = new Set<LiveKind>(['message', 'thinking', 'output']);
+const kinds: ReadonlySet<unknown> = new Set<LiveKind>([
+  'message',
+  'thinking',
+  'output',
+  'checking',
+]);
 
 function isObject(value: unknown): value is Fields {
   return typeof value === 'object' && value !== null;

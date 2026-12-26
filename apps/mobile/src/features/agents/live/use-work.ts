@@ -47,6 +47,7 @@ function nowDoing({ session, step, live }: WorkOptions): string | undefined {
   if (session.state !== 'working') return undefined;
   if (openBlock(live, 'thinking') !== undefined) return 'Thinking';
   if (openBlock(live, 'message') !== undefined) return 'Writing';
+  if (openBlock(live, 'checking') !== undefined) return 'Checking if this step is safe';
   return (step && doingOf(step)) ?? usual;
 }
 

@@ -84,6 +84,7 @@ func (c *claudeConversation) starts(block claudeBlock, helper string) {
 func (c *claudeConversation) ends(block claudeBlock, told json.RawMessage, helper string) {
 	started, known := c.tools[block.ToolUseID]
 	delete(c.tools, block.ToolUseID)
+	c.checks.end(block.ToolUseID)
 	if started.quiet {
 		return
 	}

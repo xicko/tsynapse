@@ -59,6 +59,11 @@ test('the words follow what the agent does', async () => {
   sendLive(session, { type: 'done', id: '1-1' });
   sendLive(session, { type: 'open', id: '1-2', kind: 'thinking', text: 'Hm' });
   expect(line('Thinking')).toBe(1);
+  sendLive(session, { type: 'done', id: '1-2' });
+  sendLive(session, { type: 'open', id: '1-3', kind: 'checking', text: '' });
+  expect(line('Checking if this step is safe')).toBe(1);
+  sendLive(session, { type: 'done', id: '1-3' });
+  expect(line('Reading a file')).toBe(1);
   expect(lastSign()).toBe('working');
 });
 

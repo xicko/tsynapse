@@ -16,14 +16,16 @@ const (
 
 var (
 	knownClaudeMessages = []string{
-		"active_goal", "assistant", "auth_status", "control_cancel_request", "control_request", "control_response", "conversation_reset", "keep_alive",
-		"prompt_suggestion", "rate_limit_event", "result", "stream_event", "tool_progress", "tool_use_summary", "user",
-		"system/api_retry", "system/background_tasks_changed", "system/commands_changed", "system/compact_boundary", "system/control_request_progress",
-		"system/elicitation_complete", "system/files_persisted", "system/hook_progress", "system/hook_response", "system/hook_started",
-		"system/informational", "system/init", "system/local_command_output", "system/memory_recall", "system/mirror_error",
-		"system/model_refusal_fallback", "system/model_refusal_no_fallback", "system/notification", "system/permission_denied", "system/plugin_install",
-		"system/session_state_changed", "system/session_writes_lost", "system/status", "system/task_notification", "system/task_progress",
-		"system/task_started", "system/task_updated", "system/thinking_tokens", "system/worker_shutting_down",
+		"active_goal", "assistant", "auth_status", "command_lifecycle", "control_cancel_request", "control_request", "control_response", "conversation_reset",
+		"keep_alive", "prompt_suggestion", "rate_limit_event", "result", "stream_event", "tool_progress", "tool_use_summary", "user",
+		"system/api_retry", "system/background_tasks_changed", "system/code_change_published", "system/commands_changed",
+		"system/compact_boundary", "system/control_request_progress", "system/elicitation_complete", "system/files_persisted",
+		"system/hook_progress", "system/hook_response", "system/hook_started", "system/informational", "system/init",
+		"system/local_command_output", "system/memory_recall", "system/mirror_error", "system/model_refusal_fallback",
+		"system/model_refusal_no_fallback", "system/notification", "system/peer_message_hold", "system/per_turn_effort_changed",
+		"system/permission_check_status", "system/permission_denied", "system/plugin_install", "system/session_state_changed",
+		"system/session_title_changed", "system/session_writes_lost", "system/status", "system/task_notification", "system/task_progress",
+		"system/task_started", "system/task_updated", "system/thinking_tokens", "system/vcs_state_changed", "system/worker_shutting_down",
 	}
 	knownClaudeRequests = []string{claudeMayUse, "elicitation", "hook_callback", "mcp_message", "request_user_dialog"}
 

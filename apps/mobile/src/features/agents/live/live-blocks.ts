@@ -31,6 +31,7 @@ const longest: Readonly<Record<LiveKind, number>> = {
   message: 400_000,
   thinking: 32_000,
   output: 8_000,
+  checking: 1_000,
 };
 
 function lastPart(kind: LiveKind, text: string): string {
