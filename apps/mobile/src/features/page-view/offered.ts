@@ -1,9 +1,11 @@
 import { removeHidden } from '@/features/agents/text/plain-text';
 
 const longest = 20_000;
+const longestMessage = 150_000;
 
 function parsed(said: unknown): unknown {
   if (typeof said !== 'string') return said;
+  if (said.length > longestMessage) return undefined;
   try {
     return JSON.parse(said);
   } catch {

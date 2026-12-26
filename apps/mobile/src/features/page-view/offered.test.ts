@@ -22,6 +22,15 @@ test('what the owner could not see is left out', () => {
   );
 });
 
-test('a very long text is cut', () => {
+test('a very long text is cut, also when each of its letters is written as a number', () => {
   expect(offeredBy(offer('a'.repeat(30_000)))).toHaveLength(20_000);
+  const spelled = `{"page":"reply","text":"${String.raw`\u0416`.repeat(20_000)}"}`;
+  expect(offeredBy(spelled)).toBe('Ж'.repeat(20_000));
+});
+
+test('a message that is too long is not even read', () => {
+  const read = jest.spyOn(JSON, 'parse');
+  expect(offeredBy(JSON.stringify(offer('a'.repeat(200_000))))).toBeUndefined();
+  expect(read).not.toHaveBeenCalled();
+  read.mockRestore();
 });

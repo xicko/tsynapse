@@ -66,6 +66,34 @@ test('a card opens the page, and its text goes into the message only after a pre
   expect(hub.countOf('post', '/agent-sessions/{sessionId}/messages')).toBe(0);
 });
 
+test('a page that sends messages without a pause is closed, and not one that takes its time', async () => {
+  hub.answer('get', '/agent-pages/{pageId}', page());
+  const session = agents.session({ state: 'idle' });
+  await agents.open(`/agents/pages/${session.id}/${pageId}`);
+  await waitFor(() => expect(view()).toBeTruthy());
+  const send = (count: number) => {
+    const { onMessage } = view().props as {
+      onMessage: (event: { nativeEvent: { data: string } }) => void;
+    };
+    act(() => {
+      for (let sent = 0; sent < count; sent += 1) onMessage({ nativeEvent: { data: '{}' } });
+    });
+  };
+  send(20);
+  await act(() => jest.advanceTimersByTimeAsync(11_000));
+  send(20);
+  expect(view()).toBeTruthy();
+  send(1);
+  expect(await screen.findByText('The page was closed')).toBeOnTheScreen();
+  expect(screen.queryByTestId('web view')).toBeNull();
+  fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+  await waitFor(() => expect(view()).toBeTruthy());
+  send(19);
+  offer('A: yes');
+  expect(await screen.findByText('A: yes')).toBeOnTheScreen();
+  expect(view()).toBeTruthy();
+});
+
 test('a link in an answer asks the computer for the page', async () => {
   const asked: unknown[] = [];
   hub.answer('post', '/agent-sessions/{sessionId}/pages', ({ body }) => {

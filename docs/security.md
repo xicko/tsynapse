@@ -548,7 +548,7 @@ A file outside is refused with the same words whether it exists or not. Neither 
 
 **What a page may hand over** is one text, offered to the owner. The app shows it, a press puts it into the message field, and only the owner sends it. The page cannot see whether that happened.
 
-- The app takes it only from its own frame, and cuts it at 20,000 characters.
+- The app takes it only from its own frame, and cuts it at 20,000 characters. It drops a message of more than 150,000 characters without reading it, and closes a page that sends more than 20 messages in 10 seconds. The owner can open it again, and the count begins anew. A page sees the way to the app (`window.ReactNativeWebView` on a phone), so it can send anything there, and everything but an offer is ignored.
 - Characters that nobody sees are removed: control characters, marks that change the direction of writing, and tags. They could tell the agent something that the owner did not read.
 - For a file that is no part of a chat, the press only copies the text. The page cannot write to the clipboard by itself.
 - It begins with a line that names the page, so it cannot start a command. An `@` before a name gets a backslash, because Claude Code would read the file with that name.

@@ -9,7 +9,8 @@ import { useHubAddress } from '@/hub/use-hub-address';
 
 import { framedAddress, staysInPage } from './page-place';
 import type { FrameState, PageFrameProps } from './page-frame-props';
-import { offeredBy } from './offered';
+import { NoisyPage } from './noisy-page';
+import { useOffers } from './use-offers';
 
 const everyAddressAsksUs = ['*'];
 const locked = {
@@ -38,16 +39,28 @@ export function PageFrame({ place, title, onOffered, onState }: PageFrameProps) 
     onState?.(next);
   };
   const fail = () => change('failed');
+  const openAgain = () => {
+    setAttempt(attempt + 1);
+    change('loading');
+  };
+  const { hear, isNoisy, listenAgain } = useOffers(onOffered);
 
+  if (isNoisy) {
+    return (
+      <NoisyPage
+        onRetry={() => {
+          listenAgain();
+          openAgain();
+        }}
+      />
+    );
+  }
   if (state === 'failed') {
     return (
       <ErrorState
         title="Could not show the page"
         message="The hub did not answer, or the page needs more memory than this phone gives it."
-        onRetry={() => {
-          setAttempt(attempt + 1);
-          change('loading');
-        }}
+        onRetry={openAgain}
       />
     );
   }
@@ -76,10 +89,7 @@ export function PageFrame({ place, title, onOffered, onState }: PageFrameProps) 
           originWhitelist={everyAddressAsksUs}
           onShouldStartLoadWithRequest={({ url }) => staysInPage(url, hubAddress, place)}
           onOpenWindow={openNothing}
-          onMessage={({ nativeEvent }) => {
-            const text = offeredBy(nativeEvent.data);
-            if (text !== undefined) onOffered(text);
-          }}
+          onMessage={({ nativeEvent }) => hear(nativeEvent.data)}
           onLoad={() => change('shown')}
           onError={fail}
           onHttpError={fail}

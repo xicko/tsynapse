@@ -28,3 +28,25 @@ test('the frame is locked, and only its own page can offer a text', async () => 
   expect(offered.mock.calls).toEqual([['A: yes']]);
   await remove();
 });
+
+test('a page that sends messages without a pause is closed and can be opened again', async () => {
+  const offered = jest.fn();
+  const remove = await drawInBrowser(
+    <PageFrame place="/agent-pages/one" title="Plan" onOffered={offered} />,
+  );
+  const page = frame().contentWindow;
+  await doing(() => {
+    for (let count = 0; count < 500; count += 1) {
+      window.dispatchEvent(
+        new MessageEvent('message', { source: page, data: { page: 'reply', text: `${count}` } }),
+      );
+    }
+  });
+  expect(offered).toHaveBeenCalledTimes(20);
+  expect(document.querySelector('iframe')).toBeNull();
+  expect(document.body.textContent).toContain('The page was closed');
+  await doing(() => document.querySelector('button')?.click());
+  await say(frame().contentWindow, 'A: yes');
+  expect(offered).toHaveBeenLastCalledWith('A: yes');
+  await remove();
+});
