@@ -67,11 +67,15 @@ export async function gatherFiles({ programs, archive, folder, version, signer }
   return folder;
 }
 
+function sizeOf(bytes) {
+  return bytes < 1e5 ? `${(bytes / 1e3).toFixed(1)} kB` : `${(bytes / 1e6).toFixed(1)} MB`;
+}
+
 async function describeFiles(folder) {
   const lines = [];
   for (const name of (await readdir(folder)).sort()) {
     const { size } = await stat(join(folder, name));
-    lines.push(`  ${(size / 1e6).toFixed(1).padStart(7)} MB  ${name}`);
+    lines.push(`  ${sizeOf(size).padStart(9)}  ${name}`);
   }
   return lines.join('\n');
 }

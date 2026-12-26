@@ -175,6 +175,29 @@ test('with several hubs one has to be named', async (t) => {
   assert.match(strange.output, /no hub of your tailnet answers at http:\/\/192\.0\.2\.1:7420/);
 });
 
+const isOpenSSL3 = /^OpenSSL [3-9]/.test(
+  spawnSync('openssl', ['version'], { encoding: 'utf8' }).stdout,
+);
+
+test('without ssh-keygen openssl checks the same signature', { skip: !isOpenSSL3 }, async (t) => {
+  const trial = new Trial(t);
+  writeFileSync(join(trial.folder, 'tools', 'ssh-keygen'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  await trial.publish();
+  trial.hubs(trial.hub);
+  const { script } = trial;
+  const whole = await trial.run();
+  assert.equal(whole.status, 0, whole.output);
+  const before = trial.ran;
+  await trial.publish({ signer: makeSigner() });
+  assert.match((await trial.run([], { script })).output, /not signed by its maker/);
+  await trial.publish();
+  trial.change('SHA256SUMS', `${readFileSync(join(trial.online, 'SHA256SUMS'))}x`);
+  assert.match((await trial.run()).output, /not signed by its maker/);
+  writeFileSync(join(trial.folder, 'tools', 'openssl'), '#!/bin/sh\nexit 1\n', { mode: 0o755 });
+  assert.match((await trial.run()).output, /Install OpenSSH 8\.1 or OpenSSL 3/);
+  assert.deepEqual(trial.ran, before);
+});
+
 test('nothing runs when a file, the list or its maker is another one', async (t) => {
   const cases = {
     'a changed program': [

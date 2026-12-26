@@ -12,8 +12,6 @@ const root = fileURLToPath(new URL('../..', import.meta.url));
 const systems = { darwin: 'macOS', linux: 'Linux' };
 const onlyInActions = {
   'node scripts/check-commit.mjs --title ': 'only GitHub knows the title',
-  'pnpm release ': 'makes a release and checks nothing',
-  'gh release create ': 'makes a release and checks nothing',
   'sudo apt-get ': 'prepares an empty computer',
   'rustup toolchain install ': 'prepares an empty computer',
 };

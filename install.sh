@@ -7,7 +7,6 @@ signers=''
 makers=''
 downloads=${TSYNAPSE_DOWNLOADS:-https://github.com/xicko/tsynapse/releases/download}
 command='curl -fsSL https://github.com/xicko/tsynapse/releases/latest/download/install.sh | sh'
-purpose=tsynapse-release
 home=$HOME/tsynapse
 hub=''
 login=''
@@ -72,13 +71,48 @@ find_system() {
 }
 
 check_tools() {
-  for tool in curl tar ssh-keygen; do
-    command -v "$tool" >/dev/null 2>&1 || fail "$tool is missing on this computer. Install it, ssh-keygen comes with OpenSSH, and run this command again"
+  for tool in curl tar; do
+    command -v "$tool" >/dev/null 2>&1 || fail "$tool is missing on this computer. Install it and run this command again"
   done
+  if has_ssh_keygen; then
+    checker=is_signed_for_ssh
+  elif has_openssl; then
+    checker=is_signed_for_openssl
+  else
+    fail 'nothing here can check the signature of a release. Install OpenSSH 8.1 or OpenSSL 3, or a newer one, and run this command again'
+  fi
+}
+
+has_ssh_keygen() {
   case $(LC_ALL=C ssh-keygen -Y 2>&1 || true) in
     *'requires an argument'*) ;;
-    *) fail 'the ssh-keygen of this computer is too old to check a signature. OpenSSH 8.1 or newer is needed' ;;
+    *) return 1 ;;
   esac
+}
+
+has_openssl() {
+  openssl pkeyutl -help 2>&1 | grep -q -e '-rawin'
+}
+
+is_signed_for_ssh() {
+  printf '%s\n' "$signers" | sed 's/^/tsynapse /' >"$folder/signers"
+  ssh-keygen -Y verify -f "$folder/signers" -I tsynapse -n tsynapse-release \
+    -s "$folder/SHA256SUMS.sig" <"$folder/SHA256SUMS"
+}
+
+is_signed_for_openssl() {
+  {
+    printf 'SSHSIG\000\000\000\020tsynapse-release\000\000\000\000\000\000\000\006sha512\000\000\000\100'
+    openssl dgst -sha512 -binary <"$folder/SHA256SUMS"
+  } >"$folder/signed"
+  sed '/^-/d' "$folder/SHA256SUMS.sig" | openssl base64 -d | tail -c 64 >"$folder/signature"
+  for maker in $makers; do
+    printf '%s\n' '-----BEGIN PUBLIC KEY-----' "MCowBQYDK2VwAyEA$maker" '-----END PUBLIC KEY-----' >"$folder/maker.pem"
+    if openssl pkeyutl -verify -pubin -inkey "$folder/maker.pem" -rawin -in "$folder/signed" -sigfile "$folder/signature"; then
+      return
+    fi
+  done
+  return 1
 }
 
 check_tailscale() {
@@ -110,9 +144,7 @@ fetch() {
 check_release() {
   fetch SHA256SUMS
   fetch SHA256SUMS.sig
-  printf '%s\n' "$signers" | sed 's/^/tsynapse /' >"$folder/signers"
-  ssh-keygen -Y verify -f "$folder/signers" -I tsynapse -n "$purpose" -s "$folder/SHA256SUMS.sig" \
-    <"$folder/SHA256SUMS" >/dev/null 2>&1 ||
+  $checker >/dev/null 2>&1 ||
     fail 'the list of this release is not signed by its maker, so nothing was run'
   [ -n "$(expected "tsynapse-$version.tar.gz")" ] || fail 'this list belongs to another release, so nothing was run'
 }
