@@ -7,7 +7,7 @@ import { resizeWindow, restoreWindow } from '@/testing/resize-window';
 
 import { openAskBox } from '../questions/ask-box-store';
 import { installFakeAgents } from '../testing/fake-agents';
-import { openPart } from '../testing/open-part';
+import { openPart, partTab } from '../testing/open-part';
 
 const agents = installFakeAgents();
 const { hub } = agents;
@@ -17,8 +17,8 @@ const one = lineFor('An agent waits for your answer: Bash');
 const two = lineFor('2 agents wait for your answer');
 const press = async (query: { readonly name: string | RegExp }) =>
   fireEvent.press(await screen.findByRole('button', query));
-const isChosen = (name: string) =>
-  waitFor(() => expect(screen.getByRole('tab', { name })).toBeSelected());
+const isChosen = (name: 'Agents' | 'Archive') =>
+  waitFor(() => expect(partTab(name)).toBeSelected());
 
 afterEach(restoreWindow);
 
@@ -88,8 +88,8 @@ describe('beside a session', () => {
 
   test('the archive stays, and what waits elsewhere is still told', async () => {
     const archived = agents.session({ title: 'title done', state: 'idle', archived: true });
-    agents.approval(agents.session());
-    agents.approval(agents.session());
+    agents.approval(agents.session({ archived: false }));
+    agents.approval(agents.session({ archived: false }));
     const app = await agents.open('/agents?tab=archive');
     await screen.findByRole('button', two);
     await press({ name: /^title done/ });
