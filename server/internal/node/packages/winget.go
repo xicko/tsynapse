@@ -34,12 +34,12 @@ func findWinget(ctx context.Context) (string, error) {
 type wingetList struct {
 	Sources []struct {
 		Packages []struct {
-			PackageIdentifier string
-		}
+			PackageIdentifier string `json:"PackageIdentifier"`
+		} `json:"Packages"`
 		SourceDetails struct {
-			Name string
-		}
-	}
+			Name string `json:"Name"`
+		} `json:"SourceDetails"`
+	} `json:"Sources"`
 }
 
 type winget struct {

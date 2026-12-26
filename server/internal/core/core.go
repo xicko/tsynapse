@@ -162,27 +162,27 @@ type AppNames interface {
 }
 
 type Message struct {
-	Title           string
-	Body            string
-	Category        string
-	Key             string
-	Bundle          string
-	Reference       string
-	Urgent          bool
-	Quiet           bool
-	GivesWay        bool
-	OnComputers     bool
-	OnlyPushed      bool
-	HappenedAt      time.Time
-	ExpiresAt       time.Time
-	EndsAt          time.Time
-	Data            map[string]string
-	Shows           []string
-	ExcludeDeviceID string
-	OnlyDeviceID    string
-	AlreadyShownOn  []string
-	QuietOn         []string
-	OnlyIfUnread    bool
+	Title           string            `json:"title"`
+	Body            string            `json:"body"`
+	Category        string            `json:"category"`
+	Key             string            `json:"key"`
+	Bundle          string            `json:"bundle"`
+	Reference       string            `json:"reference"`
+	Urgent          bool              `json:"urgent"`
+	Quiet           bool              `json:"quiet"`
+	GivesWay        bool              `json:"givesWay"`
+	OnComputers     bool              `json:"onComputers"`
+	OnlyPushed      bool              `json:"onlyPushed"`
+	HappenedAt      time.Time         `json:"happenedAt"`
+	ExpiresAt       time.Time         `json:"expiresAt"`
+	EndsAt          time.Time         `json:"endsAt"`
+	Data            map[string]string `json:"data"`
+	Shows           []string          `json:"shows"`
+	ExcludeDeviceID string            `json:"excludeDeviceId"`
+	OnlyDeviceID    string            `json:"onlyDeviceId"`
+	AlreadyShownOn  []string          `json:"alreadyShownOn"`
+	QuietOn         []string          `json:"quietOn"`
+	OnlyIfUnread    bool              `json:"onlyIfUnread"`
 }
 
 type NudgeAbout string

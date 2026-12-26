@@ -80,6 +80,23 @@ func TestWhatCouldNotBeDeliveredWaitsOverARestart(t *testing.T) {
 	}
 }
 
+func TestAMessageKeptByTheVersionBeforeIsStillDelivered(t *testing.T) {
+	t.Parallel()
+	running := newHarness(t)
+	running.register(t, map[string]string{"n1": "phone", "n2": "tablet"})
+	content := `{"Title":"Bins","Body":"Take them out","Category":"jobs","Key":"job:1","Urgent":true,"ExpiresAt":"9999-01-01T00:00:00Z","Data":{"jobId":"1"},"ExcludeDeviceID":"n2"}`
+	if _, err := running.dependencies.Database.Exec(t.Context(), "INSERT INTO push_kept (id, provider, device_id, content, expires_at) VALUES (gen_random_uuid(), '', '', $1, '9999-01-01')", content); err != nil {
+		t.Fatal(err)
+	}
+	running.start(t)
+	eventually(t, "the delivery of the kept message", func() bool { return len(running.fcm.sent()) > 0 })
+	running.finish(t)
+	sent := running.fcm.sent()
+	if len(sent) != 1 || sent[0].Token != "phone" || sent[0].Notification.Title != "Bins" || sent[0].Notification.Body != "Take them out" || sent[0].Data["jobId"] != "1" || sent[0].Android.Notification.Tag != "job:1" {
+		t.Fatalf("the hub sent %+v", sent)
+	}
+}
+
 func TestAMessageThatHasToWaitLongerThanTheHubRunsIsKept(t *testing.T) {
 	t.Parallel()
 	running := newHarness(t)

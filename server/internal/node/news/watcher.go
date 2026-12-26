@@ -178,8 +178,10 @@ func (w *Watcher) listen(ctx context.Context, connection *websocket.Conn) error 
 			return fmt.Errorf("read the events of the hub: %w", err)
 		}
 		var event struct {
-			Type events.Type
-			Data struct{ Numbers *struct{} }
+			Type events.Type `json:"type"`
+			Data struct {
+				Numbers *struct{} `json:"numbers"`
+			} `json:"data"`
 		}
 		if err := json.Unmarshal(content, &event); err != nil {
 			return fmt.Errorf("decode an event of the hub: %w", err)
