@@ -55,21 +55,6 @@ func TestAnAppIsStoredOnceForEachDevice(t *testing.T) {
 	}
 }
 
-func TestWhichNotificationsWereImportedIsForgottenWithThem(t *testing.T) {
-	t.Parallel()
-	h := newHarness(t)
-	h.execute(t, `INSERT INTO tsync_imports (kind, source_id, target_id, outcome, imported_at)
-		VALUES ('notifications', 'old', '', 'imported', $1), ('notifications', 'new', '', 'imported', $2), ('files', 'old', '', 'imported', $1)`,
-		h.clock.now().Add(-h.service.retention-time.Minute), h.clock.now().Add(-h.service.retention+time.Minute))
-	if err := h.service.expire(t.Context()); err != nil {
-		t.Fatal(err)
-	}
-	const kept = "SELECT string_agg(kind || ' ' || source_id, ', ' ORDER BY kind) FROM tsync_imports"
-	if got := h.single(t, kept); got != "files old, notifications new" {
-		t.Fatalf("kept %q", got)
-	}
-}
-
 func (h *harness) apply(t *testing.T, statements string) {
 	t.Helper()
 	connection, err := h.database.Acquire(t.Context())

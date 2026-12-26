@@ -5315,7 +5315,6 @@ export interface components {
         | 'notes'
         | 'devices'
         | 'audit'
-        | 'imports'
         | 'changes'
         | 'database';
       /**

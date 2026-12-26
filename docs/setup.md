@@ -246,10 +246,6 @@ This starts the version before the last update and keeps the data. The computers
 
 **What happened since the update is lost to the hub**, but it is saved in a backup of its own first.
 
-## Coming from tsync
-
-`~/tsynapse/hub.sh import-tsync` copies settings, jobs, files and recent notifications, and only reads from tsync. See [Import from tsync](import-tsync.md).
-
 ## Backups
 
 **The hub saves its data every night by itself,** at 04:00 UTC until you choose another hour in the app under **Settings > Backup choices**. There you also choose how many backups stay, turn them off, or make one now. The app shows when the last good one was made. If there was none for 36 hours, you get a message with the reason.

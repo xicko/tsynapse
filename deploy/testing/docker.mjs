@@ -64,10 +64,6 @@ async function runOnce(version, [action, ...options]) {
     return;
   }
   if (action === 'backup') return backup(version, options);
-  if (action === 'import-tsync') {
-    if (words.includes('--apply')) state.data.notes.push('from tsync');
-    return;
-  }
   if (action !== 'restore') return stop(`unknown: ${action}`);
   const name = options[options.indexOf('--kept') + 1];
   const saved = options.includes('--kept') ? state.kept[name] : await text(process.stdin);

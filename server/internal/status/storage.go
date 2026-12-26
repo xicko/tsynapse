@@ -29,7 +29,6 @@ var tableKinds = []struct{ prefix, kind string }{
 	{"notes", "notes"},
 	{"notification", "notifications"},
 	{"recent_notifications", "notifications"},
-	{"tsync_imports", "imports"},
 }
 
 func kindOf(table string) string {

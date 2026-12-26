@@ -5597,7 +5597,6 @@
               "notes",
               "devices",
               "audit",
-              "imports",
               "changes",
               "database"
             ],

@@ -22,12 +22,11 @@ const stores: Readonly<Partial<Record<string, string>>> = {
   notes: 'Notes',
   devices: 'Devices',
   audit: 'Audit log',
-  imports: 'Import from tsync',
   changes: 'Change log of the database',
   database: 'Database itself',
 } satisfies Record<Stored['kind'], string>;
 
-export const storedText = ({ kind }: Stored) => stores[kind] ?? kind;
+export const storedText = ({ kind }: Stored) => stores[kind] ?? 'Something else';
 
 export const wayText = ({ state }: Way) => ways[state];
 

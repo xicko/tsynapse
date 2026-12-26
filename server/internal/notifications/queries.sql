@@ -297,9 +297,6 @@ LOCK TABLE notification_sources IN SHARE ROW EXCLUSIVE MODE;
 DELETE FROM notification_sources
 WHERE NOT EXISTS (SELECT 1 FROM notifications WHERE notifications.source_id = notification_sources.id);
 
--- name: ForgetImportedNotifications :exec
-DELETE FROM tsync_imports WHERE kind = 'notifications' AND imported_at < sqlc.arg('imported_before');
-
 -- name: ForgetRecentNotifications :exec
 DELETE FROM recent_notifications WHERE stored_at <= sqlc.arg('stored_before');
 

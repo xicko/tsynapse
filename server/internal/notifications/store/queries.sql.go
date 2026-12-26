@@ -214,15 +214,6 @@ func (q *Queries) FindAppsByName(ctx context.Context, search string) ([]string, 
 	return items, nil
 }
 
-const forgetImportedNotifications = `-- name: ForgetImportedNotifications :exec
-DELETE FROM tsync_imports WHERE kind = 'notifications' AND imported_at < $1
-`
-
-func (q *Queries) ForgetImportedNotifications(ctx context.Context, importedBefore time.Time) error {
-	_, err := q.db.Exec(ctx, forgetImportedNotifications, importedBefore)
-	return err
-}
-
 const forgetMirrorQueues = `-- name: ForgetMirrorQueues :exec
 DELETE FROM mirror_queues WHERE last_received_at < $1
 `

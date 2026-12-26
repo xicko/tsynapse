@@ -100,7 +100,7 @@ func TestEveryTableBelongsToAKind(t *testing.T) {
 	if before.Storage[0] != (HubStorage{Kind: "backups", SizeBytes: 5 * gigabyte}) {
 		t.Errorf("the largest is %+v", before.Storage[0])
 	}
-	for _, kind := range []string{"files", "notifications", "agents", "jobs", "notes", "devices", "audit", "imports", "changes", "database"} {
+	for _, kind := range []string{"files", "notifications", "agents", "jobs", "notes", "devices", "audit", "changes", "database"} {
 		if storedAs(before, kind) == 0 {
 			t.Errorf("%s takes no room", kind)
 		}

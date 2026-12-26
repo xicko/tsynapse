@@ -39,7 +39,6 @@ Usage:
   tsyn backups        list the backups that the hub keeps
   tsyn copies         list the copies of backups on this computer, or write one to a file
   tsyn restore        read a backup from standard input
-  tsyn import-tsync   show what can be copied from tsync, or copy it
   tsyn health         ask the hub on this computer if it is ready
   tsyn status         print how the hub on this computer is doing
   tsyn tell           run a command and tell your devices when it has ended

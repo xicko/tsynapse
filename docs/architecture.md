@@ -77,7 +77,6 @@ The code of the server is in `server/internal`, one folder for each part. To fol
 | `jobs`, `tags`, `actions` | schedules, NFC tags, and the list of what a tag can do. `jobs/cron` reads the times of a schedule |
 | `settings`, `audit`, `status`, `care` | the switches of the hub, who did what, how the hub is doing, and the problems that it finds by itself |
 | `backups`, `programs`, `packages`, `licenses` | the backup of every night, `tsyn` and the apps for other devices, the programs on each computer, and the licenses of the libraries |
-| `importer` | copies the data of tsync, the system before this one |
 
 **The node.** `node` holds the link and starts one part for each thing that the hub may use:
 

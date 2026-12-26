@@ -41,7 +41,7 @@ type DatabaseTable struct {
 }
 
 type HubStorage struct {
-	Kind      string `json:"kind" enum:"files,backups,notifications,agents,jobs,notes,devices,audit,imports,changes,database" doc:"Files are their content, their thumbnails and what was attached for agents. Backups are what only a backup still holds. Changes are the log that the database writes before it changes a table. Database is everything else in it"`
+	Kind      string `json:"kind" enum:"files,backups,notifications,agents,jobs,notes,devices,audit,changes,database" doc:"Files are their content, their thumbnails and what was attached for agents. Backups are what only a backup still holds. Changes are the log that the database writes before it changes a table. Database is everything else in it"`
 	SizeBytes int64  `json:"sizeBytes" doc:"With the indexes"`
 }
 
