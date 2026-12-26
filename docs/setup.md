@@ -1,126 +1,182 @@
 # Setup
 
-First the hub, then each computer, then the phone. Everything needs [Tailscale](https://tailscale.com/download), signed in on every device.
+First you build a release, then you install the hub, connect each computer, and at last the phone.
+
+## What you need
+
+- **[Tailscale](https://tailscale.com/download) on every device,** signed in with the same account. On a Linux server:
+
+  ```bash
+  curl -fsSL https://tailscale.com/install.sh | sh
+  sudo tailscale up
+  ```
+
+  The second command prints a link. Open it in any browser and sign in.
+
+- **A Linux computer that is always on,** for the hub. It can be a rented server. No port of it has to be open to the internet.
+- **A computer to build on,** a Mac or Linux. It can be one that you connect later, and also the one of the hub.
+
+| You build on | Your devices get |
+| --- | --- |
+| A Mac | everything: the hub, the programs for all computers, the Android app and the app for macOS |
+| Linux | everything except the app for macOS. A Mac works without it, with the hub in its browser |
 
 ## 1. Build a release
 
-On the computer with this repository. It needs Git, [Go](https://go.dev/dl/) 1.27, [Node.js](https://nodejs.org) 24 with [pnpm](https://pnpm.io) and about 8 GB of free disk:
+### The tools
+
+- **Git.** On Ubuntu and Debian `sudo apt install git`. A Mac offers to install it when you run `git` for the first time.
+- **[Go](https://go.dev/dl/) 1.27.**
+- **[Node.js](https://nodejs.org) 24,** and then pnpm with `corepack enable pnpm`.
+- **About 8 GB of free disk.** The Android app needs disk, memory and time on top, about as much as a usual Android build. A small rented server is too weak for it.
 
 ```bash
+git clone https://github.com/xicko/tsynapse.git
+cd tsynapse
 pnpm install
+```
+
+### The Android app
+
+It goes into the release when the Android SDK and Java are there. Without them, or with `pnpm release --without-android`, the release has no Android app, and you can add it with a later one.
+
+**On a computer with a screen,** install [Android Studio](https://developer.android.com/studio), open it once and let its assistant finish. The build finds the SDK by itself, but not the Java inside Android Studio. On a Mac, name it in the terminal in which you build:
+
+```bash
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
+```
+
+On Linux it is the folder `jbr` inside the one of Android Studio. Any other JDK of Java 17 or newer works too, and the build finds it without `JAVA_HOME`.
+
+**On a Linux server,** download the "Command line tools only" for Linux from the end of [the same page](https://developer.android.com/studio#command-line-tools-only). In the folder of the download:
+
+```bash
+sudo apt install openjdk-21-jdk-headless unzip
+unzip commandlinetools-linux-*_latest.zip -d ~/Android/Sdk/cmdline-tools
+mv ~/Android/Sdk/cmdline-tools/cmdline-tools ~/Android/Sdk/cmdline-tools/latest
+~/Android/Sdk/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"
+```
+
+The last command asks you to accept the licence of Google. The build fetches everything else that it needs. If the SDK is in another place than `~/Android/Sdk`, or `~/Library/Android/sdk` on a Mac, set `ANDROID_HOME` to its folder.
+
+**Push messages have to be prepared before you build.** They need a free Firebase project of your own and its file `google-services.json`. Do steps 1 and 2 of [push messages](../apps/mobile/README.md#push-messages) now. Without them everything else works, and a later release can bring them.
+
+### The desktop app
+
+On a Mac, install [Rust](https://rustup.rs) and run this once. Then build with `pnpm release --desktop`:
+
+```bash
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+```
+
+[Further down](#the-desktop-app-for-linux-and-windows) is what Linux and Windows need. You can leave it out: the hub opens in every browser.
+
+### Build it
+
+When you can reach the computer of the hub with `ssh`, go on with [step 2](#2-the-hub): one command there builds and installs. Otherwise build the file here:
+
+```bash
 pnpm release
 ```
 
-The first time takes about a quarter of an hour, later it is some minutes. It prints the path of one file, `deploy/dist/tsynapse-<version>.tar.gz`. The file holds the hub, the web app and `tsyn` for every system. It needs a clean Git tree, because the version is named after the commit.
+The first time takes about a quarter of an hour, and longer with the Android app. Later it is faster. It says first what the release will not contain. Stop it with Ctrl+C if you did not want that.
 
-**The first run makes the keys** and says where they are: `~/.tsynapse-release`. They sign every release. Your computers, your phone and the desktop app install an update by themselves only with these signatures. Keep a copy of the folder in a safe place, such as a password manager, and give it to nobody, not even to the hub. To build on another computer, copy the folder there. `TSYN_RELEASE_DIR` names another folder, outside of the repository.
+**The first run makes the keys** that sign your releases, in `~/.tsynapse-release`. Your devices install an update by themselves only with these keys. Keep a copy of the folder in a safe place, such as a password manager, and give it to nobody. [The keys](#the-keys) says what is in it, and how a spare key helps when you lose it.
 
-| What is in it | What it signs |
-| --- | --- |
-| `signing-key.pem` | the release: the list of all programs and apps with their checksums |
-| `release-keys.json` | nothing. It says which keys your computers accept, once there is a spare one |
-| `android.keystore`, `android-password` | the Android app |
-| `desktop.key`, `desktop.key.pub` | the desktop app |
-
-**A spare key** saves the way to each computer when the first one is lost or stolen:
-
-```bash
-pnpm release:keys --spare
-```
-
-It makes a second key in `~/.tsynapse-release-spare`. Move that folder away from this computer, and not beside the copy of the first key. Your computers accept both keys after the next release. `pnpm release:keys` shows the keys. When you need the spare one:
-
-1. Copy its `signing-key.pem` to `~/.tsynapse-release`, and `release-keys.json` too if that is gone.
-2. `pnpm release:keys --drop <start of the old key>`, so that nobody can use the old one.
-3. Build and install a release, and make a new spare key.
-
-It helps only the computers. The Android app and the desktop app have one key each, so the copy of the folder stays important.
-
-**The Android app is in the release** when the Android SDK is on this computer, in its usual place or in `ANDROID_HOME`, together with a JDK of Java 17 or newer, which the build finds by itself. That build takes several minutes and several GB of disk until it is done. `--without-android` leaves it out. Push messages work only when `apps/mobile/google-services.json` is there during the build.
-
-**The desktop app is in the release** with `pnpm release --desktop`. It needs [Rust](https://rustup.rs).
-
-| Built on | For | What it needs |
-| --- | --- | --- |
-| Linux | itself and Windows | The [system packages of Tauri](https://v2.tauri.app/start/prerequisites/#linux). For Windows `sudo apt install clang lld llvm nsis` and the three commands below |
-| A Mac | Apple silicon, Intel and Windows | `rustup target add aarch64-apple-darwin x86_64-apple-darwin`. For Windows `brew install llvm lld makensis` and the three commands below |
-
-```bash
-rustup target add x86_64-pc-windows-msvc
-cargo install --locked cargo-xwin
-cargo xwin cache xwin
-```
-
-The last one downloads build files of Microsoft and asks you to accept their licence.
-
-**The build says first what will be missing,** and again at the end: an app whose tools are not there, with the command that brings them, and push messages without `google-services.json`. Stop it with Ctrl+C if you did not want that. A release without an app for a device leaves the app there as it is.
-
-**The desktop app has no certificate** from Apple or Microsoft, because you build it yourself. macOS refuses a copy that came through a browser until you allow it under **System Settings > Privacy & Security**, and Windows warns about one until you choose **More info > Run anyway**. The command of [step 3](#3-a-computer) fetches the app without a browser, so macOS opens it at once. On Windows nobody has tried that yet.
-
-**The app for macOS can only be built on a Mac.** After a release from Linux the hub goes on offering the last one that it has, and the Macs work with the new hub. A Mac adds a new one whenever it suits, from the same commit and with the same folder of keys:
-
-```bash
-pnpm release --only-macos --install
-```
-
-The hub does not stop for that. Without `ssh`, leave out `--install`, copy the file `tsynapse-macos-<version>.tar.gz` to the hub, unpack it there and run `hub.sh install` in it. A release that brings its own app for macOS takes its place again.
+At the end it prints the path of one file, `deploy/dist/tsynapse-<version>.tar.gz`. It holds the hub, the web app, the programs for every system and the apps. If it says `commit everything first`, you changed a file: a release is named after a commit.
 
 ## 2. The hub
 
-The hub runs on one Linux computer that is always on. It needs [Docker](https://docs.docker.com/engine/install/) 25 or newer with the compose plugin, and your user must be allowed to use Docker: run `sudo usermod -aG docker $USER` once and log in again. Whoever may use Docker can do everything on that computer. Docker on macOS and Windows does not work for this, because it hides from the hub which device calls.
+On the computer of the hub, install [Docker](https://docs.docker.com/engine/install/) 25 or newer. The packages of Docker itself bring the compose plugin along. Then let your user use it, and log in again:
 
-Copy the file to that computer. There:
+```bash
+sudo usermod -aG docker $USER
+```
+
+Whoever may use Docker can do everything on that computer. Docker on macOS and Windows does not work for the hub, because it hides from the hub which device calls.
+
+**Two settings in the [admin console of Tailscale](https://login.tailscale.com/admin/machines)** save trouble later. Both are in the menu of that computer:
+
+- **Disable key expiry.** Otherwise Tailscale signs the computer out after 180 days, and no device finds the hub until you sign it in again.
+- **Edit machine name:** with the name `hub`, the app on your phone finds it by itself.
+
+**Install it.** When you can reach that computer with `ssh`, one command on the computer with this repository builds the release, copies it there and installs it. For the app for macOS, add `--desktop`:
+
+```bash
+pnpm release --install --host me@hub
+```
+
+Without `ssh`, copy the file from step 1 there in any way, and run there:
 
 ```bash
 tar -xzf tsynapse-<version>.tar.gz
 tsynapse-<version>/hub.sh install
 ```
 
-The hub belongs to the login of that computer in Tailscale, and only this login may use it. A computer with a tag has no login, so name yours: `hub.sh install me@example.com`. The login is `TSYN_ALLOWED_LOGINS` in `~/tsynapse/hub.env`. [settings.md](settings.md) has everything else that can stand there. To let more people in, separate their logins with commas and run `~/tsynapse/hub.sh start`. Everybody in the list can run commands on your devices.
+The unpacked folder can go afterwards. The hub lives in `~/tsynapse`.
 
-The script ends with the address of the hub. Open it in a browser on any of your devices. The unpacked folder can go now, the hub lives in `~/tsynapse`.
+**It ends with the address of the hub,** such as `http://100.64.0.1:7420`. Open it in a browser on any of your devices. `~/tsynapse/hub.sh computer` prints it again.
+
+**Who may use it:** the login of that computer in Tailscale, and nobody else. A computer with a tag has no login, so name yours there: `hub.sh install me@example.com`. The login is `TSYN_ALLOWED_LOGINS` in `~/tsynapse/hub.env`. To let more people in, separate their logins with commas and run `~/tsynapse/hub.sh start`. Everybody in the list can run commands on your devices. [settings.md](settings.md) has everything else that can stand there.
 
 ## 3. A computer
 
-The hub prints one command for each system. They are also in the app, under **Settings > Computers > Add a computer**, and `~/tsynapse/hub.sh computer` prints them again. Run the command on the new computer as your own user, never with `sudo`.
+This connects a computer, so that it shows its battery, can be woken and can do more when you allow it. In the browser, open **Settings > Computers**, press the plus and copy the command. The hub also printed it at the end of step 2.
+
+Run it in a terminal of the new computer as your own user, never with `sudo`. Tailscale has to be on there.
 
 | System | Good to know |
 | --- | --- |
 | Linux | The node starts with the computer. If the command asks for `sudo loginctl enable-linger`, it starts only after you log in until you do that |
-| macOS 12 and newer | The node starts when you log in. The command also puts the app into **Applications** when the release has it, and `| sh -s -- --without-app` leaves it out. If `tailscale` is not found, run `alias tailscale=/Applications/Tailscale.app/Contents/MacOS/Tailscale` first |
-| Windows 10 and newer | Open PowerShell with **Run as administrator**. The node itself runs without those rights. The command also installs the app when the release has it, and `--without-app` before the last brace leaves it out. Without the app, "tsynapse in Edge" in the Start menu opens the hub in a window of its own |
+| macOS 12 and newer | The node starts when you log in. macOS may ask whether `tsyn` may find devices on the local network: allow it. When the release has the app, the command also puts it into **Applications**, and `--without-app` leaves it out |
+| Windows 10 and newer | Open PowerShell with **Run as administrator**. The node itself runs without those rights. When the release has the app, the command installs it too, and `--without-app` leaves it out. Without the app, "tsynapse in Edge" in the Start menu opens the hub in a window of its own |
 
 The command ends with `linked to http://…`, or says what is wrong. Run it again at any time: it updates `tsyn` and keeps your settings.
 
-**Choose what the hub may do there.** Without a choice it is `battery,wake,adb,power` on a new computer. `terminal`, `agent`, `notifications`, `files` and `folders` are off until you name them. `folders` [syncs folders](architecture/folders.md) between your computers. `agent` needs the folders where agents may work, and `files` needs the folder for what you send to this computer:
+**If the terminal does not find `tsyn` afterwards,** its folder `~/.local/bin` is not in your `PATH`. On a Mac, run this once and open a new terminal. On Linux, log in again:
 
 ```bash
-… | sh -s -- --capabilities battery,wake,terminal,agent,files --agent-roots ~/code --receive-dir ~/Downloads
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zprofile
+```
+
+### What the hub may do there
+
+A new computer offers `battery,wake,adb,power`. Terminals, coding agents, files and the rest are off until you name them. To add options to the command, put them at its end. On Linux and macOS, `| sh` becomes `| sh -s --`:
+
+```bash
+… | sh -s -- --capabilities battery,wake,adb,power,terminal,agent,files --agent-roots ~/code --receive-dir ~/Downloads
 ```
 
 In PowerShell, the options go before the last `}`:
 
 ```powershell
-… 'http://…/api/v1/install.ps1'))) --capabilities battery,wake,terminal }
+… 'http://…/api/v1/install.ps1'))) --capabilities battery,wake,adb,power,terminal }
 ```
 
-**Allow it on the hub too.** The hub uses `adb`, `terminal` and `agent` only on computers that you trust with them. In the app on your phone, open **Settings > Computers** and press **Allow**. It works at once.
+| Name | What the hub may do |
+| --- | --- |
+| `battery`, `wake` | show the battery, and wake other devices of the same network |
+| `power` | put the computer to sleep, shut it down, restart it or lock it. macOS only offers sleep and lock |
+| `adb` | control Android phones through this computer |
+| `terminal` | open a shell |
+| `agent` | run Claude Code and Codex, in the folders that `--agent-roots` names |
+| `files` | put files that you send into the folder that `--receive-dir` names |
+| `folders` | [sync folders](architecture/folders.md) between your computers |
+| `notifications` | show the notifications of this computer on your other devices. Not on macOS, which lets no program read them |
 
-You can also do it on the computer of the hub. This always counts, and the app cannot change it. The command above prints the line, with the id of the computer:
+**The list replaces the one from before,** so name everything that the computer should offer. Later, `~/.local/bin/tsyn install --capabilities …` changes it without the long command.
+
+**Then allow it on the hub too.** `adb`, `terminal`, `agent` and `folders` work only on computers that you trust with them. Do that on your phone, in its browser or in the app after step 4: open **Settings > Computers** and press **Allow**. A computer does not show that button. Without a phone, do it on the computer of the hub. The command above printed the line, with the id of the computer:
 
 ```bash
 ~/tsynapse/hub.sh trust terminal:nEXAMPLE1CNTRL
 ```
 
-It adds to `TSYN_TRUSTED_NODES` in `~/tsynapse/hub.env`. To take trust away, edit that file and run `~/tsynapse/hub.sh start`. `TSYN_TRUST_FROM` in the same file says who may allow something in the app: `phones`, `any`, `none` or a list of device ids. See [security.md](security.md#trust-from-the-app).
+What you trust here counts always, and the app cannot change it. To take it away, edit `TSYN_TRUSTED_NODES` in `~/tsynapse/hub.env` and run `~/tsynapse/hub.sh start`. `TSYN_TRUST_FROM` in the same file says who may allow something in the app: `phones`, `any`, `none` or a list of device ids. See [security.md](security.md#trust-from-the-app).
 
-**Turn a computer off from the app.** `power` lets your devices put it to sleep, shut it down, restart it or lock it. A computer that was installed before this existed does not have it. Name it once together with what the computer already has. The app shows the whole command on the page of the computer:
+### More about a computer
 
-```bash
-~/.local/bin/tsyn install --capabilities battery,wake,adb,terminal,power
-```
-
-macOS only offers sleep and lock. Linux lets the user at the screen do all of it. For a server where nobody sits, allow it in `/etc/polkit-1/rules.d/50-tsynapse.rules`, with your own user name:
+**Turn off a Linux server.** Linux lets only the user at the screen turn it off. Where nobody sits, allow it in `/etc/polkit-1/rules.d/50-tsynapse.rules`, with your own user name:
 
 ```js
 polkit.addRule(function (action, subject) {
@@ -148,18 +204,27 @@ An agent that only rests is not counted, because the next message starts it agai
 
 ## 4. The phone
 
-**Android.** Turn on Tailscale on the phone, open the address of the hub in its browser and go to **Settings > Get the Android app**. Install the file that arrives. Android asks once whether the browser may install apps. The entry is there when the hub has a release with the Android app, see step 1.
+### Android
 
-To try a change from this repository, connect the phone with USB debugging instead. Such a test build is signed with a key that everybody knows, so it never takes an update from the hub:
+1. Install Tailscale from the Play Store, sign in with the same account and turn it on.
+2. In the browser of a computer, open the hub and go to **Settings > Connect Another Device**. Scan the code with the camera of the phone and open the link.
+3. The app is not there yet, so press **Go on in the browser** on the phone. Then open **Settings > Get the Android app**. This entry is only there when the release has the app, see [step 1](#the-android-app).
+4. Open the file that arrives and install it. Android asks once whether the browser may install apps.
+5. Scan the code again and press **Open in the app**, then **Connect**. Or open the app: it finds a hub with the name `hub` or `tsynapse` by itself, and otherwise you type the address.
+6. The app leads once through the three permissions that it needs. If Android calls one of them a restricted setting, open **App Info** of tsynapse, then the menu at the top right, and choose **Allow restricted settings**. The permissions stay under **Settings > Background Services**.
+
+**For push messages** the hub also needs a key of your Firebase project: steps 3 and 4 of [push messages](../apps/mobile/README.md#push-messages). The hub finds it by itself. With several keys in `~/tsynapse/credentials/` the hub uses none and names them in its log, until `~/tsynapse/hub.env` says which one: `TSYN_FCM_CREDENTIALS_FILE=/etc/tsynapse/credentials/<name of the file>`.
+
+**To try a change from this repository,** connect the phone with USB debugging instead. Such a test build is signed with a key that everybody knows, so it never takes an update from the hub:
 
 ```bash
 cd apps/mobile
 npx expo run:android --variant release --device
 ```
 
-**Connect it.** On a device that is already connected, open **Settings > Connect Another Device**, scan the code with the camera of the phone and press **Open in the app**, then **Connect**. Typing the address of the hub works too. The app then leads once through the three permissions it needs. They stay under **Settings > Background Services**.
+### iPhone
 
-For push messages the app and the hub need a Firebase project, see [the app](../apps/mobile/README.md#push-messages). Put its key file in `~/tsynapse/credentials/` and run `~/tsynapse/hub.sh stop` and then `~/tsynapse/hub.sh start`. The hub finds the key by itself. With several keys in that folder it uses none and names them in its log, until `~/tsynapse/hub.env` says which one: `TSYN_FCM_CREDENTIALS_FILE=/etc/tsynapse/credentials/<name of the file>`.
+There is no app for it yet. Open the hub in Safari.
 
 An iPhone gets push messages through [Bark](https://github.com/Finb/Bark), a free app. The hub needs no setting for it:
 
@@ -319,6 +384,58 @@ If a computer writes `another computer answers at the address of the hub` instea
 
 **Check it** in the app: **Settings > Computers** shows every computer as connected, and **Settings** shows a new backup after some minutes and a new copy after that.
 
+## The keys
+
+They are in `~/.tsynapse-release` on the computer where you build. To build on another computer, copy the folder there. `TSYN_RELEASE_DIR` names another folder, outside of the repository. Nobody else needs it, not even the hub.
+
+| What is in it | What it signs |
+| --- | --- |
+| `signing-key.pem` | the release: the list of all programs and apps with their checksums |
+| `release-keys.json` | nothing. It says which keys your computers accept, once there is a spare one |
+| `android.keystore`, `android-password` | the Android app |
+| `desktop.key`, `desktop.key.pub` | the desktop app |
+
+**A spare key** saves the way to each computer when the first one is lost or stolen:
+
+```bash
+pnpm release:keys --spare
+```
+
+It makes a second key in `~/.tsynapse-release-spare`. Move that folder away from this computer, and not beside the copy of the first key. Your computers accept both keys after the next release. `pnpm release:keys` shows the keys. When you need the spare one:
+
+1. Copy its `signing-key.pem` to `~/.tsynapse-release`, and `release-keys.json` too if that is gone.
+2. `pnpm release:keys --drop <start of the old key>`, so that nobody can use the old one.
+3. Build and install a release, and make a new spare key.
+
+It helps only the computers. The Android app and the desktop app have one key each, so the copy of the folder stays important.
+
+## The desktop app for Linux and Windows
+
+`pnpm release --desktop` builds the app for every system whose tools are there, and names the command for each one that is missing. It needs [Rust](https://rustup.rs) and this:
+
+| Built on | For | What it needs |
+| --- | --- | --- |
+| Linux | itself and Windows | The [system packages of Tauri](https://v2.tauri.app/start/prerequisites/#linux). For Windows `sudo apt install clang lld llvm nsis` and the three commands below |
+| A Mac | Apple silicon, Intel and Windows | `rustup target add aarch64-apple-darwin x86_64-apple-darwin`. For Windows `brew install llvm lld makensis` and the three commands below |
+
+```bash
+rustup target add x86_64-pc-windows-msvc
+cargo install --locked cargo-xwin
+cargo xwin cache xwin
+```
+
+The last one downloads build files of Microsoft and asks you to accept their licence.
+
+**The desktop app has no certificate** from Apple or Microsoft, because you build it yourself. macOS refuses a copy that came through a browser until you allow it under **System Settings > Privacy & Security**, and Windows warns about one until you choose **More info > Run anyway**. The command of [step 3](#3-a-computer) fetches the app without a browser, so macOS opens it at once. On Windows nobody has tried that yet.
+
+**The app for macOS can only be built on a Mac.** After a release from Linux the hub goes on offering the last one that it has, and the Macs work with the new hub. A Mac adds a new one whenever it suits, from the same commit and with the same folder of keys:
+
+```bash
+pnpm release --only-macos --install
+```
+
+The hub does not stop for that. Without `ssh`, leave out `--install`, copy the file `tsynapse-macos-<version>.tar.gz` to the hub, unpack it there and run `hub.sh install` in it. A release that brings its own app for macOS takes its place again.
+
 ## When something does not work
 
 | You see | Do this |
@@ -332,6 +449,7 @@ If a computer writes `another computer answers at the address of the hub` instea
 | A computer is not allowed to do something yet | Press **Allow** in the app on your phone, or run `hub.sh trust`, as in step 3 |
 | Something is slow, silent or full | **Settings > Needs attention** and **Settings > Hub** in the app, or `~/tsynapse/hub.sh status`, which also says how much room Docker takes for the hub |
 | The hub does not start | `~/tsynapse/hub.sh logs` |
+| No device finds the hub any more, and `tailscale status` on its computer says that it is logged out | The key of that computer expired. Run `sudo tailscale up` there, and disable key expiry as in step 2 |
 | `Update failed` at a computer | It goes on with the old version and tries again after an hour, three times at most. After that, turn **Update by itself** off and on for another try. `node.log` there has the whole story |
 | The app on the phone does not update | **Settings > Version** says why. `INSTALL_FAILED_…` is the word of Android. After a refusal the app tries again within a day, and at once with **Install now** |
 | The desktop app came back in the old version | **Settings > Desktop app** says why. It tries that version again only when you press **Install and start again** |
