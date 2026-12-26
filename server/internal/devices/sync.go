@@ -91,7 +91,7 @@ func (s *Service) sync(ctx context.Context) error {
 	}
 	s.hubDevice.Store(&observed[0].ID)
 	s.syncedAt.Store(new(s.dependencies.Now()))
-	s.sendAlerts(ctx, s.presence.next(observed, &s.power, s.dependencies.Now()))
+	s.sendAlerts(ctx, s.withoutExpected(ctx, s.presence.next(observed, &s.power, s.dependencies.Now())))
 	return nil
 }
 

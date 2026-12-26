@@ -196,3 +196,30 @@ func TestAComputerThatCannotAnswerSaysWhy(t *testing.T) {
 	delete(b.fixture.Nodes.Handlers, nodelink.MethodVitals)
 	coretest.WantStatus(t, api.Get("/devices/nDESK/vitals").Code, http.StatusServiceUnavailable)
 }
+
+func TestAComputerIsAlwaysOnWhenItsMinutesSaySo(t *testing.T) {
+	t.Parallel()
+	for name, test := range map[string]struct {
+		days, onHours int
+		want          bool
+	}{
+		"never off":                {days: 7, onHours: 24, want: true},
+		"off every night":          {days: 7, onHours: 16},
+		"known for only two days":  {days: 2, onHours: 24},
+		"never off for three days": {days: 3, onHours: 24, want: true},
+		"nothing is known":         {},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			b := newBench(t, nil)
+			if _, err := b.database.Exec(t.Context(),
+				"INSERT INTO device_vitals (device_id, minute) SELECT 'nDESK', $1::timestamptz - make_interval(mins => n) FROM generate_series(0, $2 * 1440) n WHERE n % 1440 <= $3 * 60",
+				noon, test.days, test.onHours); err != nil {
+				t.Fatal(err)
+			}
+			if is, err := b.service.WasAlwaysOn(t.Context(), "nDESK", noon); err != nil || is != test.want {
+				t.Errorf("it says %t, %v", is, err)
+			}
+		})
+	}
+}

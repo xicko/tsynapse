@@ -10,6 +10,30 @@ import (
 	"time"
 )
 
+const countMinutes = `-- name: CountMinutes :one
+SELECT count(*) AS minutes, coalesce(min(minute), $1)::timestamptz AS since
+FROM device_vitals
+WHERE device_id = $2 AND minute > $3 AND minute <= $1
+`
+
+type CountMinutesParams struct {
+	Until    time.Time
+	DeviceID string
+	After    time.Time
+}
+
+type CountMinutesRow struct {
+	Minutes int64
+	Since   time.Time
+}
+
+func (q *Queries) CountMinutes(ctx context.Context, arg CountMinutesParams) (CountMinutesRow, error) {
+	row := q.db.QueryRow(ctx, countMinutes, arg.Until, arg.DeviceID, arg.After)
+	var i CountMinutesRow
+	err := row.Scan(&i.Minutes, &i.Since)
+	return i, err
+}
+
 const deleteOldMinutes = `-- name: DeleteOldMinutes :exec
 DELETE FROM device_vitals AS old
 WHERE old.minute < $1

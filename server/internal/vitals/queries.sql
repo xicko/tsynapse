@@ -15,3 +15,8 @@ ORDER BY minute;
 DELETE FROM device_vitals AS old
 WHERE old.minute < @kept_from
    OR old.minute <= (SELECT kept.minute FROM device_vitals AS kept ORDER BY kept.minute DESC OFFSET @at_most LIMIT 1);
+
+-- name: CountMinutes :one
+SELECT count(*) AS minutes, coalesce(min(minute), @until)::timestamptz AS since
+FROM device_vitals
+WHERE device_id = @device_id AND minute > @after AND minute <= @until;

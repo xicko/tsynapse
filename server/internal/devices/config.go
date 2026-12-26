@@ -55,6 +55,7 @@ func (s *Service) changeConfig(ctx context.Context, input *UpdateDeviceConfigInp
 			AdbPort:            row.AdbPort,
 			Name:               row.OwnName,
 			AgentUse:           row.AgentUse,
+			AlwaysOn:           row.AlwaysOn,
 		})
 	})
 	if refused {
@@ -96,6 +97,9 @@ func applyConfig(row *store.GetDeviceRow, input *UpdateDeviceConfigInput, macAdd
 	if use := input.Body.AgentUse; use != nil {
 		row.AgentUse = *use
 	}
+	if chosen := input.Body.AlwaysOn; chosen != nil {
+		row.AlwaysOn = storedAlwaysOn(*chosen)
+	}
 	if input.Body.MACAddress != nil {
 		row.MacAddress = macAddress
 	}
@@ -127,6 +131,7 @@ func toConfig(row store.GetDeviceRow) DeviceConfig {
 		AlertsEnabled:      row.AlertsEnabled,
 		MACAddress:         row.MacAddress.String(),
 		AgentUse:           row.AgentUse,
+		AlwaysOn:           shownAlwaysOn(row.AlwaysOn),
 	}
 	if row.OwnName != nil {
 		config.Name = *row.OwnName

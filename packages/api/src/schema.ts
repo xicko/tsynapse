@@ -5070,6 +5070,11 @@ export interface components {
        */
       readonly agentUse?: 'ask' | 'allow' | 'never';
       readonly alertsEnabled: boolean;
+      /**
+       * @description Whether the hub says that this computer is gone. With automatic it does so when the computer was on nearly all the time in its last 7 days
+       * @enum {string}
+       */
+      readonly alwaysOn?: 'automatic' | 'yes' | 'no';
       readonly batterySyncEnabled: boolean;
       /** @description Typed by the owner. It wins over networkCards */
       readonly macAddress?: string;
@@ -7183,6 +7188,8 @@ export interface components {
        */
       readonly agentUse?: 'ask' | 'allow' | 'never';
       readonly alertsEnabled?: boolean;
+      /** @enum {string} */
+      readonly alwaysOn?: 'automatic' | 'yes' | 'no';
       readonly batterySyncEnabled?: boolean;
       /** @description An empty string removes it */
       readonly macAddress?: string;

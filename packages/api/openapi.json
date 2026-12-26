@@ -4413,6 +4413,15 @@
           "alertsEnabled": {
             "type": "boolean"
           },
+          "alwaysOn": {
+            "description": "Whether the hub says that this computer is gone. With automatic it does so when the computer was on nearly all the time in its last 7 days",
+            "enum": [
+              "automatic",
+              "yes",
+              "no"
+            ],
+            "type": "string"
+          },
           "batterySyncEnabled": {
             "type": "boolean"
           },
@@ -9875,6 +9884,14 @@
           },
           "alertsEnabled": {
             "type": "boolean"
+          },
+          "alwaysOn": {
+            "enum": [
+              "automatic",
+              "yes",
+              "no"
+            ],
+            "type": "string"
           },
           "batterySyncEnabled": {
             "type": "boolean"

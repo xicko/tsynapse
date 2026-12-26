@@ -43,6 +43,8 @@ type Service struct {
 	online         core.Lasting
 	givers         core.Givers
 	lostLines      lostLines
+	habits         Habits
+	heldBack       map[string]bool
 }
 
 func New(dependencies core.Dependencies) *Service {
@@ -57,7 +59,7 @@ func New(dependencies core.Dependencies) *Service {
 		answers:       answersOnPort,
 		hubAddresses:  func() []string { return []string{} },
 		startedAt:     dependencies.Now(),
-		internet:      internet{looked: make(chan struct{})},
+		heldBack:      map[string]bool{},
 	}
 }
 
