@@ -97,13 +97,7 @@ A computer measures the disk with the home folder, and on Windows also the one w
 
 ## Security events
 
-What happened to the devices that matters for their security is a short list, `GET /security-events`. It is not a copy of a log. `core.Security` takes what a feature noticed, and `security` alone decides whether it is stored, joined or told. In the app it is **Settings > Security**, by day, and a row opens its device. **What is noted** there has the choice for each kind and what each computer can notice. The list is not among what the app keeps for a hub that is away, because it has addresses.
-
-- **What happens again within 24 hours is one row:** the same kind, about the same device, with the same other device or address. The row has the number and the first and the last time, and the list is sorted by the last one. So something that happens every minute is one row a day and one message.
-- **Each kind has a choice,** `PATCH /security-kinds/{kind}`: `off` stores nothing, `list` only stores, `message` also tells. The switch for alerts about devices does not matter here. A hub whose owner had turned those off starts with `list` for new devices.
-- **Several at a time** make one message with their titles.
-- **It is told once, and not forgotten before.** The row itself says that a message is owed (`is_owed`). One that could not be handed over is tried again every 5 minutes and after a restart, until the kind is no longer to be told.
-- **What happened at one moment is stored together or not at all.** `Note` answers whether it was stored, for a feature that can bring it again.
+What happened to the devices that matters for their security is a short list. It is no copy of a log, and it never refuses anything. A feature says what it noticed, and `security` alone decides whether it is stored, joined or told. In the app it is **Settings > Security**. A row opens its device, and **What is noted** there has the choice for each kind and what each computer can notice. The app does not keep the list for a hub that is away, because it has addresses.
 
 | Kind | Noted when | At first |
 | --- | --- | --- |

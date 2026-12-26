@@ -44,7 +44,7 @@ var kinds = []kind{
 	{id: core.UnknownLogin, label: "A login from a device that is not yours", atFirst: withMessage, aDay: mostMessages, leaves: nobody, say: sayUnknownLogin, sayAll: sayLogins("unknown logins", addressIn, ifNotYou)},
 	{id: core.TunnelLogin, label: "A login through a tunnel on the computer itself", atFirst: withMessage, aDay: 1, leaves: nobody, say: sayTunnelLogin, sayAll: sayLogins("logins through a tunnel", theComputerItself, lookForTheTunnel)},
 	{id: core.FailedLogins, label: "Many failed logins from one address nearby", atFirst: withMessage, aDay: mostMessages, leaves: nobody, say: sayFailedLogins, sayAll: sayLogins("failed logins", failedFrom, findOutWhat)},
-	{id: core.FailedLoginsNearby, label: "More than 50 failed logins a day nearby", atFirst: withMessage, aDay: 1, moreThan: harmlessFailures, leaves: nobody, say: sayFailedLoginsNearby, sayAll: sayLogins("failed logins", nearby, findOutWhat)},
+	{id: core.FailedLoginsNearby, label: "More than 50 failed logins a day nearby", atFirst: withMessage, aDay: 1, moreThan: harmlessFailures, countsAll: true, leaves: nobody, say: sayFailedLoginsNearby, sayAll: sayLogins("failed logins", nearby, findOutWhat)},
 	{id: core.FailedLoginsOutside, label: "Failed logins from the internet", atFirst: inList, leaves: nobody, say: sayFailedLoginsOutside},
 	{id: core.KnownLogin, label: "A login from a device of the tailnet", atFirst: inList, aDay: mostMessages, leaves: itsSource, say: sayKnownLogin, sayAll: sayLogins("logins", sourceOf, "")},
 	{id: core.TerminalOpened, label: "A terminal was opened or joined", atFirst: inList, leaves: itsSource, say: sayUse("Terminal on ", "Opened or joined")},
