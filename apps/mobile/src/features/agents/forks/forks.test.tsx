@@ -140,6 +140,23 @@ test('the new session opens and links to the answer, and the old one links to it
   expect(await screen.findByRole('button', { name: 'Went on in “Checkout”' })).toBeOnTheScreen();
 });
 
+test('a new session that ended before its answer came does not stay at work', async () => {
+  const source = twoTurns();
+  hub.respond('post', forksPath, () => {
+    const made = agents.session({ title: 'The new one', state: 'working' });
+    const answer = Response.json(made, { status: 201 });
+    agents.write(made, { text: 'Done at once.' }, { kind: 'state', text: 'idle' });
+    agents.change(made, { state: 'idle' });
+    return answer;
+  });
+  await openSheet(source);
+  await hub.connect();
+  fireEvent.changeText(screen.getByLabelText('First message'), 'Say hello');
+  fireEvent.press(button('Start'));
+  expect(await screen.findByText('Done at once.')).toBeOnTheScreen();
+  expect(await screen.findByText('Your turn')).toBeOnTheScreen();
+});
+
 test('a session with a worktree says that the new one gets its own', async () => {
   await openSheet(twoTurns({ worktree: { from: 'main', directory: '/w/one', branch: 'one' } }));
   expect(screen.getByText(/^The new session gets a worktree of its own/)).toBeOnTheScreen();

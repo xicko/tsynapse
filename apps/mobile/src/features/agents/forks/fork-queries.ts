@@ -38,7 +38,8 @@ export function useFork({ sessionId, sequence }: Answer) {
           body: { sequence, prompt },
         }),
       ),
-    onSuccess: (made: AgentSession) => queryClient.setQueryData(agentKeys.session(made.id), made),
+    onSuccess: (made: AgentSession) =>
+      queryClient.setQueryData(agentKeys.session(made.id), made, { updatedAt: 0 }),
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: agentKeys.session(sessionId) });
       void queryClient.invalidateQueries({ queryKey: agentKeys.sessions });
