@@ -53,8 +53,9 @@ export function openHistory({ folder, environment }) {
     commitsOf(path, first, last) {
       const lines = list('blame', '-w', '-C', '-L', `${first},${last}`, '--porcelain', '--', path);
       const commits = lines.map((line) => /^([0-9a-f]{40}) \d+ \d+/.exec(line)?.[1]);
-      const known = [...new Set(commits)].filter((commit) => commit && !notCommitted.test(commit));
-      return known.length < 2 ? known : list('rev-list', '--no-walk=sorted', ...known);
+      const known = new Set(commits.filter((commit) => commit && !notCommitted.test(commit)));
+      if (known.size < 2) return [...known];
+      return list('rev-list', '--date-order', 'HEAD').filter((commit) => known.has(commit));
     },
 
     find(name) {
@@ -81,7 +82,8 @@ export function openHistory({ folder, environment }) {
 
     repairsOf(commit) {
       const wanted = `^Fixes: ${commit.slice(0, 12)}`;
-      return list('log', '--format=%h %as %s', `--grep=${wanted}`, 'HEAD', main);
+      const given = ['--date-order', '--format=%h %as %s', `--grep=${wanted}`];
+      return list('log', ...given, 'HEAD', main);
     },
   };
 }

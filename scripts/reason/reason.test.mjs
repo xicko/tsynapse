@@ -8,8 +8,15 @@ import { newProject } from '../verify/testing/project.mjs';
 import { withoutRepository } from '../verify/tools.mjs';
 import { readRequest } from './request-text.mjs';
 
-async function newHistory(t, { gh = 'echo "no such host" >&2; exit 1' } = {}) {
-  const project = await newProject(t);
+const noConnection = 'echo "no such host" >&2; exit 1';
+
+async function newHistory(t, { gh = noConnection, secondsApart = 60 } = {}) {
+  let second = Date.UTC(2026, 0, 1) / 1000;
+  const dates = () => {
+    const date = `${(second += secondsApart)} +0000`;
+    return { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date };
+  };
+  const project = await newProject(t, { dates });
   const { folder, git, outside, write } = project;
   const programs = join(outside, 'programs');
   write('../programs/gh', `#!/bin/sh\n${gh}\n`);
@@ -56,13 +63,22 @@ test('a line leads to its commit, its request and what repaired it, without GitH
   assert.doesNotMatch(told, /much/);
   assert.match(ask(first), /^\w+ \S+ feat\(tools\): write two lines/);
 
-  const both = ask('a.txt:1-2').split('\n---\n');
-  assert.equal(both.length, 2);
-  assert.ok(
-    both.some((part) =>
-      /#8 fix\(tools\): write a number\n\nWhy: a word is no number\.$/.test(part),
-    ),
-  );
+  const [newest, oldest, ...more] = ask('a.txt:1-2').split('\n\n---\n\n');
+  assert.match(newest, /#8 fix\(tools\): write a number\n\nWhy: a word is no number\.$/);
+  assert.equal(oldest, told);
+  assert.deepEqual(more, []);
+});
+
+test('commits of the same second stand with the newest first', async (t) => {
+  const { ask, git, save } = await newHistory(t, { secondsApart: 0 });
+  const first = save('a.txt', 'one\ntwo\nthree\n', 'feat(tools): write words');
+  save('a.txt', 'one\n2\nthree\n', `fix(tools): write a number\n\nFixes: ${first}`);
+  save('a.txt', 'one\n2\n3\n', `fix(tools): write another\n\nFixes: ${first}`);
+  git('push', '--quiet', 'origin', 'main');
+  const titles = (told) => told.match(/(?<=^\w+ \S+ \w+\(tools\): ).+/gm);
+  assert.deepEqual(titles(ask('a.txt:2-3')), ['write another', 'write a number']);
+  git('switch', '--quiet', '--detach', 'HEAD^');
+  assert.deepEqual(titles(ask(first)), ['write words', 'write another', 'write a number']);
 });
 
 test('a commit of a stacked request belongs to the nearest one', async (t) => {

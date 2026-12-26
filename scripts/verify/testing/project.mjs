@@ -50,7 +50,7 @@ export function newFolder(t) {
   return folder;
 }
 
-export async function newProject(t) {
+export async function newProject(t, { dates = () => ({}) } = {}) {
   const gitEnvironment = {
     ...withoutRepository(process.env),
     GIT_CONFIG_GLOBAL: '/dev/null',
@@ -59,8 +59,10 @@ export async function newProject(t) {
   const outside = newFolder(t);
   const folder = join(outside, 'project');
   const origin = join(outside, 'origin.git');
-  const git = (...rest) =>
-    execFileSync('git', rest, { cwd: folder, env: gitEnvironment, encoding: 'utf8' }).trim();
+  const git = (...rest) => {
+    const env = { ...gitEnvironment, ...dates() };
+    return execFileSync('git', rest, { cwd: folder, env, encoding: 'utf8' }).trim();
+  };
   const write = (path, content) => {
     mkdirSync(dirname(join(folder, path)), { recursive: true });
     writeFileSync(join(folder, path), content);
