@@ -7,7 +7,6 @@ import (
 	"net/netip"
 	"os/user"
 	"runtime"
-	"slices"
 	"time"
 
 	"github.com/shirou/gopsutil/v4/host"
@@ -51,28 +50,43 @@ func (s Server) ownProgram(ctx context.Context) (found program, clients []uint32
 	if err != nil {
 		return program{}, nil, false, fmt.Errorf("look who listens on %s: %w", at, err)
 	}
-	open = slices.DeleteFunc(open, func(one connections.ConnectionStat) bool { return one.Laddr.Port != uint32(at.Port()) })
-	id := listenerAt(at.Addr(), open)
+	id := listenerAt(at, open)
 	if id == 0 {
 		return program{}, nil, false, ctx.Err()
 	}
-	for _, one := range open {
-		if one.Status == isEstablished && one.Pid == id {
-			clients = append(clients, one.Raddr.Port)
-		}
-	}
 	started, isOwn := startOfOwn(ctx, id)
-	return program{ID: id, Started: started}, clients, isOwn, ctx.Err()
+	return program{ID: id, Started: started}, clientsOf(id, at, open), isOwn, ctx.Err()
 }
 
-func listenerAt(address netip.Addr, open []connections.ConnectionStat) (id int32) {
+func clientsOf(id int32, at netip.AddrPort, open []connections.ConnectionStat) []uint32 {
+	var ports []uint32
 	for _, one := range open {
-		if one.Status != listens {
+		if one.Status != isEstablished {
+			continue
+		}
+		if one.Pid == id && one.Laddr.Port == uint32(at.Port()) {
+			ports = append(ports, one.Raddr.Port)
+		}
+		if one.Raddr.Port == uint32(at.Port()) && isLoopback(one.Raddr.IP) {
+			ports = append(ports, one.Laddr.Port)
+		}
+	}
+	return ports
+}
+
+func isLoopback(host string) bool {
+	address, err := netip.ParseAddr(host)
+	return err == nil && address.Unmap().IsLoopback()
+}
+
+func listenerAt(at netip.AddrPort, open []connections.ConnectionStat) (id int32) {
+	for _, one := range open {
+		if one.Status != listens || one.Laddr.Port != uint32(at.Port()) {
 			continue
 		}
 		listened, err := netip.ParseAddr(one.Laddr.IP)
 		switch {
-		case err == nil && listened.Unmap() == address:
+		case err == nil && listened.Unmap() == at.Addr():
 			return one.Pid
 		case one.Laddr.IP == everyAddress, err == nil && listened.IsUnspecified():
 			id = one.Pid

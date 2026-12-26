@@ -48,7 +48,10 @@ func startServer(t *testing.T, devices string) (*fakeServer, Server) {
 			if err != nil {
 				return
 			}
-			answering.Go(func() { fake.answer(connection) })
+			answering.Go(func() {
+				defer ownserver.CloseWith(t.Context(), connection)()
+				fake.answer(connection)
+			})
 		}
 	})
 	t.Cleanup(func() {
