@@ -13,6 +13,8 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use crate::clipboard::Clip;
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(
     tag = "state",
@@ -38,6 +40,12 @@ pub enum Status {
         reason: String,
         retry_seconds: u64,
     },
+}
+
+impl Status {
+    pub fn is_running(&self) -> bool {
+        matches!(self, Self::Linked { .. } | Self::Unlinked { .. })
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -74,11 +82,28 @@ pub struct Message {
 }
 
 #[derive(Clone, PartialEq, Eq, Deserialize)]
-#[serde(untagged)]
+pub struct Kept {
+    pub id: String,
+    pub kind: String,
+}
+
+#[derive(Clone, PartialEq, Eq, Deserialize)]
+#[serde(untagged, rename_all_fields = "camelCase")]
 pub enum News {
     Message(Message),
     Requests { waiting: usize },
     Withdrawn { withdraw: Vec<String> },
+    Sharing { sharing: bool },
+    Paste { paste: Clip },
+    Kept { kept: Kept },
+    LetGo { let_go: String },
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Copying<'a> {
+    Copied(&'a str),
+    Share(&'a str),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -109,5 +134,30 @@ mod tests {
         let said = |reading| serde_json::to_string(&reading).unwrap();
         assert_eq!(said(Reading::Opened("note:1")), r#"{"opened":"note:1"}"#);
         assert_eq!(said(Reading::Closed("note:1")), r#"{"closed":"note:1"}"#);
+    }
+
+    #[test]
+    fn the_program_and_the_app_speak_about_the_clipboard() {
+        let news = |line| serde_json::from_str::<News>(line).ok();
+        assert!(matches!(
+            news(r#"{"sharing":true}"#),
+            Some(News::Sharing { sharing: true })
+        ));
+        assert!(matches!(
+            news(r#"{"kept":{"id":"1","kind":"password"}}"#),
+            Some(News::Kept { kept }) if kept.id == "1" && kept.kind == "password"
+        ));
+        assert!(matches!(
+            news(r#"{"letGo":"1"}"#),
+            Some(News::LetGo { let_go }) if let_go == "1"
+        ));
+        assert!(matches!(
+            news(r#"{"paste":{"text":"Buy milk","secondsOld":2}}"#),
+            Some(News::Paste { .. })
+        ));
+        assert!(news(r#"{"something":"new"}"#).is_none());
+        let said = |copying| serde_json::to_string(&copying).unwrap();
+        assert_eq!(said(Copying::Copied("a\nb")), r#"{"copied":"a\nb"}"#);
+        assert_eq!(said(Copying::Share("1")), r#"{"share":"1"}"#);
     }
 }

@@ -14,6 +14,8 @@ pub struct Launch {
     device: Option<String>,
     rights: Option<Rights>,
     receive_folder: Option<String>,
+    is_silent: bool,
+    clipboard: bool,
     #[cfg(test)]
     home: Option<String>,
 }
@@ -27,7 +29,8 @@ impl Launch {
     }
 
     pub fn news(settings: &Settings) -> Option<Self> {
-        let hub = settings.hub.clone().filter(|_| settings.notifications)?;
+        let is_wanted = settings.notifications || settings.clipboard;
+        let hub = settings.hub.clone().filter(|_| is_wanted)?;
         let device = agreed_device(settings);
         let receive_folder = settings
             .receive_folder
@@ -35,6 +38,8 @@ impl Launch {
             .filter(|_| settings.node && device.is_some());
         Some(Self {
             receive_folder,
+            is_silent: !settings.notifications,
+            clipboard: settings.clipboard,
             ..Self::new("news", hub, device, None)
         })
     }
@@ -51,6 +56,8 @@ impl Launch {
             device,
             rights,
             receive_folder: None,
+            is_silent: false,
+            clipboard: false,
             #[cfg(test)]
             home: None,
         }
@@ -92,6 +99,14 @@ impl Launch {
         }
         if let Some(folder) = &self.receive_folder {
             set("TSYN_RECEIVE_DIR", folder.into());
+        }
+        for (name, is_on) in [
+            ("TSYN_NEWS_SILENT", self.is_silent),
+            ("TSYN_NEWS_CLIPBOARD", self.clipboard),
+        ] {
+            if is_on {
+                set(name, "true".into());
+            }
         }
         for (name, value) in self.rights.iter().flat_map(|rights| rights.variables(app)) {
             set(name, value);

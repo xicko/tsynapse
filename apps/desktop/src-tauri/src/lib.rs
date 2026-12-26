@@ -2,6 +2,7 @@ mod address;
 #[cfg(target_os = "macos")]
 mod center;
 mod click;
+mod clipboard;
 #[cfg(target_os = "macos")]
 mod closing;
 mod comeback;
@@ -136,6 +137,8 @@ fn run() -> tauri::Result<()> {
             commands::set_stay_awake,
             commands::set_tray,
             commands::set_notifications,
+            commands::set_clipboard,
+            commands::send_kept,
             commands::set_update_by_itself,
             commands::check_for_update,
             commands::install_update,
@@ -164,6 +167,7 @@ fn set_up(app: &App) -> error::Result<()> {
         show_message: Box::new(notify::about(app.clone())),
         withdraw_messages: Box::new(notify::withdraw(app.clone())),
         show_requests: Box::new(tray::about_requests(app.clone())),
+        open_clipboard: Box::new(clipboard::open),
         start_by_itself: Box::new(login::by_itself(app.clone(), Arc::clone(&choice))),
         linked: Box::new(update::about(app.clone())),
     });

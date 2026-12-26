@@ -11,7 +11,7 @@ use crate::{
     error::{Error, Result},
     login::Choice,
     mirror,
-    node::FoundHub,
+    node::{Copying, FoundHub},
     permission::{self, Questions},
     settings::{Settings, Theme},
     tray,
@@ -254,6 +254,20 @@ pub fn set_notifications(desktop: App<'_>, on: bool) -> Result<()> {
         Ok(())
     })?;
     Ok(())
+}
+
+#[tauri::command]
+pub fn set_clipboard(desktop: App<'_>, on: bool) -> Result<()> {
+    desktop.change(|settings| {
+        settings.clipboard = on;
+        Ok(())
+    })?;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn send_kept(desktop: App<'_>, id: &str) {
+    desktop.say_copying(&Copying::Share(id));
 }
 
 #[tauri::command]

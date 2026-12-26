@@ -23,6 +23,8 @@ const COMMANDS: &[&str] = &[
     "set_stay_awake",
     "set_tray",
     "set_notifications",
+    "set_clipboard",
+    "send_kept",
     "set_update_by_itself",
     "check_for_update",
     "install_update",

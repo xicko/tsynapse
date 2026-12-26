@@ -86,6 +86,7 @@ fn has_a_line_on_every_page(about: &About) -> bool {
 fn page_of(about: &About) -> Option<&'static str> {
     match about.category.as_str() {
         "agents" => Some("/agents"),
+        "clipboard" => Some("/copied"),
         "devices" => Some("/devices"),
         "files" => Some("/storage"),
         "jobs" => Some("/crons"),

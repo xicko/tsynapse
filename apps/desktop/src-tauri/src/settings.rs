@@ -64,6 +64,9 @@ pub struct Settings {
     pub stay_awake: bool,
     pub tray: bool,
     pub notifications: bool,
+    pub clipboard: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub clipboard_told_for: Option<String>,
     pub update_by_itself: bool,
 }
 
@@ -85,6 +88,8 @@ impl Default for Settings {
             stay_awake: true,
             tray: true,
             notifications: true,
+            clipboard: true,
+            clipboard_told_for: None,
             update_by_itself: true,
         }
     }

@@ -31,6 +31,7 @@ fn the_node_runs_only_with_a_hub_and_the_switch_on() {
 fn news_come_without_the_node_and_need_only_the_hub() {
     let silent = Settings {
         notifications: false,
+        clipboard: false,
         ..settings()
     };
     assert_eq!(Launch::news(&Settings::default()), None);
@@ -57,9 +58,26 @@ fn news_come_without_the_node_and_need_only_the_hub() {
         [
             "TSYN_HUB_URL",
             "TSYN_LOG_LEVEL",
+            "TSYN_NEWS_CLIPBOARD",
             "TSYN_NODE_STOP_WITH_INPUT"
         ]
     );
+}
+
+#[test]
+fn the_clipboard_and_the_messages_do_not_need_each_other() {
+    let parts = |notifications, clipboard| {
+        let chosen = Settings {
+            notifications,
+            clipboard,
+            ..settings()
+        };
+        let environment = Launch::news(&chosen).unwrap().environment([], None);
+        ["TSYN_NEWS_SILENT", "TSYN_NEWS_CLIPBOARD"].map(|name| value(&environment, name).is_some())
+    };
+    assert_eq!(parts(true, true), [false, true]);
+    assert_eq!(parts(true, false), [false, false]);
+    assert_eq!(parts(false, true), [true, true]);
 }
 
 #[test]

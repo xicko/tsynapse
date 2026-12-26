@@ -17,7 +17,8 @@ use tokio::{
 
 const LAST_LINES: Duration = Duration::from_millis(200);
 const LONGEST_TELLING: Duration = Duration::from_secs(5);
-const LONGEST_LINE: u64 = 16 * 1024;
+const LONGEST_LOG: u64 = 16 * 1024;
+const LONGEST_NEWS: u64 = 1024 * 1024;
 
 static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
 
@@ -57,10 +58,10 @@ impl Process {
         };
         let (sender, lines) = mpsc::channel(64);
         if let Some(errors) = child.stderr.take() {
-            tokio::spawn(forward(errors, sender.clone(), Output::Log));
+            tokio::spawn(forward(errors, sender.clone(), Output::Log, LONGEST_LOG));
         }
         if let Some(news) = child.stdout.take() {
-            tokio::spawn(forward(news, sender, Output::News));
+            tokio::spawn(forward(news, sender, Output::News, LONGEST_NEWS));
         }
         Ok(Self {
             input: child.stdin.take(),
@@ -111,12 +112,13 @@ async fn forward(
     output: impl AsyncRead + Unpin,
     lines: mpsc::Sender<Output>,
     kind: fn(String) -> Output,
+    longest: u64,
 ) {
     let mut output = BufReader::new(output);
     let mut line = Vec::new();
     let mut goes_on = false;
     loop {
-        let mut part = (&mut output).take(LONGEST_LINE);
+        let mut part = (&mut output).take(longest);
         if !matches!(part.read_until(b'\n', &mut line).await, Ok(read) if read > 0) {
             return;
         }
@@ -171,13 +173,13 @@ mod tests {
         let (sender, mut lines) = mpsc::channel(64);
         let mut read = Vec::new();
         block_on(async {
-            forward(output.as_bytes(), sender, Output::Log).await;
+            forward(output.as_bytes(), sender, Output::Log, LONGEST_LOG).await;
             while let Some(Output::Log(line)) = lines.recv().await {
                 read.push(line);
             }
         });
         assert_eq!(read.len(), 4);
-        assert_eq!(read[1].len() as u64, LONGEST_LINE);
+        assert_eq!(read[1].len() as u64, LONGEST_LOG);
         assert_eq!([&read[0], &read[2], &read[3]], ["one", "two", "three"]);
     }
 }
