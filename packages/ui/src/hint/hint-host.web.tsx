@@ -1,12 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Text, View } from 'tamagui';
 
+import { placeBeside } from '../components/place-beside';
+import { scale } from '../theme/scale';
 import { shadow } from '../theme/shadows';
 
 import { watchHints, type Hint } from './watch-hints';
 
-const edge = 8;
-const gap = 6;
+const edge = scale.space[2];
+const gap = scale.space[1.5];
 
 function HintBox({ text, beside }: Hint) {
   const box = useRef<HTMLElement>(null);
@@ -15,13 +17,13 @@ function HintBox({ text, beside }: Hint) {
   useLayoutEffect(() => {
     if (!box.current) return;
     const { offsetWidth: width, offsetHeight: height } = box.current;
-    const middle = beside.left + beside.width / 2 - width / 2;
-    const below = beside.bottom + gap;
-    const hasRoomBelow = below + height + edge <= window.innerHeight;
-    setPlace({
-      left: Math.max(edge, Math.min(middle, window.innerWidth - width - edge)),
-      top: hasRoomBelow ? below : Math.max(edge, beside.top - gap - height),
-    });
+    const within = {
+      left: edge,
+      top: edge,
+      width: window.innerWidth - 2 * edge,
+      height: window.innerHeight - 2 * edge,
+    };
+    setPlace(placeBeside({ beside, size: { width, height }, within, gap }));
   }, [beside]);
 
   return (
