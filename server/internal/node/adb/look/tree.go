@@ -42,6 +42,7 @@ type node struct {
 	Enabled     bool  `xml:"enabled,attr"`
 	Focused     bool  `xml:"focused,attr"`
 	Selected    bool  `xml:"selected,attr"`
+	Checkable   bool  `xml:"checkable,attr"`
 	Checked     *bool `xml:"checked,attr"`
 	Password    bool  `xml:"password,attr"`
 	Heading     bool  `xml:"heading,attr"`

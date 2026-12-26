@@ -68,7 +68,11 @@ func (e *Executor) LookAt(ctx context.Context, serial string, longestSide int) (
 	}
 	e.connections.use(serial)
 	defer e.connections.use(serial)
-	tree, unread := e.readTree(ctx, serial)
+	readTree, addElements := e.readTree, look.AddElements
+	if e.isSimulated {
+		readTree, addElements = e.dumpTree, look.AddDumped
+	}
+	tree, unread := readTree(ctx, serial)
 	if ctx.Err() != nil {
 		return nodelink.ADBLook{}, ctx.Err()
 	}
@@ -81,7 +85,7 @@ func (e *Executor) LookAt(ctx context.Context, serial string, longestSide int) (
 		return nodelink.ADBLook{}, nodelink.Errorf(nodelink.CodeUnavailable, "%s", err)
 	}
 	if unread == nil {
-		unread = look.AddElements(&seen, tree)
+		unread = addElements(&seen, tree)
 	}
 	if unread != nil {
 		seen.Unreadable = true
@@ -105,6 +109,10 @@ func (e *Executor) readTree(ctx context.Context, serial string) ([]byte, error) 
 		return nil, err
 	}
 	return e.capture(ctx, treeTimeout, treeLimit, "-s", serial, "shell", look.Command)
+}
+
+func (e *Executor) dumpTree(ctx context.Context, serial string) ([]byte, error) {
+	return e.capture(ctx, treeTimeout, treeLimit, "-s", serial, "exec-out", look.DumpCommand)
 }
 
 func (e *Executor) installHelper(ctx context.Context, serial string) error {

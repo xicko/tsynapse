@@ -209,7 +209,7 @@ func (p *Phones) start(ctx context.Context, held *phone, folder string) (nodelin
 	}
 	installed.Computer = held.computer
 	held.serial = net.JoinHostPort(seen.address, adbPort)
-	held.drive = adb.NewOn(socket, p.settings, p.logger, homeOfKeys(p.folder))
+	held.drive = adb.NewSimulated(socket, p.settings, p.logger, homeOfKeys(p.folder))
 	starting, cancel := context.WithTimeout(ctx, startPatience)
 	defer cancel()
 	isShown, err := p.docker.waitFor(starting, held.name, hasStarted)

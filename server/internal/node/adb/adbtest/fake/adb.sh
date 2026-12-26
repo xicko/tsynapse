@@ -45,6 +45,9 @@ exec-out)
   if [ "$*" = "screencap -p" ] && [ -f "$FAKE_PHONE/screen.png" ]; then
     cat "$FAKE_PHONE/screen.png"
   fi
+  if [ "$*" = "uiautomator dump /dev/tty" ] && [ -f "$FAKE_PHONE/dump" ]; then
+    cat "$FAKE_PHONE/dump"
+  fi
   ;;
 install)
   for file; do :; done

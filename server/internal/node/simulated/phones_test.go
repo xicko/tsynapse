@@ -109,6 +109,32 @@ func TestABuildStartsASimulatedPhoneAndTheNextOneGoesOverIt(t *testing.T) {
 	}
 }
 
+func TestTheScreenIsReadWithoutTheHelper(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	if _, err := b.install(first, b.build()); err != nil {
+		t.Fatal(err)
+	}
+	b.phone.Dump(`<node class="android.widget.FrameLayout" package="com.example.shop" checkable="false" checked="false" enabled="true" bounds="[0,0][1080,2400]">` +
+		`<node class="android.widget.EditText" text="tea" content-desc="Search" checkable="false" checked="false" clickable="true" enabled="true" bounds="[40,500][1040,600]" />` +
+		`<node class="android.widget.Switch" content-desc="News" checkable="true" checked="false" clickable="true" enabled="true" bounds="[40,800][1040,900]" />` +
+		`<node class="android.widget.Button" text="Pay" checkable="false" checked="false" clickable="true" enabled="true" bounds="[40,1000][1040,1100]" /></node>`)
+	seen, err := b.phones.Look(t.Context(), first, 1200)
+	if err != nil || seen.Unreadable || seen.App != "com.example.shop" {
+		t.Fatalf("Look() = %+v, %v", seen, err)
+	}
+	var told []string
+	for _, element := range seen.Elements {
+		told = append(told, strings.TrimSpace(element.Kind+" "+element.Label+" "+element.Value+" "+strings.Join(element.States, ",")))
+	}
+	if want := []string{"field Search tea", "switch News  off", "button Pay"}; !slices.Equal(told, want) {
+		t.Fatalf("on the screen are %q, want %q", told, want)
+	}
+	if calls := b.phone.Read("calls"); strings.Contains(calls, "am instrument") {
+		t.Fatal("the helper ran, and its threads stay in a simulated phone")
+	}
+}
+
 func TestABuildThatCannotRunIsRefused(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)

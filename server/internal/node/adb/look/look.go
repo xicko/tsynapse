@@ -68,6 +68,11 @@ func AddElements(to *nodelink.ADBLook, output []byte) error {
 		}
 		to.ScreenWidth, to.ScreenHeight = read.width, read.height
 	}
+	addWindows(to, windows)
+	return nil
+}
+
+func addWindows(to *nodelink.ADBLook, windows []node) {
 	shown, keyboard := inFront(windows)
 	to.Keyboard = keyboard
 	seen := found{screen: area{right: to.ScreenWidth, bottom: to.ScreenHeight}}
@@ -78,5 +83,4 @@ func AddElements(to *nodelink.ADBLook, output []byte) error {
 		seen.walk(window, false)
 	}
 	to.Elements, to.LeftOut = seen.elements, seen.leftOut
-	return nil
 }

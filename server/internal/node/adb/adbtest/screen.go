@@ -30,6 +30,11 @@ func (p *Phone) Tree(width, height int, windows ...string) {
 	p.write("tree", HelperOutput(width, height, windows...))
 }
 
+func (p *Phone) Dump(nodes ...string) {
+	p.t.Helper()
+	p.write("dump", `<?xml version='1.0' encoding='UTF-8' standalone='yes' ?><hierarchy rotation="0">`+strings.Join(nodes, "")+"</hierarchy>UI hierchary dumped to: /dev/tty\n")
+}
+
 func (p *Phone) RefuseInstall(output string) {
 	p.t.Helper()
 	p.write("install-failure", output+"\n")

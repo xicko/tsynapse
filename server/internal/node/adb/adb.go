@@ -25,6 +25,7 @@ type Executor struct {
 	settings    config.Node
 	logger      *slog.Logger
 	environment []string
+	isSimulated bool
 	commands    slots
 	controls    slots
 
@@ -42,8 +43,9 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 	}
 }
 
-func NewOn(socket string, settings config.Node, logger *slog.Logger, environment ...string) *Executor {
+func NewSimulated(socket string, settings config.Node, logger *slog.Logger, environment ...string) *Executor {
 	executor := New(settings, logger)
+	executor.isSimulated = true
 	executor.environment = append([]string{"ADB_SERVER_SOCKET=" + socket}, environment...)
 	return executor
 }
