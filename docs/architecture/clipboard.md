@@ -35,7 +35,7 @@ Android lets no app read the clipboard in the background. So a text leaves the p
 - **In the menu of a marked text.** Most apps show **Copy to other devices** there (`ACTION_PROCESS_TEXT`). The phone gets the marked text itself and does not read the clipboard. Some apps draw a menu of their own and leave it out.
 - **With a tile in the quick settings.** **Send what I copied** opens a small window, because only an app in front may read the clipboard, and a tile is none. The page **Copied** offers to add the tile. On a locked phone the press asks to unlock first.
 - **Both are there only while the clipboard is shared.** They are switched off in the app until it hears from the hub that the clipboard is shared, and again when that ends or the phone uses another hub.
-- **The window says what became of the text** and closes by itself (`clipboard/SendingActivity.kt`). It asks before it sends what the hub held back, and what an app on the phone marked as sensitive is not even sent to the hub before a yes. Nothing is kept for later.
+- **The window says what became of the text** and closes by itself (`clipboard/SendingActivity.kt`). It asks before it sends what the hub held back, and what an app on the phone marked as sensitive is not even sent to the hub before a yes. A question that is left without an answer is gone, so a later yes never sends an older text. Nothing is kept for later.
 - **The clipboard of the phone stays as it is.** The marked text goes to the other devices only. Android shows a preview at each write, which would cover the answer.
 
 ## The panel of the desktop app

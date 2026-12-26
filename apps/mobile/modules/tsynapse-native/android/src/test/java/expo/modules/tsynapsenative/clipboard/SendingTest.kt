@@ -143,6 +143,25 @@ class SendingTest {
   }
 
   @Test
+  fun `a question that was left is gone, so a later yes cannot send the old text`() {
+    copy("correct horse battery staple", isSensitive = true)
+    val window = pressTile()
+    window.says(HELD)
+    opened?.pause()?.stop()
+    assertTrue(window.isFinishing)
+    assertEquals(emptyList<ReceivedRequest>(), sent)
+  }
+
+  @Test
+  fun `a text that is on its way arrives when the window is left`() {
+    val window = mark("Milk")
+    opened?.pause()?.stop()
+    window.says(DONE)
+    assertTrue(window.isFinishing)
+    assertEquals("Milk", sent.single().json.getString("text"))
+  }
+
+  @Test
   fun `a text that is too long stays on the phone`() {
     mark("ä".repeat(60_000)).says("This text is too long. Up to 100 KB can be sent, or send it as a file.")
     assertEquals(emptyList<ReceivedRequest>(), sent)

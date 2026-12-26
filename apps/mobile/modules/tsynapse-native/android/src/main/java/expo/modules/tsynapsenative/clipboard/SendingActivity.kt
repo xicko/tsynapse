@@ -8,6 +8,15 @@ import kotlinx.coroutines.launch
 private const val MOST_BYTES = 100 * 1024
 
 internal abstract class SendingActivity : CardActivity() {
+  private var isSending = false
+  private var isLeft = false
+
+  override fun onStop() {
+    super.onStop()
+    isLeft = true
+    if (!isSending) finish()
+  }
+
   protected fun send(copied: Copied?) {
     scope.launch {
       when {
@@ -32,7 +41,11 @@ internal abstract class SendingActivity : CardActivity() {
 
   private suspend fun share(text: String, isSensitive: Boolean): HubReply<Unit> {
     say(getString(R.string.tsynapse_send_working), isWorking = true)
-    return services.clips.share(text, isSensitive)
+    isSending = true
+    val reply = services.clips.share(text, isSensitive)
+    isSending = false
+    if (isLeft) finish()
+    return reply
   }
 
   private suspend fun tell(reply: HubReply<Unit>, done: Int) = when (reply) {
