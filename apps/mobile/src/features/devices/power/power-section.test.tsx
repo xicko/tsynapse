@@ -42,8 +42,8 @@ let device: Device;
 let nodes: Node[];
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
-const sleep = /^Sleep, /;
-const rest = 'Shut down, restart or lock';
+const isOn = 'Wake on LAN, It is on. The app can wake it again';
+const rest = 'Sleep, shut down, restart or lock';
 
 const sent = () =>
   hub.requests
@@ -72,10 +72,10 @@ async function choose(action: string) {
   fireEvent.press(await screen.findByRole('button', { name: action }));
 }
 
-async function agreeToSleep() {
+async function sleep() {
+  await choose('Sleep');
   await screen.findByText('Sleep: desk?');
-  const [, agreed] = screen.getAllByRole('button', { name: 'Sleep' });
-  fireEvent.press(agreed ?? button('Sleep'));
+  fireEvent.press(button('Sleep'));
 }
 
 beforeEach(() => {
@@ -89,13 +89,15 @@ beforeEach(() => {
   hub.respond('post', path, () => new Response(null, { status: 202 }));
 });
 
-test('sleep asks first, and a second tap on a row that was Wake sends nothing', async () => {
+test('the place of Wake never turns into Sleep, and sleep asks first', async () => {
   hub.answer('get', '/terminals', { items: [{ id: 'one', nodeId: 'desk' } as Terminal] });
   hub.answer('post', '/devices/{deviceId}/wake', () => undefined as never);
   await open({ ...off, wakeHelp: { chance: 'likely', helpers: [] } });
   fireEvent.press(button(/^Wake on LAN, /));
   update({ ...on, power: { ...everything, wakeUp: 'no-node' } });
-  fireEvent.press(await screen.findByRole('button', { name: sleep }));
+  const woken = 'Wake on LAN, It is on. Nothing that is on can wake it again';
+  expect(await screen.findByRole('button', { name: woken })).toBeDisabled();
+  await choose('Sleep');
   expect(await screen.findByText('Sleep: desk?')).toBeOnTheScreen();
   expect(
     screen.getByText(
@@ -104,7 +106,7 @@ test('sleep asks first, and a second tap on a row that was Wake sends nothing', 
   ).toBeOnTheScreen();
   fireEvent.press(button('Cancel'));
   await waitFor(() => expect(screen.queryByText('Sleep: desk?')).not.toBeOnTheScreen());
-  await waitFor(() => expect(button(sleep)).toBeEnabled());
+  await waitFor(() => expect(button(rest)).toBeEnabled());
   expect(sent()).toEqual([]);
 });
 
@@ -116,20 +118,20 @@ test('sleep is followed until the computer is gone, and becomes Wake', async () 
     return new Response(null, { status: 202 });
   });
   await open(on);
-  fireEvent.press(button('Sleep, The app can wake it again'));
-  await agreeToSleep();
-  await waitFor(() => expect(button(sleep)).toBeBusy());
-  fireEvent.press(button(sleep));
+  expect(button(isOn)).toBeDisabled();
+  await sleep();
+  await waitFor(() => expect(button(rest)).toBeBusy());
+  fireEvent.press(button(rest));
   gate.open();
-  expect(await screen.findByRole('button', { name: /^Going to sleep…/ })).toBeBusy();
-  expect(button(rest)).toBeDisabled();
+  expect(await screen.findByRole('button', { name: 'Going to sleep…' })).toBeBusy();
   expect(sent()).toEqual([{ action: 'sleep' }]);
 
   update({ ...off, powerChange: changed({ state: 'gone' }).powerChange });
   expect(await screen.findByRole('button', { name: /^Wake on LAN, Asleep since / })).toBeEnabled();
   expect(button(rest)).toBeDisabled();
   update(on);
-  expect(await screen.findByRole('button', { name: sleep })).toBeEnabled();
+  expect(await screen.findByRole('button', { name: isOn })).toBeDisabled();
+  expect(button(rest)).toBeEnabled();
 });
 
 test('a shutdown asks first and names what would end', async () => {
@@ -159,10 +161,14 @@ test('a shutdown asks first and names what would end', async () => {
 });
 
 test.each([
-  ['no-card', /^Nothing can wake it: no card is known/, /Its network card is not known/],
-  ['no-node', /^Nothing that is on can wake it again/, /No other connected computer can wake it/],
-  ['unsure', /^The app may not be able to wake it/, /No other computer on its network is on now/],
-  ['turned-off', /^Waking is turned off/, /Wake on LAN is turned off in the settings/],
+  ['no-card', /Nothing can wake it: no card is known$/, /Its network card is not known/],
+  ['no-node', /Nothing that is on can wake it again$/, /No other connected computer can wake it/],
+  ['unsure', /The app may not be able to wake it$/, /No other computer on its network is on now/],
+  [
+    'turned-off',
+    /Waking is turned off in the settings$/,
+    /Wake on LAN is turned off in the settings/,
+  ],
 ] as const)('says that nothing may wake it again: %s', async (wakeUp, hint, warning) => {
   hub.fail('get', '/terminals', 503);
   await open({ ...on, power: { ...everything, wakeUp } });
@@ -177,7 +183,6 @@ test('a program that stops the shutdown is named, and only then may it be forced
   expect(screen.queryByRole('button', { name: 'Shut down anyway' })).toBeNull();
   update(changed({ action: 'shut-down' }));
   expect(await screen.findByRole('button', { name: 'Shutting down…' })).toBeBusy();
-  expect(button(sleep)).toBeDisabled();
   update(changed({ action: 'shut-down', state: 'stayed' }));
   expect(await screen.findByText(/^desk is still on\. A program there may/)).toBeOnTheScreen();
   update(
@@ -222,9 +227,8 @@ test('a lock acts at once, and what is missing says why', async () => {
       ],
     },
   });
-  expect(button('Sleep, Not possible on this computer')).toBeDisabled();
-  expect(screen.getByText('It never sleeps.')).toBeOnTheScreen();
   fireEvent.press(button(rest));
+  expect(await screen.findByRole('button', { name: 'Sleep, it never sleeps' })).toBeDisabled();
   expect(
     await screen.findByRole('button', { name: 'Restart, it asks on its screen' }),
   ).toBeDisabled();
@@ -244,11 +248,10 @@ test('the computer of the hub can be neither turned off nor woken', async () => 
 test('a refusal says why and can be tried again', async () => {
   hub.fail('post', path, 503, { detail: 'the node is not connected' });
   await open(on);
-  fireEvent.press(button(sleep));
-  await agreeToSleep();
+  await sleep();
   expect(await screen.findByText('desk did not go to sleep')).toBeOnTheScreen();
   expect(screen.getByText('the node is not connected')).toBeOnTheScreen();
-  await waitFor(() => expect(button(sleep)).toBeEnabled());
+  await waitFor(() => expect(button(rest)).toBeEnabled());
 });
 
 test('a computer without it shows how to turn it on', async () => {
@@ -260,7 +263,7 @@ test('a computer without it shows how to turn it on', async () => {
     },
   ];
   await open({ ...on, power: undefined });
-  expect(button('Sleep, Not turned on there yet')).toBeDisabled();
+  expect(button('Wake on LAN, It is on')).toBeDisabled();
   fireEvent.press(button('Turn on sleep and shutdown'));
   expect(
     await screen.findByText(/tsyn\.exe" install --capabilities battery,terminal,power$/),

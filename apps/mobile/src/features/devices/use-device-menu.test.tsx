@@ -75,6 +75,7 @@ test('a computer that is on and offers it can sleep instead of being waked', () 
   expect(menu).toMatchObject({ Sleep: 'possible', Lock: 'possible' });
   expect(menu).not.toHaveProperty('Wake');
   expect(menu).not.toHaveProperty('Shut down');
+  expect(Object.keys(menu).slice(-3)).toEqual(['Rename', 'Lock', 'Sleep']);
   const powerChange = {
     action: 'restart',
     forced: false,

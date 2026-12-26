@@ -58,9 +58,8 @@ export function deviceMenu(
     items.push({ name: 'screen', label, icon: ScreenShare, blocked, run });
   }
   const staysOn = device.hostsHub === true;
-  if (online && device.power && !staysOn) {
-    items.push(...possiblePower(device, changePower));
-  } else if (isComputer(device) && macAddressOf(device) && !staysOn) {
+  const takesPower = online && device.power !== undefined && !staysOn;
+  if (!takesPower && isComputer(device) && macAddressOf(device) && !staysOn) {
     const blocked = whyNotWaked(device, waking);
     items.push({ name: 'wake', label: 'Wake', icon: Power, blocked, run: wake });
   }
@@ -74,6 +73,7 @@ export function deviceMenu(
     ...items,
     { name: 'copy-name', label: 'Copy name', icon: Copy, run: copyName },
     { name: 'rename', label: 'Rename', icon: Pencil, run: rename },
+    ...(takesPower ? possiblePower(device, changePower) : []),
   ];
 }
 

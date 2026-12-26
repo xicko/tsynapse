@@ -6,6 +6,7 @@ import { reasonAgainst } from './power-view';
 import { actionNames, type PowerAction } from './power-words';
 import type { ChangePower } from './use-power';
 
+const order = ['lock', 'sleep', 'restart', 'shut-down'] as const satisfies readonly PowerAction[];
 const pictures = { sleep: Moon, 'shut-down': Power, restart: RotateCw, lock: Lock } as const;
 
 function powerItem(device: Device, action: PowerAction, change: ChangePower): MenuItem {
@@ -19,12 +20,13 @@ function powerItem(device: Device, action: PowerAction, change: ChangePower): Me
 }
 
 export function powerMenu(device: Device, change: ChangePower): readonly MenuItem[] {
-  return (['shut-down', 'restart', 'lock'] as const).map((action) =>
-    powerItem(device, action, change),
-  );
+  return order.map((action) => powerItem(device, action, change));
 }
 
 export function possiblePower(device: Device, change: ChangePower): readonly MenuItem[] {
-  const actions = device.powerChange?.state === 'leaving' ? [] : (device.power?.actions ?? []);
-  return actions.map((action) => powerItem(device, action, change));
+  const { power, powerChange } = device;
+  const actions = powerChange?.state === 'leaving' ? [] : (power?.actions ?? []);
+  return order
+    .filter((action) => actions.includes(action))
+    .map((action) => powerItem(device, action, change));
 }

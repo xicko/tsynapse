@@ -14,7 +14,7 @@ import { deviceKeys } from '../keys';
 import { useWake } from '../use-wake';
 import { whoWakes } from '../wake-help';
 import { powerMenu } from './power-menu';
-import { firstRowOf, noticeOf, offersPower, restRowOf, type Notice } from './power-view';
+import { noticeOf, offersPower, powerRowOf, wakeRowOf, type Notice } from './power-view';
 import { actionNames } from './power-words';
 import { commandToTurnOn, howToTurnOn } from './turn-on';
 import { useChangePower } from './use-power';
@@ -73,35 +73,33 @@ function wakeNotice({ result, error }: ReturnType<typeof useWake>): Notice | und
 export function PowerSection({ device, node }: PowerSectionProps) {
   const change = useChangePower();
   const waking = useWake(device);
-  const powerKey = deviceKeys.power(device.id);
-  const asking = useIsMutating({ mutationKey: powerKey }) > 0;
-  const askingToSleep = useIsMutating({ mutationKey: [...powerKey, 'sleep'] }) > 0;
+  const asking = useIsMutating({ mutationKey: deviceKeys.power(device.id) }) > 0;
   const [helps, setHelps] = useState(false);
   const allowed = offersPower(device, node);
   const { data: devices = [] } = useDevices();
   const now = useNow();
   const helper = whoWakes(device, devices, now);
-  const first = firstRowOf(device, { allowed, waking: waking.waking, helper });
-  const rest = restRowOf(device, allowed);
-  const wakes = first.does === 'wake';
-  const isHelp = rest.does === 'help';
+  const wake = wakeRowOf(device, waking.waking, helper);
+  const power = powerRowOf(device, allowed);
+  const isHelp = power.does === 'help';
   return (
     <YStack gap="$2">
       <Group>
         <Row
-          title={first.title}
-          detail={first.detail}
-          icon={wakes ? Power : Moon}
-          busy={first.busy === true || askingToSleep}
-          disabled={first.disabled ?? false}
+          title={wake.title}
+          detail={wake.detail}
+          icon={Power}
+          busy={wake.busy ?? false}
+          disabled={wake.disabled ?? false}
           trailing={null}
-          onPress={() => (wakes ? waking.wake() : change(device, 'sleep'))}
+          onPress={waking.wake}
         />
         <Row
-          title={rest.title}
-          icon={isHelp ? CircleHelp : Power}
-          busy={rest.busy === true || (asking && !askingToSleep)}
-          disabled={rest.disabled ?? false}
+          title={power.title}
+          detail={power.detail}
+          icon={isHelp ? CircleHelp : Moon}
+          busy={power.busy === true || asking}
+          disabled={power.disabled ?? false}
           onPress={(event) =>
             isHelp
               ? setHelps(!helps)
