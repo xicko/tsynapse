@@ -8,6 +8,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
+import android.os.PowerManager
 import android.os.SystemClock
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.views.ExpoView
@@ -31,11 +32,11 @@ class SpriteView(context: Context, appContext: AppContext) : ExpoView(context, a
   private val target = Rect()
   private val seen = Rect()
   private val turn = Runnable { play() }
+  private val power = context.getSystemService(PowerManager::class.java)
 
   private var picture: Bitmap? = null
   private var loadedPath: String? = null
   private var loading: Job? = null
-  private var playedCells = emptyList<Int>()
   private var playback = Playback(emptyList(), 1, 0)
   private var isOnScreen = false
   private var shown = 0
@@ -46,11 +47,7 @@ class SpriteView(context: Context, appContext: AppContext) : ExpoView(context, a
 
   fun refresh() {
     load()
-    if (cells != playedCells) {
-      val offset = if (playedCells.isEmpty()) start else -SystemClock.uptimeMillis() / beat
-      playback = Playback(cells, beat, offset)
-      playedCells = cells
-    }
+    playback = Playback(cells, beat, start)
     play()
   }
 
@@ -103,9 +100,12 @@ class SpriteView(context: Context, appContext: AppContext) : ExpoView(context, a
     invalidate()
   }
 
+  private fun mayMove(): Boolean =
+    moves && isOnScreen && ValueAnimator.areAnimatorsEnabled() && !power.isPowerSaveMode
+
   private fun play() {
     removeCallbacks(turn)
-    val mayMove = moves && isOnScreen && ValueAnimator.areAnimatorsEnabled()
+    val mayMove = mayMove()
     val now = SystemClock.uptimeMillis()
     val cell = if (mayMove && getLocalVisibleRect(seen)) playback.cellAt(now) else playback.still
     if (cell != shown) {

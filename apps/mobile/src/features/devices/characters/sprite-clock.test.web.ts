@@ -1,6 +1,7 @@
 import { play } from './sprite-clock';
 import { beat } from './sprite-sheet';
 
+const late = 2;
 let stops: (() => void)[] = [];
 
 beforeEach(() => jest.useFakeTimers({ now: 0 }));
@@ -10,9 +11,9 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-function shownBy(cells: readonly number[], offset = 0): readonly number[] {
+function shownBy(cells: readonly number[], start = 0): readonly number[] {
   const shown: number[] = [];
-  stops.push(play({ cells, offset, show: (cell) => shown.push(cell) }));
+  stops.push(play({ cells, start, show: (cell) => shown.push(cell) }));
   return shown;
 }
 
@@ -26,7 +27,7 @@ test('it wakes only when another cell comes, with one timer for all', () => {
   expect(first).toEqual([0]);
   jest.advanceTimersByTime(2 * beat);
   expect(first).toEqual([0]);
-  jest.advanceTimersByTime(beat);
+  jest.advanceTimersByTime(beat + late);
   expect(first).toEqual([0, 1]);
   shownBy([4, 5, 6, 7]);
   expect(jest.getTimerCount()).toBe(1);
@@ -37,7 +38,7 @@ test('nothing runs while the page is hidden, or when no picture is left', () => 
   hide(true);
   expect(jest.getTimerCount()).toBe(0);
   hide(false);
-  jest.advanceTimersByTime(beat);
+  jest.advanceTimersByTime(beat + late);
   expect(shown.at(-1)).toBe(5);
   stops.pop()?.();
   expect(jest.getTimerCount()).toBe(0);

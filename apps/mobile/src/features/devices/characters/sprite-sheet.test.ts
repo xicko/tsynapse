@@ -1,4 +1,5 @@
-import { poses } from './poses';
+import { characters } from './characters';
+import { beatsOfARound, beatsOfMovement, poses, type CharacterState } from './poses';
 import { beatsUntilChange, cellAt, sharpSize } from './sprite-sheet';
 
 test('a sheet is read in a circle, also before its start', () => {
@@ -11,10 +12,25 @@ test('the next turn is only when another cell comes', () => {
   expect(beatsUntilChange([2, 2], 1)).toBe(Infinity);
 });
 
-test('a device that comes online opens its eyes from a still picture', () => {
-  expect(poses.online.slice(0, 3)).toEqual([0, 1, 0]);
-  expect(poses.online).toHaveLength(30);
+test('one that sleeps is a single picture', () => {
+  expect(poses.offline.cells).toHaveLength(1);
 });
+
+test.each<CharacterState>(['online', 'working'])(
+  'all that are %s move in the same part of a round, and rest in the other',
+  (state) => {
+    const { cells, startOf } = poses[state];
+    const starts = characters.map((_, place) => startOf(place));
+    const beats = cells.map((_, beats) => beats);
+    const moving = beats.filter((now) =>
+      starts.some((start) => cellAt(cells, now + start) !== cellAt(cells, now - 1 + start)),
+    );
+    const places = moving.map((now) => now % beatsOfARound);
+    expect(cells.length % beatsOfARound).toBe(0);
+    expect(Math.min(...places)).toBeGreaterThanOrEqual(1);
+    expect(Math.max(...places)).toBeLessThanOrEqual(beatsOfMovement);
+  },
+);
 
 test.each([
   [64, 1, 1],

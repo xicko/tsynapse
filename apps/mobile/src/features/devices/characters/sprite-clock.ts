@@ -2,27 +2,25 @@ import { beat, beatsUntilChange, cellAt } from './sprite-sheet';
 
 type Playing = {
   readonly cells: readonly number[];
-  readonly offset: number;
+  readonly start: number;
   readonly show: (cell: number) => void;
 };
 
+const neverEarly = 2;
 const playing = new Set<Playing>();
 let timer: ReturnType<typeof setTimeout> | undefined;
-
-export function beatsNow(): number {
-  return Math.floor(performance.now() / beat);
-}
 
 function turn(): void {
   clearTimeout(timer);
   if (document.hidden) return;
-  const beats = beatsNow();
+  const now = performance.now();
+  const beats = Math.floor(now / beat);
   let ahead = Infinity;
-  for (const { cells, offset, show } of playing) {
-    show(cellAt(cells, beats + offset));
-    ahead = Math.min(ahead, beatsUntilChange(cells, beats + offset));
+  for (const { cells, start, show } of playing) {
+    show(cellAt(cells, beats + start));
+    ahead = Math.min(ahead, beatsUntilChange(cells, beats + start));
   }
-  if (ahead < Infinity) timer = setTimeout(turn, (beats + ahead) * beat - performance.now());
+  if (ahead < Infinity) timer = setTimeout(turn, (beats + ahead) * beat - now + neverEarly);
 }
 
 export function play(sprite: Playing): () => void {

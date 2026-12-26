@@ -8,8 +8,6 @@ import { poses, type CharacterState } from './poses';
 import { Sprite } from './sprite';
 import { cellPixels, sharpSize } from './sprite-sheet';
 
-const beatsApart = 7;
-
 type CharacterProps = {
   readonly character: CharacterOption;
   readonly state: CharacterState;
@@ -20,14 +18,16 @@ type CharacterProps = {
 export function Character({ character, state, size = cellPixels, moves = true }: CharacterProps) {
   const isAwake = useAwake();
   const isCalm = useReducedMotion();
+  const { cells, startOf } = poses[state];
+  const mayMove = moves && isAwake && !isCalm;
   return (
     <View aria-hidden pointerEvents="none">
       <Sprite
         source={character.source}
-        cells={poses[state]}
+        cells={cells}
         size={sharpSize(size, PixelRatio.get())}
-        start={characters.indexOf(character) * beatsApart}
-        moves={moves && isAwake && !isCalm}
+        start={startOf(characters.indexOf(character))}
+        moves={mayMove && cells.length > 1}
       />
     </View>
   );

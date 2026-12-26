@@ -12,8 +12,7 @@ final class SpriteView: ExpoView {
 
   private let sheet = CALayer()
   private var loadedUri: URL?
-  private var playedCells: [Int] = []
-  private var playback = Playback(cells: [], beat: 1, offset: 0)
+  private var playback = Playback(cells: [], beat: 1, start: 0)
   private var turn: Timer?
   private var isInForeground = true
 
@@ -29,11 +28,7 @@ final class SpriteView: ExpoView {
 
   func refresh() {
     load()
-    if cells != playedCells {
-      let begun = Playback.beats(at: ProcessInfo.processInfo.systemUptime, beat: beat)
-      playback = Playback(cells: cells, beat: beat, offset: playedCells.isEmpty ? start : -begun)
-      playedCells = cells
-    }
+    playback = Playback(cells: cells, beat: beat, start: start)
     play()
   }
 
