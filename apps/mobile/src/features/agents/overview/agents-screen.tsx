@@ -28,6 +28,7 @@ import { useOpenTodos } from '../todos/todo-queries';
 import { TodosScreen } from '../todos/todos-screen';
 
 import { AgentsTab } from './agents-tab';
+import { overviewPage, useTellPart } from './part-on-screen';
 import { useSeenStore } from './seen-store';
 
 type AgentsTabName = 'agents' | 'left' | 'load' | 'limits' | 'archive';
@@ -84,8 +85,18 @@ function useShownAgents() {
   return { requests, sessions, projects, details };
 }
 
+type ShownAgents = ReturnType<typeof useShownAgents>;
+
+function pageOf(tab: AgentsTabName, { requests, projects, sessions }: ShownAgents): string {
+  if (tab === 'agents') return overviewPage;
+  if (tab !== 'archive') return `${overviewPage}/${tab}`;
+  if (requests.shown) return `${overviewPage}/approvals/${requests.shown}`;
+  if (projects.shown) return `${overviewPage}/projects/${projects.shown}`;
+  return `${overviewPage}/${sessions.shown ?? tab}`;
+}
+
 type WithDetailsProps = {
-  readonly shown: ReturnType<typeof useShownAgents>;
+  readonly shown: ShownAgents;
   readonly children: ReactNode;
 };
 
@@ -122,13 +133,16 @@ export function AgentsScreen() {
   const [typed, setTyped] = useState(() => textIn(address, 'q') ?? '');
   const search = useSettled(typed.trim());
   const shown = useShownAgents();
+  const wasArchive = textIn(address, 'archive') === 'yes';
   const tabs = useAgentsTabs();
   const [tab, setTab] = useTabInAddress<AgentsTabName>(
     ['agents', 'left', 'load', 'limits', 'archive'],
-    ['archive'],
+    (before) =>
+      wasArchive || (before === 'archive' && shown.details !== undefined) ? 'archive' : undefined,
   );
   const wide = useHasSidebar();
-  useKeepInAddress({ q: search || undefined });
+  useKeepInAddress({ q: search || undefined, archive: undefined });
+  useTellPart(pageOf(tab, shown));
 
   useEffect(() => begin(hubUrl), [begin, hubUrl]);
 

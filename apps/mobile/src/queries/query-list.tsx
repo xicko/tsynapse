@@ -26,6 +26,7 @@ type QueryListProps<Item> = {
   readonly empty: { readonly title: string; readonly message: string };
   readonly renderItem: (item: Item) => ReactElement;
   readonly keyOf: (item: Item) => string;
+  readonly listId?: string;
   readonly minColumnWidth?: number;
   readonly column?: ColumnKind;
   readonly gap?: number;
@@ -67,6 +68,7 @@ export function QueryList<Item>({
   empty,
   renderItem,
   keyOf,
+  listId,
   minColumnWidth = 360,
   column,
   gap = usualGap,
@@ -83,6 +85,7 @@ export function QueryList<Item>({
   const { rows, markClosed } = useMovingRows({
     rows: [...first, ...(data ?? [])],
     keyOf,
+    listId,
     still: columns > 1,
   });
 

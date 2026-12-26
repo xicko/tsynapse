@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { tsynapseNative, type PushMessages } from 'tsynapse-native';
 
+import { usePageOnScreen } from '@/features/agents/overview/part-on-screen';
 import { wantCopyIfLost } from '@/features/files/page/copy-on-phone';
 import { isLocked, useLockStore } from '@/lock/lock-store';
 import { closeSheets } from '@/navigation/close-sheets';
@@ -19,18 +20,19 @@ async function showOpenedMessage(push: PushMessages) {
   openPage(screen);
 }
 
-function useTellPage(pathname: string, hidden: boolean) {
+function useTellPage(hidden: boolean) {
+  const page = usePageOnScreen();
   useEffect(() => {
     const { push } = tsynapseNative;
     if (!push) return;
     const tell = (state: string | null | undefined) => {
       const isAway = state === 'background' || state === 'inactive';
-      push.setPageOnScreen(hidden || isAway ? null : pathname);
+      push.setPageOnScreen(hidden || isAway ? null : page);
     };
     tell(AppState.currentState);
     const subscription = AppState.addEventListener('change', tell);
     return () => subscription.remove();
-  }, [pathname, hidden]);
+  }, [page, hidden]);
 }
 
 export function PhoneServices() {
@@ -38,7 +40,7 @@ export function PhoneServices() {
   const firstScreenIsOpen = pathname !== '/';
   const locked = useLockStore(isLocked);
 
-  useTellPage(pathname, locked);
+  useTellPage(locked);
 
   useEffect(() => {
     tsynapseNative.services?.start();

@@ -50,7 +50,11 @@ export function useAgentRows({ search, columns, now, shown }: RowsOptions) {
       return idle;
     };
     const rows = query.data && overviewRows(query.data, tmuxAgents, columns);
-    return { ...allAgents, query: { ...query, ...paging, refetch, data: rows } };
+    return {
+      ...allAgents,
+      listId: `all ${columns}`,
+      query: { ...query, ...paging, refetch, data: rows },
+    };
   }
   const isTooOld = isMissing(found.error);
   const named = tmuxAgents.filter((item) =>
@@ -61,6 +65,7 @@ export function useAgentRows({ search, columns, now, shown }: RowsOptions) {
     message: `No title, folder, computer or message has all of “${search}”.`,
   };
   return {
+    listId: `found ${columns}`,
     loading: 'Searching…',
     failed: 'Could not search',
     empty: isTooOld ? outdated : nobody,

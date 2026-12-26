@@ -5,14 +5,11 @@ import { textIn, useKeepInAddress } from './keep-in-address';
 
 export function useTabInAddress<Name extends string>(
   names: readonly [Name, ...Name[]],
-  besideDetails: readonly Name[] = [],
+  whenUnnamed: (before: string | undefined) => Name | undefined = () => undefined,
 ) {
   const asked = textIn(useLocalSearchParams(), 'tab');
-  const [state, setState] = useState({ asked, wanted: asked });
-  if (state.asked !== asked) {
-    const stays = besideDetails.some((name) => name === state.wanted);
-    setState({ asked, wanted: asked ?? (stays ? state.wanted : undefined) });
-  }
+  const [state, setState] = useState(() => ({ asked, wanted: asked ?? whenUnnamed(undefined) }));
+  if (state.asked !== asked) setState({ asked, wanted: asked ?? whenUnnamed(state.wanted) });
   const [first] = names;
   const tab = names.find((name) => name === state.wanted) ?? first;
   useKeepInAddress({ tab: tab === first ? undefined : tab });

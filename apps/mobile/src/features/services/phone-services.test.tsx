@@ -2,6 +2,7 @@ import { act, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import type { OpenedMessage } from 'tsynapse-native';
 
+import { openPart } from '@/features/agents/testing/open-part';
 import { useHubStore } from '@/hub/hub-store';
 import { useLockStore } from '@/lock/lock-store';
 import { installFakeAppState } from '@/testing/fake-app-state';
@@ -242,4 +243,18 @@ test('the phone knows which page is on the screen, but not while the app is away
   expect(phone.pageOnScreen).toBe('/devices');
   act(() => useLockStore.setState({ lockEnabled: true, unlocked: false }));
   await waitFor(() => expect(phone.pageOnScreen).toBe(null));
+});
+
+test('the phone is told which part of the agents is open, because only their list has the requests', async () => {
+  useSavedHub();
+  await startApp('/agents');
+  await waitFor(() => expect(phone.pageOnScreen).toBe('/agents'));
+  for (const [part, page] of [
+    ['Load', '/agents/load'],
+    ['Archive', '/agents/archive'],
+    ['Agents', '/agents'],
+  ] as const) {
+    await openPart(part);
+    await waitFor(() => expect(phone.pageOnScreen).toBe(page));
+  }
 });

@@ -1,13 +1,14 @@
 import type { AgentApproval } from '@tsynapse/api';
-import { usePathname } from 'expo-router';
 import { useEffect } from 'react';
 
+import { isUuid } from '@/components/is-uuid';
+
+import { overviewPage, usePageOnScreen } from '../overview/part-on-screen';
 import { useSession } from '../sessions/session-queries';
 
 import { useWaitingApprovals } from './approval-queries';
 import { useLookedAtStore } from './looked-at-store';
 
-const overview = '/agents';
 const requestPages = '/agents/approvals/';
 const projectPages = '/agents/projects/';
 const sessionPage = /^\/agents\/([^/]+)$/;
@@ -18,18 +19,18 @@ export const isOfWorkerIn =
     role === 'worker' && projectId !== undefined && projectId === project;
 
 function useIsShown(): (approval: AgentApproval) => boolean {
-  const pathname = usePathname();
-  const sessionId = sessionPage.exec(pathname)?.[1];
-  const { data: session } = useSession(sessionId ?? '', sessionId !== undefined);
+  const page = usePageOnScreen();
+  const [, sessionId = ''] = sessionPage.exec(page) ?? [];
+  const { data: session } = useSession(sessionId, isUuid(sessionId));
   const led = session?.role === 'manager' ? session.projectId : undefined;
   return (approval) =>
     sessionId === approval.sessionId ||
     isOfWorkerIn(led)(approval) ||
     [
-      overview,
+      overviewPage,
       `${requestPages}${approval.id}`,
       `${projectPages}${approval.projectId ?? ''}`,
-    ].includes(pathname);
+    ].includes(page);
 }
 
 export function NewRequestWatch() {
@@ -46,10 +47,10 @@ export function NewRequestWatch() {
 }
 
 export function useNewRequests(): readonly AgentApproval[] {
-  const pathname = usePathname();
+  const page = usePageOnScreen();
   const isShown = useIsShown();
   const { data: waiting = [] } = useWaitingApprovals();
   const lookedAt = useLookedAtStore((state) => state.ids);
-  if (pathname === overview || pathname.startsWith(requestPages)) return [];
+  if (page === overviewPage || page.startsWith(requestPages)) return [];
   return waiting.filter((approval) => !lookedAt.has(approval.id) && !isShown(approval));
 }
