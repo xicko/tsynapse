@@ -181,6 +181,9 @@ func (s *Service) start(ctx context.Context, owner string, wanted wish) (*sessio
 		s.closeLater(at, terminalID)
 		return nil, huma.Error503ServiceUnavailable(errStopping.Error())
 	}
+	if wanted.typed != "" {
+		go opened.typeAtPrompt(wanted.typed)
+	}
 	return opened, nil
 }
 

@@ -66,6 +66,7 @@ type wish struct {
 	key     string
 	request nodelink.TerminalOpen
 	tmux    *TmuxChoice
+	typed   string
 }
 
 func (s *Service) wishFor(ctx context.Context, input *OpenTerminalInput) (wish, error) {
@@ -81,7 +82,8 @@ func (s *Service) wishFor(ctx context.Context, input *OpenTerminalInput) (wish, 
 			Foreground:  input.Body.Foreground,
 			Background:  input.Body.Background,
 		},
-		tmux: input.Body.Tmux,
+		tmux:  input.Body.Tmux,
+		typed: input.Body.Typed,
 	}
 	if input.Body.DeviceID == "" {
 		return wanted, nil

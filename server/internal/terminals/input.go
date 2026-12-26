@@ -10,6 +10,7 @@ const (
 	waitingInput = 1 << 20
 	inputSize    = 4 << 10
 	smallestRoom = 64 << 10
+	escape       = 0x1b
 )
 
 func (s *session) enter(ctx context.Context, author *viewer, message []byte) {
@@ -40,6 +41,7 @@ func (s *session) queue(author *viewer, message []byte) (settled bool) {
 		return false
 	}
 	s.typed = append(s.typed, message...)
+	s.wasTypedInto = s.wasTypedInto || message[0] != escape
 	author.promised = max(0, author.promised-len(message))
 	notify(s.input)
 	return true

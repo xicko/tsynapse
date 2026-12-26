@@ -47,6 +47,8 @@ type OpenTerminalInput struct {
 		Background  string `json:"background,omitempty" pattern:"^#[0-9a-fA-F]{6}$" doc:"The colour behind the text on this screen, for programs that ask for it"`
 
 		Tmux *TmuxChoice `json:"tmux,omitempty" doc:"The tmux session to show instead of a new shell. Only with nodeId, and without directory"`
+
+		Typed string `json:"typed,omitempty" maxLength:"2000" pattern:"^[^\\x00-\\x1f\\x7f-\\x9f]*$" patternDescription:"one line without control characters" doc:"What the hub types at the prompt of the new shell. It never presses Enter, so a person reads it there and starts it. Only with nodeId, and without tmux"`
 	}
 }
 
@@ -60,6 +62,9 @@ func (i *OpenTerminalInput) Resolve(huma.Context) []error {
 	}
 	if body.Tmux != nil && (body.NodeID == "" || body.Directory != "") {
 		return []error{&huma.ErrorDetail{Location: "body", Message: "tmux belongs to nodeId, and its windows have their own folders"}}
+	}
+	if body.Typed != "" && (body.NodeID == "" || body.Tmux != nil) {
+		return []error{&huma.ErrorDetail{Location: "body.typed", Message: "typed belongs to a new shell of nodeId"}}
 	}
 	return nil
 }

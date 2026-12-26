@@ -47,6 +47,8 @@ type session struct {
 	leftAt    time.Time
 	awaySince time.Time
 	closedBy  context.Context
+
+	wasTypedInto bool
 }
 
 func newSession(terminal Terminal, owner string, isKept bool, now time.Time) *session {

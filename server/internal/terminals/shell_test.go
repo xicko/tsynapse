@@ -168,3 +168,21 @@ exit 5
 		t.Fatal("the output was changed or reordered")
 	}
 }
+
+func TestARealShellStartsACommandOnlyWithEnter(t *testing.T) {
+	t.Parallel()
+	rig := newShellRig(t, `PS1='ready> ' exec /bin/sh -i`)
+	started := filepath.Join(t.TempDir(), "started")
+	opened := rig.request(me, http.MethodPost, "/terminals", map[string]any{"nodeId": nodeID, "typed": "touch '" + started + "'"}, http.StatusCreated)
+	client := rig.join(coretest.Decode[Terminal](t, opened).ID)
+	client.waitFor("touch '" + started + "'")
+	time.Sleep(200 * time.Millisecond)
+	if _, err := os.Stat(started); err == nil {
+		t.Fatal("the command started by itself")
+	}
+	client.send(websocket.MessageBinary, "\r")
+	waitUntil(t, "the command ran", func() bool {
+		_, err := os.Stat(started)
+		return err == nil
+	})
+}
