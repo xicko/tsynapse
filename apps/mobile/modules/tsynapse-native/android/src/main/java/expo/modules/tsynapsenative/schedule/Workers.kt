@@ -66,6 +66,8 @@ internal class LostMessagesWorker(context: Context, parameters: WorkerParameters
     services.deliver()
     return services.lostMessages.bringBack(inputData.getLong(WorkSchedule.LAST_ARRIVED_AT, 0))
   }
+
+  override fun gaveUp(services: Services) = services.lostMessages.giveUp()
 }
 
 internal class GroupNewsWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {

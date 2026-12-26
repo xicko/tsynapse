@@ -3,7 +3,10 @@ package expo.modules.tsynapsenative.push
 import android.Manifest
 import android.app.Application
 import android.app.NotificationManager
+import androidx.work.ListenableWorker.Result
+import androidx.work.testing.TestListenableWorkerBuilder
 import expo.modules.tsynapsenative.hub.timestamp
+import expo.modules.tsynapsenative.schedule.LostMessagesWorker
 import expo.modules.tsynapsenative.testing.TestHub
 import expo.modules.tsynapsenative.testing.TestServices
 import expo.modules.tsynapsenative.testing.context
@@ -13,7 +16,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -51,6 +53,10 @@ class LostMessagesTest {
   }
 
   private fun bringBack() = runBlocking { services.current.lostMessages.bringBack(lastArrivedAt = now - 24 * HOUR) }
+
+  private fun resultAfter(failedAttempts: Int) = runBlocking {
+    TestListenableWorkerBuilder<LostMessagesWorker>(context).setRunAttemptCount(failedAttempts).build().doWork()
+  }
 
   private fun shown() = notifications.activeNotifications.associate { it.tag to it.notification.channelId }
 
@@ -96,9 +102,13 @@ class LostMessagesTest {
   }
 
   @Test
-  fun `a hub that does not answer is asked again, and the message about it leaves when everything is there`() {
+  fun `only the last attempt without an answer says so, and that leaves when everything is there`() {
     hubAnswers(TestHub.problem(503))
-    assertFalse(bringBack())
+    for (failedAttempts in 0..4) {
+      assertEquals(Result.retry(), resultAfter(failedAttempts))
+      assertEquals(emptySet<String>(), shown().keys)
+    }
+    assertEquals(Result.success(), resultAfter(failedAttempts = 5))
     assertEquals(setOf("lost-messages"), shown().keys)
     hubKnows(sent("note:1", "category" to "note"))
     assertTrue(bringBack())

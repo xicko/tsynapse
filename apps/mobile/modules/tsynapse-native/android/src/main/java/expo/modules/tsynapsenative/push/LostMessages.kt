@@ -14,12 +14,14 @@ internal class LostMessages(
 ) {
   suspend fun bringBack(lastArrivedAt: Long): Boolean {
     val hubUrl = settings.hubUrl ?: return true
-    val answer = hub.unreadMessages(hubUrl)
-    if (answer != null) showAll(messagesIn(answer).filterNot { shade.shows(it.key, it.id) || RecentWithdrawals.covers(it) })
-    val knownSince = readTimestamp(answer?.optString("knownSince").orEmpty())
+    val answer = hub.unreadMessages(hubUrl) ?: return false
+    showAll(messagesIn(answer).filterNot { shade.shows(it.key, it.id) || RecentWithdrawals.covers(it) })
+    val knownSince = readTimestamp(answer.optString("knownSince"))
     if (knownSince != null && knownSince <= lastArrivedAt) shade.forgetLostMessages() else shade.tellAboutLostMessages()
-    return answer != null
+    return true
   }
+
+  fun giveUp() = shade.tellAboutLostMessages()
 
   private fun showAll(messages: List<PushedMessage>) {
     val loudest = messages.firstOrNull { !it.isRequest && !it.givesWay }
