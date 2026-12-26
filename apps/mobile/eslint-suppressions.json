@@ -704,14 +704,6 @@
       "count": 1
     }
   },
-  "src/features/devices/battery-bar.tsx": {
-    "design/icon": {
-      "count": 2
-    },
-    "design/line": {
-      "count": 2
-    }
-  },
   "src/features/devices/battery-mark.tsx": {
     "design/icon": {
       "count": 1
