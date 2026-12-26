@@ -11,6 +11,7 @@ import {
   connectTo,
   createTerminal,
   laptop,
+  streamOf,
   streamsOf,
 } from '../testing/open-terminals';
 import { usesTouch } from '../uses-touch';
@@ -90,6 +91,18 @@ test('the address brings both back, and only the chosen one is typed into', asyn
   await waitFor(() => expect(app.getSearchParams()).toMatchObject({ id: 'two' }));
   expect(focused()).toEqual([1, 1]);
   expect(within(await button('Terminal: laptop')).getByText('laptop')).toBeOnTheScreen();
+});
+
+test('a new one takes the place of the one that ended, and not of the chosen one', async () => {
+  hub.answer('post', '/terminals', three);
+  const app = await openAt('/terminal?id=one&view=r50(one,two)', 'one', 'two');
+  act(() => streamOf('two').receive('{"exitCode":0}'));
+  fireEvent(await screen.findByText('The shell ended'), 'pointerDown');
+  await waitFor(() => expect(app.getSearchParams()).toMatchObject({ id: 'two' }));
+  await press('Open a new one');
+  await waitFor(() =>
+    expect(app.getSearchParams()).toEqual({ id: 'three', view: 'r50(one,three)' }),
+  );
 });
 
 test('a narrow window shows the chosen one and forgets nothing', async () => {

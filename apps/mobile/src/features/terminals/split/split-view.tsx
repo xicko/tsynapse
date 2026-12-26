@@ -33,17 +33,18 @@ function placed({ left, top, width, height }: Area) {
 type PlaceProps = {
   readonly area: Area | undefined;
   readonly isHeld: boolean;
-  readonly onFocus: () => void;
+  readonly onChoose: () => void;
   readonly children: ReactNode;
 };
 
-function Place({ area, isHeld, onFocus, children }: PlaceProps) {
+function Place({ area, isHeld, onChoose, children }: PlaceProps) {
   const duration = useReducedMotion() || isHeld ? 0 : motion.standard;
   const display = area ? 'flex' : 'none';
   if (!canDivide) return <Box style={{ flex: 1, display }}>{children}</Box>;
   return (
     <Animated.View
-      onFocus={onFocus}
+      onFocus={onChoose}
+      onPointerDown={onChoose}
       style={{
         ...placed(area ?? whole),
         display,
@@ -113,12 +114,11 @@ export function SplitView({ split, panes, nameOf, children }: SplitViewProps) {
           if (id !== activeId) split.show(id);
         };
         return (
-          <Place key={id} area={areas.get(id)} isHeld={isHeld} onFocus={activate}>
+          <Place key={id} area={areas.get(id)} isHeld={isHeld} onChoose={activate}>
             {isDivided && areas.has(id) ? (
               <PaneTitle
                 name={nameOf(pane)}
                 active={id === activeId}
-                onChoose={activate}
                 onLeave={() => split.leave(id)}
               />
             ) : null}

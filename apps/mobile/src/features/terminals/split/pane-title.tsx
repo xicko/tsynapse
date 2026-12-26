@@ -7,11 +7,10 @@ import { titleHeight } from './use-split';
 type PaneTitleProps = {
   readonly name: string;
   readonly active: boolean;
-  readonly onChoose: () => void;
   readonly onLeave: () => void;
 };
 
-export function PaneTitle({ name, active, onChoose, onLeave }: PaneTitleProps) {
+export function PaneTitle({ name, active, onLeave }: PaneTitleProps) {
   return (
     <XStack
       height={titleHeight}
@@ -21,7 +20,6 @@ export function PaneTitle({ name, active, onChoose, onLeave }: PaneTitleProps) {
       borderBottomWidth={1}
       borderColor="$borderColor"
       bg={active ? '$surface' : '$background'}
-      onPointerDown={onChoose}
     >
       <Text
         flex={1}
