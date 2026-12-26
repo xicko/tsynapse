@@ -30,6 +30,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowNetwork
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit.HOURS
 import java.util.concurrent.TimeUnit.MINUTES
 
@@ -254,8 +255,14 @@ class WidgetsTest {
     val requestsId = add(Source.REQUESTS)
     services.widgets.paint()
     assertEquals("Open tsynapse to connect to your hub", note(devicesId))
+    val mayAnswer = CountDownLatch(1)
+    test.hub.respond = {
+      mayAnswer.await()
+      answer(it)
+    }
     services.useHub(test.hub.url)
     assertEquals("Waiting for the hub", note(devicesId))
+    mayAnswer.countDown()
     refresh()
     assertEquals("No other device in your tailnet yet", note(devicesId))
     assertEquals("No agent waits for an answer", note(requestsId))
