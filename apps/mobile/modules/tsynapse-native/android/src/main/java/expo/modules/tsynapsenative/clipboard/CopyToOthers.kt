@@ -22,7 +22,7 @@ internal class CopyToOthers : SendingActivity() {
     val always = waitForYes(
       question,
       yes = getString(R.string.tsynapse_send_yes),
-      text = beginningOf(text),
+      beginning = beginningOf(text),
       always = app?.let { getString(R.string.tsynapse_send_always, it.name) },
     )
     if (app != null && always) services.trustedApps.trust(app)

@@ -43,9 +43,9 @@ internal abstract class CardActivity : Activity() {
     findViewById<View>(R.id.tsynapse_card_working).visibility = if (isWorking) View.VISIBLE else View.GONE
   }
 
-  protected suspend fun waitForYes(question: String, yes: String, text: String? = null, always: String? = null): Boolean {
+  protected suspend fun waitForYes(question: String, yes: String, beginning: String? = null, always: String? = null): Boolean {
     say(question, isWorking = false)
-    findViewById<TextView>(R.id.tsynapse_card_text).showUnlessNull(text)
+    findViewById<TextView>(R.id.tsynapse_card_text).showUnlessNull(beginning)
     val remember = findViewById<CheckBox>(R.id.tsynapse_card_always)
     remember.showUnlessNull(always)
     val choice = findViewById<View>(R.id.tsynapse_card_choice)
