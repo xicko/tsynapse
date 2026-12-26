@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
@@ -54,6 +55,7 @@ type folderStatus struct {
 
 type folderErrors struct {
 	Errors []struct {
+		Path  string `json:"path"`
 		Error string `json:"error"`
 	} `json:"errors"`
 }
@@ -125,14 +127,13 @@ func (l *live) state(ctx context.Context, folder liveFolder, peers map[string]no
 			return state, err
 		}
 		state.Phase, state.IsUnwatched = phaseOf(now), now.WatchError != ""
-		state.Missing, state.Bytes, state.Failed, state.Sequence = now.NeedTotalItems, now.NeedBytes, now.PullErrors, now.Sequence
+		state.Missing, state.Bytes, state.Sequence = now.NeedTotalItems, now.NeedBytes, now.Sequence
 	}
-	if state.Failed > 0 {
-		leftovers, err := l.leftovers(ctx, folder.id)
-		if err != nil {
+	if now.PullErrors > 0 {
+		var err error
+		if state.Failed, state.Leftovers, err = l.failures(ctx, folder.id); err != nil {
 			return state, err
 		}
-		state.Leftovers = min(leftovers, state.Failed)
 	}
 	for _, id := range folder.peers {
 		peer := peers[id]
@@ -142,17 +143,23 @@ func (l *live) state(ctx context.Context, folder liveFolder, peers map[string]no
 	return state, nil
 }
 
-func (l *live) leftovers(ctx context.Context, folderID string) (count int64, err error) {
+func (l *live) failures(ctx context.Context, folderID string) (all, leftovers int64, err error) {
 	var failed folderErrors
 	if err := l.client.call(ctx, http.MethodGet, "folder/errors?folder="+url.QueryEscape(folderID), nil, &failed); err != nil {
-		return 0, err
+		return 0, 0, err
 	}
+	isLeft := map[string]bool{}
 	for _, one := range failed.Errors {
 		if strings.Contains(one.Error, stillHoldsIgnored) {
-			count++
+			isLeft[one.Path] = true
 		}
 	}
-	return count, nil
+	for path := range isLeft {
+		if !isLeft[filepath.Dir(path)] {
+			leftovers++
+		}
+	}
+	return int64(len(failed.Errors)-len(isLeft)) + leftovers, leftovers, nil
 }
 
 func phaseOf(now folderStatus) nodelink.FolderPhase {
