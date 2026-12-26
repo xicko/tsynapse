@@ -180,13 +180,17 @@ export default defineConfig([
     rules: { 'expo/no-env-var-destructuring': 'off', 'no-console': 'off' },
   },
   { files: typescriptFiles, rules: forbid(casts, ...movement) },
-  { files: ['**/*.test.*', '**/testing/**', '**/jest/**'], rules: forbid(...movement) },
+  { files: [...tests, '**/jest/**'], rules: forbid(...movement) },
+  { files: partsOfTheApps, ignores: tests, rules: forbid(words, casts, ...movement) },
   {
     files: movesWhatIsBeside,
-    rules: forbid(casts, outsideOfJavaScript, underTheFinger, lessMotion),
+    rules: forbid(words, casts, outsideOfJavaScript, underTheFinger, lessMotion),
   },
-  { files: isAskedAbove, rules: forbid(casts, outsideOfJavaScript, underTheFinger, withoutLayout) },
-  { files: waitsForRepair, rules: forbid(casts, outsideOfJavaScript, lessMotion) },
+  {
+    files: isAskedAbove,
+    rules: forbid(words, casts, outsideOfJavaScript, underTheFinger, withoutLayout),
+  },
+  { files: waitsForRepair, rules: forbid(words, casts, outsideOfJavaScript, lessMotion) },
   {
     files: ['**/*.test.tsx'],
     rules: forbid({
@@ -212,17 +216,11 @@ export default defineConfig([
   },
   {
     files: ['apps/mobile/src/**/*-sheet.tsx'],
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        ...looks,
-        {
-          selector: 'Identifier[name=/^(fetchNextPage|FeedList|GroupedList|QueryList)$/]',
-          message:
-            'A list that grows is a page with an address, not a sheet. See docs/architecture/places.md.',
-        },
-      ],
-    },
+    rules: forbid(words, casts, ...movement, {
+      selector: 'Identifier[name=/^(fetchNextPage|FeedList|GroupedList|QueryList)$/]',
+      message:
+        'A list that grows is a page with an address, not a sheet. See docs/architecture/places.md.',
+    }),
   },
   { files: ['**/jest/**'], languageOptions: { globals: { jest: 'readonly' } } },
   {

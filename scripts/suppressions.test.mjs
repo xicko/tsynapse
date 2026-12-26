@@ -32,14 +32,10 @@ test('lets code pass that only looks like it', () => {
   assert.deepEqual(findSuppressions('a.kt', 'val suppressed = Suppressed()'), []);
 });
 
-test('lets the list of ESLint only get shorter', () => {
-  const path = 'apps/mobile/eslint-suppressions.json';
-  const list = (count) =>
-    JSON.stringify({ 'a.ts': { rule: { count } }, 'b.ts': { rule: { count: 1 } } });
-  assert.deepEqual(findSuppressions(path, list(1), 3), []);
-  assert.deepEqual(findSuppressions(path, list(3), 3), [
-    `${path}: holds 4 findings, and 3 are known. Fix the new one.`,
-  ]);
+test('lets the known ones pass, and names all when there is one more', () => {
+  const one = '@SuppressLint("NewApi") fun a() {}\n';
+  assert.deepEqual(findSuppressions('a.kt', one, 1), []);
+  assert.equal(findSuppressions('a.kt', one + one, 1).length, 2);
 });
 
 test('the repository passes its own check', () => {
