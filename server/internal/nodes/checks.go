@@ -17,10 +17,16 @@ const (
 func (s *Service) Checks() []core.Check {
 	return []core.Check{
 		{Kind: unlinkedKind, Label: "tsynapse does not run on a computer", Look: s.lookAtLinks},
+		{Kind: diskKind, Label: "The disk of a computer is full", Look: s.lookAtDisks},
 	}
 }
 
-func (s *Service) lookAtLinks(ctx context.Context) ([]core.Finding, error) {
+type computer struct {
+	id, name           string
+	isOnline, isLinked bool
+}
+
+func (s *Service) computers(ctx context.Context) ([]computer, error) {
 	devices, err := s.dependencies.Devices.List(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read which computers are online: %w", err)
@@ -30,19 +36,30 @@ func (s *Service) lookAtLinks(ctx context.Context) ([]core.Finding, error) {
 		return nil, fmt.Errorf("read which computers have a node: %w", err)
 	}
 	linked := s.registry.NodeIDs()
+	found := make([]computer, 0, len(rows))
+	for _, row := range rows {
+		one := computer{id: row.ID, name: core.ShortName(row.Name), isLinked: slices.Contains(linked, row.ID)}
+		index := slices.IndexFunc(devices, func(device core.Device) bool { return device.ID == row.ID })
+		if index >= 0 {
+			one.name = devices[index].DisplayName()
+			one.isOnline = devices[index].Online
+		}
+		found = append(found, one)
+	}
+	return found, nil
+}
+
+func (s *Service) lookAtLinks(ctx context.Context) ([]core.Finding, error) {
+	computers, err := s.computers(ctx)
+	if err != nil {
+		return nil, err
+	}
 	now := s.dependencies.Now()
 	var findings []core.Finding
-	for _, row := range rows {
-		index := slices.IndexFunc(devices, func(device core.Device) bool { return device.ID == row.ID })
-		isOnline := index >= 0 && devices[index].Online
-		isLinked := slices.Contains(linked, row.ID)
-		unlinked := s.unlinked.For(row.ID, isOnline && !isLinked, now)
-		if isLinked || isOnline {
-			name := core.ShortName(row.Name)
-			if index >= 0 {
-				name = devices[index].DisplayName()
-			}
-			findings = append(findings, aboutLink(row.ID, name, isLinked, unlinked))
+	for _, one := range computers {
+		unlinked := s.unlinked.For(one.id, one.isOnline && !one.isLinked, now)
+		if one.isLinked || one.isOnline {
+			findings = append(findings, aboutLink(one.id, one.name, one.isLinked, unlinked))
 		}
 	}
 	return findings, nil

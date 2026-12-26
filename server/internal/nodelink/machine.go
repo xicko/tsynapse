@@ -17,3 +17,8 @@ type Machine struct {
 	System     string      `json:"system,omitempty"`
 	ChosenName string      `json:"chosenName,omitempty"`
 }
+
+type Disk struct {
+	FreeBytes  int64 `json:"freeBytes"`
+	TotalBytes int64 `json:"totalBytes"`
+}

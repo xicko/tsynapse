@@ -1,15 +1,20 @@
 package nodes
 
 import (
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 )
 
-func (h *harness) looked() map[string]core.Finding {
+func (h *harness) looked() map[string]core.Finding { return h.lookedFor(unlinkedKind) }
+
+func (h *harness) lookedFor(kind string) map[string]core.Finding {
 	h.t.Helper()
-	findings, err := h.service.Checks()[0].Look(h.t.Context())
+	checks := h.service.Checks()
+	index := slices.IndexFunc(checks, func(check core.Check) bool { return check.Kind == kind })
+	findings, err := checks[index].Look(h.t.Context())
 	if err != nil {
 		h.t.Fatal(err)
 	}

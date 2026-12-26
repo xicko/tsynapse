@@ -24,6 +24,7 @@ type announcer struct {
 	hub     Caller
 	run     func(offer *offer)
 	reports *updateReports
+	disks   *diskReports
 	started []*offer
 }
 
@@ -109,6 +110,7 @@ func (a *announcer) greet(ctx context.Context) (standing, error) {
 	}
 	ReportLinked(a.node.logger, HubOf(a.hub), hello.Capabilities)
 	a.reports.begin(welcome)
+	a.disks.begin()
 	a.start(now.working)
 	return now, nil
 }

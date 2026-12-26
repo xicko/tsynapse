@@ -25,6 +25,7 @@ type Service struct {
 	trust        trust
 	turns        *turns
 	rivals       *rivals
+	disks        *disks
 	unlinked     core.Lasting
 	testPhones   core.MarkedPhones
 }
@@ -38,6 +39,7 @@ func New(dependencies core.Dependencies, registry *nodelink.Registry, modules []
 		trust:        newTrust(dependencies.Config),
 		turns:        newTurns(),
 		rivals:       newRivals(),
+		disks:        newDisks(),
 	}
 }
 
@@ -110,6 +112,7 @@ func (s *Service) handlers(session *session) map[string]nodelink.Handler {
 		nodelink.MethodHello:  session.hello,
 		nodelink.MethodOffer:  session.offer,
 		nodelink.MethodUpdate: session.update,
+		nodelink.MethodDisk:   session.disk,
 	}
 	for _, module := range s.modules {
 		for method, handle := range module.LinkHandlers(session.caller.DeviceID) {

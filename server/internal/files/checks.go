@@ -10,17 +10,9 @@ import (
 )
 
 const (
-	diskKind      = "disk"
-	folderKind    = "files-folder"
-	hubSubject    = "hub"
-	gibibyte      = 1 << 30
-	leastFree     = 5 * gibibyte
-	mostFree      = 20 * gibibyte
-	urgentFree    = 2 * gibibyte
-	gigabyte      = 1e9
-	roundedBelow  = 10
-	lowOnDisk     = 1
-	outOfDiskSoon = 2
+	diskKind   = "disk"
+	folderKind = "files-folder"
+	hubSubject = "hub"
 )
 
 func (s *Service) Checks() []core.Check {
@@ -39,43 +31,17 @@ func (s *Service) lookAtDisk(context.Context) ([]core.Finding, error) {
 }
 
 func aboutDisk(measured diskspace.Space) core.Finding {
-	level, keeps := diskLevels(measured)
+	level, keeps := measured.Levels()
 	return core.Finding{
 		Subject: hubSubject,
 		Level:   level,
 		Keeps:   keeps,
-		Urgent:  level == outOfDiskSoon,
-		Title:   fmt.Sprintf("Only %s free on the hub", inGigabytes(measured.Free)),
-		Detail:  fmt.Sprintf("Its disk has %s. When nothing is left, the database stops, and the whole hub with it.", inGigabytes(measured.Total)),
+		Urgent:  level == diskspace.AlmostOut,
+		Title:   fmt.Sprintf("Only %s free on the hub", diskspace.InGigabytes(measured.Free)),
+		Detail:  fmt.Sprintf("Its disk has %s. When nothing is left, the database stops, and the whole hub with it.", diskspace.InGigabytes(measured.Total)),
 		Action:  "Delete files in the app, remove what else fills the disk, or give the hub a larger one.",
-		Over:    fmt.Sprintf("The hub has room again, %s are free.", inGigabytes(measured.Free)),
+		Over:    fmt.Sprintf("The hub has room again, %s are free.", diskspace.InGigabytes(measured.Free)),
 	}
-}
-
-func diskLevels(measured diskspace.Space) (level, keeps int32) {
-	low := min(max(measured.Total/10, leastFree), mostFree, measured.Total/4)
-	urgent := min(urgentFree, measured.Total/10)
-	switch {
-	case measured.Free < urgent:
-		level = outOfDiskSoon
-	case measured.Free < low:
-		level = lowOnDisk
-	}
-	switch {
-	case measured.Free < urgent+urgent/2:
-		keeps = outOfDiskSoon
-	case measured.Free < low+low/5:
-		keeps = lowOnDisk
-	}
-	return level, keeps
-}
-
-func inGigabytes(bytes int64) string {
-	amount := float64(bytes) / gigabyte
-	if amount < roundedBelow {
-		return fmt.Sprintf("%.1f GB", amount)
-	}
-	return fmt.Sprintf("%.0f GB", amount)
 }
 
 func (s *Service) lookAtFolder(ctx context.Context) ([]core.Finding, error) {
