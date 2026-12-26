@@ -6,7 +6,7 @@ import { createTerminal } from '@/features/terminals/testing/open-terminals';
 import { createDevice } from '@/testing/device-fixture';
 import { json } from '@/testing/fake-hub';
 
-import { offersFor, sourcesFor } from './set-up-plan';
+import { byHand, offersFor, sourcesFor } from './set-up-plan';
 
 const agents = installFakeAgents();
 const { hub, known } = agents;
@@ -28,6 +28,7 @@ const old: DevicePackages = {
       packages: [{ name: 'Draw', number: '12' }, { name: 'Sketches' }],
     },
   ],
+  others: { readAt, names: ['Paint', 'Code Studio', 'Meet'] },
 };
 const fresh: DevicePackages = {
   readAt,
@@ -94,6 +95,17 @@ test('a list from before the disk was wiped does not count as installed', () => 
   expect(missing(fresh)).toBe(2);
 });
 
+test('what is there already, by hand or from a cask, is not left to do', () => {
+  const cask = { name: 'code-studio', kind: 'cask' as const };
+  const target: DevicePackages = {
+    readAt,
+    items: [{ manager: 'homebrew', readAt, packages: [cask] }],
+    others: { readAt, names: ['Paint'] },
+  };
+  expect(byHand(old, target)).toEqual([{ name: 'Meet' }]);
+  expect(byHand(old, { ...target, readAt: before })).toHaveLength(3);
+});
+
 test('the chosen programs become a command that waits in a terminal', async () => {
   hub.answer('post', '/devices/{deviceId}/package-files', { command });
   hub.answer('post', '/terminals', createTerminal('one'));
@@ -107,6 +119,7 @@ test('the chosen programs become a command that waits in a terminal', async () =
   expect(
     screen.getByText(/the number in the App Store is not known: Sketches\./),
   ).toBeOnTheScreen();
+  expect(screen.getByText('Install by hand · 3')).toBeOnTheScreen();
 
   fireEvent.press(await tick('jq'));
   fireEvent.press(button('Install 2 programs'));

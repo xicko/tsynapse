@@ -3,11 +3,16 @@ import type { DevicePackages, PackageList } from '@tsynapse/api';
 import { sentence, type Obstacle } from '@/features/nodes/capabilities';
 import { timeAgo } from '@/time/format-time';
 
-const managerNames: Readonly<Record<PackageList['manager'], string>> = {
+export type ShownList = Omit<PackageList, 'manager'> & {
+  readonly manager: PackageList['manager'] | 'none';
+};
+
+const managerNames: Readonly<Record<ShownList['manager'], string>> = {
   homebrew: 'Homebrew',
   app_store: 'App Store',
   winget: 'winget',
   apt: 'apt',
+  none: 'Without a package manager',
 };
 
 const kindNames: Readonly<Record<NonNullable<Package['kind']>, string | undefined>> = {
@@ -28,25 +33,32 @@ export const noProgram: Obstacle = {
   help: 'Set it up under Settings > Computers.',
 };
 
-export const managerName = (manager: PackageList['manager']) => managerNames[manager];
+export const managerName = (manager: ShownList['manager']) => managerNames[manager];
 
-export const countOf = (lists: readonly PackageList[]) =>
+export function listsOf({ items, others }: DevicePackages): readonly ShownList[] {
+  if (!others) return items;
+  const { names, ...told } = others;
+  return [...items, { ...told, manager: 'none', packages: names.map((name) => ({ name })) }];
+}
+
+export const countOf = (lists: readonly ShownList[]) =>
   lists.reduce((sum, { packages }) => sum + packages.length, 0);
 
 export const kindOf = ({ kind }: Package) => (kind ? kindNames[kind] : undefined);
 
-export function summaryOf({ items, readAt }: DevicePackages, now: number): string | undefined {
+export function summaryOf(programs: DevicePackages, now: number): string | undefined {
+  const { readAt } = programs;
   if (!readAt) return undefined;
-  const count = countOf(items);
+  const count = countOf(listsOf(programs));
   return `${count === 1 ? '1 program' : `${count} programs`}, read ${timeAgo(readAt, now)}`;
 }
 
-export function titleOf({ manager, packages }: PackageList): string {
+export function titleOf({ manager, packages }: ShownList): string {
   return `${managerName(manager)} · ${packages.length}`;
 }
 
 export function troubleOf(
-  { problem, readAt }: PackageList,
+  { problem, readAt }: ShownList,
   { readAt: lastReadAt }: DevicePackages,
   now: number,
 ): string | undefined {
@@ -55,7 +67,7 @@ export function troubleOf(
   return readAt === lastReadAt ? said : `${said} This list was read ${timeAgo(readAt, now)}.`;
 }
 
-export function withWords(lists: readonly PackageList[], typed: string): readonly PackageList[] {
+export function withWords(lists: readonly ShownList[], typed: string): readonly ShownList[] {
   const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
   if (words.length === 0) return lists;
   return lists

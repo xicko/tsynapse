@@ -1,5 +1,7 @@
 import type { ChosenList, DevicePackages, PackageList, RememberedComputer } from '@tsynapse/api';
 
+import { listsOf } from '../programs-words';
+
 export type Program = PackageList['packages'][number];
 
 export type Offer = {
@@ -46,6 +48,25 @@ export function offersFor(
       unnumbered: absent.filter((entry) => !canInstall(entry)).map(({ name }) => name),
     };
   });
+}
+
+const plainName = (name: string) =>
+  name
+    .slice(name.lastIndexOf('/') + 1)
+    .toLowerCase()
+    .replace(/[\s_-]+/g, '-');
+
+export function byHand(
+  { others }: DevicePackages,
+  target: DevicePackages | undefined,
+): readonly Program[] {
+  const current = target ? listsOf(target).filter(({ readAt }) => readAt === target.readAt) : [];
+  const there = new Set(
+    current.flatMap(({ packages }) => packages.map(({ name }) => plainName(name))),
+  );
+  return (others?.names ?? [])
+    .filter((name) => !there.has(plainName(name)))
+    .map((name) => ({ name }));
 }
 
 export function chosenFrom(

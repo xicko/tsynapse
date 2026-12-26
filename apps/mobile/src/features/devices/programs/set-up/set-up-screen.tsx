@@ -11,10 +11,11 @@ import { obstacleTo } from '@/features/nodes/capabilities';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { QueryView } from '@/queries/query-view';
 
+import { ProgramList } from '../program-list';
 import { usePrograms, useProgramsNow, useRememberedComputers } from '../programs-queries';
 import { noProgram, notOffered } from '../programs-words';
 import { OfferList } from './offer-list';
-import { chosenFrom, offersFor, sourcesFor } from './set-up-plan';
+import { byHand, chosenFrom, offersFor, sourcesFor } from './set-up-plan';
 import { installLabel } from './set-up-words';
 import { SourceChoice } from './source-choice';
 import { useInstall, type Lack } from './use-install';
@@ -56,7 +57,9 @@ function SetUp({ node, sources }: SetUpProps) {
   const { install, installHomebrew, lack, busy } = useInstall(node);
   if (!chosen) return null;
 
-  const offers = source.data ? offersFor(source.data, there.data ?? known.data) : [];
+  const target = there.data ?? known.data;
+  const offers = source.data ? offersFor(source.data, target) : [];
+  const left = source.data ? byHand(source.data, target) : [];
   const lists = chosenFrom(offers, skipped);
   const count = lists.reduce((sum, { packages }) => sum + packages.length, 0);
   const skip = (keys: readonly string[], isSkipped: boolean) =>
@@ -93,6 +96,13 @@ function SetUp({ node, sources }: SetUpProps) {
                     onSkip={skip}
                   />
                 ))}
+                {left.length > 0 ? (
+                  <ProgramList
+                    title={`Install by hand · ${left.length}`}
+                    note="These came without a package manager, so the command below leaves them out."
+                    packages={left}
+                  />
+                ) : null}
               </YStack>
             )}
           </QueryView>

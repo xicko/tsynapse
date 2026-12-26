@@ -184,11 +184,13 @@ The hub remembers which programs each computer has, so that the list is there on
 | Manager | Read from | Left out |
 | --- | --- | --- |
 | Homebrew | the receipts in `Cellar` and `Caskroom`, on macOS and Linux | what only came along with another program |
-| App Store | the receipts of the programs in `/Applications`, and `mdls` for the number that installs one again | |
+| App Store | the receipts of the programs in `/Applications` and in the folders there, and `mdls` for the number that installs one again | |
+| None, only on macOS | the names of the other programs in the same folders | what the App Store or a cask of Homebrew brought, Safari, and hidden programs |
 | winget | `winget export` | every source except `winget` and `msstore` |
 | apt | `apt-mark showmanual` and `dpkg-query` | what the installer of the system brought, and packages that every Debian has |
 
 - **Only names.** The node and the hub both compare each name with the form that its package manager allows (`nodelink/packages.go`) and drop everything else: a path, an address, a version. A list has at most 2,000 names for each manager.
+- **Without a package manager** nothing can install a program again, so its name only reminds the owner. The node sends these as the manager `none`, and the API has them apart as `others`. An app that does not know them would otherwise show a list without a title. Which programs a cask brought stands in its receipt.
 - **Gentle.** A program that is asked runs with low priority, without a terminal and without an input, so it can ask for no password, and all of them together are stopped after 4 minutes. The first `winget export` after a start took a minute on a real computer, later ones 15 to 20 seconds. `winget` gets no yes to an agreement. When it needs one for the Microsoft Store, only its own source is read, and the list says so.
 - **A list is never lost to a mistake.** When a manager does not answer, its last good list stays, with the reason. When a manager is gone from the computer, for example after the disk was wiped, its list stays for 90 days.
 - **A computer that did not answer** is asked again after a day, and so is one on which a package manager gave nothing. One that is off, or whose `tsyn` is too old, is asked at the next look.
@@ -196,7 +198,7 @@ The hub remembers which programs each computer has, so that the list is there on
 
 ### A new computer like an old one
 
-*Set up like another computer*, on the page with the programs, takes the list of a computer with the same system. Everything is ticked that the new computer does not have. For that the app asks the new computer anew when the page opens. A list from before its disk was wiped does not count as installed.
+*Set up like another computer*, on the page with the programs, takes the list of a computer with the same system. Everything is ticked that the new computer does not have. For that the app asks the new computer anew when the page opens. A list from before its disk was wiped does not count as installed. What came to the old computer without a package manager stands below as *Install by hand*. A program that the new computer has from anywhere under the same name is left out.
 
 - **The node writes the file, and nothing starts.** `POST /devices/{deviceId}/package-files` takes the ticked names. The node (`node/packages/set_up.go`) writes them into `set-up` in its settings folder and answers with one line for the shell. The app opens a terminal with [that line typed](terminals.md#a-line-that-waits-for-enter). The owner reads it, presses Enter and gives the password there.
 

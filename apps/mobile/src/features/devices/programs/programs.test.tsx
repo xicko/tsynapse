@@ -58,6 +58,18 @@ test('the page of a computer leads to its programs, which can be searched', asyn
   expect(await screen.findByText('No program has this in its name.')).toBeOnTheScreen();
 });
 
+test('apps without a package manager have a list of their own', async () => {
+  hub.answer('get', '/devices/{deviceId}/packages', {
+    readAt,
+    items: [],
+    others: { readAt, names: ['Paint', 'Sketches'] },
+  });
+  await agents.open('/devices/programs/mini');
+  expect(await screen.findByText('Without a package manager · 2')).toBeOnTheScreen();
+  expect(screen.getByText('2 programs, read 3 days ago')).toBeOnTheScreen();
+  expect(screen.getByText('Sketches')).toBeOnTheScreen();
+});
+
 test('a computer that was not asked yet is asked with one press', async () => {
   hub.answer('get', '/devices/{deviceId}/packages', { items: [] });
   hub.answer('post', '/devices/{deviceId}/package-readings', {

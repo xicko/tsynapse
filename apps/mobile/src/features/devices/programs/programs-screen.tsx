@@ -1,12 +1,11 @@
-import type { DevicePackages, PackageList } from '@tsynapse/api';
+import type { DevicePackages } from '@tsynapse/api';
 import { Copy, RefreshCw } from '@tamagui/lucide-icons';
-import { Button, Card, EmptyState, PlatformIcon, SearchField, Section } from '@tsynapse/ui';
+import { Button, EmptyState, PlatformIcon, SearchField } from '@tsynapse/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Text, View, XStack, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
-import { PlainText } from '@/features/agents/text/plain-text-view';
 import { obstacleTo, type Obstacle } from '@/features/nodes/capabilities';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { QueryView } from '@/queries/query-view';
@@ -14,9 +13,10 @@ import { useNow } from '@/time/use-now';
 
 import { useDevice } from '../devices-queries';
 import { usePrograms, useReadPrograms, useRememberedComputers } from './programs-queries';
+import { ProgramList } from './program-list';
 import {
   countOf,
-  kindOf,
+  listsOf,
   noProgram,
   notOffered,
   summaryOf,
@@ -26,47 +26,7 @@ import {
 } from './programs-words';
 import { sourcesFor } from './set-up/set-up-plan';
 
-const shownAtFirst = 20;
-
-type ListProps = {
-  readonly list: PackageList;
-  readonly trouble: string | undefined;
-  readonly searched: boolean;
-};
-
-function ProgramList({ list, trouble, searched }: ListProps) {
-  const [all, setAll] = useState(false);
-  const { packages } = list;
-  const shown = all || searched ? packages : packages.slice(0, shownAtFirst);
-  return (
-    <Section label={titleOf(list)}>
-      {trouble ? (
-        <Text px="$1" fontSize="$2" color="$warningText">
-          {trouble}
-        </Text>
-      ) : null}
-      {shown.length > 0 ? (
-        <Card py="$2" gap="$1">
-          {shown.map((entry) => (
-            <XStack key={`${entry.kind}:${entry.name}`} items="center" gap="$3" minH={32}>
-              <PlainText flex={1} minW={0} fontSize="$3">
-                {entry.name}
-              </PlainText>
-              <Text fontSize="$2" color="$textMuted">
-                {kindOf(entry)}
-              </Text>
-            </XStack>
-          ))}
-        </Card>
-      ) : null}
-      {shown.length < packages.length ? (
-        <Button look="outline" self="flex-start" onPress={() => setAll(true)}>
-          {`Show all ${packages.length}`}
-        </Button>
-      ) : null}
-    </Section>
-  );
-}
+const searchedFrom = 20;
 
 function ReadButton({ deviceId, label }: { readonly deviceId: string; readonly label: string }) {
   const reading = useReadPrograms(deviceId);
@@ -107,7 +67,8 @@ function Programs({ deviceId, programs, obstacle }: ProgramsProps) {
   const now = useNow();
   const [typed, setTyped] = useState('');
   const words = typed.trim();
-  const found = withWords(programs.items, words);
+  const lists = listsOf(programs);
+  const found = withWords(lists, words);
   return (
     <YStack gap="$5">
       <YStack gap="$3">
@@ -121,7 +82,7 @@ function Programs({ deviceId, programs, obstacle }: ProgramsProps) {
             <SetUpButton deviceId={deviceId} />
           </XStack>
         )}
-        {countOf(programs.items) > shownAtFirst ? (
+        {countOf(lists) > searchedFrom ? (
           <XStack>
             <SearchField label="Find a program" value={typed} onChange={setTyped} />
           </XStack>
@@ -130,9 +91,10 @@ function Programs({ deviceId, programs, obstacle }: ProgramsProps) {
       {found.map((list) => (
         <ProgramList
           key={list.manager}
-          list={list}
+          title={titleOf(list)}
+          packages={list.packages}
           trouble={troubleOf(list, programs, now)}
-          searched={words !== ''}
+          whole={words !== ''}
         />
       ))}
       {words && found.length === 0 ? (
@@ -141,8 +103,9 @@ function Programs({ deviceId, programs, obstacle }: ProgramsProps) {
         </Text>
       ) : null}
       <Text px="$1" fontSize="$2" color="$textMuted">
-        The hub asks once a week and keeps only the names. What came without one of these package
-        managers is not in the list.
+        {programs.others
+          ? 'The hub asks once a week and keeps only the names.'
+          : 'The hub asks once a week and keeps only the names. What came without one of these package managers is not in the list.'}
       </Text>
     </YStack>
   );
@@ -207,7 +170,11 @@ export function ProgramsScreen() {
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ grow: 1 }}>
               <PageColumn kind="text" flex={1} pt={pageEdge} pb={spaceBelow} gap="$4">
                 <ComputerName deviceId={deviceId} summary={summaryOf(programs, now)} />
-                {programs.items.length > 0 ? <Programs {...page} /> : <NothingToShow {...page} />}
+                {listsOf(programs).length > 0 ? (
+                  <Programs {...page} />
+                ) : (
+                  <NothingToShow {...page} />
+                )}
               </PageColumn>
             </ScrollView>
           );
