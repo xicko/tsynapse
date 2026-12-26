@@ -55,7 +55,7 @@ A helper that an agent starts has a timeline of its own, and the session keeps o
 
 ### Ending an agent
 
-The whole process tree ends: the session of the system that the agent was started in, what else its descendants began, and what still carries the mark of the agent in its environment. macOS hides the environment of its own programs, so there the node also writes down the processes while they start. A process is missed only if it begins a session of the system itself and its parent ends within a few milliseconds, and on Linux only if it empties its environment, too.
+The whole process tree ends: the session of the system that the agent was started in, what else its descendants began, and what still carries the mark of the agent in its environment. On macOS each environment is a question of its own, and that of a protected program stays hidden. So there the node reads the marks only when it ends an agent, and writes down the processes while they start. A process is missed only if it begins a session of the system itself and its parent ends within a few milliseconds, and on Linux only if it empties its environment, too.
 
 ## When Claude Code or Codex change
 
