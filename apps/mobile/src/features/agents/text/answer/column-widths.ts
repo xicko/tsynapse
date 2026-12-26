@@ -4,6 +4,7 @@ const step = 4;
 const fewest = 4;
 const most = 36;
 const pixelsPerCharacter = 8;
+const spare = 1;
 const firstWideCharacter = 0x1100;
 
 function lengthOf(cell: string): number {
@@ -24,6 +25,7 @@ export function columnWidths({ header, rows }: Pick<Table, 'header' | 'rows'>): 
   }
   return longest.map(
     (length) =>
-      Math.min(most, Math.max(fewest, Math.ceil(length / step) * step)) * pixelsPerCharacter,
+      Math.min(most, Math.max(fewest, Math.ceil((length + spare) / step) * step)) *
+      pixelsPerCharacter,
   );
 }
