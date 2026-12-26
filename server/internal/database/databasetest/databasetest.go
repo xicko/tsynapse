@@ -28,6 +28,9 @@ const (
 	keptTemplates = 20
 	mostAtOnce    = 100
 	longestWait   = 30 * time.Second
+
+	tryOwnerLock = "pg_try_advisory_lock($1, hashtext(substring(datname from '^tested_[^_]+')))"
+	freeOwner    = "SELECT pg_advisory_unlock($1, hashtext(substring($2 from '^tested_[^_]+')))"
 )
 
 var firstOfProcess sync.Once
@@ -39,7 +42,7 @@ func New(t *testing.T) *pgxpool.Pool {
 	firstOfProcess.Do(func() { removeAbandoned(t, admin) })
 	waitForRoom(t, admin)
 	template := "template_" + migrationsHash(t)
-	name := "tested_" + strings.ReplaceAll(uuid.NewString(), "-", "")
+	name := newName()
 	execute(t, admin, "SELECT pg_advisory_lock($1, hashtext($2))", ownerLock, name)
 	for !copyTemplate(t, admin, template, name) {
 		buildTemplate(t, admin, adminURL, template)
@@ -58,6 +61,10 @@ func New(t *testing.T) *pgxpool.Pool {
 		}
 	})
 	return pool
+}
+
+func newName() string {
+	return "tested_" + strings.ReplaceAll(uuid.NewString(), "-", "")
 }
 
 func connect(t *testing.T, address string) *pgx.Conn {
@@ -111,9 +118,9 @@ func removeAbandoned(t *testing.T, admin *pgx.Conn) {
 	t.Helper()
 	for _, name := range namesFrom(t, admin, `
 		SELECT datname FROM pg_database
-		WHERE datname LIKE 'tested\_%' AND pg_try_advisory_lock($1, hashtext(datname))`, ownerLock) {
+		WHERE datname LIKE 'tested\_%' AND `+tryOwnerLock, ownerLock) {
 		execute(t, admin, "DROP DATABASE IF EXISTS "+name+" WITH (FORCE)")
-		execute(t, admin, "SELECT pg_advisory_unlock($1, hashtext($2))", ownerLock, name)
+		execute(t, admin, freeOwner, ownerLock, name)
 	}
 }
 

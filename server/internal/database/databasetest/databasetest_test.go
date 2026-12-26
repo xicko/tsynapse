@@ -13,18 +13,24 @@ func TestOnlyAbandonedDatabasesGo(t *testing.T) {
 	address := cmp.Or(os.Getenv("TSYN_TEST_DATABASE_URL"), defaultURL)
 	admin, owner := connect(t, address), connect(t, address)
 	defer func() { _ = admin.Close(t.Context()) }()
-	abandoned, used := own+"_abandoned", own+"_used"
+	abandoned, used := newName(), newName()
+	restored := own + "_trial"
+	all := []string{own, restored, abandoned, abandoned + "_trial", used, used + "_trial"}
 	for _, name := range []string{abandoned, used} {
 		execute(t, owner, "SELECT pg_advisory_lock($1, hashtext($2))", ownerLock, name)
+	}
+	for _, name := range all[1:] {
 		execute(t, owner, "CREATE DATABASE "+name)
 	}
+	defer execute(t, admin, "DROP DATABASE IF EXISTS "+restored)
 	left := func() []string {
-		return namesFrom(t, admin, "SELECT datname FROM pg_database WHERE datname LIKE $1 ORDER BY datname", own+"%")
+		there := namesFrom(t, admin, "SELECT datname FROM pg_database WHERE datname = ANY($1)", all)
+		return slices.DeleteFunc(slices.Clone(all), func(name string) bool { return !slices.Contains(there, name) })
 	}
 
 	execute(t, owner, "SELECT pg_advisory_unlock($1, hashtext($2))", ownerLock, abandoned)
 	removeAbandoned(t, admin)
-	if got, want := left(), []string{own, used}; !slices.Equal(got, want) {
+	if got, want := left(), []string{own, restored, used, used + "_trial"}; !slices.Equal(got, want) {
 		t.Errorf("%v are left, want %v", got, want)
 	}
 
@@ -34,7 +40,7 @@ func TestOnlyAbandonedDatabasesGo(t *testing.T) {
 	execute(t, admin, "SELECT pg_advisory_lock($1, hashtext($2))", ownerLock, used)
 	execute(t, admin, "SELECT pg_advisory_unlock($1, hashtext($2))", ownerLock, used)
 	removeAbandoned(t, admin)
-	if got, want := left(), []string{own}; !slices.Equal(got, want) {
+	if got, want := left(), []string{own, restored}; !slices.Equal(got, want) {
 		t.Errorf("%v are left after the owner is gone, want %v", got, want)
 	}
 }
