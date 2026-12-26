@@ -82,6 +82,9 @@ func TestTheProblemEndsWithANodeThatKnowsTheMessages(t *testing.T) {
 		t.Fatalf("with a node that knows one of them the hub names %q", names)
 	}
 	b.deliver(id, met(state(2, 1, stateWorking), "2.1.400", learned))
+	if names := detail(); names != "system/other (1)." {
+		t.Fatalf("after an event from before the update the hub names %q", names)
+	}
 	links(nodelink.AgentKnown{Provider: "claude", Kinds: []string{learned.Name, other.Name}})
 	if names := detail(); names != "" {
 		t.Fatalf("with a node that knows both the hub still names %q", names)
