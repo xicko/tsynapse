@@ -228,6 +228,10 @@ type Settings interface {
 	Current(ctx context.Context) (SettingsValues, error)
 }
 
+type Clipboard interface {
+	ForgetUnpinned()
+}
+
 type Outcome string
 
 const (

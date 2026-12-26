@@ -77,6 +77,12 @@ func (s *Service) clean(ctx context.Context) {
 	}
 }
 
+func (s *Service) ForgetUnpinned() {
+	if s.shelf.emptyAll() {
+		s.tell()
+	}
+}
+
 func (s *Service) tell() {
 	s.events.Publish(events.ClipboardUpdated, nil)
 }
@@ -86,13 +92,14 @@ func (s *Service) isShared(ctx context.Context) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("look whether the clipboard is shared: %w", err)
 	}
-	if !current.ClipboardShared && s.shelf.emptyAll() {
-		s.tell()
+	if !current.ClipboardShared {
+		s.ForgetUnpinned()
 	}
 	return current.ClipboardShared, nil
 }
 
 func (s *Service) share(ctx context.Context, caller identity.Caller, text, key string, sensitive bool) (clip, error) {
+	emptied := s.shelf.timesEmptied()
 	shared, err := s.isShared(ctx)
 	if err != nil {
 		return clip{}, err
@@ -115,7 +122,10 @@ func (s *Service) share(ctx context.Context, caller identity.Caller, text, key s
 	if sensitive {
 		added.expiresAt = now.Add(sensitiveKeptFor)
 	}
-	kept, isNew := s.shelf.put(caller.Login, added, echo)
+	kept, isNew, err := s.shelf.put(caller.Login, added, echo, emptied)
+	if err != nil {
+		return clip{}, err
+	}
 	if isNew {
 		s.tell()
 	}

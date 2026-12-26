@@ -13,11 +13,12 @@ import (
 )
 
 type Service struct {
-	queries *store.Queries
-	events  events.Publisher
-	audit   core.Audit
-	givers  core.Givers
-	logger  *slog.Logger
+	queries   *store.Queries
+	events    events.Publisher
+	audit     core.Audit
+	givers    core.Givers
+	clipboard core.Clipboard
+	logger    *slog.Logger
 }
 
 func New(dependencies core.Dependencies) *Service {
@@ -26,6 +27,10 @@ func New(dependencies core.Dependencies) *Service {
 
 func (s *Service) UseGivers(givers core.Givers) {
 	s.givers = givers
+}
+
+func (s *Service) UseClipboard(clipboard core.Clipboard) {
+	s.clipboard = clipboard
 }
 
 func (s *Service) Run(context.Context) error {
@@ -90,6 +95,9 @@ func (s *Service) change(ctx context.Context, wanted store.UpdateSettingsParams)
 	row, err := s.queries.UpdateSettings(ctx, wanted)
 	if err != nil {
 		return Settings{}, fmt.Errorf("update settings: %w", err)
+	}
+	if shared := wanted.ClipboardShared; shared != nil && !*shared {
+		s.clipboard.ForgetUnpinned()
 	}
 	s.events.Publish(events.SettingsUpdated, nil)
 	return toSettings(row)

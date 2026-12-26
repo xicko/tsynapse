@@ -140,6 +140,8 @@ func (h *Hub) buildModules() []core.Module {
 	nodesService.UseTestPhones(testPhonesService)
 	devicesService.UseGivers(nodesService)
 	settingsService.UseGivers(nodesService)
+	clipboardService := clipboard.New(dependencies)
+	settingsService.UseClipboard(clipboardService)
 	agentsService.UseDeviceTools(devicetools.New(dependencies, devicesService, nodesService, notificationsService))
 	h.care = care.New(dependencies, slices.Concat(
 		devicesService.Checks(), nodesService.Checks(), filesService.Checks(), pushService.Checks(), backupsService.Checks(), agentsService.Checks(),
@@ -157,7 +159,7 @@ func (h *Hub) buildModules() []core.Module {
 		testPhonesService,
 		notificationsService,
 		notes.New(dependencies),
-		clipboard.New(dependencies),
+		clipboardService,
 		jobsService,
 		tags.New(dependencies, actionsService),
 		filesService,

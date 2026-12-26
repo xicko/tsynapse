@@ -140,6 +140,26 @@ func TestTurningItOffEmptiesItWithoutAnybodyAsking(t *testing.T) {
 	}
 }
 
+type turnedOffWhileAsked struct {
+	service *Service
+}
+
+func (s *turnedOffWhileAsked) Current(context.Context) (core.SettingsValues, error) {
+	s.service.ForgetUnpinned()
+	return core.SettingsValues{ClipboardShared: true}, nil
+}
+
+func TestATextThatArrivesWhileItIsTurnedOffIsNotKept(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	r.service.settings = &turnedOffWhileAsked{service: r.service}
+	response := r.as(laptop).Post("/clips", map[string]any{"text": "hello"})
+	coretest.WantStatus(t, response.Code, http.StatusConflict)
+	if len(r.service.shelf.clips) != 0 {
+		t.Fatal("the hub holds it")
+	}
+}
+
 func TestSecretsStayUntilSomebodySendsThem(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
@@ -193,7 +213,9 @@ func TestTheOldestGiveWay(t *testing.T) {
 	r := newRig(t)
 	large := strings.Repeat("word ", longestText/5)
 	for number := range 60 {
-		r.service.shelf.put(laptop.Login, clip{id: core.IDAt(r.now.Add(time.Duration(number) * time.Second)), text: fmt.Sprint(number) + large, copiedAt: r.now, expiresAt: r.now.Add(keptFor)}, echo)
+		if _, _, err := r.service.shelf.put(laptop.Login, clip{id: core.IDAt(r.now.Add(time.Duration(number) * time.Second)), text: fmt.Sprint(number) + large, copiedAt: r.now, expiresAt: r.now.Add(keptFor)}, echo, 0); err != nil {
+			t.Fatal(err)
+		}
 	}
 	size := 0
 	kept := r.service.shelf.clips[laptop.Login]

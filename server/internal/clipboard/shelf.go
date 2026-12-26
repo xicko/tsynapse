@@ -27,28 +27,32 @@ type clip struct {
 }
 
 type shelf struct {
-	mutex sync.Mutex
-	clips map[string][]clip
+	mutex   sync.Mutex
+	clips   map[string][]clip
+	emptied int
 }
 
 func newShelf() *shelf {
 	return &shelf{clips: map[string][]clip{}}
 }
 
-func (s *shelf) put(owner string, added clip, echo time.Duration) (kept clip, isNew bool) {
+func (s *shelf) put(owner string, added clip, echo time.Duration, emptied int) (kept clip, isNew bool, err error) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
+	if s.emptied != emptied {
+		return clip{}, false, errOff
+	}
 	clips := alive(s.clips[owner], added.copiedAt)
 	s.clips[owner] = clips
 	if repeated := slices.IndexFunc(clips, added.isRepeated); repeated >= 0 {
-		return clips[repeated], false
+		return clips[repeated], false, nil
 	}
 	if newest := len(clips) - 1; newest >= 0 && clips[newest].text == added.text && added.copiedAt.Sub(clips[newest].copiedAt) < echo {
-		return clips[newest], false
+		return clips[newest], false, nil
 	}
 	clips = slices.DeleteFunc(clips, func(one clip) bool { return one.text == added.text })
 	s.clips[owner] = withinLimits(append(clips, added))
-	return added, true
+	return added, true, nil
 }
 
 func (c clip) isRepeated(earlier clip) bool {
@@ -129,9 +133,16 @@ func (s *shelf) empty(owner string) bool {
 	return hadSome
 }
 
+func (s *shelf) timesEmptied() int {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	return s.emptied
+}
+
 func (s *shelf) emptyAll() bool {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
+	s.emptied++
 	hadSome := len(s.clips) > 0
 	clear(s.clips)
 	return hadSome
