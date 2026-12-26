@@ -8,6 +8,7 @@ const ofGit =
 const revertOfGit = /^Revert "/;
 const lineOfRevert = /^This reverts commit [0-9a-f]+\b.*$/gm;
 const attribution = /^(co-authored-by:|.*generated with \[?claude)/im;
+const masked = /^(noreply@github\.com|[^@\s]+@users\.noreply\.git(hub|lab)\.com)$/;
 const shownDifference = /^# -+ >8 -+$/m;
 const needsReason = ['fix', 'perf', 'refactor', 'revert'];
 const maxLength = 100;
@@ -73,6 +74,22 @@ function problemsOfBody(body, type, isBreaking) {
   return problems;
 }
 
+function problemsOfAddresses(addresses) {
+  if (addresses.every((address) => masked.test(address))) return [];
+  return [
+    'the address of the author or committer is not a masked one, and what is pushed stays public. ' +
+      'Take the one that the settings of GitHub show under "Emails": ' +
+      'git config user.email "<number>+<login>@users.noreply.github.com"',
+  ];
+}
+
+function addressesOfThisCommit() {
+  return ['GIT_AUTHOR_IDENT', 'GIT_COMMITTER_IDENT'].map((name) => {
+    const { stdout } = spawnSync('git', ['var', name], { encoding: 'utf8' });
+    return /<([^>]*)>/.exec(stdout)?.[1] ?? '';
+  });
+}
+
 function findProblems(message, { readsBody }) {
   const lines = message
     .split(shownDifference)[0]
@@ -103,24 +120,29 @@ function hadThisRule(commit) {
 }
 
 function problemsInRange(range) {
-  const given = ['log', '--no-merges', '--format=%h%n%B%x00', range];
+  const given = ['log', '--no-merges', '--format=%h%n%ae%n%ce%n%B%x00', range];
   const log = execFileSync('git', given, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   return log
     .split('\0')
     .map((entry) => entry.trim())
     .filter(Boolean)
     .flatMap((entry) => {
-      const [commit] = entry.split('\n', 1);
-      const message = entry.slice(commit.length + 1);
-      const problems = findProblems(message, { readsBody: hadThisRule(commit) });
+      const [commit, author, committer, ...lines] = entry.split('\n');
+      const readsBody = hadThisRule(commit);
+      const problems = findProblems(lines.join('\n'), { readsBody });
+      if (readsBody) problems.push(...problemsOfAddresses([author, committer]));
       return problems.map((problem) => `${commit}: ${problem}`);
     });
 }
 
 function problemsIn([kind, value]) {
-  if (kind === '--file') return findProblems(readFileSync(value, 'utf8'), { readsBody: true });
   if (kind === '--title') return findProblems(value, { readsBody: false });
-  return problemsInRange(value);
+  if (kind === '--range') return problemsInRange(value);
+  const message = readFileSync(value, 'utf8');
+  return [
+    ...findProblems(message, { readsBody: true }),
+    ...problemsOfAddresses(addressesOfThisCommit()),
+  ];
 }
 
 const problems = problemsIn(process.argv.slice(2));

@@ -116,6 +116,7 @@ For both:
 
 - **Commits:** `type(scope): concise message`, at most 100 characters after the colon. Types: `feat`, `fix`, `refactor`, `perf`, `docs`, `test`, `chore`, `build`, `ci`, `style`, `revert`. The body says in one to three sentences what was wrong and why it is done this way. `fix`, `perf`, `refactor` and `revert` need one.
 - **Keys,** alone in the last paragraph of a commit, and no others: `Refs: #12`, `Fixes: <commit that brought the fault>`, and `Upstream: <link>` for a cause outside, where other projects write a comment.
+- **The address** of a commit is the masked one of GitHub.
 - **No attribution trail.** No `Co-Authored-By` and no "Generated with" lines, in commits or pull requests.
 - **Branches:** `type/short-kebab-name`.
 - **One logical change per commit.** Merge commits only, never squash or rebase a merged branch.

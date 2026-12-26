@@ -21,8 +21,11 @@ function run(folder, ...given) {
 
 const title = (text) => run('.', '--title', text);
 
+const address = '1+someone@users.noreply.github.com';
+
 async function newCheck(t) {
   const project = await newProject(t);
+  project.git('config', 'user.email', address);
   const file = join(project.outside, 'message');
   return {
     ...project,
@@ -86,6 +89,16 @@ test('takes only keys that somebody searches for', async (t) => {
   }
 });
 
+test('takes only a masked address', async (t) => {
+  const { check, git } = await newCheck(t);
+  const message = 'feat(server): add the health route';
+  assert.ok(check(message).passes);
+  git('config', 'committer.email', 'someone@example.com');
+  assert.match(check(message).says, /is not a masked one, and what is pushed stays public/);
+  assert.doesNotMatch(check(message).says, /someone@example/);
+  assert.match(check("Merge branch 'main' into feat/x").says, /is not a masked one/);
+});
+
 test('commits from before this rule stay as they are', async (t) => {
   const { folder, git, write } = await newCheck(t);
   const commit = (name) => {
@@ -98,7 +111,10 @@ test('commits from before this rule stay as they are', async (t) => {
   mkdirSync(join(folder, 'scripts'));
   cpSync(program, join(folder, 'scripts/check-commit.mjs'));
   const later = commit('two.txt');
-  const { passes, says } = run(folder, '--range', 'origin/main..HEAD');
-  assert.equal(passes, false);
-  assert.match(says, new RegExp(`^${later}: a fix says why[^\\n]*$`));
+  const range = () => run(folder, '--range', 'origin/main..HEAD');
+  assert.equal(range().passes, false);
+  assert.match(range().says, new RegExp(`^${later}: a fix says why[^\\n]*$`));
+  git('config', 'user.email', 'someone@example.com');
+  const last = commit('three.txt');
+  assert.match(range().says, new RegExp(`${last}: the address of the author`));
 });
