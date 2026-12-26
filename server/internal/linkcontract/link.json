@@ -2016,176 +2016,119 @@
         ],
         "type": "object"
       },
-      "AgentSimulated": {
+      "AgentSite": {
         "additionalProperties": true,
         "properties": {
-          "phoneId": {
+          "isOpen": {
+            "type": "boolean"
+          },
+          "port": {
+            "format": "int32",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "title": {
             "type": "string"
           }
         },
         "required": [
-          "phoneId"
+          "port"
         ],
         "type": "object"
       },
-      "AgentSimulatedDone": {
+      "AgentSiteClose": {
         "additionalProperties": true,
         "properties": {
-          "isRefused": {
-            "type": "boolean"
-          }
-        },
-        "type": "object"
-      },
-      "AgentSimulatedInstall": {
-        "additionalProperties": true,
-        "properties": {
-          "phoneId": {
-            "type": "string"
+          "port": {
+            "format": "int32",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
           },
           "sessionId": {
             "type": "string"
           }
         },
         "required": [
-          "phoneId",
-          "sessionId"
+          "sessionId",
+          "port"
         ],
         "type": "object"
       },
-      "AgentSimulatedInstalled": {
+      "AgentSiteOpen": {
         "additionalProperties": true,
         "properties": {
-          "computer": {
+          "address": {
+            "format": "ip",
             "type": "string"
           },
-          "hasEnded": {
-            "type": "boolean"
+          "deviceId": {
+            "type": "string"
           },
-          "problem": {
+          "path": {
             "type": "string"
-          }
-        },
-        "type": "object"
-      },
-      "AgentSimulatedLog": {
-        "additionalProperties": true,
-        "properties": {
-          "text": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "text"
-        ],
-        "type": "object"
-      },
-      "AgentSimulatedLogAsk": {
-        "additionalProperties": true,
-        "properties": {
-          "lines": {
-            "format": "int64",
+          },
+          "port": {
+            "format": "int32",
+            "maximum": 65535,
+            "minimum": 0,
             "type": "integer"
-          },
-          "phoneId": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "phoneId",
-          "lines"
-        ],
-        "type": "object"
-      },
-      "AgentSimulatedLook": {
-        "additionalProperties": true,
-        "properties": {
-          "longestSide": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "phoneId": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "phoneId",
-          "longestSide"
-        ],
-        "type": "object"
-      },
-      "AgentSimulatedPermit": {
-        "additionalProperties": true,
-        "properties": {
-          "allow": {
-            "type": "boolean"
-          },
-          "phoneId": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "phoneId",
-          "allow"
-        ],
-        "type": "object"
-      },
-      "AgentSimulatedPick": {
-        "additionalProperties": true,
-        "properties": {
-          "file": {
-            "type": "string"
-          },
-          "phoneId": {
-            "type": "string"
           },
           "sessionId": {
             "type": "string"
           }
         },
         "required": [
-          "phoneId",
-          "sessionId"
+          "sessionId",
+          "port",
+          "deviceId"
         ],
         "type": "object"
       },
-      "AgentSimulatedSteps": {
+      "AgentSiteOpened": {
         "additionalProperties": true,
         "properties": {
-          "commands": {
+          "address": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "address"
+        ],
+        "type": "object"
+      },
+      "AgentSites": {
+        "additionalProperties": true,
+        "properties": {
+          "sites": {
             "items": {
-              "items": {
-                "type": "string"
-              },
-              "type": [
-                "array",
-                "null"
-              ]
+              "$ref": "#/components/schemas/AgentSite"
             },
             "type": [
               "array",
               "null"
             ]
+          }
+        },
+        "required": [
+          "sites"
+        ],
+        "type": "object"
+      },
+      "AgentSitesAsk": {
+        "additionalProperties": true,
+        "properties": {
+          "deviceId": {
+            "type": "string"
           },
-          "phoneId": {
+          "sessionId": {
             "type": "string"
           }
         },
         "required": [
-          "phoneId",
-          "commands"
-        ],
-        "type": "object"
-      },
-      "AgentSimulates": {
-        "additionalProperties": true,
-        "properties": {
-          "isOffered": {
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "isOffered"
+          "sessionId",
+          "deviceId"
         ],
         "type": "object"
       },
@@ -5958,6 +5901,32 @@
         }
       }
     },
+    "/agent.closeSite": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentSiteClose"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/agent.commands": {
       "post": {
         "requestBody": {
@@ -7024,13 +6993,13 @@
         }
       }
     },
-    "/agent.logSimulated": {
+    "/agent.openSite": {
       "post": {
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AgentSimulatedLogAsk"
+                "$ref": "#/components/schemas/AgentSiteOpen"
               }
             }
           },
@@ -7041,33 +7010,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AgentSimulatedLog"
-                }
-              }
-            },
-            "description": "The answer"
-          }
-        }
-      }
-    },
-    "/agent.lookSimulated": {
-      "post": {
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AgentSimulatedLook"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ADBLook"
+                  "$ref": "#/components/schemas/AgentSiteOpened"
                 }
               }
             },
@@ -7362,13 +7305,13 @@
         }
       }
     },
-    "/agent.simulates": {
+    "/agent.sites": {
       "post": {
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AgentSimulates"
+                "$ref": "#/components/schemas/AgentSitesAsk"
               }
             }
           },
@@ -7379,7 +7322,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Nothing"
+                  "$ref": "#/components/schemas/AgentSites"
                 }
               }
             },

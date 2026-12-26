@@ -65,9 +65,11 @@ func (e *Executor) register(request nodelink.AgentStart, directory string) (*ses
 	opened.upload, opened.pageShelves = e.upload, e.pageShelves
 	board, leave := e.live.join(request.SessionID)
 	opened.live = board
+	opened.sites = e.sites
 	go func() {
 		<-opened.done
 		leave()
+		e.sites.CloseSession(request.SessionID)
 	}()
 	e.sessions[request.SessionID] = opened
 	e.rememberBegun(request)

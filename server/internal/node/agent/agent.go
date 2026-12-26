@@ -19,6 +19,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/node/agent/sites"
 	"github.com/xicko/tsynapse/server/internal/node/agent/tokens"
 	"github.com/xicko/tsynapse/server/internal/node/heavy"
 	"github.com/xicko/tsynapse/server/internal/node/processes"
@@ -54,6 +55,7 @@ type Executor struct {
 	carry          carrier
 	upload         uploader
 	pageShelves    func() []string
+	sites          *sites.Keeper
 	attachments    *attachments
 	tracker        *tracker
 	worktrees      *worktrees
@@ -117,6 +119,7 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		gitHubs:      newGitFinder(),
 		skillPlaces:  skills.UsualPlaces,
 		pageShelves:  skillPages,
+		sites:        sites.NewKeeper(node.NewTailnet(settings), logger),
 		skillSearch:  newSkillSearch(),
 		skillAbility: newSkillAbility(),
 		meter:        &processes.Meter{},

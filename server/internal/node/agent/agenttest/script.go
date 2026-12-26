@@ -95,6 +95,8 @@ func perform(actor actor, script string) {
 			return
 		case "run":
 			runCommand(rest)
+		case "serve":
+			serve(actor, rest)
 		case "crash":
 			fmt.Fprintln(os.Stderr, rest)
 			os.Exit(3)

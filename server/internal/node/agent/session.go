@@ -13,6 +13,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/livetext"
 	"github.com/xicko/tsynapse/server/internal/node/agent/crew"
+	"github.com/xicko/tsynapse/server/internal/node/agent/sites"
 	"github.com/xicko/tsynapse/server/internal/node/throttle"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -59,6 +60,7 @@ type session struct {
 	carry         carrier
 	upload        uploader
 	pageShelves   func() []string
+	sites         *sites.Keeper
 
 	box     *outbox
 	hub     *hubLink

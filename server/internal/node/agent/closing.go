@@ -18,6 +18,7 @@ func (e *Executor) Close() {
 	e.closed = true
 	e.mutex.Unlock()
 	e.limit.stop()
+	e.sites.Shut()
 	e.shutDown(e.running(), shutdownReason)
 	e.simulated.Close()
 	if e.tracker != nil {

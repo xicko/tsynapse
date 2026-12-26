@@ -2438,6 +2438,59 @@
         ],
         "type": "object"
       },
+      "AgentSite": {
+        "additionalProperties": false,
+        "properties": {
+          "isOpen": {
+            "description": "True while the device that asks can reach it",
+            "type": "boolean"
+          },
+          "port": {
+            "description": "The port on the computer",
+            "format": "int32",
+            "maximum": 65535,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "title": {
+            "description": "The title of its start page, as the page says it",
+            "type": "string"
+          }
+        },
+        "required": [
+          "port"
+        ],
+        "type": "object"
+      },
+      "AgentSiteList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AgentSite"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "AgentSiteView": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "description": "Opens the page in a browser of the device that asked, and on no other device",
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "address"
+        ],
+        "type": "object"
+      },
       "AgentSkill": {
         "additionalProperties": false,
         "properties": {
@@ -6850,19 +6903,15 @@
         ],
         "type": "object"
       },
-      "OpenPageInputBody": {
+      "OpenAgentSiteInputBody": {
         "additionalProperties": false,
         "properties": {
-          "url": {
-            "description": "The address of a page, with http or https",
+          "path": {
+            "description": "What to open there, from the first slash on. Without it the start page",
             "maxLength": 2000,
-            "minLength": 1,
             "type": "string"
           }
         },
-        "required": [
-          "url"
-        ],
         "type": "object"
       },
       "OpenScreenInputBody": {
@@ -12873,6 +12922,171 @@
           }
         },
         "summary": "Change the model, the effort or the approval policy of an agent session",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-sessions/{sessionId}/sites": {
+      "get": {
+        "description": "The computer of the session looks for ports on which programs of this session listen, and leaves out what is no page. The list is empty when the agent does not run, or when its computer is away or too old to know.",
+        "operationId": "list-agent-sites",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSiteList"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the web pages that programs of an agent serve now",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-sessions/{sessionId}/sites/{port}/views": {
+      "delete": {
+        "operationId": "close-agent-site",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "port",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "maximum": 65535,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Close a web page of an agent for every device",
+        "tags": [
+          "agents"
+        ]
+      },
+      "post": {
+        "description": "The computer opens a port on its Tailscale address and answers there only to the device that asks here. It closes after 30 minutes without a request, and with the session.",
+        "operationId": "open-agent-site",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sessionId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "port",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "maximum": 65535,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenAgentSiteInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSiteView"
+                }
+              }
+            },
+            "description": "Created",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Let this device open a web page that an agent serves",
         "tags": [
           "agents"
         ]

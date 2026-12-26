@@ -27,6 +27,9 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 		nodelink.MethodAgentCrewRole:  e.changeCrewRole,
 		nodelink.MethodAgentReadBuild: e.readBuild,
 		nodelink.MethodAgentPage:      e.page,
+		nodelink.MethodAgentSites:     e.listSites,
+		nodelink.MethodAgentOpenSite:  e.openSite,
+		nodelink.MethodAgentCloseSite: e.closeSite,
 
 		nodelink.MethodAgentInstallSimulated: e.installSimulated,
 		nodelink.MethodAgentLookSimulated:    e.lookSimulated,

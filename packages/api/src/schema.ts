@@ -859,6 +859,47 @@ export interface paths {
     readonly patch: operations['change-agent-settings'];
     readonly trace?: never;
   };
+  readonly '/agent-sessions/{sessionId}/sites': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /**
+     * List the web pages that programs of an agent serve now
+     * @description The computer of the session looks for ports on which programs of this session listen, and leaves out what is no page. The list is empty when the agent does not run, or when its computer is away or too old to know.
+     */
+    readonly get: operations['list-agent-sites'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-sessions/{sessionId}/sites/{port}/views': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /**
+     * Let this device open a web page that an agent serves
+     * @description The computer opens a port on its Tailscale address and answers there only to the device that asks here. It closes after 30 minutes without a request, and with the session.
+     */
+    readonly post: operations['open-agent-site'];
+    /** Close a web page of an agent for every device */
+    readonly delete: operations['close-agent-site'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-sessions/{sessionId}/stop': {
     readonly parameters: {
       readonly query?: never;
@@ -3996,6 +4037,27 @@ export interface components {
     readonly AgentSessionList: {
       readonly items: readonly components['schemas']['AgentSession'][];
     };
+    readonly AgentSite: {
+      /** @description True while the device that asks can reach it */
+      readonly isOpen?: boolean;
+      /**
+       * Format: int32
+       * @description The port on the computer
+       */
+      readonly port: number;
+      /** @description The title of its start page, as the page says it */
+      readonly title?: string;
+    };
+    readonly AgentSiteList: {
+      readonly items: readonly components['schemas']['AgentSite'][];
+    };
+    readonly AgentSiteView: {
+      /**
+       * Format: uri
+       * @description Opens the page in a browser of the device that asked, and on no other device
+       */
+      readonly address: string;
+    };
     readonly AgentSkill: {
       /** @description What the skill says about itself, as plain text */
       readonly about?: string;
@@ -5793,9 +5855,9 @@ export interface components {
       /** @description The address of the page as the agent wrote it in an answer: file:///home/me/pages/plan.html, a path, or a path in the folder of the session */
       readonly address: string;
     };
-    readonly OpenPageInputBody: {
-      /** @description The address of a page, with http or https */
-      readonly url: string;
+    readonly OpenAgentSiteInputBody: {
+      /** @description What to open there, from the first slash on. Without it the start page */
+      readonly path?: string;
     };
     readonly OpenScreenInputBody: {
       /** @description Keep the display of the phone itself dark */
@@ -6943,6 +7005,9 @@ export type AgentSearchHit = components['schemas']['AgentSearchHit'];
 export type AgentSession = components['schemas']['AgentSession'];
 export type AgentSessionBranch = components['schemas']['AgentSessionBranch'];
 export type AgentSessionList = components['schemas']['AgentSessionList'];
+export type AgentSite = components['schemas']['AgentSite'];
+export type AgentSiteList = components['schemas']['AgentSiteList'];
+export type AgentSiteView = components['schemas']['AgentSiteView'];
 export type AgentSkill = components['schemas']['AgentSkill'];
 export type AgentSkillList = components['schemas']['AgentSkillList'];
 export type AgentTarget = components['schemas']['AgentTarget'];
@@ -7074,7 +7139,7 @@ export type NotificationRule = components['schemas']['NotificationRule'];
 export type NotificationSender = components['schemas']['NotificationSender'];
 export type NotificationSenderList = components['schemas']['NotificationSenderList'];
 export type OpenAgentPageInputBody = components['schemas']['OpenAgentPageInputBody'];
-export type OpenPageInputBody = components['schemas']['OpenPageInputBody'];
+export type OpenAgentSiteInputBody = components['schemas']['OpenAgentSiteInputBody'];
 export type OpenScreenInputBody = components['schemas']['OpenScreenInputBody'];
 export type OpenTerminalInputBody = components['schemas']['OpenTerminalInputBody'];
 export type OtherPrograms = components['schemas']['OtherPrograms'];
@@ -9051,6 +9116,105 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['AgentSession'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-agent-sites': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentSiteList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'open-agent-site': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+        readonly port: number;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['OpenAgentSiteInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description Created */
+      readonly 201: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentSiteView'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'close-agent-site': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+        readonly port: number;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {

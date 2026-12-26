@@ -10,17 +10,16 @@ import (
 	"net/http"
 	"net/url"
 	"path"
-	"slices"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"golang.org/x/net/html"
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/pagetitle"
 )
 
 const (
@@ -123,7 +122,7 @@ func (s *Service) arrivedPage(ctx context.Context, nodeID, name string) (content
 		return content, "", err
 	}
 	defer written.Close()
-	return content, titleIn(io.LimitReader(written, titledWithin)), nil
+	return content, pagetitle.In(io.LimitReader(written, titledWithin)), nil
 }
 
 func (s *Service) keepPage(ctx context.Context, queries *store.Queries, sessionID uuid.UUID, content store.AgentAttachment, title, address string) (keptPage, error) {
@@ -254,19 +253,4 @@ func pageTitle(given, found, address string) string {
 		}
 	}
 	return untitledPage
-}
-
-func titleIn(page io.Reader) string {
-	tokens := html.NewTokenizer(page)
-	for isTitle := false; ; {
-		kind := tokens.Next()
-		if kind == html.ErrorToken || kind == html.TextToken && isTitle {
-			return string(tokens.Text())
-		}
-		name, _ := tokens.TagName()
-		if kind == html.StartTagToken && slices.Contains([]string{"body", "svg"}, string(name)) {
-			return ""
-		}
-		isTitle = kind == html.StartTagToken && string(name) == "title"
-	}
 }
