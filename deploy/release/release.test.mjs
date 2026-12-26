@@ -1,13 +1,22 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir, userInfo } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
 
-import { archiveOptions, writeChecksums, writeManifest } from './contents.mjs';
+import { archiveOptions, packPrograms, writeChecksums, writeManifest } from './contents.mjs';
 import { minimumMacOSOf } from './macos.mjs';
 import { checkVersion, goBuild, goVersionOf, programs } from './programs.mjs';
 
@@ -131,6 +140,28 @@ test('the checksums cover every file and notice a change', async (t) => {
   assert.equal(stdout.match(/: OK$/gm).length, 3);
   writeFileSync(join(folder, 'web', 'a file.js'), 'changed');
   assert.notEqual(check().status, 0);
+});
+
+test('programs and the Android app are packed, and the list goes on naming them whole', async (t) => {
+  const folder = folderFor(t);
+  const app = { name: 'tsynapse-android-arm64.apk', os: 'android', arch: 'arm64' };
+  const program = { name: 'tsyn-linux-arm64', os: 'linux', arch: 'arm64' };
+  const alreadyPacked = ['tsynapse-darwin-arm64.app.tar.gz', 'tsynapse-linux-amd64.deb'];
+  const content = 'a program '.repeat(1000);
+  for (const name of [app.name, program.name, ...alreadyPacked]) {
+    writeFileSync(join(folder, name), content);
+  }
+  await writeManifest({ folder, version: '1', programs: [program] });
+  await packPrograms(folder);
+  assert.deepEqual(
+    readdirSync(folder).sort(),
+    ['programs.json', `${program.name}.gz`, `${app.name}.gz`, ...alreadyPacked].sort(),
+  );
+  const packed = readFileSync(join(folder, `${program.name}.gz`));
+  assert.ok(packed.length < content.length / 10);
+  assert.equal(gunzipSync(packed).toString(), content);
+  const [listed] = JSON.parse(readFileSync(join(folder, 'programs.json'), 'utf8')).programs;
+  assert.deepEqual([listed.name, listed.sizeBytes], [program.name, content.length]);
 });
 
 test('an archive does not say who built it', (t) => {

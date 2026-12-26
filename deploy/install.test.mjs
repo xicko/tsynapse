@@ -17,7 +17,9 @@ import { join } from 'node:path';
 import { text } from 'node:stream/consumers';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 
+import { packPrograms } from './release/contents.mjs';
 import { gatherFiles } from './release/publish.mjs';
 
 const version = '2026-01-02-abc';
@@ -92,6 +94,7 @@ class Trial {
       );
     }
     writeFileSync(join(built, 'programs', 'programs.json'), this.madeBy(signer));
+    await packPrograms(join(built, 'programs'));
     writeFileSync(join(release, 'hub.sh'), hubScript, { mode: 0o755 });
     const archive = join(built, `tsynapse-${as}.tar.gz`);
     spawnSync('tar', ['-czf', archive, '-C', built, `tsynapse-${as}`]);
@@ -232,7 +235,7 @@ test('without ssh-keygen openssl checks the same signature', { skip: !isOpenSSL3
 test('nothing runs when a file, the list or its maker is another one', async (t) => {
   const cases = {
     'a changed program': [
-      (trial) => trial.change('tsyn-linux-amd64', `${program}# changed`),
+      (trial) => trial.change('tsyn-linux-amd64.gz', gzipSync(`${program}# changed`)),
       /damaged or was changed/,
     ],
     'a changed list': [
@@ -282,7 +285,7 @@ test('nothing runs when a file, the list or its maker is another one', async (t)
 });
 
 test('a download that breaks off in the middle runs nothing', async (t) => {
-  for (const cut of ['SHA256SUMS', 'SHA256SUMS.sig', 'tsyn-linux-amd64']) {
+  for (const cut of ['SHA256SUMS', 'SHA256SUMS.sig', 'tsyn-linux-amd64.gz']) {
     const trial = new Trial(t);
     await trial.publish();
     const server = createServer(({ url }, response) => {
@@ -297,7 +300,7 @@ test('a download that breaks off in the middle runs nothing', async (t) => {
     const { status, output } = await trial.run([], { TSYNAPSE_DOWNLOADS: downloads });
     server.close();
     assert.equal(status, 1, cut);
-    assert.match(output, new RegExp(`${cut.replace('.', '\\.')} did not arrive whole`));
+    assert.match(output, new RegExp(`${cut.replaceAll('.', '\\.')} did not arrive whole`));
     assert.ok(trial.isUntouched(), cut);
   }
 });

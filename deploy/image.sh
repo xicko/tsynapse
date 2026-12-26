@@ -8,9 +8,9 @@ files=$system/var/lib/tsynapse/files
 mkdir -p "$own" "$files" "$system/usr/bin" "$system/etc/ssl/certs"
 cp -R /release/programs /release/web "$own/"
 cp /etc/ssl/certs/ca-certificates.crt "$system/etc/ssl/certs/"
+gzip -dc "$own/programs/tsyn-linux-$PROCESSOR.gz" >"$system/usr/bin/tsyn"
 chmod -R u=rwX,go=rX "$system"
-chmod 755 "$own/programs/tsyn-linux-$PROCESSOR"
-ln -s "../share/tsynapse/programs/tsyn-linux-$PROCESSOR" "$system/usr/bin/tsyn"
+chmod 755 "$system/usr/bin/tsyn"
 chmod 700 "$files"
 chown 10001:10001 "$files"
 tar -c -C "$system" .

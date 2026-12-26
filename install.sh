@@ -73,7 +73,7 @@ find_system() {
 }
 
 check_tools() {
-  for tool in curl tar; do
+  for tool in curl gzip tar; do
     command -v "$tool" >/dev/null 2>&1 || fail "$tool is missing on this computer. Install it and run this command again"
   done
   if has_ssh_keygen; then
@@ -174,7 +174,8 @@ look_for_hubs() {
 }
 
 find_hub() {
-  fetch_checked "$program"
+  fetch_checked "$program.gz"
+  gzip -d "$folder/$program.gz"
   chmod 700 "$folder/$program"
   say 'looking for your hub on the tailnet'
   look_for_hubs

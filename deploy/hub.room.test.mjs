@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { gzipSync } from 'node:zlib';
 
 import { Computer, login, succeeded } from './testing/computer.mjs';
 
@@ -65,7 +66,7 @@ function computerWithRealImages(test, versions) {
 
 async function install(computer, version) {
   const folder = await computer.release(version, {
-    files: { 'tsyn-linux-arm64': randomBytes(4 * megabyte) },
+    files: { 'tsyn-linux-arm64.gz': gzipSync(randomBytes(4 * megabyte)) },
   });
   succeeded(computer.run(join(folder, 'hub.sh'), ['install', login]));
 }
@@ -131,11 +132,11 @@ test('the image holds the release and the rights that the hub needs', { skip }, 
   docker('rm', container);
   for (const line of [
     /^drwx------ .*10001.* var\/lib\/tsynapse\/files\/$/m,
-    /^-rwxr-xr-x .* usr\/share\/tsynapse\/programs\/tsyn-linux-arm64$/m,
+    /^-rw-r--r-- .* usr\/share\/tsynapse\/programs\/tsyn-linux-arm64\.gz$/m,
     /^-rw-r--r-- .* usr\/share\/tsynapse\/programs\/programs\.json$/m,
     /^-rw-r--r-- .* usr\/share\/tsynapse\/web\/index\.html$/m,
     /^-rw-r--r-- .* etc\/ssl\/certs\/ca-certificates\.crt$/m,
-    /^lrwxrwxrwx .* usr\/bin\/tsyn -> \.\.\/share\/tsynapse\/programs\/tsyn-linux-arm64$/m,
+    /^-rwxr-xr-x .* 4000000 .* usr\/bin\/tsyn$/m,
   ])
     assert.match(held, line);
 });

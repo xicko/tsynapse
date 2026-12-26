@@ -1,13 +1,16 @@
 import { createHash } from 'node:crypto';
-import { createReadStream } from 'node:fs';
-import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { createReadStream, createWriteStream } from 'node:fs';
+import { readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import { pipeline } from 'node:stream/promises';
+import { createGzip } from 'node:zlib';
 
 import { minimumMacOSOf } from './macos.mjs';
 import { signRelease } from './signing.mjs';
 
 export const checksumsName = 'SHA256SUMS';
+
+const travelsPacked = /^tsyn-|\.apk$/;
 
 async function checksumOf(path) {
   const hash = createHash('sha256');
@@ -44,6 +47,19 @@ export async function writeManifest({ folder, version, builtAt, programs, apps =
   const keys = signer?.lists?.length > 0 ? signer.lists : undefined;
   const manifest = JSON.stringify({ ...release, ...signed, keys }, null, 2);
   await writeFile(join(folder, 'programs.json'), `${manifest}\n`);
+}
+
+export async function packPrograms(folder) {
+  const names = (await readdir(folder)).filter((name) => travelsPacked.test(name));
+  const pack = async (path) => {
+    await pipeline(
+      createReadStream(path),
+      createGzip({ level: 9 }),
+      createWriteStream(`${path}.gz`),
+    );
+    await rm(path);
+  };
+  await Promise.all(names.map((name) => pack(join(folder, name))));
 }
 
 export async function writeChecksums(folder) {

@@ -8,7 +8,7 @@ import { markRelease } from '../../scripts/last-release.mjs';
 import { withLicenses } from '../../scripts/licenses/go.mjs';
 import { forgetOldReleases } from './archives.mjs';
 import { buildApps, hasNewKey, planApps, planMacApp, summaryOf } from './apps.mjs';
-import { archiveOptions, writeChecksums, writeManifest } from './contents.mjs';
+import { archiveOptions, packPrograms, writeChecksums, writeManifest } from './contents.mjs';
 import { releaseSigner } from './keys.mjs';
 import { checkVersion, goBuild, programs } from './programs.mjs';
 import {
@@ -71,6 +71,7 @@ async function build({ version, signer, plan, onlyMacos, isPublished }) {
   const apps = await buildApps(plan, { version, builtAt, folder: given });
   const built = onlyMacos ? [] : programs;
   await writeManifest({ folder: given, version, builtAt, programs: built, apps, signer });
+  await packPrograms(given);
   for (const file of onlyMacos ? scripts : shipped)
     await cp(join(root, 'deploy', file), join(folder, file));
   await writeFile(join(folder, 'VERSION'), `${version}\n`);
