@@ -36,9 +36,10 @@ type Tree struct {
 	mark   string
 	watch  *watch
 
-	mutex sync.Mutex
-	known family
-	bill  bill
+	mutex  sync.Mutex
+	known  family
+	seenAt time.Time
+	bill   bill
 }
 
 func Prepare(command *exec.Cmd) {
@@ -47,12 +48,12 @@ func Prepare(command *exec.Cmd) {
 
 func Follow(command *exec.Cmd, name string, remember func(processes map[int]int64)) (*Tree, error) {
 	id := command.Process.Pid
-	processes, err := listProcesses(false)
+	seen, err := listNow(false)
 	if err != nil {
 		return nil, err
 	}
-	opened := &Tree{mark: name}
-	for _, process := range processes {
+	opened := &Tree{mark: name, seenAt: seen.at}
+	for _, process := range seen.processes {
 		if process.id == id {
 			opened.leader = id
 			opened.known = family{}.with([]member{process})
@@ -96,16 +97,23 @@ func (t *Tree) Look() {
 func (t *Tree) search(withMarks bool) []member {
 	t.mutex.Lock()
 	defer t.mutex.Unlock()
-	processes, err := listProcesses(withMarks)
+	seen, err := listNow(withMarks)
 	if err != nil {
 		return nil
 	}
-	return t.sort(processes)
+	return t.sort(seen)
 }
 
-func (t *Tree) sort(processes []member) []member {
-	found := related(processes, t.known, t.mark, os.Getpid())
-	t.known = t.known.with(found)
+func (t *Tree) sort(seen Snapshot) []member {
+	if seen.at.Before(t.seenAt) {
+		if again, err := Look(); err == nil {
+			seen = again
+		}
+	}
+	found := related(seen.processes, t.known, t.mark, os.Getpid())
+	if !seen.at.Before(t.seenAt) {
+		t.known, t.seenAt = t.known.with(found), seen.at
+	}
 	return found
 }
 

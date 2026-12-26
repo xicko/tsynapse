@@ -82,6 +82,35 @@ func TestAProcessThatLeftIsMeasured(t *testing.T) {
 	}
 }
 
+func TestALookFromBeforeAProcessBeganForgetsNothing(t *testing.T) {
+	t.Parallel()
+	before, err := Look()
+	if err != nil {
+		t.Fatal(err)
+	}
+	unmarked := follow(t, "burn", "400ms", "stay")
+	marks := func(name string) {
+		unmarked.tree.mutex.Lock()
+		defer unmarked.tree.mutex.Unlock()
+		unmarked.tree.mark = name
+	}
+	marks("")
+	t.Cleanup(func() { marks(t.Name()) })
+	spent := unmarked.hears(t, "burnt")
+	unmarked.measure(t)
+	if used := unmarked.tree.Measure(before); used.Processes != 1 {
+		t.Errorf("%d processes are measured with a look from before, want 1", used.Processes)
+	}
+	if members := unmarked.tree.Members(before); len(members) != 1 || members[0].ID != unmarked.id {
+		t.Errorf("a look from before finds %+v, want process %d", members, unmarked.id)
+	}
+	used := unmarked.measure(t)
+	wantClose(t, "a process after a look from before", used.Processor, spent)
+	if used.Processes != 1 {
+		t.Errorf("%d processes are left after a look from before, want 1", used.Processes)
+	}
+}
+
 func TestSharesAreOfTheWholeComputer(t *testing.T) {
 	t.Parallel()
 	computer, err := ReadComputer(t.Context())

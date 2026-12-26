@@ -5,20 +5,25 @@ package processes
 import (
 	"cmp"
 	"slices"
+	"time"
 )
 
 type Snapshot struct {
+	at        time.Time
 	processes []member
 }
 
-func Look() (Snapshot, error) {
-	processes, err := listProcesses(!hasWatch)
-	return Snapshot{processes: processes}, err
+func Look() (Snapshot, error) { return listNow(!hasWatch) }
+
+func listNow(withMarks bool) (Snapshot, error) {
+	began := time.Now()
+	processes, err := listProcesses(withMarks)
+	return Snapshot{at: began, processes: processes}, err
 }
 
 func (t *Tree) Members(seen Snapshot) []Member {
 	t.mutex.Lock()
-	found := t.sort(seen.processes)
+	found := t.sort(seen)
 	t.mutex.Unlock()
 	parents := make(map[int]int, len(found))
 	for _, process := range found {
@@ -41,7 +46,7 @@ func (t *Tree) Members(seen Snapshot) []Member {
 func (t *Tree) Measure(seen Snapshot) Use {
 	t.mutex.Lock()
 	defer t.mutex.Unlock()
-	found := t.sort(seen.processes)
+	found := t.sort(seen)
 	now := make(map[int]member, len(found))
 	var used Use
 	for _, process := range found {
