@@ -5,7 +5,7 @@ A text that is shared on one device can be taken on every other one. It is off u
 - **The hub keeps a text in memory only,** for a day. A restart empties the list, and so does turning the setting off. A pinned text is in the database until somebody removes the pin.
 - **A clipboard belongs to one login.** The event `clipboard.updated` has no data, and devices read the text after it.
 - **What looks like a secret is held back** on the device that copied it, and the hub refuses it, too. The rules are `secrecy/rules.json`, and `cases.json` says what each text has to be taken for.
-- **The same text within a minute is an echo.** Otherwise two devices that watch their clipboard would send it around for ever.
+- **The same text within a minute is an echo,** counted from the copy and again from each time that a device fetched it. Otherwise two devices that watch their clipboard would send it around for ever.
 - **The newer copy wins.** A text of another device never replaces one that was copied here later.
 
 - **The hub keeps what is not pinned in memory only** (`clipboard`), for one day, and for each login at most 200 of them and 4 MiB. The oldest give way. No table, log, event or push message has them. A restart of the hub empties the list, and so does turning the setting off, at once. What a device sends at that moment is refused.

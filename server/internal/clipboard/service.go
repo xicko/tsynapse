@@ -20,7 +20,7 @@ import (
 const (
 	keptFor          = 24 * time.Hour
 	sensitiveKeptFor = 10 * time.Minute
-	echo             = core.CopyArrivesWithin + time.Minute
+	echo             = time.Minute
 	cleanInterval    = time.Minute
 
 	offProblem  = "clipboard-off"

@@ -312,9 +312,26 @@ func TestATextThatArrivedLateDoesNotComeBack(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
 	first := r.copies(laptop, "late")
-	r.now = r.now.Add(core.CopyArrivesWithin + 30*time.Second)
+	r.now = r.now.Add(10 * time.Minute)
+	coretest.WantStatus(t, r.as(desk).Get("/clips/latest").Code, http.StatusOK)
+	r.now = r.now.Add(echo - time.Second)
 	if echoed := r.copies(laptop, "late"); echoed.ID != first.ID || r.told() != 1 {
 		t.Fatalf("a text that came back late became %+v, told %d times", echoed, r.told())
+	}
+}
+
+func TestTheNewestTextCopiedAgainArrives(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	last := r.copies(laptop, "again")
+	for times, minutes := range []time.Duration{2, 5, 9} {
+		coretest.WantStatus(t, r.as(desk).Get("/clips/latest").Code, http.StatusOK)
+		r.now = r.now.Add(minutes * time.Minute)
+		again := r.copies(laptop, "again")
+		if again.ID == last.ID || r.told() != times+2 {
+			t.Fatalf("copied again after %d minutes it became %+v, told %d times", minutes, again, r.told())
+		}
+		last = again
 	}
 }
 

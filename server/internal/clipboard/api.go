@@ -110,7 +110,7 @@ func (s *Service) latest(ctx context.Context, _ *core.Empty) (*output[Clip], err
 	if !shared {
 		return nil, errOff
 	}
-	found, exists := s.shelf.newest(owner.Login, s.now())
+	found, exists := s.shelf.fetchNewest(owner.Login, s.now())
 	if !exists {
 		return nil, errNoClip
 	}

@@ -22,7 +22,7 @@ type nudgeKind struct {
 
 var nudgeKinds = map[core.NudgeAbout]nudgeKind{
 	core.NudgeFiles:     {urgent: true, usefulFor: 7 * 24 * time.Hour},
-	core.NudgeClipboard: {givesWay: true, usefulFor: core.CopyArrivesWithin},
+	core.NudgeClipboard: {givesWay: true, usefulFor: 10 * time.Minute},
 }
 
 type nudge struct {
