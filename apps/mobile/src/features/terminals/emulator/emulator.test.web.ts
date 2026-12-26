@@ -274,6 +274,47 @@ describe('input', () => {
     expect(events.onInput).not.toHaveBeenCalled();
   });
 
+  describe('of a picture', () => {
+    const picture = new File(['pixels'], 'image.png', { type: 'image/png' });
+    const address = `data:image/png;base64,${btoa('pixels')}`;
+
+    function paste(text: string, files: readonly File[]) {
+      const { field, events } = openEmulator();
+      const arrived = new Promise((resolve) => events.onPicture.mockImplementation(resolve));
+      const event = Object.assign(new Event('paste', { bubbles: true, cancelable: true }), {
+        clipboardData: { getData: () => text, files },
+      });
+      field.dispatchEvent(event);
+      return { events, arrived };
+    }
+
+    beforeEach(() => jest.useRealTimers());
+
+    test('hands it over', async () => {
+      const { events, arrived } = paste('', [picture]);
+      expect(await arrived).toBe(address);
+      expect(events.onPaste).not.toHaveBeenCalled();
+    });
+
+    test('takes the text when there is one as well', () => {
+      const { events } = paste('a cell', [picture]);
+      expect(events.onPaste.mock.calls).toEqual([['a cell']]);
+      expect(events.onPicture).not.toHaveBeenCalled();
+    });
+
+    test('looks into the clipboard when the browser passes on only text', async () => {
+      const items = [
+        { types: ['text/html', 'image/png'], getType: () => Promise.resolve(picture) },
+      ];
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { read: () => Promise.resolve(items) },
+      });
+      expect(await paste('', []).arrived).toBe(address);
+      Reflect.deleteProperty(navigator, 'clipboard');
+    });
+  });
+
   test.each([false, true])('is still possible while a replay runs, touch: %s', async (touch) => {
     const terminal = openEmulator(createHost(), { touch });
     terminal.begin(1, 9);

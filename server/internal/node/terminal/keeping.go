@@ -170,6 +170,9 @@ func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
 	if e.requests != nil {
 		e.requests.TellFailures(ctx, hub)
 	}
+	if e.pictures != nil {
+		e.sweepPictures(ctx)
+	}
 	<-ctx.Done()
 	return ctx.Err()
 }

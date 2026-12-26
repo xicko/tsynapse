@@ -70,6 +70,7 @@ const (
 	MethodAgentInterrupt = "agent.interrupt"
 
 	MethodTerminalFolders = "terminal.folders"
+	MethodTerminalPicture = "terminal.picture"
 	MethodTmuxList        = "terminal.tmuxList"
 	MethodTmuxAttach      = "terminal.tmuxAttach"
 	MethodTmuxChange      = "terminal.tmuxChange"
@@ -271,6 +272,10 @@ type TerminalJoin struct {
 
 type TerminalClose struct {
 	TerminalID string `json:"terminalId"`
+}
+
+type TerminalPictureKept struct {
+	Text string `json:"text"`
 }
 
 type TerminalInput struct {

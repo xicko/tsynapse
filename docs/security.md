@@ -73,6 +73,7 @@ The rest of this page is for whoever changes the code, or wants to know it exact
   - A question that a program asked before a reconnect is not answered again, because the answer would be typed into the shell.
   - Output cannot fill the memory of the app or freeze it. A letter has at most 8 marks, a terminal at most 10,000 links with a name of their own, and what xterm.js remembers of colours and widths is forgotten again and again.
 - Pasted text loses its control characters, so it cannot end the bracketed paste early. Text with several lines is shown first, because each line may run at once. Text that a keyboard inserts in one piece, such as from its own clipboard, is checked in the same way when it has a line break or a control character.
+- A pasted picture needs the login that opened the terminal, which could write the same file with a command. The node takes only PNG, JPEG, GIF and WebP by their content, chooses the name itself, and lets only its own account read it. The path that comes back is pasted like any text, without control characters and never with an Enter.
 - A PIN or password is passed to the process that needs it, is never logged, never stored and never published.
 - ADB commands come from an allowlist of subcommands that act on the device. The hub and the node both check it, because subcommands such as `pull`, `reverse` or `wait-for-device kill-server` would reach the node itself.
 - A PIN and typed text travel to `adb shell` through standard input and the device reads them as data. A rejected PIN is not repeated in the error.

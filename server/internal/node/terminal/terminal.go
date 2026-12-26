@@ -36,6 +36,7 @@ type Executor struct {
 	limits   limits
 	usage    usage
 	requests *filerequests.Requests
+	pictures func() (folder string, err error)
 
 	taking     sync.Mutex
 	hasTakenUp bool
@@ -47,7 +48,7 @@ type Executor struct {
 }
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
-	created := &Executor{settings: settings, logger: logger, tmux: tmux.OfTheOwner(), limits: defaultLimits, kept: map[string]*session{}}
+	created := &Executor{settings: settings, logger: logger, tmux: tmux.OfTheOwner(), limits: defaultLimits, pictures: pastedPictures, kept: map[string]*session{}}
 	created.requests = filerequests.New(settings, logger)
 	created.kind = created.shells()
 	created.keeper = keeperFor(settings.StateDir)
@@ -111,6 +112,9 @@ func (e *Executor) onlyForShells(hub node.Caller) map[string]nodelink.Handler {
 	return map[string]nodelink.Handler{
 		nodelink.MethodTerminalFolders: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 			return completeFolder(ctx, body)
+		},
+		nodelink.MethodTerminalPicture: func(ctx context.Context, _ json.RawMessage, stream *nodelink.Stream) (any, error) {
+			return e.takePicture(ctx, stream)
 		},
 		nodelink.MethodTerminalRun: func(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 			return e.run(ctx, body)

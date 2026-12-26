@@ -11,6 +11,7 @@ import { limitMarks } from './limit-marks';
 import { limitMemory } from './limit-memory';
 import { linkTarget } from './link-target';
 import { createOutputWriter } from './output-writer';
+import { takePasted } from './pasted';
 import { attachSoftKeyboard } from './soft-keyboard';
 import { attachTouch } from './touch';
 
@@ -110,8 +111,7 @@ export function createEmulator(
   function onPaste(event: ClipboardEvent) {
     event.preventDefault();
     event.stopPropagation();
-    const text = event.clipboardData?.getData('text/plain') ?? '';
-    if (text !== '') events.onPaste(text);
+    takePasted(event.clipboardData, { onText: events.onPaste, onPicture: events.onPicture });
   }
 
   function onInsert(event: InputEvent) {

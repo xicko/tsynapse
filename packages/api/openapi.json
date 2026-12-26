@@ -7299,6 +7299,19 @@
         ],
         "type": "object"
       },
+      "PastedPicture": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "description": "The path of the picture on that computer, quoted for its shell, to paste into the terminal",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
       "PatchBarkInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -18845,6 +18858,61 @@
           }
         },
         "summary": "Choose the tmux window that a terminal shows, and its size",
+        "tags": [
+          "terminals"
+        ]
+      }
+    },
+    "/terminals/{terminalId}/pictures": {
+      "post": {
+        "description": "PNG, JPEG, GIF or WebP, at most 10 MB. The hub keeps nothing of it. The computer deletes it after a day.",
+        "operationId": "paste-terminal-picture",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "terminalId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "contentMediaType": "application/octet-stream",
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PastedPicture"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Send a picture to the computer of a terminal",
         "tags": [
           "terminals"
         ]

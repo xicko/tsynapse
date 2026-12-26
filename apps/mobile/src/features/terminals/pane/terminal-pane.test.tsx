@@ -4,7 +4,7 @@ import * as Clipboard from 'expo-clipboard';
 import { Linking } from 'react-native';
 
 import { installFakeAppState } from '@/testing/fake-app-state';
-import { installFakeHub } from '@/testing/fake-hub';
+import { installFakeHub, json } from '@/testing/fake-hub';
 import { changeNetwork } from '@/testing/fake-network';
 import { paintedText } from '@/testing/painted-text';
 import { useThemeStore } from '@/theme/theme-store';
@@ -26,7 +26,9 @@ jest.mock('../emulator/emulator-view', () => ({
     .FakeEmulatorView,
 }));
 jest.mock('expo-clipboard', () => ({
+  getImageAsync: jest.fn(),
   getStringAsync: jest.fn(),
+  hasImageAsync: jest.fn(() => Promise.resolve(false)),
   setStringAsync: jest.fn(),
 }));
 
@@ -119,6 +121,42 @@ describe('pasting', () => {
     emulate(({ onPaste }) => onPaste('x'.repeat(512 * 1024 + 1)));
     expect(await screen.findByText('Too much to paste')).toBeOnTheScreen();
     expect(pasted()).toEqual([]);
+  });
+
+  test('a picture goes to the computer, and its path into the terminal', async () => {
+    const arrived = jest.fn<undefined, [string, string | null, string]>();
+    hub.respond('post', '/terminals/{terminalId}/pictures', ({ path, headers, bytes }) => {
+      arrived(path, headers.get('content-type'), new TextDecoder().decode(bytes));
+      return json(201, { text: "'/home/me too/picture-1.png'" });
+    });
+    clipboard.getStringAsync.mockResolvedValue('');
+    clipboard.hasImageAsync.mockResolvedValueOnce(true);
+    clipboard.getImageAsync.mockResolvedValueOnce({
+      data: `data:image/png;base64,${btoa('pixels')}`,
+      size: { width: 1, height: 1 },
+    });
+    press('Paste');
+    await waitFor(() =>
+      expect(pasted()).toEqual([{ do: 'paste', text: "'/home/me too/picture-1.png'" }]),
+    );
+    expect(arrived.mock.calls).toEqual([
+      ['/terminals/one/pictures', 'application/octet-stream', 'pixels'],
+    ]);
+  });
+
+  test('a picture that the computer cannot take leaves the terminal as it is', async () => {
+    const detail = 'the tsyn on this computer is too old to take a picture. Update it';
+    hub.fail('post', '/terminals/{terminalId}/pictures', 503, { detail });
+    emulate(({ onPicture }) => onPicture(`data:image/png;base64,${btoa('pixels')}`));
+    expect(await screen.findByText('Picture not pasted')).toBeOnTheScreen();
+    expect(screen.getByText(/too old to take a picture/i)).toBeOnTheScreen();
+    expect(pasted()).toEqual([]);
+  });
+
+  test('a picture that is too large is not sent', async () => {
+    emulate(({ onPicture }) => onPicture(`data:image/png;base64,${'A'.repeat(14 * 1024 * 1024)}`));
+    expect(await screen.findByText('The picture is too large')).toBeOnTheScreen();
+    expect(hub.countOf('post', '/terminals/{terminalId}/pictures')).toBe(0);
   });
 
   test('says so when the clipboard is empty or closed to the app', async () => {

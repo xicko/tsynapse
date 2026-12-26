@@ -39,3 +39,5 @@ Shells, `tmux` and the terminal in the app.
 | The questions that `tmux` answers are taken out by a table with versions | Two answers end up as typed text in the shell. `tmux` has no option that switches its answers off |
 | A terminal waits 5 seconds for that `tmux` and then opens without it | Two starts of 10 seconds each and the questions before them took longer than the 15 seconds of the hub, so a `tmux` that hangs meant no terminal at all. A shell that ends with the node is better than none |
 | Such a terminal does not hold back an update of the node | It loses nothing by it. An agent still does, because its program talks to the node |
+| A pasted picture goes to the computer as a file, and its path is typed | Programs in a terminal read pictures from their own computer. The protocols for pictures in a terminal only show them, and `tmux` between the two would have to know them |
+| The hub passes a pasted picture on and keeps nothing of it | The existing upload for files would leave a file in the list of every device and in the backups. The link already carries files in parts |

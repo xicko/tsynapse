@@ -2708,6 +2708,26 @@ export interface paths {
     readonly patch: operations['change-terminal'];
     readonly trace?: never;
   };
+  readonly '/terminals/{terminalId}/pictures': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /**
+     * Send a picture to the computer of a terminal
+     * @description PNG, JPEG, GIF or WebP, at most 10 MB. The hub keeps nothing of it. The computer deletes it after a day.
+     */
+    readonly post: operations['paste-terminal-picture'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/test-phones': {
     readonly parameters: {
       readonly query?: never;
@@ -5848,6 +5868,10 @@ export interface components {
       /** @description Absent on the last page */
       readonly nextCursor?: string;
     };
+    readonly PastedPicture: {
+      /** @description The path of the picture on that computer, quoted for its shell, to paste into the terminal */
+      readonly text: string;
+    };
     readonly PatchBarkInputBody: {
       readonly mirrored: boolean;
     };
@@ -6940,6 +6964,7 @@ export type PagePinnedClip = components['schemas']['PagePinnedClip'];
 export type PageTag = components['schemas']['PageTag'];
 export type PageWaitingFile = components['schemas']['PageWaitingFile'];
 export type PageWithdrawnMessage = components['schemas']['PageWithdrawnMessage'];
+export type PastedPicture = components['schemas']['PastedPicture'];
 export type PatchBarkInputBody = components['schemas']['PatchBarkInputBody'];
 export type PhoneUse = components['schemas']['PhoneUse'];
 export type PinnedClip = components['schemas']['PinnedClip'];
@@ -13240,6 +13265,41 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['Terminal'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'paste-terminal-picture': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly terminalId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/octet-stream': string;
+      };
+    };
+    readonly responses: {
+      /** @description Created */
+      readonly 201: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['PastedPicture'];
         };
       };
       /** @description Error */

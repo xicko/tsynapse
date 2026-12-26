@@ -5,6 +5,7 @@ import { Platform, useWindowDimensions } from 'react-native';
 import { View } from 'tamagui';
 
 import { revealHidden } from '@/features/agents/text/plain-text';
+import { useHub } from '@/hub/hub-session';
 import { hideKeyboard, KeyboardFrame, useKeyboardShown } from '@/keyboard/keyboard-frame';
 import { useThemeStore } from '@/theme/theme-store';
 
@@ -17,10 +18,11 @@ import { useTerminalExists } from '../terminals-queries';
 import { SizeBar } from '../tmux/size-bar';
 import { usesTouch } from '../uses-touch';
 
-import { canReadClipboard, readClipboard, writeClipboard } from './clipboard';
+import { canReadClipboard, readTextOrPicture, writeClipboard } from './clipboard';
 import { askToOpen } from './open-link';
 import { PaneNotice } from './pane-notice';
 import { approvePaste } from './paste';
+import { sendPicture } from './picture';
 import { createTerminalSession } from './terminal-session';
 import { useScreenReader } from './use-screen-reader';
 
@@ -37,6 +39,9 @@ const webView = {
   showsVerticalScrollIndicator: false,
   showsHorizontalScrollIndicator: false,
 } as const;
+
+const tellNotPasted = () =>
+  showToast({ title: 'Not pasted', message: 'The terminal is not connected.', tone: 'error' });
 
 type TerminalPaneProps = {
   readonly terminal: Terminal;
@@ -67,6 +72,7 @@ export function TerminalPane({
   onLeave,
   onFocusOut,
 }: TerminalPaneProps) {
+  const { api } = useHub();
   const addressOf = useStreamAddress(terminal.id);
   const stillExists = useTerminalExists(terminal.id);
   const [session] = useState(() => createTerminalSession({ addressOf, stillExists }));
@@ -93,16 +99,28 @@ export function TerminalPane({
   const paste = async (text: string) => {
     const approved = await approvePaste(text);
     if (approved !== undefined && connection.getState().kind !== 'open') {
-      showToast({ title: 'Not pasted', message: 'The terminal is not connected.', tone: 'error' });
+      tellNotPasted();
     } else if (approved !== undefined) {
       run({ do: 'paste', text: approved });
     }
     focus();
   };
 
+  const pastePicture = async (address: string) => {
+    if (connection.getState().kind !== 'open') {
+      tellNotPasted();
+      return;
+    }
+    const path = await sendPicture({ api, terminalId: terminal.id, computer }, address);
+    if (path === undefined) focus();
+    else await paste(path);
+  };
+
   const pasteFromClipboard = async () => {
-    const text = await readClipboard();
-    if (text) await paste(text);
+    const found = await readTextOrPicture();
+    if (!found) return;
+    if ('picture' in found) await pastePicture(found.picture);
+    else await paste(found.text);
   };
 
   const copy = async (text: string) => {
@@ -156,6 +174,7 @@ export function TerminalPane({
             onSelection={setSelected}
             onCopy={(text) => void copy(text)}
             onPaste={(text) => void paste(text)}
+            onPicture={(address) => void pastePicture(address)}
             onLink={(target) => void askToOpen(target)}
             onTitle={(title) => onTitle(revealHidden(title.slice(0, longestTitle)))}
             onLeave={onFocusOut}

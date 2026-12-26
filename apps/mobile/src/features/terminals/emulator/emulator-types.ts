@@ -25,6 +25,7 @@ export type EmulatorEvents = {
   readonly onSelection: (selected: boolean) => void;
   readonly onCopy: (text: string) => void;
   readonly onPaste: (text: string) => void;
+  readonly onPicture: (address: string) => void;
   readonly onLink: (target: string) => void;
   readonly onTitle: (title: string) => void;
   readonly onLeave: () => void;
