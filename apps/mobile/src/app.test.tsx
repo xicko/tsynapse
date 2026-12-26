@@ -1,4 +1,4 @@
-import { act, fireEvent, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, waitFor, within } from '@testing-library/react-native';
 import { screen } from 'expo-router/testing-library';
 
 import { useHubStore } from '@/hub/hub-store';
@@ -106,11 +106,12 @@ describe('with a hub', () => {
 
   test('every page opens from the bar and says which one is open', async () => {
     const app = await startApp();
+    const bar = () => within(screen.getByTestId('tab-list'));
     for (const { name, title } of tabs) {
-      fireEvent.press(screen.getByRole('tab', { name: title }));
+      fireEvent.press(bar().getByRole('tab', { name: title }));
       await waitFor(() => expect(app.getPathname()).toBe(`/${name}`));
-      expect(screen.getByRole('tab', { name: title })).toBeSelected();
-      expect(screen.getAllByRole('tab', { selected: true })).toHaveLength(1);
+      expect(bar().getByRole('tab', { name: title })).toBeSelected();
+      expect(bar().getAllByRole('tab', { selected: true })).toHaveLength(1);
     }
   });
 
