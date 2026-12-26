@@ -66,7 +66,7 @@ function steady(icon: unknown, look: IconProps = {}): ReactElement {
   return createElement(icon as ComponentType<IconProps>, inFullSize);
 }
 
-const ring = <Spinner size="small" color="$color" />;
+const ring = <Spinner aria-hidden size="small" color="$color" />;
 
 function UnderRing({ children }: { readonly children: ReactNode }) {
   return (

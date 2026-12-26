@@ -1,113 +1,136 @@
-import type { ReactElement } from 'react';
-import { Text, XStack, YStack } from 'tamagui';
-import { Button } from './button';
+import { useId, type ReactElement, type ReactNode } from 'react';
+import { Spinner, Text, View, XStack, YStack } from 'tamagui';
+import { Button, type ButtonProps } from './button';
+import { FadeIn } from './fade-in';
 import { FieldNote } from './field-note';
+import { shortWait } from './pressable';
+import { RadioGroup, RadioItem, type RadioGroupProps } from './radio-group';
 
 export type Choice<Value> = {
   readonly value: Value;
   readonly label: string;
   readonly icon?: ReactElement;
-};
-
-type GroupProps<Value> = {
-  readonly label: string;
-  readonly choices: readonly Choice<Value>[];
   readonly disabled?: boolean;
-  readonly hint?: string | undefined;
-  readonly error?: string | undefined;
 };
 
-type ChoiceGroupProps<Value> = GroupProps<Value> & {
-  readonly selected: Value | undefined;
-  readonly onSelect: (value: Value) => void;
+type ChoiceGroupProps<Value extends string | number> = RadioGroupProps<Value> & {
+  readonly choices: readonly Choice<Value>[];
 };
 
-type MultiChoiceGroupProps<Value> = GroupProps<Value> & {
+export type MultiChoiceGroupProps<Value extends string | number> = Omit<
+  ChoiceGroupProps<Value>,
+  'selected' | 'onSelect'
+> & {
   readonly selected: readonly Value[];
   readonly onChange: (values: readonly Value[]) => void;
 };
 
-type ButtonsProps<Value> = GroupProps<Value> & {
-  readonly role: 'radio' | 'checkbox';
-  readonly isSelected: (value: Value) => boolean;
-  readonly onChoose: (value: Value) => void;
-};
+type LabelProps = { readonly busy: boolean; readonly children: string };
 
-function ChoiceButtons<Value extends string | number>({
-  label,
-  choices,
-  disabled = false,
-  hint,
-  error,
-  role,
-  isSelected,
-  onChoose,
-}: ButtonsProps<Value>) {
+function GroupLabel({ busy, children }: LabelProps) {
   return (
-    <YStack role={role === 'radio' ? 'radiogroup' : 'group'} aria-label={label} gap="$2">
-      <Text fontSize="$3" color="$textMuted">
-        {label}
+    <XStack items="center" gap="$2">
+      <Text shrink={1} fontSize="$3" color="$textMuted">
+        {children}
       </Text>
-      <XStack flexWrap="wrap" gap="$2">
-        {choices.map(({ value, label: name, icon }) => {
-          const selected = isSelected(value);
-          return (
-            <Button
-              key={value}
-              role={role}
-              aria-checked={selected}
-              aria-label={name}
-              disabled={disabled}
-              look={selected ? 'selected' : 'secondary'}
-              height="auto"
-              minH={44}
-              maxW="100%"
-              px="$3"
-              icon={icon}
-              onPress={disabled ? undefined : () => onChoose(value)}
-            >
-              <Button.Text shrink={1} numberOfLines={2}>
-                {name}
-              </Button.Text>
-            </Button>
-          );
-        })}
-      </XStack>
-      <FieldNote hint={hint} error={error} />
-    </YStack>
+      {busy ? (
+        <View aria-hidden>
+          <FadeIn after={shortWait}>
+            <Spinner size="small" color="$textMuted" />
+          </FadeIn>
+        </View>
+      ) : null}
+    </XStack>
+  );
+}
+
+function Buttons({ children }: { readonly children: ReactNode }) {
+  return (
+    <XStack flexWrap="wrap" gap="$2">
+      {children}
+    </XStack>
+  );
+}
+
+type FaceProps = Omit<ButtonProps, 'children' | 'icon'> &
+  Pick<Choice<unknown>, 'label' | 'icon'> & { readonly chosen: boolean };
+
+function Face({ label, icon, chosen, ...attributes }: FaceProps) {
+  return (
+    <Button
+      {...attributes}
+      aria-checked={chosen}
+      aria-label={label}
+      look={chosen ? 'selected' : 'secondary'}
+      height="auto"
+      minH="$8"
+      maxW="100%"
+      px="$3"
+      icon={icon}
+    >
+      <Button.Text shrink={1} numberOfLines={2}>
+        {label}
+      </Button.Text>
+    </Button>
   );
 }
 
 export function ChoiceGroup<Value extends string | number>({
-  selected,
-  onSelect,
+  choices,
   ...group
 }: ChoiceGroupProps<Value>) {
   return (
-    <ChoiceButtons
-      {...group}
-      role="radio"
-      isSelected={(value) => value === selected}
-      onChoose={onSelect}
-    />
+    <RadioGroup {...group}>
+      <GroupLabel busy={group.busy === true}>{group.label}</GroupLabel>
+      <Buttons>
+        {choices.map(({ value, disabled = false, ...face }) => (
+          <RadioItem key={value} value={value} disabled={disabled}>
+            {(attributes, chosen) => <Face {...attributes} {...face} chosen={chosen} />}
+          </RadioItem>
+        ))}
+      </Buttons>
+    </RadioGroup>
   );
 }
 
 export function MultiChoiceGroup<Value extends string | number>({
+  label,
+  choices,
   selected,
   onChange,
-  ...group
+  busy = false,
+  disabled = false,
+  hint,
+  error,
 }: MultiChoiceGroupProps<Value>) {
+  const noteId = useId();
   const toggle = (value: Value) =>
     onChange(
       selected.includes(value) ? selected.filter((other) => other !== value) : [...selected, value],
     );
   return (
-    <ChoiceButtons
-      {...group}
-      role="checkbox"
-      isSelected={(value) => selected.includes(value)}
-      onChoose={toggle}
-    />
+    <YStack
+      role="group"
+      aria-label={label}
+      aria-busy={busy}
+      aria-describedby={error || hint ? noteId : undefined}
+      gap="$2"
+    >
+      <GroupLabel busy={busy}>{label}</GroupLabel>
+      <Buttons>
+        {choices.map(({ value, disabled: isOff = false, ...face }) => (
+          <Face
+            key={value}
+            {...face}
+            role="checkbox"
+            aria-invalid={error !== undefined}
+            chosen={selected.includes(value)}
+            disabled={disabled || isOff}
+            onPress={() => toggle(value)}
+          />
+        ))}
+      </Buttons>
+      <FieldNote id={noteId} hint={hint} error={error} />
+    </YStack>
   );
 }

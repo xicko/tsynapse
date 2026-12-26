@@ -66,7 +66,8 @@ function Choices({ data }: ShownProps) {
           onChange={setSeveral}
         />
       </State>
-      <State name="disabled, and with a problem">
+      <State name="busy, disabled, and with a problem">
+        <ChoiceGroup label="Busy" choices={choices} busy selected={one} onSelect={setOne} />
         <ChoiceGroup label="Disabled" choices={choices} disabled selected={one} onSelect={setOne} />
         <ChoiceGroup
           label="Wrong"

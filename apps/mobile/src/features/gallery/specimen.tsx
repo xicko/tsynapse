@@ -25,7 +25,7 @@ export type SpecimenGroup = {
   readonly specimens: readonly Specimen[];
 };
 
-type SpecimenOfFamily = Omit<Specimen, 'of'> & Required<Pick<Specimen, 'states'>>;
+export type SpecimenOfFamily = Omit<Specimen, 'of'> & Required<Pick<Specimen, 'states'>>;
 
 export type Family = {
   readonly title: string;
