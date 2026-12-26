@@ -168,6 +168,20 @@ A new computer runs a script that it got from the hub over plain HTTP. What make
 - **A running node answers on loopback what it does,** for an installation that is about to start it again. The page needs a token from `node.bell`, which only that user can read, takes no request from a browser, and tells the names of the folders in which agents work, but no title and no text. It can also keep the node from beginning new work, only for as long as the one who asks stays connected. Whoever can read the file runs as that user and could end the node anyway.
 - `node.env` and `node.log` can only be read by that user. `tsyn node` refuses a settings file that others can read.
 
+## The command from GitHub
+
+`install.sh` of a release on GitHub finds the hub of the tailnet and hands the computer over to it, or makes a Linux computer the hub. It trusts less than its place on the internet:
+
+- **The script knows its version and the public keys of its maker.** Whoever builds the release fills them in. It fetches the files of this one release, and accepts their list only with a signature of one of these keys. The list also has to name that version, so an older release in the same place is refused.
+- **Nothing runs before it was checked:** first the signature of the list, then the SHA-256 of each file. A download that breaks off or a changed file ends the script, and what arrived is deleted.
+- **It does nothing before its last line has arrived.**
+- **The script itself comes over HTTPS from GitHub, and nothing else proves it.** Whoever can change it there can run programs on every computer that installs from then on. Installed computers keep the keys that they know and refuse a release with others.
+- **Only a hub of the own tailnet counts:** a device of the same login, or one with a tag. `--hub` chooses one of those and cannot name another address.
+- **It refuses root.** Each step that needs it is named with its reason and its whole line, and runs only after a yes at the terminal. There are three: connecting Tailscale, starting Docker, and letting the account use Docker.
+- **It updates the hub of this computer only** when that one was signed with a key that the script knows. A hub from a release of its owner's own is left alone.
+
+`pnpm release --publish` refuses while the repository is not public, for a commit that is not on `main` at GitHub, and without signatures. It asks for the visibility once more right before the upload.
+
 ## Updates of the nodes
 
 A node installs a new version of itself. **The hub must not get the power to run code of its choice that way**, because a computer may allow it less than a terminal.
