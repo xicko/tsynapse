@@ -57,7 +57,7 @@ For both:
 
 - **The output** of each check stays in `.verify/`.
 - **A server test that failed** runs once more alone. When it passes then, the last line names it as failed by chance. Write that name in the pull request. A second failure or a data race is a failure.
-- **They need** Go, Google Chrome, Postgres from `pnpm server:db` and a connection to GitHub. A check that cannot run is a failure.
+- **They need** Go, Google Chrome, Postgres from `pnpm server:db` and a connection to GitHub and Expo. A check that cannot run is a failure.
 - **They refuse** files that are not committed, source files that Git ignores, files marked `skip-worktree` or `assume-unchanged`, and a branch that lacks commits of `origin/main`. For a stacked pull request, name the branch below: `pnpm verify --base origin/<branch>`.
 - **The desktop app and the Kotlin tests** need Rust, and the Android SDK with Java 17. Without `--all` and `--quick` they run when the change touches the paths in `desktop.yml` or `android.yml`.
 - **The linter for PowerShell** needs Docker and runs the same way, for the paths in `powershell.yml`. It downloads an image of about 350 MB and removes it afterwards.

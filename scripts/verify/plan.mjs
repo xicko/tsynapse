@@ -31,6 +31,7 @@ export function plan({ base, platform }) {
         environment: { TURBO_CONCURRENCY: '2' },
         cost: 2,
       },
+      { name: 'apps-expo', commands: ['pnpm --filter @tsynapse/mobile check:expo'] },
       { name: 'format', commands: ['pnpm format:check'] },
       {
         name: 'apps-test',
