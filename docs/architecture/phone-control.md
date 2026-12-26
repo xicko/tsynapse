@@ -11,6 +11,9 @@ The hub needs one port for each phone. It takes the first that is known: the one
 - **One computer asks at a time.** A phone has to allow the key of each computer on its screen. A command never makes a second computer ask.
 - **A command that may have run is never repeated.** It has 30 seconds.
 - **`adb devices` does not show these phones,** because the node has an ADB server of its own. A terminal or an agent that needs one runs `adb connect <address>:<port>`. That starts the usual server, which [every account on the computer can use](../security.md#phones-over-adb) until `adb kill-server`.
+- **A phone on a cable needs no port.** `adb devices` shows only a serial number, which a phone could make up. So the phone sends a random word of the hub back over Tailscale, and Tailscale names the device. This counts for an hour and for one plug. Without Tailscale on the phone, before Android 10 and with an older node the cable is not used.
+- **Only one ADB server can hold a cable.** When the usual one runs and belongs to the account of the node, the node goes through it. Otherwise it starts one of its own for the time of use. While that one runs, `adb devices` in a terminal does not show the phone. The terminal gets it within a minute, unless the node is using it.
+- **Computers look for cables only when somebody needs one,** so when the choice of phones opens or a phone without a port is used, and never on a timer.
 - **A failure has a cause,** a fixed word in the `type` of the problem (`urn:tsynapse:adb:…`). The app chooses its button by it and never reads the sentence.
 
 `foundAdbPort` in the device says what was found and by whom, also while a typed port hides it.
