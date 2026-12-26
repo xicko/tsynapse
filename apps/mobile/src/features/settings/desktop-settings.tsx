@@ -90,6 +90,7 @@ function RemoteAccess({ shell, state }: DesktopProps) {
 
 function ShellSettings({ shell, state }: DesktopProps) {
   const isElsewhere = state.node && state.nodeReport.status.state === 'elsewhere';
+  const appReadsNotifications = !isElsewhere || state.system === 'windows';
   return (
     <>
       <DesktopSwitch
@@ -99,9 +100,9 @@ function ShellSettings({ shell, state }: DesktopProps) {
       >
         <NodeStatusText report={state.nodeReport} />
       </DesktopSwitch>
-      {isElsewhere ? <ConnectedElsewhere /> : null}
+      {isElsewhere ? <ConnectedElsewhere appReadsNotifications={appReadsNotifications} /> : null}
       {state.node && !isElsewhere ? <RemoteAccess shell={shell} state={state} /> : null}
-      {isElsewhere ? null : <MirrorNotifications shell={shell} state={state} />}
+      {appReadsNotifications ? <MirrorNotifications shell={shell} state={state} /> : null}
       <DesktopSwitch
         label="Notifications on this computer"
         note="Shows messages from your other devices, except for what this window shows already."

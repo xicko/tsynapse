@@ -303,3 +303,18 @@ test('the node that was installed here has the link, so its switches are not sho
   await shell.show({ system: 'linux', nodeReport: { status: { state: 'starting' }, missing: [] } });
   expect(button('Shell on this computer')).toBeOnTheScreen();
 });
+
+test('Windows shows its notifications only to the app, so that switch stays beside an installed node', async () => {
+  const status = { state: 'elsewhere', holder: 'service', hub: 'http://hub.test' } as const;
+  const reason = 'Windows does not let this app read notifications';
+  await open({
+    system: 'windows',
+    nodeReport: { status, missing: [{ capability: 'notifications', reason }] },
+  });
+  expect(screen.getByText(`Not available: its notifications. ${reason}`)).toBeOnTheScreen();
+  expect(screen.getByText(/switches for files, the shell and agents are not/)).toBeOnTheScreen();
+  expect(screen.queryByRole('switch', { name: 'Shell on this computer' })).toBeNull();
+  expect(button(mirror)).not.toBeChecked();
+  fireEvent.press(button(mirror));
+  await waitFor(() => expect(shell.calls.setMirror).toHaveBeenCalledWith(true));
+});

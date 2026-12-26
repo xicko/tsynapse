@@ -137,7 +137,7 @@ pub async fn grant(
     question: impl FnOnce(&str) -> Question,
     switch: impl FnOnce(&mut Settings) -> Result<()>,
 ) -> Result<()> {
-    match agree(window, desktop, questions, question).await? {
+    match agree(window, desktop.linked_hub()?, questions, question).await? {
         Some(agreement) => agreement.turn_on(desktop, switch),
         None => Ok(()),
     }
@@ -145,11 +145,10 @@ pub async fn grant(
 
 pub async fn agree<'a>(
     window: &WebviewWindow,
-    desktop: &Desktop,
+    hub: LinkedHub,
     questions: &'a Questions,
     question: impl FnOnce(&str) -> Question,
 ) -> Result<Option<Agreement<'a>>> {
-    let hub = desktop.linked_hub()?;
     let mut open = questions.begin(Instant::now())?;
     if ask(window, question(&hub.address)).await {
         return Ok(Some(Agreement {

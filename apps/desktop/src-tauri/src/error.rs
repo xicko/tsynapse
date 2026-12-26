@@ -21,6 +21,10 @@ pub enum Error {
     Update(#[from] tauri_plugin_updater::Error),
     #[error("this computer must be connected to the hub first")]
     NotLinked,
+    #[error(
+        "turn on \"Notifications on this computer\" first, so that the app is connected to the hub"
+    )]
+    NoNews,
     #[error("answer the question that is already open")]
     AlreadyAsked,
     #[error("you just said no, so nothing asks again for {0} seconds")]

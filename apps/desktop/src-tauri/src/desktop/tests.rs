@@ -226,6 +226,40 @@ fn a_hub_can_only_be_agreed_to_while_it_is_connected() {
 }
 
 #[test]
+fn notifications_can_be_agreed_to_beside_an_installed_node() {
+    let folder = tempfile::tempdir().unwrap();
+    let desktop = start(folder.path());
+    block_on(desktop.end_programs());
+    let linked = |device: &str| Status::Linked {
+        device: device.into(),
+        capabilities: Vec::new(),
+    };
+    desktop.show(|view| {
+        view.settings.hub = Some("http://hub.test".into());
+        view.node_report.status = Status::Elsewhere {
+            holder: "service".into(),
+            hub: "http://hub.test".into(),
+        };
+        view.news_status = Status::Off;
+    });
+    assert!(matches!(
+        desktop.hub_for_notifications(),
+        Err(Error::NoNews)
+    ));
+    desktop.show(|view| view.news_status = linked("nHUB1CNTRL"));
+    assert_eq!(
+        desktop.hub_for_notifications().unwrap().device,
+        "nHUB1CNTRL"
+    );
+    assert!(matches!(desktop.linked_hub(), Err(Error::NotLinked)));
+    desktop.show(|view| view.node_report.status = Status::Starting);
+    assert!(matches!(
+        desktop.hub_for_notifications(),
+        Err(Error::NotLinked)
+    ));
+}
+
+#[test]
 fn the_app_starts_at_login_once_it_is_connected() {
     let folder = tempfile::tempdir().unwrap();
     let desktop = start(folder.path());

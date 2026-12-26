@@ -171,7 +171,8 @@ pub async fn set_mirror(
     };
     if on {
         let question = permission::about_mirror;
-        let agreed = permission::agree(&window, &desktop, &questions, question).await?;
+        let hub = desktop.hub_for_notifications()?;
+        let agreed = permission::agree(&window, hub, &questions, question).await?;
         if let Some(agreement) = agreed {
             mirror::prove(&app).await?;
             agreement.turn_on(&desktop, switch)?;

@@ -169,12 +169,16 @@ impl Desktop {
 
     pub fn linked_hub(&self) -> Result<LinkedHub> {
         let state = self.lock();
-        match (&state.view.settings.hub, &state.view.node_report.status) {
-            (Some(address), Status::Linked { device, .. }) if !device.is_empty() => Ok(LinkedHub {
-                address: address.clone(),
-                device: device.clone(),
-            }),
-            _ => Err(Error::NotLinked),
+        named_by(&state.view.node_report.status, &state.view.settings)
+    }
+
+    pub fn hub_for_notifications(&self) -> Result<LinkedHub> {
+        let state = self.lock();
+        let view = &state.view;
+        match (&view.node_report.status, &view.news_status) {
+            (Status::Elsewhere { .. }, Status::Off) => Err(Error::NoNews),
+            (Status::Elsewhere { .. }, news) => named_by(news, &view.settings),
+            (node, _) => named_by(node, &view.settings),
         }
     }
 
@@ -393,6 +397,16 @@ impl Desktop {
 
     fn lock(&self) -> MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
+fn named_by(status: &Status, settings: &Settings) -> Result<LinkedHub> {
+    match (&settings.hub, status) {
+        (Some(address), Status::Linked { device, .. }) if !device.is_empty() => Ok(LinkedHub {
+            address: address.clone(),
+            device: device.clone(),
+        }),
+        _ => Err(Error::NotLinked),
     }
 }
 
