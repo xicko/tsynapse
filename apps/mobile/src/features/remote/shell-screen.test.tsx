@@ -203,17 +203,39 @@ describe('which device', () => {
 
   test('one on a cable needs no port and is controlled at once', async () => {
     const spare = createDevice({ id: 'spare', online: false });
-    hub.answer('get', '/devices', { items: [phone, spare] });
-    hub.answer('get', '/adb/connections', {
-      items: [
-        {
-          deviceId: spare.id,
-          nodeId: adbNode.id,
-          serial: '0123456789ABCDEF',
-          state: 'device',
-          cable: true,
-        },
-      ],
+    const plugged = {
+      deviceId: spare.id,
+      nodeId: adbNode.id,
+      serial: '0123456789ABCDEF',
+      state: 'device',
+      cable: true,
+    } as const;
+    const connected = { name: 'Device: spare, Connected through desk, by cable' };
+
+    beforeEach(() => {
+      hub.answer('get', '/adb/connections', { items: [plugged] });
+      hub.answer('post', '/adb/cable-checks', { items: [plugged] });
+    });
+
+    test('is looked for when the page opens and when the choice opens, and not again and again', async () => {
+      hub.answer('get', '/devices', { items: [phone, spare] });
+      const looks = () => hub.requests.filter(({ path }) => path === '/adb/cable-checks');
+      await openShellTab(hub, 'Actions');
+      const header = await screen.findByRole('button', { name: /^Device: phone, / });
+      await waitFor(() => expect(looks()).toHaveLength(1));
+      await act(() => jest.advanceTimersByTimeAsync(60_000));
+      expect(looks()).toHaveLength(1);
+      fireEvent.press(header);
+      await waitFor(() => expect(looks()).toHaveLength(2));
+    });
+
+    test('needs no port and is controlled at once', async () => {
+      hub.answer('get', '/devices', { items: [phone, spare] });
+      await openShellTab(hub, 'Actions');
+      fireEvent.press(await screen.findByRole('button', { name: /^Device: phone, / }));
+      fireEvent.press(await screen.findByRole('button', { name: 'spare, By cable' }));
+      expect(await screen.findByRole('button', connected)).toBeOnTheScreen();
+      expect(screen.queryByLabelText('ADB port')).toBeNull();
     });
 
     test('is selected by itself only when no other one has a port', async () => {

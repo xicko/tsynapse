@@ -108,6 +108,7 @@ func (s *Service) findForAgent(ctx context.Context, deviceID string) (target, er
 	if err != nil {
 		return target{}, err
 	}
+	device = s.vouchedFor(ctx, device)
 	if device.guessed {
 		return target{}, core.Problem(http.StatusConflict, unconfirmed, guessedPort)
 	}

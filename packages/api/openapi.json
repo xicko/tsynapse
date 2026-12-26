@@ -10589,6 +10589,38 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/adb/cable-checks": {
+      "post": {
+        "description": "A look can take the cable from another program for about 10 minutes, so an app asks for it only when somebody has to choose a phone, and not again and again.",
+        "operationId": "check-adb-cables",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ADBConnectionList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Look for phones on the cables of all computers, and list the ADB connections",
+        "tags": [
+          "adb"
+        ]
+      }
+    },
     "/adb/cable-proofs": {
       "post": {
         "description": "Sent by the phone itself, not by an app. The hub has a phone on the cable of a computer repeat a word here, and believes only the device that Tailscale names for the connection. A word counts once and for a few seconds.",
@@ -10626,6 +10658,7 @@
     },
     "/adb/connections": {
       "get": {
+        "description": "A phone on a cable is in it while the computer uses the cable.",
         "operationId": "list-adb-connections",
         "responses": {
           "200": {

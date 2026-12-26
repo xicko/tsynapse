@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+  readonly '/adb/cable-checks': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /**
+     * Look for phones on the cables of all computers, and list the ADB connections
+     * @description A look can take the cable from another program for about 10 minutes, so an app asks for it only when somebody has to choose a phone, and not again and again.
+     */
+    readonly post: operations['check-adb-cables'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/adb/cable-proofs': {
     readonly parameters: {
       readonly query?: never;
@@ -31,7 +51,10 @@ export interface paths {
       readonly path?: never;
       readonly cookie?: never;
     };
-    /** List ADB connections across nodes */
+    /**
+     * List ADB connections across nodes
+     * @description A phone on a cable is in it while the computer uses the cable.
+     */
     readonly get: operations['list-adb-connections'];
     readonly put?: never;
     readonly post?: never;
@@ -7830,6 +7853,35 @@ export type WithdrawnMessage = components['schemas']['WithdrawnMessage'];
 export type WithheldCapability = components['schemas']['WithheldCapability'];
 export type $defs = Record<string, never>;
 export interface operations {
+  readonly 'check-adb-cables': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ADBConnectionList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'prove-adb-cable': {
     readonly parameters: {
       readonly query?: never;

@@ -64,6 +64,9 @@ func (s *Service) send(ctx context.Context, deviceID, action string, typed keyst
 	if err != nil {
 		return nil, err
 	}
+	if typed.input != "" {
+		device = s.vouchedFor(ctx, device)
+	}
 	if device.guessed && typed.input != "" {
 		s.record(ctx, action, device.deviceID, core.Refused)
 		return nil, core.Problem(http.StatusConflict, unconfirmed, guessedPort)

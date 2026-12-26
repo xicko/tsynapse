@@ -30,10 +30,24 @@ export function useAdbConnections(watchedDeviceId?: string) {
   });
 }
 
-export function usePhonesOnCable(): ReadonlySet<string> | undefined {
-  const { data } = useAdbConnections();
-  const plugged = data?.filter(({ cable, state }) => cable && state === 'device');
-  return plugged && new Set(plugged.flatMap(({ deviceId }) => deviceId ?? []));
+function onCable({ items }: AdbConnectionList): ReadonlySet<string> {
+  const plugged = items.filter(({ cable, state }) => cable && state === 'device');
+  return new Set(plugged.flatMap(({ deviceId }) => deviceId ?? []));
+}
+
+export function usePhonesOnCable(looks: boolean) {
+  const { api } = useHub();
+  const { data: phones, refetch } = useQuery({
+    queryKey: remoteKeys.cables,
+    queryFn: ({ signal }): Promise<AdbConnectionList> =>
+      unwrap(api.POST('/adb/cable-checks', { signal })),
+    select: onCable,
+    enabled: looks,
+    staleTime: lookLasts,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  return { phones, lookAgain: () => void refetch() };
 }
 
 export function useConnectionCheck(deviceId: string) {

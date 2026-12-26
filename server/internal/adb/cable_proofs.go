@@ -159,13 +159,33 @@ func (s *Service) pluggedIn(ctx context.Context, device core.Device) (plug, bool
 			return at, true
 		}
 	}
-	if device.ADBPort > 0 && !device.ADBGuessed {
+	if device.ADBPort > 0 {
 		return plug{}, false
 	}
 	return s.searchCables(ctx, device.ID)
 }
 
+func (s *Service) vouchedFor(ctx context.Context, device target) target {
+	if device.guessed {
+		if at, isIn := s.searchCables(ctx, device.deviceID); isIn {
+			return device.through(at)
+		}
+	}
+	return device
+}
+
 func (s *Service) searchCables(ctx context.Context, deviceID string) (plug, bool) {
+	if s.cables.misses(deviceID, s.dependencies.Now()) {
+		return plug{}, false
+	}
+	at, isFound := s.lookEverywhere(ctx, deviceID)
+	if !isFound && ctx.Err() == nil {
+		s.cables.miss(deviceID, s.dependencies.Now())
+	}
+	return at, isFound
+}
+
+func (s *Service) lookEverywhere(ctx context.Context, deviceID string) (plug, bool) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	matches := make(chan plug)

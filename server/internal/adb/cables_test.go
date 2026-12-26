@@ -26,6 +26,8 @@ const (
 	cableSerial = "0123456789ABCDEF"
 	askedOnce   = `desk run cable:1 ["shell" "nc" "-w" "3" "100.64.0.1" "7420"]`
 	askedForID  = `desk run cable:1 ["shell" "id"]`
+
+	overTailscale = `desk run ` + phoneSerial + ` ["shell" "id"]`
 )
 
 var (
@@ -79,31 +81,84 @@ func honestly(service *Service, word string) {
 
 func TestAPhoneThatProvedItselfOnACableNeedsNoPort(t *testing.T) {
 	t.Parallel()
+	service, _, nodes := plugIn(t, []core.Device{withoutPort}, honestly)
+	api := coretest.Serve(t, service, coretest.Caller)
+	response := api.Post("/devices/phone/adb/connect")
+	coretest.WantStatus(t, response.Code, http.StatusOK)
+	want := ADBConnection{DeviceID: phone.ID, NodeID: "desk", Serial: cableSerial, State: stateReady, Cable: true}
+	if got := coretest.Decode[ADBConnection](t, response.Body.Bytes()); got != want {
+		t.Fatalf("connection = %+v, want %+v", got, want)
+	}
+	coretest.WantStatus(t, api.Post("/devices/phone/adb/commands", someID).Code, http.StatusOK)
+	coretest.WantStatus(t, api.Post("/devices/phone/adb/input", map[string]any{"kind": "text", "text": "a secret"}).Code, http.StatusNoContent)
+	coretest.WantStatus(t, api.Post("/devices/phone/adb/unlock", map[string]any{"pin": "2580"}).Code, http.StatusNoContent)
+	if ready, err := service.ReadyForScreen(t.Context(), phone.ID); err != nil || ready.Serial != "cable:1" {
+		t.Fatalf("the screen goes to %+v, %v", ready, err)
+	}
+	calls := nodes.calls()
+	if len(calls) != 4 || calls[0] != askedOnce || calls[1] != askedForID {
+		t.Fatalf("calls = %q, want one question to the phone and then the commands", calls)
+	}
+}
+
+func TestAPortThatWasOnlyTriedLeavesSecretsToTheCable(t *testing.T) {
+	t.Parallel()
 	guessed := phone
 	guessed.ADBGuessed = true
-	for name, device := range map[string]core.Device{"no port": withoutPort, "a port that was only tried": guessed} {
+	for name, use := range map[string]func(service *Service) error{
+		"a PIN": func(service *Service) error {
+			unlock := &UnlockDeviceInput{PathInput: PathInput{DeviceID: phone.ID}}
+			unlock.Body.PIN = "2580"
+			_, err := service.unlock(t.Context(), unlock)
+			return err
+		},
+		"the screen": func(service *Service) error {
+			ready, err := service.ReadyForScreen(t.Context(), phone.ID)
+			if err == nil && ready.Serial != "cable:1" {
+				t.Errorf("the screen goes to %+v", ready)
+			}
+			return err
+		},
+		"an agent": func(service *Service) error { return service.WakeForAgent(t.Context(), phone.ID) },
+	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			service, _, nodes := plugIn(t, []core.Device{device}, honestly)
+			service, node, nodes := plugIn(t, []core.Device{guessed}, honestly)
+			node.devices = append(node.devices, inState(stateReady))
 			api := coretest.Serve(t, service, coretest.Caller)
-			response := api.Post("/devices/phone/adb/connect")
-			coretest.WantStatus(t, response.Code, http.StatusOK)
-			want := ADBConnection{DeviceID: phone.ID, NodeID: "desk", Serial: cableSerial, State: stateReady, Cable: true}
-			if got := coretest.Decode[ADBConnection](t, response.Body.Bytes()); got != want {
-				t.Fatalf("connection = %+v, want %+v", got, want)
-			}
 			coretest.WantStatus(t, api.Post("/devices/phone/adb/commands", someID).Code, http.StatusOK)
-			coretest.WantStatus(t, api.Post("/devices/phone/adb/input", map[string]any{"kind": "text", "text": "a secret"}).Code, http.StatusNoContent)
-			coretest.WantStatus(t, api.Post("/devices/phone/adb/unlock", map[string]any{"pin": "2580"}).Code, http.StatusNoContent)
-			if ready, err := service.ReadyForScreen(t.Context(), phone.ID); err != nil || ready.Serial != "cable:1" {
-				t.Fatalf("the screen goes to %+v, %v", ready, err)
+			if got := nodes.calls(); node.looks.Load() != 0 || !slices.Equal(got, []string{overTailscale}) {
+				t.Fatalf("a command waited for %d looks, calls = %q", node.looks.Load(), got)
 			}
-			calls := nodes.calls()
-			if len(calls) != 4 || calls[0] != askedOnce || calls[1] != askedForID {
-				t.Fatalf("calls = %q, want one question to the phone and then the commands", calls)
+			if err := use(service); err != nil {
+				t.Fatal(err)
+			}
+			if got := nodes.calls(); slices.ContainsFunc(got[1:], func(call string) bool { return !strings.HasPrefix(call, "desk run cable:1 ") }) {
+				t.Fatalf("calls = %q, want everything after the first over the cable", got)
 			}
 		})
 	}
+}
+
+func TestAPhoneOnNoCableIsNotSoughtForEachCommand(t *testing.T) {
+	t.Parallel()
+	service, _, nodes := newService(map[string]*fakeNode{"desk": listing()}, withoutPort)
+	desk := nodes.linked["desk"]
+	api := coretest.Serve(t, service, coretest.Caller)
+	wants := func(looks int64, when string) {
+		t.Helper()
+		for range 3 {
+			wantProblem(t, api.Post("/devices/phone/adb/commands", someID), noPort)
+		}
+		if got := desk.looks.Load(); got != looks {
+			t.Fatalf("%s: the computer looked %d times, want %d", when, got, looks)
+		}
+	}
+	wants(1, "at first")
+	service.NodeChanged(t.Context(), "desk", nil)
+	wants(2, "after a computer linked")
+	service.dependencies.Now = func() time.Time { return time.Now().Add(missingRest) }
+	wants(3, "after a while")
 }
 
 func TestACableCountsOnlyForThePhoneThatTailscaleNames(t *testing.T) {
@@ -171,10 +226,12 @@ func TestWhoeverComesToTheCableNextIsAskedAgain(t *testing.T) {
 		t.Fatalf("calls = %q, want only a question to the stranger", got)
 	}
 	owner, node.devices = phone.ID, nil
+	service.dependencies.Now = func() time.Time { return time.Now().Add(missingRest) }
 	wantProblem(t, api.Post("/devices/phone/adb/commands", someID), noPort)
 	node.devices = []nodelink.ADBDevice{pluggedAs("2")}
+	service.dependencies.Now = func() time.Time { return time.Now().Add(2 * missingRest) }
 	coretest.WantStatus(t, api.Post("/devices/phone/adb/commands", someID).Code, http.StatusOK)
-	service.dependencies.Now = func() time.Time { return time.Now().Add(proofLasts) }
+	service.dependencies.Now = func() time.Time { return time.Now().Add(2*missingRest + proofLasts) }
 	nodes.forget()
 	coretest.WantStatus(t, api.Post("/devices/phone/adb/commands", someID).Code, http.StatusOK)
 	if got := nodes.calls(); !slices.Equal(got, []string{again, strings.ReplaceAll(askedForID, "cable:1", "cable:2")}) {
@@ -223,7 +280,6 @@ func TestAProofOfALinkThatBrokeCountsForNothing(t *testing.T) {
 
 func TestTheCableIsUsedBeforeAKnownPortOnceThePhoneProvedItself(t *testing.T) {
 	t.Parallel()
-	const overTailscale = `desk run ` + phoneSerial + ` ["shell" "id"]`
 	service, node, nodes := plugIn(t, []core.Device{phone}, honestly)
 	node.devices = append(node.devices, inState(stateReady))
 	api := coretest.Serve(t, service, coretest.Caller)
@@ -236,9 +292,22 @@ func TestTheCableIsUsedBeforeAKnownPortOnceThePhoneProvedItself(t *testing.T) {
 		}
 	}
 	use(overTailscale)
-	service.ownerOf(t.Context(), plug{nodeID: "desk", serial: cableSerial, cable: "1"})
+	if looks := node.looks.Load(); looks != 0 {
+		t.Fatalf("for a phone with a port the computer looked at its cables %d times", looks)
+	}
+	itemsIn := func(response *httptest.ResponseRecorder) []ADBConnection {
+		t.Helper()
+		coretest.WantStatus(t, response.Code, http.StatusOK)
+		return coretest.Decode[ADBConnectionList](t, response.Body.Bytes()).Items
+	}
+	if listed := itemsIn(api.Get("/adb/connections")); len(listed) != 1 || node.looks.Load() != 0 || slices.Contains(nodes.calls(), askedOnce) {
+		t.Fatalf("an ordinary list looks at the cables, %+v", listed)
+	}
+	if listed := itemsIn(api.Post("/adb/cable-checks")); len(listed) != 2 || listed[0].DeviceID != phone.ID {
+		t.Fatalf("with a look the connections are %+v", listed)
+	}
 	use(askedForID)
-	listed := coretest.Decode[ADBConnectionList](t, api.Get("/adb/connections").Body.Bytes()).Items
+	listed := itemsIn(api.Get("/adb/connections"))
 	if len(listed) != 2 || !listed[0].Cable || listed[0].DeviceID != phone.ID || listed[1].Cable {
 		t.Fatalf("connections = %+v, want the cable first", listed)
 	}

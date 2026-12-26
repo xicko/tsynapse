@@ -106,7 +106,13 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	prove := core.Operation("prove-adb-cable", http.MethodPost, proofPath, tag, "Prove which device is on a cable", http.StatusNoContent)
 	prove.Description = "Sent by the phone itself, not by an app. The hub has a phone on the cable of a computer repeat a word here, and believes only the device that Tailscale names for the connection. A word counts once and for a few seconds."
 
-	huma.Register(api, core.Operation("list-adb-connections", http.MethodGet, "/adb/connections", tag, "List ADB connections across nodes", http.StatusOK), s.list)
+	list := core.Operation("list-adb-connections", http.MethodGet, "/adb/connections", tag, "List ADB connections across nodes", http.StatusOK)
+	list.Description = "A phone on a cable is in it while the computer uses the cable."
+	check := core.Operation("check-adb-cables", http.MethodPost, "/adb/cable-checks", tag, "Look for phones on the cables of all computers, and list the ADB connections", http.StatusOK)
+	check.Description = "A look can take the cable from another program for about 10 minutes, so an app asks for it only when somebody has to choose a phone, and not again and again."
+
+	huma.Register(api, list, s.list)
+	huma.Register(api, check, s.checkCables)
 	huma.Register(api, core.Operation("connect-adb", http.MethodPost, "/devices/{deviceId}/adb/connect", tag, "Connect ADB to a device over the tailnet", http.StatusOK), s.connectDevice)
 	huma.Register(api, core.Operation("run-adb", http.MethodPost, "/devices/{deviceId}/adb/commands", tag, "Run an ADB command", http.StatusOK), s.run)
 	huma.Register(api, unlock, s.unlock)
@@ -118,8 +124,16 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("act-on-device-app", http.MethodPost, "/devices/{deviceId}/apps/{package}/actions", tag, "Open, stop, show or uninstall an app", http.StatusNoContent), s.actOnApp)
 }
 
-func (s *Service) list(ctx context.Context, _ *core.Empty) (*core.Output[ADBConnectionList], error) {
-	connections, err := s.connections(ctx)
+func (s *Service) list(ctx context.Context, _ *struct{}) (*core.Output[ADBConnectionList], error) {
+	return s.listAfter(ctx, nodelink.ADBList{})
+}
+
+func (s *Service) checkCables(ctx context.Context, _ *struct{}) (*core.Output[ADBConnectionList], error) {
+	return s.listAfter(ctx, nodelink.ADBList{LooksForCables: true})
+}
+
+func (s *Service) listAfter(ctx context.Context, search nodelink.ADBList) (*core.Output[ADBConnectionList], error) {
+	connections, err := s.connections(ctx, search)
 	if err != nil {
 		return nil, err
 	}

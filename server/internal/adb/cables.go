@@ -13,6 +13,7 @@ import (
 const (
 	proofLasts   = time.Hour
 	strangerRest = 20 * time.Second
+	missingRest  = 20 * time.Second
 )
 
 type plug struct {
@@ -35,13 +36,14 @@ type proof struct {
 }
 
 type cables struct {
-	mutex  sync.Mutex
-	proofs map[plug]proof
-	words  map[string]chan<- string
+	mutex   sync.Mutex
+	proofs  map[plug]proof
+	words   map[string]chan<- string
+	missing map[string]time.Time
 }
 
 func newCables() *cables {
-	return &cables{proofs: map[plug]proof{}, words: map[string]chan<- string{}}
+	return &cables{proofs: map[plug]proof{}, words: map[string]chan<- string{}, missing: map[string]time.Time{}}
 }
 
 func plugOf(nodeID string, device nodelink.ADBDevice) (at plug, isPlugged bool) {
@@ -119,9 +121,22 @@ func (c *cables) of(deviceID string, now time.Time) []plug {
 	return plugs
 }
 
+func (c *cables) miss(deviceID string, now time.Time) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	c.missing[deviceID] = now.Add(missingRest)
+}
+
+func (c *cables) misses(deviceID string, now time.Time) bool {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	return now.Before(c.missing[deviceID])
+}
+
 func (c *cables) forgetAt(nodeID string) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
+	clear(c.missing)
 	maps.DeleteFunc(c.proofs, func(at plug, _ proof) bool { return at.nodeID == nodeID })
 }
 
