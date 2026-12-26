@@ -38,7 +38,7 @@ func New(logger *slog.Logger) *Meter {
 		computer:  processes.ReadComputer,
 		uptime:    host.UptimeWithContext,
 		counters:  countCards,
-		heat:      heat{ask: temperatures},
+		heat:      heat{ask: thermometer()},
 		startedAt: time.Now(),
 	}
 }

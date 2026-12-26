@@ -3,6 +3,7 @@ package vitals
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"log/slog"
 	"strings"
@@ -11,6 +12,7 @@ import (
 	"github.com/shirou/gopsutil/v4/net"
 
 	"github.com/xicko/tsynapse/server/internal/node/processes"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 func TestTheTemperatureIsThatOfTheProcessor(t *testing.T) {
@@ -123,4 +125,17 @@ func TestThisComputerCanBeRead(t *testing.T) {
 	if read.Processor == nil || read.Processor.Count == 0 || read.Memory == nil || read.Memory.UsedBytes <= 0 || read.UptimeSeconds <= 0 {
 		t.Errorf("it reads %+v", read)
 	}
+}
+
+func BenchmarkTheStateOfThisComputer(b *testing.B) {
+	meter := New(slog.New(slog.NewTextHandler(b.Output(), nil)))
+	var read nodelink.Vitals
+	for b.Loop() {
+		read = meter.read(b.Context())
+	}
+	text, err := json.Marshal(read)
+	if err != nil {
+		b.Fatal(err)
+	}
+	b.Logf("%d answers, the last one is %s", b.N, text)
 }
