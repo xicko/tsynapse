@@ -91,6 +91,8 @@ beforeEach(() => {
   hub.answer('patch', '/folders/{folderId}', () => personal);
 });
 
+afterEach(() => jest.useRealTimers());
+
 const button = (name: string) => screen.getByRole('button', { name });
 const box = (name: string) => screen.getByRole('checkbox', { name: new RegExp(`^${name}`) });
 const bodies = (method: string, path: string) =>
@@ -159,27 +161,31 @@ test.each<[Partial<FolderState>, string | RegExp]>([
 ])('%j is shown as %s', async (state, words) => {
   folders = [held];
   states = { studio: state };
-  renderWithHub(hub, <FoldersScreen />);
+  renderWithHub(hub, <FoldersTab />);
   expect((await screen.findAllByText(words)).length).toBeGreaterThan(0);
   expect(screen.queryAllByText(/in sync/i)).toHaveLength(state.state === undefined ? 1 : 0);
 });
 
-test('without an answer about the state nothing is in sync', async () => {
+test.each([
+  ['an error', () => Response.json({ status: 500 }, { status: 500 })],
+  ['no answer', () => new Promise<Response>(() => undefined)],
+])('after %s about the state nothing is in sync', async (_, respond) => {
+  jest.useFakeTimers();
   folders = [held];
   states = { studio: { others: ['tower', 'attic'] } };
-  renderWithHub(hub, <FoldersScreen />);
+  renderWithHub(hub, <FoldersTab />);
   expect(await screen.findByText('In sync')).toBeOnTheScreen();
-  hub.respond('get', '/folder-states', () => Response.json({ status: 500 }, { status: 500 }));
-  await waitFor(() => expect(screen.queryByText('In sync')).not.toBeOnTheScreen(), {
-    timeout: 60_000,
-  });
+  hub.respond('get', '/folder-states', respond);
+  await act(() => jest.advanceTimersByTimeAsync(35_000));
+  expect(screen.queryByText('In sync')).toBeNull();
   expect(screen.getAllByText('Turned on')).toHaveLength(3);
 });
 
 test('a hub that does not know the state is asked once', async () => {
+  jest.useFakeTimers();
   folders = [held];
   hub.respond('get', '/folder-states', () => Response.json({ status: 404 }, { status: 404 }));
-  renderWithHub(hub, <FoldersScreen />);
+  renderWithHub(hub, <FoldersTab />);
   expect(await screen.findAllByText('Turned on')).toHaveLength(3);
   await act(() => jest.advanceTimersByTimeAsync(20_000));
   expect(hub.countOf('get', '/folder-states')).toBe(1);

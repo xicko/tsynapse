@@ -16,10 +16,12 @@ import { isMissing } from '@/hub/is-missing';
 import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
 import { useSingleMutation } from '@/queries/use-single-mutation';
+import { useNow } from '@/time/use-now';
 
 import { folderKeys } from './keys';
 
 const lookEvery = 5_000;
+const believedFor = 25_000;
 const nothingKnown: readonly FolderState[] = [];
 
 export function useFolders() {
@@ -34,7 +36,8 @@ export function useFolders() {
 export function useFolderStates(isWanted: boolean): readonly FolderState[] {
   const { api } = useHub();
   const isShown = useIsFocused();
-  const { data, isError } = useQuery({
+  const now = useNow(lookEvery);
+  const { data, dataUpdatedAt, isError } = useQuery({
     queryKey: folderKeys.states,
     queryFn: ({ signal }) => unwrap(api.GET('/folder-states', { signal })),
     select: ({ items }) => items,
@@ -43,7 +46,8 @@ export function useFolderStates(isWanted: boolean): readonly FolderState[] {
     staleTime: 0,
     gcTime: 0,
   });
-  return isError ? nothingKnown : (data ?? nothingKnown);
+  const isOld = now - dataUpdatedAt > believedFor;
+  return isError || isOld ? nothingKnown : (data ?? nothingKnown);
 }
 
 export function useFolderChecks(name: string, computers: readonly FolderPlace[]) {
