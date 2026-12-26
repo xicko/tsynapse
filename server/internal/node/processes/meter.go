@@ -51,12 +51,12 @@ func (m *Meter) Read(ctx context.Context, trees map[string]*Tree) (Reading, erro
 		}
 		m.last, m.reading = first, nil
 	}
-	if wait := firstLook - time.Since(m.last.at); wait > 0 {
-		select {
-		case <-ctx.Done():
-			return Reading{}, ctx.Err()
-		case <-time.After(wait):
-		}
+	select {
+	case <-ctx.Done():
+	case <-time.After(firstLook - time.Since(m.last.at)):
+	}
+	if err := ctx.Err(); err != nil {
+		return Reading{}, err
 	}
 	next, err := lookAt(ctx, trees)
 	if err != nil {
