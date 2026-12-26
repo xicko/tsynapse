@@ -109,6 +109,7 @@ For both:
 - Every screen handles loading, empty, error and offline.
 - **On a rooted phone the Android app works with root.** Where root does something faster, more reliably or without a dialog, that is the way it goes, after one yes from the owner for all of it. Every such feature also has a way without root, for the other phones. A root command is fixed in the app: no text from the hub, a push message, a web page or an agent becomes part of one, except values that were checked. Root never changes other apps, other Magisk modules, partitions or SELinux. See [docs/security.md](docs/security.md#root-on-android).
 - Touch targets are at least 44 pt. Text meets WCAG 2.2 AA contrast.
+- A shared component follows [docs/components.md](docs/components.md): where it lives, its states, its look and its example in the gallery.
 - Everything in the JavaScript bundle is public: no secrets, tokens or private addresses.
 
 ## Git

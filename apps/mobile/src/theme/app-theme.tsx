@@ -1,8 +1,9 @@
-import { headerFontFamily, tamaguiConfig, type ThemeName } from '@tsynapse/ui';
+import { DirectionProvider, headerFontFamily, tamaguiConfig, type ThemeName } from '@tsynapse/ui';
 import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, type ReactNode } from 'react';
+import { I18nManager } from 'react-native';
 import { TamaguiProvider } from 'tamagui';
 
 import { useThemeStore } from './theme-store';
@@ -45,7 +46,7 @@ export function AppTheme({ children }: { readonly children: ReactNode }) {
     <TamaguiProvider config={tamaguiConfig} defaultTheme={theme}>
       <ThemeProvider value={navigation}>
         <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
-        {children}
+        <DirectionProvider dir={I18nManager.isRTL ? 'rtl' : 'ltr'}>{children}</DirectionProvider>
       </ThemeProvider>
     </TamaguiProvider>
   );

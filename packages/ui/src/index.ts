@@ -1,3 +1,5 @@
+export { DirectionProvider, useDirection } from '@tamagui/use-direction';
+
 export { Badge, StatusDot, type BadgeTone } from './components/badge';
 export { BottomSheet } from './components/bottom-sheet';
 export { Button, type ButtonLook, type ButtonProps } from './components/button';

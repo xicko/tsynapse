@@ -6,7 +6,7 @@
   "main": "expo-router/entry",
   "scripts": {
     "android": "expo run:android",
-    "build": "expo export --platform web --output-dir dist && node scripts/fetch-screens-early.mjs && node scripts/write-licenses.mjs && node scripts/check-export.mjs && node scripts/check-webkit.mjs && node scripts/check-start.mjs",
+    "build": "expo export --platform web --output-dir dist && node scripts/fetch-screens-early.mjs && node scripts/write-licenses.mjs && node scripts/check-export.mjs && node scripts/check-webkit.mjs && node scripts/check-start.mjs && node scripts/first-bundle.mjs",
     "check:scrolling": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-scrolling.mjs",
     "ios": "expo run:ios",
     "lint": "eslint .",
@@ -107,6 +107,7 @@
     "@types/react-dom": "catalog:",
     "acorn": "^8.19.2",
     "acorn-walk": "^8.3.5",
+    "axe-core": "4.14.1",
     "jest": "catalog:",
     "jest-expo": "catalog:",
     "jsdom": "^26.1.0",

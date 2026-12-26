@@ -1,3 +1,4 @@
+import { useDirection } from '@tamagui/use-direction';
 import { Spinner, View } from 'tamagui';
 
 import { FadeIn } from './fade-in';
@@ -6,14 +7,17 @@ const width = 48;
 const height = 28;
 const inset = 3;
 const thumb = height - inset * 2;
+const way = { ltr: width - height, rtl: height - width } as const;
 
 const shortWait = 150;
 
 type ToggleTrackProps = { readonly on: boolean; readonly busy?: boolean };
 
 export function ToggleTrack({ on, busy = false }: ToggleTrackProps) {
+  const direction = useDirection();
   return (
     <View
+      aria-hidden
       animation="standard"
       animateOnly={['backgroundColor']}
       width={width}
@@ -29,7 +33,7 @@ export function ToggleTrack({ on, busy = false }: ToggleTrackProps) {
         height={thumb}
         rounded="$round"
         bg="$white"
-        x={on ? width - height : 0}
+        x={on ? way[direction] : 0}
         items="center"
         justify="center"
       >

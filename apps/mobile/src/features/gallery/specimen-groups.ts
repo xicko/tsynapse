@@ -1,3 +1,4 @@
+import { families } from './families';
 import { buttons } from './groups/buttons';
 import { charts } from './groups/charts';
 import { facts } from './groups/facts';
@@ -19,4 +20,5 @@ export const specimenGroups: readonly SpecimenGroup[] = [
   charts,
   facts,
   motions,
+  ...families.filter(({ specimens }) => specimens.length > 0),
 ];

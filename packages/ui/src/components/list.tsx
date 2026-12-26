@@ -7,6 +7,7 @@ import { menuTrigger } from '../menu/menu-trigger';
 import type { MenuItem } from '../menu/open-menu';
 import { FadeIn } from './fade-in';
 import { Name } from './name';
+import { focusRing, reachable, unavailable } from './pressable';
 import { Problem } from './problem';
 import { Reveal } from './reveal';
 import { ToggleTrack } from './toggle';
@@ -26,12 +27,7 @@ const RowFrame = styled(XStack, {
   cursor: 'pointer',
   hoverStyle: { bg: '$surfaceHover' },
   pressStyle: { bg: '$surfacePress' },
-  focusVisibleStyle: {
-    outlineColor: '$outlineColor',
-    outlineStyle: 'solid',
-    outlineWidth: 2,
-    outlineOffset: -2,
-  },
+  focusVisibleStyle: { ...focusRing, outlineOffset: -2 },
   variants: {
     shown: {
       true: {
@@ -52,8 +48,6 @@ function stateOf(shown: boolean | undefined, chosen: boolean | undefined) {
     : ({ role: 'button', 'aria-current': shown, shown } as const);
 }
 
-const reachable = Platform.OS === 'web' ? {} : { accessible: true };
-const unavailable = 0.45;
 const mostForTheEnd = '50%';
 
 export function Group({ children }: { readonly children: ReactNode }) {

@@ -8,7 +8,13 @@
     "./fonts": "./src/fonts/index.ts",
     "./jest": "./jest/index.js",
     "./jest/in-turn": "./jest/in-turn.js",
-    "./testing": "./src/testing/contrast.ts"
+    "./testing": "./src/testing/contrast.ts",
+    "./choices/*": "./src/choices/*.tsx",
+    "./content/*": "./src/content/*.tsx",
+    "./dates/*": "./src/dates/*.tsx",
+    "./fields/*": "./src/fields/*.tsx",
+    "./popover/*": "./src/popover/*.tsx",
+    "./show/*": "./src/show/*.tsx"
   },
   "scripts": {
     "lint": "eslint .",
@@ -29,7 +35,8 @@
   "dependencies": {
     "@tamagui/animations-moti": "catalog:",
     "@tamagui/config": "catalog:",
-    "@tamagui/lucide-icons": "catalog:"
+    "@tamagui/lucide-icons": "catalog:",
+    "@tamagui/use-direction": "catalog:"
   },
   "devDependencies": {
     "@react-native/jest-preset": "0.88.2",

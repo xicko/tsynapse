@@ -1,7 +1,6 @@
 import type { X } from '@tamagui/lucide-icons';
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from 'react';
 import {
-  Platform,
   ScrollView,
   View as Box,
   type LayoutChangeEvent,
@@ -10,6 +9,7 @@ import {
 import { useReducedMotion } from 'react-native-reanimated';
 import { Tabs, Text, View } from 'tamagui';
 
+import { focusRing, reachable } from './pressable';
 import { Swap } from './swap';
 import { TabLine, type TabPlace } from './tab-line';
 
@@ -18,7 +18,6 @@ const insideTab = 12;
 const besideTabs = 4;
 const nextOnePeeks = 40;
 const widestLabel = 220;
-const reachable = Platform.OS === 'web' ? {} : { accessible: true };
 const showsRealFocus = { forceStyle: undefined };
 
 export type PageTab<Name extends string> = {
@@ -113,12 +112,7 @@ function TabFace<Name extends string>({ tab, chosen, onWidth }: TabFaceProps<Nam
         cursor="pointer"
         hoverStyle={{ opacity: 0.8 }}
         pressStyle={{ opacity: 0.6 }}
-        focusVisibleStyle={{
-          outlineColor: '$outlineColor',
-          outlineStyle: 'solid',
-          outlineWidth: 2,
-          outlineOffset: -6,
-        }}
+        focusVisibleStyle={{ ...focusRing, outlineOffset: -6 }}
       >
         <Icon size={18} color={color} />
         <Text maxW={widestLabel} fontSize="$3" fontWeight="500" color={color} numberOfLines={1}>

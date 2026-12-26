@@ -6,6 +6,7 @@ catalog:
   '@tamagui/animations-moti': 1.127.1
   '@tamagui/config': 1.127.1
   '@tamagui/lucide-icons': 1.127.1
+  '@tamagui/use-direction': 1.127.1
   '@testing-library/react-native': ^13.3.3
   '@types/jest': ^30.0.0
   '@types/react': ~19.3.4

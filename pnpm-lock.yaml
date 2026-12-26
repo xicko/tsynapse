@@ -116,6 +116,9 @@ catalogs:
     '@tamagui/lucide-icons':
       specifier: 1.127.1
       version: 1.127.1
+    '@tamagui/use-direction':
+      specifier: 1.127.1
+      version: 1.127.1
     '@testing-library/react-native':
       specifier: ^13.3.3
       version: 13.3.3
@@ -409,6 +412,9 @@ importers:
       acorn-walk:
         specifier: ^8.3.5
         version: 8.3.5
+      axe-core:
+        specifier: 4.14.1
+        version: 4.14.1
       jest:
         specifier: 'catalog:'
         version: 30.5.2(@types/node@24.19.5)(supports-color@10.2.2)
@@ -455,6 +461,9 @@ importers:
       '@tamagui/lucide-icons':
         specifier: 'catalog:'
         version: 1.127.1(react-dom@19.3.0(react@19.3.0))(react-native-svg@15.16.0(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(@react-native/metro-config@0.88.2(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2))(@types/react@19.3.4)(react@19.3.0)(supports-color@10.2.2))(react@19.3.0)
+      '@tamagui/use-direction':
+        specifier: 'catalog:'
+        version: 1.127.1(react@19.3.0)
       react:
         specifier: 'catalog:'
         version: 19.3.0
@@ -2956,6 +2965,10 @@ packages:
   available-typed-arrays@1.0.7:
     resolution: {integrity: sha512-wvUjBtSGN7+7SjNpq/9M2Tg350UZD3q62IFZLbRAR1bSMlCo1ZaeW+BJ+D090e4hIIZLBcTDWe4Mh4jvUDajzQ==}
     engines: {node: '>= 0.4'}
+
+  axe-core@4.14.1:
+    resolution: {integrity: sha512-FHfa+lmNjQZfJz1q8wKqIDwC6DExcHt/pkjNQb09a3NPjCKg2rhu5qb2S4r76ASyFNNtuFooJpZe37OgudVGtQ==}
+    engines: {node: '>=4'}
 
   babel-jest@29.7.0:
     resolution: {integrity: sha512-BrvGY3xZSwEcCzKvKsCi2GgHqDqsYkOP4/by5xCgIwGXQxIEh+8ew3gmrE1y7XRR6LHZIj6yLYnUi/mm2KXKBg==}
@@ -9789,6 +9802,8 @@ snapshots:
   available-typed-arrays@1.0.7:
     dependencies:
       possible-typed-array-names: 1.1.0
+
+  axe-core@4.14.1: {}
 
   babel-jest@29.7.0(@babel/core@7.29.21(supports-color@10.2.2))(supports-color@10.2.2):
     dependencies:

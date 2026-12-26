@@ -14,6 +14,7 @@ import { Button as BaseButton, Spinner, View } from 'tamagui';
 import { hintName } from '../hint/watch-hints';
 
 import { FadeIn } from './fade-in';
+import { unavailable } from './pressable';
 
 const pressed = { scale: 0.97 } as const;
 
@@ -48,7 +49,6 @@ export type ButtonProps = Omit<
   readonly children?: ReactNode;
 };
 
-const dimmed = 0.45;
 const upToTwoLines = { numberOfLines: 2, whiteSpace: 'normal', text: 'center' } as const;
 
 function hintOf({ children, 'aria-label': label }: ButtonProps): object {
@@ -115,7 +115,7 @@ function PlainButton({
       {...hintOf({ ...rest, children })}
       {...rest}
       icon={iconOf(icon, busy, isUnderRing)}
-      opacity={disabled && !busy ? dimmed : (opacity ?? 1)}
+      opacity={disabled && !busy ? unavailable : (opacity ?? 1)}
       disabled={off}
       aria-disabled={off}
       aria-busy={busy}

@@ -1,0 +1,34 @@
+# Shared components
+
+What every shared component keeps to, and where it lives. The tokens are in `packages/ui/src/theme`. Settings > Components in the app shows all of them.
+
+## Where a component lives
+
+| Place | What | Imported as |
+| --- | --- | --- |
+| `packages/ui/src/components`, `menu`, `toast`, `hint` | what nearly every page uses | `@tsynapse/ui` |
+| `packages/ui/src/<family>/<component>.tsx` | a component of a family: `choices`, `fields`, `dates`, `popover`, `show`, `content` | `@tsynapse/ui/choices/switch` |
+| `apps/mobile/src/components` | what needs the app, such as the hub or an address | `@/components/…` |
+
+`@tsynapse/ui` is one file that every start loads. A component of a family has an address of its own, so a page loads it only when it uses it. One that no page uses costs the start nothing. That is why nothing in the first row may import from a family. When a part differs in a browser, the `.web.tsx` file stands behind the component, because an address of a package does not look for one.
+
+`pnpm --filter @tsynapse/mobile build` ends with the size of what the start loads. A pull request with a new component says this number before and after.
+
+## What every component does
+
+- **It builds on a library** or on a part of Tamagui. Only the look is ours.
+- **It has every state:** disabled, busy, error, focus, pressed, and empty where that can happen. A state that cannot happen has its reason in the gallery.
+- **It can be used without seeing it:** a name, a role and a value for TalkBack and VoiceOver, and the keys that the [ARIA patterns](https://www.w3.org/WAI/ARIA/apg/patterns/) name for a browser.
+- **It can be hit:** the target is 48 dp, also when the drawing is smaller.
+- **It holds what is put in:** text at 200 %, long names, and a page from right to left. `useDirection` says the direction. Use `start` and `end` instead of left and right.
+- **It takes its values from the tokens,** and works in the light and the dark theme.
+
+## Looks
+
+- **Buttons, tabs and choices have small corners,** `$4` as our buttons, and never the shape of a pill. The track of a switch, a round mark and a badge may be round.
+- **Height and width move smoothly, together with a fade,** with the times and the curve of `theme/motion.ts`. Nothing moves like a spring and nothing jumps. `Reveal`, `SmoothHeight`, `Swap` and `FadeIn` do this already.
+- **Movement runs outside of JavaScript,** with Reanimated or the `animation` of Tamagui, and rests when the system asks for less movement.
+
+## The gallery
+
+Each family has a file in `apps/mobile/src/features/gallery/families`. A component gets a few lines there, with one example for each state. The tests of the gallery fail when a component is missing, when one cannot be drawn with little, much or broken data or from right to left, and when `axe-core` finds a part of a family without a name, a role or a value.

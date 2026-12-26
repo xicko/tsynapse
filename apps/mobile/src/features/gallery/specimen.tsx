@@ -5,16 +5,32 @@ import type { MockData } from './mock-data';
 
 export type ShownProps = { readonly data: MockData };
 
+export const stateNames = ['disabled', 'busy', 'error', 'empty'] as const;
+
+type ReasonWithout = string;
+type States = Readonly<
+  Record<(typeof stateNames)[number], ComponentType<ShownProps> | ReasonWithout>
+>;
+
 export type Specimen = {
   readonly name: string;
   readonly also?: readonly string[];
   readonly of?: string;
   readonly Shown: ComponentType<ShownProps>;
+  readonly states?: States | 'only shows';
 };
 
 export type SpecimenGroup = {
   readonly title: string;
   readonly specimens: readonly Specimen[];
+};
+
+type SpecimenOfFamily = Omit<Specimen, 'of'> & Required<Pick<Specimen, 'states'>>;
+
+export type Family = {
+  readonly title: string;
+  readonly folder: string;
+  readonly specimens: readonly SpecimenOfFamily[];
 };
 
 type StateProps = { readonly name: string; readonly children: ReactNode };
