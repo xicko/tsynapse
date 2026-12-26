@@ -1,6 +1,7 @@
 import { useRadioGroupItem, type RadioGroupContextValue } from '@tamagui/radio-headless';
 import { RovingFocusGroup } from '@tamagui/roving-focus';
-import { createContext, use, useId, type ReactElement, type ReactNode } from 'react';
+import { createContext, use, useId, useRef, type ReactElement, type ReactNode } from 'react';
+import { Platform, type KeyDownEvent } from 'react-native';
 import { YStack } from 'tamagui';
 
 import { FieldNote } from './field-note';
@@ -20,6 +21,9 @@ export type RadioGroupProps<Value extends ChoiceValue> = {
 
 const Selected = createContext<RadioGroupContextValue>({});
 const Select = createContext<(value: ChoiceValue) => void>(() => undefined);
+const TakeArrow = createContext<() => boolean>(() => false);
+
+const onWeb = Platform.OS === 'web';
 
 const keyOf = (value: ChoiceValue) => `${typeof value} ${String(value)}`;
 
@@ -34,23 +38,35 @@ export function RadioGroup<Value extends ChoiceValue>({
   children,
 }: RadioGroupProps<Value> & { readonly children: ReactNode }) {
   const noteId = useId();
+  const lastKey = useRef('');
+  const noteKey = ({ nativeEvent }: KeyDownEvent) => {
+    lastKey.current = nativeEvent.key;
+  };
+  const takeArrow = () => {
+    const isArrow = lastKey.current.startsWith('Arrow');
+    lastKey.current = '';
+    return isArrow;
+  };
   return (
     <Selected value={{ value: keyOf(selected), disabled }}>
       <Select value={(value) => onSelect(value as Value)}>
-        <RovingFocusGroup asChild loop>
-          <YStack
-            role="radiogroup"
-            aria-label={label}
-            aria-busy={busy}
-            aria-disabled={disabled}
-            aria-invalid={error !== undefined}
-            aria-describedby={error || hint ? noteId : undefined}
-            gap="$2"
-          >
-            {children}
-            <FieldNote id={noteId} hint={hint} error={error} />
-          </YStack>
-        </RovingFocusGroup>
+        <TakeArrow value={takeArrow}>
+          <RovingFocusGroup asChild loop>
+            <YStack
+              role="radiogroup"
+              aria-label={label}
+              aria-busy={busy}
+              aria-disabled={disabled}
+              aria-invalid={error !== undefined}
+              aria-describedby={error || hint ? noteId : undefined}
+              gap="$2"
+              {...(onWeb ? { onKeyDown: noteKey } : {})}
+            >
+              {children}
+              <FieldNote id={noteId} hint={hint} error={error} />
+            </YStack>
+          </RovingFocusGroup>
+        </TakeArrow>
       </Select>
     </Selected>
   );
@@ -66,18 +82,24 @@ type RadioItemProps = {
 
 export function RadioItem({ value, disabled = false, children }: RadioItemProps) {
   const select = use(Select);
+  const takeArrow = use(TakeArrow);
   const off = use(Selected).disabled === true || disabled;
   const { checked, frameAttrs, rovingFocusGroupAttrs } = useRadioGroupItem({
     radioGroupContext: Selected,
     value: keyOf(value),
     disabled,
-    onPress: () => {
-      if (!checked && !off) select(value);
-    },
+    onPress: () => choose(),
   });
+  const choose = () => {
+    if (!checked && !off) select(value);
+  };
+  const chooseByArrow = () => {
+    if (takeArrow()) choose();
+  };
   const attributes = {
     ...reachable,
     ...frameAttrs,
+    ...(onWeb ? { onFocus: chooseByArrow } : {}),
     role: 'radio',
     disabled: off,
     'aria-disabled': off,

@@ -39,11 +39,13 @@ const focused = () => radios().findIndex((radio) => radio === document.activeEle
 const tabStops = () => radios().map(({ tabIndex }) => tabIndex);
 const group = () => document.querySelector<HTMLElement>('[role=radiogroup]');
 
-const press = (key: string) =>
+const press = (key: string, release = 20) =>
   doing(() => {
     const on = document.activeElement;
     on?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
-    setTimeout(() => on?.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true })), 20);
+    const letGo = () => on?.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }));
+    if (release === 0) letGo();
+    else setTimeout(letGo, release);
   });
 
 test.each(shapes)(
@@ -64,6 +66,18 @@ test.each(shapes)(
     await leave();
   },
 );
+
+test('an arrow key that is let go at once chooses, too, and only once', async () => {
+  const choose = jest.fn();
+  const leave = await drawInBrowser(
+    <Segments label="Day" choices={days} selected="mon" onSelect={choose} />,
+  );
+  await doing(() => group()?.focus());
+  await press('ArrowDown', 0);
+  expect(focused()).toBe(2);
+  expect(choose.mock.calls).toEqual([['wed']]);
+  await leave();
+});
 
 test('from right to left the left arrow goes on', async () => {
   const leave = await drawInBrowser(
