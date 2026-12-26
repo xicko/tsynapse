@@ -11,6 +11,7 @@
     "ios": "expo run:ios",
     "lint": "eslint .",
     "measure:jumps": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/measure-jumps.mjs",
+    "pictures": "node scripts/pictures/take.mjs",
     "measure:memory": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/measure-memory.mjs",
     "start": "expo start",
     "test": "jest && node --test scripts/*.test.mjs modules/*/*.test.mjs plugins/*.test.mjs",
