@@ -35,22 +35,20 @@ type courier struct {
 	stopping <-chan struct{}
 	lanes    *lanes
 	shelf    *shelf
+	copies   *shelf
 	mirrored *rate.Limiter
 	outcomes *outcomes
 	follow   follower
 
-	devices core.Devices
-
-	withdrawals  *withdrawals
-	nudges       *nudges
-	beforeUnlock *beforeUnlock
+	withdrawals *withdrawals
+	nudges      map[core.NudgeAbout]*nudges
 
 	mutex sync.Mutex
 	left  []leftMessage
 }
 
 func newCourier(work context.Context, queries *store.Queries, logger *slog.Logger, now func() time.Time, pace pace, ledger *ledger, stopping <-chan struct{}) *courier {
-	made := &courier{queries: queries, logger: logger, now: now, pace: pace, stopping: stopping, shelf: newShelf(), mirrored: mirroredShare(""), outcomes: &outcomes{}, follow: nobodyFollows}
+	made := &courier{queries: queries, logger: logger, now: now, pace: pace, stopping: stopping, shelf: newShelf(shelfForYielding, shelfForQuiet), copies: newShelf(shelfForCopies, shelfForCopies), mirrored: mirroredShare(""), outcomes: &outcomes{}}
 	made.lanes = newLanes(func(key target, alarm <-chan struct{}) {
 		made.serve(work, key, alarm, func(outgoing message) error { return made.send(work, key, outgoing) })
 	})
@@ -58,8 +56,10 @@ func newCourier(work context.Context, queries *store.Queries, logger *slog.Logge
 		made.enqueue(phone(deviceID), outgoing)
 	}
 	made.withdrawals = newWithdrawals(ledger, pace.withdrawals, now, toPhone)
-	made.nudges = newNudges(pace.nudges, now, toPhone)
-	made.beforeUnlock = newBeforeUnlock(pace, now, toPhone)
+	made.nudges = map[core.NudgeAbout]*nudges{
+		core.NudgeFiles:     newNudges(core.NudgeFiles, pace.nudges, now, toPhone),
+		core.NudgeClipboard: newNudges(core.NudgeClipboard, pace.copies, now, toPhone),
+	}
 	return made
 }
 
@@ -227,11 +227,11 @@ func (c *courier) sendToDevice(ctx context.Context, deviceID string, outgoing me
 	case outgoing.Category == beforeUnlockCategory && drawsItself:
 		err = c.tellBeforeUnlock(ctx, deviceID, token, outgoing)
 	case !outgoing.isShown() && drawsItself:
-		err = c.fcm.send(ctx, newFCMSignal(token, outgoing, c.now()))
+		err = c.sendSignal(ctx, deviceID, token, outgoing)
 	case !outgoing.isShown():
 		return nil
 	case drawsItself:
-		err = c.sendData(ctx, deviceID, token, outgoing)
+		err = c.sendWhileThereIsRoom(ctx, c.shelf, deviceID, outgoing, newFCMDataMessage(token, outgoing, c.now()))
 	default:
 		err = c.fcm.send(ctx, newFCMMessage(token, outgoing, c.now()))
 	}
@@ -250,16 +250,22 @@ func (c *courier) sendToDevice(ctx context.Context, deviceID string, outgoing me
 	return refused
 }
 
-func (c *courier) sendData(ctx context.Context, deviceID, token string, outgoing message) error {
-	made := newFCMDataMessage(token, outgoing, c.now())
-	if !c.shelf.hasRoom(deviceID, outgoing, c.now()) {
+func (c *courier) sendSignal(ctx context.Context, deviceID, token string, outgoing message) error {
+	made := newFCMSignal(token, outgoing, c.now())
+	if isAbout(outgoing, core.NudgeClipboard) {
+		return c.sendWhileThereIsRoom(ctx, c.copies, deviceID, outgoing, made)
+	}
+	return c.fcm.send(ctx, made)
+}
+
+func (c *courier) sendWhileThereIsRoom(ctx context.Context, room *shelf, deviceID string, outgoing message, made fcmMessage) error {
+	if !room.hasRoom(deviceID, outgoing, c.now()) {
 		made.Android.TimeToLive = nowOrNever
 		return c.fcm.send(ctx, made)
 	}
 	err := c.fcm.send(ctx, made)
 	if err == nil {
-		c.shelf.put(deviceID, outgoing)
-		c.beforeUnlock.sent(deviceID, outgoing)
+		room.put(deviceID, outgoing)
 	}
 	return err
 }

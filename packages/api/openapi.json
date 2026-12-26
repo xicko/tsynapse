@@ -4478,6 +4478,10 @@
             "maxLength": 100,
             "type": "string"
           },
+          "receivesCopies": {
+            "description": "The app on it puts what is copied on the other devices of its owner into its clipboard, and wants to be told about it",
+            "type": "boolean"
+          },
           "receivesFiles": {
             "description": "The app on it fetches the files that are for it by itself, so it can be the recipient of an upload",
             "type": "boolean"

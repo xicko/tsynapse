@@ -5138,6 +5138,8 @@ export interface components {
       readonly kind: 'phone' | 'tablet' | 'laptop' | 'desktop' | 'server' | 'unknown';
       /** @description What the maker calls it */
       readonly model?: string;
+      /** @description The app on it puts what is copied on the other devices of its owner into its clipboard, and wants to be told about it */
+      readonly receivesCopies?: boolean;
       /** @description The app on it fetches the files that are for it by itself, so it can be the recipient of an upload */
       readonly receivesFiles?: boolean;
       /** @description The system with its version, like Android 16 */

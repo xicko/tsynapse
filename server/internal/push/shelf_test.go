@@ -37,7 +37,7 @@ func TestMirroredNotificationsLeaveRoomAtGoogle(t *testing.T) {
 
 func TestRoomAtGoogleComesBack(t *testing.T) {
 	t.Parallel()
-	kept, now := newShelf(), time.Now()
+	kept, now := newShelf(shelfForYielding, shelfForQuiet), time.Now()
 	copied := message{Message: core.Message{GivesWay: true, ExpiresAt: now.Add(time.Hour)}}
 	for range shelfForYielding {
 		if !kept.hasRoom("n1", copied, now) {

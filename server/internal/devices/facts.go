@@ -22,6 +22,8 @@ type DeviceFacts struct {
 	AppVersion string `json:"appVersion,omitempty" maxLength:"100" doc:"The version of tsynapse on it"`
 
 	ReceivesFiles bool `json:"receivesFiles,omitempty" doc:"The app on it fetches the files that are for it by itself, so it can be the recipient of an upload"`
+
+	ReceivesCopies bool `json:"receivesCopies,omitempty" doc:"The app on it puts what is copied on the other devices of its owner into its clipboard, and wants to be told about it"`
 }
 
 type ReportFactsInput struct {
@@ -30,10 +32,15 @@ type ReportFactsInput struct {
 }
 
 func (s *Service) ReportMachine(ctx context.Context, deviceID string, machine nodelink.Machine, appVersion string) error {
-	return s.storeFacts(ctx, deviceID, machine, appVersion, false)
+	return s.storeFacts(ctx, deviceID, machine, appVersion, takes{})
 }
 
-func (s *Service) storeFacts(ctx context.Context, deviceID string, machine nodelink.Machine, appVersion string, receivesFiles bool) error {
+type takes struct {
+	files  bool
+	copies bool
+}
+
+func (s *Service) storeFacts(ctx context.Context, deviceID string, machine nodelink.Machine, appVersion string, app takes) error {
 	kind := machine.Kind
 	if !slices.Contains(knownKinds, kind) {
 		kind = nodelink.KindUnknown
@@ -47,7 +54,8 @@ func (s *Service) storeFacts(ctx context.Context, deviceID string, machine nodel
 		AppVersion: plainName(appVersion),
 		ReportedAt: s.dependencies.Now(),
 
-		ReceivesFiles: receivesFiles,
+		ReceivesFiles:  app.files,
+		ReceivesCopies: app.copies,
 	})
 	if err != nil {
 		return fmt.Errorf("store what a device is: %w", err)
@@ -68,7 +76,7 @@ func (s *Service) putFacts(ctx context.Context, input *ReportFactsInput) (*core.
 		System:     input.Body.System,
 		ChosenName: input.Body.ChosenName,
 	}
-	return &core.Empty{}, s.storeFacts(ctx, input.DeviceID, machine, input.Body.AppVersion, input.Body.ReceivesFiles)
+	return &core.Empty{}, s.storeFacts(ctx, input.DeviceID, machine, input.Body.AppVersion, takes{files: input.Body.ReceivesFiles, copies: input.Body.ReceivesCopies})
 }
 
 func toFacts(row store.GetDeviceRow) *DeviceFacts {
@@ -82,6 +90,7 @@ func toFacts(row store.GetDeviceRow) *DeviceFacts {
 		ChosenName: *row.FactChosenName,
 		AppVersion: *row.FactAppVersion,
 
-		ReceivesFiles: row.ReceivesFiles,
+		ReceivesFiles:  row.ReceivesFiles,
+		ReceivesCopies: row.ReceivesCopies,
 	}
 }

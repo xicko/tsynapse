@@ -64,7 +64,7 @@ func (pushFunc) WithdrawItems(...string) {}
 
 func (pushFunc) WithdrawFrom(string, string) {}
 
-func (pushFunc) Nudge(string) {}
+func (pushFunc) Nudge(string, core.NudgeAbout) {}
 
 func (pushFunc) ShowWork(map[string]string, time.Time) {}
 

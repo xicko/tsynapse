@@ -60,7 +60,7 @@ type Service struct {
 	waiting      line
 	withdrawn    []string
 	needless     []needlessCopy
-	nudged       []string
+	nudged       []nudge
 	stopped      bool
 }
 
@@ -188,8 +188,7 @@ func (s *Service) Run(ctx context.Context) error {
 		}
 	}
 	courier.withdrawals.gatherer.End()
-	courier.nudges.gatherer.End()
-	courier.beforeUnlock.gatherer.End()
+	courier.endNudges()
 	courier.lanes.wait()
 	s.keep(ctx, courier.left)
 	return nil

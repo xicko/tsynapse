@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/files/store"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -54,7 +55,7 @@ func (s *Service) nudgeApp(ctx context.Context, recipientID string) {
 		return
 	}
 	if recipient.ReceivesFiles {
-		s.dependencies.Push.Nudge(recipientID)
+		s.dependencies.Push.Nudge(recipientID, core.NudgeFiles)
 	}
 }
 

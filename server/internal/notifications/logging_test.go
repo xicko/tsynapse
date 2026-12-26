@@ -27,7 +27,7 @@ func (refusingPush) WithdrawItems(...string) {}
 
 func (refusingPush) WithdrawFrom(string, string) {}
 
-func (refusingPush) Nudge(string) {}
+func (refusingPush) Nudge(string, core.NudgeAbout) {}
 
 func (refusingPush) ShowWork(map[string]string, time.Time) {}
 

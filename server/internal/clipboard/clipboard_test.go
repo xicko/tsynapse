@@ -112,6 +112,36 @@ func TestWhatIsCopiedOnOneDeviceIsOnTheOthers(t *testing.T) {
 	}
 }
 
+func TestOnlyThePhonesOfTheOwnerThatWantItAreTold(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	device := func(id, login string, takes bool) core.Device {
+		return core.Device{ID: id, Name: id, OwnerLogin: login, ReceivesCopies: takes}
+	}
+	r.fixture.Devices.Items = []core.Device{
+		device("pocket1", laptop.Login, true),
+		device("old1", laptop.Login, false),
+		device("theirs1", stranger.Login, true),
+		device("nobody1", "", true),
+		device(desk.DeviceID, desk.Login, true),
+	}
+	told := func(want ...string) {
+		t.Helper()
+		if got := r.fixture.Push.Nudged(core.NudgeClipboard); !slices.Equal(got, want) {
+			t.Fatalf("told %q, want %q", got, want)
+		}
+	}
+	r.copies(desk, "Milk")
+	told("pocket1")
+	r.copies(laptop, "Milk")
+	told("pocket1")
+	r.copies(laptop, "Bread")
+	told("pocket1", "pocket1", desk.DeviceID)
+	response := r.as(laptop).Post("/clips", map[string]any{"text": "482913", "sensitive": true})
+	coretest.WantStatus(t, response.Code, http.StatusCreated)
+	told("pocket1", "pocket1", desk.DeviceID)
+}
+
 func TestNothingIsTakenWhileItIsOff(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)

@@ -39,6 +39,7 @@ type Service struct {
 	events   events.Publisher
 	settings core.Settings
 	devices  core.Devices
+	push     core.Push
 	logger   *slog.Logger
 	now      func() time.Time
 }
@@ -50,6 +51,7 @@ func New(dependencies core.Dependencies) *Service {
 		events:   dependencies.Events,
 		settings: dependencies.Settings,
 		devices:  dependencies.Devices,
+		push:     dependencies.Push,
 		logger:   dependencies.Logger,
 		now:      dependencies.Now,
 	}
@@ -128,8 +130,24 @@ func (s *Service) share(ctx context.Context, caller identity.Caller, text, key s
 	}
 	if isNew {
 		s.tell()
+		if !sensitive {
+			s.tellPhones(ctx, caller)
+		}
 	}
 	return kept, nil
+}
+
+func (s *Service) tellPhones(ctx context.Context, caller identity.Caller) {
+	devices, err := s.devices.List(ctx)
+	if err != nil {
+		s.logger.Warn("look for the phones that take what is copied", "error", err)
+		return
+	}
+	for _, device := range devices {
+		if device.ReceivesCopies && device.OwnerLogin == caller.Login && device.ID != caller.DeviceID {
+			s.push.Nudge(device.ID, core.NudgeClipboard)
+		}
+	}
 }
 
 func errSecret(kind secrecy.Kind, location, detail string) error {

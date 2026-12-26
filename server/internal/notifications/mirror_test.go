@@ -265,7 +265,7 @@ func (timedPush) WithdrawItems(...string) {}
 
 func (timedPush) WithdrawFrom(string, string) {}
 
-func (timedPush) Nudge(string) {}
+func (timedPush) Nudge(string, core.NudgeAbout) {}
 
 func (timedPush) ShowWork(map[string]string, time.Time) {}
 

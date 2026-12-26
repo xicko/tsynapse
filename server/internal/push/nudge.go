@@ -10,25 +10,39 @@ import (
 )
 
 const (
-	nudgeCategory   = "nudge"
-	nudgeKey        = "nudge"
-	aboutFiles      = "files"
-	nudgeUsefulFor  = 7 * 24 * time.Hour
-	nudgeMessageKey = "nudge:" + aboutFiles
+	nudgeCategory = "nudge"
+	nudgeKey      = "nudge"
 )
+
+type nudgeKind struct {
+	urgent    bool
+	givesWay  bool
+	usefulFor time.Duration
+}
+
+var nudgeKinds = map[core.NudgeAbout]nudgeKind{
+	core.NudgeFiles:     {urgent: true, usefulFor: 7 * 24 * time.Hour},
+	core.NudgeClipboard: {givesWay: true, usefulFor: 10 * time.Minute},
+}
+
+type nudge struct {
+	deviceID string
+	about    core.NudgeAbout
+}
 
 type nudged struct {
 	last time.Time
 }
 
 type nudges struct {
+	about    core.NudgeAbout
 	now      func() time.Time
 	between  time.Duration
 	gatherer *gathering.Gatherer[nudged]
 }
 
-func newNudges(between time.Duration, now func() time.Time, send func(deviceID string, outgoing message)) *nudges {
-	made := &nudges{now: now, between: between}
+func newNudges(about core.NudgeAbout, between time.Duration, now func() time.Time, send func(deviceID string, outgoing message)) *nudges {
+	made := &nudges{about: about, now: now, between: between}
 	made.gatherer = gathering.New(gathering.Pace{Longest: between, Keep: between}, func(deviceID string, tally *nudged) {
 		tally.last = made.now()
 		if outgoing, isNamed := made.compose(); isNamed {
@@ -52,16 +66,22 @@ func (n *nudges) compose() (message, bool) {
 	if err != nil {
 		return message{}, false
 	}
+	kind := nudgeKinds[n.about]
 	return message{id: id.String(), Message: core.Message{
 		Category:  nudgeCategory,
-		Key:       nudgeMessageKey,
-		Urgent:    true,
-		ExpiresAt: n.now().Add(nudgeUsefulFor),
-		Data:      map[string]string{nudgeKey: aboutFiles},
+		Key:       nudgeCategory + ":" + string(n.about),
+		Urgent:    kind.urgent,
+		GivesWay:  kind.givesWay,
+		ExpiresAt: n.now().Add(kind.usefulFor),
+		Data:      map[string]string{nudgeKey: string(n.about)},
 	}}, true
 }
 
-func (s *Service) Nudge(deviceID string) {
+func isAbout(outgoing message, about core.NudgeAbout) bool {
+	return outgoing.Category == nudgeCategory && outgoing.Data[nudgeKey] == string(about)
+}
+
+func (s *Service) Nudge(deviceID string, about core.NudgeAbout) {
 	if deviceID == "" || !s.configured() {
 		return
 	}
@@ -70,23 +90,31 @@ func (s *Service) Nudge(deviceID string) {
 	if s.stopped {
 		return
 	}
-	s.nudged = append(s.nudged, deviceID)
+	s.nudged = append(s.nudged, nudge{deviceID: deviceID, about: about})
 	signal(s.arrived)
 }
 
-func (s *Service) takeNudged() []string {
+func (s *Service) takeNudged() []nudge {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	deviceIDs := s.nudged
+	taken := s.nudged
 	s.nudged = nil
-	return deviceIDs
+	return taken
 }
 
-func (c *courier) nudge(deviceIDs []string) {
+func (c *courier) nudge(waiting []nudge) {
 	if c.fcm == nil {
 		return
 	}
-	for _, deviceID := range deviceIDs {
-		c.nudges.to(deviceID)
+	for _, one := range waiting {
+		if kind, isKnown := c.nudges[one.about]; isKnown {
+			kind.to(one.deviceID)
+		}
+	}
+}
+
+func (c *courier) endNudges() {
+	for _, kind := range c.nudges {
+		kind.gatherer.End()
 	}
 }

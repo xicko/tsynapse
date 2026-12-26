@@ -161,7 +161,7 @@ func (*brokenPush) WithdrawItems(...string) {}
 
 func (*brokenPush) WithdrawFrom(string, string) {}
 
-func (*brokenPush) Nudge(string) {}
+func (*brokenPush) Nudge(string, core.NudgeAbout) {}
 
 func (*brokenPush) ShowWork(map[string]string, time.Time) {}
 

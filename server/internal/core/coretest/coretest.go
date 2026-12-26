@@ -358,7 +358,7 @@ type Push struct {
 	messages  []core.Message
 	withdrawn []string
 	spared    []string
-	nudged    []string
+	nudged    map[core.NudgeAbout][]string
 	work      []map[string]string
 }
 
@@ -374,16 +374,19 @@ func (p *Push) ShownWork() []map[string]string {
 	return slices.Clone(p.work)
 }
 
-func (p *Push) Nudge(deviceID string) {
+func (p *Push) Nudge(deviceID string, about core.NudgeAbout) {
 	p.mutex.Lock()
 	defer p.mutex.Unlock()
-	p.nudged = append(p.nudged, deviceID)
+	if p.nudged == nil {
+		p.nudged = map[core.NudgeAbout][]string{}
+	}
+	p.nudged[about] = append(p.nudged[about], deviceID)
 }
 
-func (p *Push) Nudged() []string {
+func (p *Push) Nudged(about core.NudgeAbout) []string {
 	p.mutex.Lock()
 	defer p.mutex.Unlock()
-	return slices.Clone(p.nudged)
+	return slices.Clone(p.nudged[about])
 }
 
 func (p *Push) Withdraw(keys ...string) {

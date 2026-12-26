@@ -120,11 +120,13 @@ type Device struct {
 	AppVersion    string
 	HeardAt       time.Time
 	ReceivesFiles bool
-	AgentUse      string
-	LastSeenAt    time.Time
-	Battery       int
-	Charging      bool
-	OwnerLogin    string
+
+	ReceivesCopies bool
+	AgentUse       string
+	LastSeenAt     time.Time
+	Battery        int
+	Charging       bool
+	OwnerLogin     string
 
 	BelongsToOther bool
 }
@@ -183,16 +185,11 @@ type Message struct {
 	OnlyIfUnread    bool
 }
 
-type Delivery struct {
-	Provider string
-	DeviceID string
-	State    string
-}
+type NudgeAbout string
 
 const (
-	DeliveryWaiting = "waiting"
-	DeliverySent    = "sent"
-	DeliveryDropped = "dropped"
+	NudgeFiles     NudgeAbout = "files"
+	NudgeClipboard NudgeAbout = "clipboard"
 )
 
 type Push interface {
@@ -200,7 +197,7 @@ type Push interface {
 	Withdraw(keys ...string)
 	WithdrawItems(items ...string)
 	WithdrawFrom(deviceID, key string)
-	Nudge(deviceID string)
+	Nudge(deviceID string, about NudgeAbout)
 	ShowWork(data map[string]string, until time.Time)
 }
 

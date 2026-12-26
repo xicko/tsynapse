@@ -4,6 +4,8 @@ import (
 	"maps"
 	"strconv"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/core"
 )
 
 const (
@@ -127,8 +129,9 @@ func newFCMSignal(token string, outgoing message, now time.Time) fcmMessage {
 		made.Data[endsInKey] = endsIn(outgoing, now)
 		return made
 	}
-	made.Android.CollapseKey = outgoing.Category
-	made.Android.DirectBootOK = outgoing.Category == beforeUnlockCategory
+	if !isAbout(outgoing, core.NudgeClipboard) {
+		made.Android.CollapseKey = outgoing.Category
+	}
 	return made
 }
 

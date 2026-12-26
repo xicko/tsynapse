@@ -122,7 +122,7 @@ func TestAPhoneIsWokenOnlyForItsOwnFiles(t *testing.T) {
 	h.sendTo(receivingPhone, "request-1", pattern(10, 1))
 	h.sendTo("n6", "request-2", pattern(10, 1))
 	h.sendTo(computer, "request-3", pattern(10, 1))
-	if nudged := h.fixture.Push.Nudged(); !slices.Equal(nudged, []string{receivingPhone}) {
+	if nudged := h.fixture.Push.Nudged(core.NudgeFiles); !slices.Equal(nudged, []string{receivingPhone}) {
 		t.Fatalf("woke %q", nudged)
 	}
 	if sent := h.fixture.Push.Sent(); len(sent) != 0 {

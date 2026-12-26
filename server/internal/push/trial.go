@@ -50,7 +50,7 @@ func (s *Service) test(ctx context.Context, input *PushTestInput) (*core.Empty, 
 	if sender == nil {
 		return nil, huma.Error503ServiceUnavailable(isStarting)
 	}
-	direct := &courier{fcm: sender, queries: s.queries, logger: s.dependencies.Logger, now: s.dependencies.Now, shelf: newShelf()}
+	direct := &courier{fcm: sender, queries: s.queries, logger: s.dependencies.Logger, now: s.dependencies.Now, shelf: newShelf(shelfForYielding, shelfForQuiet)}
 	err = direct.sendToDevice(limited, input.DeviceID, outgoing)
 	s.outcomes.note(providerFCM, err, now)
 	return nil, whyNotSent(err)
