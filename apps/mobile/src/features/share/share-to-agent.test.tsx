@@ -83,9 +83,9 @@ test('a picture and its words can be asked about, and nothing is sent before Ask
   expect(await screen.findByLabelText('Your question')).toHaveDisplayValue('What broke?');
   expect(await screen.findByLabelText('Remove log.txt')).toBeOnTheScreen();
   await screen.findByText('Claude Code on desk, 62% left');
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Ask' })).toBeEnabled());
+  await waitFor(() => expect(screen.getByLabelText('Ask')).toBeEnabled());
   expect(written()).not.toContain('/agent-sessions');
-  fireEvent.press(screen.getByRole('button', { name: 'Ask' }));
+  fireEvent.press(screen.getByLabelText('Ask'));
   await waitFor(() => expect(app.getPathname()).toBe(`/agents/${answer.id}`));
   const asked = hub.requests.filter(
     ({ method, path }) => method === 'POST' && path === '/agent-sessions',
