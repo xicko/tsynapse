@@ -1,11 +1,44 @@
-import { EmptyState, Swap } from '@tsynapse/ui';
+import { EmptyState, motion, settle, Swap } from '@tsynapse/ui';
 import { useDeferredValue, type ReactNode } from 'react';
+import { Platform, useWindowDimensions } from 'react-native';
+import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
 import { View, XStack } from 'tamagui';
 
 import { PaneWidth, useContentSize, useHasDetails } from '../layout-store';
+import { useMoving } from '../use-moving';
 import { useListKeys } from './list-keys';
 import { PaneDivider } from './pane-divider';
 import { useListWidth } from './use-list-width';
+
+const curve = cubicBezier(...settle);
+const slides = Platform.OS === 'web';
+
+type ListPaneProps = {
+  readonly beside: boolean;
+  readonly width: number;
+  readonly children: ReactNode;
+};
+
+function ListPane({ beside, width, children }: ListPaneProps) {
+  const window = useWindowDimensions();
+  const duration = useReducedMotion() ? 0 : motion.standard;
+  const moves = useMoving(beside, duration);
+  if (!slides) return <View {...(beside ? { width } : { flex: 1 })}>{children}</View>;
+  return (
+    <Animated.View
+      style={{
+        width: '100%',
+        maxWidth: beside ? width : window.width,
+        flexShrink: beside ? 0 : 1,
+        transitionProperty: 'maxWidth',
+        transitionDuration: moves ? duration : 0,
+        transitionTimingFunction: curve,
+      }}
+    >
+      {children}
+    </Animated.View>
+  );
+}
 
 type ListAndDetailsProps = {
   readonly shown: string | undefined;
@@ -22,9 +55,11 @@ export function ListAndDetails({ shown, nothing, details, children }: ListAndDet
   const pane = useListWidth();
   return (
     <XStack flex={1} bg="$background">
-      <View {...panes.list} {...(hasDetails ? { width: pane.width } : { flex: 1 })}>
-        <PaneWidth value={hasDetails ? pane.width : undefined}>{children}</PaneWidth>
-      </View>
+      <ListPane beside={hasDetails} width={pane.width}>
+        <View {...panes.list} flex={1}>
+          <PaneWidth value={hasDetails ? pane.width : undefined}>{children}</PaneWidth>
+        </View>
+      </ListPane>
       {hasDetails ? <PaneDivider {...pane} /> : null}
       {hasDetails ? (
         <View {...panes.details} flex={1} minW={0} borderLeftWidth={1} borderColor="$borderColor">
