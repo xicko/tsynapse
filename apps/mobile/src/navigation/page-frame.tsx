@@ -10,6 +10,8 @@ import { HearsPage } from '@/queries/hears-page';
 import { MissingLine } from '@/queries/missing-line';
 import { PartsOfPage, usePageParts } from '@/queries/missing-parts';
 
+import { AboveSystemBar } from './above-system-bar';
+
 const shownPage = { flex: 1 };
 const lines = { overflow: 'hidden' } as const;
 const hiddenAfterFading = {
@@ -23,7 +25,11 @@ const hiddenPage = Platform.OS === 'web' ? hiddenAfterFading : shownPage;
 type PageProps = { readonly children: ReactElement };
 
 export function inPageFrame({ children }: PageProps) {
-  return <PageFrame>{children}</PageFrame>;
+  return (
+    <PageFrame>
+      <AboveSystemBar>{children}</AboveSystemBar>
+    </PageFrame>
+  );
 }
 
 export function PageFrame({ children }: PageProps) {

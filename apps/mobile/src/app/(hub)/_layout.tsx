@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import type { ReactElement } from 'react';
-import { Platform } from 'react-native';
+import { Platform, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -22,6 +22,7 @@ import { ShareReceiver } from '@/features/share/share-receiver';
 import { HubSessionProvider } from '@/hub/hub-session';
 import { useHubStore } from '@/hub/hub-store';
 import { LockGate } from '@/lock/lock-gate';
+import { AboveSystemBar } from '@/navigation/above-system-bar';
 import { BackButton, BackOrTo } from '@/navigation/back-button';
 import { useConnectionTitle } from '@/navigation/connection-title';
 import { AppShortcuts } from '@/keyboard/app-shortcuts';
@@ -42,12 +43,19 @@ export { AppErrorBoundary as ErrorBoundary } from '@/components/app-error-bounda
 const pageOptions = { ...headerOptions, headerLeft: BackButton } as const;
 
 type StackPageProps = {
-  readonly options: { readonly headerShown?: boolean };
+  readonly options: {
+    readonly headerShown?: boolean;
+    readonly contentStyle?: StyleProp<ViewStyle>;
+  };
   readonly children: ReactElement;
 };
 
 function StackPage({ options, children }: StackPageProps) {
-  return options.headerShown === false ? children : <PageFrame>{children}</PageFrame>;
+  if (options.headerShown === false) return children;
+  const keepsRoom = StyleSheet.flatten(options.contentStyle)?.paddingBottom !== undefined;
+  return (
+    <PageFrame>{keepsRoom ? <AboveSystemBar>{children}</AboveSystemBar> : children}</PageFrame>
+  );
 }
 
 const noBackButton = () => null;
