@@ -6,14 +6,14 @@ import { openDevice } from '@/features/devices/use-device-menu';
 
 import { useNamedDevice } from '../../computers/named-device';
 import { usePages } from '../../pages/pages-of';
-import { siteAt, type SiteAddress } from '../../sites/site-address';
+import { namesAnother, siteAt, type SiteAddress } from '../../sites/site-address';
 import { useOpenSite } from '../../sites/site-queries';
 import type { Alignment } from '../markdown/blocks';
 import { parseInline } from '../markdown/inline';
 import { codeStyle } from '../monospace';
 import { revealHidden } from '../plain-text';
 
-import { askToOpen } from './ask-to-open';
+import { agreesToOpen, askToOpen } from './ask-to-open';
 import { runGroups, type Run, type RunGroup } from './runs';
 import { SoftEdge } from './soft-edge';
 
@@ -113,12 +113,20 @@ function PageText({ address, ...group }: GroupProps & { readonly address: string
   );
 }
 
-type SiteLinkProps = GroupProps & { readonly site: SiteAddress; readonly sessionId: string };
+type SiteLinkProps = GroupProps & {
+  readonly target: string;
+  readonly site: SiteAddress;
+  readonly sessionId: string;
+};
 
-function SiteLink({ site: { port, path }, sessionId, ...group }: SiteLinkProps) {
-  const { mutate } = useOpenSite(sessionId, port);
+function SiteLink({ target, site, sessionId, ...group }: SiteLinkProps) {
+  const { mutate } = useOpenSite(sessionId, site.port);
+  const text = group.group.runs.map((run) => run.text).join('');
+  const open = async () => {
+    if (!namesAnother(text, site) || (await agreesToOpen(target))) mutate(site.path);
+  };
   return (
-    <LinkText open={() => mutate(path)}>
+    <LinkText open={() => void open()}>
       <Runs isLink {...group} />
     </LinkText>
   );
@@ -127,7 +135,9 @@ function SiteLink({ site: { port, path }, sessionId, ...group }: SiteLinkProps) 
 function AddressText({ target, ...group }: GroupProps & { readonly target: string }) {
   const pages = usePages();
   const site = siteAt(target);
-  if (pages && site) return <SiteLink site={site} sessionId={pages.sessionId} {...group} />;
+  if (pages && site) {
+    return <SiteLink target={target} site={site} sessionId={pages.sessionId} {...group} />;
+  }
   return (
     <LinkText open={() => void askToOpen(target)}>
       <Runs isLink {...group} />

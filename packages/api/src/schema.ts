@@ -867,8 +867,8 @@ export interface paths {
       readonly cookie?: never;
     };
     /**
-     * List the web pages that programs of an agent serve now
-     * @description The computer of the session looks for ports on which programs of this session listen, and leaves out what is no page. The list is empty when the agent does not run, or when its computer is away or too old to know.
+     * List the local addresses that an agent named and its programs serve now
+     * @description An address such as localhost:5173 is in the list when the agent or one of its programs wrote it in this session, and a program of this session listens there. Nothing is sent to that program before a device opens it. The list is empty when the agent does not run, or when its computer is away or too old to know.
      */
     readonly get: operations['list-agent-sites'];
     readonly put?: never;
@@ -890,7 +890,7 @@ export interface paths {
     readonly put?: never;
     /**
      * Let this device open a web page that an agent serves
-     * @description The computer opens a port on its Tailscale address and answers there only to the device that asks here. It closes after 30 minutes without a request, and with the session.
+     * @description The computer opens a port on its Tailscale address and answers there only to the device that asks here. It closes 30 minutes after the last request, 12 hours after it was opened last, and with the session.
      */
     readonly post: operations['open-agent-site'];
     /** Close a web page of an agent for every device */
@@ -4045,8 +4045,6 @@ export interface components {
        * @description The port on the computer
        */
       readonly port: number;
-      /** @description The title of its start page, as the page says it */
-      readonly title?: string;
     };
     readonly AgentSiteList: {
       readonly items: readonly components['schemas']['AgentSite'][];

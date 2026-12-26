@@ -28,6 +28,7 @@ const (
 	dialTimeout     = 5 * time.Second
 	askingTimeout   = 5 * time.Second
 	idleUpstream    = 32
+	mostPaths       = 50
 
 	entrance     = "/.tsynapse/open/"
 	cookiePrefix = "tsynapse-page-"
@@ -49,14 +50,16 @@ type door struct {
 	proxy    *httputil.ReverseProxy
 	cancel   context.CancelFunc
 	timer    *time.Timer
+	cookies  *cookies
 
-	mutex  sync.Mutex
-	inside int
-	used   time.Time
-	paths  []string
+	mutex    sync.Mutex
+	pressed  time.Time
+	used     time.Time
+	paths    []string
+	nextPath int
 }
 
-func openDoor(ctx context.Context, wish Wish, own tailnet, logger *slog.Logger) (*door, error) {
+func openDoor(ctx context.Context, wish Wish, own tailnet, set *cookies, logger *slog.Logger) (*door, error) {
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", netip.AddrPortFrom(wish.Address, 0).String())
 	if err != nil {
 		return nil, fmt.Errorf("listen for a running page: %w", err)
@@ -68,12 +71,13 @@ func openDoor(ctx context.Context, wish Wish, own tailnet, logger *slog.Logger) 
 	life, cancel := context.WithCancel(context.Background())
 	opened := &door{
 		address: address, deviceID: wish.DeviceID, port: wish.Port, places: wish.Places,
-		tailnet: own, token: rand.Text(), cancel: cancel, used: time.Now(),
+		tailnet: own, cookies: set, token: rand.Text(), cancel: cancel,
 	}
+	opened.press()
 	quiet := slog.NewLogLogger(logger.Handler(), slog.LevelDebug)
 	opened.proxy = &httputil.ReverseProxy{
 		Rewrite:        opened.rewrite,
-		ModifyResponse: opened.keepInside,
+		ModifyResponse: opened.guard,
 		ErrorHandler:   opened.explain,
 		ErrorLog:       quiet,
 		Transport:      &http.Transport{DialContext: opened.dial, DisableCompression: true, MaxIdleConnsPerHost: idleUpstream, IdleConnTimeout: keepAlive},
@@ -105,10 +109,17 @@ func (d *door) close() {
 func (d *door) invitation(path string) string {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
-	if !slices.Contains(d.paths, path) {
+	at := slices.Index(d.paths, path)
+	switch {
+	case at >= 0:
+	case len(d.paths) < mostPaths:
+		at = len(d.paths)
 		d.paths = append(d.paths, path)
+	default:
+		at = d.nextPath
+		d.paths[at], d.nextPath = path, (at+1)%mostPaths
 	}
-	return d.origin() + entrance + d.token + "/" + strconv.Itoa(slices.Index(d.paths, path))
+	return d.origin() + entrance + d.token + "/" + strconv.Itoa(at)
 }
 
 func (d *door) invitedTo(number string) (string, bool) {
@@ -122,12 +133,18 @@ func (d *door) invitedTo(number string) (string, bool) {
 }
 
 func (d *door) greet(ctx context.Context, connection net.Conn) context.Context {
-	return context.WithValue(ctx, visitorKey{}, sync.OnceValue(func() bool {
+	isExpected := sync.OnceValue(func() bool {
 		asking, cancel := context.WithTimeout(ctx, askingTimeout)
 		defer cancel()
 		caller, err := d.tailnet.Resolve(asking, connection.RemoteAddr().String())
 		return err == nil && caller.DeviceID != "" && caller.DeviceID == d.deviceID
-	}))
+	})
+	go func() {
+		if !isExpected() {
+			_ = connection.Close()
+		}
+	}()
+	return context.WithValue(ctx, visitorKey{}, isExpected)
 }
 
 func (d *door) ServeHTTP(response http.ResponseWriter, request *http.Request) {
@@ -135,16 +152,19 @@ func (d *door) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 	if !isKnown || !isExpected() {
 		panic(http.ErrAbortHandler)
 	}
-	d.enter()
-	defer d.leave()
+	if !isFrom(request, d.origin()) {
+		http.Error(response, notInvited, http.StatusForbidden)
+		return
+	}
 	if invitation, isEntering := strings.CutPrefix(request.URL.Path, entrance); isEntering {
 		d.admit(response, request, invitation)
 		return
 	}
-	if !d.hasPass(request) || isForeignSocket(request, d.origin()) {
+	if !d.hasPass(request) {
 		http.Error(response, notInvited, http.StatusForbidden)
 		return
 	}
+	d.use()
 	d.proxy.ServeHTTP(response, request)
 }
 
@@ -174,8 +194,12 @@ func (d *door) hasPass(request *http.Request) bool {
 	return err == nil && d.isToken(pass.Value)
 }
 
-func isForeignSocket(request *http.Request, own string) bool {
-	return request.Header.Get("Upgrade") != "" && request.Header.Get("Origin") != own
+func isFrom(request *http.Request, own string) bool {
+	named := request.Header.Values("Origin")
+	if len(named) == 0 {
+		return request.Header.Get("Upgrade") == ""
+	}
+	return len(named) == 1 && named[0] == own
 }
 
 func (d *door) origin() string {
@@ -194,21 +218,23 @@ func (d *door) rewrite(request *httputil.ProxyRequest) {
 			request.Out.Header.Set(name, d.localOrigin()+rest)
 		}
 	}
-	request.Out.Header.Del("Cookie")
-	for _, cookie := range request.In.Cookies() {
-		if !strings.HasPrefix(cookie.Name, cookiePrefix) {
-			request.Out.AddCookie(cookie)
-		}
-	}
+	d.cookies.keepOwn(request.Out.Header)
 }
 
-func (d *door) keepInside(response *http.Response) error {
+func (d *door) guard(response *http.Response) error {
+	d.cookies.note(response.Header)
+	response.Header.Set("Cross-Origin-Resource-Policy", "same-origin")
+	response.Header.Add("Content-Security-Policy", "frame-ancestors 'self'")
+	d.keepInside(response)
+	return nil
+}
+
+func (d *door) keepInside(response *http.Response) {
 	target, err := url.Parse(response.Header.Get("Location"))
 	if err == nil && target.Port() == strconv.Itoa(int(d.port)) && isThisComputer(target.Hostname()) {
 		target.Scheme, target.Host = "http", d.address.String()
 		response.Header.Set("Location", target.String())
 	}
-	return nil
 }
 
 func isThisComputer(host string) bool {
@@ -228,20 +254,14 @@ func (d *door) dial(ctx context.Context, _, _ string) (net.Conn, error) {
 	return (&net.Dialer{Timeout: dialTimeout}).DialContext(ctx, "tcp", place.String())
 }
 
-func (d *door) enter() {
+func (d *door) press() {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
-	d.inside++
+	d.pressed = time.Now()
+	d.used = d.pressed
 }
 
-func (d *door) leave() {
-	d.mutex.Lock()
-	defer d.mutex.Unlock()
-	d.inside--
-	d.used = time.Now()
-}
-
-func (d *door) touch() {
+func (d *door) use() {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
 	d.used = time.Now()
@@ -250,8 +270,11 @@ func (d *door) touch() {
 func (d *door) unusedFor() time.Duration {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
-	if d.inside > 0 {
-		return 0
-	}
 	return time.Since(d.used)
+}
+
+func (d *door) staysFor(idle, longest time.Duration) time.Duration {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+	return min(idle-time.Since(d.used), longest-time.Since(d.pressed))
 }

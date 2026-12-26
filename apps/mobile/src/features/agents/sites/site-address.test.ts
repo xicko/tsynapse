@@ -1,6 +1,6 @@
 import { parseInline } from '../text/markdown/inline';
 
-import { siteAt } from './site-address';
+import { namesAnother, siteAt } from './site-address';
 
 test.each([
   ['http://localhost:5173', { port: 5173, path: '/' }],
@@ -31,4 +31,31 @@ test('an address in code is a link only when it leads to such a page', () => {
     spans: [{ kind: 'code', text: target }],
   });
   expect(JSON.stringify(parseInline('`https://example.com/`'))).not.toContain('"link"');
+});
+
+describe('a link to port 5173 whose text is', () => {
+  const site = { port: 5173, path: '/cart' };
+  test.each([
+    'the basket',
+    'http://localhost:5173/',
+    'localhost:5173',
+    '127.0.0.1:5173/cart',
+    'http://[::1]:5173',
+    'Version 1.2 of the shop',
+  ])('%s opens at once', (text) => expect(namesAnother(text, site)).toBe(false));
+
+  test.each([
+    'https://bank.example',
+    'bank.example',
+    'Log in at www.bank.example.',
+    'bank\u3002example',
+    'http://localhost:3000/',
+    'localhost',
+    'https://localhost:5173',
+    'localhost:5173.bank.example',
+    '192.0.2.7:5173',
+    'http://[2001:db8::7]:5173/',
+    'a.'.repeat(400),
+    'http://localhost:5173 or bank.example',
+  ])('%s asks first', (text) => expect(namesAnother(text, site)).toBe(true));
 });

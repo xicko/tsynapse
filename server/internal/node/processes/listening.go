@@ -5,39 +5,39 @@ import (
 	"context"
 	"net/netip"
 	"slices"
-	"strings"
-	"syscall"
-
-	"github.com/shirou/gopsutil/v4/net"
 )
 
-const listens = "LISTEN"
+type listeners struct{ own, foreign []netip.AddrPort }
+
+func (l *listeners) add(place netip.AddrPort, isOwn bool) {
+	if isOwn {
+		l.own = append(l.own, place)
+	} else {
+		l.foreign = append(l.foreign, place)
+	}
+}
+
+func (l *listeners) unshared() []netip.AddrPort {
+	slices.SortFunc(l.own, func(a, b netip.AddrPort) int {
+		return cmp.Or(cmp.Compare(a.Port(), b.Port()), a.Addr().Compare(b.Addr()))
+	})
+	return slices.DeleteFunc(slices.Compact(l.own), func(own netip.AddrPort) bool {
+		return slices.ContainsFunc(l.foreign, func(foreign netip.AddrPort) bool { return mayTakeFrom(foreign, own) })
+	})
+}
+
+func mayTakeFrom(foreign, own netip.AddrPort) bool {
+	isEverywhere := foreign.Addr().IsUnspecified() || own.Addr().IsUnspecified()
+	return foreign.Port() == own.Port() && (isEverywhere || foreign.Addr() == own.Addr())
+}
 
 func Listening(ctx context.Context, members []Member) ([]netip.AddrPort, error) {
 	if len(members) == 0 {
 		return nil, nil
 	}
-	places, err := listening(ctx, members)
-	slices.SortFunc(places, func(a, b netip.AddrPort) int {
-		return cmp.Or(cmp.Compare(a.Port(), b.Port()), a.Addr().Compare(b.Addr()))
-	})
-	return slices.Compact(places), err
-}
-
-func placeOf(connection net.ConnectionStat) (place netip.AddrPort, listening bool) {
-	if connection.Status != listens || connection.Laddr.Port == 0 || connection.Laddr.Port > 1<<16-1 {
-		return netip.AddrPort{}, false
-	}
-	written := strings.Trim(connection.Laddr.IP, "[]")
-	if written == "*" {
-		written = netip.IPv4Unspecified().String()
-		if connection.Family == syscall.AF_INET6 {
-			written = netip.IPv6Unspecified().String()
-		}
-	}
-	address, err := netip.ParseAddr(written)
+	found, err := listening(ctx, members)
 	if err != nil {
-		return netip.AddrPort{}, false
+		return nil, err
 	}
-	return netip.AddrPortFrom(address.Unmap(), uint16(connection.Laddr.Port)), true
+	return found.unshared(), ctx.Err()
 }

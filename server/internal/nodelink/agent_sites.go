@@ -19,7 +19,6 @@ type AgentSites struct {
 
 type AgentSite struct {
 	Port   uint16 `json:"port"`
-	Title  string `json:"title,omitempty"`
 	IsOpen bool   `json:"isOpen,omitempty"`
 }
 

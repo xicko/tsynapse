@@ -12,6 +12,9 @@ import (
 	"net/http/httptest"
 	"net/netip"
 	"net/url"
+	"os"
+	"slices"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -162,7 +165,7 @@ func TestOnlyTheInvitedDeviceSeesTheRunningPage(t *testing.T) {
 	}
 	for _, stranger := range []string{laptop, ""} {
 		b.tailnet.caller.Store(stranger)
-		if response, said := ask(t, browser(t), address); response != nil || !strings.Contains(said, "EOF") {
+		if response, said := ask(t, browser(t), address); response != nil {
 			t.Errorf("%q got an answer: %+v, %s", stranger, response, said)
 		}
 	}
@@ -200,7 +203,7 @@ func TestChangesReachThePageThroughASocket(t *testing.T) {
 		t.Fatalf("the socket says %q, %v", said, err)
 	}
 	if !b.keeper.IsLookedAt("one", time.Second) || b.keeper.IsLookedAt("two", time.Hour) {
-		t.Fatal("an open socket does not count as looking")
+		t.Fatal("what was just asked for does not count as looking")
 	}
 	b.keeper.CloseSession("one")
 	if _, _, err := connection.Read(t.Context()); err == nil {
@@ -237,7 +240,7 @@ func TestADoorClosesByItself(t *testing.T) {
 	b.keeper.idle = 50 * time.Millisecond
 	address := b.open(b.wish())
 	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(10 * time.Millisecond) {
-		if len(b.keeper.openPorts("one", phone)) == 0 {
+		if len(b.keeper.OpenPorts("one", phone)) == 0 {
 			break
 		}
 		if time.Now().After(deadline) {
@@ -262,7 +265,7 @@ func TestThereAreOnlySoManyDoors(t *testing.T) {
 		wish.DeviceID = device
 		b.open(wish)
 	}
-	if len(b.keeper.doors) != mostDoors || len(b.keeper.openPorts("one", phone)) != 0 {
+	if len(b.keeper.doors) != mostDoors || len(b.keeper.OpenPorts("one", phone)) != 0 {
 		t.Fatalf("%d doors are open", len(b.keeper.doors))
 	}
 	b.keeper.Close("one", wish.Port)
@@ -297,42 +300,219 @@ func TestWhereAPageOpens(t *testing.T) {
 	}
 }
 
-func TestOnlyPagesAreOffered(t *testing.T) {
+func TestAnotherPageOfTheSameComputerGetsNothingDone(t *testing.T) {
 	t.Parallel()
 	var asked atomic.Int64
-	b := newBench(t, http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) {
-		asked.Add(1)
-		response.Header().Set("Content-Type", "text/html; charset=utf-8")
-		_, _ = io.WriteString(response, "<title>My shop</title>")
+	b := newBench(t, http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+		if request.Method != http.MethodGet {
+			asked.Add(1)
+		}
+		response.Header().Set("Cross-Origin-Resource-Policy", "cross-origin")
+		response.Header().Set("Content-Security-Policy", "default-src *")
 	}))
-	data := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) {
-		response.Header().Set("Content-Type", "application/json")
+	client := browser(t)
+	own := originOf(t, b.open(b.wish()))
+	response, _ := ask(t, client, b.open(b.wish()))
+	if response == nil || response.StatusCode != http.StatusOK {
+		t.Fatalf("the own page answers %+v", response)
+	}
+	if got := response.Header.Values("Cross-Origin-Resource-Policy"); !slices.Equal(got, []string{"same-origin"}) {
+		t.Errorf("others may read it: %q", got)
+	}
+	if got := response.Header.Values("Content-Security-Policy"); !slices.Equal(got, []string{"default-src *", "frame-ancestors 'self'"}) {
+		t.Errorf("others may frame it: %q", got)
+	}
+	send := func(origins ...string) int {
+		t.Helper()
+		request, err := http.NewRequestWithContext(t.Context(), http.MethodPost, own+"/buy", strings.NewReader("all"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		request.Header["Origin"] = origins
+		response, err := client.Do(request)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = response.Body.Close()
+		return response.StatusCode
+	}
+	for _, foreign := range [][]string{{"http://127.0.0.1:1"}, {"null"}, {""}, {own, "http://127.0.0.1:1"}, {strings.Replace(own, "http:", "https:", 1)}} {
+		if status := send(foreign...); status != http.StatusForbidden {
+			t.Errorf("a page of %q was answered with %d", foreign, status)
+		}
+	}
+	if asked.Load() != 0 {
+		t.Fatal("another page reached the program")
+	}
+	if status := send(own); status != http.StatusOK || asked.Load() != 1 {
+		t.Fatalf("the own page was answered with %d", status)
+	}
+}
+
+func TestTheProgramSeesOnlyItsOwnCookies(t *testing.T) {
+	t.Parallel()
+	seen := make(chan string, 1)
+	b := newBench(t, http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+		if request.URL.Path == "/login" {
+			response.Header().Add("Set-Cookie", `session=mine; Path=/; HttpOnly`)
+			response.Header().Add("Set-Cookie", `choice={"size":"big"}; Path=/`)
+		}
+		seen <- request.Header.Get("Cookie")
 	}))
-	defer data.Close()
-	silent, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	wish := b.wish()
+	wish.Path = "/login"
+	client := browser(t)
+	for round := range 2 {
+		address := b.open(wish)
+		ask(t, client, address)
+		if first := <-seen; round == 0 && first != "" {
+			t.Fatalf("at first the program saw %q", first)
+		}
+		ask(t, client, originOf(t, address)+"/", "Cookie", `session=of another service; other=1; choice={"size":"big"}; choice={"size":"small"}`)
+		if got := <-seen; got != `choice={"size":"big"}; session=mine` {
+			t.Fatalf("round %d: the program saw %q", round, got)
+		}
+		b.keeper.Close("one", wish.Port)
+	}
+	b.keeper.CloseSession("one")
+	if len(b.keeper.cookies) != 0 {
+		t.Fatal("the cookies outlived their session")
+	}
+}
+
+func TestAForgottenTabKeepsNoDoorOpen(t *testing.T) {
+	t.Parallel()
+	b := newBench(t, http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+		if request.Header.Get("Upgrade") == "" {
+			return
+		}
+		connection, err := websocket.Accept(response, request, nil)
+		if err != nil {
+			return
+		}
+		defer func() { _ = connection.CloseNow() }()
+		for connection.Write(request.Context(), websocket.MessageText, []byte("still here")) == nil {
+			time.Sleep(20 * time.Millisecond)
+		}
+	}))
+	b.keeper.idle = 500 * time.Millisecond
+	address := b.open(b.wish())
+	client, own := browser(t), originOf(t, address)
+	ask(t, client, address)
+	client.Timeout = 0
+	connection, response, err := websocket.Dial(t.Context(), own+"/", &websocket.DialOptions{HTTPClient: client, HTTPHeader: http.Header{"Origin": {own}}})
+	if response != nil && response.Body != nil {
+		_ = response.Body.Close()
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
-	go func() {
-		for {
-			connection, err := silent.Accept()
-			if err != nil {
-				return
-			}
-			_, _ = io.WriteString(connection, "220 no website\r\n")
-			_ = connection.Close()
+	limited, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+	defer cancel()
+	for err == nil {
+		_, _, err = connection.Read(limited)
+	}
+	if limited.Err() != nil || b.keeper.IsLookedAt("one", time.Hour) {
+		t.Fatal("an open socket keeps the door open")
+	}
+}
+
+func TestADoorClosesAtLastAlsoWhenItIsUsed(t *testing.T) {
+	t.Parallel()
+	b := newBench(t, http.NotFoundHandler())
+	b.keeper.longest = 300 * time.Millisecond
+	address, client := b.open(b.wish()), browser(t)
+	for deadline := time.Now().Add(20 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		if response, _ := ask(t, client, address); response == nil {
+			return
 		}
-	}()
-	defer func() { _ = silent.Close() }()
-	places := []netip.AddrPort{b.place, netip.MustParseAddrPort(data.Listener.Addr().String()), netip.MustParseAddrPort(silent.Addr().String())}
-	b.open(b.wish())
-	for range 2 {
-		found := b.keeper.Look(t.Context(), "one", phone, places)
-		if len(found) != 1 || found[0].Port != b.place.Port() || found[0].Title != "My shop" || !found[0].IsOpen {
-			t.Fatalf("found %+v", found)
+		if time.Now().After(deadline) {
+			t.Fatal("a tab that asks again and again keeps the door open")
 		}
 	}
-	if asked.Load() != 1 {
-		t.Fatalf("the page was asked %d times", asked.Load())
+}
+
+func TestStrangersTakeNoPlaceAtTheDoor(t *testing.T) {
+	t.Parallel()
+	b := newBench(t, http.NotFoundHandler())
+	address := b.open(b.wish())
+	b.tailnet.caller.Store(laptop)
+	for range mostConnections {
+		silent, err := (&net.Dialer{}).DialContext(t.Context(), "tcp", strings.TrimPrefix(originOf(t, address), "http://"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = silent.Close() }()
+		_ = silent.SetReadDeadline(time.Now().Add(headerTimeout / 2))
+		if _, err := silent.Read(make([]byte, 1)); err == nil || errors.Is(err, os.ErrDeadlineExceeded) {
+			t.Fatalf("a stranger may stay: %v", err)
+		}
+	}
+	b.tailnet.caller.Store(phone)
+	if response, said := ask(t, browser(t), address); response == nil {
+		t.Fatalf("the owner does not get in: %s", said)
+	}
+}
+
+func TestNoDoorOpensAfterTheEndOfItsSession(t *testing.T) {
+	t.Parallel()
+	b := newBench(t, http.NotFoundHandler())
+	ended := make(chan struct{})
+	wish := b.wish()
+	wish.Ended = ended
+	wish.Places = func(ctx context.Context) ([]netip.AddrPort, error) {
+		close(ended)
+		b.keeper.CloseSession(wish.SessionID)
+		return b.places(ctx)
+	}
+	if _, err := b.keeper.Open(t.Context(), wish); !errors.Is(err, errNotServed) || len(b.keeper.doors) != 0 || len(b.keeper.cookies) != 0 {
+		t.Fatalf("%d doors are open: %v", len(b.keeper.doors), err)
+	}
+}
+
+func TestADoorKeepsOnlySoManyPaths(t *testing.T) {
+	t.Parallel()
+	var got atomic.Value
+	b := newBench(t, http.HandlerFunc(func(_ http.ResponseWriter, request *http.Request) { got.Store(request.URL.Path) }))
+	wish, client := b.wish(), browser(t)
+	for number := range 3 * mostPaths {
+		wish.Path = "/" + strconv.Itoa(number)
+		address := b.open(wish)
+		if number%mostPaths > 1 {
+			continue
+		}
+		if ask(t, client, address); got.Load() != wish.Path {
+			t.Fatalf("%s leads to %v", wish.Path, got.Load())
+		}
+	}
+	for _, opened := range b.keeper.doors {
+		if len(opened.paths) != mostPaths {
+			t.Fatalf("the door keeps %d paths", len(opened.paths))
+		}
+	}
+}
+
+func TestWhichAddressesATextNames(t *testing.T) {
+	t.Parallel()
+	for text, want := range map[string]bool{
+		"It runs on http://localhost:5173/.":                    true,
+		"  Local:   http://localhost:\x1b[1m5173\x1b[22m/":      true,
+		"Serving HTTP on 0.0.0.0 port 1 (http://0.0.0.0:5173/)": true,
+		"\x1b[36mlocalhost:5173\x1b[39m":                        true,
+		"`localhost:5173`":                                      true,
+		"http://[::1]:5173":                                     true,
+		"localhost:51730":                                       false,
+		"postgres://me:secret@localhost:5173/app":               false,
+		"https://localhost:5173":                                false,
+		"http://localhost.example.com:5173":                     false,
+		"notlocalhost:5173":                                     false,
+		"port 5173":                                             false,
+	} {
+		var named Named
+		named.Read(text)
+		places := []netip.AddrPort{netip.MustParseAddrPort("127.0.0.1:5173"), netip.MustParseAddrPort("[::1]:5173"), netip.MustParseAddrPort("127.0.0.1:80")}
+		if ports := named.PortsOf(places); (len(ports) == 1 && ports[0] == 5173) != want || len(ports) > 1 {
+			t.Errorf("%q names %v", text, ports)
+		}
 	}
 }

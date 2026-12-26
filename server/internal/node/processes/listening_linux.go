@@ -2,36 +2,71 @@ package processes
 
 import (
 	"context"
+	"encoding/hex"
+	"errors"
 	"fmt"
-	"math"
+	"io/fs"
 	"net/netip"
 	"os"
-
-	"github.com/shirou/gopsutil/v4/net"
+	"slices"
+	"strconv"
+	"strings"
 )
 
-func listening(ctx context.Context, members []Member) ([]netip.AddrPort, error) {
-	own, err := os.Readlink("/proc/self/ns/net")
-	if err != nil {
-		return nil, fmt.Errorf("find the network of this program: %w", err)
-	}
-	var places []netip.AddrPort
-	for _, member := range members {
-		if member.ID < 1 || member.ID > math.MaxInt32 {
+const listenState = "0A"
+
+func listening(_ context.Context, members []Member) (listeners, error) {
+	held := socketsOf(members)
+	var found listeners
+	for _, table := range []string{"/proc/net/tcp", "/proc/net/tcp6"} {
+		content, err := os.ReadFile(table)
+		if errors.Is(err, fs.ErrNotExist) {
 			continue
 		}
-		if network, err := os.Readlink(fmt.Sprintf("/proc/%d/ns/net", member.ID)); err != nil || network != own {
-			continue
-		}
-		connections, err := net.ConnectionsPidWithoutUidsWithContext(ctx, "tcp", int32(member.ID))
 		if err != nil {
-			continue
+			return listeners{}, fmt.Errorf("list the open ports: %w", err)
 		}
-		for _, connection := range connections {
-			if place, isListening := placeOf(connection); isListening {
-				places = append(places, place)
+		for line := range strings.Lines(string(content)) {
+			if place, inode, isListening := listenerIn(line); isListening {
+				found.add(place, held[inode])
 			}
 		}
 	}
-	return places, ctx.Err()
+	return found, nil
+}
+
+func listenerIn(line string) (place netip.AddrPort, inode string, isListening bool) {
+	fields := strings.Fields(line)
+	if len(fields) < 10 || fields[3] != listenState {
+		return netip.AddrPort{}, "", false
+	}
+	host, port, _ := strings.Cut(fields[1], ":")
+	address, err := hex.DecodeString(host)
+	number, portErr := strconv.ParseUint(port, 16, 16)
+	if err != nil || portErr != nil {
+		return netip.AddrPort{}, "", false
+	}
+	for word := range slices.Chunk(address, 4) {
+		slices.Reverse(word)
+	}
+	parsed, isAddress := netip.AddrFromSlice(address)
+	return netip.AddrPortFrom(parsed.Unmap(), uint16(number)), fields[9], isAddress
+}
+
+func socketsOf(members []Member) map[string]bool {
+	held := map[string]bool{}
+	for _, member := range members {
+		folder := fmt.Sprintf("/proc/%d/fd/", member.ID)
+		opened, err := os.ReadDir(folder)
+		if err != nil {
+			continue
+		}
+		for _, descriptor := range opened {
+			target, err := os.Readlink(folder + descriptor.Name())
+			if inode, isSocket := strings.CutPrefix(target, "socket:["); isSocket && err == nil {
+				held[strings.TrimSuffix(inode, "]")] = true
+			}
+		}
+	}
+	return held
 }

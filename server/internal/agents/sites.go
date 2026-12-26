@@ -19,7 +19,6 @@ import (
 const (
 	openSiteAction = "agent.site"
 	siteTimeout    = 10 * time.Second
-	siteTitleLimit = 120
 	mostSites      = 20
 	sameComputer   = "localhost"
 )
@@ -48,7 +47,7 @@ func (s *Service) runningSites(ctx context.Context, sessionID uuid.UUID, deviceI
 		return nil, core.NodeError(err)
 	}
 	for _, site := range listed.Sites[:min(len(listed.Sites), mostSites)] {
-		found = append(found, AgentSite{Port: site.Port, Title: oneLine(site.Title, siteTitleLimit), IsOpen: site.IsOpen})
+		found = append(found, AgentSite{Port: site.Port, IsOpen: site.IsOpen})
 	}
 	return found, nil
 }

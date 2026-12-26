@@ -2451,10 +2451,6 @@
             "maximum": 65535,
             "minimum": 1,
             "type": "integer"
-          },
-          "title": {
-            "description": "The title of its start page, as the page says it",
-            "type": "string"
           }
         },
         "required": [
@@ -12929,7 +12925,7 @@
     },
     "/agent-sessions/{sessionId}/sites": {
       "get": {
-        "description": "The computer of the session looks for ports on which programs of this session listen, and leaves out what is no page. The list is empty when the agent does not run, or when its computer is away or too old to know.",
+        "description": "An address such as localhost:5173 is in the list when the agent or one of its programs wrote it in this session, and a program of this session listens there. Nothing is sent to that program before a device opens it. The list is empty when the agent does not run, or when its computer is away or too old to know.",
         "operationId": "list-agent-sites",
         "parameters": [
           {
@@ -12971,7 +12967,7 @@
             "description": "Error"
           }
         },
-        "summary": "List the web pages that programs of an agent serve now",
+        "summary": "List the local addresses that an agent named and its programs serve now",
         "tags": [
           "agents"
         ]
@@ -13023,7 +13019,7 @@
         ]
       },
       "post": {
-        "description": "The computer opens a port on its Tailscale address and answers there only to the device that asks here. It closes after 30 minutes without a request, and with the session.",
+        "description": "The computer opens a port on its Tailscale address and answers there only to the device that asks here. It closes 30 minutes after the last request, 12 hours after it was opened last, and with the session.",
         "operationId": "open-agent-site",
         "parameters": [
           {

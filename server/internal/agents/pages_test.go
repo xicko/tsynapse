@@ -12,7 +12,6 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
-	"github.com/xicko/tsynapse/server/internal/pagetitle"
 )
 
 const (
@@ -222,7 +221,7 @@ func TestATitleComesFromThePage(t *testing.T) {
 		"no page":                                                   "the plan",
 		"<title>\u202Eabc</title>":                                  "abc",
 	} {
-		if got := pageTitle("", pagetitle.In(strings.NewReader(page)), planAddress+"#second"); got != want {
+		if got := pageTitle("", titleIn(strings.NewReader(page)), planAddress+"#second"); got != want {
 			t.Errorf("%q is called %q, want %q", page, got, want)
 		}
 	}

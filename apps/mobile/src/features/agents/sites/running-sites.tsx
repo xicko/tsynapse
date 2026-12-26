@@ -5,7 +5,6 @@ import { Text, View } from 'tamagui';
 import { ActionLine } from '@/components/action-line';
 
 import { FoldedList } from '../folded-list';
-import { revealHidden } from '../text/plain-text';
 
 import { useCloseSite, useOpenSite, useSites } from './site-queries';
 
@@ -40,11 +39,10 @@ type SiteLineProps = {
 };
 
 function SiteLine({ sessionId, site, computer }: SiteLineProps) {
-  const { port, title = '', isOpen = false } = site;
+  const { port, isOpen = false } = site;
   const { mutate, isPending } = useOpenSite(sessionId, port);
-  const address = `localhost:${port.toString()}`;
-  const name = revealHidden(title) || `Web page on ${address}`;
-  const place = title ? `${address} on ${computer}` : `Runs on ${computer}`;
+  const name = `localhost:${port.toString()}`;
+  const place = `Runs on ${computer}`;
   return (
     <View px="$2" py="$1.5">
       <ActionLine title={name} detail={isOpen ? `${place}, open for this device` : place}>
@@ -78,7 +76,7 @@ export function RunningSites({ session, computer }: RunningSitesProps) {
     <Reveal open={count > 0} appears follows inGap="$2">
       {count > 0 ? (
         <FoldedList
-          title={count > 1 ? `${count.toString()} web pages run on ${computer}` : undefined}
+          title={count > 1 ? `${count.toString()} local addresses on ${computer}` : undefined}
           count={count}
         >
           {sites.map((site) => (

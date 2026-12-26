@@ -24,8 +24,8 @@ func TestWhatAnAgentRunsIsAskedFromItsComputer(t *testing.T) {
 	b := newBench(t)
 	b.linked(workshop)
 	session := b.startOne()
-	asked := b.answerWith(nodelink.MethodAgentSites, nodelink.AgentSites{Sites: []nodelink.AgentSite{{Port: 5173, Title: "My\nshop\u202e", IsOpen: true}, {Port: 6006}}}, nil)
-	want := []AgentSite{{Port: 5173, Title: "My shop", IsOpen: true}, {Port: 6006}}
+	asked := b.answerWith(nodelink.MethodAgentSites, nodelink.AgentSites{Sites: []nodelink.AgentSite{{Port: 5173, IsOpen: true}, {Port: 6006}}}, nil)
+	want := []AgentSite{{Port: 5173, IsOpen: true}, {Port: 6006}}
 	if found := b.runningSites(session.ID); !slices.Equal(found, want) {
 		t.Fatalf("found %+v, want %+v", found, want)
 	}

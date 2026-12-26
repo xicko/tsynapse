@@ -2027,9 +2027,6 @@
             "maximum": 65535,
             "minimum": 0,
             "type": "integer"
-          },
-          "title": {
-            "type": "string"
           }
         },
         "required": [

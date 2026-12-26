@@ -29,7 +29,7 @@ func TestTheOwnerSeesWhatAnAgentRuns(t *testing.T) {
 		return found.Sites
 	}
 	found := sites(sessionID)
-	if len(found) != 1 || found[0].Title != "My shop" || found[0].Port == 0 || found[0].IsOpen {
+	if len(found) != 1 || found[0].Port == 0 || found[0].IsOpen {
 		t.Fatalf("the agent runs %+v", found)
 	}
 	if others := sites(other); len(others) != 0 {

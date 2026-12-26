@@ -28,19 +28,21 @@ An agent can show a screenshot of what it built, a drawing or a photo. It stands
 
 ## Web pages that an agent runs
 
-An agent that builds a web page starts a server for it, such as `vite` on `localhost:5173`. The app names each such page above the message field, and a press opens it in the browser of the device that somebody holds. Nothing has to be set up, neither by the agent nor by the owner.
+An agent that builds a web page starts a server for it, such as `vite` on `localhost:5173`. The app names each such address above the message field, and a press opens it in the browser of the device that somebody holds. Nothing has to be set up, neither by the agent nor by the owner.
 
-- **What runs is found, not told.** The app asks `GET /agent-sessions/{sessionId}/sites` when the session opens, when its state changes, and every 20 seconds while it is on the screen. The hub asks the computer with `agent.sites`. The node (`node/processes`) lists the ports on which programs of this session listen, and `node/agent/sites` asks each of them for its start page. Only what answers with HTML or leads to another address is a page. Its `<title>` is the name.
-- **A door in the node.** `POST …/sites/{port}/views` lets the node open a free port on its Tailscale address (`agent.openSite`), with `httputil.ReverseProxy` behind it. The answer is an address that works once the device follows it, and only on this device, see [security](../security.md#web-pages-that-an-agent-runs). For the program the visitor comes from `localhost`: `Host`, `Origin` and `Referer` are written again, and an address in `Location` comes back to the door. Sockets pass, so a page reloads when the agent changes it.
+- **What runs is found, not told.** The app asks `GET /agent-sessions/{sessionId}/sites` when the session opens, when its state changes, and every 20 seconds while it is on the screen. The hub asks the computer with `agent.sites`. The node lists the ports on which programs of this session listen (`node/processes`), and keeps those whose address was written in the session, by the agent or in the output of a program (`node/agent/sites/named.go`). It sends nothing to them, so it does not know their titles.
+- **A door in the node.** `POST …/sites/{port}/views` lets the node open a free port on its Tailscale address (`agent.openSite`), with `httputil.ReverseProxy` behind it. The answer is an address that works only on the device that asked, see [security](../security.md#web-pages-that-an-agent-runs). For the program the visitor comes from `localhost`: `Host`, `Origin` and `Referer` are written again, and an address in `Location` comes back to the door. Sockets pass, so a page reloads when the agent changes it.
 - **On the computer of the agent itself** there is no door. The address is `http://localhost:5173/`.
-- **A link in an answer** to `http://localhost:…`, `127.0.0.1`, `0.0.0.0` or `[::1]` opens the same way, with its path. In code marks it is a link, too.
-- **It ends** after 30 minutes without a request, with the session, or when somebody presses "Close". A computer has at most 5 doors, and a sixth takes the place of the one that rested longest. An agent whose page somebody looks at is not closed for being idle.
+- **A link in an answer** to `http://localhost:…`, `127.0.0.1`, `0.0.0.0` or `[::1]` opens the same way, with its path, also when nothing above the message field names it. In code marks it is a link, too. It asks first when its text names another address.
+- **It ends** 30 minutes after the last request, 12 hours after the last press, with the session, or when somebody presses "Close". A computer has at most 5 doors, and a sixth takes the place of the one that rested longest. An agent whose page was asked for in that time is not closed for being idle.
 
 What does not work through a door, because the browser sees plain `http` and another address than the program expects:
 
 - the camera, the microphone, the clipboard and service workers, which browsers allow only with `https` or on `localhost`,
 - a script that calls another port by its name, such as `http://localhost:3000/api`. The proxy of the development server (`server.proxy` in Vite) solves this, and so does a relative address,
-- a server that speaks only `https`, and one inside a container with a network of its own.
+- a cookie that a script of the page writes itself. The program gets only cookies that it set in an answer, so a login that a script keeps in `document.cookie` does not reach it,
+- a form of a page that sends no `Referer` at all (`no-referrer`), because its `Origin` is `null`,
+- a server that speaks only `https`, and one inside a container with a network of its own,
 - anything, when a firewall or an access rule of the tailnet closes the free ports of the computer. The door takes a new one each time.
 
 In the app (`features/agents/sites`) a browser gets its new tab at the press and the address afterwards, because it blocks a tab that opens later. The tab cannot reach the window of the app.

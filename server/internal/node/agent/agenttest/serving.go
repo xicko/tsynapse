@@ -18,5 +18,6 @@ func serve(actor actor, title string) {
 		_, _ = io.WriteString(response, "<title>"+title+"</title>")
 	})}
 	go func() { must(server.Serve(listener)) }()
+	actor.say("It runs on http://" + listener.Addr().String() + "/")
 	actor.say("serves " + title)
 }

@@ -11,7 +11,6 @@ import (
 
 type AgentSite struct {
 	Port   uint16 `json:"port" minimum:"1" maximum:"65535" doc:"The port on the computer"`
-	Title  string `json:"title,omitempty" doc:"The title of its start page, as the page says it"`
 	IsOpen bool   `json:"isOpen,omitempty" doc:"True while the device that asks can reach it"`
 }
 
@@ -36,11 +35,11 @@ type OpenAgentSiteInput struct {
 }
 
 func (s *Service) registerSites(api huma.API) {
-	list := core.Operation("list-agent-sites", http.MethodGet, "/agent-sessions/{sessionId}/sites", tag, "List the web pages that programs of an agent serve now", http.StatusOK)
-	list.Description = "The computer of the session looks for ports on which programs of this session listen, and leaves out what is no page. The list is empty when the agent does not run, or when its computer is away or too old to know."
+	list := core.Operation("list-agent-sites", http.MethodGet, "/agent-sessions/{sessionId}/sites", tag, "List the local addresses that an agent named and its programs serve now", http.StatusOK)
+	list.Description = "An address such as localhost:5173 is in the list when the agent or one of its programs wrote it in this session, and a program of this session listens there. Nothing is sent to that program before a device opens it. The list is empty when the agent does not run, or when its computer is away or too old to know."
 	huma.Register(api, list, s.listSites)
 	open := core.Operation("open-agent-site", http.MethodPost, "/agent-sessions/{sessionId}/sites/{port}/views", tag, "Let this device open a web page that an agent serves", http.StatusCreated)
-	open.Description = "The computer opens a port on its Tailscale address and answers there only to the device that asks here. It closes after 30 minutes without a request, and with the session."
+	open.Description = "The computer opens a port on its Tailscale address and answers there only to the device that asks here. It closes 30 minutes after the last request, 12 hours after it was opened last, and with the session."
 	huma.Register(api, open, s.openSite)
 	shut := core.Operation("close-agent-site", http.MethodDelete, "/agent-sessions/{sessionId}/sites/{port}/views", tag, "Close a web page of an agent for every device", http.StatusNoContent)
 	huma.Register(api, shut, s.closeSite)

@@ -40,8 +40,9 @@ func (e *Executor) listSites(ctx context.Context, body json.RawMessage, _ *nodel
 	if err != nil {
 		return nil, e.siteProblem(asked.SessionID, err)
 	}
-	for _, site := range e.sites.Look(ctx, asked.SessionID, asked.DeviceID, places) {
-		answer.Sites = append(answer.Sites, nodelink.AgentSite{Port: site.Port, Title: site.Title, IsOpen: site.IsOpen})
+	open := e.sites.OpenPorts(asked.SessionID, asked.DeviceID)
+	for _, port := range running.named.PortsOf(places) {
+		answer.Sites = append(answer.Sites, nodelink.AgentSite{Port: port, IsOpen: open[port]})
 	}
 	return answer, nil
 }
@@ -56,7 +57,7 @@ func (e *Executor) openSite(ctx context.Context, body json.RawMessage, _ *nodeli
 		return nil, errNotRunning
 	}
 	address, err := e.sites.Open(ctx, sites.Wish{
-		SessionID: asked.SessionID, Port: asked.Port, Path: asked.Path, DeviceID: asked.DeviceID, Address: asked.Address, Places: running.places,
+		SessionID: asked.SessionID, Port: asked.Port, Path: asked.Path, DeviceID: asked.DeviceID, Address: asked.Address, Places: running.places, Ended: running.done,
 	})
 	if err != nil {
 		return nil, e.siteProblem(asked.SessionID, err)

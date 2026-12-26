@@ -61,6 +61,7 @@ type session struct {
 	upload        uploader
 	pageShelves   func() []string
 	sites         *sites.Keeper
+	named         sites.Named
 
 	box     *outbox
 	hub     *hubLink
@@ -293,6 +294,7 @@ func (s *session) end(state, reason string) {
 func (s *session) add(event nodelink.AgentEvent, always bool) (number int64) {
 	event.Run = s.run
 	event.At = time.Now().UTC()
+	s.named.Read(event.Text)
 	number = s.box.add(s.context, event, always)
 	if number == 0 {
 		s.missing.Store(true)

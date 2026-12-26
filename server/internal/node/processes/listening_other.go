@@ -5,29 +5,45 @@ package processes
 import (
 	"context"
 	"fmt"
+	"math"
 	"net/netip"
 	"slices"
+	"strings"
+	"syscall"
 
 	"github.com/shirou/gopsutil/v4/net"
 )
 
-func listening(ctx context.Context, members []Member) ([]netip.AddrPort, error) {
+const listens = "LISTEN"
+
+func listening(ctx context.Context, members []Member) (listeners, error) {
 	connections, err := net.ConnectionsWithContext(ctx, "tcp")
 	if err != nil {
-		return nil, fmt.Errorf("list the open ports: %w", err)
+		return listeners{}, fmt.Errorf("list the open ports: %w", err)
 	}
-	var places []netip.AddrPort
-	shared := map[uint16]bool{}
+	var found listeners
 	for _, connection := range connections {
-		place, isListening := placeOf(connection)
-		if !isListening {
-			continue
-		}
-		if slices.ContainsFunc(members, func(member Member) bool { return member.ID == int(connection.Pid) }) {
-			places = append(places, place)
-		} else {
-			shared[place.Port()] = true
+		if place, isListening := placeOf(connection); isListening {
+			found.add(place, slices.ContainsFunc(members, func(member Member) bool { return member.ID == int(connection.Pid) }))
 		}
 	}
-	return slices.DeleteFunc(places, func(place netip.AddrPort) bool { return shared[place.Port()] }), nil
+	return found, nil
+}
+
+func placeOf(connection net.ConnectionStat) (place netip.AddrPort, isListening bool) {
+	if connection.Status != listens || connection.Laddr.Port == 0 || connection.Laddr.Port > math.MaxUint16 {
+		return netip.AddrPort{}, false
+	}
+	written := strings.Trim(connection.Laddr.IP, "[]")
+	if written == "*" {
+		written = netip.IPv4Unspecified().String()
+		if connection.Family == syscall.AF_INET6 {
+			written = netip.IPv6Unspecified().String()
+		}
+	}
+	address, err := netip.ParseAddr(written)
+	if err != nil {
+		return netip.AddrPort{}, false
+	}
+	return netip.AddrPortFrom(address.Unmap(), uint16(connection.Laddr.Port)), true
 }

@@ -17,9 +17,8 @@ function whereItLeads(target: string): string {
   return `It leads to ${revealHidden(host)}.${looksLikeAnother ? warning : ''}`;
 }
 
-export async function askToOpen(target: string): Promise<void> {
-  if (!isOpenable(target)) return;
-  const agreed = await confirm({
+export function agreesToOpen(target: string): Promise<boolean> {
+  return confirm({
     title: 'Open this link?',
     message: `${whereItLeads(target)}\n\n${revealHidden(target)}`,
     confirmLabel: 'Open',
@@ -29,7 +28,10 @@ export async function askToOpen(target: string): Promise<void> {
       onPress: () => void copyText(target, 'Link'),
     },
   });
-  if (!agreed) return;
+}
+
+export async function askToOpen(target: string): Promise<void> {
+  if (!isOpenable(target) || !(await agreesToOpen(target))) return;
   try {
     await Linking.openURL(target);
   } catch {

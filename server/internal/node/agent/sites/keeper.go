@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net"
 	"net/netip"
 	"net/url"
@@ -20,6 +21,7 @@ import (
 const (
 	mostDoors     = 5
 	closesAfter   = 30 * time.Minute
+	closesAtLast  = 12 * time.Hour
 	pathLimit     = 2000
 	usualHostName = "localhost"
 )
@@ -44,6 +46,7 @@ type Wish struct {
 	DeviceID  string
 	Address   netip.Addr
 	Places    Places
+	Ended     <-chan struct{}
 }
 
 type view struct {
@@ -56,15 +59,16 @@ type Keeper struct {
 	tailnet tailnet
 	logger  *slog.Logger
 	idle    time.Duration
+	longest time.Duration
 
-	mutex  sync.Mutex
-	closed bool
-	doors  map[view]*door
-	known  map[string]map[netip.AddrPort]Site
+	mutex   sync.Mutex
+	closed  bool
+	doors   map[view]*door
+	cookies map[view]*cookies
 }
 
 func NewKeeper(own tailnet, logger *slog.Logger) *Keeper {
-	return &Keeper{tailnet: own, logger: logger, idle: closesAfter, doors: map[view]*door{}, known: map[string]map[netip.AddrPort]Site{}}
+	return &Keeper{tailnet: own, logger: logger, idle: closesAfter, longest: closesAtLast, doors: map[view]*door{}, cookies: map[view]*cookies{}}
 }
 
 func (k *Keeper) Open(ctx context.Context, wish Wish) (string, error) {
@@ -87,7 +91,13 @@ func (k *Keeper) Open(ctx context.Context, wish Wish) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return opened.invitation(path), nil
+	select {
+	case <-wish.Ended:
+		k.CloseSession(wish.SessionID)
+		return "", errNotServed
+	default:
+		return opened.invitation(path), nil
+	}
 }
 
 func (k *Keeper) doorFor(ctx context.Context, wish Wish) (*door, error) {
@@ -98,20 +108,24 @@ func (k *Keeper) doorFor(ctx context.Context, wish Wish) (*door, error) {
 	}
 	wanted := view{sessionID: wish.SessionID, port: wish.Port, deviceID: wish.DeviceID}
 	if known := k.doors[wanted]; known != nil && known.address.Addr() == wish.Address {
-		known.touch()
+		known.press()
 		return known, nil
 	}
 	k.drop(wanted)
 	for len(k.doors) >= mostDoors {
 		k.drop(k.longestUnused())
 	}
-	opened, err := openDoor(ctx, wish, k.tailnet, k.logger)
+	set := k.cookies[wanted]
+	if set == nil {
+		set = &cookies{}
+	}
+	opened, err := openDoor(ctx, wish, k.tailnet, set, k.logger)
 	if err != nil {
 		k.logger.Warn("open a running page for a device", "error", err)
 		return nil, errNoDoor
 	}
-	k.doors[wanted] = opened
-	k.watch(wanted, opened, k.idle)
+	k.doors[wanted], k.cookies[wanted] = opened, set
+	k.watch(wanted, opened, opened.staysFor(k.idle, k.longest))
 	return opened, nil
 }
 
@@ -122,7 +136,7 @@ func (k *Keeper) watch(watched view, opened *door, wait time.Duration) {
 		if k.doors[watched] != opened {
 			return
 		}
-		if left := k.idle - opened.unusedFor(); left > 0 {
+		if left := opened.staysFor(k.idle, k.longest); left > 0 {
 			k.watch(watched, opened, left)
 			return
 		}
@@ -156,7 +170,7 @@ func (k *Keeper) CloseSession(sessionID string) {
 	k.closeAll(func(candidate view) bool { return candidate.sessionID == sessionID })
 	k.mutex.Lock()
 	defer k.mutex.Unlock()
-	delete(k.known, sessionID)
+	maps.DeleteFunc(k.cookies, func(candidate view, _ *cookies) bool { return candidate.sessionID == sessionID })
 }
 
 func (k *Keeper) Shut() {
@@ -187,7 +201,7 @@ func (k *Keeper) IsLookedAt(sessionID string, within time.Duration) bool {
 	return false
 }
 
-func (k *Keeper) openPorts(sessionID, deviceID string) map[uint16]bool {
+func (k *Keeper) OpenPorts(sessionID, deviceID string) map[uint16]bool {
 	k.mutex.Lock()
 	defer k.mutex.Unlock()
 	ports := map[uint16]bool{}
