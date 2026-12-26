@@ -138,7 +138,7 @@ func TestInventedAddressesFillNeitherTheListNorThePhone(t *testing.T) {
 	bench := newLoginBench(t)
 	const calls = 5
 	for call := range uint32(calls) {
-		if err := bench.report(strangers(call*nodelink.MostLogins, bench.now)...); err != nil {
+		if err := bench.service.noteLogins(t.Context(), "n2", nodelink.Logins{Logins: strangers(call*nodelink.MostLogins, bench.now)}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -388,6 +388,9 @@ func TestTheHubSaysWhatEachComputerCanSee(t *testing.T) {
 func TestTooManyLoginsAtOnceAreRefused(t *testing.T) {
 	t.Parallel()
 	bench := newLoginBench(t)
+	if err := bench.report(make([]nodelink.Login, nodelink.MostLogins)...); err != nil {
+		t.Fatal(err)
+	}
 	if err := bench.report(make([]nodelink.Login, nodelink.MostLogins+1)...); !nodelink.HasCode(err, nodelink.CodeInvalid) {
 		t.Fatalf("the answer is %v", err)
 	}
