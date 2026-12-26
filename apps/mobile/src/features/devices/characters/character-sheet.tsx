@@ -3,7 +3,7 @@ import { BottomSheet, Problem, useShowsDialogs } from '@tsynapse/ui';
 import { RadioGroup } from '@tsynapse/ui/choices/radio';
 import { RadioTile } from '@tsynapse/ui/choices/radio-tile';
 import type { ReactNode } from 'react';
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
+import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 import { Text, View, XStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';

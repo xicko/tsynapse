@@ -140,7 +140,7 @@ function TileRow({ label, names, detail, busy = false, ...group }: TilesProps) {
         {names.map((name, value) => (
           <View key={value} width="25%" p="$0.5">
             <RadioTile value={value} label={name} detail={detail} busy={busy}>
-              <Laptop size={40} color="$textMuted" />
+              <Laptop size="$icon.large" color="$textMuted" />
             </RadioTile>
           </View>
         ))}

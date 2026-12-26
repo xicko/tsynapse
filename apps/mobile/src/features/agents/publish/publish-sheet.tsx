@@ -3,7 +3,7 @@ import { GitPullRequest } from '@tamagui/lucide-icons';
 import { BottomSheet } from '@tsynapse/ui';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { useState } from 'react';
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
+import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 import { Text } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';

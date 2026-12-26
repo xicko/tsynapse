@@ -13,6 +13,7 @@ import {
   SwitchRow,
 } from '@tsynapse/ui';
 import { Chip } from '@tsynapse/ui/choices/chip';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 import { XStack } from 'tamagui';

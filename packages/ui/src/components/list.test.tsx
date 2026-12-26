@@ -45,6 +45,16 @@ test('a switch that is wrong says why and can still be changed', async () => {
   expect(change).toHaveBeenCalledWith(false);
 });
 
+test('a switch with an icon beside it says what is wrong, too', async () => {
+  const change = jest.fn();
+  renderThemed(
+    <SwitchRow label="Alerts" problem="Not saved" value onInfo={jest.fn()} onChange={change} />,
+  );
+  expect(screen.getByText('Not saved')).toBeOnTheScreen();
+  await userEvent.press(screen.getByRole('switch', { name: 'Alerts, Not saved' }));
+  expect(change).toHaveBeenCalledWith(false);
+});
+
 test('a switch reports the other value and stays usable while it saves', async () => {
   const change = jest.fn();
   renderThemed(<SwitchRow label="Alerts" value saving onChange={change} />);

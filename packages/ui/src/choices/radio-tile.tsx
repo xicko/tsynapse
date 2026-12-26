@@ -2,9 +2,10 @@ import type { ReactNode } from 'react';
 import { styled, Text, View, YStack } from 'tamagui';
 
 import { orNoName } from '../components/name-parts';
-import { focusRing, offLook } from '../components/pressable';
+import { offLook } from '../components/pressable';
 import { RadioItem, type ChoiceValue } from '../components/radio-group';
 import { RingOver } from '../components/ring-over';
+import { focusRing } from '../theme/focus-ring';
 
 const TileFrame = styled(YStack, {
   tag: 'button',
@@ -14,14 +15,14 @@ const TileFrame = styled(YStack, {
   gap: '$1',
   px: '$1',
   py: '$2',
-  borderWidth: 1,
+  borderWidth: '$line.hairline',
   borderColor: 'transparent',
   rounded: '$4',
   bg: 'transparent',
   cursor: 'pointer',
   hoverStyle: { bg: '$surfaceHover' },
   pressStyle: { bg: '$surfacePress' },
-  focusVisibleStyle: { ...focusRing, outlineOffset: -2 },
+  focusVisibleStyle: focusRing,
   variants: {
     chosen: {
       true: {

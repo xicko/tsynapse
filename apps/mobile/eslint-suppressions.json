@@ -169,9 +169,6 @@
   "src/features/agents/changes/range-bar.tsx": {
     "design/icon": {
       "count": 1
-    },
-    "design/size": {
-      "count": 2
     }
   },
   "src/features/agents/folded-list.tsx": {
@@ -393,11 +390,6 @@
       "count": 1
     }
   },
-  "src/features/agents/queue/when-choice.tsx": {
-    "design/size": {
-      "count": 2
-    }
-  },
   "src/features/agents/room-for-field.tsx": {
     "design/space": {
       "count": 1
@@ -513,19 +505,6 @@
     },
     "design/size": {
       "count": 1
-    }
-  },
-  "src/features/agents/skills/skills-screen.tsx": {
-    "design/size": {
-      "count": 1
-    }
-  },
-  "src/features/agents/start/choice-row.tsx": {
-    "design/icon": {
-      "count": 1
-    },
-    "design/size": {
-      "count": 2
     }
   },
   "src/features/agents/start/policy-choice.tsx": {
@@ -715,9 +694,6 @@
   "src/features/devices/characters/character-sheet.tsx": {
     "design/icon": {
       "count": 1
-    },
-    "design/line": {
-      "count": 1
     }
   },
   "src/features/devices/device-mark.tsx": {
@@ -899,11 +875,6 @@
       "count": 1
     }
   },
-  "src/features/folders/folder-computers.tsx": {
-    "design/space": {
-      "count": 1
-    }
-  },
   "src/features/folders/not-a-backup.tsx": {
     "design/icon": {
       "count": 1
@@ -919,9 +890,6 @@
   },
   "src/features/gallery/gallery-bar.tsx": {
     "design/line": {
-      "count": 1
-    },
-    "design/size": {
       "count": 1
     }
   },
@@ -972,11 +940,6 @@
       "count": 1
     }
   },
-  "src/features/jobs/job-switch.tsx": {
-    "design/size": {
-      "count": 2
-    }
-  },
   "src/features/later/later-sheet.tsx": {
     "design/size": {
       "count": 1
@@ -1013,11 +976,6 @@
   },
   "src/features/notes/notes-screen.tsx": {
     "design/line": {
-      "count": 1
-    }
-  },
-  "src/features/notifications/active-filters.tsx": {
-    "design/size": {
       "count": 1
     }
   },

@@ -101,6 +101,13 @@ function Switches({ data }: ShownProps) {
       <SwitchRow label="Saving" value={isOn} saving onChange={setOn} />
       <SwitchRow label="Disabled" value={isOn} disabled onChange={setOn} />
       <SwitchRow label="Wrong" problem={data.problem} value={isOn} onChange={setOn} />
+      <SwitchRow
+        label="Wrong, with more to read"
+        problem={data.problem}
+        value={isOn}
+        onInfo={explains('connection')}
+        onChange={setOn}
+      />
       <SwitchRow label="Not known" value={undefined} onChange={setOn} />
     </Group>
   );

@@ -184,19 +184,37 @@ export default defineConfig([
     },
   },
   {
-    files: typescriptFiles,
-    rules: forbid(outsideOfJavaScript, underTheFinger, withoutLayout, lessMotion, drawnByHand),
+    files: partsOfTheApps,
+    ignores: [...tests, '**/theme/**'],
+    plugins: { design: { rules: designRules } },
+    rules: Object.fromEntries(Object.keys(designRules).map((name) => [`design/${name}`, 'error'])),
+  },
+  {
+    files: ['**/scripts/**', 'deploy/**'],
+    languageOptions: { globals: { __dirname: 'readonly', Buffer: 'readonly' } },
+    rules: { 'expo/no-env-var-destructuring': 'off', 'no-console': 'off' },
+  },
+  { files: typescriptFiles, rules: forbid(casts, drawnByHand, ...movement) },
+  { files: [...tests, '**/jest/**'], rules: forbid(...movement) },
+  {
+    files: partsOfTheApps,
+    ignores: [...tests, '**/hub/needs-update.ts'],
+    rules: forbid(words, casts, drawnByHand, ...movement),
   },
   {
     files: ['packages/ui/src/{choices,components}/**/*.tsx'],
-    rules: forbid(outsideOfJavaScript, underTheFinger, withoutLayout, lessMotion),
+    ignores: tests,
+    rules: forbid(words, casts, ...movement),
   },
   {
     files: movesWhatIsBeside,
-    rules: forbid(outsideOfJavaScript, underTheFinger, lessMotion, drawnByHand),
+    rules: forbid(words, casts, drawnByHand, outsideOfJavaScript, underTheFinger, lessMotion),
   },
-  { files: isAskedAbove, rules: forbid(outsideOfJavaScript, underTheFinger, withoutLayout) },
-  { files: waitsForRepair, rules: forbid(outsideOfJavaScript, lessMotion) },
+  {
+    files: isAskedAbove,
+    rules: forbid(words, casts, outsideOfJavaScript, underTheFinger, withoutLayout),
+  },
+  { files: waitsForRepair, rules: forbid(words, casts, outsideOfJavaScript, lessMotion) },
   {
     files: ['**/*.test.tsx'],
     rules: forbid({
