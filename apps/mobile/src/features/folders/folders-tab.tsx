@@ -1,6 +1,5 @@
 import { FolderPlus } from '@tamagui/lucide-icons';
-import { Card, EmptyState, FloatingButton, FloatingButtons } from '@tsynapse/ui';
-import { SheetManager } from '@tsynapse/ui/sheets';
+import { Card, FloatingButton, FloatingButtons } from '@tsynapse/ui';
 import { RefreshControl } from 'react-native';
 import { ScrollView, Text, View } from 'tamagui';
 

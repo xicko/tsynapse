@@ -1,5 +1,5 @@
 import { BottomSheet, Button, Group, Name } from '@tsynapse/ui';
-import { SheetManager, type SheetDefinition } from '@tsynapse/ui/sheets';
+import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import { Text, XStack, YStack } from 'tamagui';
 import { tsynapseNative, type PhoneClipboard } from 'tsynapse-native';
 

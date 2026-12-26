@@ -1,5 +1,5 @@
 import { confirm } from '@tsynapse/ui';
-import { SheetManager } from 'react-native-actions-sheet';
+import { SheetManager } from '@tsynapse/ui/sheets';
 
 import { guards, type Guard } from '@/changes/guards';
 import { useHiddenStore } from '@/changes/hidden-store';

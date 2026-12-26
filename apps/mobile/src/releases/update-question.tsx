@@ -1,5 +1,5 @@
 import { holdsTypedText, showToast } from '@tsynapse/ui';
-import { getSheetStack, SheetManager } from '@tsynapse/ui/sheets';
+import { getSheetStack } from '@tsynapse/ui/sheets';
 import { usePathname } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { tsynapseNative, type AppUpdates } from 'tsynapse-native';

@@ -1,9 +1,10 @@
 import type { NewTag, Tag } from '@tsynapse/api';
 import { ArrowRight, Check } from '@tamagui/lucide-icons';
 import { BottomSheet, ChoiceGroup, TextField } from '@tsynapse/ui';
+import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Text, YStack } from 'tamagui';
+import { Text } from 'tamagui';
 import { tsynapseNative } from 'tsynapse-native';
 
 import { FormButtons } from '@/components/form-buttons';

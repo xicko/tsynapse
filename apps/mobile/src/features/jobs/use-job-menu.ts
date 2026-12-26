@@ -1,7 +1,6 @@
 import type { Job } from '@tsynapse/api';
 import { History, Pause, Pencil, Play, Trash2, Zap } from '@tamagui/lucide-icons';
 import { confirm, type MenuItem } from '@tsynapse/ui';
-import { SheetManager } from '@tsynapse/ui/sheets';
 import { router } from 'expo-router';
 
 import { leaveShown } from '@/navigation/details/leave-shown';

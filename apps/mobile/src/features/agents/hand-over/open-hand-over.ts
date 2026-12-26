@@ -1,5 +1,7 @@
 import type { AgentHandOverRule } from '@tsynapse/api';
-import { SheetManager, type SheetDefinition } from '@tsynapse/ui/sheets';
+import type { SheetDefinition } from '@tsynapse/ui/sheets';
+
+import { openSheet } from '@/sheets/open-sheet';
 
 export const handOverSheetId = 'hand-over-sheet';
 

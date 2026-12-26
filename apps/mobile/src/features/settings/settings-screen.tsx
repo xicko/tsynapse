@@ -9,7 +9,6 @@ import {
   ShieldCheck,
 } from '@tamagui/lucide-icons';
 import { ChoiceGroup, Group, Row, Section } from '@tsynapse/ui';
-import { SheetManager } from '@tsynapse/ui/sheets';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
 import { ScrollView, View } from 'tamagui';

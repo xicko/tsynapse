@@ -1,6 +1,5 @@
 import { Plus } from '@tamagui/lucide-icons';
-import { Button, EmptyState } from '@tsynapse/ui';
-import { SheetManager } from '@tsynapse/ui/sheets';
+import { Button } from '@tsynapse/ui';
 import { View } from 'tamagui';
 
 import { NeedsUpdate } from '@/components/needs-update';

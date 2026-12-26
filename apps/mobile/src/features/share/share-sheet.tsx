@@ -8,7 +8,7 @@ import {
   Plus,
 } from '@tamagui/lucide-icons';
 import { BottomSheet, Group, Row, Section, showToast } from '@tsynapse/ui';
-import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
+import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useEffect, useRef } from 'react';
 
 import { SheetScroll } from '@/components/sheet-scroll';

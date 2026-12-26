@@ -1,9 +1,10 @@
 import type { AgentSession } from '@tsynapse/api';
 import { GitPullRequest } from '@tamagui/lucide-icons';
 import { BottomSheet } from '@tsynapse/ui';
-import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
+import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
+import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
-import { Text, YStack } from 'tamagui';
+import { Text } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
 import { SheetScroll } from '@/components/sheet-scroll';

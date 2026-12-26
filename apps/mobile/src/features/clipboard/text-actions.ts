@@ -1,6 +1,5 @@
 import { ExternalLink, Share2, TextSelect } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
-import { SheetManager } from '@tsynapse/ui/sheets';
 import { Platform, Share } from 'react-native';
 
 import { linksOf } from '@/features/notes/note-parts';

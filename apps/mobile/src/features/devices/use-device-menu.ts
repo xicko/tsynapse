@@ -1,7 +1,6 @@
 import type { Device } from '@tsynapse/api';
 import { Copy, Info, Pencil, Power, ScreenShare, Send, Smartphone } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
-import { SheetManager } from '@tsynapse/ui/sheets';
 
 import { copyText } from '@/components/copy-text';
 import { openUploadSheet } from '@/features/files/open-upload-sheet';

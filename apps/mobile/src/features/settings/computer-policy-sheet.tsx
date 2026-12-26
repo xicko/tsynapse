@@ -1,5 +1,6 @@
 import { Check } from '@tamagui/lucide-icons';
 import { BottomSheet, Section } from '@tsynapse/ui';
+import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
 import { Text, YStack } from 'tamagui';

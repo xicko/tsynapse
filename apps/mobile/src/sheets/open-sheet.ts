@@ -1,4 +1,4 @@
-import { getSheetStack, SheetManager, type Sheets } from 'react-native-actions-sheet';
+import { getSheetStack, SheetManager, type Sheets } from '@tsynapse/ui/sheets';
 
 import { closeSheets } from '@/navigation/close-sheets';
 

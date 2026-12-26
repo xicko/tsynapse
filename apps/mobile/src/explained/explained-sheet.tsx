@@ -1,5 +1,5 @@
 import { BottomSheet } from '@tsynapse/ui';
-import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
+import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
@@ -11,7 +11,7 @@ const sheetId = 'explained-sheet';
 
 type Explained = { readonly title: string; readonly topic: Topic };
 
-declare module 'react-native-actions-sheet' {
+declare module '@tsynapse/ui/sheets' {
   interface Sheets {
     'explained-sheet': SheetDefinition<{ payload: Explained }>;
   }

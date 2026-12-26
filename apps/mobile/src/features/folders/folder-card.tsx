@@ -1,6 +1,5 @@
 import type { Folder, FolderComputer, FolderState, Node } from '@tsynapse/api';
 import { Button, Card, confirm, PlatformIcon, StatusDot } from '@tsynapse/ui';
-import { SheetManager } from '@tsynapse/ui/sheets';
 import type { ReactNode } from 'react';
 import { Text, View, XStack, YStack } from 'tamagui';
 

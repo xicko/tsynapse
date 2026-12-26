@@ -1,7 +1,7 @@
 import { ApiError, type AgentSession, type WaitingMessage } from '@tsynapse/api';
 import { Check } from '@tamagui/lucide-icons';
 import { BottomSheet } from '@tsynapse/ui';
-import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
+import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { XStack } from 'tamagui';
 

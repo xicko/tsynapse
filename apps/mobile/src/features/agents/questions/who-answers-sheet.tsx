@@ -1,5 +1,6 @@
 import { BottomSheet, Reveal, Section } from '@tsynapse/ui';
-import { SheetManager, type SheetDefinition } from '@tsynapse/ui/sheets';
+import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
+import type { SheetDefinition } from '@tsynapse/ui/sheets';
 import { Text, YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';

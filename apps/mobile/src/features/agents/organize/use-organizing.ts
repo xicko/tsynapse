@@ -1,6 +1,5 @@
 import type { AgentSession, ChangeSessionInputBody } from '@tsynapse/api';
 import { showToast } from '@tsynapse/ui';
-import { SheetManager } from '@tsynapse/ui/sheets';
 
 import { showFailure } from '@/hub/show-failure';
 import { openSheet } from '@/sheets/open-sheet';

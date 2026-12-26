@@ -1,4 +1,4 @@
-import { BottomSheet, showToast } from '@tsynapse/ui';
+import { BottomSheet } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
 
 import { SheetScroll } from '@/components/sheet-scroll';

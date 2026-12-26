@@ -1,5 +1,5 @@
 import { BottomSheet, Card } from '@tsynapse/ui';
-import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
+import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { Text } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';

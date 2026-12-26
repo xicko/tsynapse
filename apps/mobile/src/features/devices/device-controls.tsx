@@ -1,7 +1,6 @@
 import type { Device } from '@tsynapse/api';
 import { IdCard, Package, PawPrint, Pencil, ScreenShare, Smartphone } from '@tamagui/lucide-icons';
 import { Group, Row } from '@tsynapse/ui';
-import { SheetManager } from '@tsynapse/ui/sheets';
 import { router } from 'expo-router';
 import { YStack } from 'tamagui';
 

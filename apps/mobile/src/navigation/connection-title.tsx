@@ -1,5 +1,4 @@
-import { motion } from '@tsynapse/ui';
-import { SheetManager } from '@tsynapse/ui/sheets';
+import { focusRing, motion } from '@tsynapse/ui';
 import { HeaderTitle } from 'expo-router/react-navigation';
 import { useEffect, useState } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';

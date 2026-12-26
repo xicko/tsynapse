@@ -1,7 +1,6 @@
 import type { Device } from '@tsynapse/api';
 import { ApiError } from '@tsynapse/api';
 import { showToast } from '@tsynapse/ui';
-import { SheetManager } from '@tsynapse/ui/sheets';
 import { router } from 'expo-router';
 import { tsynapseNative } from 'tsynapse-native';
 

@@ -12,8 +12,11 @@ import {
   SheetButtons,
   SwitchRow,
 } from '@tsynapse/ui';
+import { Chip } from '@tsynapse/ui/choices/chip';
 import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
+import { router } from 'expo-router';
 import { useState } from 'react';
+import { XStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
 import { closeSheets } from '@/navigation/close-sheets';

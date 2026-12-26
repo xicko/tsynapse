@@ -1,7 +1,6 @@
 import type { Notification } from '@tsynapse/api';
 import { Ban, Copy, Filter, Info, ListChecks, Trash2 } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
-import { SheetManager } from '@tsynapse/ui/sheets';
 
 import { copyText } from '@/components/copy-text';
 import { openSheet } from '@/sheets/open-sheet';

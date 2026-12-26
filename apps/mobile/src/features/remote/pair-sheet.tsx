@@ -2,9 +2,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Device, PairAdbInputBody } from '@tsynapse/api';
 import { Link2 } from '@tamagui/lucide-icons';
 import { BottomSheet, TextField } from '@tsynapse/ui';
+import { CodeField } from '@tsynapse/ui/fields/code-field';
 import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
-import { View, XStack } from 'tamagui';
+import { View, YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
 import { SheetScroll } from '@/components/sheet-scroll';

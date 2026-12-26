@@ -52,7 +52,7 @@ export function BottomSheet({
     <SheetFrame
       id={id}
       inWideWindow={inWideWindow}
-      header={<SheetHeader title={title} subtitle={subtitle} onClose={close} />}
+      header={<SheetHeader {...{ title, titleLines, subtitle }} onClose={close} />}
       onClose={close}
     >
       {children}

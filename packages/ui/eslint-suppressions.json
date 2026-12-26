@@ -4,11 +4,6 @@
       "count": 2
     }
   },
-  "src/components/bottom-sheet.tsx": {
-    "design/size": {
-      "count": 3
-    }
-  },
   "src/components/card.tsx": {
     "design/line": {
       "count": 1

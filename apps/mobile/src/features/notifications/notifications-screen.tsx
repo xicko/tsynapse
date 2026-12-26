@@ -1,6 +1,5 @@
 import { Filter, Trash2 } from '@tamagui/lucide-icons';
 import { IconButton, SearchField, Swap } from '@tsynapse/ui';
-import { SheetManager } from '@tsynapse/ui/sheets';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View, XStack } from 'tamagui';

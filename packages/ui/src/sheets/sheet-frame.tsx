@@ -6,10 +6,11 @@ import { DialogFrame, type DialogForm } from '../components/dialog-frame';
 import { useShowsDialogs } from '../components/dialog-window';
 import { SmoothHeight } from '../components/reveal';
 import { motion } from '../theme/motion';
+import { scale } from '../theme/scale';
 import { ToastHost } from '../toast/toast';
 
-const maxWidth = 640;
-const corner = 24;
+const maxWidth = scale.width.wide;
+const corner = scale.radius[7];
 const calmly = { duration: motion.standard, dampingRatio: 1, overshootClamping: true } as const;
 const wholeWindow = {
   width: '100%',
@@ -58,7 +59,11 @@ export function SheetFrame({ id, inWideWindow, header, children, onClose }: Shee
       gestureEnabled
       overdrawEnabled={false}
       openAnimationConfig={calmly}
-      indicatorStyle={{ backgroundColor: theme.borderStrong.val, width: 40, height: 4 }}
+      indicatorStyle={{
+        backgroundColor: theme.borderStrong.val,
+        width: scale.size[7],
+        height: scale.size[1],
+      }}
       containerStyle={{
         backgroundColor: theme.raised.val,
         borderTopLeftRadius: corner,

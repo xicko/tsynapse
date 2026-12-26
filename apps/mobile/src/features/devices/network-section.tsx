@@ -1,5 +1,4 @@
 import type { Device } from '@tsynapse/api';
-import { SheetManager } from '@tsynapse/ui/sheets';
 
 import { openSheet } from '@/sheets/open-sheet';
 import { fullTime } from '@/time/format-time';

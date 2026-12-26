@@ -11,9 +11,10 @@ export {
 } from 'react-native-actions-sheet';
 
 type Carried = { readonly payload?: unknown; readonly returnValue?: unknown };
-type Nothing = { readonly payload?: undefined; readonly returnValue?: undefined };
+type Nothing = { readonly payload: undefined; readonly returnValue: undefined };
 
-export type SheetDefinition<Carries extends Carried = Nothing> = Carries;
+export type SheetDefinition<Carries extends Carried = Nothing> = Carries &
+  Omit<Nothing, keyof Carries>;
 
 export interface Sheets {
   'confirm-sheet': SheetDefinition<{
@@ -25,7 +26,7 @@ export interface Sheets {
 
 export type SheetProps<Id extends keyof Sheets> = {
   readonly sheetId: string;
-  readonly payload?: Sheets[Id] extends { readonly payload: infer Payload } ? Payload : undefined;
+  readonly payload?: Sheets[Id]['payload'];
 };
 
 type NamedSheets = Sheets;

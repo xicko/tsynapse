@@ -1,6 +1,6 @@
 import { SquareTerminal } from '@tamagui/lucide-icons';
 import { BottomSheet, TextField } from '@tsynapse/ui';
-import { SheetManager, type SheetDefinition, type SheetProps } from '@tsynapse/ui/sheets';
+import type { SheetDefinition, SheetProps } from '@tsynapse/ui/sheets';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 

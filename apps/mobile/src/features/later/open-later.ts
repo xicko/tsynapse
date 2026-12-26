@@ -1,5 +1,7 @@
 import type { AgentPrompt, AgentSession, Job } from '@tsynapse/api';
-import { SheetManager, type SheetDefinition } from '@tsynapse/ui/sheets';
+import type { SheetDefinition } from '@tsynapse/ui/sheets';
+
+import { openSheet } from '@/sheets/open-sheet';
 
 export const laterSheetId = 'later-sheet';
 

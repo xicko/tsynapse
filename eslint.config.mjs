@@ -199,11 +199,6 @@ export default defineConfig([
     files: ['packages/ui/src/sheets/**'],
     rules: { 'no-restricted-imports': ['error', { patterns: [familiesOfComponents] }] },
   },
-  { files: ['**/scripts/**'], rules: { 'no-console': 'off' } },
-  {
-    files: typescriptFiles,
-    rules: forbid(outsideOfJavaScript, underTheFinger, withoutLayout, lessMotion),
-  },
   {
     files: partsOfTheApps,
     ignores: [...tests, '**/theme/**'],

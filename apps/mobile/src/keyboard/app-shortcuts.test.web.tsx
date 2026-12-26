@@ -8,6 +8,7 @@ const mockApp = { here: false };
 
 jest.mock('expo-router', () => ({ usePathname: () => '/devices' }));
 jest.mock('@tsynapse/ui/sheets', () => ({
+  getSheetStack: () => [],
   SheetManager: { show: (id: string) => mockShow(id) as unknown },
 }));
 jest.mock('@/navigation/places', () => ({ goTo: jest.fn() }));
