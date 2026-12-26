@@ -21,7 +21,7 @@ const turnsPath = '/agent-sessions/{sessionId}/turns';
 const changesPath = '/agent-sessions/{sessionId}/changes';
 const filePath = '/agent-sessions/{sessionId}/changes/file';
 const messagesPath = '/agent-sessions/{sessionId}/messages';
-const newOnes = 'Only what is new since you last looked';
+const newOnes = { name: 'Only what is new since you last looked' };
 const sheetTitle = 'Which changes to show';
 const since = '2026-01-02T03:04:05Z';
 
@@ -135,19 +135,19 @@ test('what is new since the last look is one press away', async () => {
   const session = await openChanges();
   await row(/^all\.ts/);
   await row(/^Shown: Everything/);
-  expect(screen.queryByRole('button', { name: newOnes })).not.toBeOnTheScreen();
+  expect(screen.queryByRole('togglebutton', newOnes)).not.toBeOnTheScreen();
   fireEvent.press(button('Open the session'));
   await screen.findByLabelText('Message to the agent');
 
   list = { since, items: [turn(1), turn(2), turn(3)] };
   fireEvent.press(await row(/^Show the details/));
   fireEvent.press(await row('Show what changed'));
-  fireEvent.press(await row(newOnes));
+  fireEvent.press(await screen.findByRole('togglebutton', newOnes));
   expect(await row(/^fresh\.ts/)).toBeOnTheScreen();
   expect(button('Shown: Since you last looked. Choose other changes')).toBeOnTheScreen();
   expect(screen.getByText(/^What is different since turn 2 ended/)).toBeOnTheScreen();
   expect(queries('/changes').at(-1)).toEqual({ after: '2' });
-  fireEvent.press(button(newOnes));
+  fireEvent.press(screen.getByRole('togglebutton', newOnes));
   expect(await row(/^all\.ts/)).toBeOnTheScreen();
   expect(session.id).toBeTruthy();
 });
@@ -156,13 +156,13 @@ test('a phone that was put away on this page counts the turns from then', async 
   const session = await openChanges({ state: 'working' });
   await hub.connect();
   await row(/^Shown: Everything/);
-  expect(screen.queryByRole('button', { name: newOnes })).not.toBeOnTheScreen();
+  expect(screen.queryByRole('togglebutton', newOnes)).not.toBeOnTheScreen();
   putAway();
   list = { since, items: [turn(1), turn(2), turn(3), turn(4)] };
   agents.change(session, { state: 'idle' });
   comeBack();
   await hub.connect();
-  fireEvent.press(await row(newOnes));
+  fireEvent.press(await screen.findByRole('togglebutton', newOnes));
   expect(await row(/^fresh\.ts/)).toBeOnTheScreen();
   expect(queries('/changes').at(-1)).toEqual({ after: '2' });
   putAway();
