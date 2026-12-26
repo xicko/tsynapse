@@ -108,6 +108,7 @@ func TestAPhoneIsShownLiveUntilItIsClosed(t *testing.T) {
 		coretest.AuditEntry{Action: "adb.live.logcat", Target: phoneID, Outcome: core.Succeeded},
 		coretest.AuditEntry{Action: "adb.live.close", Target: phoneID, Outcome: core.Succeeded},
 	)
+	owner.fixture.Security.WantNoted(t, core.SecurityEvent{Kind: core.PhoneControlled, DeviceID: phoneID, OtherDeviceID: owner.device})
 }
 
 func TestTheShellOfAPhoneTakesInput(t *testing.T) {

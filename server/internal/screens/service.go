@@ -92,6 +92,7 @@ func (s *Service) open(ctx context.Context, owner, deviceID string, wanted nodel
 		return Screen{}, err
 	}
 	s.record(ctx, core.ScreenAction, deviceID, core.Succeeded)
+	s.dependencies.Security.Note(ctx, core.UseOf(ctx, core.PhoneControlled, deviceID))
 	close(opened.announced)
 	return opened.screen, nil
 }

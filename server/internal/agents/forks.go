@@ -85,6 +85,7 @@ func (s *Service) forkSession(ctx context.Context, input *ForkAgentInput) (*core
 	if err != nil {
 		return nil, problem(clientError(err))
 	}
+	s.noteStart(ctx, made)
 	return s.answerWith(ctx, made)
 }
 

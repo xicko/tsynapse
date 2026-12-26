@@ -460,6 +460,13 @@ func (s *Security) Note(_ context.Context, happened ...core.SecurityEvent) bool 
 	return true
 }
 
+func (s *Security) WantNoted(t *testing.T, want ...core.SecurityEvent) {
+	t.Helper()
+	if got := s.TakeNoted(); !slices.Equal(got, want) {
+		t.Fatalf("noted %+v, want %+v", got, want)
+	}
+}
+
 func (s *Security) TakeNoted() []core.SecurityEvent {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()

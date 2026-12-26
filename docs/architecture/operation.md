@@ -143,8 +143,15 @@ What happened to the devices that matters for their security is a short list, `G
 | --- | --- | --- |
 | `new-device` | Tailscale names a device whose id the hub has never seen. A device that was away and comes back is not new. One that came while the hub was off is noted at its next start. The devices of the first sync of a hub are not | `message` |
 | `moved-name` | a device has a name in the tailnet that another device had last. It takes the place of `new-device`. Whoever uses the name, for example for `ssh`, reaches another computer | `message` |
+| `terminal-opened` | a terminal of a computer was opened | `list` |
+| `phone-controlled` | a phone got a command, keys, a tap or an action on an app over ADB, or its screen or a live view was opened. Reading a state, the battery or the list of its apps does not count | `list` |
+| `agent-used` | an agent was started, got a message, or one of its requests was answered | `list` |
 
-The device sync finds both (`devices/unusual.go`), by comparing all devices that the hub has ever stored with the table `noted_names`: the names under which the feed knows them. A name gets there only after the feed has stored what it means. So when that fails, or the hub stops in between, the next sync brings it again, also for a device that is gone by then. A failure of the feed never stops the sync.
+The device sync finds the first two (`devices/unusual.go`), by comparing all devices that the hub has ever stored with the table `noted_names`: the names under which the feed knows them. A name gets there only after the feed has stored what it means. So when that fails, or the hub stops in between, the next sync brings it again, also for a device that is gone by then. A failure of the feed never stops the sync.
+
+**A use names the device that it came from.** `core.UseOf` takes it from the caller. Only what a device asked for is a use: a schedule, a worker of a manager and an agent that takes over at a limit are what the hub and the agents do by themselves. A refused or failed attempt is in the audit log only. A message about a use leaves out the device that did it.
+
+`Note` never stops its caller. When the list cannot be written, the log of the hub says so and the feature goes on.
 
 ## How the hub is doing
 

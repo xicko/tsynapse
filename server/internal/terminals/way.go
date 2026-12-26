@@ -60,6 +60,13 @@ func (p place) audited() (closing, target string) {
 	return closeAction, p.nodeID
 }
 
+func (p place) use() core.SecurityKind {
+	if p.deviceID != "" {
+		return core.PhoneControlled
+	}
+	return core.TerminalOpened
+}
+
 type wish struct {
 	place
 	action  string

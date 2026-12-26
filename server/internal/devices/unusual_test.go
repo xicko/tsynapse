@@ -1,7 +1,6 @@
 package devices
 
 import (
-	"slices"
 	"testing"
 
 	"tailscale.com/ipn/ipnstate"
@@ -9,27 +8,20 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 )
 
-func (b *bench) wantUnusual(want ...core.SecurityEvent) {
-	b.t.Helper()
-	if got := b.Security.TakeNoted(); !slices.Equal(got, want) {
-		b.t.Fatalf("noted %+v, want %+v", got, want)
-	}
-}
-
 func TestANewDeviceIsNotedOnce(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t, phone())
-	bench.wantUnusual()
+	bench.Security.WantNoted(t)
 
 	bench.sync(phone(), server())
 	bench.sync(phone(), server())
-	bench.wantUnusual(core.SecurityEvent{Kind: core.NewDevice, DeviceID: serverID, DeviceName: "server"})
+	bench.Security.WantNoted(t, core.SecurityEvent{Kind: core.NewDevice, DeviceID: serverID, DeviceName: "server"})
 
 	for range 3 {
 		bench.sync(phone())
 	}
 	bench.sync(phone(), server())
-	bench.wantUnusual()
+	bench.Security.WantNoted(t)
 }
 
 func TestADeviceThatCameWhileTheHubWasOffIsNoted(t *testing.T) {
@@ -37,7 +29,7 @@ func TestADeviceThatCameWhileTheHubWasOffIsNoted(t *testing.T) {
 	bench := newBench(t, phone())
 	bench.service = New(bench.Dependencies)
 	bench.sync(phone(), server())
-	bench.wantUnusual(core.SecurityEvent{Kind: core.NewDevice, DeviceID: serverID, DeviceName: "server"})
+	bench.Security.WantNoted(t, core.SecurityEvent{Kind: core.NewDevice, DeviceID: serverID, DeviceName: "server"})
 }
 
 func TestANameThatMovesToAnotherDeviceIsNoted(t *testing.T) {
@@ -64,7 +56,7 @@ func TestANameThatMovesToAnotherDeviceIsNoted(t *testing.T) {
 			}
 			bench.sync(present...)
 			bench.sync(present...)
-			bench.wantUnusual(test.want)
+			bench.Security.WantNoted(t, test.want)
 		})
 	}
 }
@@ -73,7 +65,7 @@ func TestADeviceWithANewNameOfItsOwnIsNothingUnusual(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t, phone(), server())
 	bench.sync(phone(), peerOf(serverID, "cellar", "linux", "100.64.0.3"))
-	bench.wantUnusual()
+	bench.Security.WantNoted(t)
 }
 
 func TestANameWithoutADomainMayBelongToSeveralDevices(t *testing.T) {
@@ -83,7 +75,7 @@ func TestANameWithoutADomainMayBelongToSeveralDevices(t *testing.T) {
 	second.DNSName, second.HostName = "", "localhost"
 	bench := newBench(t, first)
 	bench.sync(first, second)
-	bench.wantUnusual(core.SecurityEvent{Kind: core.NewDevice, DeviceID: "n9", DeviceName: "localhost"})
+	bench.Security.WantNoted(t, core.SecurityEvent{Kind: core.NewDevice, DeviceID: "n9", DeviceName: "localhost"})
 }
 
 func TestANewDeviceIsNotedLaterWhenItFailsAtFirst(t *testing.T) {
@@ -103,13 +95,13 @@ func TestANewDeviceIsNotedLaterWhenItFailsAtFirst(t *testing.T) {
 			bench.sync(phone(), peerOf("n9", "server", "linux", "100.64.0.9"))
 			bench.sync(test.later...)
 			bench.sync(test.later...)
-			bench.wantUnusual()
+			bench.Security.WantNoted(t)
 
 			bench.start()
 			bench.Security.IsBroken = false
 			bench.sync(test.later...)
 			bench.sync(test.later...)
-			bench.wantUnusual(moved)
+			bench.Security.WantNoted(t, moved)
 		})
 	}
 }

@@ -56,6 +56,7 @@ type Service struct {
 	push          core.Push
 	settings      core.Settings
 	audit         core.Audit
+	security      core.Security
 	logger        *slog.Logger
 	now           func() time.Time
 	locks         *locks
@@ -96,6 +97,7 @@ func New(dependencies core.Dependencies) *Service {
 		push:          dependencies.Push,
 		settings:      dependencies.Settings,
 		audit:         dependencies.Audit,
+		security:      dependencies.Security,
 		contents:      dependencies.Contents,
 		logger:        dependencies.Logger,
 		now:           dependencies.Now,

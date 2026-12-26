@@ -30,8 +30,8 @@ type SecurityEvent struct {
 	Kind          string    `json:"kind"`
 	DeviceID      string    `json:"deviceId" doc:"The device that it is about"`
 	DeviceName    string    `json:"deviceName" doc:"Its name at that time"`
-	OtherDeviceID string    `json:"otherDeviceId,omitempty" doc:"The device that had the name before"`
-	OtherName     string    `json:"otherName,omitempty" doc:"The name of that device at that time. Absent when it was no longer in the tailnet"`
+	OtherDeviceID string    `json:"otherDeviceId,omitempty" doc:"The device that used it, or that had the name before"`
+	OtherName     string    `json:"otherName,omitempty" doc:"The name of that device at that time. Absent when it had the name before and was no longer in the tailnet"`
 	Title         string    `json:"title" doc:"For a person to read"`
 	Detail        string    `json:"detail" doc:"What it means and what to do"`
 	Count         int64     `json:"count" doc:"How often it happened between the first and the last time"`

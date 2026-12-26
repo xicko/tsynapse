@@ -81,6 +81,7 @@ func (s *Service) sendMessageNow(ctx context.Context, input *WaitingMessageInput
 	}
 	queued, err := s.sendNow(ctx, sessionID, messageID)
 	s.recordOutcome(ctx, messageAction, sessionID, err)
+	s.noteUse(ctx, sessionID, err)
 	if err != nil {
 		return nil, problem(clientError(err))
 	}

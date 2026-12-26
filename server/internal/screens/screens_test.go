@@ -50,6 +50,7 @@ func TestAScreenReachesItsViewerFromTheFirstPacketOn(t *testing.T) {
 	_ = viewer.connection.Close(websocket.StatusNormalClosure, "")
 	phone.isLeft()
 	rig.wantAudit("adb.screen phone succeeded", "adb.screen.close phone succeeded")
+	rig.fixture.Security.WantNoted(t, core.SecurityEvent{Kind: core.PhoneControlled, DeviceID: "phone"})
 }
 
 func TestAViewerWhoLosesTheConnectionComesBack(t *testing.T) {
@@ -154,6 +155,7 @@ func TestAScreenThatDoesNotOpen(t *testing.T) {
 		t.Fatalf("answer = %s", answer)
 	}
 	rig.wantAudit("adb.screen phone failed")
+	rig.fixture.Security.WantNoted(t)
 	rig.fixture.Phones.Err = core.Problem(http.StatusConflict, "adb:offline", "This phone is offline.")
 	if answer := rig.request(me, http.MethodPost, "/screens", wish(1280), http.StatusConflict); !strings.Contains(string(answer), "adb:offline") {
 		t.Fatalf("answer = %s", answer)

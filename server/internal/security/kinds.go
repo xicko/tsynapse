@@ -19,12 +19,16 @@ type kind struct {
 	id      core.SecurityKind
 	label   string
 	atFirst string
+	isUse   bool
 	say     func(store.SecurityEvent) (title, detail string)
 }
 
 var kinds = []kind{
 	{id: core.NewDevice, label: "A new device is in the tailnet", atFirst: withMessage, say: sayNewDevice},
 	{id: core.MovedName, label: "A known name belongs to another device", atFirst: withMessage, say: sayMovedName},
+	{id: core.TerminalOpened, label: "A terminal was opened", atFirst: inList, isUse: true, say: sayUse("Terminal on ", "Opened")},
+	{id: core.PhoneControlled, label: "A phone was controlled over ADB", atFirst: inList, isUse: true, say: sayUse("Control of ", "By a command, keys or its screen,")},
+	{id: core.AgentUsed, label: "An agent was started or told something", atFirst: inList, isUse: true, say: sayUse("Agent on ", "Started, or given a message or an answer,")},
 }
 
 func sayNewDevice(event store.SecurityEvent) (title, detail string) {
@@ -39,6 +43,16 @@ func sayMovedName(event store.SecurityEvent) (title, detail string) {
 	}
 	return event.DeviceName + " is another device now",
 		before + " Make sure that this one is yours before you log in to it or send it files."
+}
+
+func sayUse(title, verb string) func(store.SecurityEvent) (string, string) {
+	return func(event store.SecurityEvent) (string, string) {
+		source := event.OtherName
+		if event.OtherDeviceID == event.DeviceID {
+			source = "the device itself"
+		}
+		return title + event.DeviceName, verb + " from " + source + "."
+	}
 }
 
 func say(event store.SecurityEvent) (title, detail string) {

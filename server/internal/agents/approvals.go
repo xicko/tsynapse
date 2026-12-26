@@ -163,6 +163,7 @@ func (s *Service) decide(ctx context.Context, caller identity.Caller, approvalID
 	given.deviceID, given.by = caller.DeviceID, core.CallerName(ctx, s.devices, caller)
 	approval, err = s.answer(ctx, approval, given)
 	s.record(ctx, given.action(approval.Kind), approvalID.String(), outcomeOf(err))
+	s.noteUse(ctx, approval.SessionID, err)
 	return approval, err
 }
 

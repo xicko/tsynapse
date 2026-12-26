@@ -73,6 +73,7 @@ func (s *Service) send(ctx context.Context, deviceID, action string, typed keyst
 	if err != nil {
 		return nil, err
 	}
+	s.noteUse(ctx, device.deviceID)
 	return &core.Empty{}, nil
 }
 

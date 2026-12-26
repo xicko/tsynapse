@@ -3,6 +3,8 @@ package security
 import (
 	"context"
 	"errors"
+	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -12,6 +14,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/identity"
 )
 
 func TestWhatHappensAgainWithinADayIsOneRow(t *testing.T) {
@@ -59,6 +62,9 @@ func TestEachKindHasItsChoice(t *testing.T) {
 	want := []SecurityKind{
 		{Kind: "new-device", Label: "A new device is in the tailnet", Choice: inList},
 		{Kind: "moved-name", Label: "A known name belongs to another device", Choice: withMessage},
+		{Kind: "terminal-opened", Label: "A terminal was opened", Choice: inList},
+		{Kind: "phone-controlled", Label: "A phone was controlled over ADB", Choice: inList},
+		{Kind: "agent-used", Label: "An agent was started or told something", Choice: inList},
 	}
 	if !slices.Equal(got.Items, want) {
 		t.Errorf("kinds = %+v, want %+v", got.Items, want)
@@ -98,7 +104,7 @@ func TestTheMessageNamesTheDeviceAndWhatToDo(t *testing.T) {
 		t.Errorf("the key is %q", key)
 	}
 	several := bench.Push.Sent()[1]
-	if several.Title != "2 changes in the tailnet" || several.Body != "New device: desk\nserver is another device now" || several.ExcludeDeviceID != "" {
+	if several.Title != "2 security events" || several.Body != "New device: desk\nserver is another device now" || several.ExcludeDeviceID != "" {
 		t.Errorf("message about several = %+v", several)
 	}
 	for _, item := range bench.page("").Items {
@@ -130,6 +136,35 @@ func TestTheListGoesOnFromPageToPage(t *testing.T) {
 	}
 	for _, cursor := range []string{"nonsense", "__________________________________8"} {
 		coretest.WantStatus(t, bench.api.Get("/security-events?cursor="+cursor).Code, http.StatusBadRequest)
+	}
+}
+
+func TestAUseNamesBothDevices(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	bench.Devices.Items = []core.Device{{ID: "n1", Name: "laptop.example.ts.net"}, {ID: "n2", Name: "server.example.ts.net", OwnName: "Cellar"}}
+	ctx := identity.WithCaller(t.Context(), coretest.Caller)
+	bench.note(core.UseOf(ctx, core.TerminalOpened, "n2"), core.UseOf(ctx, core.TerminalOpened, "n2"), core.UseOf(ctx, core.AgentUsed, "n1"), core.UseOf(ctx, core.PhoneControlled, "n9"))
+	bench.wantTold()
+
+	got := map[string]string{}
+	for _, item := range bench.page("").Items {
+		got[item.Title] = fmt.Sprintf("%s %d", item.Detail, item.Count)
+	}
+	want := map[string]string{
+		"Terminal on Cellar": "Opened from laptop. 2",
+		"Agent on laptop":    "Started, or given a message or an answer, from the device itself. 1",
+		"Control of n9":      "By a command, keys or its screen, from laptop. 1",
+	}
+	if !maps.Equal(got, want) {
+		t.Errorf("listed %q, want %q", got, want)
+	}
+
+	bench.choose(core.TerminalOpened, withMessage)
+	bench.now = bench.now.Add(joinedWithin)
+	bench.note(core.UseOf(ctx, core.TerminalOpened, "n2"))
+	if sent := bench.Push.Sent()[0]; sent.Title != "Terminal on Cellar" || sent.ExcludeDeviceID != "n1" || sent.Data["deviceId"] != "n2" {
+		t.Errorf("message = %+v", sent)
 	}
 }
 

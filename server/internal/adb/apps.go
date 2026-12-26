@@ -152,5 +152,8 @@ func (s *Service) actOnApp(ctx context.Context, input *ActOnAppInput) (*core.Emp
 		problem = problemIn(result, problemsOfApps, "The phone did not do this.")
 	}
 	s.record(ctx, "adb.app."+input.Body.Action, device.deviceID, outcomeOf(problem))
+	if err == nil {
+		s.noteUse(ctx, device.deviceID)
+	}
 	return nil, problem
 }

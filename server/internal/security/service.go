@@ -2,6 +2,7 @@ package security
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"sync"
@@ -30,6 +31,10 @@ type Service struct {
 
 func New(dependencies core.Dependencies) *Service {
 	return &Service{dependencies: dependencies, queries: store.New(dependencies.Database)}
+}
+
+func (s *Service) UseDevices(devices core.Devices) {
+	s.dependencies.Devices = devices
 }
 
 func (s *Service) Run(ctx context.Context) error {
@@ -112,6 +117,9 @@ func (s *Service) store(ctx context.Context, queries *store.Queries, happened co
 	if joined > 0 {
 		return nil
 	}
+	if happened, err = s.named(ctx, happened); err != nil {
+		return err
+	}
 	err = queries.InsertEvent(ctx, store.InsertEventParams{
 		Kind:          string(happened.Kind),
 		DeviceID:      happened.DeviceID,
@@ -125,6 +133,32 @@ func (s *Service) store(ctx context.Context, queries *store.Queries, happened co
 		return fmt.Errorf("store a security event: %w", err)
 	}
 	return nil
+}
+
+func (s *Service) named(ctx context.Context, happened core.SecurityEvent) (core.SecurityEvent, error) {
+	if happened.DeviceName != "" {
+		return happened, nil
+	}
+	var err error
+	if happened.DeviceName, err = s.nameOf(ctx, happened.DeviceID); err != nil {
+		return happened, err
+	}
+	happened.OtherName, err = s.nameOf(ctx, happened.OtherDeviceID)
+	return happened, err
+}
+
+func (s *Service) nameOf(ctx context.Context, deviceID string) (string, error) {
+	if deviceID == "" {
+		return "", nil
+	}
+	device, err := s.dependencies.Devices.Find(ctx, deviceID)
+	if errors.Is(err, core.ErrNotFound) {
+		return deviceID, nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("read the name of a device of a security event: %w", err)
+	}
+	return device.DisplayName(), nil
 }
 
 func (s *Service) tellOwed(ctx context.Context) {

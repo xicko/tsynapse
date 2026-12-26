@@ -133,6 +133,7 @@ func (s *Service) open(ctx context.Context, owner string, wanted wish) (Terminal
 		return Terminal{}, err
 	}
 	s.record(ctx, wanted.action, target, core.Succeeded)
+	s.dependencies.Security.Note(ctx, core.UseOf(ctx, wanted.use(), target))
 	close(opened.announced)
 	s.tellChange()
 	return opened.describe(), nil

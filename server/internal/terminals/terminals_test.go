@@ -55,6 +55,8 @@ func TestOpenListAndClose(t *testing.T) {
 
 	rig.request(me, http.MethodDelete, "/terminals/"+opened.ID, nil, http.StatusNoContent)
 	rig.wantAudit(audited(openAction, core.Succeeded), audited(openAction, core.Succeeded), audited(closeAction, core.Succeeded))
+	used := core.SecurityEvent{Kind: core.TerminalOpened, DeviceID: nodeID, OtherDeviceID: rig.device}
+	rig.fixture.Security.WantNoted(t, used, used)
 	shell.wantClosed(t)
 	other.wantOpen(t)
 	if got := rig.list(me); !slices.Equal(got, []string{second.ID}) {
@@ -97,6 +99,7 @@ func TestANodeMustOfferTerminals(t *testing.T) {
 	rig := newRig(t)
 	rig.request(me, http.MethodPost, "/terminals", map[string]any{"nodeId": "node-2"}, http.StatusServiceUnavailable)
 	rig.wantAudit(coretest.AuditEntry{Action: openAction, Target: "node-2", Outcome: core.Refused})
+	rig.fixture.Security.WantNoted(t)
 }
 
 func TestAnAbandonedOpenDoesNotLeaveAShell(t *testing.T) {

@@ -95,6 +95,7 @@ func TestAScheduledPromptStartsOneSession(t *testing.T) {
 		t.Fatalf("the prompt is shown as %q", prompt.Detail)
 	}
 	b.wantProgress(wanted, core.PromptWorks, "")
+	b.fixture.Security.WantNoted(t)
 	b.deliver(id, state(3, 1, stateIdle))
 	if done := b.wantProgress(wanted, core.PromptFinished, ""); !done.Sent {
 		t.Fatal("a prompt that is done was not sent")

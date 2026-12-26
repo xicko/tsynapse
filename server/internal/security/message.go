@@ -24,6 +24,9 @@ func messageAbout(happened []store.SecurityEvent) core.Message {
 		message.Key = strings.TrimSuffix(strings.Join([]string{keyPrefix, only.Kind, only.DeviceID, only.OtherDeviceID}, ":"), ":")
 		message.Data = map[string]string{"deviceId": only.DeviceID}
 		message.ExcludeDeviceID = only.DeviceID
+		if known, isKnown := find(only.Kind); isKnown && known.isUse {
+			message.ExcludeDeviceID = only.OtherDeviceID
+		}
 		return message
 	}
 	titles := make([]string, 0, len(happened))
@@ -32,7 +35,7 @@ func messageAbout(happened []store.SecurityEvent) core.Message {
 		titles = append(titles, title)
 	}
 	slices.Sort(titles)
-	message.Title = fmt.Sprintf("%d changes in the tailnet", len(happened))
+	message.Title = fmt.Sprintf("%d security events", len(happened))
 	message.Body = strings.Join(titles, "\n")
 	return message
 }

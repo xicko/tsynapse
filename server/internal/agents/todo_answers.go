@@ -95,6 +95,7 @@ func (s *Service) answerTodo(ctx context.Context, caller identity.Caller, given 
 	asked := request{text: text, afterTurn: taker.State == stateWaiting && s.knowsQueue(taker.NodeID), settles: &settled}
 	_, err = s.say(ctx, caller, taker.ID, asked, fmt.Sprintf("todo-%s-%d", todo.ID, todo.Revision))
 	s.recordOutcome(ctx, messageAction, taker.ID, err)
+	s.noteUse(ctx, taker.ID, err)
 	s.announceTodos(todo.SessionID)
 	if err != nil {
 		return todo, err

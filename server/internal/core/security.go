@@ -1,12 +1,20 @@
 package core
 
-import "context"
+import (
+	"context"
+
+	"github.com/xicko/tsynapse/server/internal/identity"
+)
 
 type SecurityKind string
 
 const (
 	NewDevice SecurityKind = "new-device"
 	MovedName SecurityKind = "moved-name"
+
+	TerminalOpened  SecurityKind = "terminal-opened"
+	PhoneControlled SecurityKind = "phone-controlled"
+	AgentUsed       SecurityKind = "agent-used"
 )
 
 type SecurityEvent struct {
@@ -15,6 +23,11 @@ type SecurityEvent struct {
 	DeviceName    string
 	OtherDeviceID string
 	OtherName     string
+}
+
+func UseOf(ctx context.Context, kind SecurityKind, deviceID string) SecurityEvent {
+	caller, _ := identity.FromContext(ctx)
+	return SecurityEvent{Kind: kind, DeviceID: deviceID, OtherDeviceID: caller.DeviceID}
 }
 
 type Security interface {

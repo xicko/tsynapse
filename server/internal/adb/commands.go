@@ -32,6 +32,7 @@ func (s *Service) run(ctx context.Context, input *RunADBInput) (*core.Output[ADB
 	if err != nil {
 		return nil, err
 	}
+	s.noteUse(ctx, device.deviceID)
 	return &core.Output[ADBResult]{Body: ADBResult{
 		NodeID:    nodeID,
 		ExitCode:  result.ExitCode,

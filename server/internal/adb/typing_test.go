@@ -132,6 +132,7 @@ func TestTextArrivesOnTheDeviceUnchanged(t *testing.T) {
 			t.Errorf("%q is in the arguments of adb: %q", text, calls)
 		}
 		wantAudit(t, test.fixture, "adb.input", core.Succeeded)
+		test.fixture.Security.WantNoted(t, core.SecurityEvent{Kind: core.PhoneControlled, DeviceID: phone.ID, OtherDeviceID: coretest.Caller.DeviceID})
 	}
 }
 
@@ -187,4 +188,5 @@ func TestInputTheDeviceRejectsIsAnError(t *testing.T) {
 	test.phone.FailInput("java.lang.NullPointerException")
 	coretest.WantStatus(t, test.input(t, map[string]any{"kind": "text", "text": "one\ntwo"}), http.StatusBadGateway)
 	wantAudit(t, test.fixture, "adb.input", core.Failed)
+	test.fixture.Security.WantNoted(t)
 }

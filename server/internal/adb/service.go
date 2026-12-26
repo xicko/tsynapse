@@ -117,6 +117,10 @@ func (s *Service) record(ctx context.Context, action, deviceID string, outcome c
 	}
 }
 
+func (s *Service) noteUse(ctx context.Context, deviceID string) {
+	s.dependencies.Security.Note(ctx, core.UseOf(ctx, core.PhoneControlled, deviceID))
+}
+
 func outcomeOf(err error) core.Outcome {
 	if err != nil {
 		return core.Failed

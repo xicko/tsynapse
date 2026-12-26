@@ -90,6 +90,7 @@ func (s *Service) startSessions(ctx context.Context, input *StartAgentsInput) (*
 	if err != nil {
 		return nil, problem(err)
 	}
+	s.noteStart(ctx, sessions...)
 	known, err := s.describeSessions(ctx, sessions...)
 	if err != nil {
 		return nil, err
@@ -173,6 +174,7 @@ func (s *Service) sendMessage(ctx context.Context, input *AgentMessageInput) (*c
 		queued, err = s.say(ctx, caller, sessionID, asked, input.IdempotencyKey)
 	}
 	s.recordOutcome(ctx, messageAction, sessionID, err)
+	s.noteUse(ctx, sessionID, err)
 	if err != nil {
 		return nil, problem(clientError(err))
 	}

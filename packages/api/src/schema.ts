@@ -6667,9 +6667,9 @@ export interface components {
       readonly kind: string;
       /** Format: date-time */
       readonly lastAt: string;
-      /** @description The device that had the name before */
+      /** @description The device that used it, or that had the name before */
       readonly otherDeviceId?: string;
-      /** @description The name of that device at that time. Absent when it was no longer in the tailnet */
+      /** @description The name of that device at that time. Absent when it had the name before and was no longer in the tailnet */
       readonly otherName?: string;
       /** @description For a person to read */
       readonly title: string;
