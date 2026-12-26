@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/jackc/pgx/v5"
 
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -136,7 +138,7 @@ func TestAMessageSurvivesADatabaseThatIsAwayWhileTheHubStops(t *testing.T) {
 	}
 
 	running.restartAfter(t, time.Minute)
-	eventually(t, "delivery after the restart", func() bool { return len(running.fcm.sent()) > 0 })
+	until.True(t, "delivery after the restart", func() bool { return len(running.fcm.sent()) > 0 })
 	running.finish(t)
 	wantTokens(t, running.fcm.tokens(), "phone")
 	if kept := running.countKept(t); kept != 0 {

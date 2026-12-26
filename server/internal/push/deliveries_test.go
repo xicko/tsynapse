@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 )
 
@@ -57,7 +59,7 @@ func TestWhoSentAMessageHearsWhereItWent(t *testing.T) {
 	running.push(t, core.Message{Title: "Nobody follows it", Key: "note:1"})
 	running.push(t, core.Message{Title: "Nobody gets it", Key: "job:2", Reference: "nowhere", OnlyDeviceID: "n9"})
 	want := map[string]string{"fcm n1": core.DeliverySent, "fcm n2": core.DeliveryDropped, "ntfy ": core.DeliverySent}
-	eventually(t, "every answer", func() bool { return maps.Equal(kept.of("first"), want) })
+	until.True(t, "every answer", func() bool { return maps.Equal(kept.of("first"), want) })
 	running.finish(t)
 	if got := kept.of("nowhere"); got == nil || len(got) != 0 {
 		t.Fatalf("a message for nobody went to %v", got)
@@ -82,15 +84,15 @@ func TestAMessageThatWaitsSaysSoAlsoOverARestart(t *testing.T) {
 	}
 	running.start(t)
 	running.push(t, core.Message{Title: "Down", Key: "job:1", Reference: "first"})
-	eventually(t, "the first attempt", func() bool { return kept.of("first")["fcm n1"] == core.DeliveryWaiting && len(running.fcm.sent()) > 0 })
+	until.True(t, "the first attempt", func() bool { return kept.of("first")["fcm n1"] == core.DeliveryWaiting && len(running.fcm.sent()) > 0 })
 	running.push(t, core.Message{Title: "Healthy again", Key: "job:1", Reference: "second"})
-	eventually(t, "the newer one", func() bool { return kept.of("first")["fcm n1"] == core.DeliveryDropped })
+	until.True(t, "the newer one", func() bool { return kept.of("first")["fcm n1"] == core.DeliveryDropped })
 	running.finish(t)
 	if got := kept.of("second")["fcm n1"]; got != core.DeliveryWaiting {
 		t.Fatalf("while the hub is off the newer one is %q", got)
 	}
 	up.Store(true)
 	running.restartAfter(t, time.Minute)
-	eventually(t, "delivery after the restart", func() bool { return kept.of("second")["fcm n1"] == core.DeliverySent })
+	until.True(t, "delivery after the restart", func() bool { return kept.of("second")["fcm n1"] == core.DeliverySent })
 	running.finish(t)
 }

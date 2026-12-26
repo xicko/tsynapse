@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
@@ -196,12 +198,7 @@ func (n tailnet) handlerFor(caller identity.Caller) http.Handler {
 func (n tailnet) link(t *testing.T, caller identity.Caller, executor node.Executor) {
 	t.Helper()
 	startNode(t, n.handlerFor(caller), executor)
-	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
-		if n.lists(t, caller) {
-			return
-		}
-	}
-	t.Fatalf("%s never linked", caller.DeviceName)
+	until.True(t, caller.DeviceName+" is linked", func() bool { return n.lists(t, caller) })
 }
 
 func startNode(t *testing.T, handler http.Handler, executor node.Executor) (stop func()) {

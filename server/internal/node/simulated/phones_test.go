@@ -15,6 +15,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node/adb/adbtest"
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
@@ -292,7 +294,7 @@ func TestOnlySoManyPhonesRunAndNobodyForgetsThem(t *testing.T) {
 		held.idle.Reset(time.Millisecond)
 	}
 	b.phones.mutex.Unlock()
-	agenttest.Eventually(t, "phones that nobody uses end", func() bool { return b.docker.Running() == 0 && b.servers.Load() == 0 })
+	until.True(t, "phones that nobody uses end", func() bool { return b.docker.Running() == 0 && b.servers.Load() == 0 })
 	b.docker.Set("no-image", "")
 	if b.phones.AreOffered(t.Context()) {
 		t.Fatal("simulated phones are offered without their image")

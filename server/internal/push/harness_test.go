@@ -91,17 +91,6 @@ func (h *harness) push(t *testing.T, message core.Message) {
 	}
 }
 
-func eventually(t *testing.T, what string, reached func() bool) {
-	t.Helper()
-	deadline := time.Now().Add(time.Minute)
-	for !reached() {
-		if time.Now().After(deadline) {
-			t.Fatalf("%s never happened", what)
-		}
-		time.Sleep(2 * time.Millisecond)
-	}
-}
-
 func wantTokens(t *testing.T, got []string, want ...string) {
 	t.Helper()
 	if !slices.Equal(got, want) {

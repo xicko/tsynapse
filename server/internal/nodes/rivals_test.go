@@ -4,6 +4,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -45,7 +47,7 @@ func TestANodeThatLeftIsNotARival(t *testing.T) {
 	h := newHarness(t)
 	for range 2 * rivalTakeovers {
 		h.link(laptop, nodelink.CapabilityWake).unlink()
-		h.eventually("the hub forgets the link", func() bool { return len(h.registry.NodeIDs()) == 0 })
+		until.True(h.t, "the hub forgets the link", func() bool { return len(h.registry.NodeIDs()) == 0 })
 	}
 	if problem := h.node(laptop).Problem; problem != "" {
 		t.Fatalf("a node that links again and again has the problem %q", problem)

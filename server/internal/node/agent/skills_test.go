@@ -11,7 +11,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/node/skills"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -79,10 +80,10 @@ func TestCodexKnowsTheSkillsThatAreOn(t *testing.T) {
 		t.Fatalf("two different choices have the folders %q", b.shelves())
 	}
 	b.stop(second.SessionID)
-	agenttest.Eventually(t, "one folder is left", func() bool { return len(b.shelves()) == 1 })
+	until.True(t, "one folder is left", func() bool { return len(b.shelves()) == 1 })
 	before := b.shelves()
 	b.stop(first.SessionID)
-	agenttest.Eventually(t, "no folder is left", func() bool { return len(b.shelves()) == 0 })
+	until.True(t, "no folder is left", func() bool { return len(b.shelves()) == 0 })
 	resumed := first
 	resumed.Run = 2
 	for _, event := range b.hub.received(first.SessionID) {

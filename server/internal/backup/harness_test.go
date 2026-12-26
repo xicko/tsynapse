@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -71,7 +73,7 @@ func (p hubPlace) administer(t *testing.T, statement string) {
 func (p hubPlace) leave(t *testing.T) {
 	t.Helper()
 	p.pool.Reset()
-	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
+	until.True(t, "the pool keeps no connection", func() bool {
 		connection, err := pgx.Connect(t.Context(), p.DatabaseURL)
 		if err != nil {
 			t.Fatal(err)
@@ -83,11 +85,8 @@ func (p hubPlace) leave(t *testing.T) {
 		if err := connection.Close(t.Context()); err != nil {
 			t.Fatal(err)
 		}
-		if others == 0 {
-			return
-		}
-	}
-	t.Fatal("the pool kept a connection")
+		return others == 0
+	})
 }
 
 func (p hubPlace) write(t *testing.T, name, content string) {

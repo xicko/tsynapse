@@ -204,13 +204,3 @@ func (h *harness) node(caller identity.Caller) Node {
 	h.t.Fatalf("%s is not listed", caller.DeviceName)
 	return Node{}
 }
-
-func (h *harness) eventually(what string, reached func() bool) {
-	h.t.Helper()
-	for deadline := time.Now().Add(patience); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
-		if reached() {
-			return
-		}
-	}
-	h.t.Fatalf("never happened: %s", what)
-}

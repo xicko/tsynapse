@@ -16,6 +16,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/coder/websocket"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humachi"
@@ -150,7 +152,7 @@ func (r *rig) linkAs(id string, handlers map[string]nodelink.Handler) *linkedNod
 		<-finished
 	})
 	registry := r.registry
-	waitUntil(r.t, "the node is linked", func() bool {
+	until.True(r.t, "the node is linked", func() bool {
 		return slices.Contains(registry.WithCapability(nodelink.CapabilityTerminal), id)
 	})
 	return linked
@@ -266,7 +268,7 @@ func (r *rig) waitUntilAlone(id string) {
 	if err != nil {
 		r.t.Fatal(err)
 	}
-	waitUntil(r.t, "a socket came and went", func() bool {
+	until.True(r.t, "a socket came and went", func() bool {
 		found.mutex.Lock()
 		defer found.mutex.Unlock()
 		return found.leftAt.After(found.terminal.CreatedAt) && found.viewer == nil
@@ -279,7 +281,7 @@ func (r *rig) waitUntilReceived(id string, count int) {
 	if err != nil {
 		r.t.Fatal(err)
 	}
-	waitUntil(r.t, fmt.Sprintf("the hub received %d bytes", count), func() bool {
+	until.True(r.t, fmt.Sprintf("the hub received %d bytes", count), func() bool {
 		found.mutex.Lock()
 		defer found.mutex.Unlock()
 		return found.output.End() == int64(count)
@@ -288,7 +290,7 @@ func (r *rig) waitUntilReceived(id string, count int) {
 
 func (r *rig) wantAudit(want ...coretest.AuditEntry) {
 	r.t.Helper()
-	waitUntil(r.t, fmt.Sprintf("the audit log has %d entries", len(want)), func() bool {
+	until.True(r.t, fmt.Sprintf("the audit log has %d entries", len(want)), func() bool {
 		return len(r.fixture.Audit.Entries()) >= len(want)
 	})
 	if got := r.fixture.Audit.Entries(); !slices.Equal(got, want) {
@@ -380,14 +382,4 @@ func numbered(size int) func(int) string {
 		line := fmt.Sprintf("%08d ", index)
 		return strings.Repeat(line, size/len(line)+1)[:size]
 	}
-}
-
-func waitUntil(t *testing.T, what string, reached func() bool) {
-	t.Helper()
-	for deadline := time.Now().Add(patience); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
-		if reached() {
-			return
-		}
-	}
-	t.Fatalf("it never happened that %s", what)
 }

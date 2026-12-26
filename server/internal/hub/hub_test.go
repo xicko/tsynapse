@@ -2,11 +2,13 @@ package hub
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"testing"
-	"time"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -77,18 +79,18 @@ func TestNodeLinksToTheHub(t *testing.T) {
 
 func waitForNode(t *testing.T, handler http.Handler, connected bool) nodes.Node {
 	t.Helper()
-	deadline := time.Now().Add(10 * time.Second)
-	for time.Now().Before(deadline) {
+	var found nodes.Node
+	until.True(t, fmt.Sprintf("the node is connected = %v", connected), func() bool {
 		request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/v1/nodes", nil)
 		request.Host = "localhost"
 		recorder := httptest.NewRecorder()
 		handler.ServeHTTP(recorder, request)
 		listed := coretest.Decode[nodes.NodeList](t, recorder.Body.Bytes())
-		if len(listed.Items) == 1 && listed.Items[0].Connected == connected {
-			return listed.Items[0]
+		if len(listed.Items) != 1 {
+			return false
 		}
-		time.Sleep(20 * time.Millisecond)
-	}
-	t.Fatalf("the node never became connected = %v", connected)
-	return nodes.Node{}
+		found = listed.Items[0]
+		return found.Connected == connected
+	})
+	return found
 }

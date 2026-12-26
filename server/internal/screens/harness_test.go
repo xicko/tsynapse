@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/coder/websocket"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humachi"
@@ -105,7 +107,7 @@ func (r *rig) build(handlers map[string]nodelink.Handler) *rig {
 	}
 	node := nodelink.NewPeer(connection, "n", handlers, slog.New(slog.DiscardHandler))
 	go func() { _ = node.Run(ctx) }()
-	eventually(r.t, "the node is linked", func() bool {
+	until.True(r.t, "the node is linked", func() bool {
 		return slices.Contains(registry.WithCapability(nodelink.CapabilityADB), nodeID)
 	})
 	return r
@@ -288,19 +290,8 @@ func (r *rig) wantAudit(want ...string) {
 		}
 		return written
 	}
-	eventually(r.t, "the audit log is written", func() bool { return len(entries()) >= len(want) })
+	until.True(r.t, "the audit log is written", func() bool { return len(entries()) >= len(want) })
 	if got := entries(); !slices.Equal(got, want) {
 		r.t.Fatalf("audit = %q, want %q", got, want)
-	}
-}
-
-func eventually(t *testing.T, what string, isTrue func() bool) {
-	t.Helper()
-	deadline := time.Now().Add(patience)
-	for !isTrue() {
-		if time.Now().After(deadline) {
-			t.Fatalf("waited in vain until %s", what)
-		}
-		time.Sleep(5 * time.Millisecond)
 	}
 }

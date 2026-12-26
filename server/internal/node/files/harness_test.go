@@ -17,7 +17,8 @@ import (
 	"strconv"
 	"sync"
 	"testing"
-	"time"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 
 	"github.com/xicko/tsynapse/server/internal/diskspace"
 	"github.com/xicko/tsynapse/server/internal/identity"
@@ -323,7 +324,7 @@ func (h *harness) wantSettled() {
 
 func (h *harness) wantAside(count int) {
 	h.t.Helper()
-	eventually(h.t, "no promised space", func() bool {
+	until.True(h.t, "no promised space", func() bool {
 		h.folder.mutex.Lock()
 		defer h.folder.mutex.Unlock()
 		return h.folder.promised == 0
@@ -366,17 +367,6 @@ func (h *harness) isOpen() bool {
 	h.mutex.Lock()
 	defer h.mutex.Unlock()
 	return h.door != nil
-}
-
-func eventually(t *testing.T, what string, reached func() bool) {
-	t.Helper()
-	deadline := time.Now().Add(time.Minute)
-	for !reached() {
-		if time.Now().After(deadline) {
-			t.Fatalf("waited too long for %s", what)
-		}
-		time.Sleep(2 * time.Millisecond)
-	}
 }
 
 func pattern(size int, seed byte) []byte {

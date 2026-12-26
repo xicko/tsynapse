@@ -8,6 +8,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/backup"
 	"github.com/xicko/tsynapse/server/internal/backuplink"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -42,7 +44,7 @@ func TestANewServerGoesOnFromTheCopyOnAnotherComputer(t *testing.T) {
 	}
 	pool, filesDir := databasetest.New(t), filepath.Join(t.TempDir(), "files")
 	pool.Reset()
-	eventually(t, "an unused database", func() bool {
+	until.True(t, "an unused database", func() bool {
 		var connected int
 		err := old.pool.QueryRow(t.Context(), "SELECT count(*) FROM pg_stat_activity WHERE datname = $1", pool.Config().ConnConfig.Database).Scan(&connected)
 		return err == nil && connected == 0

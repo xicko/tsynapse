@@ -6,7 +6,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -32,7 +33,7 @@ func TestAMessageThatIsSentAgainArrivesOnce(t *testing.T) {
 				}
 			}
 			b.waitFor(id, "the last message", func(event nodelink.AgentEvent) bool { return event.Text == "done" })
-			agenttest.Eventually(t, "the end of the turn", func() bool {
+			until.True(t, "the end of the turn", func() bool {
 				events := b.hub.received(id)
 				return latest(events).State == stateIdle
 			})
@@ -91,13 +92,13 @@ func TestAMessageWaitsUntilTheHubKnowsHowTheLastRunEnded(t *testing.T) {
 		t.Fatal(err)
 	}
 	next := nodelink.AgentSend{SessionID: id, Run: 1, MessageID: "second", Text: "say next"}
-	agenttest.Eventually(t, "the run is over", func() bool { return b.executor.find(id) == nil })
+	until.True(t, "the run is over", func() bool { return b.executor.find(id) == nil })
 	if err := b.call(nodelink.MethodAgentSendNext, next, nil); !isUnavailable(err) {
 		t.Fatalf("the computer answered although the hub does not know the last events: %v", err)
 	}
 	b.link()
 	b.waitForState(id, stateStopped)
-	agenttest.Eventually(t, "the hub has to start the agent again", func() bool {
+	until.True(t, "the hub has to start the agent again", func() bool {
 		return nodelink.HasCode(b.call(nodelink.MethodAgentSendNext, next, nil), nodelink.CodeNotFound)
 	})
 }

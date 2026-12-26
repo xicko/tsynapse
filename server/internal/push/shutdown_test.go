@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 )
 
@@ -93,7 +95,7 @@ func TestSignInFailures(t *testing.T) {
 			}
 			running.start(t)
 			running.push(t, core.Message{Title: "Hello"})
-			eventually(t, "the sign-in", func() bool {
+			until.True(t, "the sign-in", func() bool {
 				return len(running.fcm.sent()) == 1 || strings.Contains(running.logs.String(), "dropped a push message")
 			})
 			running.finish(t)

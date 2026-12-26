@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/danielgtaylor/huma/v2/humatest"
 	"github.com/google/uuid"
 
@@ -263,7 +265,7 @@ func (b *bench) ask(sessionID string) *pendingAsk {
 		b.t.Fatal(err)
 	}
 	asked := b.askAgain(sessionID, id.String())
-	b.eventually("the request is pushed", func() bool {
+	until.True(b.t, "the request is pushed", func() bool {
 		return slices.ContainsFunc(b.fixture.Push.Sent(), func(message core.Message) bool { return message.Data["approvalId"] == asked.id })
 	})
 	return asked
@@ -290,7 +292,7 @@ func (b *bench) askFor(request nodelink.AgentApproval) *pendingAsk {
 		}
 		asked.result <- decision
 	}()
-	b.eventually("the request is stored", func() bool {
+	until.True(b.t, "the request is stored", func() bool {
 		return b.phone.Get("/agent-approvals").Code == http.StatusOK && slices.ContainsFunc(b.approvals(""), func(approval AgentApproval) bool { return approval.ID == request.ID })
 	})
 	return asked
@@ -311,17 +313,6 @@ func (b *bench) approvals(status string) []AgentApproval {
 	}
 	coretest.WantStatus(b.t, response.Code, http.StatusOK)
 	return coretest.Decode[core.Page[AgentApproval]](b.t, response.Body.Bytes()).Items
-}
-
-func (b *bench) eventually(what string, holds func() bool) {
-	b.t.Helper()
-	deadline := time.Now().Add(time.Minute)
-	for !holds() {
-		if time.Now().After(deadline) {
-			b.t.Fatalf("timed out waiting: %s", what)
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
 }
 
 func (a *pendingAsk) wait(t *testing.T) nodelink.AgentDecision {

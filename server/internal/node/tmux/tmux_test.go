@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/creack/pty"
 
 	"github.com/xicko/tsynapse/server/internal/node/tmux/tmuxtest"
@@ -100,7 +102,7 @@ func TestSessionsAreListedWithWhatRunsInThem(t *testing.T) {
 	computer.Session("work", "sleep", "1000")
 	computer.Run("new-window", "-d", "-t", "work:", "-n", literal(awkward), "-c", literal(folder), agent)
 	computer.Run("select-pane", "-t", "work:1", "-T", literal(awkward))
-	computer.WaitUntil("both programs run", func() bool {
+	until.True(t, "both programs run", func() bool {
 		windows := one(t, server).Windows
 		return len(windows) == 2 && windows[0].Panes[0].Running == "sleep" && windows[1].Panes[0].Running != ""
 	})
@@ -143,7 +145,7 @@ func TestAClientSeesTheWindowThatWasChosen(t *testing.T) {
 	session := one(t, server)
 	second := session.Windows[1].ID
 	client := attach(t, server, session, second, false, 60, 20)
-	computer.WaitUntil("the client is attached", func() bool {
+	until.True(t, "the client is attached", func() bool {
 		_, found := clientOfProcess(server, client.Process.Pid)
 		return found
 	})
@@ -161,10 +163,10 @@ func TestAnotherScreenKeepsItsSize(t *testing.T) {
 	server := Named(computer.Name)
 	computer.Session("work", "sleep", "1000")
 	desk := attach(t, server, one(t, server), "", false, 150, 50)
-	computer.WaitUntil("the window has the size of the desk", func() bool { return computer.Show("work:", "#{window_width}") == "150" })
+	until.True(t, "the window has the size of the desk", func() bool { return computer.Show("work:", "#{window_width}") == "150" })
 	phone := attach(t, server, one(t, server), "", true, 50, 30)
 	var held Client
-	computer.WaitUntil("both are attached", func() bool {
+	until.True(t, "both are attached", func() bool {
 		found := false
 		held, found = clientOfProcess(server, phone.Process.Pid)
 		return found && len(one(t, server).Clients) == 2
@@ -178,7 +180,7 @@ func TestAnotherScreenKeepsItsSize(t *testing.T) {
 	if _, err := phone.keys.WriteString("typed on the phone"); err != nil {
 		t.Fatal(err)
 	}
-	computer.WaitUntil("the keys arrive", func() bool {
+	until.True(t, "the keys arrive", func() bool {
 		return strings.Contains(computer.Run("capture-pane", "-p", "-t", "work:"), "typed on the phone")
 	})
 	if !hasWidth("150")() {
@@ -187,18 +189,18 @@ func TestAnotherScreenKeepsItsSize(t *testing.T) {
 	if _, err := desk.keys.WriteString("typed at the desk"); err != nil {
 		t.Fatal(err)
 	}
-	computer.WaitUntil("the keys arrive", func() bool {
+	until.True(t, "the keys arrive", func() bool {
 		return strings.Contains(computer.Run("capture-pane", "-p", "-t", "work:"), "typed at the desk")
 	})
 	if err := server.SpareSize(t.Context(), held, false); err != nil {
 		t.Fatal(err)
 	}
-	computer.WaitUntil("the window fits to the phone", hasWidth("50"))
+	until.True(t, "the window fits to the phone", hasWidth("50"))
 	held, _ = clientOfProcess(server, phone.Process.Pid)
 	if err := server.SpareSize(t.Context(), held, true); err != nil {
 		t.Fatal(err)
 	}
-	computer.WaitUntil("the desk has its size back", hasWidth("150"))
+	until.True(t, "the desk has its size back", hasWidth("150"))
 }
 
 func TestASessionEndsAlone(t *testing.T) {

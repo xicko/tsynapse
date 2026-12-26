@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/push/store"
 )
@@ -20,7 +22,7 @@ func TestMirroredNotificationsLeaveRoomAtGoogle(t *testing.T) {
 	}
 	running.push(t, core.Message{Title: "phone: 9 earlier notifications", Category: "notification", Key: "catch-up:n2", Quiet: true, GivesWay: true})
 	running.start(t)
-	eventually(t, "sending the mirrored notifications", func() bool { return len(running.fcm.sent()) == 61 })
+	until.True(t, "sending the mirrored notifications", func() bool { return len(running.fcm.sent()) == 61 })
 	running.push(t, core.Message{Title: "desk", Category: "agents", Key: "approval:a1", Urgent: true})
 	running.finish(t)
 

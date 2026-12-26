@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -172,7 +174,7 @@ func TestARequestSurvivesALostLink(t *testing.T) {
 	b := startBench(t, nil)
 	folder := b.computer.Folder("app")
 	id := b.start(b.request(claudeName, folder, `use Bash {"description":"Build","command":"make all"}`))
-	agenttest.Eventually(t, "the first request", func() bool { return len(b.hub.requests()) == 1 })
+	until.True(t, "the first request", func() bool { return len(b.hub.requests()) == 1 })
 	b.unlink()
 	b.hub.set(func() {
 		b.hub.answer = func(nodelink.AgentApproval) (nodelink.AgentDecision, error) {
@@ -201,7 +203,7 @@ func TestEventsArriveOnceAndInOrderAcrossALostLink(t *testing.T) {
 	if err := b.call(nodelink.MethodAgentSend, nodelink.AgentSend{SessionID: id, Run: 1, Text: "flood 250"}, nil); err != nil {
 		t.Fatal(err)
 	}
-	agenttest.Eventually(t, "the turn ends without a link", func() bool {
+	until.True(t, "the turn ends without a link", func() bool {
 		running := b.executor.find(id)
 		running.mutex.Lock()
 		defer running.mutex.Unlock()
@@ -269,7 +271,7 @@ func TestAFailedTurnEndsTheSession(t *testing.T) {
 			if last := latest(events); last.Detail != "the account has no credit" {
 				t.Fatalf("the last event is %+v", last)
 			}
-			agenttest.Eventually(t, "the session ends", func() bool { return b.executor.find(id) == nil })
+			until.True(t, "the session ends", func() bool { return b.executor.find(id) == nil })
 		})
 	}
 }
@@ -298,7 +300,7 @@ func TestAnIdleAgentIsClosedAndCanContinue(t *testing.T) {
 	b := startBench(t, func(executor *Executor) { executor.timing.idle = 50 * time.Millisecond })
 	id := b.start(b.request(claudeName, b.computer.Folder("app"), "say hello"))
 	events := b.waitForState(id, stateIdle)
-	agenttest.Eventually(t, "the process ends", func() bool { return b.executor.find(id) == nil })
+	until.True(t, "the process ends", func() bool { return b.executor.find(id) == nil })
 	err := b.call(nodelink.MethodAgentSend, nodelink.AgentSend{SessionID: id, Run: 1, Text: "say more"}, nil)
 	var refused *nodelink.Error
 	if !errors.As(err, &refused) || refused.Code != nodelink.CodeNotFound {

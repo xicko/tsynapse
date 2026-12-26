@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/identity"
@@ -24,7 +26,7 @@ func TestAPhoneRingsUntilItIsStopped(t *testing.T) {
 	desk := coretest.Serve(t, running.Service, identity.Caller{DeviceID: "n4", DeviceName: "desk"})
 
 	coretest.WantStatus(t, desk.Post("/devices/n1/ring", map[string]any{}).Code, http.StatusAccepted)
-	eventually(t, "the ringing", func() bool { return len(running.shown()) == 1 })
+	until.True(t, "the ringing", func() bool { return len(running.shown()) == 1 })
 	one := running.shown()[0]
 	life, err := time.ParseDuration(one.Android.TimeToLive)
 	if err != nil || life <= 0 || life > ringsFor {
@@ -34,10 +36,10 @@ func TestAPhoneRingsUntilItIsStopped(t *testing.T) {
 		t.Fatalf("sent %+v", one)
 	}
 	coretest.WantStatus(t, desk.Delete("/devices/n1/ring").Code, http.StatusNoContent)
-	eventually(t, "the end", func() bool { return running.takenBack()["phone"] == "ring:n1" })
+	until.True(t, "the end", func() bool { return running.takenBack()["phone"] == "ring:n1" })
 
 	coretest.WantStatus(t, desk.Post("/devices/n2/ring", map[string]any{"silently": true}).Code, http.StatusAccepted)
-	eventually(t, "the light", func() bool { return len(running.shown()) == 2 })
+	until.True(t, "the light", func() bool { return len(running.shown()) == 2 })
 	if light := running.shown()[1]; light.Token != "tablet" || light.Data[ringData] != ringLight {
 		t.Fatalf("sent %+v", light)
 	}

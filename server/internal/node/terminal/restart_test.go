@@ -16,6 +16,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/coder/websocket"
 
 	"github.com/xicko/tsynapse/server/internal/config"
@@ -353,14 +355,10 @@ func TestATmuxThatHangsDoesNotCostATerminal(t *testing.T) {
 	if err := os.WriteFile(answers, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	for deadline := time.Now().Add(patience); ; time.Sleep(50 * time.Millisecond) {
-		if questions, _ := os.ReadFile(asked); strings.Contains(string(questions), "kill-session") {
-			return
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("nobody ends the shell that may still come")
-		}
-	}
+	until.True(t, "somebody ends the shell that may still come", func() bool {
+		questions, _ := os.ReadFile(asked)
+		return strings.Contains(string(questions), "kill-session")
+	})
 }
 
 func TestATerminalStaysOutOfTmuxWhenAsked(t *testing.T) {

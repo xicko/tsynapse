@@ -6,6 +6,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -59,5 +61,5 @@ func TestANewNodeFindsAProcessThatLeftNoTrace(t *testing.T) {
 func (b *bench) waitForRecord(sessionID string, process int) {
 	b.t.Helper()
 	processes := roster{folder: b.executor.state, sessionID: sessionID}
-	agenttest.Eventually(b.t, "the process is written down", func() bool { return processes.load()[process] != 0 })
+	until.True(b.t, "the process is written down", func() bool { return processes.load()[process] != 0 })
 }

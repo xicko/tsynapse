@@ -10,6 +10,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/events"
@@ -227,7 +229,7 @@ func TestMirrorFinishesWhenTheDeviceHangsUp(t *testing.T) {
 		}
 		outcomes <- result.Body.Outcome
 	}()
-	eventually(t, "the request waits for the other one", func() bool {
+	until.True(t, "the request waits for the other one", func() bool {
 		var waiting int
 		err := h.database.QueryRow(t.Context(), `SELECT count(*) FROM pg_stat_activity
 			WHERE datname = current_database() AND wait_event_type = 'Lock'`).Scan(&waiting)

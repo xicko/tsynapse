@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 )
 
@@ -41,7 +43,7 @@ func TestAComputerThatIsOnWithoutItsNodeIsFound(t *testing.T) {
 	}
 
 	node.unlink()
-	h.eventually("the end of the link", func() bool { return len(h.registry.NodeIDs()) == 0 })
+	until.True(h.t, "the end of the link", func() bool { return len(h.registry.NodeIDs()) == 0 })
 	if finding := h.looked()[laptop.DeviceID]; finding.Level != 0 || finding.Keeps != 1 {
 		t.Fatalf("just after the end it gives %+v", finding)
 	}
@@ -59,7 +61,7 @@ func TestAComputerThatIsOffIsNoProblem(t *testing.T) {
 	h.restart()
 	h.fixture.Devices.Items = []core.Device{{ID: laptop.DeviceID, Name: laptop.DeviceName}}
 	h.link(laptop).unlink()
-	h.eventually("the end of the link", func() bool { return len(h.registry.NodeIDs()) == 0 })
+	until.True(h.t, "the end of the link", func() bool { return len(h.registry.NodeIDs()) == 0 })
 	h.looked()
 	now = now.Add(48 * time.Hour)
 	if found := h.looked(); len(found) != 0 {

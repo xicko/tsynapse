@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -192,11 +194,7 @@ func TestABackupIsMadeWhenSomebodyAsks(t *testing.T) {
 	ended := make(chan error, 1)
 	go func() { ended <- hub.service.Run(ctx) }()
 	coretest.WantStatus(t, hub.api.Post("/backups").Code, http.StatusAccepted)
-	for deadline := time.Now().Add(30 * time.Second); hub.state(t).Last == nil; time.Sleep(20 * time.Millisecond) {
-		if time.Now().After(deadline) {
-			t.Fatal("no backup was made")
-		}
-	}
+	until.True(t, "a backup is made", func() bool { return hub.state(t).Last != nil })
 	stop()
 	if err := <-ended; err != nil {
 		t.Fatal(err)

@@ -12,6 +12,8 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -105,7 +107,7 @@ func TestAComputerIsBusyWhileAFileArrives(t *testing.T) {
 		defer close(left)
 		executor.deliveries.collectAll(ctx, hub)
 	}()
-	eventually(t, "the computer to be busy", func() bool { return executor.Busy() != "" && executor.Holds() != "" })
+	until.True(t, "the computer to be busy", func() bool { return executor.Busy() != "" && executor.Holds() != "" })
 	lose()
 	<-left
 	if reason := executor.Busy(); reason != "" {

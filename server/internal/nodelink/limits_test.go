@@ -7,7 +7,8 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
-	"time"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 type gate struct {
@@ -44,7 +45,7 @@ func (g *gate) fill(t *testing.T, caller *Peer, method string) []*Stream {
 		}
 		streams[index] = stream
 	}
-	eventually(t, method+" is full", func() bool { return int(g.running.Load()) == len(streams) })
+	until.True(t, method+" is full", func() bool { return int(g.running.Load()) == len(streams) })
 	return streams
 }
 
@@ -69,7 +70,7 @@ func TestRequestsBeyondTheLimitAreRefused(t *testing.T) {
 					}
 				})
 			}
-			eventually(t, "the extra requests are refused", func() bool { return refused.Load() == extra })
+			until.True(t, "the extra requests are refused", func() bool { return refused.Load() == extra })
 			close(gate.open)
 			group.Wait()
 			if answered.Load() != int64(limit) || gate.most.Load() != int64(limit) {
@@ -94,7 +95,7 @@ func TestAnAnswerMakesRoomAtOnce(t *testing.T) {
 		t.Fatalf("Call() = %v while the method is full, want unavailable", err)
 	}
 	waiting[0].Close()
-	eventually(t, "a cancelled request makes room", func() bool {
+	until.True(t, "a cancelled request makes room", func() bool {
 		return hub.Call(t.Context(), MethodADBRun, "quick", nil) == nil
 	})
 	for range 500 {
@@ -130,7 +131,7 @@ func TestEveryEndingMakesRoom(t *testing.T) {
 				_ = stream.Result(t.Context(), nil)
 			}
 			room := node.rooms[MethodWakeSend]
-			eventually(t, "the room is empty again", func() bool {
+			until.True(t, "the room is empty again", func() bool {
 				room.mutex.Lock()
 				defer room.mutex.Unlock()
 				return room.running == 0 && room.bytes == 0 && room.answering == 0
@@ -246,14 +247,4 @@ func (o *terminal) exchange(t *testing.T, count int) {
 			t.Fatalf("the terminal showed %v, %v, want %v", shown.Data, err, typed)
 		}
 	}
-}
-
-func eventually(t *testing.T, what string, reached func() bool) {
-	t.Helper()
-	for deadline := time.Now().Add(patience); time.Now().Before(deadline); time.Sleep(time.Millisecond) {
-		if reached() {
-			return
-		}
-	}
-	t.Fatalf("never happened: %s", what)
 }

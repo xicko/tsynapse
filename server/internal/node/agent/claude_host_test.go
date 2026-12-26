@@ -9,7 +9,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -78,7 +79,7 @@ func TestAQuestionThatClaudeTakesBackGetsNoAnswer(t *testing.T) {
 	talk.receive([]byte(`{"type":"control_request","request_id":"r1","request":{"subtype":"can_use_tool","tool_name":"AskUserQuestion","input":{"questions":[{"question":"Which?","options":[]}]}}}`))
 	talk.receive([]byte(`{"type":"control_cancel_request","request_id":"r1"}`))
 	<-withdrawn
-	agenttest.Eventually(t, "nothing waits", func() bool {
+	until.True(t, "nothing waits", func() bool {
 		conversation.mutex.Lock()
 		defer conversation.mutex.Unlock()
 		return len(conversation.asked) == 0

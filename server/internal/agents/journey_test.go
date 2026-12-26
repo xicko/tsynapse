@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/agents"
 	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -66,7 +68,7 @@ func TestAPhoneFollowsAgentsOnSeveralComputers(t *testing.T) {
 		}
 	}
 	coretest.WantStatus(t, s.say(sessions[0].ID, "say more"), http.StatusAccepted)
-	agenttest.Eventually(t, "the agent answers the second message", func() bool {
+	until.True(t, "the agent answers the second message", func() bool {
 		return slices.Contains(messages(s.timeline(sessions[0].ID)), "more")
 	})
 	if strings.Contains(s.log.String(), "private") {
@@ -95,7 +97,7 @@ func TestARequestExpiresOnTheComputerToo(t *testing.T) {
 			t.Fatalf("%s worked around the missing answer: %q", provider, said)
 		}
 		coretest.WantStatus(t, s.say(id, "say again"), http.StatusAccepted)
-		agenttest.Eventually(t, provider+" goes on", func() bool { return slices.Contains(messages(s.timeline(id)), "again") })
+		until.True(t, provider+" goes on", func() bool { return slices.Contains(messages(s.timeline(id)), "again") })
 		if session := s.waitForState(id, "idle"); session.Unanswered != "" {
 			t.Fatalf("%s: a finished turn still says that nobody answered", provider)
 		}
@@ -118,7 +120,7 @@ func TestAHubRestartLosesNothing(t *testing.T) {
 	time.Sleep(50 * time.Millisecond)
 	s.startHub()
 
-	agenttest.Eventually(t, "the computer asks again", func() bool { return s.decide(approval.ID, "allow") == http.StatusOK })
+	until.True(t, "the computer asks again", func() bool { return s.decide(approval.ID, "allow") == http.StatusOK })
 	s.waitForState(waiting, "idle")
 	if !agenttest.Used(t, asking, "Bash") {
 		t.Fatal("the answer after the restart did not reach the agent")
@@ -151,14 +153,14 @@ func TestANodeRestartEndsTheRunAndTheSessionGoesOn(t *testing.T) {
 	coretest.WantStatus(t, s.say(id, "say too early"), http.StatusServiceUnavailable)
 
 	s.startNode("workshop", computer)
-	agenttest.Eventually(t, "the session goes on by itself", func() bool {
+	until.True(t, "the session goes on by itself", func() bool {
 		return slices.ContainsFunc(s.timeline(id), func(event agents.AgentEvent) bool {
 			return event.Kind == "prompt" && event.Detail == "automatic"
 		})
 	})
 	s.waitForState(id, "idle")
 	coretest.WantStatus(t, s.say(id, "say second"), http.StatusAccepted)
-	agenttest.Eventually(t, "the agent answers", func() bool { return slices.Contains(messages(s.timeline(id)), "second") })
+	until.True(t, "the agent answers", func() bool { return slices.Contains(messages(s.timeline(id)), "second") })
 	if got := messages(s.timeline(id)); got[0] != "first" || got[len(got)-1] != "second" {
 		t.Fatalf("messages = %q", got)
 	}
@@ -175,7 +177,7 @@ func TestAnInterruptedTurnLeavesTheSessionIdle(t *testing.T) {
 	id := s.start("interrupt make all", target("workshop", "codex", folder))[0].ID
 	s.pending(1)
 	agenttest.Interrupt(t, folder)
-	agenttest.Eventually(t, "the request is withdrawn", func() bool {
+	until.True(t, "the request is withdrawn", func() bool {
 		var page core.Page[agents.AgentApproval]
 		coretest.WantStatus(t, s.get("/agent-approvals?status=denied", &page), http.StatusOK)
 		return len(page.Items) == 1
@@ -224,7 +226,7 @@ func TestAStopWhileTheComputerIsAwayTakesEffectLater(t *testing.T) {
 	s.stopHub()
 	s.startHub()
 	coretest.WantStatus(t, s.request(http.MethodPost, "/agent-sessions/"+id+"/stop", nil, nil), http.StatusAccepted)
-	agenttest.Eventually(t, "the agent ends once the computer is back", func() bool {
+	until.True(t, "the agent ends once the computer is back", func() bool {
 		return !slices.ContainsFunc(children, agenttest.IsRunning)
 	})
 	s.waitForState(id, "stopped")
@@ -259,7 +261,7 @@ func TestAComputerThatIsNotTrustedRunsNothing(t *testing.T) {
 	s.trusted = []string{"attic"}
 	s.startHub()
 
-	agenttest.Eventually(t, "the agent ends", func() bool { return !slices.ContainsFunc(children, agenttest.IsRunning) })
+	until.True(t, "the agent ends", func() bool { return !slices.ContainsFunc(children, agenttest.IsRunning) })
 	refused := s.start("say hello", target("workshop", "claude", folder))[0]
 	if refused.State != "failed" || !strings.Contains(refused.Failure, "does not use agent") {
 		t.Fatalf("the session on a computer without trust is %+v", refused)

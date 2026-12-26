@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -108,7 +110,7 @@ func TestAManagerWaitsForNews(t *testing.T) {
 	b.manage(nodelink.CrewWaitForWorkers, nodelink.CrewWait{Seconds: 1}, "There are no news yet")
 	waited := make(chan nodelink.AgentCrewAnswer, 1)
 	go func() { waited <- b.use(workshop, b.manager, nodelink.CrewWaitForWorkers, nil) }()
-	b.eventually("the manager waits", func() bool {
+	until.True(b.t, "the manager waits", func() bool {
 		b.service.crew.mutex.Lock()
 		defer b.service.crew.mutex.Unlock()
 		return len(b.service.crew.bells) > 0

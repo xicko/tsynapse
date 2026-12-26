@@ -15,6 +15,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/config"
@@ -292,7 +294,7 @@ func (b *bench) waitFor(sessionID, what string, holds func(event nodelink.AgentE
 	defer b.showsWhatCame(sessionID)
 	var events []nodelink.AgentEvent
 	looked := 0
-	agenttest.Eventually(b.t, what, func() bool {
+	until.True(b.t, what, func() bool {
 		events, looked = b.hub.receivedOnce(holds, sessionID, looked)
 		return events != nil
 	})

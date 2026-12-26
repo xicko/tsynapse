@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 )
 
@@ -76,7 +78,7 @@ func TestAWorkingSignInIsFoundWithoutAMessage(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
 	h.start(t)
-	eventually(t, "the start", func() bool { return h.Service.fcm.Load() != nil })
+	until.True(t, "the start", func() bool { return h.Service.fcm.Load() != nil })
 	if finding := h.looked(t)[providerFCM]; finding.Level != 0 || finding.Keeps != 0 {
 		t.Fatalf("found %+v", finding)
 	}
@@ -90,7 +92,7 @@ func TestARefusedMessageIsNotHiddenByASignInThatWorks(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
 	h.start(t)
-	eventually(t, "the start", func() bool { return h.Service.fcm.Load() != nil })
+	until.True(t, "the start", func() bool { return h.Service.fcm.Load() != nil })
 	h.outcomes.note(providerFCM, &failure{provider: providerFCM, status: http.StatusForbidden}, time.Now().Add(-time.Hour))
 	finding := h.looked(t)[providerFCM]
 	if finding.Level != 1 || finding.Action != newKeyAction {

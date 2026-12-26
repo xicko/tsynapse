@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -33,7 +35,7 @@ func TestAnIdleAgentIsKeptWhileItWorksInTheBackground(t *testing.T) {
 			agenttest.FinishBackground(t, folder)
 			b.waitFor(id, "the result arrives", func(event nodelink.AgentEvent) bool { return event.Text == "the import is done" })
 			b.waitFor(id, "the end of the background work is told", runsBehind(0))
-			agenttest.Eventually(t, "the process ends", func() bool { return b.executor.find(id) == nil })
+			until.True(t, "the process ends", func() bool { return b.executor.find(id) == nil })
 			events := b.hub.received(id)
 			if slices.ContainsFunc(events, func(event nodelink.AgentEvent) bool { return strings.Contains(event.Detail, "ended, because") }) {
 				t.Fatalf("finished work is told as lost: %+v", events)
@@ -61,7 +63,7 @@ func TestBackgroundWorkThatEndsWithTheAgentIsTold(t *testing.T) {
 			b.waitForState(id, stateIdle)
 			test.end(b)
 			events := b.hub.received(id)
-			agenttest.Eventually(t, "the lost work is told", func() bool {
+			until.True(t, "the lost work is told", func() bool {
 				events = b.hub.received(id)
 				return slices.ContainsFunc(events, runsBehind(0))
 			})

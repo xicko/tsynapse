@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/hub"
 )
@@ -69,17 +71,8 @@ func startHub(t *testing.T, settings config.Hub) (address string, stop func()) {
 		}
 	}
 	t.Cleanup(stop)
-	waitUntil(t, "the hub is ready", func() bool { return hub.CheckReady(ctx, settings) == nil })
+	until.True(t, "the hub is ready", func() bool { return hub.CheckReady(ctx, settings) == nil })
 	return "http://" + settings.Listen, stop
-}
-
-func waitUntil(t *testing.T, what string, reached func() bool) {
-	t.Helper()
-	for deadline := time.Now().Add(patience); !reached(); time.Sleep(50 * time.Millisecond) {
-		if time.Now().After(deadline) {
-			t.Fatalf("waited too long until %s", what)
-		}
-	}
 }
 
 func call(t *testing.T, method, url, content string, header map[string]string) []byte {

@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -28,7 +30,7 @@ func TestALostRequestDoesNotEndTheOneThatReplacedIt(t *testing.T) {
 	if !again.wait(t).Allowed {
 		t.Fatal("the answer did not arrive")
 	}
-	b.eventually("nobody waits", func() bool {
+	until.True(b.t, "nobody waits", func() bool {
 		b.service.waiters.mutex.Lock()
 		defer b.service.waiters.mutex.Unlock()
 		return len(b.service.waiters.current)+len(b.service.waiters.perNode) == 0

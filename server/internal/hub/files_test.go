@@ -21,7 +21,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 
 	"tailscale.com/client/tailscale/apitype"
 	"tailscale.com/ipn/ipnstate"
@@ -163,17 +164,7 @@ func (c computer) start(t *testing.T) (stop func()) {
 
 func (c computer) waitUntilLinked(t *testing.T, linked bool) {
 	t.Helper()
-	eventually(t, "the link", func() bool { return c.tailnet.lists(t, c.caller) == linked })
-}
-
-func eventually(t *testing.T, what string, reached func() bool) {
-	t.Helper()
-	for deadline := time.Now().Add(time.Minute); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
-		if reached() {
-			return
-		}
-	}
-	t.Fatalf("never happened: %s", what)
+	until.True(t, "the link", func() bool { return c.tailnet.lists(t, c.caller) == linked })
 }
 
 type answered struct {
@@ -252,7 +243,7 @@ func (c computer) file(t *testing.T, id string) files.File {
 func (c computer) wantInHistory(t *testing.T, content []byte, ways ...string) {
 	t.Helper()
 	var listed []files.FileArrival
-	eventually(t, "the entry in the history", func() bool {
+	until.True(t, "the entry in the history", func() bool {
 		got := c.ask(t, http.MethodGet, "/file-arrivals", "", nil)
 		coretest.WantStatus(t, got.status, http.StatusOK)
 		listed = coretest.Decode[core.Page[files.FileArrival]](t, got.body).Items
@@ -350,7 +341,7 @@ func TestAFileTakesTheHubWhenTheComputerStopsAnswering(t *testing.T) {
 		t.Fatalf("the file was delivered to a computer that is off: %+v", waiting)
 	}
 	receiver.start(t)
-	eventually(t, "the delivery", func() bool { return sender.file(t, id).DeliveredAt != nil })
+	until.True(t, "the delivery", func() bool { return sender.file(t, id).DeliveredAt != nil })
 	receiver.wantInFolder(t, content)
 	sender.wantInHistory(t, content, "hub")
 }
@@ -372,7 +363,7 @@ func TestAFileIsStoredOnceWhenBothWaysWereUsed(t *testing.T) {
 				coretest.WantStatus(t, got.status, http.StatusNoContent)
 			}
 			id := sender.sendThroughTheHub(t, content, "request-1")
-			eventually(t, "the delivery", func() bool { return sender.file(t, id).DeliveredAt != nil })
+			until.True(t, "the delivery", func() bool { return sender.file(t, id).DeliveredAt != nil })
 			receiver.wantInFolder(t, content)
 			sender.wantInHistory(t, content, "hub", "direct")
 		})

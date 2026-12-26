@@ -9,6 +9,8 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func TestProcessesAreListedWithTheirMark(t *testing.T) {
@@ -74,12 +76,7 @@ func TestAProcessThatLeftIsMeasured(t *testing.T) {
 	spent := gone.hears(t, "burnt")
 	used := gone.measure(t)
 	wantClose(t, "a process in a session of its own", used.Processor-before.Processor, spent-before.Processor)
-	for deadline := time.Now().Add(10 * time.Second); used.Processes != 1; used = gone.measure(t) {
-		if time.Now().After(deadline) {
-			t.Fatalf("%d processes, want only the one that left", used.Processes)
-		}
-		time.Sleep(20 * time.Millisecond)
-	}
+	until.Equal(t, "the number of processes after its parent has ended", 1, func() int { return gone.measure(t).Processes })
 }
 
 func TestALookFromBeforeAProcessBeganForgetsNothing(t *testing.T) {

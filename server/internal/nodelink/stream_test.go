@@ -6,6 +6,8 @@ import (
 	"errors"
 	"strconv"
 	"testing"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func TestDataNobodyReadsEndsTheRequest(t *testing.T) {
@@ -127,7 +129,7 @@ func TestAStreamEndsWithItsHandler(t *testing.T) {
 	for range 5 {
 		client.send(frame{Kind: kindData, ID: "n1", Body: text(8)})
 	}
-	eventually(t, "the data arrives", func() bool { return len(stream.inbound) == 5 })
+	until.True(t, "the data arrives", func() bool { return len(stream.inbound) == 5 })
 	close(finish)
 	if answer := client.answer(); answer.ID != "n1" || answer.Error != nil {
 		t.Fatalf("answer = %+v", answer)

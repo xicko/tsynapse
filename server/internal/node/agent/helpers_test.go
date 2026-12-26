@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -32,7 +34,7 @@ func TestAHelperIsToldApartToTheHub(t *testing.T) {
 			time.Sleep(10 * 50 * time.Millisecond)
 			agenttest.FinishBackground(t, folder)
 			events := b.waitFor(id, "the helper finishes", ofHelper(nodelink.HelperFinished))
-			agenttest.Eventually(t, "the process ends", func() bool { return b.executor.find(id) == nil })
+			until.True(t, "the process ends", func() bool { return b.executor.find(id) == nil })
 
 			begun := events[slices.IndexFunc(events, func(event nodelink.AgentEvent) bool { return event.Kind == "tool" })]
 			if begun.HelperID != "" || begun.Helper == nil || begun.Helper.ID == "" || begun.Helper.Task != agenttest.HelperTask || begun.Action != actionTask {

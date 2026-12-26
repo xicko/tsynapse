@@ -7,6 +7,8 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 )
@@ -78,7 +80,7 @@ func TestTerminalsThatNeverOpenedOrEndedDoNotCount(t *testing.T) {
 		answer := rig.request(me, http.MethodPost, "/terminals", map[string]any{"nodeId": nodeID}, http.StatusCreated)
 		(<-rig.shells).exit <- 0
 		rig.join(coretest.Decode[Terminal](t, answer).ID).wantExit(0)
-		waitUntil(t, "the ended terminal is gone", func() bool { return len(rig.list(me)) == 0 })
+		until.True(t, "the ended terminal is gone", func() bool { return len(rig.list(me)) == 0 })
 	}
 	rig.wantNothingHeld()
 

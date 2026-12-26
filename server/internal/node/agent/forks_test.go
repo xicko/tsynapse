@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
@@ -18,7 +20,7 @@ import (
 func (b *bench) answersOf(sessionID string, count int) []nodelink.AgentAnswerPlace {
 	b.t.Helper()
 	var places []nodelink.AgentAnswerPlace
-	agenttest.Eventually(b.t, "the answers have a place", func() bool {
+	until.True(b.t, "the answers have a place", func() bool {
 		places = nil
 		for _, event := range b.hub.received(sessionID) {
 			if event.Place != nil {

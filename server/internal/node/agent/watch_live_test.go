@@ -14,6 +14,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/coder/websocket"
 
 	"github.com/xicko/tsynapse/server/internal/livetext"
@@ -103,19 +105,19 @@ func TestAnAnswerIsWatchedWhileItIsWritten(t *testing.T) {
 			screen, leave := b.watch(b.linkToPeer(), request.SessionID)
 			defer leave()
 			id := b.start(request)
-			agenttest.Eventually(t, "the first half", func() bool { return screen.Text(livetext.Message) == "The private answer " })
+			until.True(t, "the first half", func() bool { return screen.Text(livetext.Message) == "The private answer " })
 			for _, event := range b.hub.received(id) {
 				if strings.Contains(event.Text, "private answer") && event.Kind != "prompt" {
 					t.Fatalf("a half answer became the event %+v", event)
 				}
 			}
 			second, leaveSecond := b.watch(b.linkToPeer(), id)
-			agenttest.Eventually(t, "a late viewer sees the same", func() bool { return second.Text(livetext.Message) == "The private answer " })
+			until.True(t, "a late viewer sees the same", func() bool { return second.Text(livetext.Message) == "The private answer " })
 			leaveSecond()
 
 			agenttest.GoOn(t, folder)
 			b.waitForState(id, stateIdle)
-			agenttest.Eventually(t, "nothing is open any more", func() bool { return len(screen.Open()) == 0 })
+			until.True(t, "nothing is open any more", func() bool { return len(screen.Open()) == 0 })
 			blocks, places := screen.Ended(livetext.Message)
 			at := slices.IndexFunc(blocks, func(block livetext.Block) bool { return strings.HasPrefix(block.Text, "The private") })
 			if at < 0 || blocks[at].Text != "The private answer  goes on" {
@@ -162,10 +164,10 @@ func TestTheOutputOfACommandIsWatched(t *testing.T) {
 	screen, leave := b.watch(b.linkToPeer(), request.SessionID)
 	defer leave()
 	id := b.start(request)
-	agenttest.Eventually(t, "the output shows", func() bool { return screen.Text(livetext.Output) == "building\n " })
+	until.True(t, "the output shows", func() bool { return screen.Text(livetext.Output) == "building\n " })
 	agenttest.GoOn(t, folder)
 	b.waitForState(id, stateIdle)
-	agenttest.Eventually(t, "the output is replaced", func() bool {
+	until.True(t, "the output is replaced", func() bool {
 		_, places := screen.Ended(livetext.Output)
 		return len(places) == 1 && b.eventNumbered(id, places[0]).Kind == "result"
 	})
@@ -178,9 +180,9 @@ func TestNothingIsSentWhenNobodyWatches(t *testing.T) {
 	request := b.request(claudeName, b.computer.Folder("app"), "clock 40\nsay end")
 	screen, leave := b.watch(peer, request.SessionID)
 	id := b.start(request)
-	agenttest.Eventually(t, "the first piece", func() bool { return screen.Text(livetext.Message) != "" })
+	until.True(t, "the first piece", func() bool { return screen.Text(livetext.Message) != "" })
 	leave()
-	agenttest.Eventually(t, "the node stops reading", func() bool {
+	until.True(t, "the node stops reading", func() bool {
 		b.executor.live.mutex.Lock()
 		defer b.executor.live.mutex.Unlock()
 		shared := b.executor.live.boards[id]
@@ -194,7 +196,7 @@ func TestNothingIsSentWhenNobodyWatches(t *testing.T) {
 	if err := b.call(nodelink.MethodAgentStop, nodelink.AgentStop{SessionID: id, Run: 1}, nil); err != nil {
 		t.Fatal(err)
 	}
-	agenttest.Eventually(t, "nothing is kept", func() bool {
+	until.True(t, "nothing is kept", func() bool {
 		b.executor.live.mutex.Lock()
 		defer b.executor.live.mutex.Unlock()
 		return len(b.executor.live.boards) == 0
@@ -225,7 +227,7 @@ func TestAStoppedTurnLeavesTheAgentIdle(t *testing.T) {
 				screen, leave := b.watch(b.linkToPeer(), request.SessionID)
 				defer leave()
 				id := b.start(request)
-				agenttest.Eventually(t, "the agent is in the middle", func() bool {
+				until.True(t, "the agent is in the middle", func() bool {
 					switch kind {
 					case "writing":
 						return screen.Text(livetext.Message) != ""
@@ -281,7 +283,7 @@ func TestAnAgentThatEndsLeavesItsHalfWrittenAnswer(t *testing.T) {
 			screen, leave := b.watch(b.linkToPeer(), request.SessionID)
 			defer leave()
 			id := b.start(request)
-			agenttest.Eventually(t, "the agent writes", func() bool { return screen.Text(livetext.Message) == "Half an answer " })
+			until.True(t, "the agent writes", func() bool { return screen.Text(livetext.Message) == "Half an answer " })
 			if err := b.call(nodelink.MethodAgentStop, nodelink.AgentStop{SessionID: id, Run: 1}, nil); err != nil {
 				t.Fatal(err)
 			}
@@ -304,7 +306,7 @@ func TestAnAgentThatIgnoresTheStopIsEnded(t *testing.T) {
 			t.Fatal(err)
 		}
 		wantStoppedTurn(t, b.waitForState(id, stateIdle))
-		agenttest.Eventually(t, "the program ends", func() bool { return b.executor.find(id) == nil })
+		until.True(t, "the program ends", func() bool { return b.executor.find(id) == nil })
 		if err := b.interrupt(id, 1); err == nil {
 			t.Fatal("an agent that does not run was stopped")
 		}

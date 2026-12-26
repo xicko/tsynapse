@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/agents"
 	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -133,7 +135,7 @@ func TestAPhoneApprovesAPlan(t *testing.T) {
 		}
 		coretest.WantStatus(t, s.reply(first.ID, map[string]any{"decision": "deny", "reason": "private wish"}), http.StatusOK)
 		var second agents.AgentApproval
-		agenttest.Eventually(t, "the agent plans again", func() bool {
+		until.True(t, "the agent plans again", func() bool {
 			second = s.pending(1)[0]
 			return second.ID != first.ID
 		})

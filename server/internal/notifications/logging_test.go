@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/httpx"
 	"github.com/xicko/tsynapse/server/internal/identity"
@@ -89,7 +91,7 @@ func TestNotificationTextIsNeverLogged(t *testing.T) {
 	send(http.MethodPost, mirrorPath, content("com.example.chat", strings.Repeat("secretlong", 1001)), http.StatusUnprocessableEntity)
 	send(http.MethodPost, mirrorPath, `{"title":"secretbroken"`, http.StatusBadRequest)
 	send(http.MethodGet, "/notifications?"+url.Values{"search": {"secretsearch"}}.Encode(), "", http.StatusOK)
-	eventually(t, "the failed lookup is logged", func() bool { return strings.Contains(h.logs.String(), "look up an app") })
+	until.True(t, "the failed lookup is logged", func() bool { return strings.Contains(h.logs.String(), "look up an app") })
 	if _, err := h.database.Exec(t.Context(), "ALTER TABLE notifications ADD CHECK (body <> 'secretfailure')"); err != nil {
 		t.Fatal(err)
 	}

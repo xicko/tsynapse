@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -309,7 +311,7 @@ func TestARequestTellsWhichHelperAsks(t *testing.T) {
 	if got := b.approval(asked.id).Helper; got == nil || *got != (AgentHelperName{Description: "Read the settings", Kind: "Explore"}) {
 		t.Fatalf("the request comes from %+v", got)
 	}
-	b.eventually("the push says so", func() bool {
+	until.True(b.t, "the push says so", func() bool {
 		sent := b.fixture.Push.Sent()
 		return len(sent) > 0 && strings.HasSuffix(sent[0].Body, "waits for your answer: Bash, for a helper")
 	})

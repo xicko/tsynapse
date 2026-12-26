@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func TestMirrorCountsCopiesAsOneApp(t *testing.T) {
@@ -123,7 +125,7 @@ func TestCopiesShowTheNameAndIconOfTheApp(t *testing.T) {
 	mirror(t, api, phone, map[string]any{"appId": "Net.Invented.Ruler", "body": "Second"})
 	mirror(t, api, phone, map[string]any{"appId": "org.sample.torch", "body": "On windows", "platform": "windows"})
 
-	eventually(t, "the copies have an icon", func() bool { return list(t, api, nil).Items[2].IconURL == chatDetails.IconURL })
+	until.True(t, "the copies have an icon", func() bool { return list(t, api, nil).Items[2].IconURL == chatDetails.IconURL })
 	items := list(t, api, nil).Items
 	for _, copied := range items[1:] {
 		if copied.AppName != chatDetails.Name || copied.IconURL != chatDetails.IconURL {

@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/identity"
@@ -76,7 +78,7 @@ func TestAnAgentUsesAPhoneOfAnotherComputer(t *testing.T) {
 	session := s.start("crew take_phone {}", target("workshop", "claude", folder))[0]
 	answered := func(parts ...string) {
 		t.Helper()
-		agenttest.Eventually(t, "the agent is told "+strings.Join(parts, " and "), func() bool {
+		until.True(t, "the agent is told "+strings.Join(parts, " and "), func() bool {
 			return slices.ContainsFunc(messages(s.timeline(session.ID)), func(text string) bool {
 				return !slices.ContainsFunc(parts, func(part string) bool { return !strings.Contains(text, part) })
 			})
@@ -88,7 +90,7 @@ func TestAnAgentUsesAPhoneOfAnotherComputer(t *testing.T) {
 	}
 
 	coretest.WantStatus(t, s.say(session.ID, `crew tap {"element":"e1"}`), http.StatusAccepted)
-	agenttest.Eventually(t, "the phone is tapped", func() bool { return slices.Contains(phone.Inputs(), "[tap][540][2050]") })
+	until.True(t, "the phone is tapped", func() bool { return slices.Contains(phone.Inputs(), "[tap][540][2050]") })
 	answered("answered: This is the screen of phone.")
 
 	build := agenttest.Build(t, filepath.Join(folder, "out", "private-name.apk"))
@@ -99,7 +101,7 @@ func TestAnAgentUsesAPhoneOfAnotherComputer(t *testing.T) {
 	}
 	calls := phone.Calls()
 	installed := calls[slices.IndexFunc(calls, func(call string) bool { return strings.HasSuffix(call, "build.apk") })]
-	agenttest.Eventually(t, "the computer of the phone keeps no build", func() bool {
+	until.True(t, "the computer of the phone keeps no build", func() bool {
 		_, err := os.Stat(installed[strings.LastIndex(installed, " ")+1:])
 		return errors.Is(err, fs.ErrNotExist)
 	})

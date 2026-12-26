@@ -7,6 +7,8 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/identity"
@@ -43,13 +45,13 @@ func TestOnlyAShellThatEndsWithItsNodeHoldsAnUpdateBack(t *testing.T) {
 				_ = linked.Run(t.Context())
 			}()
 			t.Cleanup(func() { <-finished })
-			eventually(t, "the computer is linked", func() bool { return joined.lists(t, desk) })
+			until.True(t, "the computer is linked", func() bool { return joined.lists(t, desk) })
 
 			coretest.WantStatus(t, joined.send(t, phone, http.MethodPut, "/nodes/"+desk.DeviceID+"/trust/terminal", ""), http.StatusNoContent)
 			coretest.WantStatus(t, joined.send(t, phone, http.MethodPost, "/terminals", `{"nodeId":"`+desk.DeviceID+`"}`), http.StatusCreated)
 			obstacle := ""
 			if expected.obstacle == "" {
-				eventually(t, "the node may rest", func() bool {
+				until.True(t, "the node may rest", func() bool {
 					obstacle = linked.Rest()
 					return obstacle == ""
 				})

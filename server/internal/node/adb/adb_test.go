@@ -14,6 +14,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node/adb/adbtest"
 	"github.com/xicko/tsynapse/server/internal/node/adb/cables"
@@ -177,7 +179,7 @@ func TestCancellingKillsTheWholeProcessGroup(t *testing.T) {
 	if err := <-failed; err == nil || nodelink.HasCode(err, nodelink.CodeInternal) || ctx.Err() == nil {
 		t.Fatalf("error = %v, want a cancellation", err)
 	}
-	waitUntil(t, "the child process ends", func() bool { return syscall.Kill(child, 0) != nil })
+	until.True(t, "the child process ends", func() bool { return syscall.Kill(child, 0) != nil })
 }
 
 func TestAChildThatKeepsThePipeOpenDoesNotBlockTheAnswer(t *testing.T) {
@@ -197,23 +199,12 @@ func TestAChildThatKeepsThePipeOpenDoesNotBlockTheAnswer(t *testing.T) {
 
 func waitForChild(t *testing.T, phone *adbtest.Phone) int {
 	t.Helper()
-	waitUntil(t, "the child process starts", func() bool { return phone.Read("child") != "" })
+	until.True(t, "the child process starts", func() bool { return phone.Read("child") != "" })
 	child, err := strconv.Atoi(strings.TrimSpace(phone.Read("child")))
 	if err != nil {
 		t.Fatal(err)
 	}
 	return child
-}
-
-func waitUntil(t *testing.T, what string, done func() bool) {
-	t.Helper()
-	deadline := time.Now().Add(time.Minute)
-	for !done() {
-		if time.Now().After(deadline) {
-			t.Fatalf("waited too long until %s", what)
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
 }
 
 func TestDevicesAreParsed(t *testing.T) {

@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 var chatDetails = appDetails{Name: "Chat Messenger", IconURL: "https://icons.example.com/chat.png"}
@@ -27,7 +29,7 @@ func TestIconsArriveInTheBackground(t *testing.T) {
 	h.store.mutex.Unlock()
 
 	wantOutcome(t, mirror(t, api, phone, nil), outcomeStored)
-	eventually(t, "the lookup starts", func() bool { return len(h.store.requests()) == 1 })
+	until.True(t, "the lookup starts", func() bool { return len(h.store.requests()) == 1 })
 	wantOutcome(t, mirror(t, api, phone, map[string]any{"body": "Another"}), outcomeStored)
 	wantOutcome(t, mirror(t, api, phone, map[string]any{"body": "Named", "appName": "My chat"}), outcomeStored)
 	if page := list(t, api, nil); len(page.Items) != 3 || page.Items[1].IconURL != "" || page.Items[1].AppName != "" {
@@ -35,7 +37,7 @@ func TestIconsArriveInTheBackground(t *testing.T) {
 	}
 
 	close(release)
-	eventually(t, "the icon is listed", func() bool { return list(t, api, nil).Items[2].IconURL == chatDetails.IconURL })
+	until.True(t, "the icon is listed", func() bool { return list(t, api, nil).Items[2].IconURL == chatDetails.IconURL })
 	items := list(t, api, nil).Items
 	if items[2].AppName != "Chat Messenger" || items[0].AppName != "My chat" || items[0].IconURL != chatDetails.IconURL {
 		t.Fatalf("listed %+v", items)
@@ -134,7 +136,7 @@ func TestListingLooksUpWhatWasMissed(t *testing.T) {
 	h.run(t)
 
 	api = h.serve(t, phone)
-	eventually(t, "the icon is found after a restart", func() bool {
+	until.True(t, "the icon is found after a restart", func() bool {
 		items := list(t, api, nil).Items
 		return items[3].IconURL == chatDetails.IconURL && items[2].IconURL == chatDetails.IconURL
 	})
@@ -143,7 +145,7 @@ func TestListingLooksUpWhatWasMissed(t *testing.T) {
 	}
 	h.clock.advance(appRecheckAfter + time.Second)
 	list(t, api, nil)
-	eventually(t, "an old icon is looked up again", func() bool { return len(h.store.requests()) == 2 })
+	until.True(t, "an old icon is looked up again", func() bool { return len(h.store.requests()) == 2 })
 }
 
 func TestAFullQueueNeverBlocks(t *testing.T) {
@@ -171,7 +173,7 @@ func TestStoppingCancelsALookup(t *testing.T) {
 	h.store.mutex.Unlock()
 	stop := h.run(t)
 	mirror(t, h.serve(t, phone), phone, nil)
-	eventually(t, "the lookup starts", func() bool { return len(h.store.requests()) == 1 })
+	until.True(t, "the lookup starts", func() bool { return len(h.store.requests()) == 1 })
 	stop()
 	if logs := h.logs.String(); strings.Contains(logs, "look up an app") {
 		t.Fatalf("a normal stop was logged as a failure: %s", logs)

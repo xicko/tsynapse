@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/node/throttle"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -48,7 +50,7 @@ func TestTheLimitComesFromTheHubAndHoldsAfterARestart(t *testing.T) {
 	}
 	b.hub.limit = &nodelink.AgentLimitChoice{Percent: at(40)}
 	b.link()
-	agenttest.Eventually(t, "the limit of the hub holds", func() bool {
+	until.True(t, "the limit of the hub holds", func() bool {
 		told := b.load().Limit
 		return told.Percent == 40 && !told.Automatic
 	})
@@ -96,7 +98,7 @@ func (b *bench) waitUntilItStandsStill(sessionID string) {
 	running.mutex.Lock()
 	id := running.process.command.Process.Pid
 	running.mutex.Unlock()
-	agenttest.Eventually(b.t, "every thread of the agent stands still", func() bool {
+	until.True(b.t, "every thread of the agent stands still", func() bool {
 		var told syscall.WaitStatus
 		changed, err := syscall.Wait4(id, &told, syscall.WUNTRACED|syscall.WNOHANG, nil)
 		return err == nil && changed == id && standsStill(told)

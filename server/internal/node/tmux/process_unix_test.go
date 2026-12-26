@@ -6,7 +6,8 @@ import (
 	"os"
 	"os/exec"
 	"testing"
-	"time"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func TestAnEndedProgramIsNoticedBeforeItIsCollected(t *testing.T) {
@@ -18,13 +19,7 @@ func TestAnEndedProgramIsNoticedBeforeItIsCollected(t *testing.T) {
 	if err := program.Start(); err != nil {
 		t.Fatal(err)
 	}
-	deadline := time.Now().Add(waiting)
-	for !hasEnded(program.Process.Pid) {
-		if time.Now().After(deadline) {
-			t.Fatal("the end of the program was not noticed")
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
+	until.True(t, "the end of the program is noticed", func() bool { return hasEnded(program.Process.Pid) })
 	if err := program.Wait(); err == nil || program.ProcessState.ExitCode() != 3 {
 		t.Fatalf("the program was collected before: %v", err)
 	}

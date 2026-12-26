@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -41,7 +43,7 @@ func (b *bench) acted(id string) []nodelink.AgentActing {
 
 func (b *bench) wantActing(id string, want ...nodelink.AgentActing) {
 	b.t.Helper()
-	agenttest.Eventually(b.t, "the agent tells how it acts", func() bool { return len(b.acted(id)) >= len(want) })
+	until.True(b.t, "the agent tells how it acts", func() bool { return len(b.acted(id)) >= len(want) })
 	if told := b.acted(id); !slices.Equal(told, want) {
 		b.t.Fatalf("the agent told %+v instead of %+v", told, want)
 	}

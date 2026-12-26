@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -326,5 +328,5 @@ func TestAnOlderNodeLinksAgainToLearnThatItsAgentsAreUsed(t *testing.T) {
 		t.Fatalf("the link did not stay: %v", err)
 	}
 	h.wantChange(phone, http.MethodPut, laptop.DeviceID, "agent", http.StatusNoContent)
-	h.eventually("the link closes", func() bool { return len(h.registry.NodeIDs()) == 0 })
+	until.True(h.t, "the link closes", func() bool { return len(h.registry.NodeIDs()) == 0 })
 }

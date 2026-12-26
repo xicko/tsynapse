@@ -11,6 +11,8 @@ import (
 	"syscall"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/identity"
@@ -40,14 +42,14 @@ func TestAPhoneIsShownLiveAsLongAsADBMayBeUsed(t *testing.T) {
 	coretest.WantStatus(t, joined.send(t, owner, http.MethodPut, trust, ""), http.StatusNoContent)
 	coretest.WantStatus(t, joined.post(t, owner, "/terminals", wanted), http.StatusCreated)
 	process := 0
-	eventually(t, "logcat runs", func() bool {
+	until.True(t, "logcat runs", func() bool {
 		process, _ = strconv.Atoi(strings.TrimSpace(phone.Read("logcat")))
 		return process > 0
 	})
 
 	coretest.WantStatus(t, joined.send(t, owner, http.MethodDelete, trust, ""), http.StatusNoContent)
-	eventually(t, "logcat ended with the right to use ADB", func() bool { return syscall.Kill(process, 0) != nil })
-	eventually(t, "nothing is listed", func() bool {
+	until.True(t, "logcat ended with the right to use ADB", func() bool { return syscall.Kill(process, 0) != nil })
+	until.True(t, "nothing is listed", func() bool {
 		recorder := httptest.NewRecorder()
 		joined.handlerFor(owner).ServeHTTP(recorder, requestTo(t, http.MethodGet, "/terminals", ""))
 		return len(coretest.Decode[terminals.TerminalList](t, recorder.Body.Bytes()).Items) == 0

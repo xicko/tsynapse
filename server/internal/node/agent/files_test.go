@@ -10,7 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/node/filelist"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -126,7 +127,7 @@ func TestAnOldListAnswersWhileANewOneIsMade(t *testing.T) {
 		t.Fatalf("while a new list is made: %q", got)
 	}
 	next <- "second"
-	agenttest.Eventually(t, "the new list is there", func() bool { return slices.Equal(ask("app"), []string{"second"}) })
+	until.True(t, "the new list is there", func() bool { return slices.Equal(ask("app"), []string{"second"}) })
 	for _, other := range []string{"b", "c", "d"} {
 		next <- other
 		ask(other)

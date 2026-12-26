@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -89,7 +91,7 @@ func (h livingHub) save(t *testing.T) string {
 	}
 	coretest.WantStatus(t, h.send(t, owner, http.MethodPost, "/backups", ""), http.StatusAccepted)
 	var state backups.BackupState
-	eventually(t, "a new backup", func() bool {
+	until.True(t, "a new backup", func() bool {
 		state = h.state(t)
 		return state.Last != nil && !state.Running && (before == nil || state.Last.Name != before.Name)
 	})
@@ -120,13 +122,13 @@ func (h livingHub) keepCopies(t *testing.T, folder string) (stop func()) {
 		}
 	})
 	t.Cleanup(stop)
-	eventually(t, "the link", func() bool { return h.lists(t, desk) })
+	until.True(t, "the link", func() bool { return h.lists(t, desk) })
 	return stop
 }
 
 func (h livingHub) wantCopy(t *testing.T, folder, name string) *backup.Vault {
 	t.Helper()
-	eventually(t, "the copy", func() bool {
+	until.True(t, "the copy", func() bool {
 		keepers := h.state(t).Copies.Keepers
 		return len(keepers) == 1 && keepers[0].NodeID == desk.DeviceID && keepers[0].Backup == name && keepers[0].CopiedAt != nil
 	})

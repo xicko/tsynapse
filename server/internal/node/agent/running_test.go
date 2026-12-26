@@ -9,7 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -25,7 +26,7 @@ func (b *bench) ran(id string) []string {
 
 func (b *bench) waitUntilItRuns(id, model string) {
 	b.t.Helper()
-	agenttest.Eventually(b.t, "the agent runs "+model, func() bool {
+	until.True(b.t, "the agent runs "+model, func() bool {
 		told := b.ran(id)
 		return len(told) > 0 && told[len(told)-1] == model
 	})

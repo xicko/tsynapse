@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"golang.org/x/sync/errgroup"
 
 	"github.com/xicko/tsynapse/server/internal/node/adb/adbtest"
@@ -30,7 +32,7 @@ func TestCommandsBeyondTheLimitAreRefused(t *testing.T) {
 			return err
 		})
 	}
-	waitUntil(t, "every allowed command runs", func() bool { return len(phone.Calls()) == commandLimit })
+	until.True(t, "every allowed command runs", func() bool { return len(phone.Calls()) == commandLimit })
 
 	if _, err := run(t.Context(), "echo late"); !nodelink.HasCode(err, nodelink.CodeUnavailable) {
 		t.Errorf("error = %v, want unavailable", err)
@@ -68,7 +70,7 @@ func TestListingWaitsForItsTurn(t *testing.T) {
 	for range 2 * controlLimit {
 		listing.Go(func() error { return list(t.Context()) })
 	}
-	waitUntil(t, "the allowed listings run", func() bool { return len(phone.Calls()) >= controlLimit })
+	until.True(t, "the allowed listings run", func() bool { return len(phone.Calls()) >= controlLimit })
 	impatient, giveUp := context.WithTimeout(t.Context(), 300*time.Millisecond)
 	defer giveUp()
 	if err := list(impatient); err == nil {

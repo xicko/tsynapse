@@ -12,6 +12,8 @@ import (
 	"testing"
 	"testing/iotest"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func TestANewerChunkTakesOver(t *testing.T) {
@@ -24,7 +26,7 @@ func TestANewerChunkTakesOver(t *testing.T) {
 	if _, err := stuck.Write(content[:300]); err != nil {
 		t.Fatal(err)
 	}
-	eventually(t, "the first bytes", func() bool { return h.written(sent) == 300 })
+	until.True(t, "the first bytes", func() bool { return h.written(sent) == 300 })
 
 	got := sent.append(0, content[:10])
 	sent.want(got, http.StatusConflict)
@@ -63,7 +65,7 @@ func TestAChunkThatEndsEarlyIsContinued(t *testing.T) {
 	if _, err := exchange(lost); err == nil {
 		t.Fatal("the connection was not cut")
 	}
-	eventually(t, "the bytes that arrived", func() bool { return sent.received() == 300 })
+	until.True(t, "the bytes that arrived", func() bool { return sent.received() == 300 })
 	sent.wantAppended(sent.append(300, content[300:]), 1000, "complete")
 	h.wantContent("a.txt", content)
 }
@@ -111,12 +113,12 @@ func TestCancellingRemovesTheUnfinishedFile(t *testing.T) {
 	if _, err := stuck.Write(content[:300]); err != nil {
 		t.Fatal(err)
 	}
-	eventually(t, "the first bytes", func() bool { return h.written(sent) == 300 })
+	until.True(t, "the first bytes", func() bool { return h.written(sent) == 300 })
 	sent.want(sent.ask(http.MethodDelete), http.StatusNoContent)
 	stuck.wait()
 	h.wantSettled()
 	h.wantNames()
-	eventually(t, "the listener to close", func() bool { return !h.isOpen() })
+	until.True(t, "the listener to close", func() bool { return !h.isOpen() })
 }
 
 func TestStoppingPutsTheUnfinishedFileAside(t *testing.T) {
@@ -128,7 +130,7 @@ func TestStoppingPutsTheUnfinishedFileAside(t *testing.T) {
 	if _, err := stuck.Write(content[:300]); err != nil {
 		t.Fatal(err)
 	}
-	eventually(t, "the first bytes", func() bool { return h.written(sent) == 300 })
+	until.True(t, "the first bytes", func() bool { return h.written(sent) == 300 })
 	h.close()
 	stuck.wait()
 	h.wantAside(1)

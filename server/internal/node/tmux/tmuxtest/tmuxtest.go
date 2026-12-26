@@ -126,15 +126,6 @@ func (c *Computer) Show(target, format string) string {
 	return c.Run("display-message", "-p", "-t", target, format)
 }
 
-func (c *Computer) WaitUntil(what string, isTrue func() bool) {
-	c.t.Helper()
-	for deadline := time.Now().Add(patience); !isTrue(); time.Sleep(pause) {
-		if time.Now().After(deadline) {
-			c.t.Fatalf("it never happened that %s", what)
-		}
-	}
-}
-
 func (c *Computer) InstallAgent() string {
 	c.t.Helper()
 	itself, err := os.Executable()

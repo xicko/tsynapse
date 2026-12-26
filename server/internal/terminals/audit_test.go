@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/identity"
 )
@@ -63,7 +65,7 @@ func TestTheAuditLogNamesWhoClosedATerminal(t *testing.T) {
 			opened, shell := rig.open()
 			testCase.end(rig, opened, shell)
 			want := []string{openAction + " by " + me + " on phone", closeAction + " by " + testCase.want}
-			waitUntil(t, "the closing is recorded", func() bool { return len(log.entries()) == len(want) })
+			until.True(t, "the closing is recorded", func() bool { return len(log.entries()) == len(want) })
 			if got := log.entries(); !slices.Equal(got, want) {
 				t.Fatalf("recorded %q, want %q", got, want)
 			}
@@ -101,7 +103,7 @@ func TestATerminalIsRecordedAsOpenedBeforeItIsRecordedAsClosed(t *testing.T) {
 	}()
 	<-log.asked
 	(<-rig.shells).exit <- 0
-	waitUntil(t, "the end is known", func() bool {
+	until.True(t, "the end is known", func() bool {
 		all := rig.service.all()
 		if len(all) != 1 {
 			return false
@@ -116,7 +118,7 @@ func TestATerminalIsRecordedAsOpenedBeforeItIsRecordedAsClosed(t *testing.T) {
 	}
 	close(log.goOn)
 	<-answered
-	waitUntil(t, "both are recorded", func() bool { return len(log.entries()) == 2 })
+	until.True(t, "both are recorded", func() bool { return len(log.entries()) == 2 })
 	if got, want := log.entries(), []string{openAction + " by " + me + " on phone", closeAction + " by " + theHub}; !slices.Equal(got, want) {
 		t.Fatalf("recorded %q, want %q", got, want)
 	}

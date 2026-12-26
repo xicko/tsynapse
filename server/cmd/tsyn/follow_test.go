@@ -22,6 +22,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
@@ -134,7 +136,7 @@ func startHubProgram(t *testing.T, settings config.Hub) (stop func()) {
 		t.Fatal(err)
 	}
 	stop = startProgram(t, io.Discard, append(environmentOf(settings), "HOME="+t.TempDir()), executable, "hub")
-	waitUntil(t, "the hub is ready", func() bool { return hub.CheckReady(t.Context(), settings) == nil })
+	until.True(t, "the hub is ready", func() bool { return hub.CheckReady(t.Context(), settings) == nil })
 	return stop
 }
 

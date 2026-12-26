@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/agents"
 	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -52,7 +54,7 @@ func TestAPhoneReadsWhatASessionChanged(t *testing.T) {
 		t.Fatalf("the node keeps %v, %v", kept, err)
 	}
 	coretest.WantStatus(t, s.request(http.MethodDelete, "/agent-sessions/"+id, nil, nil), http.StatusNoContent)
-	agenttest.Eventually(t, "the node forgets the session", func() bool {
+	until.True(t, "the node forgets the session", func() bool {
 		left, err := os.ReadDir(beginnings)
 		return err == nil && len(left) == 0
 	})

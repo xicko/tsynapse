@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -30,7 +32,7 @@ func (b *bench) say(id, text string) {
 func (b *bench) waitForRests(id string, count int) {
 	b.t.Helper()
 	defer b.showsWhatCame(id)
-	agenttest.Eventually(b.t, fmt.Sprintf("the agent rests %d times", count), func() bool {
+	until.True(b.t, fmt.Sprintf("the agent rests %d times", count), func() bool {
 		rests := 0
 		for _, event := range b.hub.received(id) {
 			if event.State == stateIdle {
@@ -88,7 +90,7 @@ func TestAWorkingAgentTakesWhatItCanTakeNow(t *testing.T) {
 	}
 	b.say(id, "say go on")
 	b.waitForMessage(id, "haiku low acceptEdits")
-	agenttest.Eventually(t, "the edit needs no answer", func() bool { return agenttest.Used(t, folder, "Edit") })
+	until.True(t, "the edit needs no answer", func() bool { return agenttest.Used(t, folder, "Edit") })
 	if err := b.adjust(id, choices{model: "haiku", effort: "low", policy: policyReadOnly}); !errors.Is(err, errOnlyAtRest) {
 		t.Fatalf("a working agent became read-only: %v", err)
 	}

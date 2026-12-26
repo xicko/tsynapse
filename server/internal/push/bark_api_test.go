@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/identity"
@@ -150,7 +152,7 @@ func TestATestThroughBarkSaysWhatIsWrong(t *testing.T) {
 			own := coretest.Serve(t, running.Service, identity.Caller{DeviceID: iPhone})
 			coretest.WantStatus(t, own.Post(testsPath).Code, http.StatusServiceUnavailable)
 			running.start(t)
-			eventually(t, "the start", func() bool { return running.Service.bark.Load() != nil })
+			until.True(t, "the start", func() bool { return running.Service.bark.Load() != nil })
 			answer := own.Post(testsPath)
 			coretest.WantStatus(t, answer.Code, wanted.status)
 			if text := answer.Body.String(); !strings.Contains(text, wanted.says) || strings.Contains(text, fakeDeviceKey) {
@@ -182,7 +184,7 @@ func TestAnIPhoneThatBarkForgotIsAProblem(t *testing.T) {
 	}
 	running.start(t)
 	running.push(t, core.Message{Title: "Milk"})
-	eventually(t, "the problem", func() bool { return running.looked(t)[barkOn(iPhone)].Level == 1 })
+	until.True(t, "the problem", func() bool { return running.looked(t)[barkOn(iPhone)].Level == 1 })
 	if finding := running.looked(t)[providerBark]; finding.Level != 0 {
 		t.Errorf("the server itself works, and it is %+v", finding)
 	}

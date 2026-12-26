@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
@@ -44,9 +46,9 @@ func TestLiveAnAgentTriesItsBuildOnASimulatedPhone(t *testing.T) {
 	step := func(tool, arguments, answer string) {
 		t.Helper()
 		coretest.WantStatus(t, s.say(session.ID, "crew "+tool+" "+arguments), http.StatusAccepted)
-		agenttest.Eventually(t, tool+" answers "+answer, func() bool { return isTold(answer) })
+		until.True(t, tool+" answers "+answer, func() bool { return isTold(answer) })
 	}
-	agenttest.Eventually(t, "the session has a simulated phone", func() bool {
+	until.True(t, "the session has a simulated phone", func() bool {
 		s.say(session.ID, "crew list_phones {}")
 		time.Sleep(time.Second)
 		return isTold("- simulated: yours at once.")

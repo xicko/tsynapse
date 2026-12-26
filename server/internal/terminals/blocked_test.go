@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/coder/websocket"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -22,7 +24,7 @@ func (c *client) paste(message string, times int) {
 
 func (s *shell) waitUntilBlocked(t *testing.T) {
 	t.Helper()
-	waitUntil(t, "the window is full", func() bool { return len(s.inputs) == nodelink.TerminalWindow })
+	until.True(t, "the window is full", func() bool { return len(s.inputs) == nodelink.TerminalWindow })
 }
 
 func (s *shell) acknowledge(t *testing.T) {
@@ -56,11 +58,11 @@ func TestALostSocketIsNoticedWhileItsInputIsBlocked(t *testing.T) {
 			shell.acknowledgeByHand()
 			client := rig.join(opened.ID)
 			client.paste(testCase.message, testCase.times)
-			waitUntil(t, "input arrives", func() bool { return len(shell.inputs) > 0 })
+			until.True(t, "input arrives", func() bool { return len(shell.inputs) > 0 })
 			time.Sleep(100 * time.Millisecond)
 			testCase.leave(client)
 			shell.wantClosed(t)
-			waitUntil(t, "the socket's handler ended", func() bool { return rig.sockets.Load() == 0 })
+			until.True(t, "the socket's handler ended", func() bool { return rig.sockets.Load() == 0 })
 		})
 	}
 }
@@ -112,7 +114,7 @@ func TestAReplacedSocketCannotTypeAnyMore(t *testing.T) {
 	shell.waitUntilBlocked(t)
 
 	second := rig.join(opened.ID)
-	waitUntil(t, "the first socket's handler ended", func() bool { return rig.sockets.Load() == 1 })
+	until.True(t, "the first socket's handler ended", func() bool { return rig.sockets.Load() == 1 })
 	second.send(websocket.MessageBinary, "SECOND")
 
 	var received strings.Builder
@@ -163,7 +165,7 @@ func TestTheHubHoldsALimitedAmountOfInput(t *testing.T) {
 		defer found.mutex.Unlock()
 		return len(found.typed)
 	}
-	waitUntil(t, "the input is full", func() bool { return waiting() >= waitingInput })
+	until.True(t, "the input is full", func() bool { return waiting() >= waitingInput })
 	time.Sleep(500 * time.Millisecond)
 	if got := waiting(); got >= waitingInput+messageLimit {
 		t.Fatalf("%d bytes of input wait in the hub, want less than %d", got, waitingInput+messageLimit)
@@ -184,7 +186,7 @@ func TestANewSizeDoesNotWaitBehindBlockedInput(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	waitUntil(t, "the last size arrived at the hub", func() bool {
+	until.True(t, "the last size arrived at the hub", func() bool {
 		found.mutex.Lock()
 		defer found.mutex.Unlock()
 		return found.resized != nil && *found.resized == windowSize{Columns: 120, Rows: 40}

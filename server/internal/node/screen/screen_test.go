@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/node/screen/screentest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -49,7 +51,7 @@ func TestAScreenIsShownFromTheFirstPictureToTheLast(t *testing.T) {
 	if word := shown.LastWord(); word != "" {
 		t.Fatalf("the phone was told %q at the end", word)
 	}
-	eventually(t, "the computer is free again", func() bool { return screens.Busy() == "" && !screens.servers.IsRunning() })
+	until.True(t, "the computer is free again", func() bool { return screens.Busy() == "" && !screens.servers.IsRunning() })
 	if servers := phone.Servers(); !slices.Equal(servers, []string{"100"}) {
 		t.Fatalf("the adb servers ran with %q, want one with bursts and without USB and mDNS", servers)
 	}
@@ -70,7 +72,7 @@ func TestAPhoneOnACableIsShownThroughTheServerThatHasTheCable(t *testing.T) {
 		t.Fatalf("the screen goes to %q", asked)
 	}
 	viewer.stream.Close()
-	eventually(t, "the computer is free again", func() bool { return screens.Busy() == "" })
+	until.True(t, "the computer is free again", func() bool { return screens.Busy() == "" })
 }
 
 func TestAScreenThatCannotBeShown(t *testing.T) {

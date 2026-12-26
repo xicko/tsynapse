@@ -10,7 +10,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-	"time"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -45,7 +46,5 @@ func TestAFileStopsWhenTheHubNoLongerTrustsThisComputer(t *testing.T) {
 		t.Fatalf("while a file is sent the computer is busy with %q and holds %q", busy, holds)
 	}
 	go func() { _ = executor.Run(t.Context(), hub) }()
-	for executor.Busy() != "" {
-		time.Sleep(5 * time.Millisecond)
-	}
+	until.Equal(t, "what keeps the computer busy", "", executor.Busy)
 }

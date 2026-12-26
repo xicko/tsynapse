@@ -14,6 +14,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -176,9 +178,9 @@ func TestSecondAppendWaitsForTheFirst(t *testing.T) {
 	h.eventuallyWritten(upload.ID, 300)
 
 	second := h.startAppend(upload.ID, 0)
-	h.eventually("a second append waits", func() bool { return h.claims(upload.ID) == 2 })
+	until.True(h.t, "a second append waits", func() bool { return h.claims(upload.ID) == 2 })
 	abandoned := h.startAppend(upload.ID, 0)
-	h.eventually("a third append waits", func() bool { return h.claims(upload.ID) == 3 })
+	until.True(h.t, "a third append waits", func() bool { return h.claims(upload.ID) == 3 })
 	abandoned.cancel()
 
 	first.write(content[300:600])
@@ -186,7 +188,7 @@ func TestSecondAppendWaitsForTheFirst(t *testing.T) {
 	h.wantOffset(second.finish(), http.StatusConflict, 600)
 	h.wantAppended(h.append(upload.ID, 600, content[600:]), 1000, "complete")
 	h.wantContent(upload.ID, content)
-	h.eventually("every lease is released", func() bool {
+	until.True(h.t, "every lease is released", func() bool {
 		h.service.leases.mutex.Lock()
 		defer h.service.leases.mutex.Unlock()
 		return len(h.service.leases.held) == 0
@@ -212,7 +214,7 @@ func TestDisconnectKeepsWhatArrived(t *testing.T) {
 	h.eventuallyWritten(upload.ID, 333)
 	running.cancel()
 
-	h.eventually("the partial chunk is saved", func() bool { return h.received(upload.ID) == 333 })
+	until.True(h.t, "the partial chunk is saved", func() bool { return h.received(upload.ID) == 333 })
 	h.restart()
 	h.wantAppended(h.append(upload.ID, 333, content[333:]), 1000, "complete")
 	h.wantContent(upload.ID, content)

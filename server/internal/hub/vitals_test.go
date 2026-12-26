@@ -5,6 +5,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/vitals"
@@ -24,7 +26,7 @@ func TestAPhoneSeesHowBusyAComputerIs(t *testing.T) {
 	}
 	coretest.WantStatus(t, ask().Code, http.StatusServiceUnavailable)
 	startNode(t, joined.handlerFor(desk), sleepyExecutor{})
-	eventually(t, "the computer answers", func() bool { return ask().Code == http.StatusOK })
+	until.True(t, "the computer answers", func() bool { return ask().Code == http.StatusOK })
 	read := coretest.Decode[vitals.ComputerVitals](t, ask().Body.Bytes())
 	if read.Processor == nil || read.Processor.Count == 0 || read.Memory == nil || read.Memory.UsedBytes >= read.Memory.TotalBytes || read.UptimeSeconds == nil || read.Seconds < 1 {
 		t.Fatalf("the phone sees %+v", read)

@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -94,7 +96,7 @@ func TestANodeThatDoesNotHearOfAWithdrawalLinksAgain(t *testing.T) {
 				}
 				return
 			}
-			h.eventually("the link is closed", func() bool { return !h.node(laptop).Connected })
+			until.True(h.t, "the link is closed", func() bool { return !h.node(laptop).Connected })
 		})
 	}
 }

@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
@@ -243,7 +245,7 @@ func TestAContentThatStopsHalfwayIsRemoved(t *testing.T) {
 	id, body, result := h.shelveSlowly(200, brokenReader{})
 	close(body.goOn)
 	<-result
-	h.eventually("the half content is gone", func() bool {
+	until.True(h.t, "the half content is gone", func() bool {
 		_, err := os.Stat(h.path(id))
 		return os.IsNotExist(err)
 	})

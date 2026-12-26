@@ -5,6 +5,8 @@ package agent
 import (
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -29,7 +31,7 @@ func TestWhatEachAgentTakesIsMeasuredWithEverythingItStarted(t *testing.T) {
 	folder := b.computer.Folder("busy")
 	busy := b.start(b.request(codexName, folder, "children\nrun while :; do :; done"))
 	agenttest.Children(t, folder)
-	agenttest.Eventually(t, "the busy agent takes the processor", func() bool {
+	until.True(t, "the busy agent takes the processor", func() bool {
 		told := b.load()
 		shares := map[string]nodelink.AgentSessionLoad{}
 		for _, session := range told.Sessions {
@@ -42,5 +44,5 @@ func TestWhatEachAgentTakesIsMeasuredWithEverythingItStarted(t *testing.T) {
 	if err := b.call(nodelink.MethodAgentStop, nodelink.AgentStop{SessionID: busy, Run: 1}, nil); err != nil {
 		t.Fatal(err)
 	}
-	agenttest.Eventually(t, "the agent that ended is gone", func() bool { return len(b.load().Sessions) == 1 })
+	until.True(t, "the agent that ended is gone", func() bool { return len(b.load().Sessions) == 1 })
 }

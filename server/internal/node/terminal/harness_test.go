@@ -19,6 +19,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/coder/websocket"
 	"golang.org/x/sys/unix"
 
@@ -251,14 +253,8 @@ func wantRunning(t *testing.T, processes []int) {
 
 func wantGone(t *testing.T, processes []int) {
 	t.Helper()
-	deadline := time.Now().Add(patience)
 	for _, process := range processes {
-		for !errors.Is(unix.Kill(process, 0), unix.ESRCH) {
-			if time.Now().After(deadline) {
-				t.Fatalf("process %d is still running", process)
-			}
-			time.Sleep(checkInterval)
-		}
+		until.True(t, fmt.Sprintf("process %d ends", process), func() bool { return errors.Is(unix.Kill(process, 0), unix.ESRCH) })
 	}
 }
 

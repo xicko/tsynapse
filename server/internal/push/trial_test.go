@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 )
 
@@ -18,7 +20,7 @@ func TestATestMessageGoesOnlyToTheCaller(t *testing.T) {
 
 	coretest.WantStatus(t, api.Post(path).Code, http.StatusServiceUnavailable)
 	running.start(t)
-	eventually(t, "the hub is ready", func() bool { return running.Service.fcm.Load() != nil })
+	until.True(t, "the hub is ready", func() bool { return running.Service.fcm.Load() != nil })
 	coretest.WantStatus(t, api.Post(path).Code, http.StatusNoContent)
 	coretest.WantStatus(t, api.Post("/devices/n2/push-tests").Code, http.StatusForbidden)
 	running.finish(t)
@@ -52,7 +54,7 @@ func TestAFailedTestSaysWhatToDo(t *testing.T) {
 			running.register(t, map[string]string{coretest.Caller.DeviceID: "mine"})
 			running.fcm.answer = func(fcmMessage, int) reply { return wanted.answer }
 			running.start(t)
-			eventually(t, "the hub is ready", func() bool { return running.Service.fcm.Load() != nil })
+			until.True(t, "the hub is ready", func() bool { return running.Service.fcm.Load() != nil })
 			answer := coretest.Serve(t, running.Service, coretest.Caller).Post("/devices/" + coretest.Caller.DeviceID + "/push-tests")
 			coretest.WantStatus(t, answer.Code, wanted.status)
 			if text := answer.Body.String(); !strings.Contains(text, wanted.says) || strings.Contains(text, "mine") {
@@ -83,7 +85,7 @@ func TestATestNeedsAKeyAndAnAddress(t *testing.T) {
 
 	unknown := newHarness(t)
 	unknown.start(t)
-	eventually(t, "the hub is ready", func() bool { return unknown.Service.fcm.Load() != nil })
+	until.True(t, "the hub is ready", func() bool { return unknown.Service.fcm.Load() != nil })
 	refused(unknown, "does not have the push address")
 	unknown.finish(t)
 }
@@ -93,7 +95,7 @@ func TestATestMessageReachesAnAppThatDrawsItself(t *testing.T) {
 	running := newHarness(t)
 	running.registerDrawing(t, map[string]string{coretest.Caller.DeviceID: "mine"})
 	running.start(t)
-	eventually(t, "the hub is ready", func() bool { return running.Service.fcm.Load() != nil })
+	until.True(t, "the hub is ready", func() bool { return running.Service.fcm.Load() != nil })
 	answer := coretest.Serve(t, running.Service, coretest.Caller).Post("/devices/" + coretest.Caller.DeviceID + "/push-tests")
 	coretest.WantStatus(t, answer.Code, http.StatusNoContent)
 	running.finish(t)

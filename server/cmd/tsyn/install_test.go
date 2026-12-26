@@ -19,6 +19,8 @@ import (
 	"syscall"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
 	"github.com/xicko/tsynapse/server/internal/node/executabletest"
@@ -165,7 +167,7 @@ func TestOneCommandLinksANewComputerAndAnotherOneUndoesIt(t *testing.T) {
 	if process := runningNode(laptop.state); process != 0 {
 		t.Errorf("the node %d still runs", process)
 	}
-	waitUntil(t, "the hub notices that the node is gone", func() bool { return len(laptop.linkedNodes(t)) == 0 })
+	until.True(t, "the hub notices that the node is gone", func() bool { return len(laptop.linkedNodes(t)) == 0 })
 	err := filepath.WalkDir(laptop.home, func(path string, entry fs.DirEntry, err error) error {
 		if err == nil && !entry.IsDir() {
 			t.Errorf("left behind: %s", path)

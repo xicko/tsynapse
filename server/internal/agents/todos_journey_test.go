@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/agents"
 	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -38,7 +40,7 @@ func TestAnAgentLeavesAQuestionAndHearsTheAnswer(t *testing.T) {
 		}
 		todo := page.Items[0]
 		coretest.WantStatus(t, s.request(http.MethodPost, "/agent-todos/"+todo.ID+"/answer", map[string]any{"revision": todo.Revision, "choice": 1}, nil), http.StatusOK)
-		agenttest.Eventually(t, "the agent gets the answer", func() bool {
+		until.True(t, "the agent gets the answer", func() bool {
 			return slices.Contains(s.prompts(id, ""), "> Which private colour?\n\nBlue")
 		})
 	}

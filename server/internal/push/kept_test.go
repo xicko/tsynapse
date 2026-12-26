@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/core"
 )
@@ -49,7 +51,7 @@ func TestWhatCouldNotBeDeliveredWaitsOverARestart(t *testing.T) {
 	running.push(t, core.Message{Title: "Over", Key: "job:2", ExpiresAt: time.Now().Add(90 * time.Minute), ExcludeDeviceID: "n2"})
 	running.push(t, core.Message{Title: "chat", Key: "notification:1", GivesWay: true})
 	running.start(t)
-	eventually(t, "the first attempt", func() bool { return len(running.fcm.sent()) > 0 })
+	until.True(t, "the first attempt", func() bool { return len(running.fcm.sent()) > 0 })
 	running.finish(t)
 	if kept := running.countKept(t); kept != 2 {
 		t.Fatalf("%d messages are stored for the next start, want the 2 that are not mirrored", kept)
@@ -66,7 +68,7 @@ func TestWhatCouldNotBeDeliveredWaitsOverARestart(t *testing.T) {
 
 	up.Store(true)
 	running.restartAfter(t, 2*time.Hour)
-	eventually(t, "delivery after the restart", func() bool { return len(afterTheRestart()) > 0 })
+	until.True(t, "delivery after the restart", func() bool { return len(afterTheRestart()) > 0 })
 	running.finish(t)
 	sent := afterTheRestart()
 	if len(sent) != 1 || sent[0].Token != "phone" || sent[0].Notification.Body != "Take them out" || sent[0].Data["jobId"] != "1" || sent[0].Android.Notification.Tag != "job:1" {

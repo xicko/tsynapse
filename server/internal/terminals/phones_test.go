@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/coder/websocket"
 	"github.com/danielgtaylor/huma/v2"
 
@@ -63,7 +65,7 @@ func (p *phoneOwner) updateWaitsFor() string {
 func (p *phoneOwner) logcat() int {
 	p.t.Helper()
 	process := 0
-	waitUntil(p.t, "logcat runs", func() bool {
+	until.True(p.t, "logcat runs", func() bool {
 		process, _ = strconv.Atoi(strings.TrimSpace(p.phone.Read("logcat")))
 		return process > 0
 	})
@@ -80,7 +82,7 @@ func TestAPhoneIsShownLiveUntilItIsClosed(t *testing.T) {
 	process := owner.logcat()
 	client := owner.join(shown.ID)
 	client.waitFor("line 5.")
-	waitUntil(t, "the hub knows what runs", func() bool { return owner.only().Running == "logcat" })
+	until.True(t, "the hub knows what runs", func() bool { return owner.only().Running == "logcat" })
 	if owner.updateWaitsFor() == "" {
 		t.Fatal("an update of the computer would end the live view")
 	}
@@ -101,8 +103,8 @@ func TestAPhoneIsShownLiveUntilItIsClosed(t *testing.T) {
 	}
 
 	owner.request(me, http.MethodDelete, "/terminals/"+shown.ID, nil, http.StatusNoContent)
-	waitUntil(t, "logcat ended", func() bool { return !isRunning(process) })
-	waitUntil(t, "an update may go on", func() bool { return owner.updateWaitsFor() == "" })
+	until.True(t, "logcat ended", func() bool { return !isRunning(process) })
+	until.True(t, "an update may go on", func() bool { return owner.updateWaitsFor() == "" })
 	owner.wantNoRows()
 	owner.wantAudit(
 		coretest.AuditEntry{Action: "adb.live.logcat", Target: phoneID, Outcome: core.Succeeded},
@@ -142,7 +144,7 @@ func TestTakingBackOneUseEndsOnlyWhatNeedsIt(t *testing.T) {
 			if test.phoneStays {
 				want = phone.ID
 			}
-			waitUntil(t, "one of both ended", func() bool {
+			until.True(t, "one of both ended", func() bool {
 				listed := owner.list(me)
 				return len(listed) == 1 && listed[0] == want
 			})

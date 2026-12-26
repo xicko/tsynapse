@@ -1,11 +1,14 @@
 package testphones
 
 import (
+	"fmt"
 	"net/http"
 	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 
 	"github.com/google/uuid"
 
@@ -23,11 +26,7 @@ func (r *rig) simulating(title string) uuid.UUID {
 
 func (r *rig) waitForEndings(count int) {
 	r.t.Helper()
-	for deadline := time.Now().Add(5 * time.Second); r.users.endings() < count; time.Sleep(5 * time.Millisecond) {
-		if time.Now().After(deadline) {
-			r.t.Fatalf("%d simulated phones were ended, want %d", r.users.endings(), count)
-		}
-	}
+	until.True(r.t, fmt.Sprintf("%d simulated phones are ended", count), func() bool { return r.users.endings() >= count })
 }
 
 func TestEverySessionGetsASimulatedPhoneOfItsOwn(t *testing.T) {

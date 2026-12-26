@@ -9,9 +9,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/google/uuid"
 
-	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -36,7 +37,7 @@ func (b *bench) requestThatAsks(provider, folder, prompt string) nodelink.AgentS
 
 func (b *bench) waitForRequests(count int) []nodelink.AgentApproval {
 	b.t.Helper()
-	agenttest.Eventually(b.t, "the agent asks", func() bool { return len(b.hub.requests()) >= count })
+	until.True(b.t, "the agent asks", func() bool { return len(b.hub.requests()) >= count })
 	return b.hub.requests()
 }
 

@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -293,12 +295,10 @@ func TestOneReportOfAComputerAtATime(t *testing.T) {
 	}
 	first := make(chan error, 1)
 	go func() { first <- bench.report(bench.loginFrom(strangerAddress, 0)) }()
-	for {
-		if _, isBusy := bench.service.reporting.Load("n2"); isBusy {
-			break
-		}
-		time.Sleep(time.Millisecond)
-	}
+	until.True(t, "the first report is under way", func() bool {
+		_, isBusy := bench.service.reporting.Load("n2")
+		return isBusy
+	})
 	if err := bench.report(bench.loginFrom(strangerAddress, 0)); !nodelink.HasCode(err, nodelink.CodeUnavailable) {
 		t.Errorf("the second report got %v", err)
 	}

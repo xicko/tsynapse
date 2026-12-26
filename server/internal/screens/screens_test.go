@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/coder/websocket"
 	"github.com/danielgtaylor/huma/v2"
 
@@ -94,7 +96,7 @@ func TestAScreenThatNobodyLooksAtEnds(t *testing.T) {
 	opened, phone := rig.open()
 	phone.isLeft()
 	rig.wantAudit("adb.screen phone succeeded", "adb.screen.close phone succeeded")
-	eventually(t, "the screen is forgotten", func() bool {
+	until.True(t, "the screen is forgotten", func() bool {
 		_, status := rig.dial(me, opened.ID)
 		return status == http.StatusNotFound
 	})
@@ -181,7 +183,7 @@ func TestOnePersonLooksAtAFewScreensOnly(t *testing.T) {
 	}
 	rig.request(me, http.MethodPost, "/screens", wish(1280), http.StatusConflict)
 	rig.request(me, http.MethodDelete, "/screens/"+last.ID, nil, http.StatusNoContent)
-	eventually(t, "there is room again", func() bool {
+	until.True(t, "there is room again", func() bool {
 		rig.service.mutex.Lock()
 		defer rig.service.mutex.Unlock()
 		return rig.service.held[me] < screensPerLogin

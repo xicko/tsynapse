@@ -5,6 +5,8 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -21,7 +23,7 @@ func TestNothingIsSentWithoutAProvider(t *testing.T) {
 	running.start(t)
 	for number := range queueSize + 1 {
 		running.push(t, core.Message{Title: "Hello"})
-		eventually(t, "message "+strconv.Itoa(number), func() bool { return !running.isWaiting() })
+		until.True(t, "message "+strconv.Itoa(number), func() bool { return !running.isWaiting() })
 	}
 	running.finish(t)
 	if logged := running.logs.String(); logged != "" {

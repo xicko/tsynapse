@@ -8,6 +8,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/devices"
@@ -80,7 +82,7 @@ func TestAPhonePutsAComputerToSleepThroughItsLink(t *testing.T) {
 
 	executor := sleepyExecutor{asked: make(chan nodelink.PowerChange, 4)}
 	unlink := startNode(t, joined.handlerFor(desk), executor)
-	eventually(t, "the computer says what it can do", func() bool { return seen().Power != nil })
+	until.True(t, "the computer says what it can do", func() bool { return seen().Power != nil })
 	if power := seen().Power; !slices.Equal(power.Actions, []nodelink.PowerAction{nodelink.PowerSleep}) || len(power.Missing) != 1 || power.Missing[0].Reason != "it never restarts" {
 		t.Fatalf("the phone sees %+v", power)
 	}
@@ -95,12 +97,12 @@ func TestAPhonePutsAComputerToSleepThroughItsLink(t *testing.T) {
 	}
 
 	unlink()
-	eventually(t, "the computer is gone", func() bool {
+	until.True(t, "the computer is gone", func() bool {
 		device := seen()
 		return device.PowerChange != nil && device.PowerChange.State == "gone" && !device.Online
 	})
 	startNode(t, joined.handlerFor(desk), executor)
-	eventually(t, "the computer is back", func() bool {
+	until.True(t, "the computer is back", func() bool {
 		device := seen()
 		return device.PowerChange == nil && device.Power != nil && device.Online
 	})

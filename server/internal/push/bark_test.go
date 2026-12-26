@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -16,7 +18,7 @@ import (
 
 func (h *harness) wantOnTheIPhone(t *testing.T, what string, titles ...string) {
 	t.Helper()
-	eventually(t, what, func() bool { return slices.Equal(h.bark.titles(), titles) })
+	until.True(t, what, func() bool { return slices.Equal(h.bark.titles(), titles) })
 }
 
 func TestAnIPhoneGetsWhatIsForIt(t *testing.T) {
@@ -84,7 +86,7 @@ func TestAnIPhoneLosesWhatIsFromBeforeARestart(t *testing.T) {
 	running.connectBark(t)
 	running.start(t)
 	running.Withdraw("approval:before", "notification:before")
-	eventually(t, "taking it back", func() bool { return len(running.bark.sent()) == 1 })
+	until.True(t, "taking it back", func() bool { return len(running.bark.sent()) == 1 })
 	running.finish(t)
 	if sent := running.bark.sent(); len(sent) != 1 || sent[0].ID != shortKey("approval:before") || sent[0].Delete != barkDelete {
 		t.Fatalf("sent %+v, want nothing about a copy that it never gets", sent)
@@ -133,9 +135,9 @@ func TestAPhoneWithoutFirebaseIsNotAskedToTakeAMessageBack(t *testing.T) {
 	running.useNtfy()
 	running.start(t)
 	running.push(t, core.Message{Title: "Milk", Key: "note:1"})
-	eventually(t, "the message", func() bool { return len(running.ntfy.sent()) == 1 })
+	until.True(t, "the message", func() bool { return len(running.ntfy.sent()) == 1 })
 	running.Withdraw("note:1")
 	running.push(t, core.Message{Title: "Bread", Key: "note:2"})
-	eventually(t, "the next message", func() bool { return len(running.ntfy.sent()) == 2 })
+	until.True(t, "the next message", func() bool { return len(running.ntfy.sent()) == 2 })
 	running.finish(t)
 }

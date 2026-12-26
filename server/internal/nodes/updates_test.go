@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/events"
@@ -170,7 +172,7 @@ func TestARemovedComputerFollowsAgain(t *testing.T) {
 	node.greetAs("1.2.3", &nodelink.Update{State: nodelink.UpdateNone})
 	h.follow(phone, laptop.DeviceID, `{"automatic":false}`, http.StatusNoContent)
 	node.unlink()
-	h.eventually("the laptop is removed", func() bool {
+	until.True(h.t, "the laptop is removed", func() bool {
 		status, _ := h.ask(phone, http.MethodDelete, laptop.DeviceID)
 		return status == http.StatusNoContent
 	})

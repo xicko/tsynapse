@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/httpx"
 	"github.com/xicko/tsynapse/server/internal/node"
@@ -159,7 +161,7 @@ func TestAMessageArrivesOnceWhereverTheHubEnds(t *testing.T) {
 				stopNode = s.startNode("workshop", computer)
 			}
 			s.waitForAgents("workshop")
-			agenttest.Eventually(t, "the message is answered and nothing waits", func() bool {
+			until.True(t, "the message is answered and nothing waits", func() bool {
 				waiting := s.queued(id)
 				if waiting.Held == "refused" {
 					t.Fatal("the queue is held, because the computer refused the message")

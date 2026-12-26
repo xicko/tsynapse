@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
@@ -29,7 +31,7 @@ func (b *bench) turnsOf(sessionID string) nodelink.AgentTurns {
 func (b *bench) turnsEnd(sessionID string, wanted int) []nodelink.AgentTurn {
 	b.t.Helper()
 	var found []nodelink.AgentTurn
-	agenttest.Eventually(b.t, fmt.Sprintf("%d turns are over", wanted), func() bool {
+	until.True(b.t, fmt.Sprintf("%d turns are over", wanted), func() bool {
 		found = b.turnsOf(sessionID).Turns
 		return len(found) == wanted && !found[wanted-1].Ended.IsZero()
 	})
@@ -148,7 +150,7 @@ func TestTurnsInASlowRepositoryAreJoined(t *testing.T) {
 	b.expectSpan(id, nodelink.AgentSpan{Turn: 2}, "create b.txt")
 	b.say(id, "run echo new > c.txt")
 	b.waitFor(id, "the third turn", func(event nodelink.AgentEvent) bool { return event.Text == "run echo new > c.txt" })
-	agenttest.Eventually(t, "the third turn joins the second", func() bool {
+	until.True(t, "the third turn joins the second", func() bool {
 		turns := b.turnsOf(id).Turns
 		return len(turns) == 2 && turns[1].Last == 3 && !turns[1].Ended.IsZero()
 	})

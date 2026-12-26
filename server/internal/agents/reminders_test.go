@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -71,7 +73,7 @@ func TestARestartedHubRemindsOnlyOnce(t *testing.T) {
 	b.sweep(2 * time.Hour)
 	b.wantPushed(firstBody, reminderBody)
 	b.askAgain(id, asked.id)
-	b.eventually("the computer asks again", func() bool {
+	until.True(b.t, "the computer asks again", func() bool {
 		b.sweep(sweepInterval)
 		return len(b.pushed()) == 3
 	})

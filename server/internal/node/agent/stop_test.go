@@ -9,6 +9,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -38,7 +40,7 @@ func TestStoppingEndsEveryChildProcess(t *testing.T) {
 
 func wantGone(t *testing.T, processes []int) {
 	t.Helper()
-	agenttest.Eventually(t, "every child process ends", func() bool { return !slices.ContainsFunc(processes, agenttest.IsRunning) })
+	until.True(t, "every child process ends", func() bool { return !slices.ContainsFunc(processes, agenttest.IsRunning) })
 }
 
 func TestClosingTheNodeStopsItsAgents(t *testing.T) {
@@ -81,7 +83,7 @@ func TestANewNodeStopsWhatACrashedNodeLeft(t *testing.T) {
 	}
 	again.link()
 	var report nodelink.AgentSync
-	agenttest.Eventually(t, "the node tells the hub what runs", func() bool {
+	until.True(t, "the node tells the hub what runs", func() bool {
 		sent, found := again.hub.lastReport()
 		report = sent
 		return found
@@ -121,7 +123,7 @@ func TestAnUnknownSessionStopsInsteadOfCollectingEvents(t *testing.T) {
 		t.Fatalf("send to an unknown session = %v", err)
 	}
 	wantGone(t, children)
-	agenttest.Eventually(t, "the events are dropped", func() bool {
+	until.True(t, "the events are dropped", func() bool {
 		_, err := os.Stat(filepath.Join(b.executor.stateDirectory, id+spoolSuffix))
 		return errors.Is(err, os.ErrNotExist)
 	})
@@ -142,7 +144,7 @@ func TestAHubThatStopsTrustingTheComputerLosesNothing(t *testing.T) {
 
 	b.hub.set(func() { b.hub.untrusted = true })
 	b.link()
-	agenttest.Eventually(t, "every agent stops", func() bool { return len(b.executor.running()) == 0 })
+	until.True(t, "every agent stops", func() bool { return len(b.executor.running()) == 0 })
 	if slices.ContainsFunc(children, agenttest.IsRunning) {
 		t.Fatal("a child process runs where nobody can stop it")
 	}
@@ -170,9 +172,9 @@ func TestAnAgentWithoutNewsStopsWhenTheHubStopsTrusting(t *testing.T) {
 	b := startBench(t, nil)
 	id := b.start(b.request(claudeName, b.computer.Folder("app"), "hang"))
 	b.waitFor(id, "the last event of the start", func(event nodelink.AgentEvent) bool { return event.ResumeToken != "" })
-	agenttest.Eventually(t, "the hub has every event", func() bool { return b.executor.find(id).box.isEmpty() })
+	until.True(t, "the hub has every event", func() bool { return b.executor.find(id).box.isEmpty() })
 	b.unlink()
 	b.hub.set(func() { b.hub.untrusted = true })
 	b.link()
-	agenttest.Eventually(t, "the agent stops", func() bool { return len(b.executor.running()) == 0 })
+	until.True(t, "the agent stops", func() bool { return len(b.executor.running()) == 0 })
 }

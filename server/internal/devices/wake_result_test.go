@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"tailscale.com/ipn/ipnstate"
 
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -228,13 +230,7 @@ func TestTheHubWatchesWhileAWakeIsOpen(t *testing.T) {
 	bench.Tailnet.Value = tailnetOf(phone(), server())
 	go func() { ended <- bench.service.Run(ctx) }()
 	bench.wake(http.StatusAccepted)
-	deadline := time.Now().Add(20 * time.Second)
-	for bench.lastWake().FinishedAt == nil {
-		if time.Now().After(deadline) {
-			t.Fatal("nobody noticed that the device is online")
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
+	until.True(t, "somebody notices that the device is online", func() bool { return bench.lastWake().FinishedAt != nil })
 	stop()
 	if err := <-ended; err != nil {
 		t.Fatal(err)

@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -216,7 +218,7 @@ func TestRunCleansUpAtStart(t *testing.T) {
 	ctx, stop := context.WithCancel(t.Context())
 	stopped := make(chan error, 1)
 	go func() { stopped <- h.service.Run(ctx) }()
-	h.eventually("the expired file and the orphan are gone", func() bool { return len(h.storedFiles()) == 0 })
+	until.True(h.t, "the expired file and the orphan are gone", func() bool { return len(h.storedFiles()) == 0 })
 	stop()
 	if err := <-stopped; err != nil {
 		t.Fatal(err)

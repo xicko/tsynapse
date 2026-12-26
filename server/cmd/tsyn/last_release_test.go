@@ -14,6 +14,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/database"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
@@ -68,7 +70,7 @@ func TestTheLastReleaseWorksWithThisOne(t *testing.T) {
 	}
 	defer output.Close()
 	defer startProgram(t, output, append(environmentOf(settings), "HOME="+t.TempDir()), last, "hub")()
-	waitUntil(t, "the hub of the last release is ready", func() bool { return hub.CheckReady(t.Context(), settings) == nil })
+	until.True(t, "the hub of the last release is ready", func() bool { return hub.CheckReady(t.Context(), settings) == nil })
 	t.Run("its hub on the data of this one", func(t *testing.T) { askEverything(t, settings, known, log) })
 	t.Run("this node with its hub", func(t *testing.T) { askThroughNode(t, settings, this, known) })
 }
@@ -169,7 +171,7 @@ func askThroughNode(t *testing.T, settings config.Hub, executable string, known 
 		"TSYN_RECEIVE_DIR=" + folder, "TSYN_TAILSCALE_SOCKET=" + settings.TailscaleSocket,
 	}, executable, "node")
 	var id string
-	waitUntil(t, "the node is linked", func() bool {
+	until.True(t, "the node is linked", func() bool {
 		var nodes struct {
 			Items []struct {
 				linkedNode

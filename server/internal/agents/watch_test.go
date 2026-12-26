@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/coder/websocket"
 
 	"github.com/xicko/tsynapse/server/internal/agents"
@@ -57,7 +59,7 @@ func (s *system) watch(id string) (screen *livetexttest.Screen, closed <-chan st
 
 func (s *system) reads(screen *livetexttest.Screen, text string) {
 	s.t.Helper()
-	agenttest.Eventually(s.t, "the phone reads "+text, func() bool { return screen.Text(livetext.Message) == text })
+	until.True(s.t, "the phone reads "+text, func() bool { return screen.Text(livetext.Message) == text })
 }
 
 func longestStandstill() (stop func() time.Duration) {
@@ -100,10 +102,10 @@ func TestThePhoneReadsWordsSoonAfterTheAgentWroteThem(t *testing.T) {
 		id := s.start("say ready", target("workshop", provider, folder))[0].ID
 		s.waitForTurn(id)
 		screen, _ := s.watch(id)
-		agenttest.Eventually(t, "the phone is connected", func() bool { frames, _ := screen.Frames(); return len(frames) > 0 })
+		until.True(t, "the phone is connected", func() bool { frames, _ := screen.Frames(); return len(frames) > 0 })
 		standstill := longestStandstill()
 		coretest.WantStatus(t, s.say(id, "clock 200"), http.StatusAccepted)
-		agenttest.Eventually(t, provider+" finishes", func() bool { blocks, _ := screen.Ended(livetext.Message); return len(blocks) == 1 })
+		until.True(t, provider+" finishes", func() bool { blocks, _ := screen.Ended(livetext.Message); return len(blocks) == 1 })
 		paused := standstill()
 		delays := delaysOf(t, screen)
 		slices.Sort(delays)
@@ -160,7 +162,7 @@ func TestAnAnswerGoesOnAfterALostConnection(t *testing.T) {
 	}
 	agenttest.GoOn(t, folder)
 	s.waitForTurn(id)
-	agenttest.Eventually(t, "nothing is open any more", func() bool { return len(after.Open()) == 0 })
+	until.True(t, "nothing is open any more", func() bool { return len(after.Open()) == 0 })
 	timeline := s.timeline(id)
 	if got := messages(timeline); !slices.Equal(got, []string{"first", "secret half  and the rest", "last"}) {
 		t.Fatalf("messages = %q", got)
@@ -191,7 +193,7 @@ func TestATurnIsStoppedFromThePhone(t *testing.T) {
 		coretest.WantStatus(t, s.request(http.MethodPost, "/agent-sessions/"+id+"/interrupt", nil, nil), http.StatusAccepted)
 		s.waitForTurn(id)
 		coretest.WantStatus(t, s.say(id, "say and more"), http.StatusAccepted)
-		agenttest.Eventually(t, "the conversation goes on", func() bool { return slices.Contains(messages(s.timeline(id)), "and more") })
+		until.True(t, "the conversation goes on", func() bool { return slices.Contains(messages(s.timeline(id)), "and more") })
 		s.waitForTurn(id)
 		timeline := s.timeline(id)
 		if got := messages(timeline); len(got) != 2 || !strings.HasPrefix(got[0], "Half an answer") || strings.Contains(got[0], "never") {

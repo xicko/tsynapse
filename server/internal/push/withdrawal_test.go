@@ -10,6 +10,8 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/identity"
@@ -48,12 +50,12 @@ func TestAnAnsweredMessageIsTakenFromTheDevicesThatGotIt(t *testing.T) {
 	running.start(t)
 	running.push(t, core.Message{Title: "First", Key: "note:1", ExcludeDeviceID: "n3", Urgent: true})
 	running.push(t, core.Message{Title: "Second", Key: "note:2", ExcludeDeviceID: "n3"})
-	eventually(t, "both messages", func() bool { return len(running.shown()) == 6 })
+	until.True(t, "both messages", func() bool { return len(running.shown()) == 6 })
 
 	running.Withdraw("note:1")
-	eventually(t, "taking one back", func() bool { return len(running.takenBack()) == 2 })
+	until.True(t, "taking one back", func() bool { return len(running.takenBack()) == 2 })
 	running.Withdraw("note:2")
-	eventually(t, "taking both back", func() bool { return running.takenBack()["phone"] == "note:1 note:2" })
+	until.True(t, "taking both back", func() bool { return running.takenBack()["phone"] == "note:1 note:2" })
 	running.finish(t)
 
 	if got := running.takenBack(); len(got) != 2 || got["tablet"] != "note:1 note:2" {
@@ -102,7 +104,7 @@ func TestAMessageThatFailedIsNotTriedAgainOnceItIsAnswered(t *testing.T) {
 	}
 	running.start(t)
 	running.push(t, core.Message{Title: "Approve", Key: "approval:1"})
-	eventually(t, "the withdrawal", func() bool { return running.takenBack()["phone"] == "approval:1" })
+	until.True(t, "the withdrawal", func() bool { return running.takenBack()["phone"] == "approval:1" })
 	running.finish(t)
 	if tries.Load() != 1 {
 		t.Fatalf("an answered request was sent %d times", tries.Load())
@@ -116,14 +118,14 @@ func TestAKeyCanBeUsedAgain(t *testing.T) {
 	running.start(t)
 	running.push(t, core.Message{Title: "Before", Key: "again"})
 	running.push(t, core.Message{Title: "Other", Key: "other"})
-	eventually(t, "the first messages", func() bool { return len(running.shown()) == 2 })
+	until.True(t, "the first messages", func() bool { return len(running.shown()) == 2 })
 	running.Withdraw("again", "other")
-	eventually(t, "the withdrawal", func() bool { return running.takenBack()["phone"] == "again other" })
+	until.True(t, "the withdrawal", func() bool { return running.takenBack()["phone"] == "again other" })
 	running.push(t, core.Message{Title: "After", Key: "again"})
 	running.push(t, core.Message{Title: "Last", Key: "last"})
-	eventually(t, "the later messages", func() bool { return len(running.shown()) == 4 })
+	until.True(t, "the later messages", func() bool { return len(running.shown()) == 4 })
 	running.Withdraw("last")
-	eventually(t, "the next withdrawal", func() bool { return running.takenBack()["phone"] == "other last" })
+	until.True(t, "the next withdrawal", func() bool { return running.takenBack()["phone"] == "other last" })
 	running.finish(t)
 }
 
@@ -134,7 +136,7 @@ func TestMessagesFromBeforeARestartAreTakenFromEverybody(t *testing.T) {
 	running.register(t, map[string]string{"n3": "older app"})
 	running.start(t)
 	running.Withdraw("note:before", "", "two words")
-	eventually(t, "the withdrawal", func() bool { return len(running.takenBack()) == 2 })
+	until.True(t, "the withdrawal", func() bool { return len(running.takenBack()) == 2 })
 	running.finish(t)
 	if got := running.takenBack(); got["phone"] != "note:before" || got["tablet"] != "note:before" {
 		t.Fatalf("taken back: %v", got)
@@ -199,15 +201,15 @@ func TestWhatIsReadOnOneDeviceLeavesTheOthers(t *testing.T) {
 	}
 
 	running.push(t, core.Message{Title: "One", Key: "chat:1"})
-	eventually(t, "the first message", func() bool { return len(running.shown()) == 2 })
+	until.True(t, "the first message", func() bool { return len(running.shown()) == 2 })
 	running.push(t, core.Message{Title: "One and two", Key: "chat:1"})
 	running.push(t, core.Message{Title: "Milk", Key: "note:1"})
-	eventually(t, "every message", func() bool { return len(running.shown()) == 6 })
+	until.True(t, "every message", func() bool { return len(running.shown()) == 6 })
 
 	coretest.WantStatus(t, read("n2", "note:1", idOf("Milk")), http.StatusForbidden)
 	coretest.WantStatus(t, read("n1", "chat:1", idOf("One")), http.StatusNoContent)
 	coretest.WantStatus(t, read("n1", "note:1", idOf("Milk")), http.StatusNoContent)
-	eventually(t, "taking back what was read", func() bool { return len(running.takenBack()) > 0 })
+	until.True(t, "taking back what was read", func() bool { return len(running.takenBack()) > 0 })
 	running.finish(t)
 	if got := running.takenBack(); len(got) != 1 || got["tablet"] != "note:1" {
 		t.Fatalf("taken back: %v", got)
@@ -222,7 +224,7 @@ func TestABetterTextDoesNotBringBackWhatWasRead(t *testing.T) {
 	for _, key := range []string{"catch-up:1", "catch-up:2"} {
 		running.push(t, core.Message{Title: "Plain", Key: key})
 	}
-	eventually(t, "both messages", func() bool { return len(running.shown()) == 2 })
+	until.True(t, "both messages", func() bool { return len(running.shown()) == 2 })
 	running.Withdraw("catch-up:1")
 	for _, key := range []string{"catch-up:1", "catch-up:2"} {
 		running.push(t, core.Message{Title: "Better", Key: key, OnlyIfUnread: true})

@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -105,7 +107,7 @@ func TestAnotherVersionSettlesWhatTheLastOneCouldNotRead(t *testing.T) {
 	b := startBench(t, nil)
 	settled := func(links int) (names []string) {
 		t.Helper()
-		agenttest.Eventually(t, "the node compares itself with the hub", func() bool {
+		until.True(t, "the node compares itself with the hub", func() bool {
 			b.hub.mutex.Lock()
 			defer b.hub.mutex.Unlock()
 			return len(b.hub.reports) == links && !b.executor.isNewRelease()

@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/node/executabletest"
@@ -97,7 +99,7 @@ func (r *tmuxRig) fit(terminalID string, fits bool) nodelink.TmuxView {
 
 func (r *tmuxRig) waitForWidth(target, width string) {
 	r.t.Helper()
-	r.computer.WaitUntil("the window is "+width+" columns wide", func() bool {
+	until.True(r.t, "the window is "+width+" columns wide", func() bool {
 		return r.computer.Show(target, "#{window_width}") == width
 	})
 }
@@ -130,7 +132,7 @@ func TestATmuxSessionIsShownAndGoesOnWithoutItsTerminal(t *testing.T) {
 			agent := r.computer.InstallAgent()
 			r.computer.Run("new-window", "-d", "-t", "work:", agent)
 			shells := append(r.shell("work:0"), r.shell("work:1")...)
-			r.computer.WaitUntil("the agent runs", func() bool { return r.only().Windows[1].Panes[0].Agent == tmuxtest.Agent })
+			until.True(t, "the agent runs", func() bool { return r.only().Windows[1].Panes[0].Agent == tmuxtest.Agent })
 			listed := r.only()
 			if listed.Attached != 0 || len(listed.TerminalIDs) != 0 || listed.Name != "work" {
 				t.Fatalf("the session is %+v", listed)
@@ -155,7 +157,7 @@ func TestATmuxSessionIsShownAndGoesOnWithoutItsTerminal(t *testing.T) {
 			}
 			leave(r, opened.id)
 			r.executor.wantKept(t, 0)
-			r.computer.WaitUntil("nobody is attached", func() bool { return r.computer.Show("work:", "#{session_attached}") == "0" })
+			until.True(t, "nobody is attached", func() bool { return r.computer.Show("work:", "#{session_attached}") == "0" })
 			wantRunning(t, shells)
 			if left := r.list(); len(left) != 1 || left[0].ID != listed.ID {
 				t.Fatalf("after its terminal the sessions are %+v", left)

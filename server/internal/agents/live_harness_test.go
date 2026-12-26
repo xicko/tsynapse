@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/coder/websocket"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humachi"
@@ -99,10 +101,10 @@ func (b *liveBench) linkWith(handlers map[string]nodelink.Handler) {
 	b.unlink = sync.OnceFunc(func() {
 		cancel()
 		<-finished
-		b.eventually("the hub notices", func() bool { return len(b.registry.NodeIDs()) == 0 })
+		until.True(b.t, "the hub notices", func() bool { return len(b.registry.NodeIDs()) == 0 })
 	})
 	b.t.Cleanup(cancel)
-	b.eventually("the node is linked", func() bool { return len(b.registry.NodeIDs()) == 1 })
+	until.True(b.t, "the node is linked", func() bool { return len(b.registry.NodeIDs()) == 1 })
 	if err := peer.Call(b.t.Context(), nodelink.MethodAgentSync, nodelink.AgentSync{Instance: instance}, nil); err != nil {
 		b.t.Fatal(err)
 	}
@@ -193,7 +195,7 @@ func (l *liveSocket) follow() {
 
 func (b *liveBench) reads(socket *liveSocket, text string) {
 	b.t.Helper()
-	b.eventually("the viewer reads "+text, func() bool { return socket.screen.Text(livetext.Message) == text })
+	until.True(b.t, "the viewer reads "+text, func() bool { return socket.screen.Text(livetext.Message) == text })
 }
 
 func (l *liveSocket) wait(t *testing.T) error {

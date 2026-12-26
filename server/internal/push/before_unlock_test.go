@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 )
 
@@ -44,7 +46,7 @@ func TestAPhoneThatIsAwayHearsThatSomethingWaitsAndNothingElse(t *testing.T) {
 	running.start(t)
 	hears := func(want ...string) {
 		t.Helper()
-		eventually(t, want[len(want)-1], func() bool { return len(running.wordsBeforeUnlock()) == len(want) })
+		until.True(t, want[len(want)-1], func() bool { return len(running.wordsBeforeUnlock()) == len(want) })
 		wantTokens(t, running.wordsBeforeUnlock(), want...)
 	}
 	running.push(t, core.Message{Title: "Chat", Body: "Lunch?", Key: "notification:1", Quiet: true, GivesWay: true})
@@ -79,10 +81,10 @@ func TestAPhoneThatRestartsStillLooksOnlineForAWhile(t *testing.T) {
 	running.registerDrawing(t, map[string]string{"n1": "phone"})
 	running.start(t)
 	running.push(t, core.Message{Title: "Reminder", Key: "job:1", Urgent: true})
-	eventually(t, "the message", func() bool { return len(running.shown()) == 1 })
+	until.True(t, "the message", func() bool { return len(running.shown()) == 1 })
 	time.Sleep(200 * time.Millisecond)
 	phone.online.Store(false)
-	eventually(t, "the second look", func() bool { return len(running.wordsBeforeUnlock()) == 1 })
+	until.True(t, "the second look", func() bool { return len(running.wordsBeforeUnlock()) == 1 })
 	wantTokens(t, running.wordsBeforeUnlock(), "aloud HIGH")
 	running.finish(t)
 }
@@ -201,9 +203,9 @@ func TestACopiedTextIsNothingThatWaits(t *testing.T) {
 	running.registerDrawing(t, map[string]string{"n1": "phone"})
 	running.start(t)
 	running.push(t, core.Message{Title: "Chat", Key: "notification:1", Quiet: true, GivesWay: true})
-	eventually(t, "the first word", func() bool { return len(running.wordsBeforeUnlock()) == 1 })
+	until.True(t, "the first word", func() bool { return len(running.wordsBeforeUnlock()) == 1 })
 	running.Nudge("n1", core.NudgeClipboard)
-	eventually(t, "the nudge", func() bool { return len(running.nudgedTokens()) == 1 })
+	until.True(t, "the nudge", func() bool { return len(running.nudgedTokens()) == 1 })
 	time.Sleep(200 * time.Millisecond)
 	wantTokens(t, running.wordsBeforeUnlock(), "quietly NORMAL")
 	running.finish(t)

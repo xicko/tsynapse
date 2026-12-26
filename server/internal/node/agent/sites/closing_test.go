@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/coder/websocket"
 
 	"github.com/xicko/tsynapse/server/internal/clock"
@@ -19,24 +21,15 @@ func TestADoorClosesByItself(t *testing.T) {
 	b := newBench(t, http.NotFoundHandler())
 	b.keeper.idle = 50 * time.Millisecond
 	address := b.open(b.wish())
-	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(10 * time.Millisecond) {
-		if len(b.keeper.OpenPorts("one", phone)) == 0 {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("the door stays open")
-		}
-	}
-	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+	until.True(t, "the door closes", func() bool { return len(b.keeper.OpenPorts("one", phone)) == 0 })
+	until.True(t, "nobody listens", func() bool {
 		connection, err := (&net.Dialer{}).DialContext(t.Context(), "tcp", strings.TrimPrefix(originOf(t, address), "http://"))
 		if err != nil {
-			break
+			return true
 		}
 		_ = connection.Close()
-		if time.Now().After(deadline) {
-			t.Fatal("somebody still listens")
-		}
-	}
+		return false
+	})
 }
 
 func TestAForgottenTabKeepsNoDoorOpen(t *testing.T) {
@@ -81,14 +74,10 @@ func TestADoorClosesAtLastAlsoWhenItIsUsed(t *testing.T) {
 	b := newBench(t, http.NotFoundHandler())
 	b.keeper.longest = 300 * time.Millisecond
 	address, client := b.open(b.wish()), browser(t)
-	for deadline := time.Now().Add(20 * time.Second); ; time.Sleep(10 * time.Millisecond) {
-		if response, _ := ask(t, client, address); response == nil {
-			return
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("a tab that asks again and again keeps the door open")
-		}
-	}
+	until.True(t, "the door closes although a tab asks again and again", func() bool {
+		response, _ := ask(t, client, address)
+		return response == nil
+	})
 }
 
 func TestTheTimeThatTheComputerSleepsCounts(t *testing.T) {
@@ -116,9 +105,5 @@ func TestTheTimeThatTheComputerSleepsCounts(t *testing.T) {
 	b.keeper.looks = 10 * time.Millisecond
 	b.open(b.wish())
 	slept.Add(int64(closesAfter))
-	for deadline := time.Now().Add(10 * time.Second); len(b.keeper.OpenPorts("one", phone)) != 0; time.Sleep(5 * time.Millisecond) {
-		if time.Now().After(deadline) {
-			t.Fatal("the door is open the next morning")
-		}
-	}
+	until.True(t, "the door is closed the next morning", func() bool { return len(b.keeper.OpenPorts("one", phone)) == 0 })
 }

@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -466,13 +468,7 @@ func TestTheHubWatchesWhileAComputerLeaves(t *testing.T) {
 	ended := make(chan error, 1)
 	go func() { ended <- bench.service.Run(ctx) }()
 	bench.change(http.StatusAccepted, "sleep")
-	deadline := time.Now().Add(20 * time.Second)
-	for bench.device(serverID).PowerChange.State != powerGone {
-		if time.Now().After(deadline) {
-			t.Fatal("nobody noticed that the computer has left")
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
+	until.Equal(t, "the state of the computer that leaves", powerGone, func() powerState { return bench.device(serverID).PowerChange.State })
 	stop()
 	if err := <-ended; err != nil {
 		t.Fatal(err)

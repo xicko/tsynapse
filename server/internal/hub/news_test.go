@@ -15,6 +15,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -62,14 +64,11 @@ func (n tailnet) serve(t *testing.T, caller identity.Caller, logins ...string) *
 func watchNews(t *testing.T, hubURL string, logs io.Writer, input io.Reader) (shown <-chan news.Message, taken <-chan string) {
 	t.Helper()
 	shown, taken, knownBefore := startNews(t, hubURL, logs, input)
-	for deadline := time.Now().Add(time.Minute); ; time.Sleep(10 * time.Millisecond) {
-		if _, err := os.Stat(knownBefore); err == nil {
-			return shown, taken
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("the computer never read what was there before")
-		}
-	}
+	until.True(t, "the computer reads what was there before", func() bool {
+		_, err := os.Stat(knownBefore)
+		return err == nil
+	})
+	return shown, taken
 }
 
 func startNews(t *testing.T, hubURL string, logs io.Writer, input io.Reader) (shown <-chan news.Message, taken <-chan string, knownBefore string) {

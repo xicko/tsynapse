@@ -15,6 +15,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/coder/websocket"
 
 	"github.com/xicko/tsynapse/server/internal/config"
@@ -87,7 +89,7 @@ func (c *computer) link() {
 func (c *computer) unlink() {
 	c.t.Helper()
 	_ = c.node.CloseNow()
-	waitUntil(c.t, "the node is away", func() bool { return len(c.registry.NodeIDs()) == 0 })
+	until.True(c.t, "the node is away", func() bool { return len(c.registry.NodeIDs()) == 0 })
 }
 
 func (c *computer) restartHub(between func()) {
@@ -115,7 +117,7 @@ func (c *computer) only() Terminal {
 
 func (c *computer) wantNoRows() {
 	c.t.Helper()
-	waitUntil(c.t, "the ended terminals are forgotten", func() bool {
+	until.True(c.t, "the ended terminals are forgotten", func() bool {
 		rows, err := c.service.queries.ListTerminals(c.t.Context())
 		return err == nil && len(rows) == 0
 	})
@@ -173,7 +175,7 @@ func TestATerminalWaitsForItsComputer(t *testing.T) {
 	}
 	client.send(websocket.MessageBinary, "lost\n")
 	client.send(websocket.MessageText, `{"columns":90,"rows":30}`)
-	waitUntil(t, "the size arrived", func() bool {
+	until.True(t, "the size arrived", func() bool {
 		found, err := computer.service.find(t.Context(), me, id)
 		if err != nil {
 			return false
@@ -224,7 +226,7 @@ func TestATerminalOutlivesTheHub(t *testing.T) {
 	}
 
 	computer.link()
-	waitUntil(t, "the terminal is back", func() bool { return !computer.only().Away })
+	until.True(t, "the terminal is back", func() bool { return !computer.only().Away })
 	client, told := computer.joinWithWindow(id, largestWindow)
 	if !told.Complete || told.Bytes == 0 {
 		t.Fatalf("after the restart the socket was told %+v", told)
@@ -237,7 +239,7 @@ func TestATerminalOutlivesTheHub(t *testing.T) {
 		t.Fatalf("the terminal ended with %q, %v", notice, err)
 	}
 	computer.wantNoRows()
-	waitUntil(t, "both processes are gone", func() bool { return !isRunning(shell) && !isRunning(child) })
+	until.True(t, "both processes are gone", func() bool { return !isRunning(shell) && !isRunning(child) })
 	computer.wantAudit(audited(openAction, core.Succeeded), audited(closeAction, core.Succeeded))
 }
 
@@ -270,7 +272,7 @@ touch `+finished+`; read line`)
 	client.waitFor("\x1b[?1049h")
 	seen := client.shown.Len()
 	computer.unlink()
-	waitUntil(t, "the program ran to its end", func() bool {
+	until.True(t, "the program ran to its end", func() bool {
 		_, err := os.Stat(finished)
 		return err == nil
 	})
@@ -301,7 +303,7 @@ func TestClosingATerminalOfAComputerThatIsAway(t *testing.T) {
 		t.Fatal("the shell ended without a link")
 	}
 	computer.link()
-	waitUntil(t, "both processes are gone", func() bool { return !isRunning(shell) && !isRunning(child) })
+	until.True(t, "both processes are gone", func() bool { return !isRunning(shell) && !isRunning(child) })
 }
 
 func TestTerminalsEndWithTheRightToUseThem(t *testing.T) {
@@ -324,7 +326,7 @@ func TestTerminalsEndWithTheRightToUseThem(t *testing.T) {
 			if isAway {
 				computer.link()
 			}
-			waitUntil(t, "both processes are gone", func() bool { return !isRunning(shell) && !isRunning(child) })
+			until.True(t, "both processes are gone", func() bool { return !isRunning(shell) && !isRunning(child) })
 		})
 	}
 }
@@ -344,7 +346,7 @@ func TestATerminalOfALoginThatIsNoLongerAllowedEnds(t *testing.T) {
 	}
 	computer.wantNoRows()
 	computer.link()
-	waitUntil(t, "the shell is gone", func() bool { return !isRunning(shell) })
+	until.True(t, "the shell is gone", func() bool { return !isRunning(shell) })
 }
 
 func TestAnotherComputerCannotClaimATerminal(t *testing.T) {
@@ -368,9 +370,9 @@ func TestTheListNamesTheProgram(t *testing.T) {
 	t.Parallel()
 	computer := newComputer(t, `set -m; sleep 600; read line`)
 	client := computer.join(computer.openShell())
-	waitUntil(t, "the program is named", func() bool { return computer.only().Running == "sleep" })
+	until.True(t, "the program is named", func() bool { return computer.only().Running == "sleep" })
 	client.send(websocket.MessageBinary, "\x03")
-	waitUntil(t, "the prompt has no name", func() bool { return computer.only().Running == "" })
+	until.True(t, "the prompt has no name", func() bool { return computer.only().Running == "" })
 }
 
 func TestNothingIsClosedWhileTheHubCannotReadItsTerminals(t *testing.T) {

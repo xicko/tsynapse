@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/diskspace"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -84,7 +86,7 @@ func TestAComputerWhoseDiskIsNearlyFullIsFound(t *testing.T) {
 	}
 
 	node.unlink()
-	h.eventually("the end of the link", func() bool { return len(h.registry.NodeIDs()) == 0 })
+	until.True(h.t, "the end of the link", func() bool { return len(h.registry.NodeIDs()) == 0 })
 	online.Online = false
 	h.fixture.Devices.Items = []core.Device{online}
 	h.restart()

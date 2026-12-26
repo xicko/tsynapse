@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/node/executabletest"
@@ -34,11 +36,7 @@ func (k *Keeper) runsInstead(t *testing.T, script string) (folder string) {
 
 func (k *Keeper) waitUntilNothingIsLate(t *testing.T) {
 	t.Helper()
-	for deadline := time.Now().Add(waiting); k.late.Load() != 0; time.Sleep(50 * time.Millisecond) {
-		if time.Now().After(deadline) {
-			t.Fatal("a late start is not over")
-		}
-	}
+	until.True(t, "all late starts are over", func() bool { return k.late.Load() == 0 })
 }
 
 func shellThat(script string) Shell {
@@ -118,14 +116,9 @@ func TestNothingOfTheOwnerReachesOurTmux(t *testing.T) {
 		keepers[shell] = keeper
 	}
 	for shell, keeper := range keepers {
-		for deadline := time.Now().Add(waiting); ; time.Sleep(100 * time.Millisecond) {
+		until.True(t, shell+" ends without a node", func() bool {
 			held, err := keeper.Held(t.Context())
-			if err == nil && len(held) == 0 {
-				break
-			}
-			if time.Now().After(deadline) {
-				t.Fatalf("%s: %d shells go on without a node, %v", shell, len(held), err)
-			}
-		}
+			return err == nil && len(held) == 0
+		})
 	}
 }

@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/coder/websocket"
 
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -72,7 +74,7 @@ func TestATerminalInTmuxOutlivesItsNode(t *testing.T) {
 	}
 
 	computer.request(me, http.MethodDelete, "/terminals/"+id, nil, http.StatusNoContent)
-	waitUntil(t, "both processes are gone", func() bool { return !isRunning(shell) && !isRunning(child) })
+	until.True(t, "both processes are gone", func() bool { return !isRunning(shell) && !isRunning(child) })
 	computer.wantNoRows()
 	computer.wantAudit(audited(openAction, core.Succeeded), audited(closeAction, core.Succeeded))
 }
@@ -90,5 +92,5 @@ func TestATerminalInTmuxClosedWithoutItsNodeEndsWithTheNextOne(t *testing.T) {
 		t.Fatal("a process ended before the hub was asked")
 	}
 	computer.link()
-	waitUntil(t, "both processes are gone", func() bool { return !isRunning(shell) && !isRunning(child) })
+	until.True(t, "both processes are gone", func() bool { return !isRunning(shell) && !isRunning(child) })
 }

@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -121,7 +123,7 @@ func TestAFinishedFileIsNotStoredTwice(t *testing.T) {
 	sent = h.introduce(described("a.txt", content))
 	h.setPatience(func(patience *patience) { patience.answered = time.Millisecond })
 	sent.wantAppended(sent.append(100, nil), 100, "complete")
-	eventually(t, "the listener to close", func() bool { return !h.isOpen() })
+	until.True(t, "the listener to close", func() bool { return !h.isOpen() })
 	h.setPatience(func(patience *patience) { patience.answered = time.Minute })
 
 	again := h.introduce(described("a.txt", content))
@@ -209,7 +211,7 @@ func TestTheListenerIsOpenOnlyWhileAFileIsExpected(t *testing.T) {
 	}
 	h.setPatience(func(patience *patience) { patience.unused = 30 * time.Millisecond })
 	sent = h.introduce(described("a.txt", pattern(10, 1)))
-	eventually(t, "the introduction to end", func() bool { return !h.isOpen() })
+	until.True(t, "the introduction to end", func() bool { return !h.isOpen() })
 	if _, err := exchange(sent.request(t.Context(), http.MethodGet, nil, http.NoBody)); err == nil {
 		t.Fatal("something still answers after the introduction ended")
 	}
@@ -223,7 +225,7 @@ func TestAStalledTransferIsPutAside(t *testing.T) {
 	content := pattern(100, 1)
 	sent := h.introduce(described("a.txt", content))
 	sent.wantAppended(sent.append(0, content[:40]), 40, "incomplete")
-	eventually(t, "the listener to close", func() bool { return !h.isOpen() })
+	until.True(t, "the listener to close", func() bool { return !h.isOpen() })
 	h.wantAside(1)
 	sent = h.introduce(described("a.txt", content))
 	if got := sent.received(); got != 40 {
@@ -241,7 +243,7 @@ func TestQuestionsDoNotKeepAStalledTransfer(t *testing.T) {
 	content := pattern(100, 1)
 	sent := h.introduce(described("a.txt", content))
 	sent.wantAppended(sent.append(0, content[:1]), 1, "incomplete")
-	eventually(t, "the listener to close", sent.isGone)
+	until.True(t, "the listener to close", sent.isGone)
 	h.wantAside(1)
 }
 
@@ -326,7 +328,7 @@ func TestTheConfiguredPortIsUsedAgain(t *testing.T) {
 	h := newHarness(t)
 	h.patience.unused = time.Millisecond
 	h.port = h.introduce(described("a.txt", pattern(10, 1))).Port
-	eventually(t, "the listener to close", func() bool { return !h.isOpen() })
+	until.True(t, "the listener to close", func() bool { return !h.isOpen() })
 	h.patience.unused = time.Minute
 	for range 5 {
 		sent := h.introduce(described("a.txt", pattern(10, 1)))

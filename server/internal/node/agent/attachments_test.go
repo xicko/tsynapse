@@ -21,6 +21,8 @@ import (
 	"testing/iotest"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
@@ -213,7 +215,7 @@ func TestAnAgentReadsOnlyTheFilesOfItsOwnSessionUnasked(t *testing.T) {
 	if err := b.sendWith(id, "message-1", `use Edit {"file_path":"`+inside+`"}`); err != nil {
 		t.Fatal(err)
 	}
-	agenttest.Eventually(t, "the agent asks before it writes there", func() bool {
+	until.True(t, "the agent asks before it writes there", func() bool {
 		asked := b.hub.requests()
 		return len(asked) == 2 && asked[1].Tool == "Edit"
 	})
@@ -404,7 +406,7 @@ func TestAttachmentsGoWithTheirSession(t *testing.T) {
 	b.hub.set(func() { b.hub.unneeded = []string{ids[1], "..", uuid.NewString()} })
 	b.unlink()
 	b.link()
-	agenttest.Eventually(t, "the computer forgets what the hub no longer has", func() bool {
+	until.True(t, "the computer forgets what the hub no longer has", func() bool {
 		return slices.Equal(b.storedAttachments(), []string{filepath.Join(ids[2], shot.ID, "shot.png")})
 	})
 	report, _ := b.hub.lastReport()

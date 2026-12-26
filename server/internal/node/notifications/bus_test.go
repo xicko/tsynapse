@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/godbus/dbus/v5"
 
 	"github.com/xicko/tsynapse/server/internal/clock"
@@ -264,21 +266,11 @@ func TestWatchesAgainAfterTheBusStarted(t *testing.T) {
 	finished := make(chan struct{})
 	go func() { executor.Watch(ctx); close(finished) }()
 	t.Cleanup(func() { stop(); <-finished })
-	waitFor(t, func() bool { return strings.Contains(written.String(), "a capability is off") })
+	until.True(t, "it says that the capability is off", func() bool { return strings.Contains(written.String(), "a capability is off") })
 
 	running := startBus(t, folder, "")
 	own(t, running.connect(t), desktop{}, freedesktopService, freedesktopService, "/org/freedesktop/Notifications")
-	waitFor(t, func() bool { return strings.Contains(written.String(), "a capability is on again") })
+	until.True(t, "it says that the capability is on again", func() bool { return strings.Contains(written.String(), "a capability is on again") })
 	send(t, running.connect(t), "one", nil)
-	waitFor(t, func() bool { return len(titles(executor.outbox)) == 1 })
-}
-
-func waitFor(t *testing.T, happened func() bool) {
-	t.Helper()
-	for deadline := time.Now().Add(patience); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
-		if happened() {
-			return
-		}
-	}
-	t.Fatal("this never happened")
+	until.True(t, "the notification arrives", func() bool { return len(titles(executor.outbox)) == 1 })
 }

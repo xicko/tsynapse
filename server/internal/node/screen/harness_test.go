@@ -173,17 +173,6 @@ func answered() []byte {
 	return append([]byte{deviceClip, 0, 0, 0, 6}, "before"...)
 }
 
-func eventually(t *testing.T, what string, isTrue func() bool) {
-	t.Helper()
-	deadline := time.Now().Add(patience)
-	for !isTrue() {
-		if time.Now().After(deadline) {
-			t.Fatalf("waited in vain until %s", what)
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
-}
-
 func pointerTo[T any](value T) *T {
 	return &value
 }

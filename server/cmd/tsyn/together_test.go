@@ -12,6 +12,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/config"
 )
@@ -81,13 +83,13 @@ func TestTheDesktopAppAndTheInstalledNodeShareOneComputer(t *testing.T) {
 	t.Parallel()
 	laptop := prepareComputer(t, hubWithPrograms(t))
 	app := laptop.openDesktopApp(t)
-	waitUntil(t, "the app links the computer", func() bool { return app.says(t, "linked to the hub") == 1 })
+	until.True(t, "the app links the computer", func() bool { return app.says(t, "linked to the hub") == 1 })
 
 	output := laptop.install(t, "--capabilities wake")
 	if !strings.Contains(output, "linked to "+laptop.hub) {
 		t.Fatalf("the installed node does not take over:\n%s", output)
 	}
-	waitUntil(t, "the app says why it waits", func() bool {
+	until.True(t, "the app says why it waits", func() bool {
 		return app.says(t, `"another node of this computer is running","holder":"service","hub":"`+laptop.hub+`"`) == 1
 	})
 	if linked := laptop.linkedNodes(t); len(linked) != 1 {
@@ -97,7 +99,7 @@ func TestTheDesktopAppAndTheInstalledNodeShareOneComputer(t *testing.T) {
 	if output, err := laptop.run(t, `"$HOME/.local/bin/tsyn" uninstall`); err != nil {
 		t.Fatalf("%v\n%s", err, output)
 	}
-	waitUntil(t, "the app links the computer again", func() bool { return app.says(t, "linked to the hub") == 2 })
+	until.True(t, "the app links the computer again", func() bool { return app.says(t, "linked to the hub") == 2 })
 	if err := app.input.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +118,7 @@ func TestTheDesktopAppChangesASettingWithoutANewLink(t *testing.T) {
 	t.Parallel()
 	laptop := prepareComputer(t, hubWithPrograms(t))
 	app := laptop.openDesktopApp(t)
-	waitUntil(t, "the app links the computer", func() bool { return app.says(t, "linked to the hub") == 1 })
+	until.True(t, "the app links the computer", func() bool { return app.says(t, "linked to the hub") == 1 })
 	change := func(live config.Live) {
 		t.Helper()
 		line, err := json.Marshal(live)
@@ -131,9 +133,9 @@ func TestTheDesktopAppChangesASettingWithoutANewLink(t *testing.T) {
 		t.Fatal(err)
 	}
 	change(config.Live{Capabilities: []string{"wake", "files"}, ReceiveDir: laptop.home})
-	waitUntil(t, "files are on", func() bool { return laptop.offers(t, "files") })
+	until.True(t, "files are on", func() bool { return laptop.offers(t, "files") })
 	change(config.Live{Capabilities: []string{"wake"}})
-	waitUntil(t, "files are off", func() bool { return !laptop.offers(t, "files") })
+	until.True(t, "files are off", func() bool { return !laptop.offers(t, "files") })
 	if links := app.says(t, "linked to the hub"); links != 1 || app.says(t, `"a capability was turned off","capability":"files"`) != 1 {
 		t.Fatalf("the node linked %d times", links)
 	}

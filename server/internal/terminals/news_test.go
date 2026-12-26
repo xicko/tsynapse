@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/coder/websocket"
 
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -26,7 +28,7 @@ func (c *computer) tells(what string, change func(), holds func(listed []Termina
 	c.t.Helper()
 	before := c.news()
 	change()
-	waitUntil(c.t, "the hub tells that "+what, func() bool {
+	until.True(c.t, "the hub tells that "+what, func() bool {
 		return c.news() > before && holds(coretest.Decode[TerminalList](c.t, c.request(me, http.MethodGet, "/terminals", nil, http.StatusOK)).Items)
 	})
 }

@@ -14,6 +14,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/coder/websocket"
 
 	"github.com/xicko/tsynapse/server/internal/config"
@@ -99,12 +101,7 @@ func (h *liveHub) publish(connection *websocket.Conn, event string) {
 
 func (h *liveHub) waitUntilRead() {
 	h.t.Helper()
-	for deadline := time.Now().Add(patience); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
-		if h.asked("/api/v1/file-entries") > 0 {
-			return
-		}
-	}
-	h.t.Fatal("the watcher did not read what is there")
+	until.True(h.t, "the watcher reads what is there", func() bool { return h.asked("/api/v1/file-entries") > 0 })
 }
 
 type running struct {

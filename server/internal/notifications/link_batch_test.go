@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -159,7 +161,7 @@ func TestABatchIsFinishedWhenTheLinkEnds(t *testing.T) {
 		_, err := h.service.LinkHandlers(laptop.DeviceID)[nodelink.MethodNotificationsMirrorBatch](ctx, body, nil)
 		finished <- err
 	}()
-	eventually(t, "the batch waits for the other one", func() bool {
+	until.True(t, "the batch waits for the other one", func() bool {
 		var waiting int
 		err := h.database.QueryRow(t.Context(), `SELECT count(*) FROM pg_stat_activity
 			WHERE datname = current_database() AND wait_event_type = 'Lock'`).Scan(&waiting)

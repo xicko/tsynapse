@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/agents"
 	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -91,9 +93,9 @@ func TestAPromptForASessionThatWorksComesAfterItsTurn(t *testing.T) {
 	computer := agenttest.Install(t)
 	s.startNode("workshop", computer)
 	id := s.start("say ready\nawait", agents.AgentTarget{NodeID: "workshop", Provider: "claude", Directory: computer.Folder("app")})[0].ID
-	agenttest.Eventually(t, "the agent waits", func() bool { return slices.Contains(messages(s.timeline(id)), "ready") })
+	until.True(t, "the agent waits", func() bool { return slices.Contains(messages(s.timeline(id)), "ready") })
 	job := s.schedule(time.Second, map[string]any{"text": "say later", "sessionId": id})
-	agenttest.Eventually(t, "the prompt waits for the turn", func() bool { return len(s.queued(id).Items) == 1 })
+	until.True(t, "the prompt waits for the turn", func() bool { return len(s.queued(id).Items) == 1 })
 	coretest.WantStatus(t, s.say(id, "say done"), http.StatusAccepted)
 	s.waitForDone(job.ID)
 	if said := messages(s.timeline(id)); !slices.Equal(said, []string{"ready", "done", "later"}) {
@@ -112,7 +114,7 @@ func TestAPromptWaitsUntilItsComputerIsBack(t *testing.T) {
 	job := s.schedule(time.Second, map[string]any{
 		"text": "say back", "nodeId": "workshop", "provider": "codex", "directory": computer.Folder("app"),
 	})
-	agenttest.Eventually(t, "the run waits", func() bool {
+	until.True(t, "the run waits", func() bool {
 		var now jobs.Job
 		coretest.WantStatus(t, s.get("/jobs/"+job.ID, &now), http.StatusOK)
 		return now.LastRun != nil && now.LastRun.Message != ""

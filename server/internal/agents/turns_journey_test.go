@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/agents"
 	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -25,7 +27,7 @@ func TestAPhoneReadsWhatEachTurnChanged(t *testing.T) {
 	turnsAre := func(wanted int) agents.AgentTurnList {
 		t.Helper()
 		var list agents.AgentTurnList
-		agenttest.Eventually(t, "the turn is over", func() bool {
+		until.True(t, "the turn is over", func() bool {
 			coretest.WantStatus(t, s.get("/agent-sessions/"+id+"/turns", &list), http.StatusOK)
 			return len(list.Items) == wanted && list.Items[wanted-1].EndedAt != nil
 		})

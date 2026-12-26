@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/coder/websocket"
 	"github.com/google/uuid"
 
@@ -39,7 +41,7 @@ func TestViewersShareOneStreamThatEndsWithThem(t *testing.T) {
 	b.board.Append("1-1", " there")
 	b.reads(second, "Hello there")
 	_ = second.Close(websocket.StatusNormalClosure, "")
-	b.eventually("the node stops sending", func() bool {
+	until.True(b.t, "the node stops sending", func() bool {
 		now, _ := b.watches()
 		return now == 0
 	})
@@ -60,18 +62,18 @@ func TestTheEndOfABlockNamesTheStoredEvent(t *testing.T) {
 	b.board.Open(writing("late", "two"))
 	b.board.Open(writing("lost", "secret draft"))
 	b.board.Open(livetext.Frame{ID: "blank", Kind: livetext.Output, Tool: "command", Text: "x"})
-	b.eventually("every block is open", func() bool { return len(viewer.screen.Open()) == 4 })
+	until.True(b.t, "every block is open", func() bool { return len(viewer.screen.Open()) == 4 })
 
 	b.board.End("early", 3)
 	b.board.End("lost", 0)
-	b.eventually("the lost block goes", func() bool { _, over := viewer.screen.Place("lost"); return over })
+	until.True(b.t, "the lost block goes", func() bool { _, over := viewer.screen.Place("lost"); return over })
 	if _, over := viewer.screen.Place("early"); over {
 		t.Fatal("a block ends before its event is stored")
 	}
 	b.deliver(id, state(2, 1, ""), said(3, "one"), said(4, "two"), nodelink.AgentEvent{Number: 5, Run: 1, Kind: "unknown"})
 	b.board.End("late", 4)
 	b.board.End("blank", 5)
-	b.eventually("every block is over", func() bool { return len(viewer.screen.Open()) == 0 })
+	until.True(b.t, "every block is over", func() bool { return len(viewer.screen.Open()) == 0 })
 	events := b.events(id)
 	for block, text := range map[string]string{"early": "one", "late": "two", "lost": "", "blank": ""} {
 		sequence, _ := viewer.screen.Place(block)
@@ -96,7 +98,7 @@ func TestTheTextGoesOnAfterALostLink(t *testing.T) {
 	b.board.Open(writing("1", "first"))
 	b.board.Open(livetext.Frame{ID: "2", Kind: livetext.Thinking, Text: "hm"})
 	b.board.Open(writing("3", "one "))
-	b.eventually("the viewer sees all", func() bool { return len(viewer.screen.Open()) == 3 })
+	until.True(b.t, "the viewer sees all", func() bool { return len(viewer.screen.Open()) == 3 })
 	b.unlink()
 	b.board.End("1", 2)
 	b.board.End("2", 0)
@@ -105,7 +107,7 @@ func TestTheTextGoesOnAfterALostLink(t *testing.T) {
 	b.linkWith(map[string]nodelink.Handler{nodelink.MethodAgentWatch: b.watch})
 	b.board.Append("3", "three")
 	b.deliver(id, said(2, "first"))
-	b.eventually("the viewer has it all", func() bool {
+	until.True(b.t, "the viewer has it all", func() bool {
 		open := viewer.screen.Open()
 		return len(open) == 2 && open[0].Text == "one two three" && open[1].Text == "new"
 	})
@@ -118,9 +120,9 @@ func TestTheTextGoesOnAfterALostLink(t *testing.T) {
 	}
 
 	again := b.view(id)
-	b.eventually("a viewer that comes back sees the same", func() bool { return len(again.screen.Open()) == 2 })
+	until.True(b.t, "a viewer that comes back sees the same", func() bool { return len(again.screen.Open()) == 2 })
 	b.deliver(id, state(3, 1, "failed"))
-	b.eventually("nothing stays when the agent ends", func() bool { return len(viewer.screen.Open()) == 0 && len(again.screen.Open()) == 0 })
+	until.True(b.t, "nothing stays when the agent ends", func() bool { return len(viewer.screen.Open()) == 0 && len(again.screen.Open()) == 0 })
 }
 
 func TestASlowViewerHoldsNobodyAndEndsWithTheRightText(t *testing.T) {
@@ -133,13 +135,13 @@ func TestASlowViewerHoldsNobodyAndEndsWithTheRightText(t *testing.T) {
 	for number := range 4000 {
 		b.board.Append("1", piece+strconv.Itoa(number)+" ")
 		if number%200 == 0 {
-			b.eventually("the quick viewer keeps up", func() bool {
+			until.True(b.t, "the quick viewer keeps up", func() bool {
 				return strings.HasSuffix(quick.screen.Text(livetext.Message), piece+strconv.Itoa(number)+" ")
 			})
 		}
 	}
 	slow.follow()
-	b.eventually("the slow viewer catches up", func() bool {
+	until.True(b.t, "the slow viewer catches up", func() bool {
 		return strings.HasSuffix(slow.screen.Text(livetext.Message), piece+"3999 ")
 	})
 	if err := slow.screen.Fault(); err != nil {
@@ -178,7 +180,7 @@ func TestOnlyAKnownSessionIsShown(t *testing.T) {
 	}
 	viewer := b.view(id)
 	b.reads(viewer, "")
-	b.eventually("the node is asked", func() bool { now, _ := b.watches(); return now == 1 })
+	until.True(b.t, "the node is asked", func() bool { now, _ := b.watches(); return now == 1 })
 	b.service.live.stop()
 	if status := websocket.CloseStatus(viewer.wait(t)); status != websocket.StatusGoingAway {
 		t.Fatalf("a hub that stops closes with %d", status)

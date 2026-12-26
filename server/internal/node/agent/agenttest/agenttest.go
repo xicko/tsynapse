@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const (
@@ -143,7 +145,7 @@ func Interrupt(t *testing.T, folder string) {
 func Abandon(t *testing.T, folder string) {
 	t.Helper()
 	give(t, folder, abandonFile)
-	Eventually(t, "the parent of the escaped process ends", func() bool {
+	until.True(t, "the parent of the escaped process ends", func() bool {
 		_, err := os.Stat(filepath.Join(folder, abandonedFile))
 		return err == nil
 	})
@@ -159,7 +161,7 @@ func give(t *testing.T, folder, signal string) {
 func Children(t *testing.T, folder string) []int {
 	t.Helper()
 	var children []int
-	Eventually(t, "the agent starts its child processes", func() bool {
+	until.True(t, "the agent starts its child processes", func() bool {
 		recorded, err := fs.ReadFile(os.DirFS(folder), childrenFile)
 		if err != nil {
 			return false
@@ -175,15 +177,4 @@ func Children(t *testing.T, folder string) []int {
 		return true
 	})
 	return children
-}
-
-func Eventually(t *testing.T, what string, holds func() bool) {
-	t.Helper()
-	deadline := time.Now().Add(patience)
-	for !holds() {
-		if time.Now().After(deadline) {
-			t.Fatalf("timed out waiting: %s", what)
-		}
-		time.Sleep(pause)
-	}
 }

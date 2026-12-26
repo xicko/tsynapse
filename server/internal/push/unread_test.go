@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/identity"
@@ -42,7 +44,7 @@ func TestAPhoneCanAskForWhatItShouldShow(t *testing.T) {
 	push := func(phones int, one core.Message) {
 		running.push(t, one)
 		sent += phones
-		eventually(t, one.Title, func() bool { return len(running.shown()) == sent })
+		until.True(t, one.Title, func() bool { return len(running.shown()) == sent })
 	}
 	push(2, core.Message{Title: "Approve", Key: "approval:1", EndsAt: time.Now().Add(time.Hour), Data: map[string]string{approvalData: "1"}, Urgent: true})
 	push(2, core.Message{Title: "Note", Body: "Buy milk", Key: "note:1", Category: "note"})
@@ -57,7 +59,7 @@ func TestAPhoneCanAskForWhatItShouldShow(t *testing.T) {
 	reads(t, coretest.Serve(t, running.Service, identity.Caller{DeviceID: "n2"}), "n2", "note:2")
 	running.Withdraw("approval:2")
 	running.WithdrawFrom("n1", "notification:2")
-	eventually(t, "forgetting what was read", func() bool {
+	until.True(t, "forgetting what was read", func() bool {
 		return slices.Equal(unreadKeys(running.unreadOn(t, "n1")), []string{"approval:1", "note:1", "job:1", "notification:1"})
 	})
 	unread := running.unreadOn(t, "n1")

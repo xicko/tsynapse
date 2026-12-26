@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/agents"
 	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -53,7 +55,7 @@ func TestAManagerLeadsAWorkerOnAnotherComputer(t *testing.T) {
 	s.waitForState(manager, "idle")
 	answered := func(parts ...string) {
 		t.Helper()
-		agenttest.Eventually(t, "the manager is told "+strings.Join(parts, " and "), func() bool {
+		until.True(t, "the manager is told "+strings.Join(parts, " and "), func() bool {
 			return slices.ContainsFunc(messages(s.timeline(manager)), func(text string) bool {
 				return !slices.ContainsFunc(parts, func(part string) bool { return !strings.Contains(text, part) })
 			})
@@ -65,7 +67,7 @@ func TestAManagerLeadsAWorkerOnAnotherComputer(t *testing.T) {
 	answered("answered: paint (", ") on attic ", "It has a worktree from main")
 
 	var worker agents.AgentSession
-	agenttest.Eventually(t, "the project has a worker", func() bool {
+	until.True(t, "the project has a worker", func() bool {
 		var page core.Page[agents.AgentSession]
 		coretest.WantStatus(t, s.get("/agent-sessions?projectId="+s.projects()[0].ID, &page), http.StatusOK)
 		index := slices.IndexFunc(page.Items, func(session agents.AgentSession) bool { return session.Role == "worker" })
@@ -77,7 +79,7 @@ func TestAManagerLeadsAWorkerOnAnotherComputer(t *testing.T) {
 	if worker.NodeID != "attic" || worker.BegunBy != "manager" || worker.Worktree == nil || worker.ApprovalPolicy != "edit" {
 		t.Fatalf("the worker is %+v", worker)
 	}
-	agenttest.Eventually(t, "the manager hears its worker", func() bool {
+	until.True(t, "the manager hears its worker", func() bool {
 		heard := strings.Join(s.prompts(manager, "crew"), "\n")
 		return strings.Contains(heard, "\n> which private colour?") && strings.Contains(heard, "\n> private painting")
 	})
@@ -85,7 +87,7 @@ func TestAManagerLeadsAWorkerOnAnotherComputer(t *testing.T) {
 		t.Fatalf("the projects are %+v", project)
 	}
 	coretest.WantStatus(t, s.say(manager, `crew message_worker {"worker":"paint","text":"say blue"}`), http.StatusAccepted)
-	agenttest.Eventually(t, "the worker goes on", func() bool { return slices.Contains(messages(s.timeline(worker.ID)), "blue") })
+	until.True(t, "the worker goes on", func() bool { return slices.Contains(messages(s.timeline(worker.ID)), "blue") })
 	if asked := s.prompts(worker.ID, "manager"); len(asked) != 2 || !strings.HasSuffix(asked[1], "\n> say blue") {
 		t.Fatalf("the worker was asked %q", asked)
 	}

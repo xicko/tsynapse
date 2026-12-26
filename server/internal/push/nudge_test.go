@@ -7,6 +7,8 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 )
 
@@ -30,7 +32,7 @@ func TestANudgeWakesOnePhoneAndShowsNothing(t *testing.T) {
 	for _, deviceID := range []string{"n1", "n3", "n4", ""} {
 		running.Nudge(deviceID, core.NudgeFiles)
 	}
-	eventually(t, "the nudge", func() bool { return len(running.nudgedTokens()) == 1 })
+	until.True(t, "the nudge", func() bool { return len(running.nudgedTokens()) == 1 })
 	running.finish(t)
 
 	sent := running.fcm.sent()
@@ -53,7 +55,7 @@ func TestACopyIsToldWithoutHurryAndNotForLong(t *testing.T) {
 	running.start(t)
 	running.Nudge("n1", core.NudgeClipboard)
 	running.Nudge("n1", core.NudgeFiles)
-	eventually(t, "both nudges", func() bool { return len(running.nudgedTokens()) == 2 })
+	until.True(t, "both nudges", func() bool { return len(running.nudgedTokens()) == 2 })
 	running.finish(t)
 
 	sent := running.fcm.sent()
@@ -79,7 +81,7 @@ func TestManyCopiesLeaveRoomForMessages(t *testing.T) {
 	for range shelfForCopies + 2 {
 		before := len(running.nudgedTokens())
 		running.Nudge("n1", core.NudgeClipboard)
-		eventually(t, "the next nudge", func() bool { return len(running.nudgedTokens()) == before+1 })
+		until.True(t, "the next nudge", func() bool { return len(running.nudgedTokens()) == before+1 })
 	}
 	running.finish(t)
 	for index, one := range running.fcm.sent() {
@@ -101,7 +103,7 @@ func TestANudgeThatFailedIsTriedAgain(t *testing.T) {
 	}
 	running.start(t)
 	running.Nudge("n1", core.NudgeFiles)
-	eventually(t, "the second try", func() bool { return len(running.nudgedTokens()) == 2 })
+	until.True(t, "the second try", func() bool { return len(running.nudgedTokens()) == 2 })
 	running.finish(t)
 }
 

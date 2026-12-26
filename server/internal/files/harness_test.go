@@ -17,6 +17,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -317,19 +319,9 @@ func (h *harness) execute(statement string, arguments ...any) {
 	}
 }
 
-func (h *harness) eventually(what string, reached func() bool) {
-	h.t.Helper()
-	for deadline := time.Now().Add(patience); time.Now().Before(deadline); time.Sleep(5 * time.Millisecond) {
-		if reached() {
-			return
-		}
-	}
-	h.t.Fatalf("never happened: %s", what)
-}
-
 func (h *harness) eventuallyWritten(id string, size int64) {
 	h.t.Helper()
-	h.eventually(fmt.Sprintf("%d bytes on disk", size), func() bool {
+	until.True(h.t, fmt.Sprintf("%d bytes on disk", size), func() bool {
 		information, err := os.Stat(h.path(id))
 		return err == nil && information.Size() == size
 	})

@@ -8,6 +8,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/coder/websocket"
 
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -24,7 +26,7 @@ func TestANodeIsListedWhileItIsLinked(t *testing.T) {
 		t.Fatalf("listed %+v", listed)
 	}
 	node.unlink()
-	h.eventually("the node is disconnected", func() bool {
+	until.True(h.t, "the node is disconnected", func() bool {
 		listed := h.node(laptop)
 		return !listed.Connected && listed.DisconnectedAt != nil
 	})
@@ -62,7 +64,7 @@ func TestAReconnectingNodeStaysConnected(t *testing.T) {
 		previous = next
 	}
 	previous.unlink()
-	h.eventually("the last link ends", func() bool { return !h.node(laptop).Connected })
+	until.True(h.t, "the last link ends", func() bool { return !h.node(laptop).Connected })
 }
 
 func TestStartingForgetsOldLinksButNotNewOnes(t *testing.T) {
@@ -87,7 +89,7 @@ func TestALostDisconnectDoesNotKeepANodeListed(t *testing.T) {
 	node := h.link(laptop, nodelink.CapabilityWake)
 	h.execute("ALTER TABLE nodes RENAME TO nodes_away")
 	node.unlink()
-	h.eventually("the hub fails to store the disconnect", func() bool {
+	until.True(h.t, "the hub fails to store the disconnect", func() bool {
 		return strings.Contains(h.logs.String(), "store a node disconnect")
 	})
 	h.execute("ALTER TABLE nodes_away RENAME TO nodes")
@@ -106,7 +108,7 @@ func TestLinkedNodesAreListedFirst(t *testing.T) {
 	h := newHarness(t)
 	attic := identity.Caller{DeviceID: "nATTIC3CNTRL", DeviceName: "attic.example.ts.net"}
 	h.link(attic, nodelink.CapabilityWake).unlink()
-	h.eventually("the attic is disconnected", func() bool { return !h.node(attic).Connected })
+	until.True(h.t, "the attic is disconnected", func() bool { return !h.node(attic).Connected })
 	h.link(server, nodelink.CapabilityWake)
 	h.link(laptop, nodelink.CapabilityWake)
 	names := []string{}
@@ -122,7 +124,7 @@ func TestANodeDoesNotHoldUpAnother(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
 	h.link(server, nodelink.CapabilityWake).unlink()
-	h.eventually("the server is disconnected", func() bool { return h.node(server).DisconnectedAt != nil })
+	until.True(h.t, "the server is disconnected", func() bool { return h.node(server).DisconnectedAt != nil })
 	leaving := h.link(laptop, nodelink.CapabilityWake)
 
 	blocker, err := h.fixture.Dependencies.Database.Begin(t.Context())
@@ -136,7 +138,7 @@ func TestANodeDoesNotHoldUpAnother(t *testing.T) {
 	stuck := h.dial(server)
 	answered := make(chan error, 1)
 	go func() { answered <- stuck.greet(nodelink.CapabilityWake) }()
-	h.eventually("the greeting of the server is stuck", func() bool {
+	until.True(h.t, "the greeting of the server is stuck", func() bool {
 		var waiting int
 		err := h.fixture.Dependencies.Database.QueryRow(t.Context(),
 			"SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'").Scan(&waiting)
@@ -144,7 +146,7 @@ func TestANodeDoesNotHoldUpAnother(t *testing.T) {
 	})
 
 	leaving.unlink()
-	h.eventually("the laptop is disconnected", func() bool { return h.node(laptop).DisconnectedAt != nil })
+	until.True(h.t, "the laptop is disconnected", func() bool { return h.node(laptop).DisconnectedAt != nil })
 	h.link(laptop, nodelink.CapabilityWake)
 	select {
 	case err := <-answered:
@@ -184,7 +186,7 @@ func TestAWaitingGreetingEndsWithItsLink(t *testing.T) {
 	if err := <-results; err == nil {
 		t.Fatal("the waiting greeting was accepted")
 	}
-	h.eventually("the hub closes the link", func() bool { return strings.Contains(h.logs.String(), "node link closed") })
+	until.True(h.t, "the hub closes the link", func() bool { return strings.Contains(h.logs.String(), "node link closed") })
 	release()
 	if listed := h.list(); len(listed) != 0 {
 		t.Fatalf("a closed link was listed: %+v", listed)
@@ -196,11 +198,11 @@ func TestAReplacedLinkSaysSo(t *testing.T) {
 	h := newHarness(t)
 	h.link(laptop, nodelink.CapabilityWake)
 	second := h.link(laptop, nodelink.CapabilityWake)
-	h.eventually("the hub says why the first link ended", func() bool {
+	until.True(h.t, "the hub says why the first link ended", func() bool {
 		return strings.Count(h.logs.String(), errReplaced.Error()) == 1
 	})
 	second.unlink()
-	h.eventually("the second link ends for another reason", func() bool {
+	until.True(h.t, "the second link ends for another reason", func() bool {
 		return strings.Count(h.logs.String(), "node link closed") == 2
 	})
 	if count := strings.Count(h.logs.String(), errReplaced.Error()); count != 1 {

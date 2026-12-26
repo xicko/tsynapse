@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/installed"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -102,9 +104,7 @@ func TestAProgramThatDoesNotStartHereIsNotTried(t *testing.T) {
 			ctx, stop := context.WithCancel(t.Context())
 			left := make(chan bool, 1)
 			go func() { left <- laptop.Care(ctx, nothingRuns) }()
-			for laptop.known(t).Attempts < mostAttempts {
-				time.Sleep(time.Millisecond)
-			}
+			until.True(t, "the update is tried as often as allowed", func() bool { return laptop.known(t).Attempts >= mostAttempts })
 			laptop.waitFor(t, nodelink.UpdateFailed, test.reason)
 			stop()
 			if <-left {
@@ -143,9 +143,7 @@ func TestTimeWithoutANetworkIsNoFailure(t *testing.T) {
 	asked := len(laptop.hub.questions())
 	replaced := make(chan bool, 1)
 	go func() { replaced <- laptop.Try(t.Context()) }()
-	for len(laptop.hub.questions()) < asked+10*len(", ready") {
-		time.Sleep(time.Millisecond)
-	}
+	until.True(t, "the new program asks the hub ten times", func() bool { return len(laptop.hub.questions()) >= asked+10*len(", ready") })
 	if err := os.WriteFile(network, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -164,9 +162,7 @@ func TestAComputerThatIsSwitchedOffInTheMiddleTriesAgain(t *testing.T) {
 	ctx, switchOff := context.WithCancel(t.Context())
 	replaced := make(chan bool, 1)
 	go func() { replaced <- laptop.Try(ctx) }()
-	for laptop.known(t).Attempts == 0 {
-		time.Sleep(time.Millisecond)
-	}
+	until.True(t, "the update is tried", func() bool { return laptop.known(t).Attempts > 0 })
 	switchOff()
 	if <-replaced {
 		t.Fatal("the program was replaced before it had proven itself")
@@ -208,9 +204,7 @@ func TestAnInstallationByHandWins(t *testing.T) {
 	laptop.hear(t, newRelease)
 	replaced := make(chan bool, 1)
 	go func() { replaced <- laptop.Try(t.Context()) }()
-	for laptop.known(t).Attempts == 0 {
-		time.Sleep(time.Millisecond)
-	}
+	until.True(t, "the update is tried", func() bool { return laptop.known(t).Attempts > 0 })
 	byHand := filepath.Join(t.TempDir(), "by hand")
 	if err := os.WriteFile(byHand, []byte("by hand"), 0o600); err != nil {
 		t.Fatal(err)

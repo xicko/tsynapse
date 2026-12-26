@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -121,22 +123,14 @@ func TestACommandEndsWithItsTimeAndWithTheRequest(t *testing.T) {
 		_, err := computer.run(t, ctx, nodelink.TerminalRun{Command: stubborn})
 		ended <- err
 	}()
-	for deadline := time.Now().Add(patience); ; time.Sleep(20 * time.Millisecond) {
-		if _, err := os.Stat(alive); err == nil {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("the command did not begin")
-		}
-	}
+	until.True(t, "the command begins", func() bool {
+		_, err := os.Stat(alive)
+		return err == nil
+	})
 	cancel()
 	if err := <-ended; !errors.Is(err, context.Canceled) {
 		t.Fatalf("a request that was given up ends with %v", err)
 	}
 	time.Sleep(endPatience)
-	for deadline := time.Now().Add(patience); !isStill(); {
-		if time.Now().After(deadline) {
-			t.Fatal("what the command started goes on after the request was given up")
-		}
-	}
+	until.True(t, "what the command started ends after the request was given up", isStill)
 }

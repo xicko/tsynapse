@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -39,7 +41,7 @@ func (b *bench) end(id string) {
 	if err := b.call(nodelink.MethodAgentStop, nodelink.AgentStop{SessionID: id, Run: 9}, nil); err != nil {
 		b.t.Fatal(err)
 	}
-	agenttest.Eventually(b.t, "the session ends", func() bool { return b.executor.find(id) == nil })
+	until.True(b.t, "the session ends", func() bool { return b.executor.find(id) == nil })
 }
 
 func (b *bench) removeWorktree(id string, force bool) nodelink.AgentWorktreeLeft {
@@ -97,7 +99,7 @@ func TestALaterRunGoesOnInItsWorktree(t *testing.T) {
 	b.end(request.SessionID)
 	request.Run, request.Prompt, request.LastEvent = 2, "run echo two > b.txt", 100
 	b.start(request)
-	agenttest.Eventually(t, "the second run writes into the worktree", func() bool { return exists(t, filepath.Join(place.Directory, "b.txt")) })
+	until.True(t, "the second run writes into the worktree", func() bool { return exists(t, filepath.Join(place.Directory, "b.txt")) })
 	if exists(t, filepath.Join(folder, "b.txt")) {
 		t.Fatal("the second run worked in the folder of the owner")
 	}

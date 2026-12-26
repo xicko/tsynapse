@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -229,11 +231,11 @@ func TestOldNotificationsAreDeleted(t *testing.T) {
 	h.clock.advance(h.service.retention - time.Minute)
 
 	h.run(t)
-	eventually(t, "the old notification is deleted", func() bool { return h.count(t) == 1 })
+	until.True(t, "the old notification is deleted", func() bool { return h.count(t) == 1 })
 	if got := bodies(list(t, api, nil)); got != "young" {
 		t.Fatalf("kept %q", got)
 	}
-	eventually(t, "the memory of repeats is cleared", func() bool {
+	until.True(t, "the memory of repeats is cleared", func() bool {
 		var remembered int
 		err := h.database.QueryRow(t.Context(), "SELECT count(*) FROM recent_notifications").Scan(&remembered)
 		return err == nil && remembered == 0
@@ -253,7 +255,7 @@ func TestExpiryRepeatsAndSurvivesFailures(t *testing.T) {
 		h.service.repeat(t.Context(), 10*time.Millisecond, h.service.expire)
 	}()
 	t.Cleanup(func() { <-finished })
-	eventually(t, "a failure is logged", func() bool { return h.logs.String() != "" })
+	until.True(t, "a failure is logged", func() bool { return h.logs.String() != "" })
 	if _, err := h.database.Exec(t.Context(), "ALTER TABLE hidden RENAME TO notifications"); err != nil {
 		t.Fatal(err)
 	}
@@ -263,7 +265,7 @@ func TestExpiryRepeatsAndSurvivesFailures(t *testing.T) {
 		t.Fatal("a new notification was deleted")
 	}
 	h.clock.advance(h.service.retention + time.Second)
-	eventually(t, "a later round deletes the notification", func() bool { return h.count(t) == 0 })
+	until.True(t, "a later round deletes the notification", func() bool { return h.count(t) == 0 })
 }
 
 func TestRunRefusesARetentionThatDeletesEverything(t *testing.T) {

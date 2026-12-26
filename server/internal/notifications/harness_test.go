@@ -213,15 +213,3 @@ func block(t *testing.T, api humatest.TestAPI, kind, pattern, deviceID string) N
 	coretest.WantStatus(t, response.Code, http.StatusCreated)
 	return coretest.Decode[NotificationRule](t, response.Body.Bytes())
 }
-
-func eventually(t *testing.T, what string, reached func() bool) {
-	t.Helper()
-	deadline := time.Now().Add(time.Minute)
-	for time.Now().Before(deadline) {
-		if reached() {
-			return
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	t.Fatalf("never happened: %s", what)
-}

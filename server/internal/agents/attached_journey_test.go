@@ -16,6 +16,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/agents"
 	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -64,7 +66,7 @@ func (s *system) startWith(prompt string, to agents.AgentTarget, attachments ...
 
 func (s *system) hears(id, text string) {
 	s.t.Helper()
-	agenttest.Eventually(s.t, "the agent says "+text, func() bool { return slices.Contains(messages(s.timeline(id)), text) })
+	until.True(s.t, "the agent says "+text, func() bool { return slices.Contains(messages(s.timeline(id)), text) })
 }
 
 func TestAScreenshotFromThePhoneReachesBothAgents(t *testing.T) {
@@ -109,7 +111,7 @@ func TestAScreenshotFromThePhoneReachesBothAgents(t *testing.T) {
 		}
 		coretest.WantStatus(t, s.request(http.MethodPost, "/agent-sessions/"+id+"/stop", nil, nil), http.StatusAccepted)
 		coretest.WantStatus(t, s.request(http.MethodDelete, "/agent-sessions/"+id, nil, nil), http.StatusNoContent)
-		agenttest.Eventually(t, "the computer has no picture any more", func() bool { return !holds(t, stored, "private") })
+		until.True(t, "the computer has no picture any more", func() bool { return !holds(t, stored, "private") })
 		if left, err := os.ReadDir(s.folder); err != nil || len(left) != 0 {
 			t.Fatalf("%d attachments stay on the hub, %v", len(left), err)
 		}
@@ -142,7 +144,7 @@ func TestAScreenshotWaitsForAComputerThatIsAway(t *testing.T) {
 	id := s.start("say ready", target("workshop", "claude", computer.Folder("app")))[0].ID
 	s.waitForState(id, "idle")
 	stop()
-	agenttest.Eventually(t, "the hub notices", func() bool {
+	until.True(t, "the hub notices", func() bool {
 		return !slices.Contains(s.current.Load().fixture.Dependencies.Nodes.WithCapability(nodelink.CapabilityAgent), "workshop")
 	})
 	shot := s.upload("shot.png", screenshot(t))

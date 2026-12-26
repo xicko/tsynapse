@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 )
@@ -186,7 +188,7 @@ func TestATemporaryFailureIsRetried(t *testing.T) {
 			}
 			running.start(t)
 			running.push(t, core.Message{Title: "Hello"})
-			eventually(t, "the third attempt", func() bool { return len(running.fcm.sent()) == 3 })
+			until.True(t, "the third attempt", func() bool { return len(running.fcm.sent()) == 3 })
 			running.finish(t)
 
 			sent := running.fcm.sent()
@@ -322,7 +324,7 @@ func TestOneSlowTargetHoldsUpNobodyElse(t *testing.T) {
 		}
 		return count
 	}
-	eventually(t, "delivery to the free device", func() bool { return reached("phone") == 20 })
+	until.True(t, "delivery to the free device", func() bool { return reached("phone") == 20 })
 	release()
 	running.finish(t)
 	if reached("stuck") != 20 || len(running.ntfy.sent()) != 20 {
@@ -371,7 +373,7 @@ func TestOnlyTheNewestStateIsSentAfterAnOutage(t *testing.T) {
 	running.start(t)
 	for _, state := range []string{"offline", "online", "offline again", "online again"} {
 		running.push(t, core.Message{Title: state, Key: "device:n2"})
-		eventually(t, "an attempt with the state "+state, func() bool {
+		until.True(t, "an attempt with the state "+state, func() bool {
 			sent := running.fcm.sent()
 			return len(sent) > 0 && sent[len(sent)-1].Notification.Title == state
 		})

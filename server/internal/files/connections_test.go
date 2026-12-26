@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/httpx"
 )
 
@@ -141,9 +143,9 @@ func TestAQueuedAppendIsNotKeptForever(t *testing.T) {
 
 	gone := h.dial()
 	h.speak(gone, http.MethodPatch, "/uploads/"+upload.ID, promise(0, 1000))
-	h.eventually("the abandoned append waits", func() bool { return h.claims(upload.ID) == 2 })
+	until.True(h.t, "the abandoned append waits", func() bool { return h.claims(upload.ID) == 2 })
 	gone.Close()
-	h.eventually("the abandoned append is let go", func() bool { return h.claims(upload.ID) == 1 })
+	until.True(h.t, "the abandoned append is let go", func() bool { return h.claims(upload.ID) == 1 })
 
 	h.wantOffset(h.append(upload.ID, 0, content), http.StatusConflict, 0)
 	h.wantAppended(first.finish(), 400, "incomplete")
@@ -160,7 +162,7 @@ func TestAnEmptyChunkMayWaitItsTurn(t *testing.T) {
 	h.eventuallyWritten(upload.ID, 10)
 	connection := h.dial()
 	h.speak(connection, http.MethodPatch, "/uploads/"+upload.ID, promise(10, 0))
-	h.eventually("the empty chunk waits", func() bool { return h.claims(upload.ID) == 2 })
+	until.True(h.t, "the empty chunk waits", func() bool { return h.claims(upload.ID) == 2 })
 	time.Sleep(restTimeout + time.Second)
 	h.wantAppended(first.finish(), 10, "incomplete")
 	if got := h.hear(connection); got.StatusCode != http.StatusNoContent || got.Header.Get("Upload-Offset") != "10" {
@@ -177,11 +179,11 @@ func TestTheQueueOfAnUploadIsShort(t *testing.T) {
 	h.eventuallyWritten(upload.ID, 10)
 
 	oldest := h.startAppend(upload.ID, 0)
-	h.eventually("one append waits", func() bool { return h.claims(upload.ID) == 2 })
+	until.True(h.t, "one append waits", func() bool { return h.claims(upload.ID) == 2 })
 	var waiting []*slowAppend
 	for number := range maxWaiting {
 		waiting = append(waiting, h.startAppend(upload.ID, 0))
-		h.eventually("the queue fills", func() bool { return h.claims(upload.ID) == min(3+number, maxWaiting+1) })
+		until.True(h.t, "the queue fills", func() bool { return h.claims(upload.ID) == min(3+number, maxWaiting+1) })
 	}
 	h.wantOffset(oldest.finish(), http.StatusConflict, 0)
 	h.wantAppended(first.finish(), 10, "incomplete")
@@ -200,7 +202,7 @@ func TestTheNewestAppendGoesFirst(t *testing.T) {
 	h.eventuallyWritten(upload.ID, 10)
 	for number := range 3 {
 		h.speak(h.dial(), http.MethodPatch, "/uploads/"+upload.ID, promise(10, 90))
-		h.eventually("a silent append waits", func() bool { return h.claims(upload.ID) == 2+number })
+		until.True(h.t, "a silent append waits", func() bool { return h.claims(upload.ID) == 2+number })
 	}
 	live := make(chan answer, 1)
 	go func() {
@@ -210,7 +212,7 @@ func TestTheNewestAppendGoesFirst(t *testing.T) {
 		}
 		live <- got
 	}()
-	h.eventually("the live append waits", func() bool { return h.claims(upload.ID) == 5 })
+	until.True(h.t, "the live append waits", func() bool { return h.claims(upload.ID) == 5 })
 	h.wantAppended(first.finish(), 10, "incomplete")
 	select {
 	case got := <-live:
@@ -230,7 +232,7 @@ func TestStoppingEndsQueuedAndLateAppends(t *testing.T) {
 	first.write(content[:300])
 	h.eventuallyWritten(upload.ID, 300)
 	second := h.startAppend(upload.ID, 300)
-	h.eventually("a second append waits", func() bool { return h.claims(upload.ID) == 2 })
+	until.True(h.t, "a second append waits", func() bool { return h.claims(upload.ID) == 2 })
 
 	stop()
 	h.wantOffset(first.wait(), http.StatusServiceUnavailable, 300)

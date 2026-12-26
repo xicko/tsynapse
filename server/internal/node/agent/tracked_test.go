@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
@@ -95,7 +97,7 @@ func TestTheBeginningOutlivesTheNode(t *testing.T) {
 	request.Run, request.Prompt, request.LastEvent = 2, "run echo new > b.txt", 100
 	request.ResumeToken = ""
 	next.start(request)
-	agenttest.Eventually(t, "the second run changes a file", func() bool {
+	until.True(t, "the second run changes a file", func() bool {
 		return len(next.changesOf(id).Files) == 2
 	})
 	next.expectChanges(id, "change a.txt", "create b.txt")
@@ -117,7 +119,7 @@ func TestAnObstacleIsNamed(t *testing.T) {
 	b.computer.Git(folder, "init", "-q")
 	request.Run, request.Prompt = 2, "run echo one > a.txt"
 	b.start(request)
-	agenttest.Eventually(t, "a repository that came later is followed", func() bool {
+	until.True(t, "a repository that came later is followed", func() bool {
 		return slices.Equal(namesOf(b.changesOf(id)), []string{"create a.txt"})
 	})
 	if err := os.Rename(folder, folder+".moved"); err != nil {
@@ -206,7 +208,7 @@ func TestTheBeginningGoesWithTheSession(t *testing.T) {
 	b.unlink()
 	b.hub.set(func() { b.hub.deleted = []string{second, "../../outside"} })
 	b.link()
-	agenttest.Eventually(t, "the hub names the deleted session", func() bool { return len(b.executor.tracker.tracked()) == 0 })
+	until.True(t, "the hub names the deleted session", func() bool { return len(b.executor.tracker.tracked()) == 0 })
 	report, _ := b.hub.lastReport()
 	if !slices.Equal(report.Tracked, []string{second}) {
 		t.Fatalf("the node reported %v", report.Tracked)

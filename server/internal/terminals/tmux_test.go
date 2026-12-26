@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -194,7 +196,7 @@ func TestATerminalShowsATmuxSession(t *testing.T) {
 	if err := (<-computer.streams).Send(t.Context(), nodelink.TerminalOutput{Tmux: &news}); err != nil {
 		t.Fatal(err)
 	}
-	waitUntil(t, "the terminal has its new name", func() bool {
+	until.True(t, "the terminal has its new name", func() bool {
 		listed := coretest.Decode[TerminalList](t, r.request(me, http.MethodGet, "/terminals", nil, http.StatusOK))
 		return listed.Items[0].Tmux.Name == "renamed"
 	})

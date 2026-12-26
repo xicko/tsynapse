@@ -13,6 +13,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/agents"
 	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -23,7 +25,7 @@ import (
 
 func (s *system) waitForMessage(id, text string) {
 	s.t.Helper()
-	agenttest.Eventually(s.t, "the agent says "+text, func() bool {
+	until.True(s.t, "the agent says "+text, func() bool {
 		said := messages(s.timeline(id))
 		return len(said) > 0 && said[len(said)-1] == text
 	})
@@ -50,7 +52,7 @@ func TestAChangeOfTheSettingsOutlivesTheAgent(t *testing.T) {
 		}
 		coretest.WantStatus(t, s.say(id, "settings"), http.StatusAccepted)
 		s.waitForMessage(id, wanted)
-		agenttest.Eventually(t, provider+" names what it runs", func() bool {
+		until.True(t, provider+" names what it runs", func() bool {
 			session := s.waitForState(id, "idle")
 			return session.RunningModel == "opus" && session.RunningEffort == "high"
 		})
@@ -86,7 +88,7 @@ func TestAPhoneSeesTheRoomTheCommandsAndTheFiles(t *testing.T) {
 			t.Fatalf("%s: the room is %+v", provider, room)
 		}
 		coretest.WantStatus(t, s.say(id, "/compact"), http.StatusAccepted)
-		agenttest.Eventually(t, provider+" made room", func() bool {
+		until.True(t, provider+" made room", func() bool {
 			session := s.waitForState(id, "idle")
 			return session.Room != nil && session.Room.Used < 10_000
 		})
@@ -154,7 +156,7 @@ func TestAChangeWhoseAnswerIsLostShowsAfterTheLinkIsBack(t *testing.T) {
 			}
 			<-stopped
 			s.startHub()
-			agenttest.Eventually(t, "the hub shows what the agent may do", func() bool {
+			until.True(t, "the hub shows what the agent may do", func() bool {
 				session := s.waitForState(id, "idle")
 				return session.ApprovalPolicy == "edit" && session.Model == "opus" && session.Effort == "high"
 			})

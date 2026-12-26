@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -53,7 +55,7 @@ func (b *bench) answersLater() chan<- nodelink.AgentDecision {
 
 func (b *bench) waitForNoRequests(id string) {
 	b.t.Helper()
-	agenttest.Eventually(b.t, "nothing waits", func() bool { return len(b.openRequests(id)) == 0 })
+	until.True(b.t, "nothing waits", func() bool { return len(b.openRequests(id)) == 0 })
 }
 
 func TestARequestRingsOnceWhicheverWayItComes(t *testing.T) {
@@ -88,7 +90,7 @@ func TestARequestRingsOnceWhicheverWayItComes(t *testing.T) {
 					}
 					agenttest.GoOn(t, folder)
 					b.waitForMessage(id, "asked the "+second)
-					agenttest.Eventually(t, "both are one request", func() bool {
+					until.True(t, "both are one request", func() bool {
 						open := b.openRequests(id)
 						return len(open) == 1 && open[0].isHooked && open[0].call != nil
 					})
@@ -236,7 +238,7 @@ func (b counterBench) hookedBy(id string, request permissionRequest, heard chan<
 		decision, isDecided := b.hooks(b.t.Context(), request)
 		heard <- heardAnswer{id, decision, isDecided}
 	}()
-	agenttest.Eventually(b.t, "the hook is there", func() bool { return b.hookCount() > before })
+	until.True(b.t, "the hook is there", func() bool { return b.hookCount() > before })
 }
 
 func (b counterBench) hookCount() int {
@@ -253,7 +255,7 @@ func (b counterBench) hookCount() int {
 
 func (b counterBench) wantQuiet() {
 	b.t.Helper()
-	agenttest.Eventually(b.t, "nothing is open", func() bool {
+	until.True(b.t, "nothing is open", func() bool {
 		b.mutex.Lock()
 		defer b.mutex.Unlock()
 		return len(b.open) == 0

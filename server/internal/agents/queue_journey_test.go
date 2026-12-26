@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/agents"
 	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -153,14 +155,14 @@ func TestAQueueSurvivesRestartsAndArrivesOnce(t *testing.T) {
 		}
 	}
 	s.waitForAgents("workshop")
-	agenttest.Eventually(t, "the queue is empty", func() bool {
+	until.True(t, "the queue is empty", func() bool {
 		waiting := s.queued(id)
 		if waiting.Held != "" {
 			t.Fatalf("the queue is held: %s", waiting.Held)
 		}
 		return len(waiting.Items) == 0
 	})
-	agenttest.Eventually(t, "the last message is answered", func() bool { return slices.Contains(messages(s.timeline(id)), "number 8") })
+	until.True(t, "the last message is answered", func() bool { return slices.Contains(messages(s.timeline(id)), "number 8") })
 	if got := prompts(s.timeline(id))[1:]; !slices.Equal(got, wanted) {
 		t.Fatalf("the agent got %q, want %q", got, wanted)
 	}

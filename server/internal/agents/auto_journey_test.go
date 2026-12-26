@@ -9,6 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/agents"
 	"github.com/xicko/tsynapse/server/internal/apart"
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -39,13 +41,13 @@ func TestAnAutomaticAgentReachesTheOwnerOnlyWhenItsProgramAsks(t *testing.T) {
 	if approval.Tool != "Deploy" || !agenttest.Used(t, folder, "Bash") || agenttest.Used(t, folder, "Deploy") {
 		t.Fatalf("the owner was asked %+v", approval)
 	}
-	agenttest.Eventually(t, "the timeline has the three stopped actions", func() bool {
+	until.True(t, "the timeline has the three stopped actions", func() bool {
 		return len(slices.DeleteFunc(s.timeline(id), func(event agents.AgentEvent) bool {
 			return event.Detail != "stopped by Claude Code: "+agenttest.BlockedBecause
 		})) == 3
 	})
 	var urgent []core.Message
-	agenttest.Eventually(t, "the phones hear of the request", func() bool {
+	until.True(t, "the phones hear of the request", func() bool {
 		urgent = slices.DeleteFunc(s.current.Load().fixture.Push.Sent(), func(message core.Message) bool { return !message.Urgent })
 		return len(urgent) > 0
 	})
@@ -75,7 +77,7 @@ func TestAnAutomaticAgentStaysAutomaticAfterARestart(t *testing.T) {
 			s.waitForState(id, "idle")
 			stop()
 			s.startNode("workshop", computer)
-			agenttest.Eventually(t, "the computer takes a message", func() bool { return s.say(id, "settings") == http.StatusAccepted })
+			until.True(t, "the computer takes a message", func() bool { return s.say(id, "settings") == http.StatusAccepted })
 			s.waitForMessage(id, settled)
 			if session := s.waitForState(id, "idle"); session.ApprovalPolicy != "auto" || session.RunningPolicy != "" {
 				t.Fatalf("the session is %+v", session)
@@ -120,7 +122,7 @@ func TestAPlanInAutoAsksWhereTheProgramHasNoAuto(t *testing.T) {
 	})
 	approval := s.pending(1)[0]
 	var session agents.AgentSession
-	agenttest.Eventually(t, "the computer tells how the session runs", func() bool {
+	until.True(t, "the computer tells how the session runs", func() bool {
 		session = s.waitForState(approval.SessionID, "waiting")
 		return session.RunningPolicy != ""
 	})

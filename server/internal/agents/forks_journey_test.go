@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/agents"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -18,7 +20,7 @@ import (
 func (s *system) answerWith(id, text string) int64 {
 	s.t.Helper()
 	sequence := int64(0)
-	agenttest.Eventually(s.t, "the agent rests after "+text, func() bool {
+	until.True(s.t, "the agent rests after "+text, func() bool {
 		events := s.timeline(id)
 		index := slices.IndexFunc(events, func(event agents.AgentEvent) bool { return event.Kind == "message" && event.Text == text })
 		if index < 0 {

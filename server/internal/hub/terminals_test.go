@@ -16,6 +16,8 @@ import (
 	"syscall"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/identity"
@@ -86,13 +88,13 @@ func TestAShellLivesAsLongAsTheOwnerAllowsIt(t *testing.T) {
 		unlink()
 		<-finished
 	})
-	eventually(t, "the computer is linked", func() bool { return joined.lists(t, home) })
+	until.True(t, "the computer is linked", func() bool { return joined.lists(t, home) })
 
 	trust := "/nodes/" + home.DeviceID + "/trust/terminal"
 	coretest.WantStatus(t, joined.send(t, owner, http.MethodPut, trust, ""), http.StatusNoContent)
 	coretest.WantStatus(t, joined.send(t, owner, http.MethodPost, "/terminals", `{"nodeId":"`+home.DeviceID+`"}`), http.StatusCreated)
 	process := 0
-	eventually(t, "the shell runs", func() bool {
+	until.True(t, "the shell runs", func() bool {
 		written, _ := os.ReadFile(filepath.Join(folder, "process"))
 		process, _ = strconv.Atoi(strings.TrimSpace(string(written)))
 		return process > 0
@@ -111,7 +113,7 @@ func TestAShellLivesAsLongAsTheOwnerAllowsIt(t *testing.T) {
 	for len(connections) > 0 {
 		_ = (<-connections).Close()
 	}
-	eventually(t, "the terminal is back after a restart of the hub", func() bool {
+	until.True(t, "the terminal is back after a restart of the hub", func() bool {
 		items := listed().Items
 		return len(items) == 1 && !items[0].Away
 	})
@@ -120,6 +122,6 @@ func TestAShellLivesAsLongAsTheOwnerAllowsIt(t *testing.T) {
 	}
 
 	coretest.WantStatus(t, joined.send(t, owner, http.MethodDelete, trust, ""), http.StatusNoContent)
-	eventually(t, "the shell ended with the right to use it", func() bool { return !isRunning() })
-	eventually(t, "nothing is listed", func() bool { return len(listed().Items) == 0 })
+	until.True(t, "the shell ended with the right to use it", func() bool { return !isRunning() })
+	until.True(t, "nothing is listed", func() bool { return len(listed().Items) == 0 })
 }

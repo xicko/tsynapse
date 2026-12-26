@@ -15,6 +15,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/coder/websocket"
 
 	"github.com/xicko/tsynapse/server/internal/config"
@@ -82,7 +84,7 @@ func TestARealShell(t *testing.T) {
 	}
 	client.send(websocket.MessageBinary, "exit 7\n")
 	client.wantExit(7)
-	waitUntil(t, "the job is gone", func() bool { return !isRunning(job) })
+	until.True(t, "the job is gone", func() bool { return !isRunning(job) })
 	rig.wantAudit(audited(openAction, core.Succeeded), audited(closeAction, core.Succeeded))
 }
 
@@ -102,7 +104,7 @@ wait
 	}
 	rig.request(me, http.MethodDelete, "/terminals/"+id, nil, http.StatusNoContent)
 	client.wantClosed(statusGone)
-	waitUntil(t, "both processes are gone", func() bool { return !isRunning(shell) && !isRunning(child) })
+	until.True(t, "both processes are gone", func() bool { return !isRunning(shell) && !isRunning(child) })
 }
 
 func TestAShellThatReadsNothingCanBeLeftAndClosed(t *testing.T) {
@@ -115,12 +117,12 @@ func TestAShellThatReadsNothingCanBeLeftAndClosed(t *testing.T) {
 	client.paste(numbered(messageLimit)(0), 4)
 	time.Sleep(200 * time.Millisecond)
 	client.drop()
-	waitUntil(t, "the socket's handler ended", func() bool { return rig.sockets.Load() == 0 })
+	until.True(t, "the socket's handler ended", func() bool { return rig.sockets.Load() == 0 })
 	if !isRunning(shell) {
 		t.Fatal("the shell ended with the socket")
 	}
 	rig.request(me, http.MethodDelete, "/terminals/"+id, nil, http.StatusNoContent)
-	waitUntil(t, "the shell is gone", func() bool { return !isRunning(shell) })
+	until.True(t, "the shell is gone", func() bool { return !isRunning(shell) })
 }
 
 func TestFiftyMegabytesThroughASlowReader(t *testing.T) {
@@ -181,7 +183,7 @@ func TestARealShellStartsACommandOnlyWithEnter(t *testing.T) {
 		t.Fatal("the command started by itself")
 	}
 	client.send(websocket.MessageBinary, "\r")
-	waitUntil(t, "the command ran", func() bool {
+	until.True(t, "the command ran", func() bool {
 		_, err := os.Stat(started)
 		return err == nil
 	})

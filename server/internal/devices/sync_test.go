@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"tailscale.com/ipn/ipnstate"
 	"tailscale.com/types/views"
 
@@ -291,13 +293,10 @@ func TestRunSyncsAtStartAndKeepsGoing(t *testing.T) {
 	ctx, stop := context.WithCancel(t.Context())
 	finished := make(chan error, 1)
 	go func() { finished <- service.Run(ctx) }()
-	deadline := time.Now().Add(10 * time.Second)
-	for time.Now().Before(deadline) {
-		if devices, err := service.List(t.Context()); err == nil && len(devices) == 2 {
-			break
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
+	until.True(t, "both devices are listed", func() bool {
+		devices, err := service.List(t.Context())
+		return err == nil && len(devices) == 2
+	})
 	bench.device(phoneID)
 	stop()
 	if err := <-finished; err != nil {

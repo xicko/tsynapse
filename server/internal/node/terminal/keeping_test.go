@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/config"
@@ -138,17 +140,11 @@ func (k *kept) wantRunning(program string) {
 
 func (e *Executor) wantKept(t *testing.T, count int) {
 	t.Helper()
-	for deadline := time.Now().Add(patience); ; time.Sleep(checkInterval) {
+	until.Equal(t, "the number of kept terminals", count, func() int {
 		e.mutex.Lock()
-		found := len(e.kept)
-		e.mutex.Unlock()
-		if found == count {
-			return
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("%d terminals are kept, want %d", found, count)
-		}
-	}
+		defer e.mutex.Unlock()
+		return len(e.kept)
+	})
 }
 
 func (e *Executor) sync(t *testing.T, hub *fakeHub) nodelink.TerminalSync {

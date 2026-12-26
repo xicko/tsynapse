@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/danielgtaylor/huma/v2/humatest"
 	"github.com/google/uuid"
 
@@ -62,7 +64,7 @@ func TestAQuestionIsAnsweredFromAnotherDevice(t *testing.T) {
 	if waiting.Kind != kindQuestion || len(waiting.Questions) != 2 || waiting.Questions[0].Choices[0] != (AgentChoice{Label: "Postgres", Description: "A server"}) || !waiting.Questions[1].Multiple {
 		t.Fatalf("the phone shows %+v", waiting)
 	}
-	b.eventually("the question is pushed", func() bool { return len(b.fixture.Push.Sent()) == 1 })
+	until.True(b.t, "the question is pushed", func() bool { return len(b.fixture.Push.Sent()) == 1 })
 	if body := b.fixture.Push.Sent()[0].Body; body != "workshop asks you something" {
 		t.Fatalf("the push message says %q", body)
 	}
@@ -198,7 +200,7 @@ func TestASessionPlansUntilItsPlanIsApproved(t *testing.T) {
 	}
 	b.deliver(session.ID, state(1, 1, stateWorking))
 	first := b.request(session.ID, kindPlan, "# A secret plan")
-	b.eventually("the plan is pushed", func() bool { return len(b.fixture.Push.Sent()) == 1 })
+	until.True(b.t, "the plan is pushed", func() bool { return len(b.fixture.Push.Sent()) == 1 })
 	if body := b.fixture.Push.Sent()[0].Body; body != "workshop has a plan for you to read" {
 		t.Fatalf("the push message says %q", body)
 	}

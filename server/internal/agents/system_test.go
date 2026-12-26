@@ -19,6 +19,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/xicko/tsynapse/server/internal/adb"
@@ -180,7 +182,7 @@ func (s *system) startNodeWith(name string, computer *agenttest.Computer, change
 
 func (s *system) waitForAgents(nodeID string) {
 	s.t.Helper()
-	agenttest.Eventually(s.t, nodeID+" lists its agents", func() bool {
+	until.True(s.t, nodeID+" lists its agents", func() bool {
 		var list agents.AgentProviderList
 		return s.get("/agent-providers", &list) == http.StatusOK &&
 			slices.ContainsFunc(list.Items, func(provider agents.AgentProvider) bool { return provider.NodeID == nodeID })
@@ -240,7 +242,7 @@ func (s *system) decide(approvalID, decision string) int {
 func (s *system) waitForState(id, state string) agents.AgentSession {
 	s.t.Helper()
 	var session agents.AgentSession
-	agenttest.Eventually(s.t, id+" is "+state, func() bool {
+	until.True(s.t, id+" is "+state, func() bool {
 		coretest.WantStatus(s.t, s.get("/agent-sessions/"+id, &session), http.StatusOK)
 		return session.State == state
 	})
@@ -250,7 +252,7 @@ func (s *system) waitForState(id, state string) agents.AgentSession {
 func (s *system) pending(count int) []agents.AgentApproval {
 	s.t.Helper()
 	var page core.Page[agents.AgentApproval]
-	agenttest.Eventually(s.t, "requests wait for an answer", func() bool {
+	until.True(s.t, "requests wait for an answer", func() bool {
 		page = core.Page[agents.AgentApproval]{}
 		coretest.WantStatus(s.t, s.get("/agent-approvals?status=pending", &page), http.StatusOK)
 		return len(page.Items) == count

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func TestTheKernelReportsEveryFork(t *testing.T) {
@@ -38,7 +38,7 @@ func TestTheKernelReportsEveryFork(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				agenttest.Eventually(t, "the watch notices the process", func() bool {
+				until.True(t, "the watch notices the process", func() bool {
 					watched.mutex.Lock()
 					defer watched.mutex.Unlock()
 					return watched.known.processes[process] != 0

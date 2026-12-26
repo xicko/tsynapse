@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/coder/websocket"
 	"github.com/google/uuid"
 
@@ -155,7 +157,7 @@ func TestExitCodeComesLast(t *testing.T) {
 	if client.shown.String() != "bye" {
 		t.Fatalf("the client received %q before the end", client.shown.String())
 	}
-	waitUntil(t, "the ended terminal is gone", func() bool { return len(rig.list(me)) == 0 })
+	until.True(t, "the ended terminal is gone", func() bool { return len(rig.list(me)) == 0 })
 	rig.wantAudit(audited(openAction, core.Succeeded), audited(closeAction, core.Succeeded))
 }
 
@@ -363,7 +365,7 @@ func TestALostNodeEndsTheTerminal(t *testing.T) {
 	_ = rig.node.CloseNow()
 	client.wantClosed(statusGone)
 	rig.wantAudit(audited(openAction, core.Succeeded), audited(closeAction, core.Failed))
-	waitUntil(t, "the lost terminal is gone", func() bool { return len(rig.list(me)) == 0 })
+	until.True(t, "the lost terminal is gone", func() bool { return len(rig.list(me)) == 0 })
 }
 
 func TestStoppingTheHubEndsEverything(t *testing.T) {

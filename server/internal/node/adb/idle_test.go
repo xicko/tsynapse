@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/node/adb/adbtest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -144,7 +146,7 @@ func TestAPhoneThatIsJustLetGoConnectsAgain(t *testing.T) {
 	phone.AnswerConnect("connected to " + phoneSerial)
 	var closing sync.WaitGroup
 	closing.Go(func() { executor.closeIdle(t.Context()) })
-	waitUntil(t, "the phone is let go", func() bool { return disconnects(phone) == 1 })
+	until.True(t, "the phone is let go", func() bool { return disconnects(phone) == 1 })
 	if err := executor.ConnectTo(t.Context(), phoneSerial); err != nil {
 		t.Fatal(err)
 	}

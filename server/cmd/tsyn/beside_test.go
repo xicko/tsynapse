@@ -12,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/apart"
@@ -114,7 +116,7 @@ func TestTheSwitchForNotificationsWorksWhileTheNodeWaits(t *testing.T) {
 	}
 	on := config.Live{Capabilities: []string{"battery", "notifications"}, HubDevice: hubOnThisComputer, NotificationReader: filepath.Join(home, "no-reader")}
 	here.adapt(on)
-	waitUntil(t, "it tries to read", func() bool { return log.count(tried) == 1 })
+	until.True(t, "it tries to read", func() bool { return log.count(tried) == 1 })
 	on.StayAwake = true
 	here.adapt(on)
 	here.adapt(config.Live{Capabilities: []string{"battery"}})

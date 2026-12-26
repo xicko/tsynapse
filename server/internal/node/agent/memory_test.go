@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -20,7 +22,7 @@ func (b *bench) endedWith(provider string) nodelink.AgentStart {
 		b.t.Fatal(err)
 	}
 	b.waitForState(request.SessionID, stateStopped)
-	agenttest.Eventually(b.t, "the first run is over", func() bool { return b.executor.find(request.SessionID) == nil })
+	until.True(b.t, "the first run is over", func() bool { return b.executor.find(request.SessionID) == nil })
 	for _, event := range events {
 		if event.ResumeToken != "" {
 			request.ResumeToken = event.ResumeToken

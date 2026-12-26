@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -168,9 +170,9 @@ func TestARequestExpiresWithoutItsComputer(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
 	go func() { _ = b.service.Run(ctx) }()
-	b.eventually("the request expires", func() bool { return len(b.approvals(statusExpired)) == 1 })
+	until.True(b.t, "the request expires", func() bool { return len(b.approvals(statusExpired)) == 1 })
 	b.wantState(id, stateWorking)
-	b.eventually("the phones forget it", func() bool { return slices.Equal(b.fixture.Push.Withdrawn(), []string{"approval:" + asked.id}) })
+	until.True(b.t, "the phones forget it", func() bool { return slices.Equal(b.fixture.Push.Withdrawn(), []string{"approval:" + asked.id}) })
 }
 
 func TestARestartedHubStillTakesTheAnswer(t *testing.T) {
@@ -187,7 +189,7 @@ func TestARestartedHubStillTakesTheAnswer(t *testing.T) {
 		t.Fatalf("a yes that nobody could receive changed the request: %+v", pending)
 	}
 	again := b.askAgain(id, asked.id)
-	b.eventually("the computer asks again", func() bool {
+	until.True(b.t, "the computer asks again", func() bool {
 		return b.service.waiters.present(waiting{nodeID: workshop, approvalID: uuid.MustParse(asked.id)})
 	})
 	coretest.WantStatus(t, b.decide(b.phone, asked.id, "allow", ""), http.StatusOK)

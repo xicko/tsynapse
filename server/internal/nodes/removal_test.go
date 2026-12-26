@@ -5,6 +5,8 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/identity"
@@ -24,7 +26,7 @@ func TestAComputerThatLeftIsNamedAndRemoved(t *testing.T) {
 		t.Fatal("a computer that is connected left the tailnet")
 	}
 	linked.unlink()
-	h.eventually("the laptop is gone", func() bool { return h.node(laptop).LeftTailnet })
+	until.True(h.t, "the laptop is gone", func() bool { return h.node(laptop).LeftTailnet })
 	if h.node(server).LeftTailnet {
 		t.Fatal("a computer on the tailnet left it")
 	}
@@ -49,7 +51,7 @@ func TestNobodyLeftWhileTheTailnetIsNotKnown(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
 	h.link(laptop, everything...).unlink()
-	h.eventually("the laptop is off", func() bool { return !h.node(laptop).Connected })
+	until.True(h.t, "the laptop is off", func() bool { return !h.node(laptop).Connected })
 	if h.node(laptop).LeftTailnet {
 		t.Fatal("a hub without devices says that a computer left")
 	}
@@ -60,7 +62,7 @@ func TestARemovedNodeStillMayNotAllow(t *testing.T) {
 	h := newTrustHarness(t)
 	h.link(laptop, everything...)
 	h.link(phone, nodelink.CapabilityBattery).unlink()
-	h.eventually("the phone is off", func() bool {
+	until.True(h.t, "the phone is off", func() bool {
 		status, _ := h.ask(phone, http.MethodDelete, phone.DeviceID)
 		return status == http.StatusNoContent
 	})
@@ -72,7 +74,7 @@ func TestARemovedNameKeepsItsFirstOwner(t *testing.T) {
 	h := newHarness(t)
 	h.trust("terminal:" + laptop.DeviceName)
 	h.link(laptop, everything...).unlink()
-	h.eventually("the laptop is off", func() bool {
+	until.True(h.t, "the laptop is off", func() bool {
 		status, _ := h.ask(phone, http.MethodDelete, laptop.DeviceID)
 		return status == http.StatusNoContent
 	})

@@ -15,6 +15,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/node/executabletest"
@@ -209,12 +211,10 @@ func TestTheScreenIsDrawnAgainAsItWas(t *testing.T) {
 
 func waitForFile(t *testing.T, name string) {
 	t.Helper()
-	for began := time.Now(); time.Since(began) < 30*time.Second; time.Sleep(10 * time.Millisecond) {
-		if _, err := os.Stat(name); err == nil {
-			return
-		}
-	}
-	t.Fatalf("%s did not come", filepath.Base(name))
+	until.True(t, filepath.Base(name)+" is there", func() bool {
+		_, err := os.Stat(name)
+		return err == nil
+	})
 }
 
 func settled(look func(func(...string) string, string) string, run func(...string) string, target string) string {
@@ -253,14 +253,10 @@ func TestAServerEndsAfterTheLastNode(t *testing.T) {
 		t.Fatal("the shell ended although its node is here")
 	}
 	opened.Close()
-	for deadline := time.Now().Add(waiting); ; time.Sleep(100 * time.Millisecond) {
-		if held, err := keeper.Held(t.Context()); err == nil && len(held) == 0 {
-			return
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("the shell goes on without a node")
-		}
-	}
+	until.True(t, "the shell ends without a node", func() bool {
+		held, err := keeper.Held(t.Context())
+		return err == nil && len(held) == 0
+	})
 }
 
 func TestOnlyATmuxThatIsKnownToWorkKeepsShells(t *testing.T) {

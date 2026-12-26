@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -62,7 +64,7 @@ func TestAnAgentThatNobodyAnswersStops(t *testing.T) {
 					t.Fatal(err)
 				}
 				b.waitFor(id, "the next turn", func(event nodelink.AgentEvent) bool { return event.Text == "asked again" })
-				agenttest.Eventually(t, "a normal end of the next turn", func() bool {
+				until.True(t, "a normal end of the next turn", func() bool {
 					events := b.hub.received(id)
 					last := latest(events)
 					return last.State == stateIdle && last.Tool == ""
@@ -86,7 +88,7 @@ func TestAnAgentThatGoesOnWithoutAnAnswerIsEnded(t *testing.T) {
 			if event := b.unanswered(id); event.Tool != toolNames[name] {
 				t.Fatalf("the turn ended with %+v", event)
 			}
-			agenttest.Eventually(t, "the program ends", func() bool { return b.executor.find(id) == nil })
+			until.True(t, "the program ends", func() bool { return b.executor.find(id) == nil })
 			for _, event := range b.hub.received(id) {
 				if event.State == stateFailed || event.State == stateStopped {
 					t.Fatalf("the session ended as %+v", event)
@@ -112,7 +114,7 @@ func TestTheHubSaysHowLongAnAgentWaits(t *testing.T) {
 	request := b.request(claudeName, b.computer.Folder("app"), `use Bash {"command":"make all"}`)
 	request.AnswerSeconds = 8 * 60 * 60
 	id := b.start(request)
-	agenttest.Eventually(t, "the request", func() bool { return len(b.hub.requests()) == 1 })
+	until.True(t, "the request", func() bool { return len(b.hub.requests()) == 1 })
 	if asked := b.hub.requests()[0]; asked.AnswerSeconds != request.AnswerSeconds {
 		t.Fatalf("the node says it waits %d seconds", asked.AnswerSeconds)
 	}
