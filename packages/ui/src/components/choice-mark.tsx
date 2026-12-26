@@ -5,7 +5,7 @@ import { Spinner, View } from 'tamagui';
 import { FadeIn } from './fade-in';
 import { shortWait } from './pressable';
 
-const size = 22;
+export const markSize = 22;
 const dot = 10;
 
 type FrameProps = {
@@ -22,8 +22,8 @@ function MarkFrame({ round, filled, on, busy, children }: FrameProps) {
       aria-hidden
       animation="quick"
       animateOnly={['backgroundColor', 'borderColor']}
-      width={size}
-      height={size}
+      width={markSize}
+      height={markSize}
       shrink={0}
       items="center"
       justify="center"

@@ -3,7 +3,8 @@ import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated
 import { styled, Text, View, XStack } from 'tamagui';
 
 import type { Choice } from '../components/choice-group';
-import { focusRing, unavailable } from '../components/pressable';
+import { orNoName } from '../components/name-parts';
+import { focusRing, offLook } from '../components/pressable';
 import {
   RadioGroup,
   RadioItem,
@@ -78,17 +79,22 @@ export function Segments<Value extends ChoiceValue>({
         items="stretch"
         rounded="$4"
         bg="$control"
-        opacity={group.disabled ? unavailable : 1}
+        {...offLook(group.disabled === true)}
       >
         <ChosenPlace at={at} of={choices.length} />
         {choices.map(({ value, label, icon, disabled = false }) => (
           <RadioItem key={String(value)} value={value} disabled={disabled}>
             {(attributes, chosen) => (
-              <SegmentFrame {...attributes} aria-label={label} opacity={disabled ? unavailable : 1}>
+              <SegmentFrame
+                {...attributes}
+                aria-label={orNoName(label)}
+                {...offLook(disabled && !group.disabled)}
+              >
                 <RingOver busy={busy && chosen}>
-                  {icon}
+                  {icon ? <View shrink={0}>{icon}</View> : null}
                   <Text
                     shrink={1}
+                    minW={0}
                     fontSize="$3"
                     fontWeight="500"
                     text="center"
@@ -96,7 +102,7 @@ export function Segments<Value extends ChoiceValue>({
                     numberOfLines={2}
                     color={chosen ? '$accentText' : '$textMuted'}
                   >
-                    {label}
+                    {orNoName(label)}
                   </Text>
                 </RingOver>
               </SegmentFrame>

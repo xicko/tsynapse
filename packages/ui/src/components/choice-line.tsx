@@ -1,9 +1,9 @@
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
 import { Platform } from 'react-native';
-import { styled, Text, XStack, YStack } from 'tamagui';
+import { styled, Text, View, XStack, YStack } from 'tamagui';
 
-import { isBlank, noName } from './name-parts';
-import { fromTheStart, focusRing, unavailable } from './pressable';
+import { isBlank, orNoName } from './name-parts';
+import { fromTheStart, focusRing, offLook } from './pressable';
 
 const LineFrame = styled(XStack, {
   tag: 'button',
@@ -36,7 +36,7 @@ export type ChoiceWords = {
 };
 
 export const nameOfChoice = ({ label, explanation }: ChoiceWords): string =>
-  [isBlank(label) ? noName : label, explanation].filter(Boolean).join('. ');
+  [orNoName(label), explanation].filter(Boolean).join('. ');
 
 type ChoiceLineProps = ChoiceWords &
   Omit<ComponentProps<typeof LineFrame>, 'children' | 'aria-label' | 'opacity'> & {
@@ -56,7 +56,7 @@ export function ChoiceLine({
     <LineFrame
       {...attributes}
       aria-label={nameOfChoice({ label, explanation })}
-      opacity={attributes.disabled ? unavailable : 1}
+      {...offLook(attributes.disabled === true)}
     >
       {mark}
       <YStack flex={1} minW={0}>
@@ -67,7 +67,7 @@ export function ChoiceLine({
           color={isBlank(label) ? '$textMuted' : '$color'}
           select="none"
         >
-          {isBlank(label) ? noName : label}
+          {orNoName(label)}
         </Text>
         {explanation ? (
           <Text {...fromTheStart} fontSize="$2" color="$textMuted" select="none">
@@ -75,7 +75,7 @@ export function ChoiceLine({
           </Text>
         ) : null}
       </YStack>
-      {children}
+      {children ? <View shrink={0}>{children}</View> : null}
     </LineFrame>
   );
 }

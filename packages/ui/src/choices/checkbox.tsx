@@ -1,10 +1,11 @@
 import { useId, type ReactNode } from 'react';
-import { YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { ChoiceLine, type ChoiceWords } from '../components/choice-line';
-import { BoxMark, type Checked } from '../components/choice-mark';
-import { FieldNote } from '../components/field-note';
+import { BoxMark, markSize, type Checked } from '../components/choice-mark';
 import { reachable } from '../components/pressable';
+import { Problem } from '../components/problem';
+import { Reveal } from '../components/reveal';
 
 type CheckboxProps = ChoiceWords & {
   readonly value: Checked;
@@ -25,7 +26,7 @@ export function Checkbox({
 }: CheckboxProps) {
   const errorId = useId();
   return (
-    <YStack gap="$2">
+    <YStack>
       <ChoiceLine
         {...reachable}
         {...line}
@@ -39,7 +40,14 @@ export function Checkbox({
         onPress={disabled ? undefined : () => onChange(value !== true)}
         mark={<BoxMark value={value} busy={busy} />}
       />
-      <FieldNote id={errorId} error={error} />
+      <Reveal open={Boolean(error)} follows>
+        <XStack gap="$3" px="$2" pb="$2">
+          <View width={markSize} />
+          <Problem id={errorId} flex={1}>
+            {error}
+          </Problem>
+        </XStack>
+      </Reveal>
     </YStack>
   );
 }

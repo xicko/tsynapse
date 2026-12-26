@@ -20,7 +20,7 @@ type RingOverProps = { readonly busy: boolean; readonly children: ReactNode };
 export function RingOver({ busy, children }: RingOverProps) {
   const shown = useTakesLonger(busy);
   return (
-    <View shrink={1} minW={0} items="center" justify="center">
+    <View shrink={1} minW={0} maxW="100%" items="center" justify="center">
       <View
         animation="quick"
         animateOnly={['opacity']}

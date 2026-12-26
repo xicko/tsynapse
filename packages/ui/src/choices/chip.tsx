@@ -2,26 +2,30 @@ import { X } from '@tamagui/lucide-icons';
 import type { ReactElement } from 'react';
 import { styled, Text, View } from 'tamagui';
 
-import { isBlank, noName } from '../components/name-parts';
-import { focusRing, reachable, unavailable } from '../components/pressable';
+import { orNoName } from '../components/name-parts';
+import { focusRing, offLook, reachable } from '../components/pressable';
 import { RingOver } from '../components/ring-over';
 
 const ChipTarget = styled(View, {
   tag: 'button',
-  group: true,
   justify: 'center',
   maxW: '100%',
   minH: '$8',
+  minW: '$8',
   p: 0,
   borderWidth: 0,
   bg: 'transparent',
   cursor: 'pointer',
-  outlineWidth: 0,
+  hoverStyle: { opacity: 0.8 },
+  pressStyle: { opacity: 0.6 },
+  focusVisibleStyle: { ...focusRing, outlineOffset: -3 },
+  rounded: '$4',
 });
 
 const ChipFace = styled(View, {
   flexDirection: 'row',
   items: 'center',
+  justify: 'center',
   gap: '$1.5',
   maxW: '100%',
   minH: 36,
@@ -31,16 +35,11 @@ const ChipFace = styled(View, {
   borderColor: '$borderButton',
   rounded: '$4',
   bg: '$surface',
-  '$group-hover': { bg: '$surfaceHover' },
-  '$group-press': { bg: '$surfacePress' },
-  '$group-focusVisible': focusRing,
   variants: {
     chosen: {
       true: {
         borderColor: '$accentText',
         bg: '$accentSurface',
-        '$group-hover': { bg: '$accentSurface' },
-        '$group-press': { bg: '$accentSurface' },
       },
     },
   } as const,
@@ -71,7 +70,7 @@ function roleOf(chip: ChipProps, name: string) {
 
 export function Chip(chip: ChipProps) {
   const { label, icon, busy = false, disabled = false } = chip;
-  const name = isBlank(label) ? noName : label;
+  const name = orNoName(label);
   const { onPress, ...role } = roleOf(chip, name);
   const isRemovable = 'onRemove' in chip;
   const chosen = 'chosen' in chip && chip.chosen;
@@ -83,14 +82,15 @@ export function Chip(chip: ChipProps) {
       aria-disabled={off}
       aria-busy={busy}
       disabled={disabled}
-      opacity={disabled ? unavailable : 1}
+      {...offLook(disabled)}
       onPress={off ? undefined : onPress}
     >
       <ChipFace chosen={chosen}>
         <RingOver busy={busy}>
-          {icon}
+          {icon ? <View shrink={0}>{icon}</View> : null}
           <Text
             shrink={1}
+            minW={0}
             fontSize="$2"
             fontWeight="500"
             select="none"
@@ -99,7 +99,11 @@ export function Chip(chip: ChipProps) {
           >
             {name}
           </Text>
-          {isRemovable ? <X size={16} color="$textMuted" /> : null}
+          {isRemovable ? (
+            <View shrink={0}>
+              <X size={16} color="$textMuted" />
+            </View>
+          ) : null}
         </RingOver>
       </ChipFace>
     </ChipTarget>

@@ -1,6 +1,6 @@
 import { styled, View } from 'tamagui';
 
-import { reachable } from '../components/pressable';
+import { focusRing, offLook, reachable } from '../components/pressable';
 import { ToggleTrack } from '../components/toggle';
 import { faded } from '../theme/faded';
 import { focusRing } from '../theme/focus-ring';
@@ -39,7 +39,7 @@ export function Switch({ label, value, busy = false, disabled = false, onChange 
       aria-disabled={disabled}
       aria-busy={busy}
       disabled={disabled}
-      opacity={disabled ? faded.off : 1}
+      {...offLook(disabled)}
       onPress={disabled ? undefined : () => onChange(!value)}
     >
       <ToggleTrack on={value} busy={busy} />

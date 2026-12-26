@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 
-import { Button, type ButtonProps } from '../components/button';
+import { Button, upToTwoLines, type ButtonProps } from '../components/button';
 
 const pressedOrNot = (value: boolean): object =>
   Platform.OS === 'web'
@@ -31,11 +31,10 @@ export function ToggleButton({
       minH="$8"
       maxW="100%"
       px="$3"
+      textProps={upToTwoLines}
       onPress={() => onChange(!value)}
     >
-      <Button.Text shrink={1} numberOfLines={2}>
-        {label}
-      </Button.Text>
+      {label}
     </Button>
   );
 }

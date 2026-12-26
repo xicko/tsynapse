@@ -6,6 +6,8 @@ export const noName = 'No name';
 
 export const isBlank = (name: string): boolean => name.trim() === '';
 
+export const orNoName = (name: string): string => (isBlank(name) ? noName : name);
+
 export function inTwoParts(name: string): readonly [start: string, end: string] {
   if (rightToLeft.test(name)) return [name, ''];
   const letters = Array.from(name);

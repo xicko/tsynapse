@@ -51,8 +51,7 @@ export type ButtonProps = Omit<
   readonly children?: ReactNode;
 };
 
-const pictureScale = pictureSize / appFont.size.true;
-const upToTwoLines = { numberOfLines: 2, whiteSpace: 'normal', text: 'center' } as const;
+export const upToTwoLines = { numberOfLines: 2, whiteSpace: 'normal', text: 'center' } as const;
 
 function hintOf({ children, 'aria-label': label }: ButtonProps): object {
   return Platform.OS === 'web' && label && !children ? { [hintName]: label } : {};
@@ -102,13 +101,11 @@ function PlainButton({
   icon,
   onPress,
   opacity,
-  fontWeight = wordWeight,
-  textProps,
+  textProps = look === 'outline' ? upToTwoLines : undefined,
   children,
   ...rest
 }: ButtonProps) {
   const off = busy || disabled;
-  const wraps = look === 'outline';
   const isUnderRing = busy && !icon && isText(children);
   return (
     <BaseButton
@@ -117,7 +114,7 @@ function PlainButton({
       pressStyle={pressed}
       scaleIcon={pictureScale}
       {...looks[look]}
-      textProps={{ fontWeight, ...(wraps ? upToTwoLines : {}), ...textProps }}
+      {...(textProps ? { textProps } : {})}
       {...hintOf({ ...rest, children })}
       {...rest}
       icon={iconOf(icon, busy, isUnderRing)}
@@ -129,9 +126,7 @@ function PlainButton({
     >
       {isUnderRing ? (
         <UnderRing>
-          <ButtonWords fontWeight={fontWeight} {...(wraps ? upToTwoLines : {})}>
-            {children}
-          </ButtonWords>
+          <BaseButton.Text {...textProps}>{children}</BaseButton.Text>
         </UnderRing>
       ) : (
         children

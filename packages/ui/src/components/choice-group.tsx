@@ -1,8 +1,9 @@
 import { useId, type ReactElement, type ReactNode } from 'react';
 import { Spinner, Text, View, XStack, YStack } from 'tamagui';
-import { Button, type ButtonProps } from './button';
+import { Button, upToTwoLines, type ButtonProps } from './button';
 import { FadeIn } from './fade-in';
 import { FieldNote } from './field-note';
+import { orNoName } from './name-parts';
 import { shortWait } from './pressable';
 import { RadioGroup, RadioItem, type RadioGroupProps } from './radio-group';
 
@@ -60,17 +61,17 @@ function Face({ label, icon, chosen, ...attributes }: FaceProps) {
     <Button
       {...attributes}
       aria-checked={chosen}
-      aria-label={label}
+      aria-label={orNoName(label)}
       look={chosen ? 'selected' : 'secondary'}
       height="auto"
       minH="$8"
+      minW="$8"
       maxW="100%"
       px="$3"
       icon={icon}
+      textProps={upToTwoLines}
     >
-      <Button.Text shrink={1} numberOfLines={2}>
-        {label}
-      </Button.Text>
+      {orNoName(label)}
     </Button>
   );
 }

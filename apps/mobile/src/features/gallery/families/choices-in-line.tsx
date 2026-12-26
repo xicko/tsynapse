@@ -122,7 +122,11 @@ function DisabledToggleButtons() {
 }
 
 function BusyToggleButton() {
-  return <ToggleButton busy label="Being saved" value onChange={nothingHappens} />;
+  return (
+    <InLine>
+      <ToggleButton busy label="Being saved" value onChange={nothingHappens} />
+    </InLine>
+  );
 }
 
 export const toggleButton: SpecimenOfFamily = {
