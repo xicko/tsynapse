@@ -45,6 +45,7 @@ hub:
 	go run ./cmd/tsyn hub
 
 lint:
+	node ../scripts/check-shape.mjs
 	$(LINT) run --allow-parallel-runners ./...
 	@$(MAKE) --no-print-directory lint-other-systems
 
