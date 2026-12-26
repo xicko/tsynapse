@@ -73,7 +73,15 @@ pub fn is_page_of_agent(url: &Url, hub: &str) -> bool {
     };
     let parts: Vec<_> = url.path().split('/').collect();
     let (["", "api", "v1", "agent-pages", id, "view" | "document"]
-    | ["", "api", "v1", "agent-attachments" | "files", id, "page", "view" | "document"]) = parts[..]
+    | [
+        "",
+        "api",
+        "v1",
+        "agent-attachments" | "files",
+        id,
+        "page",
+        "view" | "document",
+    ]) = parts[..]
     else {
         return false;
     };
