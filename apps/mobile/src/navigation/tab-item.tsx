@@ -10,7 +10,6 @@ import { NoticeMark, type Notice } from './notice-mark';
 const largestScale = 2;
 
 type TabItemProps = {
-  readonly role: 'tab' | 'button';
   readonly title: string;
   readonly caption: string;
   readonly icon: typeof X;
@@ -23,7 +22,6 @@ type TabItemProps = {
 };
 
 export function TabItem({
-  role,
   title,
   caption,
   icon: Icon,
@@ -37,10 +35,10 @@ export function TabItem({
   const color = active ? '$accentText' : '$textMuted';
   return (
     <BarButton
-      role={role}
+      role="tab"
       width={width}
       aria-label={[title, notice?.text, live].filter(Boolean).join(', ')}
-      {...(role === 'tab' ? { 'aria-selected': active } : {})}
+      aria-selected={active}
       onPress={onPress}
       {...(Platform.OS === 'web' ? {} : { onLongPress })}
     >

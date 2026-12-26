@@ -1,4 +1,4 @@
-import type { Job } from '@tsynapse/api';
+import type { Job, Problem } from '@tsynapse/api';
 import { act, fireEvent, waitFor, within } from '@testing-library/react-native';
 import { tamaguiConfig } from '@tsynapse/ui';
 import { screen } from 'expo-router/testing-library';
@@ -30,6 +30,16 @@ const failing: Job = {
     trigger: 'schedule',
     startedAt: '2026-01-02T03:04:05Z',
   },
+};
+
+const wrong: Omit<Problem, 'subject'> = {
+  kind: 'disk',
+  title: 'Only 1.2 GB free on the hub',
+  detail: 'Its disk has 40 GB.',
+  action: 'Delete files in the app.',
+  since: '2026-01-02T03:04:05Z',
+  urgent: true,
+  muted: false,
 };
 
 const usual = tabs.map(({ title }) => title);
@@ -73,11 +83,28 @@ describe.each([320, 390])('on a phone of %i pixels', (width) => {
 describe('the bar', () => {
   beforeEach(() => resizeWindow(390));
 
-  test('ends with the settings, which are no tab', async () => {
-    const app = await agents.open('/devices');
-    expect(within(bar()).queryByRole('button')).not.toBeOnTheScreen();
-    fireEvent.press(screen.getAllByRole('button', { name: 'Settings' }).at(-1) ?? bar());
-    await waitFor(() => expect(app.getPathname()).toBe('/settings'));
+  test.each(tabs.map(({ name }) => name))(
+    'has no settings, because the gear at the top of %s leads there',
+    async (name) => {
+      const app = await agents.open(`/${name}`);
+      fireEvent.press(await screen.findByRole('button', { name: 'Settings' }));
+      await waitFor(() => expect(app.getPathname()).toBe('/settings'));
+      fireEvent.press(screen.getByRole('button', { name: 'Back' }));
+      await waitFor(() => expect(app.getPathname()).toBe(`/${name}`));
+    },
+  );
+
+  test('leaves it to the gear to say that the hub needs attention', async () => {
+    const items = [
+      { ...wrong, subject: 'hub' },
+      { ...wrong, subject: 'desk' },
+    ];
+    agents.hub.answer('get', '/problems', { items, kinds: [] });
+    await agents.open('/message');
+    expect(
+      await screen.findByRole('button', { name: 'Settings, 2 things need attention' }),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId('problem-dot')).toBeOnTheScreen();
   });
 
   test('scrolls to the open page when that is out of view, and not otherwise', async () => {

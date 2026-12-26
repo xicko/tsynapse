@@ -119,8 +119,7 @@ describe('with a hub', () => {
     const app = await startApp('/settings');
     fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     await waitFor(() => expect(app.getPathname()).toBe('/devices'));
-    const [inHeader] = screen.getAllByRole('button', { name: 'Settings' });
-    fireEvent.press(inHeader ?? screen.root);
+    fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
     await waitFor(() => expect(app.getPathname()).toBe('/settings'));
     fireEvent.press(screen.getByRole('button', { name: 'Computers' }));
     await waitFor(() => expect(app.getPathname()).toBe('/nodes'));

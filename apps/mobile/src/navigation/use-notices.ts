@@ -23,13 +23,16 @@ function problemsOfTheHub(count: number): Notice | undefined {
 
 type Noticed = TabName | 'settings';
 
+export function useProblemNotice(): Notice | undefined {
+  return problemsOfTheHub(useProblems().problems.filter(({ muted }) => !muted).length);
+}
+
 export function useNotices(): Readonly<Partial<Record<Noticed, Notice | undefined>>> {
   const waiting = useWaitingApprovals().data?.length ?? 0;
   const failing = useJobs().data?.filter(isFailing).length ?? 0;
-  const problems = useProblems().problems.filter(({ muted }) => !muted).length;
   return {
     agents: waitingRequests(waiting),
     crons: failingSchedules(failing),
-    settings: problemsOfTheHub(problems),
+    settings: useProblemNotice(),
   };
 }

@@ -1,4 +1,4 @@
-import { router, type Tabs } from 'expo-router';
+import type { Tabs } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { ScrollView, useWindowDimensions, type ScrollViewInstance } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
@@ -10,7 +10,6 @@ import { openSheet } from '@/sheets/open-sheet';
 import { arrowKeys } from './arrow-keys';
 import { offsetToShow, placeWidth, sidesWithNotice } from './bar-places';
 import { Fading } from './fading';
-import { settingsPage } from './places';
 import { TabItem } from './tab-item';
 import { useTabOrder } from './tab-order-store';
 import { tabNamed } from './tabs';
@@ -53,14 +52,12 @@ export function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
   const [beside, setBeside] = useState(nothingBeside);
 
   const places = order.flatMap((name) => tabNamed(name) ?? []);
-  const count = places.length + 1;
+  const count = places.length;
   const room = windowWidth - insets.left - insets.right;
   const width = placeWidth(room, count, fontScale);
   const activeName = state.routes[state.index]?.name;
   const activeIndex = places.findIndex(({ name }) => name === activeName);
-  const noticed = [...order, settingsPage.name]
-    .flatMap((name, index) => (notices[name] ? [index] : []))
-    .join();
+  const noticed = places.flatMap(({ name }, index) => (notices[name] ? [index] : [])).join();
 
   const look = (at: number) => {
     offset.current = at;
@@ -121,7 +118,6 @@ export function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
               <TabItem
                 key={name}
                 caption={'short' in more ? more.short : title}
-                role="tab"
                 title={title}
                 icon={icon}
                 width={width}
@@ -133,16 +129,6 @@ export function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
               />
             ))}
           </XStack>
-          <TabItem
-            {...settingsPage}
-            caption={settingsPage.title}
-            role="button"
-            width={width}
-            active={false}
-            notice={notices.settings}
-            onPress={() => router.push('/settings')}
-            onLongPress={arrange}
-          />
         </ScrollView>
         <MoreToSee side="l" shown={beside.before} />
         <MoreToSee side="r" shown={beside.after} />
