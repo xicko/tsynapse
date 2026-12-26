@@ -29,8 +29,7 @@ internal class PushService : FirebaseMessagingService() {
   }
 
   override fun onDeletedMessages() {
-    val settings = Services.of(this).settings
-    if (settings.messagesLostSince == null) settings.messagesLostSince = settings.lastMessageAt ?: 0
+    Services.of(this).lostMessages.wereLost()
     WorkSchedule(this).bringBackMessages()
   }
 }

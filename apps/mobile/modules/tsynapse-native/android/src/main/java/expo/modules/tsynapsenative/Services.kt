@@ -133,7 +133,7 @@ internal class Services(
 
   private val tailnetGuard = TailnetGuard(tunnel, settings::hubIsOnTailnet)
   val kept = KeptMessages(database)
-  private val hub = HubLink(HubApi(tailnetGuard), settings, wasSentAway = kept::forgetAll)
+  private val hub = HubLink(HubApi(tailnetGuard), settings, wasSentAway = ::forgetWhatThisHubSent)
   private val pause = DeliveryPause()
   private val removals = Removals(database)
   private val delivery = Delivery(
@@ -248,7 +248,7 @@ internal class Services(
     allowWithRoot = ::allowBubbles,
   )
   private val shade = MessageShade(context, gaveWay = kept::forget)
-  val lostMessages = LostMessages(settings, hub, shade, show = ::showMessage)
+  val lostMessages = LostMessages(settings, hub, shade, removals, show = ::showMessage)
   private val catchUp = CatchUp(push, lostMessages, scope)
   private val quickCalls = HubCalls(tailnetGuard, settings::hubUrl, TIME_FOR_A_TAP)
   val tags = TagApi(quickCalls)
@@ -354,6 +354,11 @@ internal class Services(
         logFailure(action, failure)
       }
     }
+  }
+
+  private fun forgetWhatThisHubSent() {
+    kept.forgetAll()
+    settings.messagesLostSince = null
   }
 
   private fun tellRead(message: ReadMessage) {

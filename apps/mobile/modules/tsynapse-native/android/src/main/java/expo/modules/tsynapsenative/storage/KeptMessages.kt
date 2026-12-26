@@ -60,7 +60,10 @@ internal class KeptMessages(
     execSQL("DELETE FROM $TABLE WHERE id NOT IN (SELECT id FROM $TABLE ORDER BY id DESC LIMIT $MOST_KEPT)")
   }
 
-  fun dropOld() = database.writableDatabase.deleteOld()
+  fun dropOld() {
+    database.writableDatabase.deleteOld()
+    database.emptyLog()
+  }
 
   fun forget(key: String, messageId: String) {
     database.writableDatabase.delete(TABLE, "item_key = ? AND message_id = ?", arrayOf(key, messageId))

@@ -7,6 +7,9 @@ import androidx.work.ListenableWorker.Result
 import androidx.work.testing.TestListenableWorkerBuilder
 import expo.modules.tsynapsenative.hub.timestamp
 import expo.modules.tsynapsenative.schedule.LostMessagesWorker
+import expo.modules.tsynapsenative.storage.RemovalKind
+import expo.modules.tsynapsenative.storage.Removals
+import expo.modules.tsynapsenative.storage.ServiceDatabase
 import expo.modules.tsynapsenative.testing.TestHub
 import expo.modules.tsynapsenative.testing.TestServices
 import expo.modules.tsynapsenative.testing.context
@@ -47,7 +50,10 @@ class LostMessagesTest {
     .put("data", JSONObject(mapOf("key" to key, "id" to "id-of-$key", "title" to "desk", "channel" to "urgent") + values))
 
   private fun hubKnows(vararg messages: JSONObject, since: Long = now - 48 * HOUR) =
-    hubAnswers(TestHub.json(JSONObject().put("knownSince", timestamp(since)).put("items", JSONArray(messages.toList())).toString()))
+    hubAnswers(answerOf(*messages, since = since))
+
+  private fun answerOf(vararg messages: JSONObject, since: Long = now - 48 * HOUR) =
+    TestHub.json(JSONObject().put("knownSince", timestamp(since)).put("items", JSONArray(messages.toList())).toString())
 
   private fun hubAnswers(answer: MockResponse) {
     services.hub.respond = { if (it.path.endsWith("/devices/phone-1/unread-messages")) answer else null }
@@ -89,6 +95,57 @@ class LostMessagesTest {
     MessageShade(context).takeBack(Withdrawal(listOf("note:1"), sentAt = now))
     assertTrue(bringBack())
     assertEquals(mapOf("job:1" to "jobs", "note:2" to "notes"), shown())
+  }
+
+  @Test
+  fun `what was swiped away without the hub stays away, and what is newer comes`() {
+    val removals = Removals(ServiceDatabase(context))
+    removals.addAll(RemovalKind.PUSHED, mapOf("note:1" to "id-of-note:1", "note:2" to "older"))
+    val answer = answerOf(sent("note:1", "category" to "note"), sent("note:2", "category" to "note"))
+    services.hub.respond = {
+      removals.next()?.let(removals::settle)
+      if (it.path.endsWith("/unread-messages")) answer else null
+    }
+    assertTrue(bringBack())
+    assertEquals(setOf("note:2"), shown().keys)
+  }
+
+  @Test
+  fun `another hub does not show the messages of the one before`() {
+    val answer = answerOf(sent("note:1", "category" to "note"))
+    services.hub.respond = {
+      if (it.path.endsWith("/unread-messages")) {
+        services.current.settings.useHub("http://127.0.0.1:1")
+        answer
+      } else {
+        null
+      }
+    }
+    assertTrue(bringBack())
+    assertTrue(shown().isEmpty())
+  }
+
+  @Test
+  fun `a loss during the answer is asked for again`() {
+    val answer = answerOf(sent("note:1", "category" to "note"))
+    services.hub.respond = {
+      if (it.path.endsWith("/unread-messages")) {
+        services.current.lostMessages.wereLost()
+        answer
+      } else {
+        null
+      }
+    }
+    assertFalse(bringBack())
+    assertTrue(services.current.lostMessages.areDue)
+  }
+
+  @Test
+  fun `a phone that was sent away stops asking`() {
+    services.current.settings.messagesLostSince = now
+    services.hub.respond = { TestHub.problem(403) }
+    runBlocking { services.current.watch.check() }
+    assertFalse(services.current.lostMessages.areDue)
   }
 
   @Test

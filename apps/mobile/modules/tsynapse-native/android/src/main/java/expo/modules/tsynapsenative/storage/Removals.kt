@@ -48,6 +48,13 @@ internal class Removals(
     return RemovalKind.entries.map { RemovalBatch(hubUrl, it, oldest(it)) }.firstOrNull { it.items.isNotEmpty() }
   }
 
+  fun waiting(kind: RemovalKind): Set<Pair<String, String>> = database.readableDatabase.rawQuery(
+    "SELECT item_key, message_id FROM removals WHERE kind = ?",
+    arrayOf(kind.name),
+  ).use { rows ->
+    generateSequence { if (rows.moveToNext()) rows else null }.map { it.getString(0) to it.getString(1) }.toSet()
+  }
+
   fun settle(batch: RemovalBatch) = database.writableDatabase.transaction {
     batch.items.forEach { delete("removals", "id = ?", arrayOf(it.id.toString())) }
   }
