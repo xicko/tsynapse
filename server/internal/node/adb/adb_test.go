@@ -233,9 +233,9 @@ func TestDevicesAreParsed(t *testing.T) {
 		{Serial: "[fd7a::7]:5555", State: "offline"},
 		{Serial: "0123456789ABCDEF", State: "unauthorized", Cable: "3"},
 		{Serial: "FEDCBA", State: "no permissions", Cable: "4"},
-		{Serial: "adb-SAMPLE-abc (2)._adb-tls-connect._tcp", State: "device", Model: "Example Phone"},
-		{Serial: "0123456789ABCDEF", State: "device", Model: "Example Phone", Cable: "6"},
-		{Serial: "FEDCBA9876543210", State: "device", Model: "Example Phone", Cable: "7"},
+		{Serial: "adb-SAMPLE-abc (2)._adb-tls-connect._tcp", State: "device", Model: "Sample 6"},
+		{Serial: "0123456789ABCDEF", State: "device", Model: "Sample 6", Cable: "6"},
+		{Serial: "FEDCBA9876543210", State: "device", Model: "Sample 6", Cable: "7"},
 		{Serial: "emulator-5554", State: "device", Model: "sdk"},
 	}
 	if !reflect.DeepEqual(listed.Devices, want) {

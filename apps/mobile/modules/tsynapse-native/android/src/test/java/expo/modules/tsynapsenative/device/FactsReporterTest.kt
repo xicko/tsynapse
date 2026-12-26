@@ -18,7 +18,7 @@ import org.robolectric.annotation.Config
 class FactsReporterTest {
   private val fixture = Fixture()
   private var now = 1_767_323_045_678
-  private var facts = PhoneFacts("phone", "Google Example Phone", "Android 16", "My phone", "1.2.0")
+  private var facts = PhoneFacts("phone", "Acme Phone 6", "Android 16", "My phone", "1.2.0")
   private val reporter = FactsReporter(fixture.settings, fixture.link, { now }) { facts }
 
   @After
@@ -33,7 +33,7 @@ class FactsReporterTest {
     assertTrue(report())
     val request = received().single()
     assertEquals("PUT /api/v1/devices/phone-1/facts", "${request.method} ${request.path}")
-    assertEquals("Google Example Phone", request.json.getString("model"))
+    assertEquals("Acme Phone 6", request.json.getString("model"))
     assertEquals("Android 16", request.json.getString("system"))
     assertFalse(request.json.getBoolean("receivesFiles"))
     assertFalse(request.json.getBoolean("receivesCopies"))
@@ -73,7 +73,7 @@ class FactsReporterTest {
     assertTrue(report())
     assertTrue(report())
     assertEquals(listOf(7, 6, 5), received().map { it.json.length() })
-    assertEquals("Google Example Phone", received().last().json.getString("model"))
+    assertEquals("Acme Phone 6", received().last().json.getString("model"))
   }
 
   @Test
@@ -103,10 +103,10 @@ class FactsReporterTest {
 
   @Test
   fun `the maker is not said twice`() {
-    assertEquals("Google Example Phone", PhoneFacts.modelOf("Google", "Example Phone"))
+    assertEquals("Acme Phone 6", PhoneFacts.modelOf("Acme", "Phone 6"))
     assertEquals("Acme AB-C100", PhoneFacts.modelOf("acme", "AB-C100"))
     assertEquals("Acme 8", PhoneFacts.modelOf("acme", "Acme 8"))
-    assertEquals("Example Phone", PhoneFacts.modelOf("", "Example Phone"))
+    assertEquals("Phone 6", PhoneFacts.modelOf("", "Phone 6"))
   }
 
   @Test
