@@ -29,7 +29,7 @@ import (
 
 const (
 	browserPatience = 90 * time.Second
-	afterwards      = 4 * time.Second
+	afterwards      = 6 * time.Second
 	appPage         = `<!doctype html><title>app</title><iframe id="page" sandbox="allow-scripts" src="%s?replies=true"></iframe><script>
 addEventListener('message', ({ source, data }) => {
   const isOwn = source === document.getElementById('page').contentWindow;
@@ -144,7 +144,8 @@ func openBrowser(t *testing.T, address string) browser {
 	home := t.TempDir()
 	opened := browser{netLog: filepath.Join(home, "net.json")}
 	opened.command = exec.CommandContext(t.Context(), program, "--headless=new", "--no-sandbox", "--disable-gpu", "--disable-popup-blocking", "--no-first-run",
-		"--disable-background-networking", "--disable-component-update", "--disable-sync", "--mute-audio", "--password-store=basic", "--use-mock-keychain",
+		"--disable-background-networking", "--disable-component-update", "--disable-sync", "--mute-audio", "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream",
+		"--password-store=basic", "--use-mock-keychain",
 		"--user-data-dir="+filepath.Join(home, "profile"), "--host-resolver-rules=MAP *.evil.test 127.0.0.1", "--log-net-log="+opened.netLog, "--net-log-capture-mode=Everything", address)
 	opened.command.Cancel = func() error { return opened.command.Process.Signal(syscall.SIGTERM) }
 	opened.command.WaitDelay = 10 * time.Second
