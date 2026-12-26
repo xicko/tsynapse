@@ -3291,31 +3291,44 @@
         ],
         "type": "object"
       },
-      "ChooseSummaryAppInputBody": {
+      "Clip": {
         "additionalProperties": false,
         "properties": {
-          "appId": {
-            "maxLength": 255,
-            "minLength": 1,
+          "copiedAt": {
+            "format": "date-time",
             "type": "string"
           },
-          "platform": {
-            "enum": [
-              "android",
-              "windows",
-              "macos",
-              "linux"
-            ],
+          "deviceId": {
+            "description": "Where it was copied",
             "type": "string"
           },
-          "sent": {
+          "deviceName": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "description": "When the hub forgets it",
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sensitive": {
+            "description": "It looks like a password or a code, and somebody sent it on purpose. An app hides it until it is asked, and marks it so when it puts it into a clipboard",
             "type": "boolean"
+          },
+          "text": {
+            "type": "string"
           }
         },
         "required": [
-          "platform",
-          "appId",
-          "sent"
+          "id",
+          "deviceId",
+          "deviceName",
+          "text",
+          "copiedAt",
+          "expiresAt"
         ],
         "type": "object"
       },
@@ -6334,6 +6347,25 @@
         ],
         "type": "object"
       },
+      "PageClip": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Clip"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "description": "Absent on the last page",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "PageFile": {
         "additionalProperties": false,
         "properties": {
@@ -7517,6 +7549,10 @@
             "description": "Send push alerts when devices come and go",
             "type": "boolean"
           },
+          "clipboardShared": {
+            "description": "What is copied on one device can be pasted on the others. The hub keeps it in memory for a day",
+            "type": "boolean"
+          },
           "morningAt": {
             "description": "When one message tells what agents did by themselves since the evening before, in the time zone of the owner. Empty means never",
             "type": "string"
@@ -7549,24 +7585,22 @@
         ],
         "type": "object"
       },
-      "ShelfPlace": {
+      "ShareInputBody": {
         "additionalProperties": false,
         "properties": {
-          "kind": {
-            "enum": [
-              "screenshot"
-            ],
-            "type": "string"
+          "sensitive": {
+            "description": "Share it although it looks like a password or a code. It is forgotten after 10 minutes",
+            "type": "boolean"
           },
-          "takenAt": {
-            "description": "The file on the computer keeps this time",
-            "format": "date-time",
+          "text": {
+            "description": "At most 100 KB",
+            "maxLength": 102400,
+            "minLength": 1,
             "type": "string"
           }
         },
         "required": [
-          "kind",
-          "takenAt"
+          "text"
         ],
         "type": "object"
       },
@@ -8379,6 +8413,9 @@
             "type": "boolean"
           },
           "alertsEnabled": {
+            "type": "boolean"
+          },
+          "clipboardShared": {
             "type": "boolean"
           },
           "morningAt": {
@@ -12328,6 +12365,240 @@
         "summary": "Send a push message to every device",
         "tags": [
           "push"
+        ]
+      }
+    },
+    "/clips": {
+      "delete": {
+        "operationId": "delete-clips",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Forget everything that the caller copied",
+        "tags": [
+          "clipboard"
+        ]
+      },
+      "get": {
+        "operationId": "list-clips",
+        "parameters": [
+          {
+            "description": "How many items to return",
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 30,
+              "description": "How many items to return",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The nextCursor of the previous page",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "The nextCursor of the previous page",
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only what contains this. It never finds something sensitive",
+            "explode": false,
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "description": "Only what contains this. It never finds something sensitive",
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageClip"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List what was copied on the caller's devices, newest first",
+        "tags": [
+          "clipboard"
+        ]
+      },
+      "post": {
+        "operationId": "share-clip",
+        "parameters": [
+          {
+            "description": "Made up by the client for one text. The same request sent again with it answers with that clip instead of sharing it once more",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "description": "Made up by the client for one text. The same request sent again with it answers with that clip instead of sharing it once more",
+              "pattern": "^[0-9A-Za-z_-]{8,64}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShareInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Clip"
+                }
+              }
+            },
+            "description": "Created",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Share a copied text with the caller's other devices",
+        "tags": [
+          "clipboard"
+        ]
+      }
+    },
+    "/clips/latest": {
+      "get": {
+        "operationId": "get-latest-clip",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Clip"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read what was copied last",
+        "tags": [
+          "clipboard"
+        ]
+      }
+    },
+    "/clips/{clipId}": {
+      "delete": {
+        "operationId": "delete-clip",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "clipId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Forget one copied text",
+        "tags": [
+          "clipboard"
         ]
       }
     },

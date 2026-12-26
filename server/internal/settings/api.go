@@ -23,6 +23,7 @@ type Settings struct {
 	AgentsGoOn         bool      `json:"agentsGoOn" required:"false" doc:"An agent that was interrupted by a restart of its computer, or that waits for a usage limit, goes on by itself"`
 	MorningAt          string    `json:"morningAt" required:"false" doc:"When one message tells what agents did by themselves since the evening before, in the time zone of the owner. Empty means never"`
 	TimeZone           string    `json:"timeZone" required:"false" doc:"The IANA time zone of the owner. The app on the phone keeps it up to date, and it is empty until an app said it"`
+	ClipboardShared    bool      `json:"clipboardShared" required:"false" doc:"What is copied on one device can be pasted on the others. The hub keeps it in memory for a day"`
 	UpdatedAt          time.Time `json:"updatedAt"`
 	SumUpNotifications bool      `json:"sumUpNotifications" required:"false" doc:"When a device was away, an agent on a computer of the owner may read the texts of its notifications to sum them up. They go to Anthropic or OpenAI for that"`
 
@@ -40,7 +41,7 @@ type UpdateSettingsInput struct {
 		AgentsGoOn         *bool   `json:"agentsGoOn,omitempty"`
 		MorningAt          *string `json:"morningAt,omitempty" pattern:"^(([01][0-9]|2[0-3]):[0-5][0-9])?$"`
 		TimeZone           *string `json:"timeZone,omitempty" minLength:"1" maxLength:"64"`
-		SumUpNotifications *bool   `json:"sumUpNotifications,omitempty"`
+		ClipboardShared    *bool   `json:"clipboardShared,omitempty"`
 
 		AgentPolicies         map[string]WantedPolicy `json:"agentPolicies,omitempty" maxProperties:"20" doc:"Changes only the agents that it names. default takes the choice back"`
 		AgentPolicyExceptions map[string]WantedPolicy `json:"agentPolicyExceptions,omitempty" maxProperties:"100" doc:"Changes only the nodes that it names. default takes the exception back"`
@@ -85,7 +86,7 @@ func (s *Service) update(ctx context.Context, input *UpdateSettingsInput) (*core
 		AgentsGoOn:         input.Body.AgentsGoOn,
 		MorningAt:          input.Body.MorningAt,
 		TimeZone:           input.Body.TimeZone,
-		SumUpNotifications: input.Body.SumUpNotifications,
+		ClipboardShared:    input.Body.ClipboardShared,
 
 		AgentPolicies:         byAgent,
 		AgentPolicyExceptions: byNode,

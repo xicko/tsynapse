@@ -76,6 +76,23 @@ func TestTheTimeForAnAnswerHasLimits(t *testing.T) {
 	wantMinutes(60)
 }
 
+func TestTheClipboardIsSharedOnlyAfterTheOwnerTurnsItOn(t *testing.T) {
+	t.Parallel()
+	fixture := coretest.New(databasetest.New(t))
+	service := New(fixture.Dependencies)
+	api := coretest.Serve(t, service, coretest.Caller)
+	for _, want := range []bool{false, true, false} {
+		current, err := service.Current(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if shown := coretest.Decode[Settings](t, api.Get("/settings").Body.Bytes()).ClipboardShared; shown != want || current.ClipboardShared != want {
+			t.Fatalf("shared is %v and %v, want %v", shown, current.ClipboardShared, want)
+		}
+		coretest.WantStatus(t, api.Patch("/settings", map[string]any{"clipboardShared": !want}).Code, http.StatusOK)
+	}
+}
+
 func TestAgentsGoOnUntilTheOwnerTurnsItOff(t *testing.T) {
 	t.Parallel()
 	fixture := coretest.New(databasetest.New(t))

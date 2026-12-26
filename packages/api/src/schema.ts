@@ -1047,6 +1047,59 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/clips': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List what was copied on the caller's devices, newest first */
+    readonly get: operations['list-clips'];
+    readonly put?: never;
+    /** Share a copied text with the caller's other devices */
+    readonly post: operations['share-clip'];
+    /** Forget everything that the caller copied */
+    readonly delete: operations['delete-clips'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/clips/latest': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Read what was copied last */
+    readonly get: operations['get-latest-clip'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/clips/{clipId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    readonly post?: never;
+    /** Forget one copied text */
+    readonly delete: operations['delete-clip'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/desktop-updates/{os}/{arch}/{bundle}': {
     readonly parameters: {
       readonly query?: never;
@@ -3928,11 +3981,22 @@ export interface components {
         readonly [key: string]: boolean;
       };
     };
-    readonly ChooseSummaryAppInputBody: {
-      readonly appId: string;
-      /** @enum {string} */
-      readonly platform: 'android' | 'windows' | 'macos' | 'linux';
-      readonly sent: boolean;
+    readonly Clip: {
+      /** Format: date-time */
+      readonly copiedAt: string;
+      /** @description Where it was copied */
+      readonly deviceId: string;
+      readonly deviceName: string;
+      /**
+       * Format: date-time
+       * @description When the hub forgets it
+       */
+      readonly expiresAt: string;
+      /** Format: uuid */
+      readonly id: string;
+      /** @description It looks like a password or a code, and somebody sent it on purpose. An app hides it until it is asked, and marks it so when it puts it into a clipboard */
+      readonly sensitive?: boolean;
+      readonly text: string;
     };
     readonly Commands: {
       /** @description For a shell on Linux or macOS. Options follow after ' -s -- ' */
@@ -5154,6 +5218,11 @@ export interface components {
       /** @description Absent on the last page */
       readonly nextCursor?: string;
     };
+    readonly PageClip: {
+      readonly items: readonly components['schemas']['Clip'][];
+      /** @description Absent on the last page */
+      readonly nextCursor?: string;
+    };
     readonly PageFile: {
       readonly items: readonly components['schemas']['File'][];
       /** @description Absent on the last page */
@@ -5579,6 +5648,8 @@ export interface components {
       readonly agentsGoOn?: boolean;
       /** @description Send push alerts when devices come and go */
       readonly alertsEnabled: boolean;
+      /** @description What is copied on one device can be pasted on the others. The hub keeps it in memory for a day */
+      readonly clipboardShared?: boolean;
       /** @description When one message tells what agents did by themselves since the evening before, in the time zone of the owner. Empty means never */
       readonly morningAt?: string;
       /** @description While somebody works at a computer that shows a message too, it reaches the phones without a sound */
@@ -5592,14 +5663,11 @@ export interface components {
       /** @description Allow wake-on-LAN */
       readonly wakeEnabled: boolean;
     };
-    readonly ShelfPlace: {
-      /** @enum {string} */
-      readonly kind: 'screenshot';
-      /**
-       * Format: date-time
-       * @description The file on the computer keeps this time
-       */
-      readonly takenAt: string;
+    readonly ShareInputBody: {
+      /** @description Share it although it looks like a password or a code. It is forgotten after 10 minutes */
+      readonly sensitive?: boolean;
+      /** @description At most 100 KB */
+      readonly text: string;
     };
     readonly SoughtComputer: {
       /** @description Its address on the tailnet */
@@ -5886,6 +5954,7 @@ export interface components {
       };
       readonly agentsGoOn?: boolean;
       readonly alertsEnabled?: boolean;
+      readonly clipboardShared?: boolean;
       readonly morningAt?: string;
       readonly quietWhileInUse?: boolean;
       readonly sumUpNotifications?: boolean;
@@ -6142,7 +6211,7 @@ export type ChangeTerminalInputBody = components['schemas']['ChangeTerminalInput
 export type ChangedAgentLoadLimit = components['schemas']['ChangedAgentLoadLimit'];
 export type ChangedAgentLoadLimitList = components['schemas']['ChangedAgentLoadLimitList'];
 export type ChooseAgentSkillsInputBody = components['schemas']['ChooseAgentSkillsInputBody'];
-export type ChooseSummaryAppInputBody = components['schemas']['ChooseSummaryAppInputBody'];
+export type Clip = components['schemas']['Clip'];
 export type Commands = components['schemas']['Commands'];
 export type ComputerLoad = components['schemas']['ComputerLoad'];
 export type ComputerLoadProblem = components['schemas']['ComputerLoadProblem'];
@@ -6231,6 +6300,7 @@ export type PageAgentSearchHit = components['schemas']['PageAgentSearchHit'];
 export type PageAgentSession = components['schemas']['PageAgentSession'];
 export type PageAnnouncement = components['schemas']['PageAnnouncement'];
 export type PageAuditEntry = components['schemas']['PageAuditEntry'];
+export type PageClip = components['schemas']['PageClip'];
 export type PageFile = components['schemas']['PageFile'];
 export type PageFileArrival = components['schemas']['PageFileArrival'];
 export type PageFileEntry = components['schemas']['PageFileEntry'];
@@ -6276,7 +6346,7 @@ export type SeeSessionInputBody = components['schemas']['SeeSessionInputBody'];
 export type SentMessage = components['schemas']['SentMessage'];
 export type SessionLoad = components['schemas']['SessionLoad'];
 export type Settings = components['schemas']['Settings'];
-export type ShelfPlace = components['schemas']['ShelfPlace'];
+export type ShareInputBody = components['schemas']['ShareInputBody'];
 export type SoughtComputer = components['schemas']['SoughtComputer'];
 export type SoughtComputerList = components['schemas']['SoughtComputerList'];
 export type StartAgentsInputBody = components['schemas']['StartAgentsInputBody'];
@@ -8562,6 +8632,167 @@ export interface operations {
     readonly responses: {
       /** @description Accepted */
       readonly 202: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-clips': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description How many items to return */
+        readonly limit?: number;
+        /** @description The nextCursor of the previous page */
+        readonly cursor?: string;
+        /** @description Only what contains this. It never finds something sensitive */
+        readonly search?: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['PageClip'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'share-clip': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: {
+        /** @description Made up by the client for one text. The same request sent again with it answers with that clip instead of sharing it once more */
+        readonly 'Idempotency-Key'?: string;
+      };
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ShareInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description Created */
+      readonly 201: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly Location?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['Clip'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'delete-clips': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-latest-clip': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['Clip'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'delete-clip': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly clipId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
         headers: {
           readonly [name: string]: unknown;
         };

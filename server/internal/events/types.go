@@ -36,6 +36,7 @@ const (
 	BackupsUpdated        Type = "backups.updated"
 	ProblemUpdated        Type = "problem.updated"
 	TerminalsUpdated      Type = "terminals.updated"
+	ClipboardUpdated      Type = "clipboard.updated"
 	MessageAnnounced      Type = "message.announced"
 	MessageWithdrawn      Type = "message.withdrawn"
 )

@@ -185,6 +185,7 @@ type SettingsValues struct {
 	AgentsGoOn      bool
 	MorningAt       string
 	TimeZone        string
+	ClipboardShared bool
 
 	SumUpNotifications bool
 

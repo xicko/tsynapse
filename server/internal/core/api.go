@@ -58,12 +58,16 @@ func ServedUntil(day string, operation huma.Operation) huma.Operation {
 }
 
 func Problem(status int, kind, detail string) error {
-	return &huma.ErrorModel{Type: problemPrefix + kind, Status: status, Title: http.StatusText(status), Detail: detail}
+	return &huma.ErrorModel{Type: ProblemType(kind), Status: status, Title: http.StatusText(status), Detail: detail}
+}
+
+func ProblemType(kind string) string {
+	return problemPrefix + kind
 }
 
 func HasProblem(err error, kind string) bool {
 	var problem *huma.ErrorModel
-	return errors.As(err, &problem) && problem.Type == problemPrefix+kind
+	return errors.As(err, &problem) && problem.Type == ProblemType(kind)
 }
 
 func EncodeCursor(id uuid.UUID) string {

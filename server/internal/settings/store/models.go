@@ -17,7 +17,7 @@ type Setting struct {
 	QuietWhileInUse       bool
 	AgentHistoryDays      int32
 	AgentsGoOn            bool
-	SumUpNotifications    bool
+	ClipboardShared       bool
 	AgentPolicies         []byte
 	AgentPolicyExceptions []byte
 	MorningAt             string

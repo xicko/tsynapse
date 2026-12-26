@@ -45,6 +45,7 @@ func (s *Service) Current(ctx context.Context) (core.SettingsValues, error) {
 		AgentsGoOn:      row.AgentsGoOn,
 		MorningAt:       row.MorningAt,
 		TimeZone:        row.TimeZone,
+		ClipboardShared: row.ClipboardShared,
 
 		SumUpNotifications: row.SumUpNotifications,
 
@@ -67,6 +68,7 @@ func toSettings(row store.Setting) (Settings, error) {
 		AgentsGoOn:         row.AgentsGoOn,
 		MorningAt:          row.MorningAt,
 		TimeZone:           row.TimeZone,
+		ClipboardShared:    row.ClipboardShared,
 		UpdatedAt:          row.UpdatedAt,
 		SumUpNotifications: row.SumUpNotifications,
 
