@@ -77,10 +77,9 @@ func (m *machine) works(t *testing.T, turns ...[]node.Work) *busyNode {
 	return busy
 }
 
-func (m *machine) sits(answers string) *listener {
+func (m *machine) sits(answers string) {
 	somebody := &listener{Reader: strings.NewReader(answers)}
 	m.person = func(io.Writer) (person, bool) { return somebody, true }
-	return somebody
 }
 
 var (
@@ -266,6 +265,37 @@ func TestRemovingTheNodeEndsNoWorkWithoutAWord(t *testing.T) {
 			}
 			if test.stops && len(laptop.commands) > 0 {
 				t.Fatalf("something was changed: %q", laptop.commands)
+			}
+		})
+	}
+}
+
+func TestTheNodeStaysWhenItIsNotKnownWhatWouldEnd(t *testing.T) {
+	for name, hide := range map[string]func(t *testing.T, laptop *machine) (reason string){
+		"the terminals in tmux": func(_ *testing.T, laptop *machine) string {
+			laptop.tmuxFails = errors.New("tmux does not answer")
+			return laptop.tmuxFails.Error()
+		},
+		"the program": func(t *testing.T, laptop *machine) string {
+			folder := filepath.Dir(laptop.program())
+			if err := errors.Join(os.Rename(folder, folder+".away"), os.WriteFile(folder, nil, 0o600)); err != nil {
+				t.Fatal(err)
+			}
+			return "look for the installed node"
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			laptop := newMachine(t, "linux")
+			laptop.mustInstall(t, ourHub)
+			reason := hide(t, laptop)
+			output, err := laptop.uninstall(t, "")
+			if !errors.Is(err, ErrAtWork) || !strings.Contains(err.Error(), reason) || len(laptop.commands) > 0 {
+				t.Fatalf("Uninstall() = %v after %q\n%s", err, laptop.commands, output)
+			}
+			output, err = laptop.uninstall(t, busyEnd)
+			wantText(t, output, "it is not known what else ends", reason)
+			if errors.Is(err, ErrAtWork) || len(laptop.commands) == 0 {
+				t.Fatalf("Uninstall() = %v after %q", err, laptop.commands)
 			}
 		})
 	}

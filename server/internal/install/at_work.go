@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"slices"
 	"strings"
@@ -83,16 +84,20 @@ func (c Computer) untilTheNodeRests(ctx context.Context, how string, output io.W
 	return v.wait(ctx)
 }
 
-func (c Computer) mayEndWork(ctx context.Context, how string, output io.Writer, kept int) error {
+func (c Computer) mayEndWork(ctx context.Context, how string, output io.Writer, countKept func() (int, error)) error {
 	v := &visitor{
 		by: whoAsks(), how: how, say: reporterTo(output), ends: "removing the node ends:",
 		asks: func(ctx context.Context, _ bool) (string, error) {
 			return c.ask(ctx, output, false, errNobodyEnds)
 		},
 	}
-	work, err := c.workOfService(ctx, v.by)
-	if err != nil && how != busyEnd {
-		return err
+	work, workErr := c.workOfService(ctx, v.by)
+	kept, keptErr := countKept()
+	if err := errors.Join(workErr, keptErr); err != nil {
+		if how != busyEnd {
+			return fmt.Errorf("%w, because it is not known what would end. Add --when-busy end to remove the node anyway: %w", ErrAtWork, err)
+		}
+		v.say("it is not known what else ends: %v", err)
 	}
 	switch kept {
 	case 0:
@@ -110,8 +115,12 @@ func (c Computer) mayEndWork(ctx context.Context, how string, output io.Writer, 
 }
 
 func (c Computer) workOfService(ctx context.Context, by node.Asker) ([]node.Work, error) {
-	if _, err := os.Lstat(c.program()); err != nil {
+	_, err := os.Lstat(c.program())
+	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("look for the installed node: %w", err)
 	}
 	hung, err := bell.Find(c.folder())
 	if err == nil {

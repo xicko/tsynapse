@@ -101,7 +101,7 @@ func runUninstall(ctx context.Context, arguments []string, _ io.Reader, output i
 	}
 	logger := newLogger(slog.LevelWarn, os.Stderr)
 	return computer.Uninstall(ctx, *whenBusy, output, install.Remains{
-		KeptTerminals:     func() int { return terminal.CountKept(ctx, configFolder()) },
+		KeptTerminals:     func() (int, error) { return terminal.CountKept(ctx, configFolder()) },
 		EndTerminals:      func() { terminal.EndEverything(ctx, configFolder(), logger) },
 		EndFolders:        func() { folders.EndEverything(ctx, configFolder(), logger) },
 		DiscardUnfinished: func() error { return files.ForgetEverything(logger) },

@@ -16,7 +16,7 @@ import (
 const closingTimeout = 5 * time.Second
 
 type Remains struct {
-	KeptTerminals     func() int
+	KeptTerminals     func() (int, error)
 	EndTerminals      func()
 	EndFolders        func()
 	DiscardUnfinished func() error
@@ -34,7 +34,7 @@ func (c Computer) Uninstall(ctx context.Context, whenBusy string, output io.Writ
 	if err != nil {
 		return err
 	}
-	if err := c.mayEndWork(ctx, whenBusy, output, remains.KeptTerminals()); err != nil {
+	if err := c.mayEndWork(ctx, whenBusy, output, remains.KeptTerminals); err != nil {
 		return err
 	}
 	if err := services.forget(ctx, say); err != nil {

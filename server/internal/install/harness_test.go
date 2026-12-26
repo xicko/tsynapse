@@ -39,6 +39,7 @@ type machine struct {
 	ended     int
 	letGo     int
 	inTmux    int
+	tmuxFails error
 }
 
 func newMachine(t *testing.T, system string) *machine {
@@ -144,7 +145,7 @@ func (m *machine) uninstall(t *testing.T, whenBusy string) (string, error) {
 	var output bytes.Buffer
 	m.discarded, m.ended, m.letGo = 0, 0, 0
 	remains := Remains{
-		KeptTerminals: func() int { return m.inTmux },
+		KeptTerminals: func() (int, error) { return m.inTmux, m.tmuxFails },
 		EndTerminals: func() {
 			sockets, err := filepath.Glob(filepath.Join(m.folder(), terminalsName, "*"))
 			if err != nil {

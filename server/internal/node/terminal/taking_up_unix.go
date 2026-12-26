@@ -4,6 +4,7 @@ package terminal
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"slices"
 	"sync"
@@ -69,16 +70,16 @@ func (e *Executor) SwitchedOff() {
 	e.endLeftBehind(context.Background())
 }
 
-func CountKept(ctx context.Context, stateFolder string) int {
+func CountKept(ctx context.Context, stateFolder string) (int, error) {
 	keeper := keeperFor(stateFolder)
 	if keeper == nil {
-		return 0
+		return 0, nil
 	}
 	held, err := keeper.Held(ctx)
 	if err != nil {
-		return 0
+		return 0, fmt.Errorf("look for the terminals in tmux: %w", err)
 	}
-	return len(slices.DeleteFunc(held, func(left tmux.Held) bool { return left.IsDead }))
+	return len(slices.DeleteFunc(held, func(left tmux.Held) bool { return left.IsDead })), nil
 }
 
 func EndEverything(ctx context.Context, stateFolder string, logger *slog.Logger) {
