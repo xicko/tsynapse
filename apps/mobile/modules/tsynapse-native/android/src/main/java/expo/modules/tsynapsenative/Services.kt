@@ -274,6 +274,7 @@ internal class Services(
   fun useHub(hubUrl: String) {
     if (settings.useHub(hubUrl)) {
       notice.hide()
+      kept.forgetAll()
       atWork.forget()
       shareTargets.clear()
       bubbles.clear()

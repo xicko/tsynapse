@@ -80,7 +80,10 @@ internal class KeptMessages(
     database.writableDatabase.delete(TABLE, "session_id = ?", arrayOf(sessionId))
   }
 
-  fun forgetAll() = database.writableDatabase.forgetKeptMessages()
+  fun forgetAll() {
+    database.writableDatabase.forgetKeptMessages()
+    database.emptyLog()
+  }
 
   private fun SQLiteDatabase.deleteOld() {
     execSQL("DELETE FROM $TABLE WHERE shown_at < ? OR ends_at <= ?", arrayOf<Any>(now() - longestStay, now()))

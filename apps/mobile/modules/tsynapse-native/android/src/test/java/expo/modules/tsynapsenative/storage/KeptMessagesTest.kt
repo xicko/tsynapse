@@ -4,9 +4,11 @@ import expo.modules.tsynapsenative.testing.context
 import expo.modules.tsynapsenative.testing.goBackTo
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.File
 
 private const val DAY = 24 * 60 * 60 * 1000L
 
@@ -79,6 +81,17 @@ class KeptMessagesTest {
     assertEquals(1, rows())
     settings.useHub("http://other.test:7420")
     assertEquals(0, rows())
+  }
+
+  @Test
+  fun `no file has a text any more once all are forgotten`() {
+    val filesWithTheText = {
+      context.noBackupFilesDir.walk().filter { it.isFile && "text of note" in it.readText(Charsets.ISO_8859_1) }.toList()
+    }
+    keep("note")
+    assertTrue(filesWithTheText().isNotEmpty())
+    kept.forgetAll()
+    assertEquals(emptyList<File>(), filesWithTheText())
   }
 
   @Test

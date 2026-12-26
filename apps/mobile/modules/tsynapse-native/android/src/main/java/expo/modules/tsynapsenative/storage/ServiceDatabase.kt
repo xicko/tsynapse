@@ -115,6 +115,10 @@ internal class ServiceDatabase(private val context: Context) :
   val freeSpace: Long
     get() = context.noBackupFilesDir.usableSpace
 
+  fun emptyLog() {
+    writableDatabase.rawQuery("PRAGMA wal_checkpoint(TRUNCATE)", null).use { it.moveToFirst() }
+  }
+
   override fun onCreate(database: SQLiteDatabase) {
     database.execSQL("CREATE TABLE settings (name TEXT PRIMARY KEY, value TEXT NOT NULL)")
     createQueue(database)
