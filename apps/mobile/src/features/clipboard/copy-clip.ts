@@ -10,8 +10,10 @@ function optionsFor({ sensitive, expiresAt }: Clip): SetStringOptions {
   };
 }
 
-export async function copyClip(clip: Clip): Promise<void> {
-  const copied = await setStringAsync(clip.text, optionsFor(clip)).catch(() => false);
+export async function copyText(text: string, options: SetStringOptions = {}): Promise<void> {
+  const copied = await setStringAsync(text, options).catch(() => false);
   if (copied) showToast({ title: 'Copied. You can paste it here now' });
   else showToast({ title: 'Could not copy', tone: 'error' });
 }
+
+export const copyClip = (clip: Clip) => copyText(clip.text, optionsFor(clip));

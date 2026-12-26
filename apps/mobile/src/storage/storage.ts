@@ -27,4 +27,5 @@ export const storageKeys = {
   remoteMemory: 'remote-memory',
   recentEntries: 'recent-entries',
   lastFileTarget: 'last-file-target',
+  pinsExplained: 'pins-explained',
 } as const;

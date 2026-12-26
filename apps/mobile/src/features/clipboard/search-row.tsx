@@ -15,7 +15,8 @@ export function SearchRow({ typed, onType }: SearchRowProps) {
   const askToDelete = async () => {
     const agreed = await confirm({
       title: 'Delete all of it?',
-      message: 'The hub forgets every text in this list. What a device took already stays there.',
+      message:
+        'The hub forgets every text that is not pinned. What a device took already stays there.',
       confirmLabel: 'Delete',
       destroys: true,
     });

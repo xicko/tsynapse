@@ -1,0 +1,51 @@
+import type { Clip, PinnedClip } from '@tsynapse/api';
+import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
+
+import { useHub } from '@/hub/hub-session';
+import { ignoreMissing } from '@/hub/ignore-missing';
+import { showFailure } from '@/hub/show-failure';
+import { unwrap } from '@/hub/unwrap';
+import { pagedQueryOptions, withoutItem, type Pages } from '@/queries/pages';
+
+import { clipKeys } from './keys';
+
+const mostPins = 50;
+const forgetAfter = 60_000;
+
+export function usePins() {
+  const { api } = useHub();
+  const query = useInfiniteQuery({
+    ...pagedQueryOptions<PinnedClip>({
+      queryKey: clipKeys.pins,
+      fetchPage: (cursor, signal) =>
+        unwrap(api.GET('/clips/pins', { params: { query: { cursor, limit: mostPins } }, signal })),
+    }),
+    gcTime: forgetAfter,
+  });
+  return { ...query, isOffered: query.data !== undefined };
+}
+
+export function usePin() {
+  const { api, queryClient } = useHub();
+  return useMutation({
+    gcTime: 0,
+    mutationFn: ({ id }: Clip) =>
+      unwrap(api.POST('/clips/{clipId}/pin', { params: { path: { clipId: id } } })),
+    onError: (error) => showFailure('Not pinned', error),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: clipKeys.pins }),
+  });
+}
+
+export function useUnpin() {
+  const { api, queryClient } = useHub();
+  return useMutation({
+    mutationFn: (pinId: string) =>
+      ignoreMissing(api.DELETE('/clips/pins/{pinId}', { params: { path: { pinId } } })),
+    onSuccess: async (_, pinId) => {
+      await queryClient.cancelQueries({ queryKey: clipKeys.pins });
+      queryClient.setQueryData<Pages<PinnedClip>>(clipKeys.pins, withoutItem(pinId));
+    },
+    onError: (error) => showFailure('Not removed', error),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: clipKeys.pins }),
+  });
+}

@@ -4,10 +4,11 @@ A text that is shared on one device can be taken on every other one. It is off u
 
 ## On the hub and in a terminal
 
-- **The hub keeps the texts in memory only** (`clipboard`), for one day, and for each login at most 200 of them and 4 MiB. The oldest give way. No table, log, event or push message has them. A restart of the hub empties the list, and so does turning the setting off, within a minute at the latest.
+- **The hub keeps what is not pinned in memory only** (`clipboard`), for one day, and for each login at most 200 of them and 4 MiB. The oldest give way. No table, log, event or push message has them. A restart of the hub empties the list, and so does turning the setting off, within a minute at the latest.
 - **`POST /clips`** takes a text of up to 100 KB. It refuses one that looks like a secret with the problem `urn:tsynapse:clip-held` and the kind, unless the request says `sensitive`. A sensitive text is forgotten after 10 minutes, no search finds it, and an app hides it and marks it as sensitive when it puts it into a clipboard.
 - **`GET /clips/latest`** is what a device reads after the event `clipboard.updated`. The event has no data, because a clipboard belongs to one person.
 - **The same text from anybody within a minute is an echo.** The hub answers with the clip that it has and tells nobody. So two devices that both watch their clipboard cannot send a text around for ever. Later it is a new copy, and the older entry goes.
+- **A pinned text stays until somebody removes it.** `POST /clips/{clipId}/pin` writes a text of the list into the table `clip_pins`, at most 50 for each login, and the same text once. A text that looks like a secret or was sent as one is refused. `DELETE /clips/pins/{pinId}` deletes the row. `DELETE /clips` and turning the setting off leave the pins, and they can be read and removed while nothing is shared.
 - **`tsyn copy` and `tsyn paste`** do the same in a terminal, also on a computer without a screen. They find the hub like `tsyn send`.
 
 ## On a computer with the app

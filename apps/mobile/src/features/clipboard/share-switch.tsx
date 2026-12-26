@@ -12,7 +12,9 @@ export function ShareSwitch({ settings }: { readonly settings: Settings }) {
     <Group>
       <SwitchRow
         label="Share what I copy"
-        hint={shared ? 'Turning it off deletes what is here' : 'Off. Nothing leaves this device'}
+        hint={
+          shared ? 'Turning it off deletes what is not pinned' : 'Off. Nothing leaves this device'
+        }
         value={shared}
         {...switchState(unsaved.clipboardShared !== undefined, waits)}
         onChange={(clipboardShared) => save({ clipboardShared })}

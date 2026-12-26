@@ -1,4 +1,4 @@
-import type { Clip, Settings } from '@tsynapse/api';
+import type { Settings } from '@tsynapse/api';
 import { EmptyState, Reveal, Swap } from '@tsynapse/ui';
 import { useState } from 'react';
 import { ScrollView, Text, View, YStack } from 'tamagui';
@@ -8,24 +8,26 @@ import { useSettled } from '@/components/use-settled';
 import { useSettings } from '@/features/settings/settings-queries';
 import { GroupedList } from '@/queries/grouped-list';
 import { QueryView } from '@/queries/query-view';
-import { useTailnetDevices } from '@/queries/use-tailnet-devices';
-import { dayName } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { ClipComposer } from './clip-composer';
 import { ClipboardProblem } from './clipboard-problem';
 import { useClips } from './clip-queries';
 import { ClipRow } from './clip-row';
-import { isKept } from './clip-text';
+import { entriesOf, groupsOf } from './copied-groups';
 import { KeptHere } from './kept-here';
+import { usePins } from './pin-queries';
+import { PinRow } from './pin-row';
+import { PinnedGroup } from './pinned-group';
 import { SearchRow } from './search-row';
 import { ShareSwitch } from './share-switch';
+import { useDeviceName } from './use-device-name';
 
 const wholePage = { flex: 1 };
 
 const rules = [
   'What you copy on a computer with the tsynapse app goes to all your devices by itself. From a phone or a browser you send it here, and in a terminal with "tsyn copy".',
-  'The hub sees the text. It keeps it for a day in its memory, never on its disk and in no backup.',
+  'The hub sees the text. It keeps it for a day in its memory, never on its disk and in no backup. A text that you pin is the exception: it stays on the disk until you remove it.',
   'A password, a key or a one-time code is held back until you send it yourself. A password that is made of ordinary words looks like any other text, so do not copy such a one while this is on.',
 ];
 
@@ -51,18 +53,10 @@ function NotShared({ settings }: PartProps) {
           ))}
         </YStack>
         <ShareSwitch settings={settings} />
+        <PinnedGroup />
       </PageColumn>
     </ScrollView>
   );
-}
-
-function byDay(clips: readonly Clip[], now: number) {
-  const days = new Map<string, Clip[]>();
-  for (const clip of clips) {
-    const day = dayName(clip.copiedAt, now);
-    days.set(day, [...(days.get(day) ?? []), clip]);
-  }
-  return [...days].map(([label, items]) => ({ label, items }));
 }
 
 function Shared({ settings }: PartProps) {
@@ -70,10 +64,9 @@ function Shared({ settings }: PartProps) {
   const search = useSettled(typed.trim());
   const now = useNow();
   const clips = useClips(search);
-  const { devices } = useTailnetDevices();
-  const kept = clips.data?.filter((clip) => isKept(clip, now));
-  const nameOf = ({ deviceId, deviceName }: Clip) =>
-    devices.find(({ id }) => id === deviceId)?.displayName ?? deviceName;
+  const { data: pins = [], isOffered: canPin } = usePins();
+  const nameOf = useDeviceName();
+  const entries = clips.data && entriesOf(pins, clips.data, search, now);
   const nothingFound = { title: 'Nothing found', message: `No text here has "${search}" in it.` };
 
   return (
@@ -84,12 +77,12 @@ function Shared({ settings }: PartProps) {
           <ClipboardProblem />
         </YStack>
         <KeptHere now={now} />
-        <Reveal open={typed !== '' || kept?.length !== 0} inGap="$3">
+        <Reveal open={typed !== '' || entries?.length !== 0} inGap="$3">
           <SearchRow typed={typed} onType={setTyped} />
         </Reveal>
       </PageColumn>
       <GroupedList
-        query={{ ...clips, data: kept }}
+        query={{ ...clips, data: entries }}
         header={
           <View pb="$4">
             <ShareSwitch settings={settings} />
@@ -99,8 +92,14 @@ function Shared({ settings }: PartProps) {
         failed="Could not load what you copied"
         empty={search ? nothingFound : nothingYet}
         keyOf={({ id }) => id}
-        groupsOf={(items) => byDay(items, now)}
-        renderItem={(clip) => <ClipRow clip={clip} device={nameOf(clip)} now={now} />}
+        groupsOf={(items) => groupsOf(items, now)}
+        renderItem={({ clip, pin }) =>
+          clip ? (
+            <ClipRow clip={clip} device={nameOf(clip)} now={now} canPin={canPin} />
+          ) : (
+            <PinRow pin={pin} device={nameOf(pin)} />
+          )
+        }
       />
     </>
   );

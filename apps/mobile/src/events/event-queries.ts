@@ -119,7 +119,7 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
     case 'problem.updated':
       return [problemKeys.list];
     case 'clipboard.updated':
-      return [clipKeys.lists];
+      return [clipKeys.lists, clipKeys.pins];
     case 'terminals.updated':
       return [terminalKeys.list];
   }
