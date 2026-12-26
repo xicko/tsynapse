@@ -16,7 +16,8 @@ const (
 	pairTimeout  = 8 * time.Second
 	knockTimeout = 2 * time.Second
 
-	pairedWords = "Successfully paired"
+	pairedWords  = "Successfully paired"
+	unknownWords = "unknown command"
 )
 
 var (
@@ -41,6 +42,8 @@ func (e *Executor) pair(ctx context.Context, body json.RawMessage, _ *nodelink.S
 		return nil, err
 	case strings.Contains(result.Output, pairedWords):
 		return nodelink.ADBPaired{IsPaired: true}, nil
+	case strings.Contains(result.Output, unknownWords):
+		return nodelink.ADBPaired{IsTooOld: true}, nil
 	case answers(ctx, address):
 		return nodelink.ADBPaired{}, nil
 	default:

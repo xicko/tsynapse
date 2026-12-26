@@ -21,6 +21,7 @@ type ADBPair struct {
 
 type ADBPaired struct {
 	IsPaired bool `json:"isPaired"`
+	IsTooOld bool `json:"isTooOld,omitempty"`
 }
 
 type ADBRun struct {

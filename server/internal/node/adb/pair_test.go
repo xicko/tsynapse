@@ -25,20 +25,21 @@ func TestAPhoneIsPairedWithACodeThatIsInNoArgument(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, test := range map[string]struct {
-		address  net.Addr
-		output   string
-		isPaired bool
-		failure  nodelink.Code
+		address net.Addr
+		output  string
+		answer  nodelink.ADBPaired
+		failure nodelink.Code
 	}{
-		"the right code":                        {address: window.Addr(), output: "Successfully paired to 100.64.0.7:37123 [guid=adb-1A2B-x]", isPaired: true},
+		"the right code":                        {address: window.Addr(), output: "Successfully paired to 100.64.0.7:37123 [guid=adb-1A2B-x]", answer: nodelink.ADBPaired{IsPaired: true}},
 		"a wrong code":                          {address: window.Addr(), output: failed},
+		"an adb that is too old":                {address: window.Addr(), output: "adb: unknown command pair", answer: nodelink.ADBPaired{IsTooOld: true}},
 		"a closed window looks the same to adb": {address: closed.Addr(), output: failed, failure: nodelink.CodeUnavailable},
 	} {
 		phone := adbtest.New(t)
 		phone.AnswerPair(test.output)
 		address := test.address.String()
 		paired, err := call[nodelink.ADBPaired](t.Context(), t, newExecutor(phone.Path), nodelink.MethodADBPair, nodelink.ADBPair{Address: address, Code: code})
-		if paired.IsPaired != test.isPaired || (test.failure == "") != (err == nil) || test.failure != "" && !nodelink.HasCode(err, test.failure) {
+		if paired != test.answer || (test.failure == "") != (err == nil) || test.failure != "" && !nodelink.HasCode(err, test.failure) {
 			t.Errorf("%s gives %+v, %v", name, paired, err)
 		}
 		if calls := phone.Calls(); !slices.Equal(calls, []string{"pair " + address}) {
