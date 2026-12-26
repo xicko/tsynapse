@@ -249,6 +249,7 @@ func TestStoredRunsAreFoldedByTheUpdate(t *testing.T) {
 	onFakeClock(t, "2026-01-05T00:00:10Z", func(hub *harness) {
 		job := hub.create(healthCheck("0 0 1 1 *"))
 		quiet := hub.create(reminder("Break", "0 0 1 1 *"))
+		hub.execute("DROP TABLE job_outputs")
 		up, down := hub.migrationParts("20261226000008_jobs_run_counts.sql")
 		hub.executeAll(down)
 		hub.execute(`INSERT INTO job_runs (job_id, trigger, status, message, started_at, finished_at)

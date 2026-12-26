@@ -31,6 +31,7 @@ type Service struct {
 	dependencies core.Dependencies
 	queries      *store.Queries
 	waker        core.PromptWaker
+	givers       core.Givers
 	probe        func(ctx context.Context, address string) health
 	checking     chan struct{}
 	active       activeRuns

@@ -29,6 +29,8 @@ type planned struct {
 	dueAt      *time.Time
 	maker      identity.Caller
 	beginsAnew bool
+	allowedAt  *time.Time
+	allowedBy  string
 }
 
 func limitsFrom(given *JobLimits) JobLimits {
@@ -100,6 +102,9 @@ func (p AgentPrompt) withDefaults() *AgentPrompt {
 }
 
 func (s *Service) planned(ctx context.Context, wanted *definition, now time.Time) (planned, error) {
+	if wanted.kind == kindCommand {
+		return s.plannedCommand(ctx, wanted, now)
+	}
 	if wanted.kind != kindAgentPrompt {
 		return planned{}, nil
 	}
@@ -145,6 +150,9 @@ func (d *definition) keepsPolicyOf(current store.Job) error {
 }
 
 func (s *Service) plannedAgain(ctx context.Context, wanted *definition, current store.Job, input *UpdateJobInput, now time.Time) (planned, error) {
+	if wanted.kind == kindCommand {
+		return s.plannedCommandAgain(ctx, wanted, current, input, now)
+	}
 	if wanted.kind != kindAgentPrompt {
 		return planned{maker: makerOf(current)}, nil
 	}

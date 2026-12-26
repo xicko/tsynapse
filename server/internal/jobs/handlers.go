@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
@@ -82,11 +83,14 @@ func (s *Service) create(ctx context.Context, input *CreateJobInput) (*core.Crea
 		CreatedBy:  planned.maker.DeviceID,
 		Login:      planned.maker.Login,
 		Tags:       planned.maker.Tags,
+		AllowedAt:  planned.allowedAt,
+		AllowedBy:  planned.allowedBy,
 	})
 	if err != nil {
 		return nil, storeProblem("create a job", err)
 	}
 	s.recordPrompt(ctx, row)
+	s.settleYes(ctx, row, nil)
 	s.announceChange(row.ID)
 	items, err := s.present(ctx, row)
 	if err != nil {
@@ -109,12 +113,14 @@ func (s *Service) update(ctx context.Context, input *UpdateJobInput) (*core.Outp
 		return nil, err
 	}
 	var row store.Job
+	var allowedBefore *time.Time
 	err = pgx.BeginFunc(ctx, s.dependencies.Database, func(transaction pgx.Tx) error {
 		queries := s.queries.WithTx(transaction)
 		current, err := queries.GetJobForUpdate(ctx, jobID)
 		if err != nil {
 			return missing(err)
 		}
+		allowedBefore = current.AllowedAt
 		row, err = s.applyChanges(ctx, queries, current, input)
 		return err
 	})
@@ -122,6 +128,7 @@ func (s *Service) update(ctx context.Context, input *UpdateJobInput) (*core.Outp
 		return nil, storeProblem("change a job", err)
 	}
 	s.recordPrompt(ctx, row)
+	s.settleYes(ctx, row, allowedBefore)
 	s.announceChange(row.ID)
 	return s.answer(ctx, row)
 }
@@ -165,6 +172,8 @@ func (s *Service) applyChanges(ctx context.Context, queries *store.Queries, curr
 		CreatedBy:  planned.maker.DeviceID,
 		Login:      planned.maker.Login,
 		Tags:       planned.maker.Tags,
+		AllowedAt:  planned.allowedAt,
+		AllowedBy:  planned.allowedBy,
 	})
 }
 
@@ -185,6 +194,7 @@ func (s *Service) remove(ctx context.Context, input *PathInput) (*core.Empty, er
 		return nil, notFound()
 	}
 	s.active.cancelDeleted(jobID)
+	s.dependencies.Push.Withdraw(yesKey(jobID))
 	s.announceChange(jobID)
 	if open.ID != uuid.Nil {
 		return &core.Empty{}, s.callOffDeleted(ctx, open.ID)
@@ -206,15 +216,18 @@ func (s *Service) listRuns(ctx context.Context, input *RunsInput) (*core.Output[
 		return nil, fmt.Errorf("list the runs of a job: %w", err)
 	}
 	page := core.NewPage(rows, input.Limit, s.presentRun, func(row store.JobRun) uuid.UUID { return row.ID })
+	if err := s.markOutputs(ctx, []uuid.UUID{job.ID}, page.Items); err != nil {
+		return nil, err
+	}
 	return &core.Output[core.Page[JobRun]]{Body: page}, nil
 }
 
-func (s *Service) runNow(ctx context.Context, input *PathInput) (*core.Output[JobRun], error) {
+func (s *Service) runNow(ctx context.Context, input *RunJobInput) (*core.Output[JobRun], error) {
 	jobID, err := parseID(input.JobID)
 	if err != nil {
 		return nil, err
 	}
-	run, err := s.startByHand(ctx, jobID)
+	run, err := s.startByHand(ctx, jobID, input.isConfirmed())
 	if err != nil {
 		return nil, startProblem(err)
 	}
@@ -263,7 +276,7 @@ func startProblem(err error) error {
 	switch {
 	case errors.Is(err, core.ErrNotFound):
 		return notFound()
-	case errors.Is(err, errAlreadyRunning), errors.Is(err, errSentAlready):
+	case errors.Is(err, errAlreadyRunning), errors.Is(err, errSentAlready), errors.Is(err, errWaitsForYes), errors.Is(err, errAsksFirst):
 		return huma.Error409Conflict(err.Error())
 	case errors.Is(err, context.Canceled):
 		return huma.Error503ServiceUnavailable("the hub is stopping")

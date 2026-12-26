@@ -21,6 +21,7 @@ const (
 	kindDayCount    = "day_count"
 	kindHealthCheck = "health_check"
 	kindAgentPrompt = "agent_prompt"
+	kindCommand     = "command"
 )
 
 const secondsPerDay = 24 * 60 * 60
@@ -96,7 +97,8 @@ func (d definition) checked(now time.Time) (definition, error) {
 		found.add("name", refuseBlank(d.name))
 	}
 	d.schedule = strings.Join(strings.Fields(d.schedule), " ")
-	if d.runAt == nil {
+	isPressed := d.kind == kindCommand && d.schedule == ""
+	if d.runAt == nil && !isPressed {
 		if _, err := cron.Parse(d.schedule); err != nil {
 			found.add("schedule", err.Error())
 		}
@@ -114,6 +116,9 @@ func (d definition) checked(now time.Time) (definition, error) {
 func (d definition) checkParameters(found *problems, now time.Time) {
 	const message, since, address = "parameters.message", "parameters.since", "parameters.url"
 	given := d.parameters
+	if d.kind != kindCommand && given.Command != nil {
+		found.add("parameters.command", "this kind of job does not use it")
+	}
 	if d.kind == kindAgentPrompt {
 		d.checkPrompt(found)
 		return
@@ -122,6 +127,8 @@ func (d definition) checkParameters(found *problems, now time.Time) {
 		found.add("parameters.agent", "this kind of job does not use it")
 	}
 	switch d.kind {
+	case kindCommand:
+		d.checkCommand(found)
 	case kindReminder:
 		found.add(message, refuseBlank(given.Message))
 		found.add(since, refuseUnused(given.Since))

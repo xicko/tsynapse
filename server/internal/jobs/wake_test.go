@@ -18,6 +18,7 @@ type computerStandIn struct {
 	*coretest.Devices
 	mutex   sync.Mutex
 	online  bool
+	system  string
 	refusal error
 	woken   []string
 }
@@ -28,7 +29,7 @@ func (c *computerStandIn) Find(_ context.Context, deviceID string) (core.Device,
 	if deviceID != "node-1" {
 		return core.Device{}, core.ErrNotFound
 	}
-	return core.Device{ID: deviceID, Online: c.online}, nil
+	return core.Device{ID: deviceID, Name: "desk.example.ts.net", OS: c.system, Online: c.online}, nil
 }
 
 func (c *computerStandIn) WakeForPrompt(ctx context.Context, deviceID string) error {

@@ -2480,6 +2480,40 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/jobs/{jobId}/runs/{runId}/output': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Read what the command of a run printed */
+    readonly get: operations['get-job-output'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/jobs/{jobId}/yes': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    /** Allow a command that waits for a yes */
+    readonly put: operations['allow-job'];
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/licenses': {
     readonly parameters: {
       readonly query?: never;
@@ -4777,6 +4811,13 @@ export interface components {
       /** @description False when it holds something that would be lost, and nobody said yes to that */
       readonly removed: boolean;
     };
+    readonly AllowJobInputBody: {
+      /**
+       * Format: date-time
+       * @description The one of the job that was read. When the job was changed since, nothing is allowed
+       */
+      readonly updatedAt: string;
+    };
     readonly Announcement: {
       /** Format: date-time */
       readonly announcedAt: string;
@@ -5140,7 +5181,7 @@ export interface components {
       /** @default true */
       readonly enabled: boolean;
       /** @enum {string} */
-      readonly kind: 'reminder' | 'day_count' | 'health_check' | 'agent_prompt';
+      readonly kind: 'reminder' | 'day_count' | 'health_check' | 'agent_prompt' | 'command';
       /** @description Only for agent_prompt with a schedule */
       readonly limits?: components['schemas']['JobLimits'];
       /** @description Only agent_prompt works without one. It is then named after the session or the folder */
@@ -5151,7 +5192,7 @@ export interface components {
        * @description Send the prompt one time, instead of a schedule. Only for agent_prompt
        */
       readonly runAt?: string;
-      /** @description A five-field cron expression. Needed unless runAt is given */
+      /** @description A five-field cron expression. Needed unless runAt is given. A command without one runs only when somebody presses it */
       readonly schedule?: string;
       /**
        * @description An IANA time zone
@@ -5973,7 +6014,7 @@ export interface components {
       /** Format: uuid */
       readonly id: string;
       /** @enum {string} */
-      readonly kind: 'reminder' | 'day_count' | 'health_check' | 'agent_prompt';
+      readonly kind: 'reminder' | 'day_count' | 'health_check' | 'agent_prompt' | 'command';
       readonly lastRun?: components['schemas']['JobRun'];
       readonly limits?: components['schemas']['JobLimits'];
       readonly name: string;
@@ -5995,11 +6036,41 @@ export interface components {
        * @description How often an agent got the prompt since the schedule was turned on
        */
       readonly runsMade?: number;
-      /** @description Empty for a prompt that goes out one time, at runAt */
+      /** @description Empty for a prompt that goes out one time, at runAt, and for a command that runs only when somebody presses it */
       readonly schedule: string;
       readonly timeZone: string;
       /** Format: date-time */
       readonly updatedAt: string;
+      /** @description This command came from a device that may not allow it, so it does not run before a phone or tablet does */
+      readonly waitsForYes?: boolean;
+    };
+    readonly JobCommand: {
+      /** @description Ask before a press runs it, for a command that ends or deletes something. A schedule does not ask */
+      readonly asksFirst?: boolean;
+      /** @description Where it runs. Without it, in the home folder */
+      readonly folder?: string;
+      /** @enum {string} */
+      readonly icon?:
+        | 'play'
+        | 'power'
+        | 'restart'
+        | 'stop'
+        | 'server'
+        | 'database'
+        | 'globe'
+        | 'backup'
+        | 'download'
+        | 'upload'
+        | 'update'
+        | 'clean'
+        | 'light'
+        | 'music'
+        | 'lock'
+        | 'build';
+      /** @description What sh runs, or PowerShell on Windows. It ends after 10 minutes at the latest */
+      readonly line: string;
+      /** @description The computer that runs it. It needs trust in terminal */
+      readonly nodeId: string;
     };
     readonly JobLimits: {
       /**
@@ -6013,9 +6084,19 @@ export interface components {
        */
       readonly mostRuns?: number;
     };
+    readonly JobOutput: {
+      /**
+       * Format: int64
+       * @description How many bytes came before this text and are not kept
+       */
+      readonly leftOut?: number;
+      readonly text: string;
+    };
     readonly JobParameters: {
       /** @description For agent_prompt */
       readonly agent?: components['schemas']['AgentPrompt'];
+      /** @description For command */
+      readonly command?: components['schemas']['JobCommand'];
       /** @description For reminder and day_count */
       readonly message?: string;
       /**
@@ -6037,8 +6118,15 @@ export interface components {
       readonly count?: number;
       /** @description Where the push message of this run went. Absent when it sent none, for older runs and for several runs in one entry */
       readonly delivery?: components['schemas']['RunDelivery'];
+      /**
+       * Format: int64
+       * @description How a command ended. Absent when it did not run to its end
+       */
+      readonly exitCode?: number;
       /** Format: date-time */
       readonly finishedAt?: string;
+      /** @description Whether what the command printed can still be read */
+      readonly hasOutput?: boolean;
       /** Format: uuid */
       readonly id: string;
       /**
@@ -7124,6 +7212,10 @@ export interface components {
       /** @description Empty when no device takes push messages */
       readonly targets: readonly components['schemas']['DeliveryTarget'][];
     };
+    readonly RunJobBody: {
+      /** @description The yes of a person, which a command with asksFirst needs */
+      readonly confirmed?: boolean;
+    };
     readonly Screen: {
       /** Format: date-time */
       readonly createdAt: string;
@@ -7633,7 +7725,7 @@ export interface components {
        * @description Takes the place of the schedule
        */
       readonly runAt?: string;
-      /** @description Takes the place of runAt */
+      /** @description Takes the place of runAt. Empty for a command that shall run only when somebody presses it */
       readonly schedule?: string;
       readonly timeZone?: string;
     };
@@ -7973,6 +8065,7 @@ export type AgentTurn = components['schemas']['AgentTurn'];
 export type AgentTurnList = components['schemas']['AgentTurnList'];
 export type AgentWorktree = components['schemas']['AgentWorktree'];
 export type AgentWorktreeRemoval = components['schemas']['AgentWorktreeRemoval'];
+export type AllowJobInputBody = components['schemas']['AllowJobInputBody'];
 export type Announcement = components['schemas']['Announcement'];
 export type AnswerTodoInputBody = components['schemas']['AnswerTodoInputBody'];
 export type ArrivedGroup = components['schemas']['ArrivedGroup'];
@@ -8063,7 +8156,9 @@ export type HubStorage = components['schemas']['HubStorage'];
 export type IntroduceInputBody = components['schemas']['IntroduceInputBody'];
 export type Introduction = components['schemas']['Introduction'];
 export type Job = components['schemas']['Job'];
+export type JobCommand = components['schemas']['JobCommand'];
 export type JobLimits = components['schemas']['JobLimits'];
+export type JobOutput = components['schemas']['JobOutput'];
 export type JobParameters = components['schemas']['JobParameters'];
 export type JobRun = components['schemas']['JobRun'];
 export type LastBackup = components['schemas']['LastBackup'];
@@ -8174,6 +8269,7 @@ export type RuleTrialStep = components['schemas']['RuleTrialStep'];
 export type RuleTrigger = components['schemas']['RuleTrigger'];
 export type RunAdbInputBody = components['schemas']['RunADBInputBody'];
 export type RunDelivery = components['schemas']['RunDelivery'];
+export type RunJobBody = components['schemas']['RunJobBody'];
 export type Screen = components['schemas']['Screen'];
 export type ScreenQuality = components['schemas']['ScreenQuality'];
 export type SecurityEvent = components['schemas']['SecurityEvent'];
@@ -13822,7 +13918,11 @@ export interface operations {
       };
       readonly cookie?: never;
     };
-    readonly requestBody?: never;
+    readonly requestBody?: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['RunJobBody'];
+      };
+    };
     readonly responses: {
       /** @description Accepted */
       readonly 202: {
@@ -13831,6 +13931,73 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['JobRun'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-job-output': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly jobId: string;
+        readonly runId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['JobOutput'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'allow-job': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly jobId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['AllowJobInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['Job'];
         };
       };
       /** @description Error */

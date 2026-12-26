@@ -18,6 +18,7 @@ var usefulFor = map[string]time.Duration{
 	kindDayCount:    12 * time.Hour,
 	kindHealthCheck: 24 * time.Hour,
 	kindAgentPrompt: 24 * time.Hour,
+	kindCommand:     12 * time.Hour,
 }
 
 const unsentMessage = "the push message could not be sent"
@@ -26,9 +27,10 @@ type outcome struct {
 	failed  bool
 	message string
 	healthy *bool
+	command *commandEnd
 }
 
-func (s *Service) perform(ctx context.Context, job store.Job, runID uuid.UUID) outcome {
+func (s *Service) perform(ctx context.Context, job store.Job, run store.JobRun) outcome {
 	parameters, err := parametersOf(job)
 	if err != nil {
 		s.dependencies.Logger.Error("run a job", "job", job.ID, "error", err)
@@ -36,11 +38,13 @@ func (s *Service) perform(ctx context.Context, job store.Job, runID uuid.UUID) o
 	}
 	switch job.Kind {
 	case kindReminder:
-		return s.push(ctx, job, runID, parameters.Message, "")
+		return s.push(ctx, job, run.ID, parameters.Message, "")
 	case kindDayCount:
-		return s.countDays(ctx, job, runID, parameters)
+		return s.countDays(ctx, job, run.ID, parameters)
 	case kindHealthCheck:
-		return s.checkHealth(ctx, job, runID, parameters.URL)
+		return s.checkHealth(ctx, job, run.ID, parameters.URL)
+	case kindCommand:
+		return s.runCommand(ctx, job, run, parameters.Command)
 	default:
 		return outcome{failed: true, message: "this kind of job is not known"}
 	}

@@ -1,5 +1,5 @@
 import type { Job } from '@tsynapse/api';
-import { Activity, Bell, Bot, CalendarDays } from '@tamagui/lucide-icons';
+import { Activity, Bell, Bot, CalendarDays, SquareTerminal } from '@tamagui/lucide-icons';
 import { Row } from '@tsynapse/ui';
 import { View, XStack } from 'tamagui';
 
@@ -17,6 +17,7 @@ const icons = {
   day_count: CalendarDays,
   health_check: Activity,
   agent_prompt: Bot,
+  command: SquareTerminal,
 } as const;
 
 const cityOf = (timeZone: string) => timeZone.split('/').at(-1)?.replaceAll('_', ' ');

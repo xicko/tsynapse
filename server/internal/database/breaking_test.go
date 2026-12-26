@@ -23,6 +23,7 @@ var harmless = map[int64]string{
 	20261226000040: "the check of the provider allows more than before, and an address is only wanted where the version before writes nothing",
 	20261226000043: "the check of the kinds of agent events only allows one more, which an older hub reads as text",
 	20261226000046: "the check of the kinds of agent events only allows one more, which an older hub reads as text",
+	20261226000060: "the check of the kinds of jobs only allows one more, which an older hub does not run, and the reference is in a new table",
 	20261226000054: "the check only looks at the three new columns, which the version before leaves empty",
 	20261226000061: "the check of what begins a session only allows one more, which the version before treats as a session of the owner",
 }

@@ -32,6 +32,8 @@ type Job struct {
 	CreatedBy     string
 	Login         string
 	Tags          []string
+	AllowedAt     *time.Time
+	AllowedBy     string
 }
 
 type JobRun struct {
@@ -48,4 +50,5 @@ type JobRun struct {
 	SessionID     string
 	WaitUntil     *time.Time
 	Deliveries    []byte
+	ExitCode      *int64
 }

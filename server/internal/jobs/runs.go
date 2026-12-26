@@ -42,15 +42,16 @@ type startResult struct {
 }
 
 type startRequest struct {
-	jobID   uuid.UUID
-	trigger string
-	started chan<- startResult
+	jobID     uuid.UUID
+	trigger   string
+	confirmed bool
+	started   chan<- startResult
 }
 
-func (s *Service) startManually(ctx context.Context, jobID uuid.UUID) (store.JobRun, error) {
+func (s *Service) startManually(ctx context.Context, jobID uuid.UUID, confirmed bool) (store.JobRun, error) {
 	started := make(chan startResult, 1)
 	select {
-	case s.requests <- startRequest{jobID: jobID, trigger: triggerManual, started: started}:
+	case s.requests <- startRequest{jobID: jobID, trigger: triggerManual, confirmed: confirmed, started: started}:
 	case <-s.stopped:
 		return store.JobRun{}, context.Canceled
 	case <-ctx.Done():
@@ -75,7 +76,7 @@ func (s *Service) execute(ctx context.Context, request startRequest) {
 		err = context.Cause(ctx)
 	}
 	s.reportStart(request, run, err)
-	recorded := err == nil && s.record(ctx, job, run.ID, s.perform(ctx, job, run.ID))
+	recorded := err == nil && s.record(ctx, job, run.ID, s.perform(ctx, job, run))
 	release()
 	if recorded {
 		s.publish(request.jobID)
@@ -124,7 +125,7 @@ func (s *Service) reportStart(request startRequest, run store.JobRun, err error)
 }
 
 func isExpectedSkip(err error) bool {
-	return errors.Is(err, core.ErrNotFound) || errors.Is(err, errDisabled) || errors.Is(err, context.Canceled)
+	return errors.Is(err, core.ErrNotFound) || errors.Is(err, errDisabled) || errors.Is(err, errWaitsForYes) || errors.Is(err, context.Canceled)
 }
 
 func (s *Service) begin(ctx context.Context, request startRequest) (job store.Job, run store.JobRun, err error) {
@@ -138,6 +139,9 @@ func (s *Service) begin(ctx context.Context, request startRequest) (job store.Jo
 		}
 		if request.trigger == triggerSchedule && !job.Enabled {
 			return errDisabled
+		}
+		if err := refusalOf(job, request); err != nil {
+			return err
 		}
 		if _, err = queries.FailRunningRuns(ctx, store.FailRunningRunsParams{JobID: &request.jobID, Message: lostMessage, At: now}); err != nil {
 			return fmt.Errorf("close a lost job run: %w", err)
@@ -182,8 +186,11 @@ func (s *Service) finish(ctx context.Context, job store.Job, runID uuid.UUID, re
 		count, err := queries.FinishRun(ctx, store.FinishRunParams{
 			JobID: job.ID, ID: runID, Status: status, Message: printable(result.message), At: s.dependencies.Now(),
 		})
+		if err != nil {
+			return err
+		}
 		recorded = count > 0
-		return err
+		return s.storeEnd(ctx, queries, job.ID, runID, result.command)
 	})
 	return recorded, err
 }

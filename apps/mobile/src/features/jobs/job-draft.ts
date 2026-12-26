@@ -75,6 +75,7 @@ function parametersOf(draft: JobDraft, problems: JobProblems): JobParameters {
       return { url };
     }
     case 'agent_prompt':
+    case 'command':
       return {};
   }
 }

@@ -1,0 +1,41 @@
+package jobs
+
+import "time"
+
+type JobCommand struct {
+	NodeID    string `json:"nodeId" minLength:"1" maxLength:"64" doc:"The computer that runs it. It needs trust in terminal"`
+	Folder    string `json:"folder,omitempty" maxLength:"1000" doc:"Where it runs. Without it, in the home folder"`
+	Line      string `json:"line" minLength:"1" maxLength:"4000" doc:"What sh runs, or PowerShell on Windows. It ends after 10 minutes at the latest"`
+	Icon      string `json:"icon,omitempty" enum:"play,power,restart,stop,server,database,globe,backup,download,upload,update,clean,light,music,lock,build"`
+	AsksFirst bool   `json:"asksFirst,omitempty" doc:"Ask before a press runs it, for a command that ends or deletes something. A schedule does not ask"`
+}
+
+type AllowJobInput struct {
+	PathInput
+	Body struct {
+		UpdatedAt time.Time `json:"updatedAt" doc:"The one of the job that was read. When the job was changed since, nothing is allowed"`
+	}
+}
+
+type RunJobInput struct {
+	PathInput
+	Body *RunJobBody `required:"false"`
+}
+
+type RunJobBody struct {
+	Confirmed bool `json:"confirmed,omitempty" doc:"The yes of a person, which a command with asksFirst needs"`
+}
+
+func (i *RunJobInput) isConfirmed() bool {
+	return i.Body != nil && i.Body.Confirmed
+}
+
+type OutputInput struct {
+	PathInput
+	RunID string `path:"runId" format:"uuid"`
+}
+
+type JobOutput struct {
+	Text    string `json:"text"`
+	LeftOut int64  `json:"leftOut,omitempty" doc:"How many bytes came before this text and are not kept"`
+}

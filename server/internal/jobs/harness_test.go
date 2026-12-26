@@ -21,6 +21,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/database"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
 	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/until"
 )
 
@@ -170,6 +171,8 @@ type harness struct {
 	site         *site
 	agents       *agentsStandIn
 	computer     *computerStandIn
+	shell        *shellStandIn
+	giver        giverStandIn
 	service      *Service
 	api          humatest.TestAPI
 	cancel       context.CancelFunc
@@ -196,11 +199,14 @@ func newHarness(t *testing.T, start string) *harness {
 	hub.jump(time.Until(parseTime(t, start)))
 	hub.dependencies = fixture.Dependencies
 	hub.dependencies.Now = func() time.Time { return time.Now().Add(time.Duration(hub.offset.Load())) }
+	hub.dependencies.Config.AllowedLogins = []string{coretest.Caller.Login}
 	hub.dependencies.Events = hub.events
 	hub.dependencies.Push = hub.push
 	hub.dependencies.Prompts = hub.agents
 	hub.computer = &computerStandIn{Devices: fixture.Devices}
 	hub.dependencies.Devices = hub.computer
+	hub.shell = &shellStandIn{}
+	fixture.Nodes.Handlers[nodelink.MethodTerminalRun] = hub.shell.run
 	t.Cleanup(hub.stop)
 	hub.keepRunsMinutesApart()
 	return hub
@@ -215,6 +221,7 @@ func (h *harness) keepRunsMinutesApart() {
 func (h *harness) start() {
 	h.t.Helper()
 	h.service = New(h.dependencies, h.computer)
+	h.service.UseGivers(&h.giver)
 	h.service.probe = h.site.probe
 	h.api = coretest.Serve(h.t, h.service, coretest.Caller)
 	ctx, cancel := context.WithCancel(context.Background())

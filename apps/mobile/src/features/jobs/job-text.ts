@@ -11,6 +11,8 @@ export const jobKinds = [
   { value: 'agent_prompt', label: 'Prompt for an agent' },
 ] as const satisfies readonly { readonly value: JobKind; readonly label: string }[];
 
+const allKinds = [...jobKinds, { value: 'command', label: 'Command' }] as const;
+
 const runStates = {
   running: { label: 'Running…', color: '$textMuted' },
   succeeded: { label: 'Succeeded', color: '$successText' },
@@ -19,7 +21,7 @@ const runStates = {
 } as const;
 
 export function kindLabel(kind: JobKind): string {
-  return jobKinds.find(({ value }) => value === kind)?.label ?? kind;
+  return allKinds.find(({ value }) => value === kind)?.label ?? kind;
 }
 
 export function runState({ status }: Pick<JobRun, 'status'>) {
@@ -54,6 +56,7 @@ export function subjectOf({ kind, parameters }: Pick<Job, 'kind' | 'parameters'>
   if (kind === 'health_check') return url;
   if (kind === 'reminder') return message;
   if (kind === 'agent_prompt') return parameters.agent?.text ?? '';
+  if (kind === 'command') return parameters.command?.line ?? '';
   return message ? `Since ${since}: ${message}` : `Since ${since}`;
 }
 

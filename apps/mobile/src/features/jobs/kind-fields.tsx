@@ -69,5 +69,7 @@ export function KindFields({ draft, problems, onChange }: KindFieldsProps) {
           calendar there plans it for later.
         </Text>
       );
+    case 'command':
+      return null;
   }
 }

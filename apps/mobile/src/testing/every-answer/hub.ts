@@ -202,6 +202,7 @@ export const hubAnswers = {
   '/jobs': { items: jobs },
   '/jobs/{jobId}': check,
   '/jobs/{jobId}/runs': { items: listOf(8, runOf) },
+  '/jobs/{jobId}/runs/{runId}/output': { text: 'pulling web\nweb started', leftOut: 1_200 },
   '/security-events': {
     items: [
       noticed(0, {}),

@@ -205,13 +205,16 @@ func (d definition) waitsUntil(dueAt, now time.Time) time.Time {
 	return until
 }
 
-func (s *Service) startByHand(ctx context.Context, jobID uuid.UUID) (store.JobRun, error) {
+func (s *Service) startByHand(ctx context.Context, jobID uuid.UUID, confirmed bool) (store.JobRun, error) {
 	job, err := s.queries.GetJob(ctx, jobID)
 	if err != nil {
 		return store.JobRun{}, missing(err)
 	}
+	if job.Kind == kindCommand {
+		return s.pressCommand(ctx, jobID, confirmed)
+	}
 	if job.Kind != kindAgentPrompt {
-		return s.startManually(ctx, jobID)
+		return s.startManually(ctx, jobID, confirmed)
 	}
 	run, err := s.openByHand(ctx, jobID)
 	if err != nil {

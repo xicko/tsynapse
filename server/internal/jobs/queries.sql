@@ -2,7 +2,7 @@
 SELECT * FROM jobs WHERE id < sqlc.arg('before') ORDER BY id DESC LIMIT sqlc.arg('row_limit')::bigint;
 
 -- name: ListEnabledJobs :many
-SELECT id, schedule, time_zone FROM jobs WHERE enabled AND kind <> 'agent_prompt';
+SELECT id, schedule, time_zone FROM jobs WHERE enabled AND kind <> 'agent_prompt' AND schedule <> '' AND (kind <> 'command' OR allowed_at IS NOT NULL);
 
 -- name: GetJob :one
 SELECT * FROM jobs WHERE id = $1;
@@ -16,12 +16,13 @@ SELECT * FROM jobs WHERE id = $1 FOR UPDATE;
 -- name: CreateJob :one
 INSERT INTO jobs (
     name, kind, schedule, time_zone, parameters, enabled, created_at, updated_at,
-    run_at, due_at, ends_at, most_runs, created_by, login, tags
+    run_at, due_at, ends_at, most_runs, created_by, login, tags, allowed_at, allowed_by
 ) VALUES (
     sqlc.arg('name'), sqlc.arg('kind'), sqlc.arg('schedule'), sqlc.arg('time_zone'),
     sqlc.arg('parameters'), sqlc.arg('enabled'), sqlc.arg('at'), sqlc.arg('at'),
     sqlc.narg('run_at'), sqlc.narg('due_at'), sqlc.narg('ends_at'), sqlc.narg('most_runs'),
-    sqlc.arg('created_by'), sqlc.arg('login'), coalesce(sqlc.arg('tags')::text[], '{}')
+    sqlc.arg('created_by'), sqlc.arg('login'), coalesce(sqlc.arg('tags')::text[], '{}'),
+    sqlc.narg('allowed_at'), sqlc.arg('allowed_by')
 )
 RETURNING *;
 
@@ -47,7 +48,15 @@ SET name = sqlc.arg('name'),
     over_at = CASE WHEN sqlc.arg('begins_anew')::boolean THEN NULL ELSE over_at END,
     created_by = sqlc.arg('created_by'),
     login = sqlc.arg('login'),
-    tags = coalesce(sqlc.arg('tags')::text[], '{}')
+    tags = coalesce(sqlc.arg('tags')::text[], '{}'),
+    allowed_at = sqlc.narg('allowed_at'),
+    allowed_by = sqlc.arg('allowed_by')
+WHERE id = sqlc.arg('id')
+RETURNING *;
+
+-- name: AllowJob :one
+UPDATE jobs
+SET allowed_at = sqlc.arg('at')::timestamptz, allowed_by = sqlc.arg('allowed_by'), created_by = sqlc.arg('created_by'), login = sqlc.arg('login'), tags = '{}'
 WHERE id = sqlc.arg('id')
 RETURNING *;
 
@@ -113,6 +122,29 @@ WHERE job_id = sqlc.arg('job_id') AND id = sqlc.arg('id') AND run_count = 1;
 UPDATE job_runs
 SET status = sqlc.arg('status'), message = sqlc.arg('message'), finished_at = sqlc.arg('at')::timestamptz
 WHERE job_id = sqlc.arg('job_id') AND id = sqlc.arg('id') AND status = 'running';
+
+-- name: StoreExitCode :exec
+UPDATE job_runs SET exit_code = sqlc.arg('exit_code')::bigint WHERE job_id = sqlc.arg('job_id') AND id = sqlc.arg('id');
+
+-- name: StoreOutput :exec
+INSERT INTO job_outputs (job_id, run_id, text, left_out)
+VALUES (sqlc.arg('job_id'), sqlc.arg('run_id'), sqlc.arg('text'), sqlc.arg('left_out'));
+
+-- name: TrimOutputs :exec
+DELETE FROM job_outputs AS old
+WHERE old.job_id = sqlc.arg('job_id') AND old.run_id <= (
+    SELECT kept.run_id FROM job_outputs AS kept
+    WHERE kept.job_id = sqlc.arg('job_id')
+    ORDER BY kept.run_id DESC
+    OFFSET sqlc.arg('keep') LIMIT 1
+);
+
+-- name: ListKeptOutputs :many
+SELECT run_id FROM job_outputs
+WHERE job_id = ANY(sqlc.arg('job_ids')::uuid[]) AND run_id = ANY(sqlc.arg('run_ids')::uuid[]);
+
+-- name: GetOutput :one
+SELECT text, left_out FROM job_outputs WHERE job_id = sqlc.arg('job_id') AND run_id = sqlc.arg('run_id');
 
 -- name: FailRunningRuns :many
 UPDATE job_runs

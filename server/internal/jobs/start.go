@@ -18,7 +18,7 @@ func (s *Service) Startable(ctx context.Context, jobID uuid.UUID) (core.ActionTa
 }
 
 func (s *Service) Start(ctx context.Context, jobID uuid.UUID) error {
-	_, err := s.startByHand(ctx, jobID)
+	_, err := s.startByHand(ctx, jobID, false)
 	if err == nil || errors.Is(err, core.ErrNotFound) {
 		return err
 	}

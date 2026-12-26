@@ -23,9 +23,16 @@ func (s *Service) present(ctx context.Context, rows ...store.Job) ([]presented, 
 	if err != nil {
 		return nil, fmt.Errorf("read the last runs: %w", err)
 	}
+	shown := make([]JobRun, len(runs))
+	for index, run := range runs {
+		shown[index] = s.presentRun(run)
+	}
+	if err := s.markOutputs(ctx, jobIDs, shown); err != nil {
+		return nil, err
+	}
 	lastRuns := make(map[uuid.UUID]JobRun, len(runs))
-	for _, run := range runs {
-		lastRuns[run.JobID] = s.presentRun(run)
+	for index, run := range runs {
+		lastRuns[run.JobID] = shown[index]
 	}
 	items := make([]presented, 0, len(rows))
 	for _, row := range rows {
@@ -60,6 +67,8 @@ func (s *Service) presentJob(row store.Job) (Job, error) {
 		Over:       row.Over,
 		CreatedAt:  row.CreatedAt,
 		UpdatedAt:  row.UpdatedAt,
+
+		WaitsForYes: row.Kind == kindCommand && row.AllowedAt == nil,
 	}
 	if row.EndsAt != nil || row.MostRuns != nil {
 		job.Limits = &JobLimits{EndsAt: row.EndsAt, MostRuns: row.MostRuns}
@@ -68,7 +77,7 @@ func (s *Service) presentJob(row store.Job) (Job, error) {
 		job.NextRunAt = row.DueAt
 		return job, nil
 	}
-	if row.Enabled {
+	if row.Enabled && !job.WaitsForYes {
 		if entry, err := newTiming(row.ID, row.Schedule, row.TimeZone); err == nil {
 			next := entry.next(s.dependencies.Now())
 			job.NextRunAt = &next
@@ -85,6 +94,7 @@ func (s *Service) presentRun(row store.JobRun) JobRun {
 		Message:    row.Message,
 		StartedAt:  row.StartedAt,
 		FinishedAt: row.FinishedAt,
+		ExitCode:   row.ExitCode,
 		SessionID:  row.SessionID,
 		WokenAt:    row.WokenAt,
 		Delivery:   s.deliveryOf(row),

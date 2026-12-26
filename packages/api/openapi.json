@@ -3184,6 +3184,20 @@
         ],
         "type": "object"
       },
+      "AllowJobInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "updatedAt": {
+            "description": "The one of the job that was read. When the job was changed since, nothing is allowed",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "updatedAt"
+        ],
+        "type": "object"
+      },
       "Announcement": {
         "additionalProperties": false,
         "properties": {
@@ -4126,7 +4140,8 @@
               "reminder",
               "day_count",
               "health_check",
-              "agent_prompt"
+              "agent_prompt",
+              "command"
             ],
             "type": "string"
           },
@@ -4148,7 +4163,7 @@
             "type": "string"
           },
           "schedule": {
-            "description": "A five-field cron expression. Needed unless runAt is given",
+            "description": "A five-field cron expression. Needed unless runAt is given. A command without one runs only when somebody presses it",
             "maxLength": 100,
             "minLength": 9,
             "type": "string"
@@ -6155,7 +6170,8 @@
               "reminder",
               "day_count",
               "health_check",
-              "agent_prompt"
+              "agent_prompt",
+              "command"
             ],
             "type": "string"
           },
@@ -6197,7 +6213,7 @@
             "type": "integer"
           },
           "schedule": {
-            "description": "Empty for a prompt that goes out one time, at runAt",
+            "description": "Empty for a prompt that goes out one time, at runAt, and for a command that runs only when somebody presses it",
             "type": "string"
           },
           "timeZone": {
@@ -6206,6 +6222,10 @@
           "updatedAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "waitsForYes": {
+            "description": "This command came from a device that may not allow it, so it does not run before a phone or tablet does",
+            "type": "boolean"
           }
         },
         "required": [
@@ -6218,6 +6238,58 @@
           "enabled",
           "createdAt",
           "updatedAt"
+        ],
+        "type": "object"
+      },
+      "JobCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "asksFirst": {
+            "description": "Ask before a press runs it, for a command that ends or deletes something. A schedule does not ask",
+            "type": "boolean"
+          },
+          "folder": {
+            "description": "Where it runs. Without it, in the home folder",
+            "maxLength": 1000,
+            "type": "string"
+          },
+          "icon": {
+            "enum": [
+              "play",
+              "power",
+              "restart",
+              "stop",
+              "server",
+              "database",
+              "globe",
+              "backup",
+              "download",
+              "upload",
+              "update",
+              "clean",
+              "light",
+              "music",
+              "lock",
+              "build"
+            ],
+            "type": "string"
+          },
+          "line": {
+            "description": "What sh runs, or PowerShell on Windows. It ends after 10 minutes at the latest",
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "nodeId": {
+            "description": "The computer that runs it. It needs trust in terminal",
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "line"
         ],
         "type": "object"
       },
@@ -6239,12 +6311,33 @@
         },
         "type": "object"
       },
+      "JobOutput": {
+        "additionalProperties": false,
+        "properties": {
+          "leftOut": {
+            "description": "How many bytes came before this text and are not kept",
+            "format": "int64",
+            "type": "integer"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
       "JobParameters": {
         "additionalProperties": false,
         "properties": {
           "agent": {
             "$ref": "#/components/schemas/AgentPrompt",
             "description": "For agent_prompt"
+          },
+          "command": {
+            "$ref": "#/components/schemas/JobCommand",
+            "description": "For command"
           },
           "message": {
             "description": "For reminder and day_count",
@@ -6277,9 +6370,18 @@
             "$ref": "#/components/schemas/RunDelivery",
             "description": "Where the push message of this run went. Absent when it sent none, for older runs and for several runs in one entry"
           },
+          "exitCode": {
+            "description": "How a command ended. Absent when it did not run to its end",
+            "format": "int64",
+            "type": "integer"
+          },
           "finishedAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "hasOutput": {
+            "description": "Whether what the command printed can still be read",
+            "type": "boolean"
           },
           "id": {
             "format": "uuid",
@@ -9229,6 +9331,16 @@
         ],
         "type": "object"
       },
+      "RunJobBody": {
+        "additionalProperties": false,
+        "properties": {
+          "confirmed": {
+            "description": "The yes of a person, which a command with asksFirst needs",
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "Screen": {
         "additionalProperties": false,
         "properties": {
@@ -10534,9 +10646,8 @@
             "type": "string"
           },
           "schedule": {
-            "description": "Takes the place of runAt",
+            "description": "Takes the place of runAt. Empty for a command that shall run only when somebody presses it",
             "maxLength": 100,
-            "minLength": 9,
             "type": "string"
           },
           "timeZone": {
@@ -19595,6 +19706,15 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunJobBody"
+              }
+            }
+          }
+        },
         "responses": {
           "202": {
             "content": {
@@ -19618,6 +19738,109 @@
           }
         },
         "summary": "Run a job now",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/jobs/{jobId}/runs/{runId}/output": {
+      "get": {
+        "operationId": "get-job-output",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jobId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "runId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOutput"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read what the command of a run printed",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/jobs/{jobId}/yes": {
+      "put": {
+        "operationId": "allow-job",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "jobId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AllowJobInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Allow a command that waits for a yes",
         "tags": [
           "jobs"
         ]
