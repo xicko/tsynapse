@@ -188,7 +188,8 @@ A tap on a message opens the screen that `src/features/services/opened-message.t
 
 The app builds and runs without Firebase, and then push messages are off. To turn them on:
 
-1. Create a Firebase project and add an Android app with the package `com.xicko.tsynapse`.
-2. Save its `google-services.json` as `apps/mobile/google-services.json`. Git ignores it.
-3. Build the app again, starting with `npx expo prebuild --platform android --clean`.
-4. Give the hub the service account key of the same project: put the file in its `credentials` folder, or name it in `TSYN_FCM_CREDENTIALS_FILE`.
+1. Create a project of your own in the [Firebase console](https://console.firebase.google.com). It is free, and Analytics is not needed.
+2. In **Project settings > General**, add an Android app with the package `com.xicko.tsynapse`. Download its `google-services.json` and save it as `apps/mobile/google-services.json`. Git ignores it.
+3. In **Project settings > Service accounts**, press **Generate new private key**. This file lets the hub send messages, so give it to nobody.
+4. On the computer of the hub, put that file into `~/tsynapse/credentials/` and run `~/tsynapse/hub.sh stop` and then `~/tsynapse/hub.sh start`.
+5. Build a release with `pnpm release` and install it. For a test build with a cable, start with `npx expo prebuild --platform android --clean`.

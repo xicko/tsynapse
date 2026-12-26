@@ -4,13 +4,14 @@ First the hub, then each computer, then the phone. Everything needs [Tailscale](
 
 ## 1. Build a release
 
-On the computer with this repository, after `pnpm install`:
+On the computer with this repository. It needs Git, [Go](https://go.dev/dl/) 1.27, [Node.js](https://nodejs.org) 24 with [pnpm](https://pnpm.io) and about 8 GB of free disk:
 
 ```bash
+pnpm install
 pnpm release
 ```
 
-It takes a few minutes and prints the path of one file, `deploy/dist/tsynapse-<version>.tar.gz`. The file holds the hub, the web app and `tsyn` for every system. It needs a clean Git tree, because the version is named after the commit.
+The first time takes about a quarter of an hour, later it is some minutes. It prints the path of one file, `deploy/dist/tsynapse-<version>.tar.gz`. The file holds the hub, the web app and `tsyn` for every system. It needs a clean Git tree, because the version is named after the commit.
 
 **The first run makes the keys** and says where they are: `~/.tsynapse-release`. They sign every release. Your computers, your phone and the desktop app install an update by themselves only with these signatures. Keep a copy of the folder in a safe place, such as a password manager, and give it to nobody, not even to the hub. To build on another computer, copy the folder there. `TSYN_RELEASE_DIR` names another folder, outside of the repository.
 
@@ -66,7 +67,7 @@ The hub does not stop for that. Without `ssh`, leave out `--install`, copy the f
 
 ## 2. The hub
 
-The hub runs on one Linux computer that is always on. It needs Docker 25 or newer with the compose plugin, and your user must be allowed to use Docker. Docker on macOS and Windows does not work for this, because it hides from the hub which device calls.
+The hub runs on one Linux computer that is always on. It needs [Docker](https://docs.docker.com/engine/install/) 25 or newer with the compose plugin, and your user must be allowed to use Docker: run `sudo usermod -aG docker $USER` once and log in again. Whoever may use Docker can do everything on that computer. Docker on macOS and Windows does not work for this, because it hides from the hub which device calls.
 
 Copy the file to that computer. There:
 

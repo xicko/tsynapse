@@ -73,7 +73,7 @@ more in [docs/architecture.md](docs/architecture.md).
 
 - **network**: [tailscale](https://tailscale.com/download) on every device, signed in with your account.
 - **hub**: one linux computer that is always on, with [docker](https://docs.docker.com/engine/install/) 25 or newer and the compose plugin. it can stand at home or be a rented server.
-- **to build a release**: [go](https://go.dev/dl/) 1.27, [node.js](https://nodejs.org) 24 with [pnpm](https://pnpm.io), and the android sdk for the android app.
+- **to build a release**: git, [go](https://go.dev/dl/) 1.27, [node.js](https://nodejs.org) 24 with [pnpm](https://pnpm.io), about 8 gb of free disk, and the android sdk if you want the android app.
 - **push messages (optional)**: a free [firebase](https://firebase.google.com/) project of your own for android. an iphone needs only the free app [bark](https://github.com/Finb/Bark), or [ntfy](https://ntfy.sh).
 
 ## platforms
@@ -101,18 +101,20 @@ pnpm install
 pnpm release
 ```
 
-that makes one file. copy it to the computer that becomes the hub, and there:
+that makes one file. the first time takes about a quarter of an hour, and it also makes the keys that sign your releases, in `~/.tsynapse-release`. keep a copy of that folder in a safe place.
+
+copy the file to the computer that becomes the hub, and there:
 
 ```bash
 tar -xzf tsynapse-*.tar.gz
 tsynapse-*/hub.sh install
 ```
 
-it prints the address of your hub. open it on any device, and under **settings** the app shows
+it prints the address of your hub. open it on any device. under **settings** you find
 
-1. the one command that adds a computer,
-2. the android app to download, and
-3. a code to scan that connects the phone.
+1. **computers**, where the plus shows the one command that adds a computer,
+2. **get the android app**, when it is in your release, and
+3. **connect another device**, with a code to scan that connects the phone.
 
 [docs/setup.md](docs/setup.md) has the details: what a computer may do, push messages, updates, backups, moving to a new server and removing everything again.
 
@@ -130,11 +132,13 @@ it prints the address of your hub. open it on any device, and under **settings**
 
 ## development
 
+with docker and `make` on your computer:
+
 ```bash
 pnpm install
 pnpm server:db                        # postgres for development and tests, in docker
 pnpm server:hub                       # a hub on this computer only
-pnpm --filter @tsynapse/mobile web    # the app in the browser
+pnpm --filter @tsynapse/mobile web    # the app in the browser. its hub is http://127.0.0.1:7420
 ```
 
 [CONTRIBUTING.md](CONTRIBUTING.md) has the rest. found a hole? please report it [in private](SECURITY.md).
