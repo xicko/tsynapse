@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 const patience = 10 * 60_000;
 const largest = 64 * 1024 * 1024;
 const base = 'refs/remotes/origin/main';
+const withoutHooks = ['-c', 'core.hooksPath=/dev/null'];
 const person = { NAME: 'pnpm merge', EMAIL: 'merge@example.com' };
 const signed = Object.fromEntries(
   ['AUTHOR', 'COMMITTER'].flatMap((role) =>
@@ -17,7 +18,7 @@ export async function openPlace({ folder, environment }) {
     new Promise((resolve, reject) => {
       const env = { ...environment, ...signed };
       const options = { cwd: folder, env, maxBuffer: largest, timeout: patience };
-      execFile('git', given, options, (error, output, problem) => {
+      execFile('git', [...withoutHooks, ...given], options, (error, output, problem) => {
         if (!error) return resolve(output.trim());
         const reason = problem.trim() || error.message;
         reject(Object.assign(new Error(reason), { code: error.code, output }));

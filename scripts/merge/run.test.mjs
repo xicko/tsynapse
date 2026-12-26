@@ -22,7 +22,11 @@ async function newRequest(t, { path = 'server/new.go', content = 'new\n', ...mor
   project.commit('.gitignore', '*.log\n.worktrees/\n');
   git('push', '--quiet', 'origin', 'main');
   git('switch', '--quiet', '--create', 'change');
-  project.commit(path, content);
+  project.commit(path, content.replaceAll('OUTSIDE', outside));
+  if (path.startsWith('hooks/')) {
+    chmodSync(join(folder, path), 0o755);
+    git('commit', '--quiet', '--all', '--message', 'test(tools): let it run');
+  }
   const head = git('rev-parse', 'HEAD');
   git('push', '--quiet', 'origin', 'HEAD:refs/pull/7/head');
   git('switch', '--quiet', 'main');
@@ -34,7 +38,14 @@ async function newRequest(t, { path = 'server/new.go', content = 'new\n', ...mor
   const file = join(outside, 'request.json');
   const request = {
     ...{ author: { is_bot: false }, baseRefName: 'main', body: '**Not checked:** a Mac' },
-    ...{ headRefOid: head, isDraft: false, mergeCommit: null, number: 7, state: 'OPEN' },
+    ...{
+      headRefOid: head,
+      isCrossRepository: false,
+      isDraft: false,
+      mergeCommit: null,
+      number: 7,
+      state: 'OPEN',
+    },
     ...{ title: 'feat(server): add something', elsewhere, silent: 0 },
     ...more.request,
   };
@@ -144,6 +155,34 @@ test('a draft may be tried without a merge', async (t) => {
   const { passes, last } = await request.merge({ onlyCheck: true });
   assert.equal(passes, true, last);
   assert.equal(request.mainNow(), before);
+});
+
+for (const isCrossRepository of [true, undefined]) {
+  test(`a request from outside (${isCrossRepository}) runs nothing here, also only to check`, async (t) => {
+    const check = "import { writeFileSync } from 'node:fs'; writeFileSync('OUTSIDE/ran', '');";
+    const request = await newRequest(t, { check, request: { isCrossRepository } });
+    for (const onlyCheck of [false, true]) {
+      const { passes, last } = await request.merge({ onlyCheck });
+      assert.equal(passes, false);
+      assert.match(
+        last,
+        /it comes from outside, and the check would run its code with your rights/,
+      );
+    }
+    assert.equal(existsSync(request.place), false);
+    assert.equal(existsSync(join(request.outside, 'ran')), false);
+  });
+}
+
+test('a hook that a change brings does not run', async (t) => {
+  const content = '#!/bin/sh\ntouch OUTSIDE/hooked\n';
+  const request = await newRequest(t, { path: 'hooks/post-checkout', content });
+  request.git('config', 'core.hooksPath', 'hooks');
+  for (const time of ['with a new place', 'with the same place']) {
+    const { passes, output } = await request.merge({ onlyCheck: true });
+    assert.equal(passes, true, output);
+    assert.equal(existsSync(join(request.outside, 'hooked')), false, time);
+  }
 });
 
 test('a conflict names the files and what to do', async (t) => {

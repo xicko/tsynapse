@@ -39,8 +39,11 @@ function findProblemOfTitle(title, { folder, environment }) {
 }
 
 async function findProblem(request, { onlyCheck, ...options }) {
-  const { author, baseRefName, body, isDraft, state, title } = request;
+  const { author, baseRefName, body, isCrossRepository, isDraft, state, title } = request;
   if (state !== 'OPEN') return `it is ${state.toLowerCase()}`;
+  if (isCrossRepository !== false) {
+    return 'it comes from outside, and the check would run its code with your rights. Read it, then bring it into a branch of this repository';
+  }
   if (isDraft && !onlyCheck) return 'it is a draft';
   if (baseRefName !== 'main') {
     return `it goes into ${baseRefName}. Merge the one below first, then this one goes into main`;

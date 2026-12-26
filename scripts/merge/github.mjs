@@ -6,7 +6,7 @@ const patience = 60_000;
 const pause = 3_000;
 const lost = /timeout|timed out|connection|EOF|TLS|no such host|HTTP 5\d\d/i;
 const wanted =
-  'author,baseRefName,body,headRefName,headRefOid,isDraft,mergeCommit,number,state,title';
+  'author,baseRefName,body,headRefName,headRefOid,isCrossRepository,isDraft,mergeCommit,number,state,title';
 
 export function openGitHub({ folder, environment, between = pause }) {
   const once = (given) =>
