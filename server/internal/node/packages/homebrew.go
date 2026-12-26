@@ -39,10 +39,20 @@ func homebrew(folders []string) source {
 	}}
 }
 
+func findBrew(folders []string) string {
+	for _, folder := range folders {
+		program := filepath.Join(folder, "bin", "brew")
+		if _, err := os.Stat(program); err == nil {
+			return program
+		}
+	}
+	return ""
+}
+
 func readHomebrew(ctx context.Context, folders []string) ([]nodelink.Package, error) {
 	found, isThere, problem := []nodelink.Package{}, false, error(nil)
 	for _, folder := range folders {
-		if _, err := os.Stat(filepath.Join(folder, "bin", "brew")); err != nil {
+		if findBrew([]string{folder}) == "" {
 			continue
 		}
 		isThere = true
