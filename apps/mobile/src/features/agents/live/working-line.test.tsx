@@ -59,12 +59,19 @@ test('the words follow what the agent does', async () => {
   sendLive(session, { type: 'done', id: '1-1' });
   sendLive(session, { type: 'open', id: '1-2', kind: 'thinking', text: 'Hm' });
   expect(line('Thinking')).toBe(1);
-  sendLive(session, { type: 'done', id: '1-2' });
-  sendLive(session, { type: 'open', id: '1-3', kind: 'checking', text: '' });
-  expect(line('Checking if this step is safe')).toBe(1);
-  sendLive(session, { type: 'done', id: '1-3' });
-  expect(line('Reading a file')).toBe(1);
   expect(lastSign()).toBe('working');
+});
+
+test('a step that waits for the safety check says so until the check is over', async () => {
+  const session = await open();
+  store(session, { kind: 'tool', ...run });
+  await waitFor(() => expect(line('Running a command')).toBe(1));
+  sendLive(session, { type: 'open', id: '1-1', kind: 'checking', text: '' });
+  expect(line('Checking if this step is safe')).toBe(1);
+  expect(line('Running a command')).toBe(0);
+  sendLive(session, { type: 'done', id: '1-1' });
+  expect(line('Checking if this step is safe')).toBe(0);
+  expect(line('Running a command')).toBe(1);
 });
 
 test('a short pause between two steps does not change the words', async () => {
