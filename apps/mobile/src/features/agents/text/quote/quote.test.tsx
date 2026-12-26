@@ -15,6 +15,9 @@ test('one press on a part of an answer puts it into the message as a quote', asy
   fireEvent.press(await screen.findByRole('button', { name: 'Quote' }));
   fireEvent.press(await screen.findByRole('button', { name: 'Use another port' }));
   await waitFor(() => expect(field()).toHaveDisplayValue('> - Use another port\n\n'));
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: 'Use another port' })).not.toBeOnTheScreen(),
+  );
   fireEvent.press(screen.getByRole('button', { name: 'Quote' }));
   fireEvent.press(await screen.findByRole('button', { name: 'The port is taken.' }));
   await waitFor(() =>
