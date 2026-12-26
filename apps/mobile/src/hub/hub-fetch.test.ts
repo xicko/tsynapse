@@ -197,12 +197,83 @@ describe('when the hub is reached at another address', () => {
     expect(asked).toEqual([`GET ${url} bytes=0-9`, `GET ${other}/api/v1/settings bytes=0-9`]);
   });
 
-  test('a change is not sent twice, because it may have arrived', async () => {
+  test('a change without a key is not sent twice, because it may have arrived', async () => {
     const asked = useDeadAddress();
     const failure = failureOf(hubFetch(new Request(url, { method: 'POST', body: '{}' })));
     tellMoved(usual, other);
     expect(await failure).toBeInstanceOf(UnreachableError);
     expect(asked).toHaveLength(1);
+  });
+
+  describe('and a change has a key, so that the hub counts it once', () => {
+    const change = () => {
+      const headers = { 'Idempotency-Key': 'request-1' };
+      return new Request(url, { method: 'POST', headers, body: '{"prompt":"Hi"}' });
+    };
+
+    function useAnswers(answer: (address: string) => Promise<Response>) {
+      const sent: unknown[] = [];
+      globalThis.fetch = (async (request: Request) => {
+        const { origin } = new URL(request.url);
+        const key = request.headers.get('Idempotency-Key');
+        sent.push([request.method, origin, key, await request.text()]);
+        return answer(origin);
+      }) as typeof fetch;
+      return sent;
+    }
+
+    const never = () => new Promise<never>(() => undefined);
+    const breaks = () => Promise.reject(new TypeError('network error'));
+    const sentTo = (address: string) => ['POST', address, 'request-1', '{"prompt":"Hi"}'];
+
+    test('it is sent there once more, whole', async () => {
+      const sent = useAnswers((address) =>
+        address === other ? Promise.resolve(Response.json({ moved: true })) : never(),
+      );
+      const answer = hubFetch(change());
+      await jest.advanceTimersByTimeAsync(3_000);
+      tellMoved(usual, other);
+      expect(await (await answer).json()).toEqual({ moved: true });
+      expect(sent).toEqual([sentTo(usual), sentTo(other)]);
+    });
+
+    test('one that broke at once waits for the search', async () => {
+      const stop = onLate(
+        () => usual,
+        () =>
+          new Promise((resolve) => {
+            setTimeout(() => {
+              tellMoved(usual, other);
+              resolve();
+            }, 1_500);
+          }),
+      );
+      const sent = useAnswers((address) =>
+        address === other ? Promise.resolve(Response.json({ moved: true })) : breaks(),
+      );
+      const answer = hubFetch(change());
+      await jest.advanceTimersByTimeAsync(1_500);
+      expect((await answer).status).toBe(200);
+      expect(sent).toEqual([sentTo(usual), sentTo(other)]);
+      stop();
+    });
+
+    test('it is not sent a third time', async () => {
+      const sent = useAnswers(never);
+      const failure = failureOf(hubFetch(change()));
+      await jest.advanceTimersByTimeAsync(3_000);
+      tellMoved(usual, other);
+      await jest.advanceTimersByTimeAsync(3_000);
+      tellMoved(other, usual);
+      expect(await failure).toBeInstanceOf(UnreachableError);
+      expect(sent).toEqual([sentTo(usual), sentTo(other)]);
+    });
+
+    test('it fails like before when the hub answers nowhere', async () => {
+      const sent = useAnswers(breaks);
+      expect(await failureOf(hubFetch(change()))).toBeInstanceOf(UnreachableError);
+      expect(sent).toHaveLength(1);
+    });
   });
 
   test('a request to another computer stays where it is', async () => {
@@ -215,7 +286,7 @@ describe('when the hub is reached at another address', () => {
   });
 
   test('an answer that takes long and one that fails raise a doubt, a quick one does not', async () => {
-    const doubt = jest.fn();
+    const doubt = jest.fn(() => Promise.resolve());
     const stop = onLate(() => usual, doubt);
     useFetch(() => Promise.resolve(Response.json({})));
     await hubFetch(new Request(url));

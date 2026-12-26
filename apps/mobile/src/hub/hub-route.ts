@@ -33,7 +33,7 @@ function firstFound(searches: readonly Promise<string | undefined>[]): Promise<s
 export function createHubRoute(hubUrl: string): HubRoute {
   const listeners = new Set<() => void>();
   let route = savedRoute(hubUrl);
-  let searching: AbortController | undefined;
+  let searching: { readonly controller: AbortController; readonly over: Promise<void> } | undefined;
 
   const address = () => route?.present ?? hubUrl;
 
@@ -61,19 +61,22 @@ export function createHubRoute(hubUrl: string): HubRoute {
     return (await Promise.race([here, late()])) ? undefined : found;
   }
 
-  async function search() {
-    const controller = new AbortController();
-    searching = controller;
+  async function searchUntil(controller: AbortController) {
     const found = await findOther(controller.signal);
-    if (searching !== controller) return;
+    if (searching?.controller !== controller) return;
     controller.abort();
     searching = undefined;
     if (found !== undefined) moveTo(found);
   }
 
-  const doubt = () => {
-    if (searching === undefined && route && route.others.length > 0) void search();
-  };
+  function search(): Promise<void> {
+    if (!route || route.others.length === 0) return Promise.resolve();
+    if (!searching) {
+      const controller = new AbortController();
+      searching = { controller, over: searchUntil(controller) };
+    }
+    return searching.over;
+  }
 
   return {
     address,
@@ -88,12 +91,12 @@ export function createHubRoute(hubUrl: string): HubRoute {
       route = { hubId, others: isStillNamed ? others : [...others, present], present };
       saveRoute(hubUrl, route);
     },
-    doubt,
+    doubt: () => void search(),
     watch: () => {
-      const stopListening = onLate(address, doubt);
+      const stopListening = onLate(address, search);
       return () => {
         stopListening();
-        searching?.abort();
+        searching?.controller.abort();
         searching = undefined;
       };
     },

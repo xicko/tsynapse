@@ -47,7 +47,7 @@ test('changes to the other address when only that one answers, and back when it 
   const { route } = openLearned();
   const moved = jest.fn();
   route.subscribe(moved);
-  reportLate(`${usual}/api/v1/nodes`);
+  void reportLate(`${usual}/api/v1/nodes`);
   answerAt(other);
   await settle(900);
   expect(route.address()).toBe(usual);
@@ -56,7 +56,7 @@ test('changes to the other address when only that one answers, and back when it 
   expect(moved).toHaveBeenCalledTimes(1);
   expect(FakeSocket.opened.every(({ closed }) => closed)).toBe(true);
 
-  reportLate(`${other}/api/v1/nodes`);
+  void reportLate(`${other}/api/v1/nodes`);
   socketAt(other).drop();
   answerAt(usual);
   await settle();

@@ -1,4 +1,4 @@
-import { expectAnswer, onMoved, reportLate } from './traffic';
+import { expectAnswer, onMoved, reportLate, searchFor } from './traffic';
 
 const readLimit = 20_000;
 const writeLimit = 60_000;
@@ -59,7 +59,7 @@ async function sendOnce(request: Request, { limit, init, noteMove }: Sending): P
   } catch (cause) {
     release();
     if (signal.aborted) throw cause;
-    reportLate(request.url);
+    void reportLate(request.url);
     throw new UnreachableError(request.method, cause);
   } finally {
     clearTimeout(timer);
@@ -70,6 +70,7 @@ async function sendOnce(request: Request, { limit, init, noteMove }: Sending): P
 
 async function send(request: Request, limit: number, init?: RequestInit): Promise<Response> {
   const { method, headers, signal } = request;
+  const kept = headers.has('Idempotency-Key') ? request.clone() : undefined;
   let movedUrl: string | undefined;
   const noteMove = (url: string) => {
     movedUrl = url;
@@ -77,8 +78,15 @@ async function send(request: Request, limit: number, init?: RequestInit): Promis
   try {
     return await sendOnce(request, { limit, init, noteMove });
   } catch (error) {
-    if (movedUrl === undefined || method !== 'GET' || signal.aborted) throw error;
-    return send(new Request(movedUrl, { method, headers, signal }), limit, init);
+    if (kept) movedUrl ??= await searchFor(request.url);
+    if (movedUrl === undefined || signal.aborted) throw error;
+    if (method === 'GET') {
+      return send(new Request(movedUrl, { method, headers, signal }), limit, init);
+    }
+    if (!kept) throw error;
+    const body = await kept.text();
+    const repeated = new Request(movedUrl, { method, headers, signal, body });
+    return sendOnce(repeated, { limit, init, noteMove });
   }
 }
 

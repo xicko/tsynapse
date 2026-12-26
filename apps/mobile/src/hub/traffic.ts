@@ -1,6 +1,6 @@
 const lateAfter = 2_500;
 
-type LateListener = (url: string) => void;
+type LateListener = (url: string) => Promise<void>;
 type MoveListener = (from: string, to: string) => void;
 
 const lateListeners = new Set<LateListener>();
@@ -8,19 +8,19 @@ const moveListeners = new Set<MoveListener>();
 
 const isAt = (address: string, url: string) => url.startsWith(`${address}/`);
 
-export function reportLate(url: string): void {
+export async function reportLate(url: string): Promise<void> {
   const asked = url.replace(/^ws/, 'http');
-  for (const listener of [...lateListeners]) listener(asked);
+  await Promise.all([...lateListeners].map((listener) => listener(asked)));
 }
 
 export function expectAnswer(url: string): () => void {
-  const timer = setTimeout(() => reportLate(url), lateAfter);
+  const timer = setTimeout(() => void reportLate(url), lateAfter);
   return () => clearTimeout(timer);
 }
 
-export function onLate(addressNow: () => string, listener: () => void): () => void {
-  const hear: LateListener = (url) => {
-    if (isAt(addressNow(), url)) listener();
+export function onLate(addressNow: () => string, search: () => Promise<void>): () => void {
+  const hear: LateListener = async (url) => {
+    if (isAt(addressNow(), url)) await search();
   };
   lateListeners.add(hear);
   return () => lateListeners.delete(hear);
@@ -36,6 +36,16 @@ export function onMoved(url: string, listener: (movedUrl: string) => void): () =
   };
   moveListeners.add(hear);
   return () => moveListeners.delete(hear);
+}
+
+export async function searchFor(url: string): Promise<string | undefined> {
+  let movedUrl: string | undefined;
+  const stopFollowing = onMoved(url, (to) => {
+    movedUrl = to;
+  });
+  await reportLate(url);
+  stopFollowing();
+  return movedUrl;
 }
 
 export function openSocket(url: string): WebSocket {
