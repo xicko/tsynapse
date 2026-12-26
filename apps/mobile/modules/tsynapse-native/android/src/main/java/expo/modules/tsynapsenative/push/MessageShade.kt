@@ -65,14 +65,20 @@ internal class MessageShade(private val context: Context) {
     notifications.notify(key, PUSHED, builder.build())
   }
 
-  fun remove(key: String) = takeAway { it.tag == key }
+  fun remove(key: String) {
+    takeAway { it.tag == key }
+  }
+
+  fun takeBundle(name: String): List<ReadMessage> = takeAway { it.notification.group == name }
+    .mapNotNull { taken -> taken.notification.extras.getString(ID)?.let { ReadMessage(taken.tag, it) } }
 
   fun settle() = synchronized(turn) { bundles.settle(notifications.activeNotifications) }
 
-  private fun takeAway(isOver: (StatusBarNotification) -> Boolean) = synchronized(turn) {
+  private fun takeAway(isOver: (StatusBarNotification) -> Boolean): List<StatusBarNotification> = synchronized(turn) {
     val (over, left) = notifications.activeNotifications.partition { it.id == PUSHED && isOver(it) }
     over.forEach { notifications.cancel(it.tag, it.id) }
     bundles.settle(left)
+    over
   }
 
   fun shows(key: String): Boolean = shown(key) != null

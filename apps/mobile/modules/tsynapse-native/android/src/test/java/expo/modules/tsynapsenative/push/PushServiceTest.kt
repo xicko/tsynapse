@@ -106,8 +106,7 @@ class PushServiceTest {
     assertEquals("default", declared.getString("com.google.firebase.messaging.default_notification_channel_id"))
   }
 
-  @Test
-  fun `a shown message opens the app once with what it is about`() {
+  private fun giveTheAppAScreen() {
     val packages = shadowOf(context.packageManager)
     val screen = ComponentName(context, "Screen")
     packages.addActivityIfNotPresent(screen)
@@ -115,6 +114,11 @@ class PushServiceTest {
       screen,
       IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) },
     )
+  }
+
+  @Test
+  fun `a shown message opens the app once with what it is about`() {
+    giveTheAppAScreen()
     service.onMessageReceived(shown("message-1", "sent you a file"))
     val intent = shadowOf(notifications.activeNotifications.single().notification.contentIntent).savedIntent
     assertEquals(ReadMessage("message-1", "id-of-message-1"), takeReadMessage(intent))
@@ -317,6 +321,28 @@ class PushServiceTest {
     assertEquals(Notification.GROUP_ALERT_CHILDREN, cover.groupAlertBehavior)
     assertEquals(listOf("pixel/chat", "pixel/chat", null), listOf("notification:1", "notification:3", "approval:1").map { posted(it).group })
     assertFalse("pixel/mail" in tags())
+  }
+
+  @Test
+  fun `a press on a bundle opens the list, takes its messages away and tells the hub about each`() {
+    services.current.settings.useHub(services.hub.url)
+    giveTheAppAScreen()
+    listOf("1", "2").forEach { copy("notification:$it", "pixel/chat", "category" to "notification", "deviceId" to "phone-2") }
+    copy("notification:3", "pixel/mail")
+    val cover = posted("pixel/chat")
+    assertEquals("Android would take the messages away without a word", 0, cover.flags and Notification.FLAG_AUTO_CANCEL)
+    val intent = shadowOf(cover.contentIntent).savedIntent
+    assertEquals("pixel/chat", takeReadBundle(intent))
+    assertNull(takeReadBundle(intent))
+    val opened = mutableListOf<String>()
+    assertEquals(mapOf("category" to "notification", "deviceId" to "phone-2"), takeOpenedMessage(intent, opened::add))
+    assertEquals(listOf("bundle google-notification:2"), opened)
+    services.current.bundleRead("pixel/chat")
+    assertEquals(setOf("notification:3"), tags())
+    assertEquals(
+      setOf("notification:1 id-of-notification:1", "notification:2 id-of-notification:2"),
+      toldAsRead().toSet(),
+    )
   }
 
   @Test

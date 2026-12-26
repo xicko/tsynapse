@@ -36,11 +36,10 @@ internal class Bundles(private val context: Context) {
         .setSmallIcon(R.drawable.tsynapse_notification)
         .setContentTitle(message.title)
         .setPriority(Channels.priorityOf(channel))
-        .setContentIntent(openAppIntent(context, name, data))
+        .setContentIntent(openAppIntent(context, name, data, message.messageId?.let { "bundle $it" }) { whenBundleRead(name) })
         .setGroup(name)
         .setGroupSummary(true)
         .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
-        .setAutoCancel(true)
         .build(),
     )
   }

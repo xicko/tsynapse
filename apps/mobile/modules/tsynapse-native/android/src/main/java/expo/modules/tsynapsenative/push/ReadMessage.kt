@@ -10,6 +10,7 @@ import expo.modules.tsynapsenative.inBackground
 
 private const val KEY = "tsynapse.read-key"
 private const val ID = "tsynapse.read-id"
+private const val BUNDLE_NAME = "tsynapse.read-bundle"
 
 internal data class ReadMessage(val key: String, val id: String)
 
@@ -24,6 +25,14 @@ internal fun takeReadMessage(intent: Intent?): ReadMessage? {
   intent.removeExtra(KEY)
   intent.removeExtra(ID)
   return read
+}
+
+internal fun Intent.whenBundleRead(name: String): Intent = putExtra(BUNDLE_NAME, name)
+
+internal fun takeReadBundle(intent: Intent?): String? {
+  val name = intent?.readableText(BUNDLE_NAME) ?: return null
+  intent.removeExtra(BUNDLE_NAME)
+  return name
 }
 
 internal fun swipedAwayIntent(context: Context, message: PushedMessage): PendingIntent? {

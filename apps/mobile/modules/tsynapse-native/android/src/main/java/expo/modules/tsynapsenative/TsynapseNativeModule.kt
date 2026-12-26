@@ -17,6 +17,7 @@ import expo.modules.tsynapsenative.mirror.MirrorListener
 import expo.modules.tsynapsenative.push.Channels
 import expo.modules.tsynapsenative.push.OnScreen
 import expo.modules.tsynapsenative.push.takeOpenedMessage
+import expo.modules.tsynapsenative.push.takeReadBundle
 import expo.modules.tsynapsenative.push.takeReadMessage
 
 private const val MESSAGE_OPENED = "onMessageOpened"
@@ -114,7 +115,11 @@ class TsynapseNativeModule : Module() {
 
   private fun takeOpened(intent: Intent?): Map<String, String>? {
     val read = takeReadMessage(intent)
-    return takeOpenedMessage(intent, services.settings::rememberOpenedMessage)?.also { read?.let(services::messageRead) }
+    val readBundle = takeReadBundle(intent)
+    return takeOpenedMessage(intent, services.settings::rememberOpenedMessage)?.also {
+      read?.let(services::messageRead)
+      readBundle?.let(services::bundleRead)
+    }
   }
 
   private fun state(): Map<String, Any?> = services.mirrorState.toMap() + mapOf(

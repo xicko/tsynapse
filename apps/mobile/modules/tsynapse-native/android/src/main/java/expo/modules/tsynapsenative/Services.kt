@@ -304,6 +304,11 @@ internal class Services(
     bubbles.wasRead(message)
   }
 
+  fun bundleRead(name: String) {
+    val told = shade.takeBundle(name).map { removals.add(RemovalKind.PUSHED, it.key, it.id) }
+    if (told.any { it }) schedule.deliver()
+  }
+
   private fun tellRead(message: ReadMessage) {
     if (removals.add(RemovalKind.PUSHED, message.key, message.id)) schedule.deliver()
   }
