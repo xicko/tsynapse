@@ -41,8 +41,8 @@ type NotificationOffer struct {
 
 type AnswerInput struct {
 	NotificationID string `path:"notificationId" format:"uuid"`
+	IdempotencyKey string `header:"Idempotency-Key" required:"true" pattern:"^[0-9A-Za-z_-]{8,64}$" doc:"Made up by the client for one answer. The same request sent again with it says how the first one ended, and sends nothing twice"`
 	Body           struct {
-		Key    string `json:"key" format:"uuid" doc:"Made by the caller. The same key again asks how the first one ended, and sends nothing twice"`
 		Text   string `json:"text,omitempty" maxLength:"4000" doc:"The answer. The hub keeps it in memory until the device fetched it"`
 		Button string `json:"button,omitempty" maxLength:"100" doc:"The title of the button to press instead"`
 	}
@@ -53,7 +53,7 @@ type AnswerResult struct {
 }
 
 type WaitingAnswer struct {
-	ID           string `json:"id" format:"uuid"`
+	ID           string `json:"id"`
 	ShownAs      string `json:"shownAs" doc:"What the device called the notification when it sent it"`
 	Title        string `json:"title,omitempty" doc:"The title that somebody saw while answering"`
 	Conversation string `json:"conversation,omitempty"`
@@ -71,7 +71,7 @@ type TakeAnswersInput struct {
 
 type SettleAnswerInput struct {
 	DeviceID string `path:"deviceId" maxLength:"64"`
-	AnswerID string `path:"answerId" format:"uuid"`
+	AnswerID string `path:"answerId" pattern:"^[0-9A-Za-z_-]{8,64}$"`
 	Body     struct {
 		Outcome string `json:"outcome" enum:"done,gone,changed,off,failed"`
 	}
@@ -133,7 +133,7 @@ func (s *Service) answer(ctx context.Context, input *AnswerInput) (*core.Output[
 		return &core.Output[AnswerResult]{Body: AnswerResult{Outcome: outcomeGone}}, nil
 	}
 	held, isNew, err := s.answers.put(row.DeviceID, id.String(), WaitingAnswer{
-		ID:           input.Body.Key,
+		ID:           input.IdempotencyKey,
 		ShownAs:      row.ShownAs,
 		Title:        row.Title,
 		Conversation: row.Conversation,
@@ -144,7 +144,7 @@ func (s *Service) answer(ctx context.Context, input *AnswerInput) (*core.Output[
 	case errors.Is(err, errDeskFull):
 		return nil, huma.Error429TooManyRequests("too many answers wait for this device")
 	case errors.Is(err, errOtherAnswer):
-		return nil, huma.Error409Conflict("the key belongs to another answer")
+		return nil, huma.Error409Conflict("this Idempotency-Key belongs to another answer")
 	case err != nil:
 		return nil, err
 	}

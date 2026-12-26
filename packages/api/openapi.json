@@ -3249,20 +3249,12 @@
             "maxLength": 100,
             "type": "string"
           },
-          "key": {
-            "description": "Made by the caller. The same key again asks how the first one ended, and sends nothing twice",
-            "format": "uuid",
-            "type": "string"
-          },
           "text": {
             "description": "The answer. The hub keeps it in memory until the device fetched it",
             "maxLength": 4000,
             "type": "string"
           }
         },
-        "required": [
-          "key"
-        ],
         "type": "object"
       },
       "AnswerResult": {
@@ -11087,7 +11079,6 @@
             "type": "string"
           },
           "id": {
-            "format": "uuid",
             "type": "string"
           },
           "shownAs": {
@@ -17265,7 +17256,7 @@
             "name": "answerId",
             "required": true,
             "schema": {
-              "format": "uuid",
+              "pattern": "^[0-9A-Za-z_-]{8,64}$",
               "type": "string"
             }
           }
@@ -21061,6 +21052,17 @@
             "required": true,
             "schema": {
               "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Made up by the client for one answer. The same request sent again with it says how the first one ended, and sends nothing twice",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "description": "Made up by the client for one answer. The same request sent again with it says how the first one ended, and sends nothing twice",
+              "pattern": "^[0-9A-Za-z_-]{8,64}$",
               "type": "string"
             }
           }

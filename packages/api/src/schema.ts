@@ -4888,11 +4888,6 @@ export interface components {
     readonly AnswerInputBody: {
       /** @description The title of the button to press instead */
       readonly button?: string;
-      /**
-       * Format: uuid
-       * @description Made by the caller. The same key again asks how the first one ended, and sends nothing twice
-       */
-      readonly key: string;
       /** @description The answer. The hub keeps it in memory until the device fetched it */
       readonly text?: string;
     };
@@ -7940,7 +7935,6 @@ export interface components {
     readonly WaitingAnswer: {
       readonly button?: string;
       readonly conversation?: string;
-      /** Format: uuid */
       readonly id: string;
       /** @description What the device called the notification when it sent it */
       readonly shownAs: string;
@@ -14855,7 +14849,10 @@ export interface operations {
   readonly 'answer-notification': {
     readonly parameters: {
       readonly query?: never;
-      readonly header?: never;
+      readonly header: {
+        /** @description Made up by the client for one answer. The same request sent again with it says how the first one ended, and sends nothing twice */
+        readonly 'Idempotency-Key': string;
+      };
       readonly path: {
         readonly notificationId: string;
       };

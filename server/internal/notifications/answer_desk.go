@@ -1,6 +1,7 @@
 package notifications
 
 import (
+	"crypto/sha256"
 	"errors"
 	"sync"
 	"time"
@@ -26,6 +27,7 @@ type heldAnswer struct {
 	deviceID       string
 	notificationID string
 	content        WaitingAnswer
+	mark           [sha256.Size]byte
 	isTaken        bool
 	outcome        string
 	settledAt      time.Time
@@ -48,7 +50,7 @@ func (d *answerDesk) put(deviceID, notificationID string, content WaitingAnswer,
 	defer d.mutex.Unlock()
 	d.forget(now)
 	if known := d.held[content.ID]; known != nil {
-		if known.deviceID != deviceID || known.notificationID != notificationID {
+		if known.deviceID != deviceID || known.notificationID != notificationID || known.mark != content.mark() {
 			return nil, false, errOtherAnswer
 		}
 		return known, false, nil
@@ -66,6 +68,7 @@ func (d *answerDesk) put(deviceID, notificationID string, content WaitingAnswer,
 		deviceID:       deviceID,
 		notificationID: notificationID,
 		content:        content,
+		mark:           content.mark(),
 		taken:          make(chan struct{}),
 		settled:        make(chan struct{}),
 	}
@@ -149,6 +152,10 @@ func (d *answerDesk) forget(now time.Time) {
 		kept = append(kept, id)
 	}
 	d.order = kept
+}
+
+func (a WaitingAnswer) mark() [sha256.Size]byte {
+	return sha256.Sum256([]byte(a.Button + "\n" + a.Text))
 }
 
 func (a *heldAnswer) end(outcome string, now time.Time) {

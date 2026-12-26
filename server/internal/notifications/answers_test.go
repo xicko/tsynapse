@@ -20,8 +20,8 @@ import (
 )
 
 const (
-	firstKey  = "0197a000-0000-7000-8000-0000000000a1"
-	secondKey = "0197a000-0000-7000-8000-0000000000a2"
+	firstKey  = "first-key"
+	nobody    = "0197a000-0000-7000-8000-0000000000a2"
 	waitingAt = "/devices/phone1/notification-answers"
 )
 
@@ -52,7 +52,7 @@ func (h *harness) ask(t *testing.T, notificationID string, body map[string]any) 
 	api := h.serve(t, tablet)
 	answered := make(chan asked, 1)
 	go func() {
-		response := api.Post("/notifications/"+notificationID+"/answers", body)
+		response := api.Post("/notifications/"+notificationID+"/answers", "Idempotency-Key: "+firstKey, body)
 		answered <- asked{status: response.Code, body: response.Body.Bytes()}
 	}()
 	return answered
@@ -129,12 +129,12 @@ func TestAnAnswerReachesThePhoneOnce(t *testing.T) {
 	h := newHarness(t)
 	id := h.offered(t, nil)
 	phoneAPI := h.serve(t, phone)
-	answered := h.ask(t, id, map[string]any{"key": firstKey, "text": " Yes, at six \n"})
+	answered := h.ask(t, id, map[string]any{"text": " Yes, at six \n"})
 	taken := h.waitsFor(t, phoneAPI)
 	if want := (WaitingAnswer{ID: firstKey, ShownAs: familyChat, Title: "Ann", Conversation: "Family", Text: "Yes, at six"}); taken != want {
 		t.Fatalf("the phone took %+v, want %+v", taken, want)
 	}
-	again := h.ask(t, id, map[string]any{"key": firstKey, "text": "Yes, at six"})
+	again := h.ask(t, id, map[string]any{"text": "Yes, at six"})
 	if more := h.takes(t, phoneAPI); len(more) != 0 {
 		t.Fatalf("the phone took it twice: %+v", more)
 	}
@@ -142,7 +142,7 @@ func TestAnAnswerReachesThePhoneOnce(t *testing.T) {
 	coretest.WantStatus(t, phoneAPI.Put(waitingAt+"/"+firstKey, map[string]any{"outcome": "done"}).Code, http.StatusNoContent)
 	wantEnd(t, answered, "done")
 	wantEnd(t, again, "done")
-	wantEnd(t, h.ask(t, id, map[string]any{"key": firstKey, "text": "Yes, at six"}), "done")
+	wantEnd(t, h.ask(t, id, map[string]any{"text": "Yes, at six"}), "done")
 	if nudged := h.Push.Nudged(core.NudgeAnswers); !slices.Equal(nudged, []string{phone.DeviceID}) {
 		t.Fatalf("nudged %v", nudged)
 	}
@@ -155,7 +155,7 @@ func TestAPhoneSaysThatItsOwnerDidNotTurnItOn(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
 	phoneAPI := h.serve(t, phone)
-	answered := h.ask(t, h.offered(t, nil), map[string]any{"key": firstKey, "button": "Delete"})
+	answered := h.ask(t, h.offered(t, nil), map[string]any{"button": "Delete"})
 	if taken := h.waitsFor(t, phoneAPI); taken.Button != "Delete" || taken.Text != "" {
 		t.Fatalf("the phone took %+v", taken)
 	}
@@ -171,7 +171,7 @@ func TestAnAnswerThatNobodyFetchesIsNeverSentLater(t *testing.T) {
 	h := newHarness(t)
 	h.service.untilTaken = 10 * time.Millisecond
 	id := h.offered(t, nil)
-	wantEnd(t, h.ask(t, id, map[string]any{"key": firstKey, "text": "Yes"}), outcomeUnreachable)
+	wantEnd(t, h.ask(t, id, map[string]any{"text": "Yes"}), outcomeUnreachable)
 	h.wantNothingHeld(t)
 	if late := h.takes(t, h.serve(t, phone)); len(late) != 0 {
 		t.Fatalf("a late phone took %+v", late)
@@ -184,11 +184,11 @@ func TestAPhoneThatFallsSilentLeavesItUnknown(t *testing.T) {
 	h.service.untilSettled = 10 * time.Millisecond
 	id := h.offered(t, nil)
 	phoneAPI := h.serve(t, phone)
-	answered := h.ask(t, id, map[string]any{"key": firstKey, "text": "Yes"})
+	answered := h.ask(t, id, map[string]any{"text": "Yes"})
 	h.waitsFor(t, phoneAPI)
 	wantEnd(t, answered, outcomeUnknown)
 	coretest.WantStatus(t, phoneAPI.Put(waitingAt+"/"+firstKey, map[string]any{"outcome": "done"}).Code, http.StatusNoContent)
-	wantEnd(t, h.ask(t, id, map[string]any{"key": firstKey, "text": "Yes"}), "done")
+	wantEnd(t, h.ask(t, id, map[string]any{"text": "Yes"}), "done")
 }
 
 func TestAHubThatStopsKeepsNobodyWaiting(t *testing.T) {
@@ -196,7 +196,7 @@ func TestAHubThatStopsKeepsNobodyWaiting(t *testing.T) {
 	h := newHarness(t)
 	stop := h.run(t)
 	id := h.offered(t, nil)
-	answered := h.ask(t, id, map[string]any{"key": firstKey, "text": "Yes"})
+	answered := h.ask(t, id, map[string]any{"text": "Yes"})
 	until.True(t, "the phone is nudged", func() bool { return len(h.Push.Nudged(core.NudgeAnswers)) == 1 })
 	stop()
 	wantEnd(t, answered, outcomeUnreachable)
@@ -214,19 +214,19 @@ func TestWhatCannotBeAnsweredIsRefusedAtOnce(t *testing.T) {
 		body   map[string]any
 		want   int
 	}{
-		"neither":         {tablet, id, map[string]any{"key": firstKey, "text": "  "}, http.StatusUnprocessableEntity},
-		"both":            {tablet, id, map[string]any{"key": firstKey, "text": "Yes", "button": "Delete"}, http.StatusUnprocessableEntity},
-		"no such button":  {tablet, id, map[string]any{"key": firstKey, "button": "Pay"}, http.StatusUnprocessableEntity},
-		"no field":        {tablet, plain, map[string]any{"key": firstKey, "text": "Yes"}, http.StatusUnprocessableEntity},
-		"no notification": {tablet, secondKey, map[string]any{"key": firstKey, "text": "Yes"}, http.StatusNotFound},
-		"no person":       {identity.Caller{DeviceID: "server1"}, id, map[string]any{"key": firstKey, "text": "Yes"}, http.StatusForbidden},
+		"neither":         {tablet, id, map[string]any{"text": "  "}, http.StatusUnprocessableEntity},
+		"both":            {tablet, id, map[string]any{"text": "Yes", "button": "Delete"}, http.StatusUnprocessableEntity},
+		"no such button":  {tablet, id, map[string]any{"button": "Pay"}, http.StatusUnprocessableEntity},
+		"no field":        {tablet, plain, map[string]any{"text": "Yes"}, http.StatusUnprocessableEntity},
+		"no notification": {tablet, nobody, map[string]any{"text": "Yes"}, http.StatusNotFound},
+		"no person":       {identity.Caller{DeviceID: "server1"}, id, map[string]any{"text": "Yes"}, http.StatusForbidden},
 	} {
-		if got := h.serve(t, one.caller).Post(path(one.id), one.body); got.Code != one.want {
+		if got := h.serve(t, one.caller).Post(path(one.id), "Idempotency-Key: "+firstKey, one.body); got.Code != one.want {
 			t.Errorf("%s: answered %d %s, want %d", name, got.Code, got.Body, one.want)
 		}
 	}
 	h.removedAt(t, h.serve(t, phone), phone, 0, familyChat)
-	wantEnd(t, h.ask(t, id, map[string]any{"key": firstKey, "text": "Yes"}), outcomeGone)
+	wantEnd(t, h.ask(t, id, map[string]any{"text": "Yes"}), outcomeGone)
 	if nudged := h.Push.Nudged(core.NudgeAnswers); len(nudged) != 0 {
 		t.Fatalf("nudged %v", nudged)
 	}
@@ -256,6 +256,9 @@ func TestADeskHoldsOnlySoManyForOnePhone(t *testing.T) {
 	if _, _, err := desk.put("phone2", "n", WaitingAnswer{ID: "k"}, at); !errors.Is(err, errOtherAnswer) {
 		t.Fatalf("the key of another phone: %v", err)
 	}
+	if _, _, err := desk.put("phone1", "n", WaitingAnswer{ID: "k", Text: "Another text"}, at); !errors.Is(err, errOtherAnswer) {
+		t.Fatalf("the key of another text: %v", err)
+	}
 	desk.endAll(at)
 	if _, _, err := desk.put("phone1", "n", WaitingAnswer{ID: "more"}, at.Add(rememberOutcomesFor+time.Second)); err != nil || len(desk.held) != 1 {
 		t.Fatalf("after a while: %v with %d", err, len(desk.held))
@@ -276,13 +279,14 @@ func TestTheTextOfAnAnswerIsWrittenNowhere(t *testing.T) {
 		Modules:      []core.Module{h.service},
 	})
 	for _, body := range []string{
-		`{"key":"` + firstKey + `","text":"secrettext"}`,
-		`{"key":"` + secondKey + `","button":"secretbutton"}`,
-		`{"key":"` + secondKey + `","text":"` + strings.Repeat("secretlong", 401) + `"}`,
+		`{"text":"secrettext"}`,
+		`{"button":"secretbutton"}`,
+		`{"text":"` + strings.Repeat("secretlong", 401) + `"}`,
 		`{"text":"secretbroken"`,
 	} {
 		request := httptest.NewRequestWithContext(context.WithoutCancel(t.Context()), http.MethodPost, "http://hub"+httpx.BasePath+"/notifications/"+id+"/answers", strings.NewReader(body))
 		request.Header.Set("Content-Type", "application/json")
+		request.Header.Set("Idempotency-Key", firstKey)
 		handler.ServeHTTP(httptest.NewRecorder(), request)
 	}
 	if logs := h.logs.String(); strings.Count(logs, `"msg":"request"`) != 4 || strings.Contains(logs, "secret") {
