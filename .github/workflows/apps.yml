@@ -10,6 +10,7 @@ on:
       - 'pnpm-workspace.yaml'
       - 'turbo.json'
       - 'eslint.config.mjs'
+      - 'scripts/lint/**'
       - '.github/workflows/apps.yml'
   push:
     branches: [main]
@@ -21,6 +22,7 @@ on:
       - 'pnpm-workspace.yaml'
       - 'turbo.json'
       - 'eslint.config.mjs'
+      - 'scripts/lint/**'
       - '.github/workflows/apps.yml'
 
 permissions:
