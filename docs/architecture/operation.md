@@ -93,6 +93,7 @@ A feature hands `hub` a `core.Check` for each kind of problem, and `care` decide
 | --- | --- |
 | `key` | the Tailscale key of a device ends in 14 days, 3 days or 1 day, or has ended. That of the hub is urgent, because afterwards the hub cannot send anything. Left out are devices that were not seen for 30 days and keys that ended more than 14 days ago |
 | `disk` | the disk of the hub has less than 10 percent free, but at least 5 GB and at most 20 GB, on a small disk a quarter of it. Below 2 GB it is urgent. The hub measures the disk with its files. If the database is on another disk, it does not see that one |
+| `computer-disk` | the disk with the home folder of a computer is as low as that of the hub would be. It is never urgent. The computer that the hub runs on is left out, because `disk` is about it. A computer that is off is no problem, and one whose node lost its link keeps what is known |
 | `files-folder` | the folder for files cannot be opened, or it belongs to another database |
 | `push` | A Bark server no longer knows an iPhone. Firebase, ntfy or a Bark server refuses the key of the hub, no message got through for 30 minutes and 5 tries, or the credentials folder holds several keys. Every 6 hours without a message the hub signs in to Google to find out. A device without a token and a message that is refused for its content say nothing about the way |
 | `node-link` | a computer has been online for 30 minutes and its node is not linked. A computer that is off is no problem |

@@ -31,6 +31,7 @@ It comes and goes by itself:
 - `unavailable` in both messages names what the owner allowed and does not work, with the reason. `GET /nodes` returns it as `unavailableCapabilities`, and the apps show it.
 - When somebody [allows or takes back](../security.md#trust-from-the-app) something in the app, the hub changes the open link and tells the node with `node.trust`. The node starts only that part again, so agents that were refused before begin to work. A node that does not know the method links again when it is about agents.
 - A new offer changes the open link, so nothing that runs ends. The hub judges [trust](../security.md#nodes) again for each one. A hub that does not know `node.offer` hears about the change with the next link.
+- With `node.disk` a node says how much room the disk with its home folder has: after each hello, when it gets low or has room again, and once an hour. The hub makes a [problem](operation.md#problems) of it.
 
 ## One node for each computer
 

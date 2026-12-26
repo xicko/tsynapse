@@ -60,6 +60,7 @@ Each larger part has a file of its own:
 | `nodelink`                        | the protocol between hub and node: calls, streams, cancellation               |
 | `node`                            | the node process; one folder per capability under `node/`                     |
 | `node/idle`                       | when the keyboard or mouse of this computer was last used                     |
+| `node/room` | how much room the disk with the home folder has |
 | `node/processes`                  | a program with everything it started: finds it, ends it and measures it        |
 | `node/throttle`                   | holds agents under a limit, shares it between projects and pauses them        |
 | `node/throttle/trial`             | `tsyn try-limit`: tries a limit with a load and prints what it took           |
