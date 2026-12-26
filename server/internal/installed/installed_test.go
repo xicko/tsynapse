@@ -42,6 +42,22 @@ func onEverySystem(t *testing.T, try func(t *testing.T, place Place)) {
 	}
 }
 
+func TestANodeOnTrialNamesThePlaceThatItGets(t *testing.T) {
+	t.Parallel()
+	onEverySystem(t, func(t *testing.T, place Place) {
+		elsewhere := filepath.Join(place.Folder(), "elsewhere", "tsyn")
+		for program, want := range map[string]string{
+			place.Next():    place.Program(),
+			place.Program(): place.Program(),
+			elsewhere:       elsewhere,
+		} {
+			if got := place.afterSwap(program); got != want {
+				t.Errorf("%s is named %s, want %s", program, got, want)
+			}
+		}
+	})
+}
+
 func TestTheNextProgramTakesThePlaceAndTheOldOneStays(t *testing.T) {
 	t.Parallel()
 	onEverySystem(t, func(t *testing.T, place Place) {

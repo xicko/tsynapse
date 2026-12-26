@@ -1,19 +1,19 @@
 package agent
 
 import (
-	"os"
 	"runtime"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 
+	"github.com/xicko/tsynapse/server/internal/installed"
 	"github.com/xicko/tsynapse/server/internal/node/heavy"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 func (e *Executor) offerQueue(stateFolder string) {
-	program, err := os.Executable()
+	program, err := installed.Itself()
 	if err != nil || strings.ContainsAny(program, "\"\n") {
 		e.logger.Warn("agents are not told about the queue for heavy work", "error", err)
 		return

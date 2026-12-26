@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"time"
 )
@@ -31,6 +32,21 @@ type Place struct {
 
 func At(folder, system string) Place {
 	return Place{folder: folder, isWindows: system == "windows"}
+}
+
+func Itself() (string, error) {
+	program, err := os.Executable()
+	if err != nil {
+		return "", fmt.Errorf("find this program: %w", err)
+	}
+	return At(filepath.Dir(program), runtime.GOOS).afterSwap(program), nil
+}
+
+func (p Place) afterSwap(program string) string {
+	if program == p.Next() {
+		return p.Program()
+	}
+	return program
 }
 
 func (p Place) Folder() string {

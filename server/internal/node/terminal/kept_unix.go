@@ -5,11 +5,11 @@ package terminal
 import (
 	"context"
 	"errors"
-	"os"
 	"time"
 
 	"golang.org/x/sys/unix"
 
+	"github.com/xicko/tsynapse/server/internal/installed"
 	"github.com/xicko/tsynapse/server/internal/node/tmux"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -19,7 +19,7 @@ type keptConsole struct {
 }
 
 func keeperFor(stateFolder string) *tmux.Keeper {
-	program, err := os.Executable()
+	program, err := installed.Itself()
 	if err != nil || stateFolder == "" {
 		return nil
 	}
