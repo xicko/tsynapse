@@ -9,6 +9,7 @@ require (
 	github.com/coreos/go-systemd/v22 v22.8.0
 	github.com/creack/pty v1.1.25-0.20260601142114-9246436fffe8
 	github.com/danielgtaylor/huma/v2 v2.41.0
+	github.com/dustin/go-humanize v1.1.0
 	github.com/ebitengine/purego v0.11.3
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/godbus/dbus/v5 v5.2.4
