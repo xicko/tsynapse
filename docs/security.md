@@ -553,6 +553,8 @@ Neither the texts nor the summary are in a log. The hub stores a summary only wh
   - This is a guess from the shape of the text. A password that is made of ordinary words looks like text and is shared like text.
   - **A device of the owner that somebody took over can put a text into this clipboard,** for example a command. So each text names the device that it came from, and a terminal of the app shows a text of several lines before it is pasted.
   - The app keeps the list in memory and never in its saved lists.
+  - **A computer with the app shares by itself from then on.** It reads the clipboard only after something was copied, and only while the switch of the hub and its own are on. It does not read what a password manager marks. What it puts into the clipboard of a computer can be read there by every program of the user, like anything that is copied there.
+  - A sensitive text gets the marks that keep it out of the history of the clipboard on Windows and out of programs that follow [nspasteboard.org](https://nspasteboard.org). It is taken out of the clipboard when its time is over.
 - An error from `core.Push` never contains the title or body of the message, because the sender logs it.
 - Mirrored notifications expire after `TSYN_NOTIFICATION_RETENTION`.
 - An Android phone keeps unsent notifications for up to 14 days in a database that only the app can read and that no backup contains. Deleted text is overwritten. An hourly job deletes older ones, also without a network. Android can delay it while the phone sleeps. To tell what is new, the phone also keeps fingerprints of the last notifications and messages, not their text.

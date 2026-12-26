@@ -10,6 +10,18 @@ A text that is shared on one device can be taken on every other one. It is off u
 - **The same text from anybody within a minute is an echo.** The hub answers with the clip that it has and tells nobody. So two devices that both watch their clipboard cannot send a text around for ever. Later it is a new copy, and the older entry goes.
 - **`tsyn copy` and `tsyn paste`** do the same in a terminal, also on a computer without a screen. They find the hub like `tsyn send`.
 
+## On a computer with the app
+
+The desktop app shares what is copied by itself, on macOS, Windows and Linux with X11. The node cannot do it, because on Windows it runs without the desktop of the user.
+
+- **Two switches.** Nothing is read before **Share what I copy** is on. Then every computer with the app takes part, and each says so once in a message. **Share the clipboard of this computer** in the settings of the app turns one of them off.
+- **The way of a text.** `src-tauri/src/clipboard` waits until the system says that something was copied, looks at the marks, and reads the text only when none of them forbids it. It passes the text to `tsyn news` as a line on its input. `node/news` checks it with `secrecy` and sends it. A text of another device comes back as a line on the output, and the app puts it into the clipboard.
+- **Marks.** A text that its program marks as secret, passing or made by a machine is left alone, with the marks of [nspasteboard.org](https://nspasteboard.org), of Windows and of KDE. So are files and what a Mac gets from an iPhone nearby. The app marks what it puts there with `com.xicko.tsynapse.clip`, so it does not come back, and gives a sensitive text the same marks as a password manager does.
+- **The newer copy wins.** A text of another device does not replace one that was copied here later, and one that is older than 10 minutes replaces nothing. A sensitive one leaves the clipboard when its time is over, unless something else was copied since.
+- **Kept here.** A text that looks like a secret stays in the memory of `tsyn news` for 10 minutes. The app learns only its kind. A message and the page **Copied** say so, and **Send this one** sends it as sensitive.
+- **Without the hub** the last 20 texts of 10 minutes wait in memory and then go out in order.
+- **Where it does not work, the app says why:** on a Mac that asks before each reading, and on Linux with Wayland. There `tsyn copy`, `tsyn paste` and the page **Copied** do it.
+
 ## What looks like a secret
 
 This is decided in `secrecy`, before a text leaves the device. Its words and patterns are in `rules.json`, and `cases.json` says what each text has to be taken for. The rule for one-time codes is the one that keeps such messages out of summaries. A text is held when it is a short number alone, has the shape of a known key, is one word that mixes three of small letters, capitals, digits and signs, looks scrambled, or is a short message that names a password or a code. Addresses, paths, ids and commits are free.
