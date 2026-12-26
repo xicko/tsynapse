@@ -1,10 +1,11 @@
 import type { Device } from '@tsynapse/api';
-import { BottomSheet, focusRing, Problem, useShowsDialogs } from '@tsynapse/ui';
+import { BottomSheet, Problem, useShowsDialogs } from '@tsynapse/ui';
+import { RadioGroup } from '@tsynapse/ui/choices/radio';
+import { RadioTile } from '@tsynapse/ui/choices/radio-tile';
 import type { ReactNode } from 'react';
-import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
-import { styled, Text, View, XStack, YStack } from 'tamagui';
+import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
+import { Text, View, XStack } from 'tamagui';
 
-import { reachable } from '@/components/reachable';
 import { SheetScroll } from '@/components/sheet-scroll';
 import { failureMessage } from '@/hub/failure';
 import { openSheet } from '@/sheets/open-sheet';
@@ -31,64 +32,10 @@ export function openCharacters(deviceId: string): void {
   void openSheet(sheetId, { deviceId });
 }
 
-const Tile = styled(YStack, {
-  tag: 'button',
-  role: 'radio',
-  width: '100%',
-  items: 'center',
-  gap: '$1',
-  py: '$2',
-  borderWidth: 1,
-  borderColor: 'transparent',
-  rounded: '$4',
-  bg: 'transparent',
-  cursor: 'pointer',
-  hoverStyle: { bg: '$surfaceHover' },
-  pressStyle: { bg: '$surfacePress' },
-  focusVisibleStyle: focusRing,
-  variants: {
-    chosen: {
-      true: {
-        bg: '$accentSurface',
-        borderColor: '$accentText',
-        hoverStyle: { bg: '$accentSurface' },
-        pressStyle: { bg: '$accentSurface' },
-      },
-    },
-  } as const,
-});
-
-type ChoiceProps = {
-  readonly label: string;
-  readonly wornBy?: string | undefined;
-  readonly chosen: boolean;
-  readonly onChoose: () => void;
-  readonly children: ReactNode;
-};
-
-function CharacterChoice({ label, wornBy, chosen, onChoose, children }: ChoiceProps) {
-  const share = useShowsDialogs() ? '20%' : '25%';
+function Place({ children }: { readonly children: ReactNode }) {
   return (
-    <View width={share} p="$0.5">
-      <Tile
-        {...reachable}
-        chosen={chosen}
-        aria-checked={chosen}
-        aria-label={wornBy ? `${label}, also ${wornBy}` : label}
-        onPress={onChoose}
-      >
-        <View grow={1} items="center" justify="center">
-          {children}
-        </View>
-        <Text fontSize="$1" text="center" numberOfLines={1} color="$color">
-          {label}
-        </Text>
-        {wornBy ? (
-          <Text fontSize="$1" text="center" numberOfLines={1} color="$textMuted">
-            {wornBy}
-          </Text>
-        ) : null}
-      </Tile>
+    <View width={useShowsDialogs() ? '20%' : '25%'} p="$0.5">
+      {children}
     </View>
   );
 }
@@ -104,9 +51,6 @@ function CharacterChoices({ device }: { readonly device: Device }) {
   const { change, error } = useConfigSwitch(device.id);
   const own = unsaved.character ?? device.config.character;
   const shown = characterOf(own);
-  const choose = (name: string) => {
-    if (name !== own) change({ character: name });
-  };
   return (
     <SheetScroll>
       <XStack items="center" gap="$3">
@@ -120,26 +64,35 @@ function CharacterChoices({ device }: { readonly device: Device }) {
         </Text>
       </XStack>
       <Problem>{error ? failureMessage(error) : undefined}</Problem>
-      <XStack role="radiogroup" aria-label="Character" flexWrap="wrap" mx="$-0.5">
-        {characters.map((character) => (
-          <CharacterChoice
-            key={character.name}
-            label={character.label}
-            wornBy={othersWith(character.name, device.id, devices)}
-            chosen={character.name === own}
-            onChoose={() => choose(character.name)}
-          >
-            <Character character={character} state="online" moves={character.name === own} />
-          </CharacterChoice>
-        ))}
-        <CharacterChoice
-          label="None"
-          chosen={own === noCharacter}
-          onChoose={() => choose(noCharacter)}
-        >
-          <KindPicture device={device} />
-        </CharacterChoice>
-      </XStack>
+      <RadioGroup
+        label="Character"
+        selected={own}
+        onSelect={(name: string) => change({ character: name })}
+      >
+        <XStack flexWrap="wrap" mx="$-0.5">
+          {characters.map((character) => {
+            const { name, label } = character;
+            const wornBy = othersWith(name, device.id, devices);
+            return (
+              <Place key={name}>
+                <RadioTile
+                  value={name}
+                  label={label}
+                  detail={wornBy}
+                  name={wornBy && `${label}, also ${wornBy}`}
+                >
+                  <Character character={character} state="online" moves={name === own} />
+                </RadioTile>
+              </Place>
+            );
+          })}
+          <Place>
+            <RadioTile value={noCharacter} label="None">
+              <KindPicture device={device} />
+            </RadioTile>
+          </Place>
+        </XStack>
+      </RadioGroup>
     </SheetScroll>
   );
 }

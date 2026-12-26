@@ -1,5 +1,6 @@
 import type { AgentSession } from '@tsynapse/api';
 import { Card, PlatformIcon, Reveal, SmoothHeight, Swap } from '@tsynapse/ui';
+import { Checkbox } from '@tsynapse/ui/choices/checkbox';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { useSleepers } from '@/features/devices/waking/use-sleepers';
@@ -9,8 +10,8 @@ import { WakingNote } from '@/features/devices/waking/waking-note';
 import { useHub } from '@/hub/hub-session';
 
 import { providerName } from '../names';
+import { revealHidden } from '../text/plain-text';
 
-import { ChoiceRow } from './choice-row';
 import { choicesOf, firstChoice, type ComputerChoice } from './choices';
 import { ComputerCard } from './computer-card';
 import { useLastStartStore } from './last-start-store';
@@ -37,7 +38,7 @@ type LikeLastTimeProps = OffProps & {
 
 function worktreeOf({ branches }: ComputerChoice, folder: string) {
   const branch = branches?.[folder];
-  return branch ? { explanation: `In a new worktree from ${branch}` } : {};
+  return branch ? `In a new worktree from ${revealHidden(branch)}` : undefined;
 }
 
 function withOutlook(option: StartOption, outlook: string | undefined): StartOption {
@@ -62,27 +63,25 @@ function LikeLastTime({ option, state, last, recent, choice, onChange }: LikeLas
   };
   return (
     <Card p="$2" borderColor={choice ? '$infoBorder' : '$borderColor'}>
-      <ChoiceRow
-        kind="checkbox"
+      <Checkbox
         label={node.displayName}
         explanation={state}
-        chosen={choice !== undefined}
-        onPress={() => onChange(choice ? undefined : last)}
+        value={choice !== undefined}
+        onChange={(wanted) => onChange(wanted ? last : undefined)}
       >
         <PlatformIcon platform={node.os} />
-      </ChoiceRow>
+      </Checkbox>
       <Reveal open={choice !== undefined} inGap="$2">
         <YStack pl="$4" gap="$2">
           <YStack role="group" aria-label="Folders">
             {folders.map((folder) => (
-              <ChoiceRow
+              <Checkbox
                 key={folder}
-                kind="checkbox"
                 code
-                label={folder}
-                {...worktreeOf(chosen, folder)}
-                chosen={chosen.directories.includes(folder)}
-                onPress={() => toggle(folder)}
+                label={revealHidden(folder)}
+                explanation={worktreeOf(chosen, folder)}
+                value={chosen.directories.includes(folder)}
+                onChange={() => toggle(folder)}
               />
             ))}
           </YStack>

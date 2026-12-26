@@ -1,5 +1,5 @@
 import type { Node } from '@tsynapse/api';
-import { Button, EmptyState, SearchField } from '@tsynapse/ui';
+import { ChoiceGroup, EmptyState, SearchField } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View, XStack } from 'tamagui';
@@ -27,24 +27,13 @@ type ComputersProps = {
 
 function Computers({ nodes, chosen, onChoose }: ComputersProps) {
   return (
-    <XStack role="radiogroup" aria-label="Computer" flexWrap="wrap" gap="$2">
-      {nodes.map(({ id, displayName }) => (
-        <Button
-          key={id}
-          role="radio"
-          aria-checked={id === chosen}
-          aria-label={displayName}
-          look={id === chosen ? 'selected' : 'secondary'}
-          maxW={240}
-          px="$3"
-          onPress={() => onChoose(id)}
-        >
-          <Button.Text shrink={1} numberOfLines={1}>
-            {displayName}
-          </Button.Text>
-        </Button>
-      ))}
-    </XStack>
+    <ChoiceGroup
+      label="Computer"
+      labelShown={false}
+      choices={nodes.map(({ id, displayName }) => ({ value: id, label: displayName }))}
+      selected={chosen}
+      onSelect={onChoose}
+    />
   );
 }
 

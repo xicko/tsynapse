@@ -5,7 +5,7 @@ import { FadeIn } from './fade-in';
 import { FieldNote } from './field-note';
 import { orNoName } from './name-parts';
 import { shortWait } from './pressable';
-import { RadioGroup, RadioItem, type RadioGroupProps } from './radio-group';
+import { RadioGroup, RadioItem, type ChoiceValue, type RadioGroupProps } from './radio-group';
 
 export type Choice<Value> = {
   readonly value: Value;
@@ -14,7 +14,8 @@ export type Choice<Value> = {
   readonly disabled?: boolean;
 };
 
-type ChoiceGroupProps<Value extends string | number> = RadioGroupProps<Value> & {
+type ChoiceGroupProps<Value extends ChoiceValue> = RadioGroupProps<Value> & {
+  readonly labelShown?: boolean;
   readonly choices: readonly Choice<Value>[];
 };
 
@@ -76,16 +77,17 @@ function Face({ label, icon, chosen, ...attributes }: FaceProps) {
   );
 }
 
-export function ChoiceGroup<Value extends string | number>({
+export function ChoiceGroup<Value extends ChoiceValue>({
+  labelShown = true,
   choices,
   ...group
 }: ChoiceGroupProps<Value>) {
   return (
     <RadioGroup {...group}>
-      <GroupLabel busy={group.busy === true}>{group.label}</GroupLabel>
+      {labelShown ? <GroupLabel busy={group.busy === true}>{group.label}</GroupLabel> : null}
       <Buttons>
         {choices.map(({ value, disabled = false, ...face }) => (
-          <RadioItem key={value} value={value} disabled={disabled}>
+          <RadioItem key={String(value)} value={value} disabled={disabled}>
             {(attributes, chosen) => <Face {...attributes} {...face} chosen={chosen} />}
           </RadioItem>
         ))}
@@ -96,6 +98,7 @@ export function ChoiceGroup<Value extends string | number>({
 
 export function MultiChoiceGroup<Value extends string | number>({
   label,
+  labelShown = true,
   choices,
   selected,
   onChange,
@@ -117,7 +120,7 @@ export function MultiChoiceGroup<Value extends string | number>({
       aria-describedby={error || hint ? noteId : undefined}
       gap="$2"
     >
-      <GroupLabel busy={busy}>{label}</GroupLabel>
+      {labelShown ? <GroupLabel busy={busy}>{label}</GroupLabel> : null}
       <Buttons>
         {choices.map(({ value, disabled: isOff = false, ...face }) => (
           <Face

@@ -1,16 +1,18 @@
 import type { AgentQuestion } from '@tsynapse/api';
 import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
 import { Group, Reveal, Row } from '@tsynapse/ui';
-import { Text, YStack } from 'tamagui';
+import { Checkbox } from '@tsynapse/ui/choices/checkbox';
+import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
+import { Text, View, YStack } from 'tamagui';
 
 import { MultilineField } from '../multiline-field';
-import { ChoiceRow } from '../start/choice-row';
 import { revealHidden } from '../text/plain-text';
 import { PlainText } from '../text/plain-text-view';
 
 import { withChoice, withWords, wordsLimit, type Given } from './answers';
 
 const ownWords = 'In your own words';
+const inWords = -1;
 
 export function QuestionText({ question }: { readonly question: AgentQuestion }) {
   const { title, text } = question;
@@ -93,8 +95,17 @@ export function OneTapChoices({ sending, disabled, onTake, ...fields }: OneTapPr
 export function QuestionFields(fields: FieldsProps) {
   const { question, given, onChange } = fields;
   const { choices, multiple } = question;
-  const kind = multiple ? 'checkbox' : 'radio';
   if (choices.length === 0) return <WordsField {...fields} />;
+  const offered = [
+    ...choices.map(({ label, description }, value) => ({
+      value,
+      label: revealHidden(label),
+      explanation: description && revealHidden(description),
+    })),
+    { value: inWords, label: ownWords, explanation: undefined },
+  ];
+  const choose = (value: number) =>
+    onChange(value === inWords ? withWords(question, given) : withChoice(question, given, value));
   return (
     <YStack gap="$1">
       {multiple ? (
@@ -102,28 +113,27 @@ export function QuestionFields(fields: FieldsProps) {
           You can take several.
         </Text>
       ) : null}
-      <YStack
-        role={multiple ? 'group' : 'radiogroup'}
-        aria-label={revealHidden(question.text)}
-        mx="$-2"
-      >
-        {choices.map(({ label, description }, choice) => (
-          <ChoiceRow
-            key={choice}
-            kind={kind}
-            label={label}
-            {...(description ? { explanation: revealHidden(description) } : {})}
-            chosen={given.choices.includes(choice)}
-            onPress={() => onChange(withChoice(question, given, choice))}
+      <View mx="$-2">
+        {multiple ? (
+          <YStack role="group" aria-label={revealHidden(question.text)}>
+            {offered.map(({ value, ...words }) => (
+              <Checkbox
+                key={value}
+                {...words}
+                value={value === inWords ? given.usesWords : given.choices.includes(value)}
+                onChange={() => choose(value)}
+              />
+            ))}
+          </YStack>
+        ) : (
+          <ChoiceList
+            label={revealHidden(question.text)}
+            choices={offered}
+            selected={given.usesWords ? inWords : given.choices[0]}
+            onSelect={choose}
           />
-        ))}
-        <ChoiceRow
-          kind={kind}
-          label={ownWords}
-          chosen={given.usesWords}
-          onPress={() => onChange(withWords(question, given))}
-        />
-      </YStack>
+        )}
+      </View>
       <Reveal open={given.usesWords}>
         <WordsField {...fields} />
       </Reveal>

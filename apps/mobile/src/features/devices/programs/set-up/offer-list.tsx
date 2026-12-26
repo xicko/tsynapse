@@ -1,8 +1,9 @@
 import { Button, Card, Section } from '@tsynapse/ui';
+import { Checkbox } from '@tsynapse/ui/choices/checkbox';
 import { useState } from 'react';
 import { Text, XStack } from 'tamagui';
 
-import { ChoiceRow } from '@/features/agents/start/choice-row';
+import { revealHidden } from '@/features/agents/text/plain-text';
 
 import { managerName } from '../programs-words';
 import { keyOf, type Offer } from './set-up-plan';
@@ -36,13 +37,12 @@ export function OfferList({ offer, skipped, onSkip }: OfferListProps) {
             const key = keyOf(manager, entry);
             const explanation = explanationOf(entry);
             return (
-              <ChoiceRow
+              <Checkbox
                 key={key}
-                kind="checkbox"
-                label={entry.name}
-                {...(explanation ? { explanation } : {})}
-                chosen={!skipped.has(key)}
-                onPress={() => onSkip([key], !skipped.has(key))}
+                label={revealHidden(entry.name)}
+                explanation={explanation}
+                value={!skipped.has(key)}
+                onChange={(chooses) => onSkip([key], !chooses)}
               />
             );
           })}

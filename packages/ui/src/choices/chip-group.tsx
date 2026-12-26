@@ -8,7 +8,7 @@ import { Chip } from './chip';
 
 type ChipGroupProps<Value extends string | number> = Omit<
   MultiChoiceGroupProps<Value>,
-  'busy' | 'choices'
+  'busy' | 'choices' | 'labelShown'
 > & { readonly choices: readonly (Choice<Value> & { readonly busy?: boolean })[] };
 
 export function ChipGroup<Value extends string | number>({

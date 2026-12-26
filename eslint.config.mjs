@@ -50,6 +50,15 @@ const looks = [
   },
 ];
 
+const drawnByHand = [
+  {
+    selector:
+      ":matches(JSXAttribute[name.name='role'], Property[key.name='role']) Literal[value=/^(radio|radiogroup|checkbox|switch)$/]",
+    message:
+      'Use `ChoiceGroup`, `ChoiceList`, `Checkbox` or `Switch`. They bring the arrow keys and the name of the group.',
+  },
+];
+
 const layout =
   '/^(all|(min|max)?-?(width|height)|top|right|bottom|left|start|end|inset|gap|lineHeight|letterSpacing|border.*Width|(flex|margin|padding|font|row|column).*)$/i';
 const inMotion = '[key.name=/^(transitionDuration|animationDuration)$/]';
@@ -175,32 +184,19 @@ export default defineConfig([
     },
   },
   {
-    files: partsOfTheApps,
-    ignores: [...tests, '**/theme/**'],
-    plugins: { design: { rules: designRules } },
-    rules: Object.fromEntries(Object.keys(designRules).map((name) => [`design/${name}`, 'error'])),
+    files: typescriptFiles,
+    rules: forbid(outsideOfJavaScript, underTheFinger, withoutLayout, lessMotion, drawnByHand),
   },
   {
-    files: ['**/scripts/**', 'deploy/**'],
-    languageOptions: { globals: { __dirname: 'readonly', Buffer: 'readonly' } },
-    rules: { 'expo/no-env-var-destructuring': 'off', 'no-console': 'off' },
-  },
-  { files: typescriptFiles, rules: forbid(casts, ...movement) },
-  { files: [...tests, '**/jest/**'], rules: forbid(...movement) },
-  {
-    files: partsOfTheApps,
-    ignores: [...tests, '**/hub/needs-update.ts'],
-    rules: forbid(words, casts, ...movement),
+    files: ['packages/ui/src/{choices,components}/**/*.tsx'],
+    rules: forbid(outsideOfJavaScript, underTheFinger, withoutLayout, lessMotion),
   },
   {
     files: movesWhatIsBeside,
-    rules: forbid(words, casts, outsideOfJavaScript, underTheFinger, lessMotion),
+    rules: forbid(outsideOfJavaScript, underTheFinger, lessMotion, drawnByHand),
   },
-  {
-    files: isAskedAbove,
-    rules: forbid(words, casts, outsideOfJavaScript, underTheFinger, withoutLayout),
-  },
-  { files: waitsForRepair, rules: forbid(words, casts, outsideOfJavaScript, lessMotion) },
+  { files: isAskedAbove, rules: forbid(outsideOfJavaScript, underTheFinger, withoutLayout) },
+  { files: waitsForRepair, rules: forbid(outsideOfJavaScript, lessMotion) },
   {
     files: ['**/*.test.tsx'],
     rules: forbid({

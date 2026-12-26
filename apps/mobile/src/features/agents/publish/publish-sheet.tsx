@@ -1,9 +1,10 @@
 import type { AgentSession } from '@tsynapse/api';
 import { GitPullRequest } from '@tamagui/lucide-icons';
 import { BottomSheet } from '@tsynapse/ui';
+import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { useState } from 'react';
-import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
-import { Text, YStack } from 'tamagui';
+import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
+import { Text } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
 import { SheetScroll } from '@/components/sheet-scroll';
@@ -16,7 +17,6 @@ import { isInTurn } from '../live/in-turn';
 import { MultilineField } from '../multiline-field';
 import { providerName } from '../names';
 import { useSendMessage, useSession } from '../sessions/session-queries';
-import { ChoiceRow } from '../start/choice-row';
 import { isOffered, useSessionProvider } from '../use-providers';
 
 import { publishText, wishLimit, type HowFar, type stepsFor } from './publish-text';
@@ -78,18 +78,16 @@ function PublishForm({ session: opened, offered }: PublishRequest) {
   return (
     <>
       <SheetScroll>
-        <YStack role="radiogroup" aria-label="How far the agent goes">
-          {offered.map(({ value, title, explanation }) => (
-            <ChoiceRow
-              key={value}
-              kind="radio"
-              label={title}
-              explanation={explanation}
-              chosen={value === howFar}
-              onPress={() => setHowFar(value)}
-            />
-          ))}
-        </YStack>
+        <ChoiceList
+          label="How far the agent goes"
+          choices={offered.map(({ value, title, explanation }) => ({
+            value,
+            label: title,
+            explanation,
+          }))}
+          selected={howFar}
+          onSelect={setHowFar}
+        />
         <MultilineField
           label="Anything else (optional)"
           placeholder="For example: open it as a draft"

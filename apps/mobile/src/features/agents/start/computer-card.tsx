@@ -1,6 +1,8 @@
 import type { AgentProvider, Node } from '@tsynapse/api';
 import { Plus } from '@tamagui/lucide-icons';
 import { Button, Card, FadeIn, PlatformIcon, Reveal } from '@tsynapse/ui';
+import { Checkbox } from '@tsynapse/ui/choices/checkbox';
+import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { useState } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 
@@ -11,10 +13,10 @@ import type { Answer } from '@/hub/unwrap';
 import { LimitsHere } from '../accounts/limits-here';
 import { effortsFor } from '../efforts';
 import { providerName } from '../names';
+import { revealHidden } from '../text/plain-text';
 import { PlainText } from '../text/plain-text-view';
 import { WorktreeChoice } from '../worktrees/worktree-choice';
 
-import { ChoiceRow } from './choice-row';
 import { firstChoice, withBranch, type ComputerChoice } from './choices';
 import { EffortChoice } from './effort-choice';
 import { FolderFinder } from './folder-finder';
@@ -35,17 +37,15 @@ type FoldersProps = ChoiceProps & {
 
 function AgentChoice({ agents, choice, onChange }: AgentsProps) {
   return (
-    <YStack role="radiogroup" aria-label="Agent">
-      {agents.map(({ name, version }) => (
-        <ChoiceRow
-          key={name}
-          kind="radio"
-          label={`${providerName(name)} ${version}`}
-          chosen={choice.provider === name}
-          onPress={() => onChange({ ...choice, provider: name, model: '', effort: '' })}
-        />
-      ))}
-    </YStack>
+    <ChoiceList
+      label="Agent"
+      choices={agents.map(({ name, version }) => ({
+        value: name,
+        label: `${providerName(name)} ${version}`,
+      }))}
+      selected={choice.provider}
+      onSelect={(provider) => onChange({ ...choice, provider, model: '', effort: '' })}
+    />
   );
 }
 
@@ -66,12 +66,11 @@ function FolderChoice({ agent, recent, choice, onChange }: FoldersProps) {
     <YStack role="group" aria-label="Folders">
       {folders.map((folder) => (
         <YStack key={folder}>
-          <ChoiceRow
-            kind="checkbox"
+          <Checkbox
             code
-            label={folder}
-            chosen={directories.includes(folder)}
-            onPress={() => toggle(folder)}
+            label={revealHidden(folder)}
+            value={directories.includes(folder)}
+            onChange={() => toggle(folder)}
           />
           <Reveal open={directories.includes(folder)}>
             {directories.includes(folder) ? (
@@ -174,15 +173,14 @@ export function ComputerCard({ option, recent, choice, onChange }: ComputerCardP
   const agent = agents.find(({ name }) => name === choice?.provider) ?? agents[0];
   return (
     <Card p="$2" borderColor={choice ? '$infoBorder' : '$borderColor'}>
-      <ChoiceRow
-        kind="checkbox"
+      <Checkbox
         label={node.displayName}
         explanation={agents.map(({ name }) => providerName(name)).join(', ')}
-        chosen={choice !== undefined}
-        onPress={() => onChange(choice ? undefined : firstChoice(option))}
+        value={choice !== undefined}
+        onChange={(wanted) => onChange(wanted ? firstChoice(option) : undefined)}
       >
         <PlatformIcon platform={node.os} />
-      </ChoiceRow>
+      </Checkbox>
       <Reveal open={choice !== undefined && agent !== undefined} inGap="$2">
         {choice && agent ? (
           <YStack pl="$4" gap="$2">

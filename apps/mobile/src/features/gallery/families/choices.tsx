@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { InLine, nothingHappens, type Family, type ShownProps } from '../specimen';
 
 import { chip, chipGroup, segments, toggleButton } from './choices-in-line';
-import { checkbox, choiceList, radio } from './choices-in-rows';
+import { checkbox, choiceList, radio, radioTile } from './choices-in-rows';
 
 function Switches({ data }: ShownProps) {
   const [on, setOn] = useState(true);
@@ -54,6 +54,7 @@ export const choices: Family = {
     },
     checkbox,
     radio,
+    radioTile,
     choiceList,
     segments,
     toggleButton,

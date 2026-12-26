@@ -1,8 +1,8 @@
 import type { RememberedComputer } from '@tsynapse/api';
 import { Button, Card, confirm, Reveal, Section } from '@tsynapse/ui';
-import { XStack, YStack } from 'tamagui';
+import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
+import { XStack } from 'tamagui';
 
-import { ChoiceRow } from '@/features/agents/start/choice-row';
 import { useNow } from '@/time/use-now';
 
 import { useForgetPrograms } from '../programs-queries';
@@ -29,18 +29,16 @@ export function SourceChoice({ sources, chosen, onChoose }: SourceChoiceProps) {
   return (
     <Section label="Like which computer">
       <Card p="$2">
-        <YStack role="radiogroup" aria-label="Like which computer">
-          {sources.map((source) => (
-            <ChoiceRow
-              key={source.deviceId}
-              kind="radio"
-              label={source.name}
-              explanation={sourceText(source, now)}
-              chosen={source === chosen}
-              onPress={() => onChoose(source.deviceId)}
-            />
-          ))}
-        </YStack>
+        <ChoiceList
+          label="Like which computer"
+          choices={sources.map((source) => ({
+            value: source.deviceId,
+            label: source.name,
+            explanation: sourceText(source, now),
+          }))}
+          selected={chosen.deviceId}
+          onSelect={onChoose}
+        />
       </Card>
       <Reveal open={chosen.gone === true} inGap="$2">
         <XStack>

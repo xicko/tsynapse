@@ -1,15 +1,15 @@
 import type { NewTag, Tag } from '@tsynapse/api';
 import { ArrowRight, Check } from '@tamagui/lucide-icons';
 import { BottomSheet, ChoiceGroup, TextField } from '@tsynapse/ui';
+import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
-import { Text, YStack } from 'tamagui';
+import { Text } from 'tamagui';
 import { tsynapseNative } from 'tsynapse-native';
 
 import { FormButtons } from '@/components/form-buttons';
 import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
-import { ChoiceRow } from '@/features/agents/start/choice-row';
 import { failureMessage } from '@/hub/failure';
 
 import { actionOf, targetIdOf, useTargets } from './tag-targets';
@@ -75,18 +75,16 @@ function TagFields({ draft, problem }: TagFieldsProps) {
       {choices?.length === 0 ? (
         <Text color="$textMuted">{nothing[kind]}</Text>
       ) : (
-        <YStack role="radiogroup" aria-label={kind === 'wake' ? 'Computer' : 'Job'}>
-          {choices?.map(({ id, name, detail }) => (
-            <ChoiceRow
-              key={id}
-              kind="radio"
-              label={name}
-              {...(detail ? { explanation: detail } : {})}
-              chosen={id === target?.id}
-              onPress={() => draft.setPicked(id)}
-            />
-          ))}
-        </YStack>
+        <ChoiceList
+          label={kind === 'wake' ? 'Computer' : 'Job'}
+          choices={(choices ?? []).map(({ id, name, detail }) => ({
+            value: id,
+            label: name,
+            explanation: detail,
+          }))}
+          selected={target?.id}
+          onSelect={draft.setPicked}
+        />
       )}
       <TextField
         label="Name"

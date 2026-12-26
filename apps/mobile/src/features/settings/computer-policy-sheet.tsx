@@ -1,5 +1,6 @@
 import { Check } from '@tamagui/lucide-icons';
 import { BottomSheet, Section } from '@tsynapse/ui';
+import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { useState } from 'react';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 import { Text, YStack } from 'tamagui';
@@ -7,7 +8,6 @@ import { Text, YStack } from 'tamagui';
 import { FormButtons } from '@/components/form-buttons';
 import { SheetScroll } from '@/components/sheet-scroll';
 import { policies, type ApprovalPolicy } from '@/features/agents/names';
-import { ChoiceRow } from '@/features/agents/start/choice-row';
 import { useComputers } from '@/features/agents/use-computers';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { openSheet } from '@/sheets/open-sheet';
@@ -73,34 +73,26 @@ function PolicyForm({ nodeId }: PolicyRequest) {
         <YStack gap="$5">
           {nodeId === undefined ? (
             <Section label="Computer">
-              <YStack role="radiogroup" aria-label="Computer">
-                {computers.map(({ id, displayName }) => (
-                  <ChoiceRow
-                    key={id}
-                    kind="radio"
-                    label={displayName}
-                    chosen={id === computer}
-                    onPress={() => setPicked(id)}
-                  />
-                ))}
-              </YStack>
+              <ChoiceList
+                label="Computer"
+                choices={computers.map(({ id, displayName }) => ({
+                  value: id,
+                  label: displayName,
+                }))}
+                selected={computer}
+                onSelect={setPicked}
+              />
             </Section>
           ) : null}
           <Section label={`New agent sessions on ${nameOf(computer)}`}>
-            <YStack role="radiogroup" aria-label="What new sessions may do">
-              {[...policies, ...(before ? [likeAllOthers] : [])].map(
-                ({ value, title, explanation }) => (
-                  <ChoiceRow
-                    key={value}
-                    kind="radio"
-                    label={title}
-                    explanation={explanation}
-                    chosen={value === policy}
-                    onPress={() => setPolicy(value)}
-                  />
-                ),
+            <ChoiceList
+              label="What new sessions may do"
+              choices={[...policies, ...(before ? [likeAllOthers] : [])].map(
+                ({ value, title, explanation }) => ({ value, label: title, explanation }),
               )}
-            </YStack>
+              selected={policy}
+              onSelect={setPolicy}
+            />
           </Section>
         </YStack>
       </SheetScroll>

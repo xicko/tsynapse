@@ -1,16 +1,23 @@
 import { ChevronDown } from '@tamagui/lucide-icons';
 import { Button, FieldNote, Reveal, Section } from '@tsynapse/ui';
+import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { useState, type ReactNode } from 'react';
 import { Text, View, XStack, YStack } from 'tamagui';
 
 import { policies, type ApprovalPolicy } from '../names';
 
-import { ChoiceRow } from './choice-row';
-
 const differs = {
   title: 'As set for each computer and agent',
   explanation: 'The settings differ for the ones you picked, and each session follows its own.',
 } as const;
+
+type Offered = {
+  readonly value: ApprovalPolicy | undefined;
+  readonly title: string;
+  readonly explanation: string;
+};
+
+const asChoice = ({ value, title, explanation }: Offered) => ({ value, label: title, explanation });
 
 type ChosenProps = {
   readonly policy: ApprovalPolicy | undefined;
@@ -74,27 +81,15 @@ export function PolicyChoice({
           <Chosen policy={policy} onPress={() => setOpen(true)} />
         </Reveal>
         <Reveal open={open} follows>
-          <YStack role="radiogroup" aria-label="What it may do">
-            <Reveal open={canDiffer}>
-              <ChoiceRow
-                kind="radio"
-                label={differs.title}
-                explanation={differs.explanation}
-                chosen={policy === undefined}
-                onPress={() => onChange(undefined)}
-              />
-            </Reveal>
-            {offered.map(({ value, title, explanation }) => (
-              <ChoiceRow
-                key={value}
-                kind="radio"
-                label={title}
-                explanation={explanation}
-                chosen={value === policy}
-                onPress={() => onChange(value)}
-              />
-            ))}
-          </YStack>
+          <ChoiceList
+            label="What it may do"
+            choices={[
+              { ...asChoice({ ...differs, value: undefined }), gone: !canDiffer },
+              ...offered.map(asChoice),
+            ]}
+            selected={policy}
+            onSelect={onChange}
+          />
         </Reveal>
       </YStack>
       <FieldNote error={problem} />

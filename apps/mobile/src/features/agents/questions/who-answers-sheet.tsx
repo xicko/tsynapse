@@ -1,5 +1,6 @@
 import { BottomSheet, Reveal, Section } from '@tsynapse/ui';
-import type { SheetDefinition } from 'react-native-actions-sheet';
+import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
+import { SheetManager, type SheetDefinition } from 'react-native-actions-sheet';
 import { Text, YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
@@ -7,7 +8,6 @@ import { useHub } from '@/hub/hub-session';
 import { openSheet } from '@/sheets/open-sheet';
 
 import { effortsFor } from '../efforts';
-import { ChoiceRow } from '../start/choice-row';
 import { EffortChoice } from '../start/effort-choice';
 import { ModelChoice } from '../start/model-choice';
 import { PlainText } from '../text/plain-text-view';
@@ -29,6 +29,10 @@ declare module 'react-native-actions-sheet' {
 export function openWhoAnswers() {
   void openSheet(sheetId);
 }
+
+type PlaceKey = { readonly nodeId: string; readonly provider?: string | undefined };
+
+const keyOf = ({ nodeId, provider = '' }: PlaceKey) => `${nodeId} ${provider}`;
 
 type HowProps = { readonly chosen: Answerer; readonly onChange: (answerer: Answerer) => void };
 
@@ -75,32 +79,33 @@ function WhoForm() {
 
   return (
     <SheetScroll>
-      <YStack role="radiogroup" aria-label="Who answers" gap="$1">
-        <ChoiceRow
-          kind="radio"
-          label="Whoever has the most room"
-          explanation="tsynapse looks again for each question."
-          chosen={chosen === undefined}
-          onPress={() => choose(hubUrl, undefined)}
-        />
-        {places.map(({ nodeId, provider, name, why }) => (
-          <ChoiceRow
-            key={`${nodeId} ${provider}`}
-            kind="radio"
-            label={name}
-            explanation={why}
-            chosen={chosen !== undefined && isSamePlace({ nodeId, provider }, chosen)}
-            onPress={() => {
-              if (chosen && isSamePlace({ nodeId, provider }, chosen)) return;
-              choose(hubUrl, { nodeId, provider, model: '', effort: '' });
-            }}
-          />
-        ))}
-      </YStack>
+      <ChoiceList
+        label="Who answers"
+        choices={[
+          {
+            value: undefined,
+            label: 'Whoever has the most room',
+            explanation: 'tsynapse looks again for each question.',
+          },
+          ...places.map((place) => ({
+            value: keyOf(place),
+            label: place.name,
+            explanation: place.why,
+          })),
+        ]}
+        selected={chosen && keyOf(chosen)}
+        onSelect={(key) => {
+          const place = places.find((one) => keyOf(one) === key);
+          choose(
+            hubUrl,
+            place && { nodeId: place.nodeId, provider: place.provider, model: '', effort: '' },
+          );
+        }}
+      />
       <Reveal open={chosen !== undefined} inGap="$4">
         {chosen ? (
           <HowItAnswers
-            key={`${chosen.nodeId} ${chosen.provider}`}
+            key={keyOf(chosen)}
             chosen={chosen}
             onChange={(answerer) => choose(hubUrl, answerer)}
           />
@@ -110,11 +115,7 @@ function WhoForm() {
         <Section label="Cannot answer now">
           <YStack gap="$2">
             {obstacles.map((obstacle) => (
-              <PlainText
-                key={`${obstacle.nodeId} ${obstacle.provider}`}
-                fontSize="$2"
-                color="$textMuted"
-              >
+              <PlainText key={keyOf(obstacle)} fontSize="$2" color="$textMuted">
                 {obstacleLine(obstacle, nameOf)}
               </PlainText>
             ))}

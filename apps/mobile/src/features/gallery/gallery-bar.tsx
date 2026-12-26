@@ -1,18 +1,19 @@
 import { Moon, PilcrowLeft, PilcrowRight, Sun, SunMoon } from '@tamagui/lucide-icons';
-import { Button, IconButton } from '@tsynapse/ui';
-import { XStack } from 'tamagui';
+import { IconButton } from '@tsynapse/ui';
+import { Segments } from '@tsynapse/ui/choices/segments';
+import { View, XStack } from 'tamagui';
 
 import { themeChoices, type ThemeChoice } from '@/theme/theme-store';
 
 import type { Direction } from './in-direction';
-import { amounts, type Amount } from './mock-data';
+import type { Amount } from './mock-data';
 
-const amountLabels: Readonly<Record<Amount, string>> = {
-  small: 'Small',
-  usual: 'Usual',
-  lots: 'A lot',
-  breaking: 'Breaking',
-};
+const amounts: readonly { readonly value: Amount; readonly label: string }[] = [
+  { value: 'small', label: 'Small' },
+  { value: 'usual', label: 'Usual' },
+  { value: 'lots', label: 'A lot' },
+  { value: 'breaking', label: 'Breaking' },
+];
 
 const themeIcons = { system: SunMoon, light: Sun, dark: Moon } as const;
 const themeNames = { system: 'as the system', light: 'light', dark: 'dark' } as const;
@@ -51,25 +52,9 @@ export function GalleryBar({
       borderColor="$borderColor"
       bg="$surface"
     >
-      <XStack flex={1} role="radiogroup" aria-label="How much data" gap="$1">
-        {amounts.map((one) => (
-          <Button
-            key={one}
-            role="radio"
-            aria-checked={one === amount}
-            look={one === amount ? 'selected' : 'ghost'}
-            grow={1}
-            shrink={1}
-            height={44}
-            px="$1"
-            onPress={() => onAmount(one)}
-          >
-            <Button.Text fontSize="$2" numberOfLines={1}>
-              {amountLabels[one]}
-            </Button.Text>
-          </Button>
-        ))}
-      </XStack>
+      <View flex={1}>
+        <Segments label="How much data" choices={amounts} selected={amount} onSelect={onAmount} />
+      </View>
       <IconButton
         icon={directionIcons[direction]}
         label={`Direction: ${directionNames[direction]}. Change it`}

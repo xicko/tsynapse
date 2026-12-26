@@ -1,6 +1,7 @@
 import type { AgentSession } from '@tsynapse/api';
 import { Button, FieldNote, Reveal } from '@tsynapse/ui';
-import { XStack, YStack } from 'tamagui';
+import { Segments } from '@tsynapse/ui/choices/segments';
+import { View, XStack, YStack } from 'tamagui';
 
 import { isInTurn } from '../live/in-turn';
 import { isOffered, useSessionProvider } from '../use-providers';
@@ -35,27 +36,21 @@ export function WhenChoice({ hasMessage, computer, choice, onLater }: WhenChoice
     : undefined;
   return (
     <Reveal open={inTurn && hasMessage} follows inGap="$2">
-      <YStack gap="$2" role="radiogroup" aria-label="When the agent gets the message">
+      <YStack gap="$2">
         <XStack gap="$2">
-          {choices.map(({ value, label }) => (
-            <Button
-              key={value}
-              role="radio"
-              aria-checked={when === value}
-              aria-label={label}
-              look={when === value ? 'selected' : 'secondary'}
-              flex={1}
-              height={44}
-              px="$2"
-              onPress={() => choose(value)}
-            >
-              {label}
-            </Button>
-          ))}
+          <View flex={2}>
+            <Segments
+              label="When the agent gets the message"
+              choices={choices}
+              selected={when}
+              onSelect={choose}
+            />
+          </View>
           <Button
             aria-label="Send later"
             flex={1}
-            height={44}
+            height="auto"
+            minH="$8"
             px="$2"
             aria-haspopup="dialog"
             onPress={onLater}

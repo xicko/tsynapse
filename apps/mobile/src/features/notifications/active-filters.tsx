@@ -1,5 +1,5 @@
 import { Button, Reveal } from '@tsynapse/ui';
-import { X } from '@tamagui/lucide-icons';
+import { Chip } from '@tsynapse/ui/choices/chip';
 import { ScrollView } from 'react-native';
 import { XStack } from 'tamagui';
 
@@ -18,18 +18,12 @@ export function ActiveFilters({ filter, deviceName, onChange }: ActiveFiltersPro
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }}>
         <XStack gap="$2" items="center">
           {active.map(({ key, label, without }) => (
-            <Button
+            <Chip
               key={key}
-              maxW={280}
-              px="$3"
-              aria-label={`Remove filter ${label}`}
-              iconAfter={X}
-              onPress={() => onChange(without)}
-            >
-              <Button.Text shrink={1} numberOfLines={1}>
-                {label}
-              </Button.Text>
-            </Button>
+              label={label}
+              name={`Remove filter ${label}`}
+              onRemove={() => onChange(without)}
+            />
           ))}
           <Button
             look="outline"

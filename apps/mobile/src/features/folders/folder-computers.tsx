@@ -1,14 +1,12 @@
 import type { Folder, FolderCheck } from '@tsynapse/api';
-import { FieldNote, PlatformIcon, Reveal, TextField } from '@tsynapse/ui';
+import { PlatformIcon, Reveal, TextField } from '@tsynapse/ui';
+import { Checkbox } from '@tsynapse/ui/choices/checkbox';
 import { Text, YStack } from 'tamagui';
 
-import { ChoiceRow } from '@/features/agents/start/choice-row';
 import { sentence } from '@/features/nodes/capabilities';
 
 import { longestPath, type FolderDraft } from './folder-draft';
 import { contentsOf, type Helper } from './folder-text';
-
-const besideTheMark = 40;
 
 type ComputersProps = {
   readonly helpers: readonly Helper[];
@@ -38,22 +36,16 @@ function noteOf({ heldAt, chosen, check }: Omit<ComputerProps, 'helper' | 'onPre
 function Computer({ helper: { node }, onPress, ...facts }: ComputerProps) {
   const { chosen, check } = facts;
   const refusal = chosen && check?.refusal ? sentence(check.refusal) : undefined;
-  const note = noteOf(facts);
   return (
-    <YStack>
-      <ChoiceRow
-        kind="checkbox"
-        label={node.displayName}
-        {...(note ? { explanation: note } : {})}
-        chosen={chosen}
-        onPress={onPress}
-      >
-        <PlatformIcon platform={node.os} />
-      </ChoiceRow>
-      <YStack pl={besideTheMark} pr="$2">
-        <FieldNote error={refusal} />
-      </YStack>
-    </YStack>
+    <Checkbox
+      label={node.displayName}
+      explanation={noteOf(facts)}
+      value={chosen}
+      error={refusal}
+      onChange={onPress}
+    >
+      <PlatformIcon platform={node.os} />
+    </Checkbox>
   );
 }
 

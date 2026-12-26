@@ -75,6 +75,12 @@ function RowButtons({ data }: ShownProps) {
       <RowButton title={title} chosen onPress={nothingHappens}>
         <Text flex={1}>Chosen</Text>
       </RowButton>
+      <RowButton title={title} busy onPress={nothingHappens}>
+        <Text flex={1}>Busy</Text>
+      </RowButton>
+      <RowButton title={title} disabled onPress={nothingHappens}>
+        <Text flex={1}>Disabled</Text>
+      </RowButton>
     </Group>
   );
 }

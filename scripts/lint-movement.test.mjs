@@ -21,12 +21,14 @@ const refused = {
   'a picture that always fades': '<Image transition={200} />;',
   'a list that always glides': 'list.scrollToEnd({ animated: true });',
   'a page that always fades': "const options = { animation: 'fade' };",
+  'a radio button by hand': `<View role={several ? 'checkbox' : 'button'} />;`,
 };
 
 const allowed = {
   'a fade': `${calm} const style = { transitionProperty: 'opacity', transitionDuration: 200 };`,
   'a part that says what moves': `<View animation="quick" animateOnly={['transform']} />;`,
   'a list that glides when it may': 'list.scrollToEnd({ animated: !isCalm });',
+  'a group that is no choice': '<View role="group" />;',
   'a page that fades when it may': "const options = { animation: isCalm ? 'none' : 'fade' };",
 };
 

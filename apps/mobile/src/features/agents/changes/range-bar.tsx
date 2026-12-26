@@ -1,6 +1,7 @@
 import type { AgentTurn } from '@tsynapse/api';
 import { ChevronDown } from '@tamagui/lucide-icons';
 import { Button, Reveal, showMenu } from '@tsynapse/ui';
+import { ToggleButton } from '@tsynapse/ui/choices/toggle-button';
 import { Text, XStack } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
@@ -49,7 +50,7 @@ export function RangeBar(props: RangeBarProps) {
               <Button
                 flex={1}
                 minW={0}
-                height={44}
+                height="$8"
                 px="$3"
                 justify="space-between"
                 aria-label={`Shown: ${name}. Choose other changes`}
@@ -66,16 +67,14 @@ export function RangeBar(props: RangeBarProps) {
                 {name}
               </Button>
               {lastLook === undefined ? null : (
-                <Button
-                  look={isNew ? 'selected' : 'secondary'}
-                  height={44}
-                  px="$3"
-                  aria-label="Only what is new since you last looked"
-                  aria-pressed={isNew}
-                  onPress={() => onChoose(isNew ? everything : { name: 'after', turn: lastLook })}
-                >
-                  New
-                </Button>
+                <ToggleButton
+                  label="New"
+                  name="Only what is new since you last looked"
+                  value={isNew}
+                  onChange={(wanted) =>
+                    onChoose(wanted ? { name: 'after', turn: lastLook } : everything)
+                  }
+                />
               )}
             </>
           )}

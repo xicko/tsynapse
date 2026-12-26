@@ -2,8 +2,9 @@ import { Laptop } from '@tamagui/lucide-icons';
 import { Checkbox } from '@tsynapse/ui/choices/checkbox';
 import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { Radio, RadioGroup } from '@tsynapse/ui/choices/radio';
+import { RadioTile } from '@tsynapse/ui/choices/radio-tile';
 import { useState } from 'react';
-import { YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import type { MockData } from '../mock-data';
 import { nothingHappens, type ShownProps, type SpecimenOfFamily } from '../specimen';
@@ -119,6 +120,45 @@ export const radio: SpecimenOfFamily = {
     busy: BusyRadio,
     error: WrongRadio,
     empty: 'a radio button always stands for one value',
+  },
+};
+
+type TilesProps = {
+  readonly label: string;
+  readonly names: readonly string[];
+  readonly detail?: string;
+  readonly busy?: boolean;
+  readonly disabled?: boolean;
+  readonly error?: string;
+};
+
+function TileRow({ label, names, detail, busy = false, ...group }: TilesProps) {
+  const [chosen, setChosen] = useState(0);
+  return (
+    <RadioGroup {...group} label={label} busy={busy} selected={chosen} onSelect={setChosen}>
+      <XStack flexWrap="wrap">
+        {names.map((name, value) => (
+          <View key={value} width="25%" p="$0.5">
+            <RadioTile value={value} label={name} detail={detail} busy={busy}>
+              <Laptop size={40} color="$textMuted" />
+            </RadioTile>
+          </View>
+        ))}
+      </XStack>
+    </RadioGroup>
+  );
+}
+
+const fewTiles = ['Cat', 'Fox', 'Owl'];
+
+export const radioTile: SpecimenOfFamily = {
+  name: 'RadioTile',
+  Shown: ({ data }) => <TileRow label="Which picture" names={data.labels} detail={data.line} />,
+  states: {
+    disabled: () => <TileRow disabled label="All are off" names={fewTiles} />,
+    busy: () => <TileRow busy label="Being saved" names={fewTiles} />,
+    error: ({ data }) => <TileRow label="Not right" names={fewTiles} error={data.problem} />,
+    empty: 'a tile always stands for one value',
   },
 };
 

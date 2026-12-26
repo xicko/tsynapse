@@ -9,7 +9,7 @@ import { faded } from '../theme/faded';
 import { focusRing } from '../theme/focus-ring';
 import { FadeIn } from './fade-in';
 import { Name } from './name';
-import { reachable } from './pressable';
+import { focusRing, offLook, reachable, shortWait } from './pressable';
 import { Problem } from './problem';
 import { Reveal } from './reveal';
 import { ToggleTrack } from './toggle';
@@ -89,10 +89,32 @@ type RowButtonProps = {
   readonly shown?: boolean | undefined;
   readonly chosen?: boolean | undefined;
   readonly expanded?: boolean;
+  readonly busy?: boolean;
+  readonly disabled?: boolean;
   readonly onPress: (event: GestureResponderEvent) => void;
   readonly actions?: readonly MenuItem[];
   readonly children: ReactNode;
 };
+
+function RingAtTheEnd() {
+  return (
+    <XStack
+      aria-hidden
+      position="absolute"
+      inset={0}
+      px="$4"
+      items="center"
+      justify="flex-end"
+      pointerEvents="none"
+    >
+      <FadeIn after={shortWait}>
+        <View p="$1" rounded="$round" bg="$surface">
+          <Spinner size="small" color="$textMuted" />
+        </View>
+      </FadeIn>
+    </XStack>
+  );
+}
 
 export function RowButton({
   title,
@@ -100,21 +122,29 @@ export function RowButton({
   shown,
   chosen,
   expanded,
+  busy = false,
+  disabled = false,
   onPress,
   actions = [],
   children,
 }: RowButtonProps) {
+  const off = busy || disabled;
   return (
     <RowFrame
       {...reachable}
-      {...menuTrigger(title, actions)}
+      {...(off ? {} : menuTrigger(title, actions))}
       {...stateOf(shown, chosen)}
       {...(label ? { 'aria-label': label } : {})}
       {...(expanded === undefined ? {} : { 'aria-expanded': expanded })}
+      {...offLook(disabled)}
+      aria-disabled={off}
+      aria-busy={busy}
+      disabled={off}
       items="flex-start"
-      onPress={onPress}
+      onPress={off ? undefined : onPress}
     >
       {children}
+      {busy ? <RingAtTheEnd /> : null}
     </RowFrame>
   );
 }
@@ -232,7 +262,7 @@ export function Row({
       aria-disabled={off}
       aria-busy={busy}
       disabled={off}
-      opacity={disabled ? faded.off : 1}
+      {...offLook(disabled)}
       onPress={off ? undefined : onPress}
       {...(off ? {} : menuTrigger(title, actions))}
       {...(holds ? { onLongPress } : {})}
@@ -261,6 +291,7 @@ type SwitchRowProps = {
   readonly hint?: string | undefined;
   readonly hintLines?: number;
   readonly value: boolean | undefined;
+  readonly problem?: string | undefined;
   readonly saving?: boolean;
   readonly disabled?: boolean;
   readonly onChange: (value: boolean) => void;
@@ -301,6 +332,7 @@ export function SwitchRow({
   hint,
   hintLines,
   value,
+  problem,
   saving = false,
   disabled = false,
   onChange,
@@ -335,9 +367,29 @@ export function SwitchRow({
     );
   }
   return (
-    <View animation="standard" animateOnly={['opacity']} opacity={opacity}>
-      <RowFrame {...button} position="absolute" t={0} b={0} />
-      <OverSwitch {...text} onInfo={onInfo} track={track} />
-    </View>
+    <RowFrame
+      {...reachable}
+      animation="standard"
+      animateOnly={['opacity']}
+      role="switch"
+      aria-label={[label, problem].filter(Boolean).join(', ')}
+      aria-checked={value ?? false}
+      aria-disabled={off}
+      aria-busy={saving}
+      aria-invalid={problem !== undefined}
+      disabled={off}
+      {...offLook(off)}
+      onPress={off ? undefined : () => onChange(!value)}
+    >
+      <RowText
+        title={label}
+        detail={value === undefined ? 'No data' : hint}
+        detailLines={hintLines}
+        problem={problem}
+      >
+        {children}
+      </RowText>
+      <ToggleTrack on={value ?? false} busy={saving} />
+    </RowFrame>
   );
 }

@@ -1,4 +1,4 @@
-import { Ban, Check, X } from '@tamagui/lucide-icons';
+import { Ban, Check } from '@tamagui/lucide-icons';
 import {
   BottomSheet,
   Button,
@@ -12,9 +12,10 @@ import {
   SheetButtons,
   SwitchRow,
 } from '@tsynapse/ui';
-import { router } from 'expo-router';
+import { Chip } from '@tsynapse/ui/choices/chip';
 import { useState } from 'react';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
+import { XStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
 import { closeSheets } from '@/navigation/close-sheets';
@@ -67,16 +68,13 @@ export function NotificationFilterSheet({ payload }: SheetProps<'notification-fi
     <BottomSheet id={sheetId} title="Filter" inWideWindow="panel">
       <SheetScroll>
         {app ? (
-          <Button
-            self="flex-start"
-            maxW="100%"
-            px="$3"
-            iconAfter={X}
-            aria-label={`Remove filter App: ${app.name}`}
-            onPress={() => change({ app: undefined })}
-          >
-            <Button.Text shrink={1} numberOfLines={1}>{`App: ${app.name}`}</Button.Text>
-          </Button>
+          <XStack>
+            <Chip
+              label={`App: ${app.name}`}
+              name={`Remove filter App: ${app.name}`}
+              onRemove={() => change({ app: undefined })}
+            />
+          </XStack>
         ) : null}
         <ChoiceGroup
           label="OS platform"

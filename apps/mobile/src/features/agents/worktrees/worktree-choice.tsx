@@ -1,10 +1,12 @@
 import type { AgentBranch, Node } from '@tsynapse/api';
 import { Problem, Reveal, TextField } from '@tsynapse/ui';
+import { Checkbox } from '@tsynapse/ui/choices/checkbox';
+import { ChoiceList } from '@tsynapse/ui/choices/choice-list';
 import { useState } from 'react';
 import { Text, YStack } from 'tamagui';
 
 import { folderName } from '../names';
-import { ChoiceRow } from '../start/choice-row';
+import { revealHidden } from '../text/plain-text';
 
 import { findBranches, firstBranch, hasMoreBranches, whyNoWorktree } from './branches';
 import { useAgentBranches } from './worktree-queries';
@@ -24,18 +26,16 @@ function BranchChoice({ folder, branches, chosen, onChange }: BranchChoiceProps)
       <Text px="$2" pt="$2" fontSize="$2" color="$textMuted" aria-hidden>
         The new branch begins from
       </Text>
-      <YStack role="radiogroup" aria-label={`Branch that the worktree of ${folder} begins from`}>
-        {findBranches(branches, typed, chosen).map((name) => (
-          <ChoiceRow
-            key={name}
-            kind="radio"
-            code
-            label={name}
-            chosen={name === chosen}
-            onPress={() => onChange(name)}
-          />
-        ))}
-      </YStack>
+      <ChoiceList
+        label={`Branch that the worktree of ${folder} begins from`}
+        choices={findBranches(branches, typed, chosen).map((name) => ({
+          value: name,
+          label: revealHidden(name),
+          code: true,
+        }))}
+        selected={chosen}
+        onSelect={onChange}
+      />
       {isThere ? null : (
         <Problem px="$2" tone="warning">
           {`The branch ${chosen} is not there any more. Pick another one.`}
@@ -76,12 +76,11 @@ export function WorktreeChoice({ nodeId, folder, branch, onChange }: WorktreeCho
           </Text>
         ) : null}
         {branch !== undefined || first !== undefined ? (
-          <ChoiceRow
-            kind="checkbox"
+          <Checkbox
             label="In a worktree of its own"
             explanation={`On a new branch, beside other work in ${folderName(folder)}. Files that are not committed, such as .env, are not in it.`}
-            chosen={branch !== undefined}
-            onPress={() => onChange(branch === undefined ? first : undefined)}
+            value={branch !== undefined}
+            onChange={(wanted) => onChange(wanted ? first : undefined)}
           />
         ) : null}
         <Reveal open={branch !== undefined && branches.length > 0}>

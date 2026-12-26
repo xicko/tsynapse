@@ -1,9 +1,11 @@
 import type { Node } from '@tsynapse/api';
 import { Button, TextField } from '@tsynapse/ui';
+import { Checkbox } from '@tsynapse/ui/choices/checkbox';
 import { useState } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 
-import { ChoiceRow } from './choice-row';
+import { revealHidden } from '../text/plain-text';
+
 import { findFolders, isFullPath } from './find-folders';
 import { useAgentFolders } from './folder-queries';
 
@@ -59,13 +61,12 @@ export function FolderFinder({ nodeId, roots, listed, onAdd }: FolderFinderProps
       ) : null}
       <YStack role="group" aria-label="Folders that were found">
         {found.map((folder) => (
-          <ChoiceRow
+          <Checkbox
             key={folder}
-            kind="checkbox"
             code
-            label={folder}
-            chosen={false}
-            onPress={() => add(folder)}
+            label={revealHidden(folder)}
+            value={false}
+            onChange={() => add(folder)}
           />
         ))}
       </YStack>

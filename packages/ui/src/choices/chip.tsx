@@ -49,6 +49,7 @@ const ChipFace = styled(View, {
 
 type ChipProps = {
   readonly label: string;
+  readonly name?: string;
   readonly icon?: ReactElement;
   readonly busy?: boolean;
   readonly disabled?: boolean;
@@ -57,11 +58,12 @@ type ChipProps = {
   | { readonly onRemove: () => void }
 );
 
-function roleOf(chip: ChipProps, name: string) {
+function roleOf(chip: ChipProps, shown: string) {
   if ('onRemove' in chip) {
-    return { role: 'button', 'aria-label': `Remove ${name}`, onPress: chip.onRemove } as const;
+    const { name = `Remove ${shown}`, onRemove } = chip;
+    return { role: 'button', 'aria-label': name, onPress: onRemove } as const;
   }
-  const { chosen, onChange } = chip;
+  const { name = shown, chosen, onChange } = chip;
   return {
     role: 'checkbox',
     'aria-label': name,
@@ -72,8 +74,8 @@ function roleOf(chip: ChipProps, name: string) {
 
 export function Chip(chip: ChipProps) {
   const { label, icon, busy = false, disabled = false } = chip;
-  const name = orNoName(label);
-  const { onPress, ...role } = roleOf(chip, name);
+  const shown = orNoName(label);
+  const { onPress, ...role } = roleOf(chip, shown);
   const isRemovable = 'onRemove' in chip;
   const chosen = 'chosen' in chip && chip.chosen;
   const off = disabled || (busy && isRemovable);
@@ -99,7 +101,7 @@ export function Chip(chip: ChipProps) {
             numberOfLines={1}
             color={chosen ? '$accentText' : '$color'}
           >
-            {name}
+            {shown}
           </Text>
           {isRemovable ? (
             <View shrink={0}>

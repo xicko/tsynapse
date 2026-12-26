@@ -2,7 +2,7 @@ import { screen, userEvent } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
 import { renderThemed } from '../testing/render';
-import { Group, Row, SwitchRow } from './list';
+import { Group, Row, RowButton, SwitchRow } from './list';
 
 const toggle = () => screen.getByRole('switch', { name: 'Alerts' });
 
@@ -22,6 +22,27 @@ test('a busy row does nothing', async () => {
   renderThemed(<Row title="Hub" busy onPress={open} />);
   await userEvent.press(screen.getByRole('button', { name: 'Hub' }));
   expect(open).not.toHaveBeenCalled();
+});
+
+test.each([{ busy: true }, { disabled: true }])(
+  'a row of its own parts does nothing while it is %p',
+  async (state) => {
+    const open = jest.fn();
+    renderThemed(
+      <RowButton title="Hub" {...state} onPress={open}>
+        <Text>home-hub</Text>
+      </RowButton>,
+    );
+    await userEvent.press(screen.getByRole('button'));
+    expect(open).not.toHaveBeenCalled();
+  },
+);
+
+test('a switch that is wrong says why and can still be changed', async () => {
+  const change = jest.fn();
+  renderThemed(<SwitchRow label="Alerts" problem="Not saved" value onChange={change} />);
+  await userEvent.press(screen.getByRole('switch', { name: 'Alerts, Not saved' }));
+  expect(change).toHaveBeenCalledWith(false);
 });
 
 test('a switch reports the other value and stays usable while it saves', async () => {
