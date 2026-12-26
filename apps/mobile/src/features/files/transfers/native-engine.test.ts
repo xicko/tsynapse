@@ -214,12 +214,12 @@ describe('what is sent together', () => {
   test('goes to the phone with its group and the folder inside it', async () => {
     const engine = start();
     calls.pickFolder.mockResolvedValue({
-      tooMany: false,
+      count: 2,
       files: ['Trip', 'Trip/sea'].map((folder) => ({ ...aDocument, folder })),
     });
     const { files } = (await chooseFolder?.()) ?? { files: [] };
     await sendFiles(engine, files, { keepSeconds: undefined, recipient: undefined });
-    expect(calls.pickFolder).toHaveBeenCalledWith(500);
+    expect(calls.pickFolder).toHaveBeenCalledWith(500, 10_000);
     const sent = calls.upload.mock.calls as unknown as [string, unknown, UploadOptions][];
     expect(sent.map(([, , { folder }]) => folder)).toEqual([null, 'sea']);
     const [first, second] = sent.map(([, , { group }]) => group);
@@ -228,9 +228,9 @@ describe('what is sent together', () => {
   });
 
   test('a folder with too much or nothing in it says so', async () => {
-    calls.pickFolder.mockResolvedValueOnce({ tooMany: true, files: [] });
-    expect((await chooseFolder?.())?.problem).toMatch(/^Up to 500 files/);
-    calls.pickFolder.mockResolvedValueOnce({ tooMany: false, files: [] });
+    calls.pickFolder.mockResolvedValueOnce({ count: 1_234, files: [] });
+    expect((await chooseFolder?.())?.problem).toMatch(/these are 1,234\./);
+    calls.pickFolder.mockResolvedValueOnce({ count: 0, files: [] });
     expect((await chooseFolder?.())?.problem).toBe('There is no file in this folder.');
     calls.pickFolder.mockResolvedValueOnce(null);
     expect(await chooseFolder?.()).toEqual({ files: [] });

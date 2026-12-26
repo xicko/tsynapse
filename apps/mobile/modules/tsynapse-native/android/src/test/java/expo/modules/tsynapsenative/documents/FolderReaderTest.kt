@@ -22,12 +22,13 @@ class FolderReaderTest {
   private val content = byteArrayOf(1, 2, 3)
   private val trip = listOf("Trip/map.pdf", "Trip/.nomedia", "Trip/sea/one.jpg", "Trip/sea/deep/two.jpg")
 
-  private fun pick(tree: Uri, most: Int = 500) = held.pickUpFolder(tree) { folders.read(tree, most) }
+  private fun pick(tree: Uri, most: Int = 500, mostCounted: Int = 10_000) =
+    held.pickUpFolder(tree) { folders.read(tree, most, mostCounted) }
 
   @Test
   fun `finds every file with the folders above it`() {
     val tree = provider.storeTree(trip, content)
-    val found = folders.read(tree, 500)
+    val found = folders.read(tree, 500, 10_000)
     assertEquals(
       listOf("Trip/map.pdf", "Trip/sea/one.jpg", "Trip/sea/deep/two.jpg"),
       found.map { "${it.folder}/${it.document.name}" },
@@ -38,9 +39,13 @@ class FolderReaderTest {
   }
 
   @Test
-  fun `stops at a folder with too many files`() {
+  fun `counts a folder with too many files, up to a point`() {
     val tree = provider.storeTree(trip, content)
-    assertThrows(TooManyFilesException::class.java) { pick(tree, most = 2) }
+    val tooMany = { most: Int, mostCounted: Int ->
+      assertThrows(TooManyFilesException::class.java) { pick(tree, most, mostCounted) }.count
+    }
+    assertEquals(3, tooMany(1, 10_000))
+    assertEquals(2, tooMany(1, 1))
     assertTrue(documents.accessible().isEmpty())
   }
 

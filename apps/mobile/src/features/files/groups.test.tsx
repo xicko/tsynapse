@@ -115,20 +115,38 @@ test('a selection of files and groups is deleted together', async () => {
   expect([...files.files.values()].map(({ name }) => name)).toEqual(['kept.txt']);
 });
 
-test('the space of the hub leads to the largest files, and back', async () => {
+const choose = (name: string) => fireEvent.press(screen.getByRole('radio', { name }));
+
+test('the space of the hub leads to the largest and the oldest files, and back', async () => {
+  files.store('old.txt', contentOf(100));
   files.store('large.iso', contentOf(9_000));
   files.store('small.txt', contentOf(10));
   renderWithHub(hub, <FilesScreen />);
   await screen.findByText('small.txt');
   const order = () =>
     screen
-      .getAllByRole('button', { name: /^(large|small)/ })
+      .getAllByRole('button', { name: /^(old|large|small)/ })
       .map(({ props }) => String(props['aria-label'])[0]);
-  expect(order()).toEqual(['s', 'l']);
+  expect(order()).toEqual(['s', 'l', 'o']);
   press(/Show the largest first$/);
-  await waitFor(() => expect(order()).toEqual(['l', 's']));
-  press(/^Largest first/);
-  await waitFor(() => expect(order()).toEqual(['s', 'l']));
+  await waitFor(() => expect(order()).toEqual(['l', 'o', 's']));
+  choose('Oldest');
+  await waitFor(() => expect(order()).toEqual(['o', 'l', 's']));
+  choose('Newest');
+  await waitFor(() => expect(order()).toEqual(['s', 'l', 'o']));
+});
+
+test('a hub that cannot show the oldest first is named as older', async () => {
+  files.knowsAge = false;
+  files.store('old.txt', contentOf(10));
+  renderWithHub(hub, <FilesScreen />);
+  await screen.findByText('old.txt');
+  press(/Show the largest first$/);
+  await screen.findByText('old.txt');
+  choose('Oldest');
+  expect(await screen.findByText(/^The hub is older than this app/)).toBeOnTheScreen();
+  choose('Newest');
+  expect(await screen.findByText('old.txt')).toBeOnTheScreen();
 });
 
 test('a hub from before groups shows its files as before', async () => {

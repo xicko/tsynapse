@@ -213,7 +213,7 @@ export const tsynapseNative: TsynapseNative = {
   },
   documents: {
     pick: (multiple) => documents.pick(multiple),
-    pickFolder: (mostFiles) => documents.pickFolder(mostFiles),
+    pickFolder: (mostFiles, mostCounted) => documents.pickFolder(mostFiles, mostCounted),
     putDown: (uri) => documents.putDown(uri),
   },
   share: {

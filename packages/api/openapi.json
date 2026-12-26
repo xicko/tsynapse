@@ -16066,15 +16066,16 @@
             }
           },
           {
-            "description": "Newest or largest first. A cursor belongs to the order that it came from",
+            "description": "Newest, oldest or largest first. A cursor belongs to the order that it came from",
             "explode": false,
             "in": "query",
             "name": "order",
             "schema": {
               "default": "newest",
-              "description": "Newest or largest first. A cursor belongs to the order that it came from",
+              "description": "Newest, oldest or largest first. A cursor belongs to the order that it came from",
               "enum": [
                 "newest",
+                "oldest",
                 "size"
               ],
               "type": "string"

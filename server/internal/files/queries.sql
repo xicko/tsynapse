@@ -371,6 +371,38 @@ SELECT entries.id, entries.is_group::boolean AS is_group FROM entries
 ORDER BY entries.id DESC
 LIMIT sqlc.arg('row_limit')::bigint;
 
+-- name: ListOldestEntries :many
+WITH present AS (
+    SELECT files.id, files.group_id, strpos(lower(files.name), lower(sqlc.arg('search')::text)) > 0 AS is_found
+    FROM files
+    WHERE files.completed_at IS NOT NULL
+      AND (files.expires_at IS NULL OR files.expires_at > sqlc.arg('now')::timestamptz)
+), entries AS (
+    (
+        SELECT present.id, false AS is_group FROM present
+        WHERE present.group_id IS NULL
+          AND present.id > sqlc.arg('after')::uuid
+          AND present.is_found
+        ORDER BY present.id ASC
+        LIMIT sqlc.arg('row_limit')::bigint
+    )
+    UNION ALL
+    (
+        SELECT file_groups.id, true AS is_group FROM file_groups
+        WHERE file_groups.id > sqlc.arg('after')::uuid
+          AND EXISTS (
+              SELECT 1 FROM present
+              WHERE present.group_id = file_groups.id
+                AND (present.is_found OR strpos(lower(file_groups.name), lower(sqlc.arg('search')::text)) > 0)
+          )
+        ORDER BY file_groups.id ASC
+        LIMIT sqlc.arg('row_limit')::bigint
+    )
+)
+SELECT entries.id, entries.is_group::boolean AS is_group FROM entries
+ORDER BY entries.id ASC
+LIMIT sqlc.arg('row_limit')::bigint;
+
 -- name: ListLargestEntries :many
 WITH present AS (
     SELECT files.id, files.group_id, files.size_bytes, strpos(lower(files.name), lower(sqlc.arg('search')::text)) > 0 AS is_found

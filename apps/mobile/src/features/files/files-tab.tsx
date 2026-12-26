@@ -13,9 +13,9 @@ import { EntryPage } from './entry-page';
 import { FileSpace } from './file-space';
 import type { FileOrder } from './keys';
 import { NewsLine } from './news-line';
+import { OrderChoice } from './order-choice';
 import { openFileSearch } from './search/open-search';
 import { shortestSearch } from './search/search-queries';
-import { SortedBySize } from './sorted-by-size';
 import type { FilesTabName, News } from './transfers/transfer-news';
 import { UploadButton } from './upload-button';
 import type { ChosenEntries } from './use-chosen-entries';
@@ -76,8 +76,8 @@ export function FilesTab({
         </Button>
       </Reveal>
       <FileSpace onPress={() => onOrder('size')} />
-      <Reveal open={order === 'size'} inGap="$2">
-        <SortedBySize onClear={() => onOrder('newest')} />
+      <Reveal open={order !== 'newest'} inGap="$2">
+        <OrderChoice order={order} onOrder={onOrder} />
       </Reveal>
       <Reveal open={news !== undefined} inGap="$2">
         {news ? <NewsLine news={news} onPress={() => onTab(news.tab)} /> : null}

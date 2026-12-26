@@ -163,12 +163,12 @@ export type PickedDocument = KeptDocument & {
 
 export type PickedFolder = {
   readonly files: readonly (PickedDocument & { readonly folder: string })[];
-  readonly tooMany: boolean;
+  readonly count: number;
 };
 
 export type Documents = {
   readonly pick: (multiple: boolean) => Promise<readonly PickedDocument[]>;
-  readonly pickFolder: (mostFiles: number) => Promise<PickedFolder | null>;
+  readonly pickFolder: (mostFiles: number, mostCounted: number) => Promise<PickedFolder | null>;
   readonly putDown: (uri: string) => Promise<void>;
 };
 

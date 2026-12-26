@@ -16,13 +16,14 @@ import (
 
 const (
 	bySize       = "size"
+	byAge        = "oldest"
 	sizeBytesLen = 8
 )
 
 type EntriesInput struct {
 	core.PageInput
 	Search string `query:"search" maxLength:"200" doc:"Finds files by their name, and groups by their name and by the names of their files"`
-	Order  string `query:"order" enum:"newest,size" default:"newest" doc:"Newest or largest first. A cursor belongs to the order that it came from"`
+	Order  string `query:"order" enum:"newest,oldest,size" default:"newest" doc:"Newest, oldest or largest first. A cursor belongs to the order that it came from"`
 }
 
 type FileEntry struct {
@@ -41,7 +42,10 @@ func (s *Service) listFileEntries(ctx context.Context, input *EntriesInput) (*co
 		return nil, invalid("query.search", "must be plain text", nil)
 	}
 	list := s.newestEntries
-	if input.Order == bySize {
+	switch input.Order {
+	case byAge:
+		list = s.oldestEntries
+	case bySize:
 		list = s.largestEntries
 	}
 	entries, err := list(ctx, input)
@@ -73,6 +77,31 @@ func (s *Service) newestEntries(ctx context.Context, input *EntriesInput) ([]ent
 	})
 	if err != nil {
 		return nil, fmt.Errorf("list files and groups: %w", err)
+	}
+	entries := make([]entry, 0, len(rows))
+	for _, row := range rows {
+		entries = append(entries, entry{id: row.ID, isGroup: row.IsGroup})
+	}
+	return entries, nil
+}
+
+func (s *Service) oldestEntries(ctx context.Context, input *EntriesInput) ([]entry, error) {
+	var after uuid.UUID
+	if input.Cursor != "" {
+		last, err := core.DecodeCursor(input.Cursor)
+		if err != nil {
+			return nil, err
+		}
+		after = last
+	}
+	rows, err := s.queries.ListOldestEntries(ctx, store.ListOldestEntriesParams{
+		Now:      s.dependencies.Now(),
+		After:    after,
+		Search:   input.Search,
+		RowLimit: int64(input.Limit) + 1,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("list files and groups by age: %w", err)
 	}
 	entries := make([]entry, 0, len(rows))
 	for _, row := range rows {

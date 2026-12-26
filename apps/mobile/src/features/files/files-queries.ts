@@ -1,4 +1,5 @@
 import {
+  ApiError,
   apiUrl,
   type Api,
   type DeviceList,
@@ -32,6 +33,16 @@ type Listed = {
   readonly signal: AbortSignal;
 };
 
+function refusal(error: unknown, order: FileOrder): unknown {
+  if (order !== 'oldest' || !(error instanceof ApiError) || error.status !== 422) return error;
+  const detail = 'The hub is older than this app and cannot show the oldest first. Update it.';
+  return new ApiError(
+    error.status,
+    { type: 'about:blank', ...error.problem, detail },
+    error.headers,
+  );
+}
+
 async function fetchEntries(
   api: Api,
   { search, order, cursor, signal }: Listed,
@@ -43,7 +54,7 @@ async function fetchEntries(
     );
     return { ...page, items: page.items.flatMap(storedEntries) };
   } catch (error) {
-    if (!isMissing(error)) throw error;
+    if (!isMissing(error)) throw refusal(error, order);
     const page = await unwrap(api.GET('/files', { params: { query }, signal }));
     return { ...page, items: page.items.map(entryOfFile) };
   }

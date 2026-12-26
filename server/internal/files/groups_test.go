@@ -79,6 +79,8 @@ func TestWhatIsSentTogetherIsOneEntry(t *testing.T) {
 	h.wantEntries("?search=HARB", "Trip/")
 	h.wantEntries("?search=nothing")
 	h.wantEntries("?order=size", "Trip/", "after.txt", "before.txt")
+	h.wantEntries("?order=oldest", "before.txt", "Trip/", "after.txt")
+	h.wantEntries("?order=oldest&search=harb", "Trip/")
 
 	if first.GroupID == nil || second.GroupID == nil || *first.GroupID != *second.GroupID || second.Folder != "day 1/morning" || first.Folder != "" {
 		t.Fatalf("the files are %+v and %+v", first, second)
@@ -104,7 +106,7 @@ func TestEntriesComeInPages(t *testing.T) {
 		h.store(fmt.Sprintf("file %d", index), pattern(100, 1))
 	}
 	h.store("large", pattern(500, 1))
-	for _, order := range []string{"newest", "size"} {
+	for order, first := range map[string]string{"newest": "large", "oldest": "group 0/", "size": "large"} {
 		var seen []string
 		for cursor := ""; ; {
 			page := h.entries("?limit=2&order=" + order + "&cursor=" + cursor)
@@ -113,7 +115,7 @@ func TestEntriesComeInPages(t *testing.T) {
 				break
 			}
 		}
-		if len(seen) != 9 || len(slices.Compact(slices.Sorted(slices.Values(seen)))) != 9 || seen[0] != "large" {
+		if len(seen) != 9 || len(slices.Compact(slices.Sorted(slices.Values(seen)))) != 9 || seen[0] != first {
 			t.Fatalf("ordered by %s the pages have %q", order, seen)
 		}
 	}

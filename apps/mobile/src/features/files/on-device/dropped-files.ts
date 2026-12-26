@@ -10,9 +10,16 @@ export type NamedFile = {
 export type ReadFiles = { readonly files: readonly NamedFile[]; readonly problem?: string };
 
 export const mostFiles = 500;
+export const mostCounted = 10_000;
 const madeBySystem = new Set(['.DS_Store', 'Thumbs.db', 'desktop.ini']);
 
-export const tooMany = `Up to ${mostFiles} files go at once. Make an archive of the folder and send that.`;
+export function tooMany(count: number): string {
+  const files =
+    count > mostCounted
+      ? `more than ${mostCounted.toLocaleString('en')}`
+      : count.toLocaleString('en');
+  return `Up to ${mostFiles} files go at once, and these are ${files}. Make an archive of the folder and send that.`;
+}
 
 export const emptyFolder = 'There is no file in this folder.';
 
@@ -48,17 +55,19 @@ async function entriesIn(folder: FileSystemDirectoryEntry): Promise<readonly Fil
 
 async function filesUnder(folders: readonly FileSystemDirectoryEntry[], room: number) {
   const found: NamedFile[] = [];
+  let count = 0;
   const waiting = [...folders];
   for (let folder = waiting.shift(); folder; folder = waiting.shift()) {
     for (const entry of await entriesIn(folder)) {
       if (isFolder(entry)) waiting.push(entry);
       else if (isFile(entry) && !madeBySystem.has(entry.name)) {
-        if (found.length === room) return undefined;
-        found.push(inFolder(await fileOf(entry), entry.fullPath));
+        count += 1;
+        if (count > mostCounted) return { found, count };
+        if (count <= room) found.push(inFolder(await fileOf(entry), entry.fullPath));
       }
     }
   }
-  return found;
+  return { found, count };
 }
 
 const readable = (files: readonly NamedFile[]): ReadFiles =>
@@ -66,7 +75,7 @@ const readable = (files: readonly NamedFile[]): ReadFiles =>
 
 export function readFolder(files: readonly File[]): ReadFiles {
   const wanted = files.filter(({ name }) => !madeBySystem.has(name));
-  if (wanted.length > mostFiles) return { files: [], problem: tooMany };
+  if (wanted.length > mostFiles) return { files: [], problem: tooMany(wanted.length) };
   return readable(wanted.map((file) => inFolder(file, file.webkitRelativePath)));
 }
 
@@ -80,12 +89,14 @@ export async function readDrop({ items }: Dropped): Promise<ReadFiles> {
     if (entry && isFolder(entry)) folders.push(entry);
     else if (file) single.push({ file, name: file.name });
   }
-  if (single.length > mostFiles) return { files: [], problem: tooMany };
+  const kept = single.length > mostFiles ? [] : single;
   try {
-    const inFolders = await filesUnder(folders, mostFiles - single.length);
-    if (!inFolders) return { files: single, problem: tooMany };
-    return readable([...single, ...inFolders]);
+    const { found, count } = await filesUnder(folders, mostFiles - single.length);
+    const all = single.length + count;
+    return all > mostFiles
+      ? { files: kept, problem: tooMany(all) }
+      : readable([...single, ...found]);
   } catch {
-    return { files: single, problem: 'The folder could not be read.' };
+    return { files: kept, problem: 'The folder could not be read.' };
   }
 }

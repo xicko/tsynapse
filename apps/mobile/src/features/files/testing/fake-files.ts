@@ -43,6 +43,7 @@ export class FakeFiles {
   arrivals: FileArrival[] = [];
   readonly groups = new Map<string, Pick<FileGroup, 'name' | 'count'> & Partial<FileGroup>>();
   knowsGroups = true;
+  knowsAge = true;
   arrivalsPerPage = 50;
   availableBytes = 10 * 1000 ** 3;
   unfinishedBytes: number | undefined;
@@ -152,6 +153,9 @@ export class FakeFiles {
       .map((file) => ({ file }));
     const items: readonly { file?: HubFile; group?: FileGroup }[] = [...groups, ...files];
     const sizeOf = ({ file, group }: (typeof items)[number]) => (file ?? group)?.sizeBytes ?? 0;
+    if (query.order === 'oldest') {
+      return this.knowsAge ? json(200, { items: [...items].reverse() }) : problem(422);
+    }
     if (query.order !== 'size') return json(200, { items });
     return json(200, { items: [...items].sort((one, other) => sizeOf(other) - sizeOf(one)) });
   }

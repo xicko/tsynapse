@@ -158,7 +158,7 @@ test('each request about files reaches its own function of the phone', async () 
     ...{ folder: null, group: null },
   };
   expect(await documents?.pick(true)).toEqual([]);
-  expect(await documents?.pickFolder(500)).toBeNull();
+  expect(await documents?.pickFolder(500, 10_000)).toBeNull();
   await documents?.putDown(uri);
   await transfers?.takeOver([]);
   transfers?.wake();

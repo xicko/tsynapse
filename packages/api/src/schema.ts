@@ -11278,8 +11278,8 @@ export interface operations {
         readonly cursor?: string;
         /** @description Finds files by their name, and groups by their name and by the names of their files */
         readonly search?: string;
-        /** @description Newest or largest first. A cursor belongs to the order that it came from */
-        readonly order?: 'newest' | 'size';
+        /** @description Newest, oldest or largest first. A cursor belongs to the order that it came from */
+        readonly order?: 'newest' | 'oldest' | 'size';
       };
       readonly header?: never;
       readonly path?: never;

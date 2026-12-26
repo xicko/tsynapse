@@ -1360,6 +1360,76 @@ func (q *Queries) ListNewestEntries(ctx context.Context, arg ListNewestEntriesPa
 	return items, nil
 }
 
+const listOldestEntries = `-- name: ListOldestEntries :many
+WITH present AS (
+    SELECT files.id, files.group_id, strpos(lower(files.name), lower($2::text)) > 0 AS is_found
+    FROM files
+    WHERE files.completed_at IS NOT NULL
+      AND (files.expires_at IS NULL OR files.expires_at > $3::timestamptz)
+), entries AS (
+    (
+        SELECT present.id, false AS is_group FROM present
+        WHERE present.group_id IS NULL
+          AND present.id > $4::uuid
+          AND present.is_found
+        ORDER BY present.id ASC
+        LIMIT $1::bigint
+    )
+    UNION ALL
+    (
+        SELECT file_groups.id, true AS is_group FROM file_groups
+        WHERE file_groups.id > $4::uuid
+          AND EXISTS (
+              SELECT 1 FROM present
+              WHERE present.group_id = file_groups.id
+                AND (present.is_found OR strpos(lower(file_groups.name), lower($2::text)) > 0)
+          )
+        ORDER BY file_groups.id ASC
+        LIMIT $1::bigint
+    )
+)
+SELECT entries.id, entries.is_group::boolean AS is_group FROM entries
+ORDER BY entries.id ASC
+LIMIT $1::bigint
+`
+
+type ListOldestEntriesParams struct {
+	RowLimit int64
+	Search   string
+	Now      time.Time
+	After    uuid.UUID
+}
+
+type ListOldestEntriesRow struct {
+	ID      uuid.UUID
+	IsGroup bool
+}
+
+func (q *Queries) ListOldestEntries(ctx context.Context, arg ListOldestEntriesParams) ([]ListOldestEntriesRow, error) {
+	rows, err := q.db.Query(ctx, listOldestEntries,
+		arg.RowLimit,
+		arg.Search,
+		arg.Now,
+		arg.After,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListOldestEntriesRow{}
+	for rows.Next() {
+		var i ListOldestEntriesRow
+		if err := rows.Scan(&i.ID, &i.IsGroup); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listThumbnails = `-- name: ListThumbnails :many
 SELECT file_id, content, created_at FROM file_thumbnails ORDER BY file_id LIMIT $1::bigint
 `

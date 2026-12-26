@@ -1,4 +1,4 @@
-export type FileOrder = 'newest' | 'size';
+export type FileOrder = 'newest' | 'oldest' | 'size';
 
 export const fileKeys = {
   lists: ['files', 'list'],

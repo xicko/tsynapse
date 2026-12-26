@@ -20,24 +20,28 @@ private val columns = arrayOf(
 
 internal class FileInFolder(val document: Document, val folder: String)
 
-internal class TooManyFilesException : IOException("the folder has too many files")
+internal class TooManyFilesException(val count: Int) : IOException("the folder has too many files")
 
 internal class FolderReader(private val resolver: ContentResolver, private val documents: Documents) {
   private class Folder(val id: String, val path: String)
 
-  fun read(tree: Uri, most: Int): List<FileInFolder> {
+  fun read(tree: Uri, most: Int, mostCounted: Int): List<FileInFolder> {
     val top = DocumentsContract.getTreeDocumentId(tree)
     val waiting = ArrayDeque(listOf(Folder(top, nameOf(tree, top))))
     val seen = mutableSetOf(top)
     val found = mutableListOf<FileInFolder>()
+    var beyond = 0
     while (waiting.isNotEmpty()) {
       val folder = waiting.removeFirst()
       forEachIn(tree, folder) { row ->
         val id = row.getString(0)
         when {
           row.getString(1) in madeBySystem || row.isVirtual -> Unit
+          row.getString(2) != Columns.MIME_TYPE_DIR && found.size == most -> {
+            beyond += 1
+            if (most + beyond > mostCounted) throw TooManyFilesException(most + beyond)
+          }
           row.getString(2) != Columns.MIME_TYPE_DIR -> {
-            if (found.size == most) throw TooManyFilesException()
             val uri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
             documents.describe(uri, row)?.let { found += FileInFolder(it, folder.path) }
           }
@@ -45,6 +49,7 @@ internal class FolderReader(private val resolver: ContentResolver, private val d
         }
       }
     }
+    if (beyond > 0) throw TooManyFilesException(most + beyond)
     return found
   }
 

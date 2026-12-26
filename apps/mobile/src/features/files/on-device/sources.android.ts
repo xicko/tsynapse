@@ -1,6 +1,6 @@
 import { tsynapseNative } from 'tsynapse-native';
 
-import { emptyFolder, mostFiles, tooMany } from './dropped-files';
+import { emptyFolder, mostCounted, mostFiles, tooMany } from './dropped-files';
 import { chosenFrom } from './picked-file';
 import type { ChooseFolder, ChosenFile } from './types';
 
@@ -15,9 +15,9 @@ export async function chooseFiles({ multiple }: ChooseOptions): Promise<readonly
 export const chooseFolder: ChooseFolder | undefined = async () => {
   const { documents } = tsynapseNative;
   if (!documents) throw new Error('This build cannot open folders.');
-  const picked = await documents.pickFolder(mostFiles);
+  const picked = await documents.pickFolder(mostFiles, mostCounted);
   if (!picked) return { files: [] };
-  if (picked.tooMany) return { files: [], problem: tooMany };
+  if (picked.count > mostFiles) return { files: [], problem: tooMany(picked.count) };
   const files = picked.files.map((file) => ({ ...chosenFrom(file), folder: file.folder }));
   return files.length > 0 ? { files } : { files, problem: emptyFolder };
 };

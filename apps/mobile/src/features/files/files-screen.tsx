@@ -39,14 +39,15 @@ function useFilesTabs(newArrivals: number): readonly PageTab<FilesTabName>[] {
   ];
 }
 
+const orderIn = (text: string | undefined): FileOrder =>
+  text === 'size' || text === 'oldest' ? text : 'newest';
+
 export function FilesScreen() {
   const address = useLocalSearchParams();
   const [typed, setTyped] = useState(() => textIn(address, 'q') ?? '');
   const search = useSettled(typed.trim());
-  const [order, setOrder] = useState<FileOrder>(() =>
-    textIn(address, 'order') === 'size' ? 'size' : 'newest',
-  );
-  useKeepInAddress({ q: search || undefined, order: order === 'size' ? order : undefined });
+  const [order, setOrder] = useState(() => orderIn(textIn(address, 'order')));
+  useKeepInAddress({ q: search || undefined, order: order === 'newest' ? undefined : order });
   useItemToOpen(openEntry);
   const { shown } = useShownItem();
   const files = useFiles(search, order);

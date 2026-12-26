@@ -60,7 +60,19 @@ test('reads a folder that comes in parts, and refuses one that is too large', as
   expect(some.files).toHaveLength(250);
   const { files, problem } = await readDrop({ items: [dropped('a'), dropped('trip', many(500))] });
   expect(namesIn(files)).toEqual(['a']);
-  expect(problem).toMatch(/^Up to 500 files/);
+  expect(problem).toMatch(/^Up to 500 files go at once, and these are 501\./);
+});
+
+test('counts what is too much, up to a point', async () => {
+  const large = await readDrop({
+    items: [dropped('a'), dropped('trip', { day: many(700), night: many(600) })],
+  });
+  expect(large.problem).toMatch(/these are 1,301\./);
+  const larger = await readDrop({ items: [dropped('trip', many(10_001))] });
+  expect(larger.problem).toMatch(/these are more than 10,000\./);
+  const single = await readDrop({ items: Array.from({ length: 502 }, () => dropped('a')) });
+  expect(single.files).toEqual([]);
+  expect(single.problem).toMatch(/these are 502\./);
 });
 
 test('says when there is nothing to send', async () => {
@@ -76,5 +88,5 @@ test('reads a folder that was chosen', () => {
   expect(readFolder([at('trip/.DS_Store')]).problem).toBe('There is no file in this folder.');
   const tooMany = readFolder(Array.from({ length: 501 }, (_, place) => at(`trip/${place}`)));
   expect(tooMany.files).toEqual([]);
-  expect(tooMany.problem).toMatch(/^Up to 500 files/);
+  expect(tooMany.problem).toMatch(/these are 501\./);
 });

@@ -39,9 +39,9 @@ class DocumentsModule : Module() {
       withContext(Dispatchers.IO) { chosen.mapNotNull(held::pickUp) }
     }
 
-    AsyncFunction("pickFolder") Coroutine { most: Int ->
+    AsyncFunction("pickFolder") Coroutine { most: Int, mostCounted: Int ->
       folderPicker.launch(PickRequest(multiple = false))?.let { tree ->
-        withContext(Dispatchers.IO) { open(tree, most) }
+        withContext(Dispatchers.IO) { open(tree, most, mostCounted) }
       }
     }
 
@@ -50,11 +50,12 @@ class DocumentsModule : Module() {
     }
   }
 
-  private fun open(tree: Uri, most: Int): Map<String, Any?> = try {
+  private fun open(tree: Uri, most: Int, mostCounted: Int): Map<String, Any?> = try {
     val folders = FolderReader(context.contentResolver, Documents(context))
-    mapOf("files" to held.pickUpFolder(tree) { folders.read(tree, most) }, "tooMany" to false)
-  } catch (_: TooManyFilesException) {
-    mapOf("files" to emptyList<Any>(), "tooMany" to true)
+    val files = held.pickUpFolder(tree) { folders.read(tree, most, mostCounted) }
+    mapOf("files" to files, "count" to files.size)
+  } catch (tooMany: TooManyFilesException) {
+    mapOf("files" to emptyList<Any>(), "count" to tooMany.count)
   } catch (failure: IOException) {
     throw FolderNotReadableException(failure)
   }
