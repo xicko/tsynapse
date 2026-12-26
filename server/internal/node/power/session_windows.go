@@ -28,9 +28,7 @@ var querySession = windows.NewLazySystemDLL("wtsapi32.dll").NewProc("WTSQuerySes
 
 type sessionDetails struct {
 	level uint32
-	_     uint32
-	id    uint32
-	state uint32
+	_     [3]uint32
 	flags int32
 }
 
@@ -138,13 +136,13 @@ func lockThroughTask(ctx context.Context) (finish func(), err error) {
 		return nil, err
 	}
 	scheduler := filepath.Join(folder, "schtasks.exe")
-	if _, err := runProgram(ctx, scheduler, "/Create", "/TN", lockTaskName, "/XML", file.Name(), "/F"); err != nil {
+	if err := runProgram(ctx, scheduler, "/Create", "/TN", lockTaskName, "/XML", file.Name(), "/F"); err != nil {
 		return nil, fmt.Errorf("prepare the task: %w", err)
 	}
 	finish = func() {
-		_, _ = runProgram(context.WithoutCancel(ctx), scheduler, "/Delete", "/TN", lockTaskName, "/F")
+		_ = runProgram(context.WithoutCancel(ctx), scheduler, "/Delete", "/TN", lockTaskName, "/F")
 	}
-	if _, err := runProgram(ctx, scheduler, "/Run", "/TN", lockTaskName); err != nil {
+	if err := runProgram(ctx, scheduler, "/Run", "/TN", lockTaskName); err != nil {
 		finish()
 		return nil, fmt.Errorf("start the task: %w", err)
 	}

@@ -3,7 +3,6 @@ package idle
 import (
 	"context"
 	"fmt"
-	"os/exec"
 	"regexp"
 	"strconv"
 	"time"
@@ -15,14 +14,6 @@ func Time(ctx context.Context) (time.Duration, error) {
 	ctx, cancel := context.WithTimeout(ctx, readTimeout)
 	defer cancel()
 	return read(ctx)
-}
-
-func ask(command *exec.Cmd, answer *regexp.Regexp, unit time.Duration) (time.Duration, error) {
-	output, err := command.Output()
-	if err != nil {
-		return 0, fmt.Errorf("ask %s when the computer was last used: %w", command.Args[0], err)
-	}
-	return find(string(output), answer, unit)
 }
 
 func find(output string, answer *regexp.Regexp, unit time.Duration) (time.Duration, error) {

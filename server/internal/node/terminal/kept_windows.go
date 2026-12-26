@@ -16,9 +16,7 @@ func (e *Executor) startKept(context.Context, string, nodelink.TerminalOpen, lau
 	return nil, tmux.ErrNoKeeper
 }
 
-func (e *Executor) takeUp(context.Context) error {
-	return nil
-}
+func (e *Executor) goOnWith(context.Context, tmux.Held) {}
 
 func (e *Executor) endLeftBehind(context.Context) {}
 

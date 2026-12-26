@@ -3,6 +3,7 @@
 package tmux
 
 import (
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"os"
@@ -13,6 +14,8 @@ import (
 )
 
 const signalBase = 128
+
+var errNoEnvironment = errors.New("the environment of the shell did not arrive")
 
 func BecomeShell(arguments []string) error {
 	if len(arguments) < 2 {
@@ -26,6 +29,22 @@ func BecomeShell(arguments []string) error {
 		return fmt.Errorf("start the shell: %w", err)
 	}
 	return nil
+}
+
+func unpacked(read func(name string) string) ([]string, error) {
+	count, err := strconv.Atoi(read(countVariable))
+	if err != nil || count < 0 || count > mostParts {
+		return nil, errNoEnvironment
+	}
+	var whole strings.Builder
+	for place := range count {
+		whole.WriteString(read(partVariable + strconv.Itoa(place)))
+	}
+	environment, err := base64.StdEncoding.DecodeString(whole.String())
+	if err != nil {
+		return nil, fmt.Errorf("%w: %w", errNoEnvironment, err)
+	}
+	return strings.Split(string(environment), "\x00"), nil
 }
 
 func signalNumber(name string) int {
