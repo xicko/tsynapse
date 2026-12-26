@@ -2,6 +2,7 @@ import { Stack } from 'expo-router';
 import type { ReactElement } from 'react';
 import { Platform } from 'react-native';
 import { SheetProvider } from 'react-native-actions-sheet';
+import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { WaitingChanges } from '@/changes/waiting-changes';
@@ -38,7 +39,7 @@ import { headerOptions } from '@/theme/app-theme';
 
 export { AppErrorBoundary as ErrorBoundary } from '@/components/app-error-boundary';
 
-const pageOptions = { ...headerOptions, headerLeft: BackButton, animation: 'fade' } as const;
+const pageOptions = { ...headerOptions, headerLeft: BackButton } as const;
 
 type StackPageProps = {
   readonly options: { readonly headerShown?: boolean };
@@ -67,12 +68,18 @@ function agentPage(title: string) {
 
 function HubPages() {
   const { bottom } = useSafeAreaInsets();
+  const isCalm = useReducedMotion();
   const titlePlace = useTitlePlace();
   const connectionTitle = useConnectionTitle();
   const page = (title: string) => ({ title, contentStyle: { paddingBottom: bottom } });
   return (
     <Stack
-      screenOptions={{ ...pageOptions, ...titlePlace, ...connectionTitle }}
+      screenOptions={{
+        ...pageOptions,
+        ...titlePlace,
+        ...connectionTitle,
+        animation: isCalm ? 'none' : 'fade',
+      }}
       screenLayout={StackPage}
       unstable_screenErrorBoundary={PageErrorBoundary}
     >

@@ -1,4 +1,5 @@
 import { act } from '@testing-library/react-native';
+import { useSyncExternalStore } from 'react';
 
 export enum BatteryState {
   UNKNOWN = 0,
@@ -30,6 +31,15 @@ export function changeBattery(batteryLevel: number, batteryState: BatteryState) 
   current = { ...current, batteryLevel, batteryState };
   act(() => listeners.forEach((listener) => listener()));
 }
+
+export function saveBattery(lowPowerMode: boolean) {
+  current = { ...current, lowPowerMode };
+  act(() => listeners.forEach((listener) => listener()));
+}
+
+const listenTo = (listener: Listener) => follow(listener).remove;
+
+export const useLowPowerMode = () => useSyncExternalStore(listenTo, () => current.lowPowerMode);
 
 export function resetBattery() {
   current = unknown;

@@ -1,7 +1,7 @@
 import { ErrorState, LoadingState, motion } from '@tsynapse/ui';
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { WebView } from 'react-native-webview';
 import { View } from 'tamagui';
 
@@ -32,6 +32,7 @@ const openNothing = () => undefined;
 
 export function PageFrame({ place, title, onOffered, onState }: PageFrameProps) {
   const hubAddress = useHubAddress();
+  const isCalm = useReducedMotion();
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<FrameState>('loading');
   const change = (next: FrameState) => {
@@ -77,7 +78,7 @@ export function PageFrame({ place, title, onOffered, onState }: PageFrameProps) 
           {
             opacity: state === 'shown' ? 1 : 0,
             transitionProperty: 'opacity',
-            transitionDuration: motion.quick,
+            transitionDuration: isCalm ? 0 : motion.quick,
           },
         ]}
       >

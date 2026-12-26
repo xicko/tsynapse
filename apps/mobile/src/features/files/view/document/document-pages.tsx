@@ -2,7 +2,7 @@ import type { File as HubFile } from '@tsynapse/api';
 import { ErrorState, LoadingState, motion } from '@tsynapse/ui';
 import { useState, type ComponentType } from 'react';
 import { StyleSheet } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, View } from 'tamagui';
 
@@ -44,6 +44,7 @@ function Problem({ file, problem, onRetry }: ProblemProps) {
 function Pages({ file, onState, onPage }: DocumentPagesProps) {
   const { bottom } = useSafeAreaInsets();
   const { background } = useTheme();
+  const isCalm = useReducedMotion();
   const [isShown, setShown] = useState(false);
   const [problem, setProblem] = useState<ReaderProblem>();
   const fail = (next: ReaderProblem) => {
@@ -84,7 +85,15 @@ function Pages({ file, onState, onPage }: DocumentPagesProps) {
         onLink={(address) => void askToOpen(address)}
       />
       <Animated.View
-        style={[styles.cover, { backgroundColor: background.val, opacity: isShown ? 0 : 1 }]}
+        style={[
+          styles.cover,
+          {
+            backgroundColor: background.val,
+            opacity: isShown ? 0 : 1,
+            transitionProperty: 'opacity',
+            transitionDuration: isCalm ? 0 : motion.quick,
+          },
+        ]}
       >
         {isShown ? null : <LoadingState message="Opening the PDF…" />}
       </Animated.View>
@@ -98,8 +107,6 @@ const styles = StyleSheet.create({
   cover: {
     ...StyleSheet.absoluteFill,
     pointerEvents: 'none',
-    transitionProperty: 'opacity',
-    transitionDuration: motion.quick,
   },
   view: { flex: 1, backgroundColor: 'transparent' },
 });
