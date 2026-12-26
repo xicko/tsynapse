@@ -101,11 +101,11 @@ function Shared({ settings }: PartProps) {
 }
 
 export function CopiedScreen() {
-  const { settings, error, dataUpdatedAt, refetch } = useSettings();
+  const { settings, error, refetch } = useSettings();
   return (
     <View flex={1} bg="$background">
       <QueryView
-        query={{ data: settings, error, dataUpdatedAt, refetch }}
+        query={{ data: settings, error, refetch }}
         loading="Looking at your clipboard…"
         failed="Could not load your clipboard"
       >
