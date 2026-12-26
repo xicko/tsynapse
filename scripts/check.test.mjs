@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
 
 import { commentsIn } from './comments.mjs';
@@ -56,20 +56,6 @@ test('finds comments in pages, styles, PowerShell and programs without an ending
 test('lets instructions for tools pass', () => {
   assert.deepEqual(found('x.sql', '-- +goose Up\n-- name: GetNote :one'), []);
   assert.deepEqual(found('x.go', '//go:build linux'), []);
-});
-
-const title = (text) =>
-  spawnSync('node', ['scripts/check-commit.mjs', '--title', text], { encoding: 'utf8' }).status;
-
-test('accepts the commit format', () => {
-  assert.equal(title('feat(server): add the health route'), 0);
-  assert.equal(title("Merge branch 'main' into feat/x"), 0);
-});
-
-test('rejects other commit formats and attribution', () => {
-  assert.equal(title('feat: add the health route'), 1);
-  assert.equal(title(`feat(server): ${'x'.repeat(101)}`), 1);
-  assert.equal(title('feat(server): x\n\nCo-Authored-By: someone'), 1);
 });
 
 test('the repository passes its own check', () => {

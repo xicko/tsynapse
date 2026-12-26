@@ -1,38 +1,128 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 const types = 'feat|fix|refactor|perf|docs|test|chore|build|ci|style|revert';
-const format = new RegExp(`^(${types})\\([a-z0-9._/-]+\\)!?: \\S.*$`);
-const exempt =
-  /^(Merge (branch|branches|remote-tracking|tag|commit|pull request) |Revert "|(fixup|squash|amend)! )/;
+const format = new RegExp(`^(${types})\\([a-z0-9._/-]+\\)(!?): (\\S.*)$`);
+const ofGit =
+  /^(Merge (branch|branches|remote-tracking|tag|commit|pull request) |(fixup|squash|amend)! )/;
+const revertOfGit = /^Revert "/;
+const lineOfRevert = /^This reverts commit [0-9a-f]+\b.*$/gm;
 const attribution = /^(co-authored-by:|.*generated with \[?claude)/im;
+const shownDifference = /^# -+ >8 -+$/m;
+const needsReason = ['fix', 'perf', 'refactor', 'revert'];
 const maxLength = 100;
 
-function problems(message) {
-  const lines = message.split('\n').filter((line) => !line.startsWith('#'));
-  const subject = lines.find((line) => line.trim() !== '') ?? '';
-  const found = [];
-  if (exempt.test(subject)) return found;
-  if (!format.test(subject))
-    found.push(`expected "type(scope): concise message", got "${subject}"`);
-  const text = subject.replace(/^[^:]*: /, '');
-  if ([...text].length > maxLength) found.push(`subject text is over ${maxLength} characters`);
-  if (attribution.test(lines.join('\n'))) found.push('remove the attribution line');
-  return found;
-}
+const keys = {
+  Refs: { form: /^#\d+(, #\d+)*$/, example: '#12' },
+  Fixes: { form: /^[0-9a-f]{12,40}$/, example: '4be1f0a92c3d', meaning: 'brought the fault' },
+  Upstream: { form: /^https:\/\/\S+$/, example: 'https://…', meaning: 'shows a cause outside' },
+};
+const known = Object.entries(keys)
+  .map(([key, { example, meaning }]) => `"${key}: ${example}"${meaning ? ` (${meaning})` : ''}`)
+  .join(', ');
+const looksLikeKey = /^(refs|fixes|upstream|closes)(:? +#\d+|: +\S+)/gim;
 
-function messages(args) {
-  if (args[0] === '--file') return [readFileSync(args[1], 'utf8')];
-  if (args[0] === '--title') return [args[1]];
-  const log = execFileSync('git', ['log', '--no-merges', '--format=%B%x00', args[1]], {
+function readKeys(body) {
+  const output = execFileSync('git', ['interpret-trailers', '--parse', '--no-divider'], {
+    input: `subject\n\n${body}\n`,
     encoding: 'utf8',
   });
+  return output.split('\n').filter((line) => line && !line.startsWith('Signed-off-by:'));
+}
+
+function isBelow(commit) {
+  const given = ['merge-base', '--is-ancestor', `${commit}^{commit}`, 'HEAD'];
+  return spawnSync('git', given, { stdio: 'ignore' }).status === 0;
+}
+
+function problemOfKey(line) {
+  const [key] = line.split(':', 1);
+  const value = line.slice(key.length + 1).trim();
+  if (!Object.hasOwn(keys, key)) {
+    return (
+      `"${key}:" is no key here. What was checked goes into the pull request, and a last ` +
+      `paragraph that is a sentence does not begin with a word and a colon. The keys are ${known}`
+    );
+  }
+  const { form, example } = keys[key];
+  if (!form.test(value)) return `write it like "${key}: ${example}", not "${line}"`;
+  if (key === 'Fixes' && !isBelow(value)) return `"${line}" names no commit below this one`;
+}
+
+function problemsOfBody(body, type, isBreaking) {
+  const read = readKeys(body);
+  const problems = read.map(problemOfKey).filter(Boolean);
+  for (const [text] of body.matchAll(looksLikeKey)) {
+    if (read.some((line) => line.startsWith(text))) continue;
+    problems.push(
+      `"${text}" is not read as a key. Keys stand alone in the last paragraph, with a colon: ` +
+        `${known}. "Closes: #12" belongs into the pull request`,
+    );
+  }
+  const says = body
+    .replace(lineOfRevert, '')
+    .split('\n')
+    .some((line) => /\w/.test(line) && !/^Signed-off-by:/.test(line) && !read.includes(line));
+  if (!says && (isBreaking || needsReason.includes(type))) {
+    problems.push(
+      `a ${type}${isBreaking ? '!' : ''} says why. Write one to three sentences below the title: ` +
+        'what was wrong, and why it is done this way. The code has no comments, so nobody finds ' +
+        'it elsewhere',
+    );
+  }
+  return problems;
+}
+
+function findProblems(message, { readsBody }) {
+  const lines = message
+    .split(shownDifference)[0]
+    .split('\n')
+    .filter((line) => !line.startsWith('#'));
+  const start = lines.findIndex((line) => line.trim() !== '');
+  const subject = lines[start] ?? '';
+  if (ofGit.test(subject)) return [];
+
+  const problems = [];
+  const isRevert = revertOfGit.test(subject);
+  const [, type, mark, text = subject] = format.exec(subject) ?? [];
+  if (!isRevert && !type) {
+    problems.push(`expected "type(scope): concise message", got "${subject}"`);
+  }
+  if (!isRevert && [...text].length > maxLength) {
+    problems.push(`subject text is over ${maxLength} characters`);
+  }
+  if (attribution.test(lines.join('\n'))) return [...problems, 'remove the attribution line'];
+  if (!readsBody) return problems;
+  const body = lines.slice(start + 1).join('\n');
+  return [...problems, ...problemsOfBody(body, isRevert ? 'revert' : type, mark === '!')];
+}
+
+function hadThisRule(commit) {
+  const given = ['grep', '--quiet', 'interpret-trailers', commit, '--', 'scripts/check-commit.mjs'];
+  return spawnSync('git', given, { stdio: 'ignore' }).status === 0;
+}
+
+function problemsInRange(range) {
+  const given = ['log', '--no-merges', '--format=%h%n%B%x00', range];
+  const log = execFileSync('git', given, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   return log
     .split('\0')
     .map((entry) => entry.trim())
-    .filter(Boolean);
+    .filter(Boolean)
+    .flatMap((entry) => {
+      const [commit] = entry.split('\n', 1);
+      const message = entry.slice(commit.length + 1);
+      const problems = findProblems(message, { readsBody: hadThisRule(commit) });
+      return problems.map((problem) => `${commit}: ${problem}`);
+    });
 }
 
-const failures = messages(process.argv.slice(2)).flatMap(problems);
-for (const failure of failures) console.error(failure);
-process.exit(failures.length === 0 ? 0 : 1);
+function problemsIn([kind, value]) {
+  if (kind === '--file') return findProblems(readFileSync(value, 'utf8'), { readsBody: true });
+  if (kind === '--title') return findProblems(value, { readsBody: false });
+  return problemsInRange(value);
+}
+
+const problems = problemsIn(process.argv.slice(2));
+for (const problem of problems) console.error(problem);
+process.exit(problems.length === 0 ? 0 : 1);
