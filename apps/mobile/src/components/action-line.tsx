@@ -20,7 +20,9 @@ export function ActionLine({ title, detail, children }: ActionLineProps) {
           {detail}
         </Text>
       </YStack>
-      <XStack gap="$2">{children}</XStack>
+      <XStack flexWrap="wrap" gap="$2" maxW="100%">
+        {children}
+      </XStack>
     </XStack>
   );
 }

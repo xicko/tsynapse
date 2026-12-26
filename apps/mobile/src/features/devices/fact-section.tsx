@@ -33,7 +33,7 @@ export function FactRow({ label, value, canCopy = false, onChange }: FactRowProp
       <Text flex={1} fontSize="$3" color="$textMuted">
         {label}
       </Text>
-      <Text flex={2} fontSize="$3" fontWeight="500" text="right" select="text">
+      <Text flex={2} minW={0} fontSize="$3" fontWeight="500" text="right" select="text">
         {value || '—'}
       </Text>
       {canCopy && value ? <CopyButton iconOnly label={`Copy ${label}`} text={value} /> : null}

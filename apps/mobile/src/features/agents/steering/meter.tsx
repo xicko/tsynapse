@@ -9,7 +9,7 @@ export function Meter({ name, percent, note }: MeterProps) {
     <YStack gap="$2" px="$1">
       <XStack justify="space-between" gap="$3">
         <Text shrink={1}>{name}</Text>
-        <Text color="$textMuted" fontVariant={['tabular-nums']}>
+        <Text shrink={0} color="$textMuted" fontVariant={['tabular-nums']}>
           {`${percent}% used`}
         </Text>
       </XStack>

@@ -1,6 +1,6 @@
 import { ChevronRight, PanelsTopLeft } from '@tamagui/lucide-icons';
 import type { AgentEvent } from '@tsynapse/api';
-import { Text, XStack, YStack } from 'tamagui';
+import { Text, View, XStack, YStack } from 'tamagui';
 
 import { formatBytes } from '@/features/files/file-facts';
 import { clockTime } from '@/time/format-time';
@@ -25,7 +25,9 @@ export function PageCard({ event, now }: PageCardProps) {
       onPress={content && pages ? () => pages.open(content.id) : undefined}
     >
       <XStack items="center" gap="$3">
-        <PanelsTopLeft size={20} color="$textMuted" />
+        <View shrink={0}>
+          <PanelsTopLeft size={20} color="$textMuted" />
+        </View>
         <YStack flex={1} minW={0} gap="$1">
           <Text fontWeight="600" numberOfLines={2}>
             {title}

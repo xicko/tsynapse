@@ -55,13 +55,15 @@ function useTurnDelay(turns: boolean): number {
 
 type Tone = 'warningText' | 'textMuted';
 
+const whole = { flexShrink: 0 } as const;
+
 type LookProps = { readonly size: number; readonly color: string };
 
 type StillRingProps = LookProps & { readonly mark: MarkName | undefined };
 
 function StillRing({ size, color, mark }: StillRingProps) {
   return (
-    <Svg width={size} height={size} viewBox={viewBox} aria-hidden>
+    <Svg width={size} height={size} viewBox={viewBox} style={whole} aria-hidden>
       <Circle {...ring} stroke={color} />
       {mark ? <Path d={marks[mark].path} {...pen} fill="none" stroke={color} /> : null}
     </Svg>
@@ -93,7 +95,7 @@ function LivingRing({ size, color, state, turns, rests, isCool, isCalm }: Living
   const recolors = isCool ? cooling : motion.relaxed;
   const moves = (duration: number) => (isCalm ? 0 : duration);
   return (
-    <View ref={part} aria-hidden style={{ width: size, height: size }}>
+    <View ref={part} aria-hidden style={[whole, { width: size, height: size }]}>
       <Animated.View
         ref={turningPart}
         style={[

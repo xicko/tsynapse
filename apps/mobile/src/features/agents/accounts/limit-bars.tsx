@@ -20,7 +20,13 @@ function LimitBar({ name, percent, used, note, pace }: LimitBarProps) {
         <Text shrink={1} fontSize="$3">
           {name}
         </Text>
-        <Text fontSize="$3" fontWeight="600" color={color} fontVariant={['tabular-nums']}>
+        <Text
+          shrink={0}
+          fontSize="$3"
+          fontWeight="600"
+          color={color}
+          fontVariant={['tabular-nums']}
+        >
           {used}
         </Text>
       </XStack>
