@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
+	"golang.org/x/sync/singleflight"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
@@ -40,7 +41,9 @@ type Service struct {
 	turn         chan struct{}
 
 	news    chan struct{}
+	asking  singleflight.Group
 	mutex   sync.Mutex
+	judged  judged
 	waiting map[string]bool
 	judge   bool
 	trusted map[string]bool

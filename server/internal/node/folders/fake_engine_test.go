@@ -25,6 +25,7 @@ const (
 
 	appliedName = "applied.json"
 	startsName  = "starts"
+	saysName    = "says.json"
 )
 
 func TestMain(m *testing.M) {
@@ -96,7 +97,13 @@ func (f *fakeEngine) ServeHTTP(answer http.ResponseWriter, request *http.Request
 	gone := asked[strings.LastIndex(asked, "/")+1:]
 	switch request.Method + " " + asked {
 	case "GET system/status":
-		_ = json.NewEncoder(answer).Encode(status{ID: ownID})
+		_, _ = fmt.Fprintf(answer, `{"myID":%q,"lastDialStatus":%s}`, ownID, f.says("calls"))
+		return
+	case "GET system/connections", "GET stats/device":
+		_, _ = io.WriteString(answer, f.says(asked))
+		return
+	case "GET db/status":
+		_, _ = io.WriteString(answer, f.says(request.URL.Query().Get("folder")))
 		return
 	case "POST system/shutdown":
 		time.AfterFunc(10*time.Millisecond, func() { os.Exit(0) })
@@ -130,6 +137,15 @@ func (f *fakeEngine) ServeHTTP(answer http.ResponseWriter, request *http.Request
 	if os.WriteFile(path+".half", content, 0o600) == nil {
 		_ = os.Rename(path+".half", path)
 	}
+}
+
+func (f *fakeEngine) says(what string) string {
+	var says map[string]json.RawMessage
+	content, _ := os.ReadFile(filepath.Join(f.home, saysName))
+	if json.Unmarshal(content, &says) != nil || says[what] == nil {
+		return "{}"
+	}
+	return string(says[what])
 }
 
 func joined[T any](held []T, body io.Reader, idOf func(one T) string) ([]T, error) {

@@ -31,6 +31,21 @@ type FolderList struct {
 	Items []Folder `json:"items" nullable:"false"`
 }
 
+type FolderState struct {
+	FolderID string     `json:"folderId" format:"uuid"`
+	NodeID   string     `json:"nodeId"`
+	State    Verdict    `json:"state" enum:"in_sync,ahead,behind,working,stuck,unwatched,apart,alone,paused,untold" doc:"in_sync: Syncthing says there and on every computer in others that nothing is missing, and each has seen the whole list of the other. ahead: nothing is missing there, but another computer is not done. behind: files are missing there. working: it compares or changes files. stuck: Syncthing cannot write files there, or stopped the folder. unwatched: Syncthing cannot watch the folder there, so it notices a change only once a day. apart: it does not reach the computers in others, which are on. alone: no other computer of the folder is on. paused: the folder rests there. untold: it or a computer beside it runs a version that does not tell"`
+	Files    int64      `json:"files,omitempty" doc:"behind: how many files are missing. stuck: how many could not be written"`
+	Bytes    int64      `json:"bytes,omitempty" doc:"behind: how much data is missing"`
+	Others   []string   `json:"others,omitempty" nullable:"false" doc:"in_sync: the computers with the same files. apart: the computers that are not reached"`
+	Reason   string     `json:"reason,omitempty" enum:"silent,refused,no_way,no_address,breaks_off" doc:"apart: silent when nothing answers, refused when the computer answers and Syncthing does not listen, no_way when no network leads there, no_address when none of the two can be called, breaks_off when a call begins and fails"`
+	Since    *time.Time `json:"since,omitempty" doc:"apart: when it reached one of them last. Missing when that never was"`
+}
+
+type FolderStateList struct {
+	Items []FolderState `json:"items" nullable:"false" doc:"One for each folder on each computer that is on and holds it without a problem"`
+}
+
 type FolderCheck struct {
 	NodeID  string `json:"nodeId"`
 	Path    string `json:"path"`
@@ -93,6 +108,7 @@ func (s *Service) Register(parent huma.API, _ chi.Router) {
 	api := huma.NewGroup(parent)
 	api.UseMiddleware(onlyForAPerson(parent))
 	huma.Register(api, core.Operation("list-folders", http.MethodGet, "/folders", tag, "List the folders that are synced between computers", http.StatusOK), s.list)
+	huma.Register(api, core.Operation("list-folder-states", http.MethodGet, "/folder-states", tag, "Ask the computers whether the folders are in sync", http.StatusOK), s.listStates)
 	huma.Register(api, core.Operation("check-folder", http.MethodPost, "/folder-checks", tag, "Ask the computers whether a folder can lie there, without changing anything", http.StatusOK), s.checkPlaces)
 	huma.Register(api, core.Operation("create-folder", http.MethodPost, "/folders", tag, "Sync a folder between the chosen computers", http.StatusCreated), s.create)
 	huma.Register(api, core.Operation("update-folder", http.MethodPatch, "/folders/{folderId}", tag, "Rename a folder, or choose the computers that hold it", http.StatusOK), s.update)

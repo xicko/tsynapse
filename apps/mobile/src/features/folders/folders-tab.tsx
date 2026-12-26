@@ -13,7 +13,7 @@ import { QueryView } from '@/queries/query-view';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
 
 import { FolderCard } from './folder-card';
-import { useFolders } from './folder-queries';
+import { useFolders, useFolderStates } from './folder-queries';
 import { helpersOf } from './folder-text';
 import { NotABackup } from './not-a-backup';
 import { NotReady } from './not-ready';
@@ -56,6 +56,7 @@ function useFoldersAndNodes() {
 export function FoldersTab() {
   const query = useFoldersAndNodes();
   const wide = useHasSidebar();
+  const states = useFolderStates((query.data?.folders.length ?? 0) > 0);
   const { refreshing, refresh } = useManualRefresh(query.refetch);
 
   if (query.data === undefined && isMissing(query.error)) {
@@ -81,7 +82,7 @@ export function FoldersTab() {
                   <NotABackup />
                   {folders.length === 0 ? <Nothing canBegin={canBegin} /> : null}
                   {folders.map((folder) => (
-                    <FolderCard key={folder.id} folder={folder} nodes={nodes} />
+                    <FolderCard key={folder.id} folder={folder} nodes={nodes} states={states} />
                   ))}
                   <NotReady helpers={helpers} />
                 </PageColumn>

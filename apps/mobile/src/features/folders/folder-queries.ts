@@ -3,18 +3,24 @@ import type {
   Folder,
   FolderComputer,
   FolderPlace,
+  FolderState,
   UpdateFolderInputBody,
 } from '@tsynapse/api';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsFocused } from 'expo-router';
 
 import { useSettled } from '@/components/use-settled';
 import { useHub } from '@/hub/hub-session';
 import { ignoreMissing } from '@/hub/ignore-missing';
+import { isMissing } from '@/hub/is-missing';
 import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
 import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import { folderKeys } from './keys';
+
+const lookEvery = 5_000;
+const nothingKnown: readonly FolderState[] = [];
 
 export function useFolders() {
   const { api } = useHub();
@@ -23,6 +29,21 @@ export function useFolders() {
     queryFn: ({ signal }) => unwrap(api.GET('/folders', { signal })),
     select: ({ items }) => items,
   });
+}
+
+export function useFolderStates(isWanted: boolean): readonly FolderState[] {
+  const { api } = useHub();
+  const isShown = useIsFocused();
+  const { data, isError } = useQuery({
+    queryKey: folderKeys.states,
+    queryFn: ({ signal }) => unwrap(api.GET('/folder-states', { signal })),
+    select: ({ items }) => items,
+    enabled: isWanted && isShown,
+    refetchInterval: ({ state }) => !isMissing(state.error) && lookEvery,
+    staleTime: 0,
+    gcTime: 0,
+  });
+  return isError ? nothingKnown : (data ?? nothingKnown);
 }
 
 export function useFolderChecks(name: string, computers: readonly FolderPlace[]) {

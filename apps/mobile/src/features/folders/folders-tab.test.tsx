@@ -1,6 +1,13 @@
-import type { Folder, FolderCheck, FolderPlace, Node } from '@tsynapse/api';
+import type {
+  Folder,
+  FolderCheck,
+  FolderPlace,
+  FolderState,
+  FolderStateList,
+  Node,
+} from '@tsynapse/api';
 import { confirm } from '@tsynapse/ui';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { TextInput } from 'react-native';
 
 import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
@@ -8,6 +15,10 @@ import { renderWithHub } from '@/testing/render-with-hub';
 
 import { FoldersTab } from './folders-tab';
 
+jest.mock('expo-router', () => ({
+  ...jest.requireActual<object>('expo-router'),
+  useIsFocused: () => true,
+}));
 jest.mock('@tsynapse/ui', () => ({
   ...jest.requireActual<object>('@tsynapse/ui'),
   confirm: jest.fn(),
@@ -17,6 +28,7 @@ const hub = installFakeHub();
 const together = 'Bring the files together';
 let folders: Folder[] = [];
 let filesOn: Record<string, Partial<FolderCheck>> = {};
+let states: Record<string, Partial<FolderState>> = {};
 
 function computer(id: string, fields: Partial<Node> = {}): Node {
   return {
@@ -51,6 +63,15 @@ beforeEach(() => {
   jest.mocked(confirm).mockReset();
   folders = [];
   filesOn = {};
+  states = {};
+  hub.answer('get', '/folder-states', (): FolderStateList => ({
+    items: Object.entries(states).map(([nodeId, state]) => ({
+      folderId: personal.id,
+      nodeId,
+      state: 'in_sync',
+      ...state,
+    })),
+  }));
   hub.answer('get', '/nodes', { items: ['studio', 'tower', 'attic'].map((id) => computer(id)) });
   hub.answer('get', '/folders', () => ({ items: folders }));
   hub.answer('post', '/folder-checks', ({ body }: FakeRequest) => {
@@ -106,6 +127,62 @@ test('the page says that it is no backup and what is wrong on a computer', async
   expect(screen.getByText('Turned on')).toBeOnTheScreen();
   expect(screen.queryByText(/in sync/i)).toBeNull();
   expect(screen.getByText('The folder is gone.')).toBeOnTheScreen();
+});
+
+const held: Folder = {
+  ...personal,
+  computers: ['studio', 'tower', 'attic'].map((nodeId) => ({ nodeId, path: '~/P', kept: true })),
+};
+
+test.each<[Partial<FolderState>, string | RegExp]>([
+  [{ others: ['tower', 'attic'] }, 'In sync'],
+  [{ others: ['tower'] }, 'In sync with tower'],
+  [{ state: 'ahead' }, 'Everything is here. Another computer is not done yet.'],
+  [{ state: 'behind', files: 12, bytes: 3_400_000 }, '12 changes left, 3.4 MB'],
+  [{ state: 'behind', files: 1 }, '1 change left'],
+  [{ state: 'working' }, 'Comparing the files…'],
+  [{ state: 'stuck', files: 2 }, /^2 files cannot be written here\./],
+  [{ state: 'stuck' }, /^Syncthing stopped here\./],
+  [{ state: 'apart', others: ['tower'] }, 'Looking for tower…'],
+  [
+    { state: 'apart', others: ['tower', 'attic'], reason: 'silent' },
+    'Cannot reach tower and attic. Nothing answers there. Often a firewall blocks Syncthing. It was never reached.',
+  ],
+  [
+    { state: 'apart', others: ['tower'], reason: 'refused', since: '2026-01-02T03:04:05Z' },
+    /^Cannot reach tower\. The computer answers.* Not reached since .*\d\d:\d\d\.$/,
+  ],
+  [{ state: 'unwatched' }, /^Changes are noticed here only once a day\./],
+  [{ state: 'alone' }, 'No other computer of this folder is on.'],
+  [{ state: 'paused' }, 'Paused'],
+  [{ state: 'untold' }, 'Turned on'],
+])('%j is shown as %s', async (state, words) => {
+  folders = [held];
+  states = { studio: state };
+  renderWithHub(hub, <FoldersScreen />);
+  expect(await screen.findByText(words)).toBeOnTheScreen();
+  expect(screen.queryAllByText(/in sync/i)).toHaveLength(state.state === undefined ? 1 : 0);
+});
+
+test('without an answer about the state nothing is in sync', async () => {
+  folders = [held];
+  states = { studio: { others: ['tower', 'attic'] } };
+  renderWithHub(hub, <FoldersScreen />);
+  expect(await screen.findByText('In sync')).toBeOnTheScreen();
+  hub.respond('get', '/folder-states', () => Response.json({ status: 500 }, { status: 500 }));
+  await waitFor(() => expect(screen.queryByText('In sync')).not.toBeOnTheScreen(), {
+    timeout: 60_000,
+  });
+  expect(screen.getAllByText('Turned on')).toHaveLength(3);
+});
+
+test('a hub that does not know the state is asked once', async () => {
+  folders = [held];
+  hub.respond('get', '/folder-states', () => Response.json({ status: 404 }, { status: 404 }));
+  renderWithHub(hub, <FoldersScreen />);
+  expect(await screen.findAllByText('Turned on')).toHaveLength(3);
+  await act(() => jest.advanceTimersByTimeAsync(20_000));
+  expect(hub.countOf('get', '/folder-states')).toBe(1);
 });
 
 test('a new folder lies on every computer that may hold one', async () => {

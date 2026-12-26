@@ -2209,6 +2209,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/folder-states': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Ask the computers whether the folders are in sync */
+    readonly get: operations['list-folder-states'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/folders': {
     readonly parameters: {
       readonly query?: never;
@@ -5379,6 +5396,52 @@ export interface components {
       /** @description Without it the folder lies in Synced in the home folder, with its name */
       readonly path?: string;
     };
+    readonly FolderState: {
+      /**
+       * Format: int64
+       * @description behind: how much data is missing
+       */
+      readonly bytes?: number;
+      /**
+       * Format: int64
+       * @description behind: how many files are missing. stuck: how many could not be written
+       */
+      readonly files?: number;
+      /** Format: uuid */
+      readonly folderId: string;
+      readonly nodeId: string;
+      /** @description in_sync: the computers with the same files. apart: the computers that are not reached */
+      readonly others?: readonly string[];
+      /**
+       * @description apart: silent when nothing answers, refused when the computer answers and Syncthing does not listen, no_way when no network leads there, no_address when none of the two can be called, breaks_off when a call begins and fails
+       * @enum {string}
+       */
+      readonly reason?: 'silent' | 'refused' | 'no_way' | 'no_address' | 'breaks_off';
+      /**
+       * Format: date-time
+       * @description apart: when it reached one of them last. Missing when that never was
+       */
+      readonly since?: string;
+      /**
+       * @description in_sync: Syncthing says there and on every computer in others that nothing is missing, and each has seen the whole list of the other. ahead: nothing is missing there, but another computer is not done. behind: files are missing there. working: it compares or changes files. stuck: Syncthing cannot write files there, or stopped the folder. unwatched: Syncthing cannot watch the folder there, so it notices a change only once a day. apart: it does not reach the computers in others, which are on. alone: no other computer of the folder is on. paused: the folder rests there. untold: it or a computer beside it runs a version that does not tell
+       * @enum {string}
+       */
+      readonly state:
+        | 'in_sync'
+        | 'ahead'
+        | 'behind'
+        | 'working'
+        | 'stuck'
+        | 'unwatched'
+        | 'apart'
+        | 'alone'
+        | 'paused'
+        | 'untold';
+    };
+    readonly FolderStateList: {
+      /** @description One for each folder on each computer that is on and holds it without a problem */
+      readonly items: readonly components['schemas']['FolderState'][];
+    };
     readonly FollowInputBody: {
       /** @description Whether the computer follows the hub to its version when nothing runs there */
       readonly automatic: boolean;
@@ -7513,6 +7576,8 @@ export type FolderChecksInputBody = components['schemas']['FolderChecksInputBody
 export type FolderComputer = components['schemas']['FolderComputer'];
 export type FolderList = components['schemas']['FolderList'];
 export type FolderPlace = components['schemas']['FolderPlace'];
+export type FolderState = components['schemas']['FolderState'];
+export type FolderStateList = components['schemas']['FolderStateList'];
 export type FollowInputBody = components['schemas']['FollowInputBody'];
 export type ForkAgentInputBody = components['schemas']['ForkAgentInputBody'];
 export type FoundAdbPort = components['schemas']['FoundADBPort'];
@@ -12576,6 +12641,35 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['FolderCheckList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-folder-states': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['FolderStateList'];
         };
       };
       /** @description Error */

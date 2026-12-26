@@ -146,6 +146,14 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 			}
 			return e.keeper.check(ctx, asked), nil
 		},
+		nodelink.MethodFoldersState: func(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
+			states, err := e.keeper.states(ctx)
+			if err != nil {
+				e.logger.Warn("ask Syncthing how the folders are", "reason", reasonOf(err))
+				return nil, nodelink.Errorf(nodelink.CodeUnavailable, "Syncthing does not tell how the folders are")
+			}
+			return states, nil
+		},
 		nodelink.MethodFoldersLook: func(context.Context, json.RawMessage, *nodelink.Stream) (any, error) {
 			ring(e.look)
 			return struct{}{}, nil

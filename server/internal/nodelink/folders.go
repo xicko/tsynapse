@@ -3,6 +3,7 @@ package nodelink
 import (
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/filename"
 )
@@ -14,6 +15,7 @@ const (
 	MethodFoldersLook   = "folders.look"
 	MethodFoldersWanted = "folders.wanted"
 	MethodFoldersReport = "folders.report"
+	MethodFoldersState  = "folders.state"
 )
 
 type FolderCheck struct {
@@ -61,6 +63,49 @@ type FolderReport struct {
 	ID      string `json:"id"`
 	Joining string `json:"joining"`
 	Problem string `json:"problem,omitempty"`
+}
+
+type FolderPhase string
+
+const (
+	FolderRests  FolderPhase = "rests"
+	FolderWorks  FolderPhase = "works"
+	FolderPaused FolderPhase = "paused"
+	FolderFails  FolderPhase = "fails"
+)
+
+type FolderObstacle string
+
+const (
+	FolderPeerSilent    FolderObstacle = "silent"
+	FolderPeerRefuses   FolderObstacle = "refused"
+	FolderPeerNoWay     FolderObstacle = "no_way"
+	FolderPeerNoAddress FolderObstacle = "no_address"
+	FolderPeerBreaksOff FolderObstacle = "breaks_off"
+)
+
+type FolderStates struct {
+	Folders []FolderState `json:"folders"`
+}
+
+type FolderState struct {
+	ID          string            `json:"id"`
+	Joining     string            `json:"joining"`
+	Phase       FolderPhase       `json:"phase"`
+	Missing     int64             `json:"missing,omitempty"`
+	Bytes       int64             `json:"bytes,omitempty"`
+	Failed      int64             `json:"failed,omitempty"`
+	IsUnwatched bool              `json:"isUnwatched,omitempty"`
+	Sequence    int64             `json:"sequence,omitempty"`
+	Peers       []FolderPeerState `json:"peers"`
+}
+
+type FolderPeerState struct {
+	EngineID string         `json:"engineId"`
+	IsLinked bool           `json:"isLinked,omitempty"`
+	LastSeen *time.Time     `json:"lastSeen,omitempty"`
+	Obstacle FolderObstacle `json:"obstacle,omitempty"`
+	Seen     int64          `json:"seen,omitempty"`
 }
 
 var folderEngineID = regexp.MustCompile(`^[A-Z2-7]{7}(-[A-Z2-7]{7}){7}$`)

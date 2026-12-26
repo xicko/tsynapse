@@ -66,7 +66,7 @@ func (q *Queries) FindFolder(ctx context.Context, id uuid.UUID) (Folder, error) 
 }
 
 const listFolderComputers = `-- name: ListFolderComputers :many
-SELECT computer.folder_id, computer.node_id, computer.path, computer.joining, computer.may_hold_files, computer.is_kept, computer.problem, computer.added_at, engine.problem AS engine_problem
+SELECT computer.folder_id, computer.node_id, computer.path, computer.joining, computer.may_hold_files, computer.is_kept, computer.problem, computer.added_at, engine.problem AS engine_problem, engine.engine_id
 FROM folder_computers AS computer
 LEFT JOIN folder_engines AS engine USING (node_id)
 WHERE computer.folder_id = ANY($1::uuid[])
@@ -83,6 +83,7 @@ type ListFolderComputersRow struct {
 	Problem       *string
 	AddedAt       time.Time
 	EngineProblem *string
+	EngineID      *string
 }
 
 func (q *Queries) ListFolderComputers(ctx context.Context, folderIds []uuid.UUID) ([]ListFolderComputersRow, error) {
@@ -104,6 +105,7 @@ func (q *Queries) ListFolderComputers(ctx context.Context, folderIds []uuid.UUID
 			&i.Problem,
 			&i.AddedAt,
 			&i.EngineProblem,
+			&i.EngineID,
 		); err != nil {
 			return nil, err
 		}

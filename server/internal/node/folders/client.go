@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 )
 
@@ -23,7 +24,12 @@ type client struct {
 }
 
 type status struct {
-	ID string `json:"myID"`
+	ID    string          `json:"myID"`
+	Calls map[string]dial `json:"lastDialStatus"`
+}
+
+type dial struct {
+	Error *string `json:"error"`
 }
 
 func (c client) status(ctx context.Context) (told status, err error) {
@@ -43,7 +49,8 @@ func (c client) call(ctx context.Context, method, path string, body, result any)
 			return err
 		}
 	}
-	address := url.URL{Scheme: "http", Host: c.Address, Path: "/rest/" + path}
+	path, query, _ := strings.Cut(path, "?")
+	address := url.URL{Scheme: "http", Host: c.Address, Path: "/rest/" + path, RawQuery: query}
 	request, err := http.NewRequestWithContext(ctx, method, address.String(), &content)
 	if err != nil {
 		return err

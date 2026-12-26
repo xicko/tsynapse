@@ -1,0 +1,102 @@
+import type { Folder, FolderComputer, FolderState, Node } from '@tsynapse/api';
+import type { BadgeTone } from '@tsynapse/ui';
+
+import { formatBytes } from '@/features/files/file-facts';
+import { sentence } from '@/features/nodes/capabilities';
+import { sinceTime } from '@/time/format-time';
+
+import { countOf, namesOf } from './folder-text';
+
+export type ComputerState = { readonly tone: BadgeTone; readonly words: string };
+
+type Seen = {
+  readonly folder: Folder;
+  readonly nodes: readonly Node[];
+  readonly states: readonly FolderState[];
+  readonly now: number;
+};
+
+const obstacles: Readonly<Record<NonNullable<FolderState['reason']>, string>> = {
+  silent: 'Nothing answers there. Often a firewall blocks Syncthing.',
+  refused: 'The computer answers, but Syncthing does not listen there.',
+  no_way: 'No network leads there now.',
+  no_address: 'None of the two can be called. One of them needs macOS 13 or newer.',
+  breaks_off: 'The connection begins and breaks off.',
+};
+
+const turnedOn: ComputerState = { tone: 'neutral', words: 'Turned on' };
+
+function namesIn(nodes: readonly Node[], ids: readonly string[] = []): string {
+  return namesOf(
+    ids.map((id) => nodes.find((node) => node.id === id)?.displayName ?? 'another computer'),
+  );
+}
+
+function apart({ others, reason, since }: FolderState, { nodes, now }: Seen): ComputerState {
+  const names = namesIn(nodes, others);
+  if (!reason) return { tone: 'info', words: `Looking for ${names}…` };
+  const reached = since ? `Not reached since ${sinceTime(since, now)}.` : 'It was never reached.';
+  return { tone: 'danger', words: `Cannot reach ${names}. ${obstacles[reason]} ${reached}` };
+}
+
+function inSync({ others = [] }: FolderState, { folder, nodes }: Seen): ComputerState {
+  const isEverywhere = others.length === folder.computers.length - 1;
+  return {
+    tone: 'success',
+    words: isEverywhere ? 'In sync' : `In sync with ${namesIn(nodes, others)}`,
+  };
+}
+
+function known(state: FolderState, seen: Seen): ComputerState {
+  const { files = 0, bytes = 0 } = state;
+  switch (state.state) {
+    case 'in_sync':
+      return inSync(state, seen);
+    case 'ahead':
+      return { tone: 'neutral', words: 'Everything is here. Another computer is not done yet.' };
+    case 'behind': {
+      const size = bytes > 0 ? `, ${formatBytes(bytes)}` : '';
+      return { tone: 'info', words: `${countOf(files, 'change')} left${size}` };
+    }
+    case 'working':
+      return { tone: 'info', words: 'Comparing the files…' };
+    case 'stuck':
+      return {
+        tone: 'danger',
+        words: `${files > 0 ? `${countOf(files, 'file')} cannot be written here` : 'Syncthing stopped here'}. Look at the free room and at the rights of the folder.`,
+      };
+    case 'unwatched':
+      return {
+        tone: 'danger',
+        words: 'Changes are noticed here only once a day. This computer cannot watch more files.',
+      };
+    case 'apart':
+      return apart(state, seen);
+    case 'alone':
+      return { tone: 'neutral', words: 'No other computer of this folder is on.' };
+    case 'paused':
+      return { tone: 'neutral', words: 'Paused' };
+    case 'untold':
+    default:
+      return turnedOn;
+  }
+}
+
+export function stateOf(computer: FolderComputer, seen: Seen): ComputerState {
+  const { folder, nodes, states } = seen;
+  const { nodeId, problem, kept } = computer;
+  const node = nodes.find(({ id }) => id === nodeId);
+  if (!node) return { tone: 'neutral', words: 'This computer is not known any more.' };
+  if (problem) return { tone: 'danger', words: sentence(problem) };
+  if (!node.connected) {
+    return {
+      tone: 'neutral',
+      words: kept
+        ? 'Off now. It gets the changes when it is on again.'
+        : 'Off now. It begins when it is on again.',
+    };
+  }
+  if (!kept) return { tone: 'info', words: 'Getting ready…' };
+  const state = states.find((one) => one.folderId === folder.id && one.nodeId === nodeId);
+  return state ? known(state, seen) : turnedOn;
+}

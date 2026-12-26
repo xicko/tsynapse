@@ -2,13 +2,16 @@ package folders
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2/humatest"
 
@@ -336,4 +339,61 @@ func TestAComputerWithoutTrustIsLeftOut(t *testing.T) {
 	if refused.Code != http.StatusConflict || !strings.Contains(refused.Body.String(), "Allow it first") {
 		t.Fatalf("%d %s", refused.Code, refused.Body)
 	}
+}
+
+func (b *bench) states() map[string]Verdict {
+	b.Helper()
+	response := b.api.Get("/folder-states")
+	coretest.WantStatus(b.T, response.Code, http.StatusOK)
+	states := map[string]Verdict{}
+	for _, state := range coretest.Decode[FolderStateList](b.T, response.Body.Bytes()).Items {
+		states[state.NodeID] = state.State
+	}
+	return states
+}
+
+func TestTheStateOfAFolderComesFromTheComputers(t *testing.T) {
+	b := newBench(t)
+	now := time.Date(2026, 12, 26, 9, 0, 0, 0, time.UTC)
+	b.service.dependencies.Now = func() time.Time { return now }
+	folder := b.create(map[string]any{"name": "Personal", "computers": on(tower, laptop, attic)})
+	b.tells(tower, towerEngine, 22000, "")
+	b.tells(laptop, laptopEngine, 22000, "")
+
+	var asked atomic.Int32
+	older, foreign := false, false
+	b.fixture.Nodes.Handlers[nodelink.MethodFoldersState] = func(nodeID string, _ any) (any, error) {
+		asked.Add(1)
+		if older && nodeID == laptop {
+			return nil, nodelink.Errorf(nodelink.CodeUnknownMethod, "older")
+		}
+		other := map[string]string{tower: laptopEngine, laptop: towerEngine}[nodeID]
+		state := nodelink.FolderState{ID: folder.ID, Phase: nodelink.FolderRests, Sequence: 3, Peers: []nodelink.FolderPeerState{{EngineID: other, IsLinked: true, Seen: 3}}}
+		for _, wanted := range b.wanted(nodeID) {
+			state.Joining = wanted.Joining
+		}
+		if foreign {
+			state.Joining = folder.ID
+		}
+		return nodelink.FolderStates{Folders: []nodelink.FolderState{state}}, nil
+	}
+	want := func(why string, asks int32, states map[string]Verdict) {
+		t.Helper()
+		if got := b.states(); !maps.Equal(got, states) || asked.Swap(0) != asks {
+			t.Fatalf("%s: the states are %v, want %v from %d questions", why, got, states, asks)
+		}
+	}
+	want("a computer that holds nothing yet is left out", 2, map[string]Verdict{tower: InSync, laptop: InSync})
+	want("the answer is asked for once", 0, map[string]Verdict{tower: InSync, laptop: InSync})
+	now, older = now.Add(statesLastFor), true
+	want("an older computer", 2, map[string]Verdict{tower: Untold, laptop: Untold})
+	now, older, foreign = now.Add(statesLastFor), false, true
+	want("an answer about an earlier joining", 2, map[string]Verdict{tower: Untold, laptop: Untold})
+	now, foreign = now.Add(statesLastFor), false
+	b.link(tower, attic)
+	want("the other one is off", 1, map[string]Verdict{tower: Alone})
+	b.link(tower, laptop, attic)
+	now = now.Add(statesLastFor)
+	b.tells(laptop, laptopEngine, 22000, "the folder is gone")
+	want("the other one has a problem", 1, map[string]Verdict{tower: Alone})
 }

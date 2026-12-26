@@ -45,6 +45,7 @@ type keeper struct {
 	mutex  sync.Mutex
 	state  state
 	report *nodelink.FoldersReport
+	live   *live
 
 	engine *engine
 }
@@ -98,6 +99,9 @@ func (k *keeper) reported() (nodelink.FoldersReport, bool) {
 func (k *keeper) tell(report nodelink.FoldersReport) {
 	k.mutex.Lock()
 	defer k.mutex.Unlock()
+	if report.EngineID == "" {
+		k.live = nil
+	}
 	if k.report == nil || !reflect.DeepEqual(*k.report, report) {
 		k.report = &report
 		ring(k.told)
@@ -201,6 +205,7 @@ func (k *keeper) settle(ctx context.Context) error {
 	}
 	report := nodelink.FoldersReport{EngineID: k.engine.id, Port: int(listensAt.Port())}
 	wanted := setup{options: listeningAt(listensAt), folders: []folder{}}
+	running := live{client: k.engine.client}
 	for _, one := range now.Wanted {
 		full, isPaused, err := k.take(ctx, one)
 		told := nodelink.FolderReport{ID: one.ID, Joining: one.Joining}
@@ -222,10 +227,13 @@ func (k *keeper) settle(ctx context.Context) error {
 			}
 		}
 		wanted.folders = append(wanted.folders, equalFolder(one.ID, one.Name, full, engines, isPaused))
+		running.folders = append(running.folders, liveFolder{id: one.ID, joining: one.Joining, isPaused: isPaused, peers: engines[1:]})
 	}
 	if err := k.engine.apply(ctx, wanted); err != nil {
 		return err
 	}
+	running.devices = wanted.devices
+	k.show(running)
 	k.tell(report)
 	return nil
 }

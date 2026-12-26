@@ -1,25 +1,28 @@
-import type { Folder, FolderComputer, Node } from '@tsynapse/api';
+import type { Folder, FolderComputer, FolderState, Node } from '@tsynapse/api';
 import { Button, Card, confirm, PlatformIcon, StatusDot } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { SheetManager } from 'react-native-actions-sheet';
 import { Text, View, XStack, YStack } from 'tamagui';
 
 import { PlainText } from '@/features/agents/text/plain-text-view';
+import { useNow } from '@/time/use-now';
 
 import { AddAgain } from './add-again';
 import { useRemoveFolder } from './folder-queries';
-import { canBeAddedAgain, countOf, stateOf } from './folder-text';
+import { stateOf, type ComputerState } from './folder-state';
+import { canBeAddedAgain, countOf } from './folder-text';
 
 type ComputerProps = {
   readonly computer: FolderComputer;
   readonly node: Node | undefined;
+  readonly state: ComputerState;
   readonly children?: ReactNode;
 };
 
 const colors = { danger: '$dangerText', success: '$successText' } as const;
 
-function Computer({ computer, node, children }: ComputerProps) {
-  const { tone, words } = stateOf(computer, node);
+function Computer({ computer, node, state, children }: ComputerProps) {
+  const { tone, words } = state;
   return (
     <XStack gap="$3" px="$4" py="$3" borderTopWidth={1} borderColor="$borderColor">
       <PlatformIcon platform={node?.os} />
@@ -49,10 +52,15 @@ function Computer({ computer, node, children }: ComputerProps) {
   );
 }
 
-type FolderCardProps = { readonly folder: Folder; readonly nodes: readonly Node[] };
+type FolderCardProps = {
+  readonly folder: Folder;
+  readonly nodes: readonly Node[];
+  readonly states: readonly FolderState[];
+};
 
-export function FolderCard({ folder, nodes }: FolderCardProps) {
+export function FolderCard({ folder, nodes, states }: FolderCardProps) {
   const { id, name, computers } = folder;
+  const now = useNow();
   const { mutate, isPending } = useRemoveFolder(id);
   const stop = async () => {
     const agreed = await confirm({
@@ -76,7 +84,12 @@ export function FolderCard({ folder, nodes }: FolderCardProps) {
       {computers.map((computer) => {
         const node = nodes.find((known) => known.id === computer.nodeId);
         return (
-          <Computer key={computer.nodeId} computer={computer} node={node}>
+          <Computer
+            key={computer.nodeId}
+            computer={computer}
+            node={node}
+            state={stateOf(computer, { folder, nodes, states, now })}
+          >
             {node && canBeAddedAgain(folder, computer, node) ? (
               <AddAgain folder={folder} computer={computer} name={node.displayName} />
             ) : null}

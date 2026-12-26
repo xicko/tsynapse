@@ -1,8 +1,7 @@
 import type { Folder, FolderCheck, FolderComputer, Node } from '@tsynapse/api';
-import type { BadgeTone } from '@tsynapse/ui';
 
 import { formatBytes } from '@/features/files/file-facts';
-import { obstacleTo, sentence, type Obstacle } from '@/features/nodes/capabilities';
+import { obstacleTo, type Obstacle } from '@/features/nodes/capabilities';
 
 const mostBytes = 1_000_000_000;
 const mostFiles = 10_000;
@@ -33,24 +32,6 @@ export const countOf = (count: number, one: string) =>
 export function namesOf(names: readonly string[]): string {
   if (names.length < 2) return names.join('');
   return `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
-}
-
-export type ComputerState = { readonly tone: BadgeTone; readonly words: string };
-
-export function stateOf(computer: FolderComputer, node: Node | undefined): ComputerState {
-  if (!node) return { tone: 'neutral', words: 'This computer is not known any more.' };
-  if (computer.problem) return { tone: 'danger', words: sentence(computer.problem) };
-  if (!node.connected) {
-    return {
-      tone: 'neutral',
-      words: computer.kept
-        ? 'Off now. It gets the changes when it is on again.'
-        : 'Off now. It begins when it is on again.',
-    };
-  }
-  return computer.kept
-    ? { tone: 'neutral', words: 'Turned on' }
-    : { tone: 'info', words: 'Getting ready…' };
 }
 
 export function canBeAddedAgain(

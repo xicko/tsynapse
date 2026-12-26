@@ -14,7 +14,7 @@ UPDATE folders SET name = $2 WHERE id = $1;
 DELETE FROM folders WHERE id = $1;
 
 -- name: ListFolderComputers :many
-SELECT computer.*, engine.problem AS engine_problem
+SELECT computer.*, engine.problem AS engine_problem, engine.engine_id
 FROM folder_computers AS computer
 LEFT JOIN folder_engines AS engine USING (node_id)
 WHERE computer.folder_id = ANY(sqlc.arg('folder_ids')::uuid[])

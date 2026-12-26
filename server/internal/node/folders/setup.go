@@ -9,6 +9,7 @@ import (
 const (
 	keptDays         = "30"
 	fullLookSeconds  = 24 * 60 * 60
+	noticedAfter     = 1
 	freeRoomInGiga   = 1
 	doNotTell        = -1
 	withoutDiscovery = "dynamic"
@@ -75,6 +76,7 @@ type folder struct {
 	Devices          []sharedWith `json:"devices"`
 	RescanIntervalS  int          `json:"rescanIntervalS"`
 	FSWatcherEnabled bool         `json:"fsWatcherEnabled"`
+	FSWatcherDelayS  int          `json:"fsWatcherDelayS"`
 	Paused           bool         `json:"paused"`
 	Versioning       versioning   `json:"versioning"`
 	MinDiskFree      freeRoom     `json:"minDiskFree"`
@@ -130,7 +132,7 @@ func listeningAt(address netip.AddrPort) options {
 func equalFolder(id, name, path string, engines []string, isPaused bool) folder {
 	made := folder{
 		ID: id, Label: name, Path: path, Type: "sendreceive", Devices: []sharedWith{},
-		RescanIntervalS: fullLookSeconds, FSWatcherEnabled: true, Paused: isPaused,
+		RescanIntervalS: fullLookSeconds, FSWatcherEnabled: true, FSWatcherDelayS: noticedAfter, Paused: isPaused,
 		Versioning:  versioning{Type: "trashcan", Params: map[string]string{"cleanoutDays": keptDays}},
 		MinDiskFree: freeRoom{Value: freeRoomInGiga, Unit: "GB"},
 	}

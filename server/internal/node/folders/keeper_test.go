@@ -41,7 +41,7 @@ func TestAFolderIsSetUpWithoutTellingAnybodyElse(t *testing.T) {
 		t.Fatalf("the engine knows %+v", now.Devices)
 	}
 	folder := now.Folders[0]
-	if folder.Path != filepath.Join(b.home, "Synced", "Personal") || folder.Paused || folder.Versioning.Type != "trashcan" || folder.Versioning.Params["cleanoutDays"] != "30" || len(folder.Devices) != 2 {
+	if folder.Path != filepath.Join(b.home, "Synced", "Personal") || folder.Paused || folder.Versioning.Type != "trashcan" || folder.Versioning.Params["cleanoutDays"] != "30" || !folder.FSWatcherEnabled || folder.FSWatcherDelayS != noticedAfter || len(folder.Devices) != 2 {
 		t.Fatalf("the folder is %+v", folder)
 	}
 	b.until("the hub can be told", func() bool {

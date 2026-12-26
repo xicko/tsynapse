@@ -82,15 +82,23 @@ func newBench(t *testing.T) *bench {
 		_, _ = answer.Write(archive)
 	}))
 	t.Cleanup(server.Close)
-	b.home, err = filepath.EvalSymlinks(t.TempDir())
+	b.settleIn(pin, source{base: server.URL, client: server.Client()})
+	b.start()
+	return b
+}
+
+func (b *bench) settleIn(pin pinned, from source) {
+	b.Helper()
+	home, err := filepath.EvalSymlinks(b.TempDir())
 	if err != nil {
-		t.Fatal(err)
+		b.Fatal(err)
 	}
+	b.home = home
 	b.keeper = &keeper{
 		base:    filepath.Join(b.home, ".config", "folders"),
 		rules:   rules{home: b.home, system: "linux"},
 		pin:     pin,
-		source:  source{base: server.URL, client: server.Client()},
+		source:  from,
 		network: network{ranges: []netip.Prefix{netip.MustParsePrefix("127.0.0.0/8")}},
 		addresses: func(context.Context) ([]netip.Addr, error) {
 			return []netip.Addr{netip.MustParseAddr("127.0.0.1")}, nil
@@ -98,9 +106,11 @@ func newBench(t *testing.T) *bench {
 		logger:     slog.New(slog.DiscardHandler),
 		firstRetry: 20 * time.Millisecond,
 	}
-	b.start()
-	t.Cleanup(func() { b.end() })
-	return b
+	b.Cleanup(func() {
+		if b.stop != nil {
+			b.end()
+		}
+	})
 }
 
 func (b *bench) start() {

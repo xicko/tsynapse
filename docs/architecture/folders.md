@@ -34,6 +34,30 @@ A computer asks for its folders when it links, when it is told to look, and once
 - **Its page** is on loopback, on a new port and with a new key at each start, and with a random password that nobody knows. Without a password that page would give its settings to every program on the computer.
 - It ends with the node. One that was left by a killed node is ended by the next, also when folders are off by then or none is left to keep. When it does not end, no second one starts, and the node tries again. `tsyn uninstall` ends it too, and takes the marks of the engine out of each folder.
 
+## Whether a folder is in sync
+
+The app says "In sync" only with a proof. While the page is open it asks `GET /folder-states` every 5 seconds. The hub then asks each computer (`folders.state`), at most once a second, and decides by itself (`folders/judge.go`). One computer alone can never say it.
+
+- **What a computer tells** for each folder: what its engine does, how much is missing, how many files it could not write, how long its own list is, and for each other computer whether it is linked, when it was last, why not, and **how far it has read the list of the other**. No name of a file is in it.
+- **In sync** means: the computers are linked, directly or through a third one. Each of them rests, nothing is missing and nothing failed. And each has read the list of the other up to its newest entry. The last point matters: right after two engines meet, both say "linked" and "nothing is missing", because none has heard of the files of the other yet.
+- **An answer that is missing is a doubt.** A computer with an older version, one that does not answer in time, or a hub that cannot be reached: the app then says "Turned on" in grey.
+- **Not reached** means that the other computer is on, and no way leads to it. The reason comes from the last call of the engine: nothing answers (mostly a firewall), it answers and Syncthing does not listen, no network leads there, none of the two can be called, or the call breaks off. A computer that is off is no problem and is shown as off.
+- **A limit:** Syncthing notices a change on the disk after a moment. The node sets this to 1 second instead of the usual 10, so together with the 5 seconds between two questions the page can be wrong about a file that was saved in the last few seconds. When Syncthing cannot watch a folder at all, for example because Linux allows no more watches, it looks once a day, and the page says so instead.
+- **A cut that nobody hears of,** such as a firewall that begins to drop packets, ends a link only after several minutes. A file that changes in that time shows as not done.
+
+| State | When |
+| --- | --- |
+| `in_sync` | proven for this computer and all in `others` |
+| `ahead` | everything is here, another computer is not done |
+| `behind` | files are missing here, with their number and size |
+| `working` | it compares or changes files, or has not read the whole list of another one |
+| `stuck` | files could not be written, or Syncthing stopped the folder |
+| `unwatched` | Syncthing cannot watch the folder and looks once a day |
+| `apart` | a computer that is on is not reached, with the reason and since when |
+| `alone`, `paused`, `untold` | no other one is on, the folder rests, nobody knows |
+
+A test runs two real engines with a gate between them that opens and closes (`node/folders/live_test.go`). Whenever the numbers prove "in sync", it compares the files. It runs when `TSYN_LIVE_SYNCTHING` names the program.
+
 ## What keeps files safe
 
 - **A folder that is gone is never taken for an empty one.** The node leaves a mark (`.stfolder`) in a folder when it takes it, once. Without the mark the folder rests on that computer, and the app says that it is gone. Otherwise an empty new folder would delete the files everywhere.
