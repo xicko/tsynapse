@@ -1,0 +1,146 @@
+//go:build unix
+
+package folders
+
+import (
+	"os"
+	"path/filepath"
+	"slices"
+	"syscall"
+	"testing"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+func isRunning(process int) bool {
+	return process > 0 && syscall.Kill(process, 0) == nil
+}
+
+func TestAFolderIsSetUpWithoutTellingAnybodyElse(t *testing.T) {
+	b := newBench(t)
+	personal := b.folder("Personal",
+		nodelink.FolderPeer{Name: "attic", EngineID: otherID, Address: "127.0.0.9:22000"},
+		nodelink.FolderPeer{Name: "broken", EngineID: "../../x"},
+	)
+	b.want(personal)
+	now := b.engineHolds("Personal")
+	if o := now.Options; o.GlobalAnnounceEnabled || o.LocalAnnounceEnabled || o.RelaysEnabled || o.NATEnabled || o.CrashReportingEnabled || o.UsageReports != -1 || o.AutoUpgradeIntervalH != 0 || len(o.ListenAddresses) != 1 {
+		t.Fatalf("the engine has the options %+v", o)
+	}
+	if len(now.Devices) != 2 || now.Devices[1].ID != otherID || !slices.Equal(now.Devices[1].Addresses, []string{"tcp://127.0.0.9:22000"}) || !slices.Equal(now.Devices[1].AllowedNetworks, []string{"127.0.0.0/8"}) {
+		t.Fatalf("the engine knows %+v", now.Devices)
+	}
+	folder := now.Folders[0]
+	if folder.Path != filepath.Join(b.home, "Synced", "Personal") || folder.Paused || folder.Versioning.Type != "trashcan" || folder.Versioning.Params["cleanoutDays"] != "30" || len(folder.Devices) != 2 {
+		t.Fatalf("the folder is %+v", folder)
+	}
+	b.until("the hub can be told", func() bool {
+		report, isKnown := b.keeper.reported()
+		return isKnown && report.EngineID == ownID && report.Port > 0 && report.Problem == "" && b.problemOf(personal) == ""
+	})
+	b.want(personal, b.folder("Letters"))
+	if next := b.engineHolds("Personal", "Letters"); next.Process != now.Process || b.fetches.Load() != 1 {
+		t.Fatalf("a second folder needed a new engine: %d, %d, fetched %d times", now.Process, next.Process, b.fetches.Load())
+	}
+}
+
+func TestAPeerOutsideOfTheTailnetIsNeverCalled(t *testing.T) {
+	t.Parallel()
+	for _, address := range []string{"8.8.8.8:22000", "192.168.1.4:22000", "example.com:22000", "127.0.0.1:22000", ""} {
+		if peer := tailnet().peer(otherID, "attic", address); !slices.Equal(peer.Addresses, []string{withoutDiscovery}) {
+			t.Fatalf("%q is called at %v", address, peer.Addresses)
+		}
+	}
+	if peer := tailnet().peer(otherID, "attic", "100.64.0.9:22000"); !slices.Equal(peer.Addresses, []string{"tcp://100.64.0.9:22000"}) {
+		t.Fatalf("a computer of the tailnet is called at %v", peer.Addresses)
+	}
+}
+
+func TestFilesOfAnotherTimeAreNotMixedInWithoutAYes(t *testing.T) {
+	b := newBench(t)
+	b.write("Synced/Personal/letter.txt", "mine")
+	personal := b.folder("Personal")
+	b.want(personal)
+	b.until("the folder is refused", func() bool { return b.problemOf(personal) == errHoldsFiles.Error() })
+	b.engineHolds()
+	personal.MayHoldFiles = true
+	b.want(personal)
+	b.engineHolds("Personal")
+}
+
+func TestAFolderThatIsGoneIsNotMadeAgain(t *testing.T) {
+	b := newBench(t)
+	personal := b.folder("Personal")
+	b.want(personal)
+	b.engineHolds("Personal")
+	b.end()
+	if err := os.RemoveAll(filepath.Join(b.home, "Synced")); err != nil {
+		t.Fatal(err)
+	}
+	b.start()
+	b.until("the loss is told", func() bool { return b.problemOf(personal) == errGone.Error() })
+	if now := b.engineHolds("Personal"); !now.Folders[0].Paused || b.has("Synced") {
+		t.Fatalf("the folder came back empty: %+v", now.Folders[0])
+	}
+}
+
+func TestLettingGoOfAFolderLeavesItsFiles(t *testing.T) {
+	b := newBench(t)
+	personal, letters := b.folder("Personal"), b.folder("Letters")
+	b.want(personal, letters)
+	b.engineHolds("Personal", "Letters")
+	b.write("Synced/Personal/letter.txt", "mine")
+	b.write("Synced/Personal/.stfolder/syncthing-folder-abc.txt", "# This directory is a Syncthing folder marker.")
+	b.want(letters)
+	b.engineHolds("Letters")
+	b.until("the marks are gone", func() bool { return !b.has("Synced/Personal/.stfolder") && !b.has("Synced/Personal/.stignore") })
+	if !b.has("Synced/Personal/letter.txt") {
+		t.Fatal("a file is gone")
+	}
+	process := b.engine().Process
+	b.want()
+	b.engineHolds()
+	b.until("the engine ends", func() bool { return !isRunning(process) })
+}
+
+func TestWithoutTrustTheEngineRestsAndForgetsNothing(t *testing.T) {
+	b := newBench(t)
+	personal := b.folder("Personal")
+	b.want(personal)
+	first := b.engineHolds("Personal")
+	b.write("Synced/Personal/letter.txt", "mine")
+	if err := b.keeper.rest(); err != nil {
+		t.Fatal(err)
+	}
+	b.until("the engine ends", func() bool { return !isRunning(first.Process) })
+	b.end()
+	b.start()
+	b.until("a new start rests, too", func() bool { report, isKnown := b.keeper.reported(); return isKnown && report.EngineID == "" })
+	b.want(personal)
+	b.until("it goes on with the files that it had", func() bool {
+		now := b.engine()
+		return now.Process != first.Process && now.IsReady && len(now.Folders) == 1 && b.problemOf(personal) == ""
+	})
+}
+
+func TestAnEngineNeverRunsTwice(t *testing.T) {
+	b := newBench(t)
+	b.want(b.folder("Personal"))
+	first := b.engineHolds("Personal")
+	if err := syscall.Kill(first.Process, syscall.SIGKILL); err != nil {
+		t.Fatal(err)
+	}
+	b.until("an engine that died is started again", func() bool { now := b.engine(); return now.Process != first.Process && now.IsReady })
+	second := b.engine()
+	b.end()
+	if isRunning(second.Process) {
+		t.Fatal("the engine goes on without its node")
+	}
+	left, err := startEngine(t.Context(), filepath.Join(b.keeper.base, b.keeper.pin.file()), b.keeper.base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.start()
+	b.until("the one that a killed node left is ended", func() bool { return !isRunning(left.command.Process.Pid) })
+	b.until("the new one works", func() bool { now := b.engine(); return now.IsReady && now.Process != left.command.Process.Pid })
+}

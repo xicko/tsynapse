@@ -1,0 +1,41 @@
+# Folders that stay equal
+
+The owner chooses a few small folders and the computers that hold them. A change on one is on the others some seconds later, or as soon as they are on again. What was deleted or replaced can be taken back for 30 days.
+
+[Syncthing](https://github.com/syncthing/syncthing) does the work. The hub knows which folder belongs on which computer and never sees a file or a name of one.
+
+| Part | What it does |
+| --- | --- |
+| `folders` in the hub | Keeps the wish: folder, computers, paths. Passes on the public id, the port and the Tailscale address of each engine |
+| `node/folders` | Checks the path, gets Syncthing, runs it, and sets it up |
+| Syncthing, called the engine | Keeps the folders equal, directly between the computers |
+
+## How a folder begins
+
+1. The app asks `POST /folder-checks` what would happen. Each computer looks at the place and says how many files are there, or why it refuses.
+2. `POST /folders` asks the computers again and stores the wish. If more than one of them already has files there, it needs `join`, because the files of both come together.
+3. The hub tells each computer to look (`folders.look`), and the computer asks for everything that it shall hold (`folders.wanted`). There is only this one way, so an old message can never overtake a newer one.
+4. The node starts its engine and reports the id and the port (`folders.report`). The hub tells the other computers of the folder to look again, and the engines find each other.
+
+A computer asks for its folders when it links, when it is told to look, and once an hour. It keeps the last answer in `folders/state.json` in its settings folder, so the folders stay equal also without the hub.
+
+## The engine
+
+- **It is fetched when the first folder needs it,** from GitHub, once. The SHA-256 of the archive and of the program are fixed in our code. The program is checked again at each start.
+- **Two versions are in use.** macOS 12 gets 2.1.3, the last one that was built with Go 1.26. Everything else gets 2.2.0. Both work together.
+- **It never updates itself.** A new version comes with a release of tsynapse.
+- **It has its own home** in the settings folder of the node, and does not touch a Syncthing that the owner installed.
+- **It looks for nobody.** Discovery, relays, NAT, usage reports and crash reports are off before it starts for the first time. It connects only to the addresses that the node gives it, and only inside of the tailnet.
+- **It listens on the Tailscale address of its computer,** on port 22000 or, when that is taken, on another one that it keeps. One open side is enough for two computers. The older version on macOS 12 opens no port and only connects to others, because it gets no more fixes.
+- **Its page** is on loopback, on a new port and with a new key at each start, and with a random password that nobody knows. Without a password that page would give its settings to every program on the computer.
+- It ends with the node. One that was left by a killed node is ended by the next.
+
+## What keeps files safe
+
+- **A folder that the engine had once is never made again.** When it is gone from a computer, the engine stops there and says so. Otherwise an empty new folder would delete the files everywhere.
+- What another computer deleted or replaced goes into `.stversions` in the folder for 30 days.
+- A file that was changed on two computers stays in both forms, one of them with `.sync-conflict-` in its name.
+- `.DS_Store`, `Thumbs.db`, `desktop.ini` and `.git` stay on their own computer.
+- Taking a computer out of a folder, or removing the folder, changes no file.
+
+**It is not a backup.** A deletion travels, too.

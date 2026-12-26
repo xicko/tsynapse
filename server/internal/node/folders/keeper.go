@@ -1,0 +1,366 @@
+package folders
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"maps"
+	"net"
+	"net/netip"
+	"os"
+	"path/filepath"
+	"reflect"
+	"slices"
+	"sync"
+	"time"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const (
+	usualPort     = 22000
+	firstRetry    = 5 * time.Second
+	lastRetry     = 30 * time.Minute
+	longestReason = 300
+)
+
+var errEnded = errors.New("Syncthing ended by itself")
+
+type keeper struct {
+	base      string
+	rules     rules
+	pin       pinned
+	source    source
+	network   network
+	addresses func(ctx context.Context) ([]netip.Addr, error)
+	logger    *slog.Logger
+	root      *os.Root
+
+	firstRetry time.Duration
+
+	news chan struct{}
+	told chan struct{}
+
+	mutex  sync.Mutex
+	state  state
+	report *nodelink.FoldersReport
+
+	engine *engine
+}
+
+func ring(bell chan struct{}) {
+	select {
+	case bell <- struct{}{}:
+	default:
+	}
+}
+
+func (k *keeper) want(folders []nodelink.WantedFolder) error {
+	defer ring(k.news)
+	return k.change(func(state *state) { state.Wanted, state.Rests = usable(folders), false })
+}
+
+func (k *keeper) rest() error {
+	defer ring(k.news)
+	return k.change(func(state *state) { state.Rests = true })
+}
+
+func (k *keeper) change(change func(state *state)) error {
+	k.mutex.Lock()
+	defer k.mutex.Unlock()
+	before := k.state
+	before.Kept = maps.Clone(before.Kept)
+	change(&k.state)
+	if reflect.DeepEqual(before, k.state) {
+		return nil
+	}
+	return k.state.save(k.root)
+}
+
+func (k *keeper) current() state {
+	k.mutex.Lock()
+	defer k.mutex.Unlock()
+	copied := k.state
+	copied.Kept = maps.Clone(copied.Kept)
+	return copied
+}
+
+func (k *keeper) reported() (nodelink.FoldersReport, bool) {
+	k.mutex.Lock()
+	defer k.mutex.Unlock()
+	if k.report == nil {
+		return nodelink.FoldersReport{}, false
+	}
+	return *k.report, true
+}
+
+func (k *keeper) tell(report nodelink.FoldersReport) {
+	k.mutex.Lock()
+	defer k.mutex.Unlock()
+	if k.report == nil || !reflect.DeepEqual(*k.report, report) {
+		k.report = &report
+		ring(k.told)
+	}
+}
+
+func (k *keeper) keep(ctx context.Context) {
+	defer k.stopEngine()
+	retry := k.firstRetry
+	for ctx.Err() == nil {
+		began := time.Now()
+		err := k.settle(ctx)
+		if err != nil && ctx.Err() == nil {
+			k.logger.Warn("the folders are not kept equal for now", "reason", reasonOf(err), "again", retry)
+			k.tell(nodelink.FoldersReport{Problem: reasonOf(err)})
+		}
+		if err == nil && k.waitForNews(ctx) {
+			if time.Since(began) > lastRetry {
+				retry = k.firstRetry
+			}
+			continue
+		}
+		k.pause(ctx, retry)
+		retry = min(2*retry, lastRetry)
+	}
+}
+
+func (k *keeper) waitForNews(ctx context.Context) (goesOn bool) {
+	var ended <-chan struct{}
+	if k.engine != nil {
+		ended = k.engine.ended
+	}
+	select {
+	case <-ctx.Done():
+		return true
+	case <-k.news:
+		return true
+	case <-ended:
+	}
+	k.engine = nil
+	k.logger.Warn("the program that keeps folders equal ended by itself")
+	k.tell(nodelink.FoldersReport{Problem: errEnded.Error()})
+	return false
+}
+
+func (k *keeper) pause(ctx context.Context, wait time.Duration) {
+	select {
+	case <-ctx.Done():
+	case <-k.news:
+	case <-time.After(wait):
+	}
+}
+
+func (k *keeper) settle(ctx context.Context) error {
+	if k.engine != nil && k.engine.hasEnded() {
+		k.engine = nil
+	}
+	now := k.current()
+	if now.Rests {
+		k.stopEngine()
+		k.tell(nodelink.FoldersReport{})
+		return nil
+	}
+	if len(now.Wanted) == 0 {
+		return k.finish(ctx, now)
+	}
+	if k.engine == nil {
+		program, err := k.source.program(ctx, k.pin, k.base)
+		if err != nil {
+			return err
+		}
+		if k.engine, err = startEngine(ctx, program, k.base); err != nil {
+			return err
+		}
+		k.logger.Info("folders are kept equal", "version", k.pin.version, "folders", len(now.Wanted))
+	}
+	listensAt, err := k.listeningPlace(ctx, now)
+	if err != nil {
+		return err
+	}
+	report := nodelink.FoldersReport{EngineID: k.engine.id, Port: int(listensAt.Port())}
+	wanted := setup{options: listeningAt(listensAt), folders: []folder{}}
+	for _, one := range now.Wanted {
+		full, isPaused, err := k.take(ctx, one)
+		told := nodelink.FolderReport{ID: one.ID}
+		if err != nil {
+			told.Problem = reasonOf(err)
+		}
+		report.Folders = append(report.Folders, told)
+		if full == "" {
+			continue
+		}
+		engines := []string{k.engine.id}
+		for _, peer := range one.Peers {
+			if peer.EngineID == k.engine.id {
+				continue
+			}
+			engines = append(engines, peer.EngineID)
+			if !slices.ContainsFunc(wanted.devices, func(known device) bool { return known.ID == peer.EngineID }) {
+				wanted.devices = append(wanted.devices, k.network.peer(peer.EngineID, peer.Name, peer.Address))
+			}
+		}
+		wanted.folders = append(wanted.folders, equalFolder(one.ID, one.Name, full, engines, isPaused))
+	}
+	if err := k.engine.apply(ctx, wanted); err != nil {
+		return err
+	}
+	if err := k.release(now.Wanted); err != nil {
+		return err
+	}
+	k.tell(report)
+	return nil
+}
+
+func (k *keeper) finish(ctx context.Context, now state) error {
+	if k.engine != nil {
+		if err := k.engine.apply(ctx, setup{options: listeningAt(netip.AddrPort{}), folders: []folder{}}); err != nil {
+			return err
+		}
+		k.stopEngine()
+	}
+	k.tell(nodelink.FoldersReport{})
+	return k.release(now.Wanted)
+}
+
+func (k *keeper) stopEngine() {
+	if k.engine != nil {
+		k.engine.stop()
+		k.engine = nil
+	}
+}
+
+func (k *keeper) take(ctx context.Context, wanted nodelink.WantedFolder) (full string, isPaused bool, err error) {
+	kept, isKept := k.current().Kept[wanted.ID]
+	at, err := k.rules.find(wanted.Name, wanted.Path)
+	if isKept && (err != nil || kept == at.shown) {
+		if err != nil {
+			return k.lastPlace(kept), true, err
+		}
+		if entry, err := os.Stat(at.full); err != nil || !entry.IsDir() {
+			return at.full, true, errGone
+		}
+		return at.full, false, nil
+	}
+	if err != nil {
+		return "", false, err
+	}
+	if k.overlaps(wanted.ID, at.full) {
+		return "", false, errOverlaps
+	}
+	place, err := survey(ctx, at)
+	if err != nil {
+		return "", false, err
+	}
+	if place.Files > 0 && !wanted.MayHoldFiles {
+		return "", false, errHoldsFiles
+	}
+	if err := prepare(at.full); err != nil {
+		return "", false, err
+	}
+	return at.full, false, k.change(func(state *state) { state.Kept[wanted.ID] = at.shown })
+}
+
+func (k *keeper) lastPlace(shown string) string {
+	if at, err := k.rules.find("", shown); err == nil {
+		return at.full
+	}
+	return k.rules.absolute(shown)
+}
+
+func (k *keeper) overlaps(id, full string) bool {
+	for other, shown := range k.current().Kept {
+		if other != id && overlap(k.lastPlace(shown), full) {
+			return true
+		}
+	}
+	return false
+}
+
+func prepare(full string) error {
+	if err := os.MkdirAll(full, privateFolder); err != nil {
+		return err
+	}
+	root, err := os.OpenRoot(full)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = root.Close() }()
+	if _, err := root.Lstat(ignoreFile); err == nil {
+		return nil
+	}
+	return root.WriteFile(ignoreFile, []byte(ignored), privateFile)
+}
+
+func (k *keeper) release(wanted []nodelink.WantedFolder) error {
+	return k.change(func(state *state) {
+		for id, shown := range state.Kept {
+			if slices.ContainsFunc(wanted, func(folder nodelink.WantedFolder) bool { return folder.ID == id }) {
+				continue
+			}
+			forget(k.lastPlace(shown))
+			delete(state.Kept, id)
+		}
+	})
+}
+
+func forget(full string) {
+	root, err := os.OpenRoot(full)
+	if err != nil {
+		return
+	}
+	defer func() { _ = root.Close() }()
+	if content, err := root.ReadFile(ignoreFile); err == nil && string(content) == ignored {
+		_ = root.Remove(ignoreFile)
+	}
+	notes, _ := filepath.Glob(filepath.Join(full, marker, "syncthing-folder-*.txt"))
+	for _, note := range notes {
+		_ = root.Remove(filepath.Join(marker, filepath.Base(note)))
+	}
+	_ = root.Remove(marker)
+}
+
+func (k *keeper) listeningPlace(ctx context.Context, now state) (netip.AddrPort, error) {
+	if k.pin.onlyCallsOut {
+		return netip.AddrPort{}, nil
+	}
+	addresses, err := k.addresses(ctx)
+	index := slices.IndexFunc(addresses, func(address netip.Addr) bool { return address.Is4() && k.network.has(address) })
+	if err != nil || index < 0 {
+		return now.ListensAt, nil
+	}
+	if now.ListensAt.Addr() == addresses[index] {
+		return now.ListensAt, nil
+	}
+	chosen, err := freePlace(ctx, addresses[index])
+	if err != nil {
+		return netip.AddrPort{}, err
+	}
+	return chosen, k.change(func(state *state) { state.ListensAt = chosen })
+}
+
+func freePlace(ctx context.Context, address netip.Addr) (netip.AddrPort, error) {
+	var problem error
+	for _, port := range []uint16{usualPort, 0} {
+		listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", netip.AddrPortFrom(address, port).String())
+		if err != nil {
+			problem = err
+			continue
+		}
+		chosen, err := netip.ParseAddrPort(listener.Addr().String())
+		return chosen, errors.Join(err, listener.Close())
+	}
+	return netip.AddrPort{}, problem
+}
+
+func reasonOf(err error) string {
+	var known refusal
+	var path *os.PathError
+	switch {
+	case errors.As(err, &known):
+		return known.Error()
+	case errors.As(err, &path):
+		return "this computer cannot use the folder: " + path.Err.Error()
+	}
+	reason := err.Error()
+	return reason[:min(len(reason), longestReason)]
+}
