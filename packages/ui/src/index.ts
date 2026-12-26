@@ -23,6 +23,7 @@ export { PageTabs, type PageTab } from './components/page-tabs';
 export { PlatformIcon } from './components/platform-icon';
 export { Reveal, SmoothHeight } from './components/reveal';
 export { RollingText } from './components/rolling-text';
+export { HearsFailures } from './components/said-failures';
 export { ScrollingBody } from './components/scrolling-body';
 export { SearchField } from './components/search-field';
 export { Section } from './components/section';

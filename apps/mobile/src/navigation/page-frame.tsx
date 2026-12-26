@@ -6,6 +6,7 @@ import { Platform, View } from 'react-native';
 import { PageIsShown } from '@/events/shown-age';
 import { RequestLine } from '@/features/agents/approvals/request-line';
 import { NewPageLine } from '@/page/new-page-line';
+import { HearsPage } from '@/queries/hears-page';
 import { MissingLine } from '@/queries/missing-line';
 import { PartsOfPage, usePageParts } from '@/queries/missing-parts';
 
@@ -38,7 +39,9 @@ export function PageFrame({ children }: PageProps) {
         </View>
         <View style={shownPage}>
           <PageIsShown value={focused}>
-            <RestsWhen resting={!focused}>{children}</RestsWhen>
+            <RestsWhen resting={!focused}>
+              <HearsPage parts={parts}>{children}</HearsPage>
+            </RestsWhen>
           </PageIsShown>
         </View>
       </View>

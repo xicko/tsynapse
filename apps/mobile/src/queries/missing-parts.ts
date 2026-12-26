@@ -8,48 +8,47 @@ import { isMissing } from '@/hub/is-missing';
 
 import { useLastingError } from './use-lasting-error';
 
-type Told = { readonly what?: string; readonly retry?: () => unknown };
-type ToldParts = Readonly<Record<string, Told>>;
-type PageParts = StoreApi<ToldParts>;
+type Told = { readonly what: string; readonly retry: () => unknown };
+type ToldParts = {
+  readonly missing: Readonly<Record<string, Told>>;
+  readonly said: readonly string[];
+};
+export type PageParts = StoreApi<ToldParts>;
+
+const createParts = (): PageParts => createStore<ToldParts>(() => ({ missing: {}, said: [] }));
+
+export const abovePages = createParts();
 
 export const PartsOfPage = createContext<PageParts | undefined>(undefined);
 
-const nothingTold: ToldParts = {};
+export const usePageParts = (): PageParts => useState(createParts)[0];
 
-export const usePageParts = (): PageParts =>
-  useState(() => createStore<ToldParts>(() => nothingTold))[0];
-
-function useTell(tells: boolean, what?: string, retry?: () => unknown): void {
-  const parts = use(PartsOfPage);
-  const id = useId();
-
-  useEffect(() => {
-    if (!parts || !tells) return undefined;
-    parts.setState({ [id]: { ...(what ? { what } : {}), ...(retry ? { retry } : {}) } });
-    return () => parts.setState(({ [id]: _, ...others }) => others, true);
-  }, [parts, id, tells, what, retry]);
+export function hearFailure(parts: PageParts, id: string): () => void {
+  parts.setState(({ said }) => ({ said: [...said, id] }));
+  return () => parts.setState(({ said }) => ({ said: said.filter((other) => other !== id) }));
 }
 
 type Part = Pick<UseQueryResult, 'data' | 'error' | 'refetch'>;
 
 export function useTellMissing({ data, error, refetch }: Part, what: string): boolean {
+  const parts = use(PartsOfPage);
+  const id = useId();
   const lasting = useLastingError({ data, error });
   const isAway = useHubMissing() && isUnreachable(lasting);
   const misses = data === undefined && lasting !== null && !isMissing(lasting);
-  useTell(misses && !isAway, what, refetch);
+  const tells = misses && !isAway;
+
+  useEffect(() => {
+    if (!parts || !tells) return undefined;
+    parts.setState(({ missing }) => ({ missing: { ...missing, [id]: { what, retry: refetch } } }));
+    return () => parts.setState(({ missing: { [id]: _, ...others } }) => ({ missing: others }));
+  }, [parts, id, tells, what, refetch]);
   return misses;
 }
 
-export function useSaysItself(fails: boolean): void {
-  useTell(fails);
-}
-
 export function useMissingParts(parts: PageParts): ReadonlyMap<string, () => unknown> {
-  const told = Object.values(useStore(parts));
-  const saysItself = told.some(({ what }) => what === undefined);
-  return new Map(
-    saysItself
-      ? []
-      : told.flatMap(({ what, retry }) => (what && retry ? [[what, retry] as const] : [])),
-  );
+  const { missing, said } = useStore(parts);
+  const isCovered = useStore(abovePages, (above) => above.said.length > 0);
+  if (isCovered || said.length > 0) return new Map();
+  return new Map(Object.values(missing).map(({ what, retry }) => [what, retry] as const));
 }

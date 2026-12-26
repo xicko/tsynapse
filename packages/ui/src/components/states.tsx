@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Spinner, Text, View, XStack } from 'tamagui';
 import { Button } from './button';
 import { FadeIn } from './fade-in';
+import { useSaidFailure } from './said-failures';
 
 const shortWait = 200;
 
@@ -83,6 +84,7 @@ export function EmptyState({
 type ErrorStateProps = MessageProps & RetryProps & { readonly children?: ReactNode };
 
 export function ErrorState({ title, message, onRetry, children }: ErrorStateProps) {
+  useSaidFailure();
   return (
     <Centered>
       <View role="alert" self="stretch" gap="$2" items="center">
@@ -98,6 +100,7 @@ export function ErrorState({ title, message, onRetry, children }: ErrorStateProp
 type OfflineStateProps = MessageProps & RetryProps & { readonly children?: ReactNode };
 
 export function OfflineState({ title, message, onRetry, children }: OfflineStateProps) {
+  useSaidFailure();
   return (
     <Centered>
       <View role="alert" self="stretch" gap="$2" items="center">
@@ -111,6 +114,7 @@ export function OfflineState({ title, message, onRetry, children }: OfflineState
 }
 
 export function StaleNotice({ message, onRetry }: { readonly message: string } & RetryProps) {
+  useSaidFailure();
   return (
     <XStack
       role="alert"

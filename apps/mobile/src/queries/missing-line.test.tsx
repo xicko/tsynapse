@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { Button } from '@tsynapse/ui';
+import { Button, ErrorState, StaleNotice } from '@tsynapse/ui';
+import { useState, type ReactNode } from 'react';
 import { Text } from 'tamagui';
 
 import { useDevices } from '@/features/devices/devices-queries';
@@ -8,6 +9,7 @@ import { useFolders } from '@/features/folders/folder-queries';
 import { installFakeHub } from '@/testing/fake-hub';
 import { renderWithHub } from '@/testing/render-with-hub';
 
+import { HearsPage } from './hears-page';
 import { MissingLine } from './missing-line';
 import { PartsOfPage, usePageParts, useTellMissing } from './missing-parts';
 import { QueryView } from './query-view';
@@ -37,12 +39,15 @@ function Parts() {
   );
 }
 
-function Page() {
+function Page({ children }: { readonly children?: ReactNode }) {
   const parts = usePageParts();
   return (
     <PartsOfPage value={parts}>
       <MissingLine parts={parts} />
-      <Parts />
+      <HearsPage parts={parts}>
+        <Parts />
+        {children}
+      </HearsPage>
     </PartsOfPage>
   );
 }
@@ -99,5 +104,57 @@ test('leaves the word to a page that says itself that it failed', async () => {
   await waitFor(() => expect(line()).not.toBeOnTheScreen());
   hub.answer('get', '/folders', { items: [] });
   fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByText('Did not load: computers')).toBeOnTheScreen();
+});
+
+const retry = () => undefined;
+
+function ShownOnPress({ children }: { readonly children: ReactNode }) {
+  const [isShown, setShown] = useState(false);
+  return (
+    <>
+      <Button onPress={() => setShown(!isShown)}>Turn</Button>
+      {isShown ? children : null}
+    </>
+  );
+}
+
+const turn = () => fireEvent.press(screen.getByRole('button', { name: 'Turn' }));
+
+test.each([
+  ['an old state', <StaleNotice key="old" message="Showing saved data." onRetry={retry} />],
+  ['a failure without another try', <ErrorState key="end" title="It asks for a password" />],
+])('leaves the word to a part of the page that shows %s', async (_, shown) => {
+  hub.fail('get', '/nodes', 500);
+  renderWithHub(
+    hub,
+    <Page>
+      <ShownOnPress>{shown}</ShownOnPress>
+    </Page>,
+  );
+  expect(await screen.findByText('Did not load: computers')).toBeOnTheScreen();
+  turn();
+  await waitFor(() => expect(line()).not.toBeOnTheScreen());
+  turn();
+  expect(await screen.findByText('Did not load: computers')).toBeOnTheScreen();
+});
+
+test('leaves the word to a sheet above the page, until it is closed', async () => {
+  hub.fail('get', '/nodes', 500);
+  renderWithHub(
+    hub,
+    <>
+      <Page />
+      <HearsPage>
+        <ShownOnPress>
+          <ErrorState title="No answer" onRetry={retry} />
+        </ShownOnPress>
+      </HearsPage>
+    </>,
+  );
+  expect(await screen.findByText('Did not load: computers')).toBeOnTheScreen();
+  turn();
+  await waitFor(() => expect(line()).not.toBeOnTheScreen());
+  turn();
   expect(await screen.findByText('Did not load: computers')).toBeOnTheScreen();
 });

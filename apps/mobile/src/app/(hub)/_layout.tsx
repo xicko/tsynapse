@@ -1,7 +1,6 @@
 import { Stack } from 'expo-router';
 import type { ReactElement } from 'react';
 import { Platform } from 'react-native';
-import { SheetProvider } from 'react-native-actions-sheet';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -35,6 +34,7 @@ import { PaletteHost } from '@/palette/palette-host';
 import { AppUpdateWatch } from '@/releases/app-update-watch';
 import { UpdateQuestion } from '@/releases/update-question';
 import { AppSheets } from '@/sheets/app-sheets';
+import { SheetsHost } from '@/sheets/sheets-host';
 import { headerOptions } from '@/theme/app-theme';
 
 export { AppErrorBoundary as ErrorBoundary } from '@/components/app-error-boundary';
@@ -146,7 +146,7 @@ export default function HubLayout() {
     <LockGate>
       <HubSessionProvider key={hubUrl} hubUrl={hubUrl}>
         <WaitingChanges>
-          <SheetProvider>
+          <SheetsHost>
             <TransferRunner />
             <NoteRunner />
             <LeftRecordings />
@@ -169,7 +169,7 @@ export default function HubLayout() {
             <UpdateQuestion />
             <OwnBattery />
             <TellTimeZone />
-          </SheetProvider>
+          </SheetsHost>
         </WaitingChanges>
       </HubSessionProvider>
     </LockGate>

@@ -1,15 +1,20 @@
-import { Reveal, StaleNotice } from '@tsynapse/ui';
+import { HearsFailures, Reveal, StaleNotice } from '@tsynapse/ui';
 
-import { useMissingParts, type usePageParts } from './missing-parts';
+import { useMissingParts, type PageParts } from './missing-parts';
 
-export function MissingLine({ parts }: { readonly parts: ReturnType<typeof usePageParts> }) {
+export function MissingLine({ parts }: { readonly parts: PageParts }) {
   const missing = useMissingParts(parts);
   const askAgain = () => {
     for (const retry of missing.values()) retry();
   };
   return (
-    <Reveal open={missing.size > 0}>
-      <StaleNotice message={`Did not load: ${[...missing.keys()].join(', ')}`} onRetry={askAgain} />
-    </Reveal>
+    <HearsFailures onSaid={undefined}>
+      <Reveal open={missing.size > 0}>
+        <StaleNotice
+          message={`Did not load: ${[...missing.keys()].join(', ')}`}
+          onRetry={askAgain}
+        />
+      </Reveal>
+    </HearsFailures>
   );
 }
