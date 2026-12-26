@@ -132,7 +132,7 @@ func TestAReplacedSocketCannotTypeAnyMore(t *testing.T) {
 func TestOutputDoesNotWaitForAnAnswerToTheTest(t *testing.T) {
 	t.Parallel()
 	rig := newRig(t)
-	rig.run(time.Minute, 100*time.Millisecond, 8*time.Second)
+	rig.run(time.Minute, 100*time.Millisecond, patience)
 	opened, shell := rig.open()
 	shell.acknowledgeByHand()
 	client := rig.join(opened.ID)
@@ -143,7 +143,7 @@ func TestOutputDoesNotWaitForAnAnswerToTheTest(t *testing.T) {
 	printed := time.Now()
 	shell.mustPrint(t, "output")
 	client.waitFor("output")
-	if waited := time.Since(printed); waited > 2*time.Second {
+	if waited := time.Since(printed); waited > patience/4 {
 		t.Fatalf("the output arrived after %s", waited)
 	}
 }

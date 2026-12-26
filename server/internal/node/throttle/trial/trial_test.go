@@ -5,6 +5,7 @@ import (
 	"context"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"strconv"
@@ -13,7 +14,15 @@ import (
 	"time"
 )
 
+const untilGone = "until-gone"
+
 func TestMain(m *testing.M) {
+	if len(os.Args) > 2 && os.Args[1] == untilGone {
+		for _, err := os.Stat(os.Args[2]); err == nil; _, err = os.Stat(os.Args[2]) {
+			time.Sleep(10 * time.Millisecond)
+		}
+		return
+	}
 	if len(os.Args) > 1 && os.Args[1] == LoadCommand {
 		if err := Load(context.Background(), os.Args[2:]); err != nil {
 			os.Exit(1)
@@ -44,6 +53,19 @@ func rowsOf(printed string) (rows [][]float64) {
 	return rows
 }
 
+type watched struct {
+	bytes.Buffer
+	file string
+}
+
+func (w *watched) Write(text []byte) (int, error) {
+	written, err := w.Buffer.Write(text)
+	if len(rowsOf(w.String())) > 0 {
+		_ = os.Remove(w.file)
+	}
+	return written, err
+}
+
 func TestATrialPrintsWhatEachLimitLetThrough(t *testing.T) {
 	t.Parallel()
 	var printed bytes.Buffer
@@ -64,9 +86,13 @@ func TestATrialPrintsWhatEachLimitLetThrough(t *testing.T) {
 
 func TestATrialWithACommandLastsAsLongAsTheCommand(t *testing.T) {
 	t.Parallel()
-	var printed bytes.Buffer
-	plan := planOf(&printed, 90)
-	plan.Command = []string{plan.Program, LoadCommand, burn, "1", "4s"}
+	printed := &watched{file: filepath.Join(t.TempDir(), "no row is printed yet")}
+	if err := os.WriteFile(printed.file, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	plan := planOf(nil, 90)
+	plan.Output = printed
+	plan.Command = []string{plan.Program, untilGone, printed.file}
 	if err := Run(t.Context(), plan); err != nil {
 		t.Fatal(err)
 	}

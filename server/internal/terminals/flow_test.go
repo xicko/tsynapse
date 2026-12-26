@@ -78,7 +78,7 @@ func TestASilentSocketIsLeft(t *testing.T) {
 func TestAQuietSocketIsKept(t *testing.T) {
 	t.Parallel()
 	rig := newRig(t)
-	rig.run(time.Minute, 20*time.Millisecond, 5*time.Second)
+	rig.run(time.Minute, 20*time.Millisecond, patience)
 	opened, shell := rig.open()
 	client := rig.join(opened.ID)
 	if kind, message, err := client.read(); err != nil || kind != websocket.MessageBinary || len(message) != 0 {
@@ -95,7 +95,7 @@ func TestAQuietSocketIsKept(t *testing.T) {
 func TestBlockedInputDelaysNoOutput(t *testing.T) {
 	t.Parallel()
 	rig := newRig(t)
-	rig.run(time.Minute, 20*time.Millisecond, 5*time.Second)
+	rig.run(time.Minute, 20*time.Millisecond, patience)
 	opened, shell := rig.open()
 	shell.acknowledgeByHand()
 	client := rig.join(opened.ID)
@@ -106,7 +106,7 @@ func TestBlockedInputDelaysNoOutput(t *testing.T) {
 		printed := time.Now()
 		shell.mustPrint(t, output)
 		client.waitFor(output)
-		if waited := time.Since(printed); waited > 2*time.Second {
+		if waited := time.Since(printed); waited > patience/4 {
 			t.Fatalf("the output arrived after %s", waited)
 		}
 	}

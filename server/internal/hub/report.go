@@ -6,17 +6,21 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/httpx"
 )
 
-const statusPath = httpx.BasePath + "/hub/status"
+const (
+	statusPath    = httpx.BasePath + "/hub/status"
+	statusTimeout = 20 * time.Second
+)
 
 var errNotLetIn = errors.New("this computer may not use the hub. Look in the app under Settings > Hub, or name the login or tag of this computer in TSYN_ALLOWED_LOGINS or TSYN_ALLOWED_TAGS")
 
 func ReadStatus(ctx context.Context, settings config.Hub) (string, error) {
-	ctx, cancel := context.WithTimeout(ctx, readyTimeout)
+	ctx, cancel := context.WithTimeout(ctx, statusTimeout)
 	defer cancel()
 	response, err := askHub(ctx, settings, statusPath)
 	if err != nil {

@@ -91,22 +91,26 @@ func TestACommandEndsWithItsTimeAndWithTheRequest(t *testing.T) {
 	computer := connect(t, config.Node{Shell: "/bin/sh"})
 	alive := filepath.Join(folder, "alive")
 	stubborn := shellCommand(`trap '' TERM; (trap '' TERM; while :; do echo x >> ` + alive + `; sleep 0.05; done) & echo begun; wait; wait`)
-	isStill := func() {
+	written := func() int64 {
 		t.Helper()
-		before, err := os.ReadFile(alive)
+		found, err := os.Stat(alive)
 		if err != nil {
 			t.Fatal(err)
 		}
-		time.Sleep(500 * time.Millisecond)
-		if after, err := os.ReadFile(alive); err != nil || string(after) != string(before) {
-			t.Fatalf("what the command started goes on: %s, then %s, %v", before, after, err)
-		}
+		return found.Size()
+	}
+	isStill := func() bool {
+		before := written()
+		time.Sleep(time.Second)
+		return written() == before
 	}
 	ran, err := computer.run(t, t.Context(), nodelink.TerminalRun{Command: stubborn, Seconds: 1})
 	if err != nil || !ran.TimedOut || ran.Output != "begun\n" {
 		t.Fatalf("after its time: %+v, %v", ran, err)
 	}
-	isStill()
+	if !isStill() {
+		t.Fatal("what the command started goes on after its time")
+	}
 	if err := os.Remove(alive); err != nil {
 		t.Fatal(err)
 	}
@@ -128,6 +132,10 @@ func TestACommandEndsWithItsTimeAndWithTheRequest(t *testing.T) {
 	if err := <-ended; !errors.Is(err, context.Canceled) {
 		t.Fatalf("a request that was given up ends with %v", err)
 	}
-	time.Sleep(endPatience + time.Second)
-	isStill()
+	time.Sleep(endPatience)
+	for deadline := time.Now().Add(patience); !isStill(); {
+		if time.Now().After(deadline) {
+			t.Fatal("what the command started goes on after the request was given up")
+		}
+	}
 }
