@@ -3,7 +3,7 @@ import {
   createElement,
   isValidElement,
   type ComponentProps,
-  type ReactElement,
+  type ComponentType,
   type ReactNode,
 } from 'react';
 import { Platform } from 'react-native';
@@ -50,11 +50,12 @@ function tooltipOf({ children, 'aria-label': label }: ButtonProps): object {
   return Platform.OS === 'web' && label && !children ? { title: label } : {};
 }
 
-type Icon = NonNullable<ButtonProps['icon']>;
+const inFullSize = { flexShrink: 0 } as const;
 
-function inFullSize(icon: Icon): Icon {
-  const element = isValidElement(icon) ? icon : createElement(icon);
-  return cloneElement(element as ReactElement<{ style?: object }>, { style: { flexShrink: 0 } });
+function steady(icon: ButtonProps['icon']): ButtonProps['icon'] {
+  if (!icon) return icon;
+  if (isValidElement<object>(icon)) return cloneElement(icon, inFullSize);
+  return createElement(icon as ComponentType, inFullSize);
 }
 
 type BusyCaptionProps = {
@@ -99,7 +100,7 @@ function PlainButton({
       {...(wraps ? { textProps: upToTwoLines } : {})}
       {...tooltipOf({ ...rest, children })}
       {...rest}
-      {...(busy && !isOver ? { icon: spinner } : icon ? { icon: inFullSize(icon) } : {})}
+      {...(busy && !isOver ? { icon: spinner } : icon ? { icon: steady(icon) } : {})}
       opacity={disabled && !busy ? dimmed : (opacity ?? 1)}
       disabled={off}
       aria-disabled={off}
