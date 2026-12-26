@@ -148,7 +148,9 @@ func runStatus(ctx context.Context, arguments []string, _ io.Reader, output io.W
 }
 
 func runFindHub(ctx context.Context, arguments []string, _ io.Reader, output io.Writer) error {
-	if err := parse(newOptions("find-hub", output), arguments); err != nil {
+	options := newOptions("find-hub", output)
+	plain := options.Bool("plain", false, "print one line for each hub instead: its address and its name")
+	if err := parse(options, arguments); err != nil {
 		return err
 	}
 	socket := os.Getenv("TAILSCALE_SOCKET")
@@ -156,7 +158,19 @@ func runFindHub(ctx context.Context, arguments []string, _ io.Reader, output io.
 	if err != nil {
 		return err
 	}
-	return json.NewEncoder(output).Encode(hubs)
+	return printHubs(output, hubs, *plain)
+}
+
+func printHubs(output io.Writer, hubs []find.Hub, plain bool) error {
+	if !plain {
+		return json.NewEncoder(output).Encode(hubs)
+	}
+	for _, hub := range hubs {
+		if _, err := fmt.Fprintln(output, hub.Address, hub.Name); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func isTerminal(output io.Writer) bool {

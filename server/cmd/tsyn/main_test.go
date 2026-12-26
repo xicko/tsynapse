@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/node/find"
 )
 
 func useOwnFolders(t *testing.T) {
@@ -103,6 +105,23 @@ func TestTheLicensesOfTheProgramsInsideArePrinted(t *testing.T) {
 	for _, want := range []string{"scrcpy", "Apache License", "Copyright"} {
 		if !strings.Contains(printed.String(), want) {
 			t.Errorf("%q is missing", want)
+		}
+	}
+}
+
+func TestFoundHubsArePrintedForPeopleAndPrograms(t *testing.T) {
+	t.Parallel()
+	hubs := []find.Hub{{Name: "attic", Address: "http://100.64.0.1:7420"}, {Name: "tower", Address: "http://100.64.0.2:7420"}}
+	for plain, want := range map[bool]string{
+		true:  "http://100.64.0.1:7420 attic\nhttp://100.64.0.2:7420 tower\n",
+		false: `[{"name":"attic","address":"http://100.64.0.1:7420"},{"name":"tower","address":"http://100.64.0.2:7420"}]` + "\n",
+	} {
+		var printed strings.Builder
+		if err := printHubs(&printed, hubs, plain); err != nil {
+			t.Fatal(err)
+		}
+		if printed.String() != want {
+			t.Errorf("plain %t: %q", plain, printed.String())
 		}
 	}
 }

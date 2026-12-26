@@ -10,6 +10,12 @@ import { buildApps, hasNewKey, planApps, planMacApp, summaryOf } from './apps.mj
 import { archiveOptions, writeChecksums, writeManifest } from './contents.mjs';
 import { releaseSigner } from './keys.mjs';
 import { checkVersion, goBuild, programs } from './programs.mjs';
+import {
+  describePublication,
+  gatherFiles,
+  preparePublication,
+  publish as publishFiles,
+} from './publish.mjs';
 import { root, run } from './run.mjs';
 import { checkHost, explainStatus, findHost, installOn, rememberHost } from './server.mjs';
 import { adviceOn, ownFolder, prepareOwnFolder } from './signing.mjs';
@@ -48,7 +54,7 @@ function checkOwnProgram(folder, version) {
   }
 }
 
-async function build({ version, signer, plan, onlyMacos }) {
+async function build({ version, signer, plan, onlyMacos, isPublished }) {
   const builtAt = Math.floor(Date.now() / 1000);
   const name = onlyMacos ? `tsynapse-macos-${version}` : `tsynapse-${version}`;
   const folder = join(releases, name);
@@ -72,8 +78,14 @@ async function build({ version, signer, plan, onlyMacos }) {
   const archive = `${folder}.tar.gz`;
   const plain = archiveOptions(run('tar', ['--version'], { read: true }));
   run('tar', [...plain, '-czf', archive, '-C', releases, name]);
+  const online =
+    isPublished &&
+    (await gatherFiles({
+      ...{ programs: given, archive, version, signer },
+      folder: join(releases, `github-${version}`),
+    }));
   await rm(folder, { recursive: true });
-  return archive;
+  return { archive, online };
 }
 
 function tellMark(mark, version) {
@@ -82,8 +94,12 @@ function tellMark(mark, version) {
 }
 
 async function release({ version, install, host: named, unsigned, desktop, ...options }) {
+  const { publish, 'dry-run': isTrial } = options;
   if (named !== undefined && !install) throw new Error('--host belongs to --install');
+  if (isTrial && !publish) throw new Error('--dry-run belongs to --publish');
   refuseUncommitted();
+  const repository =
+    publish && (await preparePublication({ isTrial, unsigned, onlyMacos: options['only-macos'] }));
   const own = ownFolder();
   if (install || !unsigned) await prepareOwnFolder(own, root);
   const signer = unsigned ? undefined : await releaseSigner(own);
@@ -100,9 +116,16 @@ async function release({ version, install, host: named, unsigned, desktop, ...op
 
   const chosen = checkVersion(version ?? commitName() ?? '');
   console.log(`release ${chosen}\n${summaryOf(plan)}\n`);
-  const archive = await build({ version: chosen, signer, plan, onlyMacos });
+  const { archive, online } = await build({
+    ...{ version: chosen, signer, plan, onlyMacos },
+    isPublished: Boolean(publish),
+  });
   if (advice) console.log(`\n${advice}`);
   console.log(`\n${summaryOf(plan)}\n\n${archive}`);
+  if (online) {
+    const publication = { repository, version: chosen, folder: online };
+    console.log(`\n${await (isTrial ? describePublication : publishFiles)(publication)}`);
+  }
   if (!host) return 0;
   const status = await installOn(host, archive);
   if (status !== 0) console.error(`release: ${explainStatus(host, status)}`);
@@ -120,6 +143,8 @@ try {
       desktop: { type: 'boolean' },
       'without-android': { type: 'boolean' },
       'only-macos': { type: 'boolean' },
+      publish: { type: 'boolean' },
+      'dry-run': { type: 'boolean' },
     },
   });
   process.exitCode = await release(values);
