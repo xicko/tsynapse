@@ -250,6 +250,7 @@ internal class Services(
   private val shade = MessageShade(context, gaveWay = kept::forget)
   val lostMessages = LostMessages(settings, hub, shade, removals, show = ::showMessage)
   private val catchUp = CatchUp(push, lostMessages, scope)
+  val messagesBack = MessagesBack(settings, hub, kept, showAgain = ::showAgain)
   private val quickCalls = HubCalls(tailnetGuard, settings::hubUrl, TIME_FOR_A_TAP)
   val tags = TagApi(quickCalls)
   val waker = Waker(TileMemory(database), WakeApi(quickCalls), hasHub = { settings.hubUrl != null }, scope)
