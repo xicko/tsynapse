@@ -8,6 +8,7 @@ import androidx.core.content.IntentCompat
 import expo.modules.tsynapsenative.storage.ServiceDatabase
 import expo.modules.tsynapsenative.storage.ServiceSettings
 import expo.modules.tsynapsenative.testing.context
+import expo.modules.tsynapsenative.testing.installAppScreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -167,6 +168,7 @@ class TransferNoticeTest {
   @Test
   fun `a page that arrived opens in the app and not in another one`() {
     granted()
+    installAppScreen()
     fun told(name: String, size: Long): Notification {
       val ending = received("1")
       OutcomeNotice(context).tell(ending.copy(transfer = ending.transfer.copy(name = name, size = size, fileId = "file-1")))
