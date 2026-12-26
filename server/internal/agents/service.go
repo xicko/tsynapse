@@ -78,6 +78,8 @@ type Service struct {
 	pauses        core.Pauses
 	phones        core.TestPhones
 	deviceTools   core.DeviceTools
+	weeks         core.AgentWeeks
+	origins       []string
 }
 
 func New(dependencies core.Dependencies) *Service {

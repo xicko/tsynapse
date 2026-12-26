@@ -51,8 +51,11 @@ test('a device that may not allow it hears why, and nothing changes', async () =
   expect(attic.config.agentUse).toBe('ask');
 });
 
-test('an older hub has no such setting', async () => {
-  attic = createDevice({ id: 'attic', os: 'linux' });
+test.each([
+  ['an older hub', { config: {} }],
+  ['a device of another person', { config: { agentUse: 'ask' }, belongsToOther: true }],
+] as const)('%s has no such setting', async (_, own) => {
+  attic = createDevice({ id: 'attic', os: 'linux', ...own });
   await openApp(hub, '/devices/attic');
   expect(await screen.findByRole('button', { name: 'Rename' })).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /^What agents may do/ })).toBeNull();

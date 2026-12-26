@@ -38,6 +38,7 @@ type Offer struct {
 	Role    string
 	Phones  bool
 	Devices bool
+	Pages   bool
 }
 
 func (o Offer) words() string {

@@ -220,7 +220,7 @@ func (s *Service) putADBPort(ctx context.Context, input *ReportADBPortInput) (*c
 }
 
 func (s *Service) postWake(ctx context.Context, input *PathInput) (*core.Empty, error) {
-	if err := s.wake(ctx, input.DeviceID, wakeAction); err != nil {
+	if err := s.Wake(ctx, input.DeviceID); err != nil {
 		return nil, toProblem(err)
 	}
 	return &core.Empty{}, nil

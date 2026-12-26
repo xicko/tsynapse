@@ -156,6 +156,21 @@ A node with `power` tells the hub with `power.offer` what its computer can do of
 - **A departure that somebody asked for is not an alert.** The first time that Tailscale sees the computer offline, the hub notes whether a request is behind it, so a later departure is news again. `stayed`, `failed` and a restart of more than 10 minutes bring the alert back.
 - **`wakeUp` says before the shutdown whether anything could wake the computer again.** It looks at the known network cards, the nodes that are connected now and the networks and places they share. It is the same word as `wakeHelp.chance`.
 
+## The devices of the owner for agents
+
+Every session that may do more than read can see the devices of the owner and wake one, over the same MCP server and the same call as the tools for phones. `devicetools` has the tools, `agents` knows the session and the answer of the owner, and `devices` knows the devices and wakes them as it does for the owner.
+
+| Tool | What it does |
+| --- | --- |
+| `list_devices` | name, system, on or off, when it was last seen, battery, and what agents may do with it |
+| `wake_device` | wakes a device that is off, and waits up to 90 seconds until it is on |
+
+- **One setting for each device,** `agentUse` in its config: with `ask`, which is the default, agents see it and the owner is asked before each use. With `allow` nobody is asked. With `never` the device does not exist for them, and [a device of another person](#devices-of-other-people) never does.
+- **The hub says when to ask, and the computer asks.** The answer of the hub to a tool can be a question. The node then asks the owner with it, like for any other request of the session, and calls the tool again with the id of that request. The hub does it only when this session got a yes to exactly this question. So a request rings once, waits as long as every other one, and is asked in each policy, also in `auto`.
+- **Nobody is asked in vain.** A device that is on already, or that cannot be woken, is said to the agent before the owner hears of it.
+- **A tool may take as long as an answer,** up to 24 hours. By themselves, Claude Code gives up a silent call to an MCP server after 5 minutes, and Codex after the limit in its settings. The node sets a longer one for this server in both. Every call to the hub still ends after 5 minutes.
+- **Older versions:** an older node offers its agents no such tools, and an older hub gives none. The app shows the setting only when the hub knows it.
+
 ## NFC tags
 
 A person holds the unlocked phone on a sticker, and the hub wakes a computer or runs a job. The app stays closed.

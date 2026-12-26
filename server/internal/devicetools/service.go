@@ -63,7 +63,7 @@ func (s *Service) known(ctx context.Context) ([]core.Device, error) {
 	}
 	var shown []core.Device
 	for _, device := range all {
-		if device.AgentUse != core.AgentsNever {
+		if device.AgentUse != core.AgentsNever && !device.BelongsToOther {
 			shown = append(shown, device)
 		}
 	}

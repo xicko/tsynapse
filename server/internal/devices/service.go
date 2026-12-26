@@ -41,6 +41,7 @@ type Service struct {
 	heard          heard
 	online         core.Lasting
 	givers         core.Givers
+	lostLines      lostLines
 }
 
 func New(dependencies core.Dependencies) *Service {

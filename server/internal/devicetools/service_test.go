@@ -57,6 +57,7 @@ func newTailnet() (*tailnet, *Service) {
 		{ID: "n4", Name: "phone.example.ts.net", OwnName: "Twin", OS: "android", Online: true, AgentUse: core.AgentsAllow, BatteryAt: seen, Battery: 40, Charging: true},
 		{ID: "n5", Name: "tablet.example.ts.net", OwnName: "Twin", OS: "ios", AgentUse: core.AgentsAsk},
 		{ID: "n6", Name: "diary.example.ts.net", OS: "macOS", AgentUse: core.AgentsNever},
+		{ID: "n7", Name: "guest.example.ts.net", OS: "linux", AgentUse: core.AgentsAllow, BelongsToOther: true},
 	}
 	service := New(known, known)
 	service.pace = pace{lookAgain: time.Millisecond, giveUp: 200 * time.Millisecond}
@@ -121,7 +122,7 @@ func TestWhatCannotBeWokenAsksNobody(t *testing.T) {
 	known.why = huma.Error422UnprocessableEntity("no network card of this device is known yet")
 	for name, want := range map[string]error{
 		"attic": core.AgentRefusal("No network card of this device is known yet."),
-		"diary": errUnknownDevice, "n2": errUnknownDevice, "twin": errSeveralDevices, " ": errNoDeviceNamed,
+		"diary": errUnknownDevice, "guest": errUnknownDevice, "n2": errUnknownDevice, "twin": errSeveralDevices, " ": errNoDeviceNamed,
 	} {
 		if answer, err := service.Use(t.Context(), ask(nodelink.DeviceWake, name, nil)); !errors.Is(err, want) || answer.Question != nil {
 			t.Errorf("%q: %+v, %v, want %v", name, answer, err, want)

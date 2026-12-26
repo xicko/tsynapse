@@ -127,7 +127,7 @@ export function DeviceControls({ device, leave, opensScreen }: ControlsProps) {
             hasPower={hasPower}
           />
         ) : null}
-        {device.config.agentUse ? (
+        {device.config.agentUse && !device.belongsToOther ? (
           <Row
             title="What agents may do"
             detail={agentUseTitle(device.config.agentUse)}
