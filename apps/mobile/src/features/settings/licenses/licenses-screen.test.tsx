@@ -17,7 +17,7 @@ afterEach(() => {
 });
 
 test('shows the libraries of this app, and the text of one after a press', async () => {
-  ownList.write(
+  await ownList.write(
     `MIT License\n\n${line}\nreact 19 (MIT) https://react.test\n\nPermission granted\n`,
   );
   renderWithHub(hub, <LicensesScreen />);
