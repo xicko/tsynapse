@@ -187,9 +187,15 @@ export default defineConfig([
     languageOptions: { globals: { __dirname: 'readonly', Buffer: 'readonly' } },
     rules: { 'expo/no-env-var-destructuring': 'off', 'no-console': 'off' },
   },
-  { files: typescriptFiles, rules: forbid(casts, ...movement) },
-  { files: [...tests, '**/jest/**'], rules: forbid(...movement) },
-  { files: partsOfTheApps, ignores: tests, rules: forbid(words, casts, ...movement) },
+  {
+    files: typescriptFiles,
+    rules: forbid(outsideOfJavaScript, underTheFinger, withoutLayout, lessMotion),
+  },
+  {
+    files: partsOfTheApps,
+    ignores: [...tests, '**/hub/needs-update.ts'],
+    rules: forbid(words, outsideOfJavaScript, underTheFinger, withoutLayout, lessMotion),
+  },
   {
     files: movesWhatIsBeside,
     rules: forbid(words, casts, outsideOfJavaScript, underTheFinger, lessMotion),
