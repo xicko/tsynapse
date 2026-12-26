@@ -8,6 +8,7 @@ const contract = JSON.parse(
 const documents = {
   'text/html': '<!doctype html><title>Page</title><h1>How the cart works</h1><p>Some words.</p>',
   'text/plain': 'Some words',
+  'image/jpeg': readFileSync(new URL('../../assets/icon.png', import.meta.url)),
 };
 const neverEmpty = new Set(['/devices', '/programs', '/problems', '/security-kinds']);
 

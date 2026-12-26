@@ -10,6 +10,17 @@ pnpm --filter @tsynapse/mobile build    # the web export in dist/, then a check 
 
 To see the export on a real hub, build it and run the hub with `TSYN_WEB_DIR` set to the full path of `apps/mobile/dist`.
 
+## Seeing a page
+
+```bash
+pnpm look                                             # the names of all pages
+pnpm look crons                                       # on a phone and in a window, light and dark
+pnpm look crons --size phone --data empty,failed      # without jobs, and when the hub fails
+pnpm look crons --press "New job" --press "Name" --type "Stretch"
+```
+
+It opens the real app in the Chrome of this computer with the made-up answers of `scripts/all-pages`, and saves each picture and one sheet of all of them in `.look/`. It ends with 1 and says what is wrong when the page breaks, writes an error into the console, asks for something without an answer, is wider than the window or does not show its words. The web export is built only when the app has changed.
+
 ## Pictures
 
 ```bash

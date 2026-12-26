@@ -35,6 +35,7 @@ pnpm generate         # sqlc, the OpenAPI document, the link of the nodes and th
 pnpm check:contract   # whether the last release still works with both contracts
 pnpm check:last-release # runs the last release beside this version, once on main before a release
 pnpm verify --quick   # what your change touches
+pnpm look <page>      # opens a page of the app with made-up data, takes pictures into .look/, says what is wrong
 pnpm merge <number>   # the only way into main: joins the newest main, checks that tree, merges it
 pnpm verify --all     # everything the workflows run, once on main before a release
 pnpm reason <file>:<line> # why a line is as it is: its commit, its pull request, later repairs

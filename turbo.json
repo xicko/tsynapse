@@ -12,6 +12,18 @@
       "dependsOn": ["^build"],
       "outputs": ["dist/**"]
     },
+    "export:web": {
+      "dependsOn": ["^build"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!**/*.test.*",
+        "!**/testing/**",
+        "!scripts/**",
+        "scripts/{fetch-screens-early,write-licenses}.mjs",
+        "!**/*.md"
+      ],
+      "outputs": ["dist/**"]
+    },
     "lint": {},
     "//#lint": {},
     "typecheck": {

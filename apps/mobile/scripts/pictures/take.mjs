@@ -16,13 +16,13 @@ import {
 } from '../../src/testing/pictured-home.ts';
 import { serveExport } from '../serve-export.mjs';
 import { finish } from './finish.mjs';
+import { whenStill } from './when-still.mjs';
 
 const app = fileURLToPath(new URL('../..', import.meta.url));
 const themes = ['light', 'dark'];
 const phone = { viewport: { width: 390, height: 844 }, width: 480, radius: 44 };
 const window = { viewport: { width: 1280, height: 800 }, width: 1600, radius: 20 };
 const patience = 60_000;
-const pause = 700;
 
 const openTerminal = (page) => page.getByRole('button', { name: /Tower/ }).first().click();
 
@@ -57,17 +57,6 @@ async function answerSockets(page) {
   });
 }
 
-async function whenStill(page) {
-  let before = Buffer.alloc(0);
-  for (const end = Date.now() + patience; Date.now() < end;) {
-    const picture = await page.screenshot({ type: 'png' });
-    if (picture.equals(before)) return picture;
-    before = picture;
-    await page.waitForTimeout(pause);
-  }
-  throw new Error('the page does not come to rest');
-}
-
 async function take(browser, origin, { viewport, path, shows, arrange }, theme) {
   const context = await browser.newContext({
     ...{ viewport, colorScheme: theme, deviceScaleFactor: 2 },
@@ -82,7 +71,8 @@ async function take(browser, origin, { viewport, path, shows, arrange }, theme) 
   await arrange?.(page);
   await page.getByText(shows).last().waitFor({ timeout: patience });
   await page.evaluate(() => document.activeElement?.blur());
-  const picture = await whenStill(page);
+  const { picture, isStill } = await whenStill(page, patience);
+  if (!isStill) throw new Error(`${path} in ${theme} does not come to rest`);
   if (problems.length > 0) throw new Error(`${path} in ${theme}: ${problems[0]}`);
   await context.close();
   return picture;
