@@ -93,7 +93,9 @@ test('a computer that cannot answer says why and can be asked again', async () =
   );
   await agents.open('/find?q=plan');
   expect(await screen.findByText('The node did not answer in time.')).toBeOnTheScreen();
-  expect(await screen.findByText(/too old to search/)).toBeOnTheScreen();
+  expect(
+    await screen.findByText('Update tsynapse on this computer to see this.'),
+  ).toBeOnTheScreen();
   expect(on('attic').getByText('Not searched')).toBeOnTheScreen();
   answer({ desk: () => found(many(7)) });
   press('Ask desk again');

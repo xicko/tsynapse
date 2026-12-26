@@ -69,8 +69,7 @@ export function ComputerLoad({ name, load }: ComputerLoadProps) {
           <ComputerLimit name={name} nodeId={load.nodeId} held={load.limit} />
         ) : (
           <Text fontSize="$2" color="$textMuted">
-            Agents have no limit here. tsynapse on this computer is too old for one, or it is turned
-            off there.
+            Agents have no limit here.
           </Text>
         )}
         {load.sessions.length === 0 ? (

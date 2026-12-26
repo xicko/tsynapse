@@ -209,7 +209,7 @@ test.each([
 
 test.each([
   ['an old computer', 409, 'urn:tsynapse:agents:older-node', 'desk needs an update'],
-  ['an old hub', 404, 'about:blank', 'The hub is older than this app'],
+  ['an old hub', 404, 'about:blank', 'The hub needs an update'],
 ])('%s is told to be updated', async (_, status, type, title) => {
   hub.fail('get', changesPath, status, { type });
   const session = agents.session({ state: 'idle' });

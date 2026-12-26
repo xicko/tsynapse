@@ -325,7 +325,7 @@ test('an older hub that knows no queue is named, and the text stays', async () =
     errors: [{ location: 'body.when', message: 'unexpected property' }],
   });
   await write('Go on');
-  expect(await screen.findByText(/The hub is older than this app/)).toBeOnTheScreen();
+  expect(await screen.findByText(/The hub needs an update for this/)).toBeOnTheScreen();
   expect((await field()).props['value']).toBe('Go on');
 });
 

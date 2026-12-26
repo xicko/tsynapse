@@ -1,7 +1,7 @@
 import { useIsFocused } from 'expo-router';
 
 import { isMissing } from '@/hub/is-missing';
-import { withData, withRows } from '@/queries/with-data';
+import { hubNeedsUpdate } from '@/hub/needs-update';
 
 import { useSessionSearch } from '../search/search-queries';
 import { useComputers } from '../use-computers';
@@ -27,11 +27,6 @@ const allAgents = {
 } as const;
 
 const idle = { fetchStatus: 'idle' } as const;
-
-const outdated = {
-  title: 'The hub needs an update',
-  message: 'It runs an older version of tsynapse, which cannot search agents yet.',
-};
 
 export function useAgentRows({ search, columns, now, shown }: RowsOptions) {
   const { query, recent, loadNextPage } = useOverview(now, shown);
@@ -69,7 +64,7 @@ export function useAgentRows({ search, columns, now, shown }: RowsOptions) {
     listId: `found ${columns}`,
     loading: 'Searching…',
     failed: 'Could not search',
-    empty: isTooOld ? outdated : nobody,
-    query: withRows(found, isTooOld ? [] : found.data && foundRows(found.data, named, columns)),
+    empty: isTooOld ? hubNeedsUpdate : nobody,
+    query: { ...found, data: isTooOld ? [] : found.data && foundRows(found.data, named, columns) },
   };
 }

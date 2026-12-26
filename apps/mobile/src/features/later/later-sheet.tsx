@@ -85,7 +85,7 @@ function Target({ agent }: { readonly agent: AgentPrompt }) {
   );
 }
 
-const olderHub = 'The hub is older than this app, so it does not wake the computer.';
+const olderHub = 'The hub needs an update to wake the computer.';
 
 function wakeMissing(job: Job, { wake }: LaterPlan): string | undefined {
   return wake && !job.parameters.agent?.wake ? olderHub : undefined;

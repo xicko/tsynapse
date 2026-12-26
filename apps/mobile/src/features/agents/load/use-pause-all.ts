@@ -6,6 +6,7 @@ import { useNodes } from '@/features/nodes/nodes-queries';
 import { failureMessage } from '@/hub/failure';
 import { useHub } from '@/hub/hub-session';
 import { isMissing } from '@/hub/is-missing';
+import { hubNeedsUpdate } from '@/hub/needs-update';
 import { unwrap } from '@/hub/unwrap';
 
 import { agentKeys } from '../keys';
@@ -14,8 +15,6 @@ import { useComputers } from '../use-computers';
 
 import { useLoadLimits, withChanged } from './limit-queries';
 import { paused as still } from './limit-words';
-
-const outdated = 'It runs an older version of tsynapse. Limits for each computer work.';
 
 export function usePauseAll() {
   const { api } = useHub();
@@ -51,7 +50,7 @@ export function usePauseAll() {
     onError: (error) =>
       showToast(
         isMissing(error)
-          ? { title: 'The hub needs an update', message: outdated, tone: 'error' }
+          ? { ...hubNeedsUpdate, tone: 'error' }
           : { title: 'Nothing changed', message: failureMessage(error), tone: 'error' },
       ),
     onSettled: () => {

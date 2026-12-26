@@ -1,9 +1,10 @@
 import type { Settings } from '@tsynapse/api';
-import { EmptyState, Group, Row, SwitchRow } from '@tsynapse/ui';
+import { Group, Row, SwitchRow } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { ScrollView } from 'tamagui';
 
 import { switchState } from '@/changes/switch-state';
+import { NeedsUpdate } from '@/components/needs-update';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { limitsHref, loadHref } from '@/features/agents/agent-routes';
 import { HandOverSettings } from '@/features/agents/hand-over/hand-over-settings';
@@ -28,12 +29,7 @@ function AgentSettings({ settings, unsaved, waits }: AgentSettingsProps) {
   const save = (change: SettingsChange) => mutate(change);
   return (
     <>
-      {settings.agentAnswerMinutes ? null : (
-        <EmptyState
-          title="The hub needs an update"
-          message="It runs an older version of tsynapse, which has no settings for agents yet."
-        />
-      )}
+      {settings.agentAnswerMinutes ? null : <NeedsUpdate />}
       {settings.agentPolicies ? (
         <NewAgents
           settings={settings}

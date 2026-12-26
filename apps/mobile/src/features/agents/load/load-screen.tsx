@@ -2,9 +2,11 @@ import type { ComputerLoadProblem, Node } from '@tsynapse/api';
 import { EmptyState } from '@tsynapse/ui';
 import { ScrollView, Text } from 'tamagui';
 
+import { NeedsUpdate } from '@/components/needs-update';
 import { PageColumn, spaceBelow } from '@/components/page-column';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { isMissing } from '@/hub/is-missing';
+import { computerTooOld } from '@/hub/needs-update';
 import { QueryView } from '@/queries/query-view';
 
 import { asSentence, LeftOut } from '../left-out';
@@ -17,7 +19,7 @@ import { PauseAll } from './pause-all';
 const lookInterval = 3_000;
 
 function sentenceOf({ message, outdated }: ComputerLoadProblem): string {
-  if (outdated) return 'tsynapse on this computer is too old to measure this. Update it there.';
+  if (outdated) return computerTooOld;
   return asSentence(message);
 }
 
@@ -29,12 +31,7 @@ export function LoadScreen() {
   const { nameOf } = useComputers();
 
   if (query.data === undefined && isMissing(query.error)) {
-    return (
-      <EmptyState
-        title="The hub needs an update"
-        message="It runs an older version of tsynapse, which does not measure agents yet."
-      />
-    );
+    return <NeedsUpdate />;
   }
   return (
     <QueryView query={query} loading="Measuring for a moment…" failed="Could not measure">

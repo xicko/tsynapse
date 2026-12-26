@@ -168,7 +168,7 @@ test('a hub that is older than the app says that it takes none', async () => {
   await openSession();
   hub.respond('post', uploadPath, () => problem(404));
   await addPhoto('a.jpg');
-  expect(await screen.findByText(/The hub is older than this app/)).toBeOnTheScreen();
+  expect(await screen.findByText(/The hub needs an update for this/)).toBeOnTheScreen();
   expect(sendButton()).toBeDisabled();
 });
 

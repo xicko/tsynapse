@@ -101,7 +101,9 @@ test('a computer that is not measured says why', async () => {
     ],
   });
   await open();
-  expect(await screen.findByText(/too old to measure this/)).toBeOnTheScreen();
+  expect(
+    await screen.findByText('Update tsynapse on this computer to see this.'),
+  ).toBeOnTheScreen();
   expect(screen.getByText('It did not answer.')).toBeOnTheScreen();
   expect(await screen.findByText('Not connected.')).toBeOnTheScreen();
   expect(screen.queryByText('nas')).toBeNull();

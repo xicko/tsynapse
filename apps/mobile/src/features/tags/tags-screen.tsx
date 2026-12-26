@@ -1,7 +1,9 @@
 import { Plus } from '@tamagui/lucide-icons';
-import { Button, EmptyState } from '@tsynapse/ui';
+import { Button } from '@tsynapse/ui';
+import { SheetManager } from 'react-native-actions-sheet';
 import { View } from 'tamagui';
 
+import { NeedsUpdate } from '@/components/needs-update';
 import { PageColumn, pageEdge } from '@/components/page-column';
 import { isMissing } from '@/hub/is-missing';
 import { GroupedList } from '@/queries/grouped-list';
@@ -17,12 +19,7 @@ export function TagsScreen() {
   const query = useTags();
   const now = useNow();
   if (isMissing(query.error)) {
-    return (
-      <EmptyState
-        title="The hub needs an update"
-        message="It runs an older version of tsynapse, which knows no NFC tags."
-      />
-    );
+    return <NeedsUpdate />;
   }
   return (
     <View flex={1} bg="$background">

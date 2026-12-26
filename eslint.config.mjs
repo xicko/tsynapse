@@ -215,25 +215,20 @@ export default defineConfig([
     },
   },
   {
-    files: ['apps/mobile/src/**/*-sheet.tsx'],
-    rules: forbid(words, casts, ...movement, {
-      selector: 'Identifier[name=/^(fetchNextPage|FeedList|GroupedList|QueryList)$/]',
-      message:
-        'A list that grows is a page with an address, not a sheet. See docs/architecture/places.md.',
-    }),
-  },
-  { files: ['**/jest/**'], languageOptions: { globals: { jest: 'readonly' } } },
-  {
-    files: ['**/*.{cjs,js,mjs}'],
+    files: textsOfTheApps,
+    ignores: ['**/*.test.*', '**/testing/**', '**/hub/needs-update.ts'],
     rules: {
       'no-restricted-syntax': [
         'error',
         ...looks,
-        {
-          selector: 'Literal[value=/^expo\\/internal/]',
-          message:
-            'Expo changes its internal files without notice. Use the package that its documents name.',
-        },
+        ...textsWith(
+          '\\b([Tt]he|[Ii]ts|[Aa]|[Tt]his) node\\b|\\btsyn (?!install|uninstall|copy)|\\btsyn[.,]( |$)|TSYN_',
+          'People see tsynapse on a computer, not a node or tsyn. For the owner of the hub, name the command of hub.sh.',
+        ),
+        ...textsWith(
+          'older version of tsynapse|older than this app|^The hub needs an update$',
+          'Use NeedsUpdate or the words of @/hub/needs-update. Nobody has to read what the older version cannot do.',
+        ),
       ],
     },
   },

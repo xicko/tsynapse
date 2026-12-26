@@ -2,6 +2,7 @@ import { EmptyState } from '@tsynapse/ui';
 import { RefreshControl } from 'react-native';
 import { ScrollView } from 'tamagui';
 
+import { NeedsUpdate } from '@/components/needs-update';
 import { PageColumn, spaceBelow } from '@/components/page-column';
 import { QueryView } from '@/queries/query-view';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
@@ -9,11 +10,6 @@ import { useManualRefresh } from '@/queries/use-manual-refresh';
 import { PutAway } from './put-away';
 import { TodoList } from './todo-list';
 import { useOpenTodos } from './todo-queries';
-
-const outdated = {
-  title: 'The hub needs an update',
-  message: 'It runs an older version of tsynapse, which keeps no such list yet.',
-};
 
 const nothing = {
   title: 'Nothing is left for you',
@@ -27,7 +23,7 @@ export function TodosScreen() {
     <QueryView query={query} loading="Loading the list…" failed="Could not load the list">
       {(todos) =>
         todos === null ? (
-          <EmptyState {...outdated} />
+          <NeedsUpdate />
         ) : (
           <ScrollView
             testID="todos"

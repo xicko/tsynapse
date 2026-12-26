@@ -5,8 +5,10 @@ import { useIsFocused } from 'expo-router';
 import { RefreshControl } from 'react-native';
 import { ScrollView, Text, XStack } from 'tamagui';
 
+import { NeedsUpdate } from '@/components/needs-update';
 import { PageColumn, spaceBelow } from '@/components/page-column';
 import { useNodes } from '@/features/nodes/nodes-queries';
+import { computerTooOld } from '@/hub/needs-update';
 import { QueryView } from '@/queries/query-view';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
 import { useNow } from '@/time/use-now';
@@ -21,7 +23,7 @@ import { useAccountsPage } from './account-queries';
 import { notAsked, whyWithout } from './limit-words';
 
 function sentenceOf({ message, outdated }: AgentAccountProblem): string {
-  if (outdated) return 'tsynapse on this computer is too old to tell limits. Update it there.';
+  if (outdated) return computerTooOld;
   return asSentence(message);
 }
 
@@ -66,12 +68,7 @@ export function AccountsScreen() {
   const { refreshing, refresh } = useManualRefresh(ask);
 
   if (isTooOld) {
-    return (
-      <EmptyState
-        title="The hub needs an update"
-        message="It runs an older version of tsynapse, which does not know the limits of accounts yet."
-      />
-    );
+    return <NeedsUpdate />;
   }
   return (
     <QueryView query={query} loading="Loading accounts…" failed="Could not load accounts">

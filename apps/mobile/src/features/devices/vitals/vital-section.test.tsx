@@ -75,7 +75,9 @@ test('what a computer cannot measure is not zero', async () => {
 test('an older computer says why it has no numbers', async () => {
   hub.fail('get', '/devices/{deviceId}/vitals', 409, { detail: 'too old' });
   await openComputer();
-  expect(await screen.findByText(/too old to measure/)).toBeOnTheScreen();
+  expect(
+    await screen.findByText('Update tsynapse on this computer to see this.'),
+  ).toBeOnTheScreen();
   expect(screen.queryByText('Processor')).toBeNull();
 });
 

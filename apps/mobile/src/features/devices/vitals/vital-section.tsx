@@ -3,6 +3,7 @@ import { Text } from 'tamagui';
 
 import { useNode } from '@/features/nodes/nodes-queries';
 import { failureMessage } from '@/hub/failure';
+import { computerTooOld } from '@/hub/needs-update';
 
 import { useDevices } from '../devices-queries';
 import { FactSection } from '../fact-section';
@@ -34,7 +35,7 @@ function Vitals({ device: { id } }: DeviceProps) {
     return (
       <FactSection title={title}>
         <Text fontSize="$3" color="$textMuted">
-          tsynapse on this computer is too old to measure this.
+          {computerTooOld}
         </Text>
       </FactSection>
     );

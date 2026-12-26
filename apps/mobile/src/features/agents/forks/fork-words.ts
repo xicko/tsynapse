@@ -21,7 +21,7 @@ export function obstacleWords(
     case 'worktree_removed':
       return 'The worktree of this session was removed, so there are no files to go on with.';
     case 'older_program':
-      return `${agent} on ${computer} is too old for this. Update it there.`;
+      return `Update ${agent} on ${computer} for this.`;
     case 'unknown':
       return 'Nobody knows where this answer is in the conversation.';
   }

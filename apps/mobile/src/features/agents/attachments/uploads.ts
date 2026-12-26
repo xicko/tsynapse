@@ -4,6 +4,7 @@ import { showToast } from '@tsynapse/ui';
 import { createTurns } from '@/features/files/transfers/turns';
 import { newId } from '@/features/files/transfers/transfer';
 import type { HubSession } from '@/hub/hub-session';
+import { hubTooOld } from '@/hub/needs-update';
 import { unwrap } from '@/hub/unwrap';
 
 import { mostAttachments, unknownType, type Attached } from './attachment';
@@ -47,7 +48,7 @@ export function tidyUp(): void {
 
 function problemOf(error: unknown): string {
   if (error instanceof ApiError && error.status === notFound) {
-    return 'The hub is older than this app and takes no pictures or files for agents. Update it.';
+    return hubTooOld;
   }
   if (error instanceof ApiError || error instanceof NotAttachedError) return error.message;
   return 'The hub did not get it.';

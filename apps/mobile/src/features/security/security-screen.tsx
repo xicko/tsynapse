@@ -1,9 +1,10 @@
 import type { SecurityEvent } from '@tsynapse/api';
 import { ListChecks } from '@tamagui/lucide-icons';
-import { EmptyState, Group, Row } from '@tsynapse/ui';
+import { Group, Row } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { View } from 'tamagui';
 
+import { NeedsUpdate } from '@/components/needs-update';
 import { isMissing } from '@/hub/is-missing';
 import { GroupedList } from '@/queries/grouped-list';
 import { useNow } from '@/time/use-now';
@@ -27,12 +28,7 @@ export function SecurityScreen() {
   const query = useSecurityEvents();
   const now = useNow();
   if (isMissing(query.error)) {
-    return (
-      <EmptyState
-        title="The hub needs an update"
-        message="It runs an older version of tsynapse, which keeps no list of security events."
-      />
-    );
+    return <NeedsUpdate />;
   }
   return (
     <View flex={1} bg="$background">

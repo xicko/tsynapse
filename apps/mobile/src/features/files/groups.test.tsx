@@ -144,7 +144,7 @@ test('a hub that cannot show the oldest first is named as older', async () => {
   press(/Show the largest first$/);
   await screen.findByText('old.txt');
   choose('Oldest');
-  expect(await screen.findByText(/^The hub is older than this app/)).toBeOnTheScreen();
+  expect(await screen.findByText(/^The hub needs an update for this/)).toBeOnTheScreen();
   choose('Newest');
   expect(await screen.findByText('old.txt')).toBeOnTheScreen();
 });

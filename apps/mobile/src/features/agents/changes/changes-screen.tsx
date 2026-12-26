@@ -13,6 +13,7 @@ import { Text, View, XStack, YStack } from 'tamagui';
 
 import { columnStyle, PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { WakeOffer } from '@/features/files/wake-offer';
+import { computerNeedsUpdate, hubNeedsUpdate } from '@/hub/needs-update';
 import { BesideList } from '@/navigation/details/beside-list';
 import { PageTitle } from '@/navigation/details/page-title';
 import { PanelHead } from '@/navigation/side-panel/panel-head';
@@ -186,15 +187,9 @@ type ProblemProps = {
 function problemText({ error, range, computer, away }: ProblemProps) {
   switch (range.name === 'everything' ? whoIsOlder(error) : undefined) {
     case 'hub':
-      return {
-        title: 'The hub is older than this app',
-        message: 'It cannot show changes yet. Update it.',
-      };
+      return hubNeedsUpdate;
     case 'computer':
-      return {
-        title: `${computer} needs an update`,
-        message: 'Update tsynapse there, and the next session shows its changes.',
-      };
+      return computerNeedsUpdate(computer);
     case undefined:
       return away
         ? {

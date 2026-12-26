@@ -5,6 +5,7 @@ import { useDesktopStore } from '@/desktop/desktop-store';
 import { findShell } from '@/desktop/shell';
 import { useSettings } from '@/features/settings/settings-queries';
 import { HubSessionProvider } from '@/hub/hub-session';
+import { hubNeedsUpdate } from '@/hub/needs-update';
 
 import { PanelList } from './panel-list.web';
 import { PanelNotice } from './panel-notice';
@@ -12,8 +13,7 @@ import { usePanelLeaves } from './use-panel-leaves.web';
 
 const unready = {
   old: {
-    title: 'The hub needs an update',
-    message: 'It runs an older version of tsynapse, which cannot share a clipboard.',
+    ...hubNeedsUpdate,
     errand: 'page settings',
   },
   off: {

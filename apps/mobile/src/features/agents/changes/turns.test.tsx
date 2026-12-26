@@ -205,14 +205,14 @@ test('a turn that the computer no longer knows does not blame the hub', async ()
   await openChanges();
   await choose(/^Turn 1: /);
   expect(await screen.findByText('this turn is no longer known')).toBeOnTheScreen();
-  expect(screen.queryByText('The hub is older than this app')).not.toBeOnTheScreen();
+  expect(screen.queryByText('The hub needs an update')).not.toBeOnTheScreen();
   await choose(/^Everything, /);
   expect(await row(/^all\.ts/)).toBeOnTheScreen();
 });
 
 test.each([
   ['an older computer', 409, 'urn:tsynapse:agents:older-node', /^Update tsynapse on desk/],
-  ['an older hub', 404, 'about:blank', /^The hub is older than this app/],
+  ['an older hub', 404, 'about:blank', /^The hub needs an update for this/],
 ])('%s still shows everything, and is told to be updated', async (_, status, type, told) => {
   hub.fail('get', turnsPath, status, { type });
   await openChanges();

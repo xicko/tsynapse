@@ -1,8 +1,9 @@
 import type { Settings } from '@tsynapse/api';
-import { EmptyState, Reveal, Swap } from '@tsynapse/ui';
+import { Reveal, Swap } from '@tsynapse/ui';
 import { useState } from 'react';
 import { ScrollView, Text, View, YStack } from 'tamagui';
 
+import { NeedsUpdate } from '@/components/needs-update';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { useSettled } from '@/components/use-settled';
 import { useSettings } from '@/features/settings/settings-queries';
@@ -126,12 +127,7 @@ export function CopiedScreen() {
       >
         {(current) => {
           if (current.clipboardShared === undefined) {
-            return (
-              <EmptyState
-                title="The hub needs an update"
-                message="It runs an older version of tsynapse, which cannot share a clipboard."
-              />
-            );
+            return <NeedsUpdate />;
           }
           return (
             <Swap at={current.clipboardShared ? 'on' : 'off'} style={wholePage}>

@@ -112,7 +112,9 @@ test('what cannot be read says why', async () => {
   expect(
     screen.getByText('desk: The limits could not be read: it did not answer.'),
   ).toBeOnTheScreen();
-  expect(await screen.findByText(/too old to tell limits/)).toBeOnTheScreen();
+  expect(
+    await screen.findByText('Update tsynapse on this computer to see this.'),
+  ).toBeOnTheScreen();
   expect(await screen.findByText(/^Not connected\./)).toBeOnTheScreen();
 });
 

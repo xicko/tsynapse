@@ -10,6 +10,7 @@ import { useCaret } from '@/drafts/use-caret';
 import { useDraft } from '@/drafts/use-draft';
 import { failureMessage } from '@/hub/failure';
 import { isMissing } from '@/hub/is-missing';
+import { hubNeedsUpdate } from '@/hub/needs-update';
 import { useOffline } from '@/hub/use-offline';
 import { useNow } from '@/time/use-now';
 
@@ -56,12 +57,7 @@ function WhyNot({ choices: { data, error, refetch } }: ChoicesProps) {
   if (data) return data.items.length === 0 ? <NobodyAnswers obstacles={data.obstacles} /> : null;
   if (!error) return null;
   if (isMissing(error)) {
-    return (
-      <Notice
-        title="The hub needs an update"
-        message="It runs an older version of tsynapse, which cannot take questions yet."
-      />
-    );
+    return <Notice {...hubNeedsUpdate} />;
   }
   return (
     <YStack gap="$2" items="flex-start">

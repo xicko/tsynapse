@@ -4,6 +4,7 @@ import { Button, Reveal, showMenu } from '@tsynapse/ui';
 import { Text, XStack } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
+import { hubTooOld } from '@/hub/needs-update';
 
 import { whoIsOlder } from './change-queries';
 import { rangeChoices, rangesTitle } from './range-choices';
@@ -22,7 +23,7 @@ type RangeBarProps = {
 function olderText(problem: unknown, computer: string): string | undefined {
   switch (whoIsOlder(problem)) {
     case 'hub':
-      return 'The hub is older than this app and cannot show the changes of a single turn. Update it.';
+      return hubTooOld;
     case 'computer':
       return `Update tsynapse on ${computer} to see the changes of a single turn.`;
     case undefined:

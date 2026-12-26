@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { View, XStack } from 'tamagui';
 
 import { textIn, useKeepInAddress } from '@/components/keep-in-address';
+import { NeedsUpdate } from '@/components/needs-update';
 import { PageColumn, pageEdge } from '@/components/page-column';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { QueryView } from '@/queries/query-view';
@@ -54,12 +55,7 @@ function SkillsOfComputer({ node }: { readonly node: Node }) {
   const older = whoIsOlder(query.error);
 
   if (older) {
-    return (
-      <EmptyState
-        title={older === 'hub' ? 'The hub needs an update' : `${computer} needs an update`}
-        message="It runs an older version of tsynapse, which cannot give your skills to Codex."
-      />
-    );
+    return <NeedsUpdate computer={older === 'hub' ? undefined : computer} />;
   }
   return (
     <QueryView query={query} loading="Reading your skills…" failed="Could not read your skills">

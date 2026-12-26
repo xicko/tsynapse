@@ -1,8 +1,9 @@
 import { FolderPlus } from '@tamagui/lucide-icons';
-import { Card, EmptyState, FloatingButton, FloatingButtons } from '@tsynapse/ui';
+import { Card, FloatingButton, FloatingButtons } from '@tsynapse/ui';
 import { RefreshControl } from 'react-native';
 import { ScrollView, Text, View } from 'tamagui';
 
+import { NeedsUpdate } from '@/components/needs-update';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { isMissing } from '@/hub/is-missing';
@@ -53,12 +54,7 @@ export function FoldersTab() {
   const { refreshing, refresh } = useManualRefresh(query.refetch);
 
   if (query.data === undefined && isMissing(query.error)) {
-    return (
-      <EmptyState
-        title="The hub needs an update"
-        message="It runs an older version of tsynapse, which cannot sync folders."
-      />
-    );
+    return <NeedsUpdate />;
   }
   return (
     <View flex={1} bg="$background">

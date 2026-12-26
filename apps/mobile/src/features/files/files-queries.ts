@@ -17,6 +17,7 @@ import {
 import { deviceKeys } from '@/features/devices/keys';
 import { useHub } from '@/hub/hub-session';
 import { isMissing } from '@/hub/is-missing';
+import { hubTooOld } from '@/hub/needs-update';
 import { unwrap } from '@/hub/unwrap';
 import { useTellMissing } from '@/queries/missing-parts';
 import { pagedQueryOptions, type Page } from '@/queries/pages';
@@ -36,10 +37,9 @@ type Listed = {
 
 function refusal(error: unknown, order: FileOrder): unknown {
   if (order !== 'oldest' || !(error instanceof ApiError) || error.status !== 422) return error;
-  const detail = 'The hub is older than this app and cannot show the oldest first. Update it.';
   return new ApiError(
     error.status,
-    { type: 'about:blank', ...error.problem, detail },
+    { type: 'about:blank', ...error.problem, detail: hubTooOld },
     error.headers,
   );
 }

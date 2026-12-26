@@ -4,6 +4,7 @@ import { showToast } from '@tsynapse/ui';
 import { failureMessage } from '@/hub/failure';
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { isMissing } from '@/hub/is-missing';
+import { hubTooOld } from '@/hub/needs-update';
 import { unwrap } from '@/hub/unwrap';
 
 import { decodeBase64 } from '../connection/bytes';
@@ -13,10 +14,7 @@ export const largestPicture = 10 * 1024 * 1024;
 const pictureType = 'application/octet-stream';
 const longestSending = 150_000;
 
-const problemOf = (error: unknown) =>
-  isMissing(error)
-    ? 'The hub is older than this app and passes on no pictures. Update it.'
-    : failureMessage(error);
+const problemOf = (error: unknown) => (isMissing(error) ? hubTooOld : failureMessage(error));
 
 type Target = { readonly api: Api; readonly terminalId: string; readonly computer: string };
 

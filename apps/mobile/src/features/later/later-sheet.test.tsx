@@ -271,7 +271,7 @@ test('an older hub plans the prompt without waking, and the app says so', async 
   await openSession({ nodeId: 'desk' });
   await planTonight('go on');
   fireEvent.press(button('Plan it'));
-  expect(await screen.findByText(/The hub is older than this app/)).toBeOnTheScreen();
+  expect(await screen.findByText(/The hub needs an update to wake the computer/)).toBeOnTheScreen();
   expect(created().map(({ parameters }) => parameters.agent?.wake)).toEqual([true, undefined]);
 });
 

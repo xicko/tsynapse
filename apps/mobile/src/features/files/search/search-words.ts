@@ -2,6 +2,7 @@ import type { FileSearch, FoundFile } from '@tsynapse/api';
 
 import { revealHidden } from '@/features/agents/text/plain-text';
 import { formatBytes } from '@/features/files/file-facts';
+import { computerTooOld } from '@/hub/needs-update';
 import { shortTime } from '@/time/format-time';
 
 const mostFound = 100;
@@ -18,7 +19,7 @@ type Answer = Pick<FileSearch, 'source' | 'complete' | 'outdated'> & {
 };
 
 export function howItWasSearched({ source, complete, outdated, items }: Answer) {
-  if (outdated) return 'tsynapse on this computer is too old to search. Update it there.';
+  if (outdated) return computerTooOld;
   const found = source && places[source];
   if (complete) return found;
   if (items.length >= mostFound) {

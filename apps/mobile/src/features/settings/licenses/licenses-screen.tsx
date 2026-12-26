@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { FlatList } from 'react-native';
 import { Text, View, XStack, YStack } from 'tamagui';
 
+import { NeedsUpdate } from '@/components/needs-update';
 import { columnStyle, PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { isMissing } from '@/hub/is-missing';
 import { QueryView } from '@/queries/query-view';
@@ -69,12 +70,7 @@ function LibraryList({ libraries }: { readonly libraries: readonly Library[] }) 
 function LicensesOf({ program }: { readonly program: Program }) {
   const query = useLicenses(program);
   if (program === 'tsyn' && isMissing(query.error)) {
-    return (
-      <EmptyState
-        title="The hub needs an update"
-        message="It runs an older version of tsynapse, which does not hand out its licenses."
-      />
-    );
+    return <NeedsUpdate />;
   }
   return (
     <QueryView query={query} loading="Loading the licenses…" failed="Could not load the licenses">

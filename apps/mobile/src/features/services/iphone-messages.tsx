@@ -1,6 +1,6 @@
-import { EmptyState } from '@tsynapse/ui';
 import { ScrollView } from 'tamagui';
 
+import { NeedsUpdate } from '@/components/needs-update';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { useHubStatus } from '@/features/hub-status/hub-status-queries';
 import { isMissing } from '@/hub/is-missing';
@@ -16,12 +16,7 @@ export function IphoneMessages() {
   const hasNtfy = status?.push.some(({ name }) => name === 'ntfy') ?? false;
 
   if (query.data === undefined && isMissing(query.error)) {
-    return (
-      <EmptyState
-        title="The hub needs an update"
-        message="It runs an older version of tsynapse, which cannot send messages to an iPhone through Bark yet."
-      />
-    );
+    return <NeedsUpdate />;
   }
   return (
     <QueryView query={query} loading="Asking the hub…" failed="Could not ask the hub">

@@ -1,5 +1,6 @@
 import type { ScreenshotObstacle, ScreenshotState } from 'tsynapse-native';
 
+import { hubTooOld } from '@/hub/needs-update';
 import { clockTime } from '@/time/format-time';
 
 export function beforeTurningOn(computer: string): string {
@@ -21,7 +22,7 @@ export function placeText(computer: string): string {
 const reasons: Readonly<Record<ScreenshotObstacle['reason'], (computer: string) => string>> = {
   'no-access': () => 'Android does not let tsynapse read the folder any more.',
   'hub-away': () => 'The hub cannot be reached.',
-  'hub-too-old': () => 'The hub needs an update of tsynapse first.',
+  'hub-too-old': () => hubTooOld,
   'computer-away': (computer) => `${computer} cannot be reached.`,
   'computer-gone': (computer) => `${computer} does not take files any more.`,
   'computer-too-old': (computer) => `${computer} needs an update of tsynapse first.`,
