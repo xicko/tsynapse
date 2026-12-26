@@ -386,8 +386,12 @@ export type WakeTiles = {
   readonly choose: (computerId: string, computerName: string) => Promise<TileOutcome>;
 };
 
+export type TrustedApp = { readonly packageName: string; readonly name: string };
+
 export type PhoneClipboard = {
   readonly offer: (isShared: boolean) => void;
+  readonly trustedApps: () => readonly TrustedApp[];
+  readonly forgetApp: (packageName: string) => void;
   readonly hasTile: () => boolean;
   readonly addTile: () => Promise<TileOutcome>;
 };

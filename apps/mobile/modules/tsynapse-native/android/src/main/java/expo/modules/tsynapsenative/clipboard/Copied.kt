@@ -6,10 +6,10 @@ import android.content.Context
 
 internal const val IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"
 
-internal data class Copied(val text: String, val isSensitive: Boolean) {
+internal data class Copied(val text: String, val isSensitive: Boolean, val isCut: Boolean) {
   companion object {
-    fun of(text: CharSequence?, isSensitive: Boolean = false): Copied? =
-      text?.toString()?.takeIf { it.isNotBlank() }?.let { Copied(it, isSensitive) }
+    fun of(text: CharSequence?, isSensitive: Boolean = false, isCut: Boolean = false): Copied? =
+      text?.toString()?.takeIf { it.isNotBlank() }?.let { Copied(it, isSensitive, isCut) }
   }
 }
 

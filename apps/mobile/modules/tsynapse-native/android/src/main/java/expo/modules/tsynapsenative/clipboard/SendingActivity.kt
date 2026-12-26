@@ -22,12 +22,17 @@ internal abstract class SendingActivity : CardActivity() {
       when {
         services.settings.hubUrl == null -> fail(R.string.tsynapse_widget_no_hub)
         copied == null -> fail(R.string.tsynapse_send_nothing)
+        copied.isCut -> fail(R.string.tsynapse_send_cut)
         copied.text.toByteArray().size > MOST_BYTES -> fail(R.string.tsynapse_send_too_long)
-        copied.isSensitive -> askAndSend(copied.text)
-        else -> sendUnlessHeld(copied.text)
+        else -> {
+          waitUntilAllowed(copied.text)
+          if (copied.isSensitive) askAndSend(copied.text) else sendUnlessHeld(copied.text)
+        }
       }
     }
   }
+
+  protected open suspend fun waitUntilAllowed(text: String) = Unit
 
   private suspend fun sendUnlessHeld(text: String) {
     val reply = share(text, isSensitive = false)

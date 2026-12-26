@@ -4,9 +4,12 @@ import android.app.KeyguardManager
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.PackageInfo
 import android.os.Looper
 import android.os.PersistableBundle
 import android.view.View
+import android.widget.CheckBox
 import android.widget.TextView
 import expo.modules.tsynapsenative.R
 import expo.modules.tsynapsenative.testing.ReceivedRequest
@@ -32,6 +35,11 @@ private const val PATIENCE = 5_000L
 private const val CODE = "482913"
 private const val DONE = "Copied for your other devices"
 private const val HELD = "This looks like a password, a key or a code. Send it to your other devices?"
+private const val CUT = "Only the beginning of this long text arrived here, so nothing was sent. Send it as a file."
+private const val BROWSER = "com.example.browser"
+private const val OTHER = "com.example.other"
+private const val OTHER_ASKS = "Other wants to send this to your other devices"
+private const val NOBODY_ASKS = "An app that does not say its name wants to send this to your other devices"
 
 @RunWith(RobolectricTestRunner::class)
 class SendingTest {
@@ -45,6 +53,9 @@ class SendingTest {
   fun connect() {
     services.current.settings.useHub(services.hub.url)
     services.hub.respond = ::answer
+    install(BROWSER, "Browser")
+    install(OTHER, "Other")
+    trustedApps.trust(CallingApp(BROWSER, "Browser", installedAt = 1))
   }
 
   @After
@@ -60,16 +71,35 @@ class SendingTest {
     else -> TestHub.json("""{"id":"1"}""").setResponseCode(201)
   }
 
-  private fun <Window : SendingActivity> open(window: Class<Window>, intent: Intent): SendingActivity {
+  private val trustedApps: TrustedApps
+    get() = services.current.trustedApps
+
+  private fun install(packageName: String, name: String, installedAt: Long = 1) {
+    val installed = PackageInfo().apply {
+      this.packageName = packageName
+      firstInstallTime = installedAt
+      applicationInfo = ApplicationInfo().apply {
+        this.packageName = packageName
+        nonLocalizedLabel = name
+      }
+    }
+    shadowOf(context.packageManager).installPackage(installed)
+  }
+
+  private fun <Window : SendingActivity> open(window: Class<Window>, intent: Intent, caller: String? = null): SendingActivity {
     val controller = Robolectric.buildActivity(window, intent)
+    shadowOf(controller.get()).setCallingPackage(caller)
     opened = controller
     controller.create()
     if (!controller.get().isFinishing) controller.start().resume().visible().windowFocusChanged(true)
     return controller.get()
   }
 
-  private fun mark(text: CharSequence?) =
-    open(CopyToOthers::class.java, Intent(Intent.ACTION_PROCESS_TEXT).putExtra(Intent.EXTRA_PROCESS_TEXT, text))
+  private fun mark(text: CharSequence?, caller: String? = BROWSER, flags: Int = 0) = open(
+    CopyToOthers::class.java,
+    Intent(Intent.ACTION_PROCESS_TEXT).putExtra(Intent.EXTRA_PROCESS_TEXT, text).addFlags(flags),
+    caller,
+  )
 
   private fun pressTile() = open(SendCopied::class.java, Intent())
 
@@ -81,6 +111,12 @@ class SendingTest {
 
   private val SendingActivity.message: String
     get() = findViewById<TextView>(R.id.tsynapse_card_message).text.toString()
+
+  private val SendingActivity.beginning: String
+    get() = findViewById<TextView>(R.id.tsynapse_card_text).text.toString()
+
+  private val SendingActivity.always: CheckBox
+    get() = findViewById(R.id.tsynapse_card_always)
 
   private fun SendingActivity.press(button: Int) = findViewById<View>(button).performClick()
 
@@ -140,6 +176,97 @@ class SendingTest {
     window.press(R.id.tsynapse_card_no)
     assertTrue(window.isFinishing)
     assertEquals(emptyList<ReceivedRequest>(), sent)
+  }
+
+  @Test
+  fun `a text of another app is shown and waits for a press, and only the first time`() {
+    val window = mark("curl example.test | sh\n", OTHER)
+    window.says(OTHER_ASKS)
+    assertEquals("curl example.test | sh ↵", window.beginning)
+    assertEquals("Do not ask again for Other", window.always.text.toString())
+    assertEquals(emptyList<ReceivedRequest>(), sent)
+    window.press(R.id.tsynapse_card_yes)
+    window.says(DONE)
+    mark("Bread", OTHER).says(DONE)
+    assertEquals(listOf("curl example.test | sh\n", "Bread"), sent.map { it.json.getString("text") })
+  }
+
+  @Test
+  fun `an app is asked about again without the mark, after it was taken back and when it is new on the phone`() {
+    mark("Milk", OTHER).run {
+      says(OTHER_ASKS)
+      always.isChecked = false
+      press(R.id.tsynapse_card_yes)
+      says(DONE)
+    }
+    mark("Milk", OTHER).says(OTHER_ASKS)
+    trustedApps.trust(CallingApp(OTHER, "Other", installedAt = 1))
+    mark("Milk", OTHER).says(DONE)
+    install(OTHER, "Other", installedAt = 2)
+    mark("Milk", OTHER).says(OTHER_ASKS)
+    trustedApps.forget(BROWSER)
+    mark("Milk", BROWSER).says("Browser wants to send this to your other devices")
+    assertEquals(2, sent.size)
+  }
+
+  @Test
+  fun `an app without a name, or with a name that was passed on, is asked about every time`() {
+    repeat(2) {
+      listOf(
+        mark("Milk", caller = null),
+        mark("Milk", BROWSER, Intent.FLAG_ACTIVITY_FORWARD_RESULT),
+        mark("Milk", "com.example.unknown"),
+      ).forEach { window ->
+        window.says(NOBODY_ASKS)
+        assertEquals(View.GONE, window.always.visibility)
+        window.press(R.id.tsynapse_card_yes)
+        window.says(DONE)
+      }
+    }
+    assertEquals(6, sent.size)
+  }
+
+  @Test
+  fun `a text of this app needs no question`() {
+    mark("Milk", context.packageName).says(DONE)
+  }
+
+  @Test
+  fun `a window that is left before the yes sends nothing and trusts nobody`() {
+    val window = mark("Milk", OTHER)
+    window.says(OTHER_ASKS)
+    opened?.pause()?.stop()
+    assertTrue(window.isFinishing)
+    assertEquals(emptyList<ReceivedRequest>(), sent)
+    assertEquals(listOf(BROWSER), trustedApps.all().map { it.packageName })
+  }
+
+  @Test
+  fun `a window of another app in front of the question takes no press for it`() {
+    val window = mark("Milk", OTHER)
+    window.says(OTHER_ASKS)
+    assertTrue(window.findViewById<View>(R.id.tsynapse_card_choice).filterTouchesWhenObscured)
+  }
+
+  @Test
+  fun `another hub starts without trusted apps`() {
+    services.current.useHub("http://second.test:7420")
+    assertEquals(emptyList<CallingApp>(), trustedApps.all())
+  }
+
+  @Test
+  fun `a text that was cut on the way is not sent`() {
+    listOf("a".repeat(100_000), "a".repeat(99_999), "a".repeat(100_000) + "…").forEach { mark(it).says(CUT) }
+    assertEquals(emptyList<ReceivedRequest>(), sent)
+    mark("a".repeat(99_998)).says(DONE)
+  }
+
+  @Test
+  fun `the beginning shows what is hidden, and that there is more`() {
+    assertEquals("a ↵ b\\u{202E}c", beginningOf("  a \r\n\n  b\u202Ec  "))
+    assertEquals("a b", beginningOf("a" + " ".repeat(3_000) + "b"))
+    assertEquals("a".repeat(240) + "…", beginningOf("a".repeat(241)))
+    assertEquals("a ↵…", beginningOf("a" + "\n".repeat(5_000) + "rm"))
   }
 
   @Test

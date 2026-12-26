@@ -2,6 +2,7 @@ import { ConfirmSheet, MenuSheet } from '@tsynapse/ui';
 import { SheetRegister } from 'react-native-actions-sheet';
 
 import { ConnectionSheet } from '@/events/connection-sheet';
+import { TrustedAppsSheet } from '@/features/clipboard/trusted-apps-sheet';
 import { AddDeviceSheet } from '@/features/connect/add-device-sheet';
 import { AdbPortSheet } from '@/features/devices/adb-port-sheet';
 import { AgentUseSheet } from '@/features/devices/agent-use-sheet';
@@ -110,6 +111,7 @@ export const sheets = {
   'terminal-folder-sheet': TerminalFolderSheet,
   'terminal-options-sheet': TerminalOptionsSheet,
   'terminals-sheet': TerminalsSheet,
+  'trusted-apps-sheet': TrustedAppsSheet,
   'update-sheet': UpdateSheet,
   'upload-sheet': UploadSheet,
   'who-answers-sheet': WhoAnswersSheet,

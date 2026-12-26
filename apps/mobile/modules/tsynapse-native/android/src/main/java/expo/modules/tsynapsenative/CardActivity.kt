@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.TextView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -42,8 +43,11 @@ internal abstract class CardActivity : Activity() {
     findViewById<View>(R.id.tsynapse_card_working).visibility = if (isWorking) View.VISIBLE else View.GONE
   }
 
-  protected suspend fun waitForYes(question: String, yes: String) {
+  protected suspend fun waitForYes(question: String, yes: String, text: String? = null, always: String? = null): Boolean {
     say(question, isWorking = false)
+    findViewById<TextView>(R.id.tsynapse_card_text).showUnlessNull(text)
+    val remember = findViewById<CheckBox>(R.id.tsynapse_card_always)
+    remember.showUnlessNull(always)
     val choice = findViewById<View>(R.id.tsynapse_card_choice)
     choice.visibility = View.VISIBLE
     findViewById<View>(R.id.tsynapse_card_no).setOnClickListener { finish() }
@@ -54,6 +58,12 @@ internal abstract class CardActivity : Activity() {
       }
     }
     choice.visibility = View.GONE
+    return always != null && remember.isChecked
+  }
+
+  private fun TextView.showUnlessNull(shown: String?) {
+    text = shown
+    visibility = if (shown == null) View.GONE else View.VISIBLE
   }
 
   protected suspend fun end(message: String, isDone: Boolean) {

@@ -22,6 +22,12 @@ class ClipboardModule : Module() {
 
     Function("offer") { isShared: Boolean -> services.waysToSend.offer(isShared) }
 
+    Function("trustedApps") {
+      services.trustedApps.all().map { mapOf("packageName" to it.packageName, "name" to it.name) }
+    }
+
+    Function("forgetApp") { packageName: String -> services.trustedApps.forget(packageName) }
+
     Function("hasTile") { services.settings.hasSendTile }
 
     AsyncFunction("addTile") Coroutine { ->

@@ -25,6 +25,7 @@ internal object SettingName {
   const val FACTS_SENT = "facts-sent"
   const val WAKE_TILE = "wake-tile"
   const val SEND_TILE = "send-tile"
+  const val TRUSTED_APPS = "trusted-apps"
   const val WIDGET_DEVICES = "widget-devices"
   const val WIDGET_REQUESTS = "widget-requests"
   const val WORK_PUT_AWAY = "work-put-away"

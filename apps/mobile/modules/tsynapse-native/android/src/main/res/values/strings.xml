@@ -29,6 +29,11 @@
   <string name="tsynapse_send_held">This looks like a password, a key or a code. Send it to your other devices?</string>
   <string name="tsynapse_send_this_one">Send this one</string>
   <string name="tsynapse_send_nothing">There is no text to send. Copy some first.</string>
+  <string name="tsynapse_send_from">%1$s wants to send this to your other devices</string>
+  <string name="tsynapse_send_from_unknown">An app that does not say its name wants to send this to your other devices</string>
+  <string name="tsynapse_send_yes">Send</string>
+  <string name="tsynapse_send_always">Do not ask again for %1$s</string>
+  <string name="tsynapse_send_cut">Only the beginning of this long text arrived here, so nothing was sent. Send it as a file.</string>
   <string name="tsynapse_send_too_long">This text is too long. Up to 100 KB can be sent, or send it as a file.</string>
   <string name="tsynapse_send_refused">The hub did not take it</string>
   <string name="tsynapse_upload">Upload</string>

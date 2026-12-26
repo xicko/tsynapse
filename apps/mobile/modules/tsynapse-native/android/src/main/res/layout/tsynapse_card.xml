@@ -45,18 +45,43 @@
       android:layout_width="match_parent"
       android:layout_height="wrap_content"
       android:layout_marginTop="14dp"
-      android:orientation="horizontal"
+      android:filterTouchesWhenObscured="true"
+      android:orientation="vertical"
       android:visibility="gone">
 
-      <Button
-        android:id="@+id/tsynapse_card_yes"
-        style="@style/TsynapseBubbleButton.Main"
-        android:layout_marginEnd="8dp" />
+      <TextView
+        android:id="@+id/tsynapse_card_text"
+        style="@style/TsynapseBubbleText"
+        android:layout_width="match_parent"
+        android:background="@drawable/tsynapse_bubble_field"
+        android:ellipsize="end"
+        android:maxLines="4"
+        android:padding="12dp" />
 
-      <Button
-        android:id="@+id/tsynapse_card_no"
-        style="@style/TsynapseBubbleButton"
-        android:text="@string/tsynapse_transfer_cancel" />
+      <CheckBox
+        android:id="@+id/tsynapse_card_always"
+        style="@style/TsynapseBubbleText"
+        android:layout_width="match_parent"
+        android:layout_marginTop="4dp"
+        android:checked="true"
+        android:minHeight="48dp" />
+
+      <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal">
+
+        <Button
+          android:id="@+id/tsynapse_card_yes"
+          style="@style/TsynapseBubbleButton.Main"
+          android:layout_marginEnd="8dp" />
+
+        <Button
+          android:id="@+id/tsynapse_card_no"
+          style="@style/TsynapseBubbleButton"
+          android:text="@string/tsynapse_transfer_cancel" />
+      </LinearLayout>
     </LinearLayout>
   </LinearLayout>
 </FrameLayout>

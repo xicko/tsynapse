@@ -34,6 +34,7 @@ import expo.modules.tsynapsenative.storage.SettingName.TAILNET_LEFT_OFF
 import expo.modules.tsynapsenative.storage.SettingName.TAKEN_FILES
 import expo.modules.tsynapsenative.storage.SettingName.TOLD_GROUPS
 import expo.modules.tsynapsenative.storage.SettingName.TOLD_WAITING
+import expo.modules.tsynapsenative.storage.SettingName.TRUSTED_APPS
 import expo.modules.tsynapsenative.storage.SettingName.WAKE_TILE
 import expo.modules.tsynapsenative.storage.SettingName.WIDGET_DEVICES
 import expo.modules.tsynapsenative.storage.SettingName.WIDGET_REQUESTS
@@ -63,6 +64,7 @@ private val perHub = listOf(
   WIDGET_DEVICES,
   WIDGET_REQUESTS,
   SHARE_TARGETS,
+  TRUSTED_APPS,
   BUBBLES,
   BUBBLE_ANSWERS,
   SCREENSHOTS,
@@ -156,6 +158,10 @@ internal class ServiceSettings(
   var hasSendTile: Boolean
     get() = isOn(SEND_TILE, default = false)
     set(isThere) = write(SEND_TILE, isThere.toString())
+
+  var trustedApps: String?
+    get() = database.readableDatabase.readSetting(TRUSTED_APPS)
+    set(apps) = write(TRUSTED_APPS, apps.orEmpty())
 
   val adbPort: Int?
     get() = database.readableDatabase.readSetting(ADB_PORT)?.toIntOrNull()

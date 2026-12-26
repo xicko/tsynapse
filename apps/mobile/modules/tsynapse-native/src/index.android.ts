@@ -131,6 +131,8 @@ declare class TilesModule extends NativeModule {
 
 declare class ClipboardModule extends NativeModule {
   offer: PhoneClipboard['offer'];
+  trustedApps: PhoneClipboard['trustedApps'];
+  forgetApp: PhoneClipboard['forgetApp'];
   hasTile: PhoneClipboard['hasTile'];
   addTile: PhoneClipboard['addTile'];
 }
@@ -285,6 +287,8 @@ export const tsynapseNative: TsynapseNative = {
   },
   clipboard: {
     offer: (isShared) => clipboard.offer(isShared),
+    trustedApps: () => clipboard.trustedApps(),
+    forgetApp: (packageName) => clipboard.forgetApp(packageName),
     hasTile: () => clipboard.hasTile(),
     addTile: () => clipboard.addTile(),
   },

@@ -11,6 +11,7 @@ import type {
   SharedContent,
   TailnetState,
   TileOutcome,
+  TrustedApp,
   TsynapseNative,
   WirelessAdbState,
 } from 'tsynapse-native';
@@ -106,6 +107,7 @@ export const phone = {
   tileOutcome: 'there' as TileOutcome,
   offersSending: undefined as boolean | undefined,
   hasSendTile: false,
+  trustedApps: [] as readonly TrustedApp[],
   tailnet: 'ok' as TailnetState,
   tailnetListeners: new Set<() => void>(),
   uptime: () => Date.now(),
@@ -146,6 +148,7 @@ export function resetPhone() {
   phone.tileOutcome = 'there';
   phone.offersSending = undefined;
   phone.hasSendTile = false;
+  phone.trustedApps = [];
   phone.tailnet = 'ok';
   phone.tailnetListeners.clear();
   phone.uptime = () => Date.now();
@@ -335,6 +338,10 @@ export const tsynapseNative: TsynapseNative = {
   clipboard: {
     offer: (isShared) => {
       phone.offersSending = isShared;
+    },
+    trustedApps: () => phone.trustedApps,
+    forgetApp: (forgotten) => {
+      phone.trustedApps = phone.trustedApps.filter(({ packageName }) => packageName !== forgotten);
     },
     hasTile: () => phone.hasSendTile,
     addTile: () => {
