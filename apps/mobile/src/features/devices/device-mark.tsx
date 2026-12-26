@@ -37,7 +37,7 @@ function HubMark() {
       borderColor="$borderStrong"
       bg="$surface"
     >
-      <Text fontSize={10} lineHeight={14} fontWeight="600" color="$textMuted">
+      <Text fontSize="$0.5" lineHeight={14} fontWeight="600" color="$textMuted">
         Hub
       </Text>
     </View>

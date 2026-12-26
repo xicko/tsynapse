@@ -70,7 +70,9 @@ export function ActionsTab({ device }: { readonly device: Device }) {
           <UnlockCard device={device} />
           {quickActionGroups.map(({ title, rows }) => (
             <YStack key={title} role="group" aria-label={title} gap="$2">
-              <H4 size="$4">{title}</H4>
+              <H4 size="$4" fontWeight="600">
+                {title}
+              </H4>
               {rows.map((row, rowIndex) => (
                 <XStack key={rowIndex} gap="$2">
                   {row.map((action, index) =>

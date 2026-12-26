@@ -51,10 +51,10 @@ export function TabItem({
         </View>
       </View>
       <Text
-        fontSize={10}
+        fontSize="$0.5"
         maxFontSizeMultiplier={largestScale}
         numberOfLines={1}
-        maxW={width - 4}
+        maxW={width}
         text="center"
         fontWeight="600"
         color={color}

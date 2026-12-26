@@ -1,9 +1,9 @@
 import type { ComponentType } from 'react';
-import { Button, View, XStack } from 'tamagui';
+import { View, XStack } from 'tamagui';
 
+import { ButtonWords, pictureSize } from './button-parts';
 import { Swap } from './swap';
 
-const pictureSize = 16;
 const besideThePicture = 0.66 * pictureSize;
 
 type Picture = ComponentType<{ readonly size: number; readonly color: '$color' }>;
@@ -27,9 +27,9 @@ function Caption({ picture: Shown, children }: CaptionProps) {
           <Shown size={pictureSize} color="$color" />
         </View>
       ) : null}
-      <Button.Text shrink={1} numberOfLines={1}>
+      <ButtonWords shrink={1} numberOfLines={1}>
         {children}
-      </Button.Text>
+      </ButtonWords>
     </XStack>
   );
 }

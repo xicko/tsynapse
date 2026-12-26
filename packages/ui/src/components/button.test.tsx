@@ -48,6 +48,29 @@ test.each([
   expect(screen.getByText('Save')).toHaveProp('numberOfLines', lines);
 });
 
+test.each([
+  ['alone', {}, 'Save'],
+  ['in a small button', { size: '$3' }, 'Save'],
+  ['under the ring', { busy: true }, 'Save'],
+  ['in a part of its own', {}, <Button.Text key="words">Save</Button.Text>],
+] as const)('writes its words in a size and weight that can be read, %s', (_, props, words) => {
+  renderThemed(<Button {...props}>{words}</Button>);
+  expect(screen.getByText('Save', { includeHiddenElements: true })).toHaveStyle({
+    fontSize: 15,
+    lineHeight: 22,
+    fontFamily: 'Inter_500Medium',
+  });
+});
+
+test('takes another size and weight for its words', () => {
+  renderThemed(
+    <Button fontSize="$2" fontWeight="600">
+      Save
+    </Button>,
+  );
+  expect(screen.getByText('Save')).toHaveStyle({ fontSize: 14, fontFamily: 'Inter_600SemiBold' });
+});
+
 const Picture = ({ size }: { readonly size?: number }) => (
   <View testID="picture" style={{ width: size }} />
 );
@@ -59,6 +82,7 @@ const pictureWidth = () => {
 test('a busy button tells it, keeps its word and has a ring in the place of its picture', () => {
   const { rerender } = renderThemed(<Button icon={Picture}>Save</Button>);
   const width = pictureWidth();
+  expect(width).toBeCloseTo(16);
   expect(width).toBeGreaterThan(0);
   rerender(
     inTheme(

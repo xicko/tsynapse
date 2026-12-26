@@ -64,7 +64,7 @@ export function GalleryBar({
             px="$1"
             onPress={() => onAmount(one)}
           >
-            <Button.Text fontSize="$2" fontWeight="500" numberOfLines={1}>
+            <Button.Text fontSize="$2" numberOfLines={1}>
               {amountLabels[one]}
             </Button.Text>
           </Button>

@@ -12,8 +12,9 @@ import { Platform } from 'react-native';
 import { Button as BaseButton, Spinner, View } from 'tamagui';
 
 import { hintName } from '../hint/watch-hints';
-import { faded } from '../theme/faded';
+import { appFont } from '../theme/font';
 
+import { ButtonWords, pictureSize, wordWeight } from './button-parts';
 import { FadeIn } from './fade-in';
 
 const pressed = { scale: 0.97 } as const;
@@ -49,6 +50,8 @@ export type ButtonProps = Omit<
   readonly children?: ReactNode;
 };
 
+const dimmed = 0.45;
+const pictureScale = pictureSize / appFont.size.true;
 const upToTwoLines = { numberOfLines: 2, whiteSpace: 'normal', text: 'center' } as const;
 
 function hintOf({ children, 'aria-label': label }: ButtonProps): object {
@@ -99,6 +102,8 @@ function PlainButton({
   icon,
   onPress,
   opacity,
+  fontWeight = wordWeight,
+  textProps,
   children,
   ...rest
 }: ButtonProps) {
@@ -110,8 +115,9 @@ function PlainButton({
       animation="quick"
       animateOnly={['transform', 'opacity']}
       pressStyle={pressed}
+      scaleIcon={pictureScale}
       {...looks[look]}
-      {...(wraps ? { textProps: upToTwoLines } : {})}
+      textProps={{ fontWeight, ...(wraps ? upToTwoLines : {}), ...textProps }}
       {...hintOf({ ...rest, children })}
       {...rest}
       icon={iconOf(icon, busy, isUnderRing)}
@@ -123,7 +129,9 @@ function PlainButton({
     >
       {isUnderRing ? (
         <UnderRing>
-          <BaseButton.Text {...(wraps ? upToTwoLines : {})}>{children}</BaseButton.Text>
+          <ButtonWords fontWeight={fontWeight} {...(wraps ? upToTwoLines : {})}>
+            {children}
+          </ButtonWords>
         </UnderRing>
       ) : (
         children
@@ -132,4 +140,4 @@ function PlainButton({
   );
 }
 
-export const Button = Object.assign(PlainButton, { Text: BaseButton.Text });
+export const Button = Object.assign(PlainButton, { Text: ButtonWords });
