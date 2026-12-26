@@ -2,6 +2,7 @@ import type { SecurityEvent } from '@tsynapse/api';
 import {
   Bot,
   DoorOpen,
+  EyeOff,
   KeyRound,
   ShieldAlert,
   ShieldQuestion,
@@ -24,6 +25,7 @@ const icons: Readonly<Record<string, typeof X>> = {
   'terminal-opened': SquareTerminal,
   'phone-controlled': Smartphone,
   'agent-used': Bot,
+  'kind-turned-off': EyeOff,
 };
 
 export const iconOf = (kind: string) => icons[kind] ?? ShieldQuestion;
