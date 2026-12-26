@@ -32,9 +32,11 @@ const tab = (name: string) => screen.getByRole('tab', { name });
 const choose = (name: RegExp, action: string) =>
   fireEvent(row(name), 'accessibilityAction', { nativeEvent: { actionName: action } });
 
+let files: FakeFiles;
+
 beforeEach(() => {
   fakePhone.reset();
-  new FakeFiles(hub);
+  files = new FakeFiles(hub);
   act(() => useSeenArrivals.getState().see([]));
 });
 
@@ -126,4 +128,37 @@ test('the line tells of what moves first, and of trouble before anything else', 
   shows(arrived('download-1', 'a.jpg'), { ...upload, phase: 'needs-file' });
   fireEvent.press(row(/^1 file needs your help/));
   expect(await screen.findByRole('button', { name: 'Choose film.mp4 again' })).toBeOnTheScreen();
+});
+
+test('a history that cannot be loaded says so, also below a file that is being sent', async () => {
+  hub.fail('get', '/file-arrivals', 500, { detail: 'the database is away' });
+  await openFiles();
+  fireEvent.press(tab('Sent'));
+  const upload = { id: 'upload-1', kind: 'upload', name: 'film.mp4', sizeBytes: 1_000 } as const;
+  shows({ ...upload, phase: 'moving', phaseBytes: 430 });
+  expect(
+    await screen.findByText('Could not load what was sent', undefined, { timeout: 15_000 }),
+  ).toBeOnTheScreen();
+  expect(screen.getByRole('progressbar', { name: 'Progress of film.mp4' })).toBeOnTheScreen();
+  expect(screen.getByText('Retry')).toBeOnTheScreen();
+});
+
+test('a sent file is there once, also when the clock of the phone is ahead', async () => {
+  const hour = 60 * 60_000;
+  files.arrive('film.mp4', { sizeBytes: 1_000, arrivedAt: new Date().toISOString() });
+  await openFiles();
+  const upload = { id: 'upload-1', kind: 'upload', name: 'film.mp4', sizeBytes: 1_000 } as const;
+  const sent = {
+    phase: 'finished',
+    way: 'direct',
+    recipientId: 'desk',
+    recipientName: 'Desk',
+  } as const;
+  shows({ ...upload, ...sent, startedAt: Date.now() + hour });
+  fireEvent.press(tab('Sent'));
+  expect(await screen.findByText('Today')).toBeOnTheScreen();
+  expect(screen.getAllByText('film.mp4')).toHaveLength(1);
+  shows({ ...upload, ...sent, way: 'hub', startedAt: Date.now() });
+  expect(await screen.findByText('On the hub. Desk takes it from there.')).toBeOnTheScreen();
+  expect(screen.getAllByText('film.mp4')).toHaveLength(2);
 });

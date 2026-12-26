@@ -119,11 +119,15 @@ export function QueryList<Item>({
       ListHeaderComponent={header}
       ListEmptyComponent={states ?? <EmptyState title={empty.title} message={empty.message} />}
       ListFooterComponent={
-        <ListFooter
-          loading={isFetchingNextPage}
-          failed={isFetchNextPageError}
-          onRetry={loadNextPage}
-        />
+        states && rows.length > 0 ? (
+          <View py="$5">{states}</View>
+        ) : (
+          <ListFooter
+            loading={isFetchingNextPage}
+            failed={isFetchNextPageError}
+            onRetry={loadNextPage}
+          />
+        )
       }
     />
   );

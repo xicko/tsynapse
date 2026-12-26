@@ -40,6 +40,8 @@ function SentFrame({ children }: { readonly children: ReactNode }) {
   );
 }
 
+const clocksDiffer = 10 * 60_000;
+
 const nothingSent = {
   title: 'Nothing was sent',
   message: 'Files that reach the computer or phone they were sent to are listed here.',
@@ -50,12 +52,14 @@ const keyOf = (sent: Sent) => ('key' in sent ? `here ${sent.key}` : sent.id);
 function isListed({ group, transfers }: TransferEntry, arrivals: readonly FileArrival[]): boolean {
   const record = transfers[0]?.record;
   if (record?.kind !== 'upload' || !record.recipientId) return false;
-  return arrivals.some(
-    (arrival) =>
-      arrival.recipientId === record.recipientId &&
-      (group ? arrival.group?.key === group.key : arrival.name === record.name) &&
-      Date.parse(arrival.arrivedAt) >= record.startedAt,
-  );
+  const { recipientId, name, sizeBytes, way = 'hub', startedAt } = record;
+  return arrivals.some((arrival) => {
+    if (arrival.recipientId !== recipientId) return false;
+    if (group) return arrival.group?.key === group.key;
+    const isSameFile = arrival.name === name && arrival.sizeBytes === sizeBytes;
+    const cameAfterwards = Date.parse(arrival.arrivedAt) >= startedAt - clocksDiffer;
+    return isSameFile && arrival.way === way && (way === 'direct' || cameAfterwards);
+  });
 }
 
 function useForgetOnceSeen(sent: readonly TransferEntry[]): void {
