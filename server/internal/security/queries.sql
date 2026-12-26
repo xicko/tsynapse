@@ -39,16 +39,18 @@ SET count = count + 1,
 WHERE id = @id;
 
 -- name: InsertEvent :exec
-INSERT INTO security_events (kind, device_id, device_name, other_device_id, other_name, service, address, first_at, last_at, is_owed)
-VALUES (@kind, @device_id, @device_name, @other_device_id, @other_name, @service, @address, @at, @at, @is_owed);
+INSERT INTO security_events (kind, device_id, device_name, other_device_id, other_name, service, address, first_at, last_at, is_owed, turned_off)
+VALUES (@kind, @device_id, @device_name, @other_device_id, @other_name, @service, @address, @at, @at, @is_owed, @turned_off);
 
 -- name: ListOwed :many
 SELECT * FROM security_events WHERE is_owed ORDER BY last_at, id;
 
--- name: WasToldSince :one
-SELECT EXISTS (
-    SELECT 1 FROM security_events WHERE device_id = @device_id AND kind = @kind AND told_at > @since::timestamptz
-);
+-- name: CountMessagesSince :one
+SELECT count(DISTINCT told_at) FROM security_events
+WHERE device_id = @device_id AND kind = @kind AND told_at > @since::timestamptz;
+
+-- name: LeaveUntold :exec
+UPDATE security_events SET is_owed = false WHERE id = ANY(@ids::uuid[]);
 
 -- name: MarkTold :exec
 UPDATE security_events SET told_at = @told_at::timestamptz, is_owed = false WHERE id = ANY(@ids::uuid[]);

@@ -14,6 +14,8 @@ coverage/
 *.log
 *.tsbuildinfo
 /server/bin/
+/server/tsyn
+/server/*.exe
 target/
 .idea/
 .claude/settings.local.json

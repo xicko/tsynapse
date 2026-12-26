@@ -40,6 +40,7 @@ type Node struct {
 	about   func() nodelink.Machine
 	disks   *room.Watcher
 	logins  *logins.Keeper
+	vitals  *vitals.Meter
 	logger  *slog.Logger
 	address string
 	release string
@@ -72,6 +73,7 @@ func New(ctx context.Context, settings config.Node, executors []Executor, logger
 		about:    sync.OnceValue(func() nodelink.Machine { return machine.Read(ctx) }),
 		disks:    room.New(),
 		logins:   logins.New(logger),
+		vitals:   vitals.New(logger),
 		logger:   logger,
 		address:  settings.HubURL,
 		release:  cmp.Or(settings.Release, version.Current()),

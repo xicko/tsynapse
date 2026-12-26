@@ -68,6 +68,24 @@ func (q *Queries) CountAgain(ctx context.Context, arg CountAgainParams) error {
 	return err
 }
 
+const countMessagesSince = `-- name: CountMessagesSince :one
+SELECT count(DISTINCT told_at) FROM security_events
+WHERE device_id = $1 AND kind = $2 AND told_at > $3::timestamptz
+`
+
+type CountMessagesSinceParams struct {
+	DeviceID string
+	Kind     string
+	Since    time.Time
+}
+
+func (q *Queries) CountMessagesSince(ctx context.Context, arg CountMessagesSinceParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countMessagesSince, arg.DeviceID, arg.Kind, arg.Since)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const expireEvents = `-- name: ExpireEvents :execrows
 DELETE FROM security_events WHERE last_at < $1
 `
@@ -159,8 +177,8 @@ func (q *Queries) ForgetOwed(ctx context.Context, kind string) error {
 }
 
 const insertEvent = `-- name: InsertEvent :exec
-INSERT INTO security_events (kind, device_id, device_name, other_device_id, other_name, service, address, first_at, last_at, is_owed)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8, $9)
+INSERT INTO security_events (kind, device_id, device_name, other_device_id, other_name, service, address, first_at, last_at, is_owed, turned_off)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8, $9, $10)
 `
 
 type InsertEventParams struct {
@@ -189,6 +207,15 @@ func (q *Queries) InsertEvent(ctx context.Context, arg InsertEventParams) error 
 		arg.IsOwed,
 		arg.TurnedOff,
 	)
+	return err
+}
+
+const leaveUntold = `-- name: LeaveUntold :exec
+UPDATE security_events SET is_owed = false WHERE id = ANY($1::uuid[])
+`
+
+func (q *Queries) LeaveUntold(ctx context.Context, ids []uuid.UUID) error {
+	_, err := q.db.Exec(ctx, leaveUntold, ids)
 	return err
 }
 
@@ -396,23 +423,4 @@ type StoreChoiceParams struct {
 func (q *Queries) StoreChoice(ctx context.Context, arg StoreChoiceParams) error {
 	_, err := q.db.Exec(ctx, storeChoice, arg.Kind, arg.Choice, arg.ChosenAt)
 	return err
-}
-
-const wasToldSince = `-- name: WasToldSince :one
-SELECT EXISTS (
-    SELECT 1 FROM security_events WHERE device_id = $1 AND kind = $2 AND told_at > $3::timestamptz
-)
-`
-
-type WasToldSinceParams struct {
-	DeviceID string
-	Kind     string
-	Since    time.Time
-}
-
-func (q *Queries) WasToldSince(ctx context.Context, arg WasToldSinceParams) (bool, error) {
-	row := q.db.QueryRow(ctx, wasToldSince, arg.DeviceID, arg.Kind, arg.Since)
-	var exists bool
-	err := row.Scan(&exists)
-	return exists, err
 }

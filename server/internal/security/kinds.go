@@ -16,7 +16,8 @@ const (
 	inList      = "list"
 	withMessage = "message"
 
-	mostSources = 3
+	mostSources  = 3
+	mostMessages = 3
 
 	ifNotYou         = " If that was not you, end that session and change the password or the keys of this computer."
 	lookForTheTunnel = " So nobody sees where it really came from. A tunnel such as ssh -R looks like this, and so does a program that runs there. If it was neither, end that session and look for what keeps the tunnel open."
@@ -26,6 +27,7 @@ type kind struct {
 	id      core.SecurityKind
 	label   string
 	atFirst string
+	aDay    int
 	leaves  func(store.SecurityEvent) string
 	say     func(store.SecurityEvent) (title, detail string)
 	sayAll  func([]store.SecurityEvent) (title, detail string)
@@ -34,12 +36,12 @@ type kind struct {
 var kinds = []kind{
 	{id: core.NewDevice, label: "A new device is in the tailnet", atFirst: withMessage, leaves: itself, say: sayNewDevice},
 	{id: core.MovedName, label: "A known name belongs to another device", atFirst: withMessage, leaves: itself, say: sayMovedName},
-	{id: core.UnknownLogin, label: "A login from a device that is not yours", atFirst: withMessage, leaves: nobody, say: sayUnknownLogin, sayAll: sayLogins("unknown logins", addressIn, ifNotYou)},
-	{id: core.TunnelLogin, label: "A login through a tunnel on the computer itself", atFirst: withMessage, leaves: nobody, say: sayTunnelLogin, sayAll: sayLogins("logins through a tunnel", theComputerItself, lookForTheTunnel)},
-	{id: core.KnownLogin, label: "A login from a device of the tailnet", atFirst: inList, leaves: itsSource, say: sayKnownLogin, sayAll: sayLogins("logins", sourceOf, "")},
+	{id: core.UnknownLogin, label: "A login from a device that is not yours", atFirst: withMessage, aDay: mostMessages, leaves: nobody, say: sayUnknownLogin, sayAll: sayLogins("unknown logins", addressIn, ifNotYou)},
+	{id: core.TunnelLogin, label: "A login through a tunnel on the computer itself", atFirst: withMessage, aDay: 1, leaves: nobody, say: sayTunnelLogin, sayAll: sayLogins("logins through a tunnel", theComputerItself, lookForTheTunnel)},
+	{id: core.KnownLogin, label: "A login from a device of the tailnet", atFirst: inList, aDay: mostMessages, leaves: itsSource, say: sayKnownLogin, sayAll: sayLogins("logins", sourceOf, "")},
 	{id: core.TerminalOpened, label: "A terminal was opened or joined", atFirst: inList, leaves: itsSource, say: sayUse("Terminal on ", "Opened or joined")},
 	{id: core.PhoneControlled, label: "A phone was controlled over ADB", atFirst: inList, leaves: itsSource, say: sayUse("Control of ", "By a command, keys or its screen,")},
-	{id: core.AgentUsed, label: "An agent was started or told something", atFirst: inList, leaves: itsSource, say: sayUse("Agent on ", "Started, or given a message or an answer,")},
+	{id: core.AgentUsed, label: "An agent was started or told something", atFirst: inList, leaves: itsSource, say: sayUse("Agent on ", "Started, or given a message, an answer or a schedule,")},
 }
 
 func itself(event store.SecurityEvent) string { return event.DeviceID }

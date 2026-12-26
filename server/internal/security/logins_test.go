@@ -3,6 +3,7 @@ package security
 import (
 	"encoding/binary"
 	"encoding/json"
+	"fmt"
 	"net/netip"
 	"strings"
 	"testing"
@@ -61,7 +62,7 @@ func TestALoginIsToldOnlyWhenItsSourceIsUnknown(t *testing.T) {
 		t.Errorf("the login without an address = %+v", nameless)
 	}
 	bench.wantTold("2 unknown logins on server")
-	if sent := bench.Push.Sent()[0]; !strings.HasPrefix(sent.Body, "From an address that the computer does not name and "+strangerAddress+". If that was not you,") {
+	if sent := bench.Push.Sent()[0]; sent.Key != "security:unknown-login:n2" || !strings.HasPrefix(sent.Body, "From an address that the computer does not name and "+strangerAddress+". If that was not you,") {
 		t.Errorf("message = %+v", sent)
 	}
 
@@ -69,7 +70,7 @@ func TestALoginIsToldOnlyWhenItsSourceIsUnknown(t *testing.T) {
 	if err := bench.report(bench.loginFrom(strangerAddress, 0)); err != nil {
 		t.Fatal(err)
 	}
-	if sent := bench.Push.Sent()[1]; sent.Title != "Unknown login on server" || sent.Key != "security:unknown-login:n2" || sent.ExcludeDeviceID != "" {
+	if sent := bench.Push.Sent()[1]; sent.Title != "Unknown login on server" || sent.Key != "security:unknown-login:n2:"+strangerAddress || sent.ExcludeDeviceID != "" {
 		t.Errorf("message = %+v", sent)
 	}
 }
@@ -159,25 +160,73 @@ func TestInventedAddressesFillNeitherTheListNorThePhone(t *testing.T) {
 	bench.wantTold("Unknown login on laptop")
 }
 
-func TestLaterStrangersAreToldTogetherADayLater(t *testing.T) {
+func TestEachNewStrangerRingsUpToThreeTimesADay(t *testing.T) {
 	t.Parallel()
 	bench := newLoginBench(t)
-	for _, address := range []string{"203.0.113.1", "203.0.113.2", "203.0.113.3", "203.0.113.2"} {
-		if err := bench.report(bench.loginFrom(address, 0)); err != nil {
+	began := bench.now
+	for _, step := range []struct {
+		address string
+		rings   bool
+		isLast  bool
+	}{
+		{address: "203.0.113.1", rings: true},
+		{address: "203.0.113.1"},
+		{address: "203.0.113.2", rings: true},
+		{address: "203.0.113.1"},
+		{address: "203.0.113.3", rings: true, isLast: true},
+		{address: "203.0.113.4"},
+		{address: "203.0.113.2"},
+	} {
+		if err := bench.report(bench.loginFrom(step.address, 0)); err != nil {
 			t.Fatal(err)
+		}
+		if !step.rings {
+			bench.wantTold()
+		} else {
+			bench.wantTold("Unknown login on server")
+			last := bench.Push.Sent()[bench.told-1]
+			if !strings.Contains(last.Body, step.address) || !strings.HasSuffix(last.Key, step.address) || strings.HasSuffix(last.Body, lastToday) != step.isLast {
+				t.Errorf("the message about %s = %+v", step.address, last)
+			}
 		}
 		bench.now = bench.now.Add(time.Hour)
 	}
-	bench.wantTold("Unknown login on server")
+	if err := bench.service.noteLogins(t.Context(), "n1", []nodelink.Login{bench.loginFrom("203.0.113.4", 0)}); err != nil {
+		t.Fatal(err)
+	}
+	bench.wantTold("Unknown login on laptop")
 
-	bench.now = bench.now.Add(toldOnceIn - 4*time.Hour)
-	bench.service.tellOwed(t.Context())
-	bench.wantTold("3 unknown logins on server")
+	bench.now = began.Add(joinedWithin)
 	bench.service.tellOwed(t.Context())
 	bench.wantTold()
+	for _, address := range []string{"203.0.113.4", "203.0.113.5"} {
+		if err := bench.report(bench.loginFrom(address, 0)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	bench.wantTold("Unknown login on server")
+	if items := bench.page("").Items; len(items) != 6 {
+		t.Errorf("listed %q", titlesOf(items))
+	}
 }
 
-func TestLoginsOfThePastRingOnceAndNotForever(t *testing.T) {
+func TestTheThirdMessageSaysSoAmongOthers(t *testing.T) {
+	t.Parallel()
+	bench := newLoginBench(t)
+	stranger := func(number int) core.SecurityEvent {
+		return core.SecurityEvent{Kind: core.UnknownLogin, DeviceID: "n2", DeviceName: "server", Service: "ssh", Address: fmt.Sprintf("203.0.113.%d", number)}
+	}
+	for number := range mostMessages - 1 {
+		bench.note(stranger(number))
+		bench.now = bench.now.Add(time.Minute)
+	}
+	bench.note(stranger(mostMessages), newDevice("n4", "tablet"))
+	if last := bench.Push.Sent()[mostMessages-1]; last.Body != "New device: tablet\nUnknown login on server. "+lastToday {
+		t.Errorf("message = %+v", last)
+	}
+}
+
+func TestLoginsOfThePastDoNotRingForever(t *testing.T) {
 	t.Parallel()
 	bench := newLoginBench(t)
 	const days = 20
@@ -185,11 +234,12 @@ func TestLoginsOfThePastRingOnceAndNotForever(t *testing.T) {
 		if err := bench.report(bench.loginFrom(strangerAddress, time.Duration(days-day)*25*time.Hour)); err != nil {
 			t.Fatal(err)
 		}
+		bench.now = bench.now.Add(time.Minute)
 	}
 	if items := bench.page("").Items; len(items) != 6 {
 		t.Errorf("%d rows, want the 6 of the last week", len(items))
 	}
-	bench.wantTold("Unknown login on server")
+	bench.wantTold("Unknown login on server", "Unknown login on server", "Unknown login on server")
 }
 
 func TestLoginsThatComeOutOfOrderJoinTheirDay(t *testing.T) {

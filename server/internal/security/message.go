@@ -14,43 +14,63 @@ import (
 )
 
 const (
-	category   = "devices"
-	keyPrefix  = "security"
-	usefulFor  = 3 * 24 * time.Hour
-	toldOnceIn = 24 * time.Hour
-	mostLines  = 10
+	category  = "devices"
+	keyPrefix = "security"
+	usefulFor = 3 * 24 * time.Hour
+	mostLines = 10
+
+	lastToday = "Further ones today are only in the list."
 )
 
 type matter struct {
-	key    string
 	about  kind
 	events []store.SecurityEvent
+	isLast bool
 }
 
 func mattersOf(owed []store.SecurityEvent) []matter {
 	var found []matter
 	for _, event := range owed {
 		about, _ := find(event.Kind)
-		parts := []string{keyPrefix, event.Kind, event.DeviceID}
-		if about.sayAll == nil && event.OtherDeviceID != "" {
-			parts = append(parts, event.OtherDeviceID)
-		}
-		key := strings.Join(parts, ":")
-		index := slices.IndexFunc(found, func(one matter) bool { return about.sayAll != nil && one.key == key })
+		index := slices.IndexFunc(found, func(one matter) bool {
+			return about.aDay > 0 && one.events[0].Kind == event.Kind && one.events[0].DeviceID == event.DeviceID
+		})
 		if index < 0 {
 			index = len(found)
-			found = append(found, matter{key: key, about: about})
+			found = append(found, matter{about: about})
 		}
 		found[index].events = append(found[index].events, event)
 	}
 	return found
 }
 
+func (m matter) key() string {
+	first := m.events[0]
+	parts := []string{keyPrefix, first.Kind, first.DeviceID}
+	if source := first.OtherDeviceID + first.Address; len(m.events) == 1 && source != "" {
+		parts = append(parts, source)
+	}
+	return strings.Join(parts, ":")
+}
+
+func (m matter) ids() []uuid.UUID {
+	ids := make([]uuid.UUID, 0, len(m.events))
+	for _, event := range m.events {
+		ids = append(ids, event.ID)
+	}
+	return ids
+}
+
 func (m matter) say() (title, detail string) {
 	if len(m.events) == 1 {
-		return say(m.events[0])
+		title, detail = say(m.events[0])
+	} else {
+		title, detail = m.about.sayAll(m.events)
 	}
-	return m.about.sayAll(m.events)
+	if m.isLast {
+		detail += " " + lastToday
+	}
+	return title, detail
 }
 
 func (m matter) source() string {
@@ -69,7 +89,7 @@ func messageAbout(matters []matter) core.Message {
 	if len(matters) == 1 {
 		only := matters[0]
 		message.Title, message.Body = only.say()
-		message.Key = only.key
+		message.Key = only.key()
 		message.Data = map[string]string{"deviceId": only.events[0].DeviceID}
 		message.ExcludeDeviceID = only.source()
 		return message
@@ -77,6 +97,9 @@ func messageAbout(matters []matter) core.Message {
 	titles := make([]string, 0, len(matters))
 	for _, one := range matters {
 		title, _ := one.say()
+		if one.isLast {
+			title += ". " + lastToday
+		}
 		titles = append(titles, title)
 	}
 	slices.Sort(titles)
@@ -106,41 +129,51 @@ func (s *Service) tell(ctx context.Context) error {
 		return fmt.Errorf("list the security events that nobody was told about: %w", err)
 	}
 	now := s.dependencies.Now()
-	due, err := s.dueAmong(ctx, mattersOf(owed), now)
-	if err != nil || len(due) == 0 {
+	due, tooMany, err := s.dueAmong(ctx, mattersOf(owed), now)
+	if err != nil {
 		return err
+	}
+	if len(tooMany) > 0 {
+		if err := s.queries.LeaveUntold(ctx, tooMany); err != nil {
+			return fmt.Errorf("leave security events in the list only: %w", err)
+		}
+	}
+	if len(due) == 0 {
+		return nil
 	}
 	message := messageAbout(due)
 	message.ExpiresAt = now.Add(usefulFor)
 	if err := s.dependencies.Push.Send(ctx, message); err != nil {
 		return fmt.Errorf("hand over the message: %w", err)
 	}
-	var ids []uuid.UUID
+	var told []uuid.UUID
 	for _, one := range due {
-		for _, event := range one.events {
-			ids = append(ids, event.ID)
-		}
+		told = append(told, one.ids()...)
 	}
-	if err := s.queries.MarkTold(ctx, store.MarkToldParams{ToldAt: now, Ids: ids}); err != nil {
+	if err := s.queries.MarkTold(ctx, store.MarkToldParams{ToldAt: now, Ids: told}); err != nil {
 		return fmt.Errorf("remember that the owner knows: %w", err)
 	}
 	return nil
 }
 
-func (s *Service) dueAmong(ctx context.Context, matters []matter, now time.Time) ([]matter, error) {
-	due := make([]matter, 0, len(matters))
+func (s *Service) dueAmong(ctx context.Context, matters []matter, now time.Time) (due []matter, tooMany []uuid.UUID, err error) {
 	for _, one := range matters {
-		if one.about.sayAll != nil {
-			event := one.events[0]
-			wasTold, err := s.queries.WasToldSince(ctx, store.WasToldSinceParams{DeviceID: event.DeviceID, Kind: event.Kind, Since: now.Add(-toldOnceIn)})
-			if err != nil {
-				return nil, fmt.Errorf("read when the owner was told last: %w", err)
-			}
-			if wasTold {
-				continue
-			}
+		if one.about.aDay == 0 {
+			due = append(due, one)
+			continue
 		}
+		first := one.events[0]
+		messages, err := s.queries.CountMessagesSince(ctx, store.CountMessagesSinceParams{DeviceID: first.DeviceID, Kind: first.Kind, Since: now.Add(-joinedWithin)})
+		if err != nil {
+			return nil, nil, fmt.Errorf("count the messages of the last day: %w", err)
+		}
+		left := one.about.aDay - int(messages)
+		if left <= 0 {
+			tooMany = append(tooMany, one.ids()...)
+			continue
+		}
+		one.isLast = left == 1 && one.about.aDay > 1
 		due = append(due, one)
 	}
-	return due, nil
+	return due, tooMany, nil
 }

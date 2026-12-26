@@ -34,6 +34,7 @@ type SecurityEvent struct {
 	Service       string
 	Address       string
 	At            time.Time
+	TurnedOff     SecurityKind
 }
 
 func UseOf(ctx context.Context, kind SecurityKind, deviceID string) SecurityEvent {

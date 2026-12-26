@@ -65,7 +65,7 @@ func TestEachKindHasItsChoice(t *testing.T) {
 		{Kind: "unknown-login", Label: "A login from a device that is not yours", Choice: withMessage},
 		{Kind: "tunnel-login", Label: "A login through a tunnel on the computer itself", Choice: withMessage},
 		{Kind: "known-login", Label: "A login from a device of the tailnet", Choice: inList},
-		{Kind: "terminal-opened", Label: "A terminal was opened", Choice: inList},
+		{Kind: "terminal-opened", Label: "A terminal was opened or joined", Choice: inList},
 		{Kind: "phone-controlled", Label: "A phone was controlled over ADB", Choice: inList},
 		{Kind: "agent-used", Label: "An agent was started or told something", Choice: inList},
 	}

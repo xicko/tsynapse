@@ -63,7 +63,9 @@ func (s *Service) noteLogins(ctx context.Context, nodeID string, reported []node
 	if err != nil {
 		return err
 	}
-	s.tellOwed(ctx)
+	if isOwed {
+		s.tellOwed(ctx)
+	}
 	return nil
 }
 

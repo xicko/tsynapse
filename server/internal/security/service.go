@@ -132,7 +132,7 @@ func (s *Service) keep(ctx context.Context, happened []core.SecurityEvent, remem
 	if len(happened) > 0 {
 		s.publish()
 	}
-	return nil
+	return slices.ContainsFunc(happened, func(one core.SecurityEvent) bool { return choices[one.Kind] == withMessage }), nil
 }
 
 func (s *Service) store(ctx context.Context, queries *store.Queries, happened core.SecurityEvent, isOwed bool) error {
