@@ -35,4 +35,7 @@ if (given[1] === 'merge') {
     fail('unexpected EOF');
   }
 }
+if (given[0] === 'api' && given[1].includes('/issues/')) {
+  console.log(JSON.stringify({ title: 'An idea', body: request.issue ?? null }));
+}
 if (given[1] === 'view') console.log(JSON.stringify(request));

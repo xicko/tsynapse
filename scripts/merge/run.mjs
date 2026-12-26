@@ -8,6 +8,7 @@ import { openGitHub } from './github.mjs';
 import { openPlace } from './place.mjs';
 
 const rounds = 3;
+const namedIssues = /\b(?:closes|fixes|resolves|refs|part of):? #\d+(?:,? (?:and )?#\d+)*/gi;
 
 function check({ folder, depth, environment, write }) {
   const given = ['scripts/verify.mjs', `--${depth}`];
@@ -26,6 +27,32 @@ function check({ folder, depth, environment, write }) {
       resolve({ passes: code === 0, line: output.trimEnd().split('\n').at(-1) }),
     );
   });
+}
+
+function lookForPrivateWords(name, text, { folder, environment, write }) {
+  const program = join(folder, 'scripts', 'check-private.mjs');
+  return new Promise((resolve) => {
+    const options = { cwd: folder, env: environment };
+    const child = execFile(process.execPath, [program, '-'], options, (error, _, said) => {
+      if (error) return resolve(`${name} holds something private.\n${said.trim()}`);
+      write(said);
+      resolve();
+    });
+    child.stdin.end(text);
+  });
+}
+
+async function findPrivateWords({ author, body, title }, gitHub, options) {
+  if (author.is_bot) return undefined;
+  const problem = await lookForPrivateWords('its text', `${title}\n${body}`, options);
+  if (problem) return problem;
+  const quiet = { ...options, write: () => undefined };
+  const numbers = [...body.matchAll(namedIssues)].flatMap(([text]) => text.match(/\d+/g));
+  for (const number of new Set(numbers)) {
+    const text = await gitHub.readIssue(number);
+    const found = await lookForPrivateWords(`#${number}, which it names,`, text, quiet);
+    if (found) return found;
+  }
 }
 
 function findProblemOfTitle(title, { folder, environment }) {
@@ -67,7 +94,9 @@ function messageOf({ author, body, number, title }) {
 async function perform({ number, depth, onlyCheck, write }, { place, gitHub, options }) {
   for (let round = 1; ; round += 1) {
     const request = await gitHub.read(number);
-    const problem = await findProblem(request, { ...options, onlyCheck });
+    const problem =
+      (await findProblem(request, { ...options, onlyCheck })) ??
+      (round === 1 ? await findPrivateWords(request, gitHub, options) : undefined);
     if (problem) throw new Error(problem);
     const { main, head, tree, changed } = await place.prepare(number);
     if (head !== request.headRefOid) throw new Error('it got new commits just now. Start again');

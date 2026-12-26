@@ -39,7 +39,7 @@ Running only what belongs to your change is fine. Say in the pull request what y
 - **A library before own code,** and a published standard before an invented format.
 - **A feature works without setup.** What can be found is not asked for.
 - **Commits** look like `fix(server): keep the address of a phone`, and a repair says below why it was needed.
-- **Examples use invented names** and addresses such as `me@example.com`, `hub.example.ts.net` and `100.64.0.1`. No real device, login or key goes into code, tests, pictures or issues.
+- **Examples use invented names** and addresses such as `me@example.com`, `hub.example.ts.net` and `100.64.0.1`. No real device, login or key goes into code, tests, pictures or issues. `pnpm check:private <file>` looks through a text.
 
 [docs/architecture.md](docs/architecture.md) explains how the parts work together, [docs/security.md](docs/security.md) what must stay safe.
 

@@ -10,7 +10,8 @@ import { depthFor } from './depth.mjs';
 import { mergeRequest } from './run.mjs';
 
 const standIn = fileURLToPath(new URL('testing/gh.mjs', import.meta.url));
-const titles = fileURLToPath(new URL('../check-commit.mjs', import.meta.url));
+const scripts = fileURLToPath(new URL('..', import.meta.url));
+const copied = ['check-commit.mjs', 'check-private.mjs', 'private'];
 const passing = "console.log('QUICK CHECK PASSED for tree abc: 2 checks');\n";
 
 async function newRequest(t, { path = 'server/new.go', content = 'new\n', ...more } = {}) {
@@ -18,7 +19,10 @@ async function newRequest(t, { path = 'server/new.go', content = 'new\n', ...mor
   const { git, folder, outside } = project;
   const check = more.check ?? passing;
   project.write('scripts/verify.mjs', check.replaceAll('OUTSIDE', outside));
-  cpSync(titles, join(folder, 'scripts/check-commit.mjs'));
+  for (const name of copied) {
+    cpSync(join(scripts, name), join(folder, 'scripts', name), { recursive: true });
+  }
+  project.write('../config/private-words.txt', 'Rumpelstiltskin\n');
   project.commit('.gitignore', '*.log\n.worktrees/\n');
   git('push', '--quiet', 'origin', 'main');
   git('switch', '--quiet', '--create', 'change');
@@ -72,7 +76,11 @@ async function newRequest(t, { path = 'server/new.go', content = 'new\n', ...mor
       let output = '';
       const passes = await mergeRequest({
         ...{ number: 7, folder, port: project.ports[0], between: 1 },
-        environment: { ...process.env, PATH: `${programs}:${process.env.PATH}` },
+        environment: {
+          ...process.env,
+          PATH: `${programs}:${process.env.PATH}`,
+          XDG_CONFIG_HOME: join(outside, more.config ?? 'config'),
+        },
         write: (text) => (output += text),
         ...options,
       });
@@ -154,23 +162,41 @@ test('the check begins again when main moves meanwhile', async (t) => {
 });
 
 for (const [what, more, reason] of [
-  ['a draft', { isDraft: true }, /it is a draft$/],
-  ['a merged request', { state: 'MERGED' }, /it is merged$/],
+  ['a draft', { isDraft: true }, /it is a draft\n$/],
+  ['a merged request', { state: 'MERGED' }, /it is merged\n$/],
   ['a stacked request', { baseRefName: 'feat/below' }, /it goes into feat\/below\. Merge/],
   ['a text that leaves out what nobody tried', { body: '**Why:**' }, /add a part "Not checked"/i],
   ['a text without a reason', { body: '**Not checked:** a Mac' }, /does not say why\. Add a part/],
+  [
+    'a private word in the text',
+    { body: '**Why:** for Rumpelstiltskin\n\n**Not checked:** all' },
+    /its text holds something private\.\nthe text:2: a private word, line 1 of the list/,
+  ],
+  [
+    'a private address in an issue that it names',
+    { issue: ['Seen by some', 'body.org'].join('one@some') },
+    /#3, which it names, holds something private\.\nthe text:2: a mail address\. Write me@/,
+  ],
   ['a title without a scope', { title: 'Add something' }, /expected "type\(scope\)/],
   ['a head that nobody pushed', { headRefOid: 'other' }, /new commits just now/],
 ]) {
   test(`${what} is not merged`, async (t) => {
     const request = await newRequest(t, { request: more });
     const before = request.mainNow();
-    const { passes, last } = await request.merge();
+    const { passes, output } = await request.merge();
     assert.equal(passes, false);
-    assert.match(last, reason);
+    assert.match(output, reason);
+    assert.doesNotMatch(output, /Rumpel|somebody\.org/i);
     assert.equal(request.mainNow(), before);
   });
 }
+
+test('a missing list of private words is said and stops nothing', async (t) => {
+  const request = await newRequest(t, { config: 'empty' });
+  const { passes, output } = await request.merge();
+  assert.equal(passes, true, output);
+  assert.equal(output.match(/There is no ~\/\.config\/private-words\.txt here/g).length, 1);
+});
 
 test('a draft may be tried without a merge', async (t) => {
   const request = await newRequest(t, { request: { isDraft: true } });

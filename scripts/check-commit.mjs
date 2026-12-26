@@ -1,6 +1,8 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
+import { lookAtRange, lookAtText } from './private/look.mjs';
+
 const types = 'feat|fix|refactor|perf|docs|test|chore|build|ci|style|revert';
 const format = new RegExp(`^(${types})\\([a-z0-9._/-]+\\)(!?): (\\S.*)$`);
 const ofGit =
@@ -90,11 +92,13 @@ function addressesOfThisCommit() {
   });
 }
 
+function partOfPerson(message) {
+  const [text] = message.split(shownDifference);
+  return text.split('\n').filter((line) => !line.startsWith('#'));
+}
+
 function findProblems(message, { readsBody }) {
-  const lines = message
-    .split(shownDifference)[0]
-    .split('\n')
-    .filter((line) => !line.startsWith('#'));
+  const lines = partOfPerson(message);
   const start = lines.findIndex((line) => line.trim() !== '');
   const subject = lines[start] ?? '';
   if (ofGit.test(subject)) return [];
@@ -135,16 +139,25 @@ function problemsInRange(range) {
     });
 }
 
-function problemsIn([kind, value]) {
+function problemsIn(kind, value) {
   if (kind === '--title') return findProblems(value, { readsBody: false });
   if (kind === '--range') return problemsInRange(value);
-  const message = readFileSync(value, 'utf8');
   return [
-    ...findProblems(message, { readsBody: true }),
+    ...findProblems(readFileSync(value, 'utf8'), { readsBody: true }),
     ...problemsOfAddresses(addressesOfThisCommit()),
   ];
 }
 
-const problems = problemsIn(process.argv.slice(2));
+function lookForPrivateWords(kind, value) {
+  const folder = process.cwd();
+  if (kind === '--range') return lookAtRange(folder, value);
+  const text = kind === '--title' ? value : partOfPerson(readFileSync(value, 'utf8')).join('\n');
+  return lookAtText(folder, kind === '--title' ? 'the title' : 'the message', text);
+}
+
+const [kind, value] = process.argv.slice(2);
+const { note, problems: privateWords } = lookForPrivateWords(kind, value);
+const problems = [...problemsIn(kind, value), ...privateWords];
+if (kind === '--range' && note) console.error(note);
 for (const problem of problems) console.error(problem);
 process.exit(problems.length === 0 ? 0 : 1);

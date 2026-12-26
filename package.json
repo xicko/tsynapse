@@ -13,6 +13,7 @@
     "check:size": "node scripts/check-size.mjs",
     "check:contract": "node scripts/check-contract.mjs",
     "check:last-release": "node scripts/check-last-release.mjs",
+    "check:private": "node scripts/check-private.mjs",
     "check:scripts": "node --test \"scripts/**/*.test.mjs\" \"deploy/**/*.test.mjs\"",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

@@ -34,6 +34,12 @@ export function openGitHub({ folder, environment, between = pause }) {
   return {
     read,
 
+    async readIssue(number) {
+      const given = ['api', `repos/{owner}/{repo}/issues/${number}`];
+      const { title, body } = JSON.parse(await ask(...given));
+      return `${title}\n${body ?? ''}`;
+    },
+
     async note(commit, description) {
       const fields = { state: 'success', context: 'gate', description: description.slice(0, 140) };
       const given = Object.entries(fields).flatMap(([name, value]) => ['-f', `${name}=${value}`]);

@@ -64,6 +64,13 @@ For both:
 - **To add or change a check,** edit the workflow and `scripts/verify/plan.mjs`. A test compares them.
 - **It does not cover** the title of a pull request, which `node scripts/check-commit.mjs --title "<title>"` checks, and the other systems: a computer compiles the server for all of them but tests it only on its own, and builds the desktop app only for itself. The linter also reads only the files of its own system.
 
+## Words for strangers
+
+**Every commit, pull request, issue and document is written as if a stranger read it:** neutral and generic, with nothing about the habits, devices, places, accounts or people of anybody who uses or builds this. Notes for one computer or one person go into a file such as `notes.local.md`, which Git ignores.
+
+- The hooks and `pnpm merge` look for private words in changed lines, messages, pull requests and the issues that they name. **Before you send an issue or a comment,** run `pnpm check:private <file>` on its text.
+- The real names to look for stand in `~/.config/private-words.txt` on each computer, one on each line, and never in the repository.
+
 ## Code
 
 - **No comments.** Not in code, SQL, YAML, shell, styles, markup or settings files. They go stale and mislead later work. Tool directives (`//go:build`, `//go:embed`, `-- +goose`, `-- name:`, shebangs) are allowed. `pnpm check:comments` fails on anything else. The reason for a change goes in the commit body, the pull request or `docs/`. If code needs explaining, rename or split it.
