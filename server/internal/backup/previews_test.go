@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/database"
 )
 
 func (p keptPlace) addPreview(t *testing.T, file uuid.UUID, content string) uuid.UUID {
@@ -127,13 +129,27 @@ func TestALostPreviewStopsNoBackup(t *testing.T) {
 	}
 }
 
+func (p keptPlace) goBackBefore(t *testing.T, migration int64) {
+	t.Helper()
+	applied, err := database.AppliedVersions(t.Context(), p.pool)
+	if err != nil || !slices.Contains(applied, migration) {
+		t.Fatalf("the test needs the migration %d among %v, %v", migration, applied, err)
+	}
+	p.run(t, "DROP SCHEMA public CASCADE")
+	p.run(t, "CREATE SCHEMA public")
+	before := slices.DeleteFunc(applied, func(version int64) bool { return version >= migration })
+	if err := database.MigrateLike(t.Context(), p.pool.Config().ConnConfig, before); err != nil {
+		t.Fatal(err)
+	}
+	p.write(t, markerName, p.storeID(t))
+}
+
 func TestABackupFromBeforeBringsItsPreviews(t *testing.T) {
 	t.Parallel()
 	place, server := newKeptPlace(t), newEmptyPlace(t)
+	place.goBackBefore(t, 20261226000054)
 	photo := place.addFile(t, "a photo")
 	place.run(t, "INSERT INTO file_thumbnails (file_id, content, created_at) VALUES ($1, 'a small photo', now())", photo)
-	place.run(t, "ALTER TABLE files DROP COLUMN preview_id, DROP COLUMN preview_bytes, DROP COLUMN preview_sha256")
-	place.run(t, "DELETE FROM goose_db_version WHERE version_id >= 20261226000054")
 	saved := place.keep(t, savedAt, "")
 	var exported bytes.Buffer
 	if _, err := place.vault.Export(t.Context(), saved.Name, &exported, false); err != nil {
