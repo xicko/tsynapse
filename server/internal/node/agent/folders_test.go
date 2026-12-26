@@ -43,7 +43,7 @@ func TestTheModelsOfEachAgentAreListed(t *testing.T) {
 		t.Fatal(err)
 	}
 	efforts := map[string][]string{claudeName: {"low", "medium", "high", "xhigh", "max"}, codexName: {"low", "high"}}
-	forks := map[string][]string{claudeName: {nodelink.AgentOffersFork}, codexName: {nodelink.AgentOffersFork, nodelink.AgentOffersForkEarlier}}
+	forks := map[string][]string{claudeName: {nodelink.AgentOffersFork, nodelink.AgentOffersForkEarlier}, codexName: {nodelink.AgentOffersFork, nodelink.AgentOffersForkEarlier}}
 	names := map[string][]string{claudeName: {"fable Fable", "opus Opus", "sonnet Sonnet", "haiku Haiku"}, codexName: {"gpt-fake GPT Fake"}}
 	for _, provider := range answer.Providers {
 		var offers []string

@@ -85,7 +85,7 @@ func contentOf(t *testing.T, path string) string {
 
 func TestANewSessionKnowsEverythingUpToItsAnswer(t *testing.T) {
 	t.Parallel()
-	b := startBench(t, func(executor *Executor) { executor.providers = []provider{claude{forksEarlier: true}, codex{}} })
+	b := startBench(t, nil)
 	for _, provider := range []string{claudeName, codexName} {
 		t.Run(provider, func(t *testing.T) {
 			folder := b.computer.Folder(provider)
@@ -143,11 +143,7 @@ func TestWhatKeepsANewSessionFromAnAnswer(t *testing.T) {
 	b := startBench(t, nil)
 	for _, provider := range []string{claudeName, codexName} {
 		source, places := b.twoAnswers(provider, b.computer.Folder(provider))
-		earlier := ""
-		if provider == claudeName {
-			earlier = nodelink.ForkObstacleNewest
-		}
-		if obstacle := b.obstacle(provider, forkOf(source, places[0], false), false); obstacle != earlier {
+		if obstacle := b.obstacle(provider, forkOf(source, places[0], false), false); obstacle != "" {
 			t.Errorf("%s: an earlier answer has the obstacle %q", provider, obstacle)
 		}
 		if obstacle := b.obstacle(provider, forkOf(source, places[1], true), true); obstacle != nodelink.ForkObstacleRemoved {
@@ -171,9 +167,22 @@ func TestWhatKeepsANewSessionFromAnAnswer(t *testing.T) {
 			t.Errorf("%+v: the start answers %v", fork, err)
 		}
 	}
-	request.Fork = &nodelink.AgentFork{SessionID: uuid.NewString(), Conversation: uuid.NewString(), At: uuid.NewString()}
-	if err := b.call(nodelink.MethodAgentStartForked, request, nil); err == nil || b.executor.find(request.SessionID) != nil {
-		t.Errorf("claude started from an earlier answer: %v", err)
+}
+
+func TestAnOlderClaudeGoesOnOnlyFromItsNewestAnswer(t *testing.T) {
+	t.Parallel()
+	const help = "  --fork-session  When resuming, create a new session ID"
+	for version, want := range map[string]forkAbility{
+		"2.1.357": {newest: true},
+		"2.1.358": {newest: true, earlier: true},
+		"2.2.0":   {newest: true, earlier: true},
+	} {
+		if has := claudeForksWith(help, version); has != want {
+			t.Errorf("%s has %+v, want %+v", version, has, want)
+		}
+	}
+	if has := claudeForksWith("", "2.1.358"); has != (forkAbility{}) {
+		t.Errorf("without the option it has %+v", has)
 	}
 }
 

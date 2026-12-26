@@ -2,7 +2,6 @@ package agent
 
 import (
 	"context"
-	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -15,29 +14,27 @@ import (
 const (
 	claudeForks = "--fork-session"
 	claudeAt    = "--resume-session-at"
+
+	claudeWithEarlierForks = "2.1.358"
 )
 
-var errOnlyNewest = errors.New("claude can only go on from its newest answer")
-
-func (c claude) forksWith(help string) forkAbility {
+func claudeForksWith(help, version string) forkAbility {
 	canFork := hasOption(help, claudeForks)
-	return forkAbility{newest: canFork, earlier: canFork && c.forksEarlier}
+	return forkAbility{newest: canFork, earlier: canFork && compareVersions(version, claudeWithEarlierForks) >= 0}
 }
 
-func (c claude) opens(run run) ([]string, error) {
+func (claude) opens(run run) []string {
 	switch {
 	case run.fork != nil && run.fork.Newest:
-		return []string{"--resume", run.fork.Conversation, claudeForks}, nil
-	case run.fork != nil && c.forksEarlier:
-		return []string{"--resume", run.fork.Conversation, claudeForks, claudeAt, run.fork.At}, nil
+		return []string{"--resume", run.fork.Conversation, claudeForks}
 	case run.fork != nil:
-		return nil, errOnlyNewest
+		return []string{"--resume", run.fork.Conversation, claudeForks, claudeAt, run.fork.At}
 	case run.resumeToken != "":
-		return []string{"--resume", run.resumeToken}, nil
+		return []string{"--resume", run.resumeToken}
 	case run.startsAnew:
-		return []string{"--session-id", uuid.NewString()}, nil
+		return []string{"--session-id", uuid.NewString()}
 	default:
-		return []string{"--session-id", run.sessionID}, nil
+		return []string{"--session-id", run.sessionID}
 	}
 }
 

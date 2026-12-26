@@ -26,7 +26,7 @@ var (
 	claudeReadOnlyTools = []string{"Read", "Glob", "Grep", "WebFetch", "WebSearch"}
 )
 
-type claude struct{ forksEarlier bool }
+type claude struct{}
 
 func (claude) name() string {
 	return claudeName
@@ -35,10 +35,6 @@ func (claude) name() string {
 func (c claude) launch(run run) (launch, error) {
 	if _, known := claudeModes[run.policy]; !known {
 		return launch{}, fmt.Errorf("the approval policy %q is not known", run.policy)
-	}
-	opening, err := c.opens(run)
-	if err != nil {
-		return launch{}, err
 	}
 	variables := append(environment(os.Environ(), run.program), "CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS=1", claudeForwards)
 	settings := map[string]any{
@@ -92,7 +88,7 @@ func (c claude) launch(run run) (launch, error) {
 	if run.effort != "" {
 		arguments = append(arguments, "--effort", run.effort)
 	}
-	return launch{arguments: append(arguments, opening...), environment: variables, close: release}, nil
+	return launch{arguments: append(arguments, c.opens(run)...), environment: variables, close: release}, nil
 }
 
 func (claude) converse(run run, write func(message any) error) conversation {

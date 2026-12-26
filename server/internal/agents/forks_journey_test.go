@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"os"
 	"slices"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -39,30 +38,21 @@ func TestASessionGoesOnFromAnAnswerOfAnotherOne(t *testing.T) {
 		source := s.start("say apple", target("workshop", provider, computer.Folder(provider)))[0]
 		first := s.answerWith(source.ID, "apple")
 		coretest.WantStatus(t, s.say(source.ID, "say banana"), http.StatusAccepted)
-		second := s.answerWith(source.ID, "banana")
+		s.answerWith(source.ID, "banana")
 		before := s.timeline(source.ID)
 
-		wanted, from := "banana", second
-		if provider == "codex" {
-			wanted, from = "apple", first
-		}
 		var made agents.AgentSession
-		body := map[string]any{"sequence": from, "prompt": "recall"}
+		body := map[string]any{"sequence": first, "prompt": "recall"}
 		coretest.WantStatus(t, s.request(http.MethodPost, "/agent-sessions/"+source.ID+"/forks", body, &made), http.StatusCreated)
 		s.waitForState(made.ID, "idle")
 		if recalled := messages(s.timeline(made.ID)); len(recalled) != 1 || !strings.HasPrefix(recalled[0], "recalls say apple | apple") ||
-			strings.Contains(recalled[0], "banana") != (wanted == "banana") {
+			strings.Contains(recalled[0], "banana") {
 			t.Errorf("%s: the new session %q", provider, recalled)
 		}
 		if after := s.timeline(source.ID); len(after) != len(before) {
 			t.Errorf("%s: the old session went on with %+v", provider, after[len(before):])
 		}
 		if provider == "claude" {
-			var point agents.AgentForkPoint
-			coretest.WantStatus(t, s.get("/agent-sessions/"+source.ID+"/fork-points/"+strconv.FormatInt(first, 10), &point), http.StatusOK)
-			if point.Obstacle != "newest_only" {
-				t.Errorf("an earlier answer of claude has the obstacle %q", point.Obstacle)
-			}
 			if err := os.Remove(agenttest.ConversationIn(provider, source.ID)); err != nil {
 				t.Fatal(err)
 			}

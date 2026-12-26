@@ -51,7 +51,7 @@ func (e *Executor) modelsOf(ctx context.Context, provider provider, program, ver
 	})
 }
 
-func (c claude) models(ctx context.Context, program, version string) (offered, error) {
+func (claude) models(ctx context.Context, program, version string) (offered, error) {
 	known := []nodelink.AgentModel{{ID: "opus", Name: "Opus"}, {ID: "sonnet", Name: "Sonnet"}, {ID: "haiku", Name: "Haiku"}}
 	if compareVersions(version, claudeWithFable) >= 0 {
 		known = append([]nodelink.AgentModel{{ID: "fable", Name: "Fable"}}, known...)
@@ -64,7 +64,7 @@ func (c claude) models(ctx context.Context, program, version string) (offered, e
 	for index := range known {
 		known[index].Efforts = efforts
 	}
-	return offered{models: known, efforts: efforts, auto: hasClaudeAuto(string(help)), forks: c.forksWith(string(help))}, nil
+	return offered{models: known, efforts: efforts, auto: hasClaudeAuto(string(help)), forks: claudeForksWith(string(help), version)}, nil
 }
 
 func effortsIn(help string) []string {
