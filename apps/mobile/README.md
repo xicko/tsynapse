@@ -40,7 +40,7 @@ To see the export on a real hub, build it and run the hub with `TSYN_WEB_DIR` se
 
 Add it to `src/navigation/tabs.ts` and give it a route in `src/app/(hub)/(tabs)/`. The bar does the rest: `arrange-tabs.ts` keeps as many tabs as fit, with the open one and Agents always among them, and puts the others behind **More**.
 
-It counts with the widest label of all tabs, measured with the text size of the owner, so a page never cuts its own label and the number of tabs stays the same from page to page. Keep a title short: a long one costs every page a tab.
+Keep a title short: the bar counts with the widest label, so a long one costs every page a tab.
 
 ## Opening a page from a notification
 
@@ -80,32 +80,18 @@ Wait for something to go away with `not.toBeOnTheScreen()`. A failing `toBeNull(
 
 ## Terminals
 
-`src/features/terminals` shows the terminals of the hub.
+`src/features/terminals` has the socket of one terminal (`connection/`), xterm.js with touch and keyboards (`emulator/`), the keys that a phone lacks (`key-bar/`), and what puts them together (`pane/`).
 
-| Part | What it does |
-|---|---|
-| `connection/` | the socket of one terminal: reconnects, tells the size, confirms the output. It knows nothing of the emulator |
-| `emulator/` | xterm.js, touch, and the text field for keyboards on a screen. `emulator-view.tsx` is the DOM component |
-| `key-bar/` | the keys that a phone lacks. Ctrl and Alt count for the next key. A second press locks them and a third one lets go |
-| `pane/` | puts the three together for one terminal, with paste, copy, links and what is said when the connection is lost |
-
-- **Code in `emulator/` runs in a web view on a phone.** It gets settings, sends events and has one function, `run(command)`. Only JSON passes, so bytes travel as Base64.
+- **Code in `emulator/` runs in a web view on a phone.** Only JSON passes, so bytes travel as Base64.
 - **`strict-field.ts` decides which keyboard Android shows.** Its field has to be a password field first and a text field after. Without that, or as a `textarea`, the keyboard corrects commands.
 - **`limit-memory.ts` uses parts of xterm.js that are not public.** Its test fails when an update moves them.
 - **After a change of the emulator,** open `vim` and `less` in the web export with a touch screen and with a mouse, and then on a real phone: what a keyboard sends differs from one keyboard to the next.
 
 ## File transfers
 
-`src/features/files/transfers` sends and fetches files in pieces of 256 KiB to 4 MiB. One engine per hub session holds them, and `TransferRunner` in the hub layout starts it and wakes it when the hub or the network is back.
+`src/features/files/transfers` sends and fetches files in pieces. Every transfer is saved, so it goes on after a restart, and the app asks the hub how far it came. `on-device/` is all that touches files, with a `.web.ts` file beside each native one. A browser cannot reopen a file after a reload, so the owner chooses it again, and the hash decides whether it is the same one.
 
-- **Every transfer is saved** under its own key, so it goes on after a restart. The app asks the hub for the offset each time and never trusts its own count.
-- **`on-device/`** is all that touches files. A `.web.ts` file next to the native one does the same with what a browser can do: it cannot reopen a file after a reload, so the owner chooses it again and the hash decides whether it is the same one.
-- **A cancelled upload stays saved**, but out of sight, until the hub has answered. The hub may already have the whole file, and then the app says so.
-- **A browser tab shows only its own uploads** and those that no open tab holds. `on-device/tab-claims.web.ts` asks the other tabs.
-- **A file for one computer** goes there straight when it can. `send-file.ts` tries `send-direct.ts` and then `send-upload.ts`, and both send with `send-chunks.ts`. The record keeps the way in `way`. The row of a sent file stays until it is dismissed, because it says which way was used.
-- **`problems.ts`** turns an error into what the owner reads and what helps: continue, start again, or choose the file again.
-
-In tests, `testing/fake-files.ts` is a hub that stores files. `beforeCreate`, `beforeAppend` and `beforeRead` interrupt it, and `afterCreate` loses the answer to a new upload. `testing/fake-computer.ts` is a computer that receives files at its own address.
+In tests, `testing/fake-files.ts` is a hub that stores files and can be interrupted, and `testing/fake-computer.ts` is a computer that receives them.
 
 ## The web export on an old Mac
 
@@ -114,38 +100,18 @@ The desktop app shows the export in the WebKit of the system, on macOS 12 as old
 - `scripts/webkit-gaps.mjs` lists the names and the version of Safari that has them. Add a name there when it is new to browsers and missing from the list, because the check knows nothing else.
 - When it finds something, use an older way or test for it. `exceptions` is for code that never runs on such a Mac, or that copes with what is missing by itself. Each has its reason.
 
-## Long lists on computers
+## Long lists and scrollbars
 
-Every mounted row takes memory. `VirtualList` in `src/virtual-list` mounts only the rows within 1,500 px of what is seen. It is built on TanStack Virtual and used by the output of an agent and by `FeedList`. On a phone the output of an agent is drawn by `LegendList` of `@legendapp/list`, which starts at the end, and `FeedList` by `FlatList`.
-
-- Rows may have any height and may change it. What is read stays in its place when rows above it load or change.
-- A list that `opensAt="end"` has its newest row at the bottom and loads older ones at the top. It is not mirrored.
-- Rows are unmounted when they are far away. What must last, such as an unfolded text, belongs in a store.
-- **`pnpm check:scrolling`** also reads long lists. It fails when a row moves by anything else than the wheel, or when too many rows are mounted.
-- **`pnpm measure:memory`** measures the memory in WebKit. See [docs/macos-12.md](../../docs/macos-12.md#how-much-memory-the-page-takes).
-
-## Scrollbars
-
-Computers show the scrollbar of `packages/ui/src/scrollbar`. `ScrollbarHost` in `_layout.tsx` finds everything that scrolls by itself, so a new screen needs nothing. The browser still does the scrolling. Phones and tablets keep the scrollbar of their system.
-
-- **To show none,** as on a row of tabs, give the list `showsHorizontalScrollIndicator={false}`.
-- **A dialog that scrolls** puts its content in `ScrollingBody`. `Reveal` and `SmoothHeight` are 4 px wider than their place on both sides, for the focus rings, and would make it scroll sideways.
-- **`pnpm check:scrolling`** opens the export in the installed Chrome at 360, 768 and 1440 px. It fails when a page or a dialog scrolls sideways without a reason, when a scrollbar takes room, and when the scrollbar does not follow the pointer. Add new pages and dialogs to `scripts/scrolling/needless.mjs`, and what they load to `src/testing/example-hub.ts`.
+- **`VirtualList`** in `src/virtual-list` mounts only the rows near what is seen, because every mounted row takes memory. What must last, such as an unfolded text, belongs in a store. On a phone the output of an agent is drawn by `LegendList` and `FeedList` by `FlatList`.
+- **Computers show the scrollbar of `packages/ui/src/scrollbar`.** It finds everything that scrolls by itself. To show none, as on a row of tabs, give the list `showsHorizontalScrollIndicator={false}`. A dialog that scrolls puts its content in `ScrollingBody`.
+- **`pnpm check:scrolling`** opens the export in the installed Chrome at three widths. It fails when a page scrolls sideways without a reason, when a scrollbar takes room, and when a row moves by anything else than the wheel. Add new pages and dialogs to `scripts/scrolling/needless.mjs`, and what they load to `src/testing/example-hub.ts`.
+- **`pnpm measure:memory`** measures the memory in WebKit, see [macos-12.md](../../docs/macos-12.md#how-much-memory-the-page-takes).
 
 ## Android background services
 
 `modules/tsynapse-native` runs without the app: WorkManager starts it about every 15 minutes, and Android starts the notification listener. The app shows its state under **Settings > Background Services**.
 
-| Part                               | What it does                                                                                                       |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `storage/`                         | one SQLite file, left out of backups: the hub address, the choices and the notifications that wait                 |
-| `hub/`                             | the calls to the hub, the id of this device and the check that nothing for a tailnet hub leaves the tailnet        |
-| `mirror/`                          | reads notifications, filters them, stores them and sends them in order                                             |
-| `battery/`, `connection/`, `push/` | the battery report, the search for a lost hub, the FCM token and shown messages                                    |
-| `schedule/`                        | the workers, the hourly deletion of old text, and the receiver that starts them again after a restart or an update |
-| `update/`                          | follows the hub to a newer version of the app: looks, downloads, checks and installs                               |
-| `bubble/`                          | floats a session of an agent over other apps: the notification behind it, its window and what is typed there       |
-| `wireless/`                        | ADB for the tailnet on a rooted phone: the root shell, the check of the Magisk module, and the watch over the port |
+One SQLite file in `storage/`, left out of backups, holds the address of the hub, the choices and what waits. Each other folder is one service, such as `mirror/`, `push/`, `update/`, `bubble/` or `wireless/`.
 
 `tsynapseNative` from `tsynapse-native` has one entry for each feature. An entry is `null` where the platform does not have it, so a screen hides what it cannot do. On Android the module holds the hub address, because the services need it while the app is closed.
 
@@ -171,8 +137,6 @@ After a change in that folder:
 2. Run `test:android`. `BootModuleTest` fails and shows the new SHA-256. Put it into `BootModule.kt`.
 3. A phone that has the module says that it is outdated until the owner turns the switch off and on.
 
-The script answers with one fact per line, such as `result=done`, `port=5555` or `kept=<SHA-256 of the installed module>`. Every result has a name in `RootResult.kt` and a sentence in `root-results.ts`.
-
 `wireless-adb.test.mjs` and `wireless-adb-restart.test.mjs` run the script against a fake phone in `testing/`, with a firewall that is asked who gets through. They need no Android SDK and run with `test`. The fake phone follows the sources of Android and Magisk. On a real phone, with Android 17 and Magisk 31, only opening, limiting and closing the port were tried. **No restart was tried there yet.** After a change, try all of these on a rooted phone:
 
 1. Open the port, then connect from a computer of the tailnet and from one on the same Wi-Fi without Tailscale. Only the first may get an answer.
@@ -182,9 +146,7 @@ The script answers with one fact per line, such as `result=done`, `port=5555` or
 
 ### Push messages
 
-The hub sends data, and `MessageShade` draws the message. It replaces one with the same key, keeps room for new ones and tells once when Google threw messages away. A phone whose app was stopped with **Force stop** gets nothing until the app is opened again.
-
-A tap on a message opens the screen that `src/features/services/opened-message.ts` names for its category. A category without a screen only opens the app.
+A phone whose app was stopped with **Force stop** gets no messages until the app is opened again.
 
 The app builds and runs without Firebase, and then push messages are off. To turn them on:
 
