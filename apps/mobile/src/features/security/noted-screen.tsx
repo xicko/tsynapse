@@ -39,8 +39,8 @@ function Watchers() {
         </FactSection>
       ) : null}
       <Text px="$1" fontSize="$2" color="$textMuted">
-        Logins send at most 3 messages a day for each computer. The list has all of them. So far
-        only computers with Linux notice logins.
+        A kind of login sends at most 3 messages a day for each computer. The list has all of them.
+        So far only computers with Linux notice logins.
         {missesFailures
           ? ' Failed ones are in the system journal. The account of tsynapse can read it when it is in the group systemd-journal.'
           : null}
