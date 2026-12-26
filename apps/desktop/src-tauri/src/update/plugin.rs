@@ -29,6 +29,7 @@ use crate::{
 
 const HEAD_START: Duration = Duration::from_millis(2_500);
 const LONGEST_LOOK: Duration = Duration::from_secs(30);
+const LONGEST_SILENCE: Duration = Duration::from_secs(30);
 const LONGEST_DOWNLOAD: Duration = Duration::from_secs(3_600);
 const LARGEST_FILE: usize = 500 << 20;
 
@@ -47,6 +48,7 @@ async fn look<R: Runtime>(
         .endpoints(vec![question])?
         .no_proxy()
         .timeout(LONGEST_DOWNLOAD)
+        .configure_client(|client| client.read_timeout(LONGEST_SILENCE))
         .on_before_exit(before_exit)
         .build()?;
     let found = match timeout(LONGEST_LOOK, updater.check()).await {
