@@ -111,12 +111,20 @@ The desktop app shows the export in the WebKit of the system, on macOS 12 as old
 - `scripts/webkit-gaps.mjs` lists the names and the version of Safari that has them. Add a name there when it is new to browsers and missing from the list, because the check knows nothing else.
 - When it finds something, use an older way or test for it. `exceptions` is for code that never runs on such a Mac, or that copes with what is missing by itself. Each has its reason.
 
+## Checks that open every page
+
+`scripts/all-pages` is one set of pages and answers for every check that looks at all of them:
+
+- **`pages.mjs`** names every page. A test fails when a route has neither a page there nor a reason in `leftOut`.
+- **`src/testing/every-answer`** has a filled answer for every `GET` of the contract. A new one is an error of the types until it has its answer. Changes are answered with the value that they change.
+- **`openPage`** opens one page with a size, a theme and a rule from `rules.mjs` for the answers: good, late, empty, failed, refused, unreachable, or `only` one of them. The time is always the same.
+
 ## Long lists and scrollbars
 
 - **`VirtualList`** in `src/virtual-list` mounts only the rows near what is seen, because every mounted row takes memory. What must last, such as an unfolded text, belongs in a store. On a phone the output of an agent is drawn by `LegendList` and `FeedList` by `FlatList`.
 - **Computers show the scrollbar of `packages/ui/src/scrollbar`.** It finds everything that scrolls by itself. To show none, as on a row of tabs, give the list `showsHorizontalScrollIndicator={false}`. A dialog that scrolls puts its content in `ScrollingBody`.
 - **`pnpm check:scrolling`** opens the export in the installed Chrome at three widths. It fails when a page scrolls sideways without a reason, when a scrollbar takes room, and when a row moves by anything else than the wheel. Add new pages and dialogs to `scripts/scrolling/needless.mjs`, and what they load to `src/testing/example-hub.ts`.
-- **`pnpm measure:jumps`** opens the export with slow answers and tells which parts of a page move by themselves. It is run by hand and takes about 4 minutes. A folder and a path such as `/settings/agents` look at one page.
+- **`pnpm measure:jumps`** opens the export with slow answers and tells which parts of a page move by themselves. It is run by hand and takes about 7 minutes. A folder and a name such as `settings-agents` look at one page.
 - **`pnpm measure:memory`** measures the memory in WebKit, see [macos-12.md](../../docs/macos-12.md#how-much-memory-the-page-takes).
 
 ## Android background services

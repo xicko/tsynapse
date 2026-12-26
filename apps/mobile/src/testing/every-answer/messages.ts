@@ -1,0 +1,89 @@
+import type { Clip, Note, Notification, NotificationSender, PinnedClip } from '@tsynapse/api';
+
+import type { EveryAnswer } from './answer-types.ts';
+import { at, idOf, listOf, words } from './basics.ts';
+
+const fromLaptop = { deviceId: 'laptop', deviceName: 'laptop' };
+
+const noteOf = (index: number): Note => ({
+  id: idOf(499 - index),
+  ...fromLaptop,
+  createdAt: at(-25 * (index + 1)),
+  body: words.repeat(1 + (index % 4)),
+});
+
+const notificationOf = (index: number): Notification => ({
+  id: idOf(599 - index),
+  deviceId: 'phone',
+  platform: 'android',
+  appId: `com.example.app${index % 5}`,
+  appName: `App ${index % 5}`,
+  title: `Message ${index}`,
+  body: words.repeat(1 + (index % 4)),
+  postedAt: at(-12 * (index + 1)),
+});
+
+const clipOf = (index: number): Clip => ({
+  id: idOf(699 - index),
+  ...fromLaptop,
+  copiedAt: at(-9 * (index + 1)),
+  expiresAt: at(1_440 - 9 * (index + 1)),
+  text: words.repeat(1 + (index % 3)),
+});
+
+const pinOf = (index: number): PinnedClip => ({
+  id: idOf(720 + index),
+  ...fromLaptop,
+  pinnedAt: at(-900 * (index + 1)),
+  text: `Pinned words ${index + 1}`,
+});
+
+const senderOf = (deviceId: string, state: NotificationSender['state']): NotificationSender => ({
+  deviceId,
+  state,
+  stateSince: at(-900),
+  lastHeardAt: at(-2),
+  lastShownAt: at(-12),
+  leftOut: 0,
+  waiting: 0,
+});
+
+export const messageAnswers = {
+  '/notes': { items: listOf(20, noteOf) },
+  '/clips': { items: listOf(20, clipOf) },
+  '/clips/latest': clipOf(0),
+  '/clips/pins': { items: listOf(3, pinOf) },
+  '/notifications': { items: listOf(30, notificationOf) },
+  '/notifications/{notificationId}': notificationOf(0),
+  '/notification-rules': {
+    items: [
+      { id: idOf(730), kind: 'app', pattern: 'com.example.game', createdAt: at(-900) },
+      { id: idOf(731), kind: 'text', pattern: 'Sale', createdAt: at(-800), deviceId: 'phone' },
+    ],
+  },
+  '/notification-senders': {
+    items: [senderOf('phone', 'ok'), senderOf('laptop', 'no-access')],
+  },
+  '/notification-summary-apps': {
+    items: listOf(3, (index) => ({
+      appId: `com.example.app${index}`,
+      appName: `App ${index}`,
+      platform: 'android',
+      sent: index !== 1,
+    })),
+  },
+  '/message-computers': { items: [{ deviceId: 'laptop', readAt: at(-6) }] },
+  '/announcements': {
+    items: [
+      {
+        id: idOf(740),
+        key: 'job',
+        category: 'jobs',
+        announcedAt: at(-40),
+        title: 'Stand up',
+        body: 'Stretch your legs',
+      },
+    ],
+  },
+  '/withdrawn-messages': { items: [] },
+} satisfies Partial<EveryAnswer>;

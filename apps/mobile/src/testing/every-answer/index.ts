@@ -1,0 +1,19 @@
+import { agentAnswers } from './agents.ts';
+import type { EveryAnswer } from './answer-types.ts';
+import { answersOfOneDevice, deviceAnswers } from './devices.ts';
+import { fileAnswers } from './files.ts';
+import { hubAnswers } from './hub.ts';
+import { messageAnswers } from './messages.ts';
+import { oneAgentAnswers } from './one-agent.ts';
+
+export { ids, now } from './basics.ts';
+export const answersOfOne: Readonly<Record<string, unknown>> = answersOfOneDevice;
+
+export const everyAnswer: EveryAnswer = {
+  ...agentAnswers,
+  ...deviceAnswers,
+  ...fileAnswers,
+  ...hubAnswers,
+  ...messageAnswers,
+  ...oneAgentAnswers,
+};

@@ -2,7 +2,9 @@ import { resolve } from 'node:path';
 
 import { chromium } from 'playwright-core';
 
-import { answers, sessionId } from '../src/testing/example-hub.ts';
+import { openPage, sizes } from './all-pages/open-page.mjs';
+import { pages } from './all-pages/pages.mjs';
+import { late } from './all-pages/rules.mjs';
 import { serveExport } from './serve-export.mjs';
 
 const root = resolve(process.argv[2] ?? 'dist');
@@ -11,44 +13,13 @@ const good = 0.05;
 const watched = 8_000;
 const fastest = 250;
 const slowest = 2_450;
-const sizes = [
-  { width: 360, height: 800 },
-  { width: 1280, height: 900 },
-];
-const pages = [
-  '/agents',
-  `/agents/${sessionId}`,
-  `/agents/changes/${sessionId}`,
-  '/agents/away',
-  '/agents/left',
-  '/agents/limits',
-  '/agents/load',
-  '/agents/start',
-  '/copied',
-  '/crons',
-  '/devices',
-  '/devices/phone',
-  '/find',
-  '/hub',
-  '/message',
-  '/nodes',
-  '/notifications',
-  '/settings',
-  '/settings/agents',
-  '/settings/skills',
-  '/shell',
-  '/storage',
-  '/storage?tab=folders',
-  '/terminal',
-];
-
 const numberOf = (path) =>
   [...path].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % (slowest - fastest), 7);
 const orders = [
   { order: 'one order', waitOf: (path) => fastest + numberOf(path) },
   { order: 'the other', waitOf: (path) => slowest - numberOf(path) },
 ];
-const looks = sizes.flatMap((viewport) => orders.map((order) => ({ viewport, ...order })));
+const looks = Object.values(sizes).flatMap((size) => orders.map((order) => ({ size, ...order })));
 
 function watchJumps() {
   const nameOf = (node) => {
@@ -68,30 +39,25 @@ function watchJumps() {
   }).observe({ type: 'layout-shift', buffered: true });
 }
 
-async function measure(browser, address, { viewport, order, waitOf }) {
-  const page = await browser.newPage({ viewport });
-  await page.addInitScript(watchJumps);
-  await page.route('**/api/**', async (route) => {
-    const { pathname } = new URL(route.request().url());
-    await new Promise((done) => setTimeout(done, waitOf(pathname)));
-    await route.continue().catch(() => undefined);
+async function measure(browser, origin, one, { size, order, waitOf }) {
+  const { page } = await openPage(browser, origin, one, {
+    size,
+    rule: late(({ path }) => waitOf(path)),
+    beforeOpening: (page) => page.addInitScript(watchJumps),
   });
-  await page.goto(address);
   await page.waitForTimeout(watched);
   const jumps = await page.evaluate(() => globalThis.jumps);
   await page.close();
   const total = jumps.reduce((sum, { value }) => sum + value, 0);
-  return { width: viewport.width, order, jumps, total };
+  return { width: size.width, order, jumps, total };
 }
 
-const { origin, close } = await serveExport(root, answers);
+const { origin, close } = await serveExport(root);
 const browser = await chromium.launch({ channel: 'chrome' });
 try {
-  for (const path of only ? [only] : pages) {
-    const found = await Promise.all(
-      looks.map((look) => measure(browser, `${origin}${path}`, look)),
-    );
-    console.log(`${found.map(({ total }) => total.toFixed(3)).join('  ')}  ${path}`);
+  for (const one of only ? pages.filter(({ name }) => name === only) : pages) {
+    const found = await Promise.all(looks.map((look) => measure(browser, origin, one, look)));
+    console.log(`${found.map(({ total }) => total.toFixed(3)).join('  ')}  ${one.name}`);
     for (const { width, order, jumps } of found.filter(({ total }) => total > good)) {
       process.exitCode = 1;
       console.log(`    ${width} px, answers in ${order}`);

@@ -1,0 +1,77 @@
+import { readFileSync } from 'node:fs';
+
+import { answersOfOne, everyAnswer } from '../../src/testing/every-answer/index.ts';
+
+const contract = JSON.parse(
+  readFileSync(new URL('../../../../packages/api/openapi.json', import.meta.url), 'utf8'),
+);
+const documents = {
+  'text/html': '<!doctype html><title>Page</title><h1>How the cart works</h1><p>Some words.</p>',
+  'text/plain': 'Some words',
+};
+const neverEmpty = new Set(['/devices', '/programs', '/problems', '/security-kinds']);
+
+const placesIn = (template) => template.split('{').length;
+const patternOf = (template) => new RegExp(`^${template.replace(/\{[^}]+\}/g, '([^/]+)')}$`);
+
+const templates = Object.keys(contract.paths)
+  .map((template) => ({ template, pattern: patternOf(template) }))
+  .toSorted((one, other) => placesIn(one.template) - placesIn(other.template));
+
+const successOf = (operation) =>
+  Object.entries(operation?.responses ?? {}).find(([status]) => status.startsWith('2'));
+
+export const operationOf = (path, method = 'GET') =>
+  templates.find(
+    ({ template, pattern }) => pattern.test(path) && contract.paths[template][method.toLowerCase()],
+  )?.template;
+
+const bodyOf = (operation) => {
+  const [status, success] = successOf(operation);
+  const [type, content] = Object.entries(success.content ?? {})[0] ?? [];
+  return { status: Number(status), type, schema: content?.schema?.$ref };
+};
+
+const answersBySchema = new Map(
+  Object.entries(everyAnswer).map(([template, answer]) => [
+    bodyOf(contract.paths[template].get).schema,
+    answer,
+  ]),
+);
+
+function valueOf(template, path, schema) {
+  const list = everyAnswer[template.replace(/\/\{[^}]+\}$/, '')];
+  const id = path.split('/').at(-1);
+  return (
+    answersOfOne[path] ??
+    list?.items?.find((item) => item.id === id) ??
+    everyAnswer[template] ??
+    answersBySchema.get(schema) ??
+    {}
+  );
+}
+
+const json = (body, status = 200) => ({
+  status,
+  contentType: status < 400 ? 'application/json' : 'application/problem+json',
+  body: JSON.stringify(body),
+});
+
+export const problem = (status, detail) => json({ title: 'Failed', status, detail }, status);
+
+function answerTo({ path, method = 'GET' }, change) {
+  const template = operationOf(path, method);
+  if (!template) return problem(404, `the contract has no ${method} ${path}`);
+  const { status, type, schema } = bodyOf(contract.paths[template][method.toLowerCase()]);
+  if (!type) return { status, body: '' };
+  if (documents[type]) return { status, contentType: type, body: documents[type] };
+  if (type !== 'application/json') return problem(404, 'there is no such file');
+  return json(change(valueOf(template, path, schema), template), status);
+}
+
+export const fullAnswer = (request) => answerTo(request, (value) => value);
+
+export const emptyAnswer = (request) =>
+  answerTo(request, (value, template) =>
+    value.items && !neverEmpty.has(template) ? { ...value, items: [] } : value,
+  );

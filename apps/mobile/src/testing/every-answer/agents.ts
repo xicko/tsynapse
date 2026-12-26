@@ -1,0 +1,353 @@
+import type {
+  AgentAccount,
+  AgentApproval,
+  AgentProject,
+  AgentProvider,
+  AgentSession,
+  AgentTodo,
+  ComputerLoad,
+} from '@tsynapse/api';
+
+import type { EveryAnswer } from './answer-types.ts';
+import { at, idOf, ids, listOf, words } from './basics.ts';
+
+const tokens = { input: 48_000, output: 9_200, cacheRead: 910_000, cacheWrite: 61_000 };
+
+const sessionOf = (id: string, title: string, more: Partial<AgentSession> = {}): AgentSession => ({
+  id,
+  title,
+  prompt: title,
+  nodeId: 'laptop',
+  directory: '/projects/shop',
+  provider: 'claude',
+  approvalPolicy: 'ask',
+  state: 'idle',
+  kept: false,
+  archived: false,
+  createdBy: 'someone@example.com',
+  createdAt: at(-240),
+  updatedAt: at(-12),
+  projectId: ids.project,
+  lastSequence: 24,
+  seenThrough: 24,
+  tokens,
+  model: 'claude-example',
+  room: { size: 200_000, used: 84_000 },
+  ...more,
+});
+
+export const session = sessionOf(ids.session, 'Fix the checkout', {
+  role: 'manager',
+  helpers: 1,
+  tasks: {
+    total: 3,
+    done: 1,
+    now: 'Write the test',
+    items: [
+      { state: 'done', text: 'Find the fault' },
+      { state: 'working', text: 'Write the test' },
+      { state: 'pending', text: 'Repair the cart' },
+    ],
+  },
+});
+
+const sessions = [
+  session,
+  sessionOf(ids.worker, 'Count the shelves', {
+    role: 'worker',
+    state: 'working',
+    lastTool: 'Bash',
+    updatedAt: at(-1),
+  }),
+  sessionOf(idOf(403), 'Which colour for the button?', {
+    state: 'waiting',
+    provider: 'codex',
+    nodeId: 'server',
+    projectId: idOf(401),
+    directory: '/srv/site',
+    role: 'manager',
+    updatedAt: at(-4),
+  }),
+  sessionOf(idOf(404), 'Read the old notes', {
+    state: 'failed',
+    failure: 'The program ended.',
+    projectId: idOf(402),
+    directory: '/projects/notes',
+    role: 'manager',
+    updatedAt: at(-500),
+  }),
+];
+
+const projectOf = (
+  id: string,
+  name: string,
+  manager: AgentSession,
+  more: Partial<AgentProject> = {},
+): AgentProject => ({
+  id,
+  name,
+  kind: 'repository',
+  repository: `git.example.com/team/${name}`,
+  manager,
+  saying: words.repeat(2).trim(),
+  computers: [
+    {
+      nodeId: manager.nodeId,
+      agents: 1,
+      atWork: 0,
+      updatedAt: manager.updatedAt,
+      folders: [manager.directory],
+    },
+  ],
+  workers: { total: 2, atWork: 1 },
+  others: { total: 0, atWork: 0 },
+  updatedAt: manager.updatedAt,
+  ...more,
+});
+
+const project = projectOf(ids.project, 'shop', session, { pinned: true, todos: 2 });
+
+const projects = [
+  project,
+  ...sessions.slice(2).map((manager, index) =>
+    projectOf(idOf(401 + index), index === 0 ? 'site' : 'notes', manager, {
+      ...(index === 0 ? { waiting: 1 } : {}),
+    }),
+  ),
+];
+
+const approval: AgentApproval = {
+  id: ids.approval,
+  sessionId: ids.session,
+  projectId: ids.project,
+  role: 'manager',
+  status: 'pending',
+  kind: 'permission',
+  tool: 'Bash',
+  repeatable: true,
+  summary: 'pnpm add example-library',
+  createdAt: at(-3),
+  expiresAt: at(57),
+};
+
+const question: AgentApproval = {
+  id: idOf(411),
+  sessionId: idOf(403),
+  projectId: idOf(401),
+  role: 'manager',
+  status: 'pending',
+  kind: 'question',
+  tool: 'AskUserQuestion',
+  summary: 'Which colour for the button?',
+  createdAt: at(-4),
+  expiresAt: at(56),
+  questions: [
+    {
+      title: 'Colour',
+      text: 'Which colour for the button?',
+      multiple: false,
+      choices: [
+        { label: 'Green', description: 'As on the other pages.' },
+        { label: 'Blue', description: 'It is easier to see.' },
+      ],
+    },
+  ],
+};
+
+const todoOf = (index: number, kind: AgentTodo['kind'], text: string): AgentTodo => ({
+  id: idOf(420 + index),
+  kind,
+  text,
+  status: 'open',
+  revision: 1,
+  sequence: 20 + index,
+  choices: kind === 'question' ? ['Yes', 'No'] : [],
+  createdAt: at(-50 * (index + 1)),
+  sessionId: ids.session,
+  sessionTitle: session.title,
+  role: 'manager',
+  projectId: ids.project,
+  projectName: 'shop',
+});
+
+const providerOf = (name: string, nodeId: string): AgentProvider => ({
+  name,
+  nodeId,
+  version: '2.1.0',
+  directories: ['/projects/shop', '/projects/site'],
+  offers: ['skills', 'plans'],
+  plans: true,
+  efforts: ['low', 'medium', 'high'],
+  models: [
+    { id: `${name}-example`, name: 'Example', efforts: ['low', 'medium', 'high'] },
+    { id: `${name}-small`, name: 'Example Small' },
+  ],
+  limits: [{ name: '5 hours', used: 42, resetsAt: at(90) }],
+});
+
+const accountOf = (index: number, provider: string, nodeId: string): AgentAccount => ({
+  id: `account-${index}`,
+  provider,
+  name: `someone${index}@example.com`,
+  plan: 'max',
+  limits: [
+    { name: '5 hours', used: 42, resetsAt: at(90), windowMinutes: 300 },
+    { name: '7 days', used: 81, resetsAt: at(2_000), windowMinutes: 10_080 },
+  ],
+  measuredAt: at(-2),
+  places: [{ nodeId, provider, state: 'read', checkedAt: at(-2) }],
+});
+
+const loadOf = (nodeId: string, more: Partial<ComputerLoad> = {}): ComputerLoad => ({
+  nodeId,
+  measuredAt: at(0),
+  seconds: 5,
+  memory: { total: 16e9, agents: 3.4e9, others: 6e9 },
+  processor: { count: 8, agents: 210, others: 90 },
+  sessions: [
+    {
+      sessionId: ids.session,
+      projectId: ids.project,
+      memory: 2.1e9,
+      processes: 6,
+      processor: 140,
+    },
+    {
+      sessionId: ids.worker,
+      projectId: ids.project,
+      memory: 1.3e9,
+      processes: 4,
+      processor: 70,
+    },
+  ],
+  ...more,
+});
+
+export const agentAnswers = {
+  '/agent-sessions': { items: sessions },
+  '/agent-sessions/{sessionId}': session,
+  '/agent-projects': { items: projects },
+  '/agent-projects/{projectId}': project,
+  '/agent-approvals': { items: [approval, question] },
+  '/agent-approvals/{approvalId}': approval,
+  '/agent-morning': {
+    since: at(-480),
+    finished: 2,
+    failed: 1,
+    waiting: 1,
+    working: 1,
+    items: sessions,
+  },
+  '/agent-todos': {
+    items: [
+      todoOf(0, 'question', 'May the old cart go?'),
+      todoOf(1, 'try', 'Open the shop on the phone and buy one thing.'),
+      todoOf(2, 'do', 'Renew the certificate of the shop.'),
+    ],
+  },
+  '/agent-search': {
+    items: sessions.slice(0, 3).map((found, index) => ({
+      session: found,
+      excerpt: {
+        kind: 'message',
+        sequence: 3 + index,
+        match: 'words',
+        before: 'Here are some ',
+        after: ' that an agent wrote',
+      },
+    })),
+  },
+  '/agent-providers': {
+    items: [
+      providerOf('claude', 'laptop'),
+      providerOf('codex', 'laptop'),
+      providerOf('claude', 'server'),
+    ],
+    problems: [],
+  },
+  '/agent-accounts': {
+    items: [accountOf(1, 'claude', 'laptop'), accountOf(2, 'codex', 'laptop')],
+    without: [{ nodeId: 'server', provider: 'codex', state: 'logged_out', checkedAt: at(-2) }],
+    problems: [],
+  },
+  '/agent-hand-overs': {
+    items: [{ provider: 'claude', target: 'codex', enabled: true, approvalPolicy: 'ask' }],
+  },
+  '/agent-question-choices': {
+    items: [
+      { provider: 'claude', nodeId: 'laptop', reason: 'It has the most room.', chosen: true },
+      { provider: 'codex', nodeId: 'laptop', reason: 'It is logged in.', left: 58 },
+    ],
+    obstacles: [],
+  },
+  '/agent-load': {
+    items: [
+      loadOf('laptop', {
+        heavy: [
+          {
+            command: 'pnpm build',
+            sessionId: ids.worker,
+            state: 'running',
+            since: at(-2),
+          },
+        ],
+        limit: { approximate: false, automatic: true, inUse: true, percent: 60 },
+      }),
+      loadOf('server', { sessions: [] }),
+    ],
+    problems: [],
+  },
+  '/agent-load-limits': {
+    items: [{ nodeId: 'laptop', percent: 60, changedAt: at(-900) }],
+  },
+  '/agent-token-use': {
+    items: projects.map(({ id }) => ({
+      projectId: id,
+      today: tokens,
+      uncounted: [],
+      week: { ...tokens, output: 64_000 },
+      weekBegan: at(-5_000),
+    })),
+  },
+  '/agent-skills': {
+    complete: true,
+    room: 12_000,
+    items: listOf(5, (index) => ({
+      id: `skill-${index}`,
+      name: `example-skill-${index}`,
+      about: words.trim(),
+      enabled: index !== 3,
+      hooks: false,
+      scripts: index === 1,
+      sizeBytes: 9_000 + index * 700,
+      tokens: 120 + index * 15,
+    })),
+  },
+  '/agent-folders': {
+    complete: true,
+    items: [
+      { path: '/projects/shop', usedAt: at(-12), changedAt: at(-12) },
+      { path: '/projects/site', usedAt: at(-300), changedAt: at(-200) },
+      { path: '/projects/notes', changedAt: at(-900) },
+    ],
+  },
+  '/agent-branches': {
+    items: [
+      { name: 'main', current: true, changedAt: at(-30) },
+      { name: 'fix/checkout', current: false, changedAt: at(-90) },
+    ],
+  },
+  '/agent-commands': {
+    items: [
+      { name: 'review', insert: '/review ', about: 'Read the change again' },
+      { name: 'compact', insert: '/compact ', about: 'Make room', hint: 'what to keep' },
+    ],
+  },
+  '/agent-files': {
+    complete: true,
+    items: ['src/cart.ts', 'src/checkout.ts', 'README.md'].map((path) => ({
+      path,
+      insert: `@${path} `,
+    })),
+  },
+} satisfies Partial<EveryAnswer>;
