@@ -112,33 +112,37 @@ test('the connection service and its notices can be switched off', async () => {
 
 test('large files wait for Wi-Fi until the owner lets them use mobile data', async () => {
   open();
-  const large = () => screen.getByRole('switch', { name: 'Large files over mobile data' });
-  expect(
-    await screen.findByText(/more than 100 MB left waits for Wi-Fi\. A metered/),
-  ).toBeOnTheScreen();
-  expect(large()).not.toBeChecked();
+  const large = () => screen.getByRole('switch', { name: 'Files over 100 MB on mobile data' });
+  await waitFor(() => expect(large()).not.toBeChecked());
   fireEvent.press(large());
   await waitFor(() => expect(large()).toBeChecked());
   expect(phone.state.largeFilesOverMobileData).toBe(true);
-  expect(screen.getByText(/^Files of any size use mobile data\..+100 MB/)).toBeOnTheScreen();
 });
 
 test('the phone fetches its files until the owner turns that off', async () => {
   open();
   const fetch = () => screen.getByRole('switch', { name: 'Fetch files sent to this phone' });
-  expect(await screen.findByText(/^Your other devices can choose this phone/)).toBeOnTheScreen();
-  expect(fetch()).toBeChecked();
+  await waitFor(() => expect(fetch()).toBeChecked());
   fireEvent.press(fetch());
   await waitFor(() => expect(fetch()).not.toBeChecked());
   expect(phone.state.fetchesFiles).toBe(false);
-  expect(screen.getByText(/^Your other devices cannot choose this phone/)).toBeOnTheScreen();
+});
+
+test.each([
+  ['Keep this phone connected', /about every 15 minutes/],
+  ['Fetch files sent to this phone', /^Pictures go to Pictures/],
+])('tells more about "%s" and changes nothing', async (label, fact) => {
+  open();
+  fireEvent.press(await screen.findByRole('button', { name: `About ${label}` }));
+  expect(await screen.findByText(fact)).toBeOnTheScreen();
+  expect(phone.calls).toEqual([]);
 });
 
 test('an old Android that cannot save into the folders does not offer to fetch', async () => {
   phone.state = { ...phone.state, savesIntoFolders: false };
   open();
   await screen.findByText('File transfers');
-  expect(screen.queryByText('Fetch files sent to this phone')).toBeNull();
+  expect(screen.queryByRole('switch', { name: 'Fetch files sent to this phone' })).toBeNull();
 });
 
 test('Tailscale can be opened, connected and disconnected', async () => {
@@ -155,7 +159,6 @@ test('offers and promises nothing for Tailscale without its app', async () => {
   phone.state = { ...phone.state, tailscaleInstalled: false };
   open();
   expect(await screen.findByText(/The Tailscale app is not on this phone/)).toBeOnTheScreen();
-  expect(screen.getByText('About every 15 minutes it looks for the hub.')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Connect' })).toBeNull();
 });
 

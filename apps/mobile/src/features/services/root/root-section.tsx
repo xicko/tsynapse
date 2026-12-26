@@ -4,11 +4,12 @@ import { useState } from 'react';
 import { Text, YStack } from 'tamagui';
 import type { PhoneRoot, RootState } from 'tsynapse-native';
 
+import { explains } from '@/explained/explained-sheet';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { Hint } from '../service-rows';
-import { nameOf, textOf, whatRootDoes } from './root-texts';
+import { nameOf, textOf } from './root-texts';
 import { rootIsOn, useRootSwitch } from './use-root';
 
 type RootSectionProps = {
@@ -17,12 +18,9 @@ type RootSectionProps = {
   readonly onChanged: () => void;
 };
 
-const explanations: Readonly<Record<RootState['use'], string>> = {
-  off: whatRootDoes,
-  on: 'tsynapse sets itself up, installs its updates and repairs what Android stops. What you take away in the settings of Android stays away.',
-  refused:
-    'Your root app does not allow it any more, so everything works the way without root. Turn the switch on to ask again.',
-  gone: 'This phone has no root at the moment, so everything works the way without it.',
+const troubles: Readonly<Partial<Record<RootState['use'], string>>> = {
+  refused: 'Your root app does not allow it any more. Turn the switch on to ask again.',
+  gone: 'This phone has no root at the moment.',
 };
 
 function askToTurnOff(): Promise<boolean> {
@@ -86,6 +84,7 @@ export function RootSection({ phoneRoot, root, onChanged }: RootSectionProps) {
     if (on) turnOn();
     else if (await askToTurnOff()) turnOff();
   };
+  const trouble = troubles[use];
   const note = isAsking ? 'Waiting for root. Your root app may ask you.' : problem;
   return (
     <Section label="Root">
@@ -95,6 +94,7 @@ export function RootSection({ phoneRoot, root, onChanged }: RootSectionProps) {
           value={use === 'on' || use === 'gone'}
           saving={isPending}
           disabled={isPending}
+          onInfo={explains('root')}
           onChange={(on) => void change(on)}
         />
         {done.length > 0 ? (
@@ -114,7 +114,7 @@ export function RootSection({ phoneRoot, root, onChanged }: RootSectionProps) {
           {note}
         </Text>
       </Reveal>
-      <Hint>{explanations[use]}</Hint>
+      {trouble ? <Hint>{trouble}</Hint> : null}
       <Reveal open={rootIsOn(root) && leftAlone.length + failed.length > 0} inGap="$2">
         <LeftAlone phoneRoot={phoneRoot} root={root} onChanged={onChanged} />
       </Reveal>

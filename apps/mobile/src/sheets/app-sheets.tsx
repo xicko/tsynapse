@@ -2,6 +2,7 @@ import { ConfirmSheet, MenuSheet } from '@tsynapse/ui';
 import { SheetRegister } from 'react-native-actions-sheet';
 
 import { ConnectionSheet } from '@/events/connection-sheet';
+import { ExplainedSheet } from '@/explained/explained-sheet';
 import { TrustedAppsSheet } from '@/features/clipboard/trusted-apps-sheet';
 import { AddDeviceSheet } from '@/features/connect/add-device-sheet';
 import { AdbPortSheet } from '@/features/devices/adb-port-sheet';
@@ -65,6 +66,7 @@ export const sheets = {
   'confirm-sheet': ConfirmSheet,
   'connection-sheet': ConnectionSheet,
   'device-name-sheet': DeviceNameSheet,
+  'explained-sheet': ExplainedSheet,
   'file-sheet': FileSheet,
   'folder-sheet': FolderSheet,
   'fork-sheet': ForkSheet,

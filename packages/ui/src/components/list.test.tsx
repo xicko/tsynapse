@@ -50,3 +50,15 @@ test('a switch can cut a long hint and show marks below it', () => {
   expect(screen.getByText('Something long')).toHaveProp('numberOfLines', 3);
   expect(screen.getByText('Has scripts')).toBeOnTheScreen();
 });
+
+test('the icon beside a switch says more and leaves the switch alone', async () => {
+  const change = jest.fn();
+  const say = jest.fn();
+  renderThemed(<SwitchRow label="Alerts" hint="By day" value onInfo={say} onChange={change} />);
+  await userEvent.press(screen.getByRole('button', { name: 'About Alerts' }));
+  expect(say).toHaveBeenCalledWith('Alerts');
+  expect(change).not.toHaveBeenCalled();
+  expect(screen.getByText('By day')).toBeOnTheScreen();
+  await userEvent.press(toggle());
+  expect(change).toHaveBeenCalledWith(false);
+});

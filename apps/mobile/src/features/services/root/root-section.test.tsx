@@ -39,10 +39,12 @@ test('a phone without root shows nothing of it', async () => {
 test('says what root does before the owner turns it on, and asks only then', async () => {
   await openScreen(rootIs('off'), { mirrorAllowed: false });
   expect(rootSwitch()).not.toBeChecked();
-  const meaning = screen.getByText(/installs its updates without asking/);
-  expect(meaning).toHaveTextContent(/one-time codes/);
-  expect(meaning).toHaveTextContent(/keeps ADB open if you open it here/);
-  expect(meaning).toHaveTextContent(/nothing of other apps or modules/);
+  fireEvent.press(screen.getByRole('button', { name: 'About Use root' }));
+  expect(await screen.findByText(/^It installs its updates without/)).toBeOnTheScreen();
+  expect(screen.getByText(/one-time codes/)).toBeOnTheScreen();
+  expect(screen.getByText(/^It keeps ADB open if you open it here/)).toBeOnTheScreen();
+  expect(screen.getByText('It changes no other app and no other module.')).toBeOnTheScreen();
+  expect(rootSwitch()).not.toBeChecked();
   expect(phone.rootCalls).toEqual([]);
   fireEvent.press(rootSwitch());
   await waitFor(() => expect(rootSwitch()).toBeChecked());
@@ -98,7 +100,7 @@ test('says so when the port of ADB could not be closed', async () => {
   expect(rootSwitch()).not.toBeChecked();
 });
 
-test('says that everything works without root after a refusal or without su', async () => {
+test('says why root is not used after a refusal or without su', async () => {
   await openScreen(rootIs('refused'));
   expect(rootSwitch()).not.toBeChecked();
   expect(screen.getByText(/does not allow it any more/)).toBeOnTheScreen();

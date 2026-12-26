@@ -42,6 +42,7 @@ export { RowClosed, SwipeAway } from './components/swipe-away';
 export { TextField } from './components/text-field';
 export { holdsTypedText, useTypedText } from './components/typed-texts';
 export { ToggleTrack } from './components/toggle';
+export { WithInfo, type OnInfo } from './components/with-info';
 export { HintHost } from './hint/hint-host';
 export { MenuHost } from './menu/menu-host';
 export { MenuSheet } from './menu/menu-sheet';

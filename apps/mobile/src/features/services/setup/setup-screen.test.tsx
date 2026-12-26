@@ -79,7 +79,8 @@ describe('on a phone with root', () => {
   test('one yes does all steps without the settings of Android', async () => {
     change({ ...nothingAllowed, root: rootIs('off') });
     const app = await openApp(hub, '/');
-    expect(await screen.findByText(/changes nothing of other apps/)).toBeOnTheScreen();
+    fireEvent.press(await screen.findByRole('button', { name: `About ${root}` }));
+    expect(await screen.findByText(/^It changes no other app/)).toBeOnTheScreen();
     expect(phone.rootCalls).toEqual([]);
     fireEvent.press(screen.getByRole('button', { name: 'Use root' }));
     await waitFor(() => expect(step(root, 'done')).toBeOnTheScreen());

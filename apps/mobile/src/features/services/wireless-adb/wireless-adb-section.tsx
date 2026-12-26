@@ -3,6 +3,8 @@ import { Button, Group, Section, showToast, SwitchRow } from '@tsynapse/ui';
 import { Text } from 'tamagui';
 import type { RootState, WirelessAdb, WirelessAdbState } from 'tsynapse-native';
 
+import { explains } from '@/explained/explained-sheet';
+
 import { openScreen } from '../open-screen';
 import { rootIsOn } from '../root/use-root';
 import { Hint } from '../service-rows';
@@ -41,33 +43,19 @@ function isAgreed(change: RootChange, state: WirelessAdbState): Promise<boolean>
   return access === 'everywhere' ? askToLimit(port) : askToOpen(port, otherModule);
 }
 
-function explain({ access, afterRestart, otherModule, keptOpen }: WirelessAdbState): string {
-  if (access === 'closed') {
-    return keptOpen
-      ? 'The port is closed at the moment. tsynapse opens it again by itself, as long as USB debugging and Tailscale are on.'
-      : 'Lets the computers of your tailnet control this phone with ADB. It needs root and USB debugging.';
-  }
-  const newComputers = 'A new computer has to be allowed on the screen of this phone.';
-  if (!keptOpen) return newComputers;
-  if (afterRestart === 'on') {
-    return `${newComputers} After a restart the port opens before you unlock the phone.`;
-  }
-  return otherModule || afterRestart === 'unknown'
-    ? newComputers
-    : `${newComputers} After a restart the port opens once the phone is unlocked.`;
-}
+const whoGetsIn = ({ access, keptOpen }: WirelessAdbState): string =>
+  access === 'closed' && keptOpen
+    ? 'Closed now. It opens again with USB debugging and Tailscale.'
+    : 'Computers of your tailnet can control this phone.';
 
 function Hints({ state, usesRoot }: Pick<RootedPhoneProps, 'state' | 'usesRoot'>) {
   return (
     <>
       {state.otherModule ? (
-        <Hint>
-          Another module on this phone opens ADB after every restart, with its own rules. tsynapse
-          does not change it.
-        </Hint>
+        <Hint>Another module opens ADB after a restart. tsynapse leaves it alone.</Hint>
       ) : null}
-      {state.access === 'everywhere' ? null : <Hint>{explain(state)}</Hint>}
-      {usesRoot ? null : <Hint>Turn on Use root above to change this.</Hint>}
+      {state.access === 'everywhere' ? null : <Hint>{whoGetsIn(state)}</Hint>}
+      {usesRoot ? null : <Hint>Needs root</Hint>}
     </>
   );
 }
@@ -88,7 +76,7 @@ function RootedPhone({ wirelessAdb, state, usesRoot }: RootedPhoneProps) {
   const isOff = root.isPending || !usesRoot;
 
   return (
-    <Section label="Wireless ADB">
+    <Section label="Wireless ADB" onInfo={explains('adb')}>
       {access === 'everywhere' ? (
         <OpenToEveryone port={port} hub={hub} busy={isOff} onChange={change} />
       ) : (

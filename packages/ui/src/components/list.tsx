@@ -13,15 +13,14 @@ import { reachable } from './pressable';
 import { Problem } from './problem';
 import { Reveal } from './reveal';
 import { ToggleTrack } from './toggle';
+import { WithInfo, type OnInfo } from './with-info';
+
+const insideRow = { items: 'center', gap: '$3', minH: 52, px: '$4', py: '$2.5' } as const;
 
 const RowFrame = styled(XStack, {
+  ...insideRow,
   tag: 'button',
-  items: 'center',
-  gap: '$3',
-  minH: 52,
   width: '100%',
-  px: '$4',
-  py: '$2.5',
   borderWidth: 0,
   borderTopWidth: 1,
   borderColor: '$borderColor',
@@ -265,8 +264,37 @@ type SwitchRowProps = {
   readonly saving?: boolean;
   readonly disabled?: boolean;
   readonly onChange: (value: boolean) => void;
+  readonly onInfo?: OnInfo | undefined;
   readonly children?: ReactNode;
 };
+
+type OverSwitchProps = Pick<RowTextProps, 'title' | 'detail' | 'detailLines' | 'children'> & {
+  readonly onInfo: OnInfo;
+  readonly track: ReactNode;
+};
+
+function OverSwitch({ title, detail, detailLines, onInfo, track, children }: OverSwitchProps) {
+  return (
+    <XStack {...insideRow} pointerEvents="box-none">
+      <YStack flex={1} minW={0} pointerEvents="box-none">
+        <WithInfo label={title} onInfo={onInfo}>
+          <View aria-hidden>
+            <RowText title={title} />
+          </View>
+        </WithInfo>
+        <View pointerEvents="none">
+          <Reveal open={Boolean(detail)}>
+            <Text pt="$0.5" fontSize="$2" color="$textMuted" numberOfLines={detailLines}>
+              {detail}
+            </Text>
+          </Reveal>
+          {children}
+        </View>
+      </YStack>
+      <View pointerEvents="none">{track}</View>
+    </XStack>
+  );
+}
 
 export function SwitchRow({
   label,
@@ -276,31 +304,40 @@ export function SwitchRow({
   saving = false,
   disabled = false,
   onChange,
+  onInfo,
   children,
 }: SwitchRowProps) {
   const off = disabled || value === undefined;
+  const text = {
+    title: label,
+    detail: value === undefined ? 'No data' : hint,
+    detailLines: hintLines,
+    children,
+  };
+  const track = <ToggleTrack on={value ?? false} busy={saving} />;
+  const opacity = off ? unavailable : 1;
+  const button = {
+    ...reachable,
+    role: 'switch',
+    'aria-label': label,
+    'aria-checked': value ?? false,
+    'aria-disabled': off,
+    'aria-busy': saving,
+    disabled: off,
+    onPress: off ? undefined : () => onChange(!value),
+  } as const;
+  if (!onInfo) {
+    return (
+      <RowFrame {...button} animation="standard" animateOnly={['opacity']} opacity={opacity}>
+        <RowText {...text} />
+        {track}
+      </RowFrame>
+    );
+  }
   return (
-    <RowFrame
-      {...reachable}
-      animation="standard"
-      animateOnly={['opacity']}
-      role="switch"
-      aria-label={label}
-      aria-checked={value ?? false}
-      aria-disabled={off}
-      aria-busy={saving}
-      disabled={off}
-      opacity={off ? faded.off : 1}
-      onPress={off ? undefined : () => onChange(!value)}
-    >
-      <RowText
-        title={label}
-        detail={value === undefined ? 'No data' : hint}
-        detailLines={hintLines}
-      >
-        {children}
-      </RowText>
-      <ToggleTrack on={value ?? false} busy={saving} />
-    </RowFrame>
+    <View animation="standard" animateOnly={['opacity']} opacity={opacity}>
+      <RowFrame {...button} position="absolute" t={0} b={0} />
+      <OverSwitch {...text} onInfo={onInfo} track={track} />
+    </View>
   );
 }

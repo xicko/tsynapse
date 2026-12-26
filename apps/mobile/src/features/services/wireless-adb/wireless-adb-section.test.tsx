@@ -68,6 +68,14 @@ test('a phone without root shows nothing about it', async () => {
   expect(others).toEqual([]);
 });
 
+test('tells more beside the heading, and in one line who gets in', async () => {
+  await openScreen();
+  expect(screen.getByText('Computers of your tailnet can control this phone.')).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: 'About Wireless ADB' }));
+  expect(await screen.findByText(/^A new computer has to be allowed/)).toBeOnTheScreen();
+  expect(phone.rootCalls).toEqual([]);
+});
+
 test('the port opens only after a yes to what it opens and for whom', async () => {
   await openScreen();
   expect(screen.getByRole('switch', openSwitch)).not.toBeChecked();
@@ -265,7 +273,7 @@ describe('a port that something else opened to every network', () => {
   test('keeps its module, and tsynapse adds none of its own', async () => {
     phone.rootFinds = { afterRestart: 'off', otherModule: true };
     await openScreen({ ...found, port: 5555, otherModule: true });
-    expect(screen.getByText(/Another module on this phone opens ADB/)).toBeOnTheScreen();
+    expect(screen.getByText(/^Another module opens ADB/)).toBeOnTheScreen();
     fireEvent.press(screen.getByRole('button', { name: 'Limit it to your tailnet' }));
     await answer('Limit the port', 'Limit ADB to your tailnet?');
     expect(await screen.findByRole('switch', openSwitch)).toBeChecked();
@@ -287,18 +295,10 @@ test('root finds the port by a press that changes nothing', async () => {
 });
 
 describe('a port that stays open', () => {
-  test.each<[string, Partial<WirelessAdbState>, RegExp]>([
-    ['with the module', { afterRestart: 'on' }, /opens before you unlock the phone/],
-    ['without Magisk', { afterRestart: 'unavailable' }, /opens once the phone is unlocked/],
-  ])('says when it opens after a restart: %s', async (_, state, meaning) => {
-    await openScreen({ access: 'tailnet', keptOpen: true, ...state });
-    expect(screen.getByText(meaning)).toBeOnTheScreen();
-  });
-
   test('stays switched on while it waits to be opened again, and can be given up', async () => {
     await openScreen({ keptOpen: true });
     expect(screen.getByRole('switch', openSwitch)).toBeChecked();
-    expect(screen.getByText(/tsynapse opens it again by itself/)).toBeOnTheScreen();
+    expect(screen.getByText(/^Closed now\. It opens again/)).toBeOnTheScreen();
     fireEvent.press(screen.getByRole('switch', openSwitch));
     await waitFor(() => expect(screen.getByRole('switch', openSwitch)).not.toBeChecked());
     expect(phone.rootCalls).toEqual(['close']);
@@ -311,7 +311,7 @@ test.each([rootIs('off'), rootIs('refused'), rootIs('gone')])(
     phone.state = { ...phone.state, root };
     await openScreen({ access: 'tailnet' });
     expect(screen.getByRole('switch', openSwitch)).toBeDisabled();
-    expect(screen.getByText('Turn on Use root above to change this.')).toBeOnTheScreen();
+    expect(screen.getByText('Needs root')).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Check with root' })).toBeNull();
     expect(phone.rootCalls).toEqual([]);
   },

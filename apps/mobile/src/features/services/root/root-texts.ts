@@ -1,10 +1,5 @@
 import type { RootDeed, RootStep } from 'tsynapse-native';
 
-export const whatRootDoes =
-  'tsynapse gives itself what it needs on this phone: access to notifications, also to those with one-time codes, and work in the background. ' +
-  'It installs its updates without asking, keeps ADB open if you open it here, and finds the network cards of computers beside this phone. ' +
-  'It changes nothing of other apps or modules. Your root app asks you once.';
-
 const steps: Readonly<Record<RootStep, string>> = {
   access: 'Notification access',
   messages: 'Showing notifications',

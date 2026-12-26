@@ -19,6 +19,7 @@ import { ActionLine } from '@/components/action-line';
 import { Fact, Facts } from '@/components/facts';
 import { GivingWay } from '@/components/giving-way';
 import { PageColumn } from '@/components/page-column';
+import { explains } from '@/explained/explained-sheet';
 
 import { nothingHappens, State, type ShownProps, type SpecimenGroup } from '../specimen';
 
@@ -121,7 +122,11 @@ function Sections({ data }: ShownProps) {
   return (
     <YStack gap="$4">
       {data.labels.slice(0, 3).map((label, index) => (
-        <Section key={index} label={label}>
+        <Section
+          key={index}
+          label={label}
+          onInfo={index === 0 ? explains('connection') : undefined}
+        >
           <Card>
             <Text>{data.line}</Text>
           </Card>
@@ -206,7 +211,7 @@ export const rows: SpecimenGroup = {
     { name: 'GroupPart', Shown: Parts },
     { name: 'Card', Shown: Cards },
     { name: 'Facts', also: ['Fact'], Shown: FactLines },
-    { name: 'Section', Shown: Sections },
+    { name: 'Section', also: ['WithInfo'], Shown: Sections },
     { name: 'ActionLine', Shown: Lines },
     { name: 'PageTabs', Shown: Tabs },
     { name: 'SwipeAway', Shown: Swiped },

@@ -13,6 +13,8 @@ import {
 import { useState } from 'react';
 import { XStack, YStack } from 'tamagui';
 
+import { explains } from '@/explained/explained-sheet';
+
 import { State, type ShownProps, type SpecimenGroup } from '../specimen';
 
 function TextFields({ data }: ShownProps) {
@@ -85,8 +87,15 @@ function Switches({ data }: ShownProps) {
   const [isOn, setOn] = useState(true);
   return (
     <Group>
-      {data.items.slice(0, 6).map(({ key, title, detail }) => (
-        <SwitchRow key={key} label={title} hint={detail} value={isOn} onChange={setOn} />
+      {data.items.slice(0, 6).map(({ key, title, detail }, index) => (
+        <SwitchRow
+          key={key}
+          label={title}
+          hint={detail}
+          value={isOn}
+          onInfo={index < 2 ? explains('connection') : undefined}
+          onChange={setOn}
+        />
       ))}
       <SwitchRow label="Off" value={false} onChange={setOn} />
       <SwitchRow label="Saving" value={isOn} saving onChange={setOn} />
