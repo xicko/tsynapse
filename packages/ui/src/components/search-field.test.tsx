@@ -15,3 +15,10 @@ test('gives on what is typed and offers to clear it', () => {
   fireEvent.press(screen.getByRole('button', { name: 'Clear the search' }));
   expect(change).toHaveBeenLastCalledWith('');
 });
+
+test('a search that is off for now cannot be typed into or cleared', () => {
+  renderThemed(<SearchField disabled label="Search files" value="photo" onChange={jest.fn()} />);
+  const field = screen.getByRole('searchbox', { name: 'Search files', disabled: true });
+  expect(field.props.readOnly).toBe(true);
+  expect(screen.queryByRole('button')).toBeNull();
+});

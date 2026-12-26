@@ -25,13 +25,7 @@ function TextFields({ data }: ShownProps) {
       <TextField label={label} hint={data.line} value={text} onChangeText={setText} />
       <TextField label="Empty" placeholder={data.line} value="" onChangeText={setText} />
       <TextField label="Wrong" error={data.problem} value={text} onChangeText={setText} />
-      <TextField
-        label="Disabled"
-        disabled
-        opacity={faded.off}
-        value={text}
-        onChangeText={setText}
-      />
+      <TextField label="Disabled" disabled value={text} onChangeText={setText} />
     </YStack>
   );
 }
@@ -45,6 +39,12 @@ function SearchFields({ data }: ShownProps) {
       </XStack>
       <XStack>
         <SearchField label="Search what is typed" value={text} onChange={setText} />
+      </XStack>
+      <XStack>
+        <SearchField busy label="Searching" value={text} onChange={setText} />
+      </XStack>
+      <XStack>
+        <SearchField disabled label="Search, not now" value={text} onChange={setText} />
       </XStack>
     </YStack>
   );

@@ -1,32 +1,32 @@
-import { useId, type ComponentProps } from 'react';
-import { Input, Text, YStack } from 'tamagui';
+import type { ComponentProps } from 'react';
+import { Input } from 'tamagui';
 
-import { FieldNote } from './field-note';
+import { FieldFrame, useFieldWords, type FieldWords } from './field-frame';
 import { useTypedText } from './typed-texts';
 
-type TextFieldProps = Omit<ComponentProps<typeof Input>, 'id' | 'aria-label'> & {
-  readonly label: string;
-  readonly hint?: string | undefined;
-  readonly error?: string | undefined;
-};
+type TextFieldProps = Omit<ComponentProps<typeof Input>, 'id' | 'aria-label'> & FieldWords;
 
-export function TextField({ label, hint, error, ...input }: TextFieldProps) {
-  const id = useId();
-  useTypedText(input.value);
+export function TextField({
+  label,
+  hint,
+  error,
+  disabled = false,
+  value,
+  ...input
+}: TextFieldProps) {
+  const words = { label, hint, error };
+  const { noteId, said } = useFieldWords(words, { disabled });
+  useTypedText(value);
   return (
-    <YStack gap="$2">
-      <Text fontSize="$3" color="$textMuted">
-        {label}
-      </Text>
+    <FieldFrame {...words} noteId={noteId} disabled={disabled}>
       <Input
         borderWidth={1}
         borderColor={error ? '$danger' : '$borderColor'}
         {...input}
-        aria-label={label}
-        aria-invalid={error !== undefined}
-        aria-describedby={error || hint ? id : undefined}
+        {...said}
+        value={value}
+        disabled={disabled}
       />
-      <FieldNote id={id} hint={hint} error={error} />
-    </YStack>
+    </FieldFrame>
   );
 }

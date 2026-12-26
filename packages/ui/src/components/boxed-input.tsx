@@ -1,0 +1,61 @@
+import { useState, type ComponentProps, type ReactNode } from 'react';
+import { Input, styled, XStack } from 'tamagui';
+
+import { focusRing } from './pressable';
+
+const Box = styled(XStack, {
+  minW: 0,
+  minH: '$true',
+  items: 'center',
+  borderWidth: 1,
+  borderColor: '$borderColor',
+  rounded: '$4',
+  bg: '$field',
+  variants: {
+    focused: { true: { ...focusRing, borderColor: '$borderColorFocus' } },
+    wrong: { true: { borderColor: '$danger' } },
+  } as const,
+});
+
+const overTheEdge = { my: -1 } as const;
+
+type BoxedInputProps = ComponentProps<typeof Input> & {
+  readonly before?: ReactNode;
+  readonly after?: ReactNode;
+  readonly wrong?: boolean;
+  readonly shrinks?: boolean;
+};
+
+export function BoxedInput({
+  before,
+  after,
+  wrong = false,
+  shrinks = false,
+  onFocus,
+  onBlur,
+  ...input
+}: BoxedInputProps) {
+  const [focused, setFocused] = useState(false);
+  return (
+    <Box focused={focused} wrong={wrong} {...(shrinks ? { shrink: 1, items: 'flex-end' } : {})}>
+      {before}
+      <Input
+        {...overTheEdge}
+        flex={1}
+        borderWidth={0}
+        bg="transparent"
+        focusVisibleStyle={{ outlineWidth: 0 }}
+        {...input}
+        onFocus={(event) => {
+          setFocused(true);
+          onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setFocused(false);
+          onBlur?.(event);
+        }}
+      />
+      {after ? <XStack {...overTheEdge}>{after}</XStack> : null}
+    </Box>
+  );
+}
