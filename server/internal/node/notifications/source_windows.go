@@ -8,6 +8,8 @@ import (
 )
 
 const (
+	OnlyTheAppReads = true
+
 	platform    = "windows"
 	readerGrace = 3 * time.Second
 )

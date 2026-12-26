@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -98,10 +99,16 @@ func (c *computer) start(name string, kind Kind) *program {
 
 func (c *computer) startWith(name string, kind Kind, work Work) *program {
 	c.t.Helper()
+	return c.startBeside(name, kind, work, nil)
+}
+
+func (c *computer) startBeside(name string, kind Kind, work Work, beside func(ctx context.Context)) *program {
+	c.t.Helper()
 	ctx, stop := context.WithCancel(c.t.Context())
 	started := &program{log: &record{}, stop: stop, ended: make(chan error, 1)}
 	seat := New(c.folder, Holder{Kind: kind, Hub: "http://" + name + ".test"}, slog.New(slog.NewTextHandler(started.log, nil)))
 	seat.pace = quickPace
+	seat.Beside(beside)
 	go func() {
 		started.ended <- seat.Run(ctx, work)
 		close(started.ended)
@@ -200,6 +207,45 @@ func TestARestartOfTheServiceDoesNotStartTheApp(t *testing.T) {
 		if c.works("app") || app.log.count("this is the node") != 0 {
 			t.Fatal("the app took over in the meantime")
 		}
+	})
+}
+
+func TestWhatTheAppDoesBesideTheServiceEndsBeforeItTakesOver(t *testing.T) {
+	t.Parallel()
+	inOwnTime(t, func(t *testing.T, c *computer) {
+		service := c.start("service", KindService)
+		c.waitFor("the service works", func() bool { return c.works("service") })
+		var turns, overlaps atomic.Int32
+		app := c.startBeside("app", KindApp, func(ctx context.Context) error {
+			if c.works("beside") {
+				overlaps.Add(1)
+			}
+			c.begin("app")
+			defer c.end("app")
+			<-ctx.Done()
+			return nil
+		}, func(ctx context.Context) {
+			turns.Add(1)
+			c.begin("beside")
+			defer c.end("beside")
+			<-ctx.Done()
+			time.Sleep(quickPace.look)
+		})
+		c.waitFor("the app works beside the service", func() bool { return c.works("beside") })
+		service.stop()
+		c.waitFor("the service stops", func() bool { return !c.works("service") })
+		time.Sleep(quickPace.quiet / 4)
+		service = c.start("service", KindService)
+		time.Sleep(2 * quickPace.quiet)
+		if turns.Load() != 1 || !c.works("beside") {
+			t.Fatalf("a restart of the service began it %d times", turns.Load())
+		}
+		service.stop()
+		c.waitFor("the app takes over", func() bool { return c.works("app") })
+		if c.works("beside") || overlaps.Load() != 0 {
+			t.Fatal("the app does both at the same time")
+		}
+		app.stop()
 	})
 }
 

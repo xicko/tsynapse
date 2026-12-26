@@ -40,7 +40,9 @@ type Executor struct {
 
 func New(settings config.Node, logger *slog.Logger) *Executor {
 	found, err := findSource(settings)
-	return newExecutor(found, err, logger)
+	made := newExecutor(found, err, logger)
+	made.folder = spoolFolder(settings)
+	return made
 }
 
 func newExecutor(found source, missing error, logger *slog.Logger) *Executor {
@@ -48,7 +50,6 @@ func newExecutor(found source, missing error, logger *slog.Logger) *Executor {
 		source:    found,
 		missing:   missing,
 		platform:  platform,
-		folder:    spoolFolder,
 		outbox:    newOutbox(wallClock, logger),
 		recent:    newRecent(wallClock),
 		batchSize: newBatchSize(),

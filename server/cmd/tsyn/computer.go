@@ -12,7 +12,8 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/node/awake"
 	"github.com/xicko/tsynapse/server/internal/node/battery"
-	"github.com/xicko/tsynapse/server/internal/node/bell"
+	"github.com/xicko/tsynapse/server/internal/node/notifications"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 const (
@@ -35,6 +36,7 @@ type computer struct {
 	mutex    sync.Mutex
 	settings config.Node
 	running  *node.Node
+	changed  chan struct{}
 }
 
 func (c *computer) follow(input io.Reader) {
@@ -72,6 +74,10 @@ func (c *computer) adapt(live config.Live) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	c.settings = c.settings.With(live)
+	select {
+	case c.changed <- struct{}{}:
+	default:
+	}
 	if c.running != nil {
 		c.running.Adapt(c.settings, executors(c.settings, c.output, c.logger))
 	}
@@ -120,4 +126,51 @@ func (c *computer) run(ctx context.Context) error {
 		}
 	})
 	return running.Run(ctx)
+}
+
+func (c *computer) sendBeside(ctx context.Context) {
+	for ctx.Err() == nil {
+		settings := c.current()
+		life, stop := context.WithCancel(ctx)
+		var sending sync.WaitGroup
+		sending.Go(func() { sendNotifications(life, settings, c.logger) })
+		c.waitForOthers(ctx, settings)
+		stop()
+		sending.Wait()
+	}
+}
+
+func (c *computer) current() config.Node {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	return c.settings
+}
+
+func (c *computer) waitForOthers(ctx context.Context, settings config.Node) {
+	const capability = string(nodelink.CapabilityNotifications)
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-c.changed:
+		}
+		now := c.current()
+		if now.Allows(capability) != settings.Allows(capability) || now.HubDevice != settings.HubDevice || !now.IsSameFor(capability, settings) {
+			return
+		}
+	}
+}
+
+func sendNotifications(ctx context.Context, settings config.Node, logger *slog.Logger) {
+	reader := notifications.New(settings, logger)
+	if !settings.Allows(string(reader.Capability())) {
+		reader.SwitchedOff()
+		return
+	}
+	hub, err := notifications.OverREST(settings)
+	if err != nil {
+		logger.Error("notifications cannot reach the hub", "error", err)
+		return
+	}
+	reader.RunBeside(ctx, hub)
 }

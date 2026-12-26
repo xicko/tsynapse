@@ -4,8 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
-	"os"
-	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/filelock"
@@ -51,6 +50,7 @@ type Seat struct {
 	self   Holder
 	logger *slog.Logger
 	pace   pace
+	beside func(ctx context.Context)
 
 	waitsFor *Holder
 }
@@ -59,6 +59,10 @@ type Work func(ctx context.Context) error
 
 func New(folder string, self Holder, logger *slog.Logger) *Seat {
 	return &Seat{folder: folder, self: self, logger: logger, pace: usualPace}
+}
+
+func (s *Seat) Beside(work func(ctx context.Context)) {
+	s.beside = work
 }
 
 func ServiceRuns(folder string) bool {
@@ -118,17 +122,39 @@ func (s *Seat) runAsApp(ctx context.Context, work Work) error {
 
 func (s *Seat) waitForService(ctx context.Context, quiet time.Duration) bool {
 	freeSince := time.Now()
+	var end func()
+	defer func() {
+		if end != nil {
+			end()
+		}
+	}()
 	for {
 		if s.serviceRuns() {
 			quiet = max(quiet, s.pace.quiet)
 			s.say(serviceLock)
 			freeSince = time.Now()
+			if end == nil {
+				end = s.workBeside(ctx)
+			}
 		} else if time.Since(freeSince) >= quiet {
 			return ctx.Err() == nil
 		}
 		if !wait(ctx, s.pace.look) {
 			return false
 		}
+	}
+}
+
+func (s *Seat) workBeside(ctx context.Context) (end func()) {
+	if s.beside == nil {
+		return func() {}
+	}
+	ctx, leave := context.WithCancel(ctx)
+	var working sync.WaitGroup
+	working.Go(func() { s.beside(ctx) })
+	return func() {
+		leave()
+		working.Wait()
 	}
 }
 

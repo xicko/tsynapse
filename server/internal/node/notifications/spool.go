@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -19,6 +20,9 @@ const (
 	spoolName        = "notifications.jsonl"
 	replacementName  = spoolName + ".new"
 	longestSpoolLine = 1 << 20
+
+	folderOfTheNode = "tsynapse-node"
+	folderOfTheApp  = "tsynapse-app"
 )
 
 type spoolLine struct {
@@ -33,12 +37,18 @@ type spool struct {
 	folder string
 }
 
-func spoolFolder() (string, error) {
-	base, err := os.UserCacheDir()
-	if err != nil {
-		return "", fmt.Errorf("find the folder for waiting notifications: %w", err)
+func spoolFolder(settings config.Node) func() (string, error) {
+	name := folderOfTheNode
+	if OnlyTheAppReads && settings.StopWithInput {
+		name = folderOfTheApp
 	}
-	return filepath.Join(base, "tsynapse-node"), nil
+	return func() (string, error) {
+		base, err := os.UserCacheDir()
+		if err != nil {
+			return "", fmt.Errorf("find the folder for waiting notifications: %w", err)
+		}
+		return filepath.Join(base, name), nil
+	}
 }
 
 func (s *spool) load() (entries []*waiting, complete bool, err error) {

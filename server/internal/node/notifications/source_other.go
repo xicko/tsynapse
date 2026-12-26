@@ -8,7 +8,11 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 )
 
-const platform = "macos"
+const (
+	OnlyTheAppReads = false
+
+	platform = "macos"
+)
 
 var errNotAllowed = errors.New("this system does not let a program read the notifications of other apps")
 

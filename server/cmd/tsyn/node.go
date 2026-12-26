@@ -11,6 +11,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/install"
 	"github.com/xicko/tsynapse/server/internal/logfile"
+	"github.com/xicko/tsynapse/server/internal/node/notifications"
 	"github.com/xicko/tsynapse/server/internal/node/seat"
 	"github.com/xicko/tsynapse/server/internal/node/update"
 )
@@ -87,7 +88,7 @@ func (s nodeStart) link(ctx context.Context, settings config.Node, logger *slog.
 	if err != nil {
 		return err
 	}
-	here := &computer{settings: settings, output: s.helperOutput(), logger: logger, care: care}
+	here := &computer{settings: settings, output: s.helperOutput(), logger: logger, care: care, changed: make(chan struct{}, 1)}
 	self := seat.Holder{Kind: seat.KindService, Hub: settings.HubURL}
 	if settings.StopWithInput {
 		self.Kind = seat.KindApp
@@ -103,7 +104,11 @@ func (s nodeStart) link(ctx context.Context, settings config.Node, logger *slog.
 		}()
 	}
 	for {
-		if err := seat.New(configFolder(), self, logger).Run(ctx, here.run); err != nil {
+		place := seat.New(configFolder(), self, logger)
+		if notifications.OnlyTheAppReads {
+			place.Beside(here.sendBeside)
+		}
+		if err := place.Run(ctx, here.run); err != nil {
 			return err
 		}
 		next, canChange := care.(successor)
