@@ -16,7 +16,9 @@ for (const path of trackedFiles({ staged: process.argv.includes('--staged') })) 
     continue;
   }
   for (const { line, text } of comments) {
-    problems.add('Comments are not allowed. See AGENTS.md, "Code".');
+    problems.add(
+      'No comments here. Say it with a better name or a smaller function, and put a reason into the commit or into docs/.',
+    );
     console.error(`${path}:${line}: ${text.split('\n')[0].slice(0, 80)}`);
   }
 }
