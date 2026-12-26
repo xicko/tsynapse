@@ -1,4 +1,4 @@
-import type { AgentSession, Device, TestPhone } from '@tsynapse/api';
+import type { AgentSession, Device, PhoneUse, TestPhone } from '@tsynapse/api';
 import { Button, Reveal } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { Text, View, XStack, YStack } from 'tamagui';
@@ -13,6 +13,8 @@ import { useNow } from '@/time/use-now';
 import {
   useAllowTestPhone,
   usePhoneOf,
+  useSimulatedPhoneOf,
+  useStopSimulatedPhone,
   useTakeBackTestPhone,
   useTestPhone,
 } from './test-phone-queries';
@@ -114,26 +116,55 @@ export function AgentOnPhone({ device }: { readonly device: Device }) {
   );
 }
 
-export function PhoneOfSession({ session }: { readonly session: AgentSession }) {
-  const phone = usePhoneOf(session);
-  const device = useDevices().data?.find(({ id }) => id === phone?.deviceId);
+function RealPhone({ phone }: { readonly phone: TestPhone }) {
+  const device = useDevices().data?.find(({ id }) => id === phone.deviceId);
   const name = device?.displayName ?? 'a phone';
   return (
-    <Reveal open={phone !== undefined} appears follows inGap="$2">
-      {phone ? (
+    <UseLine title={`Uses ${name}`} detail="It sees the screen and can press everything">
+      <Button
+        look="outline"
+        height={44}
+        px="$3"
+        aria-label={`See the screen of ${name}`}
+        onPress={() => openScreen(phone.deviceId)}
+      >
+        Watch
+      </Button>
+      <StopUse deviceId={phone.deviceId} name={name} />
+    </UseLine>
+  );
+}
+
+function SimulatedPhone({ use }: { readonly use: PhoneUse }) {
+  const { mutate, isPending } = useStopSimulatedPhone(use.sessionId);
+  const computer = useDevices().data?.find(({ id }) => id === use.nodeId);
+  return (
+    <UseLine
+      title="Uses a simulated phone"
+      detail={`It runs on ${computer?.displayName ?? 'its computer'}, only for this session`}
+    >
+      <Button
+        height={44}
+        px="$3"
+        busy={isPending}
+        aria-label="Stop the simulated phone"
+        onPress={() => mutate()}
+      >
+        Stop
+      </Button>
+    </UseLine>
+  );
+}
+
+export function PhoneOfSession({ session }: { readonly session: AgentSession }) {
+  const phone = usePhoneOf(session);
+  const simulated = useSimulatedPhoneOf(session);
+  return (
+    <Reveal open={phone !== undefined || simulated !== undefined} appears follows inGap="$2">
+      {phone || simulated ? (
         <View p="$3" rounded="$4" borderWidth={1} borderColor="$borderColor">
-          <UseLine title={`Uses ${name}`} detail="It sees the screen and can press everything">
-            <Button
-              look="outline"
-              height={44}
-              px="$3"
-              aria-label={`See the screen of ${name}`}
-              onPress={() => openScreen(phone.deviceId)}
-            >
-              Watch
-            </Button>
-            <StopUse deviceId={phone.deviceId} name={name} />
-          </UseLine>
+          {phone ? <RealPhone phone={phone} /> : null}
+          {simulated && !phone ? <SimulatedPhone use={simulated} /> : null}
         </View>
       ) : null}
     </Reveal>

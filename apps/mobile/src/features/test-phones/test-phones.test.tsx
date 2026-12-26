@@ -1,4 +1,4 @@
-import type { TestPhone, TestPhoneList } from '@tsynapse/api';
+import type { PhoneUse, TestPhone, TestPhoneList } from '@tsynapse/api';
 import { confirm } from '@tsynapse/ui';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
@@ -36,16 +36,15 @@ const marked: TestPhone = {
   allowedBy: 'my tablet',
 };
 
-const usedBy = (sessionId: string): TestPhone => ({
-  ...marked,
-  use: {
-    sessionId,
-    nodeId: 'desk',
-    title: 'Try the new checkout',
-    since: '2026-01-02T03:04:05Z',
-    usedAt: '2026-01-02T03:04:05Z',
-  },
+const usageOf = (sessionId: string): PhoneUse => ({
+  sessionId,
+  nodeId: 'desk',
+  title: 'Try the new checkout',
+  since: '2026-01-02T03:04:05Z',
+  usedAt: '2026-01-02T03:04:05Z',
 });
+
+const usedBy = (sessionId: string): TestPhone => ({ ...marked, use: usageOf(sessionId) });
 
 const theSwitch = () => screen.findByRole('switch', { name: 'For tests by agents' });
 
@@ -156,12 +155,26 @@ describe('an agent on a phone', () => {
     expect(hub.countOf('delete', usePath)).toBe(1);
   });
 
+  test('is simulated only for its session, which can stop it', async () => {
+    const session = agents.session();
+    known = { items: [], simulated: [usageOf(session.id)] };
+    hub.answer('delete', '/simulated-phones/{sessionId}', () => {
+      known = { items: [] };
+      return undefined;
+    });
+    await agents.open(`/agents/${session.id}`);
+    fireEvent.press(await screen.findByRole('button', { name: 'Stop the simulated phone' }));
+    await waitFor(() => expect(screen.queryByText('Uses a simulated phone')).not.toBeOnTheScreen());
+    expect(hub.countOf('delete', '/simulated-phones/{sessionId}')).toBe(1);
+  });
+
   test('is not in another session', async () => {
     const session = agents.session();
-    known = { items: [usedBy(agents.session().id)] };
+    const other = agents.session().id;
+    known = { items: [usedBy(other)], simulated: [usageOf(other)] };
     await agents.open(`/agents/${session.id}`);
     await waitFor(() => expect(hub.countOf('get', '/test-phones')).toBeGreaterThan(0));
-    expect(screen.queryByText('Uses phone')).not.toBeOnTheScreen();
+    expect(screen.queryByText(/^Uses /)).not.toBeOnTheScreen();
   });
 
   test('can be watched from its session', async () => {
