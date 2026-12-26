@@ -65,7 +65,7 @@ func (s *Service) follow(ctx context.Context) {
 	s.mutex.Unlock()
 	if judge {
 		if err := s.judgeAgain(ctx, waiting); err != nil && ctx.Err() == nil {
-			s.dependencies.Logger.Error("look who may keep folders equal", "error", err)
+			s.dependencies.Logger.Error("look who may sync folders", "error", err)
 		}
 	}
 	var group sync.WaitGroup
@@ -178,12 +178,12 @@ func (s *Service) report(ctx context.Context, nodeID string, body json.RawMessag
 		}
 		var err error
 		if isNew, err = s.queries.NoteFolderEngine(ctx, store.NoteFolderEngineParams{NodeID: nodeID, EngineID: &told.EngineID, Port: port}); err != nil {
-			return fmt.Errorf("note where the folders of a computer are kept equal: %w", err)
+			return fmt.Errorf("note where the folders of a computer are in sync: %w", err)
 		}
 	}
 	changes, err := s.queries.NoteFolderEngineProblem(ctx, store.NoteFolderEngineProblemParams{NodeID: nodeID, Problem: problemFrom(told.Problem)})
 	if err != nil {
-		return fmt.Errorf("note why a computer keeps no folders equal: %w", err)
+		return fmt.Errorf("note why a computer syncs no folders: %w", err)
 	}
 	for _, folder := range told.Folders {
 		changed, err := s.noteFolder(ctx, nodeID, folder)

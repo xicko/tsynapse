@@ -15,7 +15,7 @@ const uses: Readonly<Record<TrustedCapability, string>> = {
   terminal: 'open a terminal',
   agent: 'run coding agents',
   backup: 'keep copies of the backups',
-  folders: 'keep folders equal',
+  folders: 'sync folders',
 };
 
 const consequences: Readonly<Record<TrustedCapability, string>> = {

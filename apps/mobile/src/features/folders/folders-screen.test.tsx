@@ -88,7 +88,7 @@ function field(label: string) {
 async function openNew() {
   renderWithHub(hub, <FoldersScreen />);
   fireEvent.press(await screen.findByRole('button', { name: 'New folder' }));
-  await screen.findByText('Keep a folder equal');
+  await screen.findByText('Sync a folder');
 }
 
 async function openChange() {
@@ -103,7 +103,7 @@ test('the page says that it is no backup and what is wrong on a computer', async
   renderWithHub(hub, <FoldersScreen />);
   expect(await screen.findByText('This is not a backup')).toBeOnTheScreen();
   expect(screen.getByText(/delete a file on one computer, it is deleted on all/)).toBeOnTheScreen();
-  expect(screen.getByText('Kept equal')).toBeOnTheScreen();
+  expect(screen.getByText('In sync')).toBeOnTheScreen();
   expect(screen.getByText('The folder is gone.')).toBeOnTheScreen();
 });
 
@@ -113,8 +113,8 @@ test('a new folder lies on every computer that may hold one', async () => {
   fireEvent.press(box('attic'));
   fireEvent.press(button('Choose other places'));
   fireEvent.changeText(field('Place on tower'), ' ~/Papers ');
-  fireEvent.press(button('Keep equal'));
-  expect(await screen.findByText('Personal is kept equal')).toBeOnTheScreen();
+  fireEvent.press(button('Sync folder'));
+  expect(await screen.findByText('Personal is synced now')).toBeOnTheScreen();
   expect(bodies('POST', '/folders')).toEqual([
     {
       name: 'Personal',
@@ -130,16 +130,16 @@ test('files of two computers come together only after a yes to exactly these com
   fireEvent.press(box('attic'));
   const join = await screen.findByRole('switch', { name: together });
   await screen.findByText(/^studio and tower have files there already/);
-  expect(button('Keep equal')).toBeDisabled();
+  expect(button('Sync folder')).toBeDisabled();
   fireEvent.press(join);
-  expect(button('Keep equal')).toBeEnabled();
+  expect(button('Sync folder')).toBeEnabled();
   fireEvent.press(box('attic'));
   await screen.findByText(/^studio, tower and attic have files there already/);
   expect(screen.getByRole('switch', { name: together })).not.toBeChecked();
-  expect(button('Keep equal')).toBeDisabled();
+  expect(button('Sync folder')).toBeDisabled();
   fireEvent.press(screen.getByRole('switch', { name: together }));
-  fireEvent.press(button('Keep equal'));
-  expect(await screen.findByText('Personal is kept equal')).toBeOnTheScreen();
+  fireEvent.press(button('Sync folder'));
+  expect(await screen.findByText('Personal is synced now')).toBeOnTheScreen();
   expect(bodies('POST', '/folders')).toEqual([expect.objectContaining({ join: true })]);
 });
 
@@ -147,9 +147,9 @@ test('a place that a computer refuses is not chosen', async () => {
   filesOn = { tower: { refusal: 'there is a Git repository in this folder' } };
   await openNew();
   expect(await screen.findByText('There is a Git repository in this folder.')).toBeOnTheScreen();
-  expect(button('Keep equal')).toBeDisabled();
+  expect(button('Sync folder')).toBeDisabled();
   fireEvent.press(box('tower'));
-  await waitFor(() => expect(button('Keep equal')).toBeEnabled());
+  await waitFor(() => expect(button('Sync folder')).toBeEnabled());
 });
 
 test('a change keeps the places of the computers that stay', async () => {
@@ -199,7 +199,7 @@ test('a folder is only given up after a question that says where the files stay'
   });
   const sure = jest.mocked(confirm).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
   renderWithHub(hub, <FoldersScreen />);
-  const stop = await screen.findByRole('button', { name: 'Stop keeping Personal equal' });
+  const stop = await screen.findByRole('button', { name: 'Stop syncing Personal' });
   fireEvent.press(stop);
   await waitFor(() => expect(sure).toHaveBeenCalledTimes(1));
   expect(sure.mock.calls[0]?.[0].message).toMatch(/The files stay on every computer/);
@@ -220,7 +220,7 @@ test('a computer that offers it can be allowed on the page', async () => {
   });
   renderWithHub(hub, <FoldersScreen />);
   expect(await screen.findByText(/It needs two computers that you allow/)).toBeOnTheScreen();
-  expect(button('Allow office to keep folders equal')).toBeOnTheScreen();
+  expect(button('Allow office to sync folders')).toBeOnTheScreen();
   expect(screen.getByText(/^Not turned on there/)).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'New folder' })).not.toBeOnTheScreen();
 });

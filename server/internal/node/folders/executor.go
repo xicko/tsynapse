@@ -119,7 +119,7 @@ func EndEverything(ctx context.Context, stateFolder string, logger *slog.Logger)
 		err = left.letGo(ctx)
 	}
 	if err != nil {
-		logger.Warn("let go of the folders that were kept equal", "reason", reasonOf(err))
+		logger.Warn("let go of the synced folders", "reason", reasonOf(err))
 	}
 }
 

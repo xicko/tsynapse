@@ -2020,10 +2020,10 @@ export interface paths {
       readonly path?: never;
       readonly cookie?: never;
     };
-    /** List the folders that are kept equal on several computers */
+    /** List the folders that are synced between computers */
     readonly get: operations['list-folders'];
     readonly put?: never;
-    /** Keep a folder equal on the chosen computers */
+    /** Sync a folder between the chosen computers */
     readonly post: operations['create-folder'];
     readonly delete?: never;
     readonly options?: never;
@@ -2041,7 +2041,7 @@ export interface paths {
     readonly get?: never;
     readonly put?: never;
     readonly post?: never;
-    /** Stop to keep a folder equal. The files stay on every computer */
+    /** Stop syncing a folder. The files stay on every computer */
     readonly delete: operations['remove-folder'];
     readonly options?: never;
     readonly head?: never;
@@ -5047,12 +5047,12 @@ export interface components {
       readonly name: string;
     };
     readonly FolderComputer: {
-      /** @description True when the computer said last that it keeps the folder equal. False until it has what it needs for that */
+      /** @description True when the computer said last that the folder is in sync there. False until it has what it needs for that */
       readonly kept: boolean;
       readonly nodeId: string;
       /** @description Where it lies there. ~ is the home folder */
       readonly path: string;
-      /** @description Why the folder is not kept equal there */
+      /** @description Why the folder is not in sync there */
       readonly problem?: string;
     };
     readonly FolderList: {

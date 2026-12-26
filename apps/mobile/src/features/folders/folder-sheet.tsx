@@ -58,7 +58,7 @@ function FolderForm({ folder, folders, nodes }: FormProps) {
   const form = useSheetForm({
     sheetId,
     fields: ['name'],
-    failed: folder ? `${folder.name} was not changed` : 'The folder is not kept equal',
+    failed: folder ? `${folder.name} was not changed` : 'The folder is not synced',
   });
 
   const name = draft.name.trim();
@@ -85,7 +85,7 @@ function FolderForm({ folder, folders, nodes }: FormProps) {
       }
       if (folder) return { title: `${name} was changed` };
       return {
-        title: `${name} is kept equal`,
+        title: `${name} is synced now`,
         message: 'It takes a moment until the computers found each other.',
       };
     });
@@ -162,7 +162,7 @@ function FolderForm({ folder, folders, nodes }: FormProps) {
         </Text>
       </SheetScroll>
       <FormButtons
-        submitLabel={folder ? 'Save' : 'Keep equal'}
+        submitLabel={folder ? 'Save' : 'Sync folder'}
         busyLabel={folder ? 'Saving…' : 'Beginning…'}
         icon={folder ? Check : FolderPlus}
         busy={form.busy}
@@ -184,9 +184,9 @@ export function FolderSheet({ payload }: SheetProps<'folder-sheet'>) {
     <BottomSheet
       id={sheetId}
       inWideWindow="wide"
-      title={folder ? `Change ${folder.name}` : 'Keep a folder equal'}
+      title={folder ? `Change ${folder.name}` : 'Sync a folder'}
     >
-      {isGone ? <Text>This folder is not kept equal any more.</Text> : null}
+      {isGone ? <Text>This folder is not synced any more.</Text> : null}
       {folders && nodes && !isGone ? (
         <FolderForm folder={folder} folders={folders} nodes={nodes} />
       ) : null}

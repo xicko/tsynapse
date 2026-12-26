@@ -15,7 +15,7 @@ flowchart LR
 There is one server program, `tsyn`, with two main modes.
 
 - **`tsyn hub`** runs once per tailnet. It owns the database, the API and the event stream.
-- **`tsyn node`** runs on every computer that should do something: report its battery, mirror its notifications, send wake-on-LAN packets, turn the computer off, drive ADB, open a terminal, run a coding agent, receive files or keep folders equal. It dials the hub, so a computer opens no port, except for a file that the hub announced to it.
+- **`tsyn node`** runs on every computer that should do something: report its battery, mirror its notifications, send wake-on-LAN packets, turn the computer off, drive ADB, open a terminal, run a coding agent, receive files or sync folders. It dials the hub, so a computer opens no port, except for a file that the hub announced to it.
 
 A third mode, `tsyn news`, belongs to the desktop app. See [Apps](#apps).
 
@@ -31,7 +31,7 @@ Each larger part has a file of its own:
 | [push.md](architecture/push.md) | messages that the hub sends, widgets and bubbles |
 | [clipboard.md](architecture/clipboard.md) | what is copied on one device and pasted on another |
 | [files.md](architecture/files.md) | uploads, bundles, previews, transfers to computers and phones, the search on every computer, and files that somebody asks for |
-| [folders.md](architecture/folders.md) | folders that stay equal on several computers |
+| [folders.md](architecture/folders.md) | synced folders on several computers |
 | [terminals.md](architecture/terminals.md) | terminals and `tmux` |
 | [phone-control.md](architecture/phone-control.md) | ADB, commands, the screen of a phone, and a phone for tests by agents |
 | [agents.md](architecture/agents.md) | sessions of coding agents, their limits and the queue for heavy work |
@@ -81,7 +81,7 @@ Each larger part has a file of its own:
 | `tags`                            | NFC tags: what each one does, and what happens when a phone taps it           |
 | `settings`, `devices`, `nodes`, … | one feature each                                                              |
 | `filesearch`                      | the feature that searches one computer for files by name, and keeps nothing   |
-| `folders`, `node/folders`         | which folders are kept equal on which computers, and the program that does it |
+| `folders`, `node/folders`         | which folders are synced between which computers, and the program that does it |
 | `filerequests`                    | the feature that asks a computer to send a file                               |
 | `packages`                        | the feature that remembers the programs of each computer and sets up another |
 | `care`                            | the list of problems that the hub finds by itself, and the messages about them |

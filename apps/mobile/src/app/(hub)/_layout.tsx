@@ -110,7 +110,7 @@ export default function HubLayout() {
                   />
                   <Stack.Screen
                     name="folders"
-                    options={{ title: 'Folders that stay equal', headerLeft: BackToFiles }}
+                    options={{ title: 'Synced folders', headerLeft: BackToFiles }}
                   />
                   <Stack.Screen name="agents/away" options={agentPage('While you were away')} />
                   <Stack.Screen name="agents/limits" options={agentPage('Accounts and limits')} />

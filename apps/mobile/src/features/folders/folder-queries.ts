@@ -66,7 +66,7 @@ export function useRemoveFolder(folderId: string) {
     mutationKey: folderKeys.remove(folderId),
     mutationFn: () =>
       ignoreMissing(api.DELETE('/folders/{folderId}', { params: { path: { folderId } } })),
-    onError: (error) => showFailure('The folder is still kept equal', error),
+    onError: (error) => showFailure('The folder is still synced', error),
     onSettled: () => queryClient.invalidateQueries({ queryKey: folderKeys.list }),
   });
 }

@@ -71,7 +71,7 @@ function RemoteAccess({ shell, state }: DesktopProps) {
       </DesktopSwitch>
       {state.folders === undefined ? null : (
         <DesktopSwitch
-          label="Keep folders equal"
+          label="Sync folders"
           note={foldersNote}
           value={state.folders}
           change={shell.setFolders}

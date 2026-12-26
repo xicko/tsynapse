@@ -9,7 +9,7 @@ const mostFiles = 10_000;
 
 const notOffered: Obstacle = {
   title: 'Not turned on there',
-  help: 'Turn on "Keep folders equal" there, in the settings of the desktop app, or name folders when you run the install command again.',
+  help: 'Turn on "Sync folders" there, in the settings of the desktop app, or name folders when you run the install command again.',
 };
 
 export type Helper = { readonly node: Node; readonly obstacle?: Obstacle };
@@ -49,7 +49,7 @@ export function stateOf(computer: FolderComputer, node: Node | undefined): Compu
     };
   }
   return computer.kept
-    ? { tone: 'success', words: 'Kept equal' }
+    ? { tone: 'success', words: 'In sync' }
     : { tone: 'info', words: 'Getting ready…' };
 }
 

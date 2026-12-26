@@ -77,7 +77,7 @@ func (s *Service) ask(ctx context.Context, folderID, name string, computer Folde
 	case errors.Is(err, nodelink.ErrDisconnected):
 		check.Away = true
 	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
-		check.Refusal = "tsynapse on this computer is too old to keep folders equal"
+		check.Refusal = "tsynapse on this computer is too old to sync folders"
 	case err != nil:
 		s.dependencies.Logger.Warn("a computer did not check a place for a folder", "node", computer.NodeID, "error", err)
 		check.Refusal = "this computer did not answer"
@@ -94,7 +94,7 @@ func (s *Service) whoIsTrusted(ctx context.Context) (map[string]string, error) {
 	}
 	nodes, err := s.trust.TrustedWith(ctx, nodelink.CapabilityFolders)
 	if err != nil {
-		return nil, fmt.Errorf("find who may keep folders equal: %w", err)
+		return nil, fmt.Errorf("find who may sync folders: %w", err)
 	}
 	for _, node := range nodes {
 		trusted[node.ID] = node.Name

@@ -30,7 +30,7 @@ const (
 	mostFolders     = 50
 	refusedKind     = "folder-refused"
 	joinKind        = "folder-needs-join"
-	notTrusted      = "this computer may not keep folders equal. Allow it first"
+	notTrusted      = "this computer may not sync folders. Allow it first"
 )
 
 type Service struct {

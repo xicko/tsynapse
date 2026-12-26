@@ -112,7 +112,7 @@ func (k *keeper) keep(ctx context.Context) {
 		began := time.Now()
 		err := k.settle(ctx)
 		if err != nil && ctx.Err() == nil {
-			k.logger.Warn("the folders are not kept equal for now", "reason", reasonOf(err), "again", retry)
+			k.logger.Warn("the folders are not synced for now", "reason", reasonOf(err), "again", retry)
 			k.tell(nodelink.FoldersReport{Problem: reasonOf(err)})
 		}
 		if err == nil && k.waitForNews(ctx) {
@@ -146,7 +146,7 @@ func (k *keeper) waitForNews(ctx context.Context) (goesOn bool) {
 	case <-ended:
 	}
 	k.engine = nil
-	k.logger.Warn("the program that keeps folders equal ended by itself")
+	k.logger.Warn("the program that syncs folders ended by itself")
 	k.tell(nodelink.FoldersReport{Problem: errEnded.Error()})
 	return false
 }
@@ -185,7 +185,7 @@ func (k *keeper) settle(ctx context.Context) error {
 		if k.engine, err = startEngine(ctx, program, k.base); err != nil {
 			return err
 		}
-		k.logger.Info("folders are kept equal", "version", k.pin.version, "folders", len(now.Wanted))
+		k.logger.Info("folders are synced", "version", k.pin.version, "folders", len(now.Wanted))
 	}
 	if now.Lost {
 		if err := k.recall(ctx); err != nil {

@@ -56,7 +56,7 @@ export function FolderCard({ folder, nodes }: FolderCardProps) {
   const { mutate, isPending } = useRemoveFolder(id);
   const stop = async () => {
     const agreed = await confirm({
-      title: `Stop keeping ${name} equal?`,
+      title: `Stop syncing ${name}?`,
       message:
         'The files stay on every computer. From then on a change stays on the computer where it is made.',
       confirmLabel: 'Stop',
@@ -95,7 +95,7 @@ export function FolderCard({ folder, nodes }: FolderCardProps) {
         <Button
           look="outline"
           px="$3"
-          aria-label={`Stop keeping ${name} equal`}
+          aria-label={`Stop syncing ${name}`}
           busy={isPending}
           onPress={() => void stop()}
         >

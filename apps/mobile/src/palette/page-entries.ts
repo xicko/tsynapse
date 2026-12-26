@@ -103,8 +103,8 @@ export function useActionEntries(): readonly Entry[] {
     {
       id: 'folders',
       kind: 'Action',
-      label: 'Folders that stay equal',
-      words: 'sync syncthing synced same keep computers',
+      label: 'Synced folders',
+      words: 'sync syncthing equal same keep computers',
       icon: FolderSync,
       run: openFolders,
     },

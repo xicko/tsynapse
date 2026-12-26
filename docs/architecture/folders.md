@@ -1,4 +1,4 @@
-# Folders that stay equal
+# Synced folders
 
 The owner chooses a few small folders and the computers that hold them. A change on one is on the others some seconds later, or as soon as they are on again. What was deleted or replaced can be taken back for 30 days.
 
@@ -8,7 +8,7 @@ The owner chooses a few small folders and the computers that hold them. A change
 | --- | --- |
 | `folders` in the hub | Keeps the wish: folder, computers, paths. Passes on the public id, the port and the Tailscale address of each engine |
 | `node/folders` | Checks the path, gets Syncthing, runs it, and sets it up |
-| Syncthing, called the engine | Keeps the folders equal, directly between the computers |
+| Syncthing, called the engine | Syncs the folders, directly between the computers |
 
 ## How a folder begins
 
@@ -20,7 +20,7 @@ The owner chooses a few small folders and the computers that hold them. A change
 
 A computer that is away can be chosen, too. It checks the place when it is back. When there are files that nobody knew of, it waits until somebody says yes to them.
 
-A computer asks for its folders when it links, when it is told to look, and once an hour. It keeps the last answer in `folders/state.json` in its settings folder, so the folders stay equal also without the hub. After a start it first waits for a new answer, for at most a minute, before the engine begins. So a computer that was taken out of a folder while it was off sends nothing any more, unless the hub is away, too.
+A computer asks for its folders when it links, when it is told to look, and once an hour. It keeps the last answer in `folders/state.json` in its settings folder, so the folders stay in sync also without the hub. After a start it first waits for a new answer, for at most a minute, before the engine begins. So a computer that was taken out of a folder while it was off sends nothing any more, unless the hub is away, too.
 
 ## The engine
 
@@ -39,6 +39,7 @@ A computer asks for its folders when it links, when it is told to look, and once
 - **A folder that is gone is never taken for an empty one.** The node leaves a mark (`.stfolder`) in a folder when it takes it, once. Without the mark the folder rests on that computer, and the app says that it is gone. Otherwise an empty new folder would delete the files everywhere.
 - **A computer that was taken out knows nothing of the folder any more.** When it comes back, even with an empty folder, it gets the files of the others and deletes none.
 - **"Add again" on the page** does both in one request (`again` for that computer). When the computer refuses the place, nothing changes.
+- **A damaged `folders/state.json`,** for example after a power cut, does not turn folders off. The node asks its engine which folders it held, lets go of each of them, and begins anew with those that the hub names. Where files lie, it waits for the yes that they come together, unless that yes was already given.
 - What another computer deleted or replaced goes into `.stversions` in the folder for 30 days.
 - A file that was changed on two computers stays in both forms, one of them with `.sync-conflict-` in its name.
 - `.DS_Store`, `Thumbs.db`, `desktop.ini` and `.git` stay on their own computer.
@@ -50,10 +51,10 @@ A computer asks for its folders when it links, when it is told to look, and once
 
 The page is under Files. Its first words are that this is not a backup and that a deletion travels.
 
-- **Turn it on:** the switch "Keep folders equal" in the settings of the desktop app, or `folders` in the capabilities of the install command. Then allow the computer from another device, on the page itself or under Computers.
+- **Turn it on:** the switch "Sync folders" in the settings of the desktop app, or `folders` in the capabilities of the install command. Then allow the computer from another device, on the page itself or under Computers.
 - **A new folder** is called "Personal" and lies on every computer that may hold one, until the owner changes that. The app asks each computer about its place while the owner chooses, and warns above 1 GB or 10,000 files.
 - **The yes to bring files together** counts for the computers and places that were shown. When another one with files is chosen, the app asks again.
 
 ## Trust
 
-`folders` needs trust from both sides, like a shell. The computer has to offer it, and the owner has to allow it from another device. A computer that loses the trust stops its engine, and the others stop talking to it at once. See [security.md](../security.md#folders-that-stay-equal).
+`folders` needs trust from both sides, like a shell. The computer has to offer it, and the owner has to allow it from another device. A computer that loses the trust stops its engine, and the others stop talking to it at once. See [security.md](../security.md#synced-folders).

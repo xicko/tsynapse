@@ -199,7 +199,7 @@ fn a_computer_is_only_turned_off_from_elsewhere_when_that_is_on() {
 }
 
 #[test]
-fn folders_are_only_kept_equal_when_that_is_on_and_agreed_to() {
+fn folders_are_only_synced_when_that_is_on_and_agreed_to() {
     let capabilities = |settings: Settings| {
         let environment = Launch::node(&settings).unwrap().environment([], None);
         value(&environment, "TSYN_NODE_CAPABILITIES").unwrap()

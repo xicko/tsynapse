@@ -336,9 +336,9 @@ A node with `files` in `TSYN_NODE_CAPABILITIES` accepts files from other devices
 - For that reason the top row does not use the ids of the devices. Each one has a random token of 128 bits that only the app and Android know. An app that makes up such an intent without the token gets the usual sheet. The token changes when the device is gone and comes back, and all of them end with the hub address.
 - The names of up to 8 devices are visible in the share sheet and in the menu of the app icon, also while the app is locked.
 
-## Folders that stay equal
+## Synced folders
 
-A node with `folders` in `TSYN_NODE_CAPABILITIES` keeps folders equal with other computers. It is off by default and needs [trust](#nodes) like a shell, because whoever controls the hub could otherwise ask a computer to share a folder. In the desktop app the owner turns it on with a switch, after a question in a window of the system. Changing the hub turns it off.
+A node with `folders` in `TSYN_NODE_CAPABILITIES` syncs folders with other computers. It is off by default and needs [trust](#nodes) like a shell, because whoever controls the hub could otherwise ask a computer to share a folder. In the desktop app the owner turns it on with a switch, after a question in a window of the system. Changing the hub turns it off.
 
 - **The node decides which folder is allowed,** not the hub. It has to lie in the home folder and cannot be the home folder itself. Refused are hidden folders, where keys and settings are, the folders where programs keep their settings or start from, folders of a cloud service, folders that hold a Git repository, and the folder of a hub with its passwords and backups, which `hub.env` gives away. Links are followed before the check, so none leads outside.
 - **Only a person sees and changes them.** A device with a tag has no login, so the hub answers it with 403, also when the tag is in `TSYN_ALLOWED_TAGS`. The names and places of folders are private, and taking a computer out of one stops what the owner relies on.

@@ -35,7 +35,7 @@ var permissions = map[nodelink.Capability]string{
 	nodelink.CapabilityADB:      "control phones over ADB",
 	nodelink.CapabilityTerminal: "offer a shell",
 	nodelink.CapabilityAgent:    "run coding agents",
-	nodelink.CapabilityFolders:  "keep folders equal with your other computers",
+	nodelink.CapabilityFolders:  "sync folders with your other computers",
 	backuplink.Capability:       "keep copies of everything on the hub",
 }
 

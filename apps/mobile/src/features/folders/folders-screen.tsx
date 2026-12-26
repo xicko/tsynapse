@@ -62,7 +62,7 @@ export function FoldersScreen() {
     return (
       <EmptyState
         title="The hub needs an update"
-        message="It runs an older version of tsynapse, which cannot keep folders equal."
+        message="It runs an older version of tsynapse, which cannot sync folders."
       />
     );
   }

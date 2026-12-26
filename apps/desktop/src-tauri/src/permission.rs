@@ -56,7 +56,7 @@ pub fn about_agents(hub: &str) -> Question {
 
 pub fn about_folders(hub: &str) -> Question {
     Question {
-        title: "Keep folders of this computer equal?",
+        title: "Sync folders of this computer?",
         text: format!(
             "Everyone who can use the hub at {hub} will be able to choose a folder in your home \
              folder. Its files go to the other computers that hold it, and what changes or is \

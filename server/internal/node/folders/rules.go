@@ -32,21 +32,22 @@ func (r refusal) Error() string {
 
 const (
 	errOutside    = refusal("the folder has to be inside of the home folder of this computer")
-	errHome       = refusal("the home folder itself cannot be kept equal, choose a folder in it")
-	errHidden     = refusal("hidden folders hold keys and settings, so they are never kept equal")
-	errSystem     = refusal("programs keep their settings there, so it is never kept equal")
-	errStarts     = refusal("programs start from there, so it is never kept equal")
-	errCloud      = refusal("another service already keeps this folder equal")
+	errHome       = refusal("the home folder itself cannot be synced, choose a folder in it")
+	errHidden     = refusal("hidden folders hold keys and settings, so they are never synced")
+	errSystem     = refusal("programs keep their settings there, so it is never synced")
+	errStarts     = refusal("programs start from there, so it is never synced")
+	errCloud      = refusal("another service already syncs this folder")
 	errAsks       = refusal("macOS asks on its screen before a program may read this folder. Choose one beside it, for example in Synced")
-	errRepository = refusal("there is a Git repository in this folder. Git keeps those equal, and Syncthing would damage them")
-	errSyncthing  = refusal("another Syncthing already keeps this folder equal")
-	errOverlaps   = refusal("this folder lies in another one that is kept equal, or holds one")
+	errRepository = refusal("there is a Git repository in this folder. Git takes care of those, and Syncthing would damage them")
+	errSyncthing  = refusal("another Syncthing already syncs this folder")
+	errOverlaps   = refusal("this folder lies in another synced folder, or holds one")
 	errHub        = refusal("the hub of tsynapse keeps its passwords and backups there, so it never leaves this computer")
 	errNoFolder   = refusal("there is a file with this name, not a folder")
 	errTooSlow    = refusal("this folder answers too slowly")
 	errHoldsFiles = refusal("there are files in this folder that were not there when it was chosen. Add this computer again, then they go to the others, too")
 	errNotStarted = refusal("Syncthing did not start")
 	errEnded      = refusal("Syncthing ended by itself")
+	errStillRuns  = refusal("Syncthing from the last start does not end")
 	errGone       = refusal("the folder is gone from this computer. Nothing was deleted elsewhere. Add this computer again, then it gets the files of the others")
 )
 
@@ -207,6 +208,8 @@ func survey(ctx context.Context, at spot, ownMark string) (nodelink.FolderPlace,
 			return fs.SkipAll
 		case entry.Name() == repository:
 			return errRepository
+		case entry.Name() == hubSettings:
+			return errHub
 		case path == ownMark && entry.IsDir():
 			return fs.SkipDir
 		case entry.Name() == marker:

@@ -15,7 +15,7 @@ export function FoldersRow() {
   return (
     <Row
       icon={FolderSync}
-      title="Folders that stay equal"
+      title="Synced folders"
       {...overviewOf(folders, nodes)}
       onPress={openFolders}
     />

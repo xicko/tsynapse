@@ -23,8 +23,8 @@ type Folder struct {
 type FolderComputer struct {
 	NodeID  string `json:"nodeId"`
 	Path    string `json:"path" doc:"Where it lies there. ~ is the home folder"`
-	Kept    bool   `json:"kept" doc:"True when the computer said last that it keeps the folder equal. False until it has what it needs for that"`
-	Problem string `json:"problem,omitempty" doc:"Why the folder is not kept equal there"`
+	Kept    bool   `json:"kept" doc:"True when the computer said last that the folder is in sync there. False until it has what it needs for that"`
+	Problem string `json:"problem,omitempty" doc:"Why the folder is not in sync there"`
 }
 
 type FolderList struct {
@@ -92,9 +92,9 @@ func onlyForAPerson(api huma.API) func(ctx huma.Context, next func(huma.Context)
 func (s *Service) Register(parent huma.API, _ chi.Router) {
 	api := huma.NewGroup(parent)
 	api.UseMiddleware(onlyForAPerson(parent))
-	huma.Register(api, core.Operation("list-folders", http.MethodGet, "/folders", tag, "List the folders that are kept equal on several computers", http.StatusOK), s.list)
+	huma.Register(api, core.Operation("list-folders", http.MethodGet, "/folders", tag, "List the folders that are synced between computers", http.StatusOK), s.list)
 	huma.Register(api, core.Operation("check-folder", http.MethodPost, "/folder-checks", tag, "Ask the computers whether a folder can lie there, without changing anything", http.StatusOK), s.checkPlaces)
-	huma.Register(api, core.Operation("create-folder", http.MethodPost, "/folders", tag, "Keep a folder equal on the chosen computers", http.StatusCreated), s.create)
+	huma.Register(api, core.Operation("create-folder", http.MethodPost, "/folders", tag, "Sync a folder between the chosen computers", http.StatusCreated), s.create)
 	huma.Register(api, core.Operation("update-folder", http.MethodPatch, "/folders/{folderId}", tag, "Rename a folder, or choose the computers that hold it", http.StatusOK), s.update)
-	huma.Register(api, core.Operation("remove-folder", http.MethodDelete, "/folders/{folderId}", tag, "Stop to keep a folder equal. The files stay on every computer", http.StatusNoContent), s.remove)
+	huma.Register(api, core.Operation("remove-folder", http.MethodDelete, "/folders/{folderId}", tag, "Stop syncing a folder. The files stay on every computer", http.StatusNoContent), s.remove)
 }

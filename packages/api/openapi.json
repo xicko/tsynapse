@@ -5018,7 +5018,7 @@
         "additionalProperties": false,
         "properties": {
           "kept": {
-            "description": "True when the computer said last that it keeps the folder equal. False until it has what it needs for that",
+            "description": "True when the computer said last that the folder is in sync there. False until it has what it needs for that",
             "type": "boolean"
           },
           "nodeId": {
@@ -5029,7 +5029,7 @@
             "type": "string"
           },
           "problem": {
-            "description": "Why the folder is not kept equal there",
+            "description": "Why the folder is not in sync there",
             "type": "string"
           }
         },
@@ -16635,7 +16635,7 @@
             "description": "Error"
           }
         },
-        "summary": "List the folders that are kept equal on several computers",
+        "summary": "List the folders that are synced between computers",
         "tags": [
           "folders"
         ]
@@ -16681,7 +16681,7 @@
             "description": "Error"
           }
         },
-        "summary": "Keep a folder equal on the chosen computers",
+        "summary": "Sync a folder between the chosen computers",
         "tags": [
           "folders"
         ]
@@ -16716,7 +16716,7 @@
             "description": "Error"
           }
         },
-        "summary": "Stop to keep a folder equal. The files stay on every computer",
+        "summary": "Stop syncing a folder. The files stay on every computer",
         "tags": [
           "folders"
         ]
