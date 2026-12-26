@@ -35,6 +35,9 @@ const Entry = styled(XStack, {
   } as const,
 });
 
+const oneOfSeveral = (chosen: boolean) =>
+  ({ role: 'menuitemradio', 'aria-checked': chosen }) as object;
+
 function MenuEntry({ label, detail, icon: Icon, danger = false, blocked, chosen, run }: MenuItem) {
   const off = blocked !== undefined;
   const more = blocked ?? detail;
@@ -46,7 +49,7 @@ function MenuEntry({ label, detail, icon: Icon, danger = false, blocked, chosen,
   return (
     <Entry
       off={off}
-      {...(chosen === undefined ? {} : { role: 'menuitemradio', 'aria-checked': chosen })}
+      {...(chosen === undefined ? {} : oneOfSeveral(chosen))}
       aria-disabled={off}
       onPress={choose}
     >
