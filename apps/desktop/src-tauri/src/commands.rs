@@ -2,7 +2,7 @@ use std::{net::IpAddr, sync::Arc};
 
 use serde::Deserialize;
 use tauri::{AppHandle, Manager, State, WebviewWindow, ipc::Channel};
-use tauri_plugin_autostart::ManagerExt;
+use tauri_plugin_autostart::{Error as AutostartError, ManagerExt};
 
 use crate::{
     address::hub_address,
@@ -258,7 +258,7 @@ pub fn set_start_at_login(
     choice: State<'_, Arc<Choice>>,
     on: bool,
 ) -> Result<()> {
-    choice.note()?;
+    choice.note().map_err(AutostartError::Io)?;
     let start = app.autolaunch();
     if on {
         start.enable()?;

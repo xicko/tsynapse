@@ -218,8 +218,9 @@ fn set_up(app: &App) -> error::Result<()> {
     Ok(())
 }
 
-fn tsyn() -> std::io::Result<PathBuf> {
-    Ok(env::current_exe()?.with_file_name(format!("tsyn{EXE_SUFFIX}")))
+fn tsyn() -> error::Result<PathBuf> {
+    let program = env::current_exe().map_err(error::Error::OwnProgram)?;
+    Ok(program.with_file_name(format!("tsyn{EXE_SUFFIX}")))
 }
 
 fn handle(app: &AppHandle, event: RunEvent) {

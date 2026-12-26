@@ -9,7 +9,7 @@ use std::{
 };
 
 use tauri::{AppHandle, Manager, async_runtime::spawn_blocking};
-use tauri_plugin_updater::Update;
+use tauri_plugin_updater::{Error as UpdaterError, Update};
 
 use super::{
     follower::Failure,
@@ -105,7 +105,7 @@ pub async fn replace(
     release: String,
     content: Vec<u8>,
 ) -> Result<()> {
-    let program = env::current_exe()?;
+    let program = env::current_exe().map_err(Error::OwnProgram)?;
     let bundle = bundle_of(&program)
         .filter(|_| stays_there(&program))
         .ok_or(Error::NotInstalled)?
@@ -113,7 +113,9 @@ pub async fn replace(
     let trial = Arc::clone(&app.state::<Arc<Trial>>());
     let update = update.clone();
     let replaced = spawn_blocking(move || -> Result<io::Result<()>> {
-        let kept = trial.begin(&bundle, &update.version, &release)?;
+        let kept = trial
+            .begin(&bundle, &update.version, &release)
+            .map_err(UpdaterError::Io)?;
         if let Err(error) = update.install(content) {
             trial.forget();
             return Err(error.into());

@@ -5,9 +5,9 @@ use std::{
 };
 
 use tauri::{AppHandle, async_runtime::spawn_blocking};
-use tauri_plugin_autostart::{AutoLaunchManager, ManagerExt};
+use tauri_plugin_autostart::{AutoLaunchManager, Error, ManagerExt};
 
-use crate::{error::Result, notify};
+use crate::notify;
 
 const TITLE: &str = "tsynapse starts with this computer now";
 const BODY: &str =
@@ -63,7 +63,7 @@ pub fn stays_there(program: &Path) -> bool {
     !PASSING_PLACES.iter().any(|place| program.contains(place))
 }
 
-fn turn_on(start: &AutoLaunchManager, choice: &Choice) -> Result<bool> {
+fn turn_on(start: &AutoLaunchManager, choice: &Choice) -> Result<bool, Error> {
     let was_on = start.is_enabled()?;
     if !was_on {
         start.enable()?;

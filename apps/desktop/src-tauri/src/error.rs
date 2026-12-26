@@ -7,7 +7,9 @@ pub enum Error {
     #[error(transparent)]
     Address(#[from] AddressError),
     #[error("the settings could not be saved: {0}")]
-    Settings(#[from] std::io::Error),
+    Settings(std::io::Error),
+    #[error("this app does not find its own program: {0}")]
+    OwnProgram(std::io::Error),
     #[error("start at login could not be changed: {0}")]
     StartAtLogin(#[from] tauri_plugin_autostart::Error),
     #[error("the notification could not be shown: {0}")]

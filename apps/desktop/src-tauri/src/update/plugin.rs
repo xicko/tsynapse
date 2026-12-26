@@ -235,7 +235,7 @@ impl Source for Shop {
     async fn install(&self, update: &Update, content: Vec<u8>, is_pressed: bool) -> Result<()> {
         let comeback = self.app.state::<Comeback>();
         if is_pressed {
-            comeback.plan()?;
+            comeback.plan().map_err(UpdaterError::Io)?;
         }
         if let Err(error) = system::replace(&self.app, update, name(update), content).await {
             comeback.take();
