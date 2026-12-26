@@ -37,6 +37,8 @@
     "@tamagui/animations-css": "catalog:",
     "@tamagui/config": "catalog:",
     "@tamagui/lucide-icons": "catalog:",
+    "@tamagui/radio-headless": "catalog:",
+    "@tamagui/roving-focus": "catalog:",
     "@tamagui/use-direction": "catalog:",
     "@tanstack/react-table": "9.3.8"
   },
