@@ -56,10 +56,11 @@ type Updater struct {
 	isLinked bool
 	forgives bool
 
-	target   Program
-	isReady  bool
-	failures int
-	setback  setback
+	target    Program
+	isReady   bool
+	postponed string
+	failures  int
+	setback   setback
 }
 
 type setback struct {
@@ -163,7 +164,12 @@ func (u *Updater) look(ctx context.Context, rest func() string) (wait time.Durat
 		return u.pace.Look
 	}
 	if u.target.Release != wanted.Version || u.forgiving() {
-		target, err := u.obtain(ctx, wanted.Version)
+		obstacle := rest()
+		if obstacle != "" && u.postponed == wanted.Version {
+			u.say(nodelink.UpdateWaiting, obstacle)
+			return u.pace.Look
+		}
+		target, err := u.obtain(ctx, wanted.Version, obstacle)
 		if err != nil {
 			u.target = Program{}
 			return u.explain(ctx, err)
@@ -197,15 +203,23 @@ type delay struct {
 
 func (d delay) Error() string { return d.reason }
 
+type busyComputer string
+
+func (b busyComputer) Error() string { return string(b) }
+
 func (u *Updater) explain(ctx context.Context, err error) (wait time.Duration) {
 	var refused refusal
 	var later delay
+	var busy busyComputer
 	switch {
 	case ctx.Err() != nil:
 		return 0
 	case errors.As(err, &refused):
 		u.complain(refused.state, refused.reason)
 		return u.pace.Idle
+	case errors.As(err, &busy):
+		u.say(nodelink.UpdateWaiting, busy.Error())
+		return u.pace.Look
 	case errors.As(err, &later):
 		u.complain(nodelink.UpdateFailed, later.reason)
 		return max(clock.Until(later.until), time.Millisecond)
@@ -232,7 +246,7 @@ func (u *Updater) tidy() {
 	}
 }
 
-func (u *Updater) obtain(ctx context.Context, wanted string) (Program, error) {
+func (u *Updater) obtain(ctx context.Context, wanted, obstacle string) (Program, error) {
 	if u.own.BuiltAt == 0 {
 		return Program{}, refusal{nodelink.UpdateImpossible, noRelease}
 	}
@@ -259,6 +273,10 @@ func (u *Updater) obtain(ctx context.Context, wanted string) (Program, error) {
 		return Program{}, err
 	}
 	if program.Name != "" && !u.bringBack(target) {
+		if obstacle != "" {
+			u.postponed = wanted
+			return Program{}, busyComputer(obstacle)
+		}
 		u.say(nodelink.UpdateRunning, onlyDownloads)
 		u.options.Logger.Info("a new version of tsyn is downloaded", "version", target.Release)
 		if err := u.fetch(ctx, program); err != nil {

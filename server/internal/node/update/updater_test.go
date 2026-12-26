@@ -5,6 +5,7 @@ package update
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"strings"
 	"sync/atomic"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/release/releasetest"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func TestAComputerFollowsItsHub(t *testing.T) {
@@ -51,6 +53,44 @@ func TestNothingIsReplacedWhileSomethingRuns(t *testing.T) {
 	}
 	isDone.Store(true)
 	laptop.mustLeave(t, left)
+}
+
+func TestABusyComputerLoadsOnlyWhatItInstalls(t *testing.T) {
+	t.Parallel()
+	laptop := newLaptop(t)
+	var isDone atomic.Bool
+	var looks atomic.Int64
+	left := laptop.care(t, func() string {
+		looks.Add(1)
+		if isDone.Load() {
+			return ""
+		}
+		return "an agent works"
+	})
+	newest := ""
+	for number := range int64(5) {
+		version := fmt.Sprintf("2026-12-24-%012d", number)
+		newest = laptop.release(t, version, oldTime+1+number, works)
+		laptop.Told(nodelink.HubRelease{Version: version, Retry: number == 3})
+		until.Equal(t, "the number of versions it asked about", int(number)+1, func() int {
+			return strings.Count(laptop.hub.questions(), "programs")
+		})
+		laptop.waitFor(t, nodelink.UpdateWaiting, "an agent works")
+	}
+	seen := looks.Load()
+	until.True(t, "the computer looks again", func() bool { return looks.Load() > seen+20 })
+	if asked := laptop.hub.questions(); asked != "programs, programs, programs, programs, programs" {
+		t.Fatalf("a busy computer asked for %s", asked)
+	}
+	isDone.Store(true)
+	laptop.mustLeave(t, left)
+	if asked := laptop.hub.questions(); asked != "programs, programs, programs, programs, programs, programs, program" {
+		t.Fatalf("until it rested the computer asked for %s", asked)
+	}
+	if !laptop.Try(t.Context()) {
+		t.Fatalf("the program was not replaced: %+v", laptop.Update())
+	}
+	laptop.wantFiles(t, newest, laptop.first)
 }
 
 func TestADownloadSaysThatItInterruptsNothing(t *testing.T) {
