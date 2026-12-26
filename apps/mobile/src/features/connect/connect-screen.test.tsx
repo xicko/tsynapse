@@ -20,6 +20,7 @@ function serveFrom(origin: string) {
 }
 
 afterEach(() => {
+  jest.useRealTimers();
   jest.restoreAllMocks();
   Reflect.deleteProperty(globalThis, 'location');
 });
@@ -48,7 +49,7 @@ describe('the desktop app', () => {
   function startWith(findHubs: DesktopShell['findHubs'], origin = 'tauri://localhost') {
     serveFrom(origin);
     jest.spyOn(desktop, 'findShell').mockReturnValue({ findHubs } as DesktopShell);
-    renderInApp(<ConnectScreen />);
+    return renderInApp(<ConnectScreen />);
   }
 
   test.each(['tauri://localhost', 'http://tauri.localhost'])(
@@ -88,6 +89,22 @@ describe('the desktop app', () => {
     await waitFor(() => expect(screen.queryByText(/Looking for your hub/)).not.toBeOnTheScreen());
     expect(screen.queryByRole('button', { name: /^Connect to/ })).toBeNull();
     expect(screen.getByLabelText('Hub address')).toBeOnTheScreen();
+  });
+
+  test('looks again until it finds one, such as after Tailscale was turned on', async () => {
+    jest.useFakeTimers();
+    const attic = { name: 'attic', address: hub.url };
+    const findHubs = jest.fn(() => Promise.reject<readonly (typeof attic)[]>(new Error('off')));
+    const view = startWith(findHubs);
+    await act(() => jest.advanceTimersByTimeAsync(5_500));
+    expect(findHubs).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('button', { name: /^Connect to/ })).toBeNull();
+    findHubs.mockResolvedValue([attic]);
+    await act(() => jest.advanceTimersByTimeAsync(5_500));
+    expect(screen.getByRole('button', { name: /^Connect to attic/ })).toBeOnTheScreen();
+    await act(() => jest.advanceTimersByTimeAsync(20_000));
+    expect(findHubs).toHaveBeenCalledTimes(3);
+    view.unmount();
   });
 });
 
