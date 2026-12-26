@@ -1,5 +1,6 @@
 import type { Clip, Settings } from '@tsynapse/api';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { holdsTypedText } from '@tsynapse/ui';
 import { getStringAsync, setStringAsync } from 'expo-clipboard';
 
 import { keptQueries } from '@/saved/kept-queries';
@@ -142,7 +143,9 @@ test('the fields scroll away with the list, and stay while a search is loading',
     await slow.pass();
     return { items: [] };
   });
+  expect(holdsTypedText()).toBe(false);
   fireEvent.changeText(field(), 'not sent yet');
+  expect(holdsTypedText()).toBe(true);
   fireEvent.changeText(list.getByLabelText('Search'), 'nowhere');
   expect(await screen.findByText('Loading what you copied…')).toBeOnTheScreen();
   expect(field()).toHaveProp('value', 'not sent yet');

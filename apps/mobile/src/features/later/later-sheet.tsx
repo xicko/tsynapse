@@ -1,6 +1,6 @@
 import type { AgentPrompt, Job } from '@tsynapse/api';
 import { CalendarClock, Check } from '@tamagui/lucide-icons';
-import { BottomSheet, Problem, Reveal } from '@tsynapse/ui';
+import { BottomSheet, Problem, Reveal, useTypedText } from '@tsynapse/ui';
 import { useState } from 'react';
 import type { SheetProps } from 'react-native-actions-sheet';
 import { Text, YStack } from 'tamagui';
@@ -106,6 +106,7 @@ function LaterForm({ request }: { readonly request: LaterRequest }) {
   const [draft, setDraft] = useState<LaterDraft>(() =>
     job ? laterOf(job, Date.now()) : newLater(agent.text, Date.now()),
   );
+  useTypedText(draft.text);
   const { mutateAsync: create } = useCreateJob();
   const { mutateAsync: change } = useChangeJob(job?.id ?? '');
   const form = useSheetForm({

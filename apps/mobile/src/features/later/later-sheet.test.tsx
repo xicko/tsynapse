@@ -1,5 +1,6 @@
 import type { AgentSession, CreateJobInputBody, Job, UpdateJobInputBody } from '@tsynapse/api';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
+import { holdsTypedText } from '@tsynapse/ui';
 
 import { createDevice, wiredCard } from '@/testing/device-fixture';
 import { json, problem } from '@/testing/fake-hub';
@@ -92,6 +93,7 @@ test('what is missing is said, and a refusal of the hub keeps the text', async (
   expect(created()).toHaveLength(0);
   hub.respond('post', '/jobs', () => problem(422, { detail: 'there is no such session' }));
   fireEvent.changeText(screen.getByLabelText('What should it do?'), 'go on');
+  expect(holdsTypedText()).toBe(true);
   fireEvent.press(button('Plan it'));
   expect(await screen.findByText(/there is no such session/)).toBeOnTheScreen();
   expect(screen.getByLabelText('What should it do?').props['value']).toBe('go on');

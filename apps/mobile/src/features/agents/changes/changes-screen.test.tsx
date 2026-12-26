@@ -5,7 +5,7 @@ import type {
   AgentSession,
 } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
-import { tamaguiConfig } from '@tsynapse/ui';
+import { holdsTypedText, tamaguiConfig } from '@tsynapse/ui';
 
 import { paintedText } from '@/testing/painted-text';
 import { useThemeStore } from '@/theme/theme-store';
@@ -170,7 +170,9 @@ test('the arrows move a comment to the next line, and a comment can be changed',
   fireEvent.press(button('Choose the line below'));
   fireEvent.press(button('Choose the line below'));
   expect(screen.getByText('cart.ts, line 5')).toBeOnTheScreen();
+  expect(holdsTypedText()).toBe(false);
   fireEvent.changeText(screen.getByLabelText('Comment on this line'), 'Here');
+  expect(holdsTypedText()).toBe(true);
   fireEvent.press(button('Add the comment'));
   fireEvent.press(
     await screen.findByRole('button', { name: /^Comment on line 5.*has a comment$/ }),

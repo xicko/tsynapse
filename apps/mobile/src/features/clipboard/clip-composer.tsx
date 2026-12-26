@@ -1,5 +1,5 @@
 import { ClipboardPaste } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
+import { Button, useTypedText } from '@tsynapse/ui';
 import { ClipboardPasteButton, isPasteButtonAvailable } from 'expo-clipboard';
 import { useState } from 'react';
 import { Input, XGroup, YStack } from 'tamagui';
@@ -44,6 +44,7 @@ function SendCopied({ busy, onText }: SendCopiedProps) {
 
 export function ClipComposer() {
   const [text, setText] = useState('');
+  useTypedText(text);
   const { share, isPending } = useShareText();
   const growing = useGrowingField(text, tallest);
 
