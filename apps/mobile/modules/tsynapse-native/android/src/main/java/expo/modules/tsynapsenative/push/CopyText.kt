@@ -12,10 +12,10 @@ import android.os.PersistableBundle
 import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import expo.modules.tsynapsenative.R
+import expo.modules.tsynapsenative.clipboard.IS_SENSITIVE
 
 private const val TEXT = "tsynapse.copy-text"
 private const val IS_CODE = "tsynapse.copy-is-code"
-private const val IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"
 
 internal fun copyAction(context: Context, message: PushedMessage): NotificationCompat.Action? {
   val copyable = message.copyable ?: return null

@@ -9,6 +9,7 @@ import type {
   NativeTransfers,
   NfcTags,
   OpenedMessage,
+  PhoneClipboard,
   PhoneRoot,
   RootResult,
   Screenshots,
@@ -128,6 +129,12 @@ declare class TilesModule extends NativeModule {
   choose: WakeTiles['choose'];
 }
 
+declare class ClipboardModule extends NativeModule {
+  offer: PhoneClipboard['offer'];
+  hasTile: PhoneClipboard['hasTile'];
+  addTile: PhoneClipboard['addTile'];
+}
+
 declare class UpdatesModule extends NativeModule<{ onChanged: (state: AppUpdateState) => void }> {
   read: AppUpdates['read'];
   look: AppUpdates['look'];
@@ -147,6 +154,7 @@ const root = requireNativeModule<RootModule>('TsynapseRoot');
 const bubbles = requireNativeModule<BubbleModule>('TsynapseBubbles');
 const tags = requireNativeModule<TagsModule>('TsynapseTags');
 const tiles = requireNativeModule<TilesModule>('TsynapseTiles');
+const clipboard = requireNativeModule<ClipboardModule>('TsynapseClipboard');
 const updates = requireNativeModule<UpdatesModule>('TsynapseUpdates');
 
 async function allowNotifications(): Promise<void> {
@@ -274,6 +282,11 @@ export const tsynapseNative: TsynapseNative = {
   tiles: {
     chosen: () => tiles.chosen(),
     choose: (computerId, computerName) => tiles.choose(computerId, computerName),
+  },
+  clipboard: {
+    offer: (isShared) => clipboard.offer(isShared),
+    hasTile: () => clipboard.hasTile(),
+    addTile: () => clipboard.addTile(),
   },
   updates: {
     read: () => updates.read(),

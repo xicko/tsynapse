@@ -18,5 +18,6 @@ export const tsynapseNative: TsynapseNative = {
   bubbles: null,
   tags: null,
   tiles: null,
+  clipboard: null,
   updates: null,
 };

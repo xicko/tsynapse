@@ -104,6 +104,8 @@ export const phone = {
   stickerCalls: [] as string[],
   tile: null as string | null,
   tileOutcome: 'there' as TileOutcome,
+  offersSending: undefined as boolean | undefined,
+  hasSendTile: false,
   tailnet: 'ok' as TailnetState,
   tailnetListeners: new Set<() => void>(),
   uptime: () => Date.now(),
@@ -142,6 +144,8 @@ export function resetPhone() {
   phone.stickerCalls = [];
   phone.tile = null;
   phone.tileOutcome = 'there';
+  phone.offersSending = undefined;
+  phone.hasSendTile = false;
   phone.tailnet = 'ok';
   phone.tailnetListeners.clear();
   phone.uptime = () => Date.now();
@@ -325,6 +329,16 @@ export const tsynapseNative: TsynapseNative = {
     choose: (computerId, computerName) => {
       phone.tile = computerId;
       phone.calls.push(`tile for ${computerName}`);
+      return Promise.resolve(phone.tileOutcome);
+    },
+  },
+  clipboard: {
+    offer: (isShared) => {
+      phone.offersSending = isShared;
+    },
+    hasTile: () => phone.hasSendTile,
+    addTile: () => {
+      phone.hasSendTile = phone.tileOutcome === 'there';
       return Promise.resolve(phone.tileOutcome);
     },
   },

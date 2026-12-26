@@ -6,12 +6,15 @@ import android.os.Build
 import android.os.Bundle
 import android.view.HapticFeedbackConstants
 import android.view.View
+import android.widget.Button
 import android.widget.TextView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 
 private const val READING_TIME = 2_500L
 private const val LONG_READING_TIME = 5_000L
@@ -37,6 +40,20 @@ internal abstract class CardActivity : Activity() {
   protected fun say(message: String, isWorking: Boolean) {
     findViewById<TextView>(R.id.tsynapse_card_message).text = message
     findViewById<View>(R.id.tsynapse_card_working).visibility = if (isWorking) View.VISIBLE else View.GONE
+  }
+
+  protected suspend fun waitForYes(question: String, yes: String) {
+    say(question, isWorking = false)
+    val choice = findViewById<View>(R.id.tsynapse_card_choice)
+    choice.visibility = View.VISIBLE
+    findViewById<View>(R.id.tsynapse_card_no).setOnClickListener { finish() }
+    suspendCancellableCoroutine { waiting ->
+      findViewById<Button>(R.id.tsynapse_card_yes).apply {
+        text = yes
+        setOnClickListener { if (waiting.isActive) waiting.resume(Unit) }
+      }
+    }
+    choice.visibility = View.GONE
   }
 
   protected suspend fun end(message: String, isDone: Boolean) {

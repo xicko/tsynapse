@@ -117,6 +117,42 @@
       </intent-filter>
     </activity>
 
+    <activity
+      android:name=".clipboard.CopyToOthers"
+      android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize"
+      android:enabled="false"
+      android:excludeFromRecents="true"
+      android:exported="true"
+      android:label="@string/tsynapse_copy_to_others"
+      android:theme="@style/TsynapseCard">
+      <intent-filter>
+        <action android:name="android.intent.action.PROCESS_TEXT" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:mimeType="text/plain" />
+      </intent-filter>
+    </activity>
+
+    <activity
+      android:name=".clipboard.SendCopied"
+      android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize"
+      android:excludeFromRecents="true"
+      android:exported="false"
+      android:launchMode="singleTop"
+      android:taskAffinity=""
+      android:theme="@style/TsynapseCard" />
+
+    <service
+      android:name=".clipboard.SendTile"
+      android:enabled="false"
+      android:exported="true"
+      android:icon="@drawable/tsynapse_tile_send"
+      android:label="@string/tsynapse_tile_send"
+      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+      <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE" />
+      </intent-filter>
+    </service>
+
     <service
       android:name=".tiles.WakeTile"
       android:exported="true"

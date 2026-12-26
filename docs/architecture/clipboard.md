@@ -17,7 +17,26 @@ A text that is shared on one device can be taken on every other one. It is off u
 | A terminal | `tsyn copy` and `tsyn paste` |
 | Android | Only with a press, because no app may read the clipboard in the background |
 
-A program marks a text that nobody else should keep, with the marks of [nspasteboard.org](https://nspasteboard.org), of Windows or of KDE. Such a text is left alone, and the app sets the same marks for a sensitive text that it puts there.
+The desktop app shares what is copied by itself, on macOS, Windows and Linux with X11. The node cannot do it, because on Windows it runs without the desktop of the user.
+
+- **Two switches.** Nothing is read before **Share what I copy** is on. Then every computer with the app takes part, and each says so once in a message. **Share the clipboard of this computer** in the settings of the app turns one of them off.
+- **The way of a text.** `src-tauri/src/clipboard` waits until the system says that something was copied, looks at the marks, and reads the text only when none of them forbids it. It passes the text to `tsyn news` as a line on its input. `node/news` checks it with `secrecy` and sends it. A text of another device comes back as a line on the output, and the app puts it into the clipboard.
+- **Marks.** A text that its program marks as secret, passing or made by a machine is left alone, with the marks of [nspasteboard.org](https://nspasteboard.org), of Windows and of KDE. So are files and what a Mac gets from an iPhone nearby. The app marks what it puts there with `com.xicko.tsynapse.clip`, so it does not come back, and gives a sensitive text the same marks as a password manager does.
+- **The newer copy wins.** A text of another device does not replace one that was copied here later, and one that is older than 10 minutes replaces nothing. A sensitive one leaves the clipboard when its time is over, unless something else was copied since.
+- **Kept here.** A text that looks like a secret stays in the memory of `tsyn news` for 10 minutes. The app learns only its kind. A message and the page **Copied** say so, and **Send this one** sends it as sensitive.
+- **Without the hub** the last 20 texts of 10 minutes wait in memory and then go out in order.
+- **Where it does not work, the app says why:** on a Mac that asks before each reading, and on Linux with Wayland. There `tsyn copy`, `tsyn paste` and the page **Copied** do it.
+
+## On an Android phone
+
+Android lets no app read the clipboard in the background. So a text leaves the phone only with a press.
+
+- **In the share menu.** A text that another app shares with tsynapse can go to the **Clipboard**, beside the notes and the agents, while the shared clipboard is on. The title that a browser sends along stays out of it, so that a page arrives as its address. What looks like a secret is asked about, as on the page **Copied**.
+- **In the menu of a marked text.** Most apps show **Copy to other devices** there (`ACTION_PROCESS_TEXT`). The phone gets the marked text itself and does not read the clipboard. Some apps draw a menu of their own and leave it out.
+- **With a tile in the quick settings.** **Send what I copied** opens a small window, because only an app in front may read the clipboard, and a tile is none. The page **Copied** offers to add the tile. On a locked phone the press asks to unlock first.
+- **Both are there only while the clipboard is shared.** They are switched off in the app until it hears from the hub that the clipboard is shared, and again when that ends or the phone uses another hub.
+- **The window says what became of the text** and closes by itself (`clipboard/SendingActivity.kt`). It asks before it sends what the hub held back, and what an app on the phone marked as sensitive is not even sent to the hub before a yes. Nothing is kept for later.
+- **The clipboard of the phone stays as it is.** The marked text goes to the other devices only. Android shows a preview at each write, which would cover the answer.
 
 ## The panel of the desktop app
 

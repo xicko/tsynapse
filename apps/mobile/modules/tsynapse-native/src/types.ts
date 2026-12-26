@@ -385,6 +385,12 @@ export type WakeTiles = {
   readonly choose: (computerId: string, computerName: string) => Promise<TileOutcome>;
 };
 
+export type PhoneClipboard = {
+  readonly offer: (isShared: boolean) => void;
+  readonly hasTile: () => boolean;
+  readonly addTile: () => Promise<TileOutcome>;
+};
+
 export type AppUpdateStep =
   | 'unknown'
   | 'hub-away'
@@ -443,5 +449,6 @@ export type TsynapseNative = {
   readonly bubbles: SessionBubbles | null;
   readonly tags: NfcTags | null;
   readonly tiles: WakeTiles | null;
+  readonly clipboard: PhoneClipboard | null;
   readonly updates: AppUpdates | null;
 };

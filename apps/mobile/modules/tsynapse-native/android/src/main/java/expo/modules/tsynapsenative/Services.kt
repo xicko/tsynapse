@@ -12,6 +12,8 @@ import expo.modules.tsynapsenative.bubble.Answers
 import expo.modules.tsynapsenative.bubble.AppLock
 import expo.modules.tsynapsenative.bubble.Bubbles
 import expo.modules.tsynapsenative.bubble.SessionApi
+import expo.modules.tsynapsenative.clipboard.ClipApi
+import expo.modules.tsynapsenative.clipboard.WaysToSend
 import expo.modules.tsynapsenative.connection.ConnectionNotice
 import expo.modules.tsynapsenative.connection.HubWatch
 import expo.modules.tsynapsenative.connection.TailnetLink
@@ -255,6 +257,8 @@ internal class Services(
   val messagesBack = MessagesBack(settings, hub, kept, isShown = { Channels.isShown(context, it.channel) }, showAgain = ::showAgain)
   private val quickCalls = HubCalls(tailnetGuard, settings::hubUrl, TIME_FOR_A_TAP)
   val tags = TagApi(quickCalls)
+  val clips = ClipApi(quickCalls)
+  val waysToSend = WaysToSend(context, settings)
   val waker = Waker(TileMemory(database), WakeApi(quickCalls), hasHub = { settings.hubUrl != null }, scope)
   val rest = Rest(transfers.engine::isMoving)
   val updates = Updates(
@@ -280,6 +284,7 @@ internal class Services(
       kept.forgetAll()
       atWork.forget()
       shareTargets.clear()
+      waysToSend.offer(isShared = false)
       bubbles.clear()
       answers.hubChanged()
       widgets.paint()

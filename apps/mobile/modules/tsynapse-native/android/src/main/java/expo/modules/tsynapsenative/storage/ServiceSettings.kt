@@ -28,6 +28,7 @@ import expo.modules.tsynapsenative.storage.SettingName.PUSH_SENT
 import expo.modules.tsynapsenative.storage.SettingName.REPORT_SENT
 import expo.modules.tsynapsenative.storage.SettingName.SCREENSHOTS
 import expo.modules.tsynapsenative.storage.SettingName.SCREENSHOT_OBSTACLE
+import expo.modules.tsynapsenative.storage.SettingName.SEND_TILE
 import expo.modules.tsynapsenative.storage.SettingName.SHARE_TARGETS
 import expo.modules.tsynapsenative.storage.SettingName.TAILNET_LEFT_OFF
 import expo.modules.tsynapsenative.storage.SettingName.TAKEN_FILES
@@ -151,6 +152,10 @@ internal class ServiceSettings(
   var neighboursLookedAt: Long?
     get() = database.readableDatabase.readSetting(NEIGHBOURS_LOOKED)?.toLongOrNull()
     set(lookedAt) = write(NEIGHBOURS_LOOKED, lookedAt.toString())
+
+  var hasSendTile: Boolean
+    get() = isOn(SEND_TILE, default = false)
+    set(isThere) = write(SEND_TILE, isThere.toString())
 
   val adbPort: Int?
     get() = database.readableDatabase.readSetting(ADB_PORT)?.toIntOrNull()

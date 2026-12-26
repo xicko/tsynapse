@@ -10,6 +10,7 @@ import { ConnectionWatch } from '@/events/connection-watch';
 import { NewRequestWatch } from '@/features/agents/approvals/new-requests';
 import { todosTitle } from '@/features/agents/todos/todo-words';
 import { LeftRecordings } from '@/features/agents/voice/left-recordings';
+import { WaysToSend } from '@/features/clipboard/ways-to-send';
 import { ConnectScreen } from '@/features/connect/connect-screen';
 import { OwnBattery } from '@/features/devices/own-battery';
 import { DropAnywhere } from '@/features/files/drop-anywhere/drop-anywhere';
@@ -144,6 +145,7 @@ export default function HubLayout() {
             <Errands />
             <PhoneServices />
             <ShareReceiver />
+            <WaysToSend />
             <DropAnywhere />
             <NewRequestWatch />
             <NewPageWatch />
