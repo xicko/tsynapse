@@ -37,14 +37,14 @@ const (
 	usualPort     = 5555
 	refusedDetail = "ADB is closed on this phone. Android closes it when it restarts."
 	silentDetail  = "This phone is online, but its ADB port does not answer. The firewall of the phone blocks it, or the phone has a new Tailscale address."
-	pairingDetail = "Pair this phone first. It answers on a port of Wireless debugging, which lets in only computers that were paired."
+	pairingDetail = "This phone lets in only paired computers."
 	offlineDetail = "This phone is offline."
-	codeDetail    = "The phone did not take this. Either one of the 6 digits is wrong, or the port belongs to another page. Both stand in the window with the code."
-	otherDetail   = "This is the port that ADB itself answers on. The window with the code shows another one, also after a colon."
-	dialogDetail  = " The window with the code has to stay open on the phone, and its port is another one each time."
+	codeDetail    = "Wrong code or port. Both are in the window with the code."
+	otherDetail   = "This port is from the page before. The window with the code shows another one."
+	dialogDetail  = " Keep the window with the code open. Its port is a new one each time."
 
-	onlyTailnetDetail = "The phone does not answer on this port over Tailscale, and none of your computers is in the same network as the phone to try it there."
-	nowhereDetail     = "The phone answers on this port neither over Tailscale nor in its own network."
+	onlyTailnetDetail = "Nothing answers on this port over Tailscale, and no computer of yours is in the network of the phone."
+	nowhereDetail     = "Nothing answers on this port."
 )
 
 var (

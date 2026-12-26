@@ -94,7 +94,7 @@ function PairForm({ device, onPaired }: PairFormProps) {
           steps={[
             'Open Developer options, then Wireless debugging, and turn it on.',
             'Press "Pair device with pairing code", and leave that window open.',
-            'Type the code and the number after the colon from that window. The page before it shows another number, which does not pair.',
+            'Type the code and the number after the colon from that window, not from the page before.',
           ]}
         />
         <XStack gap="$3" pt="$4">
@@ -132,9 +132,8 @@ function PairForm({ device, onPaired }: PairFormProps) {
           </View>
         </XStack>
         <Text pt="$3" fontSize="$2" color="$textMuted">
-          This pairs one of your computers. For a second one, do it again. To take it back, remove
-          the computer under Paired devices on the phone. That can also take away its permission
-          over a cable.
+          This pairs one computer. Repeat it for others. To undo, remove it under Paired devices on
+          the phone.
         </Text>
       </SheetScroll>
       <FormButtons
