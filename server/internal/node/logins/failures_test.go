@@ -171,6 +171,21 @@ func TestFailedLoginsAreCountedUntilTheHubHasThem(t *testing.T) {
 	})
 }
 
+func TestThousandsOfAddressesFromTheInternetAreOneNumber(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		source := &fakeJournal{}
+		keeper := keeping(nil, source.look, slog.New(slog.DiscardHandler))
+		ctx, end := context.WithCancel(t.Context())
+		defer end()
+		go keeper.Run(ctx)
+		for number := range 3000 {
+			source.fail(fmt.Sprintf("2001:db8::%x", number+1), 1)
+		}
+		time.Sleep(lookEvery + time.Second)
+		wantCounts(t, keeper.Waiting(), map[string]int64{"invalid IP": 3000})
+	})
+}
+
 func wantCounts(t *testing.T, waiting nodelink.Logins, want map[string]int64) {
 	t.Helper()
 	got := map[string]int64{}

@@ -407,6 +407,25 @@ func TestOnlyFailedLoginsNearbyAreTold(t *testing.T) {
 	bench.wantTold("2 security events")
 }
 
+func TestAServerOnTheInternetGetsOneRowADayAndNeverRings(t *testing.T) {
+	t.Parallel()
+	bench := newLoginBench(t)
+	const days, everyHour = 2, 400
+	for range days * 24 {
+		if err := bench.reportAll(nodelink.Logins{Failed: []nodelink.FailedLogins{bench.failedFrom("", everyHour, 0)}}); err != nil {
+			t.Fatal(err)
+		}
+		bench.now = bench.now.Add(time.Hour)
+	}
+	const title = "Failed logins from the internet on server"
+	for _, item := range bench.wantListed(title, title) {
+		if item.Count != 24*everyHour || item.Address != "" {
+			t.Errorf("a day = %+v", item)
+		}
+	}
+	bench.wantTold()
+}
+
 func TestTheHubSaysWhatEachComputerCanSee(t *testing.T) {
 	t.Parallel()
 	bench := newLoginBench(t)
