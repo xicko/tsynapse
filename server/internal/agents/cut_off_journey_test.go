@@ -7,7 +7,6 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
-	"errors"
 	"net/http"
 	"slices"
 	"sync"
@@ -60,11 +59,12 @@ func (e cutExecutor) Handlers(hub node.Caller) map[string]nodelink.Handler {
 				return handle(ctx, body, stream)
 			}
 			defer close(made)
-			defer e.cut.stop()
-			if !isTaken {
-				return nil, errors.New("the hub ended before this computer began")
+			if isTaken {
+				_, _ = handle(context.WithoutCancel(ctx), body, stream)
 			}
-			return handle(context.WithoutCancel(ctx), body, stream)
+			e.cut.stop()
+			<-ctx.Done()
+			return nil, ctx.Err()
 		}
 	}
 	return handlers
