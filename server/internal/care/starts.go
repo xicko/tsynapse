@@ -103,6 +103,6 @@ func aboutRestarts(starts []store.HubStart, now time.Time) core.Finding {
 	if lastReason != "" {
 		finding.Detail += " The last reason: " + lastReason + "."
 	}
-	finding.Action = "Look into its log with hub.sh logs. If this began with an update, go back with hub.sh back."
+	finding.Action = "Look into its log with ~/tsynapse/hub.sh logs. If this began with an update, go back with ~/tsynapse/hub.sh back."
 	return finding
 }

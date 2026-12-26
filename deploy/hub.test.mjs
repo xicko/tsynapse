@@ -282,7 +282,7 @@ test('a restore that fails leaves the hub as it was', async (t) => {
   computer.write('a note');
   refused(
     computer.hub('restore', join(computer.folder, 'missing.tar')),
-    /name the file or the name of a backup/,
+    /there is no backup [^\n]+\. Name a file or a backup from this list/,
   );
   const broken = join(computer.folder, 'broken.tar');
   writeFileSync(broken, 'not a backup');

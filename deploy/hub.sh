@@ -141,7 +141,7 @@ check_computer() {
     command -v "$tool" >/dev/null 2>&1 || fail "$tool is missing on this computer"
   done
   docker compose version >/dev/null 2>&1 || fail 'the compose plugin of Docker is missing'
-  security=$(docker info --format '{{.SecurityOptions}}') || fail 'this user may not use Docker'
+  security=$(docker info --format '{{.SecurityOptions}}') || fail "this user may not use Docker, or Docker does not run. To allow it: sudo usermod -aG docker $(id -un), then log in again"
   case $security in
     *rootless*) fail 'Docker runs in rootless mode here and hides from the hub which device calls' ;;
   esac

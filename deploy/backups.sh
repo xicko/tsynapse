@@ -105,7 +105,7 @@ restore() {
     esac
   done
   if [ -z "$chosen" ] || { [ ! -f "$chosen" ] && ! run_once backups </dev/null 2>/dev/null | grep -qF -e "$chosen "; }; then
-    fail "name the file or the name of a backup. This lists them: $home/hub.sh backups"
+    fail "${chosen:+there is no backup $chosen. }Name a file or a backup from this list: $home/hub.sh backups"
   fi
   recovery=start_again
   compose stop hub
