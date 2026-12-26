@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -86,21 +87,32 @@ func (f *fakeEngine) ServeHTTP(answer http.ResponseWriter, request *http.Request
 		return
 	}
 	var err error
-	switch request.Method + " " + strings.TrimPrefix(request.URL.Path, "/rest/") {
+	asked := strings.TrimPrefix(request.URL.Path, "/rest/")
+	gone := asked[strings.LastIndex(asked, "/")+1:]
+	switch request.Method + " " + asked {
 	case "GET system/status":
 		_ = json.NewEncoder(answer).Encode(status{ID: ownID})
+		return
 	case "POST system/shutdown":
 		time.AfterFunc(10*time.Millisecond, func() { os.Exit(0) })
 	case "PATCH config/options":
 		f.now.IsReady = false
 		err = json.NewDecoder(request.Body).Decode(&f.now.Options)
+	case "GET config/devices":
+		_ = json.NewEncoder(answer).Encode(f.now.Devices)
+		return
+	case "GET config/folders":
+		_ = json.NewEncoder(answer).Encode(f.now.Folders)
+		return
 	case "PUT config/devices":
-		f.now.Devices = nil
-		err = json.NewDecoder(request.Body).Decode(&f.now.Devices)
+		f.now.Devices, err = joined(f.now.Devices, request.Body, func(one device) string { return one.ID })
 	case "PUT config/folders":
-		f.now.Folders = nil
-		err = json.NewDecoder(request.Body).Decode(&f.now.Folders)
+		f.now.Folders, err = joined(f.now.Folders, request.Body, func(one folder) string { return one.ID })
 		f.now.IsReady = true
+	case "DELETE config/devices/" + gone:
+		f.now.Devices = slices.DeleteFunc(f.now.Devices, func(one device) bool { return one.ID == gone })
+	case "DELETE config/folders/" + gone:
+		f.now.Folders = slices.DeleteFunc(f.now.Folders, func(one folder) bool { return one.ID == gone })
 	default:
 		answer.WriteHeader(http.StatusNotFound)
 	}
@@ -113,4 +125,19 @@ func (f *fakeEngine) ServeHTTP(answer http.ResponseWriter, request *http.Request
 	if os.WriteFile(path+".half", content, 0o600) == nil {
 		_ = os.Rename(path+".half", path)
 	}
+}
+
+func joined[T any](held []T, body io.Reader, idOf func(one T) string) ([]T, error) {
+	var sent []T
+	if err := json.NewDecoder(body).Decode(&sent); err != nil {
+		return held, err
+	}
+	for _, one := range sent {
+		if index := slices.IndexFunc(held, func(other T) bool { return idOf(other) == idOf(one) }); index >= 0 {
+			held[index] = one
+		} else {
+			held = append(held, one)
+		}
+	}
+	return held, nil
 }

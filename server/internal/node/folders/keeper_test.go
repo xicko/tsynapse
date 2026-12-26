@@ -42,6 +42,12 @@ func TestAFolderIsSetUpWithoutTellingAnybodyElse(t *testing.T) {
 	if next := b.engineHolds("Personal", "Letters"); next.Process != now.Process || b.fetches.Load() != 1 {
 		t.Fatalf("a second folder needed a new engine: %d, %d, fetched %d times", now.Process, next.Process, b.fetches.Load())
 	}
+	personal.Peers = nil
+	b.want(personal)
+	b.until("a computer that was taken out is no longer known", func() bool {
+		now := b.engine()
+		return now.IsReady && len(now.Folders) == 1 && len(now.Folders[0].Devices) == 1 && len(now.Devices) == 1 && now.Devices[0].ID == ownID
+	})
 }
 
 func TestAPeerOutsideOfTheTailnetIsNeverCalled(t *testing.T) {
@@ -74,14 +80,23 @@ func TestAFolderThatIsGoneIsNotMadeAgain(t *testing.T) {
 	b.want(personal)
 	b.engineHolds("Personal")
 	b.end()
-	if err := os.RemoveAll(filepath.Join(b.home, "Synced")); err != nil {
-		t.Fatal(err)
+	for _, isEmpty := range []bool{false, true} {
+		if err := os.RemoveAll(filepath.Join(b.home, "Synced")); err != nil {
+			t.Fatal(err)
+		}
+		if isEmpty {
+			if err := os.MkdirAll(filepath.Join(b.home, "Synced", "Personal"), 0o700); err != nil {
+				t.Fatal(err)
+			}
+		}
+		b.start()
+		b.until("the loss is told", func() bool { return b.problemOf(personal) == errGone.Error() })
+		if now := b.engineHolds("Personal"); !now.Folders[0].Paused || b.has("Synced/Personal/.stfolder") {
+			t.Fatalf("the folder came back empty: %+v", now.Folders[0])
+		}
+		b.end()
 	}
 	b.start()
-	b.until("the loss is told", func() bool { return b.problemOf(personal) == errGone.Error() })
-	if now := b.engineHolds("Personal"); !now.Folders[0].Paused || b.has("Synced") {
-		t.Fatalf("the folder came back empty: %+v", now.Folders[0])
-	}
 }
 
 func TestLettingGoOfAFolderLeavesItsFiles(t *testing.T) {

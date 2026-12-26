@@ -236,7 +236,7 @@ func (k *keeper) take(ctx context.Context, wanted nodelink.WantedFolder) (full s
 		if err != nil {
 			return k.lastPlace(kept), true, err
 		}
-		if entry, err := os.Stat(at.full); err != nil || !entry.IsDir() {
+		if entry, err := os.Stat(filepath.Join(at.full, marker)); err != nil || !entry.IsDir() {
 			return at.full, true, errGone
 		}
 		return at.full, false, nil
@@ -285,6 +285,9 @@ func prepare(full string) error {
 		return err
 	}
 	defer func() { _ = root.Close() }()
+	if err := root.MkdirAll(marker, privateFolder); err != nil {
+		return err
+	}
 	if _, err := root.Lstat(ignoreFile); err == nil {
 		return nil
 	}

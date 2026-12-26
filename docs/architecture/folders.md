@@ -32,7 +32,8 @@ A computer asks for its folders when it links, when it is told to look, and once
 
 ## What keeps files safe
 
-- **A folder that the engine had once is never made again.** When it is gone from a computer, the engine stops there and says so. Otherwise an empty new folder would delete the files everywhere.
+- **A folder that is gone is never taken for an empty one.** The node leaves a mark (`.stfolder`) in a folder when it takes it, once. Without the mark the folder rests on that computer, and the app says that it is gone. Otherwise an empty new folder would delete the files everywhere.
+- **A computer that was taken out knows nothing of the folder any more.** When it comes back, even with an empty folder, it gets the files of the others and deletes none.
 - What another computer deleted or replaced goes into `.stversions` in the folder for 30 days.
 - A file that was changed on two computers stays in both forms, one of them with `.sync-conflict-` in its name.
 - `.DS_Store`, `Thumbs.db`, `desktop.ini` and `.git` stay on their own computer.

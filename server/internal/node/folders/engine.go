@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -198,16 +199,39 @@ func (e *engine) apply(ctx context.Context, wanted setup) error {
 		return nil
 	}
 	e.applied = setup{}
+	devices := append([]device{{ID: e.id}}, wanted.devices...)
 	if err := e.call(ctx, http.MethodPatch, "config/options", wanted.options, nil); err != nil {
 		return err
 	}
-	if err := e.call(ctx, http.MethodPut, "config/devices", append([]device{{ID: e.id}}, wanted.devices...), nil); err != nil {
+	if err := takeOut(ctx, e.client, "config/folders", wanted.folders, func(one folder) string { return one.ID }); err != nil {
+		return err
+	}
+	if err := takeOut(ctx, e.client, "config/devices", devices, func(one device) string { return one.ID }); err != nil {
+		return err
+	}
+	if err := e.call(ctx, http.MethodPut, "config/devices", devices, nil); err != nil {
 		return err
 	}
 	if err := e.call(ctx, http.MethodPut, "config/folders", wanted.folders, nil); err != nil {
 		return err
 	}
 	e.applied = wanted
+	return nil
+}
+
+func takeOut[T any](ctx context.Context, engine client, list string, wanted []T, idOf func(one T) string) error {
+	var held []T
+	if err := engine.call(ctx, http.MethodGet, list, nil, &held); err != nil {
+		return err
+	}
+	for _, one := range held {
+		if slices.ContainsFunc(wanted, func(other T) bool { return idOf(other) == idOf(one) }) {
+			continue
+		}
+		if err := engine.call(ctx, http.MethodDelete, list+"/"+idOf(one), nil, nil); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
