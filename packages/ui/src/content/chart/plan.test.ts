@@ -1,4 +1,5 @@
-import { planOf, thinPath } from './plan';
+import { planOf } from './plan';
+import { thinPath } from './thin-path';
 import { momentsOf, nearest } from './points';
 import { whenOf } from './words-of-time';
 

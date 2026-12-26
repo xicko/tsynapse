@@ -9,8 +9,9 @@ import { faded } from '../theme/faded';
 import { oneOff } from '../theme/one-off';
 
 import { LinePlot } from './chart/line-plot';
-import { planOf, type Range } from './chart/plan';
+import { planOf } from './chart/plan';
 import type { Line } from './chart/points';
+import type { Range } from './chart/range';
 import { inWords, Readout } from './chart/readout';
 import { useReading } from './chart/use-reading';
 import { ValuesTable } from './chart/values-table';

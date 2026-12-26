@@ -2,31 +2,19 @@ import { scaleLinear, scaleTime } from 'd3-scale';
 import { line } from 'd3-shape';
 
 import { momentsOf, withGaps, type Line, type Point } from './points';
+import { endsOf, type Range, type Size } from './range';
 import { tickText } from './words-of-time';
-
-export type Range = {
-  readonly from?: number | undefined;
-  readonly until?: number | undefined;
-  readonly low?: number | undefined;
-  readonly high?: number | undefined;
-  readonly longestStep?: number | undefined;
-};
-
-type Size = { readonly width: number; readonly height: number; readonly edge: number };
 
 function scalesOf(lines: readonly Line[], range: Range, { width, height, edge }: Size) {
   const moments = momentsOf(lines);
-  const values = moments.flatMap((moment) => moment.values.filter((value) => value !== undefined));
-  const low = range.low ?? values.reduce((least, value) => Math.min(least, value), 0);
-  const most = values.reduce((highest, value) => Math.max(highest, value), range.high ?? low);
-  const { from = moments[0]?.at ?? 0, until = moments.at(-1)?.at ?? 0 } = range;
+  const { from, until, low, high } = endsOf(moments, range);
   return {
     moments,
     across: scaleTime()
       .domain([from, until])
       .range([edge, width - edge]),
     down: scaleLinear()
-      .domain([low, most > low ? most : low + 1])
+      .domain([low, high])
       .range([height - edge, edge])
       .clamp(true),
   };
@@ -42,10 +30,6 @@ function pathOf(points: readonly Point[], { across, down }: Scales): string {
       .y(({ value }) => down(value ?? 0))
       .digits(1)(points) ?? ''
   );
-}
-
-export function thinPath(points: readonly Point[], range: Range, size: Size): string {
-  return pathOf(withGaps(points, range.longestStep), scalesOf([{ name: '', points }], range, size));
 }
 
 const usualRoomOfTime = 96;

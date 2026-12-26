@@ -5,8 +5,9 @@ import { useTheme, View } from 'tamagui';
 import { oneOff } from '../theme/one-off';
 import { scale } from '../theme/scale';
 
-import { thinPath, type Range } from './chart/plan';
 import type { Point } from './chart/points';
+import type { Range } from './chart/range';
+import { thinPath } from './chart/thin-path';
 
 export type { Point };
 
