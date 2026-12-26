@@ -33,8 +33,11 @@ linters:
         - pattern: ^time\.Sleep$
           msg: >-
             A fixed time is too short on a busy computer and too long on every other. Wait for the
-            thing itself with until.True or until.Equal. In synctest.Test take synctest.Sleep. A
+            thing itself with until.True or until.Equal. In synctest.Test take until.StillAfter. A
             stand-in that is slow on purpose waits with <-time.After.
+        - pattern: ^synctest\.Sleep$
+          msg: >-
+            The Go for macOS 12 does not have it. Take until.StillAfter.
         - pattern: ^http\.(DefaultClient|Get|Head|Post|PostForm)$
           msg: >-
             This client waits for an answer without end. Take one with a limit, such as
@@ -80,52 +83,52 @@ linters:
         linters:
           - gosec
         text: G124
-      - { path: ^cmd/tsyn/beside_test\.go$, linters: [forbidigo] }
-      - { path: ^cmd/tsyn/follow_test\.go$, linters: [forbidigo] }
-      - { path: ^cmd/tsyn/services_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/agents/journey_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/agents/queue_journey_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/agents/scheduled_journey_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/agents/simulated_live_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/backup/copying_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/backup/killed_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/files/connections_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/files/downloads_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/hub/copies_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/hub/hostile_page_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/hub/news_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/node/agent/background_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/node/agent/codex_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/node/agent/drain_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/node/agent/helpers_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/node/agent/limit_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/node/copies/copies_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/node/filesearch/locate_linux_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/node/folders/harness_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/node/folders/keeper_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/node/folders/live_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/node/heavy/heavy_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/node/hub_client_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/node/news/watcher_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/node/proof_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/node/terminal/keeping_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/node/terminal/restart_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/node/terminal/running_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/node/terminal/slow_reader_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/node/throttle/harness_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/node/throttle/trial/trial_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/node/throttle/turns_unix_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/node/tmux/behind_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/node/tmux/ending_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/node/tmux/keeper_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/node/update/harness_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/push/before_unlock_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/terminals/arrival_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/terminals/audit_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/terminals/blocked_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/terminals/flow_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/terminals/shell_test\.go$, linters: [forbidigo] }
-      - { path: ^internal/terminals/terminals_test\.go$, linters: [forbidigo] }
+      - { path: ^cmd/tsyn/beside_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^cmd/tsyn/follow_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^cmd/tsyn/services_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/agents/journey_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/agents/queue_journey_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/agents/scheduled_journey_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/agents/simulated_live_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/backup/copying_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/backup/killed_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/files/connections_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/files/downloads_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/hub/copies_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/hub/hostile_page_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/hub/news_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/node/agent/background_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/node/agent/codex_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/node/agent/drain_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/node/agent/helpers_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/node/agent/limit_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/node/copies/copies_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/node/filesearch/locate_linux_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/node/folders/harness_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/node/folders/keeper_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/node/folders/live_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/node/heavy/heavy_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/node/hub_client_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/node/news/watcher_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/node/proof_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/node/terminal/keeping_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/node/terminal/restart_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/node/terminal/running_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/node/terminal/slow_reader_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/node/throttle/harness_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/node/throttle/trial/trial_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/node/throttle/turns_unix_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/node/tmux/behind_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/node/tmux/ending_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/node/tmux/keeper_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/node/update/harness_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/push/before_unlock_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/terminals/arrival_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/terminals/audit_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/terminals/blocked_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/terminals/flow_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/terminals/shell_test\.go$, linters: [forbidigo], text: time\.Sleep }
+      - { path: ^internal/terminals/terminals_test\.go$, linters: [forbidigo], text: time\.Sleep }
 formatters:
   enable:
     - gofmt
