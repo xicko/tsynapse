@@ -160,6 +160,7 @@ func (h *Hub) buildModules() []core.Module {
 		filesearch.New(dependencies),
 		fileRequestsService,
 		packages.New(dependencies),
+		foldersService,
 		terminalsService,
 		screens.New(dependencies),
 		agentsService,

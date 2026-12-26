@@ -26,7 +26,7 @@ Each larger part has a file of its own:
 | File | About |
 | --- | --- |
 | [node-link.md](architecture/node-link.md) | the link between hub and computers, updates of `tsyn` and the apps |
-| [devices.md](architecture/devices.md) | what a device is, places, batteries, waking computers and turning them off, and the programs on them |
+| [devices.md](architecture/devices.md) | what a device is, places, batteries, waking computers and turning them off, the programs on them, and what agents may do with a device |
 | [notifications.md](architecture/notifications.md) | notifications that come from phones and computers |
 | [push.md](architecture/push.md) | messages that the hub sends, widgets and bubbles |
 | [clipboard.md](architecture/clipboard.md) | what is copied on one device and pasted on another |
