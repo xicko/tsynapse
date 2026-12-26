@@ -38,6 +38,7 @@ export function answerAsConnected(hub: FakeHub, devices: readonly Device[] = [ph
   hub.answer('get', '/devices', { items: devices });
   hub.answer('get', '/nodes', { items: [adbNode] });
   hub.answer('get', '/terminals', { items: [] });
+  hub.answer('post', '/adb/cable-checks', { items: [] });
   hub.answer('get', '/adb/connections', {
     items: devices.map(({ id }) => ({
       deviceId: id,
