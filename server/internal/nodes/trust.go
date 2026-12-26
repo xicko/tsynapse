@@ -107,12 +107,9 @@ func (t trust) objectionOfSetting(node candidate, capability nodelink.Capability
 	case t.trustsEveryoneWith(capability), slices.Contains(openCapabilities, capability), slices.Contains(trusted.IDs, node.id):
 		return ""
 	case node.nameHolder != "" && node.nameHolder != node.id:
-		return fmt.Sprintf("the name %s belonged to the device %s before, so %s needs %s:%s",
-			node.name, node.nameHolder, trustSetting, capability, node.id)
-	case !strings.Contains(node.name, "."):
-		return fmt.Sprintf("%s does not have %s:%s", trustSetting, capability, node.id)
-	case !slices.Contains(trusted.Names, node.name):
-		return fmt.Sprintf("%s has neither %s:%s nor %s:%s", trustSetting, capability, node.id, capability, node.name)
+		return fmt.Sprintf("the name %s belonged to the device %s before, so only %s:%s counts", node.name, node.nameHolder, capability, node.id)
+	case !strings.Contains(node.name, "."), !slices.Contains(trusted.Names, node.name):
+		return fmt.Sprintf("%s:%s is not allowed yet", capability, node.id)
 	default:
 		return ""
 	}

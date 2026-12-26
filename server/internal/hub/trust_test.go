@@ -144,8 +144,7 @@ func TestTheDevelopmentNodeSuggestsAnEntryThatWorks(t *testing.T) {
 	if len(withheld) != 1 {
 		t.Fatalf("withheld %+v, want adb", withheld)
 	}
-	reason := withheld[0].Reason
-	suggested := reason[strings.LastIndex(reason, " ")+1:]
+	suggested, _, _ := strings.Cut(withheld[0].Reason, " ")
 	if used := developmentNode(t, suggested).Capabilities; !slices.Contains(used, "adb") {
 		t.Fatalf("%q did not help, the node is used for %v", suggested, used)
 	}

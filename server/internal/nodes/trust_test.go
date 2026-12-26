@@ -67,7 +67,7 @@ func TestAFreshSetupTrustsNobody(t *testing.T) {
 	h.link(laptop, everything...)
 	h.wantUsed(laptop, "battery", "files", "wake")
 	for _, capability := range []string{"adb", "terminal", "agent"} {
-		h.wantReason(laptop, capability, "TSYN_TRUSTED_NODES", capability+":"+laptop.DeviceID, capability+":"+laptop.DeviceName)
+		h.wantReason(laptop, capability, capability+":"+laptop.DeviceID)
 	}
 }
 
@@ -77,7 +77,7 @@ func TestFollowingTheReasonHelps(t *testing.T) {
 	withoutDomain := identity.Caller{DeviceID: "nSHORT5CNTRL", DeviceName: "short"}
 	for caller, want := range map[*identity.Caller][]string{
 		&withoutDomain: {"adb:" + withoutDomain.DeviceID},
-		&laptop:        {"adb:" + laptop.DeviceID, "adb:" + laptop.DeviceName},
+		&laptop:        {"adb:" + laptop.DeviceID},
 	} {
 		h.trust("")
 		h.link(*caller, nodelink.CapabilityADB)
