@@ -50,12 +50,13 @@ function tooltipOf({ children, 'aria-label': label }: ButtonProps): object {
   return Platform.OS === 'web' && label && !children ? { title: label } : {};
 }
 
-const inFullSize = { flexShrink: 0 } as const;
+type IconProps = { readonly flexShrink?: number };
 
-function steady(icon: ButtonProps['icon']): ButtonProps['icon'] {
-  if (!icon) return icon;
-  if (isValidElement<object>(icon)) return cloneElement(icon, inFullSize);
-  return createElement(icon as ComponentType, inFullSize);
+const inFullSize: IconProps = { flexShrink: 0 };
+
+function steady(icon: unknown): ButtonProps['icon'] {
+  if (isValidElement<IconProps>(icon)) return cloneElement(icon, inFullSize);
+  return createElement(icon as ComponentType<IconProps>, inFullSize);
 }
 
 type BusyCaptionProps = {
