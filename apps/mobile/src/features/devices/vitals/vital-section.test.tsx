@@ -92,14 +92,20 @@ test('a computer that is away has no such part', async () => {
   expect(screen.queryByText(title)).toBeNull();
 });
 
-test('the line has a gap where the computer was off', () => {
-  const at = (minute: number, processor?: number): VitalMinute => ({
+test('the line knows where the computer was off, and what is no measure is not zero', () => {
+  const at = (minute: number, more: Partial<VitalMinute>): VitalMinute => ({
     minute: new Date(minute * 60_000).toISOString(),
-    ...(processor === undefined ? {} : { processor }),
+    ...more,
   });
-  const frame = { from: 0, until: 600_000, width: 100, height: 20, edge: 0 };
-  expect(lineOf('processor', [at(1, 0), at(2, 50), at(3), at(4, 100), at(5, 250)], frame)).toBe(
-    'M10.0 20.0h0.01L20.0 10.0M40.0 0.0h0.01L50.0 0.0',
-  );
-  expect(lineOf('temperature', [at(1, 5)], frame)).toBe('');
+  const line = lineOf('network', {
+    from: new Date(0).toISOString(),
+    until: new Date(600_000).toISOString(),
+    items: [
+      at(1, { receivedPerSecond: 5, sentPerSecond: 2 }),
+      at(2, { receivedPerSecond: 5 }),
+      at(9, { receivedPerSecond: 0, sentPerSecond: 0 }),
+    ],
+  });
+  expect(line.points.map(({ value }) => value)).toEqual([7, undefined, 0]);
+  expect(line.longestStep).toBeLessThan(120_000);
 });

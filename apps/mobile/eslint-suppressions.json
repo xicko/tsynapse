@@ -749,11 +749,8 @@
     }
   },
   "src/features/devices/vitals/vital-row.tsx": {
-    "design/line": {
-      "count": 2
-    },
     "design/size": {
-      "count": 6
+      "count": 4
     }
   },
   "src/features/devices/waking/readiness-section.tsx": {
