@@ -18,7 +18,7 @@ func TestASlowReaderGetsEveryAnswer(t *testing.T) {
 			client.request(number, MethodADBRun, nil)
 		}
 		for number := range requests {
-			time.Sleep(pace)
+			synctest.Sleep(pace)
 			if answer := client.answer(); answer.Error != nil {
 				t.Fatalf("answer %d = %+v", number, answer)
 			}

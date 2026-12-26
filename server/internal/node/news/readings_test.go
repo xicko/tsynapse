@@ -128,11 +128,11 @@ func TestTheHubHearsItLaterWhenItIsAway(t *testing.T) {
 		r := openReading(t)
 		r.refuses(errors.New("away"))
 		r.hears(t, `{"opened":"note:1"}`, `{"opened":"session:1"}`)
-		time.Sleep(sendAgain * 3 / 2)
+		synctest.Sleep(sendAgain * 3 / 2)
 		r.wants(t)
 		r.refuses(nil)
 		r.board.put("session:1", []mark{{name: "session:1", at: time.Now()}})
-		time.Sleep(sendAgain)
+		synctest.Sleep(sendAgain)
 		r.wants(t, "note:1")
 	})
 }
@@ -143,7 +143,7 @@ func TestAnOldHubIsToldOnce(t *testing.T) {
 		r := openReading(t)
 		r.refuses(node.ErrUnknownPath)
 		r.hears(t, `{"opened":"note:1"}`)
-		time.Sleep(time.Hour)
+		synctest.Sleep(time.Hour)
 		if r.tries != 1 {
 			t.Fatalf("told %d times", r.tries)
 		}

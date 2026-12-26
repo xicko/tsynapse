@@ -247,14 +247,14 @@ func TestUnlockingFinishesWhenTheCallerLeavesAndNeverOverlaps(t *testing.T) {
 				t.Errorf("the first unlock failed: %v", err)
 			}
 		})
-		time.Sleep(time.Second)
+		synctest.Sleep(time.Second)
 		leave()
 		group.Go(func() {
 			if err := unlock(impatient, "2222"); err == nil {
 				t.Error("the second unlock did not give up")
 			}
 		})
-		time.Sleep(time.Second)
+		synctest.Sleep(time.Second)
 		group.Go(func() {
 			if err := unlock(t.Context(), "3333"); err != nil {
 				t.Errorf("the third unlock failed: %v", err)

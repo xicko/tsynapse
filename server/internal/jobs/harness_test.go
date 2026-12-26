@@ -246,8 +246,7 @@ func (a *activeRuns) count() int {
 
 func (h *harness) sleep(duration time.Duration) {
 	h.t.Helper()
-	time.Sleep(duration)
-	synctest.Wait()
+	synctest.Sleep(duration)
 }
 
 func (h *harness) sleepUntil(moment string) {

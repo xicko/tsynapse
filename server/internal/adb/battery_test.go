@@ -81,8 +81,7 @@ func afterFirstRound(t *testing.T, nodes map[string]*fakeNode, device func() cor
 		service, fixture, fake := newService(nodes, device())
 		service.learn(t.Context(), phone.ID, "a", stateReady)
 		startService(t, service)
-		time.Sleep(batteryInterval)
-		synctest.Wait()
+		synctest.Sleep(batteryInterval)
 		check(service, fixture, fake)
 	})
 }
@@ -149,9 +148,9 @@ func TestAConnectionIsOpenedOnlyForAnOldBatteryAndByAnAllowedComputer(t *testing
 	unreachable["a"] = listing()
 	afterFirstRound(t, unreachable, func() core.Device { return withBattery(missingBattery) }, func(_ *Service, _ *coretest.Fixture, fake *fakeNodes) {
 		wantConnects(t, fake, connectOnA)
-		time.Sleep(missingBattery - batteryInterval)
+		synctest.Sleep(missingBattery - batteryInterval)
 		wantConnects(t, fake)
-		time.Sleep(batteryInterval)
+		synctest.Sleep(batteryInterval)
 		wantConnects(t, fake, connectOnA)
 	})
 }
@@ -162,9 +161,9 @@ func TestADeviceWithoutABatteryIsAskedOnceADay(t *testing.T) {
 	never := func() core.Device { return withBattery(1000 * time.Hour) }
 	afterFirstRound(t, nodes, never, func(_ *Service, fixture *coretest.Fixture, fake *fakeNodes) {
 		wantConnects(t, fake, readBattery)
-		time.Sleep(noBatteryFor - batteryInterval)
+		synctest.Sleep(noBatteryFor - batteryInterval)
 		wantConnects(t, fake)
-		time.Sleep(batteryInterval)
+		synctest.Sleep(batteryInterval)
 		wantConnects(t, fake, readBattery)
 		if reports := fixture.Devices.Batteries(); len(reports) != 0 {
 			t.Errorf("reported %+v", reports)

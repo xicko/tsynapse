@@ -370,18 +370,18 @@ func TestADamagedFileIsFetchedLessAndLessOften(t *testing.T) {
 		if want := []nodelink.FileDelivered{{FileID: "f1", Problem: errDamaged.Error()}}; !slices.Equal(hub.delivered, want) {
 			t.Fatalf("delivered = %+v, want %+v", hub.delivered, want)
 		}
-		time.Sleep(shortestSetback)
+		synctest.Sleep(shortestSetback)
 		collect(2)
-		time.Sleep(shortestSetback)
+		synctest.Sleep(shortestSetback)
 		collect(2)
-		time.Sleep(shortestSetback)
+		synctest.Sleep(shortestSetback)
 		collect(3)
 		for range 20 {
-			time.Sleep(longestSetback)
+			synctest.Sleep(longestSetback)
 			collect(len(hub.offsets) + 1)
 		}
 		hub.files["f1"] = content
-		time.Sleep(longestSetback)
+		synctest.Sleep(longestSetback)
 		collect(len(hub.offsets) + 1)
 		h.wantContent("a.txt", content)
 		if len(collected.setbacks) != 0 {

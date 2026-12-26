@@ -6,7 +6,6 @@ import (
 	"slices"
 	"testing"
 	"testing/synctest"
-	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -50,7 +49,7 @@ func TestSmallFilesOvertakeALargeOne(t *testing.T) {
 		hub.mutex.Lock()
 		limited.sends = nil
 		hub.mutex.Unlock()
-		time.Sleep(usualPatience.silent + restBetween)
+		synctest.Sleep(usualPatience.silent + restBetween)
 		want("f2", "f3", "f1")
 		h.wantContent("large.mp4", large)
 		stop()

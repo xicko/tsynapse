@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strconv"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/google/uuid"
@@ -30,7 +31,7 @@ func (a announced) showOnAll(t *testing.T, title string) {
 		copied.id = uuid.New()
 		copied.content.PostedAt = posted.Add(time.Duration(number) * time.Second)
 		a.announce(t.Context(), arrivals{sender: shownOn(number + 1), items: []arrival{copied}})
-		time.Sleep(200 * time.Millisecond)
+		synctest.Sleep(200 * time.Millisecond)
 	}
 }
 
@@ -65,7 +66,7 @@ func TestTheSameWordsAgainAreAnotherEvent(t *testing.T) {
 		a.after(t, time.Minute, 2)
 		tell(2, "ok")
 		a.after(t, waitForOriginals, 3)
-		time.Sleep(sameEventWithin + time.Second)
+		synctest.Sleep(sameEventWithin + time.Second)
 		tell(1, "ok")
 		a.after(t, waitForOriginals, 4)
 	})
@@ -121,7 +122,7 @@ func TestOnlyRecentEventsAreRemembered(t *testing.T) {
 		if remembered := len(a.events.recent); remembered != mostEvents {
 			t.Errorf("%d events are remembered", remembered)
 		}
-		time.Sleep(rememberEventFor + time.Second)
+		synctest.Sleep(rememberEventFor + time.Second)
 		a.events.note(a.sighting("phone1", mail("new", 0).content, uuid.New(), true))
 		if remembered := len(a.events.recent); remembered != 1 {
 			t.Errorf("%d events are remembered after a day", remembered)

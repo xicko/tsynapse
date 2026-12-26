@@ -107,7 +107,7 @@ func TestAToolThatMovedIsFoundAgain(t *testing.T) {
 		}
 		current = filepath.Join(versions, "22.2.0/bin")
 		moved := place(t, current)
-		time.Sleep(askSoonerAfter)
+		synctest.Sleep(askSoonerAfter)
 		wantFound(t, finder, tool, moved)
 		if asked != 2 {
 			t.Fatalf("the shell was asked %d times", asked)
@@ -117,7 +117,7 @@ func TestAToolThatMovedIsFoundAgain(t *testing.T) {
 		}
 		for range 125 {
 			wantFound(t, finder, "tsynapse-no-such-tool", "")
-			time.Sleep(time.Minute)
+			synctest.Sleep(time.Minute)
 		}
 		if asked != 4 {
 			t.Fatalf("the shell was asked %d times in two hours", asked)

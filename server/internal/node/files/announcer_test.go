@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 	"testing/synctest"
-	"time"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 )
@@ -36,7 +35,7 @@ func TestAFileIsToldWithTheNameItGot(t *testing.T) {
 		if early := h.messages(); len(early) != 0 {
 			t.Fatalf("told %+v before others could come", early)
 		}
-		time.Sleep(settleTime)
+		synctest.Sleep(settleTime)
 		want := []message{{Title: "contract (2).pdf from phone", Body: h.announcer.place, About: receivedFiles}}
 		if got := h.messages(); !slices.Equal(got, want) {
 			t.Fatalf("told %+v, want %+v", got, want)
@@ -55,7 +54,7 @@ func TestManyFilesAreToldInOneMessage(t *testing.T) {
 		}
 		collected := h.deliveriesFrom(hub)
 		collected.collectAll(t.Context(), hub)
-		time.Sleep(settleTime)
+		synctest.Sleep(settleTime)
 		hub.store("g1", "a.txt", pattern(10, 1))
 		collected.collectAll(t.Context(), hub)
 		h.stop()
@@ -89,7 +88,7 @@ func TestADamagedFileIsNotTold(t *testing.T) {
 		hub.store("f1", "a.txt", pattern(10, 1))
 		hub.files["f1"] = pattern(10, 2)
 		h.deliveriesFrom(hub).collectAll(t.Context(), hub)
-		time.Sleep(longestWait)
+		synctest.Sleep(longestWait)
 		if got := h.messages(); len(got) != 0 {
 			t.Fatalf("told %+v", got)
 		}

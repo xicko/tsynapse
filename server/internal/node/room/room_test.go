@@ -63,7 +63,7 @@ func TestADriveOfWindowsFillsUpWhileLinuxShowsRoom(t *testing.T) {
 			if time.Now().Minute()%20 == 0 {
 				free["/mnt/c"] -= 2
 			}
-			time.Sleep(5 * time.Minute)
+			synctest.Sleep(5 * time.Minute)
 		}
 		if len(disks) != 2 || disks[0].FullInSeconds != 0 || disks[0].Name != "" {
 			t.Fatalf("it found %+v", disks)

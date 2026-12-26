@@ -198,8 +198,7 @@ var errNoWay = errors.New("the database is away")
 func (h *harness) restart(offFor time.Duration) {
 	h.t.Helper()
 	h.stop()
-	time.Sleep(offFor)
-	synctest.Wait()
+	synctest.Sleep(offFor)
 	h.start()
 }
 

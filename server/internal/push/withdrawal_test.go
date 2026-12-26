@@ -160,14 +160,13 @@ func TestManyWithdrawalsStayBelowTheLimitOfGoogle(t *testing.T) {
 		made := newWithdrawals(newLedger(time.Now), defaultPace.withdrawals, time.Now, func(_ string, outgoing message) { sent <- outgoing })
 		for number := range 200 {
 			made.from("phone", []string{fmt.Sprint(number)})
-			time.Sleep(5 * time.Second)
+			synctest.Sleep(5 * time.Second)
 		}
 		synctest.Wait()
 		if most := withdrawalsAtOnce + 5; len(sent) > most || len(sent) < withdrawalsAtOnce {
 			t.Fatalf("sent %d in 17 minutes, want at most %d", len(sent), most)
 		}
-		time.Sleep(longestWithdrawal)
-		synctest.Wait()
+		synctest.Sleep(longestWithdrawal)
 		close(sent)
 		var last message
 		for last = range sent {

@@ -161,8 +161,7 @@ func follow(t *testing.T, hub *fakeHub, executors ...*fakeExecutor) offerBench {
 }
 
 func pass(duration time.Duration) {
-	time.Sleep(duration)
-	synctest.Wait()
+	synctest.Sleep(duration)
 }
 
 func lacks(capability nodelink.Capability, reason error) nodelink.Unavailable {

@@ -160,7 +160,7 @@ func TestABetterComputerThatFailsRests(t *testing.T) {
 		bench.command(nearNode)
 		bench.command(nearNode)
 		bench.wantConnects(hubNode)
-		time.Sleep(changeRest)
+		synctest.Sleep(changeRest)
 		bench.command(nearNode)
 		bench.wantConnects(hubNode)
 	})
@@ -191,8 +191,7 @@ func TestNobodyAsksAPhoneThatAllowsAnotherComputer(t *testing.T) {
 	nodes := map[string]*fakeNode{hubNode: listing().connectsAs(stateUnauthorized), nearNode: ready()}
 	withOrder(t, []string{nearNode}, nodes, func(bench orderBench) {
 		startService(bench.T, bench.service)
-		time.Sleep(3 * askInterval)
-		synctest.Wait()
+		synctest.Sleep(3 * askInterval)
 		bench.wantConnects()
 	})
 }
@@ -202,8 +201,7 @@ func TestAPhoneThatAllowsNobodyIsAskedByTheComputerOfTheHub(t *testing.T) {
 	nodes := map[string]*fakeNode{hubNode: listing().connectsAs(stateUnauthorized), farNode: listing().connectsAs(stateUnauthorized)}
 	withOrder(t, nil, nodes, func(bench orderBench) {
 		startService(bench.T, bench.service)
-		time.Sleep(3 * askInterval)
-		synctest.Wait()
+		synctest.Sleep(3 * askInterval)
 		bench.wantConnects(hubNode)
 	})
 }

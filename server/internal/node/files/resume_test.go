@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/config"
@@ -229,11 +230,11 @@ func TestLeftoversGoAway(t *testing.T) {
 		hub.store("f1", "a.txt", pattern(100, 1))
 		h.collectUntil(hub, map[string]int64{"f1": 60})
 		h.stop()
-		time.Sleep(keptForHub)
+		synctest.Sleep(keptForHub)
 		later := h.startAgain()
 		later.wantAside(1)
 		later.stop()
-		time.Sleep(time.Hour)
+		synctest.Sleep(time.Hour)
 		h.startAgain().wantSettled()
 	})
 }
@@ -259,7 +260,7 @@ func TestAnotherFolderKeepsItsLeftoversUntilTheirTimeIsOver(t *testing.T) {
 		hub.store("f2", "b.txt", content)
 		back.collectUntil(hub, map[string]int64{"f2": 60})
 		back.stop()
-		time.Sleep(keptForHub + time.Hour)
+		synctest.Sleep(keptForHub + time.Hour)
 		moved.startAgain().stop()
 		back.wantNames("a.txt")
 		back.wantSettled()
@@ -303,7 +304,7 @@ func TestAStoredFileIsRememberedAfterARestart(t *testing.T) {
 			t.Fatalf("told %+v", hub.delivered)
 		}
 		again.stop()
-		time.Sleep(remembered + time.Hour)
+		synctest.Sleep(remembered + time.Hour)
 		if left := h.startAgain().saved(); len(left) != 0 {
 			t.Fatalf("still remembers %+v", left)
 		}
@@ -390,10 +391,10 @@ func TestADirectLeftoverGoesAwayAfterADay(t *testing.T) {
 			t.Fatal(err)
 		}
 		collected := h.deliveriesFrom(hub)
-		time.Sleep(keptDirect)
+		synctest.Sleep(keptDirect)
 		collected.collectAll(t.Context(), hub)
 		h.wantAside(1)
-		time.Sleep(time.Minute)
+		synctest.Sleep(time.Minute)
 		collected.collectAll(t.Context(), hub)
 		h.wantSettled()
 	})
@@ -411,7 +412,7 @@ func (h *harness) leaveDirect(key string, size int) {
 	if err := left.pause(); err != nil {
 		h.t.Fatal(err)
 	}
-	time.Sleep(time.Second)
+	synctest.Sleep(time.Second)
 }
 
 func TestLeftoversOfSendersGiveWayToAFileThatNeedsTheRoom(t *testing.T) {

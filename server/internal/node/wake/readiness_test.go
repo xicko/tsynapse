@@ -271,29 +271,24 @@ func TestReadinessIsToldAtTheStartAndSeldom(t *testing.T) {
 		if got := hub.takeReadiness(nil); !slices.Equal(got, want) {
 			t.Fatalf("at the start: %q", got)
 		}
-		time.Sleep(readInterval - time.Second)
-		synctest.Wait()
+		synctest.Sleep(readInterval - time.Second)
 		if got := hub.takeReadiness(errors.New("the hub is busy")); len(got) != 0 {
 			t.Fatalf("too often: %q", got)
 		}
-		time.Sleep(2 * time.Second)
-		synctest.Wait()
+		synctest.Sleep(2 * time.Second)
 		if got := hub.takeReadiness(nil); !slices.Equal(got, want) {
 			t.Fatalf("the next time: %q", got)
 		}
-		time.Sleep(retryInterval)
-		synctest.Wait()
+		synctest.Sleep(retryInterval)
 		if got := hub.takeReadiness(nodelink.Errorf(nodelink.CodeUnknownMethod, "no such method")); !slices.Equal(got, want) {
 			t.Fatalf("after a failure: %q", got)
 		}
-		time.Sleep(readInterval)
-		synctest.Wait()
+		synctest.Sleep(readInterval)
 		if got := hub.takeReadiness(nil); !slices.Equal(got, want) {
 			t.Fatalf("the last one: %q", got)
 		}
 		hub.take(nil)
-		time.Sleep(2 * time.Hour)
-		synctest.Wait()
+		synctest.Sleep(2 * time.Hour)
 		if got := hub.takeReadiness(nil); len(got) != 0 {
 			t.Fatalf("an old hub is still told: %q", got)
 		}

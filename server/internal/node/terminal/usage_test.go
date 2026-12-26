@@ -17,16 +17,16 @@ func TestATerminalIsInUseUntilItIsForgottenOrClosed(t *testing.T) {
 		}
 		closeFirst := executor.usage.open(true)
 		closeSecond := executor.usage.open(true)
-		time.Sleep(forgottenAfter - time.Second)
+		synctest.Sleep(forgottenAfter - time.Second)
 		if executor.Busy() == "" {
 			t.Fatal("an open terminal is not in use")
 		}
 		executor.usage.mark()
-		time.Sleep(forgottenAfter - time.Second)
+		synctest.Sleep(forgottenAfter - time.Second)
 		if executor.Busy() == "" {
 			t.Fatal("a used terminal is not in use")
 		}
-		time.Sleep(time.Second)
+		synctest.Sleep(time.Second)
 		if executor.Busy() != "" {
 			t.Fatal("a forgotten terminal is in use")
 		}

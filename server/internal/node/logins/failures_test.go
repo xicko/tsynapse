@@ -248,7 +248,7 @@ func TestFailedLoginsAreCountedUntilTheHubHasThem(t *testing.T) {
 
 		source.fail("203.0.113.9", 3)
 		source.fail("192.168.1.9", 5)
-		time.Sleep(2*lookEvery + time.Second)
+		synctest.Sleep(2*lookEvery + time.Second)
 		<-keeper.News()
 		first := keeper.Waiting()
 		if !first.Sees.FailedLogins {
@@ -257,7 +257,7 @@ func TestFailedLoginsAreCountedUntilTheHubHasThem(t *testing.T) {
 		wantCounts(t, first, map[string]int64{"outside": 3, "192.168.1.9": 5})
 
 		source.fail("192.168.1.9", 2)
-		time.Sleep(lookEvery)
+		synctest.Sleep(lookEvery)
 		wantCounts(t, keeper.Waiting(), map[string]int64{"outside": 3, "192.168.1.9": 5})
 		keeper.Told(first)
 		wantCounts(t, keeper.Waiting(), map[string]int64{"192.168.1.9": 2})
@@ -281,7 +281,7 @@ func TestThousandsOfAddressesFromTheInternetAreOneNumber(t *testing.T) {
 		for number := range 3000 {
 			source.fail(fmt.Sprintf("2001:db8::%x", number+1), 1)
 		}
-		time.Sleep(lookEvery + time.Second)
+		synctest.Sleep(lookEvery + time.Second)
 		wantCounts(t, keeper.Waiting(), map[string]int64{"outside": 3000})
 	})
 }
@@ -326,7 +326,7 @@ func TestAComputerWithoutAJournalDoesNotClaimToSeeFailures(t *testing.T) {
 		ctx, end := context.WithCancel(t.Context())
 		defer end()
 		go keeper.Run(ctx)
-		time.Sleep(lookEvery + time.Second)
+		synctest.Sleep(lookEvery + time.Second)
 		if keeper.Waiting().Sees.FailedLogins {
 			t.Error("it claims to see failed logins without a journal")
 		}
@@ -334,7 +334,7 @@ func TestAComputerWithoutAJournalDoesNotClaimToSeeFailures(t *testing.T) {
 		source.isGone = false
 		source.mutex.Unlock()
 		source.fail("203.0.113.9", 2)
-		time.Sleep(4 * lookEvery)
+		synctest.Sleep(4 * lookEvery)
 		if waiting := keeper.Waiting(); !waiting.Sees.FailedLogins {
 			t.Error("it does not say that it sees failed logins by now")
 		} else {
@@ -351,19 +351,19 @@ func TestAJournalThatHangsIsNotSeen(t *testing.T) {
 		ctx, end := context.WithCancel(t.Context())
 		defer end()
 		go keeper.Run(ctx)
-		time.Sleep(time.Second)
+		synctest.Sleep(time.Second)
 		if !keeper.Waiting().Sees.FailedLogins {
 			t.Fatal("it does not say that it sees failed logins")
 		}
 
 		source.turnSilent(true)
 		source.fail("203.0.113.9", 3)
-		time.Sleep(lookEvery + journalLimit)
+		synctest.Sleep(lookEvery + journalLimit)
 		if keeper.Waiting().Sees.FailedLogins {
 			t.Error("it claims to see failed logins in a journal that does not answer")
 		}
 		source.turnSilent(false)
-		time.Sleep(2*lookEvery + time.Second)
+		synctest.Sleep(2*lookEvery + time.Second)
 		waiting := keeper.Waiting()
 		if !waiting.Sees.FailedLogins {
 			t.Error("it does not say that it sees failed logins again")

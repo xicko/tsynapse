@@ -84,7 +84,7 @@ func atDesk(t *testing.T, desk *desk, use func()) {
 			defer close(ended)
 			keeper.Run(ctx)
 		}()
-		time.Sleep(time.Second)
+		synctest.Sleep(time.Second)
 		use()
 		stop()
 		<-ended
@@ -95,8 +95,7 @@ func atDesk(t *testing.T, desk *desk, use func()) {
 }
 
 func pass(duration time.Duration) {
-	time.Sleep(duration)
-	synctest.Wait()
+	synctest.Sleep(duration)
 }
 
 func TestAComputerIsAwakeWhileItWorksAndAMinuteLonger(t *testing.T) {

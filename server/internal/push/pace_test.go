@@ -112,7 +112,7 @@ func TestWaitingForARetryEndsWithTheHub(t *testing.T) {
 				if attempts == 1 && time.Since(started) != testCase.stopAfter {
 					t.Fatalf("gave up after %v, want at once", time.Since(started))
 				}
-				time.Sleep(2 * time.Hour)
+				synctest.Sleep(2 * time.Hour)
 			})
 		})
 	}
@@ -193,8 +193,7 @@ func TestAnAlarmDuringAnOutageIsTriedAtOnce(t *testing.T) {
 				chat := soon("chat")
 				chat.GivesWay = true
 				waiting.enqueue(target{}, chat)
-				time.Sleep(50*time.Minute + time.Millisecond)
-				synctest.Wait()
+				synctest.Sleep(50*time.Minute + time.Millisecond)
 				before := len(delivered.list())
 				added := soon("alarm")
 				added.GivesWay = testCase.givesWay

@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"sync"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -58,11 +59,11 @@ func TestAClosedStreamIsWaitedFor(t *testing.T) {
 		ended := make(chan struct{})
 		go func() {
 			defer close(ended)
-			time.Sleep(time.Second)
+			<-time.After(time.Second)
 			node.shutdown()
 			node.group.Wait()
 		}()
-		time.Sleep(2 * time.Second)
+		synctest.Sleep(2 * time.Second)
 		select {
 		case <-ended:
 			t.Fatal("the link did not wait for the cancellation that it still sends")

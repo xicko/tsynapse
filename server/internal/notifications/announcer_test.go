@@ -48,8 +48,7 @@ func (a announced) arrive(t *testing.T, remaining int, items ...arrival) {
 
 func (a announced) after(t *testing.T, pause time.Duration, want int) []core.Message {
 	t.Helper()
-	time.Sleep(pause)
-	synctest.Wait()
+	synctest.Sleep(pause)
 	sent := a.sent.Sent()
 	if len(sent) != want {
 		t.Fatalf("%d messages were pushed after %v, want %d: %+v", len(sent), pause, want, sent)
@@ -62,9 +61,9 @@ func TestACatchUpGivesOneQuietMessage(t *testing.T) {
 		newest := arrived("Slack", time.Hour)
 		oldest := arrived("Chat", 9*time.Hour)
 		a.arrive(t, 63, append(arrivedOften("Chat", 79, 8*time.Hour), oldest)...)
-		time.Sleep(20 * time.Second)
+		synctest.Sleep(20 * time.Second)
 		a.arrive(t, 5, append(arrivedOften("Mail", 21, 5*time.Hour), arrivedOften("Slack", 11, 2*time.Hour)...)...)
-		time.Sleep(20 * time.Second)
+		synctest.Sleep(20 * time.Second)
 		for _, app := range []string{"Bank", "Post", "Maps", "News", "Clock"} {
 			a.arrive(t, 0, arrived(app, 3*time.Hour))
 		}
@@ -89,7 +88,7 @@ func TestACatchUpGivesOneQuietMessage(t *testing.T) {
 			t.Fatalf("the next part is announced as %+v", sent[1])
 		}
 
-		time.Sleep(catchUpPace.Keep + time.Millisecond)
+		synctest.Sleep(catchUpPace.Keep + time.Millisecond)
 		a.arrive(t, 0, arrivedOften("Mail", 4, time.Hour)...)
 		if sent = a.after(t, settleAfterLast, 3); sent[2].Title != "phone: 4 earlier notifications" || sent[2].Body != "Mail 4\nMail: Ann" {
 			t.Fatalf("another catch-up is announced as %+v", sent[2])
@@ -194,7 +193,7 @@ func TestABurstRingsAFewTimesOnly(t *testing.T) {
 	inBubble(t, func(t *testing.T, a announced) {
 		for range 50 {
 			a.arrive(t, 0, arrived("Chat", 0))
-			time.Sleep(100 * time.Millisecond)
+			synctest.Sleep(100 * time.Millisecond)
 		}
 		sent := a.after(t, time.Minute, mostLiveAtOnce+1)
 		for _, message := range sent[:mostLiveAtOnce] {

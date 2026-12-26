@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"testing"
 	"testing/synctest"
-	"time"
 
 	"github.com/xicko/tsynapse/server/internal/until"
 
@@ -54,10 +53,9 @@ func TestTheHubIsAskedOnStartOnANudgeAndNowAndThen(t *testing.T) {
 			t.Fatalf("asked %d times after %d nudges, want %d to %d", asked, nudges, fewest, most)
 		}
 		hub.fail(errors.New("the hub is busy"))
-		time.Sleep(lookInterval)
-		synctest.Wait()
+		synctest.Sleep(lookInterval)
 		hub.fail(nil)
-		time.Sleep(lookInterval)
+		synctest.Sleep(lookInterval)
 		want(asked + lanes)
 		stop()
 		if err := <-finished; err != nil {

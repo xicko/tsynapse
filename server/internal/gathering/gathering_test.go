@@ -52,7 +52,7 @@ func TestSomeThingsCannotWait(t *testing.T) {
 		gatherer.Add("a", firstAtOnce)
 		gatherer.Add("a", firstAtOnce)
 		found.want(t, "a1")
-		time.Sleep(2 * time.Second)
+		synctest.Sleep(2 * time.Second)
 		found.want(t, "a1", "a3")
 	})
 }
@@ -63,13 +63,13 @@ func TestWhatComesTogetherIsSentOnce(t *testing.T) {
 		gatherer := New(pace, found.note)
 		for range 3 {
 			gatherer.Add("a", one)
-			time.Sleep(settle - time.Millisecond)
+			synctest.Sleep(settle - time.Millisecond)
 		}
 		gatherer.Add("b", one)
 		found.want(t)
-		time.Sleep(time.Millisecond)
+		synctest.Sleep(time.Millisecond)
 		found.want(t, "a3")
-		time.Sleep(settle)
+		synctest.Sleep(settle)
 		found.want(t, "a3", "b1")
 	})
 }
@@ -80,9 +80,9 @@ func TestAStreamThatNeverSettlesIsSentEveryMinute(t *testing.T) {
 		gatherer := New(pace, found.note)
 		for range 112 {
 			gatherer.Add("a", one)
-			time.Sleep(1100 * time.Millisecond)
+			synctest.Sleep(1100 * time.Millisecond)
 		}
-		time.Sleep(settle)
+		synctest.Sleep(settle)
 		found.want(t, "a55", "a110", "a112")
 	})
 }
@@ -93,11 +93,10 @@ func TestTheTallyGoesOnUntilNothingCameForAWhile(t *testing.T) {
 		gatherer := New(pace, found.note)
 		for _, pause := range []time.Duration{pace.Keep, pace.Keep + settle + time.Millisecond, settle} {
 			gatherer.Add("a", one)
-			time.Sleep(pause)
+			synctest.Sleep(pause)
 		}
 		found.want(t, "a1", "a2", "a1")
-		time.Sleep(pace.Keep)
-		synctest.Wait()
+		synctest.Sleep(pace.Keep)
 		if len(gatherer.open) != 0 {
 			t.Fatal("a tally is kept for ever")
 		}
@@ -109,14 +108,14 @@ func TestTheEndSendsWhatIsLeft(t *testing.T) {
 		var found sent
 		gatherer := New(pace, found.note)
 		gatherer.Add("sent", one)
-		time.Sleep(settle)
+		synctest.Sleep(settle)
 		found.want(t, "sent1")
 		gatherer.Add("left", one)
 		gatherer.End()
 		found.want(t, "sent1", "left1")
 		gatherer.Add("late", one)
 		found.want(t, "sent1", "left1", "late1")
-		time.Sleep(time.Hour)
+		synctest.Sleep(time.Hour)
 		gatherer.End()
 		found.want(t, "sent1", "left1", "late1")
 	})

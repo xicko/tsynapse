@@ -49,8 +49,7 @@ func keepTrying(t *testing.T, use func(node *lonelyNode)) {
 			node.tries.Add(1)
 			return errors.New("the hub is away")
 		})
-		time.Sleep(20 * time.Minute)
-		synctest.Wait()
+		synctest.Sleep(20 * time.Minute)
 		use(node)
 	})
 }
@@ -59,13 +58,12 @@ func (n *lonelyNode) wantTryWithin(t *testing.T, limit time.Duration, sign func(
 	t.Helper()
 	tries := n.tries.Load()
 	for n.tries.Load() == tries {
-		time.Sleep(time.Second)
+		synctest.Sleep(time.Second)
 	}
-	time.Sleep(time.Second)
+	synctest.Sleep(time.Second)
 	tries = n.tries.Load()
 	sign()
-	time.Sleep(limit)
-	synctest.Wait()
+	synctest.Sleep(limit)
 	if n.tries.Load() == tries {
 		t.Fatalf("no new try within %v", limit)
 	}
@@ -74,7 +72,7 @@ func (n *lonelyNode) wantTryWithin(t *testing.T, limit time.Duration, sign func(
 func TestANodeThatWaitsForTheHubTriesOnceAMinute(t *testing.T) {
 	keepTrying(t, func(node *lonelyNode) {
 		before := node.tries.Load()
-		time.Sleep(time.Hour)
+		synctest.Sleep(time.Hour)
 		if tries := node.tries.Load() - before; tries < 50 || tries > 60 {
 			t.Fatalf("tried %d times in an hour", tries)
 		}
@@ -85,7 +83,7 @@ func TestANodeTriesAtOnceAfterSleep(t *testing.T) {
 	keepTrying(t, func(node *lonelyNode) {
 		node.wantTryWithin(t, lookInterval, func() { node.clock.slept.Add(int64(time.Hour)) })
 		tries := node.tries.Load()
-		time.Sleep(10 * time.Second)
+		synctest.Sleep(10 * time.Second)
 		if node.tries.Load() < tries+2 {
 			t.Fatal("the pauses did not start small again")
 		}
@@ -95,9 +93,9 @@ func TestANodeTriesAtOnceAfterSleep(t *testing.T) {
 func TestANodeTriesAtOnceWhenTheNetworkIsBack(t *testing.T) {
 	keepTrying(t, func(node *lonelyNode) {
 		node.network.standing.Store("")
-		time.Sleep(2 * time.Minute)
+		synctest.Sleep(2 * time.Minute)
 		node.wantTryWithin(t, lookInterval, func() { node.network.standing.Store("[100.64.0.9]") })
-		time.Sleep(5 * time.Minute)
+		synctest.Sleep(5 * time.Minute)
 		node.wantTryWithin(t, lookInterval, func() { node.network.standing.Store("[100.64.0.10]") })
 	})
 }

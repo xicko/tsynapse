@@ -73,8 +73,7 @@ func runFor(t *testing.T, battery *fakeBattery, hub *fakeHub, script func()) []s
 }
 
 func pass(duration time.Duration) {
-	time.Sleep(duration)
-	synctest.Wait()
+	synctest.Sleep(duration)
 }
 
 func TestReportsOnChange(t *testing.T) {

@@ -104,8 +104,7 @@ func (d *desk) ask(t *testing.T, change any) error {
 }
 
 func pass(duration time.Duration) {
-	time.Sleep(duration)
-	synctest.Wait()
+	synctest.Sleep(duration)
 }
 
 func TestTheAnswerComesBeforeTheComputerLeaves(t *testing.T) {

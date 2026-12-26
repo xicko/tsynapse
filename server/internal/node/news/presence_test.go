@@ -10,6 +10,8 @@ import (
 	"testing/synctest"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/until"
+
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
 )
@@ -62,8 +64,7 @@ func (w *watched) change(idleFor time.Duration, tellErr error) {
 
 func (w *watched) want(t *testing.T, passed time.Duration, want ...string) {
 	t.Helper()
-	time.Sleep(passed)
-	synctest.Wait()
+	synctest.Sleep(passed)
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
 	if !slices.Equal(w.told, want) {
@@ -122,10 +123,6 @@ func TestTheHubIsToldOverTheNetwork(t *testing.T) {
 	t.Parallel()
 	hub := newLiveHub(t)
 	running := watch(t, config.Node{HubURL: hub.server.URL})
-	for deadline := time.Now().Add(patience); hub.asked("/api/v1/devices/desk/activity") == 0; time.Sleep(5 * time.Millisecond) {
-		if time.Now().After(deadline) {
-			t.Fatal("the hub does not know that the computer is in use")
-		}
-	}
+	until.True(t, "the hub knows that the computer is in use", func() bool { return hub.asked("/api/v1/devices/desk/activity") > 0 })
 	running.end()
 }

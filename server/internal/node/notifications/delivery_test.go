@@ -111,8 +111,7 @@ func message(title string) posted {
 }
 
 func pass(duration time.Duration) {
-	time.Sleep(duration)
-	synctest.Wait()
+	synctest.Sleep(duration)
 }
 
 func wantTitles(t *testing.T, hub *fakeHub, want ...string) {

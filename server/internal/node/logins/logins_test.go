@@ -48,8 +48,7 @@ func TestAComputerWithoutABusIsTriedEverMoreRarely(t *testing.T) {
 		if got := keeper.Waiting().Logins; len(got) != 0 {
 			t.Errorf("after it was told, %+v waits", got)
 		}
-		time.Sleep(time.Minute)
-		synctest.Wait()
+		synctest.Sleep(time.Minute)
 		var pauses []time.Duration
 		for index := range source.at[1:] {
 			pauses = append(pauses, source.at[index+1].Sub(source.at[index])/time.Second)

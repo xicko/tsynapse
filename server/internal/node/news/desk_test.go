@@ -103,8 +103,7 @@ func (o *office) titles() []string {
 }
 
 func later(duration time.Duration) {
-	time.Sleep(duration)
-	synctest.Wait()
+	synctest.Sleep(duration)
 }
 
 func TestAMessageIsShownSoonAndOtherEventsAskForNothing(t *testing.T) {

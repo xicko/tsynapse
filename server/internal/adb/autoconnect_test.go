@@ -8,7 +8,6 @@ import (
 	"slices"
 	"testing"
 	"testing/synctest"
-	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -49,7 +48,7 @@ func TestAPhoneIsAskedOnceAndByOneComputer(t *testing.T) {
 		startService(t, service)
 		wantConnects(t, nodes, "a connect "+phoneSerial)
 
-		time.Sleep(3 * askInterval)
+		synctest.Sleep(3 * askInterval)
 		nodes.link("c", listing().connectsAs("unauthorized"))
 		wantConnects(t, nodes)
 
@@ -67,7 +66,7 @@ func TestAPhoneThatAllowsAComputerIsLeftAlone(t *testing.T) {
 		service, _, nodes := newService(map[string]*fakeNode{"a": listing().connectsAs("device")}, phone)
 		service.learn(t.Context(), phone.ID, "b", stateReady)
 		startService(t, service)
-		time.Sleep(askInterval)
+		synctest.Sleep(askInterval)
 		wantConnects(t, nodes)
 	})
 }
@@ -78,7 +77,7 @@ func TestAPhoneThatIsConnectedOrAskingAlreadyIsLeftAlone(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			service, _, nodes := newService(map[string]*fakeNode{"a": listing(), "b": listing(inState(state))}, phone)
 			startService(t, service)
-			time.Sleep(askInterval)
+			synctest.Sleep(askInterval)
 			wantConnects(t, nodes)
 		})
 	}
@@ -92,7 +91,7 @@ func TestAPhoneThatDoesNotAnswerIsTriedAgainLater(t *testing.T) {
 		wantConnects(t, nodes, "a connect "+phoneSerial, "b connect "+phoneSerial)
 		nodes.events.Publish(events.DeviceUpdated, events.DeviceData{DeviceID: phone.ID})
 		wantConnects(t, nodes)
-		time.Sleep(askInterval)
+		synctest.Sleep(askInterval)
 		wantConnects(t, nodes, "a connect "+phoneSerial, "b connect "+phoneSerial)
 	})
 }
@@ -175,7 +174,7 @@ func TestTheTimerSurvivesADatabaseError(t *testing.T) {
 		service.dependencies.Devices = &unreadableDevices{Devices: fixture.Devices, failures: 1}
 		startService(t, service)
 		wantConnects(t, nodes)
-		time.Sleep(askInterval)
+		synctest.Sleep(askInterval)
 		wantConnects(t, nodes, "a connect "+phoneSerial)
 	})
 }

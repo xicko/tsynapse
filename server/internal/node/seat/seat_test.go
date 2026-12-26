@@ -145,7 +145,7 @@ func TestTheSecondServiceWaitsForTheFirst(t *testing.T) {
 		if second.log.count("holder=service hub=http://first.test") != 1 {
 			t.Fatalf("the second does not name the first: %s", &second.log.text)
 		}
-		time.Sleep(5 * quickPace.grace)
+		synctest.Sleep(5 * quickPace.grace)
 		if c.works("second") || second.log.count("another node") != 1 {
 			t.Fatal("the second does not wait quietly")
 		}
@@ -193,10 +193,10 @@ func TestARestartOfTheServiceDoesNotStartTheApp(t *testing.T) {
 		until.True(c.t, "the app waits", func() bool { return app.log.count("another node") > 0 })
 		service.stop()
 		until.True(c.t, "the service stops", func() bool { return !c.works("service") })
-		time.Sleep(quickPace.quiet / 4)
+		synctest.Sleep(quickPace.quiet / 4)
 		c.start("service", KindService)
 		until.True(c.t, "the service works again", func() bool { return c.works("service") })
-		time.Sleep(2 * quickPace.quiet)
+		synctest.Sleep(2 * quickPace.quiet)
 		if c.works("app") || app.log.count("this is the node") != 0 {
 			t.Fatal("the app took over in the meantime")
 		}
@@ -222,14 +222,14 @@ func TestWhatTheAppDoesBesideTheServiceEndsBeforeItTakesOver(t *testing.T) {
 			c.begin("beside")
 			defer c.end("beside")
 			<-ctx.Done()
-			time.Sleep(quickPace.look)
+			<-time.After(quickPace.look)
 		})
 		until.True(c.t, "the app works beside the service", func() bool { return c.works("beside") })
 		service.stop()
 		until.True(c.t, "the service stops", func() bool { return !c.works("service") })
-		time.Sleep(quickPace.quiet / 4)
+		synctest.Sleep(quickPace.quiet / 4)
 		service = c.start("service", KindService)
-		time.Sleep(2 * quickPace.quiet)
+		synctest.Sleep(2 * quickPace.quiet)
 		if turns.Load() != 1 || !c.works("beside") {
 			t.Fatalf("a restart of the service began it %d times", turns.Load())
 		}

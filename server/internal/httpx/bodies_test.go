@@ -147,7 +147,7 @@ func withServer(t *testing.T, resolver identity.Resolver, use func(t *testing.T,
 			if err := <-finished; !errors.Is(err, http.ErrServerClosed) {
 				t.Error(err)
 			}
-			time.Sleep(time.Minute)
+			synctest.Sleep(time.Minute)
 		}()
 		use(t, listener)
 	})
@@ -272,7 +272,7 @@ func TestAnUploadSetsItsOwnPace(t *testing.T) {
 		sender := connect(t, listener)
 		sender.post("/upload", "Content-Length: 20", "")
 		for range 20 {
-			time.Sleep(20 * time.Second)
+			synctest.Sleep(20 * time.Second)
 			sender.say("a")
 		}
 		sender.wantAnswer(http.StatusOK)
@@ -289,7 +289,7 @@ func TestASocketIsNotCutOff(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		time.Sleep(longCommand)
+		synctest.Sleep(longCommand)
 		if err := connection.Write(t.Context(), websocket.MessageText, []byte("hello")); err != nil {
 			t.Fatal(err)
 		}

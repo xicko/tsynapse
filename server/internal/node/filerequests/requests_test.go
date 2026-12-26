@@ -188,7 +188,7 @@ func TestTheSameRequestSendsOnce(t *testing.T) {
 		again(3, nodelink.FileRequest{Key: "third", Path: path})
 		outcome = nil
 		again(4, nodelink.FileRequest{Key: "third", Path: path})
-		time.Sleep(remembered + time.Second)
+		synctest.Sleep(remembered + time.Second)
 		again(5, first)
 	})
 }
@@ -242,7 +242,7 @@ func TestTheHubHearsWhatFailedWhenItIsBack(t *testing.T) {
 		}
 		synctest.Wait()
 		hub.refusal.Store(nil)
-		time.Sleep(tellAgain + time.Second)
+		synctest.Sleep(tellAgain + time.Second)
 		if len(hub.told) != 1 || <-hub.told != (nodelink.FileNotSent{Name: "report.pdf", RecipientID: "n1", Reason: "it changed while it was sent"}) {
 			t.Fatal("the hub did not hear of it once")
 		}

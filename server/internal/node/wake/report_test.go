@@ -106,19 +106,16 @@ func TestCardsAreReportedOnceUntilTheyChange(t *testing.T) {
 		} else if reachable := networkOf("192.0.2.0/24", "00:00:5e:00:53:ff"); !slices.Equal(got[0].Networks, []nodelink.WakeNetwork{reachable}) {
 			t.Fatalf("networks = %+v, want %+v", got[0].Networks, reachable)
 		}
-		time.Sleep(50 * time.Minute)
-		synctest.Wait()
+		synctest.Sleep(50 * time.Minute)
 		if got := hub.take(nil); len(got) != 0 {
 			t.Fatalf("the same cards were reported again: %+v", got)
 		}
-		time.Sleep(12 * time.Minute)
-		synctest.Wait()
+		synctest.Sleep(12 * time.Minute)
 		if got := hub.take(nil); len(got) != 1 {
 			t.Fatalf("%d reports after an hour, want one", len(got))
 		}
 		cards.set(oneCard(t, "198.51.100.17/24"), nil)
-		time.Sleep(lookInterval)
-		synctest.Wait()
+		synctest.Sleep(lookInterval)
 		if got := hub.take(nil); len(got) != 1 || got[0].Cards[0].Address.String() != "198.51.100.17/24" {
 			t.Fatalf("reports after a change = %+v", got)
 		}
@@ -132,16 +129,14 @@ func TestAFailedReportIsRepeatedSoon(t *testing.T) {
 		hub.take(nodelink.Errorf(nodelink.CodeNotFound, "this device is not known yet"))
 		startReporting(t, cards, hub)
 		hub.take(nil)
-		time.Sleep(retryInterval)
-		synctest.Wait()
+		synctest.Sleep(retryInterval)
 		if got := hub.take(nil); len(got) != 1 {
 			t.Fatalf("%d reports after a refused one, want one", len(got))
 		}
 		cards.set(survey{}, errors.New("not now"))
-		time.Sleep(time.Hour)
+		synctest.Sleep(time.Hour)
 		cards.set(oneCard(t, "192.0.2.17/24"), nil)
-		time.Sleep(retryInterval)
-		synctest.Wait()
+		synctest.Sleep(retryInterval)
 		if got := hub.take(nil); len(got) != 1 {
 			t.Fatalf("%d reports after the cards could be read again, want one", len(got))
 		}

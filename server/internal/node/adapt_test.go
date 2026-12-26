@@ -173,7 +173,7 @@ func TestAnExecutorThatCanAdaptIsKept(t *testing.T) {
 		agent := &pickyExecutor{fakeExecutor: fakeExecutor{capability: nodelink.CapabilityAgent, obstacle: errNoTool}}
 		settings := config.Node{Capabilities: []string{"agent"}}
 		b.node.Adapt(settings, []Executor{agent})
-		time.Sleep(10 * time.Minute)
+		synctest.Sleep(10 * time.Minute)
 		agent.become(nil)
 		settings.AgentRoots = []string{"/work"}
 		b.node.Adapt(settings, []Executor{&pickyExecutor{fakeExecutor: fakeExecutor{capability: nodelink.CapabilityAgent}}})
