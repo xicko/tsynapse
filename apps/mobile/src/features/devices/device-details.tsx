@@ -91,8 +91,8 @@ export function DeviceDetails({ device }: DeviceProps) {
       <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$4">
         <XStack items="center" gap="$3">
           <DeviceMark device={device} />
-          <YStack flex={1}>
-            <H4 numberOfLines={2}>{device.displayName}</H4>
+          <YStack flex={1} minW={0}>
+            <H4 wordWrap="break-word">{device.displayName}</H4>
             <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
               {ownerOf(device)}
             </Text>
