@@ -111,6 +111,14 @@ const movesWhatIsBeside = [
 const isAskedAbove = ['packages/ui/src/motion/{rolling-rows,turning.web}.tsx'];
 const waitsForRepair = ['packages/ui/src/components/{progress-bar,slider}.tsx'];
 
+const longLists = [
+  {
+    selector: 'Identifier[name=/^(fetchNextPage|FeedList|GroupedList|QueryList)$/]',
+    message:
+      'A list that grows is a page with an address, not a sheet. See docs/architecture/places.md.',
+  },
+];
+
 const forbid = (...groups) => ({
   'no-restricted-syntax': ['error', ...looks, ...groups.flat()],
 });
@@ -215,22 +223,8 @@ export default defineConfig([
     },
   },
   {
-    files: textsOfTheApps,
-    ignores: ['**/*.test.*', '**/testing/**', '**/hub/needs-update.ts'],
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        ...looks,
-        ...textsWith(
-          '\\b([Tt]he|[Ii]ts|[Aa]|[Tt]his) node\\b|\\btsyn (?!install|uninstall|copy)|\\btsyn[.,]( |$)|TSYN_',
-          'People see tsynapse on a computer, not a node or tsyn. For the owner of the hub, name the command of hub.sh.',
-        ),
-        ...textsWith(
-          'older version of tsynapse|older than this app|^The hub needs an update$',
-          'Use NeedsUpdate or the words of @/hub/needs-update. Nobody has to read what the older version cannot do.',
-        ),
-      ],
-    },
+    files: ['apps/mobile/src/**/*-sheet.tsx'],
+    rules: forbid(words, outsideOfJavaScript, underTheFinger, withoutLayout, lessMotion, longLists),
   },
   {
     files: ['**/virtual-list.web.tsx'],

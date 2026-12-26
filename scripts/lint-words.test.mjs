@@ -9,6 +9,7 @@ const eslint = new ESLint({ cwd: root });
 
 const places = [
   'apps/mobile/src/features/nodes/capabilities.ts',
+  'apps/mobile/src/features/later/later-sheet.tsx',
   'apps/mobile/src/navigation/sidebar.tsx',
   'packages/ui/src/components/reveal.tsx',
   'packages/ui/src/components/slider.tsx',
