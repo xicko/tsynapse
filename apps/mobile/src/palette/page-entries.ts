@@ -4,6 +4,7 @@ import {
   FolderSync,
   Keyboard,
   ListTodo,
+  MessageCircleQuestion,
   Moon,
   PanelLeftClose,
   Plus,
@@ -14,7 +15,9 @@ import {
 import { router, usePathname } from 'expo-router';
 import { SheetManager } from 'react-native-actions-sheet';
 
+import { addToDraft } from '@/drafts/use-draft';
 import { startHref, todosHref } from '@/features/agents/agent-routes';
+import { openAskBox, questionDraft } from '@/features/agents/questions/ask-box-store';
 import { openUploadSheet } from '@/features/files/open-upload-sheet';
 import { openFileSearch } from '@/features/files/search/open-search';
 import { openFolders } from '@/features/folders/folders-row';
