@@ -13,6 +13,8 @@ import (
 	"github.com/shirou/gopsutil/v4/mem"
 )
 
+const asksEachProcessor = runtime.GOOS == "darwin"
+
 type Computer struct {
 	Processors  int
 	Busy        time.Duration
@@ -36,7 +38,7 @@ func ReadComputer(ctx context.Context) (Computer, error) {
 	if err != nil {
 		return Computer{}, fmt.Errorf("count the processors: %w", err)
 	}
-	times, err := cpu.TimesWithContext(ctx, false)
+	times, err := cpu.TimesWithContext(ctx, asksEachProcessor)
 	if err != nil {
 		return Computer{}, fmt.Errorf("read the time of the processors: %w", err)
 	}
@@ -47,12 +49,15 @@ func ReadComputer(ctx context.Context) (Computer, error) {
 	if err != nil {
 		return Computer{}, fmt.Errorf("read the memory: %w", err)
 	}
-	all := times[0]
-	busy := all.User + all.System + all.Nice + all.Irq + all.Softirq + all.Steal
+	busy, rested := 0.0, 0.0
+	for _, one := range times {
+		busy += one.User + one.System + one.Nice + one.Irq + one.Softirq + one.Steal
+		rested += one.Idle + one.Iowait
+	}
 	return Computer{
 		Processors:  count,
 		Busy:        inSeconds(busy),
-		Rested:      inSeconds(all.Idle + all.Iowait),
+		Rested:      inSeconds(rested),
 		Memory:      bounded(memory.Total),
 		MemoryInUse: bounded(memory.Total - min(memory.Available, memory.Total)),
 	}, nil
