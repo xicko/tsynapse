@@ -31,7 +31,15 @@ function Apps({ clipboard }: { readonly clipboard: PhoneClipboard }) {
       {apps.length > 0 ? (
         <Group>
           {apps.map(({ packageName, name }) => (
-            <XStack key={packageName} items="center" gap="$3" px="$4" py="$2.5">
+            <XStack
+              key={packageName}
+              items="center"
+              gap="$3"
+              px="$4"
+              py="$2.5"
+              borderTopWidth={1}
+              borderColor="$borderColor"
+            >
               <YStack flex={1} minW={0} gap="$1">
                 <Name fontSize="$3" lines={2}>
                   {name}
