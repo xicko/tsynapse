@@ -38,6 +38,7 @@ type About struct {
 	NoteID         string `json:"noteId,omitempty"`
 	NotificationID string `json:"notificationId,omitempty"`
 	SessionID      string `json:"sessionId,omitempty"`
+	URL            string `json:"url,omitempty"`
 }
 
 type Message struct {

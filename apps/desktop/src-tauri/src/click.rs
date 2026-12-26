@@ -40,6 +40,10 @@ pub fn say_read(app: &AppHandle, reading: Reading<'_>) {
 }
 
 pub fn open(app: &AppHandle, about: Option<About>) {
+    if let Some(page) = about.as_ref().and_then(About::page) {
+        window::open_in_browser(app, &page);
+        return;
+    }
     if about.as_ref().is_some_and(is_a_received_file) {
         match open_receive_folder(app) {
             Ok(()) => return,
@@ -313,6 +317,22 @@ mod tests {
         assert!(!is_a_received_file(&about(
             r#"{"category":"files","fileId":"one"}"#
         )));
+    }
+
+    #[test]
+    fn only_a_page_that_was_sent_opens_in_the_browser() {
+        let page = |json: &str| about(json).page().map(String::from);
+        assert_eq!(
+            page(r#"{"category":"page","url":"https://example.com/a"}"#).as_deref(),
+            Some("https://example.com/a")
+        );
+        for other in [
+            r#"{"category":"page"}"#,
+            r#"{"category":"page","url":"file:///etc/passwd"}"#,
+            r#"{"category":"agents","url":"https://example.com/a"}"#,
+        ] {
+            assert_eq!(page(other), None, "{other}");
+        }
     }
 
     #[test]

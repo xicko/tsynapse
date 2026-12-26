@@ -31,6 +31,12 @@ pub fn hub_address(text: &str) -> Result<String, AddressError> {
     Ok(url.origin().ascii_serialization())
 }
 
+pub fn web_page(text: &str) -> Option<Url> {
+    let url = Url::parse(text).ok()?;
+    let is_open = url.username().is_empty() && url.password().is_none();
+    (matches!(url.scheme(), "http" | "https") && is_open).then_some(url)
+}
+
 pub fn is_in_tailnet(address: IpAddr) -> bool {
     match address.to_canonical() {
         IpAddr::V4(address) => {
@@ -100,6 +106,24 @@ mod tests {
             ("http://hub.test/?next=x", Err(AddressError::Path)),
         ] {
             assert_eq!(hub_address(text).as_deref(), expected.as_deref(), "{text}");
+        }
+    }
+
+    #[test]
+    fn only_the_address_of_a_web_page_reaches_the_browser() {
+        for (text, expected) in [
+            ("https://example.com/a?b=c#d", true),
+            ("http://localhost:3000/", true),
+            ("http://[fd7a:115c:a1e0::1]:7420/", true),
+            ("example.com", false),
+            ("https://me:secret@example.com/", false),
+            ("https://example.com@evil.test/", false),
+            ("file:///etc/passwd", false),
+            ("javascript:alert(1)", false),
+            ("smb://server.test/share", false),
+            ("", false),
+        ] {
+            assert_eq!(web_page(text).is_some(), expected, "{text}");
         }
     }
 

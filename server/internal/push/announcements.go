@@ -43,7 +43,7 @@ func (s *Service) saveAnnouncement(ctx context.Context, id uuid.UUID, outgoing c
 	}
 	err = s.queries.SaveAnnouncement(ctx, store.SaveAnnouncementParams{
 		Key: outgoing.Key, ID: id, Title: outgoing.Title, Body: outgoing.Body, Category: outgoing.Category, Data: about,
-		ExceptDevice: outgoing.ExcludeDeviceID, AnnouncedAt: now, ExpiresAt: outgoing.ExpiresAt,
+		ExceptDevice: outgoing.ExcludeDeviceID, OnlyDevice: outgoing.OnlyDeviceID, AnnouncedAt: now, ExpiresAt: outgoing.ExpiresAt,
 	})
 	if err != nil {
 		return err
@@ -58,6 +58,9 @@ func (s *Service) listAnnouncements(ctx context.Context, input *core.PageInput) 
 		return nil, err
 	}
 	caller, _ := identity.FromContext(ctx)
+	if err := s.noteComputer(ctx, caller.DeviceID); err != nil {
+		return nil, err
+	}
 	rows, err := s.queries.ListAnnouncements(ctx, store.ListAnnouncementsParams{
 		Before: before, DeviceID: caller.DeviceID, Now: s.dependencies.Now(), RowLimit: int64(input.Limit) + 1,
 	})

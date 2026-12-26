@@ -64,8 +64,8 @@ ORDER BY id DESC
 LIMIT @row_limit::bigint;
 
 -- name: SaveAnnouncement :exec
-INSERT INTO push_announced (key, id, title, body, category, data, except_device, announced_at, expires_at)
-VALUES (@key, @id, @title, @body, @category, @data, @except_device, @announced_at, @expires_at)
+INSERT INTO push_announced (key, id, title, body, category, data, except_device, only_device, announced_at, expires_at)
+VALUES (@key, @id, @title, @body, @category, @data, @except_device, @only_device, @announced_at, @expires_at)
 ON CONFLICT (key) DO UPDATE
 SET id = excluded.id,
     title = excluded.title,
@@ -73,6 +73,7 @@ SET id = excluded.id,
     category = excluded.category,
     data = excluded.data,
     except_device = excluded.except_device,
+    only_device = excluded.only_device,
     announced_at = excluded.announced_at,
     expires_at = excluded.expires_at;
 
@@ -83,6 +84,23 @@ DELETE FROM push_announced WHERE key = ANY(@keys::text[]) OR expires_at <= @now;
 SELECT * FROM push_announced
 WHERE id < @before
   AND except_device <> @device_id
+  AND only_device IN ('', @device_id)
   AND expires_at > @now
 ORDER BY id DESC
 LIMIT @row_limit::bigint;
+
+-- name: NotePushComputer :exec
+INSERT INTO push_computers (device_id, read_at)
+VALUES (@device_id, @read_at)
+ON CONFLICT (device_id) DO UPDATE
+SET read_at = excluded.read_at
+WHERE push_computers.read_at < @before;
+
+-- name: ListPushComputers :many
+SELECT device_id, read_at FROM push_computers
+WHERE read_at >= @since
+    AND NOT EXISTS (
+        SELECT 1 FROM devices
+        WHERE devices.id = push_computers.device_id AND devices.removed_at IS NOT NULL
+    )
+ORDER BY device_id;

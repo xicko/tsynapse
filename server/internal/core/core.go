@@ -164,6 +164,7 @@ type Message struct {
 	Data            map[string]string
 	Shows           []string
 	ExcludeDeviceID string
+	OnlyDeviceID    string
 	AlreadyShownOn  []string
 	QuietOn         []string
 	OnlyIfUnread    bool

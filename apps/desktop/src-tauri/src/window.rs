@@ -184,7 +184,7 @@ fn follow(app: &AppHandle, url: &Url, page: &Url) -> bool {
     }
 }
 
-fn open_in_browser(app: &AppHandle, url: &Url) {
+pub fn open_in_browser(app: &AppHandle, url: &Url) {
     if let Err(error) = app.opener().open_url(url.as_str(), None::<&str>) {
         log::error!("a link could not be opened: {error}");
     }

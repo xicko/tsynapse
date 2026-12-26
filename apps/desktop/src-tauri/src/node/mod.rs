@@ -12,8 +12,11 @@ pub use supervisor::Supervisor;
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
+use url::Url;
 
-use crate::clipboard::Clip;
+use crate::{address::web_page, clipboard::Clip};
+
+const PAGE: &str = "page";
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(
@@ -70,6 +73,13 @@ pub struct About {
 impl About {
     pub fn names(&self, id: &str) -> bool {
         self.ids.contains_key(id)
+    }
+
+    pub fn page(&self) -> Option<Url> {
+        if self.category != PAGE {
+            return None;
+        }
+        self.ids.get("url").and_then(|address| web_page(address))
     }
 }
 

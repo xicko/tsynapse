@@ -111,9 +111,10 @@ func (q *Queries) KeepPushMessage(ctx context.Context, arg KeepPushMessageParams
 }
 
 const listAnnouncements = `-- name: ListAnnouncements :many
-SELECT key, id, title, body, category, data, except_device, announced_at, expires_at FROM push_announced
+SELECT key, id, title, body, category, data, except_device, announced_at, expires_at, only_device FROM push_announced
 WHERE id < $1
   AND except_device <> $2
+  AND only_device IN ('', $2)
   AND expires_at > $3
 ORDER BY id DESC
 LIMIT $4::bigint
@@ -150,7 +151,38 @@ func (q *Queries) ListAnnouncements(ctx context.Context, arg ListAnnouncementsPa
 			&i.ExceptDevice,
 			&i.AnnouncedAt,
 			&i.ExpiresAt,
+			&i.OnlyDevice,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPushComputers = `-- name: ListPushComputers :many
+SELECT device_id, read_at FROM push_computers
+WHERE read_at >= $1
+    AND NOT EXISTS (
+        SELECT 1 FROM devices
+        WHERE devices.id = push_computers.device_id AND devices.removed_at IS NOT NULL
+    )
+ORDER BY device_id
+`
+
+func (q *Queries) ListPushComputers(ctx context.Context, since time.Time) ([]PushComputer, error) {
+	rows, err := q.db.Query(ctx, listPushComputers, since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []PushComputer{}
+	for rows.Next() {
+		var i PushComputer
+		if err := rows.Scan(&i.DeviceID, &i.ReadAt); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -256,6 +288,25 @@ func (q *Queries) LockPushTokens(ctx context.Context) error {
 	return err
 }
 
+const notePushComputer = `-- name: NotePushComputer :exec
+INSERT INTO push_computers (device_id, read_at)
+VALUES ($1, $2)
+ON CONFLICT (device_id) DO UPDATE
+SET read_at = excluded.read_at
+WHERE push_computers.read_at < $3
+`
+
+type NotePushComputerParams struct {
+	DeviceID string
+	ReadAt   time.Time
+	Before   time.Time
+}
+
+func (q *Queries) NotePushComputer(ctx context.Context, arg NotePushComputerParams) error {
+	_, err := q.db.Exec(ctx, notePushComputer, arg.DeviceID, arg.ReadAt, arg.Before)
+	return err
+}
+
 const releasePushToken = `-- name: ReleasePushToken :exec
 DELETE FROM push_tokens
 WHERE provider = $1 AND token = $2 AND device_id <> $3
@@ -273,8 +324,8 @@ func (q *Queries) ReleasePushToken(ctx context.Context, arg ReleasePushTokenPara
 }
 
 const saveAnnouncement = `-- name: SaveAnnouncement :exec
-INSERT INTO push_announced (key, id, title, body, category, data, except_device, announced_at, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+INSERT INTO push_announced (key, id, title, body, category, data, except_device, only_device, announced_at, expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 ON CONFLICT (key) DO UPDATE
 SET id = excluded.id,
     title = excluded.title,
@@ -282,6 +333,7 @@ SET id = excluded.id,
     category = excluded.category,
     data = excluded.data,
     except_device = excluded.except_device,
+    only_device = excluded.only_device,
     announced_at = excluded.announced_at,
     expires_at = excluded.expires_at
 `
@@ -294,6 +346,7 @@ type SaveAnnouncementParams struct {
 	Category     string
 	Data         []byte
 	ExceptDevice string
+	OnlyDevice   string
 	AnnouncedAt  time.Time
 	ExpiresAt    time.Time
 }
@@ -307,6 +360,7 @@ func (q *Queries) SaveAnnouncement(ctx context.Context, arg SaveAnnouncementPara
 		arg.Category,
 		arg.Data,
 		arg.ExceptDevice,
+		arg.OnlyDevice,
 		arg.AnnouncedAt,
 		arg.ExpiresAt,
 	)

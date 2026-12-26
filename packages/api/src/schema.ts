@@ -1501,6 +1501,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/devices/{deviceId}/opened-pages': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Offer a web page on one computer, where a press on the message opens it */
+    readonly post: operations['open-page'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/devices/{deviceId}/package-readings': {
     readonly parameters: {
       readonly query?: never;
@@ -2091,6 +2108,23 @@ export interface paths {
     };
     /** Read who the caller is */
     readonly get: operations['get-me'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/message-computers': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the computers that show messages, so that a page can be opened there */
+    readonly get: operations['list-message-computers'];
     readonly put?: never;
     readonly post?: never;
     readonly delete?: never;
@@ -5188,6 +5222,17 @@ export interface components {
        */
       readonly into: string;
     };
+    readonly MessageComputer: {
+      readonly deviceId: string;
+      /**
+       * Format: date-time
+       * @description When it last asked for messages, to the day
+       */
+      readonly readAt: string;
+    };
+    readonly MessageComputerList: {
+      readonly items: readonly components['schemas']['MessageComputer'][];
+    };
     readonly MirrorBatch: {
       /** @description Oldest first. A text that is too long is cut. An empty list only reports the state */
       readonly items: readonly components['schemas']['MirrorBatchItem'][];
@@ -5480,6 +5525,10 @@ export interface components {
     readonly OpenAgentPageInputBody: {
       /** @description The address of the page as the agent wrote it in an answer: file:///home/me/pages/plan.html, a path, or a path in the folder of the session */
       readonly address: string;
+    };
+    readonly OpenPageInputBody: {
+      /** @description The address of a page, with http or https */
+      readonly url: string;
     };
     readonly OpenScreenInputBody: {
       /** @description Keep the display of the phone itself dark */
@@ -6674,6 +6723,8 @@ export type LimitInputBody = components['schemas']['LimitInputBody'];
 export type Me = components['schemas']['Me'];
 export type MemoryLoad = components['schemas']['MemoryLoad'];
 export type MergeProjectInputBody = components['schemas']['MergeProjectInputBody'];
+export type MessageComputer = components['schemas']['MessageComputer'];
+export type MessageComputerList = components['schemas']['MessageComputerList'];
 export type MirrorBatch = components['schemas']['MirrorBatch'];
 export type MirrorBatchItem = components['schemas']['MirrorBatchItem'];
 export type MirrorBatchOutcome = components['schemas']['MirrorBatchOutcome'];
@@ -6696,6 +6747,7 @@ export type NotificationRule = components['schemas']['NotificationRule'];
 export type NotificationSender = components['schemas']['NotificationSender'];
 export type NotificationSenderList = components['schemas']['NotificationSenderList'];
 export type OpenAgentPageInputBody = components['schemas']['OpenAgentPageInputBody'];
+export type OpenPageInputBody = components['schemas']['OpenPageInputBody'];
 export type OpenScreenInputBody = components['schemas']['OpenScreenInputBody'];
 export type OpenTerminalInputBody = components['schemas']['OpenTerminalInputBody'];
 export type Package = components['schemas']['Package'];
@@ -10104,6 +10156,39 @@ export interface operations {
       };
     };
   };
+  readonly 'open-page': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['OpenPageInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description Accepted */
+      readonly 202: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'read-device-packages': {
     readonly parameters: {
       readonly query?: never;
@@ -11548,6 +11633,35 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['Me'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-message-computers': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['MessageComputerList'];
         };
       };
       /** @description Error */

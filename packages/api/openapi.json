@@ -5765,6 +5765,39 @@
         ],
         "type": "object"
       },
+      "MessageComputer": {
+        "additionalProperties": false,
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "readAt": {
+            "description": "When it last asked for messages, to the day",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceId",
+          "readAt"
+        ],
+        "type": "object"
+      },
+      "MessageComputerList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MessageComputer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "MirrorBatch": {
         "additionalProperties": true,
         "properties": {
@@ -6542,6 +6575,21 @@
         },
         "required": [
           "address"
+        ],
+        "type": "object"
+      },
+      "OpenPageInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "description": "The address of a page, with http or https",
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
         ],
         "type": "object"
       },
@@ -14457,6 +14505,51 @@
         ]
       }
     },
+    "/devices/{deviceId}/opened-pages": {
+      "post": {
+        "operationId": "open-page",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenPageInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Offer a web page on one computer, where a press on the message opens it",
+        "tags": [
+          "push"
+        ]
+      }
+    },
     "/devices/{deviceId}/package-readings": {
       "post": {
         "operationId": "read-device-packages",
@@ -16543,6 +16636,37 @@
         "summary": "Read who the caller is",
         "tags": [
           "devices"
+        ]
+      }
+    },
+    "/message-computers": {
+      "get": {
+        "operationId": "list-message-computers",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageComputerList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the computers that show messages, so that a page can be opened there",
+        "tags": [
+          "push"
         ]
       }
     },

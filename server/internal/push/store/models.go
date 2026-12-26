@@ -20,6 +20,12 @@ type PushAnnounced struct {
 	ExceptDevice string
 	AnnouncedAt  time.Time
 	ExpiresAt    time.Time
+	OnlyDevice   string
+}
+
+type PushComputer struct {
+	DeviceID string
+	ReadAt   time.Time
 }
 
 type PushWithdrawn struct {
