@@ -46,7 +46,9 @@ func (s *Service) listComputers(ctx context.Context, _ *core.Empty) (*core.Outpu
 			computer.Gone, computer.Name = true, core.ShortName(row.Name)
 		}
 		for _, list := range lists {
-			computer.Programs += len(list.Packages)
+			if list.Manager != string(nodelink.ManagerNone) {
+				computer.Programs += len(list.Packages)
+			}
 		}
 		remembered.Items = append(remembered.Items, computer)
 	}

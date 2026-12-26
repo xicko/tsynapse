@@ -25,16 +25,23 @@ type PackageList struct {
 	Problem  string    `json:"problem,omitempty" doc:"Why the list is not whole or not from the last time"`
 }
 
+type OtherPrograms struct {
+	Names   []string  `json:"names" nullable:"false" doc:"As the computer shows them"`
+	ReadAt  time.Time `json:"readAt" doc:"When the computer told these programs"`
+	Problem string    `json:"problem,omitempty" doc:"Why the list is not whole or not from the last time"`
+}
+
 type DevicePackages struct {
-	Items  []PackageList `json:"items" nullable:"false" doc:"One list for each package manager. Empty when the computer has none of the known ones, or was not asked yet"`
-	ReadAt *time.Time    `json:"readAt,omitempty" doc:"When the computer answered last. Missing when it was not asked yet"`
+	Items  []PackageList  `json:"items" nullable:"false" doc:"One list for each package manager. Empty when the computer has none of the known ones, or was not asked yet"`
+	Others *OtherPrograms `json:"others,omitempty" doc:"What came without a package manager, so somebody has to install it by hand. Only a Mac tells it"`
+	ReadAt *time.Time     `json:"readAt,omitempty" doc:"When the computer answered last. Missing when it was not asked yet"`
 }
 
 type RememberedComputer struct {
 	DeviceID string    `json:"deviceId"`
 	Name     string    `json:"name"`
 	OS       string    `json:"os" doc:"As its node calls it, such as darwin, linux or windows"`
-	Programs int       `json:"programs" doc:"How many programs the hub remembers"`
+	Programs int       `json:"programs" doc:"How many programs of package managers the hub remembers"`
 	ReadAt   time.Time `json:"readAt" doc:"When the computer answered last"`
 	Gone     bool      `json:"gone,omitempty" doc:"The computer is no longer on the tailnet. Its list stays until somebody has the hub forget it, or for a year"`
 }

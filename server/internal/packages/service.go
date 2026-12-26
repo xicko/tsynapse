@@ -30,7 +30,8 @@ const (
 	keptInSilence = 365 * 24 * time.Hour
 	longestReason = 200
 
-	isGone = "this package manager is not on the computer any more"
+	isGone   = "this package manager is not on the computer any more"
+	noneLeft = "none of them is on the computer any more"
 )
 
 var errOlderNode = core.Problem(http.StatusConflict, "packages:older-node", "the computer runs an older version of tsyn, which cannot tell its programs")
@@ -75,7 +76,7 @@ func (s *Service) get(ctx context.Context, input *DeviceInput) (*core.Output[Dev
 			return nil, err
 		}
 	}
-	return &core.Output[DevicePackages]{Body: kept}, nil
+	return &core.Output[DevicePackages]{Body: kept.withOthersApart()}, nil
 }
 
 func (s *Service) readNow(ctx context.Context, input *DeviceInput) (*core.Output[DevicePackages], error) {
@@ -89,7 +90,7 @@ func (s *Service) readNow(ctx context.Context, input *DeviceInput) (*core.Output
 	if err != nil {
 		return nil, core.NodeError(err)
 	}
-	return &core.Output[DevicePackages]{Body: read}, nil
+	return &core.Output[DevicePackages]{Body: read.withOthersApart()}, nil
 }
 
 func onlyForAPerson(ctx context.Context) error {
@@ -143,7 +144,7 @@ func (s *Service) ask(ctx context.Context, nodeID string) (DevicePackages, error
 	if err != nil {
 		return DevicePackages{}, err
 	}
-	now := s.now().UTC()
+	now := s.now().UTC().Truncate(time.Microsecond)
 	read := DevicePackages{Items: merge(before.Items, told.Lists, now), ReadAt: &now}
 	encoded, err := json.Marshal(read.Items)
 	if err != nil {
@@ -174,6 +175,24 @@ func merge(before []PackageList, told []nodelink.PackageList, now time.Time) []P
 		}
 	}
 	return merged
+}
+
+func (d DevicePackages) withOthersApart() DevicePackages {
+	isOther := isOf(string(nodelink.ManagerNone))
+	at := slices.IndexFunc(d.Items, isOther)
+	if at < 0 {
+		return d
+	}
+	list := d.Items[at]
+	d.Items = slices.DeleteFunc(slices.Clone(d.Items), isOther)
+	d.Others = &OtherPrograms{Names: []string{}, ReadAt: list.ReadAt, Problem: list.Problem}
+	if list.Problem == isGone {
+		d.Others.Problem = noneLeft
+	}
+	for _, entry := range list.Packages {
+		d.Others.Names = append(d.Others.Names, entry.Name)
+	}
+	return d
 }
 
 func isOf(manager string) func(PackageList) bool {

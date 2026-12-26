@@ -198,6 +198,36 @@ func TestAManagerThatDidNotAnswerIsAskedAgainTheNextDay(t *testing.T) {
 	}
 }
 
+func TestAppsWithoutAManagerStandApart(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.now = b.now.Add(123456789)
+	b.told[desk] = apt("gh")
+	b.told[desk] = nodelink.PackageLists{Lists: append(b.told[desk].Lists, nodelink.PackageList{
+		Manager:  nodelink.ManagerNone,
+		Packages: []nodelink.Package{{Name: "Plan & Draw"}, {Name: "/Users/ada/Secret"}},
+	})}
+	answered := coretest.Decode[DevicePackages](t, []byte(b.read(http.StatusOK)))
+	for when, programs := range map[string]DevicePackages{"at once": answered, "later": b.kept(desk)} {
+		if len(programs.Items) != 1 || programs.Items[0].Manager != string(nodelink.ManagerAPT) {
+			t.Errorf("%s the lists of managers are %+v", when, programs.Items)
+		}
+		if others := programs.Others; others == nil || !slices.Equal(others.Names, []string{"Plan & Draw"}) || !others.ReadAt.Equal(*programs.ReadAt) {
+			t.Errorf("%s the other programs are %+v, read at %s", when, others, programs.ReadAt)
+		}
+	}
+	remembered := coretest.Decode[RememberedComputers](t, b.api.Get("/package-lists").Body.Bytes())
+	if len(remembered.Items) != 1 || remembered.Items[0].Programs != 1 {
+		t.Errorf("the hub remembers %+v", remembered.Items)
+	}
+
+	b.told[desk] = nodelink.PackageLists{Lists: []nodelink.PackageList{}}
+	b.read(http.StatusOK)
+	if others := b.kept(desk).Others; others == nil || len(others.Names) != 1 || others.Problem != noneLeft {
+		t.Errorf("after the last one is gone the other programs are %+v", others)
+	}
+}
+
 func TestOnlyAPersonSeesThePrograms(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)

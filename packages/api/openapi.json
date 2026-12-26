@@ -4402,6 +4402,10 @@
             },
             "type": "array"
           },
+          "others": {
+            "$ref": "#/components/schemas/OtherPrograms",
+            "description": "What came without a package manager, so somebody has to install it by hand. Only a Mac tells it"
+          },
           "readAt": {
             "description": "When the computer answered last. Missing when it was not asked yet",
             "format": "date-time",
@@ -6955,6 +6959,32 @@
         },
         "type": "object"
       },
+      "OtherPrograms": {
+        "additionalProperties": false,
+        "properties": {
+          "names": {
+            "description": "As the computer shows them",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "problem": {
+            "description": "Why the list is not whole or not from the last time",
+            "type": "string"
+          },
+          "readAt": {
+            "description": "When the computer told these programs",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "names",
+          "readAt"
+        ],
+        "type": "object"
+      },
       "Package": {
         "additionalProperties": false,
         "properties": {
@@ -8147,7 +8177,7 @@
             "type": "string"
           },
           "programs": {
-            "description": "How many programs the hub remembers",
+            "description": "How many programs of package managers the hub remembers",
             "format": "int64",
             "type": "integer"
           },

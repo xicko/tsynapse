@@ -2,7 +2,6 @@ package packages
 
 import (
 	"context"
-	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -11,14 +10,10 @@ import (
 )
 
 const (
-	appFolder    = "/Applications"
-	appEnding    = ".app"
 	storeReceipt = "Contents/_MASReceipt/receipt"
 	numberField  = "kMDItemAppStoreAdamID"
 	noNumber     = "(null)"
 )
-
-var errApps = errors.New("the folder for programs could not be read")
 
 type appStore struct {
 	folder string
@@ -30,18 +25,15 @@ func (a appStore) source() source {
 }
 
 func (a appStore) read(ctx context.Context) ([]nodelink.Package, error) {
-	entries, err := os.ReadDir(a.folder)
+	apps, err := appsUnder(a.folder)
 	if err != nil {
-		return nil, errApps
+		return nil, err
 	}
 	found := []nodelink.Package{}
-	for _, entry := range entries {
-		name, isApp := strings.CutSuffix(entry.Name(), appEnding)
-		path := filepath.Join(a.folder, entry.Name())
-		if !isApp || !cameFromStore(path) {
-			continue
+	for _, app := range apps {
+		if cameFromStore(app.path) {
+			found = append(found, nodelink.Package{Name: app.name, Number: a.numberOf(ctx, app.path)})
 		}
-		found = append(found, nodelink.Package{Name: name, Number: a.numberOf(ctx, path)})
 	}
 	if len(found) == 0 {
 		return nil, errAbsent

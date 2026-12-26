@@ -31,6 +31,7 @@ type receipt struct {
 	Source    struct {
 		Tap string `json:"tap"`
 	} `json:"source"`
+	Artifacts any `json:"uninstall_artifacts"`
 }
 
 func homebrew(folders []string) source {

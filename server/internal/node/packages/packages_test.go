@@ -171,6 +171,29 @@ func TestAnAppOfTheStoreHasItsNumber(t *testing.T) {
 	}
 }
 
+func TestOtherAppsAreThoseThatNoManagerBrought(t *testing.T) {
+	t.Parallel()
+	folder, brew := t.TempDir(), t.TempDir()
+	for _, path := range []string{"Sketches.app", "Browser.app", "Meet.app", "Renamed.app", "Safari.app", ".Helper.app", "Suite 3/Paint.app", "Suite 3/deeper/Tool.app"} {
+		write(t, "", folder, path, "Contents", "Info.plist")
+	}
+	write(t, "", folder, "Suite 3", "Bought.app", "Contents", "_MASReceipt", "receipt")
+	write(t, `{"uninstall_artifacts":[{"app":["Browser.app"]},{"zap":[{"trash":"~/Library/Browser"}]}]}`, brew, "Caskroom", "browser", ".metadata", receiptName)
+	write(t, `{"uninstall_artifacts":[{"uninstall":[{"delete":["/Applications/Meet.app"]}]},{"app":["Old.app",{"target":"Renamed.app"}]}]}`, brew, "Caskroom", "meet", ".metadata", receiptName)
+	mac := otherApps{folder: folder, homebrew: []string{brew, t.TempDir()}}
+	if list := only(t, mac.source()); shown(list) != "Paint, Sketches" || list.Problem != "" {
+		t.Errorf("the other apps are %s (%s)", shown(list), list.Problem)
+	}
+	bought := appStore{folder: folder, ask: func(context.Context, string, ...string) (string, error) { return "12", nil }}
+	if list := only(t, bought.source()); shown(list) != "Bought 12" {
+		t.Errorf("the App Store is read as %s", shown(list))
+	}
+	write(t, "{", brew, "Caskroom", "browser", ".metadata", receiptName)
+	if list := only(t, mac.source()); shown(list) != "Browser, Paint, Sketches" || list.Problem != errUnreadCasks.Error() {
+		t.Errorf("with a broken receipt the other apps are %s (%s)", shown(list), list.Problem)
+	}
+}
+
 func TestAListThatIsTooLongIsCut(t *testing.T) {
 	t.Parallel()
 	list := only(t, source{manager: nodelink.ManagerAPT, read: func(context.Context) ([]nodelink.Package, error) {

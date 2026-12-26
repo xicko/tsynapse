@@ -4776,6 +4776,8 @@ export interface components {
     readonly DevicePackages: {
       /** @description One list for each package manager. Empty when the computer has none of the known ones, or was not asked yet */
       readonly items: readonly components['schemas']['PackageList'][];
+      /** @description What came without a package manager, so somebody has to install it by hand. Only a Mac tells it */
+      readonly others?: components['schemas']['OtherPrograms'];
       /**
        * Format: date-time
        * @description When the computer answered last. Missing when it was not asked yet
@@ -5832,6 +5834,17 @@ export interface components {
       /** @description Let the new shell end with the node of its computer. Without this, a shell runs in a tmux of tsynapse where tmux 3.3 or newer is installed, so that it goes on when the node restarts */
       readonly withoutTmux?: boolean;
     };
+    readonly OtherPrograms: {
+      /** @description As the computer shows them */
+      readonly names: readonly string[];
+      /** @description Why the list is not whole or not from the last time */
+      readonly problem?: string;
+      /**
+       * Format: date-time
+       * @description When the computer told these programs
+       */
+      readonly readAt: string;
+    };
     readonly Package: {
       /**
        * @description What it is for Homebrew, or store for a program that winget takes from the Microsoft Store
@@ -6232,7 +6245,7 @@ export interface components {
       readonly os: string;
       /**
        * Format: int64
-       * @description How many programs the hub remembers
+       * @description How many programs of package managers the hub remembers
        */
       readonly programs: number;
       /**
@@ -7064,6 +7077,7 @@ export type OpenAgentPageInputBody = components['schemas']['OpenAgentPageInputBo
 export type OpenPageInputBody = components['schemas']['OpenPageInputBody'];
 export type OpenScreenInputBody = components['schemas']['OpenScreenInputBody'];
 export type OpenTerminalInputBody = components['schemas']['OpenTerminalInputBody'];
+export type OtherPrograms = components['schemas']['OtherPrograms'];
 export type Package = components['schemas']['Package'];
 export type PackageFile = components['schemas']['PackageFile'];
 export type PackageList = components['schemas']['PackageList'];

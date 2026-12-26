@@ -19,6 +19,7 @@ const (
 	ManagerAppStore PackageManager = "app_store"
 	ManagerWinget   PackageManager = "winget"
 	ManagerAPT      PackageManager = "apt"
+	ManagerNone     PackageManager = "none"
 )
 
 type PackageKind string
@@ -62,6 +63,7 @@ var (
 		ManagerAppStore: {"": shownName},
 		ManagerWinget:   {"": wingetName, PackageStore: microsoftStore},
 		ManagerAPT:      {"": debianName},
+		ManagerNone:     {"": shownName},
 	}
 )
 
