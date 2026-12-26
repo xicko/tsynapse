@@ -25,7 +25,7 @@ func (b *bench) reportBattery(status int, body map[string]any) {
 func (b *bench) wantBattery(want Battery) {
 	b.t.Helper()
 	got := b.device(laptopID).Battery
-	if got == nil || got.Level != want.Level || got.Charging != want.Charging || !got.MeasuredAt.Equal(want.MeasuredAt) {
+	if got == nil || got.Level != want.Level || got.Charging != want.Charging || got.Holding != want.Holding || !got.MeasuredAt.Equal(want.MeasuredAt) {
 		b.t.Fatalf("battery = %+v, want %+v", got, want)
 	}
 }
@@ -57,6 +57,25 @@ func TestReportBattery(t *testing.T) {
 	if bench.device(phoneID).Battery != nil {
 		t.Fatal("another device received the battery")
 	}
+}
+
+func TestABatteryThatIsHeldSaysSo(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t, phone())
+	measuredAt := bench.clock.read()
+	held := report(57, true, measuredAt)
+	held["holding"] = true
+
+	bench.reportBattery(http.StatusNoContent, report(57, true, measuredAt))
+	bench.wantBattery(Battery{Level: 57, Charging: true, MeasuredAt: measuredAt})
+	bench.wantEvents(updated(laptopID))
+	bench.reportBattery(http.StatusNoContent, held)
+	bench.wantBattery(Battery{Level: 57, Charging: true, Holding: true, MeasuredAt: measuredAt})
+	bench.wantEvents(updated(laptopID))
+
+	held["charging"] = false
+	bench.reportBattery(http.StatusNoContent, held)
+	bench.wantBattery(Battery{Level: 57, MeasuredAt: measuredAt})
 }
 
 func TestAnOlderBatteryFromAFastClockIsIgnored(t *testing.T) {

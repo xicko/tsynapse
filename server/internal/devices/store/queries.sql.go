@@ -234,6 +234,7 @@ SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_log
     coalesce(device_configs.agent_use, 'ask')::text AS agent_use,
     device_batteries.level AS battery_level,
     device_batteries.charging AS battery_charging,
+    device_batteries.holding AS battery_holding,
     device_batteries.measured_at AS battery_measured_at,
     device_wakes.attempted_at AS wake_started_at,
     device_wakes.finished_at AS wake_finished_at,
@@ -276,6 +277,7 @@ type GetDeviceRow struct {
 	AgentUse           string
 	BatteryLevel       *int32
 	BatteryCharging    *bool
+	BatteryHolding     *bool
 	BatteryMeasuredAt  *time.Time
 	WakeStartedAt      *time.Time
 	WakeFinishedAt     *time.Time
@@ -328,6 +330,7 @@ func (q *Queries) GetDevice(ctx context.Context, id string) (GetDeviceRow, error
 		&i.AgentUse,
 		&i.BatteryLevel,
 		&i.BatteryCharging,
+		&i.BatteryHolding,
 		&i.BatteryMeasuredAt,
 		&i.WakeStartedAt,
 		&i.WakeFinishedAt,
@@ -492,6 +495,7 @@ SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_log
     coalesce(device_configs.agent_use, 'ask')::text AS agent_use,
     device_batteries.level AS battery_level,
     device_batteries.charging AS battery_charging,
+    device_batteries.holding AS battery_holding,
     device_batteries.measured_at AS battery_measured_at,
     device_wakes.attempted_at AS wake_started_at,
     device_wakes.finished_at AS wake_finished_at,
@@ -535,6 +539,7 @@ type ListDevicesRow struct {
 	AgentUse           string
 	BatteryLevel       *int32
 	BatteryCharging    *bool
+	BatteryHolding     *bool
 	BatteryMeasuredAt  *time.Time
 	WakeStartedAt      *time.Time
 	WakeFinishedAt     *time.Time
@@ -593,6 +598,7 @@ func (q *Queries) ListDevices(ctx context.Context) ([]ListDevicesRow, error) {
 			&i.AgentUse,
 			&i.BatteryLevel,
 			&i.BatteryCharging,
+			&i.BatteryHolding,
 			&i.BatteryMeasuredAt,
 			&i.WakeStartedAt,
 			&i.WakeFinishedAt,
@@ -1075,25 +1081,27 @@ func (q *Queries) StoreADBPort(ctx context.Context, arg StoreADBPortParams) (int
 }
 
 const storeBattery = `-- name: StoreBattery :execrows
-INSERT INTO device_batteries (device_id, level, charging, measured_at)
-SELECT devices.id, $1, $2, $3
+INSERT INTO device_batteries (device_id, level, charging, holding, measured_at)
+SELECT devices.id, $1, $2, $3, $4
 FROM devices
 LEFT JOIN device_configs ON device_configs.device_id = devices.id
-WHERE devices.id = $4
+WHERE devices.id = $5
     AND devices.removed_at IS NULL
     AND coalesce(device_configs.battery_sync_enabled, true)
 ON CONFLICT (device_id) DO UPDATE
 SET level = excluded.level,
     charging = excluded.charging,
+    holding = excluded.holding,
     measured_at = excluded.measured_at
 WHERE excluded.measured_at >= device_batteries.measured_at
-    AND (excluded.level, excluded.charging, excluded.measured_at)
-        IS DISTINCT FROM (device_batteries.level, device_batteries.charging, device_batteries.measured_at)
+    AND (excluded.level, excluded.charging, excluded.holding, excluded.measured_at)
+        IS DISTINCT FROM (device_batteries.level, device_batteries.charging, device_batteries.holding, device_batteries.measured_at)
 `
 
 type StoreBatteryParams struct {
 	Level      int32
 	Charging   bool
+	Holding    bool
 	MeasuredAt time.Time
 	DeviceID   string
 }
@@ -1102,6 +1110,7 @@ func (q *Queries) StoreBattery(ctx context.Context, arg StoreBatteryParams) (int
 	result, err := q.db.Exec(ctx, storeBattery,
 		arg.Level,
 		arg.Charging,
+		arg.Holding,
 		arg.MeasuredAt,
 		arg.DeviceID,
 	)

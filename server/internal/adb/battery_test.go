@@ -3,6 +3,7 @@ package adb
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -29,6 +30,7 @@ const (
   temperature: 271
   technology: Li-ion
 `
+	heldAtLimit = "Current Battery Service state:\n  AC powered: true\n  status: 4\n  present: true\n  level: 57\n  scale: 100\n"
 	olderTablet = "Current Battery Service state:\r\n  AC powered: false\r\n  USB powered: false\r\n  status: 3\r\n  present: true\r\n  level: 50\r\n  scale: 200\r\n"
 	television  = "Current Battery Service state:\n  AC powered: true\n  status: 1\n  present: false\n  level: 0\n  scale: 0\n"
 
@@ -38,17 +40,22 @@ const (
 
 func TestParseBattery(t *testing.T) {
 	t.Parallel()
-	if level, charging, err := parseBattery(onCharger); err != nil || level != 80 || !charging {
-		t.Errorf("a phone on its charger gave %d, %t, %v", level, charging, err)
+	for output, want := range map[string]nodelink.BatteryReport{
+		onCharger:   {Level: 80, Charging: true},
+		heldAtLimit: {Level: 57, Charging: true, Holding: true},
+		olderTablet: {Level: 25},
+		strings.Replace(heldAtLimit, "AC powered: true", "AC powered: false", 1): {Level: 57},
+		strings.Replace(heldAtLimit, "level: 57", "level: 100", 1):               {Level: 100, Charging: true},
+	} {
+		if got, err := parseBattery(output); err != nil || got != want {
+			t.Errorf("%q gave %+v, %v, want %+v", output, got, err, want)
+		}
 	}
-	if level, charging, err := parseBattery(olderTablet); err != nil || level != 25 || charging {
-		t.Errorf("an older tablet gave %d, %t, %v", level, charging, err)
-	}
-	if _, _, err := parseBattery(television); !errors.Is(err, errNoBattery) {
+	if _, err := parseBattery(television); !errors.Is(err, errNoBattery) {
 		t.Errorf("a television gave %v", err)
 	}
 	for _, output := range []string{"", "Can't find service: battery\n", "  level: high\n  scale: 100\n", "  level: 5\n  scale: 0\n"} {
-		if _, _, err := parseBattery(output); !errors.Is(err, errUnknownBattery) {
+		if _, err := parseBattery(output); !errors.Is(err, errUnknownBattery) {
 			t.Errorf("%q gave %v", output, err)
 		}
 	}

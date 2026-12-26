@@ -65,7 +65,7 @@ Two devices are at the same place when they are on the same real network, like t
 
 ## Batteries
 
-`charging` means the same on every system: the device has power from outside, also when it is full or held at a limit.
+`charging` means the same on every system: the device has power from outside, also when it is full or held at a limit. `holding` is true when a device has power, its battery is not full, and it is not being charged. The app then says "Held, plugged in". Why it is held is not known: a limit, a module and a hot battery look the same. Only Android devices report it, with the app or over ADB (`status: 4` in `dumpsys battery`).
 
 - **A computer** reports through its node when the level changes and every 5 minutes, an Android device every 15 minutes while the app is closed.
 - **An iPhone** reports when the app opens, comes back or stays open while the level changes. iOS gives an app no time of its own for this.

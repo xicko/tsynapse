@@ -8,6 +8,7 @@ SELECT sqlc.embed(devices),
     coalesce(device_configs.agent_use, 'ask')::text AS agent_use,
     device_batteries.level AS battery_level,
     device_batteries.charging AS battery_charging,
+    device_batteries.holding AS battery_holding,
     device_batteries.measured_at AS battery_measured_at,
     device_wakes.attempted_at AS wake_started_at,
     device_wakes.finished_at AS wake_finished_at,
@@ -53,6 +54,7 @@ SELECT sqlc.embed(devices),
     coalesce(device_configs.agent_use, 'ask')::text AS agent_use,
     device_batteries.level AS battery_level,
     device_batteries.charging AS battery_charging,
+    device_batteries.holding AS battery_holding,
     device_batteries.measured_at AS battery_measured_at,
     device_wakes.attempted_at AS wake_started_at,
     device_wakes.finished_at AS wake_finished_at,
@@ -133,8 +135,8 @@ SET battery_sync_enabled = excluded.battery_sync_enabled,
     updated_at = now();
 
 -- name: StoreBattery :execrows
-INSERT INTO device_batteries (device_id, level, charging, measured_at)
-SELECT devices.id, @level, @charging, @measured_at
+INSERT INTO device_batteries (device_id, level, charging, holding, measured_at)
+SELECT devices.id, @level, @charging, @holding, @measured_at
 FROM devices
 LEFT JOIN device_configs ON device_configs.device_id = devices.id
 WHERE devices.id = @device_id
@@ -143,10 +145,11 @@ WHERE devices.id = @device_id
 ON CONFLICT (device_id) DO UPDATE
 SET level = excluded.level,
     charging = excluded.charging,
+    holding = excluded.holding,
     measured_at = excluded.measured_at
 WHERE excluded.measured_at >= device_batteries.measured_at
-    AND (excluded.level, excluded.charging, excluded.measured_at)
-        IS DISTINCT FROM (device_batteries.level, device_batteries.charging, device_batteries.measured_at);
+    AND (excluded.level, excluded.charging, excluded.holding, excluded.measured_at)
+        IS DISTINCT FROM (device_batteries.level, device_batteries.charging, device_batteries.holding, device_batteries.measured_at);
 
 -- name: ClaimWake :execrows
 INSERT INTO device_wakes (device_id, attempted_at)

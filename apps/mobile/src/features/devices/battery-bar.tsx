@@ -1,5 +1,5 @@
 import type { Battery } from '@tsynapse/api';
-import { Zap } from '@tamagui/lucide-icons';
+import { Plug, Zap } from '@tamagui/lucide-icons';
 import { Text, View, XStack } from 'tamagui';
 
 import { shortTime } from '@/time/format-time';
@@ -18,7 +18,7 @@ type BatteryBarProps = {
 };
 
 export function BatteryBar({ battery, now }: BatteryBarProps) {
-  const { level, charging, measuredAt } = battery;
+  const { level, charging, holding, measuredAt } = battery;
   const colors = colorsOf[batteryState(battery, now)];
   return (
     <View rounded="$2" overflow="hidden" bg="$field">
@@ -27,7 +27,15 @@ export function BatteryBar({ battery, now }: BatteryBarProps) {
         <Text fontSize="$2" fontWeight="600" color={colors.text}>
           {level}%
         </Text>
-        {charging ? <Zap strokeWidth={1.4} size={14} aria-label="Charging" /> : null}
+        {holding ? (
+          <>
+            <Plug strokeWidth={1.4} size={14} aria-hidden />
+            <Text fontSize="$1" color="$color">
+              Held, plugged in
+            </Text>
+          </>
+        ) : null}
+        {charging && !holding ? <Zap strokeWidth={1.4} size={14} aria-label="Charging" /> : null}
         <Text fontSize="$1" color="$color">
           {shortTime(measuredAt, now)}
         </Text>

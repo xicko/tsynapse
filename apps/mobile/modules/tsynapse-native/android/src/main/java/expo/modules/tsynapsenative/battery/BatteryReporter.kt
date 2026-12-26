@@ -13,8 +13,16 @@ internal class BatteryReporter(
   suspend fun report(): Boolean {
     val hubUrl = settings.hubUrl ?: return true
     val battery = measure() ?: return true
-    val answer = hub.asDevice(hubUrl) { url, deviceId -> reportBattery(url, deviceId, battery) }
+    val answer = hub.asDevice(hubUrl) { url, deviceId ->
+      val answer = reportBattery(url, deviceId, battery)
+      val isTooNew = battery.holding && answer is HubAnswer.Refused && answer.status == NOT_UNDERSTOOD
+      if (isTooNew) reportBattery(url, deviceId, battery.copy(holding = false)) else answer
+    }
     if (answer is HubAnswer.Refused) logInfo("the hub refused the battery: ${answer.status}")
     return answer != HubAnswer.Unreachable
+  }
+
+  private companion object {
+    const val NOT_UNDERSTOOD = 422
   }
 }

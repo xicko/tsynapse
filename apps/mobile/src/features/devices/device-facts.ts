@@ -78,6 +78,7 @@ export function summaryOf({ displayName, online, battery, hostsHub }: Device): s
   const facts = [displayName, online ? 'online' : 'offline'];
   if (hostsHub) facts.push('runs the hub');
   if (battery) facts.push(`battery ${battery.level}%`);
-  if (battery?.charging) facts.push('charging');
+  if (battery?.holding) facts.push('held, plugged in');
+  else if (battery?.charging) facts.push('charging');
   return facts.join(', ');
 }

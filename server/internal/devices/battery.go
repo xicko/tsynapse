@@ -38,6 +38,7 @@ func (s *Service) ReportBattery(ctx context.Context, deviceID string, report nod
 		DeviceID:   deviceID,
 		Level:      int32(report.Level),
 		Charging:   report.Charging,
+		Holding:    report.Charging && report.Holding,
 		MeasuredAt: report.MeasuredAt,
 	})
 	if err != nil {

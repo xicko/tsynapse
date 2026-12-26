@@ -3873,6 +3873,8 @@ export interface components {
     readonly Battery: {
       /** @description True while the device has power from outside, also when it is full or held at a limit */
       readonly charging: boolean;
+      /** @description True while the device has power from outside and does not charge its battery, although it is not full. The reason is not known: a limit of the owner, a module, or heat */
+      readonly holding?: boolean;
       /** Format: int64 */
       readonly level: number;
       /** Format: date-time */

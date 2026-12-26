@@ -1,5 +1,11 @@
 import type { Battery } from '@tsynapse/api';
-import { BatteryCharging, BatteryFull, BatteryLow, BatteryMedium } from '@tamagui/lucide-icons';
+import {
+  BatteryCharging,
+  BatteryFull,
+  BatteryLow,
+  BatteryMedium,
+  Plug,
+} from '@tamagui/lucide-icons';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { shortTime } from '@/time/format-time';
@@ -10,13 +16,15 @@ const halfLevel = 60;
 const colors = { low: '$dangerText', good: '$color', old: '$textMuted' } as const;
 
 const icons = {
+  held: Plug,
   charging: BatteryCharging,
   low: BatteryLow,
   medium: BatteryMedium,
   full: BatteryFull,
 } as const;
 
-function fillOf({ level, charging }: Battery, isLow: boolean): keyof typeof icons {
+function fillOf({ level, charging, holding }: Battery, isLow: boolean): keyof typeof icons {
+  if (holding) return 'held';
   if (charging) return 'charging';
   if (isLow) return 'low';
   return level > halfLevel ? 'full' : 'medium';

@@ -112,5 +112,10 @@ func toBattery(row store.GetDeviceRow) *Battery {
 	if row.BatteryLevel == nil || row.BatteryCharging == nil || row.BatteryMeasuredAt == nil {
 		return nil
 	}
-	return &Battery{Level: int(*row.BatteryLevel), Charging: *row.BatteryCharging, MeasuredAt: *row.BatteryMeasuredAt}
+	return &Battery{
+		Level:      int(*row.BatteryLevel),
+		Charging:   *row.BatteryCharging,
+		Holding:    row.BatteryHolding != nil && *row.BatteryHolding,
+		MeasuredAt: *row.BatteryMeasuredAt,
+	}
 }

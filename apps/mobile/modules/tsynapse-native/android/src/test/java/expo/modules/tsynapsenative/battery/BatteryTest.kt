@@ -38,10 +38,39 @@ class BatteryTest {
     assertEquals(false, Battery.read(state(40, status = BatteryManager.BATTERY_STATUS_UNKNOWN), 5)?.charging)
   }
 
+  private fun plugged(level: Int, status: Int) =
+    state(level, status = status).putExtra(BatteryManager.EXTRA_PLUGGED, BatteryManager.BATTERY_PLUGGED_USB)
+
   @Test
-  fun `a battery held at a limit on the charger is charging`() {
-    val held = state(80, status = BatteryManager.BATTERY_STATUS_NOT_CHARGING)
-    assertEquals(true, Battery.read(held.putExtra(BatteryManager.EXTRA_PLUGGED, BatteryManager.BATTERY_PLUGGED_USB), 5)?.charging)
+  fun `a battery held at a limit has power and is held`() {
+    assertEquals(
+      Battery(57, true, 5, holding = true),
+      Battery.read(plugged(57, BatteryManager.BATTERY_STATUS_NOT_CHARGING), 5),
+    )
+  }
+
+  @Test
+  fun `a battery that charges, is full or has no power is not held`() {
+    val others = listOf(
+      plugged(57, BatteryManager.BATTERY_STATUS_CHARGING),
+      plugged(57, BatteryManager.BATTERY_STATUS_DISCHARGING),
+      plugged(100, BatteryManager.BATTERY_STATUS_NOT_CHARGING),
+      state(57, status = BatteryManager.BATTERY_STATUS_NOT_CHARGING),
+    )
+    for (other in others) assertEquals(false, Battery.read(other, 5)?.holding)
+  }
+
+  @Test
+  fun `a hub that does not know held batteries gets the level without it`() = runBlocking {
+    Fixture().use { fixture ->
+      fixture.hub.respond = { request ->
+        if (request.path.endsWith("/battery") && request.json.has("holding")) TestHub.problem(422) else null
+      }
+      assertTrue(BatteryReporter(fixture.settings, fixture.link) { Battery(57, true, 5, holding = true) }.report())
+      val sent = fixture.hub.requests.filter { it.path.endsWith("/battery") }.map { it.json }
+      assertEquals(listOf(true, false), sent.map { it.has("holding") })
+      assertEquals(listOf(57, 57), sent.map { it.getInt("level") })
+    }
   }
 
   @Test

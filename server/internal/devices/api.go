@@ -20,6 +20,7 @@ const tag = "devices"
 type Battery struct {
 	Level      int       `json:"level" minimum:"0" maximum:"100"`
 	Charging   bool      `json:"charging" doc:"True while the device has power from outside, also when it is full or held at a limit"`
+	Holding    bool      `json:"holding,omitempty" doc:"True while the device has power from outside and does not charge its battery, although it is not full. The reason is not known: a limit of the owner, a module, or heat"`
 	MeasuredAt time.Time `json:"measuredAt"`
 }
 

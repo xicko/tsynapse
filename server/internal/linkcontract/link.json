@@ -2626,6 +2626,9 @@
           "charging": {
             "type": "boolean"
           },
+          "holding": {
+            "type": "boolean"
+          },
           "level": {
             "format": "int64",
             "type": "integer"

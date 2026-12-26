@@ -137,6 +137,7 @@ type Unavailable struct {
 type BatteryReport struct {
 	Level      int       `json:"level"`
 	Charging   bool      `json:"charging"`
+	Holding    bool      `json:"holding,omitempty"`
 	MeasuredAt time.Time `json:"measuredAt"`
 }
 

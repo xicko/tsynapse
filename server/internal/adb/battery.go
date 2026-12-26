@@ -20,6 +20,8 @@ const (
 	oldBattery      = 30 * time.Minute
 	missingBattery  = 2 * time.Hour
 	noBatteryFor    = 24 * time.Hour
+
+	statusNotCharging = "4"
 )
 
 var (
@@ -117,11 +119,11 @@ func (s *Service) reportBattery(ctx context.Context, device core.Device) error {
 	if err != nil {
 		return err
 	}
-	level, charging, err := parseBattery(result.Output)
+	report, err := parseBattery(result.Output)
 	if err != nil {
 		return err
 	}
-	report := nodelink.BatteryReport{Level: level, Charging: charging, MeasuredAt: time.Now().UTC()}
+	report.MeasuredAt = time.Now().UTC()
 	return s.dependencies.Devices.ReportBattery(ctx, device.ID, report)
 }
 
@@ -135,7 +137,7 @@ func (s *Service) reach(ctx context.Context, phone target, found standing) (stri
 	return "", errNotConnected
 }
 
-func parseBattery(output string) (level int, charging bool, err error) {
+func parseBattery(output string) (nodelink.BatteryReport, error) {
 	facts := map[string]string{}
 	for line := range strings.Lines(output) {
 		name, value, _ := strings.Cut(strings.TrimSpace(line), ":")
@@ -144,15 +146,17 @@ func parseBattery(output string) (level int, charging bool, err error) {
 		}
 	}
 	if facts["present"] == "false" {
-		return 0, false, errNoBattery
+		return nodelink.BatteryReport{}, errNoBattery
 	}
 	filled, levelErr := strconv.Atoi(facts["level"])
 	scale, scaleErr := strconv.Atoi(facts["scale"])
 	if levelErr != nil || scaleErr != nil || filled < 0 || scale <= 0 {
-		return 0, false, errUnknownBattery
+		return nodelink.BatteryReport{}, errUnknownBattery
 	}
+	report := nodelink.BatteryReport{Level: min(filled*100/scale, 100)}
 	for _, source := range []string{"ac", "usb", "wireless", "dock"} {
-		charging = charging || facts[source+" powered"] == "true"
+		report.Charging = report.Charging || facts[source+" powered"] == "true"
 	}
-	return min(filled*100/scale, 100), charging, nil
+	report.Holding = report.Charging && report.Level < 100 && facts["status"] == statusNotCharging
+	return report, nil
 }

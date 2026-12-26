@@ -7,11 +7,17 @@ import android.os.BatteryManager
 import expo.modules.tsynapsenative.hub.timestamp
 import org.json.JSONObject
 
-internal data class Battery(val level: Int, val charging: Boolean, val measuredAt: Long) {
+internal data class Battery(
+  val level: Int,
+  val charging: Boolean,
+  val measuredAt: Long,
+  val holding: Boolean = false,
+) {
   fun toJson(): String = JSONObject()
     .put("level", level)
     .put("charging", charging)
     .put("measuredAt", timestamp(measuredAt))
+    .apply { if (holding) put("holding", true) }
     .toString()
 
   companion object {
@@ -24,11 +30,14 @@ internal data class Battery(val level: Int, val charging: Boolean, val measuredA
       val level = state.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
       val scale = state.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
       if (level < 0 || scale <= 0) return null
+      val percent = (level * 100 / scale).coerceAtMost(100)
+      val hasPower = state.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
+      val status = state.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
       return Battery(
-        level = (level * 100 / scale).coerceAtMost(100),
-        charging = state.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0 ||
-          state.getIntExtra(BatteryManager.EXTRA_STATUS, -1) in chargingStates,
+        level = percent,
+        charging = hasPower || status in chargingStates,
         measuredAt = now,
+        holding = hasPower && percent < 100 && status == BatteryManager.BATTERY_STATUS_NOT_CHARGING,
       )
     }
   }

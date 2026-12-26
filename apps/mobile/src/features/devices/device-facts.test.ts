@@ -83,5 +83,8 @@ test('a tagged device shows its tags instead of an owner', () => {
 test('the summary for a screen reader says what the colours show', () => {
   const battery = { level: 12, charging: true, measuredAt: '2026-01-10T12:00:00Z' };
   expect(summaryOf(createDevice({ battery }))).toBe('phone, online, battery 12%, charging');
+  expect(summaryOf(createDevice({ battery: { ...battery, holding: true } }))).toBe(
+    'phone, online, battery 12%, held, plugged in',
+  );
   expect(summaryOf(createDevice({ online: false }))).toBe('phone, offline');
 });
