@@ -29,6 +29,7 @@ function JoinSheet({ projectId }: { readonly projectId: string }) {
       title: `Join ${name} with ${target}?`,
       message: `All agents of ${name} go to ${target}, which keeps its name and its manager. You can move single agents back, but not split the projects again.`,
       confirmLabel: 'Join',
+      destroys: true,
     });
     if (!agreed) return;
     mutate(into.id, {

@@ -36,6 +36,7 @@ function stopQuestion(group: SentGroup, transfers: readonly Transfer[]) {
     title: `Stop this ${what}?`,
     message: `${start} of "${group.name}" ${stay}.`,
     confirmLabel: `Stop ${what}`,
+    destroys: true,
   };
 }
 

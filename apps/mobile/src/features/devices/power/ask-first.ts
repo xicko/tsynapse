@@ -42,6 +42,6 @@ export function agrees(question: Question, ends: Ends | undefined): Promise<bool
     title: `${label}: ${device.displayName}?`,
     message: parts.filter(Boolean).join(' '),
     confirmLabel: label,
-    destroys: force,
+    destroys: true,
   });
 }

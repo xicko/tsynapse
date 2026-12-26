@@ -23,20 +23,21 @@ const wholeWindow = {
 type BottomSheetProps = {
   readonly id: string;
   readonly title: string;
+  readonly titleLines?: number;
   readonly subtitle?: string | undefined;
   readonly inWideWindow?: DialogForm;
   readonly children: ReactNode;
 };
 
-type SheetHeaderProps = Pick<BottomSheetProps, 'title' | 'subtitle'> & {
+type SheetHeaderProps = Pick<BottomSheetProps, 'title' | 'titleLines' | 'subtitle'> & {
   readonly onClose: () => void;
 };
 
-function SheetHeader({ title, subtitle, onClose }: SheetHeaderProps) {
+function SheetHeader({ title, titleLines = 1, subtitle, onClose }: SheetHeaderProps) {
   return (
     <XStack justify="space-between" items="center">
       <YStack flex={1} justify="center">
-        <Text role="heading" fontSize="$5" fontWeight="600" numberOfLines={1}>
+        <Text role="heading" fontSize="$5" fontWeight="600" numberOfLines={titleLines}>
           {title}
         </Text>
         <Reveal open={Boolean(subtitle)}>
@@ -53,6 +54,7 @@ function SheetHeader({ title, subtitle, onClose }: SheetHeaderProps) {
 export function BottomSheet({
   id,
   title,
+  titleLines,
   subtitle,
   inWideWindow = 'dialog',
   children,
@@ -60,7 +62,7 @@ export function BottomSheet({
   const theme = useTheme();
   const showsDialogs = useShowsDialogs();
   const close = () => void SheetManager.hide(id);
-  const header = <SheetHeader title={title} subtitle={subtitle} onClose={close} />;
+  const header = <SheetHeader {...{ title, titleLines, subtitle }} onClose={close} />;
   if (showsDialogs) {
     return (
       <ActionSheet

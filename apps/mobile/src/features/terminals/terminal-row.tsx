@@ -29,6 +29,7 @@ export function confirmClose({ computer, running }: Closing): Promise<boolean> {
       ? `${revealHidden(running)} runs in it on ${computer} and is ended.`
       : `Programs that still run in it on ${computer} are ended.`,
     confirmLabel: 'Close terminal',
+    destroys: true,
   });
 }
 

@@ -16,6 +16,7 @@ function removalQuestion(kept: readonly Arrived[]) {
     title: kept.length === 1 ? 'Remove this file?' : `Remove ${countOf(kept.length)}?`,
     message: `This deletes the copy of ${what} that the app keeps on this device.`,
     confirmLabel: 'Remove',
+    destroys: true,
   };
 }
 

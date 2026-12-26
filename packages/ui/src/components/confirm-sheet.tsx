@@ -7,6 +7,7 @@ import { IconButton } from './icon-button';
 import { SheetButton, SheetButtons } from './sheet-buttons';
 
 const sheetId = 'confirm-sheet';
+const titleLines = 3;
 
 type ConfirmRequest = {
   readonly title: string;
@@ -43,7 +44,7 @@ export function ConfirmSheet({ payload }: SheetProps<'confirm-sheet'>) {
     instead?.onPress();
   };
   return (
-    <BottomSheet id={sheetId} title={payload?.title ?? ''}>
+    <BottomSheet id={sheetId} title={payload?.title ?? ''} titleLines={titleLines}>
       <Text>{payload?.message}</Text>
       <SheetButtons>
         {instead ? (

@@ -19,6 +19,7 @@ function removalQuestion({ record }: Transfer) {
     title: `Stop this ${what}?`,
     message: `What arrived of "${record.name}" is thrown away.`,
     confirmLabel: `Stop ${what}`,
+    destroys: true,
   };
 }
 
