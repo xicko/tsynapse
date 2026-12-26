@@ -109,7 +109,7 @@ describe('beside a session', () => {
     expect(await screen.findByRole('heading', { name: 'Request' })).toBeOnTheScreen();
     await isChosen('Archive');
     await waitFor(() => expect(screen.queryByRole('button', one)).not.toBeOnTheScreen());
-    act(() => router.navigate('/nodes'));
+    act(() => router.navigate('/copied'));
     await agents.wait(1_000);
     expect(screen.queryByRole('button', one)).not.toBeOnTheScreen();
   });

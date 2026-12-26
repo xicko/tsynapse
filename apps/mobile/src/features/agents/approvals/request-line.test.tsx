@@ -16,7 +16,7 @@ const press = (name: string) => fireEvent.press(screen.getByRole('button', { nam
 test('a request is seen on every page and leads to its own', async () => {
   const session = agents.session();
   const approval = agents.approval(session);
-  const app = await agents.open('/nodes');
+  const app = await agents.open('/copied');
   fireEvent.press(await screen.findByRole('button', one));
   await waitFor(() => expect(app.getPathname()).toBe(`/agents/approvals/${approval.id}`));
   expect(screen.queryByRole('button', one)).not.toBeOnTheScreen();
