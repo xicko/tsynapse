@@ -176,7 +176,7 @@ func TestLoginsFromOtherComputersAreSeen(t *testing.T) {
 	watched := &logind{dial: fake.dial}
 	told := make(chan nodelink.Login, 10)
 	ended := make(chan error, 1)
-	watch := func() { ended <- watched.watch(t.Context(), func(login nodelink.Login) { told <- login }) }
+	watch := func() { ended <- watched.watch(t.Context(), func() {}, func(login nodelink.Login) { told <- login }) }
 	go watch()
 	want := func(service nodelink.LoginService, address string, began time.Time) {
 		t.Helper()
@@ -207,12 +207,8 @@ func TestLoginsFromOtherComputersAreSeen(t *testing.T) {
 		t.Fatalf("the watch ended with %v", err)
 	}
 	fake.mutex.Lock()
-	fake.sessions["/session/meanwhile"] = fakeSession{remote: true, host: "100.64.0.2", service: "sshd", began: at.Add(4 * time.Minute)}
+	fake.sessions = map[dbus.ObjectPath]fakeSession{"/session/meanwhile": {remote: true, host: "100.64.0.2", service: "sshd", began: at.Add(-time.Hour)}}
 	fake.mutex.Unlock()
 	go watch()
-	want(nodelink.LoginSSH, "100.64.0.2", at.Add(4*time.Minute))
-	within(t, "the list", fake.followed)
-	if len(told) > 0 {
-		t.Fatalf("saw %+v again", <-told)
-	}
+	want(nodelink.LoginSSH, "100.64.0.2", at.Add(-time.Hour))
 }

@@ -19,6 +19,10 @@ const (
 
 	KnownLogin   SecurityKind = "known-login"
 	UnknownLogin SecurityKind = "unknown-login"
+	TunnelLogin  SecurityKind = "tunnel-login"
+
+	KindTurnedOff SecurityKind = "kind-turned-off"
+	KindMuted     SecurityKind = "kind-muted"
 )
 
 type SecurityEvent struct {
@@ -39,4 +43,5 @@ func UseOf(ctx context.Context, kind SecurityKind, deviceID string) SecurityEven
 
 type Security interface {
 	Note(ctx context.Context, happened ...SecurityEvent) (isStored bool)
+	NoteUse(ctx context.Context, kind SecurityKind, deviceID string)
 }

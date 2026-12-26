@@ -24,6 +24,7 @@ type Service struct {
 	wakeStarted  chan struct{}
 	networks     nodeNetworks
 	places       places
+	internet     internet
 	signs        signs
 	connections  atomic.Pointer[map[string]Connection]
 
@@ -56,6 +57,7 @@ func New(dependencies core.Dependencies) *Service {
 		answers:       answersOnPort,
 		hubAddresses:  func() []string { return []string{} },
 		startedAt:     dependencies.Now(),
+		internet:      internet{looked: make(chan struct{})},
 	}
 }
 

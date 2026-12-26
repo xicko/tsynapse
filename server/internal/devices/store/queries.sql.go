@@ -47,9 +47,9 @@ WHERE devices.removed_at IS NULL
     AND (
         $1::inet = ANY(devices.addresses)
         OR (
-            devices.online
+            (devices.online OR devices.last_seen_at >= $2::timestamptz)
             AND device_places.address = $1
-            AND device_places.place_id = (SELECT own.place_id FROM device_places AS own WHERE own.device_id = $2)
+            AND device_places.place_id = (SELECT own.place_id FROM device_places AS own WHERE own.device_id = $3)
         )
     )
 ORDER BY $1 = ANY(devices.addresses) DESC, devices.id
@@ -58,11 +58,12 @@ LIMIT 1
 
 type FindDeviceAtParams struct {
 	Address netip.Addr
+	At      time.Time
 	SeenBy  string
 }
 
 func (q *Queries) FindDeviceAt(ctx context.Context, arg FindDeviceAtParams) (string, error) {
-	row := q.db.QueryRow(ctx, findDeviceAt, arg.Address, arg.SeenBy)
+	row := q.db.QueryRow(ctx, findDeviceAt, arg.Address, arg.At, arg.SeenBy)
 	var id string
 	err := row.Scan(&id)
 	return id, err

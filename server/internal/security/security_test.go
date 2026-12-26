@@ -49,7 +49,7 @@ func TestEachKindHasItsChoice(t *testing.T) {
 	bench.choose(core.NewDevice, inList)
 	bench.choose(core.MovedName, off)
 	bench.note(newDevice("n4", "tablet"), movedName("n5", "n3"))
-	bench.wantListed("New device: tablet", "Not noted any more: a known name belongs to another device")
+	bench.wantListed("New device: tablet", "Not noted any more: a known name belongs to another device", "No message any more: a new device is in the tailnet")
 	bench.wantTold()
 
 	bench.choose(core.MovedName, withMessage)
@@ -63,6 +63,7 @@ func TestEachKindHasItsChoice(t *testing.T) {
 		{Kind: "new-device", Label: "A new device is in the tailnet", Choice: inList},
 		{Kind: "moved-name", Label: "A known name belongs to another device", Choice: withMessage},
 		{Kind: "unknown-login", Label: "A login from a device that is not yours", Choice: withMessage},
+		{Kind: "tunnel-login", Label: "A login through a tunnel on the computer itself", Choice: withMessage},
 		{Kind: "known-login", Label: "A login from a device of the tailnet", Choice: inList},
 		{Kind: "terminal-opened", Label: "A terminal was opened", Choice: inList},
 		{Kind: "phone-controlled", Label: "A phone was controlled over ADB", Choice: inList},
@@ -170,6 +171,73 @@ func TestAUseNamesBothDevices(t *testing.T) {
 	}
 }
 
+func (b *bench) holdTheList() (release func()) {
+	b.t.Helper()
+	if err := b.service.changing.Acquire(b.t.Context(), 1); err != nil {
+		b.t.Fatal(err)
+	}
+	return func() { b.service.changing.Release(1) }
+}
+
+func TestAUseDoesNotWaitForTheListAndIsNotLost(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	bench.Devices.Items = []core.Device{{ID: "n2", Name: "server.example.ts.net"}}
+	release := bench.holdTheList()
+	caller, hangUp := context.WithCancel(identity.WithCaller(t.Context(), coretest.Caller))
+	bench.service.NoteUse(caller, core.TerminalOpened, "n2")
+	hangUp()
+	usedAt := bench.now
+	bench.now = bench.now.Add(time.Minute)
+
+	ended := make(chan struct{})
+	go func() {
+		defer close(ended)
+		bench.service.finishNoting()
+	}()
+	select {
+	case <-ended:
+		t.Fatal("the hub ended before the use was noted")
+	case <-time.After(20 * time.Millisecond):
+	}
+	release()
+	<-ended
+	if only := bench.wantListed("Terminal on server")[0]; !only.LastAt.Equal(usedAt) || only.OtherDeviceID != coretest.Caller.DeviceID {
+		t.Errorf("the row = %+v", only)
+	}
+
+	bench.service.NoteUse(caller, core.TerminalOpened, "n2")
+	if only := bench.wantListed("Terminal on server")[0]; only.Count != 2 {
+		t.Errorf("a use while the hub ends is counted %d times, want 2", only.Count)
+	}
+}
+
+func TestWaitingForTheListEnds(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	release := bench.holdTheList()
+	if bench.service.noteWithin(t.Context(), 10*time.Millisecond, newDevice("n4", "tablet")) {
+		t.Error("an event was stored while somebody else had the list")
+	}
+	release()
+	bench.note(newDevice("n4", "tablet"))
+	bench.wantListed("New device: tablet")
+}
+
+func TestManyEventsMakeAShortMessage(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	var found []core.SecurityEvent
+	for number := range mostLines + 5 {
+		found = append(found, newDevice(fmt.Sprintf("n%d", number), fmt.Sprintf("device-%02d", number)))
+	}
+	bench.note(found...)
+	only := bench.Push.Sent()[0]
+	if lines := strings.Split(only.Body, "\n"); only.Title != "15 security events" || len(lines) != mostLines+1 || lines[mostLines] != "and 5 more" {
+		t.Errorf("message = %+v", only)
+	}
+}
+
 func TestARequestThatEndsDoesNotHideWhatItDid(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t)
@@ -207,7 +275,7 @@ func TestAMessageThatCouldNotBeHandedOverIsTriedAgain(t *testing.T) {
 		bench.service.tellOwed(t.Context())
 	}
 	bench.wantTold("New device: tablet")
-	for _, item := range bench.wantListed("server is another device now", "New device: tablet") {
+	for _, item := range bench.wantListed("No message any more: a known name belongs to another device", "server is another device now", "New device: tablet") {
 		if item.Count != 1 {
 			t.Errorf("counted %q %d times", item.Title, item.Count)
 		}
@@ -241,7 +309,7 @@ func TestOldEventsGo(t *testing.T) {
 	bench.wantListed("New device: two")
 }
 
-func TestAKindThatIsTurnedOffLeavesARow(t *testing.T) {
+func TestAChoiceForLessLeavesARow(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t)
 	bench.Devices.Items = []core.Device{{ID: coretest.Caller.DeviceID, Name: "phone.example.ts.net"}}
@@ -263,4 +331,14 @@ func TestAKindThatIsTurnedOffLeavesARow(t *testing.T) {
 	if items[1].Count != 2 {
 		t.Errorf("the kind was turned off %d times, want 2", items[1].Count)
 	}
+
+	bench.choose(core.UnknownLogin, inList)
+	bench.choose(core.UnknownLogin, inList)
+	bench.choose(core.UnknownLogin, withMessage)
+	muted := bench.page("").Items[0]
+	if muted.Kind != string(core.KindMuted) || muted.Title != "No message any more: a login from a device that is not yours" || muted.Count != 1 {
+		t.Errorf("the row of a kind without a message = %+v", muted)
+	}
+	coretest.WantStatus(t, bench.api.Patch("/security-kinds/"+muted.Kind, map[string]any{"choice": off}).Code, http.StatusNotFound)
+	bench.wantTold()
 }

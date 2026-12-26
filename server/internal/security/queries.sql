@@ -4,19 +4,38 @@ WHERE (last_at, id) < (@before_at::timestamptz, @before_id::uuid)
 ORDER BY last_at DESC, id DESC
 LIMIT @row_limit::bigint;
 
--- name: FindLastEvent :one
-SELECT * FROM security_events
+-- name: FindEventNear :one
+SELECT id FROM security_events
 WHERE kind = @kind
     AND device_id = @device_id
     AND other_device_id = @other_device_id
     AND service = @service
     AND address = @address
+    AND turned_off = @turned_off
+    AND first_at > @day_before
+    AND last_at > @day_before
+    AND last_at < @day_after
 ORDER BY last_at DESC, id DESC
 LIMIT 1;
 
+-- name: CountAddressesNear :one
+SELECT count(*) FROM (
+    SELECT 1 FROM security_events
+    WHERE kind = @kind
+        AND device_id = @device_id
+        AND other_device_id = ''
+        AND address NOT IN ('', @besides)
+        AND last_at > @day_before
+        AND first_at < @day_after
+    LIMIT @most
+) AS near;
+
 -- name: CountAgain :exec
 UPDATE security_events
-SET count = count + 1, last_at = @at, is_owed = is_owed OR (@is_owed AND told_at IS NULL)
+SET count = count + 1,
+    first_at = least(first_at, @at),
+    last_at = greatest(last_at, @at),
+    is_owed = is_owed OR (@is_owed AND told_at IS NULL)
 WHERE id = @id;
 
 -- name: InsertEvent :exec
@@ -25,6 +44,11 @@ VALUES (@kind, @device_id, @device_name, @other_device_id, @other_name, @service
 
 -- name: ListOwed :many
 SELECT * FROM security_events WHERE is_owed ORDER BY last_at, id;
+
+-- name: WasToldSince :one
+SELECT EXISTS (
+    SELECT 1 FROM security_events WHERE device_id = @device_id AND kind = @kind AND told_at > @since::timestamptz
+);
 
 -- name: MarkTold :exec
 UPDATE security_events SET told_at = @told_at::timestamptz, is_owed = false WHERE id = ANY(@ids::uuid[]);
@@ -41,3 +65,21 @@ SELECT kind, choice FROM security_choices;
 -- name: StoreChoice :exec
 INSERT INTO security_choices (kind, choice, chosen_at) VALUES (@kind, @choice, @chosen_at)
 ON CONFLICT (kind) DO UPDATE SET choice = excluded.choice, chosen_at = excluded.chosen_at;
+
+-- name: ListKnownLogins :many
+SELECT at, address, service FROM security_logins WHERE device_id = @device_id AND at = ANY(@ats::timestamptz[]);
+
+-- name: RememberLogins :exec
+INSERT INTO security_logins (device_id, at, address, service, noted_at)
+SELECT @device_id, unnest(@ats::timestamptz[]), unnest(@addresses::text[]), unnest(@services::text[]), @noted_at
+ON CONFLICT DO NOTHING;
+
+-- name: ForgetLoginsBeyond :exec
+DELETE FROM security_logins
+WHERE security_logins.device_id = @device_id
+    AND security_logins.at <= (
+        SELECT kept.at FROM security_logins AS kept WHERE kept.device_id = @device_id ORDER BY kept.at DESC OFFSET @most LIMIT 1
+    );
+
+-- name: ExpireLogins :exec
+DELETE FROM security_logins WHERE noted_at < @noted_before;

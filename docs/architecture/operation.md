@@ -64,7 +64,8 @@ The hub has to fit on a small server for years, so nothing in the database grows
 | Output of agents | 90 days | about 1.6 KB for an edit of 1 KB |
 | Notifications | 30 days | about 0.6 KB each |
 | Audit log | 180 days | |
-| Security events | 180 days after the last time | one row a day for what repeats |
+| Security events | 180 days after the last time | one row a day for what repeats, and for logins at most 20 addresses a day for each computer and kind |
+| Which logins the hub has noted | 7 days, at most the newest 20,000 of each computer | about 0.2 KB each |
 | Runs of schedules | the newest 200 entries of each schedule | |
 | State of a computer | 7 days, one entry a minute, at most 200,000 for all computers | about 1.6 MB for each computer |
 | Programs of a computer | the last list, until a year after its last answer | a few KB for each computer |
@@ -135,25 +136,29 @@ What happened to the devices that matters for their security is a short list, `G
 
 - **What happens again within 24 hours is one row:** the same kind, about the same device, with the same other device or address. The row has the number and the first and the last time, and the list is sorted by the last one. So something that happens every minute is one row a day and one message.
 - **Each kind has a choice,** `PATCH /security-kinds/{kind}`: `off` stores nothing, `list` only stores, `message` also tells. The switch for alerts about devices does not matter here. A hub whose owner had turned those off starts with `list` for new devices.
-- **Several at a time** make one message with their titles.
+- **Several at a time** make one message with their titles, at most 10 of them.
+- **Logins ring at most once a day** for each computer and kind. The first one rings at once. What comes later that day is told 24 hours after it, together, with the number of logins and some of the addresses.
 - **It is told once, and not forgotten before.** The row itself says that a message is owed (`is_owed`). One that could not be handed over is tried again every 5 minutes and after a restart, until the kind is no longer to be told.
 - **What happened at one moment is stored together or not at all.** `Note` answers whether it was stored, for a feature that can bring it again.
+- **One at a time changes the list,** and nobody waits for that longer than a few seconds. `NoteUse`, for what the owner does with a tap, does not wait at all: it writes beside the command, also when the app hangs up, and the hub finishes that before it ends.
 
 | Kind | Noted when | At first |
 | --- | --- | --- |
 | `new-device` | Tailscale names a device whose id the hub has never seen. A device that was away and comes back is not new. One that came while the hub was off is noted at its next start. The devices of the first sync of a hub are not | `message` |
 | `moved-name` | a device has a name in the tailnet that another device had last. It takes the place of `new-device`. Whoever uses the name, for example for `ssh`, reaches another computer | `message` |
 | `unknown-login` | somebody logged in to a computer from an address that is none of the devices, or that the computer does not name | `message` |
-| `known-login` | somebody logged in to a computer from a device of the tailnet | `list` |
-| `terminal-opened` | a terminal of a computer was opened | `list` |
-| `phone-controlled` | a phone got a command, keys, a tap or an action on an app over ADB, or its screen or a live view was opened. Reading a state, the battery or the list of its apps does not count | `list` |
-| `agent-used` | an agent was started, got a message, or one of its requests was answered | `list` |
+| `tunnel-login` | somebody logged in to a computer from that computer itself, over `127.0.0.1` or its own address. A tunnel such as `ssh -R` looks like this, so nobody sees where it really came from. So does a program on the computer, and a computer whose Tailscale runs without a network card of its own (`--tun=userspace-networking`) | `message` |
+| `known-login` | somebody logged in to a computer from another device of the tailnet | `list` |
+| `terminal-opened` | a terminal of a computer was opened, or a device joined one that another device had opened | `list` |
+| `phone-controlled` | a phone got a command, keys, a tap or an action on an app over ADB, or its screen or a live view was opened, or joined by another device. Reading a state, the battery or the list of its apps does not count | `list` |
+| `agent-used` | an agent was started, got a message, or one of its requests was answered. Also when a waiting message got another text, when the agent may do more than before, and when a schedule for an agent was made, changed or started by hand | `list` |
+| `kind-turned-off`, `kind-muted` | somebody chose `off` for a kind, or `list` for one that sent a message. The row names the kind and the device. These two are always noted, so they are not among the kinds to choose from, and they never send a message | always listed |
 
 The device sync finds the first two (`devices/unusual.go`), by comparing all devices that the hub has ever stored with the table `noted_names`: the names under which the feed knows them. A name gets there only after the feed has stored what it means. So when that fails, or the hub stops in between, the next sync brings it again, also for a device that is gone by then. A failure of the feed never stops the sync.
 
 **A use names the device that it came from.** `core.UseOf` takes it from the caller. Only what a device asked for is a use: a run by the clock, a worker of a manager and an agent that takes over at a limit are what the hub and the agents do by themselves. A message about a use leaves out the device that did it.
 
-**What may have arrived counts.** A command to a phone is noted right before the computer gets it, so a wrong PIN has a row, and so has a caller that hangs up. A terminal and a screen are noted unless the computer said no. What the hub refuses, and what never leaves it, is in the audit log only.
+**What may have arrived counts.** The note of a command to a phone begins right before the computer gets the command, so a wrong PIN has a row, and so has a caller that hangs up. A terminal and a screen are noted unless the computer said no. What the hub refuses, and what never leaves it, is in the audit log only.
 
 **A row has two names where they differ:** the name in the hub, and in brackets the one in the tailnet. Any device can give itself a name in the hub, so a stranger could be called "Laptop" there.
 
@@ -163,10 +168,20 @@ The device sync finds the first two (`devices/unusual.go`), by comparing all dev
 
 - A login has a service, an address and a time. The name of the account stays on the computer.
 - What the hub has not heard waits in memory, at most 500 logins. When there are more, the oldest one goes whose address came again later, so a flood does not push out a rare one.
-- When `tsyn` starts, it names the sessions that are open. The hub knows a login again by its time, so nothing counts twice.
+- When `tsyn` starts, or the system bus does, it names the sessions that are open. The hub knows a login again by its computer, time, address and service (`security_logins`), before it asks whose address that is. So nothing counts twice, and a session that is still open does not turn into a stranger when its device sleeps.
+- A login that began more than 7 days ago is not noted.
+- Without `systemd-logind` the node tries again after 10 seconds, then after twice as long each time, at most an hour.
 - Not seen are logins that began and ended while `tsyn` was not running, and those of an SSH server without PAM.
 
-**Whose address it is** says `DeviceAt` of `devices`: an address that Tailscale gave to a device, or the private address of a device that is online at the same [place](devices.md#places) as the computer. So a login over the home network is known, too. A private address elsewhere, or of a device that is off, is unknown.
+**A computer can only fill its own part of the list.** Any address may be invented, so a computer gets at most 20 rows with an address in 24 hours for each kind. Further ones share one row. It has one report at a time, of at most 100 logins.
+
+**Whose address it is** says `DeviceAt` of `devices`:
+
+- an address that Tailscale gave to a device,
+- the private address of a device at the same [place](devices.md#places) as the computer, so a login over the home network is known, too,
+- a public IPv6 address that Tailscale names for a device. The hub keeps those in memory and asks every minute.
+
+The device has to be online, or was seen after the login. Every other address is unknown. That includes the public IPv4 address of the home, which all devices there share, and an IPv6 address that only counts at home (`fd…`, `fe80:…`), because Tailscale does not name those.
 
 `Note` never stops its caller. When the list cannot be written, the log of the hub says so and the feature goes on.
 

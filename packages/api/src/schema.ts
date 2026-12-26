@@ -6649,7 +6649,7 @@ export interface components {
       readonly longestSide: number;
     };
     readonly SecurityEvent: {
-      /** @description Where a login came from, only when it is none of the devices */
+      /** @description Where a login came from, only when it is none of the devices and has a row of its own */
       readonly address?: string;
       /**
        * Format: int64

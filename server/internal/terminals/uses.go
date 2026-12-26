@@ -14,7 +14,7 @@ func deviceOf(ctx context.Context) string {
 
 func (s *Service) noteUse(ctx context.Context, at place) {
 	_, target := at.audited()
-	s.dependencies.Security.Note(ctx, core.UseOf(ctx, at.use(), target))
+	s.dependencies.Security.NoteUse(ctx, at.use(), target)
 }
 
 func (s *Service) noteGuest(ctx context.Context, at place) {

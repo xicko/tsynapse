@@ -207,7 +207,7 @@ func (s *Service) find(owner, id string) (*session, error) {
 }
 
 func (s *Service) noteUse(ctx context.Context, deviceID string) {
-	s.dependencies.Security.Note(ctx, core.UseOf(ctx, core.PhoneControlled, deviceID))
+	s.dependencies.Security.NoteUse(ctx, core.PhoneControlled, deviceID)
 }
 
 func (s *Service) noteGuest(ctx context.Context, joined *session) {

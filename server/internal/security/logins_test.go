@@ -1,6 +1,7 @@
 package security
 
 import (
+	"encoding/binary"
 	"encoding/json"
 	"net/netip"
 	"strings"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/security/store"
 )
 
 const (
@@ -58,14 +60,219 @@ func TestALoginIsToldOnlyWhenItsSourceIsUnknown(t *testing.T) {
 	if nameless := items[2]; nameless.Address != "" || !strings.Contains(nameless.Detail, "does not name") {
 		t.Errorf("the login without an address = %+v", nameless)
 	}
-	bench.wantTold("2 security events")
+	bench.wantTold("2 unknown logins on server")
+	if sent := bench.Push.Sent()[0]; !strings.HasPrefix(sent.Body, "From an address that the computer does not name and "+strangerAddress+". If that was not you,") {
+		t.Errorf("message = %+v", sent)
+	}
 
 	bench.now = bench.now.Add(joinedWithin)
 	if err := bench.report(bench.loginFrom(strangerAddress, 0)); err != nil {
 		t.Fatal(err)
 	}
-	if sent := bench.Push.Sent()[1]; sent.Title != "Unknown login on server" || sent.Key != "security:unknown-login:n2:"+strangerAddress || sent.ExcludeDeviceID != "" {
+	if sent := bench.Push.Sent()[1]; sent.Title != "Unknown login on server" || sent.Key != "security:unknown-login:n2" || sent.ExcludeDeviceID != "" {
 		t.Errorf("message = %+v", sent)
+	}
+}
+
+func TestASessionThatIsNamedAgainIsNotJudgedAgain(t *testing.T) {
+	t.Parallel()
+	bench := newLoginBench(t)
+	home := netip.MustParseAddr("192.168.7.20")
+	bench.Places.At[home] = "n1"
+	open := bench.loginFrom(home.String(), time.Hour)
+	for range 3 {
+		if err := bench.report(open); err != nil {
+			t.Fatal(err)
+		}
+		delete(bench.Places.At, home)
+		bench.now = bench.now.Add(2 * 24 * time.Hour)
+	}
+	if only := bench.wantListed("Login on server")[0]; only.Count != 1 {
+		t.Errorf("the row = %+v", only)
+	}
+	bench.wantTold()
+
+	bench.now = open.At.Add(loginsKnownFor)
+	if err := bench.service.expire(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if err := bench.report(open); err != nil {
+		t.Fatal(err)
+	}
+	bench.wantListed("Login on server")
+
+	bench.choose(core.KnownLogin, off)
+	bench.Places.At[home] = "n1"
+	unwanted := bench.loginFrom(home.String(), time.Minute)
+	if err := bench.report(unwanted); err != nil {
+		t.Fatal(err)
+	}
+	delete(bench.Places.At, home)
+	if err := bench.report(unwanted); err != nil {
+		t.Fatal(err)
+	}
+	bench.wantTold()
+}
+
+func strangers(from uint32, at time.Time) []nodelink.Login {
+	logins := make([]nodelink.Login, 0, nodelink.MostLogins)
+	for number := range uint32(nodelink.MostLogins) {
+		address := netip.MustParseAddr("2001:db8::").As16()
+		binary.BigEndian.PutUint32(address[12:], from+number)
+		logins = append(logins, nodelink.Login{Service: nodelink.LoginSSH, Address: netip.AddrFrom16(address), At: at})
+	}
+	return logins
+}
+
+func TestInventedAddressesFillNeitherTheListNorThePhone(t *testing.T) {
+	t.Parallel()
+	bench := newLoginBench(t)
+	const calls = 5
+	for call := range uint32(calls) {
+		if err := bench.report(strangers(call*nodelink.MostLogins, bench.now)...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	items := bench.page("").Items
+	if len(items) != mostAddresses+1 {
+		t.Fatalf("%d rows, want %d", len(items), mostAddresses+1)
+	}
+	var counted int64
+	for _, item := range items {
+		counted += item.Count
+		if item.Address == "" && (item.Count < 2 || !strings.HasPrefix(item.Detail, "Over SSH from more addresses that are none of your devices, after 20 others within a day.")) {
+			t.Errorf("the row of the other addresses = %+v", item)
+		}
+	}
+	if counted != calls*nodelink.MostLogins {
+		t.Errorf("counted %d logins, want %d", counted, calls*nodelink.MostLogins)
+	}
+	bench.wantTold("100 unknown logins on server")
+	if body := bench.Push.Sent()[0].Body; !strings.HasPrefix(body, "From 2001:db8::") || !strings.Contains(body, " and at least 18 more. If that was not you,") {
+		t.Errorf("the message says %q", body)
+	}
+
+	bench.now = bench.now.Add(time.Hour)
+	if err := bench.service.noteLogins(t.Context(), "n1", []nodelink.Login{bench.loginFrom(strangerAddress, 0)}); err != nil {
+		t.Fatal(err)
+	}
+	bench.wantTold("Unknown login on laptop")
+}
+
+func TestLaterStrangersAreToldTogetherADayLater(t *testing.T) {
+	t.Parallel()
+	bench := newLoginBench(t)
+	for _, address := range []string{"203.0.113.1", "203.0.113.2", "203.0.113.3", "203.0.113.2"} {
+		if err := bench.report(bench.loginFrom(address, 0)); err != nil {
+			t.Fatal(err)
+		}
+		bench.now = bench.now.Add(time.Hour)
+	}
+	bench.wantTold("Unknown login on server")
+
+	bench.now = bench.now.Add(toldOnceIn - 4*time.Hour)
+	bench.service.tellOwed(t.Context())
+	bench.wantTold("3 unknown logins on server")
+	bench.service.tellOwed(t.Context())
+	bench.wantTold()
+}
+
+func TestLoginsOfThePastRingOnceAndNotForever(t *testing.T) {
+	t.Parallel()
+	bench := newLoginBench(t)
+	const days = 20
+	for day := range days {
+		if err := bench.report(bench.loginFrom(strangerAddress, time.Duration(days-day)*25*time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if items := bench.page("").Items; len(items) != 6 {
+		t.Errorf("%d rows, want the 6 of the last week", len(items))
+	}
+	bench.wantTold("Unknown login on server")
+}
+
+func TestLoginsThatComeOutOfOrderJoinTheirDay(t *testing.T) {
+	t.Parallel()
+	bench := newLoginBench(t)
+	for _, ago := range []time.Duration{5 * time.Hour, 10 * time.Hour, 7 * time.Hour, 26 * time.Hour, 30 * time.Hour} {
+		if err := bench.report(bench.loginFrom(strangerAddress, ago)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	items := bench.wantListed("Unknown login on server", "Unknown login on server")
+	for index, want := range []struct {
+		count       int64
+		first, last time.Duration
+	}{{4, 26 * time.Hour, 5 * time.Hour}, {1, 30 * time.Hour, 30 * time.Hour}} {
+		if got := items[index]; got.Count != want.count || !got.FirstAt.Equal(bench.now.Add(-want.first)) || !got.LastAt.Equal(bench.now.Add(-want.last)) {
+			t.Errorf("row %d = %+v, want %+v", index, got, want)
+		}
+	}
+}
+
+func TestALoginThroughATunnelIsTold(t *testing.T) {
+	t.Parallel()
+	bench := newLoginBench(t)
+	bench.Places.At[netip.MustParseAddr("127.0.0.1")] = "n2"
+	for hour := range 3 {
+		if err := bench.report(bench.loginFrom("127.0.0.1", time.Duration(hour)*time.Hour)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	only := bench.wantListed("Login through a tunnel on server")[0]
+	if only.Kind != string(core.TunnelLogin) || only.Count != 3 || !strings.HasPrefix(only.Detail, "Over SSH from the computer itself.") {
+		t.Errorf("the row = %+v", only)
+	}
+	bench.wantTold("Login through a tunnel on server")
+}
+
+func TestOneReportOfAComputerAtATime(t *testing.T) {
+	t.Parallel()
+	bench := newLoginBench(t)
+	if err := bench.service.changing.Acquire(t.Context(), 1); err != nil {
+		t.Fatal(err)
+	}
+	first := make(chan error, 1)
+	go func() { first <- bench.report(bench.loginFrom(strangerAddress, 0)) }()
+	for {
+		if _, isBusy := bench.service.reporting.Load("n2"); isBusy {
+			break
+		}
+		time.Sleep(time.Millisecond)
+	}
+	if err := bench.report(bench.loginFrom(strangerAddress, 0)); !nodelink.HasCode(err, nodelink.CodeUnavailable) {
+		t.Errorf("the second report got %v", err)
+	}
+	bench.service.changing.Release(1)
+	if err := <-first; err != nil {
+		t.Fatal(err)
+	}
+	bench.wantListed("Unknown login on server")
+}
+
+func TestTheOldestLoginsOfAComputerAreForgotten(t *testing.T) {
+	t.Parallel()
+	bench := newLoginBench(t)
+	remembered := func(nodeID string) int {
+		var count int
+		if err := bench.Dependencies.Database.QueryRow(t.Context(), "SELECT count(*) FROM security_logins WHERE device_id = $1", nodeID).Scan(&count); err != nil {
+			t.Fatal(err)
+		}
+		return count
+	}
+	for _, nodeID := range []string{"n1", "n2"} {
+		for hour := range 5 {
+			if err := bench.service.noteLogins(t.Context(), nodeID, []nodelink.Login{bench.loginFrom(laptopAddress, time.Duration(hour)*time.Hour)}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	if err := bench.service.queries.ForgetLoginsBeyond(t.Context(), store.ForgetLoginsBeyondParams{DeviceID: "n2", Most: 3}); err != nil {
+		t.Fatal(err)
+	}
+	if others, own := remembered("n1"), remembered("n2"); others != 5 || own != 3 {
+		t.Errorf("%d and %d logins are remembered, want 5 and 3", others, own)
 	}
 }
 

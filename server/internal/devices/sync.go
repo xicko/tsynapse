@@ -38,6 +38,7 @@ func (s *Service) Run(ctx context.Context) error {
 				s.dependencies.Logger.Warn("find out which devices are on the same network", "error", err)
 			}
 		}
+		s.internet.haveLooked()
 		if err := s.checkUsualPorts(ctx); err != nil && ctx.Err() == nil {
 			s.dependencies.Logger.Warn("look for open adb ports", "error", err)
 		}

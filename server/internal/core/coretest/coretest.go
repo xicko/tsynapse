@@ -158,7 +158,7 @@ type Places struct {
 	Err  error
 }
 
-func (p *Places) DeviceAt(_ context.Context, address netip.Addr, _ string) (string, error) {
+func (p *Places) DeviceAt(_ context.Context, address netip.Addr, _ string, _ time.Time) (string, error) {
 	if deviceID, isKnown := p.At[address]; isKnown {
 		return deviceID, p.Err
 	}
@@ -467,6 +467,10 @@ func (s *Security) Note(_ context.Context, happened ...core.SecurityEvent) bool 
 	defer s.mutex.Unlock()
 	s.noted = append(s.noted, happened...)
 	return true
+}
+
+func (s *Security) NoteUse(ctx context.Context, kind core.SecurityKind, deviceID string) {
+	s.Note(ctx, core.UseOf(ctx, kind, deviceID))
 }
 
 func (s *Security) WantNoted(t *testing.T, want ...core.SecurityEvent) {

@@ -22,6 +22,7 @@ type SecurityEvent struct {
 	LastAt        time.Time
 	ToldAt        *time.Time
 	IsOwed        bool
+	TurnedOff     string
 	Service       string
 	Address       string
 }

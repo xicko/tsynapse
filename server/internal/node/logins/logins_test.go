@@ -15,13 +15,15 @@ import (
 )
 
 type tries struct {
-	made  int
-	login nodelink.Login
+	at     []time.Time
+	begins int
+	login  nodelink.Login
 }
 
-func (t *tries) watch(_ context.Context, tell func(nodelink.Login)) error {
-	t.made++
-	if t.made == 3 {
+func (t *tries) watch(_ context.Context, began func(), tell func(nodelink.Login)) error {
+	t.at = append(t.at, time.Now())
+	if len(t.at) == t.begins {
+		began()
 		tell(t.login)
 	}
 	return errors.New("no bus")
@@ -31,9 +33,9 @@ func loginAt(second int, address string) nodelink.Login {
 	return nodelink.Login{Service: nodelink.LoginSSH, Address: netip.MustParseAddr(address), At: time.Unix(int64(second), 0).UTC()}
 }
 
-func TestAComputerWithoutABusIsTriedAgain(t *testing.T) {
+func TestAComputerWithoutABusIsTriedEverMoreRarely(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		source := &tries{login: loginAt(1, "100.64.0.1")}
+		source := &tries{login: loginAt(1, "100.64.0.1"), begins: 12}
 		keeper := keeping(source, slog.New(slog.DiscardHandler))
 		ctx, end := context.WithCancel(t.Context())
 		defer end()
@@ -46,7 +48,28 @@ func TestAComputerWithoutABusIsTriedAgain(t *testing.T) {
 		if got := keeper.Waiting(); len(got) != 0 {
 			t.Errorf("after it was told, %+v waits", got)
 		}
+		time.Sleep(time.Minute)
+		synctest.Wait()
+		var pauses []time.Duration
+		for index := range source.at[1:] {
+			pauses = append(pauses, source.at[index+1].Sub(source.at[index])/time.Second)
+		}
+		if want := []time.Duration{10, 20, 40, 80, 160, 320, 640, 1280, 2560, 3600, 3600, 10, 20}; !slices.Equal(pauses, want) {
+			t.Errorf("the pauses are %d s, want %d", pauses, want)
+		}
 	})
+}
+
+func TestALoginWaitsOnce(t *testing.T) {
+	t.Parallel()
+	keeper := keeping(nil, slog.New(slog.DiscardHandler))
+	for range 2 {
+		keeper.add(loginAt(1, "100.64.0.1"))
+		keeper.add(loginAt(2, "100.64.0.1"))
+	}
+	if waiting := keeper.Waiting(); len(waiting) != 2 {
+		t.Errorf("waiting = %+v", waiting)
+	}
 }
 
 func TestAFloodDoesNotPushOutARareLogin(t *testing.T) {

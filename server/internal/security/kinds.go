@@ -15,6 +15,11 @@ const (
 	off         = "off"
 	inList      = "list"
 	withMessage = "message"
+
+	mostSources = 3
+
+	ifNotYou         = " If that was not you, end that session and change the password or the keys of this computer."
+	lookForTheTunnel = " So nobody sees where it really came from. A tunnel such as ssh -R looks like this, and so does a program that runs there. If it was neither, end that session and look for what keeps the tunnel open."
 )
 
 type kind struct {
@@ -23,14 +28,16 @@ type kind struct {
 	atFirst string
 	leaves  func(store.SecurityEvent) string
 	say     func(store.SecurityEvent) (title, detail string)
+	sayAll  func([]store.SecurityEvent) (title, detail string)
 }
 
 var kinds = []kind{
 	{id: core.NewDevice, label: "A new device is in the tailnet", atFirst: withMessage, leaves: itself, say: sayNewDevice},
 	{id: core.MovedName, label: "A known name belongs to another device", atFirst: withMessage, leaves: itself, say: sayMovedName},
-	{id: core.UnknownLogin, label: "A login from a device that is not yours", atFirst: withMessage, leaves: nobody, say: sayUnknownLogin},
-	{id: core.KnownLogin, label: "A login from a device of the tailnet", atFirst: inList, leaves: itsSource, say: sayKnownLogin},
-	{id: core.TerminalOpened, label: "A terminal was opened", atFirst: inList, leaves: itsSource, say: sayUse("Terminal on ", "Opened")},
+	{id: core.UnknownLogin, label: "A login from a device that is not yours", atFirst: withMessage, leaves: nobody, say: sayUnknownLogin, sayAll: sayLogins("unknown logins", addressIn, ifNotYou)},
+	{id: core.TunnelLogin, label: "A login through a tunnel on the computer itself", atFirst: withMessage, leaves: nobody, say: sayTunnelLogin, sayAll: sayLogins("logins through a tunnel", theComputerItself, lookForTheTunnel)},
+	{id: core.KnownLogin, label: "A login from a device of the tailnet", atFirst: inList, leaves: itsSource, say: sayKnownLogin, sayAll: sayLogins("logins", sourceOf, "")},
+	{id: core.TerminalOpened, label: "A terminal was opened or joined", atFirst: inList, leaves: itsSource, say: sayUse("Terminal on ", "Opened or joined")},
 	{id: core.PhoneControlled, label: "A phone was controlled over ADB", atFirst: inList, leaves: itsSource, say: sayUse("Control of ", "By a command, keys or its screen,")},
 	{id: core.AgentUsed, label: "An agent was started or told something", atFirst: inList, leaves: itsSource, say: sayUse("Agent on ", "Started, or given a message or an answer,")},
 }
@@ -73,12 +80,57 @@ func sayKnownLogin(event store.SecurityEvent) (title, detail string) {
 }
 
 func sayUnknownLogin(event store.SecurityEvent) (title, detail string) {
-	source := "an address that the computer does not name"
-	if event.Address != "" {
-		source = event.Address + ", which is none of your devices"
+	source := addressIn(event)
+	switch event.Address {
+	case "":
+	case furtherAddresses:
+		source = fmt.Sprintf("more addresses that are none of your devices, after %d others within a day", mostAddresses)
+	default:
+		source += ", which is none of your devices"
 	}
-	return "Unknown login on " + event.DeviceName,
-		wayOf(event) + " from " + source + ". If that was not you, end that session and change the password or the keys of this computer."
+	return "Unknown login on " + event.DeviceName, wayOf(event) + " from " + source + "." + ifNotYou
+}
+
+func sayTunnelLogin(event store.SecurityEvent) (title, detail string) {
+	return "Login through a tunnel on " + event.DeviceName, wayOf(event) + " from " + theComputerItself(event) + "." + lookForTheTunnel
+}
+
+func addressIn(event store.SecurityEvent) string {
+	if event.Address == "" {
+		return "an address that the computer does not name"
+	}
+	return event.Address
+}
+
+func theComputerItself(store.SecurityEvent) string { return "the computer itself" }
+
+func sayLogins(what string, source func(store.SecurityEvent) string, advice string) func([]store.SecurityEvent) (string, string) {
+	return func(events []store.SecurityEvent) (string, string) {
+		var count, unnamed int64
+		var sources []string
+		hidden := "%d more"
+		for _, event := range events {
+			count += event.Count
+			switch from := source(event); {
+			case event.Address == furtherAddresses:
+				hidden, unnamed = "at least %d more", 1
+			case !slices.Contains(sources, from):
+				sources = append(sources, from)
+			}
+		}
+		if unseen := int64(max(len(sources)-mostSources, 0)) + unnamed; unseen > 0 {
+			sources = append(sources[:min(len(sources), mostSources)], fmt.Sprintf(hidden, unseen))
+		}
+		return fmt.Sprintf("%d %s on %s", count, what, events[len(events)-1].DeviceName), "From " + listed(sources) + "." + advice
+	}
+}
+
+func listed(names []string) string {
+	last := len(names) - 1
+	if last < 1 {
+		return strings.Join(names, "")
+	}
+	return strings.Join(names[:last], ", ") + " and " + names[last]
 }
 
 func wayOf(event store.SecurityEvent) string {
@@ -88,9 +140,30 @@ func wayOf(event store.SecurityEvent) string {
 	return "Over the network"
 }
 
+func sayTurnedOff(event store.SecurityEvent) (title, detail string) {
+	return "Not noted any more: " + chosenIn(event),
+		"Turned off from " + event.DeviceName + ". Turn it on again under Security if you did not want this."
+}
+
+func sayMuted(event store.SecurityEvent) (title, detail string) {
+	return "No message any more: " + chosenIn(event),
+		"Changed from " + event.DeviceName + ", so it is only listed now. Choose the message again under Security if you did not want this."
+}
+
+func chosenIn(event store.SecurityEvent) string {
+	known, isKnown := find(event.TurnedOff)
+	if !isKnown {
+		return event.TurnedOff
+	}
+	return strings.ToLower(known.label[:1]) + known.label[1:]
+}
+
 func say(event store.SecurityEvent) (title, detail string) {
-	if event.Kind == string(core.KindTurnedOff) {
+	switch event.Kind {
+	case string(core.KindTurnedOff):
 		return sayTurnedOff(event)
+	case string(core.KindMuted):
+		return sayMuted(event)
 	}
 	if known, isKnown := find(event.Kind); isKnown {
 		return known.say(event)

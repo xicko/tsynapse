@@ -36,7 +36,7 @@ func (s *Service) noteStart(ctx context.Context, sessions ...store.AgentSession)
 	for _, session := range sessions {
 		if !noted[session.NodeID] {
 			noted[session.NodeID] = true
-			s.security.Note(ctx, core.UseOf(ctx, core.AgentUsed, session.NodeID))
+			s.security.NoteUse(ctx, core.AgentUsed, session.NodeID)
 		}
 	}
 }

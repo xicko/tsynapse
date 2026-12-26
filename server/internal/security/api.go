@@ -35,7 +35,7 @@ type SecurityEvent struct {
 	OtherDeviceID string    `json:"otherDeviceId,omitempty" doc:"The device that it came from, or that had the name before"`
 	OtherName     string    `json:"otherName,omitempty" doc:"The name of that device at that time. Absent when it had the name before and was no longer in the tailnet"`
 	Service       string    `json:"service,omitempty" enum:"ssh,remote" doc:"How somebody logged in"`
-	Address       string    `json:"address,omitempty" doc:"Where a login came from, only when it is none of the devices"`
+	Address       string    `json:"address,omitempty" doc:"Where a login came from, only when it is none of the devices and has a row of its own"`
 	Title         string    `json:"title" doc:"For a person to read"`
 	Detail        string    `json:"detail" doc:"What it means and what to do"`
 	Count         int64     `json:"count" doc:"How often it happened between the first and the last time"`
@@ -88,6 +88,10 @@ func (s *Service) list(ctx context.Context, input *core.PageInput) (*core.Output
 
 func toEvent(row store.SecurityEvent) SecurityEvent {
 	title, detail := say(row)
+	address := row.Address
+	if address == furtherAddresses {
+		address = ""
+	}
 	return SecurityEvent{
 		ID:            row.ID.String(),
 		Kind:          row.Kind,
@@ -96,7 +100,7 @@ func toEvent(row store.SecurityEvent) SecurityEvent {
 		OtherDeviceID: row.OtherDeviceID,
 		OtherName:     row.OtherName,
 		Service:       row.Service,
-		Address:       row.Address,
+		Address:       address,
 		Title:         title,
 		Detail:        detail,
 		Count:         row.Count,
@@ -158,12 +162,17 @@ func (s *Service) choose(ctx context.Context, input *UpdateSecurityKindInput) (*
 }
 
 func (s *Service) keepChoice(ctx context.Context, kind core.SecurityKind, choice string) error {
-	s.changing.Lock()
-	defer s.changing.Unlock()
+	ctx, cancel := context.WithTimeout(ctx, noteTimeout)
+	defer cancel()
+	if err := s.waitForTurn(ctx); err != nil {
+		return err
+	}
+	defer s.changing.Release(1)
 	choices, err := s.choices(ctx)
 	if err != nil {
 		return err
 	}
+	lowered := loweredBy(choices[kind], choice)
 	return pgx.BeginFunc(ctx, s.dependencies.Database, func(transaction pgx.Tx) error {
 		queries := s.queries.WithTx(transaction)
 		if err := queries.StoreChoice(ctx, store.StoreChoiceParams{Kind: string(kind), Choice: choice, ChosenAt: s.dependencies.Now()}); err != nil {
@@ -174,10 +183,21 @@ func (s *Service) keepChoice(ctx context.Context, kind core.SecurityKind, choice
 				return fmt.Errorf("tell nothing more about a kind of security event: %w", err)
 			}
 		}
-		if choice != off || choices[kind] == off {
+		if lowered == "" {
 			return nil
 		}
 		caller, _ := identity.FromContext(ctx)
-		return s.store(ctx, queries, core.SecurityEvent{Kind: core.KindTurnedOff, DeviceID: caller.DeviceID, TurnedOff: kind}, false)
+		return s.store(ctx, queries, core.SecurityEvent{Kind: lowered, DeviceID: caller.DeviceID, TurnedOff: kind}, false)
 	})
+}
+
+func loweredBy(before, choice string) core.SecurityKind {
+	switch {
+	case choice == off && before != off:
+		return core.KindTurnedOff
+	case choice == inList && before == withMessage:
+		return core.KindMuted
+	default:
+		return ""
+	}
 }

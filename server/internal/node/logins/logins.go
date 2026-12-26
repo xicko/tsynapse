@@ -11,12 +11,13 @@ import (
 )
 
 const (
-	watchAgain  = 10 * time.Second
-	mostWaiting = 500
+	firstPause   = 10 * time.Second
+	longestPause = time.Hour
+	mostWaiting  = 500
 )
 
 type source interface {
-	watch(ctx context.Context, tell func(nodelink.Login)) error
+	watch(ctx context.Context, began func(), tell func(nodelink.Login)) error
 }
 
 type Keeper struct {
@@ -40,20 +41,21 @@ func (k *Keeper) Run(ctx context.Context) {
 	if k.source == nil {
 		return
 	}
-	problem := ""
+	problem, wait := "", firstPause
 	for ctx.Err() == nil {
-		err := k.source.watch(ctx, k.add)
+		err := k.source.watch(ctx, func() { problem, wait = "", firstPause }, k.add)
 		if ctx.Err() != nil {
 			return
 		}
 		if err != nil && err.Error() != problem {
 			problem = err.Error()
-			k.logger.Info("logins from other computers are not seen here", "retry", watchAgain, "error", err)
+			k.logger.Info("logins from other computers are not seen here", "retry", wait, "error", err)
 		}
 		select {
 		case <-ctx.Done():
-		case <-time.After(watchAgain):
+		case <-time.After(wait):
 		}
+		wait = min(wait*2, longestPause)
 	}
 }
 
@@ -76,6 +78,9 @@ func (k *Keeper) Told(told []nodelink.Login) {
 func (k *Keeper) add(login nodelink.Login) {
 	k.mutex.Lock()
 	defer k.mutex.Unlock()
+	if slices.Contains(k.waiting, login) {
+		return
+	}
 	if len(k.waiting) == mostWaiting {
 		index := k.leastMissed()
 		k.waiting = slices.Delete(k.waiting, index, index+1)

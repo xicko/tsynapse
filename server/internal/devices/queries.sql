@@ -111,7 +111,7 @@ WHERE devices.removed_at IS NULL
     AND (
         @address::inet = ANY(devices.addresses)
         OR (
-            devices.online
+            (devices.online OR devices.last_seen_at >= @at::timestamptz)
             AND device_places.address = @address
             AND device_places.place_id = (SELECT own.place_id FROM device_places AS own WHERE own.device_id = @seen_by)
         )
