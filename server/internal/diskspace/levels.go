@@ -1,6 +1,9 @@
 package diskspace
 
-import "fmt"
+import (
+	"fmt"
+	"time"
+)
 
 const (
 	Low       = 1
@@ -12,9 +15,39 @@ const (
 	urgentFree   = 2 * gibibyte
 	gigabyte     = 1e9
 	roundedBelow = 10
+
+	fullSoon        = 24 * time.Hour
+	stillFullSoon   = 36 * time.Hour
+	fullAtOnce      = 2 * time.Hour
+	stillFullAtOnce = 4 * time.Hour
 )
 
-func (s Space) Levels() (level, keeps int32) {
+type Outlook struct {
+	Space
+
+	FullIn time.Duration
+}
+
+func (o Outlook) Levels() (level, keeps int32) {
+	level, keeps = o.levels()
+	switch {
+	case o.FullIn <= 0:
+		return level, keeps
+	case o.FullIn <= fullAtOnce:
+		level = AlmostOut
+	case o.FullIn <= fullSoon:
+		level = max(level, Low)
+	}
+	switch {
+	case o.FullIn <= stillFullAtOnce:
+		keeps = AlmostOut
+	case o.FullIn <= stillFullSoon:
+		keeps = max(keeps, Low)
+	}
+	return level, keeps
+}
+
+func (s Space) levels() (level, keeps int32) {
 	low := min(max(s.Total/10, leastFree), mostFree, s.Total/4)
 	urgent := min(urgentFree, s.Total/10)
 	switch {
@@ -30,6 +63,29 @@ func (s Space) Levels() (level, keeps int32) {
 		keeps = Low
 	}
 	return level, keeps
+}
+
+func (o Outlook) FillsUp() bool {
+	level, _ := o.levels()
+	return level == 0 && o.FullIn > 0
+}
+
+func (o Outlook) Soon() string {
+	switch hours := int(o.FullIn.Round(time.Hour) / time.Hour); hours {
+	case 0:
+		return "in less than an hour"
+	case 1:
+		return "in about an hour"
+	default:
+		return fmt.Sprintf("in about %d hours", hours)
+	}
+}
+
+func (o Outlook) Pace() string {
+	if o.FullIn <= 0 {
+		return ""
+	}
+	return fmt.Sprintf("It loses about %s an hour, and %s are left.", InGigabytes(int64(float64(o.Free)/o.FullIn.Hours())), InGigabytes(o.Free))
 }
 
 func InGigabytes(bytes int64) string {

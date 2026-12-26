@@ -23,6 +23,8 @@ type Node struct {
 	UpdateState    string
 	UpdateReason   string
 	UpdatesHeld    bool
+	Disks          []byte
+	DisksAt        *time.Time
 }
 
 type NodeGrant struct {

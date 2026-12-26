@@ -39,6 +39,7 @@ type Service struct {
 	receiving    map[uuid.UUID]bool
 	owners       []core.ContentOwner
 	measure      func(directory string) (diskspace.Space, error)
+	trend        diskspace.Trend
 	idle         time.Duration
 	patience     time.Duration
 	stopping     context.Context

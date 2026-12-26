@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/diskspace"
@@ -11,16 +12,16 @@ import (
 )
 
 const (
-	measureDiskEvery = 5 * time.Minute
-	repeatDiskAfter  = time.Hour
+	measureDisksEvery = 5 * time.Minute
+	repeatDisksAfter  = time.Hour
 )
 
 type diskReports struct {
 	hub     Caller
-	measure func(ctx context.Context) (diskspace.Space, error)
+	look    func(ctx context.Context) ([]nodelink.Disk, error)
 	logger  *slog.Logger
 	greeted chan struct{}
-	last    diskspace.Space
+	last    []nodelink.Disk
 	lastAt  time.Time
 	problem string
 }
@@ -49,7 +50,7 @@ func (r *diskReports) keep(ctx context.Context) error {
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
-		case <-time.After(measureDiskEvery):
+		case <-time.After(measureDisksEvery):
 		}
 	}
 }
@@ -57,24 +58,29 @@ func (r *diskReports) keep(ctx context.Context) error {
 func (r *diskReports) report(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, helloTimeout)
 	defer cancel()
-	space, err := r.measure(ctx)
-	if err != nil {
+	disks, problem := r.look(ctx)
+	if len(disks) == 0 || r.isKnown(disks) {
+		return problem
+	}
+	if err := r.hub.Call(ctx, nodelink.MethodDisks, nodelink.Disks{Disks: disks}, nil); err != nil {
 		return err
 	}
-	if !r.lastAt.IsZero() && time.Since(r.lastAt) < repeatDiskAfter && isAsLow(space, r.last) {
-		return nil
-	}
-	if err := r.hub.Call(ctx, nodelink.MethodDisk, nodelink.Disk{FreeBytes: space.Free, TotalBytes: space.Total}, nil); err != nil {
-		return err
-	}
-	r.last, r.lastAt = space, time.Now()
-	return nil
+	r.last, r.lastAt = disks, time.Now()
+	return problem
 }
 
-func isAsLow(one, other diskspace.Space) bool {
-	level, keeps := one.Levels()
-	otherLevel, otherKeeps := other.Levels()
-	return level == otherLevel && keeps == otherKeeps
+func (r *diskReports) isKnown(disks []nodelink.Disk) bool {
+	return !r.lastAt.IsZero() && time.Since(r.lastAt) < repeatDisksAfter && slices.EqualFunc(disks, r.last, areBothFine)
+}
+
+func areBothFine(one, other nodelink.Disk) bool {
+	return one.Name == other.Name && isFine(one) && isFine(other)
+}
+
+func isFine(disk nodelink.Disk) bool {
+	outlook := diskspace.Outlook{Space: diskspace.Space{Free: disk.FreeBytes, Total: disk.TotalBytes}, FullIn: time.Duration(disk.FullInSeconds) * time.Second}
+	_, keeps := outlook.Levels()
+	return keeps == 0
 }
 
 func (r *diskReports) note(err error) {
@@ -83,7 +89,7 @@ func (r *diskReports) note(err error) {
 		problem = err.Error()
 	}
 	if problem != "" && problem != r.problem {
-		r.logger.Warn("tell the hub how much room the disk has", "error", err)
+		r.logger.Warn("tell the hub how much room the disks have", "error", err)
 	}
 	r.problem = problem
 }

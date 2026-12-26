@@ -14,7 +14,6 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/xicko/tsynapse/server/internal/config"
-	"github.com/xicko/tsynapse/server/internal/diskspace"
 	"github.com/xicko/tsynapse/server/internal/node/machine"
 	"github.com/xicko/tsynapse/server/internal/node/room"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -37,7 +36,7 @@ type Node struct {
 	tailnet Network
 	news    chan struct{}
 	about   func() nodelink.Machine
-	disk    func(ctx context.Context) (diskspace.Space, error)
+	disks   *room.Watcher
 	logger  *slog.Logger
 	address string
 	release string
@@ -68,7 +67,7 @@ func New(ctx context.Context, settings config.Node, executors []Executor, logger
 		tailnet:  tailnet,
 		news:     make(chan struct{}, 1),
 		about:    sync.OnceValue(func() nodelink.Machine { return machine.Read(ctx) }),
-		disk:     room.Measure,
+		disks:    room.New(),
 		logger:   logger,
 		address:  settings.HubURL,
 		release:  cmp.Or(settings.Release, version.Current()),
@@ -192,7 +191,7 @@ func (n *Node) connect(ctx context.Context) error {
 	handlers[nodelink.MethodRelease] = n.releaseChanged
 	reached.peer = nodelink.NewPeer(connection, "n", handlers, n.logger)
 	reports := &updateReports{upkeep: n.upkeep, hub: reached, greeted: make(chan struct{}), logger: n.logger}
-	disks := &diskReports{hub: reached, measure: n.disk, greeted: make(chan struct{}), logger: n.logger}
+	disks := &diskReports{hub: reached, look: n.disks.Look, greeted: make(chan struct{}), logger: n.logger}
 
 	group.Go(func() error { return reached.peer.Run(ctx) })
 	group.Go(func() error {

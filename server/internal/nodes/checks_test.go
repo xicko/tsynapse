@@ -8,9 +8,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 )
 
-func (h *harness) looked() map[string]core.Finding { return h.lookedFor(unlinkedKind) }
-
-func (h *harness) lookedFor(kind string) map[string]core.Finding {
+func (h *harness) findings(kind string) []core.Finding {
 	h.t.Helper()
 	checks := h.service.Checks()
 	index := slices.IndexFunc(checks, func(check core.Check) bool { return check.Kind == kind })
@@ -18,8 +16,13 @@ func (h *harness) lookedFor(kind string) map[string]core.Finding {
 	if err != nil {
 		h.t.Fatal(err)
 	}
+	return findings
+}
+
+func (h *harness) looked() map[string]core.Finding {
+	h.t.Helper()
 	found := map[string]core.Finding{}
-	for _, finding := range findings {
+	for _, finding := range h.findings(unlinkedKind) {
 		found[finding.DeviceID] = finding
 	}
 	return found

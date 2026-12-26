@@ -3,6 +3,8 @@ package room
 import (
 	"context"
 	"os/exec"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 const (
@@ -16,6 +18,10 @@ function run([folder]) {
   return String(ObjC.unwrap(found[0]));
 }`
 )
+
+func places(_ context.Context, home string) []place {
+	return []place{{folder: home, role: nodelink.DiskHome}}
+}
 
 func freeable(ctx context.Context, folder string) (int64, bool) {
 	answer, err := exec.CommandContext(ctx, scriptProgram, "-l", "JavaScript", "-e", askForRoom, folder).Output()

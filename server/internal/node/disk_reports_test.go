@@ -7,8 +7,8 @@ import (
 	"slices"
 	"testing"
 	"testing/synctest"
+	"time"
 
-	"github.com/xicko/tsynapse/server/internal/diskspace"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -20,7 +20,7 @@ type diskHub struct {
 }
 
 func (h *diskHub) Call(_ context.Context, _ string, parameters, _ any) error {
-	h.heard = append(h.heard, parameters.(nodelink.Disk).FreeBytes/gigabyte)
+	h.heard = append(h.heard, parameters.(nodelink.Disks).Disks[0].FreeBytes/gigabyte)
 	return h.failure
 }
 
@@ -34,40 +34,48 @@ func (h *diskHub) wants(t *testing.T, want ...int64) {
 
 func TestTheHubHearsWhenADiskGetsLow(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		free, broken := int64(300), error(nil)
+		free, fullIn, broken := int64(300), time.Duration(0), error(nil)
 		hub := &diskHub{}
-		reports := &diskReports{hub: hub, greeted: make(chan struct{}), logger: slog.New(slog.DiscardHandler), measure: func(context.Context) (diskspace.Space, error) {
-			return diskspace.Space{Free: free * gigabyte, Total: 500 * gigabyte}, broken
+		reports := &diskReports{hub: hub, greeted: make(chan struct{}), logger: slog.New(slog.DiscardHandler), look: func(context.Context) ([]nodelink.Disk, error) {
+			if broken != nil {
+				return nil, broken
+			}
+			return []nodelink.Disk{{FreeBytes: free * gigabyte, TotalBytes: 500 * gigabyte, FullInSeconds: int64(fullIn / time.Second)}}, nil
 		}}
 		ended := make(chan error, 1)
 		go func() { ended <- reports.keep(t.Context()) }()
-		pass(measureDiskEvery)
+		pass(measureDisksEvery)
 		hub.wants(t)
 
 		reports.begin()
 		hub.wants(t, 300)
 		free = 200
-		pass(measureDiskEvery)
+		pass(measureDisksEvery)
 		hub.wants(t, 300)
-		free = 10
-		pass(measureDiskEvery)
-		hub.wants(t, 300, 10)
-		free = 9
-		pass(repeatDiskAfter - measureDiskEvery)
-		hub.wants(t, 300, 10)
-		pass(measureDiskEvery)
-		hub.wants(t, 300, 10, 9)
+		free, fullIn = 190, 20*time.Hour
+		pass(measureDisksEvery)
+		hub.wants(t, 300, 190)
+		free = 185
+		pass(measureDisksEvery)
+		hub.wants(t, 300, 190, 185)
+		free, fullIn = 250, 0
+		pass(measureDisksEvery)
+		hub.wants(t, 300, 190, 185, 250)
+		free = 249
+		pass(repeatDisksAfter - measureDisksEvery)
+		hub.wants(t, 300, 190, 185, 250)
+		pass(measureDisksEvery)
+		hub.wants(t, 300, 190, 185, 250, 249)
 
 		broken = errors.New("the disk is gone")
-		free = 1
-		pass(measureDiskEvery)
-		hub.wants(t, 300, 10, 9)
-		broken, hub.failure = nil, errors.New("busy")
-		pass(measureDiskEvery)
-		hub.wants(t, 300, 10, 9, 1)
+		pass(measureDisksEvery)
+		hub.wants(t, 300, 190, 185, 250, 249)
+		free, broken, hub.failure = 1, nil, errors.New("busy")
+		pass(measureDisksEvery)
+		hub.wants(t, 300, 190, 185, 250, 249, 1)
 
 		hub.failure = nodelink.Errorf(nodelink.CodeUnknownMethod, "an older hub")
-		pass(measureDiskEvery)
+		pass(measureDisksEvery)
 		if err := <-ended; err != nil {
 			t.Fatalf("an older hub ends the link: %v", err)
 		}
@@ -77,8 +85,8 @@ func TestTheHubHearsWhenADiskGetsLow(t *testing.T) {
 func TestTheEndOfTheLinkEndsTheReports(t *testing.T) {
 	t.Parallel()
 	hub := &diskHub{failure: nodelink.ErrDisconnected}
-	reports := &diskReports{hub: hub, greeted: make(chan struct{}), logger: slog.New(slog.DiscardHandler), measure: func(context.Context) (diskspace.Space, error) {
-		return diskspace.Space{Free: 1, Total: 2}, nil
+	reports := &diskReports{hub: hub, greeted: make(chan struct{}), logger: slog.New(slog.DiscardHandler), look: func(context.Context) ([]nodelink.Disk, error) {
+		return []nodelink.Disk{{FreeBytes: 1, TotalBytes: 2}}, nil
 	}}
 	reports.begin()
 	if err := reports.keep(t.Context()); !errors.Is(err, nodelink.ErrDisconnected) {

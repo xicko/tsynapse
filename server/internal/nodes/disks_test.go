@@ -1,8 +1,9 @@
 package nodes
 
 import (
-	"net/http"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/diskspace"
@@ -11,60 +12,97 @@ import (
 
 const gigabyte = 1_000_000_000
 
-func (n *testNode) hasFree(free, total int64) error {
-	return n.peer.Call(n.h.t.Context(), nodelink.MethodDisk, nodelink.Disk{FreeBytes: free * gigabyte, TotalBytes: total * gigabyte}, nil)
+func diskWith(free int64, fullIn time.Duration) nodelink.Disk {
+	return nodelink.Disk{Role: nodelink.DiskHome, FreeBytes: free * gigabyte, TotalBytes: 932 * gigabyte, FullInSeconds: int64(fullIn / time.Second)}
+}
+
+func driveOfWindows(free int64, fullIn time.Duration) nodelink.Disk {
+	drive := diskWith(free, fullIn)
+	drive.Name, drive.Role = "C:", nodelink.DiskHost
+	return drive
+}
+
+func (n *testNode) has(disks ...nodelink.Disk) {
+	n.h.t.Helper()
+	if err := n.tells(disks...); err != nil {
+		n.h.t.Fatal(err)
+	}
+}
+
+func (n *testNode) tells(disks ...nodelink.Disk) error {
+	return n.peer.Call(n.h.t.Context(), nodelink.MethodDisks, nodelink.Disks{Disks: disks}, nil)
+}
+
+func (h *harness) disksOf(deviceID string) map[string]core.Finding {
+	h.t.Helper()
+	found := map[string]core.Finding{}
+	for _, finding := range h.findings(diskKind) {
+		found[strings.TrimPrefix(finding.Subject, deviceID)] = finding
+	}
+	return found
 }
 
 func TestAComputerWhoseDiskIsNearlyFullIsFound(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)
+	now := time.Now()
+	h.fixture.Dependencies.Now = func() time.Time { return now }
+	h.restart()
 	online := core.Device{ID: laptop.DeviceID, Name: laptop.DeviceName, OwnName: "Laptop", Online: true}
 	h.fixture.Devices.Items = []core.Device{online}
-	early := h.dial(laptop)
-	if err := early.hasFree(1, 500); !nodelink.HasCode(err, nodelink.CodeInvalid) {
+	if err := h.dial(laptop).tells(diskWith(1, 0)); !nodelink.HasCode(err, nodelink.CodeInvalid) {
 		t.Fatalf("before the hello the hub answers %v", err)
 	}
 	node := h.link(laptop)
-	if found := h.lookedFor(diskKind); len(found) != 0 {
+	if found := h.disksOf(laptop.DeviceID); len(found) != 0 {
 		t.Fatalf("before a word about the disk there is %+v", found)
 	}
 
-	for _, test := range []struct {
-		free         int64
-		level, keeps int32
-		title        string
-	}{
-		{300, 0, 0, "Only 300 GB free on Laptop"},
-		{12, diskspace.Low, diskspace.Low, "Only 12 GB free on Laptop"},
-		{1, diskspace.AlmostOut, diskspace.AlmostOut, "Only 1.0 GB free on Laptop"},
-	} {
-		if err := node.hasFree(test.free, 500); err != nil {
-			t.Fatal(err)
-		}
-		finding := h.lookedFor(diskKind)[laptop.DeviceID]
-		if finding.Level != test.level || finding.Keeps != test.keeps || finding.Title != test.title || finding.Urgent {
-			t.Fatalf("with %d GB it found %+v", test.free, finding)
-		}
+	node.has(diskWith(613, 0), driveOfWindows(120, 21*time.Hour))
+	found := h.disksOf(laptop.DeviceID)
+	if home := found[""]; len(found) != 2 || home.Level != 0 || home.DeviceID != laptop.DeviceID {
+		t.Fatalf("it found %+v", found)
 	}
-	for _, wrong := range [][2]int64{{-1, 500}, {501, 500}, {0, 0}} {
-		if err := node.hasFree(wrong[0], wrong[1]); !nodelink.HasCode(err, nodelink.CodeInvalid) {
-			t.Errorf("%d GB of %d are answered with %v", wrong[0], wrong[1], err)
-		}
+	drive := found["C:"]
+	if drive.Level != diskspace.Low || drive.Title != "C: of Laptop will be full in about 21 hours" || drive.DeviceID != laptop.DeviceID ||
+		!strings.HasPrefix(drive.Detail, "It loses about 5.7 GB an hour, and 120 GB are left. This drive of Windows") {
+		t.Fatalf("a drive that fills up gives %+v", drive)
+	}
+	node.has(diskWith(12, 0), driveOfWindows(1, 0))
+	found = h.disksOf(laptop.DeviceID)
+	if found[""].Level != diskspace.Low || found[""].Title != "Only 12 GB free on Laptop" || found["C:"].Level != diskspace.AlmostOut || found["C:"].Title != "Only 1.0 GB free on C: of Laptop" {
+		t.Fatalf("two disks that are low give %+v", found)
 	}
 
 	node.unlink()
 	h.eventually("the end of the link", func() bool { return len(h.registry.NodeIDs()) == 0 })
-	if finding := h.lookedFor(diskKind)[laptop.DeviceID]; finding.Level != 0 || finding.Keeps != diskspace.AlmostOut {
-		t.Fatalf("a computer that is on without a link gives %+v", finding)
-	}
 	online.Online = false
 	h.fixture.Devices.Items = []core.Device{online}
-	if found := h.lookedFor(diskKind); len(found) != 0 {
-		t.Fatalf("a computer that is off gives %+v", found)
+	h.restart()
+	if found = h.disksOf(laptop.DeviceID); len(found) != 2 || found["C:"].Level != 0 || found["C:"].Keeps != diskspace.AlmostOut {
+		t.Fatalf("a computer that its full disk stopped gives %+v", found)
 	}
+	now = now.Add(remembersDisksFor)
+	if found = h.disksOf(laptop.DeviceID); len(found) != 0 {
+		t.Fatalf("a computer that is off for days gives %+v", found)
+	}
+}
 
-	h.wantAnswer(phone, http.MethodDelete, laptop.DeviceID, http.StatusNoContent)
-	if _, isKnown := h.service.disks.of(laptop.DeviceID); isKnown {
-		t.Fatal("the disk of a removed computer is still known")
+func TestOnlyRoomThatCanBeIsTaken(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	node := h.link(laptop)
+	negative, tooMuch, longName := diskWith(-1, 0), diskWith(933, 0), diskWith(1, 0)
+	longName.Name = "C: of somebody else"
+	for name, disks := range map[string][]nodelink.Disk{
+		"less than nothing":      {negative},
+		"more than there is":     {tooMuch},
+		"a name with words":      {longName},
+		"the same one twice":     {diskWith(1, 0), diskWith(2, 0)},
+		"a time that is too far": {diskWith(1, 90*24*time.Hour)},
+	} {
+		if err := node.tells(disks...); !nodelink.HasCode(err, nodelink.CodeInvalid) {
+			t.Errorf("%s is answered with %v", name, err)
+		}
 	}
 }

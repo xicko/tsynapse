@@ -92,8 +92,8 @@ A feature hands `hub` a `core.Check` for each kind of problem, and `care` decide
 | Kind | Found when |
 | --- | --- |
 | `key` | the Tailscale key of a device ends in 14 days, 3 days or 1 day, or has ended. That of the hub is urgent, because afterwards the hub cannot send anything. Left out are devices that were not seen for 30 days and keys that ended more than 14 days ago |
-| `disk` | the disk of the hub has less than 10 percent free, but at least 5 GB and at most 20 GB, on a small disk a quarter of it. Below 2 GB it is urgent. The hub measures the disk with its files. If the database is on another disk, it does not see that one |
-| `computer-disk` | the disk with the home folder of a computer is as low as that of the hub would be. It is never urgent. The computer that the hub runs on is left out, because `disk` is about it. A computer that is off is no problem, and one whose node lost its link keeps what is known |
+| `disk` | the disk of the hub has less than 10 percent free, but at least 5 GB and at most 20 GB, on a small disk a quarter of it. Below 2 GB it is urgent. The hub measures the disk with its files. If the database is on another disk, it does not see that one. It also counts how fast the room goes, see below |
+| `computer-disk` | a disk of a computer is as low as that of the hub would be, or fills up as fast. It is never urgent. Of the computer that the hub runs on only the drive of Windows below counts, because `disk` is about the rest |
 | `files-folder` | the folder for files cannot be opened, or it belongs to another database |
 | `push` | A Bark server no longer knows an iPhone. Firebase, ntfy or a Bark server refuses the key of the hub, no message got through for 30 minutes and 5 tries, or the credentials folder holds several keys. Every 6 hours without a message the hub signs in to Google to find out. A device without a token and a message that is refused for its content say nothing about the way |
 | `node-link` | a computer has been online for 30 minutes and its node is not linked. A computer that is off is no problem |
@@ -103,6 +103,22 @@ A feature hands `hub` a `core.Check` for each kind of problem, and `care` decide
 | `backup-copies` | a computer that is allowed to keep copies of the backups got no new one for 7 days |
 | `agent-messages` | Claude Code or Codex sent a kind of message in the last 7 days that the node does not know. It is one problem for each program, with its version, the computers and the names |
 | `restarts` | the hub started 3 times in 10 minutes and nobody asked for it. The table `hub_starts` keeps the last 100 starts and why each one ended. It is over after an hour |
+
+### Room on the disks
+
+`diskspace` weighs every disk in the same way, that of the hub and those of the computers, by two things:
+
+- **What is left:** the limits in the table.
+- **How fast it goes:** at the pace of the last 6 hours the disk is full within a day, or at the pace of the last hour within 2 hours. The pace is the middle one of three equal parts of that time, and never more than the last part. So a large download or one build does not count, and what stopped is no problem any more. The node and the hub have the numbers of the last 6 hours in memory, so after a start it takes an hour or 6 until the pace counts.
+
+`node/room` finds the disks by itself and measures them every 5 minutes:
+
+- **Everywhere** the disk with the home folder, where agents, downloads and updates write.
+- **On Windows** also the drive with the system, when that is another one.
+- **In Linux inside WSL** also the drive of Windows that holds its disk file. Linux shows the size that the file may grow to, not what the drive has left, so it can report hundreds of free GB until the drive is full and every program stops. The registry of Windows says which drive it is, and without an answer it is `C:`. A drive that is not mounted in Linux cannot be measured.
+- **On a Mac** that seems low, macOS is asked how much it can free by itself.
+
+The hub keeps the last report of each computer in its row in `nodes`. When a computer goes off with a full disk, the problem stays for 3 days, because it may be the reason.
 
 ## How the hub is doing
 

@@ -18,7 +18,22 @@ type Machine struct {
 	ChosenName string      `json:"chosenName,omitempty"`
 }
 
+type DiskRole string
+
+const (
+	DiskHome   DiskRole = "home"
+	DiskSystem DiskRole = "system"
+	DiskHost   DiskRole = "host"
+)
+
 type Disk struct {
-	FreeBytes  int64 `json:"freeBytes"`
-	TotalBytes int64 `json:"totalBytes"`
+	Name          string   `json:"name,omitempty"`
+	Role          DiskRole `json:"role"`
+	FreeBytes     int64    `json:"freeBytes"`
+	TotalBytes    int64    `json:"totalBytes"`
+	FullInSeconds int64    `json:"fullInSeconds,omitempty"`
+}
+
+type Disks struct {
+	Disks []Disk `json:"disks"`
 }

@@ -3124,6 +3124,53 @@
         ],
         "type": "object"
       },
+      "Disk": {
+        "additionalProperties": true,
+        "properties": {
+          "freeBytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "fullInSeconds": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "totalBytes": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "role",
+          "freeBytes",
+          "totalBytes"
+        ],
+        "type": "object"
+      },
+      "Disks": {
+        "additionalProperties": true,
+        "properties": {
+          "disks": {
+            "items": {
+              "$ref": "#/components/schemas/Disk"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "disks"
+        ],
+        "type": "object"
+      },
       "Ending": {
         "additionalProperties": true,
         "properties": {
@@ -7780,6 +7827,32 @@
         }
       }
     },
+    "/node.disks": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Disks"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/node.hello": {
       "post": {
         "requestBody": {
@@ -8523,7 +8596,9 @@
                   "give_back_phone",
                   "gone",
                   "helper",
+                  "home",
                   "homebrew",
+                  "host",
                   "ignored",
                   "impossible",
                   "install_app",
@@ -8606,6 +8681,7 @@
                   "stopped",
                   "store",
                   "swipe",
+                  "system",
                   "tablet",
                   "take_phone",
                   "tap",

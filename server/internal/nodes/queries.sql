@@ -24,6 +24,9 @@ UPDATE nodes SET capabilities = @capabilities, unavailable = @unavailable WHERE 
 -- name: StoreUpdate :exec
 UPDATE nodes SET update_state = @update_state, update_reason = @update_reason WHERE id = @id;
 
+-- name: StoreDisks :exec
+UPDATE nodes SET disks = @disks, disks_at = @disks_at::timestamptz WHERE id = @id;
+
 -- name: HoldUpdates :exec
 UPDATE nodes SET updates_held = @updates_held WHERE id = @id;
 

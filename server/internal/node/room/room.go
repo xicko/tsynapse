@@ -2,31 +2,78 @@ package room
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/diskspace"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-func Measure(ctx context.Context) (diskspace.Space, error) {
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return diskspace.Space{}, fmt.Errorf("find the home folder: %w", err)
-	}
-	return measured(ctx, home, diskspace.Measure, freeable)
+type place struct {
+	folder string
+	name   string
+	role   nodelink.DiskRole
 }
 
-func measured(ctx context.Context, folder string, measure func(folder string) (diskspace.Space, error), freeable func(ctx context.Context, folder string) (int64, bool)) (diskspace.Space, error) {
-	space, err := measure(folder)
+type Watcher struct {
+	places   func(ctx context.Context, home string) []place
+	measure  func(folder string) (diskspace.Space, error)
+	freeable func(ctx context.Context, folder string) (int64, bool)
+
+	mutex  sync.Mutex
+	trends map[string]*diskspace.Trend
+}
+
+func New() *Watcher {
+	return &Watcher{places: places, measure: diskspace.Measure, freeable: freeable, trends: map[string]*diskspace.Trend{}}
+}
+
+func (w *Watcher) Look(ctx context.Context) ([]nodelink.Disk, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return nil, fmt.Errorf("find the home folder: %w", err)
+	}
+	w.mutex.Lock()
+	defer w.mutex.Unlock()
+	var disks []nodelink.Disk
+	var problems []error
+	for _, place := range w.places(ctx, home) {
+		space, err := w.spaceAt(ctx, place.folder)
+		if err != nil {
+			problems = append(problems, err)
+			continue
+		}
+		if space.Total <= 0 {
+			continue
+		}
+		trend, isKnown := w.trends[place.name]
+		if !isKnown {
+			trend = &diskspace.Trend{}
+			w.trends[place.name] = trend
+		}
+		outlook := trend.Note(space, time.Now())
+		disks = append(disks, nodelink.Disk{
+			Name: place.name, Role: place.role,
+			FreeBytes: space.Free, TotalBytes: space.Total, FullInSeconds: int64(outlook.FullIn / time.Second),
+		})
+	}
+	return disks, errors.Join(problems...)
+}
+
+func (w *Watcher) spaceAt(ctx context.Context, folder string) (diskspace.Space, error) {
+	space, err := w.measure(folder)
 	if err != nil {
 		return space, err
 	}
-	if _, keeps := space.Levels(); keeps == 0 {
+	if _, keeps := (diskspace.Outlook{Space: space}).Levels(); keeps == 0 {
 		return space, nil
 	}
-	if free, isKnown := freeable(ctx, folder); isKnown {
+	if free, isKnown := w.freeable(ctx, folder); isKnown {
 		space.Free = min(max(space.Free, free), space.Total)
 	}
 	return space, nil

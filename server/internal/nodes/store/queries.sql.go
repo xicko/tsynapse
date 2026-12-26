@@ -126,7 +126,7 @@ func (q *Queries) FindClaimedName(ctx context.Context, name string) (string, err
 }
 
 const findNode = `-- name: FindNode :one
-SELECT id, name, version, os, arch, capabilities, connected_at, disconnected_at, unavailable, removed_at, asked_about, update_state, update_reason, updates_held FROM nodes WHERE id = $1 AND removed_at IS NULL
+SELECT id, name, version, os, arch, capabilities, connected_at, disconnected_at, unavailable, removed_at, asked_about, update_state, update_reason, updates_held, disks, disks_at FROM nodes WHERE id = $1 AND removed_at IS NULL
 `
 
 func (q *Queries) FindNode(ctx context.Context, id string) (Node, error) {
@@ -147,6 +147,8 @@ func (q *Queries) FindNode(ctx context.Context, id string) (Node, error) {
 		&i.UpdateState,
 		&i.UpdateReason,
 		&i.UpdatesHeld,
+		&i.Disks,
+		&i.DisksAt,
 	)
 	return i, err
 }
@@ -288,7 +290,7 @@ func (q *Queries) ListGrantsOfNode(ctx context.Context, nodeID string) ([]NodeGr
 }
 
 const listNodes = `-- name: ListNodes :many
-SELECT id, name, version, os, arch, capabilities, connected_at, disconnected_at, unavailable, removed_at, asked_about, update_state, update_reason, updates_held FROM nodes WHERE removed_at IS NULL ORDER BY name
+SELECT id, name, version, os, arch, capabilities, connected_at, disconnected_at, unavailable, removed_at, asked_about, update_state, update_reason, updates_held, disks, disks_at FROM nodes WHERE removed_at IS NULL ORDER BY name
 `
 
 func (q *Queries) ListNodes(ctx context.Context) ([]Node, error) {
@@ -315,6 +317,8 @@ func (q *Queries) ListNodes(ctx context.Context) ([]Node, error) {
 			&i.UpdateState,
 			&i.UpdateReason,
 			&i.UpdatesHeld,
+			&i.Disks,
+			&i.DisksAt,
 		); err != nil {
 			return nil, err
 		}
@@ -401,6 +405,21 @@ type RemoveNodeParams struct {
 
 func (q *Queries) RemoveNode(ctx context.Context, arg RemoveNodeParams) error {
 	_, err := q.db.Exec(ctx, removeNode, arg.RemovedAt, arg.ID)
+	return err
+}
+
+const storeDisks = `-- name: StoreDisks :exec
+UPDATE nodes SET disks = $1, disks_at = $2::timestamptz WHERE id = $3
+`
+
+type StoreDisksParams struct {
+	Disks   []byte
+	DisksAt time.Time
+	ID      string
+}
+
+func (q *Queries) StoreDisks(ctx context.Context, arg StoreDisksParams) error {
+	_, err := q.db.Exec(ctx, storeDisks, arg.Disks, arg.DisksAt, arg.ID)
 	return err
 }
 

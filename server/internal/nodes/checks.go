@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/nodes/store"
 )
 
 const (
@@ -22,7 +23,9 @@ func (s *Service) Checks() []core.Check {
 }
 
 type computer struct {
-	id, name           string
+	store.Node
+
+	name               string
 	isOnline, isLinked bool
 }
 
@@ -38,7 +41,7 @@ func (s *Service) computers(ctx context.Context) ([]computer, error) {
 	linked := s.registry.NodeIDs()
 	found := make([]computer, 0, len(rows))
 	for _, row := range rows {
-		one := computer{id: row.ID, name: core.ShortName(row.Name), isLinked: slices.Contains(linked, row.ID)}
+		one := computer{Node: row, name: core.ShortName(row.Name), isLinked: slices.Contains(linked, row.ID)}
 		index := slices.IndexFunc(devices, func(device core.Device) bool { return device.ID == row.ID })
 		if index >= 0 {
 			one.name = devices[index].DisplayName()
@@ -57,9 +60,9 @@ func (s *Service) lookAtLinks(ctx context.Context) ([]core.Finding, error) {
 	now := s.dependencies.Now()
 	var findings []core.Finding
 	for _, one := range computers {
-		unlinked := s.unlinked.For(one.id, one.isOnline && !one.isLinked, now)
+		unlinked := s.unlinked.For(one.ID, one.isOnline && !one.isLinked, now)
 		if one.isLinked || one.isOnline {
-			findings = append(findings, aboutLink(one.id, one.name, one.isLinked, unlinked))
+			findings = append(findings, aboutLink(one.ID, one.name, one.isLinked, unlinked))
 		}
 	}
 	return findings, nil

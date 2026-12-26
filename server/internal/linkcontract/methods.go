@@ -39,7 +39,7 @@ var methods = map[string]method{
 	nodelink.MethodTrust:   call(nodelink.TrustChanged{}, nothing{}),
 	nodelink.MethodRelease: call(nodelink.HubRelease{}, nothing{}),
 	nodelink.MethodUpdate:  call(nodelink.Update{}, nothing{}),
-	nodelink.MethodDisk:    call(nodelink.Disk{}, nothing{}),
+	nodelink.MethodDisks:   call(nodelink.Disks{}, nothing{}),
 
 	nodelink.MethodBatteryReport:            call(nodelink.BatteryReport{}, nothing{}),
 	nodelink.MethodNotificationsMirror:      call(nodelink.MirroredNotification{}, nothing{}).until("2027-06-30"),

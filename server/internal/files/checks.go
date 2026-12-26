@@ -27,21 +27,26 @@ func (s *Service) lookAtDisk(context.Context) ([]core.Finding, error) {
 	if err != nil {
 		return nil, err
 	}
-	return []core.Finding{aboutDisk(measured)}, nil
+	return []core.Finding{aboutDisk(s.trend.Note(measured, s.dependencies.Now()))}, nil
 }
 
-func aboutDisk(measured diskspace.Space) core.Finding {
-	level, keeps := measured.Levels()
-	return core.Finding{
+func aboutDisk(outlook diskspace.Outlook) core.Finding {
+	level, keeps := outlook.Levels()
+	finding := core.Finding{
 		Subject: hubSubject,
 		Level:   level,
 		Keeps:   keeps,
 		Urgent:  level == diskspace.AlmostOut,
-		Title:   fmt.Sprintf("Only %s free on the hub", diskspace.InGigabytes(measured.Free)),
-		Detail:  fmt.Sprintf("Its disk has %s. When nothing is left, the database stops, and the whole hub with it.", diskspace.InGigabytes(measured.Total)),
+		Title:   fmt.Sprintf("Only %s free on the hub", diskspace.InGigabytes(outlook.Free)),
+		Detail:  fmt.Sprintf("Its disk has %s. When nothing is left, the database stops, and the whole hub with it.", diskspace.InGigabytes(outlook.Total)),
 		Action:  "Delete files in the app, remove what else fills the disk, or give the hub a larger one.",
-		Over:    fmt.Sprintf("The hub has room again, %s are free.", diskspace.InGigabytes(measured.Free)),
+		Over:    fmt.Sprintf("The hub has room again, %s are free.", diskspace.InGigabytes(outlook.Free)),
 	}
+	if outlook.FillsUp() {
+		finding.Title = "The disk of the hub will be full " + outlook.Soon()
+		finding.Detail = outlook.Pace() + " When nothing is left, the database stops, and the whole hub with it."
+	}
+	return finding
 }
 
 func (s *Service) lookAtFolder(ctx context.Context) ([]core.Finding, error) {

@@ -4,8 +4,11 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"testing/synctest"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/diskspace"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 const gigabyte = 1_000_000_000
@@ -23,20 +26,53 @@ func TestOnlyALowDiskIsAskedWhatCanBeFreed(t *testing.T) {
 		"more than the disk has":       {free: 10, freeable: 900, isKnown: true, want: 500, isAsked: true},
 	} {
 		isAsked := false
-		space, err := measured(t.Context(), "/home/me", func(string) (diskspace.Space, error) {
+		watcher := New()
+		watcher.measure = func(string) (diskspace.Space, error) {
 			return diskspace.Space{Free: test.free * gigabyte, Total: 500 * gigabyte}, nil
-		}, func(context.Context, string) (int64, bool) {
+		}
+		watcher.freeable = func(context.Context, string) (int64, bool) {
 			isAsked = true
 			return test.freeable * gigabyte, test.isKnown
-		})
+		}
+		space, err := watcher.spaceAt(t.Context(), "/home/me")
 		if err != nil || space.Free != test.want*gigabyte || isAsked != test.isAsked {
 			t.Errorf("%s: %+v, %v, asked %t", name, space, err, isAsked)
 		}
 	}
-	failure := errors.New("gone")
-	if _, err := measured(t.Context(), "/", func(string) (diskspace.Space, error) { return diskspace.Space{}, failure }, freeable); !errors.Is(err, failure) {
-		t.Errorf("a disk that is gone gives %v", err)
-	}
+}
+
+func TestADriveOfWindowsFillsUpWhileLinuxShowsRoom(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		free := map[string]int64{"/home/me": 613, "/mnt/c": 90}
+		watcher := New()
+		watcher.places = func(context.Context, string) []place {
+			return []place{{folder: "/home/me", role: nodelink.DiskHome}, {folder: "/mnt/c", name: "C:", role: nodelink.DiskHost}, {folder: "/mnt/d", name: "D:"}}
+		}
+		watcher.measure = func(folder string) (diskspace.Space, error) {
+			if folder == "/mnt/d" {
+				return diskspace.Space{}, errors.New("not there")
+			}
+			return diskspace.Space{Free: free[folder] * gigabyte, Total: 1000 * gigabyte}, nil
+		}
+		var disks []nodelink.Disk
+		for range 6*12 + 1 {
+			var err error
+			if disks, err = watcher.Look(t.Context()); err == nil {
+				t.Fatal("a disk that is not there is no problem")
+			}
+			if time.Now().Minute()%20 == 0 {
+				free["/mnt/c"] -= 2
+			}
+			time.Sleep(5 * time.Minute)
+		}
+		if len(disks) != 2 || disks[0].FullInSeconds != 0 || disks[0].Name != "" {
+			t.Fatalf("it found %+v", disks)
+		}
+		host := disks[1]
+		if left := time.Duration(host.FullInSeconds) * time.Second; host.Name != "C:" || host.Role != nodelink.DiskHost || left < 7*time.Hour || left > 11*time.Hour {
+			t.Fatalf("the drive of Windows is %+v, full in %s", host, left)
+		}
+	})
 }
 
 func TestAnAnswerThatIsNoAmountIsLeftOut(t *testing.T) {
@@ -48,10 +84,9 @@ func TestAnAnswerThatIsNoAmountIsLeftOut(t *testing.T) {
 	}
 }
 
-func TestTheDiskOfTheHomeFolderIsMeasured(t *testing.T) {
-	t.Setenv("HOME", t.TempDir())
-	t.Setenv("USERPROFILE", t.TempDir())
-	if space, err := Measure(t.Context()); err != nil || space.Total <= 0 {
-		t.Fatalf("Measure() = %+v, %v", space, err)
+func TestThisComputerIsMeasured(t *testing.T) {
+	disks, err := New().Look(t.Context())
+	if err != nil || len(disks) == 0 || disks[0].TotalBytes <= 0 || disks[0].Role != nodelink.DiskHome {
+		t.Fatalf("Look() = %+v, %v", disks, err)
 	}
 }
