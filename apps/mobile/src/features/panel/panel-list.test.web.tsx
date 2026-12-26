@@ -114,6 +114,22 @@ test('the arrows choose, a number takes, and a secret keeps its time', async () 
   expect(document.body.textContent).not.toContain('482913');
 });
 
+test('only a pointer that moves chooses a row', async () => {
+  const pointAt = (row: number, screenX: number) =>
+    doing(() => {
+      const event = { bubbles: true, screenX, screenY: 300 };
+      options()[row]?.dispatchEvent(new MouseEvent('mousemove', event));
+    });
+  await pointAt(3, 200);
+  await pointAt(3, 200);
+  expect(chosen()).toContain('Newest');
+  await pointAt(3, 201);
+  expect(chosen()).toContain('Buy milk');
+  await doing(() => window.dispatchEvent(new Event('blur')));
+  await pointAt(3, 260);
+  expect(chosen()).toContain('Newest');
+});
+
 test('typing searches, and leaving the window forgets what was typed', async () => {
   await type('milk');
   expect(options()).toHaveLength(1);

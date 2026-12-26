@@ -8,7 +8,7 @@ import type { PanelEntry } from './panel-entries';
 import { PanelFooter } from './panel-footer.web';
 import { panelKeyOf, type PanelKey } from './panel-keys';
 import { PanelQuestion } from './panel-question';
-import { optionIdOf, PanelRow } from './panel-row.web';
+import { optionIdOf, PanelRow, type PointerPlace } from './panel-row.web';
 import { PanelStrips } from './panel-strips';
 import { usePanelActions } from './use-panel-actions';
 import { usePanelLists } from './use-panel-lists';
@@ -28,6 +28,20 @@ function useChoice(entries: readonly PanelEntry[], first: number) {
   const choose = (next: number) =>
     setChosenId(entries[Math.max(0, Math.min(next, entries.length - 1))]?.id);
   return { place, chosen: entries[place], choose, forget: () => setChosenId(undefined) };
+}
+
+function usePointer(point: (place: number) => void) {
+  const last = useRef<string>(undefined);
+  const onPointer = (place: number, { screenX, screenY }: PointerPlace) => {
+    const here = `${screenX} ${screenY}`;
+    const moved = last.current !== undefined && last.current !== here;
+    last.current = here;
+    if (moved) point(place);
+  };
+  const forgetPointer = () => {
+    last.current = undefined;
+  };
+  return { onPointer, forgetPointer };
 }
 
 function useWindowKeys(run: (event: KeyboardEvent) => void): void {
@@ -74,6 +88,7 @@ export function PanelList({ shell, state }: PanelListProps) {
     entries,
     typed || copied.length === 0 ? 0 : pinned.length,
   );
+  const { onPointer, forgetPointer } = usePointer(choose);
   const { question, answer, take, pin, remove, clear } = usePanelActions(shell);
 
   const type = (text: string) => {
@@ -123,6 +138,7 @@ export function PanelList({ shell, state }: PanelListProps) {
       refresh();
     },
     () => {
+      forgetPointer();
       type('');
       answer(false);
     },
@@ -136,7 +152,7 @@ export function PanelList({ shell, state }: PanelListProps) {
       place={own}
       chosen={own === place}
       canPin={canPin}
-      onPoint={choose}
+      onPointer={onPointer}
       onTake={take}
       onPin={pin}
       onDelete={removeChosen}

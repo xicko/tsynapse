@@ -34,8 +34,10 @@ const keepsTheField = {
   onMouseDown: (event: MouseEvent) => event.preventDefault(),
 } as object;
 
+export type PointerPlace = Pick<MouseEvent, 'screenX' | 'screenY'>;
+
 export type RowActions = {
-  readonly onPoint: (place: number) => void;
+  readonly onPointer: (place: number, pointer: PointerPlace) => void;
   readonly onTake: (entry: PanelEntry) => void;
   readonly onPin: (entry: PanelEntry) => void;
   readonly onDelete: (entry: PanelEntry) => void;
@@ -81,7 +83,7 @@ function Tools({ entry, canPin, onPin, onDelete }: ToolsProps) {
 }
 
 export const PanelRow = memo(function PanelRow(props: PanelRowProps) {
-  const { entry, place, chosen, canPin, onPoint, onTake, onPin, onDelete } = props;
+  const { entry, place, chosen, canPin, onPointer, onTake, onPin, onDelete } = props;
   const { line, facts } = entry;
 
   useEffect(() => {
@@ -96,7 +98,7 @@ export const PanelRow = memo(function PanelRow(props: PanelRowProps) {
       chosen={chosen}
       onPress={() => onTake(entry)}
       {...keepsTheField}
-      {...{ onMouseMove: () => onPoint(place) }}
+      {...{ onMouseMove: (event: PointerPlace) => onPointer(place, event) }}
     >
       <YStack flex={1} minW={0}>
         <Text fontSize="$3" lineHeight={20} numberOfLines={1}>
