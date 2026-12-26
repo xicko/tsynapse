@@ -2,9 +2,9 @@ import { connect, createServer } from 'node:net';
 import { createInterface } from 'node:readline';
 import { setTimeout as wait } from 'node:timers/promises';
 
-export const buildPort = 7431;
+export const buildPort = 17431;
 
-const firstPort = 7429;
+const firstPort = 17429;
 const capacityForTwo = 10;
 const greeting = 'tsynapse verify ';
 const patience = 10_000;

@@ -56,7 +56,7 @@ For both:
 - **They need** Go, Google Chrome, Postgres from `pnpm server:db` and a connection to GitHub. A check that cannot run is a failure.
 - **They refuse** files that are not committed, source files that Git ignores, files marked `skip-worktree` or `assume-unchanged`, and a branch that lacks commits of `origin/main`. For a stacked pull request, name the branch below: `pnpm verify --base origin/<branch>`.
 - **The desktop app and the Kotlin tests** need Rust, and the Android SDK with Java 17. Without `--all` and `--quick` they run when the change touches the paths in `desktop.yml` or `android.yml`.
-- **Two quick checks at a time on a computer,** each with half of it. A small computer runs one. A check without `--quick` runs alone. The others wait, and who waited longest is next. Builds with Rust or Gradle run one at a time. Ports 7429 to 7431 on loopback keep the runs apart.
+- **Two quick checks at a time on a computer,** each with half of it. A small computer runs one. A check without `--quick` runs alone. The others wait, and who waited longest is next. Builds with Rust or Gradle run one at a time. Ports 17429 to 17431 on loopback keep the runs apart.
 - **On a computer in use,** `--gentle` runs a check without `--quick` with half of the computer, too.
 - **To add or change a check,** edit the workflow and `scripts/verify/plan.mjs`. A test compares them.
 - **It does not cover** the title of a pull request, which `node scripts/check-commit.mjs --title "<title>"` checks, and the other systems: a computer compiles the server for all of them but tests it only on its own, and builds the desktop app only for itself. The linter also reads only the files of its own system.

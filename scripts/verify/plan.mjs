@@ -37,6 +37,7 @@ export function plan({ base, platform }) {
         commands: ['pnpm turbo run test'],
         environment: { TURBO_CONCURRENCY: '1' },
         cost: 9,
+        minutes: 40,
       },
       { name: 'server-lint', commands: ['make -C server lint'], needs: ['make', 'go'], cost: 5 },
       { name: 'apps-build', commands: ['pnpm turbo run build'], cost: 3 },
