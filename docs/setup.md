@@ -83,7 +83,7 @@ The first time takes about a quarter of an hour, and longer with the Android app
 
 **The first run makes the keys** that sign your releases, in `~/.tsynapse-release`. Your devices install an update by themselves only with these keys. Keep a copy of the folder in a safe place, such as a password manager, and give it to nobody. [The keys](#the-keys) says what is in it, and how a spare key helps when you lose it.
 
-At the end it prints the path of one file, `deploy/dist/tsynapse-<version>.tar.gz`. It holds the hub, the web app, the programs for every system and the apps. If it says `commit everything first`, you changed a file: a release is named after a commit.
+At the end it prints the path of one file, `deploy/dist/tsynapse-<version>.tar.gz`. It holds the hub, the web app, the programs for every system and the apps. The two newest files stay in that folder, older ones are removed. If it says `commit everything first`, you changed a file: a release is named after a commit.
 
 ## 2. The hub
 

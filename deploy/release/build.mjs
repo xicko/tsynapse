@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util';
 import { commitName } from '../../scripts/commit-name.cjs';
 import { markRelease } from '../../scripts/last-release.mjs';
 import { withLicenses } from '../../scripts/licenses/go.mjs';
+import { forgetOldReleases } from './archives.mjs';
 import { buildApps, hasNewKey, planApps, planMacApp, summaryOf } from './apps.mjs';
 import { archiveOptions, writeChecksums, writeManifest } from './contents.mjs';
 import { releaseSigner } from './keys.mjs';
@@ -85,6 +86,8 @@ async function build({ version, signer, plan, onlyMacos, isPublished }) {
       folder: join(releases, `github-${version}`),
     }));
   await rm(folder, { recursive: true });
+  const forgotten = await forgetOldReleases(releases);
+  if (forgotten.length > 0) console.log(`removed older releases: ${forgotten.join(', ')}`);
   return { archive, online };
 }
 
