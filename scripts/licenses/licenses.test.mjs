@@ -91,6 +91,13 @@ test('an Android library brings the text of its license, or the address of it', 
   assert.throws(() => worksInAndroid(bare, new Set(['a:b'])), /a:b .* names no license/);
 });
 
+test('an Android library whose license brings no text gets the standard one', () => {
+  const licenses = { bsd: { name: 'BSD', spdxId: 'BSD-3-Clause', url: 'https://bsd.test' } };
+  const library = { uniqueId: 'a:b', artifactVersion: '1', licenses: ['bsd'] };
+  const [{ texts }] = worksInAndroid({ libraries: [library], licenses }, new Set(['a:b']));
+  assert.match(texts[0], /^Copyright \(c\) [\s\S]+Neither the name of the copyright holder/);
+});
+
 test('the report of Gradle tells which libraries are in the Android app', () => {
   const report = String.raw`
 releaseRuntimeClasspath - Runtime classpath of /release.

@@ -1,3 +1,5 @@
+import { standardTexts } from './texts.mjs';
+
 const library = /^[ |+\\]*--- (?:.* -> )?([^\s:]+:[^\s:]+)(?::| -> |$)/;
 const halfOfLibrary = /-(android|jvm)$/;
 
@@ -15,6 +17,11 @@ function refuseMissing(contained, named) {
   }
 }
 
+function textOf({ content, name, spdxId, url }) {
+  const [standard] = standardTexts(spdxId);
+  return content?.trim() || standard || `${name}: ${url}`;
+}
+
 export function worksInAndroid({ libraries, licenses }, contained) {
   if (contained.size === 0) throw new Error('Gradle names no library of the Android app');
   refuseMissing(contained, new Set(libraries.map(({ uniqueId }) => uniqueId)));
@@ -26,7 +33,7 @@ export function worksInAndroid({ libraries, licenses }, contained) {
       version: artifactVersion,
       terms: terms.map(({ spdxId, name }) => spdxId ?? name).join(' AND '),
       source: website,
-      texts: terms.map(({ content, name, url }) => content?.trim() || `${name}: ${url}`),
+      texts: terms.map(textOf),
     };
   });
 }

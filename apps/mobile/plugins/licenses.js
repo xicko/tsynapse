@@ -21,6 +21,7 @@ class PreferRelease implements ${attributes}.AttributeDisambiguationRule<${build
 
 if (${isRelease}) {
     apply plugin: '${plugin}'
+    aboutLibraries { offlineMode = true }
     dependencies.attributesSchema {
         attribute(${buildType}.ATTRIBUTE) { disambiguationRules.add(PreferRelease) }
     }

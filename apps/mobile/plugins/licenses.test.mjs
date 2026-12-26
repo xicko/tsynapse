@@ -19,6 +19,7 @@ test('only a release loads the plugin that lists the libraries', async () => {
   const app = (await build('appBuildGradle', 'android {}\n')).modResults.contents;
   assert.ok(app.startsWith('android {}\n'));
   const [, inRelease] = app.split("\nif (System.getenv('TSYN_ANDROID_KEYSTORE')) {\n");
+  assert.match(inRelease, /^ {4}aboutLibraries \{ offlineMode = true \}$/m);
   assert.match(inRelease, /^ {4}apply plugin: [\s\S]+ disambiguationRules\.add\(PreferRelease\)/);
 });
 
