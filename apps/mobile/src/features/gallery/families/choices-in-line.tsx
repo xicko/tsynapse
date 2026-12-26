@@ -12,8 +12,8 @@ const mostSegments = 4;
 const named = ({ labels }: MockData) => labels.map((label, value) => ({ value, label }));
 
 const looks = [
-  { value: 'list', label: 'List', icon: <List size={18} color="$textMuted" /> },
-  { value: 'grid', label: 'Grid', icon: <LayoutGrid size={18} color="$textMuted" /> },
+  { value: 'list', label: 'List', icon: <List size="$icon.standard" color="$textMuted" /> },
+  { value: 'grid', label: 'Grid', icon: <LayoutGrid size="$icon.standard" color="$textMuted" /> },
 ];
 
 function SegmentRows({ data }: ShownProps) {
@@ -147,7 +147,7 @@ function Chips({ data }: ShownProps) {
       <Chip label={data.line} chosen={chosen} onChange={setChosen} />
       <Chip
         label="With an icon"
-        icon={<Bell size={16} color="$textMuted" />}
+        icon={<Bell size="$icon.small" color="$textMuted" />}
         chosen={!chosen}
         onChange={(other) => setChosen(!other)}
       />

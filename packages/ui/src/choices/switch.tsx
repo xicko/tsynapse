@@ -1,8 +1,7 @@
 import { styled, View } from 'tamagui';
 
-import { focusRing, offLook, reachable } from '../components/pressable';
+import { offLook, reachable } from '../components/pressable';
 import { ToggleTrack } from '../components/toggle';
-import { faded } from '../theme/faded';
 import { focusRing } from '../theme/focus-ring';
 
 const SwitchFrame = styled(View, {

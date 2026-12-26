@@ -1,10 +1,10 @@
 import { useDirection } from '@tamagui/use-direction';
-import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { styled, Text, View, XStack } from 'tamagui';
 
 import type { Choice } from '../components/choice-group';
 import { orNoName } from '../components/name-parts';
-import { focusRing, offLook } from '../components/pressable';
+import { offLook } from '../components/pressable';
 import {
   RadioGroup,
   RadioItem,
@@ -12,10 +12,11 @@ import {
   type RadioGroupProps,
 } from '../components/radio-group';
 import { RingOver } from '../components/ring-over';
-import { motion, settle } from '../theme/motion';
-
-const curve = cubicBezier(...settle);
-const beside = 3;
+import { settleCurve } from '../theme/curves';
+import { faded } from '../theme/faded';
+import { focusRing } from '../theme/focus-ring';
+import { motion } from '../theme/motion';
+import { scale } from '../theme/scale';
 
 const SegmentFrame = styled(View, {
   tag: 'button',
@@ -30,9 +31,9 @@ const SegmentFrame = styled(View, {
   rounded: '$4',
   bg: 'transparent',
   cursor: 'pointer',
-  hoverStyle: { opacity: 0.8 },
-  pressStyle: { opacity: 0.6 },
-  focusVisibleStyle: { ...focusRing, outlineOffset: -2 },
+  hoverStyle: { opacity: faded.hovered },
+  pressStyle: { opacity: faded.pressed },
+  focusVisibleStyle: focusRing,
 });
 
 type ChosenPlaceProps = { readonly at: number; readonly of: number };
@@ -49,15 +50,21 @@ function ChosenPlace({ at, of }: ChosenPlaceProps) {
         top: 0,
         bottom: 0,
         width: `${100 / of}%`,
-        padding: beside,
+        padding: scale.space[1],
         opacity: at < 0 ? 0 : 1,
         transform: [{ translateX: at < 0 ? '0%' : `${steps * 100}%` }],
         transitionProperty: ['transform', 'opacity'],
         transitionDuration: isCalm ? 0 : motion.standard,
-        transitionTimingFunction: curve,
+        transitionTimingFunction: settleCurve,
       }}
     >
-      <View flex={1} rounded="$3" borderWidth={1} borderColor="$accentBorder" bg="$accentSurface" />
+      <View
+        flex={1}
+        rounded="$3"
+        borderWidth="$line.hairline"
+        borderColor="$accentBorder"
+        bg="$accentSurface"
+      />
     </Animated.View>
   );
 }

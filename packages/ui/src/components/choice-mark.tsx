@@ -2,11 +2,13 @@ import { Check, Minus } from '@tamagui/lucide-icons';
 import type { ReactNode } from 'react';
 import { Spinner, View } from 'tamagui';
 
+import { oneOff } from '../theme/one-off';
+
 import { FadeIn } from './fade-in';
 import { shortWait } from './pressable';
 
-export const markSize = 22;
-const dot = 10;
+export const markSize = '$5';
+const thick = oneOff(3, 'a thin check is hard to see in a small box');
 
 type FrameProps = {
   readonly round: boolean;
@@ -28,7 +30,7 @@ function MarkFrame({ round, filled, on, busy, children }: FrameProps) {
       items="center"
       justify="center"
       rounded={round ? '$round' : '$2'}
-      borderWidth={busy ? 0 : 2}
+      borderWidth={busy ? 0 : '$line.strong'}
       borderColor={on ? '$accent' : '$borderStrong'}
       bg={filled && on && !busy ? '$accent' : 'transparent'}
     >
@@ -67,10 +69,10 @@ export function BoxMark({ value, busy }: MarkProps<Checked>) {
   return (
     <MarkFrame filled round={false} on={value !== false} busy={busy}>
       <Appears on={value === true}>
-        <Check size={16} strokeWidth={3} color="$white" />
+        <Check size="$icon.small" strokeWidth={thick} color="$white" />
       </Appears>
       <Appears on={value === 'some'}>
-        <Minus size={16} strokeWidth={3} color="$white" />
+        <Minus size="$icon.small" strokeWidth={thick} color="$white" />
       </Appears>
     </MarkFrame>
   );
@@ -80,7 +82,7 @@ export function RoundMark({ value, busy }: MarkProps<boolean>) {
   return (
     <MarkFrame round filled={false} on={value} busy={busy}>
       <Appears on={value}>
-        <View width={dot} height={dot} rounded="$round" bg="$accent" />
+        <View width="$2.5" height="$2.5" rounded="$round" bg="$accent" />
       </Appears>
     </MarkFrame>
   );

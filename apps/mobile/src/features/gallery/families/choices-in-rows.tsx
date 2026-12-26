@@ -25,7 +25,7 @@ function Checkboxes({ data }: ShownProps) {
             setChosen(on ? [...chosen, key] : chosen.filter((other) => other !== key))
           }
         >
-          <Laptop size={18} color="$textMuted" />
+          <Laptop size="$icon.standard" color="$textMuted" />
         </Checkbox>
       ))}
       <Checkbox code label="~/projects/notes" value={false} onChange={nothingHappens} />

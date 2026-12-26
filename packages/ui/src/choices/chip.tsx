@@ -3,8 +3,10 @@ import type { ReactElement } from 'react';
 import { styled, Text, View } from 'tamagui';
 
 import { orNoName } from '../components/name-parts';
-import { focusRing, offLook, reachable } from '../components/pressable';
+import { offLook, reachable } from '../components/pressable';
 import { RingOver } from '../components/ring-over';
+import { faded } from '../theme/faded';
+import { focusRing } from '../theme/focus-ring';
 
 const ChipTarget = styled(View, {
   tag: 'button',
@@ -16,9 +18,9 @@ const ChipTarget = styled(View, {
   borderWidth: 0,
   bg: 'transparent',
   cursor: 'pointer',
-  hoverStyle: { opacity: 0.8 },
-  pressStyle: { opacity: 0.6 },
-  focusVisibleStyle: { ...focusRing, outlineOffset: -3 },
+  hoverStyle: { opacity: faded.hovered },
+  pressStyle: { opacity: faded.pressed },
+  focusVisibleStyle: focusRing,
   rounded: '$4',
 });
 
@@ -28,10 +30,10 @@ const ChipFace = styled(View, {
   justify: 'center',
   gap: '$1.5',
   maxW: '100%',
-  minH: 36,
+  minH: '$7',
   px: '$3',
   py: '$1.5',
-  borderWidth: 1,
+  borderWidth: '$line.hairline',
   borderColor: '$borderButton',
   rounded: '$4',
   bg: '$surface',
@@ -101,7 +103,7 @@ export function Chip(chip: ChipProps) {
           </Text>
           {isRemovable ? (
             <View shrink={0}>
-              <X size={16} color="$textMuted" />
+              <X size="$icon.small" color="$textMuted" />
             </View>
           ) : null}
         </RingOver>

@@ -14,11 +14,6 @@
       "count": 1
     }
   },
-  "src/components/choice-group.tsx": {
-    "design/size": {
-      "count": 1
-    }
-  },
   "src/components/chosen-mark.tsx": {
     "design/icon": {
       "count": 1

@@ -2,8 +2,10 @@ import type { ComponentProps, ReactElement, ReactNode } from 'react';
 import { Platform } from 'react-native';
 import { styled, Text, View, XStack, YStack } from 'tamagui';
 
+import { focusRing } from '../theme/focus-ring';
+
 import { isBlank, orNoName } from './name-parts';
-import { fromTheStart, focusRing, offLook } from './pressable';
+import { fromTheStart, offLook } from './pressable';
 
 const LineFrame = styled(XStack, {
   tag: 'button',
@@ -19,7 +21,7 @@ const LineFrame = styled(XStack, {
   cursor: 'pointer',
   hoverStyle: { bg: '$surfaceHover' },
   pressStyle: { bg: '$surfacePress' },
-  focusVisibleStyle: { ...focusRing, outlineOffset: -2 },
+  focusVisibleStyle: focusRing,
 });
 
 const monospace = Platform.select({
