@@ -7,3 +7,12 @@ An agent can show an HTML page instead of a long text: a comparison, a chart, or
 - **The content is on the disk of the hub,** like every attachment. The database has only the title, the address and the size in `agent_pages`. A page has at most 4 MB, and a session at most 100 MB of them. They go with the output of the session.
 - **`GET /agent-pages/{pageId}/view`** is a small page of the hub with one frame, and `…/document` is the page of the agent for that frame. The page needs an address of its own, because the links to its own parts (`#second`) would leave a page that is written into the frame.
 - **A page can offer a text,** when the app asks for it with `?replies=true`. The hub then puts a few lines before the page, so that `navigator.clipboard.writeText` hands the text to the frame instead. That is what the copy buttons of such pages call already. The view passes it on as `{ page: 'reply', text }`, at most 20,000 characters, with `postMessage` to the web app or to the `ReactNativeWebView` of the phone.
+
+## In the app
+
+`features/agents/pages` shows a page on a screen of its own on a phone, and over the chat in a wide window. The code for the address and for the offered text is the same everywhere.
+
+- **What opens a page:** the card of a `page` event, and an address in an answer: a link to an HTML file, `file://…`, a path that begins with `/` or `~/`, or a path in code marks. Other text stays text. The press opens the screen at once, which then waits for the computer and says why it gives nothing.
+- **The frame** is an `iframe` on the web and in the desktop app, and `react-native-webview` on a phone. Both load the view of the hub.
+- **An offered text** shows up below the page. A press puts it under what the message field has already, and goes back to the chat.
+- **Sharing** takes the page itself, with a policy in its first line that keeps it from the network in any browser. "Open in the browser" opens the view of the hub, which offers no text there.

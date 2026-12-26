@@ -490,6 +490,12 @@ A file outside is refused with the same words whether it exists or not. Neither 
 
 **What a page may hand over** is one text, offered to the owner. The app shows it, a press puts it into the message field, and only the owner sends it. The page cannot see whether that happened.
 
+- The app takes it only from its own frame, and cuts it at 20,000 characters.
+- Characters that nobody sees are removed: control characters, marks that change the direction of writing, and tags. They could tell the agent something that the owner did not read.
+- It begins with a line that names the page, so it cannot start a command. An `@` before a name gets a backslash, because Claude Code would read the file with that name.
+
+**On a phone** the web view has no storage, no files, no location, no camera and no microphone. It stays with the two addresses of the page: a press on a link leads nowhere, and never opens another app.
+
 `hub/hostile_page_test.go` opens a page in Chrome that tries about 60 ways out, and counts each connection, datagram and name lookup. It also opens the page without the lock, to prove that the test sees them. A change of the headers needs the same check in WebKit by hand.
 ## NFC tags
 
