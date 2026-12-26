@@ -148,6 +148,7 @@ export default defineConfig([
     rules: {
       'no-restricted-syntax': [
         'error',
+        ...looks,
         ...textsWith(
           '\\b([Tt]he|[Ii]ts|[Aa]|[Tt]his) node\\b|\\btsyn (?!install|uninstall|copy)|\\btsyn[.,]( |$)|TSYN_',
           'People see tsynapse on a computer, not a node or tsyn. For the owner of the hub, name the command of hub.sh.',
