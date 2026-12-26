@@ -53,9 +53,37 @@ test('finds comments in pages, styles, PowerShell and programs without an ending
   assert.deepEqual(found('x.tsx', 'const a = <b>{/* c */}</b>;'), ['1 /* c */']);
 });
 
-test('lets instructions for tools pass', () => {
+test('finds comments in settings, queries, scripts of pages and patches', () => {
+  assert.deepEqual(found('x.mts', 'type A = 1; // a'), ['1 // a']);
+  assert.deepEqual(found('x.jsonc', '{ "a": "//", // b\n/* c */ }'), ['1 // b', '2 /* c */']);
+  assert.deepEqual(found('go.mod', 'require a v1 // indirect\nrequire b v1 // c'), ['2 // c']);
+  assert.deepEqual(found('x.graphql', '{ a(b: "#") { c } }#d'), ['1 #d']);
+  assert.deepEqual(found('.npmrc', 'a=b ; c\n# d'), ['1 ; c', '2 # d']);
+  for (const path of ['x.conf', '.gitattributes', '.husky/pre-push']) {
+    assert.deepEqual(found(path, 'a\n# b'), ['2 # b'], path);
+  }
+  assert.deepEqual(found('x.md', '`<!-- a -->`\n```\n<!-- b -->\n```\n<!-- c -->'), [
+    '5 <!-- c -->',
+  ]);
+  const page = '<a href="//b">c</a>\n<script>\nd("//e") // f\n/* g */</script>';
+  assert.deepEqual(found('x.html', page), ['3 // f', '4 /* g */']);
+  const patch =
+    '--- a/x.js\n+++ b/x.js\n@@ -1 +1,2 @@\n // a\n+b(c, // d\n--- a/y.sh\n+++ b/y.sh\n+# e';
+  assert.deepEqual(found('x.patch', patch), ['5 // d', '8 # e']);
+});
+
+test('does not know a new kind of file', () => {
+  assert.equal(commentsIn('x.new', 'a'), undefined);
+});
+
+test('lets instructions for tools pass, but no words behind them', () => {
   assert.deepEqual(found('x.sql', '-- +goose Up\n-- name: GetNote :one'), []);
   assert.deepEqual(found('x.go', '//go:build linux'), []);
+  const reasons = '-- +goose Up because\n-- name: GetNote :one because';
+  assert.deepEqual(
+    found('x.sql', reasons),
+    reasons.split('\n').map((text, at) => `${at + 1} ${text}`),
+  );
 });
 
 test('the repository passes its own check', () => {
