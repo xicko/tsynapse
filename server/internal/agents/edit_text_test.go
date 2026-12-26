@@ -126,11 +126,14 @@ func TestAnEditTakesLittleMoreRoomThanItsText(t *testing.T) {
 		told.send(ended...)
 	}
 	database := b.fixture.Dependencies.Database
-	if _, err := database.Exec(t.Context(), "VACUUM FULL agent_events"); err != nil {
+	if _, err := database.Exec(t.Context(), `
+		CREATE TABLE only_live_rows (LIKE agent_events INCLUDING ALL);
+		INSERT INTO only_live_rows SELECT * FROM agent_events;
+		REINDEX TABLE only_live_rows`); err != nil {
 		t.Fatal(err)
 	}
 	var size int64
-	if err := database.QueryRow(t.Context(), "SELECT pg_total_relation_size('agent_events')").Scan(&size); err != nil {
+	if err := database.QueryRow(t.Context(), "SELECT pg_total_relation_size('only_live_rows')").Scan(&size); err != nil {
 		t.Fatal(err)
 	}
 	each := size / edits

@@ -39,14 +39,17 @@ func TestAnAutomaticAgentReachesTheOwnerOnlyWhenItsProgramAsks(t *testing.T) {
 	if approval.Tool != "Deploy" || !agenttest.Used(t, folder, "Bash") || agenttest.Used(t, folder, "Deploy") {
 		t.Fatalf("the owner was asked %+v", approval)
 	}
-	stopped := slices.DeleteFunc(s.timeline(id), func(event agents.AgentEvent) bool {
-		return event.Detail != "stopped by Claude Code: "+agenttest.BlockedBecause
+	agenttest.Eventually(t, "the timeline has the three stopped actions", func() bool {
+		return len(slices.DeleteFunc(s.timeline(id), func(event agents.AgentEvent) bool {
+			return event.Detail != "stopped by Claude Code: "+agenttest.BlockedBecause
+		})) == 3
 	})
-	if len(stopped) != 3 {
-		t.Fatalf("the timeline has %d stopped actions", len(stopped))
-	}
-	sent := s.current.Load().fixture.Push.Sent()
-	if urgent := slices.DeleteFunc(sent, func(message core.Message) bool { return !message.Urgent }); len(urgent) != 1 || urgent[0].Data["approvalId"] != approval.ID {
+	var urgent []core.Message
+	agenttest.Eventually(t, "the phones hear of the request", func() bool {
+		urgent = slices.DeleteFunc(s.current.Load().fixture.Push.Sent(), func(message core.Message) bool { return !message.Urgent })
+		return len(urgent) > 0
+	})
+	if len(urgent) != 1 || urgent[0].Data["approvalId"] != approval.ID {
 		t.Fatalf("the phones got %+v", urgent)
 	}
 	coretest.WantStatus(t, s.decide(approval.ID, "allow"), http.StatusOK)
@@ -116,7 +119,11 @@ func TestAPlanInAutoAsksWhereTheProgramHasNoAuto(t *testing.T) {
 		"text": "use Bash {\"command\":\"make\"}\nsay done", "nodeId": "workshop", "provider": "claude", "directory": folder, "approvalPolicy": "auto",
 	})
 	approval := s.pending(1)[0]
-	session := s.waitForState(approval.SessionID, "waiting")
+	var session agents.AgentSession
+	agenttest.Eventually(t, "the computer tells how the session runs", func() bool {
+		session = s.waitForState(approval.SessionID, "waiting")
+		return session.RunningPolicy != ""
+	})
 	if session.ApprovalPolicy != "auto" || session.RunningPolicy != "ask" || session.WithoutAuto != "program" || agenttest.Used(t, folder, "Bash") {
 		t.Fatalf("the session is %+v", session)
 	}
