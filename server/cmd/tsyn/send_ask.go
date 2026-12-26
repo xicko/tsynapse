@@ -21,26 +21,60 @@ const (
 	lastRecipientName = "send.last"
 	everybody         = "every device"
 	readFor           = 3 * time.Second
+	interrupted       = 130
 )
 
 var errNoChoice = fmt.Errorf("%w, because no device was chosen", send.ErrNoRecipient)
 
 func askAndSend(ctx context.Context, chosen sendOptions, input io.Reader, output io.Writer) error {
-	answers := bufio.NewReader(input)
+	answers := linesOf(ctx, input)
 	err := sendFiles(ctx, chosen, input, output, func(ctx context.Context, sender *send.Sender) (send.Recipient, error) {
 		takers, err := sender.Takers(ctx)
 		if err != nil {
 			return send.Recipient{}, err
 		}
-		return chooseRecipient(whatIsSent(chosen.files), takers, answers, output)
+		return chooseRecipient(ctx, whatIsSent(chosen.files), takers, answers, output)
 	})
 	if err == nil {
 		wait(ctx, readFor)
 		return nil
 	}
-	_, _ = fmt.Fprintf(output, "\ntsyn: %v\n\nPress Enter to close this window ", err)
-	_, _ = answers.ReadString('\n')
+	if ctx.Err() == nil {
+		_, _ = fmt.Fprintf(output, "\ntsyn: %v\n\nPress Enter to close this window ", err)
+		_, _ = nextLine(ctx, answers)
+	}
+	if ctx.Err() != nil {
+		_, _ = fmt.Fprintln(output)
+		return running.Ended{Code: interrupted}
+	}
 	return running.Ended{Code: 1}
+}
+
+func linesOf(ctx context.Context, input io.Reader) <-chan string {
+	lines := make(chan string)
+	go func() {
+		defer close(lines)
+		for read := bufio.NewScanner(input); read.Scan(); {
+			select {
+			case lines <- read.Text():
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+	return lines
+}
+
+func nextLine(ctx context.Context, lines <-chan string) (string, error) {
+	select {
+	case <-ctx.Done():
+		return "", ctx.Err()
+	case line, isLine := <-lines:
+		if !isLine {
+			return "", errNoChoice
+		}
+		return line, nil
+	}
 }
 
 func wait(ctx context.Context, duration time.Duration) {
@@ -57,7 +91,7 @@ func whatIsSent(files []string) string {
 	return fmt.Sprintf("%d files and folders", len(files))
 }
 
-func chooseRecipient(what string, takers []send.Recipient, answers *bufio.Reader, output io.Writer) (send.Recipient, error) {
+func chooseRecipient(ctx context.Context, what string, takers []send.Recipient, answers <-chan string, output io.Writer) (send.Recipient, error) {
 	last := lastRecipient()
 	usual := max(slices.IndexFunc(takers, func(one send.Recipient) bool { return one.ID == last }), 0) + 1
 	if last == everybody {
@@ -74,9 +108,9 @@ func chooseRecipient(what string, takers []send.Recipient, answers *bufio.Reader
 	_, _ = fmt.Fprintf(output, "  %d  %s\n\n", len(takers)+1, everybody)
 	for {
 		_, _ = fmt.Fprintf(output, "Number or name [%d]: ", usual)
-		answer, err := answers.ReadString('\n')
-		if err != nil && answer == "" {
-			return send.Recipient{}, errNoChoice
+		answer, err := nextLine(ctx, answers)
+		if err != nil {
+			return send.Recipient{}, err
 		}
 		found, isFound := meantBy(strings.TrimSpace(answer), usual, takers)
 		if !isFound {

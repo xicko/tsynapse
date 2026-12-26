@@ -1,9 +1,10 @@
 package main
 
 import (
-	"bufio"
 	"bytes"
+	"context"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,6 +15,19 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/running"
 	"github.com/xicko/tsynapse/server/internal/node/send"
 )
+
+type interrupter struct {
+	at        string
+	interrupt func()
+	shown     strings.Builder
+}
+
+func (i *interrupter) Write(text []byte) (int, error) {
+	if i.shown.Write(text); strings.Contains(i.shown.String(), i.at) {
+		i.interrupt()
+	}
+	return len(text), nil
+}
 
 func TestTheDeviceForAFileIsAskedAndSuggestedTheNextTime(t *testing.T) {
 	if apart.Ran(t) {
@@ -41,12 +55,12 @@ func TestTheDeviceForAFileIsAskedAndSuggestedTheNextTime(t *testing.T) {
 		{"1", "n1", "Send report.pdf to"},
 	} {
 		var shown bytes.Buffer
-		found, err := chooseRecipient("report.pdf", takers, bufio.NewReader(strings.NewReader(step.typed)), &shown)
+		found, err := chooseRecipient(t.Context(), "report.pdf", takers, linesOf(t.Context(), strings.NewReader(step.typed)), &shown)
 		if err != nil || found.ID != step.want || !strings.Contains(shown.String(), step.says) {
 			t.Fatalf("%q means %+v, %v after\n%s", step.typed, found, err, shown.String())
 		}
 	}
-	if _, err := chooseRecipient("report.pdf", takers, bufio.NewReader(strings.NewReader("")), &bytes.Buffer{}); !errors.Is(err, errNoChoice) {
+	if _, err := chooseRecipient(t.Context(), "report.pdf", takers, linesOf(t.Context(), strings.NewReader("")), &bytes.Buffer{}); !errors.Is(err, errNoChoice) {
 		t.Fatalf("a closed window sends: %v", err)
 	}
 }
@@ -71,6 +85,16 @@ func TestAnAskedFileIsSentAndAFailureCanBeRead(t *testing.T) {
 	var ended running.Ended
 	if !errors.As(err, &ended) || !strings.Contains(got, "a & b.txt.gone") || !strings.HasSuffix(got, "Press Enter to close this window") {
 		t.Fatalf("it says %q, %v", got, err)
+	}
+	for question, file := range map[string]string{"Number or name": report, "Press Enter": report + ".gone"} {
+		ctx, cancel := context.WithCancel(t.Context())
+		silent, open := io.Pipe()
+		answers := io.MultiReader(strings.NewReader(map[string]string{"Press Enter": "1\n"}[question]), silent)
+		err := run(ctx, []string{"send", "--ask", file}, answers, &interrupter{at: question, interrupt: cancel})
+		if !errors.As(err, &ended) || !ended.WasInterrupted() {
+			t.Fatalf("Ctrl+C at %q gives %v", question, err)
+		}
+		_ = open.Close()
 	}
 	if _, err := sendWith(t, "", "--ask", "--to", "desk", report); err == nil || !strings.Contains(err.Error(), "neither with --to") {
 		t.Fatalf("two ways to choose a device give %v", err)
