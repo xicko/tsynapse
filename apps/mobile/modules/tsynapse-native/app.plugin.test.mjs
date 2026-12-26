@@ -54,7 +54,12 @@ test('tells Android once where the targets of the share sheet are described', as
     config.mods.android.manifest({
       ...config,
       modRequest: { projectRoot, platformProjectRoot: projectRoot, modName: 'manifest' },
-      modResults: { manifest: { application: [{ activity: [activity] }] } },
+      modResults: {
+        manifest: {
+          $: {},
+          application: [{ $: { 'android:name': '.MainApplication' }, activity: [activity] }],
+        },
+      },
     });
   const { modResults } = await run(main);
   const [activity] = modResults.manifest.application[0].activity;
@@ -68,6 +73,28 @@ test('tells Android once where the targets of the share sheet are described', as
   const again = await run(activity);
   const [same] = again.modResults.manifest.application[0].activity;
   assert.deepEqual(same['meta-data'], [described]);
+});
+
+test('the process that speaks before the first unlock starts without the app', async () => {
+  const config = plugged();
+  const application = {
+    $: { 'android:name': '.MainApplication', 'tools:replace': 'android:allowBackup' },
+    activity: [main],
+  };
+  const run = (modResults) =>
+    config.mods.android.manifest({
+      ...config,
+      modRequest: { projectRoot, platformProjectRoot: projectRoot, modName: 'manifest' },
+      modResults,
+    });
+  const once = await run({ manifest: { $: {}, application: [application] } });
+  const { modResults } = await run(once.modResults);
+  assert.equal(modResults.manifest.$['xmlns:tools'], 'http://schemas.android.com/tools');
+  assert.deepEqual(modResults.manifest.application[0].$, {
+    'android:name': '.MainApplication',
+    'android:appComponentFactory': 'expo.modules.tsynapsenative.locked.LockedProcessFactory',
+    'tools:replace': 'android:allowBackup,android:appComponentFactory',
+  });
 });
 
 test('files go to the screen of this app, whatever its id is', async () => {

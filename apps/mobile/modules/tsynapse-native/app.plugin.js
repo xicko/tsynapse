@@ -6,6 +6,8 @@ const { AndroidConfig, withAndroidManifest, withDangerousMod } = require('expo/c
 const googleServices = 'google-services.json';
 const shortcuts = 'android.app.shortcuts';
 const shareTargets = 'tsynapse_share_targets';
+const appParts = 'android:appComponentFactory';
+const factory = 'expo.modules.tsynapsenative.locked.LockedProcessFactory';
 const mediaTypes = ['image/*', 'video/*', 'audio/*', 'application/*'];
 
 function withPushMessages(config) {
@@ -49,4 +51,17 @@ function withShareTargets(config) {
   ]);
 }
 
-module.exports = (config) => withShareTargets(withPushMessages(config));
+function withLockedProcess(config) {
+  return withAndroidManifest(config, (change) => {
+    change.modResults = AndroidConfig.Manifest.ensureToolsAvailable(change.modResults);
+    const { $: settings } = AndroidConfig.Manifest.getMainApplicationOrThrow(change.modResults);
+    const replaced = (settings['tools:replace'] ?? '')
+      .split(',')
+      .filter((name) => name && name !== appParts);
+    settings[appParts] = factory;
+    settings['tools:replace'] = [...replaced, appParts].join(',');
+    return change;
+  });
+}
+
+module.exports = (config) => withLockedProcess(withShareTargets(withPushMessages(config)));

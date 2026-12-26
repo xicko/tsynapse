@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import expo.modules.tsynapsenative.Services
+import expo.modules.tsynapsenative.locked.WaitingLine
 import expo.modules.tsynapsenative.logFailure
 import expo.modules.tsynapsenative.storage.Connection
 import expo.modules.tsynapsenative.transfers.Holder
@@ -76,7 +77,11 @@ internal class MessagesBackWorker(context: Context, parameters: WorkerParameters
 
   override suspend fun run(services: Services): Boolean {
     delay(inputData.getLong(WorkSchedule.DELAY, 0))
-    services.messagesBack.bringBack()
+    try {
+      services.messagesBack.bringBack()
+    } finally {
+      WaitingLine(applicationContext).hide()
+    }
     return true
   }
 }

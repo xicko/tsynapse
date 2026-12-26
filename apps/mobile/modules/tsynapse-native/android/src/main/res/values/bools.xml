@@ -1,0 +1,3 @@
+<resources>
+  <bool name="tsynapse_speaks_before_unlock">false</bool>
+</resources>

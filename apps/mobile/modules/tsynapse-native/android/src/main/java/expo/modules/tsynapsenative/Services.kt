@@ -26,6 +26,7 @@ import expo.modules.tsynapsenative.hub.NetworkNews
 import expo.modules.tsynapsenative.hub.NetworkWatch
 import expo.modules.tsynapsenative.hub.TailnetGuard
 import expo.modules.tsynapsenative.hub.TailscaleTunnel
+import expo.modules.tsynapsenative.locked.WaitingMark
 import expo.modules.tsynapsenative.mirror.Delivery
 import expo.modules.tsynapsenative.mirror.DeliveryPause
 import expo.modules.tsynapsenative.mirror.MirrorListener
@@ -132,8 +133,8 @@ internal class Services(
   val tailnet = TailnetLink(settings, tunnel, tailscale)
 
   private val tailnetGuard = TailnetGuard(tunnel, settings::hubIsOnTailnet)
-  val kept = KeptMessages(database)
-  private val hub = HubLink(HubApi(tailnetGuard), settings, wasSentAway = ::forgetWhatThisHubSent)
+  val kept = KeptMessages(database, waitUntil = WaitingMark(context)::setWaitsUntil)
+  private val hub = HubLink(HubApi(tailnetGuard), settings, wasSentAway = kept::forgetAll)
   private val pause = DeliveryPause()
   private val removals = Removals(database)
   private val delivery = Delivery(

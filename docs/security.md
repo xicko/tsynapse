@@ -172,10 +172,155 @@ What to do about keys:
 
 ## The hub in Docker
 
-- **No capabilities, a read-only file system and the user 10001.** Its Tailscale socket lets it ask and not change, as long as nobody makes 10001 a Tailscale operator.
-- **It shares the network of the host,** so Docker does not limit what it can reach. A published port would hide the address of the caller, and Docker opens such ports past the firewall. SELinux labels are off for this container, because they forbid the socket.
-- **Postgres has no network,** and nothing has a default password.
-- **Whoever may use Docker on that computer** can read everything.
+- The container has no capabilities, a read-only file system and the user 10001. Its Tailscale socket gives that user the right to ask, not to change anything, as long as nobody makes 10001 a Tailscale operator.
+- It shares the network of the host, so Docker does not limit what it can reach there. A published port would, but then every caller would have the address of Docker, and Docker opens published ports past the firewall of the host.
+- SELinux labels are off for this one container, because they forbid it the Tailscale socket.
+- Docker keeps no log of single commands such as `tsyn backup`, because a backup goes through the output of its container.
+- Postgres has no network at all, and its socket still needs the password. Nothing has a default password.
+- `~/tsynapse` can only be opened by its owner. Whoever may use Docker on that computer can read everything anyway.
+
+## Root on Android
+
+On a rooted phone the Android app works with root after the owner said yes once, in the app and in Magisk. It uses root to set itself up, to update without a dialog, to stay reachable, and to read what Android hides from apps.
+
+- **The commands are fixed in the app.** Text from the hub, a push message, a web page or an agent never becomes part of one. A value that comes from outside, such as a port or an address, is checked first and quoted for the shell.
+- **The hub can only name an action from a list,** such as restarting the phone. It has no call that takes a command. At present there is no such action.
+- **Root changes only what belongs to this app,** and the port of ADB with its firewall rules. It never changes other apps, other Magisk modules, partitions or SELinux.
+- **One switch turns it off again.** The app then uses the ways that every phone has. It closes the port of ADB if it opened it and takes its module away. The permissions stay, and Android shows them in its settings.
+- **What it does without another question:** access to notifications and one-time codes, permission to show notifications, work and data in the background, installing its own updates, opening itself again after an update that closed it on the screen, and keeping its permissions while it is unused. When the owner opens a session as a bubble, it allows the bubbles of this app. It does not do so when the owner chose single conversations or turned bubbles off for the whole phone. It looks at the start, after an update and every 15 minutes. This look needs no root, and root is only used when something is missing.
+- **What the owner takes away stays away.** When something was there at the last look and is gone, although neither the app nor Android was updated, somebody took it away in the settings of Android. The app then leaves it alone and says so in **Settings > Background Services**, where a press sets it up again. After more than 7 days without a look the app cannot know that, and repairs it.
+- **An update is checked twice.** The app checks the size, the SHA-256, the package, the certificate and that the version is higher. Root then checks the SHA-256 of the same file again and hands exactly those bytes to Android, which checks the certificate and the version itself. Root is never told to allow an older version.
+- **A no is not asked again.** When Magisk refuses, the app stops using root, works the way without it, and says so once. The same holds when root disappears.
+- **All features share one root shell.** It opens when something is to do and closes after a minute without work. It gets nothing from the environment of the app except the search path. Each command has a limit of time, and one that was cut off is not repeated.
+- **The app lists what it did with root,** the last 30 entries, with the time. The list stays on the phone.
+- **Before the first unlock after a restart** only the module for ADB works, and one line that says that something waits. The data of the app is encrypted until then, and the app does not move it to storage that is open earlier. Two numbers are the only exception: until when something waits, and in which start of the phone the line rang. Whoever holds the locked phone learns that something waits on tsynapse, and nothing else. The channel `before-unlock` in the settings of Android turns the line off.
+- Whoever takes over this app on a rooted phone has root there. That is the price of the yes, and the app says so before it asks.
+
+## Wireless ADB on a rooted phone
+
+ADB gives full control of a phone. The Android app can open it for the hub under **Settings > Background Services**, with root.
+
+| | A fixed port through root (used) | Wireless debugging of Android 11 and newer (not used) |
+| --- | --- | --- |
+| Who gets in | A computer whose key was allowed on the screen of the phone. Keys that were allowed over USB count | A computer that was paired with a code on the screen |
+| Encryption | None by ADB. WireGuard encrypts it on the tailnet | TLS |
+| Port | 5555, or the one that ADB already uses | A new one each time it is turned on |
+| Network it can be limited to | The tailnet. The firewall rule is there before the port opens | None by Android. A rule could only follow after Android chose the port |
+| Without Wi-Fi | Works | Android turns it off |
+| After a restart | Closed, unless a module opens it | Usually off, because Android looks for a known Wi-Fi before there is one |
+
+ADB cannot listen on one interface only: it takes a port, not an address. So the firewall of the phone does it. A packet for the port is dropped unless it comes in through a VPN interface or one that Tailscale made itself, from an address of the tailnet, for the tailnet address of this phone. IPv6 is dropped as a whole, because the hub uses IPv4. This also keeps out the other apps of the phone.
+
+- **Only a press opens it.** The app first says what it opens and for whom. Reading the state needs no root. No event, push message or notification opens it, and the hub has no call for it.
+- **It stays open until a press closes it.** Every 15 minutes the app looks whether the port is still open, limited and at the right address. If not, for example after a restart, it runs the same script again, with the same checks. It tries at most once an hour, and not while USB debugging is off.
+- **The commands are one fixed script** in `apps/mobile/modules/tsynapse-native/android/src/main/magisk`. It takes a word such as `open`, the port, the address of the phone, and for the module paths and the SHA-256. Each is quoted for the shell, and the script checks the port and the address again.
+- **The limit comes first.** If a rule cannot be set, the port stays closed. When the port is open, the app tries to reach it from the phone itself, which the firewall must refuse, and closes the port if that works. If it cannot be closed either, the app says so. The rules are only removed once ADB has stopped listening.
+- **The limit survives a restart of Android without a restart of the phone.** Android then clears the `INPUT` rules while ADB goes on listening. The limit is therefore in `PREROUTING` of the `mangle` table, which Android does not touch.
+- **The app also looks every 15 minutes** whether the port it limited can be reached from the phone itself. If so, it shows a notification once. Android can delay this while the phone sleeps.
+- **Only ADB may answer on the port.** ADB proves the computer to the phone, but not the phone to the computer, and the hub types PINs through it. Another app could take the port while USB debugging is off. The firewall drops every answer from that port that is not from ADB, and the script checks who listens.
+- **A phone whose ADB asks nobody is refused.** On some systems `ro.adb.secure` is off, and then every computer gets in without a key.
+- **After a restart a Magisk module opens it,** also before the phone is unlocked. The module is part of the app and is installed together with the first opening. The app checks its SHA-256, copies it to a folder that only root can write to, and checks it there again before Magisk gets it. Without Magisk, or next to another module, the app opens the port itself once the phone is unlocked.
+- **Closing the port also takes the module away.** The module needs a file in the folder of the app. Without the app or its data that file is gone. The module then opens nothing, and removes itself at the next start.
+- When an update of the app brings another version of the module, the app installs it once. A module that the owner removed in Magisk is not installed again until then.
+- **What happens after a restart is only known to root.** The app says nothing about it until it knows, and forgets the answer when it is closed. **Check with root** looks again and changes nothing.
+- Every device on the tailnet can reach the port, as far as the access rules of the tailnet allow. The key of ADB decides who gets in. Old keys can be removed in the developer options with **Revoke USB debugging authorizations**.
+
+### A port that is already open
+
+The app looks at the port that ADB is set to, whoever opened it. Before Android 12 it cannot read that setting, so it finds another port than 5555 only with **Check with root**.
+
+- The app tries the port over IPv4 and IPv6. A limit that covers only one of them counts as open to every network.
+- An open port that is not limited is shown as a warning. The hub can use it as it is: root checks that ADB is what answers there, and nothing on the phone changes.
+- The app can also limit the port, and does so again when the limit is lost, or close it until the next restart. It never moves ADB to another port.
+- It does not install its module next to another one that opens ADB, and does not change the other one. It finds a module or start script by the name of the setting, `adb.tcp.port`, in its files.
+
+### What the limit does not do
+
+- ADB announces itself with mDNS on every network of the phone once it has a port. Everybody on the same Wi-Fi can see that ADB runs, with the serial number, the model and the version of Android. The firewall cannot stop this without stopping mDNS for the whole phone. The app says it before it opens the port.
+- A second VPN at the same time, for example in a work profile, also has a VPN interface. Whoever runs that VPN can reach the port with the tailnet address of the phone, and then needs an allowed key. The rule cannot name the interface of Tailscale, because Android gives it a new name when Tailscale connects again.
+- Tailscale can also run without its app and without an interface of its own. Then no rule can tell the tailnet from the other apps of the phone. The app opens nothing and says that Tailscale is not connected.
+- A device that uses the phone as a hotspot cannot reach the same port number on other computers while the limit is there.
+- After a restart without a module the hub still knows the port, and another app could answer there. The app offers to remove it from the hub.
+
+## Desktop app
+
+- The window shows only the export inside the app. A link to any other address opens in the browser, and no other origin can call a command. The one exception is a frame with a [page of an agent](#pages-of-an-agent) from the chosen hub.
+- The page can call the commands in `capabilities/main.json` and nothing of Tauri's own: no files, no shell, and no notifications, except to ask if they are allowed. Its content security policy runs only its own scripts. It may connect to any host, because the hub is chosen at run time.
+- The page cannot start a program of its choice. To open the screen of a computer it names only `windows` or `macos` and an IP address. The app refuses an address outside the tailnet, makes the link itself, and on Windows starts `mstsc.exe` from the folder of the system with that one address. No shell reads it.
+- The clipboard panel has a page of its own, which can call less: the commands in `capabilities/panel.json`. It can put a text into the clipboard, pause the sharing, send a text that was kept back and open the window, but not read the clipboard, change the hub or turn a capability on. It uses the hub that the window chose and stores none.
+- `terminal` and `agent` are off until the owner agrees in a dialog of the system, which a script in the page cannot answer. Return, Escape and Space all say no, because a script could open the dialog while the owner types. There is one question at a time, and after a no the next one waits 30 seconds.
+- The notifications of the computer are off until the owner agrees in the same kind of dialog, because they hold private messages and one-time codes. On Windows the system asks as well, and there the switch turns on only after the app has really read a notification.
+- A yes holds for one hub: another address switches all three off, and while one of them is on, the node and `tsyn news` refuse another device at the same address, unless it [proves to be the same hub](#nodes). For `terminal` and `agent` the hub must also trust this computer, see [Nodes](#nodes), so neither the hub nor the computer can open a shell alone.
+- Folders for agents are only added through the folder picker of the system.
+- The node and `tsyn news` get their settings from the app. `TSYN_` variables in the environment of the app are dropped, so they cannot switch a capability on. Changes come over the input of the program, which only the app can write to. A capability that is switched off ends what it was doing at once.
+- `tsyn news` reads the hub's lists as this computer, checks the hub's address like the node does, and gets only what the hub lets this computer read. It hands messages to the app through a pipe. Neither side logs them, not even a line that cannot be read, and an error names no text that the hub sent.
+- **Read is not answered.** What somebody opens, closes or has on a page leaves the other devices. A request of an agent never does: `tsyn news` does not report it, the hub passes over it, and only an answer, its end or its withdrawal takes it away. A device can only say what it read itself, and the hub learns the key of a message, never its text.
+- **The address of Bark is a secret.** Whoever has the key in it can send messages to that iPhone. Only the iPhone itself can store or remove it, the hub gives back only the name of the server, and no log, error or web address has the key. The Bark server and Apple can read the messages.
+- `GET /devices/{id}/unread-messages` has the text of the messages that a phone got and has not read. Only that phone can ask, and the hub forgets the text when a message is over or read.
+- `GET /announcements` has the text of device alerts, problems, broadcasts and the like until their end, at most 7 days, for every device of the tailnet. They got the same text by push before.
+- **A link from another device never opens by itself.** It waits in a message that shows its address, with the letters of another alphabet written out as `xn--…`. The hub takes only `http` and `https` without a user or a password, and the desktop app checks that again before it gives the address to the browser. The message is listed for that computer only, and the address is not logged.
+- `tsyn tell` sends the command, its exit code, its time and its last line, which then go the way of every push message. `--quiet` leaves the line out. A line that looks like a password, a key or a code is never sent, and of a command with one only its name. That is a guess, so a secret in an unusual form can pass. The hub logs none of it.
+- An answer to `tsyn news` may have 16 MiB and 1,000 entries, and is never unpacked. So whoever answers in place of the hub cannot fill the memory of the computer.
+- A notification names the tool that an agent wants to use, not what it wants to run. On Linux its text is escaped, because it may contain markup there.
+- macOS lets the page load http addresses, because a hub on a tailnet has no certificate. WireGuard encrypts that traffic while Tailscale is connected. The page cannot check that, only the node does. Without Tailscale the page shows what answers at the address of the hub.
+- An app that was built without the key for updates never looks for one. What the others check is under [Updates of the apps](#updates-of-the-apps).
+
+## Receiving files
+
+A node with `files` in `TSYN_NODE_CAPABILITIES` accepts files from other devices and writes them to `TSYN_RECEIVE_DIR`. It is off by default. In the desktop app the owner turns it on by choosing the folder in the folder picker of the system. That needs a connection to the hub and counts only for this hub: another address turns it off, and another computer under the same address is refused unless it [proves to be the same hub](#nodes).
+
+- **The node listens only while a file is expected**, and only on a Tailscale address of its own. `TSYN_RECEIVE_PORT` fixes the port, for a firewall or an access rule of the tailnet. Without it the system picks a free one.
+- **A sender passes three checks**: Tailscale `WhoIs` names the device that the hub introduced, the request has the key of the introduction, and the `Host` header is the address that was introduced. An introduction is for one file with a fixed name, size and hash. Everybody else gets 404.
+- **The sender checks the computer too.** Each answer carries a second key that only the hub, the sender and the computer know. The app sends no content before it has seen that key.
+- **Any page may ask, but not without the key.** The listener allows every origin, because the desktop app and pages of the hub have different ones. There are no cookies, and the key is never in a URL.
+- **The name is a label.** The node removes path parts, control and direction-changing characters, and what Windows reserves, and shortens long names. When the disk refuses what is left, a plainer name follows. A file with the same name gets a number. Nothing is ever replaced.
+- **The folder of a group is a label, too.** The hub refuses an absolute path, `.` and `..`. The node does not rely on that: it cleans every part like a name, creates the folders one by one inside its own, and never enters one through a symbolic link. The hub cleans the paths in a zip in the same way.
+- **The content cannot leave the folder**, also not through a symbolic link in it. It is written to a hidden file with access for the owner only, and gets its name after its hash fits. It is never executable.
+- **What the node saves about a file:** the id of the sender, the key of the transfer, the size and hash, the folder, and how far it came. This lies next to the settings with access for the owner only. The name of the file is in it only until the hub has heard that a direct one arrived.
+- **Limits:** 64 GiB per file, 32 unfinished files and 16 connections for each device, 64 connections in all, and 1 GiB of the disk stays free. A request without its body ends after 5 seconds, also one without a key. A device that may call the hub can still keep the port open by announcing files again and again.
+- The hub never sees the content of a file that went straight. It sees the name, and keeps it with the size, both devices and the time for 30 days, so that the owner can look up what was sent. Every device that may call the hub can read this list and clear it. Keys and names are never logged.
+- **The page can open the folder for files, but no other one.** The command of the desktop app takes no path. It opens the folder from the settings, and only if it is a folder.
+- **The file is not marked as downloaded.** macOS and Windows do not warn before such a file is opened, as they do for a download of a browser.
+
+### On an Android phone
+
+- **The phone fetches, nothing listens.** It asks the hub for the files that are for it, with the same guard for the address of the hub as every other request of the module. A push message only wakes it and names no file.
+- **Any device that may call the hub can send the phone a file**, and it arrives without a question. The owner can turn that off in Background services. The file is checked against its SHA-256 and never opened by itself.
+- **The name is a label here, too.** The same characters are removed as on a computer. Android decides the path from the folder, the name and the type, and an existing file is never replaced.
+- **Pictures, videos and documents land where other apps can read them** if they have the permission of Android for it, and where a backup of the owner's photos takes them. That is what the owner expects of a received file, but it is more open than the cache of the app.
+- **An app package** is not opened directly. The button leads to the downloads of Android, which ask before anything is installed.
+- **Only a caller can report about its own files.** `GET /waiting-files` and `PUT /files/{fileId}/delivery` take the device from Tailscale, never from the request.
+
+### Screenshots that a phone sends by itself
+
+- **The app can read the folder for screenshots and nothing else.** The owner gives it that folder in the picker of Android, for reading only. The app asks for no access to photos, and it refuses a folder with another name. The access ends when the switch is turned off, when the app leaves the hub, or in the settings of Android.
+- **A screenshot can show anything**, such as a message, a balance or a code. So the switch is off until the owner turns it on, only what is taken afterwards is sent, and the page names the computer that gets it.
+- **They never lie on the hub.** They go through the tailnet to the chosen computer, with the same two keys and the same check of the hash as every file that goes straight. When the computer cannot take them, they wait on the phone.
+- **The computer decides the path.** The name of the phone and of the file lose the same characters as every received file, and the time is ignored when it cannot be right. No existing file is replaced.
+- The audit log has one `file.introduce` for each, with the computer and without the name.
+
+### What other apps share
+
+- Every app on the phone can open the share screen of tsynapse, with any address. The app takes only `content://` addresses that belong to another app, so nobody can make it send a file of its own. It takes up to 100 files and 100,000 characters at a time.
+- Nothing is sent without a press on Send, and nothing is shown before the app is unlocked. The only exception is a device in the top row of the share sheet: the press on it is the confirmation, so the files are sent after unlocking.
+- For that reason the top row does not use the ids of the devices. Each one has a random token of 128 bits that only the app and Android know. An app that makes up such an intent without the token gets the usual sheet. The token changes when the device is gone and comes back, and all of them end with the hub address.
+- The names of up to 8 devices are visible in the share sheet and in the menu of the app icon, also while the app is locked.
+
+## Synced folders
+
+A node with `folders` in `TSYN_NODE_CAPABILITIES` syncs folders with other computers. It is off by default and needs [trust](#nodes) like a shell, because whoever controls the hub could otherwise ask a computer to share a folder. In the desktop app the owner turns it on with a switch, after a question in a window of the system. Changing the hub turns it off.
+
+- **The node decides which folder is allowed,** not the hub. It has to lie in the home folder and cannot be the home folder itself. Refused are hidden folders, where keys and settings are, the folders where programs keep their settings or start from, folders of a cloud service, folders that hold a Git repository, and the folder of a hub with its passwords and backups, which `hub.env` gives away. Links are followed before the check, so none leads outside.
+- **Only a person sees and changes them.** A device with a tag has no login, so the hub answers it with 403, also when the tag is in `TSYN_ALLOWED_TAGS`. The names and places of folders are private, and taking a computer out of one stops what the owner relies on.
+- **A bad file travels, too.** Whoever can write into the folder on one computer writes into it on all of them. Nothing in tsynapse starts a file from there.
+- **Files of two computers come together only after a yes.** A computer refuses files that nobody knew of when the folder was chosen.
+- **[Syncthing](https://github.com/syncthing/syncthing) moves the files,** directly between the computers and encrypted once more with TLS inside of the tailnet. The hub learns the names and places of the folders and how many files a computer counted, never a file or its name. It keeps the public id of each engine and passes it only to computers that share a folder and are trusted.
+- **The node fetches Syncthing from GitHub,** from one fixed address for each version. The SHA-256 of the archive and of the program are in our code, and the program is checked again at each start. Its own updates are off.
+- **It asks nobody outside of the tailnet.** Discovery, relays, NAT, usage reports and crash reports are off before its first start. It connects only to addresses of the tailnet and accepts only computers that the node named.
+- **Its page is on loopback,** on a new port with a new key at each start and a random password that is not kept. Without a password every program and every user of the computer could change its settings.
+- On macOS 12 the engine is an older version without fixes to come. It opens no port and only connects to the others.
+- The audit log has `folder.create`, `folder.update` and `folder.remove` with the id of the folder. No log has the name of a file.
+- **It is not a backup.** A deletion travels, and the copies in `.stversions` are gone after 30 days.
 
 ## Requests the hub makes
 

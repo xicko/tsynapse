@@ -23,6 +23,7 @@ internal object Channels {
   const val CONNECTION = "connection"
   const val TRANSFERS = "transfers"
   const val PROBLEMS = "problems"
+  const val BEFORE_UNLOCK = "before-unlock"
 
   const val AGENTS = "agents"
   const val AT_WORK = "at-work"
@@ -31,7 +32,7 @@ internal object Channels {
   private const val JOBS = "jobs"
   private const val MIRRORED = "mirrored"
 
-  private val loud = setOf(APPROVALS, RING, DEVICES, NOTES, JOBS, MIRRORED)
+  private val loud = setOf(APPROVALS, RING, DEVICES, NOTES, JOBS, MIRRORED, BEFORE_UNLOCK)
 
   fun forMessage(requested: String?, data: Map<String, String>): String = when {
     requested == QUIET -> QUIET
@@ -78,6 +79,13 @@ internal object Channels {
         message(context, PROBLEMS, R.string.tsynapse_channel_problems),
         message(context, DEFAULT, R.string.tsynapse_channel_default),
         message(context, QUIET, R.string.tsynapse_channel_quiet),
+        channel(
+          context,
+          BEFORE_UNLOCK,
+          R.string.tsynapse_channel_before_unlock,
+          importanceOf(BEFORE_UNLOCK),
+          THIS_PHONE,
+        ),
         ringing(context),
         ofThisPhone(context, CONNECTION, R.string.tsynapse_channel_connection),
         ofThisPhone(context, TRANSFERS, R.string.tsynapse_channel_transfers),

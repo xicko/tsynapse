@@ -22,6 +22,7 @@ internal class KeptMessages(
   private val database: ServiceDatabase,
   private val now: () -> Long = System::currentTimeMillis,
   private val longestStay: Long = TimeUnit.DAYS.toMillis(7),
+  private val waitUntil: (Long) -> Unit = {},
 ) {
   fun all(): List<KeptMessage> = database.readableDatabase.rawQuery(
     """
@@ -45,7 +46,7 @@ internal class KeptMessages(
       .toList()
   }
 
-  fun keep(message: KeptMessage) = database.writableDatabase.transaction {
+  fun keep(message: KeptMessage) = change {
     val row = ContentValues(7).apply {
       put("item_key", message.key)
       put("message_id", message.messageId)
@@ -60,33 +61,36 @@ internal class KeptMessages(
     execSQL("DELETE FROM $TABLE WHERE id NOT IN (SELECT id FROM $TABLE ORDER BY id DESC LIMIT $MOST_KEPT)")
   }
 
-  fun dropOld() {
-    database.writableDatabase.deleteOld()
-    database.emptyLog()
-  }
+  fun dropOld() = change { deleteOld() }
 
-  fun forget(key: String, messageId: String) {
-    database.writableDatabase.delete(TABLE, "item_key = ? AND message_id = ?", arrayOf(key, messageId))
-  }
+  fun forget(key: String, messageId: String) = forget(mapOf(key to messageId))
 
-  fun forget(messageIds: Map<String, String>) = database.writableDatabase.transaction {
+  fun forget(messageIds: Map<String, String>) = change {
     messageIds.forEach { (key, messageId) ->
       delete(TABLE, "item_key = ? AND message_id = ?", arrayOf(key, messageId))
     }
   }
 
-  fun forgetSentUntil(moments: Map<String, Long>) = database.writableDatabase.transaction {
+  fun forgetSentUntil(moments: Map<String, Long>) = change {
     moments.forEach { (key, moment) -> delete(TABLE, "item_key = ? AND sent_at <= ?", arrayOf(key, moment.toString())) }
   }
 
-  fun forgetSession(sessionId: String) {
-    database.writableDatabase.delete(TABLE, "session_id = ?", arrayOf(sessionId))
-  }
+  fun forgetSession(sessionId: String) = change { delete(TABLE, "session_id = ?", arrayOf(sessionId)) }
 
-  fun forgetAll() {
-    database.writableDatabase.forgetKeptMessages()
-    database.emptyLog()
-  }
+  fun forgetAll() = change { forgetKeptMessages() }
+
+  private fun change(work: SQLiteDatabase.() -> Unit) = waitUntil(
+    database.writableDatabase.transaction {
+      work()
+      lastEnd()
+    }
+  )
+
+  private fun SQLiteDatabase.lastEnd(): Long =
+    rawQuery("SELECT max(min(ifnull(ends_at, shown_at + $longestStay), shown_at + $longestStay)) FROM $TABLE", null).use {
+      it.moveToFirst()
+      it.getLong(0)
+    }
 
   private fun SQLiteDatabase.deleteOld() {
     execSQL("DELETE FROM $TABLE WHERE shown_at < ? OR ends_at <= ?", arrayOf<Any>(now() - longestStay, now()))

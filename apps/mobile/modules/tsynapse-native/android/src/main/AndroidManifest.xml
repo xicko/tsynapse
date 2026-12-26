@@ -146,6 +146,29 @@
     </receiver>
 
     <receiver
+      android:name=".locked.LockedStart"
+      android:directBootAware="true"
+      android:enabled="@bool/tsynapse_speaks_before_unlock"
+      android:exported="false"
+      android:process=":locked">
+      <intent-filter>
+        <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
+      </intent-filter>
+    </receiver>
+
+    <receiver
+      android:name=".locked.LockedMessage"
+      android:directBootAware="true"
+      android:enabled="@bool/tsynapse_speaks_before_unlock"
+      android:exported="true"
+      android:permission="com.google.android.c2dm.permission.SEND"
+      android:process=":locked">
+      <intent-filter>
+        <action android:name="com.google.firebase.messaging.RECEIVE_DIRECT_BOOT" />
+      </intent-filter>
+    </receiver>
+
+    <receiver
       android:name=".widgets.DevicesWidget"
       android:exported="false"
       android:label="@string/tsynapse_widget_devices_label">
