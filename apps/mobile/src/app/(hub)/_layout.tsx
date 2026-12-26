@@ -22,6 +22,7 @@ import { HubSessionProvider } from '@/hub/hub-session';
 import { useHubStore } from '@/hub/hub-store';
 import { LockGate } from '@/lock/lock-gate';
 import { BackButton, BackOrTo } from '@/navigation/back-button';
+import { useConnectionTitle } from '@/navigation/connection-title';
 import { AppShortcuts } from '@/keyboard/app-shortcuts';
 import { PageFrame } from '@/navigation/page-frame';
 import { useTitlePlace } from '@/navigation/use-title-place';
@@ -66,10 +67,11 @@ function agentPage(title: string) {
 function HubPages() {
   const { bottom } = useSafeAreaInsets();
   const titlePlace = useTitlePlace();
+  const connectionTitle = useConnectionTitle();
   const page = (title: string) => ({ title, contentStyle: { paddingBottom: bottom } });
   return (
     <Stack
-      screenOptions={{ ...pageOptions, ...titlePlace }}
+      screenOptions={{ ...pageOptions, ...titlePlace, ...connectionTitle }}
       screenLayout={StackPage}
       unstable_screenErrorBoundary={PageErrorBoundary}
     >

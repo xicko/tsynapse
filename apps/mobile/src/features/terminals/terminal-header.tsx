@@ -10,8 +10,9 @@ import {
 } from '@tamagui/lucide-icons';
 import { Button, HeaderButton, showMenu, type MenuItem } from '@tsynapse/ui';
 import type { Ref } from 'react';
-import { Text, View, XStack, type TamaguiElement } from 'tamagui';
+import { Text, View, XStack, YStack, type TamaguiElement } from 'tamagui';
 
+import { ConnectionLine } from '@/events/connection-line';
 import { useArrowShortcut, useShortcut } from '@/keyboard/use-shortcut';
 
 import type { Direction } from './split/layout';
@@ -41,14 +42,17 @@ export function TerminalSelector({ ref, name, onPress }: SelectorProps) {
       aria-label={`Terminal: ${name}`}
       onPress={onPress}
     >
-      <XStack items="center" gap="$2" maxW="100%">
-        <Text shrink={1} fontWeight="600" numberOfLines={1}>
-          {name}
-        </Text>
-        <View shrink={0}>
-          <ChevronDown size={16} />
-        </View>
-      </XStack>
+      <YStack items="center" maxW="100%">
+        <XStack items="center" gap="$2" maxW="100%">
+          <Text shrink={1} fontWeight="600" numberOfLines={1}>
+            {name}
+          </Text>
+          <View shrink={0}>
+            <ChevronDown size={16} />
+          </View>
+        </XStack>
+        <ConnectionLine />
+      </YStack>
     </Button>
   );
 }

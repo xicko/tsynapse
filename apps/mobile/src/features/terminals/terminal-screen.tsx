@@ -6,6 +6,7 @@ import { View, type TamaguiElement } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { showFailure } from '@/hub/show-failure';
+import { titleWithConnection } from '@/navigation/connection-title';
 import { useContentSize } from '@/navigation/layout-store';
 import { QueryView } from '@/queries/query-view';
 
@@ -195,7 +196,7 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
                   />
                 ),
               }
-            : { headerTitle: undefined, headerRight: undefined }
+            : { headerTitle: titleWithConnection, headerRight: undefined }
         }
       />
       {active ? null : (

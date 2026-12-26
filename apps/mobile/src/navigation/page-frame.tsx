@@ -2,7 +2,7 @@ import { useIsFocused } from 'expo-router';
 import type { ReactElement } from 'react';
 import { Platform, View } from 'react-native';
 
-import { ConnectionLine } from '@/events/connection-line';
+import { PageIsShown } from '@/events/shown-age';
 import { RequestLine } from '@/features/agents/approvals/request-line';
 import { NewPageLine } from '@/page/new-page-line';
 
@@ -27,11 +27,12 @@ export function PageFrame({ children }: PageProps) {
   return (
     <View style={focused ? shownPage : hiddenPage}>
       <View style={lines}>
-        <ConnectionLine />
         <NewPageLine />
         <RequestLine />
       </View>
-      <View style={shownPage}>{children}</View>
+      <View style={shownPage}>
+        <PageIsShown value={focused}>{children}</PageIsShown>
+      </View>
     </View>
   );
 }

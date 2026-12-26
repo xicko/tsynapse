@@ -2,10 +2,10 @@ import type { Settings } from '@tsynapse/api';
 import { onlineManager } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
-import { ConnectionLine } from '@/events/connection-line';
 import { ConnectionWatch } from '@/events/connection-watch';
 import { NotesScreen } from '@/features/notes/notes-screen';
 import { HubSettings } from '@/features/settings/hub-settings';
+import { ConnectionTitle } from '@/navigation/connection-title';
 import { storage } from '@/storage/storage';
 import { installFakeHub } from '@/testing/fake-hub';
 import { renderWithHub } from '@/testing/render-with-hub';
@@ -120,7 +120,7 @@ test('changes for another hub stay where they are', async () => {
   expect(changes()).toHaveLength(0);
 });
 
-test('the line at the top counts what waits, and a deleted note is gone at once', async () => {
+test('the line under the title counts what waits, and a deleted note is gone at once', async () => {
   const note = { id: 'n1', body: 'bread', deviceId: 'd1', deviceName: 'phone', createdAt: written };
   hub.answer('get', '/notes', { items: [note] });
   hub.answer('get', '/devices', { items: [] });
@@ -128,7 +128,7 @@ test('the line at the top counts what waits, and a deleted note is gone at once'
   renderWithHub(
     hub,
     <ConnectionWatch>
-      <ConnectionLine />
+      <ConnectionTitle>Notes</ConnectionTitle>
       <NotesScreen />
     </ConnectionWatch>,
   );
@@ -139,7 +139,9 @@ test('the line at the top counts what waits, and a deleted note is gone at once'
   await screen.findByText('Delete this note?');
   fireEvent.press(await screen.findByRole('button', { name: 'Delete' }));
   await waitFor(() => expect(screen.queryByText('bread')).not.toBeOnTheScreen());
-  expect(await screen.findByText(/1 change waits\./, {}, { timeout: 8_000 })).toBeOnTheScreen();
+  expect(
+    await screen.findByRole('button', { name: /1 change waits/ }, { timeout: 8_000 }),
+  ).toBeOnTheScreen();
   setOnline(true);
   await waitFor(() => expect(changes()).toHaveLength(1));
 });

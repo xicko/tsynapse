@@ -1,6 +1,5 @@
 import { act, screen, waitFor } from '@testing-library/react-native';
 
-import { ConnectionLine } from '@/events/connection-line';
 import { ConnectionWatch } from '@/events/connection-watch';
 import { NodesScreen } from '@/features/nodes/nodes-screen';
 
@@ -11,6 +10,7 @@ import {
   openTerminalTab,
   streamOf,
 } from '@/features/terminals/testing/open-terminals';
+import { ConnectionTitle } from '@/navigation/connection-title';
 import { storage, storageKeys } from '@/storage/storage';
 import { installFakeHub } from '@/testing/fake-hub';
 import { FakeSocket, lastSocket } from '@/testing/fake-socket';
@@ -74,7 +74,7 @@ test('lists and live changes go on at the other address within 15 seconds', asyn
   renderWithHub(
     hub,
     <ConnectionWatch>
-      <ConnectionLine />
+      <ConnectionTitle>Computers</ConnectionTitle>
       <NodesScreen />
     </ConnectionWatch>,
   );

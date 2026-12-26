@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 
 import { NodesScreen } from '@/features/nodes/nodes-screen';
+import { ConnectionTitle } from '@/navigation/connection-title';
 import { installFakeAppState } from '@/testing/fake-app-state';
 import { installFakeHub } from '@/testing/fake-hub';
 import { changeTailnet, phone, resetPhone } from '@/testing/fake-phone';
@@ -8,7 +9,6 @@ import { FakeSocket } from '@/testing/fake-socket';
 import { changeTailscaleCheck } from '@/testing/fake-tailscale-check';
 import { renderWithHub } from '@/testing/render-with-hub';
 
-import { ConnectionLine } from './connection-line';
 import { ConnectionWatch } from './connection-watch';
 
 jest.mock('tsynapse-native', () => jest.requireActual<object>('@/testing/fake-phone'));
@@ -29,7 +29,7 @@ const open = () =>
   renderWithHub(
     hub,
     <ConnectionWatch>
-      <ConnectionLine />
+      <ConnectionTitle>Computers</ConnectionTitle>
       <NodesScreen />
     </ConnectionWatch>,
   );
@@ -44,7 +44,7 @@ test('Tailscale that is off is named at once, and the page fills once it is on',
   fireEvent.press(screen.getByRole('button', { name: 'Open Tailscale' }));
   expect(phone.calls).toEqual(['connect if off', 'connect', 'tailscale']);
   await wait(5_000);
-  expect(button(/^Tailscale is off on this device/)).toBeOnTheScreen();
+  expect(button(/^Tailscale is off/)).toBeOnTheScreen();
 
   hub.reachable = true;
   const attempts = FakeSocket.opened.length;
@@ -70,7 +70,7 @@ test('a tailnet that goes off ends the socket, and coming back looks again', asy
   await wait(100);
   act(() => changeTailnet('off'));
   await wait(5_000);
-  expect(button(/^Tailscale is off on this device/)).toBeOnTheScreen();
+  expect(button(/^Tailscale is off/)).toBeOnTheScreen();
   expect(screen.getByText('No computers yet')).toBeOnTheScreen();
 
   appState.change('background');
@@ -92,7 +92,7 @@ test('a rooted phone whose Tailscale has no VPN is connected, whatever the check
   hub.reachable = false;
   hub.disconnect();
   await wait(5_000);
-  expect(button(/^No connection to the hub/)).toBeOnTheScreen();
+  expect(button(/^No connection/)).toBeOnTheScreen();
 });
 
 test('a silent hub is named after a few seconds, with its last answer', async () => {

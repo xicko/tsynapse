@@ -2,6 +2,7 @@ import { act, screen } from '@testing-library/react-native';
 import { SheetManager } from 'react-native-actions-sheet';
 
 import { NodesScreen } from '@/features/nodes/nodes-screen';
+import { ConnectionTitle } from '@/navigation/connection-title';
 import { installFakeHub } from '@/testing/fake-hub';
 import { changeNetwork, setNetwork } from '@/testing/fake-network';
 import { FakeSocket } from '@/testing/fake-socket';
@@ -12,7 +13,6 @@ import {
 } from '@/testing/fake-tailscale-check';
 import { renderWithHub } from '@/testing/render-with-hub';
 
-import { ConnectionLine } from './connection-line';
 import { ConnectionWatch } from './connection-watch';
 
 const hub = installFakeHub();
@@ -30,7 +30,7 @@ const open = () =>
   renderWithHub(
     hub,
     <ConnectionWatch>
-      <ConnectionLine />
+      <ConnectionTitle>Computers</ConnectionTitle>
       <NodesScreen />
     </ConnectionWatch>,
   );
@@ -42,7 +42,7 @@ test('an iPhone names Tailscale that is off, and the page fills once it is on', 
   await wait(patience);
   expect(screen.getByText('Tailscale is off')).toBeOnTheScreen();
   expect(screen.getByText(/Turn it on in its app/)).toBeOnTheScreen();
-  expect(screen.getByRole('button', { name: /^Tailscale is off on this/ })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: /^Tailscale is off/ })).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Connect' })).toBeNull();
 
   hub.reachable = true;

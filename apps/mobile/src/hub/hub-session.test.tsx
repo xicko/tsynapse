@@ -1,9 +1,9 @@
 import { act, screen, waitFor } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 
-import { ConnectionLine } from '@/events/connection-line';
 import { ConnectionWatch } from '@/events/connection-watch';
 import { NodesScreen } from '@/features/nodes/nodes-screen';
+import { ConnectionTitle } from '@/navigation/connection-title';
 import { installFakeAppState } from '@/testing/fake-app-state';
 import { installFakeHub } from '@/testing/fake-hub';
 import { changeNetwork, networkListeners } from '@/testing/fake-network';
@@ -42,7 +42,7 @@ async function open() {
   const view = renderWithHub(
     hub,
     <ConnectionWatch>
-      <ConnectionLine />
+      <ConnectionTitle>Computers</ConnectionTitle>
       <NodesScreen />
     </ConnectionWatch>,
   );
@@ -61,7 +61,7 @@ test('a hub that never answers is reported after a few seconds', async () => {
   renderWithHub(
     hub,
     <ConnectionWatch>
-      <ConnectionLine />
+      <ConnectionTitle>Computers</ConnectionTitle>
     </ConnectionWatch>,
   );
   await wait(3_900);
@@ -122,18 +122,18 @@ test('a device without a network is not shown as connected', async () => {
   changeNetwork('NONE');
   expect(lastSocket().closed).toBe(true);
   await wait(5_000);
-  expect(line()).toHaveAccessibleName(/^This device is offline/);
+  expect(line()).toHaveAccessibleName(/^Offline/);
   changeNetwork('WIFI');
   await hub.connect();
   expect(line()).toBeNull();
-  expect(screen.queryByText(/This device is offline/)).toBeNull();
+  expect(screen.queryByText(/^Offline/)).toBeNull();
 });
 
 test('a hub on this device needs no network', async () => {
   renderInApp(
     <HubSessionProvider hubUrl="http://127.0.0.1:7420">
       <ConnectionWatch>
-        <ConnectionLine />
+        <ConnectionTitle>Computers</ConnectionTitle>
         <NodesScreen />
       </ConnectionWatch>
     </HubSessionProvider>,
@@ -160,7 +160,7 @@ test('a longer loss is shown until the hub is back', async () => {
   await open();
   hub.disconnect();
   await wait(5_000);
-  expect(line()).toHaveAccessibleName(/^No connection to the hub/);
+  expect(line()).toHaveAccessibleName(/^No connection/);
   await hub.connect();
   expect(line()).toBeNull();
 });

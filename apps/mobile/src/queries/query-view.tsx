@@ -5,11 +5,11 @@ import { getTokenValue } from 'tamagui';
 
 import { useHubMissing } from '@/events/connection-watch';
 import { HubAway } from '@/events/hub-away';
+import { useTellAge } from '@/events/shown-age';
 import { useReach } from '@/events/use-reach';
 import { isUnreachable } from '@/hub/failure';
 import { useOffline } from '@/hub/use-offline';
 
-import { AgeLine } from './age-line';
 import { useProblem } from './use-problem';
 
 export type QueryState<Data> = Pick<UseQueryResult<Data>, 'data' | 'error'> & {
@@ -36,13 +36,11 @@ export function SavedDataNotes<Data>({ query }: Pick<QueryViewProps<Data>, 'quer
   const offline = useOffline();
   const problem = useProblem(error);
   const away = offline || isUnreachable(error);
+  useTellAge(dataUpdatedAt);
   return (
-    <>
-      {dataUpdatedAt ? <AgeLine updatedAt={dataUpdatedAt} /> : null}
-      <Reveal open={problem !== undefined && !(missing && away)}>
-        <StaleNotice message={`${problem} Showing saved data.`} onRetry={() => void refetch()} />
-      </Reveal>
-    </>
+    <Reveal open={problem !== undefined && !(missing && away)}>
+      <StaleNotice message={`${problem} Showing saved data.`} onRetry={() => void refetch()} />
+    </Reveal>
   );
 }
 

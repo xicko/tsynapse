@@ -4,13 +4,17 @@ import { SheetManager, type SheetDefinition } from 'react-native-actions-sheet';
 import { Text } from 'tamagui';
 import { tsynapseNative } from 'tsynapse-native';
 
+import { useWaitingChanges } from '@/changes/use-pending-changes';
 import { connectTailscale } from '@/features/services/connect-tailscale';
 import { openScreen } from '@/features/services/open-screen';
 import { useHub } from '@/hub/hub-session';
 import { useTailnetStore } from '@/hub/tailnet';
+import { clockTime, timeAgo } from '@/time/format-time';
+import { useNow } from '@/time/use-now';
 
 import { ExitNodeNote } from './exit-node-note';
 import { OtherAddressNote } from './other-address-note';
+import { useShownAge } from './shown-age';
 import { useEventsStatus } from './use-events-status';
 import { useReach, type Reach } from './use-reach';
 
@@ -44,18 +48,34 @@ const textFor: Readonly<Record<Reach, { readonly title: string; readonly message
 
 const close = () => SheetManager.hide(sheetId);
 
+function useWhatWaits(): string {
+  const updatedAt = useShownAge();
+  const waiting = useWaitingChanges();
+  const now = useNow();
+  const age =
+    updatedAt !== undefined &&
+    `The page shows what was known at ${clockTime(updatedAt, now)}, ${timeAgo(new Date(updatedAt).toISOString(), now)}.`;
+  const changes =
+    waiting === 1
+      ? 'One change of yours waits and is sent when the hub is back.'
+      : waiting > 1 && `${waiting} changes of yours wait and are sent when the hub is back.`;
+  return [age, changes].filter(Boolean).join(' ');
+}
+
 export function ConnectionSheet() {
   const { hubUrl, events } = useHub();
   const connected = useEventsStatus() === 'open';
   const canConnect = useTailnetStore(({ state }) => state === 'off');
   const reach = useReach();
   const { title, message } = connected ? connectedText : textFor[reach];
+  const whatWaits = useWhatWaits();
   const { tailscale } = tsynapseNative;
   return (
     <BottomSheet id={sheetId} title={title} subtitle={hubUrl}>
       <Text role="status" color="$textMuted">
         {message}
       </Text>
+      {connected || !whatWaits ? null : <Text color="$textMuted">{whatWaits}</Text>}
       <ExitNodeNote inGap="$4" />
       <OtherAddressNote inGap="$4" />
       <Group>
