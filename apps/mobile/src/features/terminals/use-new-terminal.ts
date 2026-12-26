@@ -8,14 +8,23 @@ import { likelySize } from './terminal-store';
 import { useOpenTerminal } from './terminals-queries';
 
 type Computer = Pick<Node, 'id' | 'displayName'>;
+type Beginning = { readonly directory?: string | undefined; readonly typed?: string };
 
 export function useNewTerminal() {
   const { mutateAsync, isPending, variables } = useOpenTerminal();
   const size = likelySize(useContentSize());
 
-  const openOn = async ({ id: nodeId, displayName }: Computer, directory?: string) => {
+  const openOn = async (
+    { id: nodeId, displayName }: Computer,
+    { directory, typed }: Beginning = {},
+  ) => {
     try {
-      const { id } = await mutateAsync({ nodeId, ...(directory ? { directory } : {}), ...size });
+      const { id } = await mutateAsync({
+        nodeId,
+        ...(directory ? { directory } : {}),
+        ...(typed ? { typed } : {}),
+        ...size,
+      });
       openOnTab({ pathname: '/terminal', params: { id } });
     } catch (error) {
       showFailure(`Could not open a terminal on ${displayName}`, error);

@@ -27,6 +27,7 @@ const (
 	readAgain     = 7 * 24 * time.Hour
 	tryAgain      = 24 * time.Hour
 	keptWhenGone  = 90 * 24 * time.Hour
+	keptInSilence = 365 * 24 * time.Hour
 	longestReason = 200
 
 	isGone = "this package manager is not on the computer any more"

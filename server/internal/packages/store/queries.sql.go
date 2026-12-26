@@ -33,6 +33,15 @@ func (q *Queries) ForgetLists(ctx context.Context, nodeID string) (int64, error)
 	return result.RowsAffected(), nil
 }
 
+const forgetSilent = `-- name: ForgetSilent :exec
+DELETE FROM package_lists WHERE read_at < $1
+`
+
+func (q *Queries) ForgetSilent(ctx context.Context, before time.Time) error {
+	_, err := q.db.Exec(ctx, forgetSilent, before)
+	return err
+}
+
 const listComputers = `-- name: ListComputers :many
 SELECT package_lists.node_id, package_lists.lists, package_lists.read_at, nodes.name, nodes.os
 FROM package_lists

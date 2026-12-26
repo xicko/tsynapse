@@ -36,7 +36,7 @@ type RememberedComputer struct {
 	OS       string    `json:"os" doc:"As its node calls it, such as darwin, linux or windows"`
 	Programs int       `json:"programs" doc:"How many programs the hub remembers"`
 	ReadAt   time.Time `json:"readAt" doc:"When the computer answered last"`
-	Gone     bool      `json:"gone,omitempty" doc:"The computer is no longer on the tailnet. Its list stays until somebody has the hub forget it"`
+	Gone     bool      `json:"gone,omitempty" doc:"The computer is no longer on the tailnet. Its list stays until somebody has the hub forget it, or for a year"`
 }
 
 type RememberedComputers struct {

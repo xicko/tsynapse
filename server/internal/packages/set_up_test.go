@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
@@ -123,6 +124,24 @@ func TestTheListOfAComputerThatIsGoneStaysUntilItIsForgotten(t *testing.T) {
 	}
 	coretest.WantStatus(t, b.api.Delete("/devices/"+desk+"/packages").Code, http.StatusNotFound)
 	b.wantActions(coretest.AuditEntry{Action: forgetAction, Target: desk, Outcome: core.Succeeded})
+}
+
+func TestTheListOfASilentComputerStaysForAYear(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.told[attic] = apt("gh")
+	look := func(after time.Duration, want int) {
+		t.Helper()
+		b.now = b.now.Add(after)
+		b.service.readOldLists(t.Context())
+		if kept := b.kept(attic); len(kept.Items) != want {
+			t.Errorf("%s later the hub has %+v", after, kept)
+		}
+	}
+	look(0, 1)
+	b.fixture.Nodes.Capable = nil
+	look(keptInSilence, 1)
+	look(time.Second, 0)
 }
 
 func TestADeviceWithoutALoginSetsNothingUp(t *testing.T) {

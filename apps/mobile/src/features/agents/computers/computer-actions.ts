@@ -26,7 +26,7 @@ export function useComputerActions(device: Device, directory?: string): readonly
     label: 'Open terminal',
     icon: SquareTerminal,
     busy: openingOn === device.id,
-    run: () => void openOn(host.node, directory),
+    run: () => void openOn(host.node, { directory }),
   };
   return [...actions, terminal];
 }

@@ -50,7 +50,7 @@ export function useFoundFileMenu(node: Pick<Node, 'id' | 'displayName'>) {
         name: 'terminal',
         label: 'Open a terminal here',
         icon: SquareTerminal,
-        run: () => void openOn(node, folder),
+        run: () => void openOn(node, { directory: folder }),
       },
       {
         name: 'agent',

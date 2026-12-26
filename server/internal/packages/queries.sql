@@ -17,3 +17,6 @@ ORDER BY nodes.name, package_lists.node_id;
 
 -- name: ForgetLists :execrows
 DELETE FROM package_lists WHERE node_id = $1;
+
+-- name: ForgetSilent :exec
+DELETE FROM package_lists WHERE read_at < @before;

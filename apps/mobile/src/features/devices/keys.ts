@@ -3,6 +3,8 @@ export const deviceKeys = {
   details: ['devices', 'detail'],
   detail: (deviceId: string) => ['devices', 'detail', deviceId],
   programs: (deviceId: string) => ['devices', 'programs', deviceId],
+  programsNow: (deviceId: string) => ['devices', 'programs', deviceId, 'now'],
+  remembered: ['devices', 'remembered-programs'],
   presence: ['devices', 'presence'],
   configChange: ['devices', 'config-change'],
   wake: (deviceId: string) => ['devices', 'wake', deviceId],

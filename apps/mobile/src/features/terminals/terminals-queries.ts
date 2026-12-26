@@ -24,6 +24,7 @@ type OnTmux = {
 export type OnComputer = {
   readonly nodeId: Node['id'];
   readonly directory?: string;
+  readonly typed?: string;
   readonly tmux?: OnTmux;
 };
 export type OnPhone = { readonly deviceId: Device['id']; readonly words: readonly string[] };
@@ -34,8 +35,13 @@ const isNewShell = (wanted: OnComputer | OnPhone) => 'nodeId' in wanted && !want
 
 function placeOf(wanted: OnComputer | OnPhone) {
   if ('nodeId' in wanted) {
-    const { nodeId, directory, tmux } = wanted;
-    return { nodeId, ...(directory ? { directory } : {}), ...(tmux ? { tmux } : {}) };
+    const { nodeId, directory, typed, tmux } = wanted;
+    return {
+      nodeId,
+      ...(directory ? { directory } : {}),
+      ...(typed ? { typed } : {}),
+      ...(tmux ? { tmux } : {}),
+    };
   }
   const { deviceId, words } = wanted;
   return { deviceId, ...(isShell(words) ? {} : { arguments: words }) };

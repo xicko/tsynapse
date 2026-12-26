@@ -1,0 +1,65 @@
+import { Button, Card, Section } from '@tsynapse/ui';
+import { useState } from 'react';
+import { Text, XStack } from 'tamagui';
+
+import { ChoiceRow } from '@/features/agents/start/choice-row';
+
+import { managerName } from '../programs-words';
+import { keyOf, type Offer } from './set-up-plan';
+import { explanationOf, restOf } from './set-up-words';
+
+const shownAtFirst = 60;
+
+type OfferListProps = {
+  readonly offer: Offer;
+  readonly skipped: ReadonlySet<string>;
+  readonly onSkip: (keys: readonly string[], skip: boolean) => void;
+};
+
+export function OfferList({ offer, skipped, onSkip }: OfferListProps) {
+  const [all, setAll] = useState(false);
+  const { manager, missing } = offer;
+  const rest = restOf(offer);
+  const keys = missing.map((entry) => keyOf(manager, entry));
+  const chosen = keys.filter((key) => !skipped.has(key)).length;
+  const shown = all ? missing : missing.slice(0, shownAtFirst);
+  return (
+    <Section label={`${managerName(manager)} · ${chosen} of ${missing.length}`}>
+      {rest ? (
+        <Text px="$1" fontSize="$2" color="$textMuted">
+          {rest}
+        </Text>
+      ) : null}
+      {missing.length > 0 ? (
+        <Card p="$2" gap="$0">
+          {shown.map((entry) => {
+            const key = keyOf(manager, entry);
+            const explanation = explanationOf(entry);
+            return (
+              <ChoiceRow
+                key={key}
+                kind="checkbox"
+                label={entry.name}
+                {...(explanation ? { explanation } : {})}
+                chosen={!skipped.has(key)}
+                onPress={() => onSkip([key], !skipped.has(key))}
+              />
+            );
+          })}
+        </Card>
+      ) : null}
+      {missing.length > 1 ? (
+        <XStack gap="$2" flexWrap="wrap">
+          <Button look="outline" onPress={() => onSkip(keys, chosen > 0)}>
+            {chosen > 0 ? 'Choose none' : 'Choose all'}
+          </Button>
+          {shown.length < missing.length ? (
+            <Button look="outline" onPress={() => setAll(true)}>
+              {`Show all ${missing.length}`}
+            </Button>
+          ) : null}
+        </XStack>
+      ) : null}
+    </Section>
+  );
+}

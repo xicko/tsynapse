@@ -8085,7 +8085,7 @@
             "type": "string"
           },
           "gone": {
-            "description": "The computer is no longer on the tailnet. Its list stays until somebody has the hub forget it",
+            "description": "The computer is no longer on the tailnet. Its list stays until somebody has the hub forget it, or for a year",
             "type": "boolean"
           },
           "name": {

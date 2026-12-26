@@ -6164,7 +6164,7 @@ export interface components {
     };
     readonly RememberedComputer: {
       readonly deviceId: string;
-      /** @description The computer is no longer on the tailnet. Its list stays until somebody has the hub forget it */
+      /** @description The computer is no longer on the tailnet. Its list stays until somebody has the hub forget it, or for a year */
       readonly gone?: boolean;
       readonly name: string;
       /** @description As its node calls it, such as darwin, linux or windows */

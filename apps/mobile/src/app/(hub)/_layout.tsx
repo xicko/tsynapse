@@ -99,6 +99,10 @@ export default function HubLayout() {
                     name="devices/programs/[deviceId]"
                     options={page('Installed programs')}
                   />
+                  <Stack.Screen
+                    name="devices/set-up/[deviceId]"
+                    options={page('Set up like another computer')}
+                  />
                   <Stack.Screen name="jobs/[jobId]" options={page('Schedule')} />
                   <Stack.Screen
                     name="find"

@@ -1,7 +1,7 @@
 import type { DevicePackages, PackageList } from '@tsynapse/api';
-import { RefreshCw } from '@tamagui/lucide-icons';
+import { Copy, RefreshCw } from '@tamagui/lucide-icons';
 import { Button, Card, EmptyState, PlatformIcon, SearchField, Section } from '@tsynapse/ui';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Text, View, XStack, YStack } from 'tamagui';
 
@@ -13,16 +13,18 @@ import { QueryView } from '@/queries/query-view';
 import { useNow } from '@/time/use-now';
 
 import { useDevice } from '../devices-queries';
-import { usePrograms, useReadPrograms } from './programs-queries';
+import { usePrograms, useReadPrograms, useRememberedComputers } from './programs-queries';
 import {
   countOf,
   kindOf,
+  noProgram,
   notOffered,
   summaryOf,
   titleOf,
   troubleOf,
   withWords,
 } from './programs-words';
+import { sourcesFor } from './set-up/set-up-plan';
 
 const shownAtFirst = 20;
 
@@ -80,6 +82,21 @@ function ReadButton({ deviceId, label }: { readonly deviceId: string; readonly l
   );
 }
 
+function SetUpButton({ deviceId }: { readonly deviceId: string }) {
+  const node = useNodes().data?.find(({ id }) => id === deviceId);
+  const { data: remembered = [] } = useRememberedComputers();
+  if (!node || sourcesFor(node, remembered).length === 0) return null;
+  return (
+    <Button
+      look="outline"
+      icon={Copy}
+      onPress={() => router.push({ pathname: '/devices/set-up/[deviceId]', params: { deviceId } })}
+    >
+      Set up like another computer
+    </Button>
+  );
+}
+
 type ProgramsProps = {
   readonly deviceId: string;
   readonly programs: DevicePackages;
@@ -99,8 +116,9 @@ function Programs({ deviceId, programs, obstacle }: ProgramsProps) {
             {`${obstacle.title}, so this is the list that the hub remembers.`}
           </Text>
         ) : (
-          <XStack>
+          <XStack gap="$2" flexWrap="wrap">
             <ReadButton deviceId={deviceId} label="Read again" />
+            <SetUpButton deviceId={deviceId} />
           </XStack>
         )}
         {countOf(programs.items) > shownAtFirst ? (
@@ -144,7 +162,10 @@ function NothingToShow({ deviceId, programs, obstacle }: ProgramsProps) {
       }
     >
       {obstacle ? null : (
-        <ReadButton deviceId={deviceId} label={wasRead ? 'Read again' : 'Read now'} />
+        <XStack gap="$2" flexWrap="wrap" justify="center">
+          <ReadButton deviceId={deviceId} label={wasRead ? 'Read again' : 'Read now'} />
+          <SetUpButton deviceId={deviceId} />
+        </XStack>
       )}
     </EmptyState>
   );
@@ -180,9 +201,7 @@ export function ProgramsScreen() {
     <View flex={1} bg="$background">
       <QueryView query={query} loading="Loading the programs…" failed="Could not load the programs">
         {(programs) => {
-          const obstacle = node
-            ? obstacleTo(node, 'terminal', notOffered)
-            : { title: 'tsyn does not run there', help: 'Set it up under Settings > Computers.' };
+          const obstacle = node ? obstacleTo(node, 'terminal', notOffered) : noProgram;
           const page = { deviceId, programs, obstacle };
           return (
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ grow: 1 }}>

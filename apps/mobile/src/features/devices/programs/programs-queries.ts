@@ -1,8 +1,9 @@
-import type { Device, DevicePackages } from '@tsynapse/api';
+import type { ChosenList, Device, DevicePackages } from '@tsynapse/api';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub } from '@/hub/hub-session';
+import { ignoreMissing } from '@/hub/ignore-missing';
 import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
 
@@ -34,5 +35,58 @@ export function useReadPrograms(deviceId: Device['id']) {
       ),
     onSuccess: (programs) => queryClient.setQueryData(deviceKeys.programs(deviceId), programs),
     onError: (error) => showFailure('Could not read the programs', error),
+  });
+}
+
+const lastsFor = 60_000;
+
+export function useProgramsNow(deviceId: Device['id'], reachable: boolean) {
+  const { api } = useHub();
+  const queryClient = useQueryClient();
+  return useQuery({
+    queryKey: deviceKeys.programsNow(deviceId),
+    queryFn: async ({ signal }): Promise<DevicePackages> => {
+      const read = await unwrap(
+        api.POST('/devices/{deviceId}/package-readings', { ...pathOf(deviceId), signal }),
+      );
+      queryClient.setQueryData(deviceKeys.programs(deviceId), read);
+      return read;
+    },
+    enabled: reachable,
+    staleTime: lastsFor,
+    retry: false,
+  });
+}
+
+export function useRememberedComputers() {
+  const { api } = useHub();
+  return useQuery({
+    queryKey: deviceKeys.remembered,
+    queryFn: ({ signal }) => unwrap(api.GET('/package-lists', { signal })),
+    select: ({ items }) => items,
+  });
+}
+
+export function useForgetPrograms() {
+  const { api } = useHub();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (deviceId: Device['id']) =>
+      ignoreMissing(api.DELETE('/devices/{deviceId}/packages', pathOf(deviceId))),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: deviceKeys.remembered }),
+    onError: (error) => showFailure('Could not forget the list', error),
+  });
+}
+
+export function useWriteList(deviceId: Device['id']) {
+  const { api } = useHub();
+  return useMutation({
+    mutationFn: (lists: readonly ChosenList[]) =>
+      unwrap(
+        api.POST('/devices/{deviceId}/package-files', {
+          ...pathOf(deviceId),
+          body: { lists: [...lists] },
+        }),
+      ),
   });
 }

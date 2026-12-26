@@ -23,6 +23,13 @@ export const notOffered: Obstacle = {
   help: 'The hub asks for the programs in the same way as for a shell. Turn the shell on in the desktop app there.',
 };
 
+export const noProgram: Obstacle = {
+  title: 'tsyn does not run there',
+  help: 'Set it up under Settings > Computers.',
+};
+
+export const managerName = (manager: PackageList['manager']) => managerNames[manager];
+
 export const countOf = (lists: readonly PackageList[]) =>
   lists.reduce((sum, { packages }) => sum + packages.length, 0);
 
@@ -35,7 +42,7 @@ export function summaryOf({ items, readAt }: DevicePackages, now: number): strin
 }
 
 export function titleOf({ manager, packages }: PackageList): string {
-  return `${managerNames[manager]} · ${packages.length}`;
+  return `${managerName(manager)} · ${packages.length}`;
 }
 
 export function troubleOf(
