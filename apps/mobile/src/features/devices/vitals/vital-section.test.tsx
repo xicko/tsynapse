@@ -54,7 +54,7 @@ test('a computer says how busy, full and warm it is', async () => {
   hub.answer('get', '/devices/{deviceId}/vitals', everything);
   await openComputer();
   expect(await screen.findByText('23%')).toBeOnTheScreen();
-  expect(screen.getByText('9.2 GB of 16 GB')).toBeOnTheScreen();
+  expect(screen.getByText('9.2 of 16 GB')).toBeOnTheScreen();
   expect(screen.getByText('61 °C')).toBeOnTheScreen();
   expect(screen.getByLabelText('Receives 1.24 MB/s, sends 40 KB/s')).toBeOnTheScreen();
   expect(screen.getByText('12 days')).toBeOnTheScreen();

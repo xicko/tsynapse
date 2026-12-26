@@ -1,21 +1,27 @@
 import type { ComputerVitals } from '@tsynapse/api';
 
-import { memoryShown, percentShown } from '@/features/agents/load/load-words';
+import { percentShown } from '@/features/agents/load/load-words';
 import { formatSpeed } from '@/features/files/file-facts';
 import { spanUntil } from '@/time/format-time';
 
 import type { VitalPart } from './vital-line';
 
 const second = 1_000;
+const gibibyte = 1024 ** 3;
 
 type Words = { readonly shown: string; readonly said?: string };
 
 export const notAvailable = 'Not available';
 
+function gibibytes(bytes: number): number {
+  const amount = bytes / gibibyte;
+  return Number(amount.toFixed(amount < 10 ? 1 : 0));
+}
+
 export const wordsOf: Record<VitalPart, (vitals: ComputerVitals) => Words | undefined> = {
   processor: ({ processor }) => processor && { shown: percentShown(processor.percent) },
   memory: ({ memory }) =>
-    memory && { shown: `${memoryShown(memory.usedBytes)} of ${memoryShown(memory.totalBytes)}` },
+    memory && { shown: `${gibibytes(memory.usedBytes)} of ${gibibytes(memory.totalBytes)} GB` },
   temperature: ({ temperature }) =>
     temperature && { shown: `${Math.round(temperature.celsius)} °C` },
   network: ({ network }) => {

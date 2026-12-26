@@ -7,12 +7,13 @@ import { lineOf, type VitalPart } from './vital-line';
 
 const height = 28;
 const thin = 1.5;
+const floor = 1;
 
 type ThinLineProps = { readonly part: VitalPart; readonly history: VitalHistory | undefined };
 
 function ThinLine({ part, history }: ThinLineProps) {
   const [width, setWidth] = useState(0);
-  const { textMuted } = useTheme();
+  const { textMuted, borderColor } = useTheme();
   const path =
     history && width > 0
       ? lineOf(part, history.items, {
@@ -33,6 +34,11 @@ function ThinLine({ part, history }: ThinLineProps) {
     >
       {path ? (
         <Svg width={width} height={height}>
+          <Path
+            d={`M0 ${height - floor / 2}H${width}`}
+            stroke={borderColor.val}
+            strokeWidth={floor}
+          />
           <Path
             d={path}
             fill="none"
@@ -64,8 +70,8 @@ export function VitalRow({ label, value, said, isKnown = true, lines = 1, line }
       </Text>
       {line ? <ThinLine {...line} /> : <View flex={1} />}
       <Text
-        minW={128}
-        maxW="60%"
+        width={132}
+        shrink={0}
         text="right"
         fontSize="$3"
         fontWeight={isKnown ? '500' : '400'}
