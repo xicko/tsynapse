@@ -117,7 +117,14 @@ func (e *Executor) Do(ctx context.Context, serial string, timeout time.Duration,
 func (e *Executor) do(ctx context.Context, serial string, timeout time.Duration, input string, arguments ...string) (nodelink.ADBResult, error) {
 	e.connections.use(serial)
 	defer e.connections.use(serial)
-	return e.command(ctx, timeout, input, append([]string{"-s", serial}, arguments...)...)
+	return e.command(ctx, timeout, input, append(toPhone(serial), arguments...)...)
+}
+
+func toPhone(serial string) []string {
+	if transport, isOnCable := nodelink.CableIn(serial); isOnCable {
+		return []string{"-t", transport}
+	}
+	return []string{"-s", serial}
 }
 
 func checkCommand(serial string, arguments []string) error {

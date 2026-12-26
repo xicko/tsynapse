@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/netip"
-	"regexp"
 	"sync"
 
 	"github.com/xicko/tsynapse/server/internal/node"
@@ -24,8 +23,6 @@ var (
 	errUnknownPhone   = nodelink.Errorf(nodelink.CodeInvalid, "the serial must be an address and a port, or name a phone on a cable")
 	errTooMany        = nodelink.Errorf(nodelink.CodeUnavailable, "this computer already shows the screens of %d phones", mostViews)
 )
-
-var serialOnCable = regexp.MustCompile(`^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$`)
 
 type Screens struct {
 	logger  *slog.Logger
@@ -70,7 +67,7 @@ func (s *Screens) show(ctx context.Context, body json.RawMessage, stream *nodeli
 		return nil, errInvalidRequest
 	}
 	address, err := netip.ParseAddrPort(request.Serial)
-	isOnCable := serialOnCable.MatchString(request.Serial)
+	cable, isOnCable := nodelink.CableIn(request.Serial)
 	if !isOnCable && (err != nil || address.Port() == 0) {
 		return nil, errUnknownPhone
 	}
@@ -78,7 +75,7 @@ func (s *Screens) show(ctx context.Context, body json.RawMessage, stream *nodeli
 		return nil, errTooMany
 	}
 	defer s.leave()
-	shown := phone{server: s.shared, serial: request.Serial, isOnCable: isOnCable}
+	shown := phone{server: s.shared, address: request.Serial, cable: cable}
 	if !isOnCable {
 		server, release, err := s.servers.Hold(ctx)
 		if err != nil {

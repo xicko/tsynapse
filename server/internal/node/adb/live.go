@@ -97,7 +97,7 @@ func (e *Executor) heldLiveView(ctx context.Context, request nodelink.TerminalOp
 	}
 	return node.LiveView{
 		Path:        path,
-		Arguments:   slices.Concat([]string{path, "-s", request.Serial}, onScreen(request.Command)),
+		Arguments:   slices.Concat([]string{path}, toPhone(request.Serial), onScreen(request.Command)),
 		Environment: environment,
 		Program:     programOf(request.Command),
 		Ended: func() {

@@ -42,7 +42,7 @@ The hub needs one port for each phone. It takes the first that is known: the one
 **A phone on a cable needs no port.** USB debugging has to be on, and the phone has to allow the computer once. Then commands, apps, the shell and the screen go over the cable, before any port. The app says "Connected through Mac, by cable".
 
 - `adb devices` shows only a serial number, and a phone could make that up. So the phone proves over Tailscale which device it is: the hub makes a random word and has the phone send it back with `nc` in `adb shell` (`POST /adb/cable-proofs`). Tailscale names the device behind that connection.
-- The proof counts for an hour, and only while the phone stays plugged in: `adb` gives each plug a new number, and the node reports it in `cable`. A phone that did not answer is asked again after 20 seconds at the earliest.
+- The proof counts for an hour, and only while the phone stays plugged in: `adb` gives each plug a new number, and the node reports it in `cable`. The hub then calls the phone `cable:<number>`, and the node runs `adb -t <number>`. When a computer links again, its proofs are forgotten. A phone that did not answer is asked again after 20 seconds at the earliest. `GET /adb/connections` waits at most a second for a proof.
 - When the phone has no port, a command waits for the proof. Otherwise it takes the port, and the proof is made beside it for the next command.
 - Without Tailscale on the phone there is no proof, and the cable is not used. The same is true before Android 10, which has no `nc`, for a computer with an older node, and for a hub that listens on no tailnet address.
 - A phone that proved itself stays reachable over the cable when it goes offline in Tailscale, until the hour is over.

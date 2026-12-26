@@ -1,12 +1,30 @@
 package nodelink
 
-import "errors"
+import (
+	"errors"
+	"strconv"
+	"strings"
+)
+
+const cableName = "cable:"
 
 var ErrADBTooOld = Errorf(CodeUnavailable, "the adb on this computer is too old, it needs the Android platform tools 29.0.1 or newer")
 
 func IsADBTooOld(err error) bool {
 	var refusal *Error
 	return errors.As(err, &refusal) && refusal.Code == ErrADBTooOld.Code && refusal.Message == ErrADBTooOld.Message
+}
+
+func OnCable(transport string) string {
+	return cableName + transport
+}
+
+func CableIn(serial string) (transport string, isOnCable bool) {
+	transport, isNamed := strings.CutPrefix(serial, cableName)
+	if _, err := strconv.ParseUint(transport, 10, 64); err != nil || !isNamed {
+		return "", false
+	}
+	return transport, true
 }
 
 type ADBDevice struct {

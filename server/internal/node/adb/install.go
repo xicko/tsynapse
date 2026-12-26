@@ -44,7 +44,7 @@ func (e *Executor) install(ctx context.Context, body json.RawMessage, stream *no
 }
 
 func (e *Executor) InstallFile(ctx context.Context, serial, path string) (nodelink.ADBInstalled, error) {
-	result, err := e.command(ctx, buildTimeout, "", "-s", serial, "install", "-r", "-d", "-t", path)
+	result, err := e.command(ctx, buildTimeout, "", append(toPhone(serial), "install", "-r", "-d", "-t", path)...)
 	switch {
 	case err != nil:
 		return nodelink.ADBInstalled{}, err
@@ -55,7 +55,7 @@ func (e *Executor) InstallFile(ctx context.Context, serial, path string) (nodeli
 }
 
 func (e *Executor) PushFile(ctx context.Context, serial, path, place string) error {
-	result, err := e.command(ctx, defaultTimeout, "", "-s", serial, "push", path, place)
+	result, err := e.command(ctx, defaultTimeout, "", append(toPhone(serial), "push", path, place)...)
 	switch {
 	case err != nil:
 		return err

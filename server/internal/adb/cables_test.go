@@ -24,8 +24,8 @@ import (
 
 const (
 	cableSerial = "0123456789ABCDEF"
-	askedOnce   = `desk run 0123456789ABCDEF ["shell" "nc" "-w" "3" "100.64.0.1" "7420"]`
-	askedForID  = `desk run 0123456789ABCDEF ["shell" "id"]`
+	askedOnce   = `desk run cable:1 ["shell" "nc" "-w" "3" "100.64.0.1" "7420"]`
+	askedForID  = `desk run cable:1 ["shell" "id"]`
 )
 
 var (
@@ -95,7 +95,7 @@ func TestAPhoneThatProvedItselfOnACableNeedsNoPort(t *testing.T) {
 			coretest.WantStatus(t, api.Post("/devices/phone/adb/commands", someID).Code, http.StatusOK)
 			coretest.WantStatus(t, api.Post("/devices/phone/adb/input", map[string]any{"kind": "text", "text": "a secret"}).Code, http.StatusNoContent)
 			coretest.WantStatus(t, api.Post("/devices/phone/adb/unlock", map[string]any{"pin": "2580"}).Code, http.StatusNoContent)
-			if ready, err := service.ReadyForScreen(t.Context(), phone.ID); err != nil || ready.Serial != cableSerial {
+			if ready, err := service.ReadyForScreen(t.Context(), phone.ID); err != nil || ready.Serial != "cable:1" {
 				t.Fatalf("the screen goes to %+v, %v", ready, err)
 			}
 			calls := nodes.calls()
@@ -162,11 +162,12 @@ func TestWhoeverComesToTheCableNextIsAskedAgain(t *testing.T) {
 	owner := phone.ID
 	service, node, nodes := plugIn(t, []core.Device{withoutPort}, func(service *Service, word string) { _ = says(service, owner, word) })
 	api := coretest.Serve(t, service, coretest.Caller)
+	again := strings.ReplaceAll(askedOnce, "cable:1", "cable:2")
 	coretest.WantStatus(t, api.Post("/devices/phone/adb/commands", someID).Code, http.StatusOK)
 	owner, node.devices = "a stranger", []nodelink.ADBDevice{pluggedAs("2")}
 	nodes.forget()
 	wantProblem(t, api.Post("/devices/phone/adb/commands", someID), noPort)
-	if got := nodes.calls(); !slices.Equal(got, []string{askedOnce}) {
+	if got := nodes.calls(); !slices.Equal(got, []string{again}) {
 		t.Fatalf("calls = %q, want only a question to the stranger", got)
 	}
 	owner, node.devices = phone.ID, nil
@@ -176,8 +177,47 @@ func TestWhoeverComesToTheCableNextIsAskedAgain(t *testing.T) {
 	service.dependencies.Now = func() time.Time { return time.Now().Add(proofLasts) }
 	nodes.forget()
 	coretest.WantStatus(t, api.Post("/devices/phone/adb/commands", someID).Code, http.StatusOK)
-	if got := nodes.calls(); !slices.Equal(got, []string{askedOnce, askedForID}) {
+	if got := nodes.calls(); !slices.Equal(got, []string{again, strings.ReplaceAll(askedForID, "cable:1", "cable:2")}) {
 		t.Fatalf("calls = %q, want another question after an hour", got)
+	}
+}
+
+func TestANodeThatLinksAgainHasToProveItsCables(t *testing.T) {
+	t.Parallel()
+	owner := phone.ID
+	service, _, nodes := plugIn(t, []core.Device{withoutPort}, func(service *Service, word string) { _ = says(service, owner, word) })
+	api := coretest.Serve(t, service, coretest.Caller)
+	coretest.WantStatus(t, api.Post("/devices/phone/adb/commands", someID).Code, http.StatusOK)
+	service.NodeChanged(t.Context(), "laptop", nil)
+	nodes.forget()
+	coretest.WantStatus(t, api.Post("/devices/phone/adb/commands", someID).Code, http.StatusOK)
+	if got := nodes.calls(); !slices.Equal(got, []string{askedForID}) {
+		t.Fatalf("calls = %q, want no question because another node linked", got)
+	}
+	owner = "a stranger"
+	service.NodeChanged(t.Context(), "desk", nil)
+	nodes.forget()
+	wantProblem(t, api.Post("/devices/phone/adb/commands", someID), noPort)
+	if got := nodes.calls(); !slices.Equal(got, []string{askedOnce}) {
+		t.Fatalf("calls = %q, want only a question to whoever has the same number now", got)
+	}
+}
+
+func TestAProofOfALinkThatBrokeCountsForNothing(t *testing.T) {
+	t.Parallel()
+	service, node, _ := plugIn(t, []core.Device{withoutPort}, honestly)
+	answer := node.run
+	node.run = func(ctx context.Context, request nodelink.ADBRun) (nodelink.ADBResult, error) {
+		_, _ = answer(ctx, request)
+		return nodelink.ADBResult{}, nodelink.ErrDisconnected
+	}
+	at := plug{nodeID: "desk", serial: cableSerial, cable: "1"}
+	if deviceID := service.ownerOf(t.Context(), at); deviceID != "" {
+		t.Fatalf("the phone is %q", deviceID)
+	}
+	node.run = answer
+	if deviceID := service.ownerOf(t.Context(), at); deviceID != phone.ID {
+		t.Fatalf("the phone is %q, and nobody asked again", deviceID)
 	}
 }
 

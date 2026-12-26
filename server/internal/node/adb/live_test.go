@@ -5,6 +5,7 @@ package adb
 import (
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node/adb/adbtest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -39,6 +40,31 @@ func TestWhatALiveViewRuns(t *testing.T) {
 		if view.Program != test.program {
 			t.Errorf("%s is called %q, want %q", name, view.Program, test.program)
 		}
+	}
+}
+
+func TestAPhoneOnACableIsReachedByItsNumber(t *testing.T) {
+	t.Parallel()
+	phone := adbtest.New(t)
+	phone.ListCables("0123*(4) device usb:1-1 model:Sample transport_id:7")
+	executor := newExecutor(t, phone.Path)
+	serial := nodelink.OnCable("7")
+	if _, err := executor.Do(t.Context(), serial, time.Minute, "shell", "true"); err != nil {
+		t.Fatal(err)
+	}
+	view, err := executor.LiveView(t.Context(), nodelink.TerminalOpen{Serial: serial, Command: []string{"logcat"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	view.Ended()
+	if want := []string{phone.Path, "-t", "7", "logcat"}; !slices.Equal(view.Arguments, want) {
+		t.Fatalf("the live view runs %q, want %q", view.Arguments, want)
+	}
+	if _, err := executor.LiveView(t.Context(), nodelink.TerminalOpen{Serial: nodelink.OnCable("8")}); !nodelink.HasCode(err, nodelink.CodeUnavailable) {
+		t.Fatalf("a cable that is not there gives %v", err)
+	}
+	if calls := phone.Calls(); !slices.Equal(calls, []string{"-t 7 shell true", "devices -l", "devices -l"}) || !slices.Equal(calls, phone.CallsThatSeeCables()) || executor.network.IsRunning() {
+		t.Fatalf("adb was called with %q", calls)
 	}
 }
 

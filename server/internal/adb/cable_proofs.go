@@ -34,6 +34,14 @@ func (s *Service) UseHubAddresses(addresses func() []string) {
 	s.hubAddresses = addresses
 }
 
+func (s *Service) LinkHandlers(string) map[string]nodelink.Handler {
+	return nil
+}
+
+func (s *Service) NodeChanged(_ context.Context, nodeID string, _ []nodelink.Capability) {
+	s.cables.forgetAt(nodeID)
+}
+
 func (s *Service) hearProof(ctx context.Context, input *ProveCableInput) (*core.Empty, error) {
 	caller, _ := identity.FromContext(ctx)
 	if caller.DeviceID == "" || !s.cables.hear(input.Body.Word, caller.DeviceID) {
@@ -52,13 +60,16 @@ func (s *Service) prove(ctx context.Context, at plug) (string, error) {
 	word, heard := s.cables.expect()
 	defer s.cables.forget(word)
 	request := nodelink.ADBRun{
-		Serial:    at.serial,
+		Serial:    at.name(),
 		Arguments: []string{"shell", "nc", "-w", "3", hub.Addr().String(), fmt.Sprint(hub.Port())},
 		Input:     proofRequest(hub, word),
 		TimeoutMS: wordLasts.Milliseconds(),
 	}
 	var result nodelink.ADBResult
 	asked := s.call(ctx, at.nodeID, nodelink.MethodADBRun, request, &result)
+	if errors.Is(asked, nodelink.ErrDisconnected) {
+		return "", asked
+	}
 	select {
 	case deviceID := <-heard:
 		return s.phoneCalled(ctx, deviceID)
@@ -101,6 +112,9 @@ func (s *Service) wonderAbout(ctx context.Context, at plug) <-chan singleflight.
 		deviceID, err := s.prove(context.WithoutCancel(ctx), at)
 		if err != nil {
 			s.dependencies.Logger.Debug("ask a phone on a cable who it is", "node", at.nodeID, "error", shortened(err))
+		}
+		if errors.Is(err, nodelink.ErrDisconnected) {
+			return "", nil
 		}
 		s.cables.remember(at, deviceID, s.dependencies.Now())
 		return deviceID, nil

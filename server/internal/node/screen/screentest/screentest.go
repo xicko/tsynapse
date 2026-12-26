@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -39,6 +40,7 @@ type Phone struct {
 	wakefulness string
 	connect     string
 	refusal     bool
+	asked       []string
 }
 
 func New(t *testing.T) *Phone {
@@ -124,6 +126,12 @@ func (p *Phone) Servers() []string {
 	return strings.Fields(string(content))
 }
 
+func (p *Phone) Asked() []string {
+	p.mutex.Lock()
+	defer p.mutex.Unlock()
+	return slices.Compact(slices.Clone(p.asked))
+}
+
 func (p *Phone) Dial(ctx context.Context) (net.Conn, error) {
 	return (&net.Dialer{}).DialContext(ctx, "unix", filepath.Join(filepath.Dir(p.Program), "phone.sock"))
 }
@@ -157,7 +165,10 @@ func (p *Phone) serve(connection net.Conn) {
 		_, _ = fmt.Fprintf(connection, "OKAY%04x%s", len(answer), answer)
 	case strings.HasSuffix(service, ":wait-for-any-device"):
 		_, _ = io.WriteString(connection, "OKAYOKAY")
-	case strings.HasPrefix(service, "host:transport:"):
+	case strings.HasPrefix(service, "host:transport:"), strings.HasPrefix(service, "host:transport-id:"):
+		p.mutex.Lock()
+		p.asked = append(p.asked, service)
+		p.mutex.Unlock()
 		_, _ = io.WriteString(connection, "OKAY")
 		p.serveDevice(connection)
 	}

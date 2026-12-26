@@ -76,7 +76,7 @@ func (e *Executor) LookAt(ctx context.Context, serial string, longestSide int) (
 	if ctx.Err() != nil {
 		return nodelink.ADBLook{}, ctx.Err()
 	}
-	taken, err := e.capture(ctx, pictureTimeout, pictureLimit, "-s", serial, "exec-out", "screencap", "-p")
+	taken, err := e.capture(ctx, pictureTimeout, pictureLimit, append(toPhone(serial), "exec-out", "screencap", "-p")...)
 	if err != nil {
 		return nodelink.ADBLook{}, err
 	}
@@ -98,7 +98,7 @@ func (e *Executor) readTree(ctx context.Context, serial string) ([]byte, error) 
 	if e.helpers.areRefusedBy(serial) {
 		return nil, look.ErrNoHelper
 	}
-	tree, err := e.capture(ctx, treeTimeout, treeLimit, "-s", serial, "shell", look.Command)
+	tree, err := e.capture(ctx, treeTimeout, treeLimit, append(toPhone(serial), "shell", look.Command)...)
 	if err != nil || !look.NeedsHelper(tree) {
 		return tree, err
 	}
@@ -108,11 +108,11 @@ func (e *Executor) readTree(ctx context.Context, serial string) ([]byte, error) 
 		}
 		return nil, err
 	}
-	return e.capture(ctx, treeTimeout, treeLimit, "-s", serial, "shell", look.Command)
+	return e.capture(ctx, treeTimeout, treeLimit, append(toPhone(serial), "shell", look.Command)...)
 }
 
 func (e *Executor) dumpTree(ctx context.Context, serial string) ([]byte, error) {
-	return e.capture(ctx, treeTimeout, treeLimit, "-s", serial, "exec-out", look.DumpCommand)
+	return e.capture(ctx, treeTimeout, treeLimit, append(toPhone(serial), "exec-out", look.DumpCommand)...)
 }
 
 func (e *Executor) installHelper(ctx context.Context, serial string) error {
@@ -125,7 +125,7 @@ func (e *Executor) installHelper(ctx context.Context, serial string) error {
 	if err := os.WriteFile(path, look.Helper, 0o600); err != nil {
 		return fmt.Errorf("write the helper: %w", err)
 	}
-	said, err := e.capture(ctx, installTimeout, installLimit, "-s", serial, "install", "-r", "-t", path)
+	said, err := e.capture(ctx, installTimeout, installLimit, append(toPhone(serial), "install", "-r", "-t", path)...)
 	if err != nil {
 		return err
 	}

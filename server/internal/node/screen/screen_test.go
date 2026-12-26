@@ -60,11 +60,14 @@ func TestAPhoneOnACableIsShownThroughTheServerThatHasTheCable(t *testing.T) {
 	phone := screentest.New(t)
 	phone.AnswerConnect("failed to connect")
 	screens, hub := computerFor(t, phone)
-	viewer := look(t, hub, nodelink.ScreenOpen{Serial: "0123456789ABCDEF"})
+	viewer := look(t, hub, nodelink.ScreenOpen{Serial: nodelink.OnCable("7")})
 	shown := phone.Next()
 	viewer.sees("size", shown.Resize(576, 1280))
 	if servers := phone.Servers(); screens.servers.IsRunning() || len(servers) != 0 {
 		t.Fatalf("adb servers without USB were started: %q", servers)
+	}
+	if asked := phone.Asked(); !slices.Equal(asked, []string{"host:transport-id:7"}) {
+		t.Fatalf("the screen goes to %q", asked)
 	}
 	viewer.stream.Close()
 	eventually(t, "the computer is free again", func() bool { return screens.Busy() == "" })
@@ -80,6 +83,8 @@ func TestAScreenThatCannotBeShown(t *testing.T) {
 	}{
 		"no phone":            {nodelink.ScreenOpen{Quality: middling}, "", nodelink.CodeInvalid, "an address and a port"},
 		"an option":           {nodelink.ScreenOpen{Serial: "-a", Quality: middling}, "", nodelink.CodeInvalid, "an address and a port"},
+		"a serial":            {nodelink.ScreenOpen{Serial: "0123456789ABCDEF", Quality: middling}, "", nodelink.CodeInvalid, "an address and a port"},
+		"no number":           {nodelink.ScreenOpen{Serial: nodelink.OnCable("7:x"), Quality: middling}, "", nodelink.CodeInvalid, "an address and a port"},
 		"no quality":          {nodelink.ScreenOpen{Serial: serial}, "", nodelink.CodeInvalid, "not valid"},
 		"a phone that is off": {nodelink.ScreenOpen{Serial: serial, Quality: middling}, "failed to connect to '" + serial + "': Operation timed out", nodelink.CodeUnavailable, "Operation timed out"},
 	} {

@@ -2,6 +2,7 @@ package adb
 
 import (
 	"crypto/rand"
+	"maps"
 	"slices"
 	"sync"
 	"time"
@@ -22,6 +23,10 @@ type plug struct {
 
 func (p plug) String() string {
 	return p.nodeID + " " + p.serial + " " + p.cable
+}
+
+func (p plug) name() string {
+	return nodelink.OnCable(p.cable)
 }
 
 type proof struct {
@@ -112,6 +117,12 @@ func (c *cables) of(deviceID string, now time.Time) []plug {
 		}
 	}
 	return plugs
+}
+
+func (c *cables) forgetAt(nodeID string) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	maps.DeleteFunc(c.proofs, func(at plug, _ proof) bool { return at.nodeID == nodeID })
 }
 
 func (c *cables) keepOnly(report report) {

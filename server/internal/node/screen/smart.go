@@ -14,16 +14,16 @@ import (
 const answerTimeout = 10 * time.Second
 
 type phone struct {
-	server    ownserver.Dialer
-	serial    string
-	isOnCable bool
+	server  ownserver.Dialer
+	address string
+	cable   string
 }
 
 func (p phone) connect(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, answerTimeout)
 	defer cancel()
-	if !p.isOnCable {
-		answer, err := p.ask(ctx, "host:connect:"+p.serial)
+	if p.cable == "" {
+		answer, err := p.ask(ctx, "host:connect:"+p.address)
 		if err != nil {
 			return p.unreachable(ctx, err)
 		}
@@ -31,7 +31,7 @@ func (p phone) connect(ctx context.Context) error {
 			return nodelink.Errorf(nodelink.CodeUnavailable, "adb could not connect: %s", lastPart(answer))
 		}
 	}
-	waiting, err := p.send(ctx, "host-serial:"+p.serial+":wait-for-any-device")
+	waiting, err := p.send(ctx, p.waiting())
 	if err != nil {
 		return p.unreachable(ctx, err)
 	}
@@ -42,6 +42,20 @@ func (p phone) connect(ctx context.Context) error {
 	return nil
 }
 
+func (p phone) waiting() string {
+	if p.cable != "" {
+		return "host-transport-id:" + p.cable + ":wait-for-any-device"
+	}
+	return "host-serial:" + p.address + ":wait-for-any-device"
+}
+
+func (p phone) transport() string {
+	if p.cable != "" {
+		return "host:transport-id:" + p.cable
+	}
+	return "host:transport:" + p.address
+}
+
 func (p phone) unreachable(ctx context.Context, err error) error {
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 		return nodelink.Errorf(nodelink.CodeUnavailable, "adb could not connect: the device did not answer")
@@ -50,7 +64,7 @@ func (p phone) unreachable(ctx context.Context, err error) error {
 }
 
 func (p phone) open(ctx context.Context, service string) (net.Conn, error) {
-	connection, err := p.send(ctx, "host:transport:"+p.serial)
+	connection, err := p.send(ctx, p.transport())
 	if err != nil {
 		return nil, err
 	}

@@ -61,7 +61,7 @@ func (t target) isOnCable() bool {
 }
 
 func (t target) through(at plug) target {
-	t.serial, t.guessed, t.plugged = at.serial, false, at
+	t.serial, t.guessed, t.plugged = at.name(), false, at
 	return t
 }
 

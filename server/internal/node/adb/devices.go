@@ -91,7 +91,9 @@ func (e *Executor) find(ctx context.Context, serial string) (nodelink.ADBDevice,
 	if err != nil {
 		return nodelink.ADBDevice{}, false, err
 	}
-	index := slices.IndexFunc(devices, func(device nodelink.ADBDevice) bool { return device.Serial == serial })
+	index := slices.IndexFunc(devices, func(device nodelink.ADBDevice) bool {
+		return device.Serial == serial || device.Cable != "" && nodelink.OnCable(device.Cable) == serial
+	})
 	if index < 0 {
 		return nodelink.ADBDevice{}, false, nil
 	}

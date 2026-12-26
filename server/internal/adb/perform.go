@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -66,7 +67,11 @@ func isLostBefore(result nodelink.ADBResult) bool {
 }
 
 func (s *Service) isReadyOn(ctx context.Context, nodeID string, device target) bool {
-	listed, isListed := s.ask(ctx, nodeID).find(device.serial)
+	found := s.ask(ctx, nodeID)
+	if device.isOnCable() {
+		return slices.Contains(plugsIn(found), device.plugged)
+	}
+	listed, isListed := found.find(device.serial)
 	return isListed && listed.State == stateReady
 }
 

@@ -20,7 +20,7 @@ if [ -z "$ADB_SERVER_SOCKET" ]; then
   printf '%s\n' "$*" >>"$FAKE_PHONE/usual-server"
 fi
 
-if [ "$1" = -s ]; then
+if [ "$1" = -s ] || [ "$1" = -t ]; then
   shift 2
 fi
 
