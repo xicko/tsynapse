@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 
+import { isUuid } from '@/components/is-uuid';
+
 const prefix = 'attached-';
 
 type AttachedNames = {
@@ -15,5 +17,7 @@ export const useAttachedNames = create<AttachedNames>((set) => ({
 
 export const attachedPage = (attachmentId: string) => `${prefix}${attachmentId}`;
 
-export const attachedIn = (pageId: string): string | undefined =>
-  pageId.startsWith(prefix) ? pageId.slice(prefix.length) : undefined;
+export function attachedIn(pageId: string): string | undefined {
+  const attachmentId = pageId.startsWith(prefix) ? pageId.slice(prefix.length) : undefined;
+  return isUuid(attachmentId) ? attachmentId : undefined;
+}

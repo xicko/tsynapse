@@ -73,3 +73,11 @@ test('a file that the hub does not call a page stays a text', async () => {
   expect(await button('Download')).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: 'Open the page' })).toBeNull();
 });
+
+test('a page that was opened by its address leads back to Files', async () => {
+  const { id } = storePage();
+  const app = await openApp(hub, `/storage/pages/${id}`);
+  expect(await view()).toBeOnTheScreen();
+  await press('Back');
+  await waitFor(() => expect(app.getPathname()).toBe('/storage'));
+});

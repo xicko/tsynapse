@@ -111,6 +111,10 @@ export default function HubLayout() {
                     name="folders"
                     options={{ title: 'Synced folders', headerLeft: BackToFiles }}
                   />
+                  <Stack.Screen
+                    name="storage/pages/[fileId]"
+                    options={{ title: 'Page', headerLeft: BackToFiles }}
+                  />
                   <Stack.Screen name="agents/away" options={agentPage('While you were away')} />
                   <Stack.Screen name="agents/limits" options={agentPage('Accounts and limits')} />
                   <Stack.Screen name="agents/load" options={agentPage('What agents take')} />

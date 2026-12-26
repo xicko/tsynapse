@@ -8,7 +8,7 @@ import { View } from 'tamagui';
 import { useHubAddress } from '@/hub/use-hub-address';
 
 import { framedAddress, staysInPage } from './page-place';
-import type { PageFrameProps } from './page-frame-props';
+import type { FrameState, PageFrameProps } from './page-frame-props';
 import { offeredBy } from './offered';
 
 const everyAddressAsksUs = ['*'];
@@ -29,11 +29,15 @@ const locked = {
 } as const;
 const openNothing = () => undefined;
 
-export function PageFrame({ place, title, onOffered }: PageFrameProps) {
+export function PageFrame({ place, title, onOffered, onState }: PageFrameProps) {
   const hubAddress = useHubAddress();
   const [attempt, setAttempt] = useState(0);
-  const [state, setState] = useState<'loading' | 'shown' | 'failed'>('loading');
-  const fail = () => setState('failed');
+  const [state, setState] = useState<FrameState>('loading');
+  const change = (next: FrameState) => {
+    setState(next);
+    onState?.(next);
+  };
+  const fail = () => change('failed');
 
   if (state === 'failed') {
     return (
@@ -42,7 +46,7 @@ export function PageFrame({ place, title, onOffered }: PageFrameProps) {
         message="The hub did not answer, or the page needs more memory than this phone gives it."
         onRetry={() => {
           setAttempt(attempt + 1);
-          setState('loading');
+          change('loading');
         }}
       />
     );
@@ -76,7 +80,7 @@ export function PageFrame({ place, title, onOffered }: PageFrameProps) {
             const text = offeredBy(nativeEvent.data);
             if (text !== undefined) onOffered(text);
           }}
-          onLoad={() => setState('shown')}
+          onLoad={() => change('shown')}
           onError={fail}
           onHttpError={fail}
           onRenderProcessGone={fail}

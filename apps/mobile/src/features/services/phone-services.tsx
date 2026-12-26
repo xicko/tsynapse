@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { AppState } from 'react-native';
 import { tsynapseNative, type PushMessages } from 'tsynapse-native';
 
+import { wantCopyIfLost } from '@/features/files/page/copy-on-phone';
 import { isLocked, useLockStore } from '@/lock/lock-store';
 import { closeSheets } from '@/navigation/close-sheets';
 import { openPage } from '@/navigation/places';
@@ -13,6 +14,7 @@ async function showOpenedMessage(push: PushMessages) {
   const message = push.takeOpened();
   const screen = message ? screenFor(message) : undefined;
   if (!screen) return;
+  if (message?.shows === 'page' && message.fileId) wantCopyIfLost(message.fileId);
   await closeSheets();
   openPage(screen);
 }
