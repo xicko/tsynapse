@@ -1,5 +1,7 @@
 use objc2_app_kit::{NSWindowButton, NSWindowStyleMask};
-use tauri::{AppHandle, Manager, TitleBarStyle, WebviewWindow, WebviewWindowBuilder, Wry};
+use tauri::{
+    AppHandle, Manager, TitleBarStyle, Webview, WebviewWindow, WebviewWindowBuilder, Wry,
+};
 use tauri_nspanel::{CollectionBehavior, ManagerExt, PanelLevel, WebviewWindowExt, tauri_panel};
 use tokio::sync::oneshot;
 
@@ -22,6 +24,7 @@ pub fn shape(
         .decorations(true)
         .title_bar_style(TitleBarStyle::Overlay)
         .hidden_title(true)
+        .focused(false)
 }
 
 pub async fn prepare(window: &WebviewWindow) -> error::Result<()> {
@@ -39,6 +42,7 @@ pub async fn prepare(window: &WebviewWindow) -> error::Result<()> {
                 .full_screen_auxiliary()
                 .value(),
         );
+        panel.as_panel().setCanHide(false);
         let buttons = [
             NSWindowButton::CloseButton,
             NSWindowButton::MiniaturizeButton,
@@ -58,6 +62,8 @@ pub async fn bring_forward(window: &WebviewWindow) -> error::Result<()> {
     on_the_main_thread(window, |window| {
         if let Ok(panel) = window.app_handle().get_webview_panel(LABEL) {
             panel.show_and_make_key();
+            let page: &Webview = window.as_ref();
+            page.set_focus()?;
         }
         Ok(())
     })
