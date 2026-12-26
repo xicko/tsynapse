@@ -185,10 +185,11 @@ describe('an answer that wants to do harm', () => {
   });
 
   test('shows the rest of a long list on request', () => {
+    const items = () => screen.getAllByText('•', { includeHiddenElements: true });
     renderInApp(<AnswerText>{'- a\n'.repeat(3_000)}</AnswerText>);
-    expect(screen.getAllByText('•')).toHaveLength(2_000);
+    expect(items()).toHaveLength(2_000);
     fireEvent.press(screen.getByRole('button', { name: 'Show more of the answer' }));
-    expect(screen.getAllByText('•')).toHaveLength(3_000);
+    expect(items()).toHaveLength(3_000);
     expect(screen.queryByRole('button', { name: 'Show more of the answer' })).toBeNull();
   });
 });
