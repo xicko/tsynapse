@@ -1496,6 +1496,22 @@ func (q *Queries) ForgetAgentMessage(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const forgetKnownAgentMessages = `-- name: ForgetKnownAgentMessages :exec
+DELETE FROM agent_unknown_messages
+WHERE node_id = $1 AND provider = $2 AND kind = ANY($3::text[])
+`
+
+type ForgetKnownAgentMessagesParams struct {
+	NodeID   string
+	Provider string
+	Kinds    []string
+}
+
+func (q *Queries) ForgetKnownAgentMessages(ctx context.Context, arg ForgetKnownAgentMessagesParams) error {
+	_, err := q.db.Exec(ctx, forgetKnownAgentMessages, arg.NodeID, arg.Provider, arg.Kinds)
+	return err
+}
+
 const forgetUnknownAgentMessages = `-- name: ForgetUnknownAgentMessages :exec
 DELETE FROM agent_unknown_messages WHERE last_at < $1
 `

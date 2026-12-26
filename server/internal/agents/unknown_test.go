@@ -49,3 +49,41 @@ func TestUnknownMessagesAreAProblemWithTheVersion(t *testing.T) {
 		t.Fatalf("a week later the hub still finds %+v", findings)
 	}
 }
+
+func TestTheProblemEndsWithANodeThatKnowsTheMessages(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	id := b.startOne().ID
+	learned, other := nodelink.AgentUnknownKind{Name: "system/new", Count: 2}, nodelink.AgentUnknownKind{Name: "system/other", Count: 1}
+	links := func(known ...nodelink.AgentKnown) {
+		t.Helper()
+		report := nodelink.AgentSync{Instance: instance, Running: []nodelink.AgentRun{{SessionID: id, Run: 1}}, Known: known}
+		if err := b.link(t.Context(), workshop, nodelink.MethodAgentSync, report, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	detail := func() string {
+		t.Helper()
+		findings := b.unknown()
+		if len(findings) == 0 {
+			return ""
+		}
+		_, names, _ := strings.Cut(findings[0].Detail, ": ")
+		return names
+	}
+	links()
+	b.deliver(id, met(state(1, 1, stateWorking), "2.1.400", learned, other))
+	links(nodelink.AgentKnown{Provider: "codex", Kinds: []string{learned.Name}})
+	if names := detail(); names != "system/new (2), system/other (1)." {
+		t.Fatalf("with an older node the hub names %q", names)
+	}
+	links(nodelink.AgentKnown{Provider: "claude", Kinds: []string{learned.Name}})
+	if names := detail(); names != "system/other (1)." {
+		t.Fatalf("with a node that knows one of them the hub names %q", names)
+	}
+	b.deliver(id, met(state(2, 1, stateWorking), "2.1.400", learned))
+	links(nodelink.AgentKnown{Provider: "claude", Kinds: []string{learned.Name, other.Name}})
+	if names := detail(); names != "" {
+		t.Fatalf("with a node that knows both the hub still names %q", names)
+	}
+}

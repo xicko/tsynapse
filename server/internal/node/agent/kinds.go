@@ -11,6 +11,9 @@ const (
 	unreadableKind = "unreadable"
 	untypedKind    = "untyped"
 
+	claudeRequestKind = "control_request/"
+	codexItemKind     = "item/"
+
 	unknownKindsAtMost = 10
 )
 
@@ -61,6 +64,21 @@ var (
 		"subAgentActivity", "userMessage", "webSearch",
 	}
 )
+
+func knownKinds() []nodelink.AgentKnown {
+	return []nodelink.AgentKnown{
+		{Provider: claudeName, Kinds: slices.Concat(knownClaudeMessages, prefixed(claudeRequestKind, knownClaudeRequests))},
+		{Provider: codexName, Kinds: slices.Concat(knownCodexMessages, knownCodexRequests, prefixed(codexItemKind, knownCodexItems))},
+	}
+}
+
+func prefixed(prefix string, names []string) []string {
+	kinds := make([]string, len(names))
+	for index, name := range names {
+		kinds[index] = prefix + name
+	}
+	return kinds
+}
 
 type unknownKinds struct {
 	version string

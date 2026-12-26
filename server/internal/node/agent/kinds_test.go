@@ -71,6 +71,21 @@ func TestWhatCountsAsUnknown(t *testing.T) {
 	wantNoted(t, b.report, "unknown thread/brandNew", "unknown item/brandNew/requestApproval", "unknown unreadable", "unknown ", "unknown item/brandNew")
 }
 
+func TestTheHubHearsOfKnownKindsUnderTheNamesOfUnknownOnes(t *testing.T) {
+	t.Parallel()
+	for _, program := range knownKinds() {
+		wanted := map[string][]string{
+			claudeName: {"result", "system/permission_check_status", "control_request/elicitation"},
+			codexName:  {"turn/started", "item/tool/call", "item/plan"},
+		}[program.Provider]
+		for _, name := range wanted {
+			if !slices.Contains(program.Kinds, name) {
+				t.Errorf("%s: the hub does not hear that %s is known", program.Provider, name)
+			}
+		}
+	}
+}
+
 func TestARunNamesOnlySomeUnknownKinds(t *testing.T) {
 	t.Parallel()
 	b := startBench(t, nil)

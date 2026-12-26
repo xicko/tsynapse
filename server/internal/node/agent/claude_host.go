@@ -100,7 +100,7 @@ func (c *claudeConversation) hosts(line []byte) {
 	}
 	switch tool := call.Request.Tool; {
 	case call.Request.Subtype != claudeMayUse:
-		c.report.meets(knownClaudeRequests, call.Request.Subtype, "control_request/")
+		c.report.meets(knownClaudeRequests, call.Request.Subtype, claudeRequestKind)
 		c.reply(claudeReplied{Subtype: "error", ID: call.ID, Error: "this client does not support the request"})
 	case err != nil, tool == "", !c.run.asks && slices.Contains(claudeTalks, tool):
 		c.rules(call.ID, claudeVerdict{Behavior: "deny", Message: denial(unreadable)})

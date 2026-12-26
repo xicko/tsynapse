@@ -72,6 +72,7 @@ type Service struct {
 	workMoved     chan struct{}
 	careful       sync.Map
 	queues        sync.Map
+	known         sync.Map
 	compared      sync.Map
 	withheld      sync.Map
 	simulators    sync.Map

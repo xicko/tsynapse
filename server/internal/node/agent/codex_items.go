@@ -69,7 +69,7 @@ func (c *codexConversation) itemCompleted(encoded json.RawMessage, helper string
 		return
 	}
 	report := c.run.report
-	report.meets(knownCodexItems, item.Type, "item/")
+	report.meets(knownCodexItems, item.Type, codexItemKind)
 	ends := func(used step, done stepResult) {
 		used.helper = helper
 		report.result(used, done)

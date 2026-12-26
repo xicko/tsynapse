@@ -48,6 +48,34 @@ func (c *change) countUnknown(ctx context.Context, told *nodelink.AgentUnknown) 
 	return nil
 }
 
+func (s *Service) learnKnown(ctx context.Context, nodeID string, told []nodelink.AgentKnown) error {
+	known := map[string][]string{}
+	for _, program := range told {
+		known[program.Provider] = program.Kinds
+	}
+	s.known.Store(nodeID, known)
+	for provider, kinds := range known {
+		err := s.queries.ForgetKnownAgentMessages(ctx, store.ForgetKnownAgentMessagesParams{NodeID: nodeID, Provider: provider, Kinds: kinds})
+		if err != nil {
+			return fmt.Errorf("forget the messages of agents that a node knows now: %w", err)
+		}
+	}
+	return nil
+}
+
+func (s *Service) stillUnknown(nodeID, provider string, told *nodelink.AgentUnknown) *nodelink.AgentUnknown {
+	stored, _ := s.known.Load(nodeID)
+	known, isTold := stored.(map[string][]string)
+	if told == nil || !isTold {
+		return told
+	}
+	left := *told
+	left.Kinds = slices.DeleteFunc(slices.Clone(told.Kinds), func(kind nodelink.AgentUnknownKind) bool {
+		return slices.Contains(known[provider], kind.Name)
+	})
+	return &left
+}
+
 func (s *Service) Checks() []core.Check {
 	return []core.Check{
 		{Kind: unknownKind, Label: "An agent sends messages that tsynapse does not know", Once: true, Look: s.lookAtUnknown},

@@ -1419,6 +1419,28 @@
         ],
         "type": "object"
       },
+      "AgentKnown": {
+        "additionalProperties": true,
+        "properties": {
+          "kinds": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "provider": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "kinds"
+        ],
+        "type": "object"
+      },
       "AgentLimit": {
         "additionalProperties": true,
         "properties": {
@@ -2547,6 +2569,15 @@
           "kept": {
             "items": {
               "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "known": {
+            "items": {
+              "$ref": "#/components/schemas/AgentKnown"
             },
             "type": [
               "array",

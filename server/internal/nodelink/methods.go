@@ -514,6 +514,8 @@ type AgentSync struct {
 	Kept []string `json:"kept,omitempty"`
 
 	Tracked []string `json:"tracked,omitempty"`
+
+	Known []AgentKnown `json:"known,omitempty"`
 }
 
 type AgentSyncResult struct {

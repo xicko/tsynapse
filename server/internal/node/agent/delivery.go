@@ -158,7 +158,7 @@ func (e *Executor) abandon(box *outbox) {
 }
 
 func (e *Executor) sync(ctx context.Context, hub node.Caller) error {
-	report := nodelink.AgentSync{Instance: e.instance, Running: []nodelink.AgentRun{}, KnowsMessages: true, KnowsQueue: true, Kept: e.attachments.kept(), Tracked: e.followed()}
+	report := nodelink.AgentSync{Instance: e.instance, Running: []nodelink.AgentRun{}, KnowsMessages: true, KnowsQueue: true, Kept: e.attachments.kept(), Tracked: e.followed(), Known: knownKinds()}
 	compared := time.Now()
 	e.mutex.Lock()
 	for _, session := range e.sessions {

@@ -70,6 +70,7 @@ func (n *nodeHandlers) events(ctx context.Context, body json.RawMessage, _ *node
 				break
 			}
 			made.session.NodeEvent = event.Number
+			event.Unknown = n.service.stillUnknown(n.nodeID, made.session.Provider, event.Unknown)
 			stored := len(made.entries)
 			if err := made.take(ctx, event); err != nil {
 				return err
@@ -319,6 +320,9 @@ func (n *nodeHandlers) sync(ctx context.Context, body json.RawMessage, _ *nodeli
 	}
 	gone, err := n.service.goneSessions(ctx, n.nodeID, report.Tracked)
 	if err != nil {
+		return nil, err
+	}
+	if err := n.service.learnKnown(ctx, n.nodeID, report.Known); err != nil {
 		return nil, err
 	}
 	result.Forget, result.Gone = forget, gone

@@ -1193,6 +1193,10 @@ ON CONFLICT (node_id, provider, kind) DO UPDATE SET
 -- name: ForgetUnknownAgentMessages :exec
 DELETE FROM agent_unknown_messages WHERE last_at < sqlc.arg('before');
 
+-- name: ForgetKnownAgentMessages :exec
+DELETE FROM agent_unknown_messages
+WHERE node_id = sqlc.arg('node_id') AND provider = sqlc.arg('provider') AND kind = ANY(sqlc.arg('kinds')::text[]);
+
 -- name: ListUnknownAgentMessages :many
 SELECT * FROM agent_unknown_messages
 WHERE last_at >= sqlc.arg('since')
