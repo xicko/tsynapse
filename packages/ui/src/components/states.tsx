@@ -85,7 +85,7 @@ type ErrorStateProps = MessageProps & RetryProps & { readonly children?: ReactNo
 export function ErrorState({ title, message, onRetry, children }: ErrorStateProps) {
   return (
     <Centered>
-      <View role="alert" gap="$2" items="center">
+      <View role="alert" self="stretch" gap="$2" items="center">
         <Title danger>{title}</Title>
         <Message>{message}</Message>
       </View>
@@ -100,7 +100,7 @@ type OfflineStateProps = MessageProps & RetryProps & { readonly children?: React
 export function OfflineState({ title, message, onRetry, children }: OfflineStateProps) {
   return (
     <Centered>
-      <View role="alert" gap="$2" items="center">
+      <View role="alert" self="stretch" gap="$2" items="center">
         <Title>{title}</Title>
         <Message>{message}</Message>
       </View>
