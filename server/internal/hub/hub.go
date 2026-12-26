@@ -101,6 +101,7 @@ func (h *Hub) buildModules() []core.Module {
 	dependencies.Devices = devicesService
 	dependencies.Places = devicesService
 	devicesService.UseHubAddresses(h.addresses)
+	pushService.UseDevices(devicesService)
 	h.events.UseHubID(devicesService.HubID)
 	backupsService := backups.New(dependencies)
 	dependencies.Backups = backupsService

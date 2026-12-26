@@ -81,6 +81,10 @@ func New(dependencies core.Dependencies) *Service {
 	}
 }
 
+func (s *Service) UseDevices(devices core.Devices) {
+	s.dependencies.Devices = devices
+}
+
 func (s *Service) Send(ctx context.Context, outgoing core.Message) error {
 	id, err := uuid.NewV7()
 	if err != nil {
