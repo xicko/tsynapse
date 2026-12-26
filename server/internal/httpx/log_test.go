@@ -96,7 +96,7 @@ func TestASlowRequestIsAWarningAndATransferIsNot(t *testing.T) {
 		synctest.Test(t, func(t *testing.T) {
 			var logs bytes.Buffer
 			handler := logRequests(slog.New(slog.NewJSONHandler(&logs, nil)))(http.HandlerFunc(func(response http.ResponseWriter, _ *http.Request) {
-				time.Sleep(test.took)
+				<-time.After(test.took)
 				_, _ = response.Write(make([]byte, test.bytes))
 			}))
 			handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil))

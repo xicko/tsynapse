@@ -180,7 +180,7 @@ func keepRunning() int {
 			_ = node.Process.Kill()
 		}
 		_ = node.Wait()
-		time.Sleep(50 * time.Millisecond)
+		<-time.After(50 * time.Millisecond)
 	}
 }
 

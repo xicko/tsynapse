@@ -56,6 +56,8 @@ func hubSettings(t *testing.T, database, files string) config.Hub {
 
 const patience = time.Minute
 
+var client = &http.Client{Timeout: patience}
+
 func startHub(t *testing.T, settings config.Hub) (address string, stop func()) {
 	t.Helper()
 	ctx, cancel := context.WithCancel(t.Context())
@@ -84,7 +86,7 @@ func call(t *testing.T, method, url, content string, header map[string]string) [
 	for name, value := range header {
 		request.Header.Set(name, value)
 	}
-	response, err := http.DefaultClient.Do(request)
+	response, err := client.Do(request)
 	if err != nil {
 		t.Fatal(err)
 	}

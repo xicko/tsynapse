@@ -18,7 +18,7 @@ func TestStoppingDeliversWhatIsQueued(t *testing.T) {
 	running.useNtfy()
 	running.register(t, map[string]string{"n1": "phone"})
 	running.fcm.answer = func(_ fcmMessage, attempt int) reply {
-		time.Sleep(10 * time.Millisecond)
+		<-time.After(10 * time.Millisecond)
 		if attempt == 1 {
 			return reply{status: http.StatusServiceUnavailable}
 		}

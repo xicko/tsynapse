@@ -144,7 +144,7 @@ func TestAListNeverMissesABackupThatReplacesAnother(t *testing.T) {
 		var err error
 		for number := 0; number < 400 && err == nil; number++ {
 			err = errors.Join(put(number+1), os.Remove(filepath.Join(directory, nameOf(night(number), ""))))
-			time.Sleep(500 * time.Microsecond)
+			<-time.After(500 * time.Microsecond)
 		}
 		replaced <- err
 	}()

@@ -120,7 +120,7 @@ func (d *drip) Read(target []byte) (int, error) {
 	if len(d.remaining) == 0 {
 		return 0, io.EOF
 	}
-	time.Sleep(time.Millisecond)
+	<-time.After(time.Millisecond)
 	count := copy(target[:min(len(target), 100)], d.remaining)
 	d.remaining = d.remaining[count:]
 	return count, nil
@@ -273,7 +273,7 @@ func TestSlowChunkIsNotStalled(t *testing.T) {
 	running := h.startAppend(upload.ID, 0)
 	for _, value := range content {
 		running.write([]byte{value})
-		time.Sleep(250 * time.Millisecond)
+		<-time.After(250 * time.Millisecond)
 	}
 	h.wantAppended(running.finish(), 10, "complete")
 }

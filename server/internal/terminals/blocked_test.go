@@ -91,7 +91,7 @@ func TestASlowProgramKeepsItsSocket(t *testing.T) {
 		received.Write(shell.input(t).Data)
 		shell.acknowledge(t)
 		if time.Now().Before(slowUntil) {
-			time.Sleep(10 * time.Millisecond)
+			<-time.After(10 * time.Millisecond)
 		}
 	}
 	if received.String() != strings.Repeat(pasted, times) {

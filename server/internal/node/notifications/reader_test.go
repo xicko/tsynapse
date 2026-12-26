@@ -50,7 +50,7 @@ func standInReader(script string) int {
 		fmt.Println(strings.Repeat("a", longestReport+1))
 	case "ignores its input":
 		fmt.Println(readyLine)
-		time.Sleep(time.Hour)
+		<-time.After(time.Hour)
 	}
 	_, _ = io.Copy(io.Discard, os.Stdin)
 	return 0

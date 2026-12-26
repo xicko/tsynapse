@@ -85,7 +85,7 @@ func TestAQuietSocketIsKept(t *testing.T) {
 		t.Fatalf("the hub tested the connection with %v %q, %v, want an empty binary frame", kind, message, err)
 	}
 	go func() {
-		time.Sleep(time.Second)
+		<-time.After(time.Second)
 		_ = shell.print(t.Context(), "still here")
 	}()
 	client.waitFor("still here")

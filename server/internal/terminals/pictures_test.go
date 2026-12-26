@@ -87,7 +87,7 @@ func TestOnlyAFewPicturesAreTakenAtOnce(t *testing.T) {
 				return nil, err
 			}
 			_, err = io.Copy(io.Discard, build)
-			time.Sleep(100 * time.Millisecond)
+			<-time.After(100 * time.Millisecond)
 			most.Store(max(most.Load(), int64(len(taken))))
 			return nodelink.TerminalPictureKept{Text: "/cache/picture.png"}, err
 		},

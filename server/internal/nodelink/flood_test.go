@@ -145,7 +145,7 @@ func TestLargeAnswersNobodyReadsUseLittleMemory(t *testing.T) {
 
 func TestBothSidesCanFloodEachOther(t *testing.T) {
 	busy := func(_ context.Context, body json.RawMessage, _ *Stream) (any, error) {
-		time.Sleep(time.Millisecond)
+		<-time.After(time.Millisecond)
 		return len(body), nil
 	}
 	var approvals gate

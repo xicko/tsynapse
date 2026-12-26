@@ -245,7 +245,7 @@ func TestASlowDownloadIsNotStalled(t *testing.T) {
 		if _, err := io.CopyN(&received, response.Body, 1<<20); err != nil {
 			t.Fatalf("after %d bytes: %v", received.Len(), err)
 		}
-		time.Sleep(350 * time.Millisecond)
+		<-time.After(350 * time.Millisecond)
 	}
 	if took := time.Since(begin); took <= h.service.idle {
 		t.Fatalf("the download took %s, which proves nothing about the limit of %s", took, h.service.idle)

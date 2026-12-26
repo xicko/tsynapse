@@ -43,7 +43,7 @@ func (e phoneExecutor) Handlers(node.Caller) map[string]nodelink.Handler {
 	answer := func(value any) nodelink.Handler {
 		return func(_ context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 			e.asked <- string(body)
-			time.Sleep(e.delay)
+			<-time.After(e.delay)
 			return value, nil
 		}
 	}

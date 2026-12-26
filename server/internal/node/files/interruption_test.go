@@ -77,7 +77,7 @@ type cutBody struct {
 
 func (b *cutBody) Read(target []byte) (int, error) {
 	if len(b.content) == 0 {
-		time.Sleep(50 * time.Millisecond)
+		<-time.After(50 * time.Millisecond)
 		b.cut()
 		return 0, context.Canceled
 	}

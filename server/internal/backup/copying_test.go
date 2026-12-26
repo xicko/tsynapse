@@ -72,7 +72,7 @@ func (s *vaultSource) rest(name string, file *os.File, err error, offset int64) 
 type slowReader struct{ io.Reader }
 
 func (r slowReader) Read(target []byte) (int, error) {
-	time.Sleep(time.Millisecond)
+	<-time.After(time.Millisecond)
 	return r.Reader.Read(target[:min(len(target), 8<<10)])
 }
 

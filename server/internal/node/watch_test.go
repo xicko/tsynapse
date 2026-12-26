@@ -27,7 +27,7 @@ func (e watchingExecutor) Run(ctx context.Context, _ Caller) error     { <-ctx.D
 func (e watchingExecutor) Watch(ctx context.Context) {
 	close(e.started)
 	<-ctx.Done()
-	time.Sleep(50 * time.Millisecond)
+	<-time.After(50 * time.Millisecond)
 	close(e.ended)
 }
 

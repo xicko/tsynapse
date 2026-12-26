@@ -91,7 +91,7 @@ func TestAMessageKeptByTheVersionBeforeIsStillDelivered(t *testing.T) {
 		t.Fatal(err)
 	}
 	running.start(t)
-	eventually(t, "the delivery of the kept message", func() bool { return len(running.fcm.sent()) > 0 })
+	until.True(t, "the delivery of the kept message", func() bool { return len(running.fcm.sent()) > 0 })
 	running.finish(t)
 	sent := running.fcm.sent()
 	if len(sent) != 1 || sent[0].Token != "phone" || sent[0].Notification.Title != "Bins" || sent[0].Notification.Body != "Take them out" || sent[0].Data["jobId"] != "1" || sent[0].Android.Notification.Tag != "job:1" {

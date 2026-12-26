@@ -244,7 +244,7 @@ func TestConnectingToOneDeviceIsNotRepeatedAtTheSameTime(t *testing.T) {
 			active++
 			most = max(most, active)
 			mutex.Unlock()
-			time.Sleep(time.Second)
+			<-time.After(time.Second)
 			mutex.Lock()
 			active--
 			mutex.Unlock()

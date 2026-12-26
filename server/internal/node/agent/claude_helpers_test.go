@@ -200,7 +200,7 @@ func TestARequestWaitsForTheNameOfItsHelper(t *testing.T) {
 			t.Errorf("a request of a helper nobody knows waited for %s", waited)
 		}
 		go func() {
-			time.Sleep(20 * time.Millisecond)
+			<-time.After(20 * time.Millisecond)
 			told(talk, helperStarts, helperTask)
 		}()
 		began = time.Now()

@@ -51,7 +51,7 @@ func TestMain(m *testing.M) {
 	if os.Getenv(shellSwitch) == "" {
 		os.Exit(m.Run())
 	}
-	time.Sleep(100 * time.Millisecond)
+	<-time.After(100 * time.Millisecond)
 	directory, _ := os.Getwd()
 	fmt.Printf("name=%s\ndirectory=%s\nterm=%s\nshell=%s\nprobe=%q\n",
 		os.Args[0], directory, os.Getenv("TERM"), os.Getenv("SHELL"), os.Getenv(probedSecret))

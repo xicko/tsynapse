@@ -111,7 +111,7 @@ func askEverything(t *testing.T, settings config.Hub, known contract, log string
 		if err != nil {
 			t.Fatal(err)
 		}
-		response, err := http.DefaultClient.Do(request)
+		response, err := client.Do(request)
 		if err != nil {
 			t.Fatal(err)
 		}

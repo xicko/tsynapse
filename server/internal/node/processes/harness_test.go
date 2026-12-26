@@ -53,7 +53,7 @@ func perform(work []string) {
 
 func forever() {
 	for {
-		time.Sleep(time.Hour)
+		<-time.After(time.Hour)
 	}
 }
 

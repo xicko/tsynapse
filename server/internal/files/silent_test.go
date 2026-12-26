@@ -77,7 +77,7 @@ func TestReadingAnUploadWaitsUntilTheSilentAppendIsSaved(t *testing.T) {
 		go func() {
 			<-turn.Done()
 			silent.stop()
-			time.Sleep(settleGrace / 2)
+			<-time.After(settleGrace / 2)
 			isSaved.Store(true)
 			release()
 		}()

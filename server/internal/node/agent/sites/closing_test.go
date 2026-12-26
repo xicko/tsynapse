@@ -44,7 +44,7 @@ func TestAForgottenTabKeepsNoDoorOpen(t *testing.T) {
 		}
 		defer func() { _ = connection.CloseNow() }()
 		for connection.Write(request.Context(), websocket.MessageText, []byte("still here")) == nil {
-			time.Sleep(20 * time.Millisecond)
+			<-time.After(20 * time.Millisecond)
 		}
 	}))
 	b.keeper.idle = 500 * time.Millisecond

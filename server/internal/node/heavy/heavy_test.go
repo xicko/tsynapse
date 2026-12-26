@@ -34,7 +34,7 @@ func TestMain(m *testing.M) {
 			os.Exit(1)
 		}
 		fmt.Println("holds")
-		time.Sleep(time.Hour)
+		<-time.After(time.Hour)
 	}
 }
 

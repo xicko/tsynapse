@@ -156,7 +156,7 @@ exit 5
 		got.Write(message)
 		received += len(message)
 		if frames++; frames%16 == 0 {
-			time.Sleep(time.Millisecond)
+			<-time.After(time.Millisecond)
 		}
 	}
 	client.wantExit(5)

@@ -247,7 +247,7 @@ func TestSmallPiecesAreCollected(t *testing.T) {
 			board.Open(message("1", ""))
 			for range 1000 {
 				board.Append("1", "a")
-				time.Sleep(time.Millisecond)
+				<-time.After(time.Millisecond)
 			}
 			board.End("1", 3)
 		}()

@@ -83,7 +83,7 @@ func TestAnOpenOutputDoesNotHoldTheSession(t *testing.T) {
 			go left.read(io.Discard)
 			if writes {
 				go func() {
-					for err := error(nil); err == nil; time.Sleep(time.Millisecond) {
+					for err := error(nil); err == nil; <-time.After(time.Millisecond) {
 						_, err = held.WriteString("still here\n")
 					}
 				}()

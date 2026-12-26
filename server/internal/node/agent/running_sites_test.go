@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -61,7 +62,7 @@ func TestTheOwnerSeesWhatAnAgentRuns(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if response, err := http.DefaultClient.Do(request); err != nil || response.Body.Close() != nil {
+	if response, err := (&http.Client{Timeout: time.Minute}).Do(request); err != nil || response.Body.Close() != nil {
 		t.Fatal(err)
 	}
 }
