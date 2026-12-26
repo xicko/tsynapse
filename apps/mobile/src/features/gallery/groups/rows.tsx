@@ -5,7 +5,7 @@ import {
   Card,
   Group,
   GroupPart,
-  PageTabs,
+  Name,
   Row,
   RowButton,
   Section,
@@ -42,6 +42,18 @@ function Rows({ data }: ShownProps) {
           <Row {...shared} trailing={<Badge tone="success">{data.line}</Badge>} />
         </Group>
       </State>
+    </YStack>
+  );
+}
+
+function Names({ data }: ShownProps) {
+  return (
+    <YStack gap="$2">
+      {data.items.slice(0, 12).map(({ key, title }) => (
+        <Name key={key} lines={1}>
+          {title}
+        </Name>
+      ))}
     </YStack>
   );
 }
@@ -175,6 +187,7 @@ export const rows: SpecimenGroup = {
   title: 'Rows and cards',
   specimens: [
     { name: 'Row', also: ['Group'], Shown: Rows },
+    { name: 'Name', Shown: Names },
     { name: 'RowButton', Shown: RowButtons },
     { name: 'GroupPart', Shown: Parts },
     { name: 'Card', Shown: Cards },

@@ -6,6 +6,7 @@ import { Spinner, styled, Text, View, XStack, YStack } from 'tamagui';
 import { menuTrigger } from '../menu/menu-trigger';
 import type { MenuItem } from '../menu/open-menu';
 import { FadeIn } from './fade-in';
+import { Name } from './name';
 import { Problem } from './problem';
 import { Reveal } from './reveal';
 import { ToggleTrack } from './toggle';
@@ -144,15 +145,15 @@ function RowText({
 }: RowTextProps) {
   return (
     <YStack flex={1} minW={0} gap="$0.5">
-      <Text
+      <Name
         text="left"
         fontSize="$3"
         fontWeight="500"
         color={danger ? '$dangerText' : '$color'}
-        {...(titleLines ? { numberOfLines: titleLines, ellipsizeMode: 'middle' } : {})}
+        lines={titleLines}
       >
         {title}
-      </Text>
+      </Name>
       <Reveal open={Boolean(problem)} inGap="$0.5">
         <Problem lasts text="left" numberOfLines={2}>
           {problem}

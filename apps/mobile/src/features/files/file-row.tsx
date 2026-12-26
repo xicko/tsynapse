@@ -1,3 +1,4 @@
+import { Name } from '@tsynapse/ui';
 import type { File } from '@tamagui/lucide-icons';
 import type { ReactNode } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
@@ -30,9 +31,9 @@ export function FileRow({
             {name}
           </Text>
         ) : (
-          <Text fontWeight="500" numberOfLines={1}>
+          <Name fontWeight="500" lines={1}>
             {name}
-          </Text>
+          </Name>
         )}
         <Text fontSize="$2" color="$textMuted">
           {detail}

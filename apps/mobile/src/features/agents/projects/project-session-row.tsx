@@ -1,6 +1,6 @@
 import type { AgentSession } from '@tsynapse/api';
-import { Badge, RowButton } from '@tsynapse/ui';
-import { Text, XStack, YStack } from 'tamagui';
+import { Badge, Name, RowButton } from '@tsynapse/ui';
+import { Text, View, XStack, YStack } from 'tamagui';
 
 import { useHub } from '@/hub/hub-session';
 import { useNow } from '@/time/use-now';
@@ -56,17 +56,11 @@ export function ProjectSessionRow({ session, namesProgram, shown }: ProjectSessi
     >
       <YStack flex={1} minW={0} gap="$1">
         <XStack items="center" gap="$3">
-          <Text
-            flex={1}
-            minW={0}
-            text="left"
-            fontSize="$3"
-            fontWeight="500"
-            color="$color"
-            numberOfLines={1}
-          >
-            {title}
-          </Text>
+          <View flex={1} minW={0}>
+            <Name text="left" fontSize="$3" fontWeight="500" color="$color" lines={1}>
+              {title}
+            </Name>
+          </View>
           {isNew ? <Badge tone="accent">New</Badge> : null}
           <Text shrink={0} fontSize="$2" color="$textMuted">
             {when}

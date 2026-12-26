@@ -1,5 +1,5 @@
 import type { Node } from '@tsynapse/api';
-import { Card, PlatformIcon, Problem, SmoothHeight } from '@tsynapse/ui';
+import { Card, Name, PlatformIcon, Problem, SmoothHeight } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { takesDropsFor } from '@/features/files/drop-anywhere/takes-drops';
@@ -37,10 +37,10 @@ export function NodeCard({ node, now }: { readonly node: Node; readonly now: num
         <YStack p="$4" gap="$2">
           <XStack gap="$3" items="center">
             <PlatformIcon platform={node.os} />
-            <YStack flex={1}>
-              <Text fontWeight="600" numberOfLines={1}>
+            <YStack flex={1} minW={0}>
+              <Name fontWeight="600" lines={1}>
                 {node.displayName}
-              </Text>
+              </Name>
               <Text fontSize="$2" color={node.connected ? '$successText' : '$textMuted'}>
                 {presence(node, now)}
               </Text>

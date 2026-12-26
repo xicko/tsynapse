@@ -1,6 +1,6 @@
 import type { AgentExcerpt, AgentSession } from '@tsynapse/api';
 import { Pin } from '@tamagui/lucide-icons';
-import { Badge, Problem } from '@tsynapse/ui';
+import { Badge, Name, Problem } from '@tsynapse/ui';
 import { Text, XStack } from 'tamagui';
 
 import { shortTime } from '@/time/format-time';
@@ -90,9 +90,9 @@ export function SessionCard({
           </Text>
         </XStack>
       </XStack>
-      <Text fontWeight="600" numberOfLines={2}>
+      <Name fontWeight="600" lines={2}>
         {revealHidden(title)}
-      </Text>
+      </Name>
       {excerpt ? (
         <ExcerptText excerpt={excerpt} />
       ) : (

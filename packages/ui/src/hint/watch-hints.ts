@@ -1,4 +1,5 @@
 export const hintName = 'data-hint';
+export const cutHintName = 'data-hint-when-cut';
 
 const waits = 450;
 const staysReady = 400;
@@ -8,11 +9,17 @@ export type Hint = { readonly text: string; readonly beside: DOMRect };
 
 function carrierOf(target: EventTarget | null): HTMLElement | undefined {
   if (!(target instanceof Element)) return undefined;
-  return target.closest<HTMLElement>(`[${hintName}]`) ?? undefined;
+  return target.closest<HTMLElement>(`[${hintName}],[${cutHintName}]`) ?? undefined;
+}
+
+function isCut(carrier: HTMLElement): boolean {
+  const first = carrier.firstElementChild;
+  return first !== null && first.scrollWidth > first.clientWidth;
 }
 
 function hintOf(carrier: HTMLElement): Hint | undefined {
-  const text = carrier.getAttribute(hintName);
+  const whole = isCut(carrier) ? carrier.getAttribute(cutHintName) : null;
+  const text = carrier.getAttribute(hintName) ?? whole;
   return text && carrier.isConnected
     ? { text, beside: carrier.getBoundingClientRect() }
     : undefined;

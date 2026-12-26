@@ -1,5 +1,5 @@
 import { Power } from '@tamagui/lucide-icons';
-import { Button, Card, PlatformIcon, Reveal, Section } from '@tsynapse/ui';
+import { Button, Card, Name, PlatformIcon, Reveal, Section } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { PlainText } from '@/features/agents/text/plain-text-view';
@@ -42,9 +42,9 @@ function OffComputer({ host, outlook, awaited, here }: OffComputerProps) {
       <XStack gap="$3" items="center">
         <PlatformIcon platform={node.os} />
         <YStack flex={1} minW={0}>
-          <Text fontWeight="600" numberOfLines={1}>
+          <Name fontWeight="600" lines={1}>
             {node.displayName}
-          </Text>
+          </Name>
           <PlainText fontSize="$2" color="$textMuted">
             {said}
           </PlainText>
