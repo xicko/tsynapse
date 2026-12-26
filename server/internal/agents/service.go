@@ -70,6 +70,7 @@ type Service struct {
 	projectsMoved chan struct{}
 	careful       sync.Map
 	queues        sync.Map
+	compared      sync.Map
 	withheld      sync.Map
 	simulators    sync.Map
 	live          *liveViews

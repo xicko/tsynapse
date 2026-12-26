@@ -5273,7 +5273,7 @@ func (q *Queries) NoteAgentTokensCounted(ctx context.Context, arg NoteAgentToken
 
 const noteArrivedAgentMessage = `-- name: NoteArrivedAgentMessage :execrows
 UPDATE agent_messages SET status = 'delivered', body = ''
-WHERE id = $1 AND session_id = $2 AND status = 'waiting' AND after_turn
+WHERE id = $1 AND session_id = $2 AND status = 'waiting'
 `
 
 type NoteArrivedAgentMessageParams struct {

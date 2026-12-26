@@ -318,6 +318,7 @@ func (n *nodeHandlers) sync(ctx context.Context, body json.RawMessage, _ *nodeli
 	result.Forget, result.Gone = forget, gone
 	n.service.careful.Store(n.nodeID, report.KnowsMessages)
 	n.service.queues.Store(n.nodeID, report.KnowsQueue)
+	n.service.compared.Store(n.nodeID, true)
 	n.service.expectDeliveries()
 	ring(n.service.projectsMoved)
 	n.service.live.wake(n.nodeID)
@@ -326,8 +327,14 @@ func (n *nodeHandlers) sync(ctx context.Context, body json.RawMessage, _ *nodeli
 
 func (s *Service) keepRun(ctx context.Context, nodeID, instance string, sessionID uuid.UUID, run int64) (bool, error) {
 	wanted := false
-	_, err := s.change(ctx, sessionID, func(_ context.Context, made *change) error {
-		wanted = made.session.NodeID == nodeID && made.session.Run == run && isActive(made.session.State)
+	_, err := s.change(ctx, sessionID, func(ctx context.Context, made *change) error {
+		if made.session.NodeID != nodeID {
+			return nil
+		}
+		if err := made.takeUp(ctx, run); err != nil {
+			return err
+		}
+		wanted = made.session.Run == run && isActive(made.session.State)
 		if wanted {
 			made.session.NodeInstance = instance
 		}
@@ -370,6 +377,14 @@ func (s *Service) failLostSession(ctx context.Context, instance string, sessionI
 		if session.State == stateIdle && session.ResumeToken != "" {
 			made.loseBackground(lostBackground, made.now)
 			return made.loseHelpers(ctx, lostHelpers)
+		}
+		isUnheard, err := made.isUnheard(ctx)
+		if err != nil {
+			return err
+		}
+		if isUnheard {
+			made.rest()
+			return nil
 		}
 		reason := lostReason
 		if session.ResumeToken != "" {

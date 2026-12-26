@@ -88,7 +88,7 @@ func (s *Service) deliverQueued(ctx context.Context, session store.AgentSession,
 	if !s.isAllowed(message) {
 		return mayGoOn, s.giveUp(ctx, session, message, notAllowedReason)
 	}
-	if !s.isLinked(session.NodeID) {
+	if !s.isLinked(session.NodeID) || !s.hasCompared(session.NodeID) {
 		return nothingLeft, nil
 	}
 	refusal := s.pass(ctx, session, requestOf(message))

@@ -399,7 +399,7 @@ UPDATE agent_messages SET status = 'dropped', body = '', attachments = '{}' WHER
 
 -- name: NoteArrivedAgentMessage :execrows
 UPDATE agent_messages SET status = 'delivered', body = ''
-WHERE id = $1 AND session_id = $2 AND status = 'waiting' AND after_turn;
+WHERE id = $1 AND session_id = $2 AND status = 'waiting';
 
 -- name: EditAgentMessage :one
 UPDATE agent_messages SET body = $2, attachments = $3, revision = revision + 1, edited_until = NULL

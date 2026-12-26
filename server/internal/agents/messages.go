@@ -202,14 +202,14 @@ func (s *Service) deliverNext(ctx context.Context, sessionID uuid.UUID, asked ex
 	if reason := s.outlived(message); reason != "" {
 		return mayGoOn, s.giveUp(ctx, session, message, reason)
 	}
-	if !s.isLinked(session.NodeID) {
+	if !s.isLinked(session.NodeID) || !s.hasCompared(session.NodeID) {
 		return nothingLeft, nil
 	}
 	refusal := s.pass(ctx, session, requestOf(message))
 	switch {
 	case refusal == nil:
 		return mayGoOn, s.settle(ctx, message)
-	case isAway(refusal) && s.isCareful(session.NodeID):
+	case isAway(refusal) && s.isCareful(session.NodeID), errors.Is(refusal, errStillTelling):
 		return nothingLeft, nil
 	case message.ID == asked.message:
 		return nothingLeft, errors.Join(refusal, s.forgetNew(ctx, asked))
@@ -221,7 +221,7 @@ func (s *Service) deliverNext(ctx context.Context, sessionID uuid.UUID, asked ex
 }
 
 func requestOf(message store.AgentMessage) request {
-	return request{text: message.Body, messageID: message.ID.String(), attachments: message.Attachments, afterTurn: message.AfterTurn}
+	return request{text: message.Body, messageID: message.ID.String(), attachments: message.Attachments, afterTurn: message.AfterTurn, isKept: true}
 }
 
 func (s *Service) settle(ctx context.Context, message store.AgentMessage) error {

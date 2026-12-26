@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"runtime"
 	"strconv"
 	"strings"
@@ -237,4 +238,13 @@ func heldMemory() int {
 	runtime.GC()
 	runtime.ReadMemStats(&stats)
 	return int(stats.HeapAlloc)
+}
+
+func TestACallOnABrokenLinkSaysThatTheOtherSideIsAway(t *testing.T) {
+	client := connectClient(t, nil)
+	_ = client.connection.CloseNow()
+	broken := NewPeer(client.connection, "n", nil, slog.New(slog.DiscardHandler))
+	if _, err := broken.Open(t.Context(), MethodAgentStop, AgentStop{}); !errors.Is(err, ErrDisconnected) {
+		t.Fatalf("Open() = %v before anybody noticed that the link ended, want ErrDisconnected", err)
+	}
 }

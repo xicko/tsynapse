@@ -246,7 +246,7 @@ func (p *Peer) writeInTurn(ctx context.Context, encoded []byte) error {
 	defer stuck.Stop()
 	if err := p.writePieces(ctx, encoded, stuck); err != nil {
 		_ = p.connection.CloseNow()
-		return fmt.Errorf("write to the link: %w", err)
+		return fmt.Errorf("%w: write to the link: %w", ErrDisconnected, err)
 	}
 	return nil
 }

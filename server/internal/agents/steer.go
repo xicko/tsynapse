@@ -39,6 +39,7 @@ type request struct {
 	attachments []uuid.UUID
 	carried     []nodelink.AgentAttachment
 	afterTurn   bool
+	isKept      bool
 	planning    bool
 	worktree    *nodelink.AgentWorktreeWish
 	runID       *uuid.UUID
@@ -240,7 +241,7 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 		}
 	}
 	if err != nil {
-		if mayHaveStarted(err) && !isUnlaunched(session) {
+		if mayHaveStarted(err) && !isUnlaunched(session) && !s.isInDoubt(session, asked, err) {
 			s.stopRun(ctx, session)
 		}
 		return session, err
@@ -340,19 +341,25 @@ func (s *Service) pass(ctx context.Context, session store.AgentSession, asked re
 		return err
 	}
 	if isActive(session.State) {
-		err := s.callCarrying(ctx, sendTimeout, session.NodeID, nodelink.MethodAgentSend, asked, nodelink.AgentSend{
-			SessionID:   session.ID.String(),
-			Run:         session.Run,
-			Text:        asked.text,
-			MessageID:   asked.messageID,
-			Attachments: asked.carried,
-		}, nil)
-		var refused *nodelink.Error
-		if !errors.As(err, &refused) || refused.Code != nodelink.CodeNotFound {
+		err := s.callCarrying(ctx, sendTimeout, session.NodeID, nodelink.MethodAgentSend, asked, asked.sendTo(session), nil)
+		if !nodelink.HasCode(err, nodelink.CodeNotFound) {
 			return err
+		}
+		if s.isStillTelling(ctx, session, asked) {
+			return errStillTelling
 		}
 	}
 	return s.resume(ctx, session, asked)
+}
+
+func (r request) sendTo(session store.AgentSession) nodelink.AgentSend {
+	return nodelink.AgentSend{
+		SessionID:   session.ID.String(),
+		Run:         session.Run,
+		Text:        r.text,
+		MessageID:   r.messageID,
+		Attachments: r.carried,
+	}
 }
 
 func (s *Service) find(ctx context.Context, sessionID uuid.UUID) (store.AgentSession, error) {
@@ -398,8 +405,12 @@ func (s *Service) resume(ctx context.Context, before store.AgentSession, asked r
 		return err
 	}
 	if _, err := s.launch(ctx, restarted, asked); err != nil {
-		if restoreErr := s.restore(ctx, before, restarted.Run); restoreErr != nil {
-			s.logger.Error("restore an agent session", "session", before.ID, "error", restoreErr)
+		undo := s.restore
+		if s.isInDoubt(restarted, asked, err) {
+			undo = s.leaveOpen
+		}
+		if undoErr := undo(ctx, before, restarted.Run); undoErr != nil {
+			s.logger.Error("restore an agent session", "session", before.ID, "error", undoErr)
 		}
 		return err
 	}
