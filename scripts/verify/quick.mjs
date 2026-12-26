@@ -15,6 +15,7 @@ const ofAllPackages =
   /^(eslint\.config\.mjs|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json)$/;
 const ofAllMobileTests = /^apps\/mobile\/(package\.json|[^/]+\.config\.js)$/;
 const mobilePrograms = /^apps\/mobile\/(app\.config\.js|app\.json|(modules|plugins|scripts)\/)/;
+const ofServerLint = /^server\/(\.golangci\.yml|go\.mod|Makefile)$/;
 const linted = /\.(cjs|js|jsx|mjs|ts|tsx)$/;
 const imported = /\.(js|json|jsx|ts|tsx)$/;
 
@@ -55,15 +56,16 @@ function findGoPackages(files, root) {
 }
 
 function checkServer(files, root) {
-  const { touches } = read(files, root);
+  const { touches, matches } = read(files, root);
   const packages = findGoPackages(files, root);
   if (touches('deploy')) packages.add('./internal/programs');
   const chosen = [...packages].sort().join(' ');
   const make = ['make', '-C', 'server'];
+  const ofLint = chosen && !matches(ofServerLint) ? ` PACKAGES='${chosen}'` : '';
   return {
     'server-test': chosen && { commands: [[...make, 'test', `PACKAGES=${chosen}`]], cost: 4 },
     'server-tidy': touches('server') && {},
-    'server-lint': touches('server') && { cost: 3 },
+    'server-lint': touches('server') && { change: (command) => command + ofLint, cost: 3 },
     'server-cross': touches('server') && { commands: [[...make, 'cross', otherSystems]], cost: 2 },
     'server-generated': touches('server', 'packages/api') && {},
     'client-generated': touches('server', 'packages/api') && {},

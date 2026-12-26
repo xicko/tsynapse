@@ -1,6 +1,7 @@
 SQLC := go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
 TEST := go tool -modfile=tools/gotestsum.mod gotestsum --format standard-quiet
-LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
+LINTER := github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
+LINT := go run $(LINTER)
 VULN := go run golang.org/x/vuln/cmd/govulncheck@v1.11.0
 
 PLATFORMS := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64
@@ -13,7 +14,7 @@ MONTEREY_PROGRAMS := bin/monterey/tsyn-darwin-amd64 bin/monterey/tsyn-darwin-arm
 PACKAGES ?= ./...
 NODE_PACKAGES := ./cmd/... ./internal/config ./internal/identity ./internal/installed ./internal/node/... ./internal/nodelink ./internal/release/...
 
-.PHONY: build check cross current generate hub lint test tidy vuln
+.PHONY: build check cross current generate hub lint lint-other-systems test tidy vuln
 .PHONY: monterey monterey-build monterey-modules monterey-test monterey-tidy monterey-vuln
 
 build:
@@ -45,6 +46,19 @@ hub:
 
 lint:
 	$(LINT) run --allow-parallel-runners ./...
+	@$(MAKE) --no-print-directory lint-other-systems
+
+lint-other-systems: export GOBIN := $(CURDIR)/bin
+lint-other-systems:
+	@go install $(LINTER)
+	@hidden=$$(go list -f '{{if .IgnoredGoFiles}}{{.ImportPath}}{{end}}' $(PACKAGES)) || exit 1; \
+	test -n "$$hidden" || exit 0; \
+	for system in $(filter-out $(shell go env GOHOSTOS),linux darwin windows); do \
+		export GOOS=$$system CGO_ENABLED=0; \
+		folders=$$(go list -e -f '{{if or .GoFiles .TestGoFiles}}{{.Dir}}{{end}}' $$hidden) || exit 1; \
+		echo "lint for $$system"; \
+		test -z "$$folders" || bin/golangci-lint run --allow-parallel-runners $$folders || exit 1; \
+	done
 
 define test-and-repeat
 @mkdir -p $(dir $(2)) && rm -f $(2)

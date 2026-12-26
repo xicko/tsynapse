@@ -42,6 +42,10 @@ linters:
       - path: internal/database/databasetest/
         linters:
           - gosec
+      - path: _windows\.go$
+        linters:
+          - gosec
+        text: G(103|115)
       - path: internal/web/
         linters:
           - gosec

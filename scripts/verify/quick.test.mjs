@@ -45,6 +45,10 @@ test('a change of the server tests the packages it touches', () => {
   assert.deepEqual(chosen['server-test'], [
     'make -C server test PACKAGES=./internal/agents ./internal/database',
   ]);
+  assert.deepEqual(chosen['server-lint'], ['make -C server lint']);
+  assert.deepEqual(chosenFor('server/internal/agents/service.go')['server-lint'], [
+    "make -C server lint PACKAGES='./internal/agents'",
+  ]);
   assert.deepEqual(chosen['apps-test'], [
     'pnpm turbo run @tsynapse/desktop#test @tsynapse/api#test',
   ]);
