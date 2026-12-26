@@ -137,7 +137,7 @@ func TestAComputerThatComesBackBeginsAnew(t *testing.T) {
 	check := func(folderID string) nodelink.FolderPlace {
 		return b.keeper.check(t.Context(), nodelink.FolderCheck{FolderID: folderID, Name: "Personal"})
 	}
-	if place := check(personal.ID); place.Refusal != "" || place.Files != 1 || check("").Refusal != errOverlaps.Error() {
+	if place := check(personal.ID); place.Refusal != "" || place.Files != 1 || place.FolderID != personal.ID || check("").Refusal != errOverlaps.Error() {
 		t.Fatalf("a folder stands in its own way, or another one may lie there: %+v", place)
 	}
 	again := personal

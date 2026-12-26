@@ -23,11 +23,12 @@ type FolderCheck struct {
 }
 
 type FolderPlace struct {
-	Path    string `json:"path"`
-	Files   int    `json:"files"`
-	Bytes   int64  `json:"bytes"`
-	More    bool   `json:"more,omitempty"`
-	Refusal string `json:"refusal,omitempty"`
+	FolderID string `json:"folderId,omitempty"`
+	Path     string `json:"path"`
+	Files    int    `json:"files"`
+	Bytes    int64  `json:"bytes"`
+	More     bool   `json:"more,omitempty"`
+	Refusal  string `json:"refusal,omitempty"`
 }
 
 type FoldersWanted struct {

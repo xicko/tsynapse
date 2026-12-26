@@ -37,6 +37,7 @@ type bench struct {
 	api     humatest.TestAPI
 	trust   *coretest.Trust
 	places  map[string]nodelink.FolderPlace
+	older   string
 
 	mutex  sync.Mutex
 	looked []string
@@ -62,6 +63,9 @@ func newBench(t *testing.T) *bench {
 			}
 			asked, _ := parameters.(nodelink.FolderCheck)
 			place := b.places[nodeID]
+			if nodeID != b.older {
+				place.FolderID = asked.FolderID
+			}
 			if place.Path = asked.Path; place.Path == "" {
 				place.Path = nodelink.UsualFolderPath(asked.Name)
 			}
@@ -275,6 +279,20 @@ func TestAComputerThatComesBackJoinsAnew(t *testing.T) {
 	b.wantLooks(tower, laptop, attic)
 	if len(b.wanted(tower)) != 0 {
 		t.Fatal("a removed folder is still wanted")
+	}
+}
+
+func TestAnOlderComputerSaysWhyItCannotBeginAnew(t *testing.T) {
+	b := newBench(t)
+	folder := b.create(map[string]any{"name": "Personal", "computers": on(tower, laptop)})
+	again := []map[string]any{{"nodeId": tower}, {"nodeId": laptop, "path": b.wanted(laptop)[0].Path, "again": true}}
+	b.places[laptop] = nodelink.FolderPlace{Refusal: "it overlaps another folder"}
+	for older, want := range map[string]string{"": "it overlaps another folder", laptop: "too old to add a folder again"} {
+		b.older = older
+		response := b.api.Patch("/folders/"+folder.ID, map[string]any{"computers": again})
+		if response.Code != http.StatusConflict || !strings.Contains(response.Body.String(), want) {
+			t.Fatalf("the page hears %d %s, want %q", response.Code, response.Body, want)
+		}
 	}
 }
 

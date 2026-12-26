@@ -156,12 +156,13 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 func (k *keeper) check(ctx context.Context, asked nodelink.FolderCheck) nodelink.FolderPlace {
 	at, err := k.rules.find(asked.Name, asked.Path)
 	if err != nil {
-		return nodelink.FolderPlace{Path: asked.Path, Refusal: reasonOf(err)}
+		return nodelink.FolderPlace{FolderID: asked.FolderID, Path: asked.Path, Refusal: reasonOf(err)}
 	}
 	if k.overlaps(asked.FolderID, at.full) {
-		return nodelink.FolderPlace{Path: at.shown, Refusal: errOverlaps.Error()}
+		return nodelink.FolderPlace{FolderID: asked.FolderID, Path: at.shown, Refusal: errOverlaps.Error()}
 	}
 	place, err := survey(ctx, at, k.markOf(asked.FolderID, at.full))
+	place.FolderID = asked.FolderID
 	if err != nil {
 		place.Refusal = reasonOf(err)
 	}

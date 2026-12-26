@@ -81,6 +81,8 @@ func (s *Service) ask(ctx context.Context, folderID, name string, computer Folde
 	case err != nil:
 		s.dependencies.Logger.Warn("a computer did not check a place for a folder", "node", computer.NodeID, "error", err)
 		check.Refusal = "this computer did not answer"
+	case computer.Again && place.Refusal != "" && place.FolderID != folderID:
+		check.Refusal = "tsynapse on this computer is too old to add a folder again. Update it first"
 	default:
 		check.Path, check.Files, check.Bytes, check.More, check.Refusal = place.Path, max(0, place.Files), max(0, place.Bytes), place.More, place.Refusal
 	}

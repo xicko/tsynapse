@@ -3662,6 +3662,9 @@
             "format": "int64",
             "type": "integer"
           },
+          "folderId": {
+            "type": "string"
+          },
           "more": {
             "type": "boolean"
           },
