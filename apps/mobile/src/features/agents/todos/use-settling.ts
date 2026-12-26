@@ -14,6 +14,8 @@ type Answer = Extract<Settling, { readonly how: 'answer' }>['body'];
 
 const isTick = ({ choice, text }: Answer): boolean => choice === undefined && text === undefined;
 
+const comesBack = (until: string): string => momentWords(until, Date.now());
+
 export function useSettling(todo: AgentTodo) {
   const draft = useDraft(`todo ${todo.id}`);
   const taker = takerOf(todo);
@@ -26,7 +28,7 @@ export function useSettling(todo: AgentTodo) {
     } else if (body.laterUntil) {
       showToast({
         title: 'Put away',
-        message: momentWords(body.laterUntil, Date.now()),
+        message: comesBack(body.laterUntil),
         action: { label: 'Undo', onPress: bringBack },
       });
     }
