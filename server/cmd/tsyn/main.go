@@ -18,9 +18,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/hub"
 	"github.com/xicko/tsynapse/server/internal/licenses"
-	"github.com/xicko/tsynapse/server/internal/node/adb/look"
 	"github.com/xicko/tsynapse/server/internal/node/news"
-	"github.com/xicko/tsynapse/server/internal/node/screen"
 	"github.com/xicko/tsynapse/server/internal/node/seat"
 )
 
@@ -90,7 +88,7 @@ func run(ctx context.Context, arguments []string, input io.Reader, output io.Wri
 	case "openapi":
 		return printDocument(output)
 	case "licenses":
-		_, err := fmt.Fprintf(output, "%s\n%s\n\n%s", licenses.Text(), screen.License(), look.License())
+		_, err := fmt.Fprint(output, licenses.Text())
 		return err
 	case "version":
 		_, err := fmt.Fprintln(output, thisProgram.release)

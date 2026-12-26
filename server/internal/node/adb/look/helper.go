@@ -13,7 +13,7 @@ import (
 const (
 	helperVersion  = "0.22.14"
 	helperChecksum = "a85700b741d3473ba1c6f6ab6ec12b8ac42b27abf8267570c49545c709a3c38d"
-	helperNotice   = "The snapshot helper of agent-device " + helperVersion + ", unchanged, from https://github.com/callstack/agent-device\n\n"
+	helperNotice   = "The snapshot helper of agent-device " + helperVersion + ", unchanged (MIT) https://github.com/callstack/agent-device\n\n"
 
 	Command = "am instrument -w -e waitForIdleTimeoutMs 500 -e waitForIdleQuietMs 100 -e timeoutMs 8000 -e maxDepth 128 -e maxNodes 5000 " +
 		"com.callstack.agentdevice.snapshothelper/.SnapshotInstrumentation </dev/null"

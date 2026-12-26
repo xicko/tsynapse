@@ -8,6 +8,7 @@
     "app": "tauri build",
     "app:debug": "tauri build --debug",
     "dev": "tauri dev",
+    "licenses:add": "node scripts/add-licenses.mjs",
     "lint": "eslint scripts",
     "minimum:check": "node scripts/check-minimum.mjs",
     "node:build": "node scripts/build-node.mjs",

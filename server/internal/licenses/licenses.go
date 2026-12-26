@@ -1,10 +1,19 @@
 package licenses
 
-import _ "embed"
+import (
+	_ "embed"
+	"strings"
+
+	"github.com/xicko/tsynapse/server/internal/node/adb/look"
+	"github.com/xicko/tsynapse/server/internal/node/screen"
+)
+
+const widthOfLine = 72
 
 //go:embed licenses.txt
-var text string
+var ofLibraries string
 
 func Text() string {
-	return text
+	line := "\n" + strings.Repeat("-", widthOfLine) + "\n"
+	return strings.Join([]string{ofLibraries, screen.License(), look.License()}, line)
 }

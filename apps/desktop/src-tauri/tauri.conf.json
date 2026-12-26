@@ -6,7 +6,7 @@
   "build": {
     "beforeDevCommand": "pnpm run node:build && pnpm --filter @tsynapse/mobile start --port 8081",
     "devUrl": "http://localhost:8081",
-    "beforeBuildCommand": "pnpm run node:build && pnpm --filter @tsynapse/mobile build",
+    "beforeBuildCommand": "pnpm run node:build && pnpm --filter @tsynapse/mobile build && pnpm run licenses:add",
     "beforeBundleCommand": "pnpm run minimum:check",
     "frontendDist": "../../mobile/dist",
     "removeUnusedCommands": true

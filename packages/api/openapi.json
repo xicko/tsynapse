@@ -5675,6 +5675,19 @@
         ],
         "type": "object"
       },
+      "LicenseTexts": {
+        "additionalProperties": false,
+        "properties": {
+          "text": {
+            "description": "What tsyn licenses prints. After the license of tsynapse each part begins with a line of 72 dashes. Then come one line for each library with its version, terms and address, an empty line, and the text that they share",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
       "LimitInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -16605,6 +16618,37 @@
         "summary": "Run a job now",
         "tags": [
           "jobs"
+        ]
+      }
+    },
+    "/licenses": {
+      "get": {
+        "operationId": "get-licenses",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicenseTexts"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read the licenses of the libraries inside tsyn, which is the hub and the node",
+        "tags": [
+          "programs"
         ]
       }
     },

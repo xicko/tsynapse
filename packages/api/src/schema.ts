@@ -2099,6 +2099,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/licenses': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Read the licenses of the libraries inside tsyn, which is the hub and the node */
+    readonly get: operations['get-licenses'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/me': {
     readonly parameters: {
       readonly query?: never;
@@ -5178,6 +5195,10 @@ export interface components {
       /** @description It is on and there, but its node cannot send the packets */
       readonly stillThere: boolean;
     };
+    readonly LicenseTexts: {
+      /** @description What tsyn licenses prints. After the license of tsynapse each part begins with a line of 72 dashes. Then come one line for each library with its version, terms and address, an empty line, and the text that they share */
+      readonly text: string;
+    };
     readonly LimitInputBody: {
       /**
        * Format: int32
@@ -6719,6 +6740,7 @@ export type JobParameters = components['schemas']['JobParameters'];
 export type JobRun = components['schemas']['JobRun'];
 export type LastBackup = components['schemas']['LastBackup'];
 export type LastBeside = components['schemas']['LastBeside'];
+export type LicenseTexts = components['schemas']['LicenseTexts'];
 export type LimitInputBody = components['schemas']['LimitInputBody'];
 export type Me = components['schemas']['Me'];
 export type MemoryLoad = components['schemas']['MemoryLoad'];
@@ -11604,6 +11626,35 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['JobRun'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-licenses': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['LicenseTexts'];
         };
       };
       /** @description Error */

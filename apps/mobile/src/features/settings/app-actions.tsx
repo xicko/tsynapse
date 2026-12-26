@@ -1,6 +1,7 @@
-import { ExternalLink, RefreshCcw } from '@tamagui/lucide-icons';
+import { ExternalLink, RefreshCcw, Scale } from '@tamagui/lucide-icons';
 import { Group, Row, Section } from '@tsynapse/ui';
 import { reloadAppAsync } from 'expo';
+import { router } from 'expo-router';
 import { Linking, Platform } from 'react-native';
 
 function reload() {
@@ -19,6 +20,12 @@ export function AppActions() {
             onPress={() => void Linking.openSettings()}
           />
         )}
+        <Row
+          title="Licenses"
+          detail="The libraries inside and their terms"
+          icon={Scale}
+          onPress={() => router.push('/settings/licenses')}
+        />
         <Row title="Reload" icon={RefreshCcw} trailing={null} onPress={reload} />
       </Group>
     </Section>
