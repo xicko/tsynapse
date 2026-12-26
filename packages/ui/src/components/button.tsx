@@ -12,6 +12,7 @@ import { Platform } from 'react-native';
 import { Button as BaseButton, Spinner, View } from 'tamagui';
 
 import { hintName } from '../hint/watch-hints';
+import { faded } from '../theme/faded';
 import { appFont } from '../theme/font';
 
 import { ButtonWords, pictureSize, wordWeight } from './button-parts';
@@ -50,7 +51,6 @@ export type ButtonProps = Omit<
   readonly children?: ReactNode;
 };
 
-const dimmed = 0.45;
 const pictureScale = pictureSize / appFont.size.true;
 const upToTwoLines = { numberOfLines: 2, whiteSpace: 'normal', text: 'center' } as const;
 

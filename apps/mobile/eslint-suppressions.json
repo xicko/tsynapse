@@ -718,9 +718,6 @@
     }
   },
   "src/features/devices/device-mark.tsx": {
-    "design/font-size": {
-      "count": 1
-    },
     "design/icon": {
       "count": 3
     },
@@ -1461,9 +1458,6 @@
     }
   },
   "src/navigation/tab-item.tsx": {
-    "design/font-size": {
-      "count": 1
-    },
     "design/icon": {
       "count": 1
     },
