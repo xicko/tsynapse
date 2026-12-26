@@ -8,8 +8,6 @@ import { RemoveComputer } from '@/features/nodes/remove-computer';
 import { linkOf } from './computer-section';
 import { openDevice } from './open-device';
 
-const markSize = 40;
-
 type GoneComputerRowProps = {
   readonly node: Node;
   readonly now: number;
@@ -24,7 +22,7 @@ export function GoneComputerRow({ node, now, shown }: GoneComputerRowProps) {
       shown={shown}
       detail={linkOf(node, now)}
       leading={
-        <View width={markSize} items="center">
+        <View width="$7" items="center">
           <PlatformIcon platform={node.os} />
         </View>
       }

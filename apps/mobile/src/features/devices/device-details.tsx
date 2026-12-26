@@ -59,7 +59,7 @@ function KeyWarning({ device, now }: DeviceProps & { readonly now: number }) {
 
 function Facts({ device, now }: DeviceProps & { readonly now: number }) {
   const hasOwnSection = useNode(device.id) !== undefined;
-  const { config, battery, facts } = device;
+  const { battery, facts } = device;
   return (
     <YStack gap="$5">
       <KeyWarning device={device} now={now} />

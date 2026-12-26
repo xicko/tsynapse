@@ -34,7 +34,6 @@ export const pages = [
   { name: 'hub', path: '/hub', shows: '2026.1.1' },
   { name: 'job', path: `/jobs/${job}`, shows: 'The page answered with 503.' },
   { name: 'messages', path: '/message', shows: 'Some words' },
-  { name: 'nodes', path: '/nodes', shows: 'desktop' },
   { name: 'notifications', path: '/notifications', shows: 'Message 0' },
   { name: 'blocked', path: '/notifications/blocked', shows: 'com.example.game' },
   { name: 'services', path: '/services', shows: 'Only on Android' },
@@ -62,5 +61,6 @@ export const leftOut = {
   '/setup': 'leads to the devices, except on a phone with Android',
   '/app-control': 'leads to the devices',
   '/folders': 'leads to the folders of the files',
+  '/nodes': 'leads to the devices',
   '/panel': 'leads to the copied texts, except in the desktop app',
 };

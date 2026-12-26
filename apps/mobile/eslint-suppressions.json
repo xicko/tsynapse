@@ -990,11 +990,6 @@
       "count": 1
     }
   },
-  "src/features/nodes/remove-computer.tsx": {
-    "design/size": {
-      "count": 1
-    }
-  },
   "src/features/nodes/trust.tsx": {
     "design/size": {
       "count": 2

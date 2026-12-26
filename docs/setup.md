@@ -276,7 +276,7 @@ Without `ssh`, build a release, copy it to the hub and run `hub.sh install` in i
 
 Both ways stop the hub for some seconds and save the data first. If the new version does not fit the data, or you press Ctrl+C, the old one goes on. Only after a power cut in the middle you have to run `~/tsynapse/hub.sh start` yourself. If the connection breaks off, `~/tsynapse/hub.sh status` says which version runs.
 
-**The computers follow by themselves.** Each one gets the new `tsyn` when no terminal, no agent and no file transfer runs there. An agent that waits for your answer counts as running. The new program first has to stay linked for a minute, or the old one goes on. **Settings > Computers** shows who waits, who updates and what failed, with a switch for each computer. To forbid it on the computer itself, install the node with `--update false`.
+**The computers follow by themselves.** Each one gets the new `tsyn` when no terminal, no agent and no file transfer runs there. An agent that waits for your answer counts as running. The new program first has to stay linked for a minute, or the old one goes on. The page of each computer under **Devices** shows whether it waits, updates or failed, with a switch for it. To forbid it on the computer itself, install the node with `--update false`.
 
 **Run the command from step 3 once more on a computer**
 
