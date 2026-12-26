@@ -7,7 +7,9 @@ export function recentFolders(
   nodeId: string,
 ): readonly string[] {
   const folders = sessions
-    .filter((session) => session.nodeId === nodeId && session.state !== 'failed')
+    .filter(
+      (session) => session.nodeId === nodeId && session.state !== 'failed' && !session.question,
+    )
     .map(({ directory }) => directory);
   return [...new Set(folders)].slice(0, shown);
 }

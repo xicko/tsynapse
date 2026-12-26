@@ -12,6 +12,7 @@ export type OverviewRow =
       readonly note?: string;
     }
   | { readonly kind: 'approvals'; readonly key: string; readonly items: readonly AgentApproval[] }
+  | { readonly kind: 'questions'; readonly key: string }
   | { readonly kind: 'tmux'; readonly key: string; readonly items: readonly TmuxAgent[] }
   | {
       readonly kind: 'projects';
@@ -62,7 +63,7 @@ export function overviewRows(
   tmuxAgents: readonly TmuxAgent[],
   columns: number,
 ): readonly OverviewRow[] {
-  const { approvals, pinned, still, running, news, earlier } = overview;
+  const { approvals, questions, pinned, still, running, news, earlier } = overview;
   const approvalRows = inRowsOf(columns, approvals).map((items) => ({
     kind: 'approvals' as const,
     key: items.map(({ id }) => id).join(),
@@ -73,6 +74,7 @@ export function overviewRows(
       ? [{ kind: 'heading' as const, key: 'approvals', title: 'Needs your answer' }]
       : []),
     ...approvalRows,
+    ...(questions.length > 0 ? [{ kind: 'questions' as const, key: 'questions' }] : []),
     ...projectRows('Pinned', pinned, columns),
     ...projectRows('Stands still', still, columns),
     ...projectRows('Working now', running, columns),

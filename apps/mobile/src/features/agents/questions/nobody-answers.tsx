@@ -1,0 +1,30 @@
+import type { AgentQuestionObstacle } from '@tsynapse/api';
+import { YStack } from 'tamagui';
+
+import { WakeOffer } from '@/features/files/wake-offer';
+
+import { Notice } from '../notice';
+import { useStartOptions } from '../start/start-queries';
+import { useComputers } from '../use-computers';
+
+import { obstacleLine } from './question-words';
+
+type NobodyAnswersProps = { readonly obstacles: readonly AgentQuestionObstacle[] };
+
+export function NobodyAnswers({ obstacles }: NobodyAnswersProps) {
+  const { nameOf } = useComputers();
+  const { data: options = [] } = useStartOptions();
+  const asleep = options.filter(({ sleeps }) => sleeps === true);
+  const reasons = obstacles.map((obstacle) => obstacleLine(obstacle, nameOf));
+  return (
+    <YStack gap="$2">
+      <Notice
+        title="Nobody can answer now"
+        message={reasons.join('\n') || 'No computer with an agent is connected.'}
+      />
+      {asleep.map(({ node }) => (
+        <WakeOffer key={node.id} computer={node} inGap="$2" then="Then you can ask." />
+      ))}
+    </YStack>
+  );
+}

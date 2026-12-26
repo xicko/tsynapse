@@ -1,0 +1,103 @@
+import type { AgentSession } from '@tsynapse/api';
+import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
+import { Badge, Group, Reveal, Row, RowButton } from '@tsynapse/ui';
+import { Text, View, XStack } from 'tamagui';
+
+import { useHub } from '@/hub/hub-session';
+import type { ShownItem } from '@/navigation/details/shown-item';
+import { shortTime } from '@/time/format-time';
+
+import { isRunning } from '../overview/arrange-sessions';
+import { hasNews, useSeenStore, type Seen } from '../overview/seen-store';
+import { ProjectSessionRow } from '../projects/project-session-row';
+import { StateLine } from '../session-state';
+import { useUnfoldedStore } from '../text/unfolded-store';
+
+import { useQuestions } from './question-queries';
+
+const unfoldedName = 'questions';
+
+function stateOf(questions: readonly AgentSession[]) {
+  const waiting = questions.filter(({ state }) => state === 'waiting').length;
+  if (waiting > 0) {
+    return {
+      label: `${waiting} ${waiting === 1 ? 'waits' : 'wait'}`,
+      color: '$warningText',
+    } as const;
+  }
+  const atWork = questions.filter(isRunning).length;
+  return atWork > 0 ? ({ label: `${atWork} at work`, color: '$infoText' } as const) : undefined;
+}
+
+const newAmong = (questions: readonly AgentSession[], seen: Seen | undefined) =>
+  questions.filter((session) => !isRunning(session) && hasNews(session, seen)).length;
+
+type QuestionsCardProps = { readonly sessions: ShownItem; readonly now: number };
+
+export function QuestionsCard({ sessions, now }: QuestionsCardProps) {
+  const { hubUrl } = useHub();
+  const seen = useSeenStore((state) => state.byHub[hubUrl]);
+  const { data: questions = [], hasNextPage, isFetchingNextPage, fetchNextPage } = useQuestions();
+  const { unfolded, toggle } = useUnfoldedStore();
+  const open = unfolded.has(unfoldedName);
+  const Chevron = open ? ChevronUp : ChevronDown;
+  const state = stateOf(questions);
+  const news = newAmong(questions, seen);
+  const count = `${questions.length}${hasNextPage ? '+' : ''}`;
+  const [newest] = questions;
+  const when = newest && shortTime(newest.updatedAt, now);
+  const label = [`Questions, ${count}`, state?.label, news > 0 && `${news} new`, when];
+  return (
+    <Group>
+      <RowButton
+        title="Questions"
+        label={label.filter(Boolean).join(', ')}
+        expanded={open}
+        onPress={() => toggle(unfoldedName)}
+      >
+        <XStack flex={1} minW={0} minH={32} items="center" gap="$3">
+          <Text fontSize="$4" fontWeight="600">
+            Questions
+          </Text>
+          <Text fontSize="$2" color="$textMuted" fontVariant={['tabular-nums']}>
+            {count}
+          </Text>
+          <View grow={1} />
+          {state ? <StateLine {...state} /> : null}
+          {news > 0 ? (
+            <View>
+              <Badge tone="accent">{`${news} new`}</Badge>
+            </View>
+          ) : null}
+          {state ? null : (
+            <Text shrink={0} fontSize="$2" color="$textMuted">
+              {when}
+            </Text>
+          )}
+          <View shrink={0}>
+            <Chevron size={18} color="$textMuted" />
+          </View>
+        </XStack>
+      </RowButton>
+      <Reveal open={open} follows>
+        {questions.map((session) => (
+          <ProjectSessionRow
+            key={session.id}
+            session={session}
+            namesProgram
+            shown={sessions.isShown(session.id)}
+          />
+        ))}
+        {hasNextPage ? (
+          <Row
+            title="Show earlier questions"
+            icon={ChevronDown}
+            trailing={null}
+            busy={isFetchingNextPage}
+            onPress={() => void fetchNextPage()}
+          />
+        ) : null}
+      </Reveal>
+    </Group>
+  );
+}

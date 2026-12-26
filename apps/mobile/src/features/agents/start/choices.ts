@@ -16,6 +16,8 @@ export type ComputerChoice = {
 
 export type Choices = Readonly<Record<string, ComputerChoice>>;
 
+export type FolderTarget = AgentTarget & { readonly directory: string };
+
 type Started = Pick<
   AgentSession,
   'nodeId' | 'provider' | 'directory' | 'model' | 'effort' | 'worktree'
@@ -92,7 +94,7 @@ export function stillPossible(
   );
 }
 
-export function targetsOf(choices: Choices): AgentTarget[] {
+export function targetsOf(choices: Choices): FolderTarget[] {
   return Object.entries(choices).flatMap(
     ([nodeId, { provider, directories, model, effort, branches = {} }]) =>
       directories.map((directory) => ({

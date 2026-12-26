@@ -43,6 +43,7 @@ type StopButtonProps = {
 
 export function StopButton({ session, turn, ending }: StopButtonProps) {
   if (hasEnded(session)) {
+    if (session.question) return null;
     return (
       <SquareButton
         label="Start again with the same settings"

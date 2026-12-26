@@ -9,7 +9,7 @@ import {
   Zap,
 } from '@tamagui/lucide-icons';
 
-import { folderName, providerName } from '@/features/agents/names';
+import { providerName, workplaceName } from '@/features/agents/names';
 import { openProject, openSession } from '@/features/agents/open-agent';
 import { useRecentSessions } from '@/features/agents/overview/overview-queries';
 import { useProjects } from '@/features/agents/projects/project-queries';
@@ -55,13 +55,17 @@ export function useProjectEntries(): Part {
 export function useSessionEntries(): Part {
   const { data = [], isPending, isError } = useRecentSessions();
   const computers = useComputers();
-  const entries = data.map(({ id, title, nodeId, directory, provider }): Entry => ({
-    id: `session ${id}`,
+  const entries = data.map((session): Entry => ({
+    id: `session ${session.id}`,
     kind: 'Agent',
-    label: revealHidden(title),
-    detail: inOneLine(computers.nameOf(nodeId), folderName(directory), providerName(provider)),
+    label: revealHidden(session.title),
+    detail: inOneLine(
+      computers.nameOf(session.nodeId),
+      workplaceName(session),
+      providerName(session.provider),
+    ),
     icon: Bot,
-    run: () => openSession(id),
+    run: () => openSession(session.id),
   }));
   return { entries, isPending, isError };
 }

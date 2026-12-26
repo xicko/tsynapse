@@ -6,7 +6,7 @@ import { Text, XStack } from 'tamagui';
 import { shortTime } from '@/time/format-time';
 
 import { CardButton } from '../card-button';
-import { folderName, providerName } from '../names';
+import { providerName, workplaceName } from '../names';
 import { openSession } from '../open-agent';
 import { modelOf } from '../running-model';
 import { SessionState, stateLabel } from '../session-state';
@@ -57,7 +57,7 @@ export function SessionCard({
 }: SessionCardProps) {
   const { title, prompt, failure, updatedAt, tasks } = session;
   const model = modelOf(session, useSessionProvider(session));
-  const place = [computer, folderName(session.directory), providerName(session.provider), model]
+  const place = [computer, workplaceName(session), providerName(session.provider), model]
     .filter(Boolean)
     .join(' · ');
   const when = shortTime(updatedAt, now);

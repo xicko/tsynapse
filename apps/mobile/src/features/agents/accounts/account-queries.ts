@@ -21,14 +21,17 @@ function useAccounts() {
   });
 }
 
-function useAccountCheck(looks: boolean) {
+export function useAccountCheck(looks: boolean) {
   const { api } = useHub();
   const queryClient = useQueryClient();
   return useQuery({
     queryKey: agentKeys.accountCheck,
     queryFn: async ({ signal }) => {
       const { problems } = await unwrap(api.POST('/agent-account-checks', { signal }));
-      await queryClient.invalidateQueries({ queryKey: agentKeys.accounts });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: agentKeys.accounts }),
+        queryClient.invalidateQueries({ queryKey: agentKeys.questionChoices }),
+      ]);
       return problems;
     },
     enabled: looks,

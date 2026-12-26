@@ -2,7 +2,7 @@ import type { ComputerLoad as Load, SessionLoad } from '@tsynapse/api';
 import { Card, Group, Row, Section } from '@tsynapse/ui';
 import { Text, YStack } from 'tamagui';
 
-import { folderName } from '../names';
+import { workplaceName } from '../names';
 import { openSession } from '../open-agent';
 import { useSession } from '../sessions/session-queries';
 import { revealHidden } from '../text/plain-text';
@@ -15,7 +15,7 @@ import { memoryDivision, memoryShown, percentShown, processorDivision } from './
 function SessionRow({ sessionId, processor, memory }: SessionLoad) {
   const { data: session, isPending } = useSession(sessionId);
   const title = session ? revealHidden(session.title) : isPending ? '…' : 'Unknown agent';
-  const detail = session && folderName(session.directory);
+  const detail = session && workplaceName(session);
   const share = percentShown(processor);
   const held = memoryShown(memory);
   return (

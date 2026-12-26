@@ -31,7 +31,9 @@ function firstLineOf({ prompt }: AgentSession): string {
 }
 
 function NameForm({ session }: { readonly session: AgentSession }) {
-  const automatic = `${session.provider} in ${folderName(session.directory)}`;
+  const automatic = session.question
+    ? 'Your question'
+    : `${session.provider} in ${folderName(session.directory)}`;
   const [name, setName] = useState(session.title === automatic ? '' : session.title);
   const { mutateAsync } = useOrganizeSession(session);
   const form = useSheetForm({ sheetId, fields: ['title'], failed: 'The name was not saved' });
@@ -48,7 +50,11 @@ function NameForm({ session }: { readonly session: AgentSession }) {
       <TextField
         label="Name"
         placeholder={automatic}
-        hint={`Without a name it is called “${automatic}”.`}
+        hint={
+          session.question
+            ? 'Without a name it is called after your question.'
+            : `Without a name it is called “${automatic}”.`
+        }
         value={name}
         error={form.problems.title}
         maxLength={longestName}

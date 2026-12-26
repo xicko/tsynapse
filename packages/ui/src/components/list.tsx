@@ -90,6 +90,7 @@ type RowButtonProps = {
   readonly label?: string;
   readonly shown?: boolean | undefined;
   readonly chosen?: boolean | undefined;
+  readonly expanded?: boolean;
   readonly onPress: (event: GestureResponderEvent) => void;
   readonly actions?: readonly MenuItem[];
   readonly children: ReactNode;
@@ -100,6 +101,7 @@ export function RowButton({
   label,
   shown,
   chosen,
+  expanded,
   onPress,
   actions = [],
   children,
@@ -110,6 +112,7 @@ export function RowButton({
       {...menuTrigger(title, actions)}
       {...stateOf(shown, chosen)}
       {...(label ? { 'aria-label': label } : {})}
+      {...(expanded === undefined ? {} : { 'aria-expanded': expanded })}
       items="flex-start"
       onPress={onPress}
     >

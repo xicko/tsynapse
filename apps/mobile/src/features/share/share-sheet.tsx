@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 
 import { SheetScroll } from '@/components/sheet-scroll';
-import { folderName } from '@/features/agents/names';
+import { workplaceName } from '@/features/agents/names';
 import { useRecentSessions } from '@/features/agents/overview/overview-queries';
 import { stateLabel } from '@/features/agents/session-state';
 import { revealHidden } from '@/features/agents/text/plain-text';
@@ -78,7 +78,7 @@ function Choices({ given, onChoose }: ChoicesProps) {
                 titleLines={1}
                 detail={[
                   computers.nameOf(session.nodeId),
-                  folderName(session.directory),
+                  workplaceName(session),
                   stateLabel({ session, standstill, now }),
                 ].join(' · ')}
                 icon={Bot}

@@ -15,9 +15,10 @@ import { ChangedFiles } from '../changes/changed-files';
 import { ComputerButtons } from '../computers/computer-card';
 import { useNamedDevice } from '../computers/named-device';
 import { Fact, Facts } from '../facts';
+import { FolderFact } from '../folder-fact';
 import { LinkedSessions } from '../forks/fork-links';
 import { LoadFact } from '../load/load-fact';
-import { folderName, insteadOfAuto } from '../names';
+import { insteadOfAuto, workplaceName } from '../names';
 import { openChanges } from '../open-agent';
 import { agentWords } from '../running-model';
 import { SessionState, stateLabel } from '../session-state';
@@ -51,9 +52,7 @@ function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' |
     <YStack px="$4" pb="$3">
       <Facts>
         <Fact label="Computer">{computer}</Fact>
-        <Fact label="Folder" code>
-          {session.directory}
-        </Fact>
+        <FolderFact session={session} />
         <WorktreeFacts session={session} />
         <Fact label="Agent">{agent}</Fact>
         {instead ? <Fact label="Now">{instead}</Fact> : null}
@@ -65,12 +64,15 @@ function Details({ session, computer }: Omit<SessionSummaryProps, 'standstill' |
         </Fact>
         <LoadFact session={session} />
         <TokensFact tokens={session.tokens} />
-        <ChangedFiles session={session} />
+        {session.question ? null : <ChangedFiles session={session} />}
       </Facts>
       <LinkedSessions session={session} />
       {there ? (
         <View pt="$2">
-          <ComputerButtons device={there} directory={session.directory} />
+          <ComputerButtons
+            device={there}
+            {...(session.question ? {} : { directory: session.directory })}
+          />
         </View>
       ) : null}
       <EndAgent session={session} computer={computer} />
@@ -106,7 +108,7 @@ function ScreenButton({ nodeId }: { readonly nodeId: string }) {
 export function SessionSummary({ session, computer, standstill, now }: SessionSummaryProps) {
   const [open, setOpen] = useState(false);
   const Chevron = open ? ChevronUp : ChevronDown;
-  const place = `${computer} · ${folderName(session.directory)}`;
+  const place = `${computer} · ${workplaceName(session)}`;
   const action = open ? 'Hide the details' : 'Show the details';
   return (
     <>
@@ -142,15 +144,17 @@ export function SessionSummary({ session, computer, standstill, now }: SessionSu
             </XStack>
           </Button>
           <ScreenButton nodeId={session.nodeId} />
-          <Button
-            look="ghost"
-            aria-label="Show what changed"
-            width={44}
-            height={44}
-            p={0}
-            icon={<FileDiff size={18} />}
-            onPress={() => openChanges(session.id)}
-          />
+          {session.question ? null : (
+            <Button
+              look="ghost"
+              aria-label="Show what changed"
+              width={44}
+              height={44}
+              p={0}
+              icon={<FileDiff size={18} />}
+              onPress={() => openChanges(session.id)}
+            />
+          )}
         </XStack>
       </PageColumn>
       <GivingWay>

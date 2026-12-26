@@ -20,7 +20,7 @@ import { useManualRefresh } from '@/queries/use-manual-refresh';
 import { useNow } from '@/time/use-now';
 
 import { BottomBar, PageWithBar } from '../bottom-bar';
-import { folderName } from '../names';
+import { workplaceName } from '../names';
 import { returnToSession } from '../open-agent';
 import { BranchLine } from '../publish/branch-line';
 import { useSessionBranch } from '../publish/branch-queries';
@@ -66,7 +66,7 @@ function Summary({ session, changes, computer, range, turns, branch }: SummaryPr
     <YStack gap="$1" pb="$3">
       <XStack items="center" gap="$2">
         <Text flex={1} minW={0} fontSize="$4" fontWeight="600" numberOfLines={1}>
-          {`${filesText(countOfFiles(changes))} in ${folderName(session.directory)} on ${computer}`}
+          {`${filesText(countOfFiles(changes))} in ${workplaceName(session)} on ${computer}`}
         </Text>
         <LineCounts added={added} removed={removed} />
       </XStack>

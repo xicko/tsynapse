@@ -22,6 +22,7 @@ import { savedComments, useCommentStore } from '../changes/comment-store';
 import { savedLooks, useLastLookStore } from '../changes/last-look-store';
 import { savedSeen, useSeenStore } from '../overview/seen-store';
 import { savedWhen, useWhenStore } from '../queue/when-store';
+import { savedAnswerers, useAnswererStore } from '../questions/answerer-store';
 import { savedStarts, useLastStartStore } from '../start/last-start-store';
 import { useUnfoldedStore } from '../text/unfolded-store';
 import { useLiveStore } from '../voice/live-store';
@@ -328,6 +329,7 @@ export function installFakeAgents() {
     });
     useSeenStore.setState({ byHub: savedSeen() });
     useLastStartStore.setState({ byHub: savedStarts() });
+    useAnswererStore.setState({ byHub: savedAnswerers() });
     useLookedAtStore.setState(useLookedAtStore.getInitialState(), true);
     useCommentStore.setState({ bySession: savedComments() });
     useLastLookStore.setState({ looks: savedLooks() });
@@ -351,13 +353,15 @@ export function installFakeAgents() {
     hub.answer('get', '/agent-hand-overs', () => ({ items: known.rules }));
     hub.answer('get', '/nodes', () => ({ items: known.nodes }));
     hub.answer('get', '/agent-providers', () => known.providers);
+    hub.answer('get', '/agent-question-choices', { items: [], obstacles: [] });
     hub.answer('get', '/agent-folders', { items: [], complete: false });
     hub.answer('get', '/agent-branches', { obstacle: 'no_repository', items: [] });
     hub.answer('get', '/agent-sessions', ({ query }) => {
       const sessions = known.sessions.filter(
-        ({ state, archived, projectId }) =>
+        ({ state, archived, projectId, question = false }) =>
           (!query['state'] || state === query['state']) &&
           (!query['projectId'] || projectId === query['projectId']) &&
+          (!query['question'] || String(question) === query['question']) &&
           (archived === undefined || archived === (query['archived'] === 'true')),
       );
       if (query['order'] === 'updated') {

@@ -94,3 +94,10 @@ export function folderName(directory: string): string {
   const parts = directory.split(/[/\\]/).filter(Boolean);
   return revealHidden(parts.at(-1) ?? directory);
 }
+
+export function workplaceName({
+  question,
+  directory,
+}: Pick<AgentSession, 'question' | 'directory'>): string {
+  return question ? 'Question' : folderName(directory);
+}

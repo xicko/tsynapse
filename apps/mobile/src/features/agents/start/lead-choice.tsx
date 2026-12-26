@@ -1,18 +1,20 @@
-import type { AgentProject, AgentTarget } from '@tsynapse/api';
+import type { AgentProject } from '@tsynapse/api';
 import { Group, Reveal, SwitchRow } from '@tsynapse/ui';
 
 import { hasEnded } from '../overview/arrange-sessions';
 import { useProjects } from '../projects/project-queries';
 import { revealHidden } from '../text/plain-text';
 
+import type { FolderTarget } from './choices';
+
 const isIn =
-  ({ nodeId, directory }: AgentTarget) =>
+  ({ nodeId, directory }: FolderTarget) =>
   ({ computers }: AgentProject): boolean =>
     computers.some(
       (computer) => computer.nodeId === nodeId && computer.folders.includes(directory),
     );
 
-export function useLedProject(targets: readonly AgentTarget[]): AgentProject | undefined {
+export function useLedProject(targets: readonly FolderTarget[]): AgentProject | undefined {
   const { data: projects } = useProjects();
   const [target, ...more] = targets;
   if (!target || more.length > 0) return undefined;

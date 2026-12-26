@@ -35,6 +35,7 @@ import { JoinProjectSheet } from '@/features/agents/projects/join-project-sheet'
 import { MoveSessionSheet } from '@/features/agents/projects/move-session-sheet';
 import { ProjectNameSheet } from '@/features/agents/projects/project-name-sheet';
 import { PublishSheet } from '@/features/agents/publish/publish-sheet';
+import { WhoAnswersSheet } from '@/features/agents/questions/who-answers-sheet';
 import { QueuedMessageSheet } from '@/features/agents/queue/queued-message-sheet';
 import { SessionRoomSheet } from '@/features/agents/steering/session-room-sheet';
 import { SessionSettingsSheet } from '@/features/agents/steering/session-settings-sheet';
@@ -103,6 +104,7 @@ export const sheets = {
   'turns-sheet': TurnsSheet,
   'update-sheet': UpdateSheet,
   'upload-sheet': UploadSheet,
+  'who-answers-sheet': WhoAnswersSheet,
 };
 
 export function AppSheets() {

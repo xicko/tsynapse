@@ -4,7 +4,7 @@ import { Text, XStack } from 'tamagui';
 
 import { CardButton } from '../card-button';
 import { askingHelper } from '../helpers/helper-words';
-import { folderName, providerName } from '../names';
+import { providerName, workplaceName } from '../names';
 import { openApproval } from '../open-agent';
 import { useAskingWorker } from '../projects/project-queries';
 import { useSession } from '../sessions/session-queries';
@@ -53,7 +53,7 @@ export function ApprovalCard({ approval, isClosed = false, shown }: ApprovalCard
         ...worker,
         ...(approval.helper ? [askingHelper(approval.helper)] : []),
         nameOf(session.nodeId),
-        ...(worker.length > 0 ? [] : [folderName(session.directory)]),
+        ...(worker.length > 0 ? [] : [workplaceName(session)]),
         providerName(session.provider),
       ].join(' · ')
     : 'Loading where it asks…';

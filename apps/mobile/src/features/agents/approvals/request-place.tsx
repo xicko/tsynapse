@@ -1,7 +1,7 @@
 import type { AgentApproval, AgentSession } from '@tsynapse/api';
 
 import { askingHelper } from '../helpers/helper-words';
-import { folderName, providerName } from '../names';
+import { providerName, workplaceName } from '../names';
 import { useAskingWorker } from '../projects/project-queries';
 import { PlainText } from '../text/plain-text-view';
 
@@ -18,7 +18,7 @@ export function RequestPlace({ approval, session, computer }: RequestPlaceProps)
       {[
         ...worker,
         computer,
-        folderName(session.directory),
+        workplaceName(session),
         providerName(session.provider),
         session.title,
         ...(approval.helper ? [askingHelper(approval.helper)] : []),

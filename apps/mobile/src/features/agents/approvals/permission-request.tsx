@@ -1,6 +1,7 @@
 import { Text, YStack } from 'tamagui';
 
 import { Fact, Facts } from '../facts';
+import { FolderFact } from '../folder-fact';
 import { nameOfAsker } from '../helpers/helper-words';
 import { providerName } from '../names';
 import { PlainText } from '../text/plain-text-view';
@@ -76,9 +77,7 @@ export function PermissionRequest({ approval, session }: RequestProps) {
     >
       <Facts>
         <Fact label="Computer">{asker.name}</Fact>
-        <Fact label="Folder" code>
-          {session.directory}
-        </Fact>
+        <FolderFact session={session} />
         <WorktreeFacts session={session} />
         <Fact label="Agent">{providerName(session.provider)}</Fact>
         {approval.helper ? <Fact label="Helper">{nameOfAsker(approval.helper)}</Fact> : null}

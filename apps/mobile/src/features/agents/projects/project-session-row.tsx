@@ -20,9 +20,10 @@ import { useStandstill } from '../use-standstill';
 type ProjectSessionRowProps = {
   readonly session: AgentSession;
   readonly namesProgram: boolean;
+  readonly shown?: boolean | undefined;
 };
 
-export function ProjectSessionRow({ session, namesProgram }: ProjectSessionRowProps) {
+export function ProjectSessionRow({ session, namesProgram, shown }: ProjectSessionRowProps) {
   const { hubUrl } = useHub();
   const now = useNow();
   const computers = useComputers();
@@ -49,6 +50,7 @@ export function ProjectSessionRow({ session, namesProgram }: ProjectSessionRowPr
     <RowButton
       title={title}
       label={label.filter(Boolean).join(', ')}
+      shown={shown}
       actions={items}
       onPress={() => openSession(session.id)}
     >

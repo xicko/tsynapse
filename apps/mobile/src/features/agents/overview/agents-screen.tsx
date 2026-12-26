@@ -32,6 +32,8 @@ import { HiddenProjects } from '../projects/hidden-projects';
 import { ProjectCard } from '../projects/project-card';
 import { ProjectPage } from '../projects/project-screen';
 import { isLoneSession } from '../projects/project-words';
+import { AskBox } from '../questions/ask-box';
+import { QuestionsCard } from '../questions/questions-card';
 import { ArchivedSessions } from '../organize/archived-sessions';
 import { FoundSessions } from '../search/found-sessions';
 import { SessionPage } from '../sessions/session-screen';
@@ -121,6 +123,7 @@ function Row({ row, columns, now, requests, sessions, projects }: RowProps) {
       </YStack>
     );
   }
+  if (row.kind === 'questions') return <QuestionsCard sessions={sessions} now={now} />;
   if (row.kind === 'tmux') {
     return (
       <CardRow columns={columns}>
@@ -314,6 +317,9 @@ export function AgentsScreen() {
               onPress={() => router.push(limitsHref)}
             />
           </XStack>
+          <View pt="$2">
+            <AskBox />
+          </View>
           <LoadStrip />
         </PageColumn>
         <Swap at={search ? 'found' : archive ? 'archive' : 'all'} style={{ flex: 1 }}>

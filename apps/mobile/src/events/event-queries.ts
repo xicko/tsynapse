@@ -45,6 +45,7 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
         deviceKeys.details,
         remoteKeys.connections,
         agentKeys.providers,
+        agentKeys.questionChoices,
         terminalKeys.list,
         settingsKeys.backups,
       ];
@@ -105,9 +106,9 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
     case 'agent.project.updated':
       return [agentKeys.sessions, agentKeys.openSessions];
     case 'agent.accounts.updated':
-      return [agentKeys.accounts];
+      return [agentKeys.accounts, agentKeys.questionChoices];
     case 'agent.limits.updated':
-      return [agentKeys.loadLimits, agentKeys.load];
+      return [agentKeys.loadLimits, agentKeys.load, agentKeys.questionChoices];
     case 'test-phones.updated':
       return [testPhoneKeys.list];
     case 'tags.updated':
