@@ -10,6 +10,7 @@ import (
 )
 
 const (
+	stateField   = 0
 	parentField  = 1
 	groupField   = 2
 	spentField   = 11
@@ -20,6 +21,9 @@ const (
 	sharedField   = 2
 
 	tick = 10 * time.Millisecond
+
+	zombie  = "Z"
+	stopped = "T"
 )
 
 func listProcesses(withMarks bool) ([]member, error) {
@@ -53,13 +57,23 @@ func listProcesses(withMarks bool) ([]member, error) {
 	return found, nil
 }
 
-func parseStat(details []byte) (member, bool) {
+func isStopped(id int) bool {
+	details, err := fs.ReadFile(os.DirFS("/proc"), strconv.Itoa(id)+"/stat")
+	fields := fieldsOf(details)
+	return err == nil && len(fields) > stateField && string(fields[stateField]) == stopped
+}
+
+func fieldsOf(details []byte) [][]byte {
 	name := bytes.LastIndexByte(details, ')')
 	if name < 0 {
-		return member{}, false
+		return nil
 	}
-	fields := bytes.Fields(details[name+1:])
-	if len(fields) <= startedField || bytes.Equal(fields[0], []byte("Z")) {
+	return bytes.Fields(details[name+1:])
+}
+
+func parseStat(details []byte) (member, bool) {
+	fields := fieldsOf(details)
+	if len(fields) <= startedField || string(fields[stateField]) == zombie {
 		return member{}, false
 	}
 	parent, parentErr := strconv.Atoi(string(fields[parentField]))

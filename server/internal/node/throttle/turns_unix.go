@@ -112,7 +112,7 @@ func (s *turnSeat) stop(seen processes.Snapshot) {
 		return
 	}
 	for _, member := range s.tree.Members(seen) {
-		if _, isStopped := s.stopped[member]; !isStopped && syscall.Kill(member.ID, syscall.SIGSTOP) == nil {
+		if !member.IsStopped() && syscall.Kill(member.ID, syscall.SIGSTOP) == nil {
 			s.stopped[member] = struct{}{}
 		}
 	}

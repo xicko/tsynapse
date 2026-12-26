@@ -21,6 +21,8 @@ func listNow(withMarks bool) (Snapshot, error) {
 	return Snapshot{at: began, processes: processes}, err
 }
 
+func (m Member) IsStopped() bool { return isStopped(m.ID) }
+
 func (t *Tree) Members(seen Snapshot) []Member {
 	t.mutex.Lock()
 	found := t.sort(seen)

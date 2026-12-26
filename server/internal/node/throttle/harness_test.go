@@ -57,6 +57,20 @@ func work(t *testing.T, throttle *Throttle, project, name, script string) *worke
 	return &worker{t: t, leader: command.Process.Pid, tree: tree, place: place}
 }
 
+func childrenOf(t *testing.T, parent *worker) (children []processes.Member) {
+	t.Helper()
+	seen, err := processes.Look()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, member := range parent.tree.Members(seen) {
+		if member.ID != parent.leader {
+			children = append(children, member)
+		}
+	}
+	return children
+}
+
 func (w *worker) use() processes.Use {
 	w.t.Helper()
 	seen, err := processes.Look()

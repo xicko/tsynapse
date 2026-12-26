@@ -3,8 +3,11 @@
 package throttle
 
 import (
+	"syscall"
 	"testing"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func TestTurnsKeepALimit(t *testing.T) {
@@ -20,6 +23,24 @@ func TestTurnsAreShared(t *testing.T) {
 func TestTurnsPause(t *testing.T) {
 	t.Parallel()
 	checkPause(t, InTurns(quiet()))
+}
+
+func TestTurnsLeaveWhatSomebodyElseHolds(t *testing.T) {
+	t.Parallel()
+	throttle := InTurns(quiet())
+	agent := work(t, throttle, "shop", "one", busyLoop+" & "+busyLoop+" & wait")
+	until.True(t, "both children work", func() bool { return len(childrenOf(t, agent)) == 2 })
+	children := childrenOf(t, agent)
+	other, held := children[0], children[1]
+	if err := syscall.Kill(held.ID, syscall.SIGSTOP); err != nil {
+		t.Fatal(err)
+	}
+	until.Equal(t, "somebody stops one child", true, held.IsStopped)
+	throttle.Set(t.Context(), Paused)
+	until.Equal(t, "the pause stops the other one", true, other.IsStopped)
+	throttle.Set(t.Context(), Unlimited)
+	until.Equal(t, "the other one goes on after the pause", false, other.IsStopped)
+	until.Equal(t, "the first one still stands", true, held.IsStopped)
 }
 
 func TestNobodyWaitsWithoutALimit(t *testing.T) {

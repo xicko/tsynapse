@@ -9,7 +9,10 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-const zombie = 5
+const (
+	stopped = 4
+	zombie  = 5
+)
 
 func listProcesses(withMarks bool) ([]member, error) {
 	processes, err := unix.SysctlKinfoProcSlice("kern.proc.all")
@@ -34,6 +37,11 @@ func listProcesses(withMarks bool) ([]member, error) {
 		found = append(found, listed)
 	}
 	return found, nil
+}
+
+func isStopped(id int) bool {
+	process, err := unix.SysctlKinfoProc("kern.proc.pid", id)
+	return err == nil && process.Proc.P_stat == stopped
 }
 
 func markOf(process int) string {

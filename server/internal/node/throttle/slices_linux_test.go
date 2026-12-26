@@ -11,8 +11,6 @@ import (
 	"time"
 
 	"github.com/coreos/go-systemd/v22/dbus"
-
-	"github.com/xicko/tsynapse/server/internal/node/processes"
 )
 
 func inSlices(t *testing.T) *Throttle {
@@ -61,8 +59,8 @@ func TestALimitInsideOfALimitKeepsItsProcesses(t *testing.T) {
 	if len(children) != 2 {
 		t.Fatalf("%d children work, want 2", len(children))
 	}
-	limited, missed := strconv.Itoa(children[0]), strconv.Itoa(children[1])
-	if inside.Enter(t.Context(), "shop", "two", children[0]) == nil {
+	limited, missed := strconv.Itoa(children[0].ID), strconv.Itoa(children[1].ID)
+	if inside.Enter(t.Context(), "shop", "two", children[0].ID) == nil {
 		t.Fatal("the limit inside takes no process")
 	}
 	own := strings.TrimPrefix(groupOf("self"), "0::")
@@ -76,18 +74,4 @@ func TestALimitInsideOfALimitKeepsItsProcesses(t *testing.T) {
 	if group := groupOf(missed); !strings.Contains(group, "outer") {
 		t.Errorf("a process that was missed is still in %s", group)
 	}
-}
-
-func childrenOf(t *testing.T, parent *worker) (children []int) {
-	t.Helper()
-	seen, err := processes.Look()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, member := range parent.tree.Members(seen) {
-		if member.ID != parent.leader {
-			children = append(children, member.ID)
-		}
-	}
-	return children
 }
