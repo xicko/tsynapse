@@ -8224,6 +8224,32 @@
         }
       }
     },
+    "/terminal.packages": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Nothing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackageLists"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/terminal.run": {
       "post": {
         "requestBody": {

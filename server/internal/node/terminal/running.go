@@ -82,18 +82,22 @@ func (e *Executor) prepareCommand(ctx context.Context, request nodelink.Terminal
 	}, nil
 }
 
+func prepare(ctx context.Context, program string, arguments []string) *exec.Cmd {
+	command := exec.CommandContext(ctx, program)
+	command.Args = arguments
+	command.WaitDelay = outputGrace
+	return command
+}
+
 func runToEnd(ctx context.Context, plan launch, limit time.Duration) (nodelink.TerminalRan, error) {
-	path := plan.path
 	limited, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 	output := &lastOutput{}
 	mark := commandMarker + uuid.NewString()
-	command := exec.CommandContext(context.WithoutCancel(ctx), path)
-	command.Args = plan.arguments
+	command := prepare(context.WithoutCancel(ctx), plan.path, plan.arguments)
 	command.Dir = plan.directory
 	command.Env = slices.Concat(plan.environment, []string{processes.Mark(mark)})
 	command.Stdout, command.Stderr = output, output
-	command.WaitDelay = outputGrace
 	processes.Prepare(command)
 	began := time.Now()
 	if err := command.Start(); err != nil {
