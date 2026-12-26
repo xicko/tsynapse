@@ -18,7 +18,7 @@ export function DivisionBar({ title, whole, division }: DivisionBarProps) {
   return (
     <YStack gap="$2">
       <XStack justify="space-between" gap="$3">
-        <Text shrink={1} fontSize="$3" fontWeight="600">
+        <Text shrink={1} minW={0} fontSize="$3" fontWeight="600">
           {title}
         </Text>
         <Text shrink={0} fontSize="$2" color="$textMuted">

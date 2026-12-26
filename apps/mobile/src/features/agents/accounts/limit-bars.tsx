@@ -17,7 +17,7 @@ function LimitBar({ name, percent, used, note, pace }: LimitBarProps) {
   return (
     <YStack gap="$1.5" flexBasis={220} grow={1} shrink={1} minW={0}>
       <XStack justify="space-between" gap="$3">
-        <Text shrink={1} fontSize="$3">
+        <Text shrink={1} minW={0} fontSize="$3">
           {name}
         </Text>
         <Text
