@@ -12,6 +12,7 @@ import (
 	"github.com/coder/websocket"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
+	"golang.org/x/sync/singleflight"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
@@ -36,6 +37,8 @@ type Service struct {
 
 	restoring  sync.Mutex
 	isRestored bool
+
+	repeats singleflight.Group
 
 	mutex    sync.Mutex
 	stopping bool
@@ -164,6 +167,7 @@ func (s *Service) start(ctx context.Context, owner string, wanted wish) (*sessio
 		CreatedAt: now.UTC(),
 	}, owner, first.Kept != nil, now)
 	current := newLine(stream, false)
+	opened.key = wanted.key
 	opened.join(current, first)
 	if opened.isKept {
 		if err := s.keep(ctx, opened); err != nil {

@@ -2,6 +2,7 @@ import type { Device, Node, TerminalList } from '@tsynapse/api';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useSettled } from '@/components/use-settled';
+import { newId } from '@/features/files/transfers/transfer';
 import { useHub } from '@/hub/hub-session';
 import { ignoreMissing } from '@/hub/ignore-missing';
 import { unwrap } from '@/hub/unwrap';
@@ -97,7 +98,9 @@ export function useOpenTerminal() {
     mutationKey: terminalKeys.open,
     mutationFn: ({ columns, rows, ...wanted }: NewTerminal) => {
       const body = { ...placeOf(wanted), columns, rows };
-      const ask = (wish = {}) => unwrap(api.POST('/terminals', { body: { ...body, ...wish } }));
+      const header = { 'Idempotency-Key': newId('request') };
+      const ask = (wish = {}) =>
+        unwrap(api.POST('/terminals', { params: { header }, body: { ...body, ...wish } }));
       return isNewShell(wanted) ? askForShell(ask) : ask();
     },
     onSuccess: async (opened, wanted) => {

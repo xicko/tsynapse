@@ -63,6 +63,7 @@ func (p place) audited() (closing, target string) {
 type wish struct {
 	place
 	action  string
+	key     string
 	request nodelink.TerminalOpen
 	tmux    *TmuxChoice
 }
@@ -71,6 +72,7 @@ func (s *Service) wishFor(ctx context.Context, input *OpenTerminalInput) (wish, 
 	wanted := wish{
 		place:  place{nodeID: input.Body.NodeID},
 		action: openAction,
+		key:    input.IdempotencyKey,
 		request: nodelink.TerminalOpen{
 			Directory:   input.Body.Directory,
 			Columns:     input.Body.Columns,

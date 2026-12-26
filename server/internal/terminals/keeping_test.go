@@ -202,6 +202,7 @@ func TestATerminalWaitsForItsComputer(t *testing.T) {
 func TestATerminalOutlivesTheHub(t *testing.T) {
 	t.Parallel()
 	computer := newComputer(t, family+`echo before; read line; echo "got $line"; read line; exit 6`)
+	computer.key = "request-1"
 	id := computer.openShell()
 	client := computer.join(id)
 	client.waitFor("before")
@@ -217,6 +218,9 @@ func TestATerminalOutlivesTheHub(t *testing.T) {
 	}
 	if got := computer.list(stranger); len(got) != 0 {
 		t.Fatalf("after the restart a stranger sees %v", got)
+	}
+	if again := computer.openAgain(me, map[string]any{"nodeId": nodeID}); again != id {
+		t.Fatalf("after the restart the same key opened %s, not %s", again, id)
 	}
 
 	computer.link()

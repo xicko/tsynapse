@@ -11,10 +11,11 @@ import (
 )
 
 type Terminal struct {
-	ID        uuid.UUID
-	NodeID    string
-	Owner     string
-	Directory string
-	CreatedAt time.Time
-	DeviceID  string
+	ID         uuid.UUID
+	NodeID     string
+	Owner      string
+	Directory  string
+	CreatedAt  time.Time
+	DeviceID   string
+	RequestKey string
 }

@@ -48,6 +48,7 @@ type rig struct {
 	shells   chan *shell
 	node     *linkedNode
 	device   string
+	key      string
 	sockets  atomic.Int64
 }
 
@@ -191,6 +192,9 @@ func (r *rig) call(ctx context.Context, login, method, path string, body any) (i
 	request.Header.Set(loginHeader, login)
 	request.Header.Set(deviceHeader, r.device)
 	request.Header.Set("Content-Type", "application/json")
+	if r.key != "" {
+		request.Header.Set("Idempotency-Key", r.key)
+	}
 	response, err := r.client.Do(request)
 	if err != nil {
 		return 0, nil, nil, err

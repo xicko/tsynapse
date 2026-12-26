@@ -59,6 +59,21 @@ test('a hub that does not know the colours is asked without them', async () => {
   expect(asked()[1]).toEqual({ nodeId: 'desk', ...size });
 });
 
+test('each press asks with a key of its own', async () => {
+  const keys: (string | null)[] = [];
+  hub.respond('post', '/terminals', ({ headers }) => {
+    keys.push(headers.get('Idempotency-Key'));
+    return keys.length > 1 ? json(201, one) : problem(409, { detail: 'close a terminal first' });
+  });
+  await openTerminalTab(hub);
+  await pressLater('Open a terminal on desk');
+  await screen.findByText(/close a terminal first/i);
+  await pressLater('Open a terminal on desk');
+  await waitFor(() => expect(streamOf('one')).toBeDefined());
+  expect(new Set(keys).size).toBe(2);
+  for (const key of keys) expect(key).toMatch(/^[\w-]{8,64}$/);
+});
+
 test('the switch keeps new terminals out of tmux', async () => {
   await openTerminalTab(hub);
   await pressLater('Open a terminal on desk');

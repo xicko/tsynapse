@@ -20,6 +20,7 @@ How a shell of a computer reaches the apps, and how it survives lost connections
 - Input waits in the hub while the program does not read it. From 1 MiB on, the hub stops reading the socket. A client that keeps to the room it was given never gets there. A new size does not wait behind input.
 - A socket that does not answer a test within 2 minutes is lost, unless the program is still taking input from it. That includes an answer the hub cannot read because the input is full.
 - A program is held back only while somebody looks and cannot follow. Without a socket it runs on, and the newest 256 KiB are kept.
+- **A lost answer opens nothing twice.** `POST /terminals` takes an `Idempotency-Key`. The same key answers with the terminal that it opened, as long as that one is in the list, also after a restart of the hub. For another computer or folder it gets a 409. With a key the opening goes on when the client is gone.
 - A login has at most 32 terminals. `POST /terminals` then answers 409 until one is closed.
 - `terminals.updated` tells the apps to read the list again when a terminal opens, ends or is closed, and when its computer goes away or comes back. `ended` marks a terminal whose shell is over but which is still in the list.
 

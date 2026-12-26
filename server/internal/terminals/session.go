@@ -25,6 +25,7 @@ type ending struct {
 type session struct {
 	terminal  Terminal
 	owner     string
+	key       string
 	isKept    bool
 	running   context.Context
 	stop      context.CancelCauseFunc

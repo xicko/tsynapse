@@ -17991,6 +17991,18 @@
       },
       "post": {
         "operationId": "open-terminal",
+        "parameters": [
+          {
+            "description": "Made up by the client for one terminal. The same request sent again with it answers with the terminal that it opened, as long as that one is there",
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "description": "Made up by the client for one terminal. The same request sent again with it answers with the terminal that it opened, as long as that one is there",
+              "pattern": "^[0-9A-Za-z_-]{8,64}$",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {

@@ -12634,7 +12634,10 @@ export interface operations {
   readonly 'open-terminal': {
     readonly parameters: {
       readonly query?: never;
-      readonly header?: never;
+      readonly header?: {
+        /** @description Made up by the client for one terminal. The same request sent again with it answers with the terminal that it opened, as long as that one is there */
+        readonly 'Idempotency-Key'?: string;
+      };
       readonly path?: never;
       readonly cookie?: never;
     };

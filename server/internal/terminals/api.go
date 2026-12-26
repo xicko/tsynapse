@@ -33,7 +33,8 @@ type TerminalList struct {
 }
 
 type OpenTerminalInput struct {
-	Body struct {
+	IdempotencyKey string `header:"Idempotency-Key" pattern:"^[0-9A-Za-z_-]{8,64}$" doc:"Made up by the client for one terminal. The same request sent again with it answers with the terminal that it opened, as long as that one is there"`
+	Body           struct {
 		NodeID    string   `json:"nodeId,omitempty" maxLength:"64" doc:"The computer whose shell to open. Either this or deviceId is needed"`
 		DeviceID  string   `json:"deviceId,omitempty" maxLength:"64" doc:"The Android phone to show live over ADB. The hub picks the computer"`
 		Arguments []string `json:"arguments,omitempty" maxItems:"200" doc:"What to run after adb, such as logcat. Only with deviceId. Without it, the shell of the phone"`
@@ -93,11 +94,7 @@ func (s *Service) openTerminal(ctx context.Context, input *OpenTerminalInput) (*
 	if err != nil {
 		return nil, err
 	}
-	wanted, err := s.wishFor(ctx, input)
-	if err != nil {
-		return nil, err
-	}
-	opened, err := s.open(ctx, owner, wanted)
+	opened, err := s.openOnce(ctx, owner, input)
 	if err != nil {
 		return nil, err
 	}
