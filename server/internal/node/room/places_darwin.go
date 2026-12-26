@@ -11,7 +11,8 @@ const (
 	scriptProgram = "/usr/bin/osascript"
 
 	askForRoom = `ObjC.import('Foundation');
-function run([folder]) {
+function run() {
+  const folder = $.NSFileManager.defaultManager.currentDirectoryPath;
   const found = Ref();
   const key = $.NSURLVolumeAvailableCapacityForImportantUsageKey;
   $.NSURL.fileURLWithPath(folder).getResourceValueForKeyError(found, key, null);
@@ -24,7 +25,9 @@ func places(_ context.Context, home string) []place {
 }
 
 func freeable(ctx context.Context, folder string) (int64, bool) {
-	answer, err := exec.CommandContext(ctx, scriptProgram, "-l", "JavaScript", "-e", askForRoom, folder).Output()
+	question := exec.CommandContext(ctx, scriptProgram, "-l", "JavaScript", "-e", askForRoom)
+	question.Dir = folder
+	answer, err := question.Output()
 	if err != nil {
 		return 0, false
 	}

@@ -18,7 +18,6 @@ import (
 const (
 	statusFormat  = "${db:Status-Status}\t${Priority}\t${Package}\n"
 	isInstalled   = "installed"
-	firstStatus   = "/var/log/installer/initial-status.gz"
 	largestStatus = 64 << 20
 )
 
@@ -31,10 +30,6 @@ var (
 type debian struct {
 	ask         func(ctx context.Context, program string, arguments ...string) (string, error)
 	firstStatus string
-}
-
-func apt() source {
-	return source{manager: nodelink.ManagerAPT, read: debian{ask: ask, firstStatus: firstStatus}.read}
 }
 
 func (d debian) read(ctx context.Context) ([]nodelink.Package, error) {
