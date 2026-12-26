@@ -49,7 +49,7 @@ export function stateOf(computer: FolderComputer, node: Node | undefined): Compu
     };
   }
   return computer.kept
-    ? { tone: 'success', words: 'In sync' }
+    ? { tone: 'neutral', words: 'Turned on' }
     : { tone: 'info', words: 'Getting ready…' };
 }
 

@@ -85,7 +85,7 @@ function FolderForm({ folder, folders, nodes }: FormProps) {
       }
       if (folder) return { title: `${name} was changed` };
       return {
-        title: `${name} is synced now`,
+        title: `${name} is turned on`,
         message: 'It takes a moment until the computers found each other.',
       };
     });

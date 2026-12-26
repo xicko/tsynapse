@@ -103,7 +103,8 @@ test('the page says that it is no backup and what is wrong on a computer', async
   renderWithHub(hub, <FoldersScreen />);
   expect(await screen.findByText('This is not a backup')).toBeOnTheScreen();
   expect(screen.getByText(/delete a file on one computer, it is deleted on all/)).toBeOnTheScreen();
-  expect(screen.getByText('In sync')).toBeOnTheScreen();
+  expect(screen.getByText('Turned on')).toBeOnTheScreen();
+  expect(screen.queryByText(/in sync/i)).toBeNull();
   expect(screen.getByText('The folder is gone.')).toBeOnTheScreen();
 });
 
@@ -114,7 +115,7 @@ test('a new folder lies on every computer that may hold one', async () => {
   fireEvent.press(button('Choose other places'));
   fireEvent.changeText(field('Place on tower'), ' ~/Papers ');
   fireEvent.press(button('Sync folder'));
-  expect(await screen.findByText('Personal is synced now')).toBeOnTheScreen();
+  expect(await screen.findByText('Personal is turned on')).toBeOnTheScreen();
   expect(bodies('POST', '/folders')).toEqual([
     {
       name: 'Personal',
@@ -139,7 +140,7 @@ test('files of two computers come together only after a yes to exactly these com
   expect(button('Sync folder')).toBeDisabled();
   fireEvent.press(screen.getByRole('switch', { name: together }));
   fireEvent.press(button('Sync folder'));
-  expect(await screen.findByText('Personal is synced now')).toBeOnTheScreen();
+  expect(await screen.findByText('Personal is turned on')).toBeOnTheScreen();
   expect(bodies('POST', '/folders')).toEqual([expect.objectContaining({ join: true })]);
 });
 
