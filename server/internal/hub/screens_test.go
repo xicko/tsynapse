@@ -32,6 +32,7 @@ func TestTheScreenOfAPhoneIsShownAsLongAsADBMayBeUsed(t *testing.T) {
 	phone.List("100.64.0.7:5555 device")
 	logger := slog.New(slog.DiscardHandler)
 	executor := adb.New(config.Node{ADBPath: phone.Path}, logger)
+	t.Cleanup(executor.Close)
 	executor.ShowLiveIn(screen.New("", func(context.Context) (string, error) { return display.Program, nil }, logger))
 	joined := newTailnet(t, config.Hub{Environment: config.Production, AllowedLogins: []string{owner.Login}})
 	joined.link(t, home, executor)

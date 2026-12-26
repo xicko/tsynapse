@@ -32,7 +32,7 @@ type Screens struct {
 }
 
 func New(folder string, program func(ctx context.Context) (string, error), logger *slog.Logger) *Screens {
-	return &Screens{logger: logger, servers: ownserver.New(folder, "screen", program)}
+	return &Screens{logger: logger, servers: ownserver.New(folder, "screen", program, "ADB_BURST_MODE=1")}
 }
 
 func (s *Screens) Handlers(node.Caller) map[string]nodelink.Handler {

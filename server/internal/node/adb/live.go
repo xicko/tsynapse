@@ -61,6 +61,7 @@ func (e *Executor) Close() {
 	for _, views := range e.live {
 		views.Close()
 	}
+	e.network.End()
 }
 
 func (e *Executor) LiveView(ctx context.Context, request nodelink.TerminalOpen) (node.LiveView, error) {
@@ -81,11 +82,20 @@ func (e *Executor) LiveView(ctx context.Context, request nodelink.TerminalOpen) 
 	if err != nil {
 		return node.LiveView{}, err
 	}
+	environment, release, err := e.environmentFor(ctx, isAddress(request.Serial))
+	if err != nil {
+		return node.LiveView{}, err
+	}
+	rest := e.connections.hold(request.Serial)
 	return node.LiveView{
-		Path:      path,
-		Arguments: slices.Concat([]string{path, "-s", request.Serial}, onScreen(request.Command)),
-		Program:   programOf(request.Command),
-		Ended:     e.connections.hold(request.Serial),
+		Path:        path,
+		Arguments:   slices.Concat([]string{path, "-s", request.Serial}, onScreen(request.Command)),
+		Environment: environment,
+		Program:     programOf(request.Command),
+		Ended: func() {
+			rest()
+			release()
+		},
 	}, nil
 }
 

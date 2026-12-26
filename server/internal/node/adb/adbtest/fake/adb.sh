@@ -2,7 +2,21 @@
 FAKE_PHONE=$(dirname "$0")
 export FAKE_PHONE
 tools=$(dirname "$(readlink "$0")")/device
+case "$*" in
+version)
+  cat "$FAKE_PHONE/version"
+  exit
+  ;;
+"-L localfilesystem:"*" server nodaemon")
+  ln -s "$FAKE_PHONE/server.sock" "${2#localfilesystem:}"
+  while [ -e "$FAKE_PHONE/server.sock" ]; do
+    sleep 0.2
+  done
+  exit
+  ;;
+esac
 printf '%s\n' "$*" >>"$FAKE_PHONE/calls"
+printf '%s %s\n' "${ADB_USB:-1}" "$*" >>"$FAKE_PHONE/sees-usb"
 
 if [ "$1" = -s ]; then
   shift 2
@@ -15,7 +29,9 @@ devices)
   while [ -f "$FAKE_PHONE/held-lists" ]; do
     sleep 0.05
   done
-  if [ -f "$FAKE_PHONE/devices" ]; then
+  if [ "$ADB_USB" != 0 ] && [ -f "$FAKE_PHONE/cables" ]; then
+    cat "$FAKE_PHONE/cables"
+  elif [ -f "$FAKE_PHONE/devices" ]; then
     cat "$FAKE_PHONE/devices"
   else
     echo "List of devices attached"

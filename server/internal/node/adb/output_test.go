@@ -53,7 +53,7 @@ func linkTo(t *testing.T, executor *Executor) *nodelink.Peer {
 
 func TestLongOutputIsTruncatedAndCrossesTheLink(t *testing.T) {
 	t.Parallel()
-	hub := linkTo(t, newExecutor(adbtest.New(t).Path))
+	hub := linkTo(t, newExecutor(t, adbtest.New(t).Path))
 	for _, test := range []struct {
 		name      string
 		script    string

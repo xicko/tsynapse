@@ -34,7 +34,7 @@ func TestAConnectionThatNobodyUsesIsClosed(t *testing.T) {
 	phone := adbtest.New(t)
 	phone.AnswerConnect("connected to " + phoneSerial)
 	phone.ListAfterConnect(phoneSerial + " device")
-	executor := newExecutor(phone.Path)
+	executor := newExecutor(t, phone.Path)
 	if _, err := call[nodelink.ADBDevice](t.Context(), t, executor, nodelink.MethodADBConnect, nodelink.ADBConnect{Serial: phoneSerial}); err != nil {
 		t.Fatal(err)
 	}
@@ -60,17 +60,50 @@ func TestAConnectionThatNobodyUsesIsClosed(t *testing.T) {
 	}
 }
 
-func TestAConnectionOfSomebodyElseStaysOpen(t *testing.T) {
+func TestTheServerOfThePhonesEndsWithTheirLastConnection(t *testing.T) {
 	t.Parallel()
 	phone := adbtest.New(t)
-	phone.List(phoneSerial+" device", "USB0123 device")
-	executor := newExecutor(phone.Path)
-	if _, err := call[nodelink.ADBDevice](t.Context(), t, executor, nodelink.MethodADBConnect, nodelink.ADBConnect{Serial: phoneSerial}); err != nil {
+	phone.ListCables(phoneSerial+" device transport_id:4", "USB0123 device usb:1-1 transport_id:5")
+	phone.List(phoneSerial + " device transport_id:1")
+	executor := newExecutor(t, phone.Path)
+	if _, err := call[nodelink.ADBDevices](t.Context(), t, executor, nodelink.MethodADBDevices, struct{}{}); err != nil {
+		t.Fatal(err)
+	}
+	if executor.network.IsRunning() {
+		t.Fatal("a look at the phones started a server")
+	}
+	connect := func() {
+		t.Helper()
+		if _, err := call[nodelink.ADBDevice](t.Context(), t, executor, nodelink.MethodADBConnect, nodelink.ADBConnect{Serial: phoneSerial}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	connect()
+	executor.letTimePass(idleLimit - time.Minute)
+	executor.closeIdle(t.Context())
+	if !executor.network.IsRunning() {
+		t.Fatal("the server ended with a connection in use")
+	}
+	view, err := executor.LiveView(t.Context(), nodelink.TerminalOpen{Serial: phoneSerial})
+	if err != nil {
 		t.Fatal(err)
 	}
 	executor.letTimePass(2 * idleLimit)
 	executor.closeIdle(t.Context())
-	if disconnects(phone) != 0 || slices.Contains(phone.Calls(), "disconnect USB0123") {
-		t.Fatalf("calls = %q", phone.Calls())
+	if !executor.network.IsRunning() {
+		t.Fatal("the server ended under a live view")
+	}
+	view.Ended()
+	executor.letTimePass(2 * idleLimit)
+	executor.closeIdle(t.Context())
+	if executor.network.IsRunning() {
+		t.Fatal("the server stays without a connection")
+	}
+	connect()
+	if !executor.network.IsRunning() {
+		t.Fatal("the server did not come back")
+	}
+	if calls := phone.CallsThatSeeCables(); slices.ContainsFunc(calls, func(call string) bool { return call != "devices -l" }) {
+		t.Fatalf("connections of somebody else were touched: %q", calls)
 	}
 }

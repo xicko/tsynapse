@@ -33,7 +33,9 @@ func (s *system) startPhone(nodeID string) *adbtest.Phone {
 		`<node class="android.widget.Button" text="Pay private bill" clickable="true" enabled="true" visible-to-user="true" bounds="[40,2000][1040,2100]"/></node>`)
 	server := s.serve(identity.Caller{Login: owner, DeviceID: nodeID, DeviceName: nodeID + ".example.ts.net"})
 	settings := config.Node{HubURL: server.URL, Capabilities: []string{"adb"}, ADBPath: phone.Path}
-	linked, err := node.New(s.t.Context(), settings, []node.Executor{adb.New(settings, s.logger)}, s.logger)
+	executor := adb.New(settings, s.logger)
+	s.t.Cleanup(executor.Close)
+	linked, err := node.New(s.t.Context(), settings, []node.Executor{executor}, s.logger)
 	if err != nil {
 		s.t.Fatal(err)
 	}

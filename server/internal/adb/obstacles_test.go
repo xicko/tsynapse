@@ -44,6 +44,8 @@ func TestAPhoneThatCannotBeReachedSaysWhy(t *testing.T) {
 		"offline":                               {away, []string{connecting + "Operation timed out"}, http.StatusServiceUnavailable, offline},
 		"wireless debugging without a pair":     {wireless, []string{connecting + noHandshake}, http.StatusConflict, unpaired},
 		"a typed port that needs a pair":        {typedPort, []string{connecting + noHandshake}, http.StatusConflict, unpaired},
+		"a computer with an old adb":            {online, []string{nodelink.ErrADBTooOld.Message}, http.StatusConflict, olderADB},
+		"another one says more than an old adb": {online, []string{connecting + "Operation timed out", nodelink.ErrADBTooOld.Message}, http.StatusServiceUnavailable, silent},
 		"one computer is told more than others": {online, []string{connecting + "Connection refused", connecting + "Operation timed out"}, http.StatusServiceUnavailable, refused},
 	} {
 		t.Run(name, func(t *testing.T) {

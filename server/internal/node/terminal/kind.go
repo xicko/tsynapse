@@ -55,7 +55,7 @@ func ForPhones(logger *slog.Logger, prepare func(ctx context.Context, request no
 				path:        view.Path,
 				arguments:   view.Arguments,
 				directory:   os.TempDir(),
-				environment: forScreens(os.Environ()),
+				environment: forScreens(view.Environment),
 				program:     view.Program,
 				ended:       view.Ended,
 			}, nil

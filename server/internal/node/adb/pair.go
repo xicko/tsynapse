@@ -36,8 +36,10 @@ func (e *Executor) pair(ctx context.Context, body json.RawMessage, _ *nodelink.S
 	if err != nil || address.Port() == 0 || !pairingCode.MatchString(request.Code) {
 		return nil, errBadPairing
 	}
-	result, err := e.controlWith(ctx, pairTimeout, request.Code+"\n", "pair", address.String())
+	result, err := e.controlWith(ctx, true, pairTimeout, request.Code+"\n", "pair", address.String())
 	switch {
+	case nodelink.IsADBTooOld(err):
+		return nodelink.ADBPaired{IsTooOld: true}, nil
 	case err != nil:
 		return nil, err
 	case strings.Contains(result.Output, pairedWords):

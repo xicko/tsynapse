@@ -86,6 +86,7 @@ func servePhone(t *testing.T, adbPath string) *phoneTest {
 	test := &phoneTest{phone: fake, fixture: coretest.New(nil), events: &recordedEvents{}, logs: &bytes.Buffer{}}
 	logger := slog.New(slog.NewJSONHandler(test.logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	executor := nodeadb.New(config.Node{ADBPath: adbPath}, logger)
+	t.Cleanup(executor.Close)
 	test.fixture.Devices.Items = []core.Device{phone}
 	dependencies := test.fixture.Dependencies
 	dependencies.Logger = logger

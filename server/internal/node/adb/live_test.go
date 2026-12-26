@@ -14,7 +14,7 @@ func TestWhatALiveViewRuns(t *testing.T) {
 	t.Parallel()
 	phone := adbtest.New(t)
 	phone.List(phoneSerial + " device")
-	executor := newExecutor(phone.Path)
+	executor := newExecutor(t, phone.Path)
 	for name, test := range map[string]struct {
 		command []string
 		runs    []string
@@ -46,7 +46,7 @@ func TestALiveViewThatIsRefused(t *testing.T) {
 	t.Parallel()
 	phone := adbtest.New(t)
 	phone.List(phoneSerial+" offline", "100.64.0.8:5555 device")
-	executor := newExecutor(phone.Path)
+	executor := newExecutor(t, phone.Path)
 	for name, test := range map[string]struct {
 		request nodelink.TerminalOpen
 		code    nodelink.Code
@@ -69,7 +69,7 @@ func TestAConnectionStaysOpenWhileItIsShownLive(t *testing.T) {
 	phone := adbtest.New(t)
 	phone.AnswerConnect("connected to " + phoneSerial)
 	phone.ListAfterConnect(phoneSerial + " device")
-	executor := newExecutor(phone.Path)
+	executor := newExecutor(t, phone.Path)
 	if _, err := call[nodelink.ADBDevice](t.Context(), t, executor, nodelink.MethodADBConnect, nodelink.ADBConnect{Serial: phoneSerial}); err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +106,7 @@ func (o *otherViews) Close()        { o.closed = true }
 
 func TestEveryKindOfViewHoldsBackAnUpdate(t *testing.T) {
 	t.Parallel()
-	executor := newExecutor(adbtest.New(t).Path)
+	executor := newExecutor(t, adbtest.New(t).Path)
 	if executor.Busy() != "" || executor.Holds() != "" {
 		t.Fatal("a node without views is busy")
 	}

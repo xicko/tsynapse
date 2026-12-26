@@ -7,14 +7,12 @@ import (
 	"encoding/json"
 	"errors"
 	"image/jpeg"
-	"log/slog"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node/adb/adbtest"
 	"github.com/xicko/tsynapse/server/internal/node/adb/look"
 	"github.com/xicko/tsynapse/server/internal/node/executabletest"
@@ -47,7 +45,7 @@ func TestALookHasASmallPictureAndTheElements(t *testing.T) {
 	phone := adbtest.New(t)
 	phone.Screen(1440, 3200)
 	phone.Tree(1080, 2400, saveButton)
-	executor := New(config.Node{ADBPath: phone.Path}, slog.New(slog.DiscardHandler))
+	executor := newExecutor(t, phone.Path)
 	for range 2 {
 		seen, err := lookAt(t, executor, lookedAt)
 		if err != nil {
@@ -77,7 +75,7 @@ func TestAPhoneWithoutTheHelperStillShowsAPicture(t *testing.T) {
 	phone := adbtest.New(t)
 	phone.Screen(1080, 2400)
 	phone.RefuseInstall("adb: failed to install helper.apk: Failure [INSTALL_FAILED_USER_RESTRICTED]")
-	executor := New(config.Node{ADBPath: phone.Path}, slog.New(slog.DiscardHandler))
+	executor := newExecutor(t, phone.Path)
 	for range 2 {
 		seen, err := lookAt(t, executor, lookedAt)
 		if err != nil || !seen.Unreadable || len(seen.Picture) == 0 || seen.ScreenWidth != 1080 {
@@ -92,7 +90,7 @@ func TestAPhoneWithoutTheHelperStillShowsAPicture(t *testing.T) {
 func TestALookWithoutAPictureSaysSo(t *testing.T) {
 	t.Parallel()
 	phone := adbtest.New(t)
-	executor := New(config.Node{ADBPath: phone.Path}, slog.New(slog.DiscardHandler))
+	executor := newExecutor(t, phone.Path)
 	if _, err := lookAt(t, executor, lookedAt); !nodelink.HasCode(err, nodelink.CodeUnavailable) {
 		t.Fatalf("error = %v", err)
 	}
@@ -109,7 +107,7 @@ func TestAPhoneCannotFillTheMemoryOfTheComputer(t *testing.T) {
 	if err := executabletest.WriteFile(talkative, []byte("#!/bin/sh\nhead -c 5000000 /dev/zero\n"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	executor := New(config.Node{ADBPath: talkative}, slog.New(slog.DiscardHandler))
+	executor := newExecutor(t, talkative)
 	if output, err := executor.capture(t.Context(), time.Minute, 1000, "shell"); !errors.Is(err, errTooMuch) || len(output) > 0 {
 		t.Fatalf("%d bytes were taken, %v", len(output), err)
 	}

@@ -4,9 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"os/exec"
-	"slices"
 	"strings"
 	"time"
 
@@ -15,7 +13,7 @@ import (
 
 const pipeGrace = time.Second
 
-func (e *Executor) execute(ctx context.Context, timeout time.Duration, input string, arguments ...string) (nodelink.ADBResult, error) {
+func (e *Executor) execute(ctx context.Context, overNetwork bool, timeout time.Duration, input string, arguments ...string) (nodelink.ADBResult, error) {
 	limited, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
@@ -24,7 +22,12 @@ func (e *Executor) execute(ctx context.Context, timeout time.Duration, input str
 		return nodelink.ADBResult{}, err
 	}
 	output := &cappedOutput{}
-	command := e.newCommand(limited, program, arguments)
+	environment, release, err := e.environmentFor(limited, overNetwork)
+	if err != nil {
+		return nodelink.ADBResult{}, err
+	}
+	defer release()
+	command := newCommand(limited, environment, program, arguments)
 	command.Stdout = output
 	command.Stderr = output
 	if input != "" {
@@ -48,11 +51,9 @@ func (e *Executor) execute(ctx context.Context, timeout time.Duration, input str
 	return nodelink.ADBResult{ExitCode: command.ProcessState.ExitCode(), Output: text, Truncated: truncated, TimedOut: timedOut}, nil
 }
 
-func (e *Executor) newCommand(ctx context.Context, path string, arguments []string) *exec.Cmd {
+func newCommand(ctx context.Context, environment []string, path string, arguments []string) *exec.Cmd {
 	command := exec.CommandContext(ctx, path)
-	if len(e.environment) > 0 {
-		command.Env = slices.Concat(os.Environ(), e.environment)
-	}
+	command.Env = environment
 	command.Args = append(command.Args, arguments...)
 	command.WaitDelay = pipeGrace
 	killWithChildren(command)

@@ -21,8 +21,11 @@ import (
 
 const phoneSerial = "100.64.0.7:5555"
 
-func newExecutor(path string) *Executor {
-	return New(config.Node{ADBPath: path}, slog.New(slog.DiscardHandler))
+func newExecutor(t *testing.T, path string) *Executor {
+	t.Helper()
+	executor := New(config.Node{ADBPath: path}, slog.New(slog.DiscardHandler))
+	t.Cleanup(executor.Close)
+	return executor
 }
 
 func call[Result any](ctx context.Context, t *testing.T, executor *Executor, method string, parameters any) (Result, error) {
@@ -46,15 +49,15 @@ func call[Result any](ctx context.Context, t *testing.T, executor *Executor, met
 func shell(ctx context.Context, t *testing.T, phone *adbtest.Phone, request nodelink.ADBRun) (nodelink.ADBResult, error) {
 	t.Helper()
 	request.Serial = phoneSerial
-	return call[nodelink.ADBResult](ctx, t, newExecutor(phone.Path), nodelink.MethodADBRun, request)
+	return call[nodelink.ADBResult](ctx, t, newExecutor(t, phone.Path), nodelink.MethodADBRun, request)
 }
 
 func TestAvailableNeedsTheBinary(t *testing.T) {
 	t.Parallel()
-	if err := newExecutor(adbtest.New(t).Path).Available(t.Context()); err != nil {
+	if err := newExecutor(t, adbtest.New(t).Path).Available(t.Context()); err != nil {
 		t.Fatalf("Available() = %v", err)
 	}
-	if err := newExecutor(t.TempDir() + "/adb").Available(t.Context()); err == nil || !strings.Contains(err.Error(), "TSYN_ADB_PATH") {
+	if err := newExecutor(t, t.TempDir()+"/adb").Available(t.Context()); err == nil || !strings.Contains(err.Error(), "TSYN_ADB_PATH") {
 		t.Fatalf("Available() = %v, want an error that names the setting", err)
 	}
 }
@@ -103,7 +106,7 @@ func TestRunPassesInputAndClosesIt(t *testing.T) {
 func TestRunRefusesRequestsThatReachTheNode(t *testing.T) {
 	t.Parallel()
 	phone := adbtest.New(t)
-	executor := newExecutor(phone.Path)
+	executor := newExecutor(t, phone.Path)
 	for name, request := range map[string]nodelink.ADBRun{
 		"node command":     {Serial: phoneSerial, Arguments: []string{"kill-server"}},
 		"node file":        {Serial: phoneSerial, Arguments: []string{"pull", "/sdcard/a", "/tmp/a"}},
@@ -216,11 +219,18 @@ func TestDevicesAreParsed(t *testing.T) {
 	phone.List(
 		"100.64.0.7:5555        device product:seven model:Sample_7 device:seven transport_id:1",
 		"[fd7a::7]:5555         offline transport_id:2",
+		"emulator-5554          device model:Sample transport_id:3",
+	)
+	phone.ListCables(
 		"0123456789ABCDEF       unauthorized usb:1-1 transport_id:3",
 		"FEDCBA                 no permissions (missing udev rules? user is in the plugdev group); see [http://example.com] usb:1-2 transport_id:4",
 		"adb-SAMPLE-abc (2)._adb-tls-connect._tcp device product:six model:Sample_6 device:six transport_id:5",
 	)
-	listed, err := call[nodelink.ADBDevices](t.Context(), t, newExecutor(phone.Path), nodelink.MethodADBDevices, struct{}{})
+	executor := newExecutor(t, phone.Path)
+	if _, err := call[nodelink.ADBDevice](t.Context(), t, executor, nodelink.MethodADBConnect, nodelink.ADBConnect{Serial: phoneSerial}); err != nil {
+		t.Fatal(err)
+	}
+	listed, err := call[nodelink.ADBDevices](t.Context(), t, executor, nodelink.MethodADBDevices, struct{}{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -238,7 +248,7 @@ func TestDevicesAreParsed(t *testing.T) {
 
 func TestNoDevicesIsAnEmptyList(t *testing.T) {
 	t.Parallel()
-	listed, err := call[nodelink.ADBDevices](t.Context(), t, newExecutor(adbtest.New(t).Path), nodelink.MethodADBDevices, struct{}{})
+	listed, err := call[nodelink.ADBDevices](t.Context(), t, newExecutor(t, adbtest.New(t).Path), nodelink.MethodADBDevices, struct{}{})
 	if err != nil || listed.Devices == nil || len(listed.Devices) != 0 {
 		t.Fatalf("devices = %+v, %v", listed.Devices, err)
 	}
@@ -246,7 +256,7 @@ func TestNoDevicesIsAnEmptyList(t *testing.T) {
 
 func connect(t *testing.T, phone *adbtest.Phone, serial string) (nodelink.ADBDevice, error) {
 	t.Helper()
-	return call[nodelink.ADBDevice](t.Context(), t, newExecutor(phone.Path), nodelink.MethodADBConnect, nodelink.ADBConnect{Serial: serial})
+	return call[nodelink.ADBDevice](t.Context(), t, newExecutor(t, phone.Path), nodelink.MethodADBConnect, nodelink.ADBConnect{Serial: serial})
 }
 
 func TestConnectReportsTheNewState(t *testing.T) {
@@ -314,7 +324,7 @@ func TestConnectNeedsAnAddressAndAPort(t *testing.T) {
 
 func TestAMissingBinaryIsAnErrorWithoutTheArguments(t *testing.T) {
 	t.Parallel()
-	executor := newExecutor(t.TempDir() + "/adb")
+	executor := newExecutor(t, t.TempDir()+"/adb")
 	request := nodelink.ADBRun{Serial: phoneSerial, Arguments: []string{"shell", "secret-argument"}, Input: "secret-input"}
 	_, err := call[nodelink.ADBResult](t.Context(), t, executor, nodelink.MethodADBRun, request)
 	if err == nil || strings.Contains(err.Error(), "secret") {

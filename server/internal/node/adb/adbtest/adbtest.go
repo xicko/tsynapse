@@ -1,9 +1,11 @@
 package adbtest
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
+	"net"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -35,7 +37,60 @@ func New(t *testing.T) *Phone {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = state.Close() })
-	return &Phone{Path: path, state: state, t: t}
+	phone := &Phone{Path: path, state: state, t: t}
+	phone.Version("34.0.4-debian")
+	phone.serve(directory)
+	return phone
+}
+
+func (p *Phone) serve(directory string) {
+	p.t.Helper()
+	folder, err := os.MkdirTemp("", "adb-")
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	socket := filepath.Join(folder, "server.sock")
+	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "unix", socket)
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	p.t.Cleanup(func() {
+		_ = listener.Close()
+		_ = os.RemoveAll(folder)
+	})
+	go func() {
+		for {
+			connection, err := listener.Accept()
+			if err != nil {
+				return
+			}
+			_ = connection.Close()
+		}
+	}()
+	if err := os.Symlink(socket, filepath.Join(directory, "server.sock")); err != nil {
+		p.t.Fatal(err)
+	}
+}
+
+func (p *Phone) Version(version string) {
+	p.t.Helper()
+	p.write("version", "Android Debug Bridge version 1.0.41\nVersion "+version+"\n")
+}
+
+func (p *Phone) ListCables(lines ...string) {
+	p.t.Helper()
+	p.write("cables", header+strings.Join(lines, "\n")+"\n\n")
+}
+
+func (p *Phone) CallsThatSeeCables() []string {
+	p.t.Helper()
+	var calls []string
+	for _, call := range p.lines("sees-usb") {
+		if arguments, sees := strings.CutPrefix(call, "1 "); sees {
+			calls = append(calls, arguments)
+		}
+	}
+	return calls
 }
 
 func (p *Phone) List(lines ...string) {

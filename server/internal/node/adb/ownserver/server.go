@@ -20,7 +20,11 @@ const (
 	socketFile = "unix"
 )
 
-var errStopped = errors.New("the adb server of tsyn stopped")
+var (
+	errStopped = errors.New("the adb server of tsyn stopped")
+
+	onlyNetwork = []string{"ADB_USB=0", "ADB_MDNS=0", "ADB_LOCAL_TRANSPORT_MAX_PORT=0"}
+)
 
 type address struct {
 	network string
@@ -42,6 +46,9 @@ type Server struct {
 }
 
 func start(ctx context.Context, program, folder, name string, environment []string) (*Server, error) {
+	if err := obeys(ctx, program); err != nil {
+		return nil, err
+	}
 	chosen, err := chooseAddress(folder, name)
 	if err != nil {
 		return nil, fmt.Errorf("choose where the adb server of tsyn listens: %w", err)
@@ -51,7 +58,7 @@ func start(ctx context.Context, program, folder, name string, environment []stri
 	server.dismissLeftover(ctx)
 	command := exec.CommandContext(life, program)
 	command.Args = append(command.Args, "-L", chosen.socket(), "server", "nodaemon")
-	command.Env = slices.Concat(os.Environ(), []string{"ADB_BURST_MODE=1", "ADB_USB=0", "ADB_MDNS=0"}, environment)
+	command.Env = slices.Concat(os.Environ(), onlyNetwork, environment)
 	if err := command.Start(); err != nil {
 		end()
 		server.tidy()
@@ -70,6 +77,10 @@ func start(ctx context.Context, program, folder, name string, environment []stri
 
 func (s *Server) Socket() string {
 	return s.address.socket()
+}
+
+func (s *Server) Environment() []string {
+	return append([]string{"ADB_SERVER_SOCKET=" + s.Socket()}, onlyNetwork...)
 }
 
 func (s *Server) Dial(ctx context.Context) (net.Conn, error) {
@@ -127,6 +138,7 @@ type Servers struct {
 	folder      string
 	name        string
 	environment []string
+	lingers     bool
 
 	mutex   sync.Mutex
 	running *Server
@@ -135,6 +147,12 @@ type Servers struct {
 
 func New(folder, name string, program func(ctx context.Context) (string, error), environment ...string) *Servers {
 	return &Servers{program: program, folder: folder, name: name, environment: environment}
+}
+
+func NewLingering(folder, name string, program func(ctx context.Context) (string, error)) *Servers {
+	servers := New(folder, name, program)
+	servers.lingers = true
+	return servers
 }
 
 func (s *Servers) IsRunning() bool {
@@ -151,7 +169,7 @@ func (s *Servers) Hold(ctx context.Context) (*Server, func(), error) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	if s.running != nil && s.running.isEnded() {
-		s.running = nil
+		s.end()
 	}
 	if s.running == nil {
 		if s.running, err = start(ctx, program, s.folder, s.name, s.environment); err != nil {
@@ -165,6 +183,27 @@ func (s *Servers) Hold(ctx context.Context) (*Server, func(), error) {
 	return held, sync.OnceFunc(func() { s.release(held) }), nil
 }
 
+func (s *Servers) EndUnused() {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	if s.running != nil && s.users == 0 {
+		s.end()
+	}
+}
+
+func (s *Servers) End() {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	if s.running != nil {
+		s.end()
+	}
+}
+
+func (s *Servers) end() {
+	s.running.stop()
+	s.running = nil
+}
+
 func (s *Servers) release(held *Server) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
@@ -172,9 +211,8 @@ func (s *Servers) release(held *Server) {
 		return
 	}
 	s.users--
-	if s.users == 0 {
-		held.stop()
-		s.running = nil
+	if s.users == 0 && !s.lingers {
+		s.end()
 	}
 }
 

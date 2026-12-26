@@ -38,7 +38,7 @@ func TestAPhoneIsPairedWithACodeThatIsInNoArgument(t *testing.T) {
 		phone := adbtest.New(t)
 		phone.AnswerPair(test.output)
 		address := test.address.String()
-		paired, err := call[nodelink.ADBPaired](t.Context(), t, newExecutor(phone.Path), nodelink.MethodADBPair, nodelink.ADBPair{Address: address, Code: code})
+		paired, err := call[nodelink.ADBPaired](t.Context(), t, newExecutor(t, phone.Path), nodelink.MethodADBPair, nodelink.ADBPair{Address: address, Code: code})
 		if paired != test.answer || (test.failure == "") != (err == nil) || test.failure != "" && !nodelink.HasCode(err, test.failure) {
 			t.Errorf("%s gives %+v, %v", name, paired, err)
 		}
@@ -51,6 +51,16 @@ func TestAPhoneIsPairedWithACodeThatIsInNoArgument(t *testing.T) {
 	}
 }
 
+func TestAnAdbThatCannotLeaveOutCablesGetsNoCode(t *testing.T) {
+	t.Parallel()
+	phone := adbtest.New(t)
+	phone.Version("1:8.1.0+r23-5ubuntu2")
+	paired, err := call[nodelink.ADBPaired](t.Context(), t, newExecutor(t, phone.Path), nodelink.MethodADBPair, nodelink.ADBPair{Address: "100.64.0.7:37123", Code: "123456"})
+	if err != nil || paired != (nodelink.ADBPaired{IsTooOld: true}) || len(phone.Calls()) != 0 {
+		t.Fatalf("answered %+v, %v after %q", paired, err, phone.Calls())
+	}
+}
+
 func TestOnlyAnAddressAndSixDigitsArePaired(t *testing.T) {
 	t.Parallel()
 	phone := adbtest.New(t)
@@ -58,7 +68,7 @@ func TestOnlyAnAddressAndSixDigitsArePaired(t *testing.T) {
 		{}, {Address: "100.64.0.7:37123"}, {Address: "100.64.0.7:37123", Code: "12345"}, {Address: "100.64.0.7:37123", Code: "12345a"},
 		{Address: "100.64.0.7:37123", Code: "123456\n7"}, {Address: "phone:37123", Code: "123456"}, {Address: "100.64.0.7:0", Code: "123456"}, {Address: "-h", Code: "123456"},
 	} {
-		if _, err := call[nodelink.ADBPaired](t.Context(), t, newExecutor(phone.Path), nodelink.MethodADBPair, wrong); !nodelink.HasCode(err, nodelink.CodeInvalid) {
+		if _, err := call[nodelink.ADBPaired](t.Context(), t, newExecutor(t, phone.Path), nodelink.MethodADBPair, wrong); !nodelink.HasCode(err, nodelink.CodeInvalid) {
 			t.Errorf("%+v: %v", wrong, err)
 		}
 	}

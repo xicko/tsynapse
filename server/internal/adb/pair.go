@@ -116,7 +116,7 @@ func (s *Service) pairAt(ctx context.Context, nodeID string, address netip.Addr,
 	case err != nil:
 		return core.NodeError(err)
 	case answer.IsTooOld:
-		return core.Problem(http.StatusConflict, olderADB, fmt.Sprintf(olderADBDetail, s.nameOf(ctx, nodeID)))
+		return s.errOlderADB(ctx, nodeID)
 	case !answer.IsPaired:
 		return core.Problem(http.StatusConflict, wrongCode, codeDetail)
 	default:

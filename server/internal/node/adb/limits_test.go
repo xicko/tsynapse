@@ -16,7 +16,7 @@ import (
 func TestCommandsBeyondTheLimitAreRefused(t *testing.T) {
 	t.Parallel()
 	phone := adbtest.New(t)
-	executor := newExecutor(phone.Path)
+	executor := newExecutor(t, phone.Path)
 	run := func(ctx context.Context, script string) (nodelink.ADBResult, error) {
 		request := nodelink.ADBRun{Serial: phoneSerial, Arguments: []string{"shell", script}}
 		return call[nodelink.ADBResult](ctx, t, executor, nodelink.MethodADBRun, request)
@@ -54,7 +54,7 @@ func TestListingWaitsForItsTurn(t *testing.T) {
 	t.Parallel()
 	phone := adbtest.New(t)
 	phone.HoldLists()
-	executor := newExecutor(phone.Path)
+	executor := newExecutor(t, phone.Path)
 	list := func(ctx context.Context) error {
 		_, err := call[nodelink.ADBDevices](ctx, t, executor, nodelink.MethodADBDevices, struct{}{})
 		return err

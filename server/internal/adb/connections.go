@@ -230,7 +230,7 @@ func (s *Service) ready(ctx context.Context, device target) (string, error) {
 	for tried := range s.attempts(ctx, device.worthTrying(candidates), device) {
 		switch {
 		case tried.err != nil:
-			inTheWay = inTheWay.or(obstacleTo(device, tried.err))
+			inTheWay = inTheWay.or(s.obstacleAt(ctx, tried.nodeID, device, tried.err))
 		case tried.device.State == stateReady:
 			return tried.nodeID, nil
 		case tried.device.State == stateUnauthorized:
@@ -260,7 +260,7 @@ func (s *Service) connect(ctx context.Context, device target) (ADBConnection, er
 	inTheWay := found.obstacle
 	for tried := range s.attempts(ctx, device.worthTrying(slices.Concat(allowed, others, found.asking)), device) {
 		if tried.err != nil {
-			inTheWay = inTheWay.or(obstacleTo(device, tried.err))
+			inTheWay = inTheWay.or(s.obstacleAt(ctx, tried.nodeID, device, tried.err))
 			continue
 		}
 		best = toConnection(device.deviceID, tried.nodeID, tried.device)

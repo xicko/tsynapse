@@ -161,7 +161,12 @@ func (e *Executor) capture(ctx context.Context, timeout time.Duration, limit int
 		return nil, err
 	}
 	output := &boundedOutput{limit: limit}
-	command := e.newCommand(limited, program, arguments)
+	environment, release, err := e.environmentFor(limited, isForAddress(arguments))
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	command := newCommand(limited, environment, program, arguments)
 	command.Stdout = output
 	err = command.Run()
 	switch {

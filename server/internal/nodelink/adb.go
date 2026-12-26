@@ -1,5 +1,14 @@
 package nodelink
 
+import "errors"
+
+var ErrADBTooOld = Errorf(CodeUnavailable, "the adb on this computer is too old, it needs the Android platform tools 29.0.1 or newer")
+
+func IsADBTooOld(err error) bool {
+	var refusal *Error
+	return errors.As(err, &refusal) && refusal.Code == ErrADBTooOld.Code && refusal.Message == ErrADBTooOld.Message
+}
+
 type ADBDevice struct {
 	Serial string `json:"serial"`
 	State  string `json:"state"`

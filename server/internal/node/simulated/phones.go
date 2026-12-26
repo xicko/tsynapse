@@ -84,7 +84,7 @@ func New(settings config.Node, logger *slog.Logger) *Phones {
 }
 
 func holdServer(folder, program string) func(ctx context.Context) (string, func(), error) {
-	servers := ownserver.New(folder, "adb", func(ctx context.Context) (string, error) { return tools.Find(ctx, program) }, homeOfKeys(folder))
+	servers := ownserver.New(folder, "adb", func(ctx context.Context) (string, error) { return tools.Find(ctx, program) }, "ADB_BURST_MODE=1", homeOfKeys(folder))
 	return func(ctx context.Context) (string, func(), error) {
 		server, release, err := servers.Hold(ctx)
 		if err != nil {

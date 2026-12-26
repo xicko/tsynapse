@@ -75,7 +75,7 @@ func TestOnlyTheNamedComputerIsPaired(t *testing.T) {
 		"the code is wrong":     {listing().refusesToPair(nil), http.StatusConflict, wrongCode},
 		"the dialog is closed":  {failing(nodelink.CodeUnavailable), http.StatusConflict, notPairing},
 		"its tsyn is too old":   {failing(nodelink.CodeUnknownMethod), http.StatusConflict, olderNode},
-		"its adb is too old":    {tooOld, http.StatusConflict, "The adb on named is too old to pair"},
+		"its adb is too old":    {tooOld, http.StatusConflict, "The adb on named is too old"},
 		"it leaves in between":  {listing().refusesToPair(nodelink.ErrDisconnected), http.StatusConflict, leftDetail},
 		"it is not there":       {nil, http.StatusConflict, leftDetail},
 		"it breaks for another": {failing(nodelink.CodeInternal), http.StatusBadGateway, "adb.pair"},

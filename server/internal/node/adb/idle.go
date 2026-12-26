@@ -67,11 +67,20 @@ func (o *openConnections) takeIdle() []string {
 	return idle
 }
 
+func (o *openConnections) areGone() bool {
+	o.mutex.Lock()
+	defer o.mutex.Unlock()
+	return len(o.used) == 0 && len(o.held) == 0
+}
+
 func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
 	var running sync.WaitGroup
 	defer running.Wait()
 	for _, views := range e.live {
 		running.Go(func() { _ = views.Run(ctx, hub) })
+	}
+	if err := e.leaveUsualServer(ctx); err != nil {
+		e.logger.Warn("take the phones out of the usual adb server", "error", err)
 	}
 	ticker := time.NewTicker(idleInterval)
 	defer ticker.Stop()
@@ -91,5 +100,8 @@ func (e *Executor) closeIdle(ctx context.Context) {
 			e.connections.opened(serial)
 			e.logger.Warn("close an adb connection that nobody uses", "error", err)
 		}
+	}
+	if e.connections.areGone() {
+		e.network.EndUnused()
 	}
 }

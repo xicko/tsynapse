@@ -49,7 +49,7 @@ const (
 	besideDetail        = " %s is in the network of the phone and can try it there."
 	leftDetail          = "This computer is not connected any more. Choose another one."
 	noPairing           = "%s runs an older version of tsyn, which cannot pair. Update it."
-	olderADBDetail      = "The adb on %s is too old to pair. Update it."
+	olderADBDetail      = "The adb on %s is too old. Update it."
 )
 
 var (
@@ -62,6 +62,7 @@ type weight int
 const (
 	nobodyTried weight = iota
 	computerLeft
+	computerOutdated
 	phoneSilent
 	phoneUnclear
 	phoneRefused
@@ -85,6 +86,13 @@ func (o obstacle) explain(phone target) error {
 		return errOffline()
 	}
 	return o.err
+}
+
+func (s *Service) obstacleAt(ctx context.Context, nodeID string, phone target, err error) obstacle {
+	if nodelink.IsADBTooOld(err) {
+		return obstacle{weight: computerOutdated, err: s.errOlderADB(ctx, nodeID)}
+	}
+	return obstacleTo(phone, err)
 }
 
 func obstacleTo(phone target, err error) obstacle {
@@ -143,6 +151,10 @@ func (s *Service) errNotAllowed(ctx context.Context, nodeID string) error {
 func (s *Service) errOlderNode(ctx context.Context, nodeID string) error {
 	detail := fmt.Sprintf("The command was stopped after %d seconds. %s runs an older version of tsyn, which does not keep what was printed until then.", int(commandTimeout.Seconds()), s.nameOf(ctx, nodeID))
 	return core.Problem(http.StatusGatewayTimeout, olderNode, detail)
+}
+
+func (s *Service) errOlderADB(ctx context.Context, nodeID string) error {
+	return core.Problem(http.StatusConflict, olderADB, fmt.Sprintf(olderADBDetail, s.nameOf(ctx, nodeID)))
 }
 
 func (s *Service) nameOf(ctx context.Context, nodeID string) string {
