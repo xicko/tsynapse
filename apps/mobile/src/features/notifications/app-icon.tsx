@@ -1,9 +1,10 @@
+import { scale } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Image } from 'react-native';
 import { Text, View } from 'tamagui';
 
 export const appIconSize = 36;
-const rounded = 8;
+const rounded = scale.radius[3];
 
 type AppIconProps = {
   readonly name: string;

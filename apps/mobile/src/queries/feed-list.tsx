@@ -133,7 +133,7 @@ export function FeedList<Item extends FeedItem, FeedRow>({
           <FadeIn>
             <Button
               look="primary"
-              rounded={22}
+              rounded="$7"
               icon={upwards ? ArrowDown : ArrowUp}
               onPress={feed.showNewest}
             >

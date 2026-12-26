@@ -11,8 +11,9 @@ const appPackages = {
 const withTests = ['server-test', 'apps-test', 'scripts', 'desktop', 'android'];
 const readOtherFolders = ['apps/desktop', 'packages/api'];
 const otherSystems = 'PLATFORMS=darwin/arm64 windows/amd64';
-const ofAllPackages = /^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json)$/;
-const ofAllLint = /^eslint\.config\.mjs$/;
+const ofAllPackages =
+  /^(eslint\.config\.mjs|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json)$/;
+const ofAllLint = /^(scripts\/lint\/|packages\/ui\/src\/theme\/values\.json$)/;
 const ofAllMobileTests = /^apps\/mobile\/(package\.json|[^/]+\.config\.js)$/;
 const mobilePrograms = /^apps\/mobile\/(app\.config\.js|app\.json|(modules|plugins|scripts)\/)/;
 const ofServerLint = /^server\/(\.golangci\.yml|go\.mod|Makefile)$/;
@@ -110,11 +111,12 @@ function checkApps(files, root) {
   const change = read(files, root);
   const all = Object.keys(appPackages);
   const touched = change.matches(ofAllPackages) ? all : all.filter((path) => change.touches(path));
+  const lintsAll = change.matches(ofAllPackages) || change.matches(ofAllLint);
   const typed = touched.some((path) => has(path, 'typecheck')) ? [...touched, 'apps/mobile'] : [];
   const others = change.touches('.github', 'server') ? readOtherFolders : [];
   const small = [...touched, ...others].filter((path) => path !== 'apps/mobile');
   const parts = {
-    'apps-lint': lintApps(change, touched),
+    'apps-lint': lintsAll ? turbo('lint', all) : lintApps(change, touched),
     'apps-types': turbo('typecheck', [...new Set(typed)]),
     'apps-test': [...turbo('test', [...new Set(small)]), ...testMobile(change)],
   };

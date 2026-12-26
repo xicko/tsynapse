@@ -1,5 +1,5 @@
 import { Search } from '@tamagui/lucide-icons';
-import { ScrollingBody } from '@tsynapse/ui';
+import { ScrollingBody, shadow } from '@tsynapse/ui';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Modal, StyleSheet, useWindowDimensions } from 'react-native';
 import { Input, Text, View, XStack, YStack } from 'tamagui';
@@ -87,7 +87,7 @@ function PaletteWindow({ onClose }: { readonly onClose: () => void }) {
         enterStyle={{ opacity: 0 }}
         opacity={1}
         style={StyleSheet.absoluteFill}
-        bg="rgba(0, 0, 0, 0.5)"
+        bg="$veil"
         onPress={onClose}
       />
       <YStack
@@ -107,7 +107,7 @@ function PaletteWindow({ onClose }: { readonly onClose: () => void }) {
         borderWidth={1}
         borderColor="$borderColor"
         overflow="hidden"
-        boxShadow="0 16px 48px rgba(0, 0, 0, 0.32)"
+        boxShadow={shadow.dialog}
       >
         <XStack items="center" shrink={0} px="$4" gap="$3">
           <Search size={20} color="$textMuted" />

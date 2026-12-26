@@ -36,7 +36,7 @@ const corner = {
   b: '$2',
   width: 32,
   height: 32,
-  rounded: 16,
+  rounded: '$5',
   bg: '$surface',
   items: 'center',
   justify: 'center',

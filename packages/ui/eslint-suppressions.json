@@ -1,0 +1,188 @@
+{
+  "src/components/badge.tsx": {
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/components/bottom-sheet.tsx": {
+    "design/size": {
+      "count": 3
+    }
+  },
+  "src/components/card.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/components/choice-group.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/components/chosen-mark.tsx": {
+    "design/icon": {
+      "count": 1
+    }
+  },
+  "src/components/dialog-frame.tsx": {
+    "design/line": {
+      "count": 2
+    }
+  },
+  "src/components/floating-buttons.tsx": {
+    "design/space": {
+      "count": 2
+    }
+  },
+  "src/components/icon-button.tsx": {
+    "design/size": {
+      "count": 4
+    }
+  },
+  "src/components/list.tsx": {
+    "design/icon": {
+      "count": 2
+    },
+    "design/line": {
+      "count": 4
+    },
+    "design/size": {
+      "count": 1
+    },
+    "design/space": {
+      "count": 2
+    }
+  },
+  "src/components/page-tabs.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 3
+    },
+    "design/space": {
+      "count": 2
+    }
+  },
+  "src/components/progress-bar.tsx": {
+    "design/size": {
+      "count": 4
+    }
+  },
+  "src/components/reveal.tsx": {
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/components/search-field.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    },
+    "design/space": {
+      "count": 3
+    }
+  },
+  "src/components/sheet-buttons.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/components/slider-look.tsx": {
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 4
+    },
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/components/slider.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/components/slider.web.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/components/states.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/components/steady-caption.tsx": {
+    "design/icon": {
+      "count": 1
+    }
+  },
+  "src/components/swipe-away.tsx": {
+    "design/icon": {
+      "count": 1
+    }
+  },
+  "src/components/tab-line.tsx": {
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/components/text-field.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/components/toggle.tsx": {
+    "design/size": {
+      "count": 2
+    },
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/hint/hint-host.web.tsx": {
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/menu/menu-host.web.tsx": {
+    "design/icon": {
+      "count": 2
+    },
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 3
+    }
+  },
+  "src/menu/menu-sheet.tsx": {
+    "design/icon": {
+      "count": 1
+    }
+  },
+  "src/toast/toast.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    },
+    "design/space": {
+      "count": 1
+    }
+  }
+}

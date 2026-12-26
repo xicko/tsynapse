@@ -4,6 +4,7 @@ import ActionSheet, { SheetManager } from 'react-native-actions-sheet';
 import { Text, useTheme, View, XStack, YStack } from 'tamagui';
 
 import { motion } from '../theme/motion';
+import { scale } from '../theme/scale';
 import { ToastHost } from '../toast/toast';
 import { IconButton } from './icon-button';
 import { DialogFrame, type DialogForm } from './dialog-frame';
@@ -11,7 +12,7 @@ import { useShowsDialogs } from './dialog-window';
 import { Reveal, SmoothHeight } from './reveal';
 
 const maxWidth = 640;
-const corner = 24;
+const corner = scale.radius[7];
 const calmly = { duration: motion.standard, dampingRatio: 1, overshootClamping: true } as const;
 const wholeWindow = {
   width: '100%',

@@ -6,7 +6,7 @@ import { Text, View, XStack, YStack } from 'tamagui';
 
 import { Button } from '../components/button';
 import { motion } from '../theme/motion';
-import { useAboveKeyboard } from './above-keyboard';
+import { shadow } from '../theme/shadows';
 import { hideToast, useToastOnTop, type ShownToast } from './current-toast';
 
 const looks = {
@@ -32,7 +32,7 @@ function ToastCard({ title, message, tone = 'info', action }: ShownToast) {
       rounded="$5"
       borderWidth={1}
       borderColor="$borderColor"
-      boxShadow="0 8px 24px rgba(0, 0, 0, 0.24)"
+      boxShadow={shadow.menu}
     >
       <Pressable
         role="alert"

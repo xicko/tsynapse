@@ -1,7 +1,10 @@
+import { oneOff } from '@tsynapse/ui';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { encode } from 'uqr';
 
 const quietZone = 4;
+const paper = oneOff('#ffffff', 'a camera reads dark on light');
+const ink = oneOff('#000000', 'a camera reads dark on light');
 
 const overlap = 1.02;
 
@@ -34,8 +37,8 @@ export function CodePicture({ text, label, size }: CodePictureProps) {
       height={size}
       viewBox={`0 0 ${modules} ${modules}`}
     >
-      <Rect width={modules} height={modules} fill="#ffffff" />
-      <Path d={pathOf(data)} fill="#000000" />
+      <Rect width={modules} height={modules} fill={paper} />
+      <Path d={pathOf(data)} fill={ink} />
     </Svg>
   );
 }

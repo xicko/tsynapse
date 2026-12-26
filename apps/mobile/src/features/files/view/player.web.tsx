@@ -1,6 +1,9 @@
+import { oneOff } from '@tsynapse/ui';
 import { useThemeName } from 'tamagui';
 
 import type { PlayerProps } from './player-props';
+
+const besideTheFilm = oneOff('black', 'the bars beside a film are black everywhere');
 
 export function Player({ address, kind, height, onFailed }: PlayerProps) {
   const colorScheme = useThemeName().startsWith('dark') ? 'dark' : 'light';
@@ -14,7 +17,7 @@ export function Player({ address, kind, height, onFailed }: PlayerProps) {
       controls
       autoPlay
       playsInline
-      style={{ width: '100%', height, background: 'black' }}
+      style={{ width: '100%', height, background: besideTheFilm }}
       onError={onFailed}
     />
   );

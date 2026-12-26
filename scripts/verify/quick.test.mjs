@@ -113,6 +113,14 @@ test('the scripts, the deployment and the client of the API are inspected, too',
   ]);
 });
 
+test('a change of a lint rule or of the values that it reads lints every app', () => {
+  for (const file of ['scripts/lint/values.mjs', 'packages/ui/src/theme/values.json']) {
+    assert.deepEqual(chosenFor(file)['apps-lint'], [
+      'pnpm turbo run @tsynapse/desktop#lint @tsynapse/mobile#lint @tsynapse/ui#lint',
+    ]);
+  }
+});
+
 test('a new script of the repository is no new version of a library', async (t) => {
   const project = await newProject(t);
   const settings = (more) => JSON.stringify({ name: 'project', ...more });

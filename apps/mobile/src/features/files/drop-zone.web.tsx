@@ -1,4 +1,5 @@
 import { FolderDown } from '@tamagui/lucide-icons';
+import { oneOff } from '@tsynapse/ui';
 import { useState, type DragEvent } from 'react';
 import { Text, View } from 'tamagui';
 
@@ -7,6 +8,7 @@ import { carriesFiles, readDrop } from './on-device/dropped-files';
 import { chosenAs } from './on-device/sources.web';
 import { usePastedFiles } from './on-device/use-pasted-files';
 
+const cover = oneOff(0.9, 'the files below stay just visible');
 const fitting = { position: 'relative' } as const;
 
 const always = () => true;
@@ -19,13 +21,13 @@ function DropHint() {
       b={0}
       l={0}
       r={0}
-      z={10}
+      z="$over"
       pointerEvents="none"
       items="center"
       justify="center"
       gap="$3"
       bg="$background"
-      opacity={0.9}
+      opacity={cover}
     >
       <FolderDown size={64} strokeWidth={1} />
       <Text>Drop to upload</Text>

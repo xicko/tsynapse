@@ -46,6 +46,7 @@ function baseTheme(name: ThemeName) {
     textMuted: rest.textMuted,
     textFaint: rest.textFaint,
     onSolid: white,
+    veil: rest.veil,
     placeholderColor: rest.textFaint,
     ...same('borderColor', line),
     borderColorFocus: tones[name].accent.solid,

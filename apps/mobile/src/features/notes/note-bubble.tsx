@@ -9,7 +9,7 @@ import { copyNote } from './note-menu';
 import { isLong, shownLines } from './note-text';
 import { NoteTextParts } from './note-text-parts';
 
-const corner = 18;
+const corner = '$5';
 const tight = 6;
 const onWeb = Platform.OS === 'web';
 

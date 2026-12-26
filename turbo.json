@@ -1,6 +1,11 @@
 {
   "$schema": "https://turborepo.com/schema.json",
-  "globalDependencies": ["eslint.config.mjs", "scripts/licenses/**"],
+  "globalDependencies": [
+    "eslint.config.mjs",
+    "packages/ui/src/theme/values.json",
+    "scripts/licenses/**",
+    "scripts/lint/**"
+  ],
   "globalEnv": ["EXPO_NO_DOTENV"],
   "tasks": {
     "build": {

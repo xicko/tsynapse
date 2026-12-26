@@ -14,7 +14,7 @@ function Badge({ count }: { readonly count: number }) {
       minW={18}
       minH={18}
       px={4}
-      rounded={9}
+      rounded="$round"
       items="center"
       justify="center"
       bg="$accent"
@@ -35,7 +35,7 @@ function Dot() {
       r={-3}
       width={9}
       height={9}
-      rounded={5}
+      rounded="$round"
       bg="$dangerText"
     />
   );

@@ -1,6 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Text, View } from 'tamagui';
 
+import { shadow } from '../theme/shadows';
+
 import { watchHints, type Hint } from './watch-hints';
 
 const edge = 8;
@@ -33,7 +35,7 @@ function HintBox({ text, beside }: Hint) {
       role="tooltip"
       position={'fixed' as never}
       {...place}
-      z={200_001}
+      z="$hint"
       width={'max-content' as never}
       maxW={260}
       px="$2"
@@ -42,7 +44,7 @@ function HintBox({ text, beside }: Hint) {
       borderWidth={1}
       borderColor="$borderColor"
       bg="$raised"
-      boxShadow="0 4px 12px rgba(0, 0, 0, 0.2)"
+      boxShadow={shadow.hint}
       pointerEvents="none"
     >
       <Text fontSize="$2" color="$color">

@@ -42,7 +42,7 @@ export function TabItem({
     >
       <View px={14} py={3}>
         <Fading shown={active} style={StyleSheet.absoluteFill}>
-          <View flex={1} rounded={14} bg="$accentSurface" />
+          <View flex={1} rounded="$round" bg="$accentSurface" />
         </Fading>
         <View>
           <Icon size={22} strokeWidth={active ? 2 : 1.5} color={color} />

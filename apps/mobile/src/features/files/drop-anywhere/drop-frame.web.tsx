@@ -1,4 +1,5 @@
 import { FolderDown, Send } from '@tamagui/lucide-icons';
+import { scale } from '@tsynapse/ui';
 import { Text, View, XStack } from 'tamagui';
 
 import { useDevices } from '@/features/devices/devices-queries';
@@ -17,7 +18,7 @@ export type Hovered = { readonly targetId?: string; readonly box?: Box };
 const wholeWindow = {
   position: 'fixed',
   inset: 0,
-  zIndex: 200_000,
+  zIndex: scale.zIndex.menu,
   pointerEvents: 'none',
 } as const;
 const edge = 6;
@@ -52,7 +53,7 @@ export function DropFrame({ targetId, box }: Hovered) {
           px="$4"
           minH={44}
           maxW="90%"
-          rounded={22}
+          rounded="$7"
           bg="$background"
         >
           <Icon size={18} color="$color" />

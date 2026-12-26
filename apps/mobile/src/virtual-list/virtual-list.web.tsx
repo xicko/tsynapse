@@ -1,3 +1,4 @@
+import { scale } from '@tsynapse/ui';
 import { useVirtualizer, type Virtualizer } from '@tanstack/react-virtual';
 import {
   memo,
@@ -28,7 +29,12 @@ const rowStyle = {
   flexDirection: 'column',
   flexShrink: 0,
 } as const satisfies CSSProperties;
-const headingStyle = { ...rowStyle, position: 'sticky', top: 0, zIndex: 1 } as const;
+const headingStyle = {
+  ...rowStyle,
+  position: 'sticky',
+  top: 0,
+  zIndex: scale.zIndex.raised,
+} as const;
 const anchoredHere = { flex: 1, overflowAnchor: 'none' } as object;
 const noHeadings: readonly number[] = [];
 

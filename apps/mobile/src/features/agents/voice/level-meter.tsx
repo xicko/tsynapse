@@ -37,9 +37,9 @@ export function LevelMeter() {
 
   const style = useAnimatedStyle(() => ({ transform: [{ scaleX: level.get() }] }));
   return (
-    <View aria-hidden height={6} rounded={3} overflow="hidden" bg="$control">
+    <View aria-hidden height={6} rounded="$1" overflow="hidden" bg="$control">
       <Animated.View style={[{ transformOrigin: 'left' }, style]}>
-        <View height={6} rounded={3} bg="$textMuted" />
+        <View height={6} rounded="$1" bg="$textMuted" />
       </Animated.View>
     </View>
   );

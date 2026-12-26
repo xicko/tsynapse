@@ -1,0 +1,1538 @@
+{
+  "src/components/action-line.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/components/app-error-boundary.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/components/facts.tsx": {
+    "design/line-height": {
+      "count": 2
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/components/notice.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/components/page-column.tsx": {
+    "design/space": {
+      "count": 2
+    }
+  },
+  "src/components/sheet-scroll.tsx": {
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/events/connection-line.tsx": {
+    "design/icon": {
+      "count": 1
+    }
+  },
+  "src/features/agents/accounts/limit-bars.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/agents/approvals/answer-bar.tsx": {
+    "design/size": {
+      "count": 3
+    }
+  },
+  "src/features/agents/approvals/asked-row.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/agents/approvals/decision-bar.tsx": {
+    "design/size": {
+      "count": 3
+    }
+  },
+  "src/features/agents/approvals/permission-request.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/agents/approvals/plan-bar.tsx": {
+    "design/size": {
+      "count": 4
+    }
+  },
+  "src/features/agents/approvals/question-fields.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/agents/approvals/request-line.tsx": {
+    "design/icon": {
+      "count": 2
+    },
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/agents/attachments/attach-area.web.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    },
+    "design/space": {
+      "count": 4
+    }
+  },
+  "src/features/agents/attachments/attached-strip.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 5
+    },
+    "design/space": {
+      "count": 5
+    }
+  },
+  "src/features/agents/attachments/attachment-tile.tsx": {
+    "design/icon": {
+      "count": 2
+    },
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/agents/beside/beside-buttons.tsx": {
+    "design/icon": {
+      "count": 1
+    }
+  },
+  "src/features/agents/beside/terminal-beside.tsx": {
+    "design/icon": {
+      "count": 1
+    }
+  },
+  "src/features/agents/bottom-bar.tsx": {
+    "design/line": {
+      "count": 1
+    },
+    "design/space": {
+      "count": 3
+    }
+  },
+  "src/features/agents/changes/changed-file.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/agents/changes/changes-screen.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/agents/changes/comment-form.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/agents/changes/comment-strip.tsx": {
+    "design/icon": {
+      "count": 2
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/agents/changes/range-bar.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/agents/folded-list.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/agents/forks/fork-sheet.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/agents/helpers/helper-row.tsx": {
+    "design/icon": {
+      "count": 2
+    },
+    "design/size": {
+      "count": 4
+    }
+  },
+  "src/features/agents/helpers/helper-screen.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/agents/helpers/helper-task.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/agents/helpers/helper-timeline.tsx": {
+    "design/size": {
+      "count": 1
+    },
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/features/agents/live/activity.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/line": {
+      "count": 3
+    },
+    "design/line-height": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 4
+    },
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/features/agents/load/division-bar.tsx": {
+    "design/line": {
+      "count": 1
+    },
+    "design/line-height": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 4
+    },
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/features/agents/load/heavy-queue.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/agents/load/pause-all.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/agents/load/paused-here.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/agents/load/paused-line.tsx": {
+    "design/icon": {
+      "count": 1
+    }
+  },
+  "src/features/agents/multiline-field.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/agents/organize/session-name-sheet.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/agents/overview/agents-screen.tsx": {
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/agents/overview/agents-tab.tsx": {
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/features/agents/overview/overview-row-view.tsx": {
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/features/agents/overview/session-card.tsx": {
+    "design/icon": {
+      "count": 1
+    }
+  },
+  "src/features/agents/pages/page-card.tsx": {
+    "design/icon": {
+      "count": 2
+    }
+  },
+  "src/features/agents/pictures/picture-card.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/agents/projects/project-card.tsx": {
+    "design/icon": {
+      "count": 3
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/agents/projects/project-computer-rows.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/agents/projects/project-computers.tsx": {
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/agents/projects/project-line.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/agents/publish/branch-line.tsx": {
+    "design/icon": {
+      "count": 2
+    },
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/agents/publish/publish-sheet.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/agents/questions/ask-box.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 4
+    },
+    "design/space": {
+      "count": 3
+    }
+  },
+  "src/features/agents/questions/questions-card.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/agents/queue/queued-message-sheet.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/agents/queue/queued-messages.tsx": {
+    "design/icon": {
+      "count": 3
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/agents/queue/when-choice.tsx": {
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/agents/room-for-field.tsx": {
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/features/agents/session-link.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/agents/session-state.tsx": {
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/agents/sessions/composer.tsx": {
+    "design/size": {
+      "count": 2
+    },
+    "design/space": {
+      "count": 2
+    }
+  },
+  "src/features/agents/sessions/earlier-header.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/agents/sessions/event-row.tsx": {
+    "design/line": {
+      "count": 2
+    }
+  },
+  "src/features/agents/sessions/letters/letter-row.tsx": {
+    "design/icon": {
+      "count": 2
+    }
+  },
+  "src/features/agents/sessions/letters/letter-sheet.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/agents/sessions/session-screen.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/agents/sessions/session-summary.tsx": {
+    "design/icon": {
+      "count": 2
+    },
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/agents/sessions/steps/diff-view.tsx": {
+    "design/line": {
+      "count": 2
+    },
+    "design/size": {
+      "count": 1
+    },
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/features/agents/sessions/steps/step-details.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/agents/sessions/steps/step-row.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/agents/sessions/steps/steps-row.tsx": {
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    },
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/features/agents/sessions/timeline-row-view.tsx": {
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/agents/sessions/waiting-list.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/agents/sites/running-sites.tsx": {
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/agents/skills/skill-row.tsx": {
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/agents/skills/skills-screen.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/agents/start/choice-row.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/agents/start/policy-choice.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/agents/start/policy-for-all.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/agents/start/start-form.tsx": {
+    "design/size": {
+      "count": 2
+    },
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/features/agents/steering/room-ring.tsx": {
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/agents/steering/settings-line.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 4
+    },
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/features/agents/suggestions/suggestion-list.tsx": {
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    },
+    "design/space": {
+      "count": 2
+    }
+  },
+  "src/features/agents/tasks/session-tasks.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    },
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/features/agents/text/answer/answer-blocks.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 3
+    }
+  },
+  "src/features/agents/text/answer/answer-footer.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/agents/text/answer/code-block.tsx": {
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    },
+    "design/space": {
+      "count": 2
+    }
+  },
+  "src/features/agents/text/answer/soft-edge.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/agents/text/answer/table-block.tsx": {
+    "design/line": {
+      "count": 2
+    }
+  },
+  "src/features/agents/todos/put-away.tsx": {
+    "design/icon": {
+      "count": 1
+    }
+  },
+  "src/features/agents/todos/todo-card.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/agents/todos/todos-line.tsx": {
+    "design/icon": {
+      "count": 2
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/agents/tokens/tokens-fact.tsx": {
+    "design/size": {
+      "count": 1
+    },
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/features/agents/voice/level-meter.tsx": {
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/agents/voice/voice-strip.tsx": {
+    "design/size": {
+      "count": 3
+    }
+  },
+  "src/features/agents/worktrees/worktree-choice.tsx": {
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/features/clipboard/clip-composer.tsx": {
+    "design/line": {
+      "count": 2
+    },
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/clipboard/text-row.tsx": {
+    "design/icon": {
+      "count": 1
+    }
+  },
+  "src/features/clipboard/trusted-apps-sheet.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/connect/add-device-sheet.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/connect/connect-screen.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/connect/join-screen.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/devices/battery-bar.tsx": {
+    "design/icon": {
+      "count": 2
+    },
+    "design/line": {
+      "count": 2
+    }
+  },
+  "src/features/devices/battery-mark.tsx": {
+    "design/icon": {
+      "count": 1
+    }
+  },
+  "src/features/devices/characters/character-sheet.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/devices/device-mark.tsx": {
+    "design/font-size": {
+      "count": 1
+    },
+    "design/icon": {
+      "count": 3
+    },
+    "design/line": {
+      "count": 2
+    },
+    "design/line-height": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 2
+    },
+    "design/space": {
+      "count": 6
+    }
+  },
+  "src/features/devices/devices-header.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/devices/fact-section.tsx": {
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/devices/power/power-section.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/devices/presence-button.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/devices/presence-sheet.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/devices/programs/program-list.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/devices/programs/programs-screen.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/devices/vitals/vital-row.tsx": {
+    "design/line": {
+      "count": 2
+    },
+    "design/size": {
+      "count": 6
+    }
+  },
+  "src/features/devices/waking/readiness-section.tsx": {
+    "design/icon": {
+      "count": 1
+    }
+  },
+  "src/features/devices/waking/waking-note.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/files/drop-anywhere/drop-frame.web.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    },
+    "design/space": {
+      "count": 5
+    }
+  },
+  "src/features/files/drop-zone.web.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/files/file-badge.tsx": {
+    "design/icon": {
+      "count": 2
+    },
+    "design/size": {
+      "count": 4
+    }
+  },
+  "src/features/files/file-space.tsx": {
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/files/files-tab.tsx": {
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/features/files/group-badge.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/files/news-line.tsx": {
+    "design/icon": {
+      "count": 2
+    },
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/files/search/computer-results.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/files/sent/sent-tab.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/files/transfers/transfer-list-rows.tsx": {
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/features/files/upload-sheet.tsx": {
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/files/view/file-view.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/files/view/player.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/folders/folder-card.tsx": {
+    "design/line": {
+      "count": 2
+    },
+    "design/line-height": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/folders/folder-computers.tsx": {
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/features/folders/not-a-backup.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/folders/not-ready.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/gallery/gallery-bar.tsx": {
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/gallery/groups/buttons.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/gallery/groups/facts.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/gallery/groups/motion.tsx": {
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/gallery/groups/rows.tsx": {
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/gallery/groups/states.tsx": {
+    "design/icon": {
+      "count": 2
+    },
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/gallery/groups/windows.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/jobs/job-runs.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/jobs/job-switch.tsx": {
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/later/later-sheet.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/later/planned-prompts.tsx": {
+    "design/icon": {
+      "count": 2
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/nodes/remove-computer.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/nodes/trust.tsx": {
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/notes/note-bubble.tsx": {
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/notes/note-composer.tsx": {
+    "design/line": {
+      "count": 2
+    },
+    "design/size": {
+      "count": 4
+    },
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/features/notes/notes-screen.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/notifications/active-filters.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/notifications/app-icon.tsx": {
+    "design/font-size": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 4
+    }
+  },
+  "src/features/notifications/notification-filter-sheet.tsx": {
+    "design/icon": {
+      "count": 1
+    }
+  },
+  "src/features/notifications/notification-row.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/notifications/notification-rules-sheet.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/notifications/summary-apps-sheet.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/page-view/reply-strip.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/panel/clipboard-panel.web.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/panel/panel-footer.web.tsx": {
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 3
+    }
+  },
+  "src/features/panel/panel-list.web.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    },
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/features/panel/panel-question.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/panel/panel-row.web.tsx": {
+    "design/icon": {
+      "count": 2
+    },
+    "design/line-height": {
+      "count": 2
+    },
+    "design/size": {
+      "count": 4
+    },
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/features/panel/panel-strips.tsx": {
+    "design/icon": {
+      "count": 3
+    },
+    "design/line": {
+      "count": 2
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/remote/actions-tab.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/remote/app-entry.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/remote/apps-card.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/remote/command-card.tsx": {
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/remote/command-history-sheet.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/remote/command-suggestions.tsx": {
+    "design/size": {
+      "count": 2
+    },
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/features/remote/empty-terminal.tsx": {
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/remote/live-views.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/remote/obstacle-line.tsx": {
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/remote/phone-header.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/line": {
+      "count": 2
+    },
+    "design/size": {
+      "count": 3
+    }
+  },
+  "src/features/remote/screen/player/player-view.tsx": {
+    "design/corner": {
+      "count": 1
+    }
+  },
+  "src/features/remote/screen/screen-bar.tsx": {
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/remote/screen/screen-notice.tsx": {
+    "design/size": {
+      "count": 3
+    }
+  },
+  "src/features/remote/screen/screen-pane.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/remote/send-text-card.tsx": {
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/remote/shell-screen.tsx": {
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/remote/steps.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/remote/terminal-tab.tsx": {
+    "design/size": {
+      "count": 1
+    },
+    "design/space": {
+      "count": 2
+    }
+  },
+  "src/features/remote/tool-card.tsx": {
+    "design/icon": {
+      "count": 1
+    }
+  },
+  "src/features/services/phone-trouble.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/settings/backups/backup-section.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/settings/backups/backup-sheet.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/settings/backups/copies-question.tsx": {
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/settings/backups/copy-keepers.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/settings/licenses/library-row.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/tags/write-sticker.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 4
+    }
+  },
+  "src/features/terminals/key-bar/key-bar.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/terminals/key-bar/key-button.tsx": {
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/terminals/key-bar/key-row.tsx": {
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/features/terminals/pane/pane-notice.tsx": {
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/features/terminals/split/pane-title.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/terminals/start-row.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 3
+    }
+  },
+  "src/features/terminals/terminal-header.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/terminals/terminal-options-sheet.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/terminals/terminal-row.tsx": {
+    "design/size": {
+      "count": 3
+    },
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/features/terminals/tmux/size-bar.tsx": {
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/features/terminals/tmux/tmux-list.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/features/terminals/tmux/tmux-row.tsx": {
+    "design/size": {
+      "count": 3
+    },
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/features/test-phones/phone-in-use.tsx": {
+    "design/line": {
+      "count": 2
+    },
+    "design/size": {
+      "count": 6
+    }
+  },
+  "src/navigation/back-button.tsx": {
+    "design/icon": {
+      "count": 1
+    }
+  },
+  "src/navigation/bar-button.tsx": {
+    "design/size": {
+      "count": 1
+    },
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/navigation/connection-title.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/navigation/details/divider-line.web.tsx": {
+    "design/line": {
+      "count": 2
+    }
+  },
+  "src/navigation/details/list-and-details.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/navigation/live-mark.tsx": {
+    "design/size": {
+      "count": 2
+    },
+    "design/space": {
+      "count": 2
+    }
+  },
+  "src/navigation/notice-mark.tsx": {
+    "design/font-size": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 4
+    },
+    "design/space": {
+      "count": 5
+    }
+  },
+  "src/navigation/side-panel/panel-head.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/navigation/side-panel/side-panel.tsx": {
+    "design/line": {
+      "count": 1
+    }
+  },
+  "src/navigation/sidebar-row.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/line": {
+      "count": 2
+    },
+    "design/size": {
+      "count": 2
+    },
+    "design/space": {
+      "count": 3
+    }
+  },
+  "src/navigation/sidebar.tsx": {
+    "design/line": {
+      "count": 1
+    },
+    "design/space": {
+      "count": 5
+    }
+  },
+  "src/navigation/tab-bar.tsx": {
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 2
+    },
+    "design/space": {
+      "count": 1
+    }
+  },
+  "src/navigation/tab-item.tsx": {
+    "design/font-size": {
+      "count": 1
+    },
+    "design/icon": {
+      "count": 1
+    },
+    "design/line": {
+      "count": 2
+    },
+    "design/space": {
+      "count": 2
+    }
+  },
+  "src/navigation/tab-order-sheet.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/page/new-page-line.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/palette/entry-row.web.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/line": {
+      "count": 1
+    },
+    "design/size": {
+      "count": 1
+    }
+  },
+  "src/palette/palette.web.tsx": {
+    "design/icon": {
+      "count": 1
+    },
+    "design/line": {
+      "count": 2
+    },
+    "design/size": {
+      "count": 2
+    }
+  },
+  "src/selection/selection-bar.tsx": {
+    "design/size": {
+      "count": 1
+    }
+  }
+}

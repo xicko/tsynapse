@@ -92,7 +92,7 @@ export function DividerLine({
   }, [isUpright, towardsEnd]);
 
   return (
-    <View z={1}>
+    <View z="$raised">
       <View
         ref={ref}
         role="separator"

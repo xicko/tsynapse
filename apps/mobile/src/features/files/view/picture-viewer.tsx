@@ -24,7 +24,7 @@ export function PictureViewer({ address, name, onClose }: PictureViewerProps) {
       onRequestClose={onClose}
     >
       <Theme name="dark">
-        <View flex={1} bg="black" aria-label={name}>
+        <View flex={1} bg="$black" aria-label={name}>
           <ZoomPicture address={address} label={name} onFailed={onClose} onLeave={onClose} />
           <XStack position="absolute" t={top} l={0} r={0} p="$2" gap="$2" items="center">
             <IconButton look="secondary" label="Close" icon={X} onPress={onClose} />

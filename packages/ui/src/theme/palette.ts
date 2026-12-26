@@ -15,6 +15,7 @@ export const neutrals = {
     text: '#14151b',
     textMuted: '#545869',
     textFaint: '#646879',
+    veil: 'rgba(0, 0, 0, 0.5)',
   },
   dark: {
     page: '#0e0f13',
@@ -32,6 +33,7 @@ export const neutrals = {
     text: '#f2f3f8',
     textMuted: '#b0b4c4',
     textFaint: '#9a9fb1',
+    veil: 'rgba(0, 0, 0, 0.5)',
   },
 } as const;
 

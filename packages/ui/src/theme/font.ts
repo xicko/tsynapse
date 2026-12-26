@@ -1,45 +1,12 @@
 import { createFont, isWeb } from 'tamagui';
 
+import { letters } from './tokens';
+
 export const appFont = createFont({
   family: isWeb
     ? 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
     : 'Inter',
-  size: {
-    1: 12,
-    2: 14,
-    3: 15,
-    4: 16,
-    5: 18,
-    6: 20,
-    7: 24,
-    8: 28,
-    9: 32,
-    10: 36,
-    11: 42,
-    12: 48,
-    13: 56,
-    14: 64,
-    15: 72,
-    16: 96,
-  },
-  lineHeight: {
-    1: 16,
-    2: 20,
-    3: 22,
-    4: 24,
-    5: 26,
-    6: 28,
-    7: 32,
-    8: 36,
-    9: 40,
-    10: 44,
-    11: 50,
-    12: 56,
-    13: 64,
-    14: 72,
-    15: 80,
-    16: 104,
-  },
+  ...letters,
   weight: {
     1: '100',
     2: '200',

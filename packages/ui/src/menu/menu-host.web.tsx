@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 import { styled, Text, View, XStack, YStack } from 'tamagui';
 
 import { focusRing } from '../theme/focus-ring';
+import { shadow } from '../theme/shadows';
 
 import { closeMenu, useOpenedMenu, type MenuItem, type OpenedMenu } from './open-menu';
 
@@ -145,7 +146,7 @@ function Menu({ items, x, y, leave, above = false }: OpenedMenu) {
     <View
       testID="menu-backdrop"
       style={StyleSheet.absoluteFill}
-      z={200_000}
+      z="$menu"
       onPress={closeMenu}
       {...closesOnRightClick}
     >
@@ -167,7 +168,7 @@ function Menu({ items, x, y, leave, above = false }: OpenedMenu) {
         rounded="$4"
         borderWidth={1}
         borderColor="$borderColor"
-        boxShadow="0 8px 24px rgba(0, 0, 0, 0.24)"
+        boxShadow={shadow.menu}
         style={{ overflowX: 'hidden', overflowY: 'auto' } as object}
         onPress={(event) => event.stopPropagation()}
         {...keys}

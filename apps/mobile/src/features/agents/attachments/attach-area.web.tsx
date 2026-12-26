@@ -1,5 +1,5 @@
 import { Paperclip } from '@tamagui/lucide-icons';
-import { FadeIn, showToast } from '@tsynapse/ui';
+import { FadeIn, scale, showToast } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState, type DragEvent } from 'react';
 import { StyleSheet } from 'react-native';
@@ -27,7 +27,10 @@ const areaMark = 'data-attach-area';
 const areaOf = (target: EventTarget | null) =>
   target instanceof Element ? target.closest(`[${areaMark}]`) : null;
 
-const inFront = [StyleSheet.absoluteFill, { zIndex: 10, pointerEvents: 'none' }] as const;
+const inFront = [
+  StyleSheet.absoluteFill,
+  { zIndex: scale.zIndex.over, pointerEvents: 'none' },
+] as const;
 
 function DropHint({ to }: { readonly to: string }) {
   return (
@@ -50,7 +53,7 @@ function DropHint({ to }: { readonly to: string }) {
           gap="$2"
           px="$4"
           minH={44}
-          rounded={22}
+          rounded="$7"
           bg="$background"
         >
           <Paperclip size={18} color="$color" />

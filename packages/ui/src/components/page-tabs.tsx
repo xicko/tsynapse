@@ -11,6 +11,7 @@ import { Tabs, Text, View } from 'tamagui';
 
 import { faded } from '../theme/faded';
 import { focusRing } from '../theme/focus-ring';
+import { oneOff } from '../theme/one-off';
 
 import { reachable } from './pressable';
 import { Swap } from './swap';
@@ -21,6 +22,7 @@ const insideTab = 12;
 const besideTabs = 4;
 const nextOnePeeks = 40;
 const widestLabel = 220;
+const aboveTheLine = oneOff(-6, 'the line below the chosen tab stays free');
 const showsRealFocus = { forceStyle: undefined };
 
 export type PageTab<Name extends string> = {
@@ -115,7 +117,7 @@ function TabFace<Name extends string>({ tab, chosen, onWidth }: TabFaceProps<Nam
         cursor="pointer"
         hoverStyle={{ opacity: faded.hovered }}
         pressStyle={{ opacity: faded.pressed }}
-        focusVisibleStyle={{ ...focusRing, outlineOffset: -6 }}
+        focusVisibleStyle={{ ...focusRing, outlineOffset: aboveTheLine }}
       >
         <Icon size={18} color={color} />
         <Text maxW={widestLabel} fontSize="$3" fontWeight="500" color={color} numberOfLines={1}>

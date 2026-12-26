@@ -17,7 +17,14 @@ type SayingProps = {
 function Saying({ icon: Icon, title, trouble, children }: SayingProps) {
   return (
     <YStack items="center" gap="$3" py="$3" role="status">
-      <View width={72} height={72} rounded={36} items="center" justify="center" bg="$accentSurface">
+      <View
+        width={72}
+        height={72}
+        rounded="$round"
+        items="center"
+        justify="center"
+        bg="$accentSurface"
+      >
         <Icon size={34} color="$accentText" />
       </View>
       <Text text="center" fontSize="$5" fontWeight="600">
