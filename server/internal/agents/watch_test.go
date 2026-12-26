@@ -60,6 +60,29 @@ func (s *system) reads(screen *livetexttest.Screen, text string) {
 	agenttest.Eventually(s.t, "the phone reads "+text, func() bool { return screen.Text(livetext.Message) == text })
 }
 
+func longestStandstill() (stop func() time.Duration) {
+	over, found := make(chan struct{}), make(chan time.Duration, 1)
+	go func() {
+		tick := time.NewTicker(5 * time.Millisecond)
+		defer tick.Stop()
+		longest, last := time.Duration(0), time.Now()
+		for {
+			select {
+			case <-over:
+				found <- longest
+				return
+			case <-tick.C:
+				now := time.Now()
+				longest, last = max(longest, now.Sub(last)), now
+			}
+		}
+	}()
+	return func() time.Duration {
+		close(over)
+		return <-found
+	}
+}
+
 func (s *system) waitForTurn(id string) {
 	s.t.Helper()
 	s.waitForState(id, "idle")
@@ -78,13 +101,16 @@ func TestThePhoneReadsWordsSoonAfterTheAgentWroteThem(t *testing.T) {
 		s.waitForTurn(id)
 		screen, _ := s.watch(id)
 		agenttest.Eventually(t, "the phone is connected", func() bool { frames, _ := screen.Frames(); return len(frames) > 0 })
+		standstill := longestStandstill()
 		coretest.WantStatus(t, s.say(id, "clock 200"), http.StatusAccepted)
 		agenttest.Eventually(t, provider+" finishes", func() bool { blocks, _ := screen.Ended(livetext.Message); return len(blocks) == 1 })
+		paused := standstill()
 		delays := delaysOf(t, screen)
 		slices.Sort(delays)
-		t.Logf("%s: %d pieces, the middle one took %s, the slowest %s", provider, len(delays), delays[len(delays)/2], delays[len(delays)-1])
-		if slowest := delays[len(delays)-1]; len(delays) != 200 || slowest > 500*time.Millisecond {
-			t.Fatalf("%d pieces arrived, the slowest after %s", len(delays), slowest)
+		middle, slowest := delays[len(delays)/2], delays[len(delays)-1]
+		t.Logf("%s: %d pieces, the middle one took %s, the slowest %s, and this process stood still for %s", provider, len(delays), middle, slowest, paused)
+		if len(delays) != 200 || slowest-paused > 500*time.Millisecond {
+			t.Fatalf("%d pieces arrived, the slowest after %s while this process stood still for %s", len(delays), slowest, paused)
 		}
 		if frames, _ := screen.Frames(); len(frames) > 60 {
 			t.Fatalf("200 pieces within about two seconds became %d frames", len(frames))
