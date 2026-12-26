@@ -17,6 +17,7 @@ const rowHeight = 44;
 const insideTab = 12;
 const besideTabs = 4;
 const nextOnePeeks = 40;
+const widestLabel = 220;
 const reachable = Platform.OS === 'web' ? {} : { accessible: true };
 const showsRealFocus = { forceStyle: undefined };
 
@@ -119,7 +120,7 @@ function TabFace<Name extends string>({ tab, chosen, onWidth }: TabFaceProps<Nam
         }}
       >
         <Icon size={18} color={color} />
-        <Text fontSize="$3" fontWeight="500" color={color} numberOfLines={1}>
+        <Text maxW={widestLabel} fontSize="$3" fontWeight="500" color={color} numberOfLines={1}>
           {label}
         </Text>
         {count > 0 ? (

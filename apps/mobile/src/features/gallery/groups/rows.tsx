@@ -1,16 +1,18 @@
-import { Laptop, Trash2 } from '@tamagui/lucide-icons';
+import { Folder, Inbox, Laptop, Send, Trash2 } from '@tamagui/lucide-icons';
 import {
   Badge,
   Button,
   Card,
   Group,
   GroupPart,
+  PageTabs,
   Row,
   RowButton,
   Section,
   SwipeAway,
 } from '@tsynapse/ui';
-import { Text, YStack } from 'tamagui';
+import { useState } from 'react';
+import { Text, View, YStack } from 'tamagui';
 
 import { ActionLine } from '@/components/action-line';
 import { GivingWay } from '@/components/giving-way';
@@ -120,6 +122,25 @@ function Lines({ data }: ShownProps) {
   );
 }
 
+const tabIcons = [Folder, Inbox, Send] as const;
+
+function Tabs({ data }: ShownProps) {
+  const [chosen, setChosen] = useState('0');
+  const tabs = data.labels.map((label, index) => ({
+    name: String(index),
+    label,
+    icon: tabIcons[index % tabIcons.length] ?? Folder,
+    count: index === 1 ? data.count : 0,
+  }));
+  return (
+    <View height={110}>
+      <PageTabs label="Examples" tabs={tabs} selected={chosen} onSelect={setChosen}>
+        <Text p="$4">{tabs.find(({ name }) => name === chosen)?.label}</Text>
+      </PageTabs>
+    </View>
+  );
+}
+
 function Swiped({ data }: ShownProps) {
   const [first] = data.items;
   return (
@@ -159,6 +180,7 @@ export const rows: SpecimenGroup = {
     { name: 'Card', Shown: Cards },
     { name: 'Section', Shown: Sections },
     { name: 'ActionLine', Shown: Lines },
+    { name: 'PageTabs', Shown: Tabs },
     { name: 'SwipeAway', Shown: Swiped },
     { name: 'PageColumn', Shown: Column },
     { name: 'GivingWay', Shown: Giving },
