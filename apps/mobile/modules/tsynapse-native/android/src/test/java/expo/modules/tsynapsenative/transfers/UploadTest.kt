@@ -4,6 +4,7 @@ import android.net.Uri
 import expo.modules.tsynapsenative.testing.TestHub.Companion.problem
 import expo.modules.tsynapsenative.testing.hashOf
 import expo.modules.tsynapsenative.testing.waitUntil
+import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
@@ -16,7 +17,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
-import kotlinx.coroutines.runBlocking
 
 @RunWith(RobolectricTestRunner::class)
 class UploadTest {

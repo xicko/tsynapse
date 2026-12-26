@@ -72,8 +72,8 @@ class AtWorkNoticeTest {
       Bundle().apply {
         (data + ("endsIn" to holds.toString())).forEach { (name, value) -> putString(name, value) }
         putLong("google.sent_time", sentAt)
-      }
-    )
+      },
+    ),
   )
 
   private fun Notification.text(name: String) = extras.getCharSequence(name)?.toString()

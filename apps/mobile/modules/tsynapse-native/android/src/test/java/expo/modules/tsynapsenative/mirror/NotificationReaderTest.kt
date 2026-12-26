@@ -80,7 +80,7 @@ class NotificationReaderTest {
         NotificationCompat.MessagingStyle(sender)
           .setConversationTitle("Friends")
           .setGroupConversation(true)
-          .addMessage("Lunch?", 1_000, sender)
+          .addMessage("Lunch?", 1_000, sender),
       )
     }
     assertEquals("Friends", whole(message)?.conversation)
@@ -97,7 +97,7 @@ class NotificationReaderTest {
           .addMessage("Look!", 1_000, ana)
           .addMessage(picture)
           .addMessage("Nice", 3_000, owner)
-          .addMessage("From next year", 99_000_000, ana)
+          .addMessage("From next year", 99_000_000, ana),
       )
     }
     val messages = (reader.read(chat) as Reading.Chat).messages.map { it.content }

@@ -63,7 +63,7 @@ internal class PhonePackages(private val context: Context) : Packages {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
       info.signingInfo?.apkContentsSigners?.takeIf { it.isNotEmpty() }?.let { return it.toList() }
     }
-      return info.signatures.orEmpty().filterNotNull()
+    return info.signatures.orEmpty().filterNotNull()
   }
 
   private fun isKnownToEverybody(signer: Signature): Boolean = try {

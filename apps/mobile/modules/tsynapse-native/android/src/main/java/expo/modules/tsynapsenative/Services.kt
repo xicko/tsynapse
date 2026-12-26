@@ -100,6 +100,7 @@ import expo.modules.tsynapsenative.update.Updates
 import expo.modules.tsynapsenative.upkeep.ListenerCare
 import expo.modules.tsynapsenative.upkeep.PhoneRoot
 import expo.modules.tsynapsenative.upkeep.PhoneSetup
+import expo.modules.tsynapsenative.widgets.Widgets
 import expo.modules.tsynapsenative.wireless.AdbAnnouncements
 import expo.modules.tsynapsenative.wireless.AdbMemory
 import expo.modules.tsynapsenative.wireless.AdbPort
@@ -114,12 +115,11 @@ import expo.modules.tsynapsenative.wireless.PortNotice
 import expo.modules.tsynapsenative.wireless.PortWatch
 import expo.modules.tsynapsenative.wireless.WirelessAdb
 import expo.modules.tsynapsenative.wireless.WirelessDebugging
-import expo.modules.tsynapsenative.widgets.Widgets
-import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.io.File
 
 private const val TIME_FOR_A_TAP = 20_000L
 private const val TIME_TO_PAIR = 60_000L
@@ -321,6 +321,7 @@ internal class Services(
   fun showMessage(message: PushedMessage) {
     when {
       bubbles.isOnPage(message) || OnScreen.shows(message) -> message.asRead()?.let(::messageRead)
+
       else -> {
         if (message.ringing == null && Channels.isShown(context, message.channel)) keep(message)
         if (!bubbles.show(message) && !shade.show(message)) kept.forget(message.key, message.id.orEmpty())

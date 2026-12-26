@@ -85,7 +85,7 @@ internal class BubbleNotice(private val context: Context) {
       .setLocusId(LocusIdCompat(shortcutIdOf(session.id)))
       .setBubbleMetadata(bubble(session, icon, isRead = unread.isEmpty(), opens = entrance == Entrance.OPEN))
       .setContentIntent(
-        openAppIntent(context, shortcutIdOf(session.id), data, newest?.messageId) { message?.let { whenRead(it, session.id) } }
+        openAppIntent(context, shortcutIdOf(session.id), data, newest?.messageId) { message?.let { whenRead(it, session.id) } },
       )
       .setOnlyAlertOnce(entrance != Entrance.RING)
       .setAutoCancel(true)

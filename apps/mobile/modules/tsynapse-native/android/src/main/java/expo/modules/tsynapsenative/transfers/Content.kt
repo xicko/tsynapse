@@ -1,12 +1,12 @@
 package expo.modules.tsynapsenative.transfers
 
-import java.io.Closeable
-import java.io.IOException
-import java.security.MessageDigest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import java.io.Closeable
+import java.io.IOException
+import java.security.MessageDigest
 
 private const val HASH_BUFFER = 1 shl 20
 

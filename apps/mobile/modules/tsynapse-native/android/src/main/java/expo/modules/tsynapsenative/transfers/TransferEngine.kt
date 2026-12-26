@@ -128,7 +128,11 @@ internal class TransferEngine(
     survey()
     cutHeldBack()
     missing().forEach { need ->
-      if (mayAskAgain) company.hurry(need) else if (need != holder.need) company.request(need)
+      if (mayAskAgain) {
+        company.hurry(need)
+      } else if (need != holder.need) {
+        company.request(need)
+      }
     }
     val moving = runs.filterKeys { it !in looks && it !in cut }
     if (holders.isNotEmpty() || moving.isEmpty()) return@post

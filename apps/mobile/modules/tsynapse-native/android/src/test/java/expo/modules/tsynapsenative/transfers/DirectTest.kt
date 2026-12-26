@@ -3,6 +3,7 @@ package expo.modules.tsynapsenative.transfers
 import expo.modules.tsynapsenative.testing.FakeFileHub
 import expo.modules.tsynapsenative.testing.TestHub.Companion.problem
 import expo.modules.tsynapsenative.testing.waitUntil
+import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
@@ -14,7 +15,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import java.util.concurrent.atomic.AtomicInteger
-import kotlinx.coroutines.runBlocking
 
 private val desk = Recipient("computer-1", "Desk")
 

@@ -110,10 +110,12 @@ internal class Outbox(
   fun settle(batch: WaitingBatch, settledThrough: Long): Boolean = database.writableDatabase.transaction {
     when {
       queueId != batch.queueId -> true
+
       settledThrough > lastSequence -> {
         beginQueue()
         false
       }
+
       else -> delete("waiting", "id <= ?", arrayOf(settledThrough.toString())) > 0
     }
   }

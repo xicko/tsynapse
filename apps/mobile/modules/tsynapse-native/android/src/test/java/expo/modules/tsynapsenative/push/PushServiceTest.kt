@@ -49,7 +49,7 @@ class PushServiceTest {
   }
 
   private fun message(vararg values: Pair<String, String>) = RemoteMessage(
-    Bundle().apply { values.forEach { (name, value) -> putString(name, value) } }
+    Bundle().apply { values.forEach { (name, value) -> putString(name, value) } },
   )
 
   private fun shown(tag: String, body: String, channel: String = "urgent") = message(
@@ -160,7 +160,7 @@ class PushServiceTest {
         putString("google.message_id", "google-$key")
         putLong("google.sent_time", sentAt)
         fields.forEach { (name, value) -> putString(name, value) }
-      }
+      },
     )
   }
 
@@ -168,7 +168,7 @@ class PushServiceTest {
     Bundle().apply {
       putLong("google.sent_time", sentAt)
       putString("withdrawn", keys.joinToString(" "))
-    }
+    },
   )
 
   private fun posted(key: String) = notifications.activeNotifications.single { it.tag == key }.notification
@@ -226,7 +226,7 @@ class PushServiceTest {
     val day = 24 * 60 * 60 * 1000L
     val now = System.currentTimeMillis()
     service.onMessageReceived(
-      data("catch-up:1", "channel" to "quiet", "since" to (now - 2 * day).toString(), "until" to now.toString())
+      data("catch-up:1", "channel" to "quiet", "since" to (now - 2 * day).toString(), "until" to now.toString()),
     )
     val period = posted("catch-up:1").extras.getCharSequence(Notification.EXTRA_SUB_TEXT).toString()
     assertTrue(period, period.any { it.isDigit() } && period.contains('–'))
@@ -330,7 +330,10 @@ class PushServiceTest {
     assertEquals("pixel: Chat", cover.extras.getString(Notification.EXTRA_TITLE))
     assertTrue(cover.flags and Notification.FLAG_GROUP_SUMMARY != 0)
     assertEquals(Notification.GROUP_ALERT_CHILDREN, cover.groupAlertBehavior)
-    assertEquals(listOf("pixel/chat", "pixel/chat", null), listOf("notification:1", "notification:3", "approval:1").map { posted(it).group })
+    assertEquals(
+      listOf("pixel/chat", "pixel/chat", null),
+      listOf("notification:1", "notification:3", "approval:1").map { posted(it).group },
+    )
     assertFalse("pixel/mail" in tags())
   }
 
@@ -400,7 +403,7 @@ class PushServiceTest {
   @Test
   fun `the channel from before there were kinds goes away`() {
     notifications.createNotificationChannel(
-      NotificationChannel("urgent", "Urgent", NotificationManager.IMPORTANCE_HIGH)
+      NotificationChannel("urgent", "Urgent", NotificationManager.IMPORTANCE_HIGH),
     )
     Channels.create(context)
     assertNull(notifications.getNotificationChannel("urgent"))
@@ -421,7 +424,7 @@ class PushServiceTest {
       if (request.path.endsWith("/unread-messages")) {
         TestHub.json(
           "{\"knownSince\":\"2026-01-01T00:00:00Z\",\"items\":[" +
-            "{\"sentAt\":\"2026-01-02T04:00:00.123456789Z\",\"data\":{\"key\":\"note:1\",\"id\":\"1\",\"category\":\"note\"}}]}"
+            "{\"sentAt\":\"2026-01-02T04:00:00.123456789Z\",\"data\":{\"key\":\"note:1\",\"id\":\"1\",\"category\":\"note\"}}]}",
         )
       } else {
         null

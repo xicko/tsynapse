@@ -10,8 +10,8 @@ import android.os.Bundle
 import com.google.firebase.messaging.RemoteMessage
 import expo.modules.tsynapsenative.push.OnScreen
 import expo.modules.tsynapsenative.push.PushService
-import expo.modules.tsynapsenative.push.RecentWithdrawals
 import expo.modules.tsynapsenative.push.ReadMessage
+import expo.modules.tsynapsenative.push.RecentWithdrawals
 import expo.modules.tsynapsenative.push.SwipedAway
 import expo.modules.tsynapsenative.testing.BubblyNotifications
 import expo.modules.tsynapsenative.testing.FakeSessions
@@ -80,7 +80,7 @@ class BubblesTest {
     Bundle().apply {
       putLong("google.sent_time", sentAt)
       values.forEach { (name, value) -> putString(name, value) }
-    }
+    },
   )
 
   private fun outcome(body: String, id: String = body, sentAt: Long = System.currentTimeMillis()) = message(

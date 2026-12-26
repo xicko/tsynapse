@@ -40,10 +40,14 @@ class AnswerTextTest {
     val margins = drawn.marked<LeadingMarginSpan.Standard>()
     assertEquals(0, margins.getValue("3. First").getLeadingMargin(true))
     assertEquals(30, margins.getValue("3. First").getLeadingMargin(false))
-    assertEquals("the inner list moves in", 30, margins.getValue("•  inner").let { inner ->
-      drawn.getSpans(drawn.getSpanStart(inner), drawn.getSpanEnd(inner), LeadingMarginSpan.Standard::class.java)
-        .sumOf { it.getLeadingMargin(true) }
-    })
+    assertEquals(
+      "the inner list moves in",
+      30,
+      margins.getValue("•  inner").let { inner ->
+        drawn.getSpans(drawn.getSpanStart(inner), drawn.getSpanEnd(inner), LeadingMarginSpan.Standard::class.java)
+          .sumOf { it.getLeadingMargin(true) }
+      },
+    )
     assertEquals(setOf("quoted"), drawn.marked<QuoteSpan>().keys)
   }
 

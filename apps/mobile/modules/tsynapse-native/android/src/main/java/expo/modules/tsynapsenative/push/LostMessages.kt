@@ -41,7 +41,7 @@ internal class LostMessages(
     showAll(
       messagesIn(answer).filterNot {
         shade.shows(it.key, it.id) || RecentWithdrawals.covers(it) || (it.key to it.id.orEmpty()) in read
-      }
+      },
     )
     val knownSince = readTimestamp(answer.optString("knownSince"))
     if (knownSince != null && knownSince <= lastArrivedAt) shade.forgetLostMessages() else shade.tellAboutLostMessages()

@@ -129,8 +129,11 @@ internal class TransferWork(
   private fun stop(record: Record, failure: TransferException) {
     val status = (failure as? RefusedException)?.status
     logFailure("a transfer${status?.let { " (status $it)" }.orEmpty()}", failure)
-    if (failure is FileNeededException) needFile(record, failure.problem)
-    else stop(record, problemOf(record.current, failure), (failure as? RefusedException)?.detail)
+    if (failure is FileNeededException) {
+      needFile(record, failure.problem)
+    } else {
+      stop(record, problemOf(record.current, failure), (failure as? RefusedException)?.detail)
+    }
   }
 
   private fun problemOf(transfer: Transfer, failure: TransferException): Problem = when {

@@ -9,7 +9,8 @@ import java.net.SocketTimeoutException
 internal enum class PortAccess(val value: String) {
   CLOSED("closed"),
   TAILNET("tailnet"),
-  EVERYWHERE("everywhere");
+  EVERYWHERE("everywhere"),
+  ;
 
   companion object {
     private val thisPhone = listOf(

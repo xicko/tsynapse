@@ -92,12 +92,16 @@ class TestHub : AutoCloseable {
 
   private fun answer(request: ReceivedRequest): MockResponse = when {
     request.path == "/api/v1/me" -> json(JSONObject().put("deviceId", deviceId).putOpt("hubId", hubId).toString())
+
     !request.path.startsWith("/api/v1/devices/$deviceId/") -> problem(403)
+
     request.isBatch -> if (takesBatches) store(request) else problem(404)
+
     request.path.endsWith("/notifications") -> {
       stored += request.json
       json("""{"outcome":"stored"}""")
     }
+
     else -> noContent()
   }
 

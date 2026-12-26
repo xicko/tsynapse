@@ -41,10 +41,15 @@ private fun write(sticker: Sticker, message: NdefMessage, overwrite: Boolean): W
   val content = sticker.content
   return when {
     content == message -> Written.DONE
+
     !sticker.canBeWritten -> Written.READ_ONLY
+
     sticker.room < message.byteArrayLength -> Written.TOO_SMALL
+
     !overwrite && codeIn(content) != null -> Written.HOLDS_TAG
+
     !overwrite && !isBlank(content) -> Written.HOLDS_OTHER
+
     else -> {
       sticker.write(message)
       if (sticker.read() == message) Written.DONE else Written.MOVED

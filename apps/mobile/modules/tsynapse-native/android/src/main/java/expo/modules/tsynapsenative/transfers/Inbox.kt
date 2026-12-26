@@ -77,12 +77,16 @@ internal class Inbox(
     val known = transfers.find(waiting.file.id)
     return when {
       waiting.fileId in settings.takenFiles || known?.isHere == true -> report(hubUrl, waiting.fileId, null)
+
       known == null && waiting.fileId in settings.declinedFiles -> explain(hubUrl, waiting, R.string.tsynapse_file_declined)
+
       known == null -> fetch(waiting)
+
       known.state == State.STOPPED -> {
         goOnLater(known)
         explain(hubUrl, waiting, reasonOf(known.problem))
       }
+
       else -> true
     }
   }

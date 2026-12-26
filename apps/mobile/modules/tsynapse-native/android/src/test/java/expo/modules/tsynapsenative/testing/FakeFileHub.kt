@@ -140,8 +140,11 @@ internal class FakeFileHub(private val receiverKey: String? = null) : AutoClosea
   private fun deliver(fileId: String, request: RecordedRequest): MockResponse {
     val problem = JSONObject(request.body.readUtf8()).optString("problem").ifEmpty { null }
     deliveries += fileId to problem
-    if (problem == null) waiting.removeIf { it.getString("id") == fileId }
-    else waiting.find { it.getString("id") == fileId }?.put("deliveryProblem", problem)
+    if (problem == null) {
+      waiting.removeIf { it.getString("id") == fileId }
+    } else {
+      waiting.find { it.getString("id") == fileId }?.put("deliveryProblem", problem)
+    }
     return noContent()
   }
 
@@ -164,7 +167,7 @@ internal class FakeFileHub(private val receiverKey: String? = null) : AutoClosea
         .put("receiverKey", computer.receiverKey)
         .put("expiresAt", "2026-01-02T03:04:05Z")
         .put("shelved", computer.knowsShelves)
-        .toString()
+        .toString(),
     )
   }
 
@@ -194,7 +197,7 @@ internal class FakeFileHub(private val receiverKey: String? = null) : AutoClosea
       .put("receivedBytes", upload.received.size())
       .put("maxChunkBytes", mostPerChunk)
       .put("expiresAt", "2026-01-02T03:04:05Z")
-      .toString()
+      .toString(),
   )
 
   private fun content(file: ByteArray, request: RecordedRequest): MockResponse {

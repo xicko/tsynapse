@@ -6,8 +6,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.DocumentsContract
-import android.provider.DocumentsContract.Document as Columns
 import java.io.File
+import android.provider.DocumentsContract.Document as Columns
 
 private const val STORAGE = "com.android.externalstorage.documents"
 private const val MAIN_STORAGE = "primary"

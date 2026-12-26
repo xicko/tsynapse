@@ -89,7 +89,7 @@ internal class ShareTargets(
   private fun write(targets: List<Published>): String = JSONArray(
     targets.map { (token, target) ->
       JSONObject().put("token", token).put("id", target.id).put("name", target.name).put("isPhone", target.isPhone)
-    }
+    },
   ).toString()
 
   private fun published(): List<Published> = try {

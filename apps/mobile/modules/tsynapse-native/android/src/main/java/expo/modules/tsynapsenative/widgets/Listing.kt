@@ -25,7 +25,8 @@ internal enum class Source(
     path = "agent-approvals",
     query = mapOf("status" to "pending", "limit" to "50"),
     fields = arrayOf("id", "sessionId", "tool", "kind", "createdAt", "expiresAt"),
-  );
+  ),
+  ;
 
   fun take(answer: JSONObject, takenAt: Long): Listing? {
     val items = answer.optJSONArray("items")?.objects() ?: return null

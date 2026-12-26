@@ -63,8 +63,10 @@ internal class NetworkWatch(context: Context, private val news: NetworkNews) {
 
   private fun isMetered(active: NetworkCapabilities): Boolean = when {
     active.isFree -> false
+
     active.hasTransport(NetworkCapabilities.TRANSPORT_VPN) && knowsBeneathVpn ->
       beneathVpn.isNotEmpty() && !beneathVpn.containsValue(true)
+
     else -> true
   }
 

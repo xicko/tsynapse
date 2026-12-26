@@ -130,7 +130,9 @@ internal class HubApi(tailnetGuard: TailnetGuard, limitMillis: Long = 10_000) {
     when {
       response.isSuccessful && typeOf(response) == "application/json" ->
         JSONObject(response.peekBody(LONGEST_LIST).string())
+
       response.code == 404 && typeOf(response) == "application/problem+json" -> whenMissing
+
       else -> null
     }
   } catch (_: IOException) {

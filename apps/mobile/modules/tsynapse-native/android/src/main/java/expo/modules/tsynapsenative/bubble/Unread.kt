@@ -55,7 +55,7 @@ internal fun writeUnread(messages: List<Unread>): String = JSONArray(
       .putOpt("endsAt", it.endsAt)
       .putOpt("messageId", it.messageId)
       .putOpt(APPROVAL, it.approvalId)
-  }
+  },
 ).toString()
 
 internal fun readUnread(saved: String?): List<Unread> = try {

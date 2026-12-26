@@ -206,7 +206,7 @@ class OutboxTest {
       for (table in listOf("waiting", "dropped", "shown", "seen_messages")) old.execSQL("DROP TABLE $table")
       old.execSQL(
         "CREATE TABLE waiting (id INTEGER PRIMARY KEY AUTOINCREMENT, body TEXT NOT NULL, " +
-          "stored_at INTEGER NOT NULL, failures INTEGER NOT NULL DEFAULT 0)"
+          "stored_at INTEGER NOT NULL, failures INTEGER NOT NULL DEFAULT 0)",
       )
       for ((body, failures) in listOf("""{"appId":"bank","title":"a"}""" to 1, "not json" to 0)) {
         val row = ContentValues().apply {

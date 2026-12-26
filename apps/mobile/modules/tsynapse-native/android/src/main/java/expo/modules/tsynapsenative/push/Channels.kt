@@ -63,7 +63,7 @@ internal object Channels {
       listOf(
         group(context, MESSAGES, R.string.tsynapse_channels_messages),
         group(context, THIS_PHONE, R.string.tsynapse_channels_this_phone),
-      )
+      ),
     )
     notifications.createNotificationChannelsCompat(
       listOf(
@@ -88,7 +88,7 @@ internal object Channels {
         ringing(context),
         ofThisPhone(context, CONNECTION, R.string.tsynapse_channel_connection),
         ofThisPhone(context, TRANSFERS, R.string.tsynapse_channel_transfers),
-      )
+      ),
     )
     notifications.deleteNotificationChannel(BEFORE_THERE_WERE_KINDS)
   }

@@ -6,9 +6,13 @@ import expo.modules.kotlin.records.Record
 
 internal class GroupOfFiles : Record {
   @Field val key: String = ""
+
   @Field val name: String = ""
+
   @Field val count: Int = 0
+
   @Field val sizeBytes: Long? = null
+
   @Field val fromFolder: Boolean = false
 
   fun toGroup() = SentGroup(key, name, count, sizeBytes, fromFolder)
@@ -16,12 +20,19 @@ internal class GroupOfFiles : Record {
 
 internal class FileOnHub : Record {
   @Field val fileId: String = ""
+
   @Field val name: String = ""
+
   @Field val fileName: String = ""
+
   @Field val mediaType: String = ""
+
   @Field val sizeBytes: Long = 0
+
   @Field val sha256: String = ""
+
   @Field val recipientId: String? = null
+
   @Field val folder: String? = null
 
   fun toTransfer(group: SentGroup?) = Transfer(
@@ -43,28 +54,51 @@ internal class FileOnHub : Record {
 
 internal class EarlierTransfer : Record {
   @Field val id: String = ""
+
   @Field val kind: String = ""
+
   @Field val hubUrl: String = ""
+
   @Field val name: String = ""
+
   @Field val sizeBytes: Long = 0
+
   @Field val doneBytes: Long = 0
+
   @Field val startedAt: Long = 0
+
   @Field val state: String = ""
+
   @Field val mediaType: String? = null
+
   @Field val sha256: String? = null
+
   @Field val sourceUri: Uri? = null
+
   @Field val sourceSizeBytes: Long? = null
+
   @Field val sourceModifiedAt: Long? = null
+
   @Field val keepSeconds: Long? = null
+
   @Field val recipientId: String? = null
+
   @Field val recipientName: String? = null
+
   @Field val uploadId: String? = null
+
   @Field val idempotencyKey: String? = null
+
   @Field val directKey: String? = null
+
   @Field val way: String? = null
+
   @Field val discardedAt: String? = null
+
   @Field val unchecked: Boolean = false
+
   @Field val fileId: String? = null
+
   @Field val fileName: String? = null
 
   fun toTransfer() = Transfer(

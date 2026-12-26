@@ -74,8 +74,10 @@ class SendingTest {
 
   private fun answer(request: ReceivedRequest): MockResponse? = when {
     request.path != "/api/v1/clips" -> null
+
     request.json.getString("text") == CODE && !request.json.getBoolean("sensitive") ->
       TestHub.problem(422).setBody("""{"status":422,"type":"urn:tsynapse:clip-held","detail":"held"}""")
+
     else -> TestHub.json("""{"id":"1"}""").setResponseCode(201)
   }
 

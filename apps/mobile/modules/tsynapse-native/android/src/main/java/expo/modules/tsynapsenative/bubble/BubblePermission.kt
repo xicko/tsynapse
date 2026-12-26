@@ -18,7 +18,8 @@ internal enum class BubbleAccess {
   OFF,
   OFF_FOR_THE_PHONE,
   MESSAGES_OFF,
-  UNSUPPORTED;
+  UNSUPPORTED,
+  ;
 
   val isAllowed: Boolean
     get() = this == EVERYWHERE || this == THIS_SESSION
@@ -33,13 +34,20 @@ internal class BubblePermission(private val context: Context) {
 
   fun of(sessionId: String): BubbleAccess = when {
     !isSupported || Build.VERSION.SDK_INT < Build.VERSION_CODES.R -> BubbleAccess.UNSUPPORTED
+
     !mayTell() -> BubbleAccess.MESSAGES_OFF
+
     Build.VERSION.SDK_INT < Build.VERSION_CODES.S ->
       if (notifications.areBubblesAllowed()) BubbleAccess.EVERYWHERE else BubbleAccess.OFF
+
     !notifications.areBubblesEnabled() -> BubbleAccess.OFF_FOR_THE_PHONE
+
     notifications.bubblePreference == BUBBLE_PREFERENCE_ALL -> BubbleAccess.EVERYWHERE
+
     notifications.bubblePreference != BUBBLE_PREFERENCE_SELECTED -> BubbleAccess.OFF
+
     isChosen(sessionId) -> BubbleAccess.THIS_SESSION
+
     else -> BubbleAccess.OTHER_SESSIONS
   }
 

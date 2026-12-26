@@ -46,10 +46,12 @@ internal class LineViews(private val list: LinearLayout) {
         text.frame(R.drawable.tsynapse_bubble_field)
         listOf(from, text).forEach { (it.layoutParams as LinearLayout.LayoutParams).gravity = Gravity.END }
       }
+
       LineKind.PROBLEM -> {
         text.frame(R.drawable.tsynapse_bubble_problem)
         text.setTextColor(list.context.getColor(R.color.tsynapse_bubble_danger))
       }
+
       LineKind.AGENT -> Unit
     }
     return view

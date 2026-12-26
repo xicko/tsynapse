@@ -37,6 +37,8 @@ internal fun wordFor(answer: Int): String = when (answer) {
   StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED,
   StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ALREADY_ADDED,
   -> THERE
+
   StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED -> "not-added"
+
   else -> BY_HAND
 }

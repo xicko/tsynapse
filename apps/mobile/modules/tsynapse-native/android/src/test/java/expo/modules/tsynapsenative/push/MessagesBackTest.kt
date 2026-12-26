@@ -60,8 +60,8 @@ class MessagesBackTest {
           putString("google.message_id", "google-$key")
           val usual = mapOf("key" to key, "id" to "id-of-$key", "title" to "desk", "category" to "note", "channel" to "urgent")
           (usual + values).forEach { (name, value) -> putString(name, value) }
-        }
-      )
+        },
+      ),
     )
 
   private fun receiveCopy(number: Int) = receive(

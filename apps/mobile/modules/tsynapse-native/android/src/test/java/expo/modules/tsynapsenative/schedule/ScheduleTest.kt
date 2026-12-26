@@ -140,7 +140,7 @@ class ScheduleTest {
     services.settings.useHub(hub.url)
     services.outbox.add("a")
     context.sendStickyBroadcast(
-      Intent(Intent.ACTION_BATTERY_CHANGED).putExtra("level", 50).putExtra("scale", 100)
+      Intent(Intent.ACTION_BATTERY_CHANGED).putExtra("level", 50).putExtra("scale", 100),
     )
     val worker = TestListenableWorkerBuilder<BatteryWorker>(context).build()
     assertEquals(Result.success(), worker.doWork())

@@ -52,11 +52,16 @@ internal class FakeDocuments : ContentProvider() {
     return columns.map { column ->
       when (column) {
         DocumentsContract.Document.COLUMN_DOCUMENT_ID -> id
+
         DocumentsContract.Document.COLUMN_DISPLAY_NAME -> id.substringAfterLast('/')
+
         DocumentsContract.Document.COLUMN_MIME_TYPE ->
           if (id in folders) DocumentsContract.Document.MIME_TYPE_DIR else typeOf(id)
+
         DocumentsContract.Document.COLUMN_SIZE -> document?.size
+
         DocumentsContract.Document.COLUMN_LAST_MODIFIED -> document?.modifiedAt
+
         else -> 0
       }
     }.toTypedArray()

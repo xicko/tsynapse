@@ -71,9 +71,11 @@ internal class NotificationKeeper(
       )
       if (change == ShownChange.NONE) emptyList() else listOf(news)
     }
-    is Reading.Chat -> reading.messages
-      .filter { shown.isNewMessage(it.fingerprint()) && it.content.postedAt >= since }
-      .map { NewNotification(it.content.appId, it.content.toJson(), seen.key, isMessage = true, isSilent = seen.isSilent) }
+
+    is Reading.Chat ->
+      reading.messages
+        .filter { shown.isNewMessage(it.fingerprint()) && it.content.postedAt >= since }
+        .map { NewNotification(it.content.appId, it.content.toJson(), seen.key, isMessage = true, isSilent = seen.isSilent) }
   }
 
   private fun MirroredNotification.fingerprint(shownTime: Long) =

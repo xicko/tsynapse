@@ -53,7 +53,9 @@ internal class HubCalls private constructor(private val client: OkHttpClient, pr
         when {
           response.isSuccessful && (response.code in withoutText || typeOf(response) == "application/json") ->
             HubReply.Given(understand(response, read))
+
           response.code >= 400 && typeOf(response) == "application/problem+json" -> refusal(response)
+
           else -> HubReply.Away
         }
       }

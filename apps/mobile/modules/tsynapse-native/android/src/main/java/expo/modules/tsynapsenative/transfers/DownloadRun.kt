@@ -4,12 +4,12 @@ import android.net.Uri
 import android.os.Build
 import androidx.annotation.RequiresApi
 import expo.modules.tsynapsenative.logFailure
-import java.io.IOException
-import java.io.RandomAccessFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.Response
+import java.io.IOException
+import java.io.RandomAccessFile
 
 private const val BUFFER = 256 shl 10
 private const val BETWEEN_FLUSHES = 64L shl 20

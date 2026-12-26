@@ -60,9 +60,12 @@ internal class OutcomeNotice(private val context: Context) {
     val files = filesOf(state)
     val stopped = state.stopped.firstOrNull()
     val (kind, text) = when {
-      stopped != null -> Kind.STOPPED to
-        context.getString(R.string.tsynapse_group_stopped, files, context.getString(reasonOf(stopped.problem)))
+      stopped != null ->
+        Kind.STOPPED to
+          context.getString(R.string.tsynapse_group_stopped, files, context.getString(reasonOf(stopped.problem)))
+
       first.isUpload -> Kind.ARRIVED to context.getString(arrivalOfAll(state.members), files)
+
       else -> Kind.RECEIVED to placeOf(state, files)
     }
     val saved = state.finished.mapNotNull { it.savedFile }

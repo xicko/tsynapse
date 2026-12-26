@@ -101,7 +101,7 @@ internal class MessageShade(
         title = context.getString(R.string.tsynapse_lost_messages_title),
         body = context.getString(R.string.tsynapse_lost_messages_text),
         channel = Channels.DEFAULT,
-      )
+      ),
     )
   }
 

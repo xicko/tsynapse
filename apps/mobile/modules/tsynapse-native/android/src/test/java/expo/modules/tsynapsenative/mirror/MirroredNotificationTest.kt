@@ -50,7 +50,7 @@ class MirroredNotificationTest {
         title = "t".repeat(1_001),
         body = "b".repeat(20_000),
         conversation = "c".repeat(5_000),
-      )
+      ),
     )
     assertEquals(255, sent.getString("appName").length)
     assertEquals(1_000, sent.getString("title").length)

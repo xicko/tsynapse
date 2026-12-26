@@ -80,7 +80,9 @@ internal class ScreenshotSender(private val api: FileApi, private val documents:
   private fun refusedByComputer(failure: TransferException): Result = when {
     failure is RefusedException && failure.status >= 500 && !failure.mayPass ->
       Result.Stopped(Reason.COMPUTER_REFUSES, failure.detail)
+
     failure is UnreachableException || failure.mayPass -> Result.Stopped(Reason.COMPUTER_AWAY, mayPassSoon = true)
+
     else -> Result.NotNow
   }
 

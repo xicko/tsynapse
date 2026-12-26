@@ -67,8 +67,10 @@ class DownloadTest {
     hub.before = {
       when {
         !it.path.orEmpty().endsWith("/content") -> null
+
         asked.getAndIncrement() == 0 ->
           MockResponse().setBody(Buffer().write(content)).setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY)
+
         else -> problem(503)
       }
     }

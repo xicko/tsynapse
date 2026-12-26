@@ -11,7 +11,8 @@ internal enum class SetupStep(val value: String, val deed: RootDeed) {
   BACKGROUND_DATA("background-data", RootDeed.BACKGROUND_DATA),
   CODES("codes", RootDeed.CODES),
   UPDATES("updates", RootDeed.UPDATES),
-  UNUSED("unused", RootDeed.UNUSED);
+  UNUSED("unused", RootDeed.UNUSED),
+  ;
 
   companion object {
     fun of(value: String): SetupStep? = entries.find { it.value == value }

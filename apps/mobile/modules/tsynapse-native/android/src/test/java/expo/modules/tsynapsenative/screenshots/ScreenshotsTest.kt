@@ -120,7 +120,10 @@ class ScreenshotsTest {
     val (shelf) = computer.shelves
     assertEquals(listOf("screenshot", "2026-12-11T14:41:00.000Z"), listOf(shelf["kind"], shelf["takenAt"]))
     assertEquals(emptyList<String>(), hub.calls("POST /api/v1/uploads"))
-    assertEquals(listOf(1, now.toDouble(), null), runBlocking { screenshots.state() }?.let { listOf(it["sent"], it["lastSentAt"], it["obstacle"]) })
+    assertEquals(
+      listOf(1, now.toDouble(), null),
+      runBlocking { screenshots.state() }?.let { listOf(it["sent"], it["lastSentAt"], it["obstacle"]) },
+    )
   }
 
   @Test

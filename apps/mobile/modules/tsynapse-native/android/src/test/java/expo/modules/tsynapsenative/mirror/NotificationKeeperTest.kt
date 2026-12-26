@@ -3,10 +3,10 @@ package expo.modules.tsynapsenative.mirror
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat.MessagingStyle
 import androidx.core.app.Person
-import expo.modules.tsynapsenative.storage.ServiceDatabase
-import expo.modules.tsynapsenative.storage.ServiceSettings
 import expo.modules.tsynapsenative.storage.Outbox
 import expo.modules.tsynapsenative.storage.Removals
+import expo.modules.tsynapsenative.storage.ServiceDatabase
+import expo.modules.tsynapsenative.storage.ServiceSettings
 import expo.modules.tsynapsenative.storage.ShownNotifications
 import expo.modules.tsynapsenative.testing.context
 import expo.modules.tsynapsenative.testing.posted

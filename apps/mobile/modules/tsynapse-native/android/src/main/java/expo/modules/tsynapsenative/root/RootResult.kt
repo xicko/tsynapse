@@ -16,7 +16,8 @@ internal enum class RootResult(val value: String) {
   OTHER_MODULE("other-module"),
   WRONG_MODULE("wrong-module"),
   NOT_INSTALLED("not-installed"),
-  FAILED("failed");
+  FAILED("failed"),
+  ;
 
   companion object {
     fun of(value: String?): RootResult = entries.find { it.value == value } ?: FAILED

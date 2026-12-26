@@ -18,7 +18,9 @@ private const val SHARED = "onShared"
 
 internal class ShareTargetRecord : Record {
   @Field val id: String = ""
+
   @Field val name: String = ""
+
   @Field val isPhone: Boolean = false
 
   fun toTarget() = ShareTarget(id, name, isPhone)

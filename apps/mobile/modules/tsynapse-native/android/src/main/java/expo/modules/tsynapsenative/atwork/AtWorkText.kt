@@ -14,9 +14,12 @@ internal class AtWorkText(private val resources: Resources, private val work: Ag
   val text: String
     get() = when {
       work.request != null && work.waiting > 1 -> "${work.session?.title}: ${wishOf(work.request)}"
+
       work.request != null ->
         resources.getString(R.string.tsynapse_at_work_waits_on, work.session?.computer, wishOf(work.request))
+
       work.session != null -> withTasks(resources.getString(R.string.tsynapse_at_work_on, work.session.computer))
+
       else -> withTasks(resources.getString(R.string.tsynapse_at_work_none_waits))
     }
 

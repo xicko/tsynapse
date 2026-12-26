@@ -98,7 +98,8 @@ class TailnetTest {
 
   @Test
   fun `tells the address that Tailscale has without its app`() {
-    val interfaces = mapOf("192.168.1.5" to "wlan0", "100.70.0.9" to "rmnet1", "fd7a:115c:a1e0::1" to "tailscale0", "100.100.1.2" to "tailscale0")
+    val interfaces =
+      mapOf("192.168.1.5" to "wlan0", "100.70.0.9" to "rmnet1", "fd7a:115c:a1e0::1" to "tailscale0", "100.100.1.2" to "tailscale0")
     fun addressAmong(vararg addresses: String) =
       TailscaleTunnel(context, { addresses.map(InetAddress::getByName) }) { source ->
         interfaces.entries.find { InetAddress.getByName(it.key) == source }?.value

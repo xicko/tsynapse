@@ -60,7 +60,7 @@ class QuickAnswerTest {
       "sessionId" to SESSION,
     ) + more
     push.onMessageReceived(
-      RemoteMessage(Bundle().apply { fields.forEach { (name, value) -> putString(name, value) } })
+      RemoteMessage(Bundle().apply { fields.forEach { (name, value) -> putString(name, value) } }),
     )
     return shown(key)
   }

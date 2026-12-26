@@ -92,14 +92,18 @@ internal class TagActivity : CardActivity() {
       .setTitle(title)
       .setAllowedAuthenticators(BIOMETRIC_WEAK or DEVICE_CREDENTIAL)
       .build()
-      .authenticate(signal, mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
-        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-          if (waiting.isActive) waiting.resume(true)
-        }
+      .authenticate(
+        signal,
+        mainExecutor,
+        object : BiometricPrompt.AuthenticationCallback() {
+          override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+            if (waiting.isActive) waiting.resume(true)
+          }
 
-        override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-          if (waiting.isActive) waiting.resume(false)
-        }
-      })
+          override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+            if (waiting.isActive) waiting.resume(false)
+          }
+        },
+      )
   }
 }

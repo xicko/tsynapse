@@ -90,15 +90,22 @@ private class AnswerDrawing(private val quoteColor: Int, private val widthOf: (S
     val start = starts.removeLast()
     when (node) {
       is Heading, is StrongEmphasis -> mark(StyleSpan(Typeface.BOLD), start)
+
       is Emphasis -> mark(StyleSpan(Typeface.ITALIC), start)
+
       is Code, is FencedCodeBlock, is IndentedCodeBlock -> mark(TypefaceSpan("monospace"), start)
+
       is BlockQuote -> mark(QuoteSpan(quoteColor), start)
+
       is Link -> if (drawn.length == start || !DEVICE_PAGE.matches(node.destination)) writeAddress(node.destination, start)
+
       is Image -> {
         if (drawn.length == start) drawn.append(PICTURE)
         writeAddress(node.destination, start)
       }
+
       is ListItem -> indent(start)
+
       is ListBlock -> numbers.removeLast()
     }
   }

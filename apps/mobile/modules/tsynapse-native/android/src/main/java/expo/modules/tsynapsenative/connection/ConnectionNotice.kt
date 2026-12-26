@@ -21,7 +21,9 @@ internal class ConnectionNotice(private val context: Context) : Notice {
   override fun show(connection: Connection) {
     when (connection) {
       Connection.OK -> hide()
+
       Connection.LOST -> post(R.string.tsynapse_connection_lost_title, R.string.tsynapse_connection_lost_text)
+
       Connection.REFUSED ->
         post(R.string.tsynapse_connection_refused_title, R.string.tsynapse_connection_refused_text)
     }

@@ -1,14 +1,14 @@
 package expo.modules.filedigest
 
-import java.io.File
-import java.io.FileNotFoundException
-import java.security.MessageDigest
-import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.io.FileNotFoundException
+import java.security.MessageDigest
+import kotlin.random.Random
 
 private const val HASH_OF_NOTHING =
   "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"

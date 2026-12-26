@@ -179,8 +179,10 @@ internal class Transfers(
     engine.change(listOf(id)) { known ->
       when {
         !known.mayTakeAnotherFile -> known
+
         known.mayHaveArrived && known.size != chosen.size ->
           known.copy(state = State.NEEDS_FILE, problem = Problem.ANOTHER_FILE)
+
         else -> known.goingOnWith(chosen, source).also { unused = known.source }
       }
     }
@@ -201,10 +203,12 @@ internal class Transfers(
     val ids = withContext(Dispatchers.IO) { idsOf(entryKeys.toSet()) }
     when (action) {
       TransferAction.PAUSE -> outcomes.tellPaused(if (entryKeys.isEmpty()) engine.pauseAll() else engine.pause(ids))
+
       TransferAction.CONTINUE -> {
         outcomes.forgetPaused()
         engine.goOn(ids)
       }
+
       TransferAction.USE_MOBILE_DATA -> engine.useMobileData(ids)
     }
   }

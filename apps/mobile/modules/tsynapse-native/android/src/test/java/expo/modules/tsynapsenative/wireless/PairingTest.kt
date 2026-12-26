@@ -23,7 +23,10 @@ class PairingTest {
   private val windows = MutableSharedFlow<AnnouncedAdb>()
   private val sent = mutableListOf<Pair<Int, String>>()
   private var answer: suspend () -> HubReply<Unit> = { HubReply.Given(Unit) }
-  private val pairing = Pairing(windows, { port, code -> sent += port to code; answer() }, { setOf(own) })
+  private val pairing = Pairing(windows, { port, code ->
+    sent += port to code
+    answer()
+  }, { setOf(own) })
 
   private fun looking(test: suspend TestScope.() -> Unit) = runTest(UnconfinedTestDispatcher()) {
     backgroundScope.launch { pairing.look() }

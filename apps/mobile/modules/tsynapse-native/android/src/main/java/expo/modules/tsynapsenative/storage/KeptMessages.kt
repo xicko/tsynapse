@@ -90,7 +90,7 @@ internal class KeptMessages(
     database.writableDatabase.transaction {
       work()
       lastEnd()
-    }
+    },
   )
 
   private fun SQLiteDatabase.lastEnd(): Long =

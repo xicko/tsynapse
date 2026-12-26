@@ -51,7 +51,7 @@ internal class RequestViews(
         SessionApi.QUESTION -> R.string.tsynapse_bubble_answer_in_app
         SessionApi.PLAN -> R.string.tsynapse_bubble_read_in_app
         else -> R.string.tsynapse_bubble_allow_in_app
-      }
+      },
     )
     val appearedAt = SystemClock.elapsedRealtime()
     denies.showIf(request.kind == SessionApi.PERMISSION)

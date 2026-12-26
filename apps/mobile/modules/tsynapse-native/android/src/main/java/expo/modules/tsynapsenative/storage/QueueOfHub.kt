@@ -26,7 +26,9 @@ internal fun SQLiteDatabase.setQueueAside(now: Long) {
   val hubId = readSetting(HUB_ID)
   when {
     queueWaitsForHubId -> delete("waiting", "id > ?", arrayOf(readSetting(QUEUE_OF_HUB_UNTIL)))
+
     hubId == null -> emptyQueue(through = lastSequence, now)
+
     else -> {
       saveSetting(QUEUE_OF_HUB, hubId)
       saveSetting(QUEUE_OF_HUB_UNTIL, lastSequence.toString())

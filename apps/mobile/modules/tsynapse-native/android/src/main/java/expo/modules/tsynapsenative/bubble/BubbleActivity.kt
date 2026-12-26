@@ -141,7 +141,7 @@ internal class BubbleActivity : Activity(), PageActions {
           reply is HubReply.Refused && reply.cameTooLate -> getString(R.string.tsynapse_bubble_too_late)
           reply is HubReply.Refused && reply.detail != null -> revealHidden(reply.detail)
           else -> getString(R.string.tsynapse_bubble_deny_failed)
-        }
+        },
       )
       page.allowAnswers(true)
       somethingIsNew.trySend(Unit)

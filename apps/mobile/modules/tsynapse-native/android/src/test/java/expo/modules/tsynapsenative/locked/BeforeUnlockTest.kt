@@ -57,8 +57,8 @@ class BeforeUnlockTest {
       Bundle().apply {
         putLong("google.sent_time", System.currentTimeMillis())
         values.forEach { (name, value) -> putString(name, value) }
-      }
-    )
+      },
+    ),
   )
 
   private fun receiveNote() =
@@ -80,7 +80,7 @@ class BeforeUnlockTest {
 
   private fun announce(action: String, vararg extras: Pair<String, String>) {
     context.sendBroadcast(
-      Intent(action).setPackage(context.packageName).apply { extras.forEach { (name, value) -> putExtra(name, value) } }
+      Intent(action).setPackage(context.packageName).apply { extras.forEach { (name, value) -> putExtra(name, value) } },
     )
     shadowOf(Looper.getMainLooper()).idle()
   }

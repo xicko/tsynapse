@@ -29,15 +29,18 @@ internal class PairingNotice(private val context: Context, private val computer:
       setSilent(true)
       untilItEnds()
     }
+
     is PairingStep.Asking -> build(titleOf(step), textOf(step.problem)) {
       addAction(typeTheCode())
       untilItEnds()
     }
+
     PairingStep.Sending -> build(text(R.string.tsynapse_pair_sending_title), about(R.string.tsynapse_pair_sending_text)) {
       setProgress(0, 0, true)
       setSilent(true)
       untilItEnds()
     }
+
     PairingStep.Paired -> build(about(R.string.tsynapse_pair_done_title), text(R.string.tsynapse_pair_done_text)) {
       leadsToServices()
     }
@@ -53,9 +56,11 @@ internal class PairingNotice(private val context: Context, private val computer:
 
   fun of(end: PairingEnd): Notification = when (end) {
     PairingEnd.PAIRED -> of(PairingStep.Paired)
+
     PairingEnd.NOBODY -> build(text(R.string.tsynapse_pair_over_title), text(R.string.tsynapse_pair_over_text)) {
       leadsToServices()
     }
+
     PairingEnd.UNKNOWN -> build(about(R.string.tsynapse_pair_unknown_title), text(R.string.tsynapse_pair_unknown_text)) {
       setAutoCancel(true)
       setContentIntent(settings())
@@ -99,7 +104,7 @@ internal class PairingNotice(private val context: Context, private val computer:
       openAppIntent(context, TAG) {
         action = Intent.ACTION_VIEW
         data = Uri.parse(SERVICES_PAGE)
-      }
+      },
     )
   }
 

@@ -132,6 +132,7 @@ internal class BubblePage(private val activity: Activity, private val actions: P
         change()
         if (found.lines.isNotEmpty()) scroll.fadeIn()
       }
+
       isOther -> page.changeSmoothly(change)
     }
     if (isOther && followsEnd) scroll.post { goToEnd(smoothly = !isFirst) }

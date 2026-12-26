@@ -4,9 +4,9 @@ import android.content.ContentResolver
 import android.database.Cursor
 import android.net.Uri
 import android.provider.DocumentsContract
-import android.provider.DocumentsContract.Document as Columns
 import java.io.FileNotFoundException
 import java.io.IOException
+import android.provider.DocumentsContract.Document as Columns
 
 private val madeBySystem = setOf(".nomedia", ".thumbnails", ".DS_Store", "Thumbs.db", "desktop.ini")
 private val columns = arrayOf(
@@ -37,14 +37,17 @@ internal class FolderReader(private val resolver: ContentResolver, private val d
         val id = row.getString(0)
         when {
           row.getString(1) in madeBySystem || row.isVirtual -> Unit
+
           row.getString(2) != Columns.MIME_TYPE_DIR && found.size == most -> {
             beyond += 1
             if (most + beyond > mostCounted) throw TooManyFilesException(most + beyond)
           }
+
           row.getString(2) != Columns.MIME_TYPE_DIR -> {
             val uri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
             documents.describe(uri, row)?.let { found += FileInFolder(it, folder.path) }
           }
+
           seen.add(id) -> waiting += Folder(id, "${folder.path}/${partOf(row.getString(1))}")
         }
       }

@@ -3,7 +3,6 @@ package expo.modules.tsynapsenative.device
 import expo.modules.tsynapsenative.testing.Fixture
 import expo.modules.tsynapsenative.testing.TestHub
 import expo.modules.tsynapsenative.testing.context
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -13,6 +12,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 class FactsReporterTest {

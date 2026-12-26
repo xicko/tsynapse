@@ -76,6 +76,7 @@ internal class WidgetPainter(private val context: Context, private val now: () -
 
   private fun problemOf(state: WidgetState): String? = when (state) {
     WidgetState.NoHub -> text(R.string.tsynapse_widget_no_hub)
+
     is WidgetState.Known -> when {
       state.listing == null -> text(R.string.tsynapse_widget_loading)
       state.listing.missed -> text(R.string.tsynapse_widget_hub_away)
@@ -93,7 +94,11 @@ internal class WidgetPainter(private val context: Context, private val now: () -
     charge?.let {
       val level = if (it.isLow(now())) R.id.tsynapse_widget_level_low else R.id.tsynapse_widget_level
       show(level, text(R.string.tsynapse_widget_percent, it.level))
-      if (it.holding) show(R.id.tsynapse_widget_held) else if (it.charging) show(R.id.tsynapse_widget_charging)
+      if (it.holding) {
+        show(R.id.tsynapse_widget_held)
+      } else if (it.charging) {
+        show(R.id.tsynapse_widget_charging)
+      }
     }
     val state = text(if (device.online) R.string.tsynapse_widget_is_online else R.string.tsynapse_widget_is_offline)
     val battery = charge?.let { text(wordsFor(it), it.level) }

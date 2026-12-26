@@ -13,11 +13,11 @@ import expo.modules.kotlin.records.Field
 import expo.modules.kotlin.records.Record
 import expo.modules.tsynapsenative.Services
 import expo.modules.tsynapsenative.documents.NoRoomException
-import java.io.IOException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.launch
+import java.io.IOException
 
 private const val CHANGED = "onChanged"
 private const val ENDED = "onEnded"
@@ -37,10 +37,15 @@ private class NoAppForFileException(cause: ActivityNotFoundException) :
 
 internal class ChosenFile : Record {
   @Field val uri: Uri = Uri.EMPTY
+
   @Field val name: String = ""
+
   @Field val sizeBytes: Long = 0
+
   @Field val mediaType: String? = null
+
   @Field val modifiedAt: Long? = null
+
   @Field val lasts: Boolean = true
 
   fun toChosen() = Chosen(uri, name, sizeBytes, mediaType, modifiedAt, lasts)
@@ -48,10 +53,15 @@ internal class ChosenFile : Record {
 
 internal class UploadOptions : Record {
   @Field val keepSeconds: Long? = null
+
   @Field val recipientId: String? = null
+
   @Field val recipientName: String? = null
+
   @Field val throughHub: Boolean = false
+
   @Field val group: GroupOfFiles? = null
+
   @Field val folder: String? = null
 
   fun toDelivery() = Delivery(

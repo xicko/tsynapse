@@ -3,8 +3,8 @@ package expo.modules.tsynapsenative
 import android.Manifest
 import android.content.Context
 import android.content.Intent
-import android.os.SystemClock
 import android.os.Build
+import android.os.SystemClock
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.interfaces.permissions.Permissions
 import expo.modules.interfaces.permissions.PermissionsResponse
@@ -160,7 +160,7 @@ class TsynapseNativeModule : Module() {
     }
     val granted = NotificationManagerCompat.from(context).areNotificationsEnabled()
     promise.resolve(
-      mapOf(PermissionsResponse.GRANTED_KEY to granted, PermissionsResponse.CAN_ASK_AGAIN_KEY to false)
+      mapOf(PermissionsResponse.GRANTED_KEY to granted, PermissionsResponse.CAN_ASK_AGAIN_KEY to false),
     )
   }
 }

@@ -62,16 +62,21 @@ internal class Delivery(
         batchSize.worked(batch.items.size)
         if (outbox.settle(batch, answer.lastSequence ?: 0)) after(batch) else Step.FAILED
       }
+
       answer is HubAnswer.Refused && answer.status in unknownRoute -> {
         oneByOneUntil = uptime() + untilTheHubIsNewer
         Step.MORE
       }
+
       batch.items.size == 1 -> settleSingle(batch, answer)
+
       answer == HubAnswer.Unreachable -> if (batchSize.wasTooLarge(batch.items.size)) Step.MORE else Step.FAILED
+
       answer.isAboutTheContent -> {
         batchSize.takeApart(batch.items.size)
         Step.MORE
       }
+
       else -> Step.FAILED
     }
   }
@@ -104,10 +109,12 @@ internal class Delivery(
         outbox.remove(sequence)
         after(single)
       }
+
       answer is HubAnswer.Refused && answer.isFinal -> {
         outbox.leaveOut(sequence)
         after(single)
       }
+
       else -> {
         if (answer.isAboutTheContent) outbox.moveBack(sequence)
         Step.FAILED

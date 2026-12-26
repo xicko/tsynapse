@@ -59,8 +59,8 @@ class RingingTest {
       Bundle().apply {
         data.forEach { (name, value) -> putString(name, value) }
         putLong("google.sent_time", now)
-      }
-    )
+      },
+    ),
   )
 
   private fun ring(way: String) = hear(
@@ -101,9 +101,12 @@ class RingingTest {
 
   @Test
   fun `the light blinks without a sound until it is stopped`() {
-    shadowOf(cameras).addCamera(CAMERA, ShadowCameraCharacteristics.newCameraCharacteristics().also {
-      shadowOf(it).set(CameraCharacteristics.FLASH_INFO_AVAILABLE, true)
-    })
+    shadowOf(cameras).addCamera(
+      CAMERA,
+      ShadowCameraCharacteristics.newCameraCharacteristics().also {
+        shadowOf(it).set(CameraCharacteristics.FLASH_INFO_AVAILABLE, true)
+      },
+    )
     ring("light")
     val notice = checkNotNull(shown)
     assertFalse(notice.flags and Notification.FLAG_INSISTENT != 0)
