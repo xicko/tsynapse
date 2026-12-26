@@ -1,6 +1,6 @@
 import type { AgentSession, Job } from '@tsynapse/api';
 import { CalendarClock, X } from '@tamagui/lucide-icons';
-import { Button, FadeIn, IconButton, Reveal } from '@tsynapse/ui';
+import { Button, confirm, FadeIn, IconButton, Reveal } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { useNow } from '@/time/use-now';
@@ -17,6 +17,15 @@ function PlannedRow({ job, now }: { readonly job: Job; readonly now: number }) {
   const { mutate: remove, isPending } = useDeleteJob(job);
   const text = job.parameters.agent?.text ?? '';
   const name = revealHidden(text.slice(0, 80));
+  const askToRemove = async () => {
+    const agreed = await confirm({
+      title: 'Remove this planned prompt?',
+      message: `Its text is deleted: ${name}`,
+      confirmLabel: 'Remove',
+      destroys: true,
+    });
+    if (agreed) remove(undefined);
+  };
   return (
     <XStack items="center" gap="$1">
       <Button
@@ -50,7 +59,7 @@ function PlannedRow({ job, now }: { readonly job: Job; readonly now: number }) {
         iconSize={18}
         busy={isPending}
         disabled={isPending}
-        onPress={() => remove(undefined)}
+        onPress={() => void askToRemove()}
       />
     </XStack>
   );

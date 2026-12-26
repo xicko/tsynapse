@@ -129,6 +129,7 @@ export function PanelList({ shell, state }: PanelListProps) {
     }
     event.preventDefault();
     event.stopPropagation();
+    if (event.repeat && key.kind !== 'move') return;
     act(key);
   });
 

@@ -157,6 +157,9 @@ test('a planned prompt can be changed and taken away on the page of its session'
   await waitFor(() => expect(bodiesOf<UpdateJobInputBody>('PATCH')).toHaveLength(1));
   expect(Object.keys(bodiesOf<UpdateJobInputBody>('PATCH')[0] ?? {})).toEqual(['parameters']);
   fireEvent.press(await screen.findByRole('button', { name: 'Remove: look at the tests' }));
+  expect(await screen.findByText('Its text is deleted: look at the tests')).toBeOnTheScreen();
+  expect(jobs).toHaveLength(1);
+  fireEvent.press(button('Remove'));
   await waitFor(() =>
     expect(
       screen.queryByRole('button', { name: 'Remove: look at the tests' }),

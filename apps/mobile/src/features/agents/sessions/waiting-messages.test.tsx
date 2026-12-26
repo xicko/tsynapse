@@ -44,7 +44,7 @@ test('a message for a computer that is away waits until it is back', async () =>
   await waitFor(() => expect(screen.queryByText(heading)).not.toBeOnTheScreen());
 });
 
-test('a waiting message can be taken back', async () => {
+test('a waiting message can be taken back, and its text stays as a draft', async () => {
   const session = agents.session({ state: 'idle' });
   waiting = [waits(901, 'first'), waits(902, 'second')];
   hub.answer('delete', messagePath, ({ path }) => {
@@ -55,6 +55,9 @@ test('a waiting message can be taken back', async () => {
   fireEvent.press(await screen.findByRole('button', { name: 'Take back: first' }));
   await waitFor(() => expect(screen.queryByText('first')).not.toBeOnTheScreen());
   expect(screen.getByText('second')).toBeOnTheScreen();
+  fireEvent.press(await screen.findByRole('button', { name: 'Keep as draft' }));
+  const field = await screen.findByLabelText('Message to the agent');
+  await waitFor(() => expect(field.props['value']).toBe('first'));
 });
 
 test('a message that was delivered in the meantime says so', async () => {

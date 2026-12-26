@@ -160,9 +160,11 @@ test('the first pin asks once, and a secret cannot be pinned', async () => {
   expect(mockPin.mock.lastCall?.[0].id).toBe('3');
 });
 
-test('a text is deleted with the keys, but not while somebody corrects the search', async () => {
+test('a text is deleted with the keys, but not by a held key or while somebody corrects the search', async () => {
   await press('Backspace', { altKey: true });
   expect(mockDelete).toHaveBeenLastCalledWith('1');
+  await press('Backspace', { altKey: true, repeat: true });
+  expect(mockDelete).toHaveBeenCalledTimes(1);
   await type('milk');
   await press('Backspace', { altKey: true });
   expect(mockDelete).toHaveBeenCalledTimes(1);
