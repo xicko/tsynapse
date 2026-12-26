@@ -703,25 +703,35 @@ func (q *Queries) ListKnownDevices(ctx context.Context) ([]Device, error) {
 	return items, nil
 }
 
-const listKnownNames = `-- name: ListKnownNames :many
-SELECT id, name FROM devices ORDER BY synced_at
+const listNames = `-- name: ListNames :many
+SELECT devices.id, devices.name, noted_names.name AS noted_name, (devices.removed_at IS NULL)::boolean AS is_present
+FROM devices
+LEFT JOIN noted_names ON noted_names.device_id = devices.id
+ORDER BY devices.synced_at, devices.id
 `
 
-type ListKnownNamesRow struct {
-	ID   string
-	Name string
+type ListNamesRow struct {
+	ID        string
+	Name      string
+	NotedName *string
+	IsPresent bool
 }
 
-func (q *Queries) ListKnownNames(ctx context.Context) ([]ListKnownNamesRow, error) {
-	rows, err := q.db.Query(ctx, listKnownNames)
+func (q *Queries) ListNames(ctx context.Context) ([]ListNamesRow, error) {
+	rows, err := q.db.Query(ctx, listNames)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ListKnownNamesRow{}
+	items := []ListNamesRow{}
 	for rows.Next() {
-		var i ListKnownNamesRow
-		if err := rows.Scan(&i.ID, &i.Name); err != nil {
+		var i ListNamesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.NotedName,
+			&i.IsPresent,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -1012,6 +1022,20 @@ WHERE (places.empty_since IS NULL) <> EXISTS (SELECT 1 FROM device_places WHERE 
 
 func (q *Queries) MarkEmptyPlaces(ctx context.Context, now time.Time) error {
 	_, err := q.db.Exec(ctx, markEmptyPlaces, now)
+	return err
+}
+
+const markNamesNoted = `-- name: MarkNamesNoted :exec
+INSERT INTO noted_names (device_id, name)
+SELECT devices.id, devices.name
+FROM devices
+LEFT JOIN noted_names ON noted_names.device_id = devices.id
+WHERE noted_names.name IS DISTINCT FROM devices.name
+ON CONFLICT (device_id) DO UPDATE SET name = excluded.name
+`
+
+func (q *Queries) MarkNamesNoted(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, markNamesNoted)
 	return err
 }
 

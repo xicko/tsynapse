@@ -18,5 +18,5 @@ type SecurityEvent struct {
 }
 
 type Security interface {
-	Note(ctx context.Context, happened ...SecurityEvent)
+	Note(ctx context.Context, happened ...SecurityEvent) (isStored bool)
 }

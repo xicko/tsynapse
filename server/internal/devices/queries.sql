@@ -89,8 +89,19 @@ WHERE devices.id = @id AND devices.removed_at IS NULL;
 -- name: ListSyncedDevices :many
 SELECT * FROM devices WHERE removed_at IS NULL;
 
--- name: ListKnownNames :many
-SELECT id, name FROM devices ORDER BY synced_at;
+-- name: ListNames :many
+SELECT devices.id, devices.name, noted_names.name AS noted_name, (devices.removed_at IS NULL)::boolean AS is_present
+FROM devices
+LEFT JOIN noted_names ON noted_names.device_id = devices.id
+ORDER BY devices.synced_at, devices.id;
+
+-- name: MarkNamesNoted :exec
+INSERT INTO noted_names (device_id, name)
+SELECT devices.id, devices.name
+FROM devices
+LEFT JOIN noted_names ON noted_names.device_id = devices.id
+WHERE noted_names.name IS DISTINCT FROM devices.name
+ON CONFLICT (device_id) DO UPDATE SET name = excluded.name;
 
 -- name: StoreDevice :exec
 INSERT INTO devices (id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, key_expired, joined_at, is_exit_node, offered_networks, first_synced_at, synced_at)

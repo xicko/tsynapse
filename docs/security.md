@@ -178,7 +178,7 @@ A new computer runs a script that it got from the hub over plain HTTP. What make
 - **The script itself comes over HTTPS from GitHub, and nothing else proves it.** Whoever can change it there can run programs on every computer that installs from then on. Installed computers keep the keys that they know and refuse a release with others.
 - **Only a hub of the own tailnet counts:** a device of the same login, or one with a tag. `--hub` chooses one of those and cannot name another address.
 - **It refuses root.** Each step that needs it is named with its reason and its whole line, and runs only after a yes at the terminal. There are three: connecting Tailscale, starting Docker, and letting the account use Docker.
-- **It updates the hub of this computer only** when that one was signed with a key that the script knows. A hub from a release of its owner's own is left alone.
+- **It updates the hub of this computer only** when that one was signed with a key that the script knows, and only to a release that was built later. The time is in the signed list of both. A newer hub, one whose time cannot be read, and one from a release of its owner's own are left alone.
 
 `pnpm release --publish` refuses while the repository is not public, for a commit that is not on `main` at GitHub, and without signatures. It asks for the visibility once more right before the upload.
 

@@ -21,4 +21,5 @@ type SecurityEvent struct {
 	FirstAt       time.Time
 	LastAt        time.Time
 	ToldAt        *time.Time
+	IsOwed        bool
 }

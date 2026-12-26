@@ -2,8 +2,8 @@ package security
 
 import (
 	"context"
-	"errors"
 	"fmt"
+	"slices"
 	"sync"
 	"time"
 
@@ -16,16 +16,16 @@ import (
 )
 
 const (
-	joinedWithin   = 24 * time.Hour
-	retention      = 180 * 24 * time.Hour
-	expiryInterval = time.Hour
-	noteTimeout    = 5 * time.Second
+	joinedWithin = 24 * time.Hour
+	retention    = 180 * 24 * time.Hour
+	tidyInterval = 5 * time.Minute
+	noteTimeout  = 5 * time.Second
 )
 
 type Service struct {
 	dependencies core.Dependencies
 	queries      *store.Queries
-	noting       sync.Mutex
+	changing     sync.Mutex
 }
 
 func New(dependencies core.Dependencies) *Service {
@@ -33,12 +33,13 @@ func New(dependencies core.Dependencies) *Service {
 }
 
 func (s *Service) Run(ctx context.Context) error {
-	ticker := time.NewTicker(expiryInterval)
+	ticker := time.NewTicker(tidyInterval)
 	defer ticker.Stop()
 	for {
 		if err := s.expire(ctx); err != nil && ctx.Err() == nil {
 			s.dependencies.Logger.Error("delete old security events", "error", err)
 		}
+		s.tellOwed(ctx)
 		select {
 		case <-ctx.Done():
 			return nil
@@ -54,15 +55,18 @@ func (s *Service) expire(ctx context.Context) error {
 	return nil
 }
 
-func (s *Service) Note(ctx context.Context, happened ...core.SecurityEvent) {
+func (s *Service) Note(ctx context.Context, happened ...core.SecurityEvent) (isStored bool) {
 	if len(happened) == 0 {
-		return
+		return true
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), noteTimeout)
 	defer cancel()
 	if err := s.note(ctx, happened); err != nil {
 		s.dependencies.Logger.Error("note a security event", "kind", happened[0].Kind, "device", happened[0].DeviceID, "error", err)
+		return false
 	}
+	s.tellOwed(ctx)
+	return true
 }
 
 func (s *Service) note(ctx context.Context, happened []core.SecurityEvent) error {
@@ -70,75 +74,87 @@ func (s *Service) note(ctx context.Context, happened []core.SecurityEvent) error
 	if err != nil {
 		return err
 	}
-	s.noting.Lock()
-	defer s.noting.Unlock()
-	var isStored bool
-	var untold []store.SecurityEvent
-	for _, one := range happened {
-		choice := choices[one.Kind]
-		if choice == off {
-			continue
-		}
-		stored, err := s.store(ctx, one)
-		if err != nil {
-			return err
-		}
-		isStored = true
-		if choice == withMessage && stored.ToldAt == nil {
-			untold = append(untold, stored)
-		}
+	happened = slices.DeleteFunc(slices.Clone(happened), func(one core.SecurityEvent) bool { return choices[one.Kind] == off })
+	if len(happened) == 0 {
+		return nil
 	}
-	if isStored {
-		s.publish()
+	s.changing.Lock()
+	defer s.changing.Unlock()
+	err = pgx.BeginFunc(ctx, s.dependencies.Database, func(transaction pgx.Tx) error {
+		queries := s.queries.WithTx(transaction)
+		for _, one := range happened {
+			if err := s.store(ctx, queries, one, choices[one.Kind] == withMessage); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return err
 	}
-	return s.tell(ctx, untold)
+	s.publish()
+	return nil
 }
 
-func (s *Service) store(ctx context.Context, happened core.SecurityEvent) (store.SecurityEvent, error) {
+func (s *Service) store(ctx context.Context, queries *store.Queries, happened core.SecurityEvent, isOwed bool) error {
 	now := s.dependencies.Now()
-	joined, err := s.queries.JoinEvent(ctx, store.JoinEventParams{
+	joined, err := queries.JoinEvent(ctx, store.JoinEventParams{
 		At:            now,
+		IsOwed:        isOwed,
 		Kind:          string(happened.Kind),
 		DeviceID:      happened.DeviceID,
 		OtherDeviceID: happened.OtherDeviceID,
 		FirstAfter:    now.Add(-joinedWithin),
 	})
-	if err == nil {
-		return joined, nil
+	if err != nil {
+		return fmt.Errorf("count a security event: %w", err)
 	}
-	if !errors.Is(err, pgx.ErrNoRows) {
-		return store.SecurityEvent{}, fmt.Errorf("count a security event: %w", err)
+	if joined > 0 {
+		return nil
 	}
-	stored, err := s.queries.InsertEvent(ctx, store.InsertEventParams{
+	err = queries.InsertEvent(ctx, store.InsertEventParams{
 		Kind:          string(happened.Kind),
 		DeviceID:      happened.DeviceID,
 		DeviceName:    happened.DeviceName,
 		OtherDeviceID: happened.OtherDeviceID,
 		OtherName:     happened.OtherName,
 		At:            now,
+		IsOwed:        isOwed,
 	})
 	if err != nil {
-		return store.SecurityEvent{}, fmt.Errorf("store a security event: %w", err)
+		return fmt.Errorf("store a security event: %w", err)
 	}
-	return stored, nil
+	return nil
 }
 
-func (s *Service) tell(ctx context.Context, untold []store.SecurityEvent) error {
-	if len(untold) == 0 {
+func (s *Service) tellOwed(ctx context.Context) {
+	if err := s.tell(ctx); err != nil && ctx.Err() == nil {
+		s.dependencies.Logger.Error("tell the owner about security events", "error", err)
+	}
+}
+
+func (s *Service) tell(ctx context.Context) error {
+	s.changing.Lock()
+	defer s.changing.Unlock()
+	owed, err := s.queries.ListOwed(ctx)
+	if err != nil {
+		return fmt.Errorf("list the security events that nobody was told about: %w", err)
+	}
+	if len(owed) == 0 {
 		return nil
 	}
 	now := s.dependencies.Now()
-	message := messageAbout(untold)
+	message := messageAbout(owed)
 	message.ExpiresAt = now.Add(usefulFor)
 	if err := s.dependencies.Push.Send(ctx, message); err != nil {
-		return fmt.Errorf("tell the owner about a security event: %w", err)
+		return fmt.Errorf("hand over the message: %w", err)
 	}
-	ids := make([]uuid.UUID, 0, len(untold))
-	for _, event := range untold {
+	ids := make([]uuid.UUID, 0, len(owed))
+	for _, event := range owed {
 		ids = append(ids, event.ID)
 	}
 	if err := s.queries.MarkTold(ctx, store.MarkToldParams{ToldAt: now, Ids: ids}); err != nil {
-		return fmt.Errorf("remember that the owner knows about a security event: %w", err)
+		return fmt.Errorf("remember that the owner knows: %w", err)
 	}
 	return nil
 }

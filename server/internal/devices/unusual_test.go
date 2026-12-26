@@ -85,3 +85,31 @@ func TestANameWithoutADomainMayBelongToSeveralDevices(t *testing.T) {
 	bench.sync(first, second)
 	bench.wantUnusual(core.SecurityEvent{Kind: core.NewDevice, DeviceID: "n9", DeviceName: "localhost"})
 }
+
+func TestANewDeviceIsNotedLaterWhenItFailsAtFirst(t *testing.T) {
+	t.Parallel()
+	moved := core.SecurityEvent{Kind: core.MovedName, DeviceID: "n9", DeviceName: "server", OtherDeviceID: serverID}
+	tests := map[string]struct {
+		later []*ipnstate.PeerStatus
+	}{
+		"it is still there":    {later: []*ipnstate.PeerStatus{phone(), peerOf("n9", "server", "linux", "100.64.0.9")}},
+		"it is gone meanwhile": {later: []*ipnstate.PeerStatus{phone()}},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			bench := newBench(t, phone(), server())
+			bench.Security.IsBroken = true
+			bench.sync(phone(), peerOf("n9", "server", "linux", "100.64.0.9"))
+			bench.sync(test.later...)
+			bench.sync(test.later...)
+			bench.wantUnusual()
+
+			bench.start()
+			bench.Security.IsBroken = false
+			bench.sync(test.later...)
+			bench.sync(test.later...)
+			bench.wantUnusual(moved)
+		})
+	}
+}

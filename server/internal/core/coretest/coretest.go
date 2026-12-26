@@ -444,14 +444,20 @@ func (a *Audit) Entries() []AuditEntry {
 }
 
 type Security struct {
+	IsBroken bool
+
 	mutex sync.Mutex
 	noted []core.SecurityEvent
 }
 
-func (s *Security) Note(_ context.Context, happened ...core.SecurityEvent) {
+func (s *Security) Note(_ context.Context, happened ...core.SecurityEvent) bool {
+	if s.IsBroken {
+		return false
+	}
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	s.noted = append(s.noted, happened...)
+	return true
 }
 
 func (s *Security) TakeNoted() []core.SecurityEvent {

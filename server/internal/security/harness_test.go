@@ -41,8 +41,8 @@ func movedName(id, before string) core.SecurityEvent {
 
 func (b *bench) note(happened ...core.SecurityEvent) {
 	b.t.Helper()
-	if err := b.service.note(b.t.Context(), happened); err != nil {
-		b.t.Fatal(err)
+	if !b.service.Note(b.t.Context(), happened...) {
+		b.t.Fatal("the events were not stored")
 	}
 }
 

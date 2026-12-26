@@ -135,14 +135,15 @@ What happened to the devices that matters for their security is a short list, `G
 - **What happens again within 24 hours is one row:** the same kind, about the same device, with the same other device. The row has the number and the first and the last time, and the list is sorted by the last one. So something that happens every minute is one row a day and one message.
 - **Each kind has a choice,** `PATCH /security-kinds/{kind}`: `off` stores nothing, `list` only stores, `message` also tells. The switch for alerts about devices does not matter here. A hub whose owner had turned those off starts with `list` for new devices.
 - **Several at a time** make one message with their titles.
-- **It is told once.** `told_at` remembers it, so a message that could not be handed over is tried when it happens again.
+- **It is told once, and not forgotten before.** The row itself says that a message is owed (`is_owed`). One that could not be handed over is tried again every 5 minutes and after a restart, until the kind is no longer to be told.
+- **What happened at one moment is stored together or not at all.** `Note` answers whether it was stored, for a feature that can bring it again.
 
 | Kind | Noted when | At first |
 | --- | --- | --- |
 | `new-device` | Tailscale names a device whose id the hub has never seen. A device that was away and comes back is not new. One that came while the hub was off is noted at its next start. The devices of the first sync of a hub are not | `message` |
 | `moved-name` | a device has a name in the tailnet that another device had last. It takes the place of `new-device`. Whoever uses the name, for example for `ssh`, reaches another computer | `message` |
 
-The device sync finds both (`devices/unusual.go`), by comparing ids and names with all devices that the hub has ever stored. A failure of the list never stops the sync.
+The device sync finds both (`devices/unusual.go`), by comparing all devices that the hub has ever stored with the table `noted_names`: the names under which the feed knows them. A name gets there only after the feed has stored what it means. So when that fails, or the hub stops in between, the next sync brings it again, also for a device that is gone by then. A failure of the feed never stops the sync.
 
 ## How the hub is doing
 

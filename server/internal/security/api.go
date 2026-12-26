@@ -141,12 +141,25 @@ func (s *Service) choose(ctx context.Context, input *UpdateSecurityKindInput) (*
 		return nil, huma.Error404NotFound("the hub does not note this kind of security event")
 	}
 	choice := input.Body.Choice
-	if err := s.queries.StoreChoice(ctx, store.StoreChoiceParams{Kind: input.Kind, Choice: choice, ChosenAt: s.dependencies.Now()}); err != nil {
-		return nil, fmt.Errorf("choose what becomes of a security event: %w", err)
+	if err := s.keepChoice(ctx, input.Kind, choice); err != nil {
+		return nil, err
 	}
 	if err := s.dependencies.Audit.Record(ctx, chooseAction, input.Kind+" "+choice, core.Succeeded); err != nil {
 		s.dependencies.Logger.Error("record what was chosen for security events", "error", err)
 	}
 	s.publish()
 	return &core.Output[SecurityKind]{Body: SecurityKind{Kind: input.Kind, Label: known.label, Choice: choice}}, nil
+}
+
+func (s *Service) keepChoice(ctx context.Context, kind, choice string) error {
+	if err := s.queries.StoreChoice(ctx, store.StoreChoiceParams{Kind: kind, Choice: choice, ChosenAt: s.dependencies.Now()}); err != nil {
+		return fmt.Errorf("choose what becomes of a security event: %w", err)
+	}
+	if choice == withMessage {
+		return nil
+	}
+	if err := s.queries.ForgetOwed(ctx, kind); err != nil {
+		return fmt.Errorf("tell nothing more about a kind of security event: %w", err)
+	}
+	return nil
 }

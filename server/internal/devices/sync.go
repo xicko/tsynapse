@@ -82,14 +82,12 @@ func (s *Service) sync(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	unusual, err := s.unusual(ctx, observed)
-	if err != nil {
-		return err
-	}
 	if err := s.keep(ctx, observed); err != nil {
 		return err
 	}
-	s.dependencies.Security.Note(ctx, unusual...)
+	if err := s.noteUnusual(ctx); err != nil && ctx.Err() == nil {
+		s.dependencies.Logger.Error("look for new devices and names that moved", "error", err)
+	}
 	s.hubDevice.Store(&observed[0].ID)
 	s.syncedAt.Store(new(s.dependencies.Now()))
 	s.sendAlerts(ctx, s.presence.next(observed, &s.power, s.dependencies.Now()))

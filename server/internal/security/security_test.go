@@ -2,6 +2,7 @@ package security
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"slices"
 	"strings"
@@ -139,6 +140,54 @@ func TestARequestThatEndsDoesNotHideWhatItDid(t *testing.T) {
 	end()
 	bench.service.Note(ended, newDevice("n4", "tablet"))
 	bench.wantListed("New device: tablet")
+	bench.wantTold("New device: tablet")
+}
+
+type brokenPush struct {
+	core.Push
+	isBroken bool
+}
+
+func (p *brokenPush) Send(ctx context.Context, message core.Message) error {
+	if p.isBroken {
+		return errors.New("the queue is full")
+	}
+	return p.Push.Send(ctx, message)
+}
+
+func TestAMessageThatCouldNotBeHandedOverIsTriedAgain(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	push := &brokenPush{Push: bench.Push, isBroken: true}
+	bench.service.dependencies.Push = push
+	bench.note(newDevice("n4", "tablet"))
+	bench.note(movedName("n5", "n3"))
+	bench.wantTold()
+
+	bench.choose(core.MovedName, inList)
+	push.isBroken = false
+	for range 2 {
+		bench.service.tellOwed(t.Context())
+	}
+	bench.wantTold("New device: tablet")
+	for _, item := range bench.wantListed("server is another device now", "New device: tablet") {
+		if item.Count != 1 {
+			t.Errorf("counted %q %d times", item.Title, item.Count)
+		}
+	}
+}
+
+func TestEventsOfOneMomentAreStoredTogetherOrNotAtAll(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	if bench.service.Note(t.Context(), newDevice("n4", "tablet"), newDevice("n5", "not a name\x00")) {
+		t.Fatal("a failure was not reported")
+	}
+	bench.wantListed()
+	bench.wantTold()
+	if !bench.service.Note(t.Context(), newDevice("n4", "tablet")) {
+		t.Fatal("the second try failed")
+	}
 	bench.wantTold("New device: tablet")
 }
 
