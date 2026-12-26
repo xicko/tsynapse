@@ -5058,6 +5058,10 @@
       "FolderPlace": {
         "additionalProperties": false,
         "properties": {
+          "again": {
+            "description": "Let a computer that holds the folder begin anew, for example when the folder is gone there. It gets the files of the others and deletes none",
+            "type": "boolean"
+          },
           "nodeId": {
             "maxLength": 64,
             "minLength": 1,

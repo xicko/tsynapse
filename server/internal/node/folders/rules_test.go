@@ -70,7 +70,7 @@ func TestOnlyHarmlessFoldersOfTheHomeFolder(t *testing.T) {
 	} {
 		at, err := rules{home: home, system: "linux"}.find("", path)
 		if err == nil {
-			_, err = survey(context.Background(), at)
+			_, err = survey(context.Background(), at, "")
 		}
 		if !errors.Is(err, want) {
 			t.Errorf("%q: %v, want %v", path, err, want)

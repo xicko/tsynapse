@@ -288,7 +288,7 @@ func (k *keeper) take(ctx context.Context, wanted nodelink.WantedFolder) (full s
 	if k.overlaps(wanted.ID, at.full) {
 		return "", false, errOverlaps
 	}
-	place, err := survey(ctx, at)
+	place, err := survey(ctx, at, "")
 	if err != nil {
 		return "", false, err
 	}
@@ -306,6 +306,14 @@ func (k *keeper) lastPlace(held kept) string {
 		return at.full
 	}
 	return k.rules.absolute(held.Path)
+}
+
+func (k *keeper) markOf(id, full string) string {
+	held, isKept := k.current().Kept[id]
+	if !isKept || k.lastPlace(held) != full {
+		return ""
+	}
+	return filepath.Join(full, marker)
 }
 
 func (k *keeper) overlaps(id, full string) bool {

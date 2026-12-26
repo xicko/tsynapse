@@ -5059,6 +5059,8 @@ export interface components {
       readonly items: readonly components['schemas']['Folder'][];
     };
     readonly FolderPlace: {
+      /** @description Let a computer that holds the folder begin anew, for example when the folder is gone there. It gets the files of the others and deletes none */
+      readonly again?: boolean;
       readonly nodeId: string;
       /** @description Without it the folder lies in Synced in the home folder, with its name */
       readonly path?: string;

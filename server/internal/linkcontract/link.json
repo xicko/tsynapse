@@ -3504,6 +3504,9 @@
       "FolderCheck": {
         "additionalProperties": true,
         "properties": {
+          "folderId": {
+            "type": "string"
+          },
           "name": {
             "type": "string"
           },

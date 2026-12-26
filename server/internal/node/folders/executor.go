@@ -161,7 +161,7 @@ func (k *keeper) check(ctx context.Context, asked nodelink.FolderCheck) nodelink
 	if k.overlaps(asked.FolderID, at.full) {
 		return nodelink.FolderPlace{Path: at.shown, Refusal: errOverlaps.Error()}
 	}
-	place, err := survey(ctx, at)
+	place, err := survey(ctx, at, k.markOf(asked.FolderID, at.full))
 	if err != nil {
 		place.Refusal = reasonOf(err)
 	}

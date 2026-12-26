@@ -179,7 +179,7 @@ func (r rules) allows(below string) error {
 	return nil
 }
 
-func survey(ctx context.Context, at spot) (nodelink.FolderPlace, error) {
+func survey(ctx context.Context, at spot, ownMark string) (nodelink.FolderPlace, error) {
 	place := nodelink.FolderPlace{Path: at.shown}
 	entry, err := os.Lstat(at.full)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -194,7 +194,7 @@ func survey(ctx context.Context, at spot) (nodelink.FolderPlace, error) {
 	ctx, cancel := context.WithTimeout(ctx, countingTime)
 	defer cancel()
 	counted := 0
-	err = filepath.WalkDir(at.full, func(_ string, entry fs.DirEntry, err error) error {
+	err = filepath.WalkDir(at.full, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -207,8 +207,8 @@ func survey(ctx context.Context, at spot) (nodelink.FolderPlace, error) {
 			return fs.SkipAll
 		case entry.Name() == repository:
 			return errRepository
-		case entry.Name() == hubSettings:
-			return errHub
+		case path == ownMark && entry.IsDir():
+			return fs.SkipDir
 		case entry.Name() == marker:
 			return errSyncthing
 		case entry.IsDir() || entry.Name() == ignoreFile:
