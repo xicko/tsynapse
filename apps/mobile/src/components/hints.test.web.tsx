@@ -1,77 +1,85 @@
 import { Pencil, Trash2 } from '@tamagui/lucide-icons';
 import { Button, HintHost, IconButton } from '@tsynapse/ui';
+import { act, type ReactNode } from 'react';
 
-import { doing, drawInBrowser } from '@/testing/draw-in-browser';
+import { drawInBrowser } from '@/testing/draw-in-browser';
 
 const waits = 450;
 const nothing = () => undefined;
 
-let remove: () => Promise<void>;
+let remove: (() => Promise<void>) | undefined;
 
 const hint = () => document.querySelector('[role="tooltip"]')?.textContent;
 const button = (name: string) => document.querySelector<HTMLElement>(`[aria-label="${name}"]`);
-const pass = (duration: number) =>
-  doing(() => {
-    jest.advanceTimersByTime(duration);
-  });
+const pass = (duration: number) => act(() => void jest.advanceTimersByTime(duration));
 
-async function pointAt(target: Element | null, pointerType = 'mouse') {
+function pointAt(target: Element | null, pointerType = 'mouse') {
   const event = Object.assign(new Event('pointerover', { bubbles: true }), { pointerType });
-  await doing(() => void target?.dispatchEvent(event));
+  act(() => void target?.dispatchEvent(event));
 }
 
-beforeEach(async () => {
-  jest.useFakeTimers();
+async function clear() {
+  jest.useRealTimers();
+  await remove?.();
+  remove = undefined;
+}
+
+async function draw(content: ReactNode) {
+  await clear();
   remove = await drawInBrowser(
+    <>
+      {content}
+      <HintHost />
+    </>,
+  );
+  jest.useFakeTimers();
+}
+
+beforeEach(() =>
+  draw(
     <>
       <IconButton label="Rename" icon={Pencil} onPress={nothing} />
       <IconButton label="Delete" icon={Trash2} onPress={nothing} />
       <Button aria-label="Save the note" onPress={nothing}>
         Save
       </Button>
-      <HintHost />
     </>,
-  );
-});
+  ),
+);
 
-afterEach(async () => {
-  await remove();
-  jest.useRealTimers();
-});
+afterEach(clear);
 
-test('a button with only a picture says its name when the mouse rests on it', async () => {
-  await pointAt(button('Rename'));
-  await pass(waits - 50);
+test('a button with only a picture says its name when the mouse rests on it', () => {
+  pointAt(button('Rename'));
+  pass(waits - 50);
   expect(hint()).toBeUndefined();
-  await pass(50);
+  pass(50);
   expect(hint()).toBe('Rename');
-  await pointAt(button('Delete'));
-  await pass(0);
+  pointAt(button('Delete'));
+  pass(0);
   expect(hint()).toBe('Delete');
-  await pointAt(document.body);
+  pointAt(document.body);
   expect(hint()).toBeUndefined();
 });
 
-test('a press takes the hint away, and it does not come back under the hand', async () => {
-  await pointAt(button('Rename'));
-  await pass(waits);
-  await doing(
-    () => void button('Rename')?.dispatchEvent(new Event('pointerdown', { bubbles: true })),
-  );
-  await pointAt(button('Rename')?.firstElementChild ?? null);
-  await pass(waits * 2);
+test('a press takes the hint away, and it does not come back under the hand', () => {
+  pointAt(button('Rename'));
+  pass(waits);
+  act(() => void button('Rename')?.dispatchEvent(new Event('pointerdown', { bubbles: true })));
+  pointAt(button('Rename')?.firstElementChild ?? null);
+  pass(waits * 2);
   expect(hint()).toBeUndefined();
-  await pointAt(document.body);
-  await pointAt(button('Rename'));
-  await pass(waits);
+  pointAt(document.body);
+  pointAt(button('Rename'));
+  pass(waits);
   expect(hint()).toBe('Rename');
 });
 
-test('a finger and a button that has words get no hint', async () => {
-  await pointAt(button('Rename'), 'touch');
-  await pass(waits);
+test('a finger and a button that has words get no hint', () => {
+  pointAt(button('Rename'), 'touch');
+  pass(waits);
   expect(hint()).toBeUndefined();
-  await pointAt(button('Save the note'));
-  await pass(waits);
+  pointAt(button('Save the note'));
+  pass(waits);
   expect(hint()).toBeUndefined();
 });

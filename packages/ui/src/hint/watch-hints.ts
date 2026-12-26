@@ -2,6 +2,7 @@ export const hintName = 'data-hint';
 
 const waits = 450;
 const staysReady = 400;
+const atOnce = { capture: true, passive: true } as const;
 
 export type Hint = { readonly text: string; readonly beside: DOMRect };
 
@@ -18,8 +19,7 @@ function hintOf(carrier: HTMLElement): Hint | undefined {
 }
 
 export function watchHints(show: (hint: Hint | undefined) => void): () => void {
-  const listening = new AbortController();
-  const { signal } = listening;
+  const endings: (() => void)[] = [];
   let carrier: HTMLElement | undefined;
   let pressed: HTMLElement | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -51,7 +51,10 @@ export function watchHints(show: (hint: Hint | undefined) => void): () => void {
   const listen = <Name extends keyof DocumentEventMap>(
     name: Name,
     hear: (event: DocumentEventMap[Name]) => void,
-  ) => document.addEventListener(name, hear, { capture: true, passive: true, signal });
+  ) => {
+    document.addEventListener(name, hear, atOnce);
+    endings.push(() => document.removeEventListener(name, hear, atOnce));
+  };
 
   listen('pointerover', ({ target, pointerType }) => {
     const next = carrierOf(target);
@@ -70,11 +73,13 @@ export function watchHints(show: (hint: Hint | undefined) => void): () => void {
   });
   listen('keydown', leave);
   listen('scroll', leave);
-  document.documentElement.addEventListener('pointerleave', leave, { signal });
-  window.addEventListener('blur', leave, { signal });
+  document.documentElement.addEventListener('pointerleave', leave);
+  window.addEventListener('blur', leave);
 
   return () => {
-    listening.abort();
+    for (const end of endings) end();
+    document.documentElement.removeEventListener('pointerleave', leave);
+    window.removeEventListener('blur', leave);
     leave();
   };
 }
