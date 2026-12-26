@@ -123,6 +123,8 @@ import kotlinx.coroutines.launch
 
 private const val TIME_FOR_A_TAP = 20_000L
 private const val TIME_TO_PAIR = 60_000L
+private const val TIME_FOR_A_COPY = 8_000L
+private const val UNTIL_ANDROID_HAS_TIDIED_UP = 5_000L
 
 internal class Services(
   private val context: Context,
