@@ -5,15 +5,19 @@ package adb
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"image/jpeg"
 	"log/slog"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node/adb/adbtest"
 	"github.com/xicko/tsynapse/server/internal/node/adb/look"
+	"github.com/xicko/tsynapse/server/internal/node/executabletest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -96,5 +100,17 @@ func TestALookWithoutAPictureSaysSo(t *testing.T) {
 		if _, err := lookAt(t, executor, serial); !nodelink.HasCode(err, nodelink.CodeInvalid) {
 			t.Fatalf("the serial %q: %v", serial, err)
 		}
+	}
+}
+
+func TestAPhoneCannotFillTheMemoryOfTheComputer(t *testing.T) {
+	t.Parallel()
+	talkative := filepath.Join(t.TempDir(), "adb")
+	if err := executabletest.WriteFile(talkative, []byte("#!/bin/sh\nhead -c 5000000 /dev/zero\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	executor := New(config.Node{ADBPath: talkative}, slog.New(slog.DiscardHandler))
+	if output, err := executor.capture(t.Context(), time.Minute, 1000, "shell"); !errors.Is(err, errTooMuch) || len(output) > 0 {
+		t.Fatalf("%d bytes were taken, %v", len(output), err)
 	}
 }

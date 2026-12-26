@@ -124,15 +124,17 @@ func (e *Executor) installHelper(ctx context.Context, serial string) error {
 }
 
 type boundedOutput struct {
-	bytes.Buffer
-	limit int
+	kept    bytes.Buffer
+	limit   int
+	isAbove bool
 }
 
 func (o *boundedOutput) Write(data []byte) (int, error) {
-	if o.Len()+len(data) > o.limit {
+	if o.kept.Len()+len(data) > o.limit {
+		o.isAbove = true
 		return 0, errTooMuch
 	}
-	return o.Buffer.Write(data)
+	return o.kept.Write(data)
 }
 
 func (e *Executor) capture(ctx context.Context, timeout time.Duration, limit int, arguments ...string) ([]byte, error) {
@@ -153,10 +155,12 @@ func (e *Executor) capture(ctx context.Context, timeout time.Duration, limit int
 	switch {
 	case ctx.Err() != nil:
 		return nil, ctx.Err()
+	case output.isAbove:
+		return nil, errTooMuch
 	case limited.Err() != nil:
 		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "adb did not finish within %s", timeout)
 	case err == nil, errors.Is(err, exec.ErrWaitDelay), errors.As(err, new(*exec.ExitError)):
-		return output.Bytes(), nil
+		return output.kept.Bytes(), nil
 	default:
 		return nil, fmt.Errorf("run adb: %w", err)
 	}
