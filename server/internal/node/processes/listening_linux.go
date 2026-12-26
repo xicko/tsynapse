@@ -18,8 +18,8 @@ const listenState = "0A"
 func listening(_ context.Context, members []Member) (listeners, error) {
 	held := socketsOf(members)
 	var found listeners
-	for _, table := range []string{"/proc/net/tcp", "/proc/net/tcp6"} {
-		content, err := os.ReadFile(table)
+	for _, table := range []string{"net/tcp", "net/tcp6"} {
+		content, err := fs.ReadFile(os.DirFS("/proc"), table)
 		if errors.Is(err, fs.ErrNotExist) {
 			continue
 		}
