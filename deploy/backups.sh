@@ -82,10 +82,14 @@ rotate() {
   done
 }
 
+names_of_backups() {
+  (cd "$home/backups" && printf '%s\n' tsynapse-*.tar) | grep '^tsynapse-[0-9TZ-]*[a-z-]*\.tar$' | sort -r
+}
+
 surplus() {
   left=$1
   needed=$(value_in "$settings" TSYNAPSE_PREVIOUS_BACKUP)
-  for name in $(cd "$home/backups" && ls -r | grep '^tsynapse-[0-9TZ-]*[a-z-]*\.tar$'); do
+  for name in $(names_of_backups); do
     if [ "$left" -gt 0 ]; then
       left=$((left - 1))
     elif [ "$name" != "$needed" ] && [ "$name" != "$kept" ]; then
@@ -123,7 +127,7 @@ list_backups() {
   say "saved by the hub itself:"
   run_once backups </dev/null || true
   say "in $home/backups:"
-  (cd "$home/backups" && ls -r | grep '^tsynapse-[0-9TZ-]*[a-z-]*\.tar$') || true
+  names_of_backups || true
 }
 
 make_backup() {

@@ -1,15 +1,15 @@
 #!/bin/sh
 case "$1" in
-list)
-  if [ "$3" = -U ]; then
-    grep -x "package:$4" "$FAKE_PHONE/installed" | sed "s/$/ uid:10123,1010123/"
-  else
-    cat "$FAKE_PHONE/installed"
-  fi
-  ;;
-path) grep -qx "package:$2" "$FAKE_PHONE/installed" && echo "package:/data/app/$2/base.apk" ;;
-uninstall)
-  echo "pm uninstall $2" >>"$FAKE_PHONE/started"
-  cat "$FAKE_PHONE/uninstall"
-  ;;
+  list)
+    if [ "$3" = -U ]; then
+      grep -x "package:$4" "$FAKE_PHONE/installed" | sed "s/$/ uid:10123,1010123/"
+    else
+      cat "$FAKE_PHONE/installed"
+    fi
+    ;;
+  path) grep -qx "package:$2" "$FAKE_PHONE/installed" && echo "package:/data/app/$2/base.apk" ;;
+  uninstall)
+    echo "pm uninstall $2" >>"$FAKE_PHONE/started"
+    cat "$FAKE_PHONE/uninstall"
+    ;;
 esac

@@ -49,6 +49,14 @@ export function plan({ base, platform }) {
         cost: 2,
       },
       { name: 'scripts', commands: ['pnpm check:scripts'], cost: 2 },
+      { name: 'shell', commands: ['pnpm check:shell'], needs: ['go'] },
+      {
+        name: 'powershell',
+        commands: ['pnpm check:powershell'],
+        needs: ['docker'],
+        workflow: 'powershell.yml',
+      },
+      { name: 'workflows', commands: ['pnpm check:workflows'], needs: ['go'] },
       {
         name: 'secrets',
         commands: [`go run ${gitleaks} git --log-opts=HEAD --redact --no-banner .`],

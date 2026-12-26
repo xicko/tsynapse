@@ -28,16 +28,16 @@ has_value() {
 
 is_port() {
   case $1 in
-  '' | 0* | *[!0-9]* | ??????*) return 1 ;;
+    '' | 0* | *[!0-9]* | ??????*) return 1 ;;
   esac
   [ "$1" -le 65535 ]
 }
 
 is_tailnet_address() {
   case $1 in
-  *[!0-9.]*) return 1 ;;
-  100.*.*.*) return 0 ;;
-  *) return 1 ;;
+    *[!0-9.]*) return 1 ;;
+    100.*.*.*) return 0 ;;
+    *) return 1 ;;
   esac
 }
 
@@ -98,9 +98,9 @@ verify() {
   is_port "$1" || return 1
   port=$1
   if adb_is_listening; then
-    result=done
+    result='done'
   elif is_listening '[0-9]+'; then
-    result=port-taken
+    result='port-taken'
   else
     result=not-listening
   fi
@@ -119,7 +119,7 @@ close_port() {
     fi
   fi
   remove_limit
-  result=done
+  result='done'
 }
 
 open_port() {
@@ -147,7 +147,7 @@ open_port() {
     return 1
   fi
   if [ -f "$kept/address" ]; then remember "$1" "$2"; fi
-  result=done
+  result='done'
 }
 
 is_active() {
@@ -183,7 +183,7 @@ remember() {
 forget() {
   rm -rf "$kept" "$adb/modules_update/$module"
   [ ! -d "$adb/modules/$module" ] || touch "$adb/modules/$module/remove"
-  if is_kept; then result=failed; else result=done; fi
+  if is_kept; then result=failed; else result='done'; fi
 }
 
 keep() {
@@ -208,7 +208,7 @@ keep() {
   echo "$4" >"$kept/sha256"
   echo "$5" >"$kept/wish"
   if [ -f "$adb/modules_update/$module/service.sh" ] && is_kept; then
-    result=done
+    result='done'
   else
     forget
     result=not-installed
@@ -232,16 +232,16 @@ open_after_restart() {
 run() {
   wait_until 60 take_turn
   case $1 in
-  look) result=done ;;
-  verify) verify "$2" ;;
-  open) open_port "$2" "$3" ;;
-  close)
-    forget
-    close_port
-    ;;
-  keep) keep "$2" "$3" "$4" "$5" "$6" ;;
-  forget) forget ;;
-  boot) open_after_restart ;;
+    look) result='done' ;;
+    verify) verify "$2" ;;
+    open) open_port "$2" "$3" ;;
+    close)
+      forget
+      close_port
+      ;;
+    keep) keep "$2" "$3" "$4" "$5" "$6" ;;
+    forget) forget ;;
+    boot) open_after_restart ;;
   esac
   rm -rf "$turn"
 }

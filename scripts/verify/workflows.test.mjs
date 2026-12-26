@@ -139,6 +139,7 @@ test('a check that is not always needed starts for the files of its workflow', a
   assert.deepEqual(await neededFor(module), ['android']);
   assert.deepEqual(await neededFor('.github/workflows/android.yml'), ['android']);
   assert.deepEqual(await neededFor('pnpm-lock.yaml'), ['desktop', 'android']);
+  assert.deepEqual(await neededFor('server/internal/programs/install.ps1'), ['powershell']);
   assert.deepEqual(await neededFor('docs/decisions.md'), []);
   assert.deepEqual(await neededFor('apps/mobile/src/app.test.tsx'), []);
 });

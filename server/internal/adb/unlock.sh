@@ -1,8 +1,8 @@
 stop_unless_lock_screen_is_in_front() {
   case $(lock_screen) in
-  gone) exit 0 ;;
-  locked) ;;
-  *) exit 3 ;;
+    gone) exit 0 ;;
+    locked) ;;
+    *) exit 3 ;;
   esac
 }
 IFS= read -r pin || exit 1

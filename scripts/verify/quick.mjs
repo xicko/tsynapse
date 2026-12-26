@@ -16,8 +16,8 @@ const ofAllLint =
   /^(eslint\.config\.mjs|scripts\/lint\/.+|packages\/ui\/src\/theme\/values\.json)$/;
 const ofAllMobileTests = /^apps\/mobile\/(package\.json|[^/]+\.config\.js)$/;
 const mobilePrograms = /^apps\/mobile\/(app\.config\.js|app\.json|(modules|plugins|scripts)\/)/;
-const ofServerLint = /^server\/(\.golangci\.yml|go\.mod|Makefile)$/;
-const programs = /^(deploy|scripts)\/.+\.(cjs|js|mjs)$/;
+const shell = /(\.sh|(^|\/)[^./]+|^\.(editorconfig|shellcheckrc)|^scripts\/check-shell\.mjs)$/;
+const powerShell = /(\.ps1|^scripts\/check-powershell\.mjs)$/;
 const linted = /\.(cjs|js|jsx|mjs|ts|tsx)$/;
 const imported = /\.(js|json|jsx|ts|tsx)$/;
 const strictly = ['--no-warn-ignored', '--max-warnings', '0'];
@@ -147,6 +147,9 @@ function checkTheRest(files, root, base) {
       change: (command) => command.replace('--log-opts=HEAD', `--log-opts=${base}..HEAD`),
     },
     scripts: scripts.length > 0 && { commands: scripts },
+    shell: matches(shell) && {},
+    powershell: matches(powerShell) && {},
+    workflows: touches('.github') && {},
     desktop: touches('apps/desktop/src-tauri') && {},
     android: matches(/^apps\/mobile\/modules\/[^/]+\/android\//) && {},
   };

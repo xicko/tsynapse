@@ -149,6 +149,18 @@ test('native code, scripts and the deployment start their own tests', () => {
   assert.deepEqual(hub.scripts, ['node --test deploy/**/*.test.mjs']);
 });
 
+test('shell, PowerShell and the workflows are inspected when they change', () => {
+  const inspected = (path) =>
+    namesFor(path).filter((name) => ['powershell', 'shell', 'workflows'].includes(name));
+  for (const path of ['install.sh', '.husky/pre-commit', '.shellcheckrc', '.editorconfig']) {
+    assert.deepEqual(inspected(path), ['shell'], path);
+  }
+  assert.deepEqual(inspected('server/internal/programs/install.ps1'), ['powershell']);
+  assert.deepEqual(inspected('scripts/check-powershell.mjs'), ['powershell']);
+  assert.deepEqual(inspected('.github/workflows/apps.yml'), ['workflows']);
+  assert.deepEqual(inspected('docs/setup.md'), []);
+});
+
 test('a quick run names what it left out', async (t) => {
   const project = await newProject(t);
   project.git('switch', '--quiet', '--create', 'change');

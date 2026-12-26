@@ -1,0 +1,28 @@
+name: PowerShell
+
+on:
+  pull_request:
+    paths: &paths
+      - '**/*.ps1'
+      - 'scripts/check-powershell.mjs'
+      - '.github/workflows/powershell.yml'
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: powershell-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/setup-node
+      - run: pnpm check:powershell

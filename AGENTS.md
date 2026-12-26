@@ -48,6 +48,7 @@ pnpm reason <file>:<line> # why a line is as it is: its commit, its pull request
 - **for the server** the linter, also for the files of macOS and Windows, a build for both, and the tests of the Go packages you changed,
 - **for the apps** lint of the changed files, also of those in `scripts` and `deploy`, the types of the app, and the tests that import a changed file and lie in the same folder,
 - **for the contract** `pnpm generate`, which must not change a file, after any change in `server/` or `packages/api/`,
+- **for shell scripts, PowerShell and the workflows** their linters, when such a file is touched,
 - the tests of scripts, deployment, Rust and Kotlin, when those are touched. The rules are in `scripts/verify/quick.mjs`.
 
 `pnpm verify --all` runs the commands of `.github/workflows`. It runs once on `main` before a release. It ends with `VERIFY PASSED` and the tested tree, or with `VERIFY FAILED` and the reason.
@@ -59,6 +60,7 @@ For both:
 - **They need** Go, Google Chrome, Postgres from `pnpm server:db` and a connection to GitHub. A check that cannot run is a failure.
 - **They refuse** files that are not committed, source files that Git ignores, files marked `skip-worktree` or `assume-unchanged`, and a branch that lacks commits of `origin/main`. For a stacked pull request, name the branch below: `pnpm verify --base origin/<branch>`.
 - **The desktop app and the Kotlin tests** need Rust, and the Android SDK with Java 17. Without `--all` and `--quick` they run when the change touches the paths in `desktop.yml` or `android.yml`.
+- **The linter for PowerShell** needs Docker and runs the same way, for the paths in `powershell.yml`. It downloads an image of about 350 MB and removes it afterwards.
 - **Two quick checks at a time on a computer,** each with half of it. A small computer runs one. A check without `--quick` runs alone. The others wait, and who waited longest is next. Builds with Rust or Gradle run one at a time. Ports 17429 to 17434 on loopback keep the runs apart.
 - **App tests of agents take turns,** with two helpers each and two runs at a time on a computer, also when Jest is started by hand. The others wait and say so. Inside of `tsyn heavy` they have their turn already and do not wait again. `packages/ui/jest/in-turn.js` does it wherever `AGENT_SESSION_ID` is set. People and GitHub are not limited.
 - **On a computer in use,** `--gentle` runs a check without `--quick` with half of the computer, too.

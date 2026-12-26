@@ -10,26 +10,26 @@ shift 5
 [ ! -e "$broken" ] || exit 1
 [ -d "$table" ] || exit 3
 case $action in
--D | -F) ! grep -q ' 2000 ' "$PHONE/proc/net/tcp6" || touch "$PHONE/limit-was-removed-while-open" ;;
+  -D | -F) ! grep -q ' 2000 ' "$PHONE/proc/net/tcp6" || touch "$PHONE/limit-was-removed-while-open" ;;
 esac
 rules="$table/$chain"
 case $action in
--N)
-  [ ! -e "$rules" ] || exit 1
-  : >"$rules"
-  ;;
--A) [ -e "$rules" ] && echo "$*" >>"$rules" ;;
--I)
-  [ "$1" = 1 ] && [ -e "$rules" ] || exit 2
-  shift
-  { echo "$*" && cat "$rules"; } >"$rules.new" && mv "$rules.new" "$rules"
-  ;;
--D)
-  line=$(grep -nxF -e "$*" "$rules" | head -n 1)
-  [ -n "$line" ] || exit 1
-  sed "${line%%:*}d" "$rules" >"$rules.new" && mv "$rules.new" "$rules"
-  ;;
--F) [ -e "$rules" ] && : >"$rules" ;;
--X) [ -e "$rules" ] && rm "$rules" ;;
-*) exit 2 ;;
+  -N)
+    [ ! -e "$rules" ] || exit 1
+    : >"$rules"
+    ;;
+  -A) [ -e "$rules" ] && echo "$*" >>"$rules" ;;
+  -I)
+    [ "$1" = 1 ] && [ -e "$rules" ] || exit 2
+    shift
+    { echo "$*" && cat "$rules"; } >"$rules.new" && mv "$rules.new" "$rules"
+    ;;
+  -D)
+    line=$(grep -nxF -e "$*" "$rules" | head -n 1)
+    [ -n "$line" ] || exit 1
+    sed "${line%%:*}d" "$rules" >"$rules.new" && mv "$rules.new" "$rules"
+    ;;
+  -F) [ -e "$rules" ] && : >"$rules" ;;
+  -X) [ -e "$rules" ] && rm "$rules" ;;
+  *) exit 2 ;;
 esac

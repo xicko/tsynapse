@@ -34,6 +34,8 @@ jobs:
       - run: pnpm check:scripts
       - run: pnpm check:comments
       - run: pnpm check:size
+      - run: pnpm check:shell
+      - run: pnpm check:workflows
       - run: pnpm format:check
       - name: Secrets
         run: go run github.com/zricethezav/gitleaks/v8@v8.30.0 git --log-opts=HEAD --redact --no-banner .
