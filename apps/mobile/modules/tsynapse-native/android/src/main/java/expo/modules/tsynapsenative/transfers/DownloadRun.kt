@@ -1,6 +1,8 @@
 package expo.modules.tsynapsenative.transfers
 
 import android.net.Uri
+import android.os.Build
+import androidx.annotation.RequiresApi
 import expo.modules.tsynapsenative.logFailure
 import java.io.IOException
 import java.io.RandomAccessFile
@@ -22,6 +24,7 @@ internal class DownloadRun(
     if (folders.areThere) withContext(Dispatchers.IO) { putInFolder(record) }
   }
 
+  @RequiresApi(Build.VERSION_CODES.Q)
   private suspend fun putInFolder(record: Record) {
     if (record.current.savedUri == null) {
       val stored = store(record) ?: return
@@ -33,6 +36,7 @@ internal class DownloadRun(
     if (transfer.isForThisPhone) throw FullPhoneException()
   }
 
+  @RequiresApi(Build.VERSION_CODES.Q)
   private suspend fun store(record: Record): Stored? {
     val transfer = record.current
     val stored = try {

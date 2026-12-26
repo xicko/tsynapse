@@ -24,7 +24,7 @@ internal class AppInstaller(private val context: Context) : Installer {
     get() = context.packageManager.packageInstaller
 
   override val isAllowed: Boolean
-    get() = Build.VERSION.SDK_INT < Build.VERSION_CODES.O || context.packageManager.canRequestPackageInstalls()
+    get() = context.packageManager.canRequestPackageInstalls()
 
   override suspend fun install(apk: File, offer: OfferedApp, isAwaited: Boolean): Answer? {
     abandonEarlier()

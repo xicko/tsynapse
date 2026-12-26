@@ -21,15 +21,12 @@ internal class SystemScreens(private val context: Context) {
 
   fun openNotificationSettings(): Boolean = openFirst(notificationSettings(), appInfo())
 
-  fun openChannelSettings(channel: String): Boolean {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return openNotificationSettings()
-    return openFirst(
-      Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
-        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-        .putExtra(Settings.EXTRA_CHANNEL_ID, channel),
-      appInfo(),
-    )
-  }
+  fun openChannelSettings(channel: String): Boolean = openFirst(
+    Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+      .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+      .putExtra(Settings.EXTRA_CHANNEL_ID, channel),
+    appInfo(),
+  )
 
   fun openBubbleSettings(): Boolean {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return openNotificationSettings()
@@ -61,10 +58,8 @@ internal class SystemScreens(private val context: Context) {
   fun openWirelessDebugging(): Boolean =
     openFirst(wirelessDebuggingSettings(), Intent(Settings.ACTION_DEVICE_INFO_SETTINGS))
 
-  fun openInstallPermission(): Boolean {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false
-    return openFirst(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, thisApp), appInfo())
-  }
+  fun openInstallPermission(): Boolean =
+    openFirst(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, thisApp), appInfo())
 
   private fun notificationSettings() =
     Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)

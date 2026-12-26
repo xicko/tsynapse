@@ -9,6 +9,7 @@ import android.os.ParcelFileDescriptor
 import android.provider.MediaStore
 import android.provider.MediaStore.MediaColumns
 import android.webkit.MimeTypeMap
+import androidx.annotation.ChecksSdkIntAtLeast
 import androidx.annotation.RequiresApi
 import expo.modules.tsynapsenative.logFailure
 import kotlinx.coroutines.currentCoroutineContext
@@ -31,10 +32,10 @@ internal val Transfer.folderOnPhone: String?
     return parts.filter(String::isNotBlank).joinToString("/", transform = ::safeFileName)
   }
 
-internal class PhoneFolders(
-  context: Context,
-  val areThere: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q,
-) {
+internal class PhoneFolders(context: Context, areWanted: Boolean = true) {
+  @get:ChecksSdkIntAtLeast(api = Build.VERSION_CODES.Q)
+  val areThere: Boolean = areWanted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+
   private class Place(val collection: Uri, top: String, val kind: String?, inside: String? = null) {
     val folder = listOfNotNull(top, OWN_FOLDER, inside).joinToString("/")
   }

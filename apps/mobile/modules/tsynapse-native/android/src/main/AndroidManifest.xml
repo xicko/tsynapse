@@ -53,7 +53,8 @@
     <service
       android:name=".transfers.TransferJobService"
       android:exported="false"
-      android:permission="android.permission.BIND_JOB_SERVICE" />
+      android:permission="android.permission.BIND_JOB_SERVICE"
+      tools:targetApi="34" />
 
     <service
       android:name="androidx.work.impl.foreground.SystemForegroundService"
@@ -96,7 +97,8 @@
       android:resizeableActivity="true"
       android:taskAffinity=""
       android:theme="@style/TsynapseBubble"
-      android:windowSoftInputMode="adjustResize" />
+      android:windowSoftInputMode="adjustResize"
+      tools:targetApi="30" />
 
     <receiver
       android:name=".bubble.BubbleClosed"

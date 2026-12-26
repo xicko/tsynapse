@@ -4,7 +4,6 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.provider.DocumentsContract
 import expo.modules.kotlin.activityresult.AppContextActivityResultContract
 import java.io.Serializable
@@ -22,10 +21,8 @@ internal class FolderPickerContract : AppContextActivityResultContract<PickReque
   override fun parseResult(input: PickRequest, resultCode: Int, intent: Intent?): Uri? =
     intent?.data?.takeIf { resultCode == Activity.RESULT_OK }
 
-  private fun Intent.startingIn(place: String?): Intent {
-    if (place == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return this
-    return putExtra(DocumentsContract.EXTRA_INITIAL_URI, Uri.parse(place))
-  }
+  private fun Intent.startingIn(place: String?): Intent =
+    if (place == null) this else putExtra(DocumentsContract.EXTRA_INITIAL_URI, Uri.parse(place))
 }
 
 internal class DocumentPickerContract : AppContextActivityResultContract<PickRequest, List<Uri>> {

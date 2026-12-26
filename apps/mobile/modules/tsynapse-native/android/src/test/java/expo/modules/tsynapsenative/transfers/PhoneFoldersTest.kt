@@ -22,7 +22,7 @@ import java.io.IOException
 @RunWith(RobolectricTestRunner::class)
 class PhoneFoldersTest {
   private val store = FakeMediaStore.install()
-  private val folders = PhoneFolders(context, areThere = true)
+  private val folders = PhoneFolders(context)
 
   @Before
   fun knowTypes() {

@@ -3,7 +3,6 @@ package expo.modules.tsynapsenative.widgets
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
-import android.os.Build
 import expo.modules.tsynapsenative.hub.HubLink
 import expo.modules.tsynapsenative.storage.ServiceSettings
 import kotlinx.coroutines.sync.Mutex
@@ -23,12 +22,11 @@ internal class Widgets(
     get() = Source.entries.any(::isUsed)
 
   val canBeAdded: Boolean
-    get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager?.isRequestPinAppWidgetSupported == true
+    get() = manager?.isRequestPinAppWidgetSupported == true
 
   fun add(kind: String): Boolean {
     val source = Source.entries.find { it.kind == kind } ?: return false
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || manager == null) return false
-    return manager.requestPinAppWidget(ComponentName(context, providerOf(source)), null, null)
+    return manager?.requestPinAppWidget(ComponentName(context, providerOf(source)), null, null) == true
   }
 
   suspend fun refresh(): Boolean = refreshing.withLock {

@@ -1,10 +1,11 @@
 <resources>
-  <style name="TsynapseWidgetFrame">
+  <style name="TsynapseWidgetCorners" />
+
+  <style name="TsynapseWidgetFrame" parent="TsynapseWidgetCorners">
     <item name="android:layout_width">match_parent</item>
     <item name="android:layout_height">match_parent</item>
     <item name="android:orientation">vertical</item>
     <item name="android:background">@drawable/tsynapse_widget_frame</item>
-    <item name="android:clipToOutline">true</item>
     <item name="android:paddingTop">4dp</item>
     <item name="android:paddingBottom">8dp</item>
   </style>

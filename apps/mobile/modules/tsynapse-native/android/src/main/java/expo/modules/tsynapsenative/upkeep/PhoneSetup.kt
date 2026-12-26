@@ -43,7 +43,7 @@ internal class PhoneSetup(
     SetupStep.BATTERY -> worksWhileThePhoneSleeps()
     SetupStep.BACKGROUND_DATA -> mayUseBackgroundData()
     SetupStep.CODES -> !codes.areHidden
-    SetupStep.UPDATES -> mayInstall()
+    SetupStep.UPDATES -> context.packageManager.canRequestPackageInstalls()
     SetupStep.UNUSED -> keepsPermissions()
   }
 
@@ -76,9 +76,6 @@ internal class PhoneSetup(
       RESTRICT_BACKGROUND_STATUS_DISABLED -> memory.hasDataRule
       else -> false
     }
-
-  private fun mayInstall(): Boolean =
-    Build.VERSION.SDK_INT < Build.VERSION_CODES.O || context.packageManager.canRequestPackageInstalls()
 
   private fun keepsPermissions(): Boolean =
     Build.VERSION.SDK_INT < Build.VERSION_CODES.R || context.packageManager.isAutoRevokeWhitelisted
