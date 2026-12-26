@@ -65,6 +65,7 @@ func TestACommandIsTriedBeforeItRuns(t *testing.T) {
 		"a hidden end":      {nodelink.TerminalRun{Command: []string{"echo", "a\x00b"}}, nodelink.CodeInvalid},
 		"no such folder":    {nodelink.TerminalRun{Command: touching, Folder: filepath.Join(folder, "none")}, nodelink.CodeInvalid},
 		"no such program":   {nodelink.TerminalRun{Command: []string{"no-such-program-here"}}, nodelink.CodeNotFound},
+		"neither of them":   {nodelink.TerminalRun{Command: []string{"no-such-program-here"}, Folder: filepath.Join(folder, "none")}, nodelink.CodeNotFound},
 		"not in its folder": {nodelink.TerminalRun{Command: []string{"./touch"}, Folder: folder}, nodelink.CodeNotFound},
 	} {
 		if _, err := computer.run(t, t.Context(), test.request); !nodelink.HasCode(err, test.code) {

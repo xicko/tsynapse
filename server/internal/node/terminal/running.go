@@ -57,17 +57,20 @@ func (e *Executor) prepareCommand(ctx context.Context, request nodelink.Terminal
 	if err != nil {
 		return launch{}, fmt.Errorf("find the account of this node: %w", err)
 	}
-	directory, err := findDirectory(account.HomeDir, request.Folder)
-	if err != nil {
-		return launch{}, err
-	}
+	directory, noFolder := findDirectory(account.HomeDir, request.Folder)
 	name := request.Command[0]
 	if filepath.Base(name) != name && !filepath.IsAbs(name) {
+		if noFolder != nil {
+			return launch{}, noFolder
+		}
 		name = filepath.Join(directory, name)
 	}
 	program, err := tools.Find(ctx, name)
 	if err != nil {
 		return launch{}, nodelink.Errorf(nodelink.CodeNotFound, "the program does not exist on this computer")
+	}
+	if noFolder != nil {
+		return launch{}, noFolder
 	}
 	shell, err := findShell(ctx, e.settings.Shell)
 	if err != nil {

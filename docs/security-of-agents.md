@@ -35,7 +35,7 @@ What an agent may do, what it is shown, and what it can show. The rest is in [se
 - **A yes for the session** covers one shell command, character for character, in the same folder. It ends with the program of the session. What the command does can still change, because the agent may edit the script that it runs.
 - **A question changes nothing,** and its answer is never a yes to a command. When Codex asks for a secret, the node answers that nobody gives it, because it would be stored.
 - **Before a plan is approved nothing is changed,** and an approved plan is no yes to the commands in it. One gap is left: a command that the owner's own settings of Claude Code allow runs also while it plans.
-- **A message that waits is checked again before it goes out:** its login must still be allowed and the computer still trusted. The same holds for a prompt for later. **The login is not looked at again** when a turn goes on after a limit, at a hand-over, and when a manager starts a worker.
+- **A message that waits is checked again before it goes out:** its login must still be allowed and the computer still trusted. The same holds for a prompt for later. The login is also looked at again when a turn goes on after a limit or a restart, at a hand-over, and when a manager starts a worker or writes to one. It is the login of whoever asked the session last, and a worker or an heir takes it over.
 - **An app that may read notifications can also press what is in them.** So it can send its own text to a session while the phone is unlocked and the app lock is off. It cannot allow a request.
 
 ## What an agent writes
@@ -91,7 +91,7 @@ An agent never gets a phone by itself. The owner marks one as for tests, and onl
 - **An agent sees** name, system, on or off, when it was last seen, and the battery. It sees no address and no place, and no device with `never` or of another person.
 - **Waking a device and sending a file need a yes each time,** as long as the setting is `ask`. Only a device that may trust a computer can allow more.
 - **Only files in the folder of the session can be sent,** opened in a way that cannot leave it. The owner sees where the file lies.
-- **A command on another computer needs a yes in every policy,** and the computer must be trusted with `terminal`. After "Allow for this session" exactly this command runs again there without one, until the agent ends. The question has the computer, the folder and the whole command. It runs with the rights of the owner there, and what it prints goes to the agent.
+- **A command on another computer needs a yes in every policy,** and the computer must be trusted with `terminal`. After "Allow for this session" exactly this command runs again there without one, until the agent ends. The question has the computer, the folder and the whole command. Before it, the agent hears only that a command cannot run there, never whether the folder or the program is missing. The command runs with the rights of the owner there, and what it prints goes to the agent.
 - **`read_only` gets none of these tools,** and a session whose plan is not approved can only look at the list.
 - **This is no wall around the network.** An allowed command can call the hub as its computer.
 

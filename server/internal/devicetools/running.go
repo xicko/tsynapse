@@ -48,6 +48,9 @@ func (s *Service) run(ctx context.Context, asked core.DeviceAsk, wanted nodelink
 	}
 	request := nodelink.TerminalRun{Folder: wanted.Folder, Command: wanted.Command, Seconds: wanted.Seconds, OnlyTry: true}
 	tried, err := s.runOn(ctx, device.ID, tryPatience, request)
+	if refusedToTry(err) {
+		return core.DeviceAnswer{}, core.AgentRefusal("This cannot run on " + name + ". The folder or the program may not be there. You are not told which one, because the owner was not asked yet.")
+	}
 	if err != nil {
 		return core.DeviceAnswer{}, whyNotRun(err, name)
 	}
@@ -91,6 +94,11 @@ func (s *Service) runOn(ctx context.Context, nodeID string, patience time.Durati
 	var ran nodelink.TerminalRan
 	err := s.nodes.Call(ctx, nodeID, nodelink.MethodTerminalRun, request, &ran)
 	return ran, err
+}
+
+func refusedToTry(err error) bool {
+	var refused *nodelink.Error
+	return errors.As(err, &refused) && refused.Code != nodelink.CodeUnknownMethod && refused.Code != nodelink.CodeInternal
 }
 
 func whyNotRun(err error, name string) error {

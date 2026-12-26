@@ -98,7 +98,7 @@ func TestTheOwnerIsNotAskedForACommandThatCannotRun(t *testing.T) {
 		"never":             {nodelink.DeviceRunAsk{Device: "diary", Command: command}, nil, errUnknownDevice.Error()},
 		"of another person": {nodelink.DeviceRunAsk{Device: "guest", Command: command}, nil, errUnknownDevice.Error()},
 		"an older version":  {nodelink.DeviceRunAsk{Device: "attic", Command: command}, nodelink.Errorf(nodelink.CodeUnknownMethod, "not here"), "older version"},
-		"no such folder":    {nodelink.DeviceRunAsk{Device: "attic", Command: command}, nodelink.Errorf(nodelink.CodeInvalid, "the directory does not exist on this computer"), "On attic: the directory does not exist on this computer."},
+		"no such folder":    {nodelink.DeviceRunAsk{Device: "attic", Command: command}, nodelink.Errorf(nodelink.CodeInvalid, "the directory does not exist on this computer"), "This cannot run on attic."},
 		"a broken link":     {nodelink.DeviceRunAsk{Device: "attic", Command: command}, nodelink.ErrDisconnected, "does not answer now"},
 	} {
 		_, service, other := running(t)
@@ -108,6 +108,29 @@ func TestTheOwnerIsNotAskedForACommandThatCannotRun(t *testing.T) {
 		if !errors.As(err, &refusal) || !strings.Contains(refusal.Error(), test.want) || answer.Question != nil || len(other.asked) != 0 {
 			t.Errorf("%s: %+v, %v, want %q", name, answer, err, test.want)
 		}
+	}
+}
+
+func TestNobodyLearnsWhichFoldersExistBeforeTheOwnerIsAsked(t *testing.T) {
+	t.Parallel()
+	_, service, other := running(t)
+	wanted := toRun(nodelink.DeviceRunAsk{Device: "attic", Folder: "private/client", Command: []string{"no-such-program"}}, nil)
+	var answers []string
+	for _, refused := range []error{
+		nodelink.Errorf(nodelink.CodeInvalid, "the directory does not exist on this computer"),
+		nodelink.Errorf(nodelink.CodeNotFound, "the program does not exist on this computer"),
+		nodelink.Errorf(nodelink.CodeUnavailable, "this computer has no usable shell"),
+	} {
+		other.tries = refused
+		_, err := service.Use(t.Context(), wanted)
+		var refusal core.AgentRefusal
+		if !errors.As(err, &refusal) {
+			t.Fatalf("%v: %v", refused, err)
+		}
+		answers = append(answers, refusal.Error())
+	}
+	if kinds := slices.Compact(slices.Clone(answers)); len(kinds) != 1 || strings.Contains(kinds[0], "private") {
+		t.Fatalf("the answers tell what is there: %q", answers)
 	}
 }
 
