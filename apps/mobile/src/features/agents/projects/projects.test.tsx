@@ -10,6 +10,7 @@ import { confirm, showToast } from '@tsynapse/ui';
 import { resizeWindow, restoreWindow } from '@/testing/resize-window';
 
 import { installFakeAgents } from '../testing/fake-agents';
+import { openPart } from '../testing/open-part';
 
 import { withoutMarks } from './project-words';
 
@@ -161,7 +162,7 @@ test('a project is renamed, pinned and hidden from its menu, and hiding is undon
   await waitFor(() => expect(screen.queryByText('The shop')).not.toBeOnTheScreen());
   expect(toast.mock.lastCall?.[0]).toMatchObject({ title: 'Hidden' });
 
-  fireEvent.press(screen.getByRole('switch', { name: 'Show the archive' }));
+  await openPart('Archive');
   expect(await screen.findByText('Hidden projects')).toBeOnTheScreen();
   expect(await button(/^The shop/)).toBeOnTheScreen();
   toast.mock.lastCall?.[0].action?.onPress();

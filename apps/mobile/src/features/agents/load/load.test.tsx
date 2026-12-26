@@ -5,6 +5,7 @@ import { clockTime } from '@/time/format-time';
 
 import { computer, idOf, installFakeAgents } from '../testing/fake-agents';
 import { gigabyte, loadOf } from '../testing/fake-load';
+import { openPart } from '../testing/open-part';
 
 import { memoryShown, percentShown, takenBy, takenShown } from './load-words';
 
@@ -125,7 +126,7 @@ test('a hub that fails can be asked again', async () => {
   expect(await screen.findByText('Could not measure')).toBeOnTheScreen();
 });
 
-test('the list of agents says it in one line that leads to the page', async () => {
+test('the page of agents has it in a tab', async () => {
   known.nodes = [computer('desk')];
   const { id: sessionId } = agents.session();
   answer({
@@ -133,11 +134,9 @@ test('the list of agents says it in one line that leads to the page', async () =
       loadOf('desk', { sessions: [{ sessionId, processor: 30, memory: gigabyte, processes: 1 }] }),
     ],
   });
-  const app = await agents.open('/agents');
-  fireEvent.press(
-    await screen.findByRole('button', { name: /^Agents take 30% of desk\. Show what/ }),
-  );
-  await waitFor(() => expect(app.getPathname()).toBe('/agents/load'));
+  await agents.open('/agents');
+  await openPart('Load');
+  expect(await screen.findByRole('heading', { name: 'desk' })).toBeOnTheScreen();
 });
 
 test('the details of a session say what it takes', async () => {

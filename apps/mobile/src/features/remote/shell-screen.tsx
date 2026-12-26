@@ -1,9 +1,10 @@
 import type { Device } from '@tsynapse/api';
-import { EmptyState, FadeIn } from '@tsynapse/ui';
+import { Hand, ScreenShare, SquareTerminal, Wrench } from '@tamagui/lucide-icons';
+import { EmptyState, FadeIn, PageTabs } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState, type ReactNode } from 'react';
-import { Keyboard, Platform } from 'react-native';
-import { SizableText, Tabs, View, XStack } from 'tamagui';
+import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
+import { Keyboard } from 'react-native';
+import { View, XStack } from 'tamagui';
 
 import { textIn, useKeepInAddress } from '@/components/keep-in-address';
 import { adbAddress, isAndroid } from '@/features/devices/device-facts';
@@ -27,7 +28,12 @@ const large = sections.filter(({ value }) => isLarge(value));
 const small = sections.filter(({ value }) => !isLarge(value));
 const controlsWidth = 380;
 const filling = { flex: 1 } as const;
-const reachable = Platform.OS === 'web' ? {} : { accessible: true };
+const icons = {
+  screen: ScreenShare,
+  actions: Hand,
+  terminal: SquareTerminal,
+  tools: Wrench,
+} as const;
 
 function findSelected(devices: readonly Device[], chosenId: string | null): Device | undefined {
   const ready = devices.filter((device) => adbAddress(device) !== undefined);
@@ -39,7 +45,7 @@ type SectionTabsProps = {
   readonly label?: string;
   readonly shown: readonly Shown[];
   readonly section: Section;
-  readonly onSection: (section: string) => void;
+  readonly onSection: (section: Section) => void;
   readonly children: ReactNode;
 };
 
@@ -50,49 +56,22 @@ function SectionTabs({
   onSection,
   children,
 }: SectionTabsProps) {
+  const tabs = shown.map(({ value, title }) => ({
+    name: value,
+    label: title,
+    icon: icons[value],
+  }));
   return (
-    <Tabs
-      flex={1}
-      flexDirection="column"
-      orientation="horizontal"
-      activationMode="manual"
-      value={section}
-      onValueChange={onSection}
-    >
-      <Tabs.List
-        rounded={0}
-        bg="$background"
-        borderBottomWidth={1}
-        borderBottomColor="$borderColor"
-        aria-label={label}
-      >
-        {shown.map(({ value, title }) => (
-          <Tabs.Tab
-            key={value}
-            value={value}
-            {...reachable}
-            grow={1}
-            shrink={1}
-            flexBasis={0}
-            minH={44}
-            bg="$background"
-            pressStyle={{ bg: '$backgroundPress' }}
-            borderBottomWidth={2}
-            borderBottomColor={section === value ? '$accentText' : 'transparent'}
-          >
-            <SizableText>{title}</SizableText>
-          </Tabs.Tab>
-        ))}
-      </Tabs.List>
+    <PageTabs label={label} tabs={tabs} selected={section} waitsForPress onSelect={onSection}>
       {children}
-    </Tabs>
+    </PageTabs>
   );
 }
 
 type RemotePanelProps = {
   readonly device: Device;
   readonly section: Section;
-  readonly onSection: (section: string) => void;
+  readonly onSection: (section: Section) => void;
 };
 
 function RemotePanel({ device, section, onSection }: RemotePanelProps) {
@@ -106,35 +85,24 @@ function RemotePanel({ device, section, onSection }: RemotePanelProps) {
   const hasColumn = useHasDetails();
   if (isLarge(section) && section !== largeSection) setLargeSection(section);
   if (!isLarge(section) && section !== smallSection) setSmallSection(section);
-  const largeViews = (
-    <>
-      <Tabs.Content value="screen" flex={1}>
-        <ScreenPane key={device.id} device={device} />
-      </Tabs.Content>
-      <Tabs.Content value="terminal" flex={1}>
-        <TerminalTab key={device.id} device={device} draft={draft} onDraft={setDraft} />
-      </Tabs.Content>
-    </>
-  );
-  const controls = (
-    <>
-      <Tabs.Content value="actions" flex={1}>
-        <FadeIn quick style={filling}>
-          <ActionsTab key={device.id} device={device} />
-        </FadeIn>
-      </Tabs.Content>
-      <Tabs.Content value="tools" flex={1}>
-        <FadeIn quick style={filling}>
-          <ToolsTab key={device.id} device={device} />
-        </FadeIn>
-      </Tabs.Content>
-    </>
-  );
+  const views: Readonly<Record<Section, ReactElement>> = {
+    screen: <ScreenPane key={device.id} device={device} />,
+    terminal: <TerminalTab key={device.id} device={device} draft={draft} onDraft={setDraft} />,
+    actions: (
+      <FadeIn quick style={filling}>
+        <ActionsTab key={device.id} device={device} />
+      </FadeIn>
+    ),
+    tools: (
+      <FadeIn quick style={filling}>
+        <ToolsTab key={device.id} device={device} />
+      </FadeIn>
+    ),
+  };
   if (!hasColumn) {
     return (
       <SectionTabs shown={sections} section={section} onSection={onSection}>
-        {largeViews}
-        {controls}
+        {views[section]}
       </SectionTabs>
     );
   }
@@ -147,13 +115,13 @@ function RemotePanel({ device, section, onSection }: RemotePanelProps) {
           section={largeSection}
           onSection={onSection}
         >
-          {largeViews}
+          {views[largeSection]}
         </SectionTabs>
       </View>
       <View width={controlsWidth} borderLeftWidth={1} borderColor="$borderColor">
         <PaneWidth value={controlsWidth}>
           <SectionTabs shown={small} section={smallSection} onSection={onSection}>
-            {controls}
+            {views[smallSection]}
           </SectionTabs>
         </PaneWidth>
       </View>
@@ -174,8 +142,7 @@ function useSection() {
   }
   useKeepInAddress({ section: section === firstSection ? undefined : section });
 
-  const openSection = (name: string) => {
-    const next = sectionNamed(name) ?? firstSection;
+  const openSection = (next: Section) => {
     Keyboard.dismiss();
     setSection(next);
     showSection(next);
@@ -190,7 +157,7 @@ function Remote({ devices }: { readonly devices: readonly Device[] }) {
   const selected = findSelected(phones, chosenId);
   const selectedId = selected?.id;
 
-  const show = (name: string) => {
+  const show = (name: Section) => {
     openSection(name);
     if (name === 'screen' && selectedId !== undefined) askForScreen(selectedId);
   };

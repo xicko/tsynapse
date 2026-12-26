@@ -1,6 +1,6 @@
 import { ApiError } from '@tsynapse/api';
 import { ArrowUp, ChevronDown, MessageCircleQuestion, X } from '@tamagui/lucide-icons';
-import { Button, IconButton, Reveal, SmoothHeight, Swap } from '@tsynapse/ui';
+import { Button, Reveal, Swap } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
 import { Text, View, XStack, YStack } from 'tamagui';
 
@@ -220,53 +220,34 @@ function AskField({ onClose }: { readonly onClose: () => void }) {
   );
 }
 
-function AskButton({ onPress }: { readonly onPress: () => void }) {
+export function AskButton() {
+  const { open, show, hide } = useAskBoxStore();
   const { text } = useDraft(questionDraft);
   const { isEmpty } = useAttachments(questionDraft);
   const hasRecording = useHasRecording(questionDraft);
-  const begun =
-    text.trim() ||
-    (hasRecording ? 'What you said is still here' : isEmpty ? '' : 'Pictures or files');
+  const hasBegun = text.trim() !== '' || hasRecording || !isEmpty;
   return (
     <Button
-      look="outline"
-      width="100%"
-      minH={44}
-      px="$3.5"
-      justify="flex-start"
-      aria-label={begun ? 'Go on with your question' : 'Ask anything'}
-      onPress={onPress}
+      look={open || hasBegun ? 'selected' : 'outline'}
+      height={44}
+      px="$3"
+      icon={MessageCircleQuestion}
+      aria-expanded={open}
+      aria-label={hasBegun ? 'Go on with your question' : 'Ask anything'}
+      onPress={open ? hide : show}
     >
-      <XStack flex={1} minW={0} items="center" gap="$2.5">
-        <MessageCircleQuestion size={18} color="$textMuted" />
-        <Text
-          flex={1}
-          minW={0}
-          text="left"
-          fontSize="$3"
-          color={begun ? '$color' : '$textMuted'}
-          numberOfLines={1}
-        >
-          {begun || 'Ask anything'}
-        </Text>
-      </XStack>
+      Ask
     </Button>
   );
 }
 
-export function AskBox() {
-  const { open, times, show, hide } = useAskBoxStore();
+export function AskPart() {
+  const { open, times, hide } = useAskBoxStore();
   return (
-    <SmoothHeight>
-      <Swap at={open ? 'field' : 'button'}>
-        {open ? (
-          <AttachArea draftName={questionDraft} to="your question" onlyInside>
-            <AskField key={times} onClose={hide} />
-          </AttachArea>
-        ) : (
-          <AskButton onPress={show} />
-        )}
-      </Swap>
-    </SmoothHeight>
+    <Reveal open={open} inGap="$2">
+      <AttachArea draftName={questionDraft} to="your question" onlyInside>
+        <AskField key={times} onClose={hide} />
+      </AttachArea>
+    </Reveal>
   );
 }

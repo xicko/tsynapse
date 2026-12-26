@@ -3,6 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react-nativ
 import { showToast } from '@tsynapse/ui';
 
 import { installFakeAgents } from '../testing/fake-agents';
+import { openPart } from '../testing/open-part';
 
 jest.mock('@tsynapse/ui', () => ({
   ...jest.requireActual<object>('@tsynapse/ui'),
@@ -86,7 +87,7 @@ test('an archived session leaves the list, can be taken back, and is in the arch
   await agents.open('/agents');
   await screen.findByText('title other');
   expect(shownTitles('agents-list')).toEqual(['Earlier', 'title other']);
-  fireEvent.press(screen.getByRole('switch', { name: 'Show the archive' }));
+  await openPart('Archive');
   await waitFor(() => expect(shownTitles('query-list')).toEqual(['title done']));
 
   toast.mock.calls[0]?.[0].action?.onPress();
@@ -141,7 +142,7 @@ test('a hub that only keeps sessions pins with its own word and offers no archiv
   await agents.open('/agents');
   await screen.findByText('title kept');
   expect(shownTitles('agents-list')).toEqual(['Pinned', 'title kept']);
-  fireEvent.press(screen.getByRole('switch', { name: 'Show the archive' }));
+  await openPart('Archive');
   expect(await screen.findByText('The hub needs an update')).toBeOnTheScreen();
 
   await openDetails(session);

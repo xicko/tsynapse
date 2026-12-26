@@ -1,4 +1,4 @@
-import type { AgentApproval } from '@tsynapse/api';
+import type { AgentApproval, AgentSearchHit } from '@tsynapse/api';
 
 import type { ListedProject } from './arrange-projects';
 import type { TmuxAgent } from './tmux-agents';
@@ -13,6 +13,7 @@ export type OverviewRow =
     }
   | { readonly kind: 'approvals'; readonly key: string; readonly items: readonly AgentApproval[] }
   | { readonly kind: 'questions'; readonly key: string }
+  | { readonly kind: 'found'; readonly key: string; readonly items: readonly AgentSearchHit[] }
   | { readonly kind: 'tmux'; readonly key: string; readonly items: readonly TmuxAgent[] }
   | {
       readonly kind: 'projects';
@@ -41,6 +42,13 @@ function projectRows(
   ];
 }
 
+const tmuxCards = (agents: readonly TmuxAgent[], columns: number) =>
+  inRowsOf(columns, agents).map((items) => ({
+    kind: 'tmux' as const,
+    key: `tmux ${items.map(({ key }) => key).join()}`,
+    items,
+  }));
+
 function tmuxRows(agents: readonly TmuxAgent[], columns: number): readonly OverviewRow[] {
   if (agents.length === 0) return [];
   return [
@@ -50,9 +58,20 @@ function tmuxRows(agents: readonly TmuxAgent[], columns: number): readonly Overv
       title: 'In tmux',
       note: 'Started on the computer, not by tsynapse.',
     },
-    ...inRowsOf(columns, agents).map((items) => ({
-      kind: 'tmux' as const,
-      key: `tmux ${items.map(({ key }) => key).join()}`,
+    ...tmuxCards(agents, columns),
+  ];
+}
+
+export function foundRows(
+  hits: readonly AgentSearchHit[],
+  tmuxAgents: readonly TmuxAgent[],
+  columns: number,
+): readonly OverviewRow[] {
+  return [
+    ...tmuxCards(tmuxAgents, columns),
+    ...inRowsOf(columns, hits).map((items) => ({
+      kind: 'found' as const,
+      key: `found ${items.map(({ session }) => session.id).join()}`,
       items,
     })),
   ];

@@ -1,169 +1,46 @@
-import { Archive, Gauge, Plus } from '@tamagui/lucide-icons';
-import { Button, EmptyState, IconButton, SearchField, Swap } from '@tsynapse/ui';
-import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState, type ReactElement } from 'react';
-import { FlatList, RefreshControl } from 'react-native';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { Archive, Bot, Cpu, Gauge, ListTodo, Plus } from '@tamagui/lucide-icons';
+import { Button, PageTabs } from '@tsynapse/ui';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState, type ReactNode } from 'react';
+import { View, YStack } from 'tamagui';
 
 import { textIn, useKeepInAddress } from '@/components/keep-in-address';
-import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
+import { pageEdge } from '@/components/page-column';
+import { useTabInAddress } from '@/components/tab-in-address';
 import { useSettled } from '@/components/use-settled';
 import { useHub } from '@/hub/hub-session';
 import { HeaderAction } from '@/navigation/header-action';
 import { ListAndDetails } from '@/navigation/details/list-and-details';
-import { useShownItem, type ShownItem } from '@/navigation/details/shown-item';
-import { useContentSize, useHasSidebar } from '@/navigation/layout-store';
-import { ListFooter } from '@/queries/query-list';
-import { MovingRowView } from '@/queries/moving-row-view';
-import { QueryView } from '@/queries/query-view';
-import { useMovingRows } from '@/queries/use-moving-rows';
-import { useManualRefresh } from '@/queries/use-manual-refresh';
-import { useNow } from '@/time/use-now';
+import { useShownItem } from '@/navigation/details/shown-item';
+import { useHasSidebar } from '@/navigation/layout-store';
 
-import { limitsHref, startHref } from '../agent-routes';
-import { ApprovalCard } from '../approvals/approval-card';
+import { AccountsScreen } from '../accounts/accounts-screen';
+import { startHref } from '../agent-routes';
 import { ApprovalPage } from '../approvals/approval-screen';
 import { AgentBeside } from '../beside/agent-beside';
 import { HelperPage } from '../helpers/helper-screen';
-import { LoadStrip } from '../load/load-strip';
-import { HiddenProjects } from '../projects/hidden-projects';
-import { ProjectCard } from '../projects/project-card';
-import { ProjectPage } from '../projects/project-screen';
-import { isLoneSession } from '../projects/project-words';
-import { AskBox } from '../questions/ask-box';
-import { QuestionsCard } from '../questions/questions-card';
+import { LoadScreen } from '../load/load-screen';
 import { ArchivedSessions } from '../organize/archived-sessions';
-import { FoundSessions } from '../search/found-sessions';
+import { HiddenProjects } from '../projects/hidden-projects';
+import { ProjectPage } from '../projects/project-screen';
 import { SessionPage } from '../sessions/session-screen';
-import { TodosLine } from '../todos/todos-line';
-import { useComputers } from '../use-computers';
-import { useStandstill } from '../use-standstill';
+import { useOpenTodos } from '../todos/todo-queries';
+import { TodosScreen } from '../todos/todos-screen';
 
-import type { ListedProject } from './arrange-projects';
-import { overviewRows, type OverviewRow } from './overview-rows';
+import { AgentsTab } from './agents-tab';
 import { useSeenStore } from './seen-store';
-import { SessionCard } from './session-card';
-import { TmuxAgentCard } from './tmux-agent-card';
-import { useTmuxAgents } from './tmux-agents';
-import { useOverview } from './use-overview';
 
-const gap = 12;
-const minColumnWidth = 360;
-const minute = 60_000;
-
-type CardRowProps = { readonly columns: number; readonly children: readonly ReactElement[] };
-
-function CardRow({ columns, children }: CardRowProps) {
-  return (
-    <XStack gap={gap}>
-      {Array.from({ length: columns }, (_, column) => (
-        <View key={children[column]?.key ?? column} grow={1} shrink={1} flexBasis={0} minW={0}>
-          {children[column]}
-        </View>
-      ))}
-    </XStack>
-  );
-}
-
-type RowProps = {
-  readonly row: OverviewRow;
-  readonly columns: number;
-  readonly now: number;
-  readonly requests: ShownItem;
-  readonly sessions: ShownItem;
-  readonly projects: ShownItem;
-};
-
-type ProjectInListProps = Pick<RowProps, 'now' | 'sessions' | 'projects'> & ListedProject;
-
-function ProjectInList({ project, news, now, sessions, projects }: ProjectInListProps) {
-  const computers = useComputers();
-  const { standstillOf } = useStandstill();
-  const { manager } = project;
-  const standstill = manager && standstillOf(manager, now);
-  if (manager && isLoneSession(project)) {
-    return (
-      <SessionCard
-        session={manager}
-        computer={computers.nameOf(manager.nodeId)}
-        standstill={standstill}
-        news={news}
-        now={now}
-        shown={sessions.isShown(manager.id)}
-      />
-    );
-  }
-  const isShown = projects.isShown(project.id);
-  const part = isShown ? 'project' : manager && sessions.isShown(manager.id) ? 'manager' : 'none';
-  return (
-    <ProjectCard
-      project={project}
-      standstill={standstill}
-      news={news}
-      now={now}
-      shown={isShown === undefined ? undefined : part}
-    />
-  );
-}
-
-function Row({ row, columns, now, requests, sessions, projects }: RowProps) {
-  const computers = useComputers();
-  if (row.kind === 'heading') {
-    return (
-      <YStack px="$1" mt="$2" gap="$1">
-        <Text role="heading" fontSize="$2" fontWeight="600" color="$textMuted">
-          {row.title}
-        </Text>
-        {row.note ? (
-          <Text fontSize="$2" color="$textMuted">
-            {row.note}
-          </Text>
-        ) : null}
-      </YStack>
-    );
-  }
-  if (row.kind === 'questions') return <QuestionsCard sessions={sessions} now={now} />;
-  if (row.kind === 'tmux') {
-    return (
-      <CardRow columns={columns}>
-        {row.items.map((item) => (
-          <TmuxAgentCard
-            key={item.key}
-            item={item}
-            computer={computers.nameOf(item.session.nodeId)}
-            now={now}
-          />
-        ))}
-      </CardRow>
-    );
-  }
-  return (
-    <CardRow columns={columns}>
-      {row.kind === 'approvals'
-        ? row.items.map((approval) => (
-            <ApprovalCard
-              key={approval.id}
-              approval={approval}
-              shown={requests.isShown(approval.id)}
-            />
-          ))
-        : row.items.map((item) => (
-            <ProjectInList
-              key={item.project.id}
-              {...item}
-              now={now}
-              sessions={sessions}
-              projects={projects}
-            />
-          ))}
-    </CardRow>
-  );
-}
+type AgentsTabName = 'agents' | 'left' | 'load' | 'limits' | 'archive';
 
 const start = {
   label: 'Start an agent',
   icon: Plus,
   onPress: () => router.push(startHref()),
+};
+
+const noAgent = {
+  title: 'Choose an agent',
+  message: 'What it does and what it asks appear here.',
 };
 
 function StartBar() {
@@ -183,72 +60,18 @@ function StartBar() {
   );
 }
 
-const keyOf = ({ key }: OverviewRow) => key;
-
-type OverviewListProps = Pick<RowProps, 'requests' | 'sessions' | 'projects'>;
-
-function OverviewList({ requests, sessions, projects }: OverviewListProps) {
-  const { width } = useContentSize();
-  const now = useNow(minute);
-  const { query, recent, loadNextPage } = useOverview(now, sessions.shown);
-  const tmuxAgents = useTmuxAgents(useIsFocused());
-  const { refreshing, refresh } = useManualRefresh(query.refetch);
-  const columns = Math.max(1, Math.floor(width / minColumnWidth));
-  const { rows, markClosed } = useMovingRows({
-    rows: query.data ? overviewRows(query.data, tmuxAgents, columns) : [],
-    keyOf,
-    listId: String(columns),
-  });
-
-  return (
-    <QueryView query={query} loading="Loading agents…" failed="Could not load agents">
-      {() => (
-        <FlatList
-          testID="agents-list"
-          data={rows}
-          keyExtractor={({ key }) => key}
-          renderItem={({ item }) => (
-            <MovingRowView moves={item.moves} onClosed={() => markClosed(item.key)}>
-              <Row
-                row={item.row}
-                columns={columns}
-                now={now}
-                requests={requests}
-                sessions={sessions}
-                projects={projects}
-              />
-            </MovingRowView>
-          )}
-          contentContainerStyle={{ flexGrow: 1, gap, padding: pageEdge, paddingBottom: spaceBelow }}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
-          onEndReached={recent.isFetchNextPageError ? undefined : loadNextPage}
-          ListEmptyComponent={
-            <EmptyState
-              title="No agents yet"
-              message="Start Claude Code or Codex on any of your computers and follow it from here."
-            />
-          }
-          ListFooterComponent={
-            <ListFooter
-              loading={recent.isFetchingNextPage}
-              failed={recent.isFetchNextPageError}
-              onRetry={loadNextPage}
-            />
-          }
-        />
-      )}
-    </QueryView>
-  );
+function useAgentsTabs() {
+  const { data: todos } = useOpenTodos();
+  return [
+    { name: 'agents', label: 'Agents', icon: Bot },
+    { name: 'left', label: 'Left for you', icon: ListTodo, count: todos?.length },
+    { name: 'load', label: 'Load', icon: Cpu },
+    { name: 'limits', label: 'Limits', icon: Gauge },
+    { name: 'archive', label: 'Archive', icon: Archive },
+  ] as const;
 }
 
-const noAgent = {
-  title: 'Choose an agent',
-  message: 'What it does and what it asks appear here.',
-};
-
-export function AgentsScreen() {
-  const { hubUrl } = useHub();
-  const begin = useSeenStore((state) => state.begin);
+function useShownAgents() {
   const requests = useShownItem('request');
   const changes = useShownItem('changes');
   const helper = useShownItem('helper').shown;
@@ -257,70 +80,85 @@ export function AgentsScreen() {
   const sessions = changes.shown ? changes : chosen;
   const projectKey = projects.shown && `project ${projects.shown}`;
   const helperKey = helper && chosen.shown && `helper ${chosen.shown} ${helper}`;
+  const details = requests.shown ?? projectKey ?? helperKey ?? sessions.shown;
+  return { requests, sessions, projects, details };
+}
+
+type WithDetailsProps = {
+  readonly shown: ReturnType<typeof useShownAgents>;
+  readonly children: ReactNode;
+};
+
+function WithDetails({ shown: { requests, details }, children }: WithDetailsProps) {
+  return (
+    <ListAndDetails
+      shown={details}
+      nothing={noAgent}
+      details={(id) => {
+        if (id === requests.shown) return <ApprovalPage approvalId={id} />;
+        const [kind, sessionId = '', helperId = ''] = id.split(' ');
+        if (kind === 'project') return <ProjectPage projectId={sessionId} />;
+        const isHelper = kind === 'helper';
+        return (
+          <AgentBeside sessionId={isHelper ? sessionId : id}>
+            {isHelper ? (
+              <HelperPage sessionId={sessionId} helperId={helperId} />
+            ) : (
+              <SessionPage sessionId={id} />
+            )}
+          </AgentBeside>
+        );
+      }}
+    >
+      {children}
+    </ListAndDetails>
+  );
+}
+
+export function AgentsScreen() {
+  const { hubUrl } = useHub();
+  const begin = useSeenStore((state) => state.begin);
   const address = useLocalSearchParams();
   const [typed, setTyped] = useState(() => textIn(address, 'q') ?? '');
   const search = useSettled(typed.trim());
-  const [archive, setArchive] = useState(() => textIn(address, 'archive') === 'yes');
-  useKeepInAddress({ q: search || undefined, archive: archive ? 'yes' : undefined });
+  const shown = useShownAgents();
+  const tabs = useAgentsTabs();
+  const [tab, setTab] = useTabInAddress<AgentsTabName>(
+    ['agents', 'left', 'load', 'limits', 'archive'],
+    ['archive'],
+  );
+  const wide = useHasSidebar();
+  useKeepInAddress({ q: search || undefined });
 
   useEffect(() => begin(hubUrl), [begin, hubUrl]);
 
+  const { requests, sessions, projects } = shown;
   return (
-    <>
-      <ListAndDetails
-        shown={requests.shown ?? projectKey ?? helperKey ?? sessions.shown}
-        nothing={noAgent}
-        details={(id) => {
-          if (id === requests.shown) return <ApprovalPage approvalId={id} />;
-          const [kind, sessionId = '', helperId = ''] = id.split(' ');
-          if (kind === 'project') return <ProjectPage projectId={sessionId} />;
-          const isHelper = kind === 'helper';
-          return (
-            <AgentBeside sessionId={isHelper ? sessionId : id}>
-              {isHelper ? (
-                <HelperPage sessionId={sessionId} helperId={helperId} />
-              ) : (
-                <SessionPage sessionId={id} />
-              )}
-            </AgentBeside>
-          );
-        }}
-      >
-        <PageColumn kind="list" pt="$2">
-          <XStack gap="$2">
-            <SearchField label="Search agents" value={typed} onChange={setTyped} />
-            <IconButton
-              label="Show the archive"
-              icon={Archive}
-              role="switch"
-              aria-checked={archive}
-              look={archive ? 'selected' : 'secondary'}
-              onPress={() => setArchive(!archive)}
-            />
-            <IconButton
-              label="Accounts and limits"
-              icon={Gauge}
-              look="secondary"
-              onPress={() => router.push(limitsHref)}
-            />
-          </XStack>
-          <View pt="$2">
-            <AskBox />
-          </View>
-          <LoadStrip />
-          <TodosLine />
-        </PageColumn>
-        <Swap at={search ? 'found' : archive ? 'archive' : 'all'} style={{ flex: 1 }}>
-          {search ? (
-            <FoundSessions search={search} sessions={sessions} />
-          ) : archive ? (
+    <View flex={1} bg="$background">
+      <PageTabs label="Parts of agents" tabs={tabs} selected={tab} onSelect={setTab}>
+        {tab === 'left' ? <TodosScreen /> : null}
+        {tab === 'load' ? <LoadScreen /> : null}
+        {tab === 'limits' ? <AccountsScreen /> : null}
+        {tab === 'archive' ? (
+          <WithDetails shown={shown}>
             <ArchivedSessions sessions={sessions} above={<HiddenProjects />} />
-          ) : (
-            <OverviewList requests={requests} sessions={sessions} projects={projects} />
-          )}
-        </Swap>
-      </ListAndDetails>
-      {useHasSidebar() ? <HeaderAction {...start} /> : <StartBar />}
-    </>
+          </WithDetails>
+        ) : null}
+        {tab === 'agents' ? (
+          <WithDetails shown={shown}>
+            <AgentsTab
+              typed={typed}
+              search={search}
+              onType={setTyped}
+              requests={requests}
+              sessions={sessions}
+              projects={projects}
+            />
+          </WithDetails>
+        ) : null}
+        {tab === 'agents' && !wide ? <StartBar /> : null}
+      </PageTabs>
+      {wide ? <HeaderAction {...start} /> : null}
+    </View>
   );
 }

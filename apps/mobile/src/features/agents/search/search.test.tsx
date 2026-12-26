@@ -47,9 +47,9 @@ test('asks the hub once typing pauses and shows what was said around the words',
   await screen.findByText('title other');
   typeSearch('ca');
   typeSearch(' cart ');
-  const found = await screen.findByTestId('query-list');
+  const found = await screen.findByTestId('agents-list');
+  expect(await within(found).findByText('…because the cart is empty')).toBeOnTheScreen();
   expect(searches()).toEqual(['cart']);
-  expect(within(found).getByText('…because the cart is empty')).toBeOnTheScreen();
   expect(within(found).getByText('cart')).toBeOnTheScreen();
   expect(screen.queryByText('title other')).toBeNull();
   fireEvent.press(screen.getByRole('button', { name: 'Clear the search' }));
@@ -60,7 +60,7 @@ test('a session found by its name shows its first prompt as always', async () =>
   const session = agents.session({ title: 'title found', prompt: 'Fix the cart' });
   answerWith({ session });
   await agents.open('/agents?q=found');
-  const found = await screen.findByTestId('query-list');
+  const found = await screen.findByTestId('agents-list');
   expect(await within(found).findByText('Fix the cart')).toBeOnTheScreen();
 });
 
@@ -86,7 +86,7 @@ test('a hit opens the session at what was said, and leads on in both directions'
     excerpt: { sequence: 1_000, kind: 'message', before: '', match: 'event', after: ' 1000' },
   });
   const app = await agents.open('/agents?q=event');
-  await screen.findByTestId('query-list');
+  await screen.findByTestId('agents-list');
   fireEvent.press(await screen.findByRole('button', { name: /^claude in shop/ }));
   await waitFor(() => expect(app.getPathname()).toBe(`/agents/${session.id}`));
   await screen.findByText('event 1000');

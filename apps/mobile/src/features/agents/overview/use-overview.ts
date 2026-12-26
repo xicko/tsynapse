@@ -89,5 +89,5 @@ export function useOverview(now: number, shown?: string) {
     dataUpdatedAt: isOlderHub ? recent.dataUpdatedAt : listed.dataUpdatedAt,
     refetch,
   };
-  return { query, recent, loadNextPage: () => void loadMore(recent) };
+  return { query, recent, loadNextPage: () => loadMore(recent) };
 }

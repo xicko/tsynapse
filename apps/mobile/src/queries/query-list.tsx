@@ -29,6 +29,7 @@ type QueryListProps<Item> = {
   readonly minColumnWidth?: number;
   readonly column?: ColumnKind;
   readonly gap?: number;
+  readonly testID?: string;
 };
 
 type FooterProps = {
@@ -69,6 +70,7 @@ export function QueryList<Item>({
   minColumnWidth = 360,
   column,
   gap = usualGap,
+  testID = 'query-list',
 }: QueryListProps<Item>) {
   const { width } = useContentSize();
   const { refreshing, refresh } = useManualRefresh(query.refetch);
@@ -94,7 +96,7 @@ export function QueryList<Item>({
   const list = (
     <FlatList
       key={columns}
-      testID="query-list"
+      testID={testID}
       data={rows}
       numColumns={columns}
       keyExtractor={({ key }) => key}

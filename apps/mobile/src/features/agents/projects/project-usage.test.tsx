@@ -1,5 +1,5 @@
 import type { AgentSession, ComputerLoad } from '@tsynapse/api';
-import { screen, within } from '@testing-library/react-native';
+import { screen, waitFor, within } from '@testing-library/react-native';
 
 import { computer, installFakeAgents } from '../testing/fake-agents';
 import { gigabyte, loadOf } from '../testing/fake-load';
@@ -67,6 +67,6 @@ test('an older hub names no project, and the card has no line', async () => {
   agents.project(manager);
   answer([loadOf('desk', { sessions: [taking(manager, undefined, 31)] })]);
   await agents.open('/agents');
-  expect(await screen.findByRole('button', { name: /^Agents take 31% of desk/ })).toBeOnTheScreen();
+  await waitFor(() => expect(hub.countOf('get', '/agent-load')).toBeGreaterThan(0));
   expect(within(await card()).queryByText(/31%/)).not.toBeOnTheScreen();
 });

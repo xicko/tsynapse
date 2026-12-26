@@ -15,5 +15,6 @@ export function useSessionSearch(text: string) {
         unwrap(api.GET('/agent-search', { params: { query: { search: text, cursor } }, signal })),
     }),
     placeholderData: keepPreviousData,
+    enabled: text !== '',
   });
 }

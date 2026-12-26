@@ -90,9 +90,8 @@ test('a question is answered in the list with one press', async () => {
   const known = shop();
   left(known, { kind: 'question', text: 'Which colour?', choices: ['Red', 'Blue'] });
   left(known, {});
-  const app = await agents.open('/agents');
-  await press('2 things left for you');
-  await waitFor(() => expect(app.getPathname()).toBe('/agents/left'));
+  await agents.open('/agents');
+  fireEvent.press(await screen.findByRole('tab', { name: 'Left for you, 2' }));
   expect(await button(/^Which colour\? Question · Login page · /)).toBeOnTheScreen();
   await press('Answer: Blue');
   await waitFor(() => expect(sent()).toEqual([['POST', 'answer', { choice: 1, revision: 3 }]]));

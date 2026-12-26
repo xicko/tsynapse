@@ -28,7 +28,7 @@ const codex: AgentQuestionChoice = {
 };
 
 const field = () => screen.getByLabelText('Your question');
-const askButton = () => screen.getByRole('button', { name: 'Ask' });
+const askButton = () => screen.getByLabelText('Ask');
 const asked = () =>
   hub.requests
     .filter(({ method, path }) => method === 'POST' && path === '/agent-sessions')

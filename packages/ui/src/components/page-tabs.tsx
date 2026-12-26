@@ -34,6 +34,7 @@ type PageTabsProps<Name extends string> = {
   readonly selected: Name;
   readonly onSelect: (name: Name) => void;
   readonly instead?: ReactNode;
+  readonly waitsForPress?: boolean;
   readonly children: ReactNode;
 };
 
@@ -177,6 +178,7 @@ export function PageTabs<Name extends string>({
   selected,
   onSelect,
   instead,
+  waitsForPress = false,
   children,
 }: PageTabsProps<Name>) {
   const choose = (wanted: string) => {
@@ -189,6 +191,7 @@ export function PageTabs<Name extends string>({
       minH={0}
       flexDirection="column"
       orientation="horizontal"
+      activationMode={waitsForPress ? 'manual' : 'automatic'}
       value={selected}
       onValueChange={choose}
     >

@@ -57,7 +57,6 @@ test('closing the box keeps what was said, and says so', async () => {
   press('Close the question');
   await agents.wait(1_000);
   expect(microphone.running).toBeUndefined();
-  expect(screen.getByText('What you said is still here')).toBeOnTheScreen();
   press('Go on with your question');
   fireEvent.press(await screen.findByRole('button', { name: 'Turn into text' }));
   await agents.wait(minute);

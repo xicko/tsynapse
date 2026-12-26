@@ -4,6 +4,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react-nativ
 import { createGate } from '@/testing/gate';
 
 import { computer, installFakeAgents } from '../testing/fake-agents';
+import { openPart } from '../testing/open-part';
 
 import { creditsShown, limitShown, titleOf } from './limit-words';
 
@@ -154,10 +155,11 @@ test('it asks again each minute, when pressed, and takes what a computer tells',
   expect(await screen.findByText('77% used')).toBeOnTheScreen();
 });
 
-test('the list of agents and the settings lead to the page', async () => {
-  const app = await agents.open('/agents');
-  fireEvent.press(await screen.findByRole('button', { name: 'Accounts and limits' }));
-  await waitFor(() => expect(app.getPathname()).toBe('/agents/limits'));
+test('the page of agents has them in a tab', async () => {
+  answer(listOf({ items: [accountOf({ limits: [{ name: '5 hours', used: 61 }] })] }));
+  await agents.open('/agents');
+  await openPart('Limits');
+  expect(await screen.findByText('61% used')).toBeOnTheScreen();
 });
 
 test('where an agent is started the limits of that account are shown', async () => {
