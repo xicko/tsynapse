@@ -4,7 +4,7 @@ import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import expo.modules.tsynapsenative.Services
 import expo.modules.tsynapsenative.atwork.readAgentsAtWork
-import expo.modules.tsynapsenative.locked.WAITING
+import expo.modules.tsynapsenative.locked.BEFORE_UNLOCK
 import expo.modules.tsynapsenative.schedule.WorkSchedule
 
 private const val NUDGE = "nudge"
@@ -21,7 +21,7 @@ internal class PushService : FirebaseMessagingService() {
     val now = System.currentTimeMillis()
     services.settings.lastMessageAt = now
     if (message.data[NUDGE] == FILES) return services.lookForFiles()
-    if (WAITING in message.data) return
+    if (BEFORE_UNLOCK in message.data) return
     readAgentsAtWork(message, now)?.let { return services.showAgentsAtWork(it) }
     when (val withdrawal = readWithdrawal(message)) {
       null -> readPushed(message, now)?.let(services::showMessage)

@@ -22,8 +22,8 @@ func (o *onePhone) Find(_ context.Context, deviceID string) (core.Device, error)
 func (h *harness) wordsBeforeUnlock() []string {
 	words := []string{}
 	for _, one := range h.fcm.sent() {
-		if one.Data[waitingKey] != "" {
-			words = append(words, one.Data[waitingKey]+" "+one.Android.Priority)
+		if one.Data[beforeUnlockKey] != "" {
+			words = append(words, one.Data[beforeUnlockKey]+" "+one.Android.Priority)
 		}
 	}
 	return words
@@ -51,7 +51,7 @@ func TestAPhoneThatIsAwayHearsThatSomethingWaitsAndNothingElse(t *testing.T) {
 	running.finish(t)
 
 	for _, one := range running.fcm.sent() {
-		isSignal := one.Data[waitingKey] != ""
+		isSignal := one.Data[beforeUnlockKey] != ""
 		if one.Android.DirectBootOK != isSignal {
 			t.Fatalf("a text would reach a locked phone: %+v", one)
 		}

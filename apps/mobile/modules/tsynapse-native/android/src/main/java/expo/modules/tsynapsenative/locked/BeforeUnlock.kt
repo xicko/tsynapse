@@ -9,7 +9,7 @@ import com.google.android.gms.cloudmessaging.CloudMessage
 import com.google.android.gms.cloudmessaging.CloudMessagingReceiver
 import expo.modules.tsynapsenative.inBackground
 
-internal const val WAITING = "waiting"
+internal const val BEFORE_UNLOCK = "beforeUnlock"
 private val turn = Any()
 
 internal class BeforeUnlock(private val context: Context, private val now: () -> Long = System::currentTimeMillis) {
@@ -52,7 +52,7 @@ internal class LockedStart : BroadcastReceiver() {
 
 internal class LockedMessage : CloudMessagingReceiver() {
   override fun onMessageReceive(context: Context, message: CloudMessage): Int {
-    BeforeUnlock(context).heard(message.data[WAITING])
+    BeforeUnlock(context).heard(message.data[BEFORE_UNLOCK])
     return Activity.RESULT_OK
   }
 }

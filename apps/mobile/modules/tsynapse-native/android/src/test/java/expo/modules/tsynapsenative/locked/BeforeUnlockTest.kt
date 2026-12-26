@@ -130,9 +130,9 @@ class BeforeUnlockTest {
   @Test
   fun `a message with a sound rings once after each restart`() {
     restart()
-    announce("com.google.firebase.messaging.RECEIVE_DIRECT_BOOT", WAITING to "quietly")
+    announce("com.google.firebase.messaging.RECEIVE_DIRECT_BOOT", BEFORE_UNLOCK to "quietly")
     waitUntil("the line is there") { shown()[LINE_TAG]?.isSilent == true }
-    announce("com.google.firebase.messaging.RECEIVE_DIRECT_BOOT", WAITING to "aloud")
+    announce("com.google.firebase.messaging.RECEIVE_DIRECT_BOOT", BEFORE_UNLOCK to "aloud")
     waitUntil("it rings") { shown()[LINE_TAG]?.isSilent == false }
     notifications.cancelAll()
     beforeUnlock.heard("aloud")
@@ -162,7 +162,7 @@ class BeforeUnlockTest {
     notifications.cancelAll()
     beforeUnlock.phoneStarted()
     beforeUnlock.heard("aloud")
-    receive(WAITING to "aloud")
+    receive(BEFORE_UNLOCK to "aloud")
     assertTrue(shown().isEmpty())
   }
 

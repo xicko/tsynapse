@@ -13,7 +13,7 @@ import (
 
 const (
 	beforeUnlockCategory = "before-unlock"
-	waitingKey           = "waiting"
+	beforeUnlockKey      = "beforeUnlock"
 
 	waitsAloud   = "aloud"
 	waitsQuietly = "quietly"
@@ -155,7 +155,7 @@ func (c *courier) tellBeforeUnlock(ctx context.Context, deviceID, token string, 
 		return nil
 	}
 	outgoing.Urgent = word == waitsAloud
-	outgoing.Data = map[string]string{waitingKey: word}
+	outgoing.Data = map[string]string{beforeUnlockKey: word}
 	if err := c.fcm.send(ctx, newFCMSignal(token, outgoing, c.now())); err != nil {
 		return err
 	}
