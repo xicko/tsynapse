@@ -122,3 +122,20 @@ func TestARunStartedByHandFailsAtOnceWithoutADatabase(t *testing.T) {
 		hub.wantStarts(job.ID)
 	})
 }
+
+func TestTheHubStaysWhenItsFirstQuestionFails(t *testing.T) {
+	onFakeClock(t, "2026-01-05T12:00:10Z", func(hub *harness) {
+		job := hub.create(reminder("Break", "* * * * *"))
+		hub.stop()
+		hub.execute("INSERT INTO job_runs (job_id, trigger, status) VALUES ($1, 'schedule', 'running')", job.ID)
+		hub.loseDatabase()
+		hub.start()
+		hub.sleepUntil("2026-01-05T12:00:33Z")
+		hub.restoreDatabase()
+		hub.sleepUntil("2026-01-05T12:01:00Z")
+		runs := hub.runs(job.ID)
+		if len(runs) != 2 || runs[0].Status != "succeeded" || runs[1].Status != "failed" || runs[1].Message != stoppedMessage {
+			t.Fatalf("unexpected runs %+v", runs)
+		}
+	})
+}

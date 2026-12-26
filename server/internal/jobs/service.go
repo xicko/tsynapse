@@ -65,9 +65,7 @@ func (s *Service) Run(ctx context.Context) error {
 	defer running.Wait()
 	defer close(s.stopped)
 
-	if err := s.failInterruptedRuns(ctx); err != nil {
-		return err
-	}
+	s.endInterruptedRuns(ctx)
 	running.Go(func() { s.runPrompts(ctx) })
 	var scheduled timetable
 	handled := s.dependencies.Now()
@@ -93,6 +91,17 @@ func (s *Service) Run(ctx context.Context) error {
 		if now.After(handled) {
 			handled = now
 		}
+	}
+}
+
+func (s *Service) endInterruptedRuns(ctx context.Context) {
+	for {
+		err := s.failInterruptedRuns(ctx)
+		if err == nil || ctx.Err() != nil {
+			return
+		}
+		s.dependencies.Logger.Error("the jobs wait until the runs of the last start are ended", "error", err)
+		pause(ctx, reloadWait)
 	}
 }
 

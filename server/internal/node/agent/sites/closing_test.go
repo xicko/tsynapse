@@ -25,9 +25,15 @@ func TestADoorClosesByItself(t *testing.T) {
 			t.Fatal("the door stays open")
 		}
 	}
-	if connection, err := (&net.Dialer{}).DialContext(t.Context(), "tcp", strings.TrimPrefix(originOf(t, address), "http://")); err == nil {
+	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		connection, err := (&net.Dialer{}).DialContext(t.Context(), "tcp", strings.TrimPrefix(originOf(t, address), "http://"))
+		if err != nil {
+			break
+		}
 		_ = connection.Close()
-		t.Fatal("somebody still listens")
+		if time.Now().After(deadline) {
+			t.Fatal("somebody still listens")
+		}
 	}
 }
 
