@@ -142,6 +142,7 @@ function Menu({ items, x, y, leave, above = false }: OpenedMenu) {
         role="menu"
         position="absolute"
         {...place}
+        width={'max-content' as never}
         minW={200}
         maxW={320}
         maxH={window.innerHeight - 2 * edge}
