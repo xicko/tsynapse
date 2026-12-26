@@ -13,11 +13,12 @@ import (
 const tag = "adb"
 
 type ADBConnection struct {
-	DeviceID string `json:"deviceId,omitempty" doc:"Absent when the serial is not a tailnet device"`
+	DeviceID string `json:"deviceId,omitempty" doc:"Absent when the serial is not a tailnet device, and until a phone on a cable has proved which one it is"`
 	NodeID   string `json:"nodeId" doc:"The node that holds the connection"`
 	Serial   string `json:"serial"`
 	State    string `json:"state" enum:"device,offline,unauthorized,other"`
 	Model    string `json:"model,omitempty"`
+	Cable    bool   `json:"cable,omitempty" doc:"The device is on the cable of this computer, so no port is needed"`
 }
 
 type ADBConnectionList struct {
@@ -73,6 +74,12 @@ type ADBPairingComputerList struct {
 	Items []ADBPairingComputer `json:"items" nullable:"false"`
 }
 
+type ProveCableInput struct {
+	Body struct {
+		Word string `json:"word" minLength:"1" maxLength:"64" writeOnly:"true"`
+	}
+}
+
 type DeviceInputInput struct {
 	PathInput
 	Body struct {
@@ -96,12 +103,16 @@ func (s *Service) Register(api huma.API, _ chi.Router) {
 	pairing.Description = "Trusted and connected ones, the best one first. Those that the device already knows come last."
 	pair.Middlewares = huma.Middlewares{hideRejected(api, "send the computer, and the 6 digits and the port that the device shows")}
 
+	prove := core.Operation("prove-adb-cable", http.MethodPost, proofPath, tag, "Prove which device is on a cable", http.StatusNoContent)
+	prove.Description = "Sent by the phone itself, not by an app. The hub has a phone on the cable of a computer repeat a word here, and believes only the device that Tailscale names for the connection. A word counts once and for a few seconds."
+
 	huma.Register(api, core.Operation("list-adb-connections", http.MethodGet, "/adb/connections", tag, "List ADB connections across nodes", http.StatusOK), s.list)
 	huma.Register(api, core.Operation("connect-adb", http.MethodPost, "/devices/{deviceId}/adb/connect", tag, "Connect ADB to a device over the tailnet", http.StatusOK), s.connectDevice)
 	huma.Register(api, core.Operation("run-adb", http.MethodPost, "/devices/{deviceId}/adb/commands", tag, "Run an ADB command", http.StatusOK), s.run)
 	huma.Register(api, unlock, s.unlock)
 	huma.Register(api, pairing, s.listPairing)
 	huma.Register(api, pair, s.pair)
+	huma.Register(api, prove, s.hearProof)
 	huma.Register(api, core.Operation("send-device-input", http.MethodPost, "/devices/{deviceId}/adb/input", tag, "Press a key, type, tap or swipe", http.StatusNoContent), s.sendInput)
 	huma.Register(api, core.Operation("list-device-apps", http.MethodGet, "/devices/{deviceId}/apps", tag, "List the apps on an Android device", http.StatusOK), s.listApps)
 	huma.Register(api, core.Operation("act-on-device-app", http.MethodPost, "/devices/{deviceId}/apps/{package}/actions", tag, "Open, stop, show or uninstall an app", http.StatusNoContent), s.actOnApp)

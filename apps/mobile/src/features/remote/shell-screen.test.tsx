@@ -4,6 +4,7 @@ import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub } from '@/testing/fake-hub';
 import { openApp } from '@/testing/open-app';
 import {
+  adbNode,
   answerAsConnected,
   closeSheet,
   headerOf,
@@ -198,6 +199,31 @@ describe('which device', () => {
       expect(screen.getByRole('button', { name: headerOf(phone) })).toBeOnTheScreen();
       expect(screen.getByLabelText('ADB command').props.value).toBe('shell id');
     });
+  });
+
+  test('one on a cable needs no port and is controlled at once', async () => {
+    const spare = createDevice({ id: 'spare', online: false });
+    hub.answer('get', '/devices', { items: [phone, spare] });
+    hub.answer('get', '/adb/connections', {
+      items: [
+        {
+          deviceId: spare.id,
+          nodeId: adbNode.id,
+          serial: '0123456789ABCDEF',
+          state: 'device',
+          cable: true,
+        },
+      ],
+    });
+    await openShellTab(hub, 'Actions');
+    fireEvent.press(await screen.findByRole('button', { name: headerOf(phone) }));
+    fireEvent.press(await screen.findByRole('radio', { name: 'spare, By cable' }));
+    expect(
+      await screen.findByRole('button', {
+        name: 'Device: spare, Connected through desk, by cable',
+      }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByLabelText('ADB port')).toBeNull();
   });
 
   test('says so when the tailnet has no Android device', async () => {

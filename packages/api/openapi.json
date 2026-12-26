@@ -4,8 +4,12 @@
       "ADBConnection": {
         "additionalProperties": false,
         "properties": {
+          "cable": {
+            "description": "The device is on the cable of this computer, so no port is needed",
+            "type": "boolean"
+          },
           "deviceId": {
-            "description": "Absent when the serial is not a tailnet device",
+            "description": "Absent when the serial is not a tailnet device, and until a phone on a cable has proved which one it is",
             "type": "string"
           },
           "model": {
@@ -8351,6 +8355,21 @@
         ],
         "type": "object"
       },
+      "ProveCableInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "word": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string",
+            "writeOnly": true
+          }
+        },
+        "required": [
+          "word"
+        ],
+        "type": "object"
+      },
       "PushTokenInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -10570,6 +10589,41 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/adb/cable-proofs": {
+      "post": {
+        "description": "Sent by the phone itself, not by an app. The hub has a phone on the cable of a computer repeat a word here, and believes only the device that Tailscale names for the connection. A word counts once and for a few seconds.",
+        "operationId": "prove-adb-cable",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProveCableInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Prove which device is on a cable",
+        "tags": [
+          "adb"
+        ]
+      }
+    },
     "/adb/connections": {
       "get": {
         "operationId": "list-adb-connections",

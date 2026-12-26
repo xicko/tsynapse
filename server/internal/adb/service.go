@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
+	"golang.org/x/sync/singleflight"
 
 	"github.com/xicko/tsynapse/server/internal/adb/store"
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -27,6 +28,9 @@ type Service struct {
 	typing       *keyedLocks
 	permissions  *permissions
 	changes      *restingChanges
+	cables       *cables
+	proving      singleflight.Group
+	hubAddresses func() []string
 }
 
 func New(dependencies core.Dependencies) *Service {
@@ -36,6 +40,8 @@ func New(dependencies core.Dependencies) *Service {
 		typing:       newKeyedLocks(),
 		permissions:  newPermissions(storedGrants{queries: store.New(dependencies.Database), now: dependencies.Now}),
 		changes:      newRestingChanges(),
+		cables:       newCables(),
+		hubAddresses: func() []string { return nil },
 	}
 }
 
@@ -47,6 +53,16 @@ type target struct {
 	pairs    bool
 	online   bool
 	near     bool
+	plugged  plug
+}
+
+func (t target) isOnCable() bool {
+	return t.plugged != plug{}
+}
+
+func (t target) through(at plug) target {
+	t.serial, t.guessed, t.plugged = at.serial, false, at
+	return t
 }
 
 func (t target) mayNeedPairing() bool {
@@ -74,8 +90,11 @@ func (s *Service) find(ctx context.Context, deviceID string) (target, error) {
 		return target{}, fmt.Errorf("find the device: %w", err)
 	}
 	found, reachable := targetOf(device)
+	if at, isIn := s.pluggedIn(ctx, device); isIn {
+		return found.through(at), nil
+	}
 	if !reachable {
-		return target{}, core.Problem(http.StatusConflict, noPort, "no ADB port of this device is known. Open wireless ADB on it, or type the port")
+		return target{}, core.Problem(http.StatusConflict, noPort, noPortDetail)
 	}
 	return found, nil
 }

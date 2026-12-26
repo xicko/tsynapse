@@ -14,19 +14,22 @@ import (
 const answerTimeout = 10 * time.Second
 
 type phone struct {
-	server ownserver.Dialer
-	serial string
+	server    ownserver.Dialer
+	serial    string
+	isOnCable bool
 }
 
 func (p phone) connect(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, answerTimeout)
 	defer cancel()
-	answer, err := p.ask(ctx, "host:connect:"+p.serial)
-	if err != nil {
-		return p.unreachable(ctx, err)
-	}
-	if !strings.HasPrefix(answer, "connected to ") && !strings.HasPrefix(answer, "already connected to ") {
-		return nodelink.Errorf(nodelink.CodeUnavailable, "adb could not connect: %s", lastPart(answer))
+	if !p.isOnCable {
+		answer, err := p.ask(ctx, "host:connect:"+p.serial)
+		if err != nil {
+			return p.unreachable(ctx, err)
+		}
+		if !strings.HasPrefix(answer, "connected to ") && !strings.HasPrefix(answer, "already connected to ") {
+			return nodelink.Errorf(nodelink.CodeUnavailable, "adb could not connect: %s", lastPart(answer))
+		}
 	}
 	waiting, err := p.send(ctx, "host-serial:"+p.serial+":wait-for-any-device")
 	if err != nil {

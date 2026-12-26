@@ -130,6 +130,7 @@ func (h *Hub) buildModules() []core.Module {
 	notificationsService := notifications.New(dependencies)
 	dependencies.AppNames = notificationsService
 	adbService := adb.New(dependencies)
+	adbService.UseHubAddresses(h.addresses)
 	dependencies.Phones = adbService
 	testPhonesService := testphones.New(dependencies, adbService, agentsService)
 	agentsService.UsePhones(testPhonesService)

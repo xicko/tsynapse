@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+  readonly '/adb/cable-proofs': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /**
+     * Prove which device is on a cable
+     * @description Sent by the phone itself, not by an app. The hub has a phone on the cable of a computer repeat a word here, and believes only the device that Tailscale names for the connection. A word counts once and for a few seconds.
+     */
+    readonly post: operations['prove-adb-cable'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/adb/connections': {
     readonly parameters: {
       readonly query?: never;
@@ -3240,7 +3260,9 @@ export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
     readonly ADBConnection: {
-      /** @description Absent when the serial is not a tailnet device */
+      /** @description The device is on the cable of this computer, so no port is needed */
+      readonly cable?: boolean;
+      /** @description Absent when the serial is not a tailnet device, and until a phone on a cable has proved which one it is */
       readonly deviceId?: string;
       readonly model?: string;
       /** @description The node that holds the connection */
@@ -6623,6 +6645,9 @@ export interface components {
       readonly publicKey: string;
       readonly signature: string;
     };
+    readonly ProveCableInputBody: {
+      readonly word: string;
+    };
     readonly PushTokenInputBody: {
       /**
        * @description What the app can show: notifications that the system draws, which is the default, or data that it draws itself
@@ -7724,6 +7749,7 @@ export type Program = components['schemas']['Program'];
 export type ProgramList = components['schemas']['ProgramList'];
 export type ProjectTokenUse = components['schemas']['ProjectTokenUse'];
 export type Proof = components['schemas']['Proof'];
+export type ProveCableInputBody = components['schemas']['ProveCableInputBody'];
 export type PushTokenInputBody = components['schemas']['PushTokenInputBody'];
 export type PushWay = components['schemas']['PushWay'];
 export type PutBarkInputBody = components['schemas']['PutBarkInputBody'];
@@ -7804,6 +7830,37 @@ export type WithdrawnMessage = components['schemas']['WithdrawnMessage'];
 export type WithheldCapability = components['schemas']['WithheldCapability'];
 export type $defs = Record<string, never>;
 export interface operations {
+  readonly 'prove-adb-cable': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ProveCableInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'list-adb-connections': {
     readonly parameters: {
       readonly query?: never;

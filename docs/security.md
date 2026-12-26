@@ -39,9 +39,63 @@ The rest of this page lists the promises, for whoever changes the code or wants 
 
 ### Browsers
 
-- **A request with another `Origin` is refused,** also for sockets, so a page that is open in a browser of the tailnet cannot drive the hub. The names and addresses of the hub itself count as its own, and `TSYN_ALLOWED_ORIGINS` adds others.
-- **The `Host` header must be one of the hub,** which stops DNS rebinding.
-- **The app changes only to an address that the hub named itself,** in the range of Tailscale, after the hub there answered with the same id, and never from https to http.
+## Browsers
+
+- A request with an `Origin` header is refused unless the origin is the hub itself or is listed in `TSYN_ALLOWED_ORIGINS`. The hub itself is each of its own names and Tailscale addresses with its own port, so a page that was opened at one of them may call the hub at another one. Whoever could answer in place of such a name could already call the hub from a page at that name. This applies to WebSockets too, so a page open in a tailnet browser cannot drive the hub.
+- The `Host` header must match the hub, which stops DNS rebinding.
+- An app that changes to [another address of the hub](architecture.md#apps) takes only one that the hub named itself, in the range of Tailscale, and only after the hub there answered with the same id. A hub with https is never exchanged for one without, and a hub on the same computer not at all.
+
+## Commands
+
+- Commands are argument arrays. Nothing is joined into a shell string.
+- A node runs only the capabilities enabled in its own config. `terminal`, `agent` and `notifications` are off by default.
+- A terminal belongs to the login that opened it. Another login gets 404, and a tagged machine, which has no login, gets 403. The audit log records opening and closing, never what was typed or shown. It names the device that closed a terminal. A terminal that ended by itself, was left alone, or was lost with its node has no such device, so `system` closed it.
+- A terminal goes on without a link, a hub or a screen, so it is a shell with the owner's rights that waits. This is what keeps it from strangers:
+  - Every return to it checks the login again, and the hub checks on each new link that the computer is still trusted with `terminal`. The terminals of a login that is no longer allowed end when the hub starts.
+  - The node hands it only to the device of the hub that opened it. Another computer that names its id gets nothing, and changes nothing.
+  - Taking `terminal` back ends it at once. If the computer is away, it ends with the next link, or by the limits below.
+  - It ends an hour after somebody last looked when the shell waits at its prompt, and after 24 hours when a program runs, also when the hub never comes back.
+  - A shell that [runs in tmux](architecture/terminals.md#a-shell-that-outlives-its-node) goes on without its node, by the same limits. Closing it, taking `terminal` back, turning terminals off on the computer and `tsyn uninstall` end it with everything in its session, as they do for every other one. A node that starts without `terminal` ends what an earlier one left. If no node comes back, its `tmux` ends it after 24 hours. That way it only hangs up, so a program that was started with `nohup` stays, as after closing any other terminal of the computer.
+  - The socket of that `tmux` is in the settings folder, which only the account of the node can open. A program of the same account could reach it, and it can do the same without it.
+  - Its output is only in the memory of the node and of the hub, at most 256 KiB in each, and in that `tmux`, at most 3,000 lines. The database has the id, the computer, the login and the folder. The name of the running program is not stored.
+- Folder names go only to the app of the owner. `GET /terminal-folders` needs the same login and the same trust as a terminal, `GET /agent-folders` names only folders below those that the computer allows for agents, `GET /agent-commands` and `GET /agent-files` answer only for a folder below those, which the node checks itself, and no log contains a folder.
+- `GET /file-search` needs the same login and the same trust as a terminal, which could show the same files. File names go only to the app of the one who asked. The hub stores neither them nor the words, and no log, audit entry or event has them.
+  - The words reach `mdfind` and `plocate` as one argument, and Windows in a variable of the environment, never through a shell. Quotes and wildcards are escaped in one place (`node/filesearch/questions.go`) with its own tests.
+- `POST /file-requests` needs the same login and the same trust as a terminal, which could read the same file. A computer that is trusted only with `files` is never asked. The audit log has `file.request` with the computer and the recipient, without the name. The path is in no log. A message about a file that did not come has its name, as the other messages about files do.
+- The programs of a computer need the same login and the same trust as a terminal. The hub keeps only names, which are part of its backups: no version, path, setting or address, and nothing from a registry of winget other than the two of Microsoft. The node checks each name before it sends it, and the hub checks it again. No log, audit entry or event has one. From the folder for programs of a Mac it also has the names of programs that no package manager brought. The names say something about a person, so a device without a login does not get them.
+  - A chosen list becomes a file on another computer. Its owner starts it as a program: a Brewfile is Ruby. So only names get in, never text from outside: the hub and the node each compare every name with the form of its package manager and refuse the whole list when one does not fit. The name of an app, which can have any sign, is written with its letters and digits only (`node/packages/set_up_lists.go`).
+  - Nothing is installed by the hub, the node or the app. The command waits in a terminal without Enter. The audit log has `packages.set_up` and `packages.forget` with the computer, without a name.
+- `typed` of `POST /terminals` gives nobody more than a terminal does. It is one line without control characters, so it cannot start what it says. Like all that is typed it is in no log.
+- The tmux sessions of a computer have the rules of a terminal: the same login and the same trust, and only the owner's app gets their names, titles and folders. None of them is logged, stored or part of an event. What a pane shows is never read, only which program runs in front of it.
+  - Sessions and windows are chosen by the ids of tmux, never by a name, and an id holds the server, so it cannot meet a session of a later one.
+  - The node changes no option, no setting and no key of the owner's tmux.
+  - A terminal that shows a tmux session ends without the session. Ending the session is `tmux.end` in the audit log, with the computer and the login and without the name.
+- Closing a terminal ends every process in its session, also those started with `nohup`. A program that makes a session of its own, as `tmux` does, is not one of them. It goes on after the terminal, the node and the trust in `terminal`, like one that was started at the computer itself. A shell never sees the node's `TSYN_` settings.
+- The app does not trust the output of a terminal:
+  - A link opens only after a question that names its real host and shows the whole address, and only for `http` and `https`.
+  - No escape sequence writes to the clipboard, reads it, or has the title typed into the shell.
+  - A title is shown as plain text of at most 80 characters, and hidden characters in it become visible.
+  - A question that a program asked before a reconnect is not answered again, because the answer would be typed into the shell.
+  - Output cannot fill the memory of the app or freeze it. A letter has at most 8 marks, a terminal at most 10,000 links with a name of their own, and what xterm.js remembers of colours and widths is forgotten again and again.
+- Pasted text loses its control characters, so it cannot end the bracketed paste early. Text with several lines is shown first, because each line may run at once. Text that a keyboard inserts in one piece, such as from its own clipboard, is checked in the same way when it has a line break or a control character.
+- A pasted picture needs the login that opened the terminal, which could write the same file with a command. The node takes only PNG, JPEG, GIF and WebP by their content, chooses the name itself, and lets only its own account read it. The path that comes back is pasted like any text, without control characters and never with an Enter.
+- A PIN or password is passed to the process that needs it, is never logged, never stored and never published.
+- ADB commands come from an allowlist of subcommands that act on the device. The hub and the node both check it, because subcommands such as `pull`, `reverse` or `wait-for-device kill-server` would reach the node itself.
+- A PIN and typed text travel to `adb shell` through standard input and the device reads them as data. A rejected PIN is not repeated in the error.
+- A phone can report only its own ADB port. A PIN and typed text are not sent to a port that the hub only found by trying it, because another app could be what answers there.
+- The 6 digits for [pairing](architecture/phone-control.md#adb-ports) are treated like a PIN: standard input of `adb pair`, no log, no audit entry, no error. They work once, and only while the window is open on the phone, so whoever types them sees its screen. The hub makes the address from what it knows of the phone, never from the request, and the caller names only the port. The audit log has `adb.pair` with the phone.
+- A phone on a cable is used only after it [proved over Tailscale](architecture/phone-control.md#adb-ports) which device it is. The hub sends a random word over the cable and believes only the device that Tailscale names for the connection on which the word comes back. A word counts once and for 4 seconds. The proof belongs to one plug: after the cable was out, and after an hour, the hub asks again. Without a proof only the question itself goes over the cable, with the address of the hub and the word.
+- Unlocking checks before the swipe, before the PIN and before Enter that the lock screen is in front. It stops when the phone does not confirm that, so the PIN does not end up in an app.
+- The audit log names the ADB subcommand, never its arguments. A live view is `adb.live.<subcommand>` and `adb.live.close`, and an app is `adb.app.<action>` without the package.
+- A live view of a phone has the rules of a terminal: only the login that opened it sees it, and its output stays in memory. It needs trust in `adb`, not in `terminal`, because a command over ADB already gives the same power over the phone. Somebody can type a PIN into it, so it does not open on a port that the hub only found by trying it.
+- The screen of a phone has the rules of a live view: trust in `adb`, only for the login that opened it, only in memory, and never on a port that the hub only found by trying it. The audit log has `adb.screen` and `adb.screen.close` with the phone.
+  - What is shown, touched or typed is never logged, stored or part of an event. The node, the hub and the app pass the pictures on and keep none.
+  - The clipboard of the phone does not leave it. Letters that Android cannot type go through it. The node reads what was there, keeps it in memory for about a second and puts it back. A picture in the clipboard cannot be put back, and the clipboard is empty afterwards.
+  - The node lets through only messages that it knows. Starting an app, reading the clipboard and connecting a keyboard over USB are not among them.
+  - **The phone does not show that somebody looks**, and the app says so before the first view. A program that runs over ADB can post a notification but not take it back, so a mark would stay after a lost connection and be wrong. Android shows its own mark for wireless debugging as long as ADB is open. Who may look is decided by the key that the phone allowed and by the trust in the computer.
+  - Android hides windows that forbid screenshots, such as those of banks, and some versions also hide the field for the PIN.
+- A package name from a request may only have letters, digits, underscores and dots, so nothing in it can be a command on the phone. The list of apps is private: the hub does not store it, and the app does not keep it after it closes.
+- The app remembers the last 50 commands for phones, on the device where they were typed. They never go to the hub, and the output is not kept. Left out are commands that type text or press keys, set a PIN, join a network, or name a password, token or the like. This recognises the usual forms only, so each command can be removed, and all of them with **Clear history**. Another hub address removes them, too.
 
 ## Nodes
 

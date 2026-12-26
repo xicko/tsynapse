@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log/slog"
 	"net/netip"
+	"regexp"
 	"sync"
 
 	"github.com/xicko/tsynapse/server/internal/node"
@@ -20,19 +21,23 @@ const (
 
 var (
 	errInvalidRequest = nodelink.Errorf(nodelink.CodeInvalid, "the request is not valid")
+	errUnknownPhone   = nodelink.Errorf(nodelink.CodeInvalid, "the serial must be an address and a port, or name a phone on a cable")
 	errTooMany        = nodelink.Errorf(nodelink.CodeUnavailable, "this computer already shows the screens of %d phones", mostViews)
 )
+
+var serialOnCable = regexp.MustCompile(`^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$`)
 
 type Screens struct {
 	logger  *slog.Logger
 	servers *ownserver.Servers
+	shared  ownserver.Dialer
 
 	mutex sync.Mutex
 	open  int
 }
 
 func New(folder string, program func(ctx context.Context) (string, error), logger *slog.Logger) *Screens {
-	return &Screens{logger: logger, servers: ownserver.New(folder, "screen", program, "ADB_BURST_MODE=1")}
+	return &Screens{logger: logger, servers: ownserver.New(folder, "screen", program), shared: ownserver.Shared{}}
 }
 
 func (s *Screens) Handlers(node.Caller) map[string]nodelink.Handler {
@@ -64,19 +69,24 @@ func (s *Screens) show(ctx context.Context, body json.RawMessage, stream *nodeli
 	if err := json.Unmarshal(body, &request); err != nil || !request.Quality.Valid() {
 		return nil, errInvalidRequest
 	}
-	if address, err := netip.ParseAddrPort(request.Serial); err != nil || address.Port() == 0 {
-		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the serial must be an address and a port")
+	address, err := netip.ParseAddrPort(request.Serial)
+	isOnCable := serialOnCable.MatchString(request.Serial)
+	if !isOnCable && (err != nil || address.Port() == 0) {
+		return nil, errUnknownPhone
 	}
 	if !s.enter() {
 		return nil, errTooMany
 	}
 	defer s.leave()
-	server, release, err := s.servers.Hold(ctx)
-	if err != nil {
-		return nil, err
+	shown := phone{server: s.shared, serial: request.Serial, isOnCable: isOnCable}
+	if !isOnCable {
+		server, release, err := s.servers.Hold(ctx)
+		if err != nil {
+			return nil, err
+		}
+		defer release()
+		shown.server = server
 	}
-	defer release()
-	shown := phone{server: server, serial: request.Serial}
 	if err := shown.connect(ctx); err != nil {
 		return nil, err
 	}

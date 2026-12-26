@@ -16,6 +16,7 @@ import { SheetManager } from 'react-native-actions-sheet';
 import { YStack } from 'tamagui';
 
 import { useNodes } from '@/features/nodes/nodes-queries';
+import { usePhonesOnCable } from '@/features/remote/adb-connections';
 import { openScreen, openShell } from '@/features/remote/open-shell';
 import { TestPhoneSwitch } from '@/features/test-phones/test-phone-switch';
 
@@ -47,6 +48,7 @@ const stay = () => Promise.resolve();
 
 function AndroidControls({ device, leave = stay }: ControlsProps) {
   const address = adbAddress(device);
+  const isOnCable = usePhonesOnCable()?.has(device.id) ?? false;
   return (
     <>
       {device.current ? null : <RingRows device={device} />}
@@ -57,7 +59,7 @@ function AndroidControls({ device, leave = stay }: ControlsProps) {
           void SheetManager.show('adb-port-sheet', { payload: { deviceId: device.id } })
         }
       />
-      {address ? (
+      {address || isOnCable ? (
         <>
           <Row
             title="Phone control"

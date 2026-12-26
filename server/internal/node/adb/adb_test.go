@@ -222,6 +222,9 @@ func TestDevicesAreParsed(t *testing.T) {
 		"0123456789ABCDEF       unauthorized usb:1-1 transport_id:3",
 		"FEDCBA                 no permissions (missing udev rules? user is in the plugdev group); see [http://example.com] usb:1-2 transport_id:4",
 		"adb-SAMPLE-abc (2)._adb-tls-connect._tcp device product:six model:Sample_6 device:six transport_id:5",
+		"0123456789ABCDEF       device usb:1-1 product:six model:Sample_6 device:six transport_id:6",
+		"FEDCBA9876543210       device product:six model:Sample_6 device:six transport_id:7",
+		"emulator-5554          device product:sdk model:sdk device:emu transport_id:8",
 	)
 	executor := newExecutor(t, phone.Path)
 	if _, err := call[nodelink.ADBDevice](t.Context(), t, executor, nodelink.MethodADBConnect, nodelink.ADBConnect{Serial: phoneSerial}); err != nil {
@@ -234,9 +237,12 @@ func TestDevicesAreParsed(t *testing.T) {
 	want := []nodelink.ADBDevice{
 		{Serial: "100.64.0.7:5555", State: "device", Model: "Sample 7"},
 		{Serial: "[fd7a::7]:5555", State: "offline"},
-		{Serial: "0123456789ABCDEF", State: "unauthorized"},
-		{Serial: "FEDCBA", State: "no permissions"},
+		{Serial: "0123456789ABCDEF", State: "unauthorized", Cable: "3"},
+		{Serial: "FEDCBA", State: "no permissions", Cable: "4"},
 		{Serial: "adb-SAMPLE-abc (2)._adb-tls-connect._tcp", State: "device", Model: "Example Phone"},
+		{Serial: "0123456789ABCDEF", State: "device", Model: "Example Phone", Cable: "6"},
+		{Serial: "FEDCBA9876543210", State: "device", Model: "Example Phone", Cable: "7"},
+		{Serial: "emulator-5554", State: "device", Model: "sdk"},
 	}
 	if !reflect.DeepEqual(listed.Devices, want) {
 		t.Fatalf("devices = %+v, want %+v", listed.Devices, want)

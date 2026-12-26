@@ -13,6 +13,7 @@ type ADBDevice struct {
 	Serial string `json:"serial"`
 	State  string `json:"state"`
 	Model  string `json:"model,omitempty"`
+	Cable  string `json:"cable,omitempty"`
 }
 
 type ADBDevices struct {

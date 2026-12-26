@@ -16,6 +16,9 @@
       "ADBDevice": {
         "additionalProperties": true,
         "properties": {
+          "cable": {
+            "type": "string"
+          },
           "model": {
             "type": "string"
           },

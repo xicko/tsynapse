@@ -36,6 +36,7 @@ const (
 	noHandshake   = "the device did not answer"
 	didNotFinish  = "adb did not finish within"
 	usualPort     = 5555
+	noPortDetail  = "no ADB port of this device is known. Open wireless ADB on it, or type the port. A phone with Android 10 or newer needs none while it is on the cable of one of your computers"
 	refusedDetail = "ADB is closed on this phone. Android closes it when it restarts."
 	silentDetail  = "This phone is online, but its ADB port does not answer. The firewall of the phone blocks it, or the phone has a new Tailscale address."
 	pairingDetail = "This phone lets in only paired computers."

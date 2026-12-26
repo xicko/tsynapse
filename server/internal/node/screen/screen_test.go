@@ -55,6 +55,21 @@ func TestAScreenIsShownFromTheFirstPictureToTheLast(t *testing.T) {
 	}
 }
 
+func TestAPhoneOnACableIsShownThroughTheServerThatHasTheCable(t *testing.T) {
+	t.Parallel()
+	phone := screentest.New(t)
+	phone.AnswerConnect("failed to connect")
+	screens, hub := computerFor(t, phone)
+	viewer := look(t, hub, nodelink.ScreenOpen{Serial: "0123456789ABCDEF"})
+	shown := phone.Next()
+	viewer.sees("size", shown.Resize(576, 1280))
+	if servers := phone.Servers(); screens.servers.IsRunning() || len(servers) != 0 {
+		t.Fatalf("adb servers without USB were started: %q", servers)
+	}
+	viewer.stream.Close()
+	eventually(t, "the computer is free again", func() bool { return screens.Busy() == "" })
+}
+
 func TestAScreenThatCannotBeShown(t *testing.T) {
 	t.Parallel()
 	for name, test := range map[string]struct {

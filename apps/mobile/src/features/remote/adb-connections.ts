@@ -30,6 +30,12 @@ export function useAdbConnections(watchedDeviceId?: string) {
   });
 }
 
+export function usePhonesOnCable(): ReadonlySet<string> | undefined {
+  const { data } = useAdbConnections();
+  const plugged = data?.filter(({ cable, state }) => cable && state === 'device');
+  return plugged && new Set(plugged.flatMap(({ deviceId }) => deviceId ?? []));
+}
+
 export function useConnectionCheck(deviceId: string) {
   const queryClient = useQueryClient();
   return (error: unknown) => {

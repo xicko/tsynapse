@@ -23,6 +23,7 @@ const (
 var (
 	deviceLine = regexp.MustCompile(`^(\S+(?: \(\d+\)\S*)?)\s+(no permissions|\S+)(.*)$`)
 	modelField = regexp.MustCompile(`\smodel:(\S+)`)
+	plugField  = regexp.MustCompile(`\stransport_id:(\d+)`)
 )
 
 func (e *Executor) devices(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
@@ -120,9 +121,16 @@ func parseDevices(output string) []nodelink.ADBDevice {
 		if model := modelField.FindStringSubmatch(fields[3]); model != nil {
 			device.Model = strings.ReplaceAll(model[1], "_", " ")
 		}
+		if plugged := plugField.FindStringSubmatch(fields[3]); plugged != nil && isOnCable(device.Serial) {
+			device.Cable = plugged[1]
+		}
 		devices = append(devices, device)
 	}
 	return devices
+}
+
+func isOnCable(serial string) bool {
+	return !strings.Contains(serial, ":") && !strings.HasPrefix(serial, "emulator-") && !strings.Contains(serial, "._adb")
 }
 
 func reason(output string) string {

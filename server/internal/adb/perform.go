@@ -72,7 +72,7 @@ func (s *Service) isReadyOn(ctx context.Context, nodeID string, device target) b
 
 func (s *Service) hasLeft(ctx context.Context, device target) bool {
 	current, err := s.dependencies.Devices.Find(ctx, device.deviceID)
-	return err == nil && !current.Online
+	return err == nil && !current.Online && !device.isOnCable()
 }
 
 func problemIn(result nodelink.ADBResult, known map[int]error, otherwise string) error {

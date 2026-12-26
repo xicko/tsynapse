@@ -57,7 +57,16 @@ func (s *Service) ask(ctx context.Context, nodeID string) report {
 	defer cancel()
 	var listed nodelink.ADBDevices
 	err := s.call(ctx, nodeID, nodelink.MethodADBDevices, struct{}{}, &listed)
-	return report{nodeID: nodeID, devices: listed.Devices, err: err}
+	found := report{nodeID: nodeID, devices: listed.Devices, err: err}
+	if err == nil {
+		s.cables.keepOnly(found)
+		for _, at := range plugsIn(found) {
+			if _, isKnown := s.cables.ownerOf(at, s.dependencies.Now()); !isKnown {
+				s.wonderAbout(ctx, at)
+			}
+		}
+	}
+	return found
 }
 
 func (s *Service) connections(ctx context.Context) ([]ADBConnection, error) {
@@ -65,21 +74,28 @@ func (s *Service) connections(ctx context.Context) ([]ADBConnection, error) {
 	if err != nil {
 		return nil, err
 	}
-	connections := []ADBConnection{}
-	answered := false
-	var failed []report
+	var answered, failed []report
+	var plugs []plug
 	for report := range s.survey(ctx) {
 		if report.err != nil {
 			failed = append(failed, report)
 			continue
 		}
-		answered = true
-		for _, device := range report.devices {
-			connections = append(connections, toConnection(owners[device.Serial], report.nodeID, device))
-		}
+		answered = append(answered, report)
+		plugs = append(plugs, plugsIn(report)...)
 	}
-	if len(failed) > 0 && !answered {
+	if len(failed) > 0 && len(answered) == 0 {
 		return nil, core.NodeError(failed[0].err)
+	}
+	connections, onCables := []ADBConnection{}, s.ownersOf(ctx, plugs)
+	for _, report := range answered {
+		for _, device := range report.devices {
+			deviceID := owners[device.Serial]
+			if at, isPlugged := plugOf(report.nodeID, device); isPlugged {
+				deviceID = onCables[at]
+			}
+			connections = append(connections, toConnection(deviceID, report.nodeID, device))
+		}
 	}
 	for _, report := range failed {
 		s.warnListing(report)
@@ -104,11 +120,23 @@ func (s *Service) bestFirst(ctx context.Context, connections []ADBConnection) []
 	})
 	slices.SortFunc(connections, func(a, b ADBConnection) int {
 		return cmp.Or(
+			cablesFirst(a, b),
 			cmp.Compare(orders[a.DeviceID].rankOf(a.NodeID), orders[b.DeviceID].rankOf(b.NodeID)),
 			cmp.Compare(a.NodeID, b.NodeID), cmp.Compare(a.Serial, b.Serial),
 		)
 	})
 	return connections
+}
+
+func cablesFirst(a, b ADBConnection) int {
+	switch {
+	case a.Cable == b.Cable:
+		return 0
+	case a.Cable:
+		return -1
+	default:
+		return 1
+	}
 }
 
 func (s *Service) owners(ctx context.Context) (map[string]string, error) {
@@ -213,6 +241,9 @@ func (s *Service) confirm(ctx context.Context, nodeID string, device target) err
 }
 
 func (s *Service) ready(ctx context.Context, device target) (string, error) {
+	if device.isOnCable() {
+		return device.plugged.nodeID, nil
+	}
 	ctx, cancel := context.WithTimeout(ctx, device.patience())
 	defer cancel()
 	connected, found := s.look(ctx, device)
@@ -246,6 +277,9 @@ func (s *Service) ready(ctx context.Context, device target) (string, error) {
 }
 
 func (s *Service) connect(ctx context.Context, device target) (ADBConnection, error) {
+	if at := device.plugged; device.isOnCable() {
+		return toConnection(device.deviceID, at.nodeID, nodelink.ADBDevice{Serial: at.serial, State: stateReady, Cable: at.cable}), nil
+	}
 	ctx, cancel := context.WithTimeout(ctx, device.patience())
 	defer cancel()
 	connected, found := s.look(ctx, device)
@@ -275,7 +309,7 @@ func (s *Service) connect(ctx context.Context, device target) (ADBConnection, er
 }
 
 func toConnection(deviceID, nodeID string, device nodelink.ADBDevice) ADBConnection {
-	connection := ADBConnection{DeviceID: deviceID, NodeID: nodeID, Serial: device.Serial, State: stateOther, Model: device.Model}
+	connection := ADBConnection{DeviceID: deviceID, NodeID: nodeID, Serial: device.Serial, State: stateOther, Model: device.Model, Cable: device.Cable != ""}
 	switch device.State {
 	case stateReady, stateOffline, stateUnauthorized:
 		connection.State = device.State

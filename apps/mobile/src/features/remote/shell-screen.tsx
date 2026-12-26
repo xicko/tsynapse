@@ -14,6 +14,7 @@ import { PaneWidth, useHasDetails } from '@/navigation/layout-store';
 import { QueryView } from '@/queries/query-view';
 
 import { ActionsTab } from './actions-tab';
+import { usePhonesOnCable } from './adb-connections';
 import { ChooseDevice, PhoneHeader } from './phone-header';
 import { sectionNamed, sections, useRemoteStore, type Section } from './remote-store';
 import { ScreenPane } from './screen/screen-pane';
@@ -35,9 +36,17 @@ const icons = {
   tools: Wrench,
 } as const;
 
-function findSelected(devices: readonly Device[], chosenId: string | null): Device | undefined {
-  const ready = devices.filter((device) => adbAddress(device) !== undefined);
-  if (chosenId !== null) return ready.find(({ id }) => id === chosenId);
+function findSelected(
+  devices: readonly Device[],
+  chosenId: string | null,
+  onCable: ReadonlySet<string> | undefined,
+): Device | undefined {
+  const hasPort = (device: Device) => adbAddress(device) !== undefined;
+  if (chosenId !== null) {
+    const chosen = devices.find(({ id }) => id === chosenId);
+    return chosen && (hasPort(chosen) || (onCable?.has(chosenId) ?? true)) ? chosen : undefined;
+  }
+  const ready = devices.filter((device) => hasPort(device) || onCable?.has(device.id));
   return ready.length === 1 ? ready[0] : undefined;
 }
 
@@ -154,7 +163,7 @@ function Remote({ devices }: { readonly devices: readonly Device[] }) {
   const { deviceId: chosenId, selectDevice, askForScreen } = useRemoteStore();
   const { section, openSection } = useSection();
   const phones = devices.filter(isAndroid);
-  const selected = findSelected(phones, chosenId);
+  const selected = findSelected(phones, chosenId, usePhonesOnCable());
   const selectedId = selected?.id;
 
   const show = (name: Section) => {
@@ -180,7 +189,7 @@ function Remote({ devices }: { readonly devices: readonly Device[] }) {
         <ChooseDevice phones={phones} />
         <EmptyState
           title="No device selected"
-          message="Select the Android device to control. It needs wireless debugging and an ADB port."
+          message="Select the Android device to control. It needs an ADB port, or the cable of one of your computers."
         />
       </>
     );

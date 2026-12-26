@@ -125,8 +125,8 @@ func TestAnAgentGetsNoPhoneOnAPortThatWasOnlyTried(t *testing.T) {
 	if _, err := served.service.LookForAgent(t.Context(), phone.ID); !core.HasProblem(err, unconfirmed) {
 		t.Errorf("look: %v", err)
 	}
-	if calls := served.phone.Calls(); len(calls) != 0 {
-		t.Fatalf("adb ran %q", calls)
+	if slices.ContainsFunc(served.phone.Calls(), func(call string) bool { return call != "devices -l" }) {
+		t.Fatalf("adb ran %q", served.phone.Calls())
 	}
 }
 

@@ -35,7 +35,8 @@ export function usePhoneConnection(device: Device): PhoneConnection {
 
   const found = connections?.filter((connection) => connection.deviceId === deviceId) ?? [];
   const listed = found.find(({ state }) => state === 'device');
-  const ready = listed !== undefined && (online || answer?.state === 'device');
+  const ready =
+    listed !== undefined && (online || Boolean(listed.cable) || answer?.state === 'device');
   const asking = [answer, ...found].find((connection) => connection?.state === 'unauthorized');
   const missingNode = ready ? undefined : findMissingNode(nodes);
   const mayConnect =
@@ -89,7 +90,10 @@ export function usePhoneConnection(device: Device): PhoneConnection {
   const retry = { label: 'Try again', onPress: connect };
 
   if (connecting) return { kind: 'connecting', text: 'Connecting…' };
-  if (ready) return { kind: 'ready', text: `Connected through ${nameOf(listed.nodeId)}` };
+  if (ready) {
+    const way = listed.cable ? ', by cable' : '';
+    return { kind: 'ready', text: `Connected through ${nameOf(listed.nodeId)}${way}` };
+  }
   if (missingNode !== undefined) {
     const wayOut = { label: 'Computers', onPress: () => openOnTab('/nodes') };
     return { kind: 'missing', text: missingNode, wayOut };

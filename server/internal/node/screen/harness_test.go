@@ -38,6 +38,7 @@ func computerFor(t *testing.T, phone *screentest.Phone) (*Screens, *nodelink.Pee
 	t.Helper()
 	logger := slog.New(slog.DiscardHandler)
 	screens := New("", func(context.Context) (string, error) { return phone.Program, nil }, logger)
+	screens.shared = phone
 	hubs := make(chan *nodelink.Peer, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		connection, err := websocket.Accept(response, request, nil)

@@ -124,6 +124,10 @@ func (p *Phone) Servers() []string {
 	return strings.Fields(string(content))
 }
 
+func (p *Phone) Dial(ctx context.Context) (net.Conn, error) {
+	return (&net.Dialer{}).DialContext(ctx, "unix", filepath.Join(filepath.Dir(p.Program), "phone.sock"))
+}
+
 func (p *Phone) accept(listener net.Listener) {
 	for {
 		connection, err := listener.Accept()
