@@ -70,6 +70,8 @@ export function NoteComposer({ text, full, onChange, onSend }: NoteComposerProps
               minH={44}
               py="$3"
               {...(offersVoice ? { pr: 44 } : {})}
+              borderTopRightRadius={0}
+              borderBottomRightRadius={0}
               borderWidth={1}
               borderColor={problem ? '$danger' : '$borderColor'}
               placeholder="Message…"
