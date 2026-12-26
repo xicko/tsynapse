@@ -113,7 +113,7 @@ func (s *Service) restore(row store.Terminal) {
 	}
 	now := s.dependencies.Now()
 	left := newSession(Terminal{ID: id, NodeID: row.NodeID, DeviceID: row.DeviceID, Directory: row.Directory, CreatedAt: row.CreatedAt.UTC()}, row.Owner, true, now)
-	left.key = row.RequestKey
+	left.key, left.openedBy = row.RequestKey, row.OpenedBy
 	left.awaySince = now
 	close(left.announced)
 	s.sessions[id] = left
@@ -137,6 +137,7 @@ func (s *Service) keep(ctx context.Context, opened *session) error {
 		CreatedAt: opened.terminal.CreatedAt,
 
 		RequestKey: opened.key,
+		OpenedBy:   opened.openedBy,
 	})
 	if err != nil {
 		return fmt.Errorf("store a terminal: %w", err)

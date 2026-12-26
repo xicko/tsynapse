@@ -146,14 +146,10 @@ func (s *Service) actOnApp(ctx context.Context, input *ActOnAppInput) (*core.Emp
 		return nil, err
 	}
 	script := "package=" + input.Package + "\naction=" + input.Body.Action + "\n" + actOnAppScript
-	_, result, err := s.perform(ctx, device, order{arguments: []string{"shell", script}, finishes: true})
-	problem := err
+	_, result, err := s.perform(ctx, device, order{arguments: []string{"shell", script}, finishes: true, isUse: true})
 	if err == nil {
-		problem = problemIn(result, problemsOfApps, "The phone did not do this.")
+		err = problemIn(result, problemsOfApps, "The phone did not do this.")
 	}
-	s.record(ctx, "adb.app."+input.Body.Action, device.deviceID, outcomeOf(problem))
-	if err == nil {
-		s.noteUse(ctx, device.deviceID)
-	}
-	return nil, problem
+	s.record(ctx, "adb.app."+input.Body.Action, device.deviceID, outcomeOf(err))
+	return nil, err
 }

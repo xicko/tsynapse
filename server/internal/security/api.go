@@ -12,8 +12,10 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/security/store"
 )
 
@@ -138,10 +140,10 @@ func (s *Service) listKinds(ctx context.Context, _ *core.Empty) (*core.Output[Se
 func (s *Service) choose(ctx context.Context, input *UpdateSecurityKindInput) (*core.Output[SecurityKind], error) {
 	known, isKnown := find(input.Kind)
 	if !isKnown {
-		return nil, huma.Error404NotFound("the hub does not note this kind of security event")
+		return nil, huma.Error404NotFound("the hub does not note this kind of security event, or always notes it")
 	}
 	choice := input.Body.Choice
-	if err := s.keepChoice(ctx, input.Kind, choice); err != nil {
+	if err := s.keepChoice(ctx, known.id, choice); err != nil {
 		return nil, err
 	}
 	if err := s.dependencies.Audit.Record(ctx, chooseAction, input.Kind+" "+choice, core.Succeeded); err != nil {
@@ -151,15 +153,27 @@ func (s *Service) choose(ctx context.Context, input *UpdateSecurityKindInput) (*
 	return &core.Output[SecurityKind]{Body: SecurityKind{Kind: input.Kind, Label: known.label, Choice: choice}}, nil
 }
 
-func (s *Service) keepChoice(ctx context.Context, kind, choice string) error {
-	if err := s.queries.StoreChoice(ctx, store.StoreChoiceParams{Kind: kind, Choice: choice, ChosenAt: s.dependencies.Now()}); err != nil {
-		return fmt.Errorf("choose what becomes of a security event: %w", err)
+func (s *Service) keepChoice(ctx context.Context, kind core.SecurityKind, choice string) error {
+	s.changing.Lock()
+	defer s.changing.Unlock()
+	choices, err := s.choices(ctx)
+	if err != nil {
+		return err
 	}
-	if choice == withMessage {
-		return nil
-	}
-	if err := s.queries.ForgetOwed(ctx, kind); err != nil {
-		return fmt.Errorf("tell nothing more about a kind of security event: %w", err)
-	}
-	return nil
+	return pgx.BeginFunc(ctx, s.dependencies.Database, func(transaction pgx.Tx) error {
+		queries := s.queries.WithTx(transaction)
+		if err := queries.StoreChoice(ctx, store.StoreChoiceParams{Kind: string(kind), Choice: choice, ChosenAt: s.dependencies.Now()}); err != nil {
+			return fmt.Errorf("choose what becomes of a security event: %w", err)
+		}
+		if choice != withMessage {
+			if err := queries.ForgetOwed(ctx, string(kind)); err != nil {
+				return fmt.Errorf("tell nothing more about a kind of security event: %w", err)
+			}
+		}
+		if choice != off || choices[kind] == off {
+			return nil
+		}
+		caller, _ := identity.FromContext(ctx)
+		return s.store(ctx, queries, core.SecurityEvent{Kind: core.KindTurnedOff, DeviceID: caller.DeviceID, TurnedOff: kind}, false)
+	})
 }

@@ -17,11 +17,13 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/terminals/store"
 )
 
 const (
 	openAction   = "terminal.open"
+	joinAction   = "terminal.join"
 	closeAction  = "terminal.close"
 	openTimeout  = 15 * time.Second
 	auditTimeout = 5 * time.Second
@@ -133,7 +135,6 @@ func (s *Service) open(ctx context.Context, owner string, wanted wish) (Terminal
 		return Terminal{}, err
 	}
 	s.record(ctx, wanted.action, target, core.Succeeded)
-	s.dependencies.Security.Note(ctx, core.UseOf(ctx, wanted.use(), target))
 	close(opened.announced)
 	s.tellChange()
 	return opened.describe(), nil
@@ -157,6 +158,10 @@ func (s *Service) start(ctx context.Context, owner string, wanted wish) (*sessio
 		return nil, s.explain(ctx, at, err)
 	}
 	first, err := firstOutput(ctx, stream)
+	var refused *nodelink.Error
+	if !errors.As(err, &refused) {
+		s.noteUse(ctx, at)
+	}
 	if err != nil {
 		stream.Close()
 		s.closeLater(at, terminalID)
@@ -171,7 +176,7 @@ func (s *Service) start(ctx context.Context, owner string, wanted wish) (*sessio
 		CreatedAt: now.UTC(),
 	}, owner, first.Kept != nil, now)
 	current := newLine(stream, false)
-	opened.key = wanted.key
+	opened.key, opened.openedBy = wanted.key, deviceOf(ctx)
 	opened.join(current, first)
 	if opened.isKept {
 		if err := s.keep(ctx, opened); err != nil {

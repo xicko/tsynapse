@@ -70,6 +70,7 @@ func (s *Service) stream(response http.ResponseWriter, request *http.Request) {
 	}
 	defer close(arriving.gone)
 	shown.attach(arriving)
+	s.noteGuest(request.Context(), shown)
 	arriving.serve(request.Context())
 	shown.detach(arriving, arriving.isDone)
 }

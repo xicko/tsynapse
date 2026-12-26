@@ -49,7 +49,7 @@ func TestEachKindHasItsChoice(t *testing.T) {
 	bench.choose(core.NewDevice, inList)
 	bench.choose(core.MovedName, off)
 	bench.note(newDevice("n4", "tablet"), movedName("n5", "n3"))
-	bench.wantListed("New device: tablet")
+	bench.wantListed("New device: tablet", "Not noted any more: a known name belongs to another device")
 	bench.wantTold()
 
 	bench.choose(core.MovedName, withMessage)
@@ -62,7 +62,7 @@ func TestEachKindHasItsChoice(t *testing.T) {
 	want := []SecurityKind{
 		{Kind: "new-device", Label: "A new device is in the tailnet", Choice: inList},
 		{Kind: "moved-name", Label: "A known name belongs to another device", Choice: withMessage},
-		{Kind: "terminal-opened", Label: "A terminal was opened", Choice: inList},
+		{Kind: "terminal-opened", Label: "A terminal was opened or joined", Choice: inList},
 		{Kind: "phone-controlled", Label: "A phone was controlled over ADB", Choice: inList},
 		{Kind: "agent-used", Label: "An agent was started or told something", Choice: inList},
 	}
@@ -152,9 +152,9 @@ func TestAUseNamesBothDevices(t *testing.T) {
 		got[item.Title] = fmt.Sprintf("%s %d", item.Detail, item.Count)
 	}
 	want := map[string]string{
-		"Terminal on Cellar": "Opened from laptop. 2",
-		"Agent on laptop":    "Started, or given a message or an answer, from the device itself. 1",
-		"Control of n9":      "By a command, keys or its screen, from laptop. 1",
+		"Terminal on Cellar (server)": "Opened or joined from laptop. 2",
+		"Agent on laptop":             "Started, or given a message, an answer or a schedule, from the device itself. 1",
+		"Control of n9":               "By a command, keys or its screen, from laptop. 1",
 	}
 	if !maps.Equal(got, want) {
 		t.Errorf("listed %q, want %q", got, want)
@@ -163,7 +163,7 @@ func TestAUseNamesBothDevices(t *testing.T) {
 	bench.choose(core.TerminalOpened, withMessage)
 	bench.now = bench.now.Add(joinedWithin)
 	bench.note(core.UseOf(ctx, core.TerminalOpened, "n2"))
-	if sent := bench.Push.Sent()[0]; sent.Title != "Terminal on Cellar" || sent.ExcludeDeviceID != "n1" || sent.Data["deviceId"] != "n2" {
+	if sent := bench.Push.Sent()[0]; sent.Title != "Terminal on Cellar (server)" || sent.ExcludeDeviceID != "n1" || sent.Data["deviceId"] != "n2" {
 		t.Errorf("message = %+v", sent)
 	}
 }
@@ -237,4 +237,28 @@ func TestOldEventsGo(t *testing.T) {
 		t.Fatal(err)
 	}
 	bench.wantListed("New device: two")
+}
+
+func TestAKindThatIsTurnedOffLeavesARow(t *testing.T) {
+	t.Parallel()
+	bench := newBench(t)
+	bench.Devices.Items = []core.Device{{ID: coretest.Caller.DeviceID, Name: "phone.example.ts.net"}}
+	bench.choose(core.TerminalOpened, off)
+	bench.choose(core.TerminalOpened, inList)
+	only := bench.wantListed("Not noted any more: a terminal was opened or joined")[0]
+	if only.DeviceID != coretest.Caller.DeviceID || !strings.Contains(only.Detail, "phone") {
+		t.Errorf("the row = %+v", only)
+	}
+	bench.wantTold()
+
+	for _, choice := range []string{off, inList} {
+		coretest.WantStatus(t, bench.api.Patch("/security-kinds/"+only.Kind, map[string]any{"choice": choice}).Code, http.StatusNotFound)
+	}
+	bench.choose(core.TerminalOpened, off)
+	bench.choose(core.TerminalOpened, off)
+	bench.choose(core.PhoneControlled, off)
+	items := bench.wantListed("Not noted any more: a phone was controlled over ADB", "Not noted any more: a terminal was opened or joined")
+	if items[1].Count != 2 {
+		t.Errorf("the kind was turned off %d times, want 2", items[1].Count)
+	}
 }

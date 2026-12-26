@@ -73,7 +73,6 @@ func (s *Service) send(ctx context.Context, deviceID, action string, typed keyst
 	if err != nil {
 		return nil, err
 	}
-	s.noteUse(ctx, device.deviceID)
 	return &core.Empty{}, nil
 }
 
@@ -83,7 +82,7 @@ func (s *Service) typeOn(ctx context.Context, device target, typed keystrokes) e
 		return core.NodeError(err)
 	}
 	defer release()
-	_, result, err := s.perform(ctx, device, order{arguments: typed.arguments, input: typed.input, finishes: true})
+	_, result, err := s.perform(ctx, device, order{arguments: typed.arguments, input: typed.input, finishes: true, isUse: true})
 	if err != nil {
 		return err
 	}

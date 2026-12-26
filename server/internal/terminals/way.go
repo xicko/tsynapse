@@ -11,6 +11,7 @@ import (
 
 const (
 	liveAction      = "adb.live."
+	joinLiveAction  = "adb.live.join"
 	closeLiveAction = "adb.live.close"
 	olderNode       = "adb:older-node"
 )
@@ -58,6 +59,13 @@ func (p place) audited() (closing, target string) {
 		return closeLiveAction, p.deviceID
 	}
 	return closeAction, p.nodeID
+}
+
+func (p place) joining() string {
+	if p.deviceID != "" {
+		return joinLiveAction
+	}
+	return joinAction
 }
 
 func (p place) use() core.SecurityKind {

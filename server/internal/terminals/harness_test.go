@@ -238,7 +238,7 @@ func (r *rig) dial(login, id string) (*client, int, error) {
 
 func (r *rig) dialWith(login, id, query string) (*client, int, error) {
 	connection, response, err := websocket.Dial(r.t.Context(), r.socket("/terminals/"+id+"/stream"+query), &websocket.DialOptions{
-		HTTPHeader: http.Header{loginHeader: []string{login}},
+		HTTPHeader: http.Header{loginHeader: []string{login}, deviceHeader: []string{r.device}},
 	})
 	if err != nil {
 		if response == nil {

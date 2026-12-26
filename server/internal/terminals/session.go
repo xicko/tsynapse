@@ -26,6 +26,7 @@ type session struct {
 	terminal  Terminal
 	owner     string
 	key       string
+	openedBy  string
 	isKept    bool
 	running   context.Context
 	stop      context.CancelCauseFunc

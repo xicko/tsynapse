@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -66,22 +67,25 @@ func (s *Service) Note(ctx context.Context, happened ...core.SecurityEvent) (isS
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), noteTimeout)
 	defer cancel()
-	if err := s.note(ctx, happened); err != nil {
+	isOwed, err := s.note(ctx, happened)
+	if err != nil {
 		s.dependencies.Logger.Error("note a security event", "kind", happened[0].Kind, "device", happened[0].DeviceID, "error", err)
 		return false
 	}
-	s.tellOwed(ctx)
+	if isOwed {
+		s.tellOwed(ctx)
+	}
 	return true
 }
 
-func (s *Service) note(ctx context.Context, happened []core.SecurityEvent) error {
+func (s *Service) note(ctx context.Context, happened []core.SecurityEvent) (isOwed bool, err error) {
 	choices, err := s.choices(ctx)
 	if err != nil {
-		return err
+		return false, err
 	}
 	happened = slices.DeleteFunc(slices.Clone(happened), func(one core.SecurityEvent) bool { return choices[one.Kind] == off })
 	if len(happened) == 0 {
-		return nil
+		return false, nil
 	}
 	s.changing.Lock()
 	defer s.changing.Unlock()
@@ -95,10 +99,10 @@ func (s *Service) note(ctx context.Context, happened []core.SecurityEvent) error
 		return nil
 	})
 	if err != nil {
-		return err
+		return false, err
 	}
 	s.publish()
-	return nil
+	return slices.ContainsFunc(happened, func(one core.SecurityEvent) bool { return choices[one.Kind] == withMessage }), nil
 }
 
 func (s *Service) store(ctx context.Context, queries *store.Queries, happened core.SecurityEvent, isOwed bool) error {
@@ -109,6 +113,7 @@ func (s *Service) store(ctx context.Context, queries *store.Queries, happened co
 		Kind:          string(happened.Kind),
 		DeviceID:      happened.DeviceID,
 		OtherDeviceID: happened.OtherDeviceID,
+		TurnedOff:     string(happened.TurnedOff),
 		FirstAfter:    now.Add(-joinedWithin),
 	})
 	if err != nil {
@@ -128,6 +133,7 @@ func (s *Service) store(ctx context.Context, queries *store.Queries, happened co
 		OtherName:     happened.OtherName,
 		At:            now,
 		IsOwed:        isOwed,
+		TurnedOff:     string(happened.TurnedOff),
 	})
 	if err != nil {
 		return fmt.Errorf("store a security event: %w", err)
@@ -158,7 +164,15 @@ func (s *Service) nameOf(ctx context.Context, deviceID string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("read the name of a device of a security event: %w", err)
 	}
-	return device.DisplayName(), nil
+	return fullName(device), nil
+}
+
+func fullName(device core.Device) string {
+	shown, inTailnet := device.DisplayName(), core.ShortName(device.Name)
+	if strings.EqualFold(shown, inTailnet) {
+		return shown
+	}
+	return fmt.Sprintf("%s (%s)", shown, inTailnet)
 }
 
 func (s *Service) tellOwed(ctx context.Context) {

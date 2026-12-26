@@ -49,7 +49,7 @@ func TestRunReportsAFailedCommand(t *testing.T) {
 		t.Fatalf("result = %+v", result)
 	}
 	wantAudit(t, fixture, "adb.run.uninstall", core.Failed)
-	fixture.Security.WantNoted(t, core.SecurityEvent{Kind: core.PhoneControlled, DeviceID: phone.ID, OtherDeviceID: coretest.Caller.DeviceID})
+	fixture.Security.WantNoted(t, controlled)
 }
 
 func TestRunRefusesCommandsForTheNode(t *testing.T) {

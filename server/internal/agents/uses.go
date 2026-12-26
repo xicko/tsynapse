@@ -22,6 +22,15 @@ func (s *Service) noteUse(ctx context.Context, sessionID uuid.UUID, problem erro
 	s.noteStart(ctx, session)
 }
 
+func (s *Service) NotePlanned(ctx context.Context, wanted core.ScheduledPrompt) {
+	if wanted.SessionID == "" {
+		s.noteStart(ctx, store.AgentSession{NodeID: wanted.NodeID})
+		return
+	}
+	sessionID, err := uuid.Parse(wanted.SessionID)
+	s.noteUse(ctx, sessionID, err)
+}
+
 func (s *Service) noteStart(ctx context.Context, sessions ...store.AgentSession) {
 	noted := map[string]bool{}
 	for _, session := range sessions {

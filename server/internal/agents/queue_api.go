@@ -60,6 +60,7 @@ func (s *Service) changeMessage(ctx context.Context, input *EditMessageInput) (*
 	message, err := s.editMessage(ctx, sessionID, messageID, wanted)
 	if wanted.text != nil {
 		s.recordOutcome(ctx, editAction, sessionID, err)
+		s.noteUse(ctx, sessionID, err)
 	}
 	if err != nil {
 		return nil, problem(err)

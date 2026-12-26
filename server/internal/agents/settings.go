@@ -125,7 +125,11 @@ func (s *Service) adjust(ctx context.Context, sessionID uuid.UUID, wanted settin
 		return store.AgentSession{}, errCannotAdjust
 	case nodelink.HasCode(err, nodelink.CodeUnavailable):
 		return store.AgentSession{}, errOnlyAtRest
-	case err != nil && !nodelink.HasCode(err, nodelink.CodeNotFound):
+	}
+	if reachOf(changed.policy) > reachOf(session.ApprovalPolicy) {
+		s.noteStart(ctx, session)
+	}
+	if err != nil && !nodelink.HasCode(err, nodelink.CodeNotFound) {
 		return store.AgentSession{}, err
 	}
 	return s.change(ctx, sessionID, func(_ context.Context, made *change) error {

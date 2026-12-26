@@ -66,6 +66,7 @@ type AgentPrompts interface {
 	DeliverPrompt(ctx context.Context, wanted ScheduledPrompt) (PromptProgress, error)
 	CallOffPrompt(ctx context.Context, runID uuid.UUID, reason string) (calledOff bool, err error)
 	PromptsMoved() <-chan struct{}
+	NotePlanned(ctx context.Context, wanted ScheduledPrompt)
 }
 
 type PromptWaker interface {

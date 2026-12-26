@@ -25,14 +25,15 @@ import (
 )
 
 const (
-	patience    = time.Minute
-	nodeID      = "computer"
-	phoneID     = "phone"
-	phoneSerial = "100.64.0.7:5555"
-	loginHeader = "Test-Login"
-	me          = "me@example.com"
-	stranger    = "you@example.com"
-	nobody      = "nobody"
+	patience     = time.Minute
+	nodeID       = "computer"
+	phoneID      = "phone"
+	phoneSerial  = "100.64.0.7:5555"
+	loginHeader  = "Test-Login"
+	deviceHeader = "Test-Device"
+	me           = "me@example.com"
+	stranger     = "you@example.com"
+	nobody       = "nobody"
 )
 
 type rig struct {
@@ -42,6 +43,7 @@ type rig struct {
 	address string
 	client  *http.Client
 	shown   chan *shownPhone
+	device  string
 }
 
 type shownPhone struct {
@@ -111,7 +113,7 @@ func (r *rig) build(handlers map[string]nodelink.Handler) *rig {
 
 func identify(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
-		caller := identity.Caller{Login: request.Header.Get(loginHeader)}
+		caller := identity.Caller{Login: request.Header.Get(loginHeader), DeviceID: request.Header.Get(deviceHeader)}
 		if caller.Login == nobody {
 			caller = identity.Caller{DeviceID: "server", Tags: []string{"tag:server"}}
 		}
@@ -177,6 +179,7 @@ func (r *rig) request(login, method, path string, body any, want int) []byte {
 		r.t.Fatal(err)
 	}
 	request.Header.Set(loginHeader, login)
+	request.Header.Set(deviceHeader, r.device)
 	request.Header.Set("Content-Type", "application/json")
 	response, err := r.client.Do(request)
 	if err != nil {
@@ -218,7 +221,7 @@ type client struct {
 func (r *rig) dial(login, id string) (*client, int) {
 	r.t.Helper()
 	connection, response, err := websocket.Dial(r.t.Context(), r.socket("/screens/"+id+"/stream"), &websocket.DialOptions{
-		HTTPHeader: http.Header{loginHeader: []string{login}},
+		HTTPHeader: http.Header{loginHeader: []string{login}, deviceHeader: []string{r.device}},
 	})
 	if response == nil {
 		r.t.Fatal(err)

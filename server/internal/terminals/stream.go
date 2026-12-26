@@ -52,6 +52,9 @@ func (s *Service) show(request *http.Request, joined *session, arriving *viewer)
 		replaced.dismiss(statusReplaced, "the terminal was opened elsewhere")
 	}
 	joined.tellWhetherWatched()
+	if deviceOf(request.Context()) != joined.openedBy {
+		s.noteGuest(request.Context(), joined.terminal.place())
+	}
 	if arriving.serve(request.Context()) || joined.isLost() {
 		s.forget(joined)
 		return

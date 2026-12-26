@@ -22,8 +22,8 @@ func (q *Queries) ForgetTerminal(ctx context.Context, id uuid.UUID) error {
 }
 
 const keepTerminal = `-- name: KeepTerminal :exec
-INSERT INTO terminals (id, node_id, device_id, owner, directory, created_at, request_key)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+INSERT INTO terminals (id, node_id, device_id, owner, directory, created_at, request_key, opened_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 `
 
 type KeepTerminalParams struct {
@@ -34,6 +34,7 @@ type KeepTerminalParams struct {
 	Directory  string
 	CreatedAt  time.Time
 	RequestKey string
+	OpenedBy   string
 }
 
 func (q *Queries) KeepTerminal(ctx context.Context, arg KeepTerminalParams) error {
@@ -45,12 +46,13 @@ func (q *Queries) KeepTerminal(ctx context.Context, arg KeepTerminalParams) erro
 		arg.Directory,
 		arg.CreatedAt,
 		arg.RequestKey,
+		arg.OpenedBy,
 	)
 	return err
 }
 
 const listTerminals = `-- name: ListTerminals :many
-SELECT id, node_id, owner, directory, created_at, device_id, request_key FROM terminals ORDER BY id
+SELECT id, node_id, owner, directory, created_at, device_id, request_key, opened_by FROM terminals ORDER BY id
 `
 
 func (q *Queries) ListTerminals(ctx context.Context) ([]Terminal, error) {
@@ -70,6 +72,7 @@ func (q *Queries) ListTerminals(ctx context.Context) ([]Terminal, error) {
 			&i.CreatedAt,
 			&i.DeviceID,
 			&i.RequestKey,
+			&i.OpenedBy,
 		); err != nil {
 			return nil, err
 		}

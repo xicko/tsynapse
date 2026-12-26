@@ -87,10 +87,10 @@ func (s *Service) startSessions(ctx context.Context, input *StartAgentsInput) (*
 		planFirst:   input.Body.PlanFirst,
 		asManager:   input.Body.AsManager,
 	})
+	s.noteStart(ctx, sessions...)
 	if err != nil {
 		return nil, problem(err)
 	}
-	s.noteStart(ctx, sessions...)
 	known, err := s.describeSessions(ctx, sessions...)
 	if err != nil {
 		return nil, err

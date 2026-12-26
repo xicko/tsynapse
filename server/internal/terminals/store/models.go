@@ -18,4 +18,5 @@ type Terminal struct {
 	CreatedAt  time.Time
 	DeviceID   string
 	RequestKey string
+	OpenedBy   string
 }

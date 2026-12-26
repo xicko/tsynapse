@@ -12,14 +12,16 @@ WHERE id = (
     WHERE joined.kind = @kind
         AND joined.device_id = @device_id
         AND joined.other_device_id = @other_device_id
+        AND joined.turned_off = @turned_off
         AND joined.first_at > @first_after
+        AND joined.last_at > @first_after
     ORDER BY joined.first_at DESC
     LIMIT 1
 );
 
 -- name: InsertEvent :exec
-INSERT INTO security_events (kind, device_id, device_name, other_device_id, other_name, first_at, last_at, is_owed)
-VALUES (@kind, @device_id, @device_name, @other_device_id, @other_name, @at, @at, @is_owed);
+INSERT INTO security_events (kind, device_id, device_name, other_device_id, other_name, first_at, last_at, is_owed, turned_off)
+VALUES (@kind, @device_id, @device_name, @other_device_id, @other_name, @at, @at, @is_owed, @turned_off);
 
 -- name: ListOwed :many
 SELECT * FROM security_events WHERE is_owed ORDER BY last_at, id;

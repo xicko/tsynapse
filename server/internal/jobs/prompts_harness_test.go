@@ -32,6 +32,7 @@ type agentsStandIn struct {
 	standing  string
 	sent      []core.ScheduledPrompt
 	calledOff []string
+	planned   []core.ScheduledPrompt
 	known     map[uuid.UUID]core.PromptProgress
 	moved     chan struct{}
 }
@@ -46,6 +47,12 @@ func (a *agentsStandIn) CheckPrompt(_ context.Context, wanted core.ScheduledProm
 	a.mutex.Lock()
 	defer a.mutex.Unlock()
 	return core.CheckedPrompt{About: "claude in app", ApprovalPolicy: cmp.Or(wanted.ApprovalPolicy, a.standing, "ask")}, nil
+}
+
+func (a *agentsStandIn) NotePlanned(_ context.Context, wanted core.ScheduledPrompt) {
+	a.mutex.Lock()
+	defer a.mutex.Unlock()
+	a.planned = append(a.planned, wanted)
 }
 
 func (a *agentsStandIn) DeliverPrompt(_ context.Context, wanted core.ScheduledPrompt) (core.PromptProgress, error) {

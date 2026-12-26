@@ -227,4 +227,10 @@ func (s *Service) recordPrompt(ctx context.Context, row store.Job) {
 	if err := s.dependencies.Audit.Record(ctx, promptAction, row.ID.String(), core.Succeeded); err != nil {
 		s.dependencies.Logger.Error("record a schedule for an agent", "job", row.ID, "error", err)
 	}
+	wanted, err := definitionOf(row)
+	if err != nil || wanted.parameters.Agent == nil {
+		s.dependencies.Logger.Error("note a schedule for an agent", "job", row.ID, "error", err)
+		return
+	}
+	s.dependencies.Prompts.NotePlanned(ctx, promptOf(wanted, uuid.UUID{}, makerOf(row)))
 }

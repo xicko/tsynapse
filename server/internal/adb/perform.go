@@ -23,11 +23,13 @@ type order struct {
 	arguments []string
 	input     string
 	finishes  bool
+	isUse     bool
 }
 
 func (s *Service) perform(ctx context.Context, device target, wanted order) (string, nodelink.ADBResult, error) {
 	nodeID, result, err := s.performOnce(ctx, device, wanted)
 	if err == nil && isLostBefore(result) && !s.isReadyOn(ctx, nodeID, device) {
+		wanted.isUse = false
 		nodeID, result, err = s.performOnce(ctx, device, wanted)
 	}
 	saidNothing := err == nil && result.TimedOut && result.Output == ""
@@ -44,6 +46,9 @@ func (s *Service) performOnce(ctx context.Context, device target, wanted order) 
 	}
 	if wanted.finishes {
 		ctx = context.WithoutCancel(ctx)
+	}
+	if wanted.isUse {
+		s.dependencies.Security.Note(ctx, core.UseOf(ctx, core.PhoneControlled, device.deviceID))
 	}
 	result, err := s.execute(ctx, nodeID, device.serial, wanted.input, wanted.arguments)
 	return nodeID, result, err

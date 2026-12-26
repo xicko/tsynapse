@@ -12,10 +12,12 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 const (
+	joinAction      = core.ScreenAction + ".join"
 	closeAction     = core.ScreenAction + ".close"
 	olderNode       = "adb:older-node"
 	openTimeout     = 20 * time.Second
@@ -92,7 +94,6 @@ func (s *Service) open(ctx context.Context, owner, deviceID string, wanted nodel
 		return Screen{}, err
 	}
 	s.record(ctx, core.ScreenAction, deviceID, core.Succeeded)
-	s.dependencies.Security.Note(ctx, core.UseOf(ctx, core.PhoneControlled, deviceID))
 	close(opened.announced)
 	return opened.screen, nil
 }
@@ -106,7 +107,12 @@ func (s *Service) start(ctx context.Context, owner string, screen Screen, wanted
 	if err != nil {
 		return nil, s.explain(ctx, screen.NodeID, err)
 	}
-	if err := accepted(ctx, stream); err != nil {
+	err = accepted(ctx, stream)
+	var refused *nodelink.Error
+	if !errors.As(err, &refused) {
+		s.noteUse(ctx, screen.DeviceID)
+	}
+	if err != nil {
 		stream.Close()
 		return nil, s.explain(ctx, screen.NodeID, err)
 	}
@@ -198,6 +204,19 @@ func (s *Service) find(owner, id string) (*session, error) {
 		return nil, huma.Error404NotFound("this screen is not shown any more")
 	}
 	return found, nil
+}
+
+func (s *Service) noteUse(ctx context.Context, deviceID string) {
+	s.dependencies.Security.Note(ctx, core.UseOf(ctx, core.PhoneControlled, deviceID))
+}
+
+func (s *Service) noteGuest(ctx context.Context, joined *session) {
+	guest, _ := identity.FromContext(ctx)
+	if opener, _ := identity.FromContext(joined.context); opener.DeviceID == guest.DeviceID {
+		return
+	}
+	s.record(ctx, joinAction, joined.screen.DeviceID, core.Succeeded)
+	s.noteUse(ctx, joined.screen.DeviceID)
 }
 
 func (s *Service) record(ctx context.Context, action, deviceID string, outcome core.Outcome) {

@@ -15,6 +15,8 @@ const (
 	TerminalOpened  SecurityKind = "terminal-opened"
 	PhoneControlled SecurityKind = "phone-controlled"
 	AgentUsed       SecurityKind = "agent-used"
+
+	KindTurnedOff SecurityKind = "kind-turned-off"
 )
 
 type SecurityEvent struct {
@@ -23,6 +25,7 @@ type SecurityEvent struct {
 	DeviceName    string
 	OtherDeviceID string
 	OtherName     string
+	TurnedOff     SecurityKind
 }
 
 func UseOf(ctx context.Context, kind SecurityKind, deviceID string) SecurityEvent {

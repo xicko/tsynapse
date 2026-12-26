@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/security/store"
@@ -26,9 +27,9 @@ type kind struct {
 var kinds = []kind{
 	{id: core.NewDevice, label: "A new device is in the tailnet", atFirst: withMessage, say: sayNewDevice},
 	{id: core.MovedName, label: "A known name belongs to another device", atFirst: withMessage, say: sayMovedName},
-	{id: core.TerminalOpened, label: "A terminal was opened", atFirst: inList, isUse: true, say: sayUse("Terminal on ", "Opened")},
+	{id: core.TerminalOpened, label: "A terminal was opened or joined", atFirst: inList, isUse: true, say: sayUse("Terminal on ", "Opened or joined")},
 	{id: core.PhoneControlled, label: "A phone was controlled over ADB", atFirst: inList, isUse: true, say: sayUse("Control of ", "By a command, keys or its screen,")},
-	{id: core.AgentUsed, label: "An agent was started or told something", atFirst: inList, isUse: true, say: sayUse("Agent on ", "Started, or given a message or an answer,")},
+	{id: core.AgentUsed, label: "An agent was started or told something", atFirst: inList, isUse: true, say: sayUse("Agent on ", "Started, or given a message, an answer or a schedule,")},
 }
 
 func sayNewDevice(event store.SecurityEvent) (title, detail string) {
@@ -55,7 +56,19 @@ func sayUse(title, verb string) func(store.SecurityEvent) (string, string) {
 	}
 }
 
+func sayTurnedOff(event store.SecurityEvent) (title, detail string) {
+	about := event.TurnedOff
+	if known, isKnown := find(event.TurnedOff); isKnown {
+		about = strings.ToLower(known.label[:1]) + known.label[1:]
+	}
+	return "Not noted any more: " + about,
+		"Turned off from " + event.DeviceName + ". Turn it on again under Security if you did not want this."
+}
+
 func say(event store.SecurityEvent) (title, detail string) {
+	if event.Kind == string(core.KindTurnedOff) {
+		return sayTurnedOff(event)
+	}
 	if known, isKnown := find(event.Kind); isKnown {
 		return known.say(event)
 	}

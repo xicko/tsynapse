@@ -143,13 +143,20 @@ What happened to the devices that matters for their security is a short list, `G
 | --- | --- | --- |
 | `new-device` | Tailscale names a device whose id the hub has never seen. A device that was away and comes back is not new. One that came while the hub was off is noted at its next start. The devices of the first sync of a hub are not | `message` |
 | `moved-name` | a device has a name in the tailnet that another device had last. It takes the place of `new-device`. Whoever uses the name, for example for `ssh`, reaches another computer | `message` |
-| `terminal-opened` | a terminal of a computer was opened | `list` |
-| `phone-controlled` | a phone got a command, keys, a tap or an action on an app over ADB, or its screen or a live view was opened. Reading a state, the battery or the list of its apps does not count | `list` |
-| `agent-used` | an agent was started, got a message, or one of its requests was answered | `list` |
+| `terminal-opened` | a terminal of a computer was opened, or a device joined one that another device had opened | `list` |
+| `phone-controlled` | a phone got a command, keys, a tap or an action on an app over ADB, or its screen or a live view was opened, or joined by another device. Reading a state, the battery or the list of its apps does not count | `list` |
+| `agent-used` | an agent was started, got a message, or one of its requests was answered. Also when a waiting message got another text, when the agent may do more than before, and when a schedule for an agent was made, changed or started by hand | `list` |
+| `kind-turned-off` | somebody chose `off` for a kind. The row names the kind and the device. This one is always noted, so it is not among the kinds to choose from, and it never sends a message | always listed |
 
 The device sync finds the first two (`devices/unusual.go`), by comparing all devices that the hub has ever stored with the table `noted_names`: the names under which the feed knows them. A name gets there only after the feed has stored what it means. So when that fails, or the hub stops in between, the next sync brings it again, also for a device that is gone by then. A failure of the feed never stops the sync.
 
-**A use names the device that it came from.** `core.UseOf` takes it from the caller. Only what a device asked for is a use: a schedule, a worker of a manager and an agent that takes over at a limit are what the hub and the agents do by themselves. A refused or failed attempt is in the audit log only. A message about a use leaves out the device that did it.
+**A use names the device that it came from.** `core.UseOf` takes it from the caller. Only what a device asked for is a use: a run by the clock, a worker of a manager and an agent that takes over at a limit are what the hub and the agents do by themselves. A message about a use leaves out the device that did it.
+
+**What may have arrived counts.** A command to a phone is noted right before the computer gets it, so a wrong PIN has a row, and so has a caller that hangs up. A terminal and a screen are noted unless the computer said no. What the hub refuses, and what never leaves it, is in the audit log only.
+
+**A row has two names where they differ:** the name in the hub, and in brackets the one in the tailnet. Any device can give itself a name in the hub, so a stranger could be called "Laptop" there.
+
+**The device that opened a terminal is stored with it** (`terminals.opened_by`), so after a restart of the hub it still joins its own terminal without a row. A terminal from before this column has no such device, and each one that joins it is noted.
 
 `Note` never stops its caller. When the list cannot be written, the log of the hub says so and the feature goes on.
 

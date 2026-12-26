@@ -23,7 +23,7 @@ func (s *Service) run(ctx context.Context, input *RunADBInput) (*core.Output[ADB
 		s.record(ctx, action, device.deviceID, core.Refused)
 		return nil, huma.Error422UnprocessableEntity(refusal.Error())
 	}
-	nodeID, result, err := s.perform(ctx, device, order{arguments: input.Body.Arguments})
+	nodeID, result, err := s.perform(ctx, device, order{arguments: input.Body.Arguments, isUse: true})
 	outcome := outcomeOf(err)
 	if result.ExitCode != 0 || result.TimedOut {
 		outcome = core.Failed
@@ -32,7 +32,6 @@ func (s *Service) run(ctx context.Context, input *RunADBInput) (*core.Output[ADB
 	if err != nil {
 		return nil, err
 	}
-	s.noteUse(ctx, device.deviceID)
 	return &core.Output[ADBResult]{Body: ADBResult{
 		NodeID:    nodeID,
 		ExitCode:  result.ExitCode,
