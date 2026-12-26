@@ -108,6 +108,13 @@ func (e *Executor) Holds() string {
 	return e.Busy()
 }
 
+func (e *Executor) Work(node.Asker) []node.Work {
+	if what := e.Holds(); what != "" {
+		return []node.Work{{What: what + ". It goes on afterwards"}}
+	}
+	return nil
+}
+
 func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 	return map[string]nodelink.Handler{
 		nodelink.MethodFilesExpect: e.expect,

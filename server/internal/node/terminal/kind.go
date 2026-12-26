@@ -17,6 +17,7 @@ type kind struct {
 	busy    string
 	held    string
 	feature string
+	counts  func(count int) string
 	prepare func(ctx context.Context, request nodelink.TerminalOpen) (launch, error)
 	more    func(hub node.Caller) map[string]nodelink.Handler
 }
@@ -30,6 +31,7 @@ func (e *Executor) shells() kind {
 		busy:    "a terminal is in use",
 		held:    "a terminal is open",
 		feature: "terminals",
+		counts:  shellsAndCommands,
 		prepare: e.prepareShell,
 		more:    e.onlyForShells,
 	}

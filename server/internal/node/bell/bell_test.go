@@ -1,0 +1,125 @@
+package bell
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/xicko/tsynapse/server/internal/node"
+)
+
+type house struct {
+	work  []node.Work
+	by    node.Asker
+	slept chan struct{}
+	woke  chan struct{}
+}
+
+func (h *house) Work(by node.Asker) []node.Work {
+	h.by = by
+	return h.work
+}
+
+func (h *house) RestWhile(connected context.Context, _ node.Asker) []node.Work {
+	if len(h.work) > 0 {
+		return h.work
+	}
+	context.AfterFunc(connected, func() { close(h.woke) })
+	close(h.slept)
+	return nil
+}
+
+func hung(t *testing.T, work ...node.Work) (folder string, asked *house, found *Bell) {
+	t.Helper()
+	folder = t.TempDir()
+	asked = &house{work: work, slept: make(chan struct{}), woke: make(chan struct{})}
+	remove, err := Hang(folder, asked)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(remove)
+	found, err = Find(folder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return folder, asked, found
+}
+
+func TestANodeSaysWhatItDoes(t *testing.T) {
+	folder, asked, found := hung(t, node.Work{What: "an agent at work in shop"}, node.Work{What: "this one", Own: true})
+	by := node.Asker{Agent: "session", InTerminal: true}
+	work, err := found.Work(t.Context(), by)
+	if err != nil || !slices.Equal(work, asked.work) || asked.by != by {
+		t.Fatalf("the node said %+v to %+v: %v", work, asked.by, err)
+	}
+	if work, wake, err := found.Rest(t.Context(), by); err != nil || wake != nil || len(work) != 2 {
+		t.Fatalf("a node at work rests: %+v, %v", work, err)
+	}
+	if about, err := os.Stat(filepath.Join(folder, fileName)); err != nil || runtime.GOOS != "windows" && about.Mode().Perm() != 0o600 {
+		t.Fatalf("others can read how to ask: %v, %v", about, err)
+	}
+}
+
+func TestANodeRestsOnlyWhileSomebodyHoldsTheBell(t *testing.T) {
+	for name, let := range map[string]func(wake, stop func()){
+		"let go":        func(wake, _ func()) { wake() },
+		"gone in haste": func(_, stop func()) { stop() },
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, asked, found := hung(t)
+			ctx, stop := context.WithCancel(t.Context())
+			defer stop()
+			work, wake, err := found.Rest(ctx, node.Asker{})
+			if err != nil || len(work) != 0 {
+				t.Fatalf("a node without work does not rest: %+v, %v", work, err)
+			}
+			<-asked.slept
+			select {
+			case <-asked.woke:
+				t.Fatal("the node woke while the bell was held")
+			case <-time.After(50 * time.Millisecond):
+			}
+			let(wake, stop)
+			select {
+			case <-asked.woke:
+			case <-time.After(time.Minute):
+				t.Fatal("the node sleeps on")
+			}
+		})
+	}
+}
+
+func TestNobodyAnswersWhereNoNodeRuns(t *testing.T) {
+	if _, err := Find(t.TempDir()); !errors.Is(err, ErrNobody) {
+		t.Fatalf("Find() = %v in an empty folder", err)
+	}
+	folder, _, found := hung(t)
+	stranger := &Bell{Address: found.Address, Token: "guessed"}
+	if _, err := stranger.Work(t.Context(), node.Asker{}); !errors.Is(err, ErrNobody) {
+		t.Fatalf("a stranger is answered: %v", err)
+	}
+	content, err := os.ReadFile(filepath.Join(folder, fileName))
+	if err != nil {
+		t.Fatal(err)
+	}
+	remove, err := Hang(folder, &house{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	remove()
+	if err := os.WriteFile(filepath.Join(folder, fileName), []byte(`{"address":"http://127.0.0.1:1/work","token":"old"}`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	crashed, err := Find(folder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := crashed.Work(t.Context(), node.Asker{}); !errors.Is(err, ErrNobody) {
+		t.Fatalf("a node that crashed answers: %v, after %s", err, content)
+	}
+}

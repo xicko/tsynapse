@@ -3,8 +3,10 @@
 package agent
 
 import (
+	"slices"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -29,6 +31,16 @@ func TestANodeIsBusyWhileAnAgentWorksOrAsks(t *testing.T) {
 
 			working := b.start(b.request(name, folder, "hang"))
 			wantBusy("the agent works", true)
+			wantWork := func(want ...node.Work) {
+				t.Helper()
+				if work := b.executor.Work(node.Asker{Agent: working}); !slices.Equal(work, want) {
+					t.Fatalf("an installation would end %+v, want %+v", work, want)
+				}
+			}
+			wantWork(node.Work{What: "the agent that runs this command", Own: true})
+			if work := b.executor.Work(node.Asker{}); len(work) != 1 || work[0].What != "an agent at work in app" || work[0].Own {
+				t.Fatalf("an installation would end %+v", work)
+			}
 			wantHeld("an agent that works holds an update", true)
 			if err := b.call(nodelink.MethodAgentStop, nodelink.AgentStop{SessionID: working, Run: 1}, nil); err != nil {
 				t.Fatal(err)
@@ -45,10 +57,12 @@ func TestANodeIsBusyWhileAnAgentWorksOrAsks(t *testing.T) {
 			asking := b.start(b.request(name, folder, "use Bash {\"command\":\"make\"}"))
 			agenttest.Eventually(t, "the agent asks", func() bool { return len(b.hub.requests()) > 0 })
 			wantBusy("the agent waits for an answer", true)
+			wantWork(node.Work{What: "an agent that waits for an answer in app"})
 			wantHeld("an agent that waits for an answer holds an update", true)
 			close(answer)
 			b.waitForState(asking, stateIdle)
 			wantBusy("the agent is idle", false)
+			wantWork()
 			wantHeld("an agent that can go on holds an update", true)
 			if err := b.call(nodelink.MethodAgentStop, nodelink.AgentStop{SessionID: asking, Run: 1}, nil); err != nil {
 				t.Fatal(err)

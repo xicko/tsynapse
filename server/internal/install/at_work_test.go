@@ -1,0 +1,234 @@
+package install
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"io"
+	"log/slog"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/node/bell"
+	"github.com/xicko/tsynapse/server/internal/node/seat"
+)
+
+type busyNode struct {
+	mutex sync.Mutex
+	turns [][]node.Work
+	rests int
+	awake chan struct{}
+}
+
+func (n *busyNode) now() []node.Work {
+	if len(n.turns) == 0 {
+		return nil
+	}
+	return n.turns[0]
+}
+
+func (n *busyNode) Work(node.Asker) []node.Work {
+	n.mutex.Lock()
+	defer n.mutex.Unlock()
+	return n.now()
+}
+
+func (n *busyNode) RestWhile(connected context.Context, _ node.Asker) []node.Work {
+	n.mutex.Lock()
+	defer n.mutex.Unlock()
+	work := n.now()
+	for _, one := range work {
+		if !one.Own {
+			if len(n.turns) > 1 {
+				n.turns = n.turns[1:]
+			}
+			return work
+		}
+	}
+	n.rests++
+	context.AfterFunc(connected, func() { close(n.awake) })
+	return nil
+}
+
+type listener struct {
+	io.Reader
+	heard bytes.Buffer
+}
+
+func (l *listener) Write(text []byte) (int, error) { return l.heard.Write(text) }
+
+func (l *listener) Close() error { return nil }
+
+func (m *machine) works(t *testing.T, turns ...[]node.Work) *busyNode {
+	t.Helper()
+	if err := os.MkdirAll(m.folder(), folderMode); err != nil {
+		t.Fatal(err)
+	}
+	busy := &busyNode{turns: turns, awake: make(chan struct{})}
+	remove, err := bell.Hang(m.folder(), busy)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(remove)
+	return busy
+}
+
+func (m *machine) sits(answers string) *listener {
+	somebody := &listener{Reader: strings.NewReader(answers)}
+	m.person = func(io.Writer) (person, bool) { return somebody, true }
+	return somebody
+}
+
+var (
+	atWork = []node.Work{{What: "an agent at work in shop"}, {What: "2 terminals"}}
+	oneAct = []node.Work{{What: "2 terminals"}}
+	itself = []node.Work{{What: "the agent that runs this command", Own: true}}
+)
+
+func (m *machine) wantUntouched(t *testing.T, err error) {
+	t.Helper()
+	if !errors.Is(err, ErrAtWork) {
+		t.Fatalf("Install() = %v", err)
+	}
+	if _, err := os.Stat(m.program()); err == nil || len(m.commands) > 0 {
+		t.Fatalf("something was changed: %q", m.commands)
+	}
+}
+
+func TestAnInstallationEndsNoWorkWithoutAWord(t *testing.T) {
+	for name, test := range map[string]struct {
+		how     string
+		answers string
+		stops   bool
+		rests   int
+		says    []string
+	}{
+		"nobody can be asked":          {stops: true, says: []string{"an agent at work in shop", "2 terminals"}},
+		"a script that stops":          {how: busyStop, stops: true, says: []string{"an agent at work in shop"}},
+		"a script that waits":          {how: busyWait, rests: 1, says: []string{"2 terminals", "waiting.", "still waiting for 2 terminals"}},
+		"a script that ends it":        {how: busyEnd, says: []string{"an agent at work in shop"}},
+		"a person who waits":           {answers: "\n", rests: 1, says: []string{"waiting."}},
+		"a person who ends it":         {answers: "what?\nE\n"},
+		"a person who stops":           {answers: "s\n", stops: true},
+		"a person who leaves":          {answers: "no\n", stops: true},
+		"a person who never says it":   {answers: "a\nb\nc\nend\n", stops: true},
+		"a script beside a person too": {how: busyEnd, answers: "stop\n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			laptop := newMachine(t, "linux")
+			busy := laptop.works(t, atWork, oneAct, nil)
+			if test.answers != "" {
+				laptop.sits(test.answers)
+			}
+			options := ourHub
+			options.WhenBusy = test.how
+			var output bytes.Buffer
+			err := laptop.Install(t.Context(), options, &output)
+			wantText(t, output.String(), test.says...)
+			if test.stops {
+				laptop.wantUntouched(t, err)
+			} else if err != nil || !laptop.ran("restart") {
+				t.Fatalf("Install() = %v after %q", err, laptop.commands)
+			}
+			if busy.rests != test.rests {
+				t.Fatalf("the node rested %d times, want %d", busy.rests, test.rests)
+			}
+			if test.rests > 0 {
+				<-busy.awake
+			}
+		})
+	}
+}
+
+func TestNothingIsAskedWhenNothingWouldEnd(t *testing.T) {
+	for name, work := range map[string][]node.Work{"without work": nil, "for itself": itself} {
+		t.Run(name, func(t *testing.T) {
+			laptop := newMachine(t, "linux")
+			busy := laptop.works(t, work)
+			output := laptop.mustInstall(t, ourHub)
+			if strings.Contains(output, "This ends:") || strings.Contains(output, "the agent that runs this command ends with the node, too") != (name == "for itself") {
+				t.Fatalf("it said:\n%s", output)
+			}
+			if busy.rests != 1 {
+				t.Fatal("the node could begin something in between")
+			}
+		})
+	}
+}
+
+func TestSomebodyWhoOnlyLooksHoldsNothingUp(t *testing.T) {
+	laptop := newMachine(t, "linux")
+	busy := laptop.works(t, []node.Work{{What: "the hub uses this computer", Brief: true}})
+	if output := laptop.mustInstall(t, ourHub); strings.Contains(output, "This ends:") || busy.rests != 0 {
+		t.Fatalf("the node rested %d times:\n%s", busy.rests, output)
+	}
+}
+
+func TestANodeThatIsTooOldToSayWhatItDoes(t *testing.T) {
+	for how, goesOn := range map[string]bool{"": false, busyWait: false, busyStop: false, busyEnd: true} {
+		t.Run("when busy "+how, func(t *testing.T) {
+			laptop := newMachine(t, "linux")
+			ctx, leave := context.WithCancel(t.Context())
+			sitting, gone := make(chan struct{}), make(chan struct{})
+			go func() {
+				defer close(gone)
+				_ = seat.New(laptop.folder(), seat.Holder{Kind: seat.KindService}, slog.New(slog.DiscardHandler)).Run(ctx, func(ctx context.Context) error {
+					close(sitting)
+					<-ctx.Done()
+					return nil
+				})
+			}()
+			<-sitting
+			defer func() { leave(); <-gone }()
+			options := ourHub
+			options.WhenBusy = how
+			var output bytes.Buffer
+			err := laptop.Install(t.Context(), options, &output)
+			wantText(t, output.String(), "older than this version")
+			if goesOn && err != nil {
+				t.Fatal(err)
+			}
+			if !goesOn {
+				laptop.wantUntouched(t, err)
+			}
+		})
+	}
+}
+
+func TestWaitingCanBeGivenUp(t *testing.T) {
+	laptop := newMachine(t, "linux")
+	laptop.works(t, atWork)
+	ctx, stop := context.WithCancel(t.Context())
+	options := ourHub
+	options.WhenBusy = busyWait
+	output := &stopping{on: "waiting.", stop: stop}
+	laptop.wantUntouched(t, laptop.Install(ctx, options, output))
+	if _, err := os.Stat(filepath.Join(laptop.folder(), settingsName)); err == nil {
+		t.Fatal("the settings were written")
+	}
+}
+
+type stopping struct {
+	on   string
+	stop func()
+}
+
+func (s *stopping) Write(text []byte) (int, error) {
+	if strings.Contains(string(text), s.on) {
+		s.stop()
+	}
+	return len(text), nil
+}
+
+func TestOnlyKnownWaysAreTaken(t *testing.T) {
+	laptop := newMachine(t, "linux")
+	options := ourHub
+	options.WhenBusy = "kill"
+	if err := laptop.Install(t.Context(), options, io.Discard); !errors.Is(err, errWhenBusy) {
+		t.Fatalf("Install() = %v", err)
+	}
+}

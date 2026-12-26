@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/filelock"
@@ -61,6 +63,18 @@ func New(folder string, self Holder, logger *slog.Logger) *Seat {
 
 func ServiceRuns(folder string) bool {
 	return (&Seat{folder: folder}).serviceRuns()
+}
+
+func IsTaken(folder string) bool {
+	if _, err := os.Stat(filepath.Join(folder, nodeLock)); err != nil {
+		return false
+	}
+	probe, err := (&Seat{folder: folder}).try(nodeLock)
+	if err != nil {
+		return errors.Is(err, filelock.ErrHeld)
+	}
+	probe.release()
+	return false
 }
 
 func (s *Seat) Run(ctx context.Context, work Work) error {

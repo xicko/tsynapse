@@ -12,6 +12,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/node/awake"
 	"github.com/xicko/tsynapse/server/internal/node/battery"
+	"github.com/xicko/tsynapse/server/internal/node/bell"
 )
 
 const (
@@ -108,6 +109,11 @@ func (c *computer) run(ctx context.Context) error {
 	defer stop()
 	keeping.Go(func() { awake.New(c.busy, battery.Power, c.logger).Run(ctx) })
 	running.Accompany(c.care)
+	if remove, err := bell.Hang(c.settings.StateDir, running); err != nil {
+		c.logger.Warn("an installation cannot ask this node what it does", "error", err)
+	} else {
+		defer remove()
+	}
 	keeping.Go(func() {
 		if c.care.Care(ctx, running.Rest) {
 			stop()

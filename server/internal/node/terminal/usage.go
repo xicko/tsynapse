@@ -43,7 +43,11 @@ func (u *usage) isWithin(limit time.Duration) bool {
 }
 
 func (u *usage) needsNode() bool {
+	return u.endWithNode() > 0
+}
+
+func (u *usage) endWithNode() int {
 	u.mutex.Lock()
 	defer u.mutex.Unlock()
-	return u.fragile > 0
+	return u.fragile
 }

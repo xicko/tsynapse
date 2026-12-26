@@ -172,6 +172,63 @@ func (e *heldExecutor) Handlers(Caller) map[string]nodelink.Handler {
 	}}
 }
 
+func (e *heldExecutor) Work(by Asker) []Work {
+	if e.reason == "" {
+		return nil
+	}
+	return []Work{{What: e.reason, Own: by.InTerminal}}
+}
+
+func TestANodeRestsForAnInstallationAndWakesWithoutIt(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		held := &heldExecutor{fakeExecutor: fakeExecutor{capability: nodelink.CapabilityTerminal}, entered: make(chan struct{}, 1), leave: make(chan struct{}, 1), reason: "a terminal is open"}
+		made, err := New(t.Context(), config.Node{HubURL: "http://hub.test", Capabilities: []string{"terminal"}}, []Executor{held}, slog.New(slog.DiscardHandler))
+		if err != nil {
+			t.Fatal(err)
+		}
+		made.begin()
+		synctest.Wait()
+		handle := made.handlers(nil)["terminal.do"]
+		wantResting := func(want bool) {
+			t.Helper()
+			held.leave <- struct{}{}
+			_, err := handle(t.Context(), nil, nil)
+			if nodelink.HasCode(err, nodelink.CodeUnavailable) != want {
+				t.Fatalf("the node answers %v", err)
+			}
+			if want {
+				<-held.leave
+			} else {
+				<-held.entered
+			}
+		}
+		connected, leave := context.WithCancel(t.Context())
+		if work := made.RestWhile(connected, Asker{}); !slices.Equal(work, []Work{{What: held.reason}}) {
+			t.Fatalf("the node said %+v", work)
+		}
+		wantResting(false)
+		if work := made.RestWhile(connected, Asker{InTerminal: true}); len(work) != 0 {
+			t.Fatalf("its own terminal holds an installation up: %+v", work)
+		}
+		wantResting(true)
+		leave()
+		synctest.Wait()
+		wantResting(false)
+
+		held.reason = ""
+		if obstacle := made.Rest(); obstacle != "" {
+			t.Fatalf("Rest() = %q", obstacle)
+		}
+		connected, leave = context.WithCancel(t.Context())
+		if work := made.RestWhile(connected, Asker{}); len(work) != 0 {
+			t.Fatalf("the node said %+v", work)
+		}
+		leave()
+		synctest.Wait()
+		wantResting(true)
+	})
+}
+
 func TestANodeRestsWhileSomethingRunsThatGoesOnWithoutIt(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		held := &heldExecutor{fakeExecutor: fakeExecutor{capability: nodelink.CapabilityTerminal}, goesOn: true, entered: make(chan struct{}), leave: make(chan struct{})}

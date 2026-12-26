@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -60,6 +61,8 @@ func newMachine(t *testing.T, system string) *machine {
 		remove:     os.Remove,
 		atRestart:  func(path string) error { return fmt.Errorf("%s was left for the next start", path) },
 		patience:   5 * time.Second,
+		pause:      5 * time.Millisecond,
+		person:     func(io.Writer) (person, bool) { return nil, false },
 	}
 	fake.download(t, "the first version")
 	fake.answers["launchctl print gui/501/"+launchdLabel] = notFound

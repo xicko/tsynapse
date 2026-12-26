@@ -29,11 +29,12 @@ type Options struct {
 	KeepBackups  string
 	Update       string
 	ReleaseKey   string
+	WhenBusy     string
 }
 
 func (c Computer) Install(ctx context.Context, options Options, output io.Writer) error {
 	say := reporterTo(output)
-	if err := c.checkAccount(); err != nil {
+	if err := errors.Join(c.checkAccount(), checkWhenBusy(options.WhenBusy)); err != nil {
 		return err
 	}
 	services, err := c.manager()
@@ -48,6 +49,11 @@ func (c Computer) Install(ctx context.Context, options Options, output io.Writer
 	if err != nil {
 		return err
 	}
+	wake, err := c.untilTheNodeRests(ctx, options.WhenBusy, output)
+	if err != nil {
+		return err
+	}
+	defer wake()
 	if err := c.prepareFolder(ctx); err != nil {
 		return err
 	}

@@ -28,17 +28,24 @@ func (d *door) enter() (*visit, bool) {
 	return &visit{door: d}, true
 }
 
-func (d *door) close(holds func() string) string {
+func (d *door) shut(holds func() string) (obstacle string, isNew bool) {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
 	if reason := holds(); reason != "" {
-		return reason
+		return reason, false
 	}
 	if d.inside > 0 {
-		return "the hub uses this computer"
+		return "the hub uses this computer", false
 	}
+	isNew = !d.closed
 	d.closed = true
-	return ""
+	return "", isNew
+}
+
+func (d *door) open() {
+	d.mutex.Lock()
+	defer d.mutex.Unlock()
+	d.closed = false
 }
 
 func (v *visit) leave() {

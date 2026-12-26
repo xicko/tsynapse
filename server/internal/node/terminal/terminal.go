@@ -200,6 +200,7 @@ func (e *Executor) start(ctx context.Context, hub node.Caller, request nodelink.
 			e.logger.Warn("tmux does not take a new terminal, so this one ends with the node", "error", err)
 		}
 	}
+	plan.environment = append(plan.environment, endsWithNode+"=yes")
 	return startDirect(plan, size{columns: request.Columns, rows: request.Rows})
 }
 

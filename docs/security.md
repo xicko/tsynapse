@@ -165,6 +165,7 @@ A new computer runs a script that it got from the hub over plain HTTP. What make
 - The script does nothing before its last line has arrived, so a download that breaks off runs no half of it.
 - It ties the node to the device id of the hub with `TSYN_HUB_DEVICE`. `tsyn install` keeps that id as long as the address stays the same.
 - **A node runs as the user who installed it.** The script and `tsyn install` refuse root. On Windows only the installation needs an administrator, and the task itself runs without those rights.
+- **A running node answers on loopback what it does,** for an installation that is about to start it again. The page needs a token from `node.bell`, which only that user can read, takes no request from a browser, and tells the names of the folders in which agents work, but no title and no text. It can also keep the node from beginning new work, only for as long as the one who asks stays connected. Whoever can read the file runs as that user and could end the node anyway.
 - `node.env` and `node.log` can only be read by that user. `tsyn node` refuses a settings file that others can read.
 
 ## Updates of the nodes

@@ -35,6 +35,13 @@ func (e *Executor) Holds() string {
 	return firstReason(e.live, LiveViews.Holds)
 }
 
+func (e *Executor) Work(node.Asker) []node.Work {
+	if what := e.Holds(); what != "" {
+		return []node.Work{{What: what}}
+	}
+	return nil
+}
+
 func firstReason(live []LiveViews, reasonOf func(LiveViews) string) string {
 	for _, views := range live {
 		if reason := reasonOf(views); reason != "" {

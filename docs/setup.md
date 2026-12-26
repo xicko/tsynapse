@@ -130,6 +130,16 @@ polkit.addRule(function (action, subject) {
 });
 ```
 
+**Installing again starts the node again.** That would end what runs there, so the command asks the node first. When agents work, terminals are open or files are on their way, it lists them and asks: wait until all of it is done, end it now, or stop here. Nothing is changed before the answer. A script has nobody to ask, so there the command stops with exit code 75 and names the option that decides:
+
+| Option | What it does |
+|---|---|
+| `--when-busy wait` | installs as soon as nothing would end any more. It waits as long as that takes, so give it a limit of your own, such as `timeout 2h` |
+| `--when-busy end` | ends the work and installs now |
+| `--when-busy stop` | changes nothing when something would end, also when somebody could be asked |
+
+An agent that only rests is not counted, because the next message starts it again. Terminals in [tmux](architecture/terminals.md#a-shell-that-outlives-its-node) go on and are not counted either.
+
 **A computer stays awake** while an agent works, a terminal is in use or a file arrives, on battery only above 20 percent. To let it sleep anyway, add `--stay-awake false`.
 
 **The desktop app** brings a node of its own. When both are on one computer, the one from this command works and the app says so. The app takes over when you remove it with `tsyn uninstall`.

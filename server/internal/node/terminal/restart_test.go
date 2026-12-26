@@ -19,6 +19,7 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/node/executabletest"
 	"github.com/xicko/tsynapse/server/internal/node/tmux"
 	"github.com/xicko/tsynapse/server/internal/node/tmux/tmuxtest"
@@ -281,6 +282,11 @@ func TestAShellInTmuxHasTheSameEnvironment(t *testing.T) {
 	if !slices.Contains(directly, large+"\n") {
 		t.Fatal("the shell does not get a large variable")
 	}
+	mark := endsWithNode + "=yes\n"
+	if !slices.Contains(directly, mark) || slices.Contains(inTmux, mark) {
+		t.Fatal("a shell does not know whether it ends with the node")
+	}
+	directly = slices.DeleteFunc(directly, func(line string) bool { return line == mark })
 	if !slices.Equal(directly, inTmux) {
 		t.Fatalf("the environments differ:\n%.2000q\n%.2000q", directly, inTmux)
 	}
@@ -311,6 +317,11 @@ func TestAComputerWithoutAUsableTmuxOpensANormalTerminal(t *testing.T) {
 	opened := linkTo(t, executor.Handlers(nil)).keep(t, "read line; exit 3")
 	if executor.Holds() == "" {
 		t.Fatal("the terminal does not end with the node")
+	}
+	for by, own := range map[node.Asker]bool{{}: false, {InTerminal: true}: true} {
+		if work := executor.Work(by); len(work) != 1 || work[0].Own != own {
+			t.Fatalf("an installation from %+v would end %+v", by, work)
+		}
 	}
 	opened.enter("")
 	if code, err := opened.finish(); err != nil || code != 3 {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -54,6 +55,8 @@ type Computer struct {
 	remove     func(path string) error
 	atRestart  func(path string) error
 	patience   time.Duration
+	pause      time.Duration
+	person     func(output io.Writer) (person, bool)
 }
 
 func This() (Computer, error) {
@@ -91,6 +94,8 @@ func This() (Computer, error) {
 		remove:     os.Remove,
 		atRestart:  removeAtRestart,
 		patience:   30 * time.Second,
+		pause:      2 * time.Second,
+		person:     whoeverSits,
 	}
 	if runtime.GOOS == "windows" {
 		computer.programs = filepath.Join(caches, "Programs", folderName)
