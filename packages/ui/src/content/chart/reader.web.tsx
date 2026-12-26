@@ -1,9 +1,10 @@
 import { View } from 'tamagui';
 
 import { MarkedFocus } from '../shown/marked-focus';
+import { stepTo } from '../shown/step-to';
 
 import { nearest } from './points';
-import { stepTo, type ReaderProps } from './reader-props';
+import type { ReaderProps } from './reader-props';
 
 const look = { height: '100%', cursor: 'crosshair', touchAction: 'pan-y' } as const;
 

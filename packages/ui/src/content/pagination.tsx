@@ -1,12 +1,13 @@
 import { ChevronLeft, ChevronRight } from '@tamagui/lucide-icons';
 import { useDirection } from '@tamagui/use-direction';
 import { useState } from 'react';
-import { Platform, useWindowDimensions } from 'react-native';
+import { useWindowDimensions } from 'react-native';
 import { getTokenValue, Text, XStack } from 'tamagui';
 
 import { Button } from '../components/button';
 import { IconButton } from '../components/icon-button';
 
+import { isCurrentPage } from './shown/current-page';
 import { inside, shownPages } from './shown-pages';
 
 type PaginationProps = {
@@ -21,7 +22,6 @@ type PaginationProps = {
 const widthOfADigit = 9;
 const arrows = 2;
 const placesByWidth = [7, 5];
-const isCurrent = Platform.OS === 'web' ? { 'aria-current': 'page' } : { 'aria-selected': true };
 const inFull = (page: number) => page.toLocaleString('en');
 
 function usePlaces(pages: number) {
@@ -80,7 +80,7 @@ export function Pagination({
               aria-label={`Page ${inFull(place)}`}
               busy={busy && place === page}
               disabled={disabled}
-              {...(place === page ? isCurrent : { onPress: () => onChange(place) })}
+              {...(place === page ? isCurrentPage : { onPress: () => onChange(place) })}
             >
               {inFull(place)}
             </Button>

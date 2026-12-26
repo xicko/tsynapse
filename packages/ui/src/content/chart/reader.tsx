@@ -5,9 +5,10 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { View } from 'tamagui';
 
 import { reachable } from '../../components/pressable';
+import { stepTo } from '../shown/step-to';
 
 import { nearest } from './points';
-import { stepTo, type ReaderProps } from './reader-props';
+import type { ReaderProps } from './reader-props';
 
 const sidewaysAfter = 4;
 const upOrDownAfter = 10;
