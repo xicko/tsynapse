@@ -60,6 +60,7 @@ func New(dependencies core.Dependencies) *Service {
 		hubAddresses:  func() []string { return []string{} },
 		startedAt:     dependencies.Now(),
 		heldBack:      map[string]bool{},
+		internet:      internet{looked: make(chan struct{})},
 	}
 }
 

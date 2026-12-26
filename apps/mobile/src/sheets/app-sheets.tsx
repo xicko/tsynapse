@@ -62,7 +62,6 @@ export const sheets = {
   'add-device-sheet': AddDeviceSheet,
   'agent-use-sheet': AgentUseSheet,
   'always-on-sheet': AlwaysOnSheet,
-  'arrivals-sheet': ArrivalsSheet,
   'backup-sheet': BackupSheet,
   'command-history-sheet': CommandHistorySheet,
   'computer-policy-sheet': ComputerPolicySheet,

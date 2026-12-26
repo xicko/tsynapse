@@ -60,32 +60,33 @@ The hub looks after itself every minute. What it finds is under **Settings > Nee
 
 For whoever writes a check:
 
-- **A check names every subject it looked at**, a device or a part of the hub, also when all is well. `Level` 0 is well, and a higher number is worse. A subject that it no longer names ends without a word: a computer that was switched off, a device that left the tailnet.
-- **`Keeps` is the distance from the limit.** A known problem stays up to this level although the finding alone would not start one, so a disk that is just at the limit does not come and go. A check also uses it after a start of the hub, while it cannot say yet that a known problem is over.
-- **Two looks in a row** open a problem, and two end it. A finding that is `Sure` opens it at once.
-- **Each problem is told once**, again when its level rises, and once more when it is over. One that stays is told again after 7 days, unless the kind is `Once`. That is a key, whose levels are the reminders, and a computer that is too hot or gone, because nothing changed. The table `problems` remembers it, so a restart repeats nothing.
-- **What is over leaves the phones.** The word that a problem is over replaces the message about it. When several end together, or one ends without a word, the old messages are taken back.
-- **A problem that returns within a day** is listed and not told again, unless it is urgent.
-- **Several at a time** make one message with their titles. An urgent one always comes alone.
-- **Muting** belongs to a kind, with `PATCH /problem-kinds/{kind}`. A muted problem is listed, has no message and does not count for the dot at Settings. The switch for alerts about devices does not matter here, because that is about coming and going.
-- **`core.ErrTooEarly`** or any other error of a check changes nothing.
+- **Name every subject you looked at,** also when all is well. One that is no longer named ends without a word.
+- **`Keeps` is the distance from the limit.** A known problem stays up to this level, so a disk at the limit does not come and go.
+- **`core.ErrTooEarly`** and any other error change nothing.
+
+What `care` does with it:
+
+- **Two looks in a row** open a problem or end it. A finding that is `Sure` opens it at once.
+- **Each is told once,** again when it gets worse or after 7 days, and once more when it is over. A key and a computer that is too hot or gone (`Once`) are not told again after 7 days. One that returns within a day is only listed, unless it is urgent.
+- **What is over leaves the phones.** Several at a time make one message, an urgent one comes alone.
+- **A muted kind** is listed and never told.
 
 | Kind | Found when |
 | --- | --- |
-| `key` | the Tailscale key of a device ends in 14 days, 3 days or 1 day, or has ended. That of the hub is urgent, because afterwards the hub cannot send anything. Left out are devices that were not seen for 30 days and keys that ended more than 14 days ago |
-| `disk` | the disk of the hub has less than 10 percent free, but at least 5 GB and at most 20 GB, on a small disk a quarter of it. Below 2 GB it is urgent. The hub measures the disk with its files. If the database is on another disk, it does not see that one. It also counts how fast the room goes, see below |
-| `computer-disk` | a disk of a computer is as low as that of the hub would be, or fills up as fast. It is never urgent. Of the computer that the hub runs on only the drive of Windows below counts, because `disk` is about the rest |
-| `computer-heat` | the processor of a computer was at its limit on average for 10 minutes: what its sensor calls critical, or else 100 °C, on a Mac 110 °C. With less than 30 percent to do, 15 °C below that is enough, because a fan that stands still shows there first. A processor that is made to work at 95 °C is no problem. The last 10 minutes are in memory, so after a start of the hub it takes that long |
-| `computer-gone` | a computer that should be on has been gone for 10 minutes, and nobody turned it off with tsynapse. The hub finds out by itself which ones these are: at least 3 days of the 7 before it went are known, and it was on in 95 percent of their minutes. `alwaysOn` in the settings of the device says yes or no instead. It takes the place of "Now offline" for that computer, so one that only restarts makes no message. A hub that was off for more than 8 hours in a week no longer finds them by itself until those days are over |
-| `files-folder` | the folder for files cannot be opened, or it belongs to another database |
-| `push` | A Bark server no longer knows an iPhone. Firebase, ntfy or a Bark server refuses the key of the hub, no message got through for 30 minutes and 5 tries, or the credentials folder holds several keys. Every 6 hours without a message the hub signs in to Google to find out. A device without a token and a message that is refused for its content say nothing about the way |
-| `node-link` | a computer has been online for 30 minutes and its node is not linked. A computer that is off is no problem |
-| `silent-phone` | an Android phone with battery sync has been online for 2 hours and has not called the hub for 12 hours. When it last called is only in memory, so after a start of the hub the 12 hours begin again |
-| `tailnet` | Tailscale on the hub has not told the hub about the devices for 10 minutes |
-| `backup` | the last backup failed and there was no good one for 36 hours, or a trial could not restore the newest one |
-| `backup-copies` | a computer that is allowed to keep copies of the backups got no new one for 7 days |
-| `agent-messages` | Claude Code or Codex sent a kind of message in the last 7 days that the node does not know. It is one problem for each program, with its version, the computers and the names |
-| `restarts` | the hub started 3 times in 10 minutes and nobody asked for it. The table `hub_starts` keeps the last 100 starts and why each one ended. It is over after an hour |
+| `key` | the Tailscale key of a device ends in 14 days, 3 days or 1 day, or has ended. That of the hub is urgent, because afterwards it cannot send anything |
+| `disk`, `computer-disk` | a disk is low or fills up fast, see below |
+| `computer-heat` | the processor of a computer was at its limit on average for 10 minutes: what its sensor calls critical, or else 100 °C, on a Mac 110 °C. With little to do, 15 °C below that is enough, because a fan that stands still shows there first |
+| `computer-gone` | a computer that should be on has been gone for 10 minutes, and nobody turned it off with tsynapse. The hub finds these by itself: on in 95 percent of the 7 days before, of which it knows at least 3. `alwaysOn` in the settings of the device says yes or no instead. It takes the place of "Now offline" for that computer |
+| `files-folder` | the folder for files cannot be opened, or belongs to another database |
+| `push` | a push service refuses the hub or no longer knows an iPhone, or no message got through for 30 minutes and 5 tries |
+| `node-link` | a computer has been online for 30 minutes and its node is not linked |
+| `silent-phone` | a phone with battery sync is online and has not called for 12 hours |
+| `tailnet` | Tailscale has told the hub nothing for 10 minutes |
+| `backup` | the last one failed and there was no good one for 36 hours, or the newest could not be restored in a trial |
+| `backup-copies` | a computer that keeps copies got no new one for 7 days |
+| `folders-apart` | a computer has not reached the others of a [synced folder](folders.md#whether-a-folder-is-in-sync) for a day, although all of them were on for the last hour |
+| `agent-messages` | Claude Code or Codex sent a kind of message that the node [does not know](agents.md#when-claude-code-or-codex-change) |
+| `restarts` | the hub started 3 times in 10 minutes and nobody asked for it |
 
 ### Room on the disks
 

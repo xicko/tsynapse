@@ -152,7 +152,7 @@ func (h *Hub) buildModules() []core.Module {
 	vitalsService := vitals.New(dependencies)
 	devicesService.UseHabits(vitalsService)
 	h.care = care.New(dependencies, slices.Concat(
-		devicesService.Checks(), nodesService.Checks(), filesService.Checks(), pushService.Checks(), backupsService.Checks(), agentsService.Checks(), vitalsService.Checks(),
+		devicesService.Checks(), nodesService.Checks(), filesService.Checks(), pushService.Checks(), backupsService.Checks(), agentsService.Checks(), foldersService.Checks(), vitalsService.Checks(),
 	))
 	h.heard = devicesService.Heard
 	h.framed = func(origins []string) {
