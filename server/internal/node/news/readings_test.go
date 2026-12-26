@@ -72,7 +72,7 @@ func (r *reading) refuses(reason error) {
 
 func (r *reading) hears(t *testing.T, lines ...string) {
 	t.Helper()
-	r.listen(t.Context(), strings.NewReader(strings.Join(lines, "\n")+"\n"))
+	listen(strings.NewReader(strings.Join(lines, "\n")+"\n"), r.logger, func(line said) { r.hear(t.Context(), line) })
 	synctest.Wait()
 }
 
@@ -158,7 +158,7 @@ func TestTheAppIsReadToTheEnd(t *testing.T) {
 		ended := make(chan struct{})
 		go func() {
 			defer close(ended)
-			r.listen(t.Context(), reading)
+			listen(reading, r.logger, func(line said) { r.hear(t.Context(), line) })
 		}()
 		if _, err := io.WriteString(writing, strings.Repeat("x", 1<<20)+"\n"); err != nil {
 			t.Fatal(err)

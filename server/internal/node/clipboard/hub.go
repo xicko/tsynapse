@@ -34,6 +34,7 @@ var (
 	ErrNothing = errors.New("nothing was copied in the last day")
 	ErrTooLong = errors.New("only a text of up to 100 KB can be shared. \"tsyn send\" takes files of any size")
 	ErrBlank   = errors.New("there is no text to share")
+	ErrAway    = errors.New("reach the hub")
 	errOldHub  = errors.New("this hub is too old to share a clipboard. Update it")
 )
 
@@ -59,6 +60,7 @@ type Clip struct {
 	Text      string    `json:"text"`
 	Sensitive bool      `json:"sensitive"`
 	CopiedAt  time.Time `json:"copiedAt"`
+	ExpiresAt time.Time `json:"expiresAt"`
 }
 
 type Hub struct {
@@ -118,12 +120,12 @@ func (h *Hub) ask(ctx context.Context, call node.Call, wanted int) (answer []byt
 	defer cancel()
 	response, err := h.requests.Do(ctx, call)
 	if err != nil {
-		return nil, fmt.Errorf("reach the hub: %w", err)
+		return nil, fmt.Errorf("%w: %w", ErrAway, err)
 	}
 	defer func() { err = errors.Join(err, response.Body.Close()) }()
 	answer, err = io.ReadAll(io.LimitReader(response.Body, largestAnswer))
 	if err != nil {
-		return nil, fmt.Errorf("read the answer of the hub: %w", err)
+		return nil, fmt.Errorf("%w: read its answer: %w", ErrAway, err)
 	}
 	if response.StatusCode == wanted {
 		return answer, nil

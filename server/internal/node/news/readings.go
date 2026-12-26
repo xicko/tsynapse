@@ -1,12 +1,9 @@
 package news
 
 import (
-	"bufio"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"slices"
 	"strings"
@@ -21,11 +18,6 @@ const (
 	mostInRequest = 100
 	sendAgain     = 30 * time.Second
 )
-
-type said struct {
-	Opened string `json:"opened"`
-	Closed string `json:"closed"`
-}
 
 type readItem struct {
 	Key string `json:"key"`
@@ -59,21 +51,13 @@ func newReadings(board *board, hub *node.HubClient, idleTime func(context.Contex
 	return &readings{board: board, idleTime: idleTime, send: send, logger: logger, wake: make(chan struct{}, 1)}
 }
 
-func (r *readings) listen(ctx context.Context, input io.Reader) {
-	for lines := bufio.NewScanner(input); lines.Scan(); {
-		var line said
-		if err := json.Unmarshal(lines.Bytes(), &line); err != nil {
-			r.logger.Warn("the app said something unreadable")
-			continue
-		}
-		if line.Opened != "" {
-			r.note(line.Opened)
-		}
-		if line.Closed != "" && r.somebodyIsHere(ctx) {
-			r.note(line.Closed)
-		}
+func (r *readings) hear(ctx context.Context, line said) {
+	if line.Opened != "" {
+		r.note(line.Opened)
 	}
-	_, _ = io.Copy(io.Discard, input)
+	if line.Closed != "" && r.somebodyIsHere(ctx) {
+		r.note(line.Closed)
+	}
 }
 
 func (r *readings) somebodyIsHere(ctx context.Context) bool {

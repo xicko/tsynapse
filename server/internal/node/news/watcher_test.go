@@ -26,6 +26,7 @@ func nodeIsSilent() bool { return false }
 type liveHub struct {
 	t       *testing.T
 	server  *httptest.Server
+	routes  *http.ServeMux
 	sockets chan *websocket.Conn
 
 	mutex    sync.Mutex
@@ -37,6 +38,7 @@ func newLiveHub(t *testing.T) *liveHub {
 	t.Helper()
 	h := &liveHub{t: t, sockets: make(chan *websocket.Conn, 8), notes: empty, requests: map[string]int{}}
 	routes := http.NewServeMux()
+	h.routes = routes
 	routes.HandleFunc("/api/v1/events", func(response http.ResponseWriter, request *http.Request) {
 		connection, err := websocket.Accept(response, request, nil)
 		if err != nil {

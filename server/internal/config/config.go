@@ -77,6 +77,8 @@ type Node struct {
 	KeepBackups     bool       `env:"NODE_KEEP_BACKUPS" envDefault:"true"`
 	Update          bool       `env:"NODE_UPDATE" envDefault:"true"`
 	ReleaseKey      string     `env:"RELEASE_KEY"`
+	NewsSilent      bool       `env:"NEWS_SILENT"`
+	NewsClipboard   bool       `env:"NEWS_CLIPBOARD"`
 
 	NotificationReader string `env:"NOTIFICATION_READER"`
 

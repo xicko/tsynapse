@@ -1,6 +1,7 @@
 package news
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -15,6 +16,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/node/clipboard"
 	"github.com/xicko/tsynapse/server/internal/node/idle"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -56,10 +58,14 @@ type Waiting struct {
 type Watcher struct {
 	hub      *node.HubClient
 	tailnet  node.Network
+	spoken   *spoken
 	desk     *desk
 	presence *presence
 	readings *readings
+	copying  *copying
 	logger   *slog.Logger
+
+	isSilent bool
 }
 
 func New(settings config.Node, memoryFile string, nodeTellsFiles func() bool, output io.Writer, logger *slog.Logger) (*Watcher, error) {
@@ -67,19 +73,18 @@ func New(settings config.Node, memoryFile string, nodeTellsFiles func() bool, ou
 	if err != nil {
 		return nil, err
 	}
-	encoder := json.NewEncoder(output)
-	encoder.SetEscapeHTML(false)
-	show := func(message Message) error { return encoder.Encode(message) }
-	watcher := &Watcher{hub: hub, tailnet: node.NewTailnet(settings), presence: newPresence(hub, logger), logger: logger}
+	spoken := newSpoken(output)
+	show := func(message Message) error { return spoken.say(message) }
+	watcher := &Watcher{hub: hub, tailnet: node.NewTailnet(settings), spoken: spoken, presence: newPresence(hub, logger), logger: logger, isSilent: settings.NewsSilent}
 	reader := newReader(hub, logger, func(requests int) {
-		if err := encoder.Encode(Waiting{Requests: requests}); err != nil {
+		if err := spoken.say(Waiting{Requests: requests}); err != nil {
 			watcher.desk.broken = fmt.Errorf("pass on how many requests wait: %w", err)
 		}
 	})
 	reader.nodeTellsFiles = nodeTellsFiles
 	takeAway := func(names []string) {
 		for lot := range slices.Chunk(names, namesInLine) {
-			if err := encoder.Encode(Withdrawal{Names: lot}); err != nil {
+			if err := spoken.say(Withdrawal{Names: lot}); err != nil {
 				watcher.desk.broken = fmt.Errorf("pass on what was withdrawn: %w", err)
 			}
 		}
@@ -104,11 +109,23 @@ func New(settings config.Node, memoryFile string, nodeTellsFiles func() bool, ou
 			logger.Warn("what was shown may be shown again after a restart", "error", err)
 		}
 	}
+	if settings.NewsClipboard {
+		shared, err := clipboard.NewHub(settings)
+		if err != nil {
+			return nil, err
+		}
+		watcher.copying = newCopying(shared, hub, spoken.say, logger)
+	}
 	return watcher, nil
 }
 
 func (w *Watcher) Listen(ctx context.Context, input io.Reader) {
-	w.readings.listen(ctx, input)
+	listen(input, w.logger, func(line said) {
+		w.readings.hear(ctx, line)
+		if w.copying != nil {
+			w.copying.hear(line)
+		}
+	})
 }
 
 func (w *Watcher) Run(ctx context.Context) error {
@@ -116,12 +133,16 @@ func (w *Watcher) Run(ctx context.Context) error {
 	defer stop(nil)
 	node.KeepLinked(ctx, w.tailnet, w.logger, func(ctx context.Context) error {
 		err := w.follow(ctx)
-		if w.desk.broken != nil {
-			stop(w.desk.broken)
+		if broken := w.broken(); broken != nil {
+			stop(broken)
 		}
 		return err
 	})
-	return w.desk.broken
+	return w.broken()
+}
+
+func (w *Watcher) broken() error {
+	return cmp.Or(w.desk.broken, w.spoken.failure())
 }
 
 func (w *Watcher) follow(ctx context.Context) error {
@@ -138,9 +159,14 @@ func (w *Watcher) stay(ctx context.Context, connection *websocket.Conn) error {
 	group, ctx := errgroup.WithContext(ctx)
 	group.Go(func() error { return w.listen(ctx, connection) })
 	group.Go(func() error { return keepAlive(ctx, connection) })
-	group.Go(func() error { return w.desk.run(ctx) })
-	group.Go(func() error { return w.presence.run(ctx) })
-	group.Go(func() error { return w.readings.run(ctx) })
+	if !w.isSilent {
+		group.Go(func() error { return w.desk.run(ctx) })
+		group.Go(func() error { return w.presence.run(ctx) })
+		group.Go(func() error { return w.readings.run(ctx) })
+	}
+	if w.copying != nil {
+		group.Go(func() error { return w.copying.run(ctx) })
+	}
 	return group.Wait()
 }
 
@@ -155,6 +181,9 @@ func (w *Watcher) listen(ctx context.Context, connection *websocket.Conn) error 
 			return fmt.Errorf("decode an event of the hub: %w", err)
 		}
 		w.desk.receive(event.Type)
+		if w.copying != nil {
+			w.copying.receive(event.Type)
+		}
 	}
 }
 
