@@ -18,6 +18,7 @@ import type { ReactNode } from 'react';
 import { Text, View, XStack, YStack } from 'tamagui';
 
 import { Failure } from '@/components/failure';
+import { NeedsUpdate } from '@/components/needs-update';
 import { Notice } from '@/components/notice';
 
 import { nothingHappens, State, type ShownProps, type SpecimenGroup } from '../specimen';
@@ -57,6 +58,14 @@ function Empty({ data }: ShownProps) {
       <EmptyState title={data.line} message={data.text}>
         <Button onPress={nothingHappens}>{data.labels[0]}</Button>
       </EmptyState>
+    </Page>
+  );
+}
+
+function TooOld({ data }: ShownProps) {
+  return (
+    <Page>
+      <NeedsUpdate computer={data.line} />
     </Page>
   );
 }
@@ -166,6 +175,7 @@ export const states: SpecimenGroup = {
   specimens: [
     { name: 'LoadingState', Shown: Loading },
     { name: 'EmptyState', Shown: Empty },
+    { name: 'NeedsUpdate', Shown: TooOld },
     { name: 'ErrorState', Shown: Failed },
     { name: 'OfflineState', Shown: Offline },
     { name: 'StaleNotice', Shown: Stale },
