@@ -22,6 +22,7 @@ const (
 	mostDoors     = 5
 	closesAfter   = 30 * time.Minute
 	closesAtLast  = 12 * time.Hour
+	looksAgain    = time.Minute
 	pathLimit     = 2000
 	usualHostName = "localhost"
 )
@@ -60,6 +61,8 @@ type Keeper struct {
 	logger  *slog.Logger
 	idle    time.Duration
 	longest time.Duration
+	looks   time.Duration
+	clock   func() time.Time
 
 	mutex   sync.Mutex
 	closed  bool
@@ -68,7 +71,11 @@ type Keeper struct {
 }
 
 func NewKeeper(own tailnet, logger *slog.Logger) *Keeper {
-	return &Keeper{tailnet: own, logger: logger, idle: closesAfter, longest: closesAtLast, doors: map[view]*door{}, cookies: map[view]*cookies{}}
+	return &Keeper{tailnet: own, logger: logger, idle: closesAfter, longest: closesAtLast, looks: looksAgain, clock: wallClock, doors: map[view]*door{}, cookies: map[view]*cookies{}}
+}
+
+func wallClock() time.Time {
+	return time.Now().Round(0)
 }
 
 func (k *Keeper) Open(ctx context.Context, wish Wish) (string, error) {
@@ -119,25 +126,25 @@ func (k *Keeper) doorFor(ctx context.Context, wish Wish) (*door, error) {
 	if set == nil {
 		set = &cookies{}
 	}
-	opened, err := openDoor(ctx, wish, k.tailnet, set, k.logger)
+	opened, err := k.openDoor(ctx, wish, set)
 	if err != nil {
 		k.logger.Warn("open a running page for a device", "error", err)
 		return nil, errNoDoor
 	}
 	k.doors[wanted], k.cookies[wanted] = opened, set
-	k.watch(wanted, opened, opened.staysFor(k.idle, k.longest))
+	k.watch(wanted, opened)
 	return opened, nil
 }
 
-func (k *Keeper) watch(watched view, opened *door, wait time.Duration) {
-	opened.timer = time.AfterFunc(wait, func() {
+func (k *Keeper) watch(watched view, opened *door) {
+	opened.timer = time.AfterFunc(min(k.looks, opened.staysFor()), func() {
 		k.mutex.Lock()
 		defer k.mutex.Unlock()
 		if k.doors[watched] != opened {
 			return
 		}
-		if left := opened.staysFor(k.idle, k.longest); left > 0 {
-			k.watch(watched, opened, left)
+		if opened.staysFor() > 0 {
+			k.watch(watched, opened)
 			return
 		}
 		k.drop(watched)

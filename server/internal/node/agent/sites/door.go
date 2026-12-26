@@ -50,6 +50,9 @@ type door struct {
 	proxy    *httputil.ReverseProxy
 	cancel   context.CancelFunc
 	timer    *time.Timer
+	clock    func() time.Time
+	idle     time.Duration
+	longest  time.Duration
 	cookies  *cookies
 
 	mutex    sync.Mutex
@@ -59,7 +62,7 @@ type door struct {
 	nextPath int
 }
 
-func openDoor(ctx context.Context, wish Wish, own tailnet, set *cookies, logger *slog.Logger) (*door, error) {
+func (k *Keeper) openDoor(ctx context.Context, wish Wish, set *cookies) (*door, error) {
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", netip.AddrPortFrom(wish.Address, 0).String())
 	if err != nil {
 		return nil, fmt.Errorf("listen for a running page: %w", err)
@@ -71,10 +74,10 @@ func openDoor(ctx context.Context, wish Wish, own tailnet, set *cookies, logger 
 	life, cancel := context.WithCancel(context.Background())
 	opened := &door{
 		address: address, deviceID: wish.DeviceID, port: wish.Port, places: wish.Places,
-		tailnet: own, cookies: set, token: rand.Text(), cancel: cancel,
+		tailnet: k.tailnet, cookies: set, token: rand.Text(), cancel: cancel, clock: k.clock, idle: k.idle, longest: k.longest,
 	}
 	opened.press()
-	quiet := slog.NewLogLogger(logger.Handler(), slog.LevelDebug)
+	quiet := slog.NewLogLogger(k.logger.Handler(), slog.LevelDebug)
 	opened.proxy = &httputil.ReverseProxy{
 		Rewrite:        opened.rewrite,
 		ModifyResponse: opened.guard,
@@ -92,7 +95,7 @@ func openDoor(ctx context.Context, wish Wish, own tailnet, set *cookies, logger 
 	}
 	go func() {
 		if err := opened.server.Serve(netutil.LimitListener(listener, mostConnections)); !errors.Is(err, http.ErrServerClosed) {
-			logger.Warn("show a running page", "error", err)
+			k.logger.Warn("show a running page", "error", err)
 		}
 	}()
 	return opened, nil
@@ -149,7 +152,7 @@ func (d *door) greet(ctx context.Context, connection net.Conn) context.Context {
 
 func (d *door) ServeHTTP(response http.ResponseWriter, request *http.Request) {
 	isExpected, isKnown := request.Context().Value(visitorKey{}).(func() bool)
-	if !isKnown || !isExpected() {
+	if !isKnown || !isExpected() || d.staysFor() <= 0 {
 		panic(http.ErrAbortHandler)
 	}
 	if !isFrom(request, d.origin()) {
@@ -190,8 +193,7 @@ func (d *door) cookieName() string {
 }
 
 func (d *door) hasPass(request *http.Request) bool {
-	pass, err := request.Cookie(d.cookieName())
-	return err == nil && d.isToken(pass.Value)
+	return slices.ContainsFunc(request.CookiesNamed(d.cookieName()), func(pass *http.Cookie) bool { return d.isToken(pass.Value) })
 }
 
 func isFrom(request *http.Request, own string) bool {
@@ -257,24 +259,25 @@ func (d *door) dial(ctx context.Context, _, _ string) (net.Conn, error) {
 func (d *door) press() {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
-	d.pressed = time.Now()
+	d.pressed = d.clock()
 	d.used = d.pressed
 }
 
 func (d *door) use() {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
-	d.used = time.Now()
+	d.used = d.clock()
 }
 
 func (d *door) unusedFor() time.Duration {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
-	return time.Since(d.used)
+	return d.clock().Sub(d.used)
 }
 
-func (d *door) staysFor(idle, longest time.Duration) time.Duration {
+func (d *door) staysFor() time.Duration {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
-	return min(idle-time.Since(d.used), longest-time.Since(d.pressed))
+	now := d.clock()
+	return min(d.idle-now.Sub(d.used), d.longest-now.Sub(d.pressed))
 }

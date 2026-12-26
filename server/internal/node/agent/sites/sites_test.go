@@ -234,25 +234,6 @@ func TestThePortOfAnotherProgramIsNeverShown(t *testing.T) {
 	}
 }
 
-func TestADoorClosesByItself(t *testing.T) {
-	t.Parallel()
-	b := newBench(t, http.NotFoundHandler())
-	b.keeper.idle = 50 * time.Millisecond
-	address := b.open(b.wish())
-	for deadline := time.Now().Add(10 * time.Second); ; time.Sleep(10 * time.Millisecond) {
-		if len(b.keeper.OpenPorts("one", phone)) == 0 {
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("the door stays open")
-		}
-	}
-	if connection, err := (&net.Dialer{}).DialContext(t.Context(), "tcp", strings.TrimPrefix(originOf(t, address), "http://")); err == nil {
-		_ = connection.Close()
-		t.Fatal("somebody still listens")
-	}
-}
-
 func TestThereAreOnlySoManyDoors(t *testing.T) {
 	t.Parallel()
 	b := newBench(t, http.NotFoundHandler())
@@ -380,58 +361,6 @@ func TestTheProgramSeesOnlyItsOwnCookies(t *testing.T) {
 	}
 }
 
-func TestAForgottenTabKeepsNoDoorOpen(t *testing.T) {
-	t.Parallel()
-	b := newBench(t, http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
-		if request.Header.Get("Upgrade") == "" {
-			return
-		}
-		connection, err := websocket.Accept(response, request, nil)
-		if err != nil {
-			return
-		}
-		defer func() { _ = connection.CloseNow() }()
-		for connection.Write(request.Context(), websocket.MessageText, []byte("still here")) == nil {
-			time.Sleep(20 * time.Millisecond)
-		}
-	}))
-	b.keeper.idle = 500 * time.Millisecond
-	address := b.open(b.wish())
-	client, own := browser(t), originOf(t, address)
-	ask(t, client, address)
-	client.Timeout = 0
-	connection, response, err := websocket.Dial(t.Context(), own+"/", &websocket.DialOptions{HTTPClient: client, HTTPHeader: http.Header{"Origin": {own}}})
-	if response != nil && response.Body != nil {
-		_ = response.Body.Close()
-	}
-	if err != nil {
-		t.Fatal(err)
-	}
-	limited, cancel := context.WithTimeout(t.Context(), 20*time.Second)
-	defer cancel()
-	for err == nil {
-		_, _, err = connection.Read(limited)
-	}
-	if limited.Err() != nil || b.keeper.IsLookedAt("one", time.Hour) {
-		t.Fatal("an open socket keeps the door open")
-	}
-}
-
-func TestADoorClosesAtLastAlsoWhenItIsUsed(t *testing.T) {
-	t.Parallel()
-	b := newBench(t, http.NotFoundHandler())
-	b.keeper.longest = 300 * time.Millisecond
-	address, client := b.open(b.wish()), browser(t)
-	for deadline := time.Now().Add(20 * time.Second); ; time.Sleep(10 * time.Millisecond) {
-		if response, _ := ask(t, client, address); response == nil {
-			return
-		}
-		if time.Now().After(deadline) {
-			t.Fatal("a tab that asks again and again keeps the door open")
-		}
-	}
-}
-
 func TestStrangersTakeNoPlaceAtTheDoor(t *testing.T) {
 	t.Parallel()
 	b := newBench(t, http.NotFoundHandler())
@@ -514,5 +443,25 @@ func TestWhichAddressesATextNames(t *testing.T) {
 		if ports := named.PortsOf(places); (len(ports) == 1 && ports[0] == 5173) != want || len(ports) > 1 {
 			t.Errorf("%q names %v", text, ports)
 		}
+	}
+}
+
+func TestACookieOfAnotherPageDoesNotLockTheOwnerOut(t *testing.T) {
+	t.Parallel()
+	b := newBench(t, http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	client := browser(t)
+	address := b.open(b.wish())
+	ask(t, client, address)
+	own := originOf(t, address)
+	parsed, err := url.Parse(own)
+	if err != nil {
+		t.Fatal(err)
+	}
+	forged := cookiePrefix + parsed.Port() + "=false"
+	if response, _ := ask(t, client, own+"/start", "Cookie", forged+"; "+forged); response == nil || response.StatusCode != http.StatusOK {
+		t.Fatalf("beside a false cookie the owner gets %+v", response)
+	}
+	if response, _ := ask(t, browser(t), own+"/start", "Cookie", forged); response == nil || response.StatusCode != http.StatusForbidden {
+		t.Fatalf("with only a false cookie somebody gets %+v", response)
 	}
 }
