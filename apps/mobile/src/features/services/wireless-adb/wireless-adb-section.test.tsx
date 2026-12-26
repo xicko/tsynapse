@@ -63,8 +63,8 @@ test('a phone without root shows nothing about it', async () => {
   expect(await screen.findByText('Connection service')).toBeOnTheScreen();
   await act(() => new Promise((done) => setTimeout(done, 50)));
   expect(screen.queryByText(/ADB|root/i)).toBeNull();
-  const askedForScreenshots = ['/nodes', '/devices'];
-  const others = hub.requests.filter(({ path }) => !askedForScreenshots.includes(path));
+  const askedByOtherSections = ['/nodes', '/devices', '/devices/this-phone/adb/pair'];
+  const others = hub.requests.filter(({ path }) => !askedByOtherSections.includes(path));
   expect(others).toEqual([]);
 });
 
