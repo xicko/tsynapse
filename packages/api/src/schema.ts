@@ -3981,6 +3981,12 @@ export interface components {
         readonly [key: string]: boolean;
       };
     };
+    readonly ChooseSummaryAppInputBody: {
+      readonly appId: string;
+      /** @enum {string} */
+      readonly platform: 'android' | 'windows' | 'macos' | 'linux';
+      readonly sent: boolean;
+    };
     readonly Clip: {
       /** Format: date-time */
       readonly copiedAt: string;
@@ -5669,6 +5675,15 @@ export interface components {
       /** @description At most 100 KB */
       readonly text: string;
     };
+    readonly ShelfPlace: {
+      /** @enum {string} */
+      readonly kind: 'screenshot';
+      /**
+       * Format: date-time
+       * @description The file on the computer keeps this time
+       */
+      readonly takenAt: string;
+    };
     readonly SoughtComputer: {
       /** @description Its address on the tailnet */
       readonly address: string;
@@ -6211,6 +6226,7 @@ export type ChangeTerminalInputBody = components['schemas']['ChangeTerminalInput
 export type ChangedAgentLoadLimit = components['schemas']['ChangedAgentLoadLimit'];
 export type ChangedAgentLoadLimitList = components['schemas']['ChangedAgentLoadLimitList'];
 export type ChooseAgentSkillsInputBody = components['schemas']['ChooseAgentSkillsInputBody'];
+export type ChooseSummaryAppInputBody = components['schemas']['ChooseSummaryAppInputBody'];
 export type Clip = components['schemas']['Clip'];
 export type Commands = components['schemas']['Commands'];
 export type ComputerLoad = components['schemas']['ComputerLoad'];
@@ -6347,6 +6363,7 @@ export type SentMessage = components['schemas']['SentMessage'];
 export type SessionLoad = components['schemas']['SessionLoad'];
 export type Settings = components['schemas']['Settings'];
 export type ShareInputBody = components['schemas']['ShareInputBody'];
+export type ShelfPlace = components['schemas']['ShelfPlace'];
 export type SoughtComputer = components['schemas']['SoughtComputer'];
 export type SoughtComputerList = components['schemas']['SoughtComputerList'];
 export type StartAgentsInputBody = components['schemas']['StartAgentsInputBody'];

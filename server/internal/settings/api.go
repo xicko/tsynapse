@@ -42,6 +42,7 @@ type UpdateSettingsInput struct {
 		MorningAt          *string `json:"morningAt,omitempty" pattern:"^(([01][0-9]|2[0-3]):[0-5][0-9])?$"`
 		TimeZone           *string `json:"timeZone,omitempty" minLength:"1" maxLength:"64"`
 		ClipboardShared    *bool   `json:"clipboardShared,omitempty"`
+		SumUpNotifications *bool   `json:"sumUpNotifications,omitempty"`
 
 		AgentPolicies         map[string]WantedPolicy `json:"agentPolicies,omitempty" maxProperties:"20" doc:"Changes only the agents that it names. default takes the choice back"`
 		AgentPolicyExceptions map[string]WantedPolicy `json:"agentPolicyExceptions,omitempty" maxProperties:"100" doc:"Changes only the nodes that it names. default takes the exception back"`
@@ -87,6 +88,7 @@ func (s *Service) update(ctx context.Context, input *UpdateSettingsInput) (*core
 		MorningAt:          input.Body.MorningAt,
 		TimeZone:           input.Body.TimeZone,
 		ClipboardShared:    input.Body.ClipboardShared,
+		SumUpNotifications: input.Body.SumUpNotifications,
 
 		AgentPolicies:         byAgent,
 		AgentPolicyExceptions: byNode,

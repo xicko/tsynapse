@@ -63,6 +63,8 @@ const everyKey = {
   loadLimits: agentKeys.loadLimits,
   terminals: terminalKeys.list,
   clips: clipKeys.list('photo'),
+  testPhones: testPhoneKeys.list,
+  tags: tagKeys.list,
   backups: settingsKeys.backups,
   summaryApps: notificationKeys.summaryApps,
   problems: problemKeys.list,

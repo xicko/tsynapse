@@ -3291,6 +3291,34 @@
         ],
         "type": "object"
       },
+      "ChooseSummaryAppInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "appId": {
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          },
+          "platform": {
+            "enum": [
+              "android",
+              "windows",
+              "macos",
+              "linux"
+            ],
+            "type": "string"
+          },
+          "sent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "platform",
+          "appId",
+          "sent"
+        ],
+        "type": "object"
+      },
       "Clip": {
         "additionalProperties": false,
         "properties": {
@@ -7601,6 +7629,27 @@
         },
         "required": [
           "text"
+        ],
+        "type": "object"
+      },
+      "ShelfPlace": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "screenshot"
+            ],
+            "type": "string"
+          },
+          "takenAt": {
+            "description": "The file on the computer keeps this time",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "takenAt"
         ],
         "type": "object"
       },

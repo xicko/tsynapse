@@ -12,6 +12,7 @@ SET alerts_enabled = coalesce(sqlc.narg('alerts_enabled'), alerts_enabled),
     morning_at = coalesce(sqlc.narg('morning_at'), morning_at),
     time_zone = coalesce(sqlc.narg('time_zone'), time_zone),
     clipboard_shared = coalesce(sqlc.narg('clipboard_shared'), clipboard_shared),
+    sum_up_notifications = coalesce(sqlc.narg('sum_up_notifications'), sum_up_notifications),
     agent_policies = jsonb_strip_nulls(agent_policies || coalesce(sqlc.narg('agent_policies')::jsonb, '{}')),
     agent_policy_exceptions = jsonb_strip_nulls(agent_policy_exceptions || coalesce(sqlc.narg('agent_policy_exceptions')::jsonb, '{}')),
     updated_at = now()
