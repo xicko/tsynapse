@@ -3,6 +3,8 @@
 package folders
 
 import (
+	"errors"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"slices"
@@ -11,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -179,4 +182,57 @@ func TestAnEngineNeverRunsTwice(t *testing.T) {
 	b.start()
 	b.until("the one that a killed node left is ended", func() bool { return !isRunning(left.command.Process.Pid) })
 	b.until("the new one works", func() bool { now := b.engine(); return now.IsReady && now.Process != left.command.Process.Pid })
+}
+
+func TestAnEngineThatWasLeftBehindEndsWithoutANewOne(t *testing.T) {
+	for name, end := range map[string]func(b *bench) error{
+		"nothing is left to keep": func(b *bench) error { return changeState(b, func(state *state) { state.Wanted = nil }) },
+		"the computer rests":      func(b *bench) error { return changeState(b, func(state *state) { state.Rests = true }) },
+		"folders are turned off": func(b *bench) error {
+			New(config.Node{StateDir: filepath.Dir(b.keeper.base)}, b.keeper.logger).SwitchedOff()
+			return nil
+		},
+		"tsyn is uninstalled": func(b *bench) error { return b.keeper.letGo(b.Context()) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			b := newBench(t)
+			b.want(b.folder("Personal"))
+			b.engineHolds("Personal")
+			b.write("Synced/Personal/letter.txt", "mine")
+			b.end()
+			left, err := startEngine(t.Context(), filepath.Join(b.keeper.base, b.keeper.pin.file()), b.keeper.base)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := end(b); err != nil {
+				t.Fatal(err)
+			}
+			b.until("the engine that a killed node left is ended", left.hasEnded)
+			if isMarked := b.has("Synced/Personal/.stfolder"); name == "tsyn is uninstalled" && isMarked || !b.has("Synced/Personal/letter.txt") {
+				t.Fatalf("marked: %v, or a file is gone", isMarked)
+			}
+		})
+	}
+}
+
+func changeState(b *bench, change func(state *state)) error {
+	b.Helper()
+	if err := b.keeper.open(); err != nil {
+		return err
+	}
+	if err := errors.Join(b.keeper.change(change), b.keeper.root.Close()); err != nil {
+		return err
+	}
+	b.start()
+	return nil
+}
+
+func TestADamagedStateDoesNotStopANodeWithoutFolders(t *testing.T) {
+	t.Parallel()
+	settings := config.Node{StateDir: t.TempDir()}
+	damaged := filepath.Join(settings.StateDir, baseName, stateName)
+	if err := errors.Join(os.MkdirAll(filepath.Dir(damaged), 0o700), os.WriteFile(damaged, nil, 0o600)); err != nil {
+		t.Fatal(err)
+	}
+	New(settings, slog.New(slog.DiscardHandler)).SwitchedOff()
 }

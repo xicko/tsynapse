@@ -17,6 +17,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/install"
 	"github.com/xicko/tsynapse/server/internal/node/files"
 	"github.com/xicko/tsynapse/server/internal/node/find"
+	"github.com/xicko/tsynapse/server/internal/node/folders"
 	"github.com/xicko/tsynapse/server/internal/node/terminal"
 	"github.com/xicko/tsynapse/server/internal/node/throttle/trial"
 	"github.com/xicko/tsynapse/server/internal/node/tmux"
@@ -98,6 +99,7 @@ func runUninstall(ctx context.Context, arguments []string, _ io.Reader, output i
 	logger := newLogger(slog.LevelWarn, os.Stderr)
 	return computer.Uninstall(ctx, output, install.Remains{
 		EndTerminals:      func() { terminal.EndEverything(ctx, configFolder(), logger) },
+		EndFolders:        func() { folders.EndEverything(ctx, configFolder(), logger) },
 		DiscardUnfinished: func() error { return files.ForgetEverything(logger) },
 	})
 }

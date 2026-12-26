@@ -32,7 +32,7 @@ func TestUninstallingRemovesEverything(t *testing.T) {
 			if err := errors.Join(os.MkdirAll(waiting, 0o700), os.WriteFile(filepath.Join(waiting, "notifications.jsonl"), nil, 0o600)); err != nil {
 				t.Fatal(err)
 			}
-			for _, folder := range []string{filesName, terminalsName} {
+			for _, folder := range []string{filesName, terminalsName, foldersName} {
 				states := filepath.Join(laptop.folder(), folder)
 				if err := errors.Join(os.MkdirAll(states, 0o700), os.WriteFile(filepath.Join(states, "a.json"), nil, 0o600)); err != nil {
 					t.Fatal(err)
@@ -45,6 +45,9 @@ func TestUninstallingRemovesEverything(t *testing.T) {
 				}
 				if laptop.ended != unfinished {
 					t.Fatalf("the terminals were found %d times when they had to end, want %d", laptop.ended, unfinished)
+				}
+				if laptop.letGo != unfinished {
+					t.Fatalf("%d folders were known when they had to be let go, want %d", laptop.letGo, unfinished)
 				}
 				if files := laptop.files(t); !slices.Equal(files, []string{filepath.Join("programs", "another-program")}) {
 					t.Fatalf("left behind: %q", files)

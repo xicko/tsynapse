@@ -152,6 +152,9 @@ func (k *keeper) settle(ctx context.Context) error {
 	if k.engine != nil && k.engine.hasEnded() {
 		k.engine = nil
 	}
+	if k.engine == nil {
+		endLeftover(ctx, k.base)
+	}
 	now := k.current()
 	if now.Rests {
 		k.stopEngine()
@@ -216,6 +219,14 @@ func (k *keeper) finish(ctx context.Context) error {
 	k.stopEngine()
 	k.tell(nodelink.FoldersReport{})
 	return nil
+}
+
+func (k *keeper) letGo(ctx context.Context) error {
+	endLeftover(ctx, k.base)
+	if err := k.open(); err != nil {
+		return err
+	}
+	return errors.Join(k.release(ctx, nil), k.root.Close())
 }
 
 func (k *keeper) stopEngine() {

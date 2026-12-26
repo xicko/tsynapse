@@ -50,7 +50,6 @@ func startEngine(ctx context.Context, program, base string) (*engine, error) {
 	if err != nil {
 		return nil, err
 	}
-	endLeftover(ctx, base)
 	key := rand.Text()
 	started := &engine{ended: make(chan struct{})}
 	started.command = exec.CommandContext(context.WithoutCancel(ctx), program)

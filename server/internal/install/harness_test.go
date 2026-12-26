@@ -36,6 +36,7 @@ type machine struct {
 	log       string
 	discarded int
 	ended     int
+	letGo     int
 }
 
 func newMachine(t *testing.T, system string) *machine {
@@ -128,7 +129,7 @@ func (m *machine) mustUninstall(t *testing.T) string {
 	t.Helper()
 	m.commands = nil
 	var output bytes.Buffer
-	m.discarded, m.ended = 0, 0
+	m.discarded, m.ended, m.letGo = 0, 0, 0
 	remains := Remains{
 		EndTerminals: func() {
 			sockets, err := filepath.Glob(filepath.Join(m.folder(), terminalsName, "*"))
@@ -136,6 +137,13 @@ func (m *machine) mustUninstall(t *testing.T) string {
 				t.Error(err)
 			}
 			m.ended += len(sockets)
+		},
+		EndFolders: func() {
+			states, err := filepath.Glob(filepath.Join(m.folder(), foldersName, "*"))
+			if err != nil {
+				t.Error(err)
+			}
+			m.letGo += len(states)
 		},
 		DiscardUnfinished: func() error {
 			states, err := filepath.Glob(filepath.Join(m.folder(), filesName, "*"))

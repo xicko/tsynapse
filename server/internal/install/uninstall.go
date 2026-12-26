@@ -17,6 +17,7 @@ const closingTimeout = 5 * time.Second
 
 type Remains struct {
 	EndTerminals      func()
+	EndFolders        func()
 	DiscardUnfinished func() error
 }
 
@@ -35,13 +36,14 @@ func (c Computer) Uninstall(ctx context.Context, output io.Writer, remains Remai
 	if err := c.removeProgram(); err != nil {
 		return err
 	}
-	if err := c.removeFolder(say, filesName, terminalsName); err != nil {
+	if err := c.removeFolder(say, filesName, terminalsName, foldersName); err != nil {
 		return err
 	}
 	if err := services.stop(ctx); err != nil {
 		return fmt.Errorf("stop the node: %w", err)
 	}
 	remains.EndTerminals()
+	remains.EndFolders()
 	if err := c.removeProgram(); err != nil {
 		return err
 	}

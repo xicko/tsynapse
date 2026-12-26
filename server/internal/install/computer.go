@@ -23,6 +23,7 @@ const (
 	agentsName        = "agents"
 	filesName         = "files"
 	terminalsName     = tmux.OwnFolder
+	foldersName       = "folders"
 	copiesName        = "backups"
 	desktopFolderName = "com.xicko.tsynapse.desktop"
 	cacheName         = "tsynapse-node"

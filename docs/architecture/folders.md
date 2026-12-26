@@ -32,7 +32,7 @@ A computer asks for its folders when it links, when it is told to look, and once
 - **It looks for nobody.** Discovery, relays, NAT, usage reports and crash reports are off before it starts for the first time. It connects only to the addresses that the node gives it, and only inside of the tailnet.
 - **It listens on the Tailscale address of its computer,** on port 22000 or, when that is taken, on another one that it keeps. One open side is enough for two computers. The older version on macOS 12 opens no port and only connects to others, because it gets no more fixes.
 - **Its page** is on loopback, on a new port and with a new key at each start, and with a random password that nobody knows. Without a password that page would give its settings to every program on the computer.
-- It ends with the node. One that was left by a killed node is ended by the next.
+- It ends with the node. One that was left by a killed node is ended by the next, also when folders are off by then or none is left to keep. `tsyn uninstall` ends it too, and takes the marks of the engine out of each folder.
 
 ## What keeps files safe
 

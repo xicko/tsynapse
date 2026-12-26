@@ -91,11 +91,32 @@ func (e *Executor) SwitchedOff() {
 	if _, err := os.Stat(filepath.Join(base, stateName)); err != nil {
 		return
 	}
+	ctx, cancel := context.WithTimeout(context.Background(), stopPatience)
+	defer cancel()
+	endLeftover(ctx, base)
 	off := &keeper{base: base, logger: e.logger}
-	if err := errors.Join(off.open(), off.rest()); err != nil {
+	err := off.open()
+	if err == nil {
+		err = errors.Join(off.rest(), off.root.Close())
+	}
+	if err != nil {
 		e.logger.Warn("remember that folders are turned off", "reason", reasonOf(err))
 	}
-	off.close()
+}
+
+func EndEverything(ctx context.Context, stateFolder string, logger *slog.Logger) {
+	left := &keeper{base: filepath.Join(stateFolder, baseName), logger: logger}
+	if _, err := os.Stat(filepath.Join(left.base, stateName)); err != nil {
+		return
+	}
+	home, err := os.UserHomeDir()
+	if err == nil {
+		left.rules.home = home
+		err = left.letGo(ctx)
+	}
+	if err != nil {
+		logger.Warn("let go of the folders that were kept equal", "reason", reasonOf(err))
+	}
 }
 
 func (k *keeper) close() {
