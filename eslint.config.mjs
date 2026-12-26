@@ -92,6 +92,15 @@ const lessMotion = [
   },
 ];
 
+const casts = [
+  {
+    selector:
+      ":matches(TSAsExpression[typeAnnotation.type='TSNeverKeyword'], TSAsExpression[expression.type='TSAsExpression'][expression.typeAnnotation.type='TSUnknownKeyword'])",
+    message:
+      'This cast ends the type check. Give the value its real type, or ask what it is with a type guard.',
+  },
+];
+
 const movesWhatIsBeside = [
   'apps/mobile/src/features/agents/suggestions/suggestion-list.tsx',
   'apps/mobile/src/features/terminals/split/split-view.tsx',
@@ -105,6 +114,7 @@ const waitsForRepair = ['packages/ui/src/components/{progress-bar,slider}.tsx'];
 const forbid = (...groups) => ({
   'no-restricted-syntax': ['error', ...looks, ...groups.flat()],
 });
+const movement = [outsideOfJavaScript, underTheFinger, withoutLayout, lessMotion];
 
 export default defineConfig([
   globalIgnores(['**/dist/**', '**/.expo/**', '**/android/**', '**/ios/**', '**/*.d.ts']),
@@ -169,24 +179,14 @@ export default defineConfig([
     languageOptions: { globals: { __dirname: 'readonly', Buffer: 'readonly' } },
     rules: { 'expo/no-env-var-destructuring': 'off', 'no-console': 'off' },
   },
-  {
-    files: typescriptFiles,
-    rules: forbid(outsideOfJavaScript, underTheFinger, withoutLayout, lessMotion),
-  },
-  {
-    files: partsOfTheApps,
-    ignores: tests,
-    rules: forbid(words, outsideOfJavaScript, underTheFinger, withoutLayout, lessMotion),
-  },
+  { files: typescriptFiles, rules: forbid(casts, ...movement) },
+  { files: ['**/*.test.*', '**/testing/**', '**/jest/**'], rules: forbid(...movement) },
   {
     files: movesWhatIsBeside,
-    rules: forbid(words, outsideOfJavaScript, underTheFinger, lessMotion),
+    rules: forbid(casts, outsideOfJavaScript, underTheFinger, lessMotion),
   },
-  {
-    files: isAskedAbove,
-    rules: forbid(words, outsideOfJavaScript, underTheFinger, withoutLayout),
-  },
-  { files: waitsForRepair, rules: forbid(words, outsideOfJavaScript, lessMotion) },
+  { files: isAskedAbove, rules: forbid(casts, outsideOfJavaScript, underTheFinger, withoutLayout) },
+  { files: waitsForRepair, rules: forbid(casts, outsideOfJavaScript, lessMotion) },
   {
     files: ['**/*.test.tsx'],
     rules: forbid({

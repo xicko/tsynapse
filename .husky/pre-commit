@@ -2,6 +2,7 @@ node scripts/check-comments.mjs --staged
 node scripts/check-private.mjs --staged
 node scripts/check-size.mjs
 node scripts/check-shape.mjs
+node scripts/check-suppressions.mjs
 STAGED=$(git diff --cached --name-only --diff-filter=d | grep -E '\.(js|mjs|jsx|ts|tsx|json|yml|yaml)$' || true)
 if [ -n "$STAGED" ]; then echo "$STAGED" | xargs pnpm exec prettier --check --ignore-unknown; fi
 GO=$(git diff --cached --name-only --diff-filter=d -- server | grep -E '\.go$' || true)

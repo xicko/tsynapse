@@ -23,5 +23,9 @@ for (const path of trackedFiles({ staged: process.argv.includes('--staged') })) 
   }
 }
 
-for (const problem of problems) console.error(problem);
-process.exit(problems.size > 0 ? 1 : 0);
+if (failed) {
+  console.error(
+    'No comments here. Say it with a better name or a smaller function, and put a reason into the commit or into docs/.',
+  );
+}
+process.exit(failed ? 1 : 0);

@@ -81,7 +81,7 @@ For both:
 - **A document changes with a part, a promise, a reason or a step for the owner,** not with each behaviour. Shorten a page before you add a paragraph.
 - **Libraries first.** Do not write by hand what a well-known, maintained library already does. Use what the repository has: TanStack Query for server state, Zustand for client state, Expo Router, Tamagui, Reanimated, Gesture Handler, Huma, sqlc, goose and pgx. For something new, look for the usual library before writing code, and check its license, its last release, its size and that it runs on Safari 15.6 and macOS 12. Own code for a solved problem needs a row in [docs/decisions](docs/decisions.md) that names the library and what it cannot do.
 - **Standards first.** Where a published standard fits, follow it instead of inventing a format or a protocol.
-- **No suppressions.** Fix the finding instead of adding `nolint`, `eslint-disable`, `@ts-ignore` or `any`.
+- **No suppressions.** Fix the finding instead of adding `nolint`, `eslint-disable`, `@ts-ignore`, `any`, `@SuppressLint`, `#[allow]` or a cast through `never` or `unknown`. `scripts/suppressions.mjs` counts the few of today, and its numbers only go down.
 - **No god files.** A source file stays under 500 lines. Split by responsibility.
 - **Names over abbreviations.** `deviceID`, not `did`. Never build a name from another project or person.
 - **Errors carry context** and are handled once. Never log and return the same error.

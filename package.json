@@ -9,7 +9,7 @@
   "scripts": {
     "prepare": "husky",
     "check": "pnpm check:scripts && pnpm check:size && pnpm format:check && turbo run lint typecheck test",
-    "check:comments": "node scripts/check-comments.mjs",
+    "check:comments": "node scripts/check-comments.mjs && node scripts/check-suppressions.mjs",
     "check:size": "node scripts/check-size.mjs",
     "check:contract": "node scripts/check-contract.mjs",
     "check:last-release": "node scripts/check-last-release.mjs",
