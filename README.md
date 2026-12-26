@@ -38,7 +38,7 @@ there are no accounts, no passwords and no cloud of ours. one small server of yo
 - **terminals**: a shell on every computer, also from the phone. it stays open when the connection breaks, and it knows your `tmux` sessions.
 - **coding agents**: run [claude code](https://code.claude.com) and [codex](https://openai.com/codex/) on your own computers, from anywhere. watch them live, answer when they ask, look through the changes, talk instead of typing, plan work for the night.
 - **android control**: see and touch the screen of a phone, unlock it, open apps and run `adb` commands over the tailnet. more is possible with root, nothing needs it.
-- **notes and broadcasts**: a line from one device to all others.
+- **notes and broadcasts**: a line from one device to all others, typed or spoken.
 - **open it there**: share a link on the phone, and a message on your computer opens it with one press.
 - **tell me when it is done**: `tsyn tell pnpm build` runs a command and sends one message with how it went.
 - **schedules**: reminders, day counters, health checks, and prompts for agents.

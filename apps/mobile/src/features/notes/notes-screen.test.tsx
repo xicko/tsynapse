@@ -19,6 +19,7 @@ import { savedWaiting, useWaitingStore } from './waiting/waiting-store';
 jest.mock('expo-router', () => ({
   ...jest.requireActual<object>('expo-router'),
   useIsFocused: () => true,
+  useFocusEffect: () => undefined,
 }));
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
 

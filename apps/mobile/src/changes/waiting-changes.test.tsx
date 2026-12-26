@@ -13,6 +13,7 @@ import { renderWithHub } from '@/testing/render-with-hub';
 jest.mock('expo-router', () => ({
   ...jest.requireActual<object>('expo-router'),
   useIsFocused: () => true,
+  useFocusEffect: () => undefined,
 }));
 
 const hub = installFakeHub();
