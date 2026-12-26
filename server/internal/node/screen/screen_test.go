@@ -49,7 +49,7 @@ func TestAScreenIsShownFromTheFirstPictureToTheLast(t *testing.T) {
 	if word := shown.LastWord(); word != "" {
 		t.Fatalf("the phone was told %q at the end", word)
 	}
-	eventually(t, "the computer is free again", func() bool { return screens.Busy() == "" && screens.servers.running == nil })
+	eventually(t, "the computer is free again", func() bool { return screens.Busy() == "" && !screens.servers.IsRunning() })
 	if servers := phone.Servers(); !slices.Equal(servers, []string{"100"}) {
 		t.Fatalf("the adb servers ran with %q, want one with bursts and without USB and mDNS", servers)
 	}

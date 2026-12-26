@@ -1,8 +1,8 @@
-package screen
+package ownserver
 
 import "net"
 
-func chooseAddress(string) (address, error) {
+func chooseAddress(string, string) (address, error) {
 	free, err := net.ListenTCP("tcp4", &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1)})
 	if err != nil {
 		return address{}, err

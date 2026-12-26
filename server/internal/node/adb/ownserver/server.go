@@ -1,4 +1,4 @@
-package screen
+package ownserver
 
 import (
 	"context"
@@ -7,6 +7,7 @@ import (
 	"net"
 	"os"
 	"os/exec"
+	"slices"
 	"sync"
 	"time"
 )
@@ -19,7 +20,7 @@ const (
 	socketFile = "unix"
 )
 
-var errServerStopped = errors.New("the adb server of the screen stopped")
+var errStopped = errors.New("the adb server of tsyn stopped")
 
 type address struct {
 	network string
@@ -34,27 +35,27 @@ func (a address) socket() string {
 	return "tcp:" + a.path
 }
 
-type ownServer struct {
+type Server struct {
 	address address
 	end     context.CancelFunc
 	ended   chan struct{}
 }
 
-func startServer(ctx context.Context, program, folder string) (*ownServer, error) {
-	chosen, err := chooseAddress(folder)
+func start(ctx context.Context, program, folder, name string, environment []string) (*Server, error) {
+	chosen, err := chooseAddress(folder, name)
 	if err != nil {
-		return nil, fmt.Errorf("choose where the adb server of the screen listens: %w", err)
+		return nil, fmt.Errorf("choose where the adb server of tsyn listens: %w", err)
 	}
 	life, end := context.WithCancel(context.WithoutCancel(ctx))
-	server := &ownServer{address: chosen, end: end, ended: make(chan struct{})}
+	server := &Server{address: chosen, end: end, ended: make(chan struct{})}
 	server.dismissLeftover(ctx)
 	command := exec.CommandContext(life, program)
 	command.Args = append(command.Args, "-L", chosen.socket(), "server", "nodaemon")
-	command.Env = append(os.Environ(), "ADB_BURST_MODE=1", "ADB_USB=0", "ADB_MDNS=0")
+	command.Env = slices.Concat(os.Environ(), []string{"ADB_BURST_MODE=1", "ADB_USB=0", "ADB_MDNS=0"}, environment)
 	if err := command.Start(); err != nil {
 		end()
 		server.tidy()
-		return nil, fmt.Errorf("start the adb server of the screen: %w", err)
+		return nil, fmt.Errorf("start the adb server of tsyn: %w", err)
 	}
 	go func() {
 		defer close(server.ended)
@@ -67,11 +68,15 @@ func startServer(ctx context.Context, program, folder string) (*ownServer, error
 	return server, nil
 }
 
-func (s *ownServer) Dial(ctx context.Context) (net.Conn, error) {
+func (s *Server) Socket() string {
+	return s.address.socket()
+}
+
+func (s *Server) Dial(ctx context.Context) (net.Conn, error) {
 	return (&net.Dialer{}).DialContext(ctx, s.address.network, s.address.path)
 }
 
-func (s *ownServer) wait(ctx context.Context) error {
+func (s *Server) wait(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, startPatience)
 	defer cancel()
 	for {
@@ -81,52 +86,64 @@ func (s *ownServer) wait(ctx context.Context) error {
 		}
 		select {
 		case <-ctx.Done():
-			return fmt.Errorf("wait for the adb server of the screen: %w", err)
+			return fmt.Errorf("wait for the adb server of tsyn: %w", err)
 		case <-s.ended:
-			return errServerStopped
+			return errStopped
 		case <-time.After(dialPause):
 		}
 	}
 }
 
-func (s *ownServer) stop() {
+func (s *Server) stop() {
 	s.end()
 	<-s.ended
 	s.tidy()
 }
 
-func (s *ownServer) dismissLeftover(ctx context.Context) {
+func (s *Server) dismissLeftover(ctx context.Context) {
 	ctx, cancel := context.WithTimeout(ctx, stopPatience)
 	defer cancel()
-	if connection, err := send(ctx, s, "host:kill"); err == nil {
+	if connection, err := Send(ctx, s, "host:kill"); err == nil {
 		_ = connection.Close()
 	}
 	s.removeSocket()
 }
 
-func (s *ownServer) removeSocket() {
+func (s *Server) removeSocket() {
 	if s.address.network == socketFile {
 		_ = os.Remove(s.address.path)
 	}
 }
 
-func (s *ownServer) tidy() {
+func (s *Server) tidy() {
 	s.removeSocket()
 	if s.address.folder != "" {
 		_ = os.Remove(s.address.folder)
 	}
 }
 
-type servers struct {
-	program func(ctx context.Context) (string, error)
-	folder  string
+type Servers struct {
+	program     func(ctx context.Context) (string, error)
+	folder      string
+	name        string
+	environment []string
 
 	mutex   sync.Mutex
-	running *ownServer
+	running *Server
 	users   int
 }
 
-func (s *servers) hold(ctx context.Context) (Server, func(), error) {
+func New(folder, name string, program func(ctx context.Context) (string, error), environment ...string) *Servers {
+	return &Servers{program: program, folder: folder, name: name, environment: environment}
+}
+
+func (s *Servers) IsRunning() bool {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	return s.running != nil
+}
+
+func (s *Servers) Hold(ctx context.Context) (*Server, func(), error) {
 	program, err := s.program(ctx)
 	if err != nil {
 		return nil, nil, err
@@ -137,7 +154,7 @@ func (s *servers) hold(ctx context.Context) (Server, func(), error) {
 		s.running = nil
 	}
 	if s.running == nil {
-		if s.running, err = startServer(ctx, program, s.folder); err != nil {
+		if s.running, err = start(ctx, program, s.folder, s.name, s.environment); err != nil {
 			s.running = nil
 			return nil, nil, err
 		}
@@ -148,7 +165,7 @@ func (s *servers) hold(ctx context.Context) (Server, func(), error) {
 	return held, sync.OnceFunc(func() { s.release(held) }), nil
 }
 
-func (s *servers) release(held *ownServer) {
+func (s *Servers) release(held *Server) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	if s.running != held {
@@ -161,7 +178,7 @@ func (s *servers) release(held *ownServer) {
 	}
 }
 
-func (s *ownServer) isEnded() bool {
+func (s *Server) isEnded() bool {
 	select {
 	case <-s.ended:
 		return true

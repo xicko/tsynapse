@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/node/adb/ownserver"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -24,14 +25,14 @@ var (
 
 type Screens struct {
 	logger  *slog.Logger
-	servers *servers
+	servers *ownserver.Servers
 
 	mutex sync.Mutex
 	open  int
 }
 
 func New(folder string, program func(ctx context.Context) (string, error), logger *slog.Logger) *Screens {
-	return &Screens{logger: logger, servers: &servers{program: program, folder: folder}}
+	return &Screens{logger: logger, servers: ownserver.New(folder, "screen", program)}
 }
 
 func (s *Screens) Handlers(node.Caller) map[string]nodelink.Handler {
@@ -67,7 +68,7 @@ func (s *Screens) show(ctx context.Context, body json.RawMessage, stream *nodeli
 		return nil, errTooMany
 	}
 	defer s.leave()
-	server, release, err := s.servers.hold(ctx)
+	server, release, err := s.servers.Hold(ctx)
 	if err != nil {
 		return nil, err
 	}

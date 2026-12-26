@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/node/adb/ownserver"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -83,7 +84,7 @@ func startRun(ctx context.Context, phone phone, quality nodelink.ScreenQuality, 
 }
 
 func (r *run) join(ctx context.Context, phone phone, runID string) error {
-	defer closeWith(ctx, r.program)()
+	defer ownserver.CloseWith(ctx, r.program)()
 	if _, err := r.program.Write(program); err != nil {
 		return startProblem(ctx, err)
 	}
@@ -91,7 +92,7 @@ func (r *run) join(ctx context.Context, phone phone, runID string) error {
 	if r.video, err = r.reach(ctx, phone, socketName(runID)); err != nil {
 		return err
 	}
-	defer closeWith(ctx, r.video)()
+	defer ownserver.CloseWith(ctx, r.video)()
 	r.packets = bufio.NewReaderSize(r.video, readAhead)
 	if _, err := r.packets.ReadByte(); err != nil {
 		return startProblem(ctx, err)
@@ -108,7 +109,7 @@ func (r *run) reach(ctx context.Context, phone phone, service string) (net.Conn,
 		if err == nil {
 			return connection, nil
 		}
-		if !errors.Is(err, errServerRefused) {
+		if !errors.Is(err, ownserver.ErrRefused) {
 			return nil, startProblem(ctx, err)
 		}
 		select {
