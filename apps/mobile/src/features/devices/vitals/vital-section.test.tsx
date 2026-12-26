@@ -1,0 +1,97 @@
+import type { ComputerVitals, VitalMinute } from '@tsynapse/api';
+import { screen } from 'expo-router/testing-library';
+
+import { createDevice } from '@/testing/device-fixture';
+import { installFakeHub } from '@/testing/fake-hub';
+import { openApp } from '@/testing/open-app';
+
+import { lineOf } from './vital-line';
+
+const hub = installFakeHub();
+const gibibyte = 1024 ** 3;
+const title = 'Now and the last hour';
+
+const everything: ComputerVitals = {
+  measuredAt: '2026-12-26T12:00:00Z',
+  seconds: 3,
+  uptimeSeconds: 12 * 86_400,
+  processor: { count: 16, percent: 23.4 },
+  memory: { usedBytes: 9.2 * gibibyte, totalBytes: 16 * gibibyte },
+  temperature: { celsius: 61.3, limitCelsius: 100 },
+  network: { receivedPerSecond: 1_240_000, sentPerSecond: 40_000 },
+};
+
+async function openComputer(connected = true) {
+  const computer = createDevice({ id: 'desk', os: 'linux' });
+  hub.answer('get', '/devices', { items: [computer] });
+  hub.answer('get', '/devices/{deviceId}', computer);
+  hub.answer('get', '/devices/{deviceId}/vital-history', {
+    from: '2026-12-26T11:00:00Z',
+    until: '2026-12-26T12:00:00Z',
+    items: [],
+  });
+  hub.answer('get', '/nodes', {
+    items: [
+      {
+        id: 'desk',
+        name: 'desk.example.test',
+        displayName: 'Desk',
+        version: '1',
+        os: 'linux',
+        arch: 'amd64',
+        capabilities: [],
+        withheldCapabilities: [],
+        connected,
+        connectedAt: '2026-01-02T03:04:05Z',
+      },
+    ],
+  });
+  await openApp(hub, '/devices/desk');
+  await screen.findByText('Battery');
+}
+
+test('a computer says how busy, full and warm it is', async () => {
+  hub.answer('get', '/devices/{deviceId}/vitals', everything);
+  await openComputer();
+  expect(await screen.findByText('23%')).toBeOnTheScreen();
+  expect(screen.getByText('9.2 GB of 16 GB')).toBeOnTheScreen();
+  expect(screen.getByText('61 °C')).toBeOnTheScreen();
+  expect(screen.getByLabelText('Receives 1.24 MB/s, sends 40 KB/s')).toBeOnTheScreen();
+  expect(screen.getByText('12 days')).toBeOnTheScreen();
+});
+
+test('what a computer cannot measure is not zero', async () => {
+  const { measuredAt, seconds, processor } = everything;
+  hub.answer('get', '/devices/{deviceId}/vitals', {
+    measuredAt,
+    seconds,
+    ...(processor ? { processor } : {}),
+  });
+  await openComputer();
+  expect(await screen.findByText('23%')).toBeOnTheScreen();
+  expect(screen.getAllByText('Not available')).toHaveLength(4);
+});
+
+test('an older computer says why it has no numbers', async () => {
+  hub.fail('get', '/devices/{deviceId}/vitals', 409, { detail: 'too old' });
+  await openComputer();
+  expect(await screen.findByText(/too old to measure/)).toBeOnTheScreen();
+  expect(screen.queryByText('Processor')).toBeNull();
+});
+
+test('a computer that is away has no such part', async () => {
+  await openComputer(false);
+  expect(screen.queryByText(title)).toBeNull();
+});
+
+test('the line has a gap where the computer was off', () => {
+  const at = (minute: number, processor?: number): VitalMinute => ({
+    minute: new Date(minute * 60_000).toISOString(),
+    ...(processor === undefined ? {} : { processor }),
+  });
+  const frame = { from: 0, until: 600_000, width: 100, height: 20, edge: 0 };
+  expect(lineOf('processor', [at(1, 0), at(2, 50), at(3), at(4, 100), at(5, 250)], frame)).toBe(
+    'M10.0 20.0h0.01L20.0 10.0M40.0 0.0h0.01L50.0 0.0',
+  );
+  expect(lineOf('temperature', [at(1, 5)], frame)).toBe('');
+});

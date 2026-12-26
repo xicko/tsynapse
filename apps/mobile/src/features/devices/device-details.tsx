@@ -22,6 +22,7 @@ import { LostLineNote } from './lost-line-note';
 import { NetworkSection } from './network-section';
 import { SenderSection } from './sender-section';
 import { TailnetSection } from './tailnet-section';
+import { VitalSection } from './vitals/vital-section';
 import { ReadinessSection } from './waking/readiness-section';
 
 type DeviceProps = { readonly device: Device };
@@ -60,6 +61,8 @@ function Facts({ device }: DeviceProps) {
   return (
     <YStack gap="$5">
       <KeyWarning device={device} now={now} />
+      <VitalSection device={device} />
+      <DiskSection device={device} now={now} />
       <NetworkSection device={device} now={now} />
       <ReadinessSection device={device} now={now} />
       <FactSection title="Device">
@@ -69,7 +72,6 @@ function Facts({ device }: DeviceProps) {
         {facts?.appVersion ? <FactRow label="tsynapse" value={facts.appVersion} /> : null}
         <FactRow label="Last seen" value={lastSeen(device, now)} />
       </FactSection>
-      <DiskSection device={device} now={now} />
       <FactSection title="Battery">
         {battery ? <BatteryBar battery={battery} now={now} /> : null}
         <FactRow

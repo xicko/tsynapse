@@ -8,5 +8,7 @@ export const deviceKeys = {
   presence: ['devices', 'presence'],
   configChange: ['devices', 'config-change'],
   wake: (deviceId: string) => ['devices', 'wake', deviceId],
+  vitals: (deviceId: string) => ['devices', 'vitals', deviceId],
+  vitalHistory: (deviceId: string) => ['devices', 'vitals', deviceId, 'history'],
   power: (deviceId: string) => ['devices', 'power', deviceId],
 } as const;
