@@ -51,6 +51,14 @@ export function openRepository(folder, environment) {
         .split('\0')
         .filter(Boolean),
 
+    onlyScriptsChanged: async (base) => {
+      const at = async (commit) => {
+        const { scripts: _, ...others } = JSON.parse(await git('show', `${commit}:package.json`));
+        return JSON.stringify(others);
+      };
+      return (await at(base)) === (await at('HEAD'));
+    },
+
     findStale: async (base) => {
       const [, remote, branch] = /^([^/]+)\/(.+)$/.exec(base) ?? [];
       if (!remote) return `${base} is not a branch of a remote, such as origin/main`;

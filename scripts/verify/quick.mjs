@@ -135,11 +135,13 @@ function checkTheRest(files, root, base) {
   };
 }
 
-export function choosePartsFor(files, { root, base, onlyStatic = false }) {
+export function choosePartsFor(files, options) {
+  const { root, base, onlyStatic = false, newPrograms = true } = options;
+  const ofApps = newPrograms ? files : files.filter((file) => file !== 'package.json');
   const parts = {
     ...checkTheRest(files, root, base),
     ...checkServer(files, root),
-    ...checkApps(files, root),
+    ...checkApps(ofApps, root),
   };
   return (check) => {
     const part = parts[check.name];

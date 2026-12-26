@@ -92,6 +92,23 @@ test('the contract and new versions of libraries reach what depends on them', ()
   ]);
 });
 
+test('a new script of the repository is no new version of a library', async (t) => {
+  const project = await newProject(t);
+  const settings = (more) => JSON.stringify({ name: 'project', ...more });
+  project.commit('package.json', settings({ scripts: {} }));
+  project.git('push', '--quiet', 'origin', 'main');
+  const stages = [
+    [{ name: 'install', commands: ['true'] }],
+    [{ name: 'apps-lint', commands: ['true'] }],
+  ];
+  project.commit('package.json', settings({ scripts: { merge: 'node merge.mjs' } }));
+  const script = await project.verify(stages, { quick: true });
+  assert.match(script.output, /^SKIP +apps-lint +nothing of it has changed$/m);
+  project.commit('package.json', settings({ devDependencies: { eslint: '9.0.0' } }));
+  const library = await project.verify(stages, { quick: true });
+  assert.doesNotMatch(library.output, /^SKIP +apps-lint/m);
+});
+
 test('native code, scripts and the deployment start their own tests', () => {
   assert.ok(namesFor('apps/desktop/src-tauri/src/lib.rs').includes('desktop'));
   const kotlin = 'apps/mobile/modules/tsynapse-native/android/src/main/java/expo/Any.kt';
