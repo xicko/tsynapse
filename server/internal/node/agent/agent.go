@@ -74,6 +74,7 @@ type Executor struct {
 	limits         *limitBoard
 	accounts       *accountBoard
 	repositories   *answers[nodelink.AgentFolders]
+	unpushed       *answers[nodelink.AgentUnfinished]
 	chosen         map[string]string
 	skillPlaces    func() (skills.Places, error)
 	skillShelf     *skills.Shelf
@@ -115,6 +116,7 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		limits:       newLimitBoard(),
 		accounts:     newAccountBoard(),
 		repositories: newRepositories(),
+		unpushed:     newUnfinished(),
 		gits:         newGitFinder(),
 		gitHubs:      newGitFinder(),
 		skillPlaces:  skills.UsualPlaces,

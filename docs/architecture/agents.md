@@ -45,6 +45,10 @@ The node writes the state of the folder into a private Git folder when a turn be
 
 A session can have a Git worktree of its own in `.worktrees` of the folder for agents. A worktree with changes stays when its session is deleted, but [most files that Git ignores](../security-of-agents.md#what-the-node-reads-and-writes) do not count as changes. Files of Git LFS are pointers there until somebody runs `git lfs pull`.
 
+### What was never pushed
+
+`agent.unfinished` finds work that exists only on one computer: files that are not committed, commits that no remote has, also on a branch in no folder, and repositories without a remote. The node looks only when somebody asks. It searches the folders for agents, not the disk, and asks no remote, so "pushed" means what the computer last knew. **What it could not read or count in time is named,** and never counts as finished. The hub stores nothing of it.
+
 ### Helpers
 
 A helper that an agent starts has a timeline of its own, and the session keeps one event for it. Claude Code sends the texts of helpers only with `CLAUDE_CODE_FORWARD_SUBAGENT_TEXT`. In Codex each helper is a thread. What is kept of helpers is limited, because they can do many times more than the agent itself.

@@ -55,6 +55,7 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 
 		nodelink.MethodAgentBranch:         e.branch,
 		nodelink.MethodAgentBranches:       e.branches,
+		nodelink.MethodAgentUnfinished:     e.unfinished,
 		nodelink.MethodAgentStartWorktree:  e.start,
 		nodelink.MethodAgentRemoveWorktree: e.removeWorktree,
 

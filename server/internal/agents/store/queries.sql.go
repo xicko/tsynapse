@@ -4198,6 +4198,43 @@ func (q *Queries) ListLastAgentMessages(ctx context.Context, ids []uuid.UUID) ([
 	return items, nil
 }
 
+const listLastAgentSessionsInFolders = `-- name: ListLastAgentSessionsInFolders :many
+SELECT DISTINCT ON (folder) coalesce(nullif(worktree_directory, ''), directory)::text AS folder, id FROM agent_sessions
+WHERE node_id = $1 AND NOT is_question AND NOT archived
+    AND coalesce(nullif(worktree_directory, ''), directory) = ANY ($2::text[])
+ORDER BY folder, updated_at DESC, id DESC
+`
+
+type ListLastAgentSessionsInFoldersParams struct {
+	NodeID  string
+	Folders []string
+}
+
+type ListLastAgentSessionsInFoldersRow struct {
+	Folder string
+	ID     uuid.UUID
+}
+
+func (q *Queries) ListLastAgentSessionsInFolders(ctx context.Context, arg ListLastAgentSessionsInFoldersParams) ([]ListLastAgentSessionsInFoldersRow, error) {
+	rows, err := q.db.Query(ctx, listLastAgentSessionsInFolders, arg.NodeID, arg.Folders)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListLastAgentSessionsInFoldersRow{}
+	for rows.Next() {
+		var i ListLastAgentSessionsInFoldersRow
+		if err := rows.Scan(&i.Folder, &i.ID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listLimitedAgentSessions = `-- name: ListLimitedAgentSessions :many
 SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, is_question, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, running_policy, without_auto, begun_by, hands_over, handed_from, handed_for, chain_id, helpers, helpers_revision, project_id, project_chosen, is_worker, forked_from, forked_at, tokens_counted_at, asked_login, asked_tags FROM agent_sessions
 WHERE continues = 'limit'

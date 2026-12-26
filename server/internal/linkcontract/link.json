@@ -2930,6 +2930,81 @@
         ],
         "type": "object"
       },
+      "AgentUnfinished": {
+        "additionalProperties": true,
+        "properties": {
+          "complete": {
+            "type": "boolean"
+          },
+          "moreBranches": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "obstacle": {
+            "type": "string"
+          },
+          "unread": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "work": {
+            "items": {
+              "$ref": "#/components/schemas/AgentUnfinishedWork"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "work",
+          "complete"
+        ],
+        "type": "object"
+      },
+      "AgentUnfinishedWork": {
+        "additionalProperties": true,
+        "properties": {
+          "branch": {
+            "type": "string"
+          },
+          "changedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "commits": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "files": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "folder": {
+            "type": "string"
+          },
+          "hasRemote": {
+            "type": "boolean"
+          },
+          "repository": {
+            "type": "string"
+          },
+          "wasPushed": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "repository",
+          "changedAt"
+        ],
+        "type": "object"
+      },
       "AgentUnknown": {
         "additionalProperties": true,
         "properties": {
@@ -8331,6 +8406,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AgentTurns"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/agent.unfinished": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Nothing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentUnfinished"
                 }
               }
             },

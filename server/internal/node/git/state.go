@@ -43,7 +43,7 @@ func (p Program) State(ctx context.Context, place Place) (State, error) {
 	if state.Remote, err = p.pushAddress(ctx, place.Folder, head, remotes); err != nil {
 		return State{}, err
 	}
-	state.Unpushed, err = p.countUnpushed(ctx, place.Folder, commit)
+	state.Unpushed, err = p.CountUnpushed(ctx, place.Folder, commit)
 	return state, err
 }
 
@@ -79,7 +79,7 @@ func (p Program) pushAddress(ctx context.Context, folder, head string, remotes [
 	return p.addressAt(ctx, folder, chosenRemote(remotes, wanted))
 }
 
-func (p Program) countUnpushed(ctx context.Context, folder, commit string) (int64, error) {
+func (p Program) CountUnpushed(ctx context.Context, folder, commit string) (int64, error) {
 	output, err := p.read(ctx, call{folder: folder, arguments: []string{"rev-list", "--count", commit, "--not", "--remotes"}})
 	if err != nil {
 		return 0, fmt.Errorf("count the commits that are not pushed: %w", err)

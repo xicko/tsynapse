@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -51,8 +50,7 @@ func parseBranches(output string) []Branch {
 				continue
 			}
 		}
-		seconds, _ := strconv.ParseInt(fields[2], 10, 64)
-		branches = append(branches, Branch{Name: name, Current: isLocal && fields[1] == "*", Changed: time.Unix(seconds, 0).UTC(), commit: fields[3]})
+		branches = append(branches, Branch{Name: name, Current: isLocal && fields[1] == "*", Changed: asTime(fields[2]), commit: fields[3]})
 	}
 	return branches
 }

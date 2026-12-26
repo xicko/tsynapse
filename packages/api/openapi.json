@@ -9806,6 +9806,101 @@
         ],
         "type": "object"
       },
+      "UnfinishedCode": {
+        "additionalProperties": false,
+        "properties": {
+          "branch": {
+            "description": "Missing when the folder is on no branch",
+            "type": "string"
+          },
+          "changedAt": {
+            "description": "When this work last changed",
+            "format": "date-time",
+            "type": "string"
+          },
+          "commits": {
+            "description": "How many commits no remote has, as far as the computer knows. Missing when they were not counted, and without a remote",
+            "format": "int64",
+            "type": "integer"
+          },
+          "files": {
+            "description": "How many files have changes that are not committed. Missing when they were not counted, and for a branch without a folder",
+            "format": "int64",
+            "type": "integer"
+          },
+          "folder": {
+            "description": "The folder with this work. Missing for a branch that is in no folder for agents",
+            "type": "string"
+          },
+          "hasRemote": {
+            "description": "False when the whole repository is only on this computer",
+            "type": "boolean"
+          },
+          "repository": {
+            "description": "The main folder of the repository",
+            "type": "string"
+          },
+          "sessionId": {
+            "description": "The last agent session in this folder",
+            "format": "uuid",
+            "type": "string"
+          },
+          "wasPushed": {
+            "description": "The branch was pushed before, and its copy on the remote is gone. Often its work was merged in another form",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "repository",
+          "hasRemote",
+          "wasPushed",
+          "changedAt"
+        ],
+        "type": "object"
+      },
+      "UnfinishedCodeList": {
+        "additionalProperties": false,
+        "properties": {
+          "complete": {
+            "description": "False when the computer could not look at everything",
+            "type": "boolean"
+          },
+          "items": {
+            "description": "The last changed first",
+            "items": {
+              "$ref": "#/components/schemas/UnfinishedCode"
+            },
+            "type": "array"
+          },
+          "moreBranches": {
+            "description": "How many older branches with such commits are not in the list",
+            "format": "int64",
+            "type": "integer"
+          },
+          "obstacle": {
+            "description": "Why the computer could not look. The rest is empty then",
+            "enum": [
+              "no_git",
+              "unreadable"
+            ],
+            "type": "string"
+          },
+          "unread": {
+            "description": "Repositories that could not be read",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "moreBranches",
+          "unread",
+          "complete"
+        ],
+        "type": "object"
+      },
       "UnlockDeviceInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -21182,6 +21277,57 @@
         "summary": "End a tmux session with everything that runs in it",
         "tags": [
           "terminals"
+        ]
+      }
+    },
+    "/unfinished-code": {
+      "get": {
+        "operationId": "list-unfinished-code",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "nodeId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnfinishedCodeList"
+                }
+              }
+            },
+            "description": "OK",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the folders and branches of a node with work that was never committed or pushed",
+        "tags": [
+          "agents"
         ]
       }
     },

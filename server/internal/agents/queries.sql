@@ -479,6 +479,12 @@ GROUP BY directory
 ORDER BY used_at DESC
 LIMIT sqlc.arg('row_limit')::bigint;
 
+-- name: ListLastAgentSessionsInFolders :many
+SELECT DISTINCT ON (folder) coalesce(nullif(worktree_directory, ''), directory)::text AS folder, id FROM agent_sessions
+WHERE node_id = sqlc.arg('node_id') AND NOT is_question AND NOT archived
+    AND coalesce(nullif(worktree_directory, ''), directory) = ANY (sqlc.arg('folders')::text[])
+ORDER BY folder, updated_at DESC, id DESC;
+
 -- name: ListUsedAgentModels :many
 SELECT provider, model, max(created_at)::timestamptz AS used_at FROM agent_sessions
 WHERE model <> '' AND state <> 'failed'

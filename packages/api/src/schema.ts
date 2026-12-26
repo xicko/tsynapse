@@ -3191,6 +3191,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/unfinished-code': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the folders and branches of a node with work that was never committed or pushed */
+    readonly get: operations['list-unfinished-code'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/upload-introductions': {
     readonly parameters: {
       readonly query?: never;
@@ -7203,6 +7220,56 @@ export interface components {
       /** @description What the node said about it */
       readonly reason: string;
     };
+    readonly UnfinishedCode: {
+      /** @description Missing when the folder is on no branch */
+      readonly branch?: string;
+      /**
+       * Format: date-time
+       * @description When this work last changed
+       */
+      readonly changedAt: string;
+      /**
+       * Format: int64
+       * @description How many commits no remote has, as far as the computer knows. Missing when they were not counted, and without a remote
+       */
+      readonly commits?: number;
+      /**
+       * Format: int64
+       * @description How many files have changes that are not committed. Missing when they were not counted, and for a branch without a folder
+       */
+      readonly files?: number;
+      /** @description The folder with this work. Missing for a branch that is in no folder for agents */
+      readonly folder?: string;
+      /** @description False when the whole repository is only on this computer */
+      readonly hasRemote: boolean;
+      /** @description The main folder of the repository */
+      readonly repository: string;
+      /**
+       * Format: uuid
+       * @description The last agent session in this folder
+       */
+      readonly sessionId?: string;
+      /** @description The branch was pushed before, and its copy on the remote is gone. Often its work was merged in another form */
+      readonly wasPushed: boolean;
+    };
+    readonly UnfinishedCodeList: {
+      /** @description False when the computer could not look at everything */
+      readonly complete: boolean;
+      /** @description The last changed first */
+      readonly items: readonly components['schemas']['UnfinishedCode'][];
+      /**
+       * Format: int64
+       * @description How many older branches with such commits are not in the list
+       */
+      readonly moreBranches: number;
+      /**
+       * @description Why the computer could not look. The rest is empty then
+       * @enum {string}
+       */
+      readonly obstacle?: 'no_git' | 'unreadable';
+      /** @description Repositories that could not be read */
+      readonly unread: readonly string[];
+    };
     readonly UnlockDeviceInputBody: {
       readonly pin: string;
     };
@@ -7828,6 +7895,8 @@ export type TmuxSessionList = components['schemas']['TmuxSessionList'];
 export type TmuxStruct = components['schemas']['TmuxStruct'];
 export type TmuxWindow = components['schemas']['TmuxWindow'];
 export type UnavailableCapability = components['schemas']['UnavailableCapability'];
+export type UnfinishedCode = components['schemas']['UnfinishedCode'];
+export type UnfinishedCodeList = components['schemas']['UnfinishedCodeList'];
 export type UnlockDeviceInputBody = components['schemas']['UnlockDeviceInputBody'];
 export type UnreadMessage = components['schemas']['UnreadMessage'];
 export type UnreadMessages = components['schemas']['UnreadMessages'];
@@ -15064,6 +15133,38 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-unfinished-code': {
+    readonly parameters: {
+      readonly query: {
+        readonly nodeId: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['UnfinishedCodeList'];
+        };
       };
       /** @description Error */
       readonly default: {
