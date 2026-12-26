@@ -62,11 +62,14 @@ function checkServer(files, root) {
   if (touches('deploy')) packages.add('./internal/programs');
   const chosen = [...packages].sort().join(' ');
   const make = ['make', '-C', 'server'];
-  const ofLint = chosen && !matches(ofServerLint) ? ` PACKAGES='${chosen}'` : '';
+  const ofLint = chosen && !matches(ofServerLint) ? [`PACKAGES=${chosen}`] : [];
   return {
     'server-test': chosen && { commands: [[...make, 'test', `PACKAGES=${chosen}`]], cost: 4 },
     'server-tidy': touches('server') && {},
-    'server-lint': touches('server') && { change: (command) => command + ofLint, cost: 3 },
+    'server-lint': touches('server') && {
+      change: (command) => [...command.split(' '), ...ofLint],
+      cost: 3,
+    },
     'server-cross': touches('server') && { commands: [[...make, 'cross', otherSystems]], cost: 2 },
     'server-generated': touches('server', 'packages/api') && {},
     'client-generated': touches('server', 'packages/api') && {},

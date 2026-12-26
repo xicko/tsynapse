@@ -12,14 +12,18 @@ const checks = plan({ base: 'origin/main', platform: 'linux' }).flat().slice(1);
 const rules = ['comments', 'commit-messages', 'file-size', 'format', 'secrets'];
 const server = ['server-cross', 'server-generated', 'server-lint', 'server-tidy'];
 
+function asText(command) {
+  if (typeof command !== 'string') return command.join(' ');
+  assert.doesNotMatch(command, /['"]/, 'text is split at each space, so quotes hold nothing');
+  return command;
+}
+
 function chosenFor(...changed) {
   const select = choosePartsFor(changed, { root, base: 'origin/main' });
   return Object.fromEntries(
     checks.flatMap((planned) => {
       const { check } = select(planned);
-      return check
-        ? [[check.name, check.commands.map((command) => [command].flat().join(' '))]]
-        : [];
+      return check ? [[check.name, check.commands.map(asText)]] : [];
     }),
   );
 }
@@ -46,8 +50,9 @@ test('a change of the server tests the packages it touches', () => {
     'make -C server test PACKAGES=./internal/agents ./internal/database',
   ]);
   assert.deepEqual(chosen['server-lint'], ['make -C server lint']);
-  assert.deepEqual(chosenFor('server/internal/agents/service.go')['server-lint'], [
-    "make -C server lint PACKAGES='./internal/agents'",
+  const code = ['server/internal/agents/service.go', 'server/internal/database/open.go'];
+  assert.deepEqual(chosenFor(...code)['server-lint'], [
+    'make -C server lint PACKAGES=./internal/agents ./internal/database',
   ]);
   assert.deepEqual(chosen['apps-test'], [
     'pnpm turbo run @tsynapse/desktop#test @tsynapse/api#test',
