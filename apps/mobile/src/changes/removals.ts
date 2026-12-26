@@ -2,24 +2,17 @@ import { hashKey, type MutationKey, type MutationOptions } from '@tanstack/react
 import { showToast, timeToAct } from '@tsynapse/ui';
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
-import { create } from 'zustand';
 
 import { useHub } from '@/hub/hub-session';
 
+import { useHiddenStore, type Hidden, type Ids } from './hidden-store';
 import { usePendingChanges } from './use-pending-changes';
 
-type Ids = readonly string[];
 export type Removed = string | Ids;
-
-type Hidden = { readonly list: string; readonly ids: Ids };
 
 type RemovalOptions<Data, Variables extends Removed> = MutationOptions<Data, Error, Variables> & {
   readonly mutationKey: MutationKey;
 };
-
-export const useHiddenStore = create<{ readonly hidden: readonly Hidden[] }>(() => ({
-  hidden: [],
-}));
 
 const waiting = new Set<() => void>();
 

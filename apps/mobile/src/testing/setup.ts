@@ -2,7 +2,7 @@ import { act, configure } from '@testing-library/react-native';
 import { notifyManager, onlineManager } from '@tanstack/react-query';
 import { Dimensions } from 'react-native';
 
-import { useHiddenStore } from '@/changes/removals';
+import { useHiddenStore } from '@/changes/hidden-store';
 import { useDraftStore } from '@/drafts/draft-store';
 import { useAttachmentStore } from '@/features/agents/attachments/attachment-store';
 import { useWaitingStore } from '@/features/notes/waiting/waiting-store';
