@@ -16,7 +16,7 @@
     "measure:memory": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/measure-memory.mjs",
     "start": "expo start",
     "test": "jest && node --test scripts/*.test.mjs modules/*/*.test.mjs plugins/*.test.mjs",
-    "test:android": "expo prebuild --platform android --no-install && android/gradlew -p android :tsynapse-native:testDebugUnitTest :file-digest:testDebugUnitTest :sprite:testDebugUnitTest",
+    "test:android": "expo prebuild --platform android --no-install && android/gradlew -p android :tsynapse-native:testDebugUnitTest :file-digest:testDebugUnitTest :sprite:testDebugUnitTest :tsynapse-native:lintDebug :file-digest:lintDebug :sprite:lintDebug",
     "typecheck": "expo customize tsconfig.json && tsc --noEmit",
     "web": "expo start --web"
   },

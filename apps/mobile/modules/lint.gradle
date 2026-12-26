@@ -1,0 +1,7 @@
+android {
+  lint {
+    abortOnError = true
+    ignoreTestSources = true
+    disable += ['GradleDependency', 'NewerVersionAvailable']
+  }
+}
