@@ -150,6 +150,13 @@ export type WirelessAdb = {
   readonly openDeveloperOptions: () => boolean;
 };
 
+export type PairingStart = 'started' | 'no-notifications' | 'no-settings';
+
+export type PhonePairing = {
+  readonly isSupported: () => boolean;
+  readonly start: () => PairingStart;
+};
+
 export type KeptDocument = {
   readonly uri: string;
   readonly sizeBytes: number;
@@ -448,6 +455,7 @@ export type TsynapseNative = {
   readonly push: PushMessages | null;
   readonly root: PhoneRoot | null;
   readonly wirelessAdb: WirelessAdb | null;
+  readonly pairing: PhonePairing | null;
   readonly documents: Documents | null;
   readonly share: ShareTarget | null;
   readonly transfers: NativeTransfers | null;

@@ -63,6 +63,11 @@ function openPort({ id, current }: Reached, topic: HelpTopic, retry: (() => void
   else void showHelp(id, topic, retry);
 }
 
+function pairPhone({ id, current }: Reached, retry: (() => void) | undefined) {
+  if (current && tsynapseNative.pairing?.isSupported()) router.push('/services');
+  else void SheetManager.show('adb-pair-sheet', { payload: { deviceId: id, onPaired: retry } });
+}
+
 export function wayOutOf(error: unknown, device: Reached, retry?: () => void): WayOut | undefined {
   switch (kindOf(error)) {
     case 'refused':
@@ -76,10 +81,7 @@ export function wayOutOf(error: unknown, device: Reached, retry?: () => void): W
     case 'unpaired':
       return {
         label: 'Pair it',
-        onPress: () =>
-          void SheetManager.show('adb-pair-sheet', {
-            payload: { deviceId: device.id, onPaired: retry },
-          }),
+        onPress: () => pairPhone(device, retry),
       };
     case 'no-port':
     case 'unconfirmed-port':

@@ -16,6 +16,7 @@ import { TailscaleSection } from './tailscale-section';
 import { TransfersSection } from './transfers-section';
 import { useBrowserOnIphone } from './use-browser-on-iphone';
 import { WidgetsSection } from './widgets-section';
+import { PairingSection } from './wireless-adb/pairing-section';
 import { WirelessAdbSection } from './wireless-adb/wireless-adb-section';
 
 function Services({ services }: { readonly services: BackgroundServices }) {
@@ -39,6 +40,13 @@ function Services({ services }: { readonly services: BackgroundServices }) {
           {tsynapseNative.widgets ? <WidgetsSection widgets={tsynapseNative.widgets} /> : null}
           {tsynapseNative.wirelessAdb ? (
             <WirelessAdbSection wirelessAdb={tsynapseNative.wirelessAdb} root={state.root} />
+          ) : null}
+          {tsynapseNative.pairing && tsynapseNative.wirelessAdb ? (
+            <PairingSection
+              pairing={tsynapseNative.pairing}
+              services={services}
+              wirelessAdb={tsynapseNative.wirelessAdb}
+            />
           ) : null}
         </PageColumn>
       </ScrollView>

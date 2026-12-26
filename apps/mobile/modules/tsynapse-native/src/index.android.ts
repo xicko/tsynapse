@@ -19,6 +19,7 @@ import type {
   TailnetState,
   TsynapseNative,
   WidgetKind,
+  PairingStart,
   WirelessAdbState,
   WakeTiles,
 } from './types';
@@ -59,6 +60,8 @@ declare class AndroidModule extends NativeModule<AndroidEvents> {
   openAdbPort(port: number): Promise<RootResult>;
   closeAdbPort(): Promise<RootResult>;
   openDeveloperOptions(): boolean;
+  canPairItself(): boolean;
+  pairWithAComputer(): PairingStart;
   canAddWidgets(): boolean;
   addWidget(kind: WidgetKind): boolean;
 }
@@ -223,6 +226,10 @@ export const tsynapseNative: TsynapseNative = {
     open: (port) => android.openAdbPort(port),
     close: () => android.closeAdbPort(),
     openDeveloperOptions: () => android.openDeveloperOptions(),
+  },
+  pairing: {
+    isSupported: () => android.canPairItself(),
+    start: () => android.pairWithAComputer(),
   },
   documents: {
     pick: (multiple) => documents.pick(multiple),

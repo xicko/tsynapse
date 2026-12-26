@@ -55,6 +55,15 @@ test('on the phone itself the way leads to its own settings', async () => {
   await waitFor(() => expect(app.getPathname()).toBe('/services'));
 });
 
+test('the phone itself pairs in its own settings, where the window with the code can stay open', async () => {
+  hub.answer('get', '/devices', { items: [{ ...phone, current: true }, tablet] });
+  refuse('unpaired', 'Pair this phone first.', 409);
+  const app = await openShellTab(hub, 'Actions');
+  fireEvent.press(await button('Pair it'));
+  await waitFor(() => expect(app.getPathname()).toBe('/services'));
+  expect(screen.queryByTestId('adb-pair-sheet')).toBeNull();
+});
+
 test('a silent phone is opened and closed once in the app', async () => {
   refuse('silent', 'This phone is online, but its ADB port does not answer.');
   await openShellTab(hub, 'Actions');

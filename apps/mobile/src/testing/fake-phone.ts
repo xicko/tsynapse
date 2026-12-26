@@ -13,6 +13,7 @@ import type {
   TileOutcome,
   TrustedApp,
   TsynapseNative,
+  PairingStart,
   WirelessAdbState,
 } from 'tsynapse-native';
 
@@ -90,6 +91,8 @@ export const phone = {
   screenshots: null as ScreenshotState | null,
   picksFolder: 'on' as 'on' | 'cancelled' | 'other-folder',
   wirelessAdb: null as WirelessAdbState | null,
+  canPair: true,
+  pairingStarts: 'started' as PairingStart,
   root: (): Promise<RootResult> => Promise.resolve('done'),
   rootFinds: magiskAlone,
   rootCalls: [] as string[],
@@ -132,6 +135,8 @@ export function resetPhone() {
   phone.screenshots = null;
   phone.picksFolder = 'on';
   phone.wirelessAdb = null;
+  phone.canPair = true;
+  phone.pairingStarts = 'started';
   phone.root = () => Promise.resolve('done');
   phone.rootFinds = magiskAlone;
   phone.rootCalls = [];
@@ -306,6 +311,14 @@ export const tsynapseNative: TsynapseNative = {
     open: (port) => asRoot(`open ${port}`, { access: 'tailnet', keptOpen: true }),
     close: () => asRoot('close', { access: 'closed', keptOpen: false }),
     openDeveloperOptions: () => open('developer options'),
+  },
+  pairing: {
+    isSupported: () => phone.canPair,
+    start: () => {
+      if (!phone.state.notificationsAllowed) return 'no-notifications';
+      phone.calls.push('pair');
+      return phone.pairingStarts;
+    },
   },
   widgets: {
     canAdd: () => phone.launcherAddsWidgets,
