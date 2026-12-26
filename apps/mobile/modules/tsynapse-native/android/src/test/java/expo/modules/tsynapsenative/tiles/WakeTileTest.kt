@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
 import android.service.quicksettings.Tile
+import expo.modules.tsynapsenative.Services
 import expo.modules.tsynapsenative.testing.ReceivedRequest
 import expo.modules.tsynapsenative.testing.TestHub
 import expo.modules.tsynapsenative.testing.TestServices
@@ -22,6 +23,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 private const val DESK = """"id":"desk-1","displayName":"desk""""
 private const val ASLEEP = """{$DESK,"online":false,"wakeHelp":{"chance":"likely"}}"""
@@ -153,6 +157,29 @@ class WakeTileTest {
       pressed()
       shows("desk", state)
     }
+  }
+
+  @Test
+  fun `Android does not wait while the app starts`() {
+    chooseDesk()
+    val current = services.current
+    val begun = CountDownLatch(1)
+    val answered = CountDownLatch(1)
+    var wasAnswered = false
+    Services.replace(null)
+    val start = thread {
+      synchronized(Services) {
+        begun.countDown()
+        wasAnswered = answered.await(5, TimeUnit.SECONDS)
+        Services.replace(current)
+      }
+    }
+    begun.await()
+    service.onStartListening()
+    answered.countDown()
+    start.join()
+    assertTrue(wasAnswered)
+    shows("desk", "Off")
   }
 
   @Test

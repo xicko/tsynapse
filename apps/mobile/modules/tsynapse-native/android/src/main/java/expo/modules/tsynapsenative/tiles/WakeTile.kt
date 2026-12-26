@@ -10,20 +10,23 @@ import expo.modules.tsynapsenative.R
 import expo.modules.tsynapsenative.Services
 import expo.modules.tsynapsenative.push.openedAt
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 internal class WakeTile : TileService() {
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-  private val waker by lazy { Services.of(this).waker }
+  private val starting = scope.async(Dispatchers.IO, CoroutineStart.LAZY) { Services.of(this@WakeTile).waker }
   private var watching: Job? = null
 
   override fun onStartListening() {
     watching?.cancel()
     watching = scope.launch {
+      val waker = starting.await()
       launch { waker.face.collect(::draw) }
       launch(Dispatchers.IO) { waker.follow() }
     }
@@ -41,15 +44,18 @@ internal class WakeTile : TileService() {
   override fun onClick() = if (isLocked) unlockAndRun(::press) else press()
 
   private fun press() {
-    val face = waker.face.value
-    when {
-      face.canWake -> waker.wake()
-      face.look != Look.WAKING -> open()
+    scope.launch {
+      val waker = starting.await()
+      val face = waker.face.value
+      when {
+        face.canWake -> waker.wake()
+        face.look != Look.WAKING -> open(waker.chosen)
+      }
     }
   }
 
-  private fun open() {
-    val page = mapOf("category" to "devices") + listOfNotNull(waker.chosen?.let { "deviceId" to it.id })
+  private fun open(computer: Chosen?) {
+    val page = mapOf("category" to "devices") + listOfNotNull(computer?.let { "deviceId" to it.id })
     val intent = openedAt(this, page) ?: return
     TileServiceCompat.startActivityAndCollapse(
       this,
