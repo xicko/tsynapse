@@ -17,7 +17,9 @@ const probeTimeout = 5 * time.Second
 func (u *Updater) check(ctx context.Context, next record) error {
 	answering, cancel := context.WithTimeout(ctx, u.pace.Answer)
 	defer cancel()
-	output, err := newCommand(answering, u.options.Place.Next(), "version").Output()
+	output, err := onceWritten(func() ([]byte, error) {
+		return newCommand(answering, u.options.Place.Next(), "version").Output()
+	})
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}

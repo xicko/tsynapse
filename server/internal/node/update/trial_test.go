@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/installed"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -111,6 +112,23 @@ func TestAProgramThatDoesNotStartHereIsNotTried(t *testing.T) {
 			}
 			laptop.wantFiles(t, laptop.first, "")
 		})
+	}
+}
+
+func TestAProgramThatIsStillBusyIsAskedAgain(t *testing.T) {
+	t.Parallel()
+	laptop := newLaptop(t)
+	next := laptop.place.Next()
+	if err := os.WriteFile(next, []byte(programThat(newRelease, works)), installed.Mode); err != nil {
+		t.Fatal(err)
+	}
+	writing, err := os.OpenFile(next, os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.AfterFunc(busyPause/2, func() { _ = writing.Close() })
+	if err := laptop.check(t.Context(), record{To: Program{Release: newRelease}}); err != nil {
+		t.Fatalf("a program that is still written counts as broken: %v", err)
 	}
 }
 

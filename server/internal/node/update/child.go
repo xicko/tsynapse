@@ -42,14 +42,18 @@ func newCommand(ctx context.Context, program string, arguments ...string) *exec.
 	return command
 }
 
-func start(ctx context.Context, program string, arguments []string) (*child, error) {
+func onceWritten[Result any](run func() (Result, error)) (Result, error) {
 	for tries := 1; ; tries++ {
-		started, err := startOnce(ctx, program, arguments)
+		result, err := run()
 		if err == nil || tries == busyTries || !errors.Is(err, syscall.ETXTBSY) {
-			return started, err
+			return result, err
 		}
 		time.Sleep(busyPause)
 	}
+}
+
+func start(ctx context.Context, program string, arguments []string) (*child, error) {
+	return onceWritten(func() (*child, error) { return startOnce(ctx, program, arguments) })
 }
 
 func startOnce(ctx context.Context, program string, arguments []string) (*child, error) {
