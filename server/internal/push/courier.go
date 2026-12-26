@@ -10,6 +10,7 @@ import (
 
 	"golang.org/x/time/rate"
 
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/push/store"
 )
 
@@ -36,6 +37,7 @@ type courier struct {
 	shelf    *shelf
 	mirrored *rate.Limiter
 	outcomes *outcomes
+	follow   follower
 
 	withdrawals *withdrawals
 	nudges      *nudges
@@ -45,7 +47,7 @@ type courier struct {
 }
 
 func newCourier(work context.Context, queries *store.Queries, logger *slog.Logger, now func() time.Time, pace pace, ledger *ledger, stopping <-chan struct{}) *courier {
-	made := &courier{queries: queries, logger: logger, now: now, pace: pace, stopping: stopping, shelf: newShelf(), mirrored: mirroredShare(""), outcomes: &outcomes{}}
+	made := &courier{queries: queries, logger: logger, now: now, pace: pace, stopping: stopping, shelf: newShelf(), mirrored: mirroredShare(""), outcomes: &outcomes{}, follow: nobodyFollows}
 	made.lanes = newLanes(func(key target, alarm <-chan struct{}) {
 		made.serve(work, key, alarm, func(outgoing message) error { return made.send(work, key, outgoing) })
 	})
@@ -68,14 +70,19 @@ func (c *courier) dispatch(ctx context.Context, outgoing message) error {
 	if err != nil {
 		return err
 	}
+	var targets []target
 	if c.ntfy != nil && outgoing.isShown() && outgoing.OnlyDeviceID == "" && (!outgoing.GivesWay || c.mirrored.AllowN(c.now(), 1)) {
-		c.enqueue(target{provider: providerNtfy}, outgoing)
+		targets = append(targets, target{provider: providerNtfy})
 	}
 	for _, row := range registered {
 		if row.Provider == providerBark && outgoing.GivesWay && !row.Mirrored {
 			continue
 		}
-		c.enqueue(target{provider: row.Provider, deviceID: row.DeviceID}, outgoing.on(row.DeviceID))
+		targets = append(targets, target{provider: row.Provider, deviceID: row.DeviceID})
+	}
+	c.begins(ctx, outgoing, targets)
+	for _, to := range targets {
+		c.enqueue(to, outgoing.on(to.deviceID))
 	}
 	return nil
 }
@@ -88,12 +95,15 @@ func (c *courier) providers() []string {
 }
 
 func (c *courier) enqueue(key target, outgoing message) {
-	pushedOut, accepted := c.lanes.add(key, outgoing)
+	pushedOut, replaced, accepted := c.lanes.add(key, outgoing)
 	for _, left := range pushedOut {
-		logDropped(c.logger, key, left, errPushedOut)
+		c.drop(key, left, errPushedOut)
+	}
+	for _, older := range replaced {
+		c.ends(older, key, core.DeliveryDropped)
 	}
 	if !accepted {
-		logDropped(c.logger, key, outgoing, errLaneFull)
+		c.drop(key, outgoing, errLaneFull)
 	}
 }
 
@@ -102,12 +112,13 @@ func (c *courier) serve(ctx context.Context, key target, alarm <-chan struct{}, 
 	for {
 		next, expired, found := c.lanes.next(key, c.now())
 		for _, late := range expired {
-			logDropped(c.logger, key, late, errExpired)
+			c.drop(key, late, errExpired)
 		}
 		if !found {
 			return
 		}
 		if !c.mayBegin(key, next) {
+			c.ends(next, key, core.DeliveryDropped)
 			continue
 		}
 		next.attempts++
@@ -115,6 +126,7 @@ func (c *courier) serve(ctx context.Context, key target, alarm <-chan struct{}, 
 		c.outcomes.note(key.provider, err, c.now())
 		if err == nil {
 			failures = 0
+			c.ends(next, key, core.DeliverySent)
 			continue
 		}
 		if ctx.Err() != nil {
@@ -123,7 +135,7 @@ func (c *courier) serve(ctx context.Context, key target, alarm <-chan struct{}, 
 		}
 		delay, again := c.pace.next(failures+1, err, c.now())
 		if !again {
-			logDropped(c.logger, key, next, err)
+			c.drop(key, next, err)
 			continue
 		}
 		failures++
@@ -131,8 +143,15 @@ func (c *courier) serve(ctx context.Context, key target, alarm <-chan struct{}, 
 			c.leave(key, next, err)
 			continue
 		}
-		c.lanes.putBack(key, next, c.pace.stepsAside(next, err))
+		if !c.lanes.putBack(key, next, c.pace.stepsAside(next, err)) {
+			c.ends(next, key, core.DeliveryDropped)
+		}
 	}
+}
+
+func (c *courier) drop(key target, unsent message, reason error) {
+	logDropped(c.logger, key, unsent, reason)
+	c.ends(unsent, key, core.DeliveryDropped)
 }
 
 func (c *courier) mayBegin(key target, next message) bool {

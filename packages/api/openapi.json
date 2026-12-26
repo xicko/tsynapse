@@ -4067,6 +4067,33 @@
         ],
         "type": "object"
       },
+      "DeliveryTarget": {
+        "additionalProperties": false,
+        "properties": {
+          "deviceId": {
+            "description": "Absent for ntfy, which does not say who reads a topic",
+            "type": "string"
+          },
+          "provider": {
+            "description": "The service that carries it, like fcm, bark or ntfy",
+            "type": "string"
+          },
+          "state": {
+            "description": "sent: the service took it, which does not say that a device that is off has shown it. dropped: it was refused or over, a newer one took its place, or it was read elsewhere first",
+            "enum": [
+              "waiting",
+              "sent",
+              "dropped"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "state"
+        ],
+        "type": "object"
+      },
       "DesktopUpdate": {
         "additionalProperties": false,
         "properties": {
@@ -5843,6 +5870,10 @@
             "description": "Older runs in a row that ended the same way are one entry, with the times of the first of them. This is how many there were. Absent for a single run",
             "format": "int32",
             "type": "integer"
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/RunDelivery",
+            "description": "Where the push message of this run went. Absent when it sent none, for older runs and for several runs in one entry"
           },
           "finishedAt": {
             "format": "date-time",
@@ -8420,6 +8451,22 @@
         },
         "required": [
           "arguments"
+        ],
+        "type": "object"
+      },
+      "RunDelivery": {
+        "additionalProperties": false,
+        "properties": {
+          "targets": {
+            "description": "Empty when no device takes push messages",
+            "items": {
+              "$ref": "#/components/schemas/DeliveryTarget"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "targets"
         ],
         "type": "object"
       },

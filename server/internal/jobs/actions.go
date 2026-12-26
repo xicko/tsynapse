@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/jobs/store"
 )
@@ -26,7 +28,7 @@ type outcome struct {
 	healthy *bool
 }
 
-func (s *Service) perform(ctx context.Context, job store.Job) outcome {
+func (s *Service) perform(ctx context.Context, job store.Job, runID uuid.UUID) outcome {
 	parameters, err := parametersOf(job)
 	if err != nil {
 		s.dependencies.Logger.Error("run a job", "job", job.ID, "error", err)
@@ -34,17 +36,17 @@ func (s *Service) perform(ctx context.Context, job store.Job) outcome {
 	}
 	switch job.Kind {
 	case kindReminder:
-		return s.push(ctx, job, parameters.Message, "")
+		return s.push(ctx, job, runID, parameters.Message, "")
 	case kindDayCount:
-		return s.countDays(ctx, job, parameters)
+		return s.countDays(ctx, job, runID, parameters)
 	case kindHealthCheck:
-		return s.checkHealth(ctx, job, parameters.URL)
+		return s.checkHealth(ctx, job, runID, parameters.URL)
 	default:
 		return outcome{failed: true, message: "this kind of job is not known"}
 	}
 }
 
-func (s *Service) push(ctx context.Context, job store.Job, body, message string) outcome {
+func (s *Service) push(ctx context.Context, job store.Job, runID uuid.UUID, body, message string) outcome {
 	sending, cancel := context.WithTimeout(ctx, pushTimeout)
 	defer cancel()
 	err := s.dependencies.Push.Send(sending, core.Message{
@@ -52,6 +54,7 @@ func (s *Service) push(ctx context.Context, job store.Job, body, message string)
 		Body:      body,
 		Category:  pushCategory,
 		Key:       "job:" + job.ID.String(),
+		Reference: referenceTo(job.ID, runID),
 		Urgent:    true,
 		ExpiresAt: s.dependencies.Now().Add(usefulFor[job.Kind]),
 		Data:      map[string]string{"jobId": job.ID.String()},
@@ -66,7 +69,7 @@ func (s *Service) push(ctx context.Context, job store.Job, body, message string)
 	return outcome{failed: true, message: unsentMessage}
 }
 
-func (s *Service) countDays(ctx context.Context, job store.Job, parameters JobParameters) outcome {
+func (s *Service) countDays(ctx context.Context, job store.Job, runID uuid.UUID, parameters JobParameters) outcome {
 	location, err := loadZone(job.TimeZone)
 	if err != nil {
 		return outcome{failed: true, message: err.Error()}
@@ -76,7 +79,7 @@ func (s *Service) countDays(ctx context.Context, job store.Job, parameters JobPa
 		return outcome{failed: true, message: err.Error()}
 	}
 	text := dayCountText(days, parameters)
-	return s.push(ctx, job, text, text)
+	return s.push(ctx, job, runID, text, text)
 }
 
 func dayCountText(days int, parameters JobParameters) string {
@@ -90,7 +93,7 @@ func dayCountText(days int, parameters JobParameters) string {
 	return fmt.Sprintf("%d %s since %s", days, unit, parameters.Since)
 }
 
-func (s *Service) checkHealth(ctx context.Context, job store.Job, address string) outcome {
+func (s *Service) checkHealth(ctx context.Context, job store.Job, runID uuid.UUID, address string) outcome {
 	found := s.probeInTurn(ctx, address)
 	if ctx.Err() != nil {
 		return outcome{failed: true, message: stoppedMessage}
@@ -103,7 +106,7 @@ func (s *Service) checkHealth(ctx context.Context, job store.Job, address string
 	if found.healthy {
 		text = "Healthy again: " + found.message
 	}
-	if sent := s.push(ctx, job, text, ""); sent.failed {
+	if sent := s.push(ctx, job, runID, text, ""); sent.failed {
 		return outcome{failed: true, message: found.message + ", but " + sent.message}
 	}
 	return result

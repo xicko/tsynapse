@@ -48,9 +48,17 @@ func (l *line) remove(keys []string) {
 	l.yielding = slices.DeleteFunc(l.yielding, isUnwanted)
 }
 
-func (l *line) putBack(tried message, behind bool) {
+func (l *line) with(key string) []message {
+	part, index := l.find(key)
+	if index < 0 {
+		return nil
+	}
+	return []message{(*part)[index]}
+}
+
+func (l *line) putBack(tried message, behind bool) (isNewest bool) {
 	if _, index := l.find(tried.Key); index >= 0 {
-		return
+		return false
 	}
 	part := &l.first
 	if tried.GivesWay {
@@ -58,9 +66,10 @@ func (l *line) putBack(tried message, behind bool) {
 	}
 	if behind {
 		*part = append(*part, tried)
-		return
+		return true
 	}
 	*part = slices.Insert(*part, 0, tried)
+	return true
 }
 
 func (l *line) take(now time.Time) (next message, expired []message, found bool) {

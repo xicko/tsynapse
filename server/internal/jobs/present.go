@@ -25,7 +25,7 @@ func (s *Service) present(ctx context.Context, rows ...store.Job) ([]presented, 
 	}
 	lastRuns := make(map[uuid.UUID]JobRun, len(runs))
 	for _, run := range runs {
-		lastRuns[run.JobID] = presentRun(run)
+		lastRuns[run.JobID] = s.presentRun(run)
 	}
 	items := make([]presented, 0, len(rows))
 	for _, row := range rows {
@@ -77,7 +77,7 @@ func (s *Service) presentJob(row store.Job) (Job, error) {
 	return job, nil
 }
 
-func presentRun(row store.JobRun) JobRun {
+func (s *Service) presentRun(row store.JobRun) JobRun {
 	run := JobRun{
 		ID:         row.ID.String(),
 		Trigger:    row.Trigger,
@@ -87,6 +87,7 @@ func presentRun(row store.JobRun) JobRun {
 		FinishedAt: row.FinishedAt,
 		SessionID:  row.SessionID,
 		WokenAt:    row.WokenAt,
+		Delivery:   s.deliveryOf(row),
 	}
 	if row.RunCount > 1 {
 		run.Count, run.LastStartedAt, run.WokenAt = row.RunCount, row.LastStartedAt, nil

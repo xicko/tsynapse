@@ -153,6 +153,7 @@ type Message struct {
 	Body            string
 	Category        string
 	Key             string
+	Reference       string
 	Urgent          bool
 	Quiet           bool
 	GivesWay        bool
@@ -169,6 +170,18 @@ type Message struct {
 	QuietOn         []string
 	OnlyIfUnread    bool
 }
+
+type Delivery struct {
+	Provider string
+	DeviceID string
+	State    string
+}
+
+const (
+	DeliveryWaiting = "waiting"
+	DeliverySent    = "sent"
+	DeliveryDropped = "dropped"
+)
 
 type Push interface {
 	Send(ctx context.Context, message Message) error

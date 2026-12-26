@@ -18,7 +18,7 @@ func (h *harness) restartAfter(t *testing.T, away time.Duration) {
 	dependencies := h.dependencies
 	dependencies.Now = func() time.Time { return time.Now().Add(away) }
 	next := New(dependencies)
-	next.fcmAddress, next.pace = h.fcmAddress, h.pace
+	next.fcmAddress, next.pace, next.follow = h.fcmAddress, h.pace, h.follow
 	h.Service = next
 	h.start(t)
 }

@@ -205,7 +205,7 @@ func (s *Service) listRuns(ctx context.Context, input *RunsInput) (*core.Output[
 	if err != nil {
 		return nil, fmt.Errorf("list the runs of a job: %w", err)
 	}
-	page := core.NewPage(rows, input.Limit, presentRun, func(row store.JobRun) uuid.UUID { return row.ID })
+	page := core.NewPage(rows, input.Limit, s.presentRun, func(row store.JobRun) uuid.UUID { return row.ID })
 	return &core.Output[core.Page[JobRun]]{Body: page}, nil
 }
 
@@ -218,7 +218,7 @@ func (s *Service) runNow(ctx context.Context, input *PathInput) (*core.Output[Jo
 	if err != nil {
 		return nil, startProblem(err)
 	}
-	return &core.Output[JobRun]{Body: presentRun(run)}, nil
+	return &core.Output[JobRun]{Body: s.presentRun(run)}, nil
 }
 
 func (s *Service) find(ctx context.Context, text string) (store.Job, error) {

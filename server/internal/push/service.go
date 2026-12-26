@@ -48,6 +48,7 @@ type Service struct {
 	arrived      chan struct{}
 	ledger       *ledger
 	outcomes     *outcomes
+	follow       follower
 	desks        desks
 	fcm          atomic.Pointer[fcmSender]
 	bark         atomic.Pointer[barkSender]
@@ -76,6 +77,7 @@ func New(dependencies core.Dependencies) *Service {
 		arrived:      make(chan struct{}, 1),
 		ledger:       newLedger(dependencies.Now),
 		outcomes:     &outcomes{},
+		follow:       nobodyFollows,
 		isRefused:    webaddress.IsRefused,
 		keysProblem:  err,
 	}
@@ -238,6 +240,7 @@ func (s *Service) newCourier(work context.Context, stopping <-chan struct{}) (*c
 	links := newPages(s.dependencies.Tailnet, settings.Listen)
 	made := newCourier(work, s.queries, s.dependencies.Logger, s.dependencies.Now, s.pace, s.ledger, stopping)
 	made.outcomes = s.outcomes
+	made.follow = s.follow
 	made.bark = openBark(s.isRefused, s.pace.timeout, links)
 	s.bark.Store(made.bark)
 	if settings.FCMCredentialsFile != "" {

@@ -11,7 +11,9 @@ import { ListFooter } from '@/queries/query-list';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
 import { useMovingRows } from '@/queries/use-moving-rows';
 import { useProblem } from '@/queries/use-problem';
+import { useTailnetDevices } from '@/queries/use-tailnet-devices';
 
+import { deliveryText } from './delivery-text';
 import { runLabel, runLength, runState, runTime } from './job-text';
 import { useJobRuns } from './jobs-queries';
 import { SessionLink } from './prompt-target';
@@ -21,7 +23,13 @@ const shortWait = 200;
 const keyOf = ({ id }: JobRun) => id;
 const triggers = { schedule: 'On schedule', manual: 'By hand' } as const;
 
-function RunRow({ run, now }: { readonly run: JobRun; readonly now: number }) {
+type RunRowProps = {
+  readonly run: JobRun;
+  readonly now: number;
+  readonly delivery: string | undefined;
+};
+
+function RunRow({ run, now, delivery }: RunRowProps) {
   const facts = [triggers[run.trigger], wokenText(run), runLength(run)].filter(Boolean).join(' · ');
   return (
     <YStack px="$4" py="$3" gap="$1" borderTopWidth={1} borderColor="$borderColor">
@@ -37,6 +45,11 @@ function RunRow({ run, now }: { readonly run: JobRun; readonly now: number }) {
         {runTime(run, now)}
       </Text>
       {run.message ? <Text select="text">{run.message}</Text> : null}
+      {delivery ? (
+        <Text fontSize="$2" color="$textMuted">
+          {delivery}
+        </Text>
+      ) : null}
       {run.sessionId ? (
         <View pt="$1">
           <SessionLink sessionId={run.sessionId} />
@@ -54,6 +67,7 @@ type JobRunsProps = {
 
 export function JobRuns({ jobId, now, header }: JobRunsProps) {
   const runs = useJobRuns(jobId);
+  const { nameOf } = useTailnetDevices();
   const { data, error, isPending, isFetchNextPageError, isFetchingNextPage } = runs;
   const { refreshing, refresh } = useManualRefresh(runs.refetch);
   const problem = useProblem(isFetchNextPageError ? null : error);
@@ -69,7 +83,7 @@ export function JobRuns({ jobId, now, header }: JobRunsProps) {
       renderItem={({ item: { key, row, moves } }) => (
         <MovingRowView moves={moves} onClosed={() => markClosed(key)}>
           <GroupPart first={row === data?.[0]} last={row === data?.at(-1)}>
-            <RunRow run={row} now={now} />
+            <RunRow run={row} now={now} delivery={deliveryText(row, nameOf, now)} />
           </GroupPart>
         </MovingRowView>
       )}

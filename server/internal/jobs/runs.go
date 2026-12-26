@@ -75,7 +75,7 @@ func (s *Service) execute(ctx context.Context, request startRequest) {
 		err = context.Cause(ctx)
 	}
 	s.reportStart(request, run, err)
-	recorded := err == nil && s.record(ctx, job, run.ID, s.perform(ctx, job))
+	recorded := err == nil && s.record(ctx, job, run.ID, s.perform(ctx, job, run.ID))
 	release()
 	if recorded {
 		s.publish(request.jobID)

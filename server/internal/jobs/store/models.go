@@ -47,4 +47,5 @@ type JobRun struct {
 	WokenAt       *time.Time
 	SessionID     string
 	WaitUntil     *time.Time
+	Deliveries    []byte
 }

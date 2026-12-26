@@ -31,6 +31,18 @@ type JobRun struct {
 	LastStartedAt *time.Time `json:"lastStartedAt,omitempty" doc:"When the last of these runs started. Absent for a single run"`
 	SessionID     string     `json:"sessionId,omitempty" format:"uuid" doc:"The session of an agent that got the prompt. Absent for several runs in one entry"`
 	WokenAt       *time.Time `json:"wokenAt,omitempty" doc:"When the hub woke the computer for this prompt. Absent for several runs in one entry"`
+
+	Delivery *RunDelivery `json:"delivery,omitempty" doc:"Where the push message of this run went. Absent when it sent none, for older runs and for several runs in one entry"`
+}
+
+type RunDelivery struct {
+	Targets []DeliveryTarget `json:"targets" nullable:"false" doc:"Empty when no device takes push messages"`
+}
+
+type DeliveryTarget struct {
+	Provider string `json:"provider" doc:"The service that carries it, like fcm, bark or ntfy"`
+	DeviceID string `json:"deviceId,omitempty" doc:"Absent for ntfy, which does not say who reads a topic"`
+	State    string `json:"state" enum:"waiting,sent,dropped" doc:"sent: the service took it, which does not say that a device that is off has shown it. dropped: it was refused or over, a newer one took its place, or it was read elsewhere first"`
 }
 
 type Job struct {

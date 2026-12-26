@@ -135,6 +135,7 @@ func (h *Hub) buildModules() []core.Module {
 	backupsService.UseTrust(nodesService)
 	foldersService.UseTrust(nodesService)
 	jobsService := jobs.New(dependencies, devicesService)
+	pushService.TellDeliveries(jobsService.NoteDeliveries)
 	actionsService := actions.New(devicesService, devicesService, jobsService)
 	testPhonesService.UseGivers(nodesService)
 	nodesService.UseTestPhones(testPhonesService)

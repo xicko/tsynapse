@@ -92,7 +92,7 @@ WITH leaving AS (
     WHERE job_runs.job_id = sqlc.arg('job_id') AND job_runs.id = repeated.later_id
 )
 UPDATE job_runs
-SET run_count = job_runs.run_count + repeated.run_count, last_started_at = repeated.last_started_at, session_id = ''
+SET run_count = job_runs.run_count + repeated.run_count, last_started_at = repeated.last_started_at, session_id = '', deliveries = NULL
 FROM repeated
 WHERE job_runs.job_id = sqlc.arg('job_id') AND job_runs.id = repeated.earlier_id;
 
@@ -104,6 +104,10 @@ WHERE old.job_id = sqlc.arg('job_id') AND old.status <> 'running' AND old.id <= 
     ORDER BY kept.id DESC
     OFFSET sqlc.arg('keep') LIMIT 1
 );
+
+-- name: NoteRunDeliveries :execrows
+UPDATE job_runs SET deliveries = coalesce(deliveries, '{}') || sqlc.arg('deliveries')::jsonb
+WHERE job_id = sqlc.arg('job_id') AND id = sqlc.arg('id') AND run_count = 1;
 
 -- name: FinishRun :execrows
 UPDATE job_runs

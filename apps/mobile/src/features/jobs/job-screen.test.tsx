@@ -2,6 +2,7 @@ import type { Job, JobRun } from '@tsynapse/api';
 import { act, fireEvent, waitFor } from '@testing-library/react-native';
 import { screen } from 'expo-router/testing-library';
 
+import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub } from '@/testing/fake-hub';
 import { createJob, createRun } from '@/testing/job-fixture';
 import { openApp } from '@/testing/open-app';
@@ -97,6 +98,17 @@ test('adds a run when the hub tells that it ended', async () => {
   runs = [createRun({ id: 'run-3', message: 'sent to 2 devices' }), ...runs];
   hub.publish({ type: 'job.updated', data: { jobId: 'job-1' } });
   expect(await screen.findByText('sent to 2 devices')).toBeOnTheScreen();
+});
+
+test('says where the message of a run went', async () => {
+  hub.answer('get', '/devices', { items: [createDevice({ id: 'phone-2', displayName: 'Pixel' })] });
+  const targets = [
+    { provider: 'fcm', deviceId: 'phone-2', state: 'waiting' },
+    { provider: 'fcm', deviceId: 'phone', state: 'sent' },
+  ] as const;
+  runs = [createRun({ id: 'run-1', delivery: { targets: [...targets] } })];
+  await open();
+  expect(await screen.findByText('Sent to 1 device · Waits for Pixel')).toBeOnTheScreen();
 });
 
 test('follows a run that has not ended', async () => {

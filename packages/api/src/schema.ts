@@ -4771,6 +4771,17 @@ export interface components {
       readonly forSession?: boolean;
       readonly reason?: string;
     };
+    readonly DeliveryTarget: {
+      /** @description Absent for ntfy, which does not say who reads a topic */
+      readonly deviceId?: string;
+      /** @description The service that carries it, like fcm, bark or ntfy */
+      readonly provider: string;
+      /**
+       * @description sent: the service took it, which does not say that a device that is off has shown it. dropped: it was refused or over, a newer one took its place, or it was read elsewhere first
+       * @enum {string}
+       */
+      readonly state: 'waiting' | 'sent' | 'dropped';
+    };
     readonly DesktopUpdate: {
       /** @description The release that the app belongs to */
       readonly notes?: string;
@@ -5511,6 +5522,8 @@ export interface components {
        * @description Older runs in a row that ended the same way are one entry, with the times of the first of them. This is how many there were. Absent for a single run
        */
       readonly count?: number;
+      /** @description Where the push message of this run went. Absent when it sent none, for older runs and for several runs in one entry */
+      readonly delivery?: components['schemas']['RunDelivery'];
       /** Format: date-time */
       readonly finishedAt?: string;
       /** Format: uuid */
@@ -6453,6 +6466,10 @@ export interface components {
       /** @description The arguments after adb, one item each */
       readonly arguments: readonly string[] | null;
     };
+    readonly RunDelivery: {
+      /** @description Empty when no device takes push messages */
+      readonly targets: readonly components['schemas']['DeliveryTarget'][];
+    };
     readonly Screen: {
       /** Format: date-time */
       readonly createdAt: string;
@@ -7144,6 +7161,7 @@ export type CreateTagInputBody = components['schemas']['CreateTagInputBody'];
 export type CreateUploadInputBody = components['schemas']['CreateUploadInputBody'];
 export type DatabaseTable = components['schemas']['DatabaseTable'];
 export type DecideApprovalInputBody = components['schemas']['DecideApprovalInputBody'];
+export type DeliveryTarget = components['schemas']['DeliveryTarget'];
 export type DesktopUpdate = components['schemas']['DesktopUpdate'];
 export type Device = components['schemas']['Device'];
 export type DeviceApp = components['schemas']['DeviceApp'];
@@ -7287,6 +7305,7 @@ export type ReportNeighboursInputBody = components['schemas']['ReportNeighboursI
 export type RequestFileInputBody = components['schemas']['RequestFileInputBody'];
 export type RingDeviceInputBody = components['schemas']['RingDeviceInputBody'];
 export type RunAdbInputBody = components['schemas']['RunADBInputBody'];
+export type RunDelivery = components['schemas']['RunDelivery'];
 export type Screen = components['schemas']['Screen'];
 export type ScreenQuality = components['schemas']['ScreenQuality'];
 export type SeeSessionInputBody = components['schemas']['SeeSessionInputBody'];

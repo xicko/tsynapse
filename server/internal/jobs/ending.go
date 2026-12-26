@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/google/uuid"
+
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/jobs/store"
 )
@@ -76,5 +78,5 @@ func times(count int32) string {
 }
 
 func (s *Service) tellOver(ctx context.Context, ended ending) {
-	s.push(ctx, ended.job, printable(ended.tells), "")
+	s.push(ctx, ended.job, uuid.Nil, printable(ended.tells), "")
 }
