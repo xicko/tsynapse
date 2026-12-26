@@ -86,9 +86,10 @@ func presentRun(row store.JobRun) JobRun {
 		StartedAt:  row.StartedAt,
 		FinishedAt: row.FinishedAt,
 		SessionID:  row.SessionID,
+		WokenAt:    row.WokenAt,
 	}
 	if row.RunCount > 1 {
-		run.Count, run.LastStartedAt = row.RunCount, row.LastStartedAt
+		run.Count, run.LastStartedAt, run.WokenAt = row.RunCount, row.LastStartedAt, nil
 	}
 	return run
 }

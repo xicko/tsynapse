@@ -34,6 +34,19 @@ test('a new prompt goes out tonight and waits half a day for its computer', () =
   expect(planOf({ whenOff: 'skip' })).toMatchObject({ whenAway: 'skip' });
 });
 
+test('a new prompt wakes its computer, and one that exists goes on as it was', () => {
+  const existing = nightly();
+  const waking = nightly({ parameters: { agent: { text: 'go on', nodeId: 'desk', wake: true } } });
+  expect(planOf({}).wake).toBe(true);
+  expect([laterOf(existing, now).wakes, laterOf(waking, now).wakes]).toEqual([false, true]);
+  const changeOf = (job: Job, wakes: boolean) => {
+    const checked = checkLater({ ...laterOf(job, now), wakes }, now, undefined);
+    return 'plan' in checked && changesIn(job, checked.plan).parameters?.agent;
+  };
+  expect(changeOf(existing, true)).toMatchObject({ text: 'go on', sessionId: 's-1', wake: true });
+  expect(changeOf(waking, false)).not.toHaveProperty('wake');
+});
+
 test('a picked time and the reset of a limit become one time', () => {
   expect(planOf({ moment: 'pick', day: '2026-01-07', clock: '7.15' }).times).toEqual({
     runAt: new Date('2026-01-07T07:15:00').toISOString(),

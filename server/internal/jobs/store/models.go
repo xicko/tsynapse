@@ -44,6 +44,7 @@ type JobRun struct {
 	FinishedAt    *time.Time
 	RunCount      int32
 	LastStartedAt *time.Time
+	WokenAt       *time.Time
 	SessionID     string
 	WaitUntil     *time.Time
 }

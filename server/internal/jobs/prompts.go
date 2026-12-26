@@ -288,7 +288,7 @@ func (s *Service) follow(ctx context.Context, jobID, runID uuid.UUID) error {
 			return err
 		}
 	}
-	prompt := promptOf(wanted, run.ID, identity.Caller{DeviceID: job.CreatedBy, Login: job.Login, Tags: job.Tags})
+	prompt := promptOf(wanted, run.ID, makerOf(job))
 	prompt.Begun = run.SessionID != "" && prompt.SessionID == ""
 	progress, err := s.dependencies.Prompts.DeliverPrompt(ctx, prompt)
 	if err != nil {
@@ -298,17 +298,21 @@ func (s *Service) follow(ctx context.Context, jobID, runID uuid.UUID) error {
 		return s.callOffDeleted(ctx, runID)
 	}
 	if progress.State == core.PromptWaits {
-		return s.keepWaiting(ctx, job, run, progress, wanted.parameters.Agent.WhenAway, now)
+		return s.keepWaiting(ctx, job, run, progress, *wanted.parameters.Agent, now)
 	}
 	return s.noteProgress(ctx, run, progress)
 }
 
-func (s *Service) keepWaiting(ctx context.Context, job store.Job, run store.JobRun, progress core.PromptProgress, whenAway string, now time.Time) error {
+func (s *Service) keepWaiting(ctx context.Context, job store.Job, run store.JobRun, progress core.PromptProgress, agent AgentPrompt, now time.Time) error {
 	reason := ""
+	isTurnedOff := !job.Enabled && run.Trigger == triggerSchedule
+	if progress.Away && agent.Wake && !isTurnedOff {
+		progress.Reason = s.wakeFor(identity.WithCaller(ctx, makerOf(job)), run, progress, now)
+	}
 	switch {
-	case !job.Enabled && run.Trigger == triggerSchedule:
+	case isTurnedOff:
 		reason = turnedOff
-	case progress.Away && whenAway == whenAwaySkip && now.Sub(run.StartedAt) >= lateLimit:
+	case progress.Away && agent.WhenAway == whenAwaySkip && now.Sub(run.StartedAt) >= lateLimit:
 		reason = progress.Reason
 	}
 	if reason != "" {

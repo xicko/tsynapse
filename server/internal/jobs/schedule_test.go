@@ -170,7 +170,7 @@ func TestTheScheduleFollowsTheSystemClock(t *testing.T) {
 	if now := dependencies.Now(); !strings.Contains(now.String(), monotonicReading) {
 		t.Fatalf("%s has no monotonic reading to leave out", now)
 	}
-	if now := New(dependencies).dependencies.Now(); strings.Contains(now.String(), monotonicReading) {
+	if now := New(dependencies, nil).dependencies.Now(); strings.Contains(now.String(), monotonicReading) {
 		t.Fatalf("%s hides a change of the system clock", now)
 	}
 }

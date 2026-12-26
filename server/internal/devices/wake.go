@@ -21,7 +21,10 @@ const (
 	wakeTimeout = 5 * time.Second
 )
 
-var errAbsent = errors.New("this node has left the network of the device")
+var (
+	errAbsent       = errors.New("this node has left the network of the device")
+	errWokenJustNow = huma.Error429TooManyRequests("this device was woken less than a minute ago")
+)
 
 type wakePlan struct {
 	sleeper
@@ -46,10 +49,14 @@ func (s *Service) wake(ctx context.Context, deviceID, action string) error {
 	}
 	ctx = context.WithoutCancel(ctx)
 	outcome, err := s.startWake(ctx, row)
-	if auditErr := s.dependencies.Audit.Record(ctx, action, deviceID, outcome); auditErr != nil {
-		s.dependencies.Logger.Error("record a wake", "device", deviceID, "error", auditErr)
-	}
+	s.recordWake(ctx, action, deviceID, outcome)
 	return err
+}
+
+func (s *Service) recordWake(ctx context.Context, action, deviceID string, outcome core.Outcome) {
+	if err := s.dependencies.Audit.Record(ctx, action, deviceID, outcome); err != nil {
+		s.dependencies.Logger.Error("record a wake", "device", deviceID, "error", err)
+	}
 }
 
 func (s *Service) startWake(ctx context.Context, row store.GetDeviceRow) (core.Outcome, error) {
@@ -67,7 +74,7 @@ func (s *Service) startWake(ctx context.Context, row store.GetDeviceRow) (core.O
 		return core.Failed, fmt.Errorf("claim a wake: %w", err)
 	}
 	if claimed == 0 {
-		return core.Refused, huma.Error429TooManyRequests("this device was woken less than a minute ago")
+		return core.Refused, errWokenJustNow
 	}
 	calls, sure, err := s.sendWake(ctx, plan)
 	if err != nil {

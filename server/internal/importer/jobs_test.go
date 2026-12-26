@@ -39,7 +39,7 @@ func TestImportedJobsAreOffAndCanBeSwitchedOn(t *testing.T) {
 	if remarks := strings.Join(report.Remarks, "\n"); !strings.Contains(remarks, "5 of the jobs in this run are switched on in tsync") || !strings.Contains(remarks, "Asia/Tokyo") {
 		t.Errorf("the remarks are %s", remarks)
 	}
-	api := coretest.Serve(t, jobs.New(w.fixture.Dependencies), coretest.Caller)
+	api := coretest.Serve(t, jobs.New(w.fixture.Dependencies, nil), coretest.Caller)
 	listed := coretest.Decode[struct {
 		Items []jobs.Job `json:"items"`
 	}](t, api.Get("/jobs").Body.Bytes())
@@ -123,7 +123,7 @@ func TestTheHubAcceptsEveryAddressThatIsImported(t *testing.T) {
 		w.insert(tsync.Jobs, job(host, "HEALTHCHECK", "0 9 * * *", bson.M{"url": "http://" + host + ":8080/health"}))
 	}
 	w.run()
-	api := coretest.Serve(t, jobs.New(w.fixture.Dependencies), coretest.Caller)
+	api := coretest.Serve(t, jobs.New(w.fixture.Dependencies, nil), coretest.Caller)
 	accepted := 0
 	for _, host := range hosts {
 		imported := w.count("SELECT count(*) FROM jobs WHERE name = $1", host) == 1

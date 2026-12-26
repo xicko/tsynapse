@@ -114,13 +114,17 @@ func (s *Service) DeliverPrompt(ctx context.Context, wanted core.ScheduledPrompt
 }
 
 func waits(sessionID, reason string) core.PromptProgress {
-	return core.PromptProgress{State: core.PromptWaits, SessionID: sessionID, Reason: reason, Away: reason == awayReason}
+	return core.PromptProgress{State: core.PromptWaits, SessionID: sessionID, Reason: reason}
+}
+
+func waitsUntilLinked(sessionID, nodeID string) core.PromptProgress {
+	return core.PromptProgress{State: core.PromptWaits, SessionID: sessionID, Reason: awayReason, Away: true, NodeID: nodeID}
 }
 
 func (s *Service) readiness(sessionID, nodeID string) (progress core.PromptProgress, isReady bool) {
 	switch {
 	case !s.isReady(nodeID):
-		return waits(sessionID, awayReason), false
+		return waitsUntilLinked(sessionID, nodeID), false
 	case !s.isCareful(nodeID):
 		return core.PromptProgress{State: core.PromptFailed, SessionID: sessionID, Reason: outdatedReason}, false
 	default:
@@ -194,7 +198,7 @@ func (s *Service) sendScheduled(ctx context.Context, wanted core.ScheduledPrompt
 	err = s.sayScheduled(ctx, wanted, session)
 	s.recordScheduled(ctx, session.ID, err)
 	if err != nil {
-		return refusedOrLater(wanted.SessionID, err)
+		return refusedOrLater(session, err)
 	}
 	progress, _, err := s.followScheduled(ctx, wanted.RunID)
 	return progress, err
@@ -231,7 +235,8 @@ func (s *Service) recordScheduled(ctx context.Context, sessionID uuid.UUID, err 
 	}
 }
 
-func refusedOrLater(sessionID string, err error) (core.PromptProgress, error) {
+func refusedOrLater(session store.AgentSession, err error) (core.PromptProgress, error) {
+	sessionID := session.ID.String()
 	switch {
 	case errors.Is(err, errFolderTaken):
 		return waits(sessionID, folderTaken), nil
@@ -240,7 +245,7 @@ func refusedOrLater(sessionID string, err error) (core.PromptProgress, error) {
 	case errors.Is(err, errFull):
 		return waits(sessionID, errFull.Error()), nil
 	case isAway(err):
-		return waits(sessionID, awayReason), nil
+		return waitsUntilLinked(sessionID, session.NodeID), nil
 	case mayWorkLater(err):
 		return waits(sessionID, notReadyReason), nil
 	case isRefused(err):
@@ -297,21 +302,21 @@ func (s *Service) progressInQueue(ctx context.Context, session store.AgentSessio
 	if message.Status != messageWaiting {
 		return core.PromptProgress{State: core.PromptWorks, SessionID: session.ID.String()}, nil
 	}
-	reason := stillInTurn
 	switch {
 	case !s.isLinked(session.NodeID):
-		reason = awayReason
+		return waitsUntilLinked(session.ID.String(), session.NodeID), nil
 	case isTurnOver(session) && session.QueueHeld != "":
-		reason = needsLook
+		return waits(session.ID.String(), needsLook), nil
+	default:
+		return waits(session.ID.String(), stillInTurn), nil
 	}
-	return waits(session.ID.String(), reason), nil
 }
 
 func (s *Service) progressAtWork(session store.AgentSession) core.PromptProgress {
 	progress := core.PromptProgress{State: core.PromptWorks, SessionID: session.ID.String()}
 	switch {
 	case isUnlaunched(session) && !s.isLinked(session.NodeID):
-		return waits(progress.SessionID, awayReason)
+		return waitsUntilLinked(progress.SessionID, session.NodeID)
 	case isUnlaunched(session):
 		return waits(progress.SessionID, notReadyReason)
 	case session.State == stateWaiting:

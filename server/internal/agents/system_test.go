@@ -126,7 +126,7 @@ func (s *system) startHub() {
 	phones := testphones.New(fixture.Dependencies, adb.New(fixture.Dependencies), service)
 	phones.UseGivers(computers)
 	service.UsePhones(phones)
-	modules := []core.Module{computers, service, jobs.New(fixture.Dependencies), phones}
+	modules := []core.Module{computers, service, jobs.New(fixture.Dependencies, nil), phones}
 	ctx, cancel := context.WithCancel(context.Background())
 	var group sync.WaitGroup
 	for _, module := range modules {

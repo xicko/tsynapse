@@ -40,6 +40,12 @@ test('opens the history of a job from the list and goes back', async () => {
   expect(app.getPathname()).toBe('/jobs/job-1');
 });
 
+test('a run says that the computer was woken for it', async () => {
+  runs = [createRun({ finishedAt: undefined, wokenAt: '2026-01-02T03:04:06Z' })];
+  await open();
+  expect(await screen.findByText('On schedule · Woke the computer')).toBeOnTheScreen();
+});
+
 test('older runs that ended the same way are one entry with their number and both ends', async () => {
   jest.useFakeTimers({ now: new Date(2026, 0, 9, 12), doNotFake: ['queueMicrotask'] });
   const at = (day: number, hour: number) => new Date(2026, 0, day, hour).toISOString();

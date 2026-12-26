@@ -60,7 +60,7 @@ func (a *agentsStandIn) DeliverPrompt(_ context.Context, wanted core.ScheduledPr
 	case a.gone:
 		return core.PromptProgress{State: core.PromptFailed, Reason: "the session was deleted", Gone: true}, nil
 	case a.away:
-		return core.PromptProgress{State: core.PromptWaits, Reason: "the computer is not connected", Away: true}, nil
+		return core.PromptProgress{State: core.PromptWaits, Reason: "the computer is not connected", Away: true, NodeID: "node-1"}, nil
 	case a.busy:
 		return core.PromptProgress{State: core.PromptWaits, Reason: "another agent works in this folder"}, nil
 	}

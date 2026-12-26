@@ -30,6 +30,7 @@ export type LaterDraft = {
   readonly schedule: ScheduleDraft;
   readonly timeZone: string;
   readonly whenOff: WhenOff;
+  readonly wakes: boolean;
   readonly ending: Ending;
   readonly endsOn: string;
   readonly runs: string;
@@ -58,6 +59,7 @@ export type LaterPlan = {
   readonly times: Times;
   readonly whenAway: NonNullable<AgentPrompt['whenAway']>;
   readonly waitHours?: number;
+  readonly wake: boolean;
 };
 
 type Checked = { readonly plan: LaterPlan } | { readonly problems: LaterProblems };
@@ -78,6 +80,7 @@ export function newLater(text: string, now: number): LaterDraft {
     schedule: { ...defaultSchedule, time: '23:30' },
     timeZone: deviceTimeZone(),
     whenOff: `${usualWait}`,
+    wakes: true,
     ending: 'never',
     endsOn: inDays(now, usualEnd),
     runs: String(usualRuns),
@@ -102,11 +105,12 @@ function timesIn({ runAt, schedule, limits }: Job, now: number): Partial<LaterDr
 }
 
 export function laterOf(job: Job, now: number): LaterDraft {
-  const { text = '', whenAway, waitHours = usualWait } = job.parameters.agent ?? {};
+  const { text = '', whenAway, waitHours = usualWait, wake = false } = job.parameters.agent ?? {};
   return {
     ...newLater(text, now),
     timeZone: job.timeZone,
     whenOff: whenAway === 'skip' ? 'skip' : `${waitHours}`,
+    wakes: wake,
     ...timesIn(job, now),
   };
 }
@@ -176,14 +180,21 @@ export function checkLater(draft: LaterDraft, now: number, reset: Date | undefin
       times,
       whenAway: isSkipped ? 'skip' : 'wait',
       ...(isSkipped ? {} : { waitHours: Number(draft.whenOff) }),
+      wake: draft.wakes,
     },
   };
 }
 
 export function promptWith(agent: AgentPrompt, plan: LaterPlan): AgentPrompt {
-  const { waitHours: _, ...kept } = agent;
-  const { text, whenAway, waitHours } = plan;
-  return { ...kept, text, whenAway, ...(waitHours ? { waitHours } : {}) };
+  const { waitHours: _hours, wake: _wake, ...kept } = agent;
+  const { text, whenAway, waitHours, wake } = plan;
+  return {
+    ...kept,
+    text,
+    whenAway,
+    ...(waitHours ? { waitHours } : {}),
+    ...(wake ? { wake } : {}),
+  };
 }
 
 function minuteOf(time: string): number {
@@ -208,6 +219,7 @@ export function changesIn(job: Job, plan: LaterPlan): UpdateJobInputBody {
   const isSamePrompt =
     before.text === agent.text &&
     before.whenAway === agent.whenAway &&
+    before.wake === agent.wake &&
     (before.waitHours ?? usualWait) === (agent.waitHours ?? before.waitHours ?? usualWait);
   return {
     ...(isSamePrompt ? {} : { parameters: { agent } }),

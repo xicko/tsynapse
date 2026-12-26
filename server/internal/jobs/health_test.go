@@ -147,7 +147,7 @@ func TestTheServiceRefusesTheAddressItWouldDial(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	service := New(coretest.New(nil).Dependencies)
+	service := New(coretest.New(nil).Dependencies, nil)
 	for _, host := range []string{"127.0.0.1", "localhost", "0.0.0.0", "[::ffff:127.0.0.1]"} {
 		got := service.probe(t.Context(), "http://"+host+":"+port+"/")
 		if got.healthy || !strings.HasPrefix(got.message, "the address ") || !strings.HasSuffix(got.message, " is not allowed") {

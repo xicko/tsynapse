@@ -166,6 +166,7 @@ type harness struct {
 	push         *pushes
 	site         *site
 	agents       *agentsStandIn
+	computer     *computerStandIn
 	service      *Service
 	api          humatest.TestAPI
 	cancel       context.CancelFunc
@@ -195,6 +196,8 @@ func newHarness(t *testing.T, start string) *harness {
 	hub.dependencies.Events = hub.events
 	hub.dependencies.Push = hub.push
 	hub.dependencies.Prompts = hub.agents
+	hub.computer = &computerStandIn{Devices: fixture.Devices}
+	hub.dependencies.Devices = hub.computer
 	t.Cleanup(hub.stop)
 	hub.keepRunsMinutesApart()
 	return hub
@@ -208,7 +211,7 @@ func (h *harness) keepRunsMinutesApart() {
 
 func (h *harness) start() {
 	h.t.Helper()
-	h.service = New(h.dependencies)
+	h.service = New(h.dependencies, h.computer)
 	h.service.probe = h.site.probe
 	h.api = coretest.Serve(h.t, h.service, coretest.Caller)
 	ctx, cancel := context.WithCancel(context.Background())

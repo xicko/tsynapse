@@ -30,6 +30,7 @@ const (
 type Service struct {
 	dependencies core.Dependencies
 	queries      *store.Queries
+	waker        core.PromptWaker
 	probe        func(ctx context.Context, address string) health
 	checking     chan struct{}
 	active       activeRuns
@@ -39,11 +40,12 @@ type Service struct {
 	prompted     chan struct{}
 }
 
-func New(dependencies core.Dependencies) *Service {
+func New(dependencies core.Dependencies, waker core.PromptWaker) *Service {
 	dependencies.Now = wallClock(dependencies.Now)
 	return &Service{
 		dependencies: dependencies,
 		queries:      store.New(dependencies.Database),
+		waker:        waker,
 		probe:        newChecker(webaddress.IsRefused, checkTimeout).check,
 		checking:     make(chan struct{}, simultaneousChecks),
 		active:       activeRuns{cancels: map[uuid.UUID]context.CancelCauseFunc{}},

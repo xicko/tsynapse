@@ -1731,6 +1731,10 @@
             "minimum": 1,
             "type": "integer"
           },
+          "wake": {
+            "description": "Wake the computer with Wake on LAN when it is off at the time, once for each run. Only a computer of the one who made the plan, and only while waking is on in the settings. When it does not come, whenAway decides",
+            "type": "boolean"
+          },
           "whenAway": {
             "description": "What happens when the computer is off at the time. wait without it: the prompt goes out when the computer is back",
             "enum": [
@@ -5517,6 +5521,11 @@
               "schedule",
               "manual"
             ],
+            "type": "string"
+          },
+          "wokenAt": {
+            "description": "When the hub woke the computer for this prompt. Absent for several runs in one entry",
+            "format": "date-time",
             "type": "string"
           }
         },

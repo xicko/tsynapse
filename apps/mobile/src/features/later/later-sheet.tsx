@@ -16,9 +16,11 @@ import { useSession } from '../agents/sessions/session-queries';
 import { revealHidden } from '../agents/text/plain-text';
 import { useComputers } from '../agents/use-computers';
 import { useProviderAt } from '../agents/use-providers';
+import { useDevices } from '../devices/devices-queries';
 import { useChangeJob, useCreateJob } from '../jobs/jobs-queries';
 import { newSessionText } from '../jobs/prompt-text';
 
+import { canWakeLater } from './can-wake-later';
 import {
   changesIn,
   checkLater,
@@ -28,9 +30,11 @@ import {
   promptWith,
   type LaterDraft,
   type LaterField,
+  type LaterPlan,
 } from './later-draft';
 import { momentWords, resetOf, whenWords } from './moments';
 import { laterSheetId, type LaterRequest } from './open-later';
+import { WakeFirst } from './wake-first';
 import { WhenFields } from './when-fields';
 import { WhenOffChoice } from './when-off-choice';
 
@@ -51,6 +55,12 @@ function useReset({ sessionId, nodeId, provider }: AgentPrompt, now: number) {
   const { data: session } = useSession(sessionId ?? '', sessionId !== undefined);
   const where = session ?? (nodeId && provider ? { nodeId, provider } : undefined);
   return resetOf(useProviderAt(where), now, session);
+}
+
+function useMayWake({ sessionId, nodeId }: AgentPrompt): boolean {
+  const { data: session } = useSession(sessionId ?? '', sessionId !== undefined);
+  const { data: devices = [] } = useDevices();
+  return canWakeLater(devices, sessionId ? session?.nodeId : nodeId);
 }
 
 function Target({ agent }: { readonly agent: AgentPrompt }) {
@@ -75,6 +85,12 @@ function Target({ agent }: { readonly agent: AgentPrompt }) {
   );
 }
 
+const olderHub = 'The hub is older than this app, so it does not wake the computer.';
+
+function wakeMissing(job: Job, { wake }: LaterPlan): string | undefined {
+  return wake && !job.parameters.agent?.wake ? olderHub : undefined;
+}
+
 function planned(job: Job, now: number): string {
   if (job.runAt) return `Goes out ${momentWords(job.runAt, now).toLowerCase()}`;
   const next = job.nextRunAt ? `, first ${momentWords(job.nextRunAt, now).toLowerCase()}` : '';
@@ -86,6 +102,7 @@ function LaterForm({ request }: { readonly request: LaterRequest }) {
   const agent = agentOf(request);
   const now = useNow();
   const reset = useReset(agent, now);
+  const mayWake = useMayWake(agent);
   const [draft, setDraft] = useState<LaterDraft>(() =>
     job ? laterOf(job, Date.now()) : newLater(agent.text, Date.now()),
   );
@@ -103,18 +120,21 @@ function LaterForm({ request }: { readonly request: LaterRequest }) {
   };
 
   const save = async () => {
-    const checked = checkLater(draft, Date.now(), reset);
+    const wakes = mayWake ? draft.wakes : agent.wake === true;
+    const checked = checkLater({ ...draft, wakes }, Date.now(), reset);
     if ('problems' in checked) {
       form.report(checked.problems);
       return;
     }
     const { plan } = checked;
+    const outcome = (saved: Job) =>
+      [planned(saved, Date.now()), wakeMissing(saved, plan)].filter(Boolean).join('. ');
     await form.save(async () => {
       if (job) {
         const changes = changesIn(job, plan);
         if (Object.keys(changes).length === 0) return { title: 'Nothing changed' };
         const changed = await change(changes);
-        return { title: 'Saved', message: planned(changed, Date.now()) };
+        return { title: 'Saved', message: outcome(changed) };
       }
       const { timeZone, times } = plan;
       const parameters = { agent: promptWith(agent, plan) };
@@ -126,7 +146,7 @@ function LaterForm({ request }: { readonly request: LaterRequest }) {
         ...times,
       });
       if (request.kind !== 'job') request.onPlanned?.(agent.text);
-      return { title: 'Planned', message: planned(made, Date.now()) };
+      return { title: 'Planned', message: outcome(made) };
     });
   };
 
@@ -152,6 +172,7 @@ function LaterForm({ request }: { readonly request: LaterRequest }) {
           onChange={update}
         />
         <WhenOffChoice whenOff={draft.whenOff} onChange={(whenOff) => update({ whenOff })} />
+        <WakeFirst shown={mayWake} wakes={draft.wakes} onChange={(wakes) => update({ wakes })} />
         <Reveal open={draft.moment === 'repeat'} follows inGap="$4">
           <Text fontSize="$2" color="$textMuted">
             It stops by itself when 3 runs in a row fail, and tells you once.

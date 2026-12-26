@@ -1,4 +1,4 @@
-import type { Device, DeviceConfig } from '@tsynapse/api';
+import type { Device, DeviceConfig, NetworkCard } from '@tsynapse/api';
 
 type DeviceOverrides = Partial<Omit<Device, 'config'>> & {
   readonly config?: Partial<DeviceConfig>;
@@ -22,3 +22,10 @@ export function createDevice({ config, ...overrides }: DeviceOverrides = {}): De
     ...overrides,
   };
 }
+
+export const wiredCard: NetworkCard = {
+  macAddress: '00:00:5e:00:53:01',
+  medium: 'wired',
+  source: 'computer',
+  lastSeenAt: '2026-01-02T03:04:05Z',
+};

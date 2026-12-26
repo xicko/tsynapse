@@ -146,7 +146,7 @@ func (d *definition) keepsPolicyOf(current store.Job) error {
 
 func (s *Service) plannedAgain(ctx context.Context, wanted *definition, current store.Job, input *UpdateJobInput, now time.Time) (planned, error) {
 	if wanted.kind != kindAgentPrompt {
-		return planned{maker: identity.Caller{DeviceID: current.CreatedBy, Login: current.Login, Tags: current.Tags}}, nil
+		return planned{maker: makerOf(current)}, nil
 	}
 	if err := wanted.keepsPolicyOf(current); err != nil {
 		return planned{}, err
@@ -206,6 +206,10 @@ func promptOf(wanted definition, runID uuid.UUID, maker identity.Caller) core.Sc
 		NodeID: agent.NodeID, Provider: agent.Provider, Directory: agent.Directory, Model: agent.Model, Effort: agent.Effort,
 		ApprovalPolicy: agent.ApprovalPolicy, WorktreeFrom: agent.WorktreeFrom, PlanFirst: agent.PlanFirst,
 	}
+}
+
+func makerOf(job store.Job) identity.Caller {
+	return identity.Caller{DeviceID: job.CreatedBy, Login: job.Login, Tags: job.Tags}
 }
 
 func shortName(about string) string {

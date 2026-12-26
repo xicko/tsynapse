@@ -132,7 +132,7 @@ func (h *Hub) buildModules() []core.Module {
 	nodesService := nodes.New(dependencies, registry, []core.LinkModule{devicesService, agentsService, accountsService, loadService, filesService, notificationsService, terminalsService, backupsService, fileRequestsService, foldersService})
 	backupsService.UseTrust(nodesService)
 	foldersService.UseTrust(nodesService)
-	jobsService := jobs.New(dependencies)
+	jobsService := jobs.New(dependencies, devicesService)
 	actionsService := actions.New(devicesService, devicesService, jobsService)
 	testPhonesService.UseGivers(nodesService)
 	nodesService.UseTestPhones(testPhonesService)

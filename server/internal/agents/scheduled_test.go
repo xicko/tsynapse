@@ -48,6 +48,9 @@ func (b *bench) hand(wanted core.ScheduledPrompt) core.PromptProgress {
 	if err != nil {
 		b.t.Fatal(err)
 	}
+	if progress.Away != (progress.NodeID == workshop) {
+		b.t.Fatalf("the prompt does not say which computer it waits for: %+v", progress)
+	}
 	return progress
 }
 

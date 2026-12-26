@@ -2,9 +2,12 @@ package core
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
+
+const WakePatience = 3 * time.Minute
 
 type ActionKind string
 

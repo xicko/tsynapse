@@ -14,7 +14,7 @@ func TestAHealthCheckEveryMinuteTakesTheRoomOfAFewPages(t *testing.T) {
 		mostBytes = 400_000
 	)
 	hub := newHarness(t, "2026-01-05T00:00:10Z")
-	hub.service = New(hub.dependencies)
+	hub.service = New(hub.dependencies, nil)
 	job, err := hub.service.queries.CreateJob(t.Context(), store.CreateJobParams{
 		Name: "Shop", Kind: "health_check", Schedule: "* * * * *", Parameters: []byte("{}"), Enabled: true, At: hub.dependencies.Now(),
 	})

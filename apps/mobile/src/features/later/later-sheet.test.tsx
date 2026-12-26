@@ -1,7 +1,8 @@
 import type { AgentSession, CreateJobInputBody, Job, UpdateJobInputBody } from '@tsynapse/api';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 
-import { problem } from '@/testing/fake-hub';
+import { createDevice, wiredCard } from '@/testing/device-fixture';
+import { json, problem } from '@/testing/fake-hub';
 import { createJob, createRun } from '@/testing/job-fixture';
 
 import { installFakeAgents } from '../agents/testing/fake-agents';
@@ -224,6 +225,49 @@ test('the schedules show what became of a prompt', async () => {
   const [link] = await screen.findAllByRole('button', { name: 'Open the session' });
   if (link) fireEvent.press(link);
   await waitFor(() => expect(app.getPathname()).toBe(`/agents/${session.id}`));
+});
+
+const wakeSwitch = { name: 'Wake the computer first' };
+
+function haveDesk() {
+  hub.answer('get', '/devices', {
+    items: [createDevice({ id: 'desk', networkCards: [wiredCard] })],
+  });
+}
+
+async function planTonight(text: string) {
+  fireEvent.changeText(composer(), text);
+  fireEvent.press(await screen.findByRole('button', { name: 'Send later' }));
+  await sheet();
+  expect(await screen.findByRole('switch', wakeSwitch)).toBeChecked();
+}
+
+test.each([true, false])(
+  'a new prompt wakes its computer unless the owner says no: %s',
+  async (wakes) => {
+    haveDesk();
+    await openSession({ nodeId: 'desk' });
+    await planTonight('go on');
+    if (!wakes) fireEvent.press(screen.getByRole('switch', wakeSwitch));
+    fireEvent.press(button('Plan it'));
+    await waitFor(() => expect(created()).toHaveLength(1));
+    expect(created()[0]?.parameters.agent?.wake).toBe(wakes || undefined);
+  },
+);
+
+test('an older hub plans the prompt without waking, and the app says so', async () => {
+  haveDesk();
+  const errors = [{ message: 'unexpected property', location: 'body.parameters.agent.wake' }];
+  hub.respond('post', '/jobs', ({ body }) => {
+    const { parameters } = body as CreateJobInputBody;
+    if (parameters.agent?.wake) return problem(422, { errors });
+    return json(201, createJob({ kind: 'agent_prompt', runAt: inThreeDays(), parameters }));
+  });
+  await openSession({ nodeId: 'desk' });
+  await planTonight('go on');
+  fireEvent.press(button('Plan it'));
+  expect(await screen.findByText(/The hub is older than this app/)).toBeOnTheScreen();
+  expect(created().map(({ parameters }) => parameters.agent?.wake)).toEqual([true, undefined]);
 });
 
 test('a new job for an agent goes on where agents start', async () => {

@@ -145,6 +145,10 @@ UPDATE job_runs SET session_id = sqlc.arg('session_id'), message = sqlc.arg('mes
 WHERE job_id = sqlc.arg('job_id') AND id = sqlc.arg('id') AND status = 'running'
     AND (session_id, message) <> (sqlc.arg('session_id'), sqlc.arg('message'));
 
+-- name: NoteRunWoken :exec
+UPDATE job_runs SET woken_at = sqlc.arg('at')::timestamptz
+WHERE job_id = sqlc.arg('job_id') AND id = sqlc.arg('id') AND status = 'running';
+
 -- name: FinishPromptRun :execrows
 UPDATE job_runs
 SET status = sqlc.arg('status'), message = sqlc.arg('message'), session_id = sqlc.arg('session_id'), finished_at = sqlc.arg('at')::timestamptz

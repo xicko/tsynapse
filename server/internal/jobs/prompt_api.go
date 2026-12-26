@@ -16,6 +16,7 @@ type AgentPrompt struct {
 	PlanFirst      bool   `json:"planFirst,omitempty" doc:"For a new session: the agent changes nothing before its plan is approved. Not together with read_only"`
 
 	WhenAway  string `json:"whenAway,omitempty" enum:"wait,skip" doc:"What happens when the computer is off at the time. wait without it: the prompt goes out when the computer is back"`
+	Wake      bool   `json:"wake,omitempty" doc:"Wake the computer with Wake on LAN when it is off at the time, once for each run. Only a computer of the one who made the plan, and only while waking is on in the settings. When it does not come, whenAway decides"`
 	WaitHours int32  `json:"waitHours,omitempty" minimum:"1" maximum:"48" doc:"How long the prompt can wait for its computer or for another agent in its folder, 12 without it"`
 }
 

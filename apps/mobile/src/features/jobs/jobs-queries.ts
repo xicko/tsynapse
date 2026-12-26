@@ -20,6 +20,7 @@ import { runMutation } from '@/queries/run-mutation';
 import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import { jobKeys } from './keys';
+import { orWithoutWake } from './without-wake';
 
 const pageSize = 100;
 const whileItBegins = 2_000;
@@ -109,7 +110,8 @@ export function useCreateJob() {
   const { api } = useHub();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: CreateJobInputBody) => unwrap(api.POST('/jobs', { body })),
+    mutationFn: (job: CreateJobInputBody) =>
+      orWithoutWake(job, (body) => unwrap(api.POST('/jobs', { body }))),
     onSettled: () => refreshJobs(queryClient),
   });
 }
@@ -118,8 +120,10 @@ export function useChangeJob(jobId: string) {
   const { api } = useHub();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: UpdateJobInputBody) =>
-      unwrap(api.PATCH('/jobs/{jobId}', { params: { path: { jobId } }, body })),
+    mutationFn: (change: UpdateJobInputBody) =>
+      orWithoutWake(change, (body) =>
+        unwrap(api.PATCH('/jobs/{jobId}', { params: { path: { jobId } }, body })),
+      ),
     onSuccess: (job) => storeJob(queryClient, job),
     onSettled: () => refreshJobs(queryClient),
   });

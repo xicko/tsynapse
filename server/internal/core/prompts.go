@@ -48,6 +48,7 @@ type PromptProgress struct {
 	Reason    string
 	Sent      bool
 	Away      bool
+	NodeID    string
 	Gone      bool
 }
 
@@ -65,4 +66,8 @@ type AgentPrompts interface {
 	DeliverPrompt(ctx context.Context, wanted ScheduledPrompt) (PromptProgress, error)
 	CallOffPrompt(ctx context.Context, runID uuid.UUID, reason string) (calledOff bool, err error)
 	PromptsMoved() <-chan struct{}
+}
+
+type PromptWaker interface {
+	WakeForPrompt(ctx context.Context, deviceID string) error
 }

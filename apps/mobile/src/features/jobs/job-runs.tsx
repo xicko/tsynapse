@@ -21,7 +21,8 @@ const keyOf = ({ id }: JobRun) => id;
 const triggers = { schedule: 'On schedule', manual: 'By hand' } as const;
 
 function RunRow({ run, now }: { readonly run: JobRun; readonly now: number }) {
-  const facts = [triggers[run.trigger], runLength(run)].filter(Boolean).join(' · ');
+  const woken = run.wokenAt ? 'Woke the computer' : undefined;
+  const facts = [triggers[run.trigger], woken, runLength(run)].filter(Boolean).join(' · ');
   return (
     <YStack px="$4" py="$3" gap="$1" borderTopWidth={1} borderColor="$borderColor">
       <XStack justify="space-between" flexWrap="wrap" gap="$2">

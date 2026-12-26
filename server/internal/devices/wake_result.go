@@ -14,7 +14,6 @@ import (
 const (
 	wakeCheckInterval = 5 * time.Second
 	wakeRepeats       = time.Minute
-	wakePatience      = 3 * time.Minute
 	wakeShown         = time.Hour
 )
 
@@ -75,7 +74,7 @@ func (s *Service) isAwake(observed []store.Device, deviceID string) bool {
 func (s *Service) followWake(ctx context.Context, attempt store.DeviceWake, online bool) error {
 	now := s.dependencies.Now()
 	age := now.Sub(attempt.AttemptedAt)
-	if !online && age >= 0 && age < wakePatience {
+	if !online && age >= 0 && age < core.WakePatience {
 		if age < wakeRepeats {
 			return s.repeatWake(ctx, attempt)
 		}

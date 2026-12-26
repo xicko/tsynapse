@@ -3492,6 +3492,8 @@ export interface components {
        * @description How long the prompt can wait for its computer or for another agent in its folder, 12 without it
        */
       readonly waitHours?: number;
+      /** @description Wake the computer with Wake on LAN when it is off at the time, once for each run. Only a computer of the one who made the plan, and only while waking is on in the settings. When it does not come, whenAway decides */
+      readonly wake?: boolean;
       /**
        * @description What happens when the computer is off at the time. wait without it: the prompt goes out when the computer is back
        * @enum {string}
@@ -5060,6 +5062,11 @@ export interface components {
       readonly status: 'running' | 'succeeded' | 'failed' | 'skipped';
       /** @enum {string} */
       readonly trigger: 'schedule' | 'manual';
+      /**
+       * Format: date-time
+       * @description When the hub woke the computer for this prompt. Absent for several runs in one entry
+       */
+      readonly wokenAt?: string;
     };
     readonly LastBackup: {
       /** Format: date-time */

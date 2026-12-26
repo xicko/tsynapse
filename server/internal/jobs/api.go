@@ -30,6 +30,7 @@ type JobRun struct {
 	Count         int32      `json:"count,omitempty" doc:"Older runs in a row that ended the same way are one entry, with the times of the first of them. This is how many there were. Absent for a single run"`
 	LastStartedAt *time.Time `json:"lastStartedAt,omitempty" doc:"When the last of these runs started. Absent for a single run"`
 	SessionID     string     `json:"sessionId,omitempty" format:"uuid" doc:"The session of an agent that got the prompt. Absent for several runs in one entry"`
+	WokenAt       *time.Time `json:"wokenAt,omitempty" doc:"When the hub woke the computer for this prompt. Absent for several runs in one entry"`
 }
 
 type Job struct {

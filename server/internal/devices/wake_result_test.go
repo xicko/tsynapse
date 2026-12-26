@@ -10,6 +10,7 @@ import (
 
 	"tailscale.com/ipn/ipnstate"
 
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -97,7 +98,7 @@ func TestADeviceThatStaysOffIsSaidToBeOff(t *testing.T) {
 	if got := bench.lastWake(); got.FinishedAt != nil {
 		t.Fatalf("gave up too early: %+v", got)
 	}
-	bench.clock.advance(wakePatience - wakeRepeats)
+	bench.clock.advance(core.WakePatience - wakeRepeats)
 	bench.events.take()
 	bench.follow(offline(server()))
 	bench.wantEvents(updated(serverID))
