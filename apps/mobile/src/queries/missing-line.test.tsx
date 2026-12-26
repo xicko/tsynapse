@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { Button, ErrorState, StaleNotice } from '@tsynapse/ui';
-import { useState, type ReactNode } from 'react';
+import { Button } from '@tsynapse/ui';
+import { useState } from 'react';
 import { Text } from 'tamagui';
 
 import { useDevices } from '@/features/devices/devices-queries';
@@ -22,8 +22,10 @@ function Row({ name }: { readonly name: string }) {
   return <Button onPress={() => void nodes.refetch()}>{`Ask ${name}`}</Button>;
 }
 
-function Parts() {
-  useTellMissing(useDevices(), 'devices');
+type PartsProps = { readonly expectsDevices?: boolean };
+
+function Parts({ expectsDevices }: PartsProps) {
+  useTellMissing(useDevices(), 'devices', expectsDevices);
   return (
     <>
       <Row name="one" />
@@ -39,16 +41,23 @@ function Parts() {
   );
 }
 
-function Page({ children }: { readonly children?: ReactNode }) {
+function Page(props: PartsProps) {
   const parts = usePageParts();
   return (
     <PartsOfPage value={parts}>
       <MissingLine parts={parts} />
-      <HearsPage parts={parts}>
-        <Parts />
-        {children}
-      </HearsPage>
+      <Parts {...props} />
     </PartsOfPage>
+  );
+}
+
+function PageOfComputer() {
+  const [isAway, setAway] = useState(true);
+  return (
+    <>
+      <Page expectsDevices={!isAway} />
+      <Button onPress={() => setAway(false)}>Computer is back</Button>
+    </>
   );
 }
 
@@ -94,6 +103,16 @@ test('says nothing about a part that an older hub does not have', async () => {
   await screen.findByText('All folders');
   await waitFor(() => expect(hub.countOf('get', '/nodes')).toBeGreaterThan(0));
   expect(line()).not.toBeOnTheScreen();
+});
+
+test('says nothing about a part that the page does not expect now', async () => {
+  hub.fail('get', '/devices', 500);
+  renderWithHub(hub, <PageOfComputer />);
+  await screen.findByText('All folders');
+  await waitFor(() => expect(hub.countOf('get', '/devices')).toBeGreaterThan(0));
+  expect(line()).not.toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('button', { name: 'Computer is back' }));
+  expect(await screen.findByText('Did not load: devices')).toBeOnTheScreen();
 });
 
 test('leaves the word to a page that says itself that it failed', async () => {

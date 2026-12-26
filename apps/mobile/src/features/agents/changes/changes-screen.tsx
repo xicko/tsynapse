@@ -17,6 +17,7 @@ import { BesideList } from '@/navigation/details/beside-list';
 import { PageTitle } from '@/navigation/details/page-title';
 import { PanelHead } from '@/navigation/side-panel/panel-head';
 import { usePanelPlace } from '@/navigation/side-panel/side-panel';
+import { useTellMissing } from '@/queries/missing-parts';
 import { QueryView } from '@/queries/query-view';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
 import { useNow } from '@/time/use-now';
@@ -245,6 +246,8 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
   const [editing, setEditing] = useState(0);
   const isBeside = usePanelPlace() === 'beside';
   const away = computer?.connected === false;
+  const expectsBranch = Boolean(query.data) && !away && !whoIsOlder(branch.error);
+  useTellMissing(branch, 'branch', expectsBranch);
   const problem = query.data
     ? undefined
     : problemText({ error: query.error, range, computer: name, away });

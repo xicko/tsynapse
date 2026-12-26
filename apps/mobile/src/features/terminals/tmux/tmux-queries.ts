@@ -5,6 +5,7 @@ import { useHub } from '@/hub/hub-session';
 import { ignoreMissing } from '@/hub/ignore-missing';
 import { isMissing } from '@/hub/is-missing';
 import { unwrap } from '@/hub/unwrap';
+import { useTellMissing } from '@/queries/missing-parts';
 import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import { terminalKeys } from '../keys';
@@ -23,7 +24,7 @@ const seenIn = ({ items, silentNodeIds = [] }: TmuxSessionList): readonly SeenTm
 export function useTmuxSessions(watched: boolean): readonly SeenTmuxSession[] {
   const { api } = useHub();
   const queryClient = useQueryClient();
-  const { data } = useQuery({
+  const query = useQuery({
     queryKey: terminalKeys.tmux,
     queryFn: async ({ signal }) => {
       const answer = await unwrap(api.GET('/tmux-sessions', { signal }));
@@ -33,7 +34,8 @@ export function useTmuxSessions(watched: boolean): readonly SeenTmuxSession[] {
     enabled: watched,
     refetchInterval: ({ state }) => !isMissing(state.error) && lookEvery,
   });
-  return data ?? [];
+  useTellMissing(query, 'tmux sessions');
+  return query.data ?? [];
 }
 
 export const wouldShrink = (error: unknown): boolean =>

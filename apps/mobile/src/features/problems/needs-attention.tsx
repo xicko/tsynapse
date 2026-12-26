@@ -3,6 +3,7 @@ import { Button, Card, Reveal, Section } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { Text, XStack, YStack } from 'tamagui';
 
+import { useTellMissing } from '@/queries/missing-parts';
 import { timeAgo } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -48,7 +49,9 @@ function ProblemCard({ problem, label, now }: ProblemCardProps) {
 }
 
 export function NeedsAttention() {
-  const { problems, kinds } = useProblems();
+  const query = useProblems();
+  const { problems, kinds } = query;
+  useTellMissing(query, 'what needs attention');
   const now = useNow();
   return (
     <Reveal open={problems.length > 0} inGap="$5">

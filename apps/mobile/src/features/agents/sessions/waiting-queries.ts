@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
+import { useTellMissing } from '@/queries/missing-parts';
 import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import { agentKeys } from '../keys';
@@ -11,7 +12,7 @@ const checkInterval = 5_000;
 
 export function useWaitingMessages(sessionId: string) {
   const { api } = useHub();
-  return useQuery({
+  const query = useQuery({
     queryKey: agentKeys.waitingMessages(sessionId),
     queryFn: ({ signal }) => {
       const params = { path: { sessionId } };
@@ -19,6 +20,8 @@ export function useWaitingMessages(sessionId: string) {
     },
     refetchInterval: usePollingWithoutEvents(checkInterval),
   });
+  useTellMissing(query, 'waiting messages');
+  return query;
 }
 
 export function useTakeBack(sessionId: string) {

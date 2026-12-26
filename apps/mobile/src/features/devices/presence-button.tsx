@@ -4,12 +4,16 @@ import { Button, FadeIn } from '@tsynapse/ui';
 
 import { openSheet } from '@/sheets/open-sheet';
 
+import { useTellMissing } from '@/queries/missing-parts';
+
 import { phonesOf, stateNames, usePresence } from './presence';
 
 type PresenceButtonProps = { readonly devices: readonly Device[] };
 
 export function PresenceButton({ devices }: PresenceButtonProps) {
-  const { data: presence } = usePresence();
+  const query = usePresence();
+  const { data: presence } = query;
+  useTellMissing(query, 'whether you are at home');
   if (!presence || phonesOf(devices).length === 0) return null;
   const name = stateNames[presence.state];
   return (

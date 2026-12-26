@@ -5,6 +5,7 @@ import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub } from '@/hub/hub-session';
 import { isMissing } from '@/hub/is-missing';
 import { unwrap } from '@/hub/unwrap';
+import { useTellMissing } from '@/queries/missing-parts';
 import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import { allPages } from '../all-pages';
@@ -38,7 +39,12 @@ function useTodos(state: TodoState, enabled: boolean) {
   });
 }
 
-export const useOpenTodos = () => useTodos('open', true);
+export function useOpenTodos() {
+  const query = useTodos('open', true);
+  useTellMissing(query, 'what is left for you');
+  return query;
+}
+
 export const useLaterTodos = (enabled: boolean) => useTodos('later', enabled);
 
 export type Settling =

@@ -5,6 +5,7 @@ import { ScrollView, Text, YStack } from 'tamagui';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { useComputers } from '@/features/agents/use-computers';
 import { FactRow, FactSection } from '@/features/devices/fact-section';
+import { useTellMissing } from '@/queries/missing-parts';
 import { QueryView } from '@/queries/query-view';
 
 import { useChooseSecurity, useSecurityKinds, useSecurityWatchers } from './security-queries';
@@ -21,9 +22,10 @@ function seenBy({ logins, failedLogins }: SecurityWatcher): string {
 }
 
 function Watchers() {
-  const { data } = useSecurityWatchers();
+  const query = useSecurityWatchers();
   const { nameOf } = useComputers();
-  const watchers = data?.items ?? [];
+  useTellMissing(query, 'what each computer notices');
+  const watchers = query.data?.items ?? [];
   const missesFailures = watchers.some(({ logins, failedLogins }) => logins && !failedLogins);
   return (
     <YStack gap="$2">

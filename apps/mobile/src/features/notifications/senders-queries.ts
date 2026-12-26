@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
+import { useTellMissing } from '@/queries/missing-parts';
 
 import { notificationKeys } from './keys';
 
@@ -10,7 +11,7 @@ const nobody: readonly NotificationSender[] = [];
 
 export function useNotificationSenders(): readonly NotificationSender[] {
   const { api } = useHub();
-  const { data } = useQuery({
+  const query = useQuery({
     queryKey: notificationKeys.senders,
     queryFn: async ({ signal }): Promise<NotificationSenderList> => {
       try {
@@ -21,5 +22,6 @@ export function useNotificationSenders(): readonly NotificationSender[] {
       }
     },
   });
-  return data?.items ?? nobody;
+  useTellMissing(query, 'notification access');
+  return query.data?.items ?? nobody;
 }

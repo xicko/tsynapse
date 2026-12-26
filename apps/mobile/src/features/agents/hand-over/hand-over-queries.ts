@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
+import { useTellMissing } from '@/queries/missing-parts';
 
 import { agentKeys } from '../keys';
 import { useProviders } from '../use-providers';
@@ -11,11 +12,12 @@ const providersLast = 5 * 60_000;
 
 function useHandOverRules(): readonly AgentHandOverRule[] {
   const { api } = useHub();
-  const { data } = useQuery({
+  const query = useQuery({
     queryKey: agentKeys.handOvers,
     queryFn: ({ signal }) => unwrap(api.GET('/agent-hand-overs', { signal })),
   });
-  return data?.items ?? [];
+  useTellMissing(query, 'what happens at a limit');
+  return query.data?.items ?? [];
 }
 
 export function usePossibleRules(): readonly AgentHandOverRule[] {

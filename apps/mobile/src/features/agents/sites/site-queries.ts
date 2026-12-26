@@ -7,6 +7,7 @@ import { ignoreMissing } from '@/hub/ignore-missing';
 import { isMissing } from '@/hub/is-missing';
 import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
+import { useTellMissing } from '@/queries/missing-parts';
 import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import { agentKeys } from '../keys';
@@ -21,7 +22,7 @@ export function useSites(session: AgentSession): readonly AgentSite[] {
   const isSeen = useIsFocused();
   const { id: sessionId, state } = session;
   const runs = !hasEnded(session);
-  const { data } = useQuery({
+  const query = useQuery({
     queryKey: agentKeys.sitesWhile(sessionId, state),
     queryFn: ({ signal }) =>
       unwrap(
@@ -29,11 +30,12 @@ export function useSites(session: AgentSession): readonly AgentSite[] {
       ),
     enabled: isSeen && runs,
     placeholderData: keepPreviousData,
-    refetchInterval: (query) => (isMissing(query.state.error) ? false : looksAgainAfter),
+    refetchInterval: (asked) => (isMissing(asked.state.error) ? false : looksAgainAfter),
     staleTime: 0,
     retry: false,
   });
-  return runs && data ? data.items : [];
+  useTellMissing(query, 'local addresses', runs);
+  return runs && query.data ? query.data.items : [];
 }
 
 export function useOpenSite(sessionId: string, port: number) {

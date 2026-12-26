@@ -30,19 +30,15 @@ export function hearFailure(parts: PageParts, id: string): () => void {
 
 type Part = Pick<UseQueryResult, 'data' | 'error' | 'refetch'>;
 
-export function useTellMissing({ data, error, refetch }: Part, what: string): boolean {
-  const parts = use(PartsOfPage);
-  const id = useId();
+export function useTellMissing(
+  { data, error, refetch }: Part,
+  what: string,
+  isExpected = true,
+): boolean {
   const lasting = useLastingError({ data, error });
   const isAway = useHubMissing() && isUnreachable(lasting);
   const misses = data === undefined && lasting !== null && !isMissing(lasting);
-  const tells = misses && !isAway;
-
-  useEffect(() => {
-    if (!parts || !tells) return undefined;
-    parts.setState(({ missing }) => ({ missing: { ...missing, [id]: { what, retry: refetch } } }));
-    return () => parts.setState(({ missing: { [id]: _, ...others } }) => ({ missing: others }));
-  }, [parts, id, tells, what, refetch]);
+  useTell(misses && isExpected && !isAway, what, refetch);
   return misses;
 }
 
