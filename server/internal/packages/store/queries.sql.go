@@ -21,8 +21,61 @@ func (q *Queries) FindLists(ctx context.Context, nodeID string) (PackageList, er
 	return i, err
 }
 
-const listReadSince = `-- name: ListReadSince :many
-SELECT node_id, lists, read_at FROM package_lists WHERE read_at > $1
+const forgetLists = `-- name: ForgetLists :execrows
+DELETE FROM package_lists WHERE node_id = $1
+`
+
+func (q *Queries) ForgetLists(ctx context.Context, nodeID string) (int64, error) {
+	result, err := q.db.Exec(ctx, forgetLists, nodeID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const listComputers = `-- name: ListComputers :many
+SELECT package_lists.node_id, package_lists.lists, package_lists.read_at, nodes.name, nodes.os
+FROM package_lists
+JOIN nodes ON nodes.id = package_lists.node_id
+ORDER BY nodes.name, package_lists.node_id
+`
+
+type ListComputersRow struct {
+	NodeID string
+	Lists  []byte
+	ReadAt time.Time
+	Name   string
+	Os     string
+}
+
+func (q *Queries) ListComputers(ctx context.Context) ([]ListComputersRow, error) {
+	rows, err := q.db.Query(ctx, listComputers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListComputersRow{}
+	for rows.Next() {
+		var i ListComputersRow
+		if err := rows.Scan(
+			&i.NodeID,
+			&i.Lists,
+			&i.ReadAt,
+			&i.Name,
+			&i.Os,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listFresh = `-- name: ListFresh :many
+SELECT node_id FROM package_lists WHERE read_at > $1
 `
 
 func (q *Queries) ListReadSince(ctx context.Context, since time.Time) ([]PackageList, error) {

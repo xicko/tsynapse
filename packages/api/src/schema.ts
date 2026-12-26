@@ -1555,7 +1555,7 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
-  readonly '/devices/{deviceId}/opened-pages': {
+  readonly '/devices/{deviceId}/package-files': {
     readonly parameters: {
       readonly query?: never;
       readonly header?: never;
@@ -1564,8 +1564,8 @@ export interface paths {
     };
     readonly get?: never;
     readonly put?: never;
-    /** Offer a web page on one computer, where a press on the message opens it */
-    readonly post: operations['open-page'];
+    /** Write a list of programs on a computer, in the form that its package manager installs from */
+    readonly post: operations['write-package-file'];
     readonly delete?: never;
     readonly options?: never;
     readonly head?: never;
@@ -1600,7 +1600,8 @@ export interface paths {
     readonly get: operations['get-device-packages'];
     readonly put?: never;
     readonly post?: never;
-    readonly delete?: never;
+    /** Forget the programs of a computer. One that is still there is asked again */
+    readonly delete: operations['forget-device-packages'];
     readonly options?: never;
     readonly head?: never;
     readonly patch?: never;
@@ -2425,6 +2426,23 @@ export interface paths {
     readonly post?: never;
     /** Delete a mirrored notification */
     readonly delete: operations['delete-notification'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/package-lists': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the computers whose programs the hub remembers, also those that are gone */
+    readonly get: operations['list-package-lists'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
     readonly options?: never;
     readonly head?: never;
     readonly patch?: never;
@@ -4433,6 +4451,11 @@ export interface components {
       readonly platform: 'android' | 'windows' | 'macos' | 'linux';
       readonly sent: boolean;
     };
+    readonly ChosenList: {
+      /** @enum {string} */
+      readonly manager: 'homebrew' | 'app_store' | 'winget' | 'apt';
+      readonly packages: readonly components['schemas']['Package'][];
+    };
     readonly Clip: {
       /** Format: date-time */
       readonly copiedAt: string;
@@ -4885,6 +4908,10 @@ export interface components {
        * @description The size of the files that the hub has
        */
       readonly sizeBytes: number;
+    };
+    readonly FileInputBody: {
+      /** @description What to install. An app of the App Store needs its number */
+      readonly lists: readonly components['schemas']['ChosenList'][];
     };
     readonly FileRequest: {
       readonly name: string;
@@ -5741,6 +5768,8 @@ export interface components {
       readonly rows: number;
       /** @description The tmux session to show instead of a new shell. Only with nodeId, and without directory */
       readonly tmux?: components['schemas']['TmuxChoice'];
+      /** @description What the hub types at the prompt of the new shell. It never presses Enter, so a person reads it there and starts it. Only with nodeId, and without tmux */
+      readonly typed?: string;
       /** @description Let the new shell end with the node of its computer. Without this, a shell runs in a tmux of tsynapse where tmux 3.3 or newer is installed, so that it goes on when the node restarts */
       readonly withoutTmux?: boolean;
     };
@@ -5754,6 +5783,10 @@ export interface components {
       readonly name: string;
       /** @description The number of an app in the App Store. Missing when the Mac did not tell it */
       readonly number?: string;
+    };
+    readonly PackageFile: {
+      /** @description One line for a shell of this computer that installs the list. Nothing has started. Give it to typed of POST /terminals */
+      readonly command: string;
     };
     readonly PackageList: {
       /** @enum {string} */
@@ -6128,6 +6161,27 @@ export interface components {
        * @description The number that Android compares, the minutes since 2026
        */
       readonly versionCode?: number;
+    };
+    readonly RememberedComputer: {
+      readonly deviceId: string;
+      /** @description The computer is no longer on the tailnet. Its list stays until somebody has the hub forget it */
+      readonly gone?: boolean;
+      readonly name: string;
+      /** @description As its node calls it, such as darwin, linux or windows */
+      readonly os: string;
+      /**
+       * Format: int64
+       * @description How many programs the hub remembers
+       */
+      readonly programs: number;
+      /**
+       * Format: date-time
+       * @description When the computer answered last
+       */
+      readonly readAt: string;
+    };
+    readonly RememberedComputers: {
+      readonly items: readonly components['schemas']['RememberedComputer'][];
     };
     readonly RemovalsInputBody: {
       readonly items: readonly components['schemas']['NotificationRemoval'][];
@@ -6845,6 +6899,7 @@ export type ChangedAgentLoadLimit = components['schemas']['ChangedAgentLoadLimit
 export type ChangedAgentLoadLimitList = components['schemas']['ChangedAgentLoadLimitList'];
 export type ChooseAgentSkillsInputBody = components['schemas']['ChooseAgentSkillsInputBody'];
 export type ChooseSummaryAppInputBody = components['schemas']['ChooseSummaryAppInputBody'];
+export type ChosenList = components['schemas']['ChosenList'];
 export type Clip = components['schemas']['Clip'];
 export type Commands = components['schemas']['Commands'];
 export type ComputerLoad = components['schemas']['ComputerLoad'];
@@ -6876,6 +6931,7 @@ export type FileArrival = components['schemas']['FileArrival'];
 export type FileDeletionInputBody = components['schemas']['FileDeletionInputBody'];
 export type FileEntry = components['schemas']['FileEntry'];
 export type FileGroup = components['schemas']['FileGroup'];
+export type FileInputBody = components['schemas']['FileInputBody'];
 export type FileRequest = components['schemas']['FileRequest'];
 export type FileSearch = components['schemas']['FileSearch'];
 export type FileSpace = components['schemas']['FileSpace'];
@@ -6943,6 +6999,7 @@ export type OpenPageInputBody = components['schemas']['OpenPageInputBody'];
 export type OpenScreenInputBody = components['schemas']['OpenScreenInputBody'];
 export type OpenTerminalInputBody = components['schemas']['OpenTerminalInputBody'];
 export type Package = components['schemas']['Package'];
+export type PackageFile = components['schemas']['PackageFile'];
 export type PackageList = components['schemas']['PackageList'];
 export type PageAgentApproval = components['schemas']['PageAgentApproval'];
 export type PageAgentProject = components['schemas']['PageAgentProject'];
@@ -6987,6 +7044,8 @@ export type ReadMessage = components['schemas']['ReadMessage'];
 export type ReadMessagesInputBody = components['schemas']['ReadMessagesInputBody'];
 export type ReleaseKeys = components['schemas']['ReleaseKeys'];
 export type ReleasedApp = components['schemas']['ReleasedApp'];
+export type RememberedComputer = components['schemas']['RememberedComputer'];
+export type RememberedComputers = components['schemas']['RememberedComputers'];
 export type RemovalsInputBody = components['schemas']['RemovalsInputBody'];
 export type RemoveWorktreeInputBody = components['schemas']['RemoveWorktreeInputBody'];
 export type ReportAdbPortInputBody = components['schemas']['ReportADBPortInputBody'];
@@ -10460,7 +10519,7 @@ export interface operations {
       };
     };
   };
-  readonly 'open-page': {
+  readonly 'write-package-file': {
     readonly parameters: {
       readonly query?: never;
       readonly header?: never;
@@ -10471,16 +10530,18 @@ export interface operations {
     };
     readonly requestBody: {
       readonly content: {
-        readonly 'application/json': components['schemas']['OpenPageInputBody'];
+        readonly 'application/json': components['schemas']['FileInputBody'];
       };
     };
     readonly responses: {
-      /** @description Accepted */
-      readonly 202: {
+      /** @description OK */
+      readonly 200: {
         headers: {
           readonly [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          readonly 'application/json': components['schemas']['PackageFile'];
+        };
       };
       /** @description Error */
       readonly default: {
@@ -10543,6 +10604,35 @@ export interface operations {
         content: {
           readonly 'application/json': components['schemas']['DevicePackages'];
         };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'forget-device-packages': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Error */
       readonly default: {
@@ -12566,6 +12656,35 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-package-lists': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['RememberedComputers'];
+        };
       };
       /** @description Error */
       readonly default: {

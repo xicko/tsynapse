@@ -3597,6 +3597,32 @@
         ],
         "type": "object"
       },
+      "ChosenList": {
+        "additionalProperties": false,
+        "properties": {
+          "manager": {
+            "enum": [
+              "homebrew",
+              "app_store",
+              "winget",
+              "apt"
+            ],
+            "type": "string"
+          },
+          "packages": {
+            "items": {
+              "$ref": "#/components/schemas/Package"
+            },
+            "maxItems": 2000,
+            "type": "array"
+          }
+        },
+        "required": [
+          "manager",
+          "packages"
+        ],
+        "type": "object"
+      },
       "Clip": {
         "additionalProperties": false,
         "properties": {
@@ -4723,6 +4749,24 @@
           "createdAt",
           "arrivedAt",
           "previews"
+        ],
+        "type": "object"
+      },
+      "FileInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "lists": {
+            "description": "What to install. An app of the App Store needs its number",
+            "items": {
+              "$ref": "#/components/schemas/ChosenList"
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "lists"
         ],
         "type": "object"
       },
@@ -6850,6 +6894,13 @@
             "$ref": "#/components/schemas/TmuxChoice",
             "description": "The tmux session to show instead of a new shell. Only with nodeId, and without directory"
           },
+          "typed": {
+            "description": "What the hub types at the prompt of the new shell. It never presses Enter, so a person reads it there and starts it. Only with nodeId, and without tmux",
+            "maxLength": 2000,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f]*$",
+            "patternDescription": "one line without control characters",
+            "type": "string"
+          },
           "withoutTmux": {
             "description": "Let the new shell end with the node of its computer. Without this, a shell runs in a tmux of tsynapse where tmux 3.3 or newer is installed, so that it goes on when the node restarts",
             "type": "boolean"
@@ -6880,6 +6931,19 @@
         },
         "required": [
           "name"
+        ],
+        "type": "object"
+      },
+      "PackageFile": {
+        "additionalProperties": false,
+        "properties": {
+          "command": {
+            "description": "One line for a shell of this computer that installs the list. Nothing has started. Give it to typed of POST /terminals",
+            "type": "string"
+          }
+        },
+        "required": [
+          "command"
         ],
         "type": "object"
       },
@@ -8011,6 +8075,58 @@
           "bundle",
           "sizeBytes",
           "sha256"
+        ],
+        "type": "object"
+      },
+      "RememberedComputer": {
+        "additionalProperties": false,
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "gone": {
+            "description": "The computer is no longer on the tailnet. Its list stays until somebody has the hub forget it",
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "os": {
+            "description": "As its node calls it, such as darwin, linux or windows",
+            "type": "string"
+          },
+          "programs": {
+            "description": "How many programs the hub remembers",
+            "format": "int64",
+            "type": "integer"
+          },
+          "readAt": {
+            "description": "When the computer answered last",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deviceId",
+          "name",
+          "os",
+          "programs",
+          "readAt"
+        ],
+        "type": "object"
+      },
+      "RememberedComputers": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RememberedComputer"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },
@@ -14915,9 +15031,9 @@
         ]
       }
     },
-    "/devices/{deviceId}/opened-pages": {
+    "/devices/{deviceId}/package-files": {
       "post": {
-        "operationId": "open-page",
+        "operationId": "write-package-file",
         "parameters": [
           {
             "in": "path",
@@ -14933,15 +15049,22 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OpenPageInputBody"
+                "$ref": "#/components/schemas/FileInputBody"
               }
             }
           },
           "required": true
         },
         "responses": {
-          "202": {
-            "description": "Accepted"
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackageFile"
+                }
+              }
+            },
+            "description": "OK"
           },
           "default": {
             "content": {
@@ -14954,9 +15077,9 @@
             "description": "Error"
           }
         },
-        "summary": "Offer a web page on one computer, where a press on the message opens it",
+        "summary": "Write a list of programs on a computer, in the form that its package manager installs from",
         "tags": [
-          "push"
+          "devices"
         ]
       }
     },
@@ -15003,6 +15126,39 @@
       }
     },
     "/devices/{deviceId}/packages": {
+      "delete": {
+        "operationId": "forget-device-packages",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Forget the programs of a computer. One that is still there is asked again",
+        "tags": [
+          "devices"
+        ]
+      },
       "get": {
         "operationId": "get-device-packages",
         "parameters": [
@@ -17943,6 +18099,37 @@
         "summary": "Read a mirrored notification",
         "tags": [
           "notifications"
+        ]
+      }
+    },
+    "/package-lists": {
+      "get": {
+        "operationId": "list-package-lists",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RememberedComputers"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the computers whose programs the hub remembers, also those that are gone",
+        "tags": [
+          "devices"
         ]
       }
     },

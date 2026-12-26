@@ -4038,6 +4038,18 @@
         ],
         "type": "object"
       },
+      "PackageCommand": {
+        "additionalProperties": true,
+        "properties": {
+          "command": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "command"
+        ],
+        "type": "object"
+      },
       "PackageList": {
         "additionalProperties": true,
         "properties": {
@@ -8420,6 +8432,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TerminalOutput"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/terminal.package_file": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PackageLists"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PackageCommand"
                 }
               }
             },
