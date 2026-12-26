@@ -7,7 +7,7 @@ use tokio::{
     time::{Instant, sleep},
 };
 
-use crate::error::Result;
+use crate::{error::Result, leaving::Consent};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(tag = "step", rename_all = "kebab-case")]
@@ -58,6 +58,7 @@ pub const PACE: Pace = Pace {
     time_to_answer: Duration::from_secs(10 * 60),
 };
 const WAITS_FOR_AN_ANSWER: &str = "it asked whether to update";
+const WAITS_FOR_WORK: &str = "something still runs on this computer";
 
 pub trait Source: Send + Sync + 'static {
     type Update: Send + Sync;
@@ -70,6 +71,7 @@ pub trait Source: Send + Sync + 'static {
     fn is_put_off(&self, release: &str) -> bool;
     fn put_off(&self, release: &str);
     fn obstacle(&self) -> impl Future<Output = Option<String>> + Send;
+    fn consent(&self) -> impl Future<Output = Consent> + Send;
     fn install(
         &self,
         update: &Self::Update,
@@ -245,7 +247,13 @@ impl<S: Source> Round<S> {
         is_pressed: bool,
     ) -> Option<Found<S::Update>> {
         let release = found.release.clone();
-        if !is_pressed {
+        let mut consent = Consent::Unneeded;
+        if is_pressed {
+            consent = self.source.consent().await;
+            if consent == Consent::Refused {
+                return Some(self.let_it_run(found));
+            }
+        } else {
             if let Some(Failure { release, reason }) = self.failure_of(&release) {
                 self.source.tell(Step::Failed { release, reason });
                 return Some(found);
@@ -278,6 +286,13 @@ impl<S: Source> Round<S> {
             found.content = Some(content);
             return Some(found);
         }
+        if is_pressed
+            && consent == Consent::Unneeded
+            && self.source.consent().await == Consent::Refused
+        {
+            found.content = Some(content);
+            return Some(self.let_it_run(found));
+        }
         self.source.tell(Step::Installing {
             release: release.clone(),
         });
@@ -286,6 +301,20 @@ impl<S: Source> Round<S> {
             self.fails(release, &error.to_string());
         }
         Some(found)
+    }
+
+    fn let_it_run(&mut self, found: Found<S::Update>) -> Found<S::Update> {
+        let release = found.release.clone();
+        self.waits_for_rest = self.source.installs_by_itself();
+        self.source.tell(if self.waits_for_rest {
+            Step::Ready {
+                release,
+                reason: WAITS_FOR_WORK.into(),
+            }
+        } else {
+            Step::OnHub { release }
+        });
+        found
     }
 
     async fn reason_to_wait(&mut self, release: &str) -> Option<String> {

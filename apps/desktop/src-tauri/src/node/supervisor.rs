@@ -20,6 +20,7 @@ use super::{
 use crate::mirror;
 
 const REST: &str = r#"{"rest":true}"#;
+const ENDS: &str = r#"{"ends":true}"#;
 const NO_ANSWER: &str = "the node does not answer";
 
 #[derive(Clone, Copy)]
@@ -72,9 +73,11 @@ enum Order {
 
 type Task = Option<JoinHandle<()>>;
 type Question = oneshot::Sender<Obstacle>;
+type QuestionAboutWork = oneshot::Sender<Vec<String>>;
 
 enum Word {
     Rest(Question),
+    Ends(QuestionAboutWork),
     Line(String),
 }
 
@@ -122,6 +125,12 @@ impl Supervisor {
             Ok(Ok(obstacle)) if asked => obstacle,
             _ => Some(NO_ANSWER.into()),
         }
+    }
+
+    pub async fn ends(&self) -> Option<Vec<String>> {
+        let (question, answer) = oneshot::channel();
+        self.words.send(Word::Ends(question)).ok()?;
+        timeout(self.keeper.pace.answer, answer).await.ok()?.ok()
     }
 
     pub fn say(&self, line: String) {
@@ -179,8 +188,10 @@ impl Wishes<'_> {
         loop {
             tokio::select! {
                 changed = self.orders.changed() => return changed,
-                Some(word) = self.words.recv() => if let Word::Rest(question) = word {
-                    drop(question.send(None));
+                Some(word) = self.words.recv() => match word {
+                    Word::Rest(question) => drop(question.send(None)),
+                    Word::Ends(question) => drop(question.send(Vec::new())),
+                    Word::Line(_) => {}
                 },
             }
         }
@@ -261,6 +272,7 @@ impl Keeper {
         };
         let mut reader = Reader::new(launch.command());
         let mut waits_for_rest: Option<Question> = None;
+        let mut asks_about_work: Option<QuestionAboutWork> = None;
         loop {
             tokio::select! {
                 output = process.next() => match output {
@@ -272,6 +284,11 @@ impl Keeper {
                             && let Some(question) = waits_for_rest.take()
                         {
                             drop(question.send(obstacle));
+                        }
+                        if let Some(work) = reader.ends.take()
+                            && let Some(question) = asks_about_work.take()
+                        {
+                            drop(question.send(work));
                         }
                     }
                     Output::News(line) => match serde_json::from_str::<News>(&line) {
@@ -286,6 +303,10 @@ impl Keeper {
                     Word::Rest(question) => {
                         let is_told = process.tell(REST).await;
                         waits_for_rest = is_told.then_some(question);
+                    }
+                    Word::Ends(question) => {
+                        let is_told = process.tell(ENDS).await;
+                        asks_about_work = is_told.then_some(question);
                     }
                     Word::Line(line) => {
                         if !process.tell(&line).await {

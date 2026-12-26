@@ -26,6 +26,9 @@ struct Hub {
     refuses_the_install: AtomicBool,
     is_switched_off: AtomicBool,
     obstacle: Mutex<Option<&'static str>>,
+    keeps_the_work: AtomicBool,
+    work_begins_later: AtomicBool,
+    asked: AtomicUsize,
     downloads: AtomicUsize,
     installs: Mutex<Vec<(String, bool)>>,
     window_is_closed: AtomicBool,
@@ -82,6 +85,22 @@ impl Source for Shop {
 
     async fn obstacle(&self) -> Option<String> {
         self.hub.obstacle.lock().unwrap().map(Into::into)
+    }
+
+    async fn consent(&self) -> Consent {
+        if self.hub.work_begins_later.swap(false, SeqCst) {
+            *self.hub.obstacle.lock().unwrap() = Some("an agent works");
+            return Consent::Unneeded;
+        }
+        if self.hub.obstacle.lock().unwrap().is_none() {
+            return Consent::Unneeded;
+        }
+        self.hub.asked.fetch_add(1, SeqCst);
+        if self.hub.keeps_the_work.load(SeqCst) {
+            Consent::Refused
+        } else {
+            Consent::Given
+        }
     }
 
     async fn install(&self, _: &Self::Update, content: Vec<u8>, is_pressed: bool) -> Result<()> {
@@ -211,13 +230,73 @@ fn a_new_version_is_installed_once_nothing_is_in_the_way() {
 }
 
 #[test]
-fn a_press_does_not_wait() {
+fn a_press_asks_once_and_does_not_wait() {
     let bench = Bench::new(Some("two"), None, QUICK);
     *bench.hub.obstacle.lock().unwrap() = Some("an agent works");
     bench.follower.install();
     assert_eq!(bench.next(), installing("two"));
     bench.nothing_more();
     assert_eq!(bench.installs(), [("two".to_owned(), true)]);
+    assert_eq!(bench.hub.asked.load(SeqCst), 1);
+}
+
+#[test]
+fn a_press_with_nothing_at_work_asks_nothing() {
+    let bench = Bench::new(Some("two"), None, QUICK);
+    bench.follower.install();
+    assert_eq!(bench.next(), installing("two"));
+    assert_eq!(bench.hub.asked.load(SeqCst), 0);
+}
+
+#[test]
+fn a_no_lets_the_work_go_on_and_the_update_comes_after_it() {
+    let bench = Bench::new(Some("two"), None, QUICK);
+    bench.hub.keeps_the_work.store(true, SeqCst);
+    *bench.hub.obstacle.lock().unwrap() = Some("an agent works");
+    bench.follower.install();
+    let waits = Step::Ready {
+        release: "two".into(),
+        reason: WAITS_FOR_WORK.into(),
+    };
+    assert_eq!(bench.next(), waits);
+    std::thread::sleep(A_WHILE);
+    assert!(bench.installs().is_empty());
+    *bench.hub.obstacle.lock().unwrap() = None;
+    bench.until(&installing("two"));
+    assert_eq!(bench.installs(), [("two".to_owned(), false)]);
+    assert_eq!(bench.hub.asked.load(SeqCst), 1);
+}
+
+#[test]
+fn a_no_with_the_switch_off_leaves_the_update_on_the_hub() {
+    let bench = Bench::new(Some("two"), None, QUICK);
+    bench.hub.is_switched_off.store(true, SeqCst);
+    bench.hub.keeps_the_work.store(true, SeqCst);
+    *bench.hub.obstacle.lock().unwrap() = Some("an agent works");
+    bench.follower.install();
+    let there = Step::OnHub {
+        release: "two".into(),
+    };
+    assert_eq!(bench.next(), there);
+    bench.nothing_more();
+    assert!(bench.installs().is_empty());
+    assert_eq!(bench.hub.downloads.load(SeqCst), 0);
+}
+
+#[test]
+fn work_that_began_during_the_download_is_asked_about_too() {
+    let bench = Bench::new(Some("two"), None, QUICK);
+    bench.hub.work_begins_later.store(true, SeqCst);
+    bench.hub.keeps_the_work.store(true, SeqCst);
+    bench.hub.is_switched_off.store(true, SeqCst);
+    bench.follower.install();
+    let there = Step::OnHub {
+        release: "two".into(),
+    };
+    assert_eq!(bench.next(), there);
+    assert!(bench.installs().is_empty());
+    assert_eq!(bench.hub.asked.load(SeqCst), 1);
+    assert_eq!(bench.hub.downloads.load(SeqCst), 1);
 }
 
 #[test]

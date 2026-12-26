@@ -239,6 +239,10 @@ impl Desktop {
         self.node.rest().await
     }
 
+    pub async fn ends(&self) -> Option<Vec<String>> {
+        self.node.ends().await
+    }
+
     pub fn say_read(&self, reading: Reading<'_>) {
         match serde_json::to_string(&reading) {
             Ok(line) => self.news.say(line),

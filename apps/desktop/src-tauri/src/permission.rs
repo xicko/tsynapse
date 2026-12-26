@@ -3,18 +3,16 @@ use std::{
     time::{Duration, Instant},
 };
 
-use tauri::{WebviewWindow, async_runtime::channel};
-use tauri_plugin_dialog::{
-    DialogExt, FilePath, MessageDialogButtons, MessageDialogKind, MessageDialogResult,
-};
+use tauri::{Manager, WebviewWindow, async_runtime::channel};
+use tauri_plugin_dialog::{DialogExt, FilePath};
 
 use crate::{
     desktop::{Desktop, LinkedHub},
+    dialog,
     error::{Error, Result},
     settings::Settings,
 };
 
-const ALLOW: &str = "Allow";
 const QUIET_AFTER_A_NO: Duration = Duration::from_secs(30);
 
 pub struct Question {
@@ -184,26 +182,13 @@ fn turn_on_for(
 }
 
 async fn ask(window: &WebviewWindow, question: Question) -> bool {
-    let (sender, mut answers) = channel(1);
-    window
-        .dialog()
-        .message(question.text)
-        .title(question.title)
-        .kind(MessageDialogKind::Warning)
-        .buttons(buttons())
-        .parent(window)
-        .show_with_result(move |answer| {
-            let _ = sender.try_send(allows(&answer));
-        });
-    answers.recv().await.unwrap_or_default()
-}
-
-fn buttons() -> MessageDialogButtons {
-    MessageDialogButtons::YesNoCancelCustom("Keep it off".into(), ALLOW.into(), "Cancel".into())
-}
-
-fn allows(answer: &MessageDialogResult) -> bool {
-    matches!(answer, MessageDialogResult::Custom(label) if label == ALLOW)
+    let question = dialog::Question {
+        title: question.title,
+        text: question.text,
+        no: "Keep it off",
+        yes: "Allow",
+    };
+    dialog::agrees(window.app_handle(), Some(window), question).await
 }
 
 pub async fn choose_folder(
@@ -290,26 +275,6 @@ mod tests {
         turn_on_for(hub, &mut settings, allow).unwrap();
         assert!(settings.terminal);
         assert_eq!(settings.hub_device.as_deref(), Some("nHUB1CNTRL"));
-    }
-
-    #[test]
-    fn a_key_that_was_meant_for_something_else_never_allows() {
-        let MessageDialogButtons::YesNoCancelCustom(return_key, allow, space_key) = buttons()
-        else {
-            unreachable!();
-        };
-        let answer = |label: String| allows(&MessageDialogResult::Custom(label));
-        assert!(answer(allow));
-        assert!(!answer(return_key), "the first button is the default one");
-        assert!(!answer(space_key), "macOS puts the focus on the last one");
-        for closed in [
-            MessageDialogResult::Cancel,
-            MessageDialogResult::No,
-            MessageDialogResult::Ok,
-            MessageDialogResult::Yes,
-        ] {
-            assert!(!allows(&closed));
-        }
     }
 
     #[test]

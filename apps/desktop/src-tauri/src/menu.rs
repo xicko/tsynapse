@@ -6,7 +6,7 @@ use tauri::{
 use crate::{
     errand::{Entry, Errands},
     error::Result,
-    panel, window,
+    leaving, panel, window,
 };
 
 pub const OPEN: &str = "open";
@@ -26,7 +26,7 @@ pub fn choose(app: &AppHandle, event: MenuEvent) {
     match event.id().as_ref() {
         OPEN => window::show(app),
         COPIED => panel::toggle(app),
-        QUIT => app.exit(0),
+        QUIT => leaving::quit(app),
         RELOAD => window::reload(app),
         id => {
             let errands = app.state::<Errands>();
@@ -51,6 +51,9 @@ pub fn create(app: &AppHandle) -> Result<()> {
         version: Some(app.package_info().version.to_string()),
         ..AboutMetadata::default()
     };
+    let quit = MenuItemBuilder::with_id(QUIT, "Quit tsynapse")
+        .accelerator("CmdOrCtrl+Q")
+        .build(app)?;
     let program = SubmenuBuilder::new(app, &app.package_info().name)
         .about(Some(about))
         .separator()
@@ -62,7 +65,7 @@ pub fn create(app: &AppHandle) -> Result<()> {
         .hide_others()
         .show_all()
         .separator()
-        .quit()
+        .item(&quit)
         .build()?;
     let mut file = SubmenuBuilder::new(app, "File");
     for new in &list.new {

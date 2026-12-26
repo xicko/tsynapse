@@ -23,6 +23,7 @@ use crate::{
     comeback::Comeback,
     desktop::Desktop,
     error::{Error, Result},
+    leaving::{self, Consent, Way},
     settings::PutOff,
     stage, tray, window,
 };
@@ -225,6 +226,10 @@ impl Source for Shop {
         let obstacle = self.desktop.rest().await;
         self.rests.store(obstacle.is_none(), Ordering::SeqCst);
         obstacle
+    }
+
+    async fn consent(&self) -> Consent {
+        leaving::consent(&self.app, Way::Update).await
     }
 
     async fn install(&self, update: &Update, content: Vec<u8>, is_pressed: bool) -> Result<()> {

@@ -1,0 +1,155 @@
+use std::{
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::Duration,
+};
+
+use tauri::{AppHandle, Manager, async_runtime::spawn};
+use tokio::time::timeout;
+
+use crate::{
+    desktop::Desktop,
+    dialog::{Question, agrees},
+    window::LABEL,
+};
+
+const PATIENCE: Duration = Duration::from_secs(3);
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Consent {
+    Unneeded,
+    Given,
+    Refused,
+}
+
+#[derive(Clone, Copy)]
+pub enum Way {
+    Quit,
+    Update,
+}
+
+#[derive(Default)]
+pub struct Leaving {
+    is_asking: AtomicBool,
+}
+
+struct Asking<'a>(&'a AtomicBool);
+
+impl Leaving {
+    fn begin(&self) -> Option<Asking<'_>> {
+        let was_asking = self.is_asking.swap(true, Ordering::SeqCst);
+        (!was_asking).then_some(Asking(&self.is_asking))
+    }
+}
+
+impl Drop for Asking<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
+}
+
+pub fn quit(app: &AppHandle) {
+    let app = app.clone();
+    spawn(async move {
+        if consent(&app, Way::Quit).await != Consent::Refused {
+            app.exit(0);
+        }
+    });
+}
+
+pub async fn consent(app: &AppHandle, way: Way) -> Consent {
+    let leaving = app.state::<Leaving>();
+    let Some(_asking) = leaving.begin() else {
+        return Consent::Refused;
+    };
+    let desktop = Arc::clone(&app.state::<Arc<Desktop>>());
+    let ends = timeout(PATIENCE, desktop.ends()).await.unwrap_or_default();
+    let Some(text) = text_about(way, ends.as_deref()) else {
+        return Consent::Unneeded;
+    };
+    let window = app
+        .get_webview_window(LABEL)
+        .filter(|window| window.is_visible().unwrap_or_default());
+    if agrees(app, window.as_ref(), question(way, text)).await {
+        Consent::Given
+    } else {
+        Consent::Refused
+    }
+}
+
+fn question(way: Way, text: String) -> Question {
+    match way {
+        Way::Quit => Question {
+            title: "Quit tsynapse?",
+            text,
+            no: "Keep it open",
+            yes: "Quit",
+        },
+        Way::Update => Question {
+            title: "Update tsynapse now?",
+            text,
+            no: "Not now",
+            yes: "Update now",
+        },
+    }
+}
+
+fn text_about(way: Way, ends: Option<&[String]>) -> Option<String> {
+    let before = match way {
+        Way::Quit => "",
+        Way::Update => "The app starts again. ",
+    };
+    match ends {
+        Some([]) => None,
+        Some(work) => Some(format!(
+            "{before}This ends on this computer:\n\n• {}",
+            work.join("\n• ")
+        )),
+        None => Some(format!(
+            "{before}What runs on this computer could not be checked. Agents, terminals and \
+             transfers end."
+        )),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn nobody_is_asked_when_nothing_would_end() {
+        for way in [Way::Quit, Way::Update] {
+            assert_eq!(text_about(way, Some(&[])), None);
+        }
+    }
+
+    #[test]
+    fn the_question_names_everything_that_would_end() {
+        let work = ["an agent at work in app".into(), "a file arrives".into()];
+        assert_eq!(
+            text_about(Way::Quit, Some(&work)).unwrap(),
+            "This ends on this computer:\n\n• an agent at work in app\n• a file arrives"
+        );
+        let update = text_about(Way::Update, Some(&work)).unwrap();
+        assert!(update.starts_with("The app starts again. This ends"));
+    }
+
+    #[test]
+    fn a_node_that_does_not_answer_is_not_taken_for_idle() {
+        let text = text_about(Way::Quit, None).unwrap();
+        assert!(text.contains("could not be checked"), "{text}");
+        assert!(!text.contains("  "));
+    }
+
+    #[test]
+    fn a_second_press_asks_nothing_while_the_question_is_open() {
+        let leaving = Leaving::default();
+        let asking = leaving.begin();
+        assert!(asking.is_some());
+        assert!(leaving.begin().is_none());
+        drop(asking);
+        assert!(leaving.begin().is_some());
+    }
+}

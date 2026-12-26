@@ -10,9 +10,11 @@ mod commands;
 #[cfg(target_os = "linux")]
 mod dead_page;
 mod desktop;
+mod dialog;
 mod downloads;
 mod errand;
 mod error;
+mod leaving;
 mod login;
 mod menu;
 mod mirror;
@@ -51,6 +53,7 @@ use crate::{
     desktop::{Desktop, Setup},
     downloads::Downloads,
     errand::Errands,
+    leaving::Leaving,
     login::Choice,
     page::Page,
     panel::Panel,
@@ -195,6 +198,7 @@ fn set_up(app: &App) -> error::Result<()> {
     app.manage(comeback);
     app.manage(choice);
     app.manage(Questions::default());
+    app.manage(Leaving::default());
     app.manage(Downloads::default());
     app.manage(Errands::load()?);
     app.manage(Page::new(

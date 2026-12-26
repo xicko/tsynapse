@@ -13,6 +13,7 @@ use crate::{
     desktop::Desktop,
     downloads::Downloads,
     error::Result,
+    leaving,
     page::Page,
     panel::Panel,
     screen,
@@ -127,12 +128,10 @@ pub fn handle(app: &AppHandle, event: &RunEvent, tray: impl Fn() -> bool) {
             event: WindowEvent::CloseRequested { api, .. },
             ..
         } if label == LABEL => {
+            api.prevent_close();
             if closing_quits(tray(), cfg!(target_os = "macos")) {
-                #[cfg(target_os = "linux")]
-                crate::dead_page::end(app, LABEL);
-                app.exit(0);
+                leaving::quit(app);
             } else {
-                api.prevent_close();
                 app.state::<Page>().hide();
             }
         }

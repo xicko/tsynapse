@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"sync"
@@ -22,11 +23,15 @@ const (
 
 	messageRests = "the node rests, so the app can change to a new version"
 	messageHolds = "the node cannot rest"
+	messageEnds  = "the app asked what would end with the node"
+
+	mostNamed = 6
 )
 
 type order struct {
 	config.Live
 	Rest bool `json:"rest"`
+	Ends bool `json:"ends"`
 }
 
 type computer struct {
@@ -53,6 +58,10 @@ func (c *computer) follow(input io.Reader) {
 			c.rest()
 			continue
 		}
+		if given.Ends {
+			c.logger.Info(messageEnds, "work", c.work())
+			continue
+		}
 		c.adapt(given.Live)
 	}
 	_, _ = io.Copy(io.Discard, input)
@@ -69,6 +78,27 @@ func (c *computer) rest() {
 		}
 	}
 	c.logger.Info(messageRests)
+}
+
+func (c *computer) work() []string {
+	c.mutex.Lock()
+	running := c.running
+	c.mutex.Unlock()
+	if running == nil {
+		return namesOf(nil)
+	}
+	return namesOf(running.Work(node.Asker{}))
+}
+
+func namesOf(work []node.Work) []string {
+	named := []string{}
+	for _, one := range work[:min(len(work), mostNamed)] {
+		named = append(named, one.What)
+	}
+	if more := len(work) - mostNamed; more > 0 {
+		named = append(named, fmt.Sprintf("%d more", more))
+	}
+	return named
 }
 
 func (c *computer) adapt(live config.Live) {

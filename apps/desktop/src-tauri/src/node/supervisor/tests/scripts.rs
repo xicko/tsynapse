@@ -103,6 +103,24 @@ fn a_node_says_what_it_holds_and_stays_as_it_is() {
 }
 
 #[test]
+fn a_node_names_what_would_end_with_it() {
+    let names = r#"echo '{"level":"INFO","msg":"the app asked what would end with the node","work":["an agent at work in app","2 more"]}' >&2"#;
+    let (bench, folder) = script(
+        &format!("{LINKED}\nread wish\necho \"$wish\" > \"$0.wish\"\n{names}\ncat"),
+        QUICK,
+    );
+    bench.supervisor.want(launch("http://hub.test"));
+    bench.until(linked);
+    assert_eq!(
+        block_on(bench.supervisor.ends()).unwrap(),
+        ["an agent at work in app", "2 more"]
+    );
+    let wish = fs::read_to_string(folder.path().join("tsyn.wish")).unwrap();
+    assert_eq!(wish.trim(), ENDS);
+    block_on(bench.supervisor.end());
+}
+
+#[test]
 fn a_node_that_says_nothing_is_not_taken_for_resting() {
     let pace = Pace {
         answer: Duration::from_millis(200),
@@ -115,6 +133,7 @@ fn a_node_that_says_nothing_is_not_taken_for_resting() {
         block_on(bench.supervisor.rest()).as_deref(),
         Some(NO_ANSWER)
     );
+    assert_eq!(block_on(bench.supervisor.ends()), None);
     block_on(bench.supervisor.end());
 }
 
