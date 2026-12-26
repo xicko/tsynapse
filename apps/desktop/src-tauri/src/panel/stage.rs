@@ -37,6 +37,8 @@ impl PanelWindow {
             .on_new_window(|_, _| NewWindowResponse::Deny)
             .build()?;
         set_theme(&window, theme)?;
+        #[cfg(target_os = "linux")]
+        crate::dead_page::load_again(&window)?;
         system::prepare(&window).await?;
         Ok(window)
     }

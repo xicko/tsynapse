@@ -42,6 +42,7 @@
         "skipTaskbar": true,
         "visible": false,
         "backgroundColor": "#171717",
+        "backgroundThrottling": "disabled",
         "dragDropEnabled": false
       }
     ],
