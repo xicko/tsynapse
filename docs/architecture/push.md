@@ -89,6 +89,7 @@ What each system lets the desktop app do is in [its README](../../apps/desktop/R
 The Android app has two: the other devices with their state and battery, and the requests of agents that wait for an answer. They are native, in `widgets/` of `modules/tsynapse-native`, because they have to change while no JavaScript runs.
 
 - **They read the hub** when a push arrives, with the battery report every 15 minutes, when the app goes to the background, after a tap on their button, and when a request expires. A list is read only if its widget is on the home screen.
+- **A battery that is held at a limit** has a plug beside its level, one that charges a flash.
 - **The time in the header is the time of the data.** When the hub cannot be reached, the last list stays and a line says so.
 - **Only what they show is stored:** no command of an agent and no reason. The tool and the time that is left are shown, so nobody reads a command over a shoulder.
 - **A tap opens the device or the request** the same way as a tap on a push, with the same checks of the ids.

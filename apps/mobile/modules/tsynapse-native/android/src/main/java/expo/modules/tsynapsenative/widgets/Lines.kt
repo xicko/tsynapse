@@ -8,7 +8,7 @@ import java.util.concurrent.TimeUnit
 private const val LOW_LEVEL = 30
 private val freshFor = TimeUnit.HOURS.toMillis(6)
 
-internal data class Charge(val level: Int, val charging: Boolean, val measuredAt: Long) {
+internal data class Charge(val level: Int, val charging: Boolean, val holding: Boolean, val measuredAt: Long) {
   fun isOld(now: Long): Boolean = now - measuredAt >= freshFor
 
   fun isLow(now: Long): Boolean = level <= LOW_LEVEL && !isOld(now)
@@ -56,7 +56,7 @@ private fun readDevice(device: JSONObject) = DeviceLine(
 
 private fun readCharge(battery: JSONObject): Charge? {
   val measuredAt = readTimestamp(battery.getString("measuredAt")) ?: return null
-  return Charge(battery.getInt("level"), battery.getBoolean("charging"), measuredAt)
+  return Charge(battery.getInt("level"), battery.getBoolean("charging"), battery.optBoolean("holding"), measuredAt)
 }
 
 private fun readRequest(request: JSONObject): RequestLine? {

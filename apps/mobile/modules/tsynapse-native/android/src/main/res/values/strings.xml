@@ -121,6 +121,8 @@
   <string name="tsynapse_widget_is_online">online</string>
   <string name="tsynapse_widget_is_offline">offline</string>
   <string name="tsynapse_widget_battery">battery %1$d percent</string>
+  <string name="tsynapse_widget_battery_charging">battery %1$d percent and charging</string>
+  <string name="tsynapse_widget_battery_held">battery %1$d percent, held and plugged in</string>
   <string name="tsynapse_widget_wants">Wants to use %1$s</string>
   <string name="tsynapse_widget_asks">Asks you something</string>
   <string name="tsynapse_widget_plans">Has a plan to read</string>

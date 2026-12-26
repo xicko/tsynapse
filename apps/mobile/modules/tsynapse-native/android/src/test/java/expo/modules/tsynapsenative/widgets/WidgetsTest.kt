@@ -153,6 +153,24 @@ class WidgetsTest {
   }
 
   @Test
+  fun `a battery that is held has another sign than one that charges`() {
+    devices = listOf(
+      device("cable", online = true, battery = battery(62, charging = true)),
+      device("dock", online = true, battery = battery(62, charging = true).put("holding", true)),
+      device("pocket", online = true, battery = battery(62)),
+    )
+    services.useHub(test.hub.url)
+    val id = add(Source.DEVICES, height = 400f)
+    refresh()
+    val rows = view(id).findViewById<ViewGroup>(R.id.tsynapse_widget_rows)
+    fun shown(sign: Int) = List(rows.childCount) { rows.getChildAt(it).findViewById<View>(sign).visibility == View.VISIBLE }
+    assertEquals(listOf(true, false, false), shown(R.id.tsynapse_widget_charging))
+    assertEquals(listOf(false, true, false), shown(R.id.tsynapse_widget_held))
+    val spoken = List(rows.childCount) { rows.getChildAt(it).contentDescription.toString().substringAfterLast(", battery ") }
+    assertEquals(listOf("62 percent and charging", "62 percent, held and plugged in", "62 percent"), spoken)
+  }
+
+  @Test
   fun `shows as many rows as fit and says how many are left`() {
     devices = List(5) { device("device $it", online = true) }
     services.useHub(test.hub.url)

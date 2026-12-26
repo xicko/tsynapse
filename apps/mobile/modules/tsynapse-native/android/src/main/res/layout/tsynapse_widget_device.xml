@@ -45,6 +45,14 @@
     android:importantForAccessibility="no"
     android:src="@drawable/tsynapse_widget_charging"
     android:visibility="gone" />
+  <ImageView
+    android:id="@+id/tsynapse_widget_held"
+    android:layout_width="14dp"
+    android:layout_height="14dp"
+    android:layout_marginStart="8dp"
+    android:importantForAccessibility="no"
+    android:src="@drawable/tsynapse_widget_held"
+    android:visibility="gone" />
   <TextView
     android:id="@+id/tsynapse_widget_level"
     style="@style/TsynapseWidgetText.Muted"
