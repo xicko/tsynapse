@@ -26,6 +26,7 @@ type Service struct {
 	turns        *turns
 	rivals       *rivals
 	unlinked     core.Lasting
+	testPhones   core.MarkedPhones
 }
 
 func New(dependencies core.Dependencies, registry *nodelink.Registry, modules []core.LinkModule) *Service {
@@ -38,6 +39,10 @@ func New(dependencies core.Dependencies, registry *nodelink.Registry, modules []
 		turns:        newTurns(),
 		rivals:       newRivals(),
 	}
+}
+
+func (s *Service) UseTestPhones(phones core.MarkedPhones) {
+	s.testPhones = phones
 }
 
 func (s *Service) Run(ctx context.Context) error {

@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -48,6 +49,12 @@ func (b *logBuffer) String() string {
 	return b.text.String()
 }
 
+type testPhones []string
+
+func (p *testPhones) IsTestPhone(_ context.Context, deviceID string) (bool, error) {
+	return slices.Contains(*p, deviceID), nil
+}
+
 type harness struct {
 	t        *testing.T
 	fixture  *coretest.Fixture
@@ -55,6 +62,7 @@ type harness struct {
 	service  *Service
 	registry *nodelink.Registry
 	modules  []core.LinkModule
+	phones   testPhones
 	url      string
 	client   *http.Client
 	callers  sync.Map
@@ -72,6 +80,7 @@ func (h *harness) restart() {
 	h.t.Helper()
 	h.registry = nodelink.NewRegistry()
 	h.service = New(h.fixture.Dependencies, h.registry, h.modules)
+	h.service.UseTestPhones(&h.phones)
 	router := chi.NewRouter()
 	router.Use(func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {

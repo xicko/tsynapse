@@ -11,7 +11,7 @@ import { useNow } from '@/time/use-now';
 import { useAllowTestPhone, useTestPhone, useTestPhones } from './test-phone-queries';
 
 const consequences =
-  'Agents then see everything on its screen, also notifications. They can install the apps that they build, and tap, type and open every app there, also apps with your accounts. Choose a phone that is only for tests. tsynapse installs a small helper on it that reads the screen.';
+  'Agents then see everything on its screen, also notifications. They can install the apps that they build, and tap, type and open every app there, also apps with your accounts. In tsynapse on that phone they could answer other agents in your place. Choose a phone that is only for tests. tsynapse installs a small helper on it that reads the screen.';
 
 async function agrees(name: string): Promise<boolean> {
   const agreed = await confirm({

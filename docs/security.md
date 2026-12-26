@@ -116,7 +116,7 @@ The rest of this page is for whoever changes the code, or wants to know it exact
 **Who may allow.** The hub refuses everybody else with 403, and the app says why.
 
 - Never the computer itself, and never a tagged machine, whatever the settings say.
-- Without a setting, a phone or tablet that never ran a node, and only while `TSYN_ALLOWED_LOGINS` has at most one login. With several people, one could make the hub send the PIN of another one's phone to a computer of their own.
+- Without a setting, a phone or tablet that never ran a node and is not [for tests by agents](#phones-for-tests), and only while `TSYN_ALLOWED_LOGINS` has at most one login. With several people, one could make the hub send the PIN of another one's phone to a computer of their own.
 - `TSYN_TRUST_FROM` changes this: `phones` also with several logins, `any` for every other device with a login, `none` for nobody, or a list of device ids. With `none`, what was allowed in the app before no longer counts.
 - Anybody with a login may take back, because that only closes something.
 
@@ -461,6 +461,7 @@ An agent never gets a phone by itself. The owner marks one as for tests by agent
 
 - **Who marks a phone:** the devices that may [trust a computer](#trust-from-the-app). An agent runs on a computer and could call the hub from there, so a computer with a node cannot mark one. Every device of the owner may turn it off or take the phone back.
 - **What the owner gives:** the whole phone, as if the agent held it in its hand. It sees what is on the screen, also notifications that arrive, and can press everything, also in apps with an account. The app says so before the first yes. A phone with private accounts is no phone for tests.
+- **tsynapse on such a phone,** also its page in a browser, takes the phone for the owner. An agent can press there what the owner can: answer what another agent asks, start agents and open terminals. The hub cannot tell the two apart. It only takes the right to trust from the phone, so an agent cannot give itself another computer or phone.
 - **The yes for the phone counts for all its tools.** They ask for no further permission in `ask`, `edit` and `auto`. A session with `read_only` gets none, and one whose plan is not approved can only look at the list. The hub checks the policy again at each use.
 - **No shell and no root.** The hub makes every command itself. A name of an app has only letters, digits, underscores and dots, a key comes from a list, positions are numbers, and a text goes through standard input. Nothing the agent writes becomes part of a command.
 - **One kind of file: an APK that the agent builds.** The node sends it only from the folder of the session or the folders where agents may work, and follows links before it checks this. It has to be a whole APK. Its name on the way is always the same, so a path never becomes part of a command. Android checks the signature, so a build replaces only an app that was signed with the same key. A new app gets no permission by itself, but the agent can press "Allow" on the screen. The path is neither in the audit log nor in the log of the hub. The build stays on the phone until somebody uninstalls it.

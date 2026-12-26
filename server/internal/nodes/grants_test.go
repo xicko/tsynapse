@@ -271,6 +271,16 @@ func TestAPhoneThatRunsANodeMayNotAllow(t *testing.T) {
 	h.wantChange(phone, http.MethodPut, laptop.DeviceID, "terminal", http.StatusForbidden, "runs a node itself")
 }
 
+func TestAPhoneForTestsMayNotAllow(t *testing.T) {
+	t.Parallel()
+	h := newTrustHarness(t)
+	h.phones = testPhones{phone.DeviceID}
+	h.link(laptop, everything...)
+	h.wantChange(phone, http.MethodPut, laptop.DeviceID, "terminal", http.StatusForbidden, "for tests by agents")
+	h.wantChange(tablet, http.MethodPut, laptop.DeviceID, "terminal", http.StatusNoContent)
+	h.wantChange(phone, http.MethodDelete, laptop.DeviceID, "terminal", http.StatusNoContent)
+}
+
 func TestOnlyWhatIsOfferedCanBeAllowed(t *testing.T) {
 	t.Parallel()
 	h := newTrustHarness(t)

@@ -135,6 +135,7 @@ func (h *Hub) buildModules() []core.Module {
 	jobsService := jobs.New(dependencies)
 	actionsService := actions.New(devicesService, devicesService, jobsService)
 	testPhonesService.UseGivers(nodesService)
+	nodesService.UseTestPhones(testPhonesService)
 	devicesService.UseGivers(nodesService)
 	agentsService.UseDeviceTools(devicetools.New(dependencies, devicesService, nodesService))
 	h.care = care.New(dependencies, slices.Concat(

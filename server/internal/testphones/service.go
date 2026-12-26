@@ -84,6 +84,14 @@ func (s *Service) AreAny(ctx context.Context) (bool, error) {
 	return are, nil
 }
 
+func (s *Service) IsTestPhone(ctx context.Context, deviceID string) (bool, error) {
+	_, err := s.queries.FindTestPhone(ctx, deviceID)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return false, fmt.Errorf("find out if a phone is for tests: %w", err)
+	}
+	return err == nil, nil
+}
+
 func (s *Service) list(ctx context.Context, _ *struct{}) (*core.Output[TestPhoneList], error) {
 	rows, err := s.queries.ListTestPhones(ctx)
 	if err != nil {

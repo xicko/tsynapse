@@ -71,6 +71,10 @@ type PhoneUsers interface {
 	PhonesChanged()
 }
 
+type MarkedPhones interface {
+	IsTestPhone(ctx context.Context, deviceID string) (bool, error)
+}
+
 type Givers interface {
 	WhyNotGiver(ctx context.Context, caller identity.Caller) (string, error)
 }
