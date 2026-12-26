@@ -137,10 +137,10 @@ function Chosen({ nodes }: { readonly nodes: readonly Node[] }) {
 
 export function SkillsScreen() {
   const { data, error, dataUpdatedAt, refetch } = useNodes();
-  const { isPending } = useProviders(providersLast);
-  const nodes = isPending
-    ? undefined
-    : data?.filter(({ capabilities }) => capabilities.includes('agent'));
+  const { isFetched } = useProviders(providersLast);
+  const nodes = isFetched
+    ? data?.filter(({ capabilities }) => capabilities.includes('agent'))
+    : undefined;
 
   return (
     <View flex={1} bg="$background">

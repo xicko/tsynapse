@@ -165,6 +165,16 @@ test('a failure can be tried again', async () => {
   expect(await screen.findByRole('switch', { name: 'quick' })).toBeOnTheScreen();
 });
 
+test('shows the skills and asks no more when the hub cannot tell which agents there are', async () => {
+  hub.fail('get', '/agent-providers', 500);
+  await agents.open('/settings/skills');
+  expect(await screen.findByRole('radio', { name: 'desk' })).toBeOnTheScreen();
+  const asked = hub.countOf('get', '/agent-providers');
+  await agents.wait(2_000);
+  expect(hub.countOf('get', '/agent-providers')).toBe(asked);
+  expect(screen.getByRole('radio', { name: 'desk' })).toBeOnTheScreen();
+});
+
 test('every computer has its own list, and one that is off says so', async () => {
   agents.known.nodes = [
     computer('desk'),
