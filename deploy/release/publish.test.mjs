@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { fillScript, findRepository, refusePrivate } from './publish.mjs';
+import { fillScript, findRepository, publish, refusePrivate } from './publish.mjs';
 import { sshKey, sshSignature } from './ssh-signature.mjs';
 
 function makeKey() {
@@ -57,4 +57,36 @@ test('nothing goes to a repository that is not public', () => {
       /somebody\/tsynapse is not public.+Nothing was built and nothing was published/,
     );
   }
+});
+
+test('every file goes to one release, and to none when the repository became private', async (t) => {
+  const folder = mkdtempSync(join(tmpdir(), 'tsynapse-publish-'));
+  const before = process.env.PATH;
+  t.after(() => {
+    process.env.PATH = before;
+    rmSync(folder, { recursive: true, force: true });
+  });
+  const [told, files] = [join(folder, 'told'), join(folder, 'files')];
+  const become = (visibility) => {
+    const answer = JSON.stringify({ nameWithOwner: 'somebody/tsynapse', visibility });
+    const asks = `[ "$1" = repo ] && echo '${answer}' && exit`;
+    const script = `#!/bin/sh\n${asks}\nprintf '%s\\n' "$@" >'${told}'\n`;
+    writeFileSync(join(folder, 'gh'), script, { mode: 0o755 });
+  };
+  process.env.PATH = `${folder}:${before}`;
+  mkdirSync(files);
+  for (const name of ['install.sh', 'SHA256SUMS']) writeFileSync(join(files, name), name);
+  const publication = { repository: { name: 'somebody/tsynapse' }, version: '1.2', folder: files };
+  become('PRIVATE');
+  await assert.rejects(publish(publication), /is not public/);
+  assert.equal(existsSync(told), false);
+  become('PUBLIC');
+  await publish(publication);
+  const said = readFileSync(told, 'utf8').trim().split('\n');
+  assert.deepEqual(said.slice(0, 5), [
+    ...['release', 'create', 'v1.2'],
+    ...[join(files, 'SHA256SUMS'), join(files, 'install.sh')],
+  ]);
+  assert.deepEqual(said.slice(5, 8), ['--repo', 'somebody/tsynapse', '--target']);
+  assert.match(said[8], /^[0-9a-f]{40}$/);
 });
