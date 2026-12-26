@@ -25,7 +25,7 @@ var (
 		"active_goal", "assistant", "auth_status", "command_lifecycle", "control_cancel_request", "control_request", "control_response", "conversation_reset",
 		"keep_alive", "prompt_suggestion", "rate_limit_event", "result", "stream_event", "tool_progress", "tool_use_summary", "user",
 		"system/api_retry", "system/background_tasks_changed", "system/code_change_published", "system/commands_changed",
-		"system/compact_boundary", "system/control_request_progress", "system/elicitation_complete", "system/files_persisted",
+		"system/compact_boundary", "system/control_request_progress", "system/dev_intent", "system/elicitation_complete", "system/files_persisted",
 		"system/hook_progress", "system/hook_response", "system/hook_started", "system/informational", "system/init",
 		"system/local_command_output", "system/memory_recall", "system/mirror_error", "system/model_refusal_fallback",
 		"system/model_refusal_no_fallback", "system/notification", "system/peer_message_hold", "system/per_turn_effort_changed",
