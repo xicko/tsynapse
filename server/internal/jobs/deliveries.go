@@ -44,10 +44,10 @@ func (s *Service) noteDeliveries(ctx context.Context, jobID uuid.UUID, run strin
 		return fmt.Errorf("read which run it is: %w", err)
 	}
 	states := map[string]string{}
-	settled := false
+	isNews := len(deliveries) == 0
 	for _, one := range deliveries {
 		states[one.Provider+partSeparator+one.DeviceID] = one.State
-		settled = settled || one.State != core.DeliveryWaiting
+		isNews = isNews || one.State != core.DeliveryWaiting
 	}
 	encoded, err := json.Marshal(states)
 	if err != nil {
@@ -59,7 +59,7 @@ func (s *Service) noteDeliveries(ctx context.Context, jobID uuid.UUID, run strin
 	if err != nil {
 		return fmt.Errorf("store where the message of a job went: %w", err)
 	}
-	if noted > 0 && settled {
+	if noted > 0 && isNews {
 		s.publish(jobID)
 	}
 	return nil

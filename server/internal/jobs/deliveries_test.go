@@ -42,11 +42,14 @@ func TestARunSaysWhereItsMessageWent(t *testing.T) {
 		if got := wentTo(hub.allRuns(job.ID)[0]); got != "unknown" {
 			t.Fatalf("before anybody said so it went to %q", got)
 		}
+		hub.events.take()
 		hub.told(reference, core.DeliveryWaiting)
 		if got := wentTo(hub.allRuns(job.ID)[0]); got != "" {
 			t.Fatalf("without a device it went to %q", got)
 		}
-		hub.events.take()
+		if got := hub.events.take(); !slices.Equal(got, []published{{events.JobUpdated, job.ID}}) {
+			t.Fatalf("without a device it published %v", got)
+		}
 		hub.told(reference, core.DeliveryWaiting, "n1", "n2", "n3")
 		if got := hub.events.take(); len(got) != 0 {
 			t.Fatalf("published %v before anything arrived", got)
