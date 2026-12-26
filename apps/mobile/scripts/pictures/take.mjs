@@ -37,6 +37,7 @@ const views = {
     isQuiet: true,
     arrange: openTerminal,
   },
+  files: { ...phone, path: '/storage', shows: 'recipes.zip', isQuiet: true },
   desktop: { ...window, path: `/agents?project=${shopId}`, shows: 'Garden' },
 };
 

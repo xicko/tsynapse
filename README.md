@@ -10,19 +10,23 @@ and let coding agents work there while you are out. one small server of your own
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/devices-dark.webp" />
-  <img src="docs/pictures/devices-light.webp" width="24%" alt="the list of devices with their batteries" />
+  <img src="docs/pictures/devices-light.webp" width="19%" alt="the list of devices with their batteries" />
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/agent-dark.webp" />
-  <img src="docs/pictures/agent-light.webp" width="24%" alt="a coding agent that asks before it adds a package" />
+  <img src="docs/pictures/agent-light.webp" width="19%" alt="a coding agent that asks before it adds a package" />
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/notifications-dark.webp" />
-  <img src="docs/pictures/notifications-light.webp" width="24%" alt="notifications of all devices in one list" />
+  <img src="docs/pictures/notifications-light.webp" width="19%" alt="notifications of all devices in one list" />
 </picture>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/terminal-dark.webp" />
-  <img src="docs/pictures/terminal-light.webp" width="24%" alt="a terminal of a computer on the phone" />
+  <img src="docs/pictures/terminal-light.webp" width="19%" alt="a terminal of a computer on the phone" />
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/pictures/files-dark.webp" />
+  <img src="docs/pictures/files-light.webp" width="19%" alt="files that were sent between devices" />
 </picture>
 
 <picture>
@@ -58,7 +62,7 @@ this is a young project, and most of it was tried by one person.
 | | what you get | what does not work |
 | :--- | :--- | :--- |
 | **android**<br>used every day | an app with everything above, also in the background | it is not in the play store, you build it with your hub |
-| **iphone**<br>tried | the web app in safari, with push messages through the free app [bark](https://github.com/Finb/Bark) | there is no app yet. so nothing runs in the background, and it does not hand over its own notifications |
+| **iphone**<br>not tried yet | made for it: the web app in safari, and push messages through the free app [bark](https://github.com/Finb/Bark) | there is no app yet. so nothing runs in the background, and it does not hand over its own notifications |
 | **macos** 12 and newer<br>every day on apple silicon, only built for intel and macos 12 | terminals, agents and files on the mac, and a desktop app | macos lets no app read the notifications of others. it can sleep and lock, but not shut down from afar |
 | **windows** 10 and newer<br>tried | the same, and it hands over its notifications | a shell does not outlive a restart of `tsyn`, because there is no tmux. a new version of the desktop app takes one press |
 | **linux**<br>hub and computers every day, the desktop app only built | the hub itself, and everything for a computer | the desktop app shares the clipboard only with x11, and its updates take one press |

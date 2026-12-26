@@ -226,7 +226,7 @@ npx expo run:android --variant release --device
 
 There is no app for it yet. Open the hub in Safari.
 
-An iPhone gets push messages through [Bark](https://github.com/Finb/Bark), a free app. The hub needs no setting for it:
+An iPhone gets push messages through [Bark](https://github.com/Finb/Bark), a free app. The hub needs no setting for it. Nobody has confirmed this on a real iPhone yet:
 
 1. Install Bark from the App Store, open it and allow its notifications.
 2. Open the hub in Safari on that iPhone, and there **Settings > Push Messages**.

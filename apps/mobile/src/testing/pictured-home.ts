@@ -4,6 +4,8 @@ import type {
   AgentProject,
   AgentSession,
   Device,
+  File,
+  FileSpace,
   Node,
   Notification,
   Terminal,
@@ -120,6 +122,40 @@ const notifications: readonly Notification[] = [
   ),
   notice(-140, 'Messages', 'Garden club', 'Alan: who has the key to the shed?'),
 ];
+
+const file = (
+  minutes: number,
+  name: string,
+  mediaType: string,
+  sizeBytes: number,
+  more: Partial<File> = {},
+): File => ({
+  ...{ id: newId(), deviceId: 'phone', name, mediaType, sizeBytes },
+  sha256: 'a'.repeat(64),
+  createdAt: at(minutes),
+  ...more,
+});
+
+const files: readonly File[] = [
+  file(-4, 'plan-of-the-garden.pdf', 'application/pdf', 2_400_000, {
+    ...{ recipientId: 'studio', deliveredAt: at(-4) },
+  }),
+  file(-35, 'holiday.mp4', 'video/mp4', 734_000_000, {
+    ...{ recipientId: 'laptop', deliveredAt: at(-30) },
+  }),
+  file(-80, 'notes.sql', 'application/sql', 18_200_000, { deviceId: 'tower' }),
+  file(-140, 'roses.jpg', 'image/jpeg', 3_900_000, { deviceId: 'tablet' }),
+  file(-190, 'minutes-of-the-meeting.docx', 'application/msword', 86_000, { deviceId: 'laptop' }),
+  file(-1500, 'contract.pdf', 'application/pdf', 410_000, {
+    ...{ deviceId: 'laptop', recipientId: 'phone', deliveredAt: at(-1490) },
+  }),
+  file(-1580, 'recipes.zip', 'application/zip', 52_300_000, { deviceId: 'studio' }),
+];
+
+const fileSpace: FileSpace = {
+  ...{ totalBytes: 512e9, freeBytes: 371e9, availableBytes: 366e9 },
+  ...{ usedBytes: 24.6e9, unfinishedBytes: 0, undeliveredSeconds: 0 },
+};
 
 const sessions: AgentSession[] = [];
 
@@ -362,6 +398,10 @@ export const answers: Readonly<Record<string, unknown>> = {
       offers: ['settings', 'commands', 'files', 'queue', 'auto'],
     })),
   },
+  '/files': { items: files },
+  '/file-entries': { items: files.map((one) => ({ file: one })) },
+  '/file-space': fileSpace,
+  '/folders': { items: [] },
   '/terminals': { items: [terminal] },
   '/tmux-sessions': { complete: true, items: [] },
   ...byPath('/agent-approvals', [request]),
