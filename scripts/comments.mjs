@@ -29,7 +29,7 @@ const kinds = [
   [/\.graphql$/, inLines(/#/)],
   [/\.(ya?ml|sh|ps1|toml|py|properties|prop|podspec|conf)$/, hashed],
   [/^(Dockerfile|Makefile|CODEOWNERS|\.env\.example|\.git(attributes|modules))/, hashed],
-  [/^\.(git|prettier|gitleaks|docker)ignore$/, hashed],
+  [/^\.(git|prettier|gitleaks|docker)ignore$|^\.shellcheckrc$/, hashed],
   [/^(\.npmrc|\.editorconfig|.*\.ini)$/, inLines(/(^|\s)[#;]/)],
   [/\.(patch|diff)$/, inPatch],
   [/\.(txt|sum|lock)$|^LICENSE$/, () => []],
