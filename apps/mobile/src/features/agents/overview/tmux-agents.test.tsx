@@ -115,7 +115,7 @@ test('a search finds an agent in tmux by its names, next to the sessions', async
   expect(await screen.findByRole('button', { name: card })).toBeOnTheScreen();
   fireEvent.changeText(screen.getByRole('searchbox', { name: 'Search agents' }), 'build cart');
   await waitFor(() => expect(screen.queryByRole('button', { name: card })).not.toBeOnTheScreen());
-  expect(screen.getByText('title found')).toBeOnTheScreen();
+  expect(await screen.findByText('title found')).toBeOnTheScreen();
 });
 
 test('a search with only an agent in tmux is not without a result', async () => {
