@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/httpx"
@@ -27,6 +28,8 @@ func (refusingPush) WithdrawItems(...string) {}
 func (refusingPush) WithdrawFrom(string, string) {}
 
 func (refusingPush) Nudge(string) {}
+
+func (refusingPush) ShowWork(map[string]string, time.Time) {}
 
 func TestAFailedPushIsExplained(t *testing.T) {
 	t.Parallel()

@@ -58,6 +58,13 @@ test('leads to the switch that lets approvals through Do Not Disturb', async () 
   expect(phone.calls).toEqual(['approval settings']);
 });
 
+test('leads to the switch of the lasting notification for agents', async () => {
+  phone.state = { ...phone.state, showsAgentsAtWork: false };
+  open();
+  fireEvent.press(await screen.findByRole('button', { name: 'Agents at work: Off' }));
+  expect(phone.calls).toEqual(['at work settings']);
+});
+
 test('says when a build cannot receive messages and what waits', async () => {
   phone.state = { ...phone.state, pushSetUp: false, waitingNotifications: 3 };
   open();

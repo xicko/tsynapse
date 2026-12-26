@@ -265,6 +265,8 @@ func (timedPush) WithdrawFrom(string, string) {}
 
 func (timedPush) Nudge(string) {}
 
+func (timedPush) ShowWork(map[string]string, time.Time) {}
+
 func TestMirrorLimitsHowLongAPushMayTake(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)

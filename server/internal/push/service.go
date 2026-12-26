@@ -37,7 +37,7 @@ type message struct {
 }
 
 func (m message) isShown() bool {
-	return m.Category != withdrawalCategory && m.Category != nudgeCategory
+	return m.Category != withdrawalCategory && m.Category != nudgeCategory && m.Category != workCategory
 }
 
 type Service struct {

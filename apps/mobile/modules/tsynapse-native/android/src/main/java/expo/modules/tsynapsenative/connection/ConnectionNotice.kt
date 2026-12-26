@@ -24,11 +24,7 @@ internal class ConnectionNotice(private val context: Context) : Notice {
   private val notifications = NotificationManagerCompat.from(context)
 
   override val isAllowed: Boolean
-    get() = mayNotify(context) && notifications.areNotificationsEnabled() && !isChannelOff
-
-  private val isChannelOff: Boolean
-    get() = notifications.getNotificationChannelCompat(Channels.CONNECTION)?.importance ==
-      NotificationManagerCompat.IMPORTANCE_NONE
+    get() = Channels.isShown(context, Channels.CONNECTION)
 
   override fun show(connection: Connection) {
     when (connection) {

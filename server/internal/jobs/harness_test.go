@@ -77,6 +77,8 @@ func (*pushes) WithdrawFrom(string, string) {}
 
 func (*pushes) Nudge(string) {}
 
+func (*pushes) ShowWork(map[string]string, time.Time) {}
+
 func (p *pushes) failWith(err error) {
 	p.mutex.Lock()
 	defer p.mutex.Unlock()

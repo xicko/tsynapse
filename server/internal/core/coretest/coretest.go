@@ -340,6 +340,19 @@ type Push struct {
 	withdrawn []string
 	spared    []string
 	nudged    []string
+	work      []map[string]string
+}
+
+func (p *Push) ShowWork(data map[string]string, _ time.Time) {
+	p.mutex.Lock()
+	defer p.mutex.Unlock()
+	p.work = append(p.work, data)
+}
+
+func (p *Push) ShownWork() []map[string]string {
+	p.mutex.Lock()
+	defer p.mutex.Unlock()
+	return slices.Clone(p.work)
 }
 
 func (p *Push) Nudge(deviceID string) {

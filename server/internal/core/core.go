@@ -176,6 +176,7 @@ type Push interface {
 	WithdrawItems(items ...string)
 	WithdrawFrom(deviceID, key string)
 	Nudge(deviceID string)
+	ShowWork(data map[string]string, until time.Time)
 }
 
 type SettingsValues struct {

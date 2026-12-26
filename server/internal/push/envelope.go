@@ -110,15 +110,24 @@ func newFCMDataMessage(token string, outgoing message, now time.Time) fcmMessage
 		data[happenedAtKey] = strconv.FormatInt(outgoing.HappenedAt.UnixMilli(), 10)
 	}
 	if !outgoing.EndsAt.IsZero() {
-		data[endsInKey] = strconv.FormatInt(max(outgoing.EndsAt.Sub(now), time.Second).Milliseconds(), 10)
+		data[endsInKey] = endsIn(outgoing, now)
 	}
 	return fcmMessage{Token: token, Data: data, Android: newFCMAndroid(outgoing, now)}
 }
 
 func newFCMSignal(token string, outgoing message, now time.Time) fcmMessage {
-	android := newFCMAndroid(outgoing, now)
-	android.CollapseKey = outgoing.Category
-	return fcmMessage{Token: token, Data: outgoing.Data, Android: android}
+	made := fcmMessage{Token: token, Data: outgoing.Data, Android: newFCMAndroid(outgoing, now)}
+	if outgoing.Category == workCategory {
+		made.Data = maps.Clone(outgoing.Data)
+		made.Data[endsInKey] = endsIn(outgoing, now)
+		return made
+	}
+	made.Android.CollapseKey = outgoing.Category
+	return made
+}
+
+func endsIn(outgoing message, now time.Time) string {
+	return strconv.FormatInt(max(outgoing.EndsAt.Sub(now), time.Second).Milliseconds(), 10)
 }
 
 func newFCMAndroid(outgoing message, now time.Time) fcmAndroid {

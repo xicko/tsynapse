@@ -38,6 +38,7 @@ declare class AndroidModule extends NativeModule<AndroidEvents> {
   askForNotifications(): Promise<{ readonly granted: boolean; readonly canAskAgain: boolean }>;
   openNotificationSettings(): boolean;
   openApprovalSettings(): boolean;
+  openAtWorkSettings(): boolean;
   openMirrorSettings(): boolean;
   openAppInfo(): boolean;
   askForUnrestrictedBattery(): boolean;
@@ -167,6 +168,7 @@ export const tsynapseNative: TsynapseNative = {
     allowNotifications,
     openNotificationSettings: () => android.openNotificationSettings(),
     openApprovalSettings: () => android.openApprovalSettings(),
+    openAtWorkSettings: () => android.openAtWorkSettings(),
     openMirrorSettings: () => android.openMirrorSettings(),
     openAppInfo: () => android.openAppInfo(),
     askForUnrestrictedBattery: () => android.askForUnrestrictedBattery(),

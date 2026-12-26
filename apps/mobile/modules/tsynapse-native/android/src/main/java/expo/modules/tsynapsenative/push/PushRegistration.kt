@@ -1,6 +1,7 @@
 package expo.modules.tsynapsenative.push
 
 import expo.modules.tsynapsenative.hub.HubAnswer
+import expo.modules.tsynapsenative.hub.HubApi
 import expo.modules.tsynapsenative.hub.HubLink
 import expo.modules.tsynapsenative.logFailure
 import expo.modules.tsynapsenative.logInfo
@@ -11,6 +12,7 @@ import java.io.IOException
 import java.security.MessageDigest
 
 private const val DATA = "data"
+private const val WITH_WORK = "+work"
 private const val NOT_UNDERSTOOD = 422
 private const val SAY_AGAIN_AFTER = 24 * 60 * 60 * 1000L
 
@@ -18,6 +20,7 @@ internal class PushRegistration(
   private val settings: ServiceSettings,
   private val hub: HubLink,
   private val tokens: PushTokens,
+  private val showsWork: () -> Boolean = { false },
   private val now: () -> Long = System::currentTimeMillis,
 ) {
   private val turn = Mutex()
@@ -46,19 +49,28 @@ internal class PushRegistration(
   }
 
   private suspend fun send(hubUrl: String, token: String): Boolean {
-    val fingerprint = fingerprint(token)
+    val showsWork = showsWork()
+    val fingerprint = fingerprint(token) + if (showsWork) WITH_WORK else ""
     val answer = hub.asDevice(hubUrl) { url, deviceId ->
       if (settings.hasSentPushToken(url, deviceId, fingerprint, during = now() - SAY_AGAIN_AFTER..now())) {
         HubAnswer.Accepted(null, onTailnet = false)
       } else {
-        val saved = savePushToken(url, deviceId, token, accepts = DATA)
+        val saved = saveDrawing(url, deviceId, token, showsWork)
         if (saved is HubAnswer.Accepted) settings.rememberPushToken(url, deviceId, fingerprint, sentAt = now())
-        if (saved is HubAnswer.Refused && saved.status == NOT_UNDERSTOOD) savePushToken(url, deviceId, token) else saved
+        if (saved.isNotUnderstood) savePushToken(url, deviceId, token) else saved
       }
     }
     if (answer is HubAnswer.Refused) logInfo("the hub refused the push token: ${answer.status}")
     return answer is HubAnswer.Accepted || (answer is HubAnswer.Refused && answer.isFinal)
   }
+
+  private suspend fun HubApi.saveDrawing(url: String, deviceId: String, token: String, showsWork: Boolean): HubAnswer {
+    val saved = savePushToken(url, deviceId, token, accepts = DATA, showsWork = showsWork)
+    return if (showsWork && saved.isNotUnderstood) savePushToken(url, deviceId, token, accepts = DATA) else saved
+  }
+
+  private val HubAnswer.isNotUnderstood: Boolean
+    get() = this is HubAnswer.Refused && status == NOT_UNDERSTOOD
 
   private fun fingerprint(token: String): String =
     MessageDigest.getInstance("SHA-256").digest(token.toByteArray()).joinToString("") { "%02x".format(it) }

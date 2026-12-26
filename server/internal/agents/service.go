@@ -68,6 +68,7 @@ type Service struct {
 	deliveries    chan struct{}
 	promptsMoved  chan struct{}
 	projectsMoved chan struct{}
+	workMoved     chan struct{}
 	careful       sync.Map
 	queues        sync.Map
 	compared      sync.Map
@@ -106,6 +107,7 @@ func New(dependencies core.Dependencies) *Service {
 		deliveries:    make(chan struct{}, 1),
 		promptsMoved:  make(chan struct{}, 1),
 		projectsMoved: make(chan struct{}, 1),
+		workMoved:     make(chan struct{}, 1),
 		live:          newLiveViews(),
 		crew:          newCrewBoard(),
 		mayUse:        dependencies.StillAllows,
@@ -120,6 +122,7 @@ func (s *Service) Run(ctx context.Context) error {
 	group.Go(func() { s.deliver(ctx) })
 	group.Go(func() { s.forgetOld(ctx) })
 	group.Go(func() { s.watchMornings(ctx) })
+	group.Go(func() { s.showWork(ctx) })
 	group.Go(func() { s.keepPlaced(ctx) })
 	group.Go(func() { s.keepTokensCounted(ctx) })
 	ticker, silences := time.NewTicker(sweepInterval), time.NewTicker(silenceInterval)

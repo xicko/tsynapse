@@ -28,8 +28,9 @@ type PushTokenInput struct {
 	DeviceID string `path:"deviceId" maxLength:"64"`
 	Provider string `path:"provider" enum:"fcm"`
 	Body     struct {
-		Token   string `json:"token" minLength:"1" maxLength:"4096" writeOnly:"true"`
-		Accepts string `json:"accepts,omitempty" enum:"notification,data" doc:"What the app can show: notifications that the system draws, which is the default, or data that it draws itself"`
+		Token     string `json:"token" minLength:"1" maxLength:"4096" writeOnly:"true"`
+		Accepts   string `json:"accepts,omitempty" enum:"notification,data" doc:"What the app can show: notifications that the system draws, which is the default, or data that it draws itself"`
+		ShowsWork bool   `json:"showsWork,omitempty" doc:"The app draws one lasting notification for the agents at work. Only with data. The hub then tells it what they do while one works"`
 	}
 }
 
@@ -82,10 +83,11 @@ func (s *Service) putToken(ctx context.Context, input *PushTokenInput) (*core.Em
 		return nil, huma.Error422UnprocessableEntity("the token may only contain visible ASCII characters")
 	}
 	saved := store.SavePushTokenParams{
-		DeviceID: input.DeviceID,
-		Provider: input.Provider,
-		Token:    input.Body.Token,
-		Accepts:  cmp.Or(input.Body.Accepts, acceptsNotification),
+		DeviceID:  input.DeviceID,
+		Provider:  input.Provider,
+		Token:     input.Body.Token,
+		Accepts:   cmp.Or(input.Body.Accepts, acceptsNotification),
+		ShowsWork: input.Body.ShowsWork,
 	}
 	if err := s.saveToken(ctx, saved); err != nil {
 		return nil, err

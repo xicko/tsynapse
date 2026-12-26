@@ -45,6 +45,11 @@ SELECT * FROM agent_sessions
 WHERE state IN ('starting', 'working')
 ORDER BY id;
 
+-- name: ListAgentSessionsAtWork :many
+SELECT * FROM agent_sessions
+WHERE state IN ('starting', 'working', 'waiting')
+ORDER BY created_at, id;
+
 -- name: NoteAgentSilence :exec
 UPDATE agent_sessions SET quiet_since = $2, told_quiet = $3, told_away = $4 WHERE id = $1;
 
@@ -334,6 +339,11 @@ RETURNING *;
 SELECT * FROM agent_approvals
 WHERE session_id = $1 AND status = 'pending'
 ORDER BY id;
+
+-- name: ListOpenAgentApprovals :many
+SELECT * FROM agent_approvals
+WHERE status = 'pending' AND expires_at > sqlc.arg('now')
+ORDER BY created_at, id;
 
 -- name: ListOverdueAgentApprovals :many
 SELECT * FROM agent_approvals

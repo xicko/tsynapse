@@ -66,6 +66,8 @@ func (pushFunc) WithdrawFrom(string, string) {}
 
 func (pushFunc) Nudge(string) {}
 
+func (pushFunc) ShowWork(map[string]string, time.Time) {}
+
 type logBuffer struct {
 	mutex sync.Mutex
 	text  bytes.Buffer

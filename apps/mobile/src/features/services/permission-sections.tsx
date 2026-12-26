@@ -54,6 +54,7 @@ function MirrorSection({ services, state, onChanged }: ServiceSectionProps) {
 
 function PushSection({ services, state, onChanged }: ServiceSectionProps) {
   const { notificationsAllowed, pushSetUp, lastMessageAt, approvalsPassDoNotDisturb } = state;
+  const { showsAgentsAtWork } = state;
   const now = useNow();
   const test = usePushTest();
   const change = () => {
@@ -74,6 +75,16 @@ function PushSection({ services, state, onChanged }: ServiceSectionProps) {
             onPress={() => openScreen(services.openApprovalSettings)}
           >
             {approvalsPassDoNotDisturb ? 'Allowed' : 'Silenced'}
+          </StatusRow>
+        ) : null}
+        {notificationsAllowed && pushSetUp ? (
+          <StatusRow
+            label="Agents at work"
+            on={showsAgentsAtWork}
+            optional
+            onPress={() => openScreen(services.openAtWorkSettings)}
+          >
+            {showsAgentsAtWork ? 'Shown' : 'Off'}
           </StatusRow>
         ) : null}
         {notificationsAllowed && pushSetUp ? <PushTestRow test={test} /> : null}

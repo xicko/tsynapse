@@ -18,6 +18,7 @@ import type {
 const settled: ServiceState = {
   notificationsAllowed: true,
   approvalsPassDoNotDisturb: false,
+  showsAgentsAtWork: true,
   mirrorAllowed: true,
   batteryUnrestricted: true,
   tailscaleInstalled: true,
@@ -233,6 +234,7 @@ export const tsynapseNative: TsynapseNative = {
     },
     openNotificationSettings: () => open('notification settings'),
     openApprovalSettings: () => open('approval settings'),
+    openAtWorkSettings: () => open('at work settings'),
     openMirrorSettings: () => open('mirror settings'),
     openAppInfo: () => open('app info'),
     askForUnrestrictedBattery: () => open('battery question'),

@@ -4,6 +4,7 @@
   <string name="tsynapse_channels_this_phone">This phone</string>
   <string name="tsynapse_channel_approvals">Agents that wait for your approval</string>
   <string name="tsynapse_channel_agents">Agents that finished or stopped</string>
+  <string name="tsynapse_channel_at_work">Agents at work now</string>
   <string name="tsynapse_channel_notes">Notes</string>
   <string name="tsynapse_channel_files">Files</string>
   <string name="tsynapse_channel_jobs">Reminders and health checks</string>
@@ -101,6 +102,24 @@
   <string name="tsynapse_update_done_text">Version %1$s is installed. Press here to open it.</string>
   <string name="tsynapse_adb_open_title">ADB is open to every network</string>
   <string name="tsynapse_adb_open_text">Port %1$d is no longer limited to your tailnet. Open tsynapse to limit it again or to close it.</string>
+  <plurals name="tsynapse_at_work">
+    <item quantity="one">%1$d agent at work</item>
+    <item quantity="other">%1$d agents at work</item>
+  </plurals>
+  <plurals name="tsynapse_at_work_wait">
+    <item quantity="one">%1$d agent waits for you</item>
+    <item quantity="other">%1$d agents wait for you</item>
+  </plurals>
+  <string name="tsynapse_at_work_others">%1$d more at work</string>
+  <string name="tsynapse_at_work_waits_on">Waits for you on %1$s: %2$s</string>
+  <string name="tsynapse_at_work_wants">wants to use %1$s</string>
+  <string name="tsynapse_at_work_asks">has a question</string>
+  <string name="tsynapse_at_work_plans">has a plan to read</string>
+  <string name="tsynapse_at_work_on">At work on %1$s</string>
+  <string name="tsynapse_at_work_none_waits">None waits for you</string>
+  <string name="tsynapse_at_work_tasks">%1$s, %2$d of %3$d tasks done</string>
+  <string name="tsynapse_at_work_waits">Waits</string>
+  <string name="tsynapse_at_work_hide">Hide</string>
   <string name="tsynapse_widget_devices">Devices</string>
   <string name="tsynapse_tile_wake">Wake a computer</string>
   <string name="tsynapse_tile_no_hub">Open tsynapse</string>

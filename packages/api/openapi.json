@@ -7894,6 +7894,10 @@
             ],
             "type": "string"
           },
+          "showsWork": {
+            "description": "The app draws one lasting notification for the agents at work. Only with data. The hub then tells it what they do while one works",
+            "type": "boolean"
+          },
           "token": {
             "maxLength": 4096,
             "minLength": 1,

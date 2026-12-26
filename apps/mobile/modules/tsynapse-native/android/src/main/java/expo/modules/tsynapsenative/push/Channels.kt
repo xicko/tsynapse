@@ -6,6 +6,7 @@ import androidx.core.app.NotificationChannelGroupCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.tsynapsenative.R
+import expo.modules.tsynapsenative.connection.mayNotify
 
 private const val MESSAGES = "messages"
 private const val THIS_PHONE = "this-phone"
@@ -21,6 +22,7 @@ internal object Channels {
   const val PROBLEMS = "problems"
 
   const val AGENTS = "agents"
+  const val AT_WORK = "at-work"
   private const val NOTES = "notes"
   const val FILES = "files"
   private const val JOBS = "jobs"
@@ -63,6 +65,7 @@ internal object Channels {
       listOf(
         message(context, APPROVALS, R.string.tsynapse_channel_approvals),
         message(context, AGENTS, R.string.tsynapse_channel_agents),
+        message(context, AT_WORK, R.string.tsynapse_channel_at_work),
         message(context, NOTES, R.string.tsynapse_channel_notes),
         message(context, FILES, R.string.tsynapse_channel_files),
         message(context, JOBS, R.string.tsynapse_channel_jobs),
@@ -78,6 +81,13 @@ internal object Channels {
     notifications.deleteNotificationChannel(BEFORE_THERE_WERE_KINDS)
   }
 
+  fun isShown(context: Context, channel: String): Boolean {
+    val notifications = NotificationManagerCompat.from(context)
+    val importance = notifications.getNotificationChannelCompat(channel)?.importance
+    return mayNotify(context) && notifications.areNotificationsEnabled() &&
+      importance != NotificationManagerCompat.IMPORTANCE_NONE
+  }
+
   fun passesDoNotDisturb(context: Context, channel: String): Boolean? =
     NotificationManagerCompat.from(context).getNotificationChannelCompat(channel)?.canBypassDnd()
 
@@ -91,7 +101,7 @@ internal object Channels {
 
   private fun importanceOf(id: String): Int = when (id) {
     in loud -> NotificationManagerCompat.IMPORTANCE_HIGH
-    QUIET -> NotificationManagerCompat.IMPORTANCE_LOW
+    QUIET, AT_WORK -> NotificationManagerCompat.IMPORTANCE_LOW
     else -> NotificationManagerCompat.IMPORTANCE_DEFAULT
   }
 

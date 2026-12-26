@@ -22,6 +22,10 @@ internal data class PushedMessage(
     get() = id != null && "approvalId" !in data
 }
 
+internal fun RemoteMessage.timeOnTheWay(now: Long): Long = (now - sentTime).takeIf { sentTime > 0 && it > 0 } ?: 0
+
+internal fun whatIsLeftOf(life: Long, onTheWay: Long): Long = (life - onTheWay).takeIf { it > 0 } ?: life
+
 internal fun readPushed(message: RemoteMessage, now: Long): PushedMessage? {
   val shown = message.notification ?: return readData(message, now)
   return PushedMessage(
@@ -40,7 +44,7 @@ internal fun readPushed(message: RemoteMessage, now: Long): PushedMessage? {
 private fun readData(message: RemoteMessage, now: Long): PushedMessage? {
   val data = message.data
   val key = data["key"] ?: return null
-  val onTheWay = (now - message.sentTime).takeIf { message.sentTime > 0 && it > 0 } ?: 0
+  val onTheWay = message.timeOnTheWay(now)
   val givesWay = data["givesWay"] == "true"
   val since = data["since"]?.toLongOrNull()
   val until = data["until"]?.toLongOrNull()
@@ -53,7 +57,7 @@ private fun readData(message: RemoteMessage, now: Long): PushedMessage? {
     givesWay = givesWay,
     happenedAt = data["happenedAt"]?.toLongOrNull(),
     period = if (since != null && until != null) since to until else null,
-    endsIn = data["endsIn"]?.toLongOrNull()?.let { life -> (life - onTheWay).takeIf { it > 0 } ?: life },
+    endsIn = data["endsIn"]?.toLongOrNull()?.let { whatIsLeftOf(it, onTheWay) },
     messageId = message.messageId,
     sentAt = message.sentTime,
     data = data,

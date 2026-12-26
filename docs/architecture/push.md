@@ -14,7 +14,7 @@ A feature calls `core.Push.Send` and goes on. The message waits in memory, and `
 - **On the phone** at most 40 messages are shown, because Android refuses new ones above 50. The oldest mirrored ones make room. A mirrored one that was on its way for more than 10 minutes makes no sound, and what has an end, such as a request of an agent, disappears then.
 - **What is on the screen makes no message.** The app tells the native part which page is in front and unlocked. A note that arrives while the notes are open counts as read, so it leaves the other devices, too. A request of an agent is left out only where it can be answered. The desktop app does the same with the address of its window.
 - **Phones stay quiet while somebody works at a computer.** `tsyn news` looks every 30 seconds when the keyboard or mouse was last used, and while that is less than 2 minutes ago it says so every minute with `PUT /devices/{deviceId}/activity`. The hub remembers it for two and a half minutes, in memory only. During that time everything that the computer shows, too, reaches the phones without a sound: mirrored notifications, notes, files, agents that finished and commands that ended. The feature marks such a message with `OnComputers`. A request of an agent, a job, a device alert, a broadcast and a problem always ring, and so does what comes from that computer itself. The setting `quietWhileInUse` switches it off.
-- **Android channels:** the app chooses one by the category of the message: `approvals`, `agents`, `notes`, `files`, `jobs`, `devices`, `mirrored`, `problems`, and `default` for a category that it does not know. What the hub sends as `quiet`, and a mirrored message that is late, goes to `quiet` without a sound. The app creates them, so the owner can silence one kind or let one through Do Not Disturb. Android uses the default channel from the app's manifest when a channel is missing.
+- **Android channels:** the app chooses one by the category of the message: `approvals`, `agents`, `at-work`, `notes`, `files`, `jobs`, `devices`, `mirrored`, `problems`, and `default` for a category that it does not know. What the hub sends as `quiet`, and a mirrored message that is late, goes to `quiet` without a sound. The app creates them, so the owner can silence one kind or let one through Do Not Disturb. Android uses the default channel from the app's manifest when a channel is missing.
 - **Each target has its own line.** A slow device or server does not hold up another. A line has two parts: a message that gives way, such as a mirrored notification, goes after all others. At most 128 of them wait, and a newer one pushes the oldest out. 256 other messages always have room beside them.
 - **A message has a key** that names its subject, such as `catch-up:<device id>`. A newer message with the same key replaces the one that waits in the hub, the one that waits at Google and the one on the screen. Without a key it replaces nothing.
 
@@ -59,6 +59,20 @@ A feature calls `core.Push.Send` and goes on. The message waits in memory, and `
 | `TSYN_NTFY_MIRRORED`               | mirrored notifications for ntfy: `some`, `all`, `none` |
 
 With none of these set and no iPhone connected through Bark, messages are only kept for computers, and `POST /broadcasts` answers 503.
+
+### Agents at work
+
+One lasting, silent notification on Android tells how many agents work, which one waits for the owner, for what and since when, and how many of their tasks are done. It is there only while an agent works.
+
+- **The hub sends the whole state** with `core.Push.ShowWork`, as a data message without a text. The phone writes the text and draws it (`atwork` in the native module). The number of agents is in `atWork`, and 0 takes the notification away.
+- **It wakes no phone.** The message has a normal priority, so a phone that sleeps gets it later. Nothing is asked by the phone, and there is no socket.
+- **It goes when something visible changed**, 5 seconds later: 3 at once and then one every 2 minutes. When only the number of done tasks changed, there are 2 minutes between two of them. The end always goes. Without a change the state is repeated every 9 minutes (`agents/at_work.go`).
+- **It has no collapse key.** Google allows 20 messages with such a key and then one every 3 minutes for each phone, and taking messages back needs those. It is useful for 20 minutes only, so few of them wait at Google.
+- **It never outlives the hub.** Each message says how long it holds, 20 minutes from the time it was sent, and Android then takes the notification away, also when the app does not run. A computer that is away for 5 minutes no longer counts. After a restart the hub sends the state once, also when nobody works.
+- **It is no message like the others.** It rings nowhere, goes to no computer, iPhone or ntfy topic, is not kept for later, and nobody takes it back. A request still rings on its own channel.
+- **A phone says whether it shows it** with `showsWork` when it registers its token. It says no when the channel `at-work` or all notifications are off, and then the hub sends nothing. An app that does not know it gets nothing.
+- **Hide, or a swipe, puts it away** until work starts again after nobody worked. The hub names the start in `begun`. After a restart it does not know the start and says `goesOn`, and what was put away stays away. Before Android 14 a lasting notification cannot be swiped away, so all have the button.
+- **On Android 16 and newer it is a Live Update**, with one part of the bar for each task and "3/7" or "Waits" in the status bar. Older ones show a usual bar.
 
 ### Commands that end
 

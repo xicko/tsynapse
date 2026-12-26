@@ -163,6 +163,8 @@ func (*brokenPush) WithdrawFrom(string, string) {}
 
 func (*brokenPush) Nudge(string) {}
 
+func (*brokenPush) ShowWork(map[string]string, time.Time) {}
+
 type brokenSettings struct{}
 
 func (brokenSettings) Current(context.Context) (core.SettingsValues, error) {

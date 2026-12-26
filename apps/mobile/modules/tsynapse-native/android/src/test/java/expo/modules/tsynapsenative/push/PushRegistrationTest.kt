@@ -23,7 +23,8 @@ class PushRegistrationTest {
   private val settings = fixture.settings
   private val tokens = FakePushTokens()
   private var now = 1_767_323_045_678L
-  private val push = PushRegistration(settings, fixture.link, tokens, now = { now })
+  private var showsWork = false
+  private val push = PushRegistration(settings, fixture.link, tokens, { showsWork }, now = { now })
 
   @After
   fun close() = fixture.close()
@@ -57,6 +58,25 @@ class PushRegistrationTest {
     val asked = hub.requests.size
     assertTrue(register())
     assertEquals(asked, hub.requests.size)
+  }
+
+  @Test
+  fun `says whether this phone shows the agents at work, and says it again when that changes`() {
+    register()
+    showsWork = true
+    repeat(2) { register() }
+    showsWork = false
+    register()
+    assertEquals(listOf(false, true, false), hub.requests.filter { "push-tokens" in it.path }.map { it.json.optBoolean("showsWork") })
+  }
+
+  @Test
+  fun `a hub that does not know the agents at work still sends messages that the app draws`() {
+    showsWork = true
+    hub.respond = { if ("showsWork" in it.body) TestHub.problem(422) else null }
+    repeat(2) { assertTrue(register()) }
+    assertEquals(2, hub.savedTokens().size)
+    assertEquals("data", hub.requests.last().json.getString("accepts"))
   }
 
   @Test

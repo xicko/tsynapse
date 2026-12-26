@@ -35,6 +35,7 @@ import expo.modules.tsynapsenative.storage.SettingName.TOLD_WAITING
 import expo.modules.tsynapsenative.storage.SettingName.WAKE_TILE
 import expo.modules.tsynapsenative.storage.SettingName.WIDGET_DEVICES
 import expo.modules.tsynapsenative.storage.SettingName.WIDGET_REQUESTS
+import expo.modules.tsynapsenative.storage.SettingName.WORK_PUT_AWAY
 
 internal enum class Connection(val value: String) {
   OK("ok"),
@@ -63,6 +64,7 @@ private val perHub = listOf(
   BUBBLE_ANSWERS,
   SCREENSHOTS,
   SCREENSHOT_OBSTACLE,
+  WORK_PUT_AWAY,
 )
 
 internal class ServiceSettings(
@@ -111,6 +113,12 @@ internal class ServiceSettings(
   var lastMessageAt: Long?
     get() = database.readableDatabase.readSetting(LAST_MESSAGE)?.toLongOrNull()
     set(receivedAt) = write(LAST_MESSAGE, receivedAt.toString())
+
+  var workPutAway: Long?
+    get() = database.readableDatabase.readSetting(WORK_PUT_AWAY)?.toLongOrNull()
+    set(begun) {
+      if (begun != null) write(WORK_PUT_AWAY, begun.toString()) else database.writableDatabase.forgetSetting(WORK_PUT_AWAY)
+    }
 
   var toldWaiting: String
     get() = database.readableDatabase.readSetting(TOLD_WAITING).orEmpty()

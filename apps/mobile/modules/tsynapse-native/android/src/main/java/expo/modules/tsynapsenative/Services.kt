@@ -3,6 +3,8 @@ package expo.modules.tsynapsenative
 import android.content.Context
 import android.os.Process
 import android.service.notification.StatusBarNotification
+import expo.modules.tsynapsenative.atwork.AgentsAtWork
+import expo.modules.tsynapsenative.atwork.AtWorkNotice
 import expo.modules.tsynapsenative.battery.Battery
 import expo.modules.tsynapsenative.battery.BatteryReporter
 import expo.modules.tsynapsenative.bubble.Answers
@@ -140,7 +142,8 @@ internal class Services(
   private val phoneSetup = PhoneSetup(context, thisApp, rootMemory, oneTimeCodes, updateMemory::isByItself)
   private val selfSetup = SelfSetup(root, rootMemory, phoneSetup)
   val mirrorState = MirrorState(outbox, context.packageManager, oneTimeCodes)
-  val push = PushRegistration(settings, hub, pushTokens)
+  val atWork = AtWorkNotice(context, settings)
+  val push = PushRegistration(settings, hub, pushTokens, showsWork = atWork::isOn)
   val battery = BatteryReporter(settings, hub) { Battery.measure(context) }
   val portWatch = PortWatch(adbPort::look, PortNotice(context), schedule::watchAdbPort)
   val wirelessAdb = WirelessAdb(
@@ -252,6 +255,7 @@ internal class Services(
   fun useHub(hubUrl: String) {
     if (settings.useHub(hubUrl)) {
       notice.hide()
+      atWork.forget()
       shareTargets.clear()
       bubbles.clear()
       answers.hubChanged()
@@ -297,7 +301,14 @@ internal class Services(
   fun appIsInFront(inFront: Boolean) {
     updates.appIsInFront(inFront)
     transfers.appIsInFront(inFront)
-    if (inFront) bubbles.appCameToFront()
+    if (!inFront) return
+    bubbles.appCameToFront()
+    scope.launch { push.register() }
+  }
+
+  fun showAgentsAtWork(work: AgentsAtWork) {
+    atWork.show(work)
+    if (!atWork.isOn) schedule.deliver()
   }
 
   fun startAfterRestart(isNewVersion: Boolean = false) {

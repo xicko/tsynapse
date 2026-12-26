@@ -198,6 +198,7 @@ SELECT device_id, provider, token, accepts, address, mirrored FROM push_tokens
 WHERE provider = ANY ($1::text[])
     AND device_id <> ALL (coalesce($2::text[], '{}'))
     AND ($3::text = '' OR device_id = $3)
+    AND (shows_work OR NOT $4::boolean)
     AND NOT EXISTS (
         SELECT 1 FROM devices
         WHERE devices.id = push_tokens.device_id AND devices.removed_at IS NOT NULL
@@ -209,6 +210,7 @@ type ListPushTokensParams struct {
 	Providers         []string
 	ExcludedDeviceIds []string
 	OnlyDeviceID      string
+	OnlyShowingWork   bool
 }
 
 type ListPushTokensRow struct {
@@ -221,7 +223,12 @@ type ListPushTokensRow struct {
 }
 
 func (q *Queries) ListPushTokens(ctx context.Context, arg ListPushTokensParams) ([]ListPushTokensRow, error) {
-	rows, err := q.db.Query(ctx, listPushTokens, arg.Providers, arg.ExcludedDeviceIds, arg.OnlyDeviceID)
+	rows, err := q.db.Query(ctx, listPushTokens,
+		arg.Providers,
+		arg.ExcludedDeviceIds,
+		arg.OnlyDeviceID,
+		arg.OnlyShowingWork,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -368,21 +375,23 @@ func (q *Queries) SaveAnnouncement(ctx context.Context, arg SaveAnnouncementPara
 }
 
 const savePushToken = `-- name: SavePushToken :exec
-INSERT INTO push_tokens (device_id, provider, token, accepts, address)
-VALUES ($1, $2, $3, $4, $5)
+INSERT INTO push_tokens (device_id, provider, token, accepts, address, shows_work)
+VALUES ($1, $2, $3, $4, $5, $6)
 ON CONFLICT (device_id, provider) DO UPDATE
 SET token = excluded.token,
     accepts = excluded.accepts,
     address = excluded.address,
+    shows_work = excluded.shows_work,
     updated_at = now()
 `
 
 type SavePushTokenParams struct {
-	DeviceID string
-	Provider string
-	Token    string
-	Accepts  string
-	Address  string
+	DeviceID  string
+	Provider  string
+	Token     string
+	Accepts   string
+	Address   string
+	ShowsWork bool
 }
 
 func (q *Queries) SavePushToken(ctx context.Context, arg SavePushTokenParams) error {
@@ -392,6 +401,7 @@ func (q *Queries) SavePushToken(ctx context.Context, arg SavePushTokenParams) er
 		arg.Token,
 		arg.Accepts,
 		arg.Address,
+		arg.ShowsWork,
 	)
 	return err
 }

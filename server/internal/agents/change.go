@@ -238,6 +238,9 @@ func (s *Service) announce(ctx context.Context, made *change) {
 	if made.touched && made.session.ChainID != nil {
 		ring(s.projectsMoved)
 	}
+	if made.touched || made.asked != nil || len(made.approvals) > 0 {
+		ring(s.workMoved)
+	}
 	s.announceCrew(made)
 	if made.touched || made.arrived {
 		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID})
