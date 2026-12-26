@@ -24,9 +24,11 @@ test('a change to the code of the node builds the desktop app', () => {
   );
   const folders = [...new Set(imported)];
   assert.ok(folders.includes('server/internal/config'));
-  assert.deepEqual(
-    folders.filter((folder) => !starts(`${folder}/any.go`)),
-    [],
+  const missing = folders.filter((folder) => !starts(`${folder}/any.go`));
+  assert.equal(
+    missing.length,
+    0,
+    `The node uses ${missing.join(', ')}. Add each with /** to the paths in .github/workflows/desktop.yml.`,
   );
 });
 

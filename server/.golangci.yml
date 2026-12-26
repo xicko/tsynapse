@@ -47,6 +47,7 @@ linters:
         linters:
           - bodyclose
           - gosec
+          - musttag
       - path: (_test\.go|^internal/clock/clock\.go)$
         linters:
           - forbidigo
