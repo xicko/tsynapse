@@ -289,6 +289,7 @@ func (b *bench) start(request nodelink.AgentStart) string {
 
 func (b *bench) waitFor(sessionID, what string, holds func(event nodelink.AgentEvent) bool) []nodelink.AgentEvent {
 	b.t.Helper()
+	defer b.showsWhatCame(sessionID)
 	var events []nodelink.AgentEvent
 	looked := 0
 	agenttest.Eventually(b.t, what, func() bool {
@@ -296,6 +297,13 @@ func (b *bench) waitFor(sessionID, what string, holds func(event nodelink.AgentE
 		return events != nil
 	})
 	return events
+}
+
+func (b *bench) showsWhatCame(sessionID string) {
+	b.t.Helper()
+	if b.t.Failed() {
+		b.t.Logf("these events came: %s", jsonOf(b.t, b.hub.received(sessionID)))
+	}
 }
 
 func (b *bench) waitForState(sessionID, state string) []nodelink.AgentEvent {

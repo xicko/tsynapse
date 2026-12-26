@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -28,7 +29,8 @@ func (b *bench) say(id, text string) {
 
 func (b *bench) waitForRests(id string, count int) {
 	b.t.Helper()
-	agenttest.Eventually(b.t, "the agent rests", func() bool {
+	defer b.showsWhatCame(id)
+	agenttest.Eventually(b.t, fmt.Sprintf("the agent rests %d times", count), func() bool {
 		rests := 0
 		for _, event := range b.hub.received(id) {
 			if event.State == stateIdle {
