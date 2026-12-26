@@ -3,6 +3,7 @@ package expo.modules.tsynapsenative.atwork
 import android.app.Notification
 import android.content.Context
 import android.os.Build
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.tsynapsenative.R
@@ -13,6 +14,7 @@ import expo.modules.tsynapsenative.storage.ServiceSettings
 private const val TAG = "tsynapse-at-work"
 private const val ID = 1
 private const val MOST_PARTS = 10
+internal const val BETWEEN_DRAWINGS = 300L
 
 internal class AtWorkNotice(
   private val context: Context,
@@ -21,6 +23,7 @@ internal class AtWorkNotice(
 ) {
   private val notifications = NotificationManagerCompat.from(context)
   private var latest = 0L
+  private var drawnAt = 0L
 
   val isOn: Boolean
     get() = Channels.isShown(context, Channels.AT_WORK)
@@ -33,7 +36,13 @@ internal class AtWorkNotice(
     if (work.count == 0 || wasPutAway(work)) return leave()
     if (!isOn) return
     Channels.create(context)
+    waitForAndroid()
     notifications.notify(TAG, ID, draw(work))
+  }
+
+  private fun waitForAndroid() {
+    SystemClock.sleep((drawnAt + BETWEEN_DRAWINGS - SystemClock.elapsedRealtime()).coerceAtLeast(0))
+    drawnAt = SystemClock.elapsedRealtime()
   }
 
   @Synchronized

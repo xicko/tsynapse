@@ -8,6 +8,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.Bundle
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import com.google.firebase.messaging.RemoteMessage
 import expo.modules.tsynapsenative.push.Channels
@@ -144,6 +145,15 @@ class AtWorkNoticeTest {
     hear(nobodyWorks, sentAt = now)
     hear(oneWorks, sentAt = now - 1)
     assertNull(shown)
+  }
+
+  @Test
+  fun `states that come all at once are drawn slowly enough for Android to take each`() {
+    hear(oneWorks)
+    val first = SystemClock.elapsedRealtime()
+    for (done in 1..4) hear(oneWorks + mapOf("tasksDone" to "$done", "tasksTotal" to "7"))
+    assertEquals("At work on desk, 4 of 7 tasks done", shown?.text(Notification.EXTRA_TEXT))
+    assertEquals(4 * BETWEEN_DRAWINGS, SystemClock.elapsedRealtime() - first)
   }
 
   @Test
