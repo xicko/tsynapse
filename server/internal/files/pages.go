@@ -35,7 +35,7 @@ func (s *Service) viewPage(ctx context.Context, input *PageInput) (*huma.StreamR
 	if err != nil {
 		return nil, err
 	}
-	return lockedpage.Frame(input.Input, row.Name, "/files/"+row.ID.String()+"/page", s.framers, s.dependencies.Logger)
+	return lockedpage.Frame(input.Input, row.Name, "/files/"+row.ID.String()+"/page", s.framers, s.dependencies.Logger), nil
 }
 
 func (s *Service) getPageDocument(ctx context.Context, input *PageInput) (*huma.StreamResponse, error) {

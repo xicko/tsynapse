@@ -20,7 +20,7 @@ func (s *Service) viewPage(ctx context.Context, input *PageViewInput) (*huma.Str
 	if err != nil {
 		return nil, problem(err)
 	}
-	return lockedpage.Frame(input.Input, page.Title, "/agent-pages/"+page.ID.String(), s.origins, s.logger)
+	return lockedpage.Frame(input.Input, page.Title, "/agent-pages/"+page.ID.String(), s.origins, s.logger), nil
 }
 
 func (s *Service) getPageDocument(ctx context.Context, input *PageViewInput) (*huma.StreamResponse, error) {
@@ -40,7 +40,7 @@ func (s *Service) viewAttachedPage(ctx context.Context, input *AttachedPageInput
 	if err != nil {
 		return nil, problem(err)
 	}
-	return lockedpage.Frame(input.Input, name, "/agent-attachments/"+id.String()+"/page", s.origins, s.logger)
+	return lockedpage.Frame(input.Input, name, "/agent-attachments/"+id.String()+"/page", s.origins, s.logger), nil
 }
 
 func (s *Service) getAttachedPageDocument(ctx context.Context, input *AttachedPageInput) (*huma.StreamResponse, error) {

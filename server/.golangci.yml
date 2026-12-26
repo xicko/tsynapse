@@ -2,6 +2,7 @@ version: '2'
 linters:
   enable:
     - bodyclose
+    - depguard
     - errorlint
     - exhaustive
     - forbidigo
@@ -20,6 +21,19 @@ linters:
     - usestdlibvars
     - usetesting
   settings:
+    depguard:
+      rules:
+        programs:
+          files: ['!$test']
+          deny:
+            - pkg: html/template
+              desc: >-
+                It calls methods by their name, so Go keeps every method of every library and each
+                program grows by 5 MB. Fill a page with strings.NewReplacer and html.EscapeString.
+            - pkg: text/template
+              desc: >-
+                It calls methods by their name, so Go keeps every method of every library and each
+                program grows by 5 MB. Take strings.NewReplacer.
     exhaustive:
       default-signifies-exhaustive: true
     forbidigo:

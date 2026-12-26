@@ -4,7 +4,7 @@ import (
 	"bytes"
 	_ "embed"
 	"fmt"
-	"html/template"
+	"html"
 	"io"
 	"log/slog"
 	"net/http"
@@ -41,8 +41,10 @@ var (
 	plainHost = regexp.MustCompile(`^[0-9A-Za-z.-]+(:[0-9]+)?$`)
 
 	//go:embed view.html
-	viewText string
-	view     = template.Must(template.New("page").Parse(viewText))
+	view string
+
+	//go:embed relay.html
+	relay string
 
 	//go:embed replies.html
 	replies string
@@ -71,23 +73,17 @@ func isText(content []byte) bool {
 	return strings.HasPrefix(http.DetectContentType(content[:min(len(content), lookedAt)]), "text/")
 }
 
-type frame struct {
-	Title    string
-	Document string
-	Replies  bool
+func Frame(input Input, title, place string, framers []string, logger *slog.Logger) *huma.StreamResponse {
+	policy := lock + "frame-src " + strings.Join(documentAddresses(input.host, place), " ") + "; frame-ancestors " + strings.Join(append([]string{sameHost}, framers...), " ")
+	return send([]byte(frameOf(title, input.Replies)), policy, "(response-origin)", logger)
 }
 
-func Frame(input Input, title, place string, framers []string, logger *slog.Logger) (*huma.StreamResponse, error) {
-	shown := frame{Title: title, Document: documentName, Replies: input.Replies}
-	if input.Replies {
-		shown.Document += withReplies
+func frameOf(title string, passesReplies bool) string {
+	document, script := documentName, ""
+	if passesReplies {
+		document, script = documentName+withReplies, relay
 	}
-	var written bytes.Buffer
-	if err := view.Execute(&written, shown); err != nil {
-		return nil, fmt.Errorf("write the frame of a page: %w", err)
-	}
-	policy := lock + "frame-src " + strings.Join(documentAddresses(input.host, place), " ") + "; frame-ancestors " + strings.Join(append([]string{sameHost}, framers...), " ")
-	return send(written.Bytes(), policy, "(response-origin)", logger), nil
+	return strings.NewReplacer("{{title}}", html.EscapeString(title), "{{document}}", document, "{{relay}}", script).Replace(view)
 }
 
 func Document(input Input, open func() (io.ReadCloser, error), logger *slog.Logger) (*huma.StreamResponse, error) {

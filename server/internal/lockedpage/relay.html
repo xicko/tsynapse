@@ -1,0 +1,10 @@
+<script>
+const frame = document.querySelector('iframe');
+const longest = 20000;
+addEventListener('message', ({ source, data }) => {
+  if (source !== frame.contentWindow || typeof data?.reply !== 'string') return;
+  const said = { page: 'reply', text: data.reply.slice(0, longest) };
+  if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(said));
+  else if (parent !== window) parent.postMessage(said, '*');
+});
+</script>
