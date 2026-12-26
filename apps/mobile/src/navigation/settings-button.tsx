@@ -1,12 +1,12 @@
 import { Settings } from '@tamagui/lucide-icons';
-import { HeaderButton } from '@tsynapse/ui';
+import { HeaderButton, oneOff } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { View } from 'tamagui';
 
 import { NoticeMark } from './notice-mark';
 import { useProblemNotice } from './use-notices';
 
-const iconSize = 20;
+const iconSize = oneOff(20, 'the mark sits on the icon of the button');
 
 export function SettingsButton() {
   const notice = useProblemNotice();
