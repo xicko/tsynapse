@@ -12,5 +12,5 @@ A small window opens beside the icon of tsynapse, on top of any app. It has two 
 ## While it is closed
 
 - **It has no connection to the hub** and asks for nothing. The number beside the icon comes from `tsyn news`.
-- **The page stays for a while,** so that it opens at once the next time. Then it is closed and its memory is free.
+- **The page stays for 10 minutes,** so that it opens at once the next time. Then it is closed and its memory is free.
 - **A typed answer keeps the page,** also behind the other part.

@@ -25,7 +25,6 @@ use crate::{
 };
 
 pub const LABEL: &str = "panel";
-const REST: Duration = Duration::from_secs(60 * 60);
 const FOCUS_SETTLES: Duration = Duration::from_millis(60);
 const SAME_CLICK: Duration = Duration::from_millis(400);
 
@@ -69,7 +68,7 @@ pub struct Panel {
 impl Panel {
     pub fn new(app: AppHandle, desktop: Arc<Desktop>) -> Self {
         Self {
-            page: Page::new(PanelWindow::new(app, desktop), REST),
+            page: Page::new(PanelWindow::new(app, desktop), window::REST),
             left_at: Mutex::default(),
         }
     }
