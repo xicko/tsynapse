@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"time"
@@ -39,16 +40,53 @@ type spool struct {
 
 func spoolFolder(settings config.Node) func() (string, error) {
 	name := folderOfTheNode
-	if OnlyTheAppReads && settings.StopWithInput {
+	if hasOwnFolder(settings) {
 		name = folderOfTheApp
 	}
-	return func() (string, error) {
-		base, err := os.UserCacheDir()
-		if err != nil {
-			return "", fmt.Errorf("find the folder for waiting notifications: %w", err)
-		}
-		return filepath.Join(base, name), nil
+	return func() (string, error) { return cacheFolder(name) }
+}
+
+func hasOwnFolder(settings config.Node) bool {
+	return OnlyTheAppReads && settings.StopWithInput
+}
+
+func cacheFolder(name string) (string, error) {
+	base, err := os.UserCacheDir()
+	if err != nil {
+		return "", fmt.Errorf("find the folder for waiting notifications: %w", err)
 	}
+	return filepath.Join(base, name), nil
+}
+
+func TakeOver(settings config.Node, logger *slog.Logger) {
+	if !hasOwnFolder(settings) {
+		return
+	}
+	earlier, err := cacheFolder(folderOfTheNode)
+	if err == nil {
+		own := filepath.Join(filepath.Dir(earlier), folderOfTheApp)
+		err = (&spool{folder: earlier}).moveTo(&spool{folder: own})
+	}
+	if err != nil {
+		logger.Warn("notifications that waited before an update stay on the disk", "error", err)
+	}
+}
+
+func (s *spool) moveTo(next *spool) error {
+	entries, _, err := s.load()
+	if err != nil {
+		return err
+	}
+	if len(entries) > 0 {
+		later, _, err := next.load()
+		if err != nil {
+			return err
+		}
+		if err := next.write(append(entries, later...), true); err != nil {
+			return err
+		}
+	}
+	return s.remove()
 }
 
 func (s *spool) load() (entries []*waiting, complete bool, err error) {

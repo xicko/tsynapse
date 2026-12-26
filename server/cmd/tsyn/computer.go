@@ -12,6 +12,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/node/awake"
 	"github.com/xicko/tsynapse/server/internal/node/battery"
+	"github.com/xicko/tsynapse/server/internal/node/bell"
 	"github.com/xicko/tsynapse/server/internal/node/notifications"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -105,6 +106,7 @@ func (c *computer) busy() string {
 }
 
 func (c *computer) run(ctx context.Context) error {
+	notifications.TakeOver(c.current(), c.logger)
 	running, err := c.start(ctx)
 	if err != nil {
 		return err

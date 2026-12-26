@@ -284,6 +284,25 @@ func TestTheFileOfAComputerThatCannotReadIsDeletedWhenItIsOld(t *testing.T) {
 	wantNoFile(t, folder)
 }
 
+func TestWhatWaitedInTheFolderOfTheNodeMovesToTheApp(t *testing.T) {
+	ofTheNode, ofTheApp := t.TempDir(), filepath.Join(t.TempDir(), folderOfTheApp)
+	for _, waited := range [][]string{{"three"}, {"one", "two"}, nil} {
+		before, _ := keptIn(t, ofTheNode)
+		for _, title := range waited {
+			before.accept(message(title))
+		}
+		before.Close()
+		if err := (&spool{folder: ofTheNode}).moveTo(&spool{folder: ofTheApp}); err != nil {
+			t.Fatal(err)
+		}
+		wantNoFile(t, ofTheNode)
+	}
+	after, _ := keptIn(t, ofTheApp)
+	if got := titles(after.outbox); !slices.Equal(got, []string{"one", "two", "three"}) {
+		t.Fatalf("the app has %q", got)
+	}
+}
+
 func TestSealedTextComesBack(t *testing.T) {
 	t.Parallel()
 	for _, text := range []string{"code 123456", strings.Repeat("ө", 40_000)} {
