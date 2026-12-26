@@ -146,7 +146,6 @@ function ForkForm({ session, answer }: ForkFormProps) {
       </SheetScroll>
       <FormButtons
         submitLabel="Start"
-        busyLabel="Starting…"
         icon={Split}
         busy={form.busy}
         disabled={found.isBlocked}

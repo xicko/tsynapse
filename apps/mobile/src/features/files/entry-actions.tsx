@@ -43,7 +43,7 @@ export function DeleteButton({ entry, onDelete }: DeleteButtonProps) {
         busy={isPending}
         onPress={() => void askAndRemove({ onSuccess: onDelete() })}
       >
-        {isPending ? 'Deleting…' : 'Delete'}
+        Delete
       </Button>
       <Problem>{problemOf(error)}</Problem>
     </>

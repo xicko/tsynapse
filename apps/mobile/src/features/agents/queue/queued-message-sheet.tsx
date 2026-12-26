@@ -151,7 +151,6 @@ function QueuedMessageForm({ session, message }: QueuedMessageRequest) {
       </SheetScroll>
       <FormButtons
         submitLabel="Save"
-        busyLabel="Saving…"
         icon={Check}
         busy={form.busy}
         problem={form.formProblem}

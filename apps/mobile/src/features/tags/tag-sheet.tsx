@@ -119,7 +119,6 @@ function EditTag({ tag }: { readonly tag: Tag }) {
       <TagFields draft={draft} problem={form.problems.name} />
       <FormButtons
         submitLabel="Save"
-        busyLabel="Saving…"
         icon={Check}
         busy={form.busy}
         problem={form.formProblem}
@@ -163,7 +162,6 @@ function CreateTag() {
           <TagFields draft={draft} />
           <FormButtons
             submitLabel="Go on"
-            busyLabel="Making…"
             icon={ArrowRight}
             busy={isPending}
             problem={error ? failureMessage(error) : undefined}

@@ -84,8 +84,8 @@ function Choices({ state }: { readonly state: BackupState }) {
         </Reveal>
       </YStack>
       <YStack gap="$2">
-        <Button icon={Save} disabled={busy} onPress={() => make.mutate()}>
-          {busy ? 'Backing up…' : 'Back up now'}
+        <Button icon={Save} busy={busy} onPress={() => make.mutate()}>
+          Back up now
         </Button>
         {problem ? <Problem lasts>{problem}</Problem> : null}
         <Text fontSize="$2" color="$textMuted" aria-live="polite">

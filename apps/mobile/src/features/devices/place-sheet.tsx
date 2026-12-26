@@ -93,7 +93,6 @@ function PlaceForm({ place }: PlaceFormProps) {
       />
       <FormButtons
         submitLabel="Save"
-        busyLabel="Saving…"
         icon={Check}
         busy={form.busy}
         problem={form.formProblem}

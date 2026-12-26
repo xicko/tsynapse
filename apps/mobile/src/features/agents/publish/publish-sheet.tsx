@@ -111,7 +111,6 @@ function PublishForm({ session: opened, offered }: PublishRequest) {
       </SheetScroll>
       <FormButtons
         submitLabel="Ask the agent"
-        busyLabel="Sending…"
         icon={GitPullRequest}
         busy={form.busy}
         problem={form.formProblem}

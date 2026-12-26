@@ -115,7 +115,6 @@ export function NotificationRuleSheet({ payload }: SheetProps<'notification-rule
       </SheetScroll>
       <FormButtons
         submitLabel="Add"
-        busyLabel="Adding…"
         icon={Plus}
         busy={form.busy}
         problem={form.formProblem}

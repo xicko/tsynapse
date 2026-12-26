@@ -163,7 +163,6 @@ function FolderForm({ folder, folders, nodes }: FormProps) {
       </SheetScroll>
       <FormButtons
         submitLabel={folder ? 'Save' : 'Sync folder'}
-        busyLabel={folder ? 'Saving…' : 'Beginning…'}
         icon={folder ? Check : FolderPlus}
         busy={form.busy}
         disabled={name === '' || isShort || isRefused || (together.length > 0 && !joins)}

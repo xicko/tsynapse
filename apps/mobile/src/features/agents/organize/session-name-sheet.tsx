@@ -81,7 +81,6 @@ function NameForm({ session }: { readonly session: AgentSession }) {
       ) : null}
       <FormButtons
         submitLabel="Save"
-        busyLabel="Saving…"
         icon={Check}
         busy={form.busy}
         problem={form.formProblem}

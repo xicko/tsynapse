@@ -103,14 +103,7 @@ function PolicyForm({ nodeId }: PolicyRequest) {
           </Section>
         </YStack>
       </SheetScroll>
-      <FormButtons
-        submitLabel="Save"
-        busyLabel="Saving…"
-        icon={Check}
-        busy={false}
-        onCancel={close}
-        onSubmit={save}
-      />
+      <FormButtons submitLabel="Save" icon={Check} busy={false} onCancel={close} onSubmit={save} />
     </>
   );
 }

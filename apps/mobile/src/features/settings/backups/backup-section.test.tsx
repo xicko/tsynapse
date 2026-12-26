@@ -144,7 +144,7 @@ test('a backup made by hand shows when it is done', async () => {
   });
   await openChoices();
   fireEvent.press(screen.getByRole('button', { name: 'Back up now' }));
-  const busy = await screen.findByRole('button', { name: 'Backing up…' });
+  const busy = await screen.findByRole('button', { name: 'Back up now', busy: true });
   expect(busy).toBeDisabled();
   state = {
     ...state,

@@ -16,9 +16,3 @@ test('a caption keeps the room of the longest one and says only what is shown', 
   expect(screen.queryByText('Could not copy')).toBeNull();
   expect(screen.getByText('Could not copy', { includeHiddenElements: true })).toBeOnTheScreen();
 });
-
-test('a busy button keeps its words and shows no icon beside them', () => {
-  renderThemed(<Button busy>Allow</Button>);
-  expect(screen.getByRole('button', { name: 'Allow', busy: true })).toBeDisabled();
-  expect(screen.getByText('Allow', { includeHiddenElements: true })).toHaveStyle({ opacity: 0 });
-});

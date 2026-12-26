@@ -1,10 +1,9 @@
-import { Problem, Reveal, SheetButton, SheetButtons, SteadyCaption } from '@tsynapse/ui';
+import { Problem, Reveal, SheetButton, SheetButtons } from '@tsynapse/ui';
 import { ArrowLeft, type Check } from '@tamagui/lucide-icons';
 import { YStack } from 'tamagui';
 
 type FormButtonsProps = {
   readonly submitLabel: string;
-  readonly busyLabel: string;
   readonly icon: typeof Check;
   readonly busy: boolean;
   readonly disabled?: boolean;
@@ -15,7 +14,6 @@ type FormButtonsProps = {
 
 export function FormButtons({
   submitLabel,
-  busyLabel,
   icon,
   busy,
   disabled = false,
@@ -33,7 +31,7 @@ export function FormButtons({
           Cancel
         </SheetButton>
         <SheetButton look="primary" icon={icon} busy={busy} disabled={disabled} onPress={onSubmit}>
-          <SteadyCaption shown={busy ? busyLabel : submitLabel} others={[submitLabel, busyLabel]} />
+          {submitLabel}
         </SheetButton>
       </SheetButtons>
     </YStack>

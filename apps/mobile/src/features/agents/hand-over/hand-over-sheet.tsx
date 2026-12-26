@@ -65,7 +65,6 @@ function HandOverForm({ rule }: { readonly rule: AgentHandOverRule }) {
       </SheetScroll>
       <FormButtons
         submitLabel="Save"
-        busyLabel="Saving…"
         icon={Check}
         busy={form.busy}
         problem={form.formProblem}

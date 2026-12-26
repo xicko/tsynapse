@@ -97,7 +97,6 @@ export function TerminalFolderSheet({ payload }: SheetProps<'terminal-folder-she
       </SheetScroll>
       <FormButtons
         submitLabel="Open"
-        busyLabel="Opening…"
         icon={SquareTerminal}
         busy={form.busy}
         problem={form.formProblem}

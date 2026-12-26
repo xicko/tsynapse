@@ -215,7 +215,7 @@ test('a failure after the form was closed is told with a toast', async () => {
   fill('Message', 'Stretch');
   fireEvent.press(button('Create job'));
   await waitFor(() => expect(saving.wasReached()).toBe(true));
-  expect(button('Creating…')).toBeDisabled();
+  expect(button('Create job')).toBeDisabled();
   fireEvent.press(button('Cancel'));
   await sheetToClose('New job');
   saving.open();

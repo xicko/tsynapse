@@ -126,7 +126,6 @@ function SettingsForm({ session }: SettingsRequest) {
       </Reveal>
       <FormButtons
         submitLabel="Change"
-        busyLabel="Changing…"
         icon={Check}
         busy={form.busy}
         problem={form.formProblem}

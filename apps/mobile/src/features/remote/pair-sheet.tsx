@@ -210,7 +210,6 @@ function PairForm({ device, onPaired }: PairFormProps) {
       </SheetScroll>
       <FormButtons
         submitLabel="Pair"
-        busyLabel="Pairing…"
         icon={Link2}
         busy={form.busy}
         disabled={!computer}

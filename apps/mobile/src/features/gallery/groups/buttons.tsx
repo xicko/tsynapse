@@ -118,7 +118,6 @@ function ButtonsOfForms({ data }: ShownProps) {
   const [label = ''] = data.labels;
   const shared = {
     submitLabel: label,
-    busyLabel: 'Saving…',
     icon: Plus,
     onCancel: nothingHappens,
     onSubmit: nothingHappens,

@@ -8,6 +8,7 @@ import {
   SteadyCaption,
   Swap,
 } from '@tsynapse/ui';
+import { Copy } from '@tamagui/lucide-icons';
 import { useState } from 'react';
 import { Text, View, YStack } from 'tamagui';
 
@@ -93,7 +94,11 @@ function Captions({ data }: ShownProps) {
   const [first = '', ...others] = data.labels;
   return (
     <Button self="flex-start" onPress={turn}>
-      <SteadyCaption shown={turns % 2 === 0 ? first : (others[0] ?? first)} others={data.labels} />
+      <SteadyCaption
+        icon={Copy}
+        shown={turns % 2 === 0 ? first : (others[0] ?? first)}
+        others={data.labels}
+      />
     </Button>
   );
 }

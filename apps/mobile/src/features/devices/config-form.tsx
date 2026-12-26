@@ -135,7 +135,7 @@ export function ConfigForm({
           </Button>
         )}
         <Button {...half} look="primary" icon={Check} busy={saving} onPress={submit}>
-          {saving ? 'Saving…' : 'Save'}
+          Save
         </Button>
       </XStack>
     </BottomSheet>

@@ -150,7 +150,6 @@ function JobForm({ job }: { readonly job: Job | undefined }) {
       </SheetScroll>
       <FormButtons
         submitLabel={isPrompt ? 'Go on' : job ? 'Save' : 'Create job'}
-        busyLabel={job ? 'Saving…' : 'Creating…'}
         icon={isPrompt ? ArrowRight : job ? Check : Plus}
         busy={form.busy}
         problem={

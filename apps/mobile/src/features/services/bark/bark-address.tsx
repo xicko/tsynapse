@@ -33,7 +33,7 @@ export function BarkAddress({ busy, error, onSubmit }: BarkAddressProps) {
         autoCapitalize="none"
       />
       <Button look="primary" busy={busy} disabled={typed === ''} onPress={submit}>
-        {busy ? 'Connecting…' : 'Connect and test'}
+        Connect and test
       </Button>
     </YStack>
   );

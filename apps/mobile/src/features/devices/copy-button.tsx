@@ -46,8 +46,8 @@ export function CopyButton({ label, text, iconOnly = false }: CopyButtonProps) {
   const { caption, icon, copy } = useCopy(label, text);
   if (iconOnly) return <IconButton label={caption} icon={icon} onPress={copy} />;
   return (
-    <Button aria-label={caption} icon={icon} onPress={copy}>
-      <SteadyCaption shown={caption} others={[label, results.copied]} />
+    <Button aria-label={caption} onPress={copy}>
+      <SteadyCaption icon={icon} shown={caption} others={[label, results.copied]} />
     </Button>
   );
 }

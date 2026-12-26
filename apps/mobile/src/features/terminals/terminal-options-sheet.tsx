@@ -138,7 +138,7 @@ function EndSession({ nodeId, tmux, computer }: EndSessionProps) {
   };
   return (
     <Button icon={Trash2} busy={ending.isPending} onPress={() => void end()}>
-      {ending.isPending ? 'Ending…' : 'End the session'}
+      End the session
     </Button>
   );
 }
@@ -167,7 +167,7 @@ function CloseTerminal({ terminalId, computer }: OptionsRequest) {
   }
   return (
     <Button icon={Trash2} busy={closing.isPending} onPress={() => void close()}>
-      {closing.isPending ? 'Closing…' : 'Close the terminal'}
+      Close the terminal
     </Button>
   );
 }

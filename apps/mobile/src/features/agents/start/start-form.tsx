@@ -337,7 +337,7 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
               onPress={planIt}
             />
             <Button look="primary" flex={1} busy={isBusy} onPress={submit}>
-              {start.isPending ? 'Starting…' : startCaption(waking, targets.length)}
+              {startCaption(waking, targets.length)}
             </Button>
           </XStack>
         </BottomBar>

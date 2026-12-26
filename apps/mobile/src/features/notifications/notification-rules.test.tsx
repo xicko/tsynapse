@@ -134,7 +134,7 @@ test('tells about a failure after the form was closed, above the rules', async (
   fireEvent.changeText(pattern(), 'offer');
   fireEvent.press(button('Add'));
   await waitFor(() => expect(saving.wasReached()).toBe(true));
-  expect(button('Adding…')).toBeDisabled();
+  expect(button('Add')).toBeDisabled();
   fireEvent.press(button('Cancel'));
   await waitFor(() => expect(screen.queryByText('Add a block rule')).not.toBeOnTheScreen());
   saving.open();

@@ -1,6 +1,7 @@
 import { screen, userEvent } from '@testing-library/react-native';
+import { View } from 'react-native';
 
-import { renderThemed } from '../testing/render';
+import { inTheme, renderThemed } from '../testing/render';
 import { themes } from '../theme/themes';
 import { Button } from './button';
 
@@ -47,7 +48,27 @@ test.each([
   expect(screen.getByText('Save')).toHaveProp('numberOfLines', lines);
 });
 
-test('tells a screen reader that it is busy', () => {
-  renderThemed(<Button busy>Save</Button>);
+const Picture = ({ size }: { readonly size?: number }) => <View testID="picture" width={size} />;
+
+test('a busy button tells it, keeps its word and has a ring in the place of its picture', () => {
+  const { rerender } = renderThemed(<Button icon={Picture}>Save</Button>);
+  const { width } = screen.getByTestId('picture').props as { readonly width: number };
+  expect(width).toBeGreaterThan(0);
+  rerender(
+    inTheme(
+      <Button busy icon={Picture}>
+        Save
+      </Button>,
+    ),
+  );
   expect(button()).toBeBusy();
+  expect(screen.getByText('Save')).toBeVisible();
+  expect(screen.getByTestId('picture')).toHaveProp('width', width);
+  expect(screen.getByTestId('picture')).not.toBeVisible();
+});
+
+test.each([['Save'], [['Save ', 2]]])('without a picture the ring lies over %j', (words) => {
+  renderThemed(<Button busy>{words}</Button>);
+  expect(screen.getByRole('button')).toBeBusy();
+  expect(screen.getByText(/^Save/)).not.toBeVisible();
 });

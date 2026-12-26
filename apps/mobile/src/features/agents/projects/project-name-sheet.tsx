@@ -48,7 +48,6 @@ function NameForm({ project }: { readonly project: AgentProject }) {
       />
       <FormButtons
         submitLabel="Save"
-        busyLabel="Saving…"
         icon={Check}
         busy={form.busy}
         problem={form.formProblem}

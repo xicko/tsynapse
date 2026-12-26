@@ -1,9 +1,11 @@
 import {
+  Children,
   cloneElement,
   createElement,
   isValidElement,
   type ComponentProps,
   type ComponentType,
+  type ReactElement,
   type ReactNode,
 } from 'react';
 import { Platform } from 'react-native';
@@ -52,33 +54,42 @@ function hintOf({ children, 'aria-label': label }: ButtonProps): object {
   return Platform.OS === 'web' && label && !children ? { [hintName]: label } : {};
 }
 
-type IconProps = { readonly flexShrink?: number };
+type IconProps = { readonly flexShrink?: number; readonly size?: number };
 
-const inFullSize: IconProps = { flexShrink: 0 };
-
-function steady(icon: unknown): ButtonProps['icon'] {
+function steady(icon: unknown, look: IconProps = {}): ReactElement {
+  const inFullSize = { ...look, flexShrink: 0 };
   if (isValidElement<IconProps>(icon)) return cloneElement(icon, inFullSize);
   return createElement(icon as ComponentType<IconProps>, inFullSize);
 }
 
-type BusyCaptionProps = {
-  readonly spinner: ReactNode;
-  readonly wraps: boolean;
-  readonly children: ReactNode;
-};
+const ring = <Spinner size="small" color="$color" />;
 
-function BusyCaption({ spinner, wraps, children }: BusyCaptionProps) {
+function UnderRing({ children }: { readonly children: ReactNode }) {
   return (
     <View shrink={1} items="center" justify="center">
-      <BaseButton.Text opacity={0} {...(wraps ? upToTwoLines : {})}>
-        {children}
-      </BaseButton.Text>
+      <View opacity={0}>{children}</View>
       <View position="absolute">
-        <FadeIn>{spinner}</FadeIn>
+        <FadeIn>{ring}</FadeIn>
       </View>
     </View>
   );
 }
+
+function BusyIcon({ icon, size }: { readonly icon: unknown; readonly size?: number }) {
+  return (
+    <View shrink={0}>
+      <UnderRing>{steady(icon, size === undefined ? {} : { size })}</UnderRing>
+    </View>
+  );
+}
+
+function iconOf(icon: unknown, busy: boolean, isUnderRing: boolean): ReactElement | undefined {
+  if (icon) return busy ? <BusyIcon icon={icon} /> : steady(icon);
+  return busy && !isUnderRing ? ring : undefined;
+}
+
+const isText = (children: ReactNode) =>
+  Children.toArray(children).every((child) => typeof child !== 'object');
 
 function PlainButton({
   look = 'secondary',
@@ -92,8 +103,7 @@ function PlainButton({
 }: ButtonProps) {
   const off = busy || disabled;
   const wraps = look === 'outline';
-  const isOver = busy && !icon && typeof children === 'string';
-  const spinner = <Spinner size="small" color="$color" />;
+  const isUnderRing = busy && !icon && isText(children);
   return (
     <BaseButton
       animation="quick"
@@ -103,17 +113,17 @@ function PlainButton({
       {...(wraps ? { textProps: upToTwoLines } : {})}
       {...hintOf({ ...rest, children })}
       {...rest}
-      {...(busy && !isOver ? { icon: spinner } : icon ? { icon: steady(icon) } : {})}
+      icon={iconOf(icon, busy, isUnderRing)}
       opacity={disabled && !busy ? dimmed : (opacity ?? 1)}
       disabled={off}
       aria-disabled={off}
       aria-busy={busy}
       onPress={off ? undefined : onPress}
     >
-      {isOver ? (
-        <BusyCaption spinner={spinner} wraps={wraps}>
-          {children}
-        </BusyCaption>
+      {isUnderRing ? (
+        <UnderRing>
+          <BaseButton.Text {...(wraps ? upToTwoLines : {})}>{children}</BaseButton.Text>
+        </UnderRing>
       ) : (
         children
       )}

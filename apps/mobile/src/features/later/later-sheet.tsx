@@ -181,7 +181,6 @@ function LaterForm({ request }: { readonly request: LaterRequest }) {
       </SheetScroll>
       <FormButtons
         submitLabel={job ? 'Save' : 'Plan it'}
-        busyLabel={job ? 'Saving…' : 'Planning…'}
         icon={job ? Check : CalendarClock}
         busy={form.busy}
         problem={form.formProblem}
