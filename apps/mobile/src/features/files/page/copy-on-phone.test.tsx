@@ -1,3 +1,4 @@
+import type { File } from '@tsynapse/api';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import type { NativeTransfer } from 'tsynapse-native';
 
@@ -35,9 +36,9 @@ beforeEach(() => {
   hub.answer('get', '/devices', { items: [] });
 });
 
-function receive(isPage = true) {
+function receive(isPage = true, details: Partial<File> = {}) {
   const content = new TextEncoder().encode('<p>Plan</p>');
-  files.store('plan.html', content, isPage ? { id, isPage } : { id });
+  files.store('plan.html', content, { id, ...(isPage ? { isPage } : {}), ...details });
   const saved: Partial<NativeTransfer> = {
     id: `download-${id}`,
     kind: 'download',
@@ -105,4 +106,15 @@ test('a page among the files that arrived opens in the app, and another app stay
   await waitFor(() => expect(app.getPathname()).toBe(`/storage/pages/${id}`));
   expect(await screen.findByTestId('web view')).toBeOnTheScreen();
   expect(calls.open).toHaveBeenCalledTimes(1);
+});
+
+test('a PDF that is on the phone opens in the app with one button and elsewhere with another', async () => {
+  receive(false, { viewType: 'application/pdf' });
+  await openApp(hub, '/storage');
+  fireEvent.press(await screen.findByRole('button', { name: /^plan\.html, / }));
+  expect(await screen.findByRole('button', { name: 'Open' })).toBeOnTheScreen();
+  fireEvent.press(await screen.findByRole('button', { name: 'Open plan.html in another app' }));
+  expect(screen.getAllByText('Open')).toHaveLength(1);
+  expect(screen.getByText('Open in another app')).toBeOnTheScreen();
+  await waitFor(() => expect(calls.open).toHaveBeenCalledTimes(1));
 });

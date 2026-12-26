@@ -14,11 +14,13 @@ import type { DocumentPagesProps } from './document-pages-props';
 import type { ReaderProblem } from './reader-types';
 import ReaderView from './reader-view';
 import { useParts } from './use-parts';
+import { usePatience } from './use-patience';
 
 const reasons: Readonly<Record<ReaderProblem, string>> = {
   locked: 'It asks for a password. Another app may be able to show it.',
   broken: 'It is damaged, or it needs more memory than this phone gives it.',
   unreachable: 'The hub did not answer.',
+  silent: 'It did not open in time. Another app may be able to show it.',
 };
 
 const isOwnPage = ({ url }: { readonly url: string }) => __DEV__ || url.startsWith('file:');
@@ -62,7 +64,6 @@ function Problem({ file, problem, onRetry }: ProblemProps) {
 }
 
 function Pages({ file, onState, onPage }: DocumentPagesProps) {
-  const readPart = useParts(file.id);
   const { bottom } = useSafeAreaInsets();
   const { background } = useTheme();
   const [isShown, setShown] = useState(false);
@@ -77,36 +78,35 @@ function Pages({ file, onState, onPage }: DocumentPagesProps) {
     onState('loading');
   };
   const giveUp = () => fail('broken');
+  const readPart = usePatience(!isShown && !problem, useParts(file.id), () => fail('silent'));
 
   if (problem) return <Problem file={file} problem={problem} onRetry={retry} />;
   return (
     <View flex={1} pb={bottom}>
-      {isShown ? null : (
-        <View position="absolute" inset={0}>
-          <LoadingState message="Opening the PDF…" />
-        </View>
-      )}
-      <Animated.View style={[styles.pages, { opacity: isShown ? 1 : 0 }]}>
-        <ReaderView
-          dom={{
-            ...locked,
-            style: styles.view,
-            onRenderProcessGone: giveUp,
-            onContentProcessDidTerminate: giveUp,
-          }}
-          label={file.name}
-          background={background.val}
-          sizeBytes={file.sizeBytes}
-          readPart={readPart}
-          readDecoder={readDecoder}
-          onPage={(page, pages) => {
-            if (!isShown) onState('shown');
-            setShown(true);
-            onPage(`${page} of ${pages}`);
-          }}
-          onProblem={fail}
-          onLink={(address) => void askToOpen(address)}
-        />
+      <ReaderView
+        dom={{
+          ...locked,
+          style: styles.view,
+          onRenderProcessGone: giveUp,
+          onContentProcessDidTerminate: giveUp,
+        }}
+        label={file.name}
+        background={background.val}
+        sizeBytes={file.sizeBytes}
+        readPart={readPart}
+        readDecoder={readDecoder}
+        onPage={(page, pages) => {
+          if (!isShown) onState('shown');
+          setShown(true);
+          onPage(`${page} of ${pages}`);
+        }}
+        onProblem={fail}
+        onLink={(address) => void askToOpen(address)}
+      />
+      <Animated.View
+        style={[styles.cover, { backgroundColor: background.val, opacity: isShown ? 0 : 1 }]}
+      >
+        {isShown ? null : <LoadingState message="Opening the PDF…" />}
       </Animated.View>
     </View>
   );
@@ -115,6 +115,11 @@ function Pages({ file, onState, onPage }: DocumentPagesProps) {
 export const DocumentPages: ComponentType<DocumentPagesProps> | undefined = Pages;
 
 const styles = StyleSheet.create({
-  pages: { flex: 1, transitionProperty: 'opacity', transitionDuration: motion.quick },
+  cover: {
+    ...StyleSheet.absoluteFill,
+    pointerEvents: 'none',
+    transitionProperty: 'opacity',
+    transitionDuration: motion.quick,
+  },
   view: { flex: 1, backgroundColor: 'transparent' },
 });

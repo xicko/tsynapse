@@ -26,12 +26,13 @@ async function open() {
   await press(/^paper\.pdf, /);
   await press('Open');
   await waitFor(() => expect(app.getPathname()).toBe(`/storage/pages/${id}`));
-  expect(await pages()).toBeOnTheScreen();
+  expect(await pages()).toBeVisible();
+  expect(screen.getByText('Opening the PDF…')).toBeOnTheScreen();
 }
 
 async function read(begin: number, end: number) {
   const arrived = jest.fn<undefined, [string]>();
-  void reader().readPart(begin, end).then(arrived);
+  act(() => void reader().readPart(begin, end).then(arrived));
   await waitFor(() => expect(arrived).toHaveBeenCalled());
   return decodeBase64(arrived.mock.calls[0]?.[0] ?? '');
 }
@@ -41,6 +42,8 @@ beforeEach(() => {
   files = new FakeFiles(hub);
   hub.answer('get', '/devices', { items: [] });
 });
+
+afterEach(() => jest.useRealTimers());
 
 test('the reader gets only the parts of the PDF that it asks for', async () => {
   await open();
@@ -69,6 +72,28 @@ test('a PDF that cannot be shown says why and can be tried again', async () => {
   expect(await pages()).toBeOnTheScreen();
   act(() => reader().onProblem('unreachable'));
   expect(screen.getByText('The hub did not answer.')).toBeOnTheScreen();
+});
+
+test('a PDF that never appears is given up, but not while a part is on its way', async () => {
+  jest.useFakeTimers();
+  await open();
+  const wait = (time: number) => act(() => jest.advanceTimersByTimeAsync(time));
+  let answer = () => {};
+  const late = new Promise<undefined>((resolve) => (answer = () => resolve(undefined)));
+  files.beforeRead = () => late;
+  await wait(15_000);
+  act(() => void reader().readPart(0, 10));
+  await wait(25_000);
+  expect(await pages()).toBeOnTheScreen();
+  answer();
+  await wait(19_000);
+  expect(await pages()).toBeOnTheScreen();
+  await wait(25_000);
+  expect(screen.getByText(/^It did not open in time/)).toBeOnTheScreen();
+  await press('Retry');
+  act(() => reader().onPage(1, 40));
+  await wait(60_000);
+  expect(await pages()).toBeOnTheScreen();
 });
 
 test('a link of the PDF opens only after a question that names its address', async () => {

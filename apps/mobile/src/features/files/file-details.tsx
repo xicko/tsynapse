@@ -22,6 +22,7 @@ import { useDownloadOf, useTransferEngine } from './transfers/use-transfers';
 import { openEntry } from './use-entry-menu';
 import { FileView } from './view/file-view';
 import { OpenElsewhere } from './view/open-elsewhere';
+import { viewKindOf } from './view/view-kind';
 
 type DownloadProps = {
   readonly file: HubFile;
@@ -29,11 +30,13 @@ type DownloadProps = {
   readonly onStarted: () => void;
 };
 
+const opensInApp = (file: HubFile) => file.isPage === true || viewKindOf(file) === 'document';
+
 function PhoneDownload({ file, inRow, onStarted }: DownloadProps) {
   const engine = useTransferEngine();
   const transfer = useDownloadOf(file.id);
   if (transfer?.phase.name === 'finished') {
-    return <DownloadActions transfer={transfer} opensHere={file.isPage === true} />;
+    return <DownloadActions transfer={transfer} opensHere={opensInApp(file)} />;
   }
   const running = transfer !== undefined && isRunning(transfer);
   const download = () => {

@@ -1,6 +1,6 @@
 import type { DOMProps } from 'expo/dom';
 
-export type ReaderProblem = 'locked' | 'broken' | 'unreachable';
+export type ReaderProblem = 'locked' | 'broken' | 'unreachable' | 'silent';
 
 export type ReaderViewProps = {
   readonly sizeBytes: number;
