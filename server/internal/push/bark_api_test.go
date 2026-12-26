@@ -116,10 +116,10 @@ func TestABroadcastReachesAHubThatHasOnlyBark(t *testing.T) {
 	running.start(t)
 	coretest.WantStatus(t, api.Post("/broadcasts", dinner).Code, http.StatusAccepted)
 	running.wantOnTheIPhone(t, "the broadcast", "Dinner")
+	running.finish(t)
 	if ways := running.Ways(t.Context()); len(ways) != 1 || ways[0].Name != "Bark" || ways[0].State != core.WayWorks {
 		t.Fatalf("the hub says %+v", ways)
 	}
-	running.finish(t)
 }
 
 func TestATestThroughBarkSaysWhatIsWrong(t *testing.T) {
