@@ -1,7 +1,18 @@
 import { Laptop, Trash2 } from '@tamagui/lucide-icons';
-import { Badge, Card, Group, GroupPart, Row, RowButton, Section, SwipeAway } from '@tsynapse/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  Group,
+  GroupPart,
+  Row,
+  RowButton,
+  Section,
+  SwipeAway,
+} from '@tsynapse/ui';
 import { Text, YStack } from 'tamagui';
 
+import { ActionLine } from '@/components/action-line';
 import { GivingWay } from '@/components/giving-way';
 import { PageColumn } from '@/components/page-column';
 
@@ -92,6 +103,23 @@ function Sections({ data }: ShownProps) {
   );
 }
 
+function Lines({ data }: ShownProps) {
+  const [label = '', other] = data.labels;
+  return (
+    <YStack gap="$4">
+      <ActionLine title={data.line} detail={data.text}>
+        <Button onPress={nothingHappens}>{label}</Button>
+      </ActionLine>
+      <ActionLine title={data.address} detail={data.problem}>
+        <Button look="outline" onPress={nothingHappens}>
+          {other ?? label}
+        </Button>
+        <Button onPress={nothingHappens}>{label}</Button>
+      </ActionLine>
+    </YStack>
+  );
+}
+
 function Swiped({ data }: ShownProps) {
   const [first] = data.items;
   return (
@@ -130,6 +158,7 @@ export const rows: SpecimenGroup = {
     { name: 'GroupPart', Shown: Parts },
     { name: 'Card', Shown: Cards },
     { name: 'Section', Shown: Sections },
+    { name: 'ActionLine', Shown: Lines },
     { name: 'SwipeAway', Shown: Swiped },
     { name: 'PageColumn', Shown: Column },
     { name: 'GivingWay', Shown: Giving },
