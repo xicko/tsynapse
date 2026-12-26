@@ -14,6 +14,6 @@ An agent can show an HTML page instead of a long text: a comparison, a chart, or
 
 - **What opens a page:** the card of a `page` event, and an address in an answer: a link to an HTML file, `file://…`, a path that begins with `/` or `~/`, or a path in code marks. Other text stays text. The press opens the screen at once, which then waits for the computer and says why it gives nothing.
 - **The frame** is an `iframe` on the web and in the desktop app, and `react-native-webview` on a phone. Both load the view of the hub.
-- **An offered text** shows up below the page. A press puts it under what the message field has already, and goes back to the chat.
+- **An offered text** shows up below the page. A press puts it under what the message field has already. When the page covers the chat, the app then goes back to the chat.
 - **Sharing** takes the page itself, with a policy in its first line that keeps it from the network in any browser. "Open in the browser" opens the view of the hub, which offers no text there.
 - **The panel beside the chat** (`navigation/side-panel`) takes any content. It has its own width, which is kept like the width of the list, and leaves the chat at least 320 points. In a smaller window it covers the chat, and the chat stays loaded below it. The address has the page (`/agents?show=…&page=…`), so a reload shows it again.
