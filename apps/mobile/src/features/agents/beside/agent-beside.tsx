@@ -1,3 +1,4 @@
+import { Swap } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 
 import { useShownItem } from '@/navigation/details/shown-item';
@@ -17,21 +18,35 @@ function useBeside(sessionId: string) {
   if (page) {
     return {
       label: 'Page from the agent',
-      panel: <PagePage sessionId={sessionId} pageId={page} />,
+      kind: 'page',
+      content: <PagePage sessionId={sessionId} pageId={page} />,
     };
   }
   if (terminal) {
     return {
       label: 'Terminal',
-      panel: <TerminalBeside key={terminal} sessionId={sessionId} terminalId={terminal} />,
+      kind: terminal,
+      content: <TerminalBeside sessionId={sessionId} terminalId={terminal} />,
     };
   }
-  return {
-    label: 'Changes',
-    panel: changes.isShown(sessionId) ? <ChangesPage sessionId={sessionId} /> : null,
-  };
+  if (!changes.isShown(sessionId)) return undefined;
+  return { label: 'Changes', kind: 'changes', content: <ChangesPage sessionId={sessionId} /> };
 }
 
 export function AgentBeside({ sessionId, children }: AgentBesideProps) {
-  return <SidePanel {...useBeside(sessionId)}>{children}</SidePanel>;
+  const beside = useBeside(sessionId);
+  return (
+    <SidePanel
+      label={beside?.label ?? 'Beside the chat'}
+      panel={
+        beside ? (
+          <Swap quick at={beside.kind} style={{ flex: 1 }}>
+            {beside.content}
+          </Swap>
+        ) : null
+      }
+    >
+      {children}
+    </SidePanel>
+  );
 }
