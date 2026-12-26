@@ -1,6 +1,5 @@
 import { Plus } from '@tamagui/lucide-icons';
 import { Button } from '@tsynapse/ui';
-import { SheetManager } from 'react-native-actions-sheet';
 import { View } from 'tamagui';
 
 import { NeedsUpdate } from '@/components/needs-update';

@@ -21,6 +21,9 @@ const refused = {
   'the word of the code for a computer': "const text = 'Its node reads this';",
   'the program in a sentence': 'const text = `Update tsyn on ${computer}.`;',
   'a setting of the hub': '<Text>Add it to TSYN_TRUSTED_NODES</Text>;',
+  'what an older hub cannot do':
+    "const text = 'It runs an older version of tsynapse, which has none.';",
+  'news of an old hub in its own words': '<EmptyState title="The hub needs an update" />;',
 };
 
 const allowed = {

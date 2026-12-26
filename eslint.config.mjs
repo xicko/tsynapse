@@ -20,10 +20,16 @@ const textsWith = (words, message) =>
     `JSXText[value=/${words}/]`,
   ].map((selector) => ({ selector, message }));
 
-const words = textsWith(
-  '\\b([Tt]he|[Ii]ts|[Aa]|[Tt]his) node\\b|\\btsyn (?!install|uninstall|copy)|\\btsyn[.,]( |$)|TSYN_',
-  'People see tsynapse on a computer, not a node or tsyn. For the owner of the hub, name the command of hub.sh.',
-);
+const words = [
+  ...textsWith(
+    '\\b([Tt]he|[Ii]ts|[Aa]|[Tt]his) node\\b|\\btsyn (?!install|uninstall|copy)|\\btsyn[.,]( |$)|TSYN_',
+    'People see tsynapse on a computer, not a node or tsyn. For the owner of the hub, name the command of hub.sh.',
+  ),
+  ...textsWith(
+    'older version of tsynapse|older than this app|^The hub needs an update$',
+    'Use NeedsUpdate or the words of @/hub/needs-update. Nobody has to read what the older version cannot do.',
+  ),
+];
 
 const familiesOfComponents = {
   regex: String.raw`^\.\.?/(choices|content|dates|fields|popover|show)/`,
@@ -111,14 +117,6 @@ const movesWhatIsBeside = [
 const isAskedAbove = ['packages/ui/src/motion/{rolling-rows,turning.web}.tsx'];
 const waitsForRepair = ['packages/ui/src/components/{progress-bar,slider}.tsx'];
 
-const longLists = [
-  {
-    selector: 'Identifier[name=/^(fetchNextPage|FeedList|GroupedList|QueryList)$/]',
-    message:
-      'A list that grows is a page with an address, not a sheet. See docs/architecture/places.md.',
-  },
-];
-
 const forbid = (...groups) => ({
   'no-restricted-syntax': ['error', ...looks, ...groups.flat()],
 });
@@ -187,14 +185,12 @@ export default defineConfig([
     languageOptions: { globals: { __dirname: 'readonly', Buffer: 'readonly' } },
     rules: { 'expo/no-env-var-destructuring': 'off', 'no-console': 'off' },
   },
-  {
-    files: typescriptFiles,
-    rules: forbid(outsideOfJavaScript, underTheFinger, withoutLayout, lessMotion),
-  },
+  { files: typescriptFiles, rules: forbid(casts, ...movement) },
+  { files: [...tests, '**/jest/**'], rules: forbid(...movement) },
   {
     files: partsOfTheApps,
     ignores: [...tests, '**/hub/needs-update.ts'],
-    rules: forbid(words, outsideOfJavaScript, underTheFinger, withoutLayout, lessMotion),
+    rules: forbid(words, casts, ...movement),
   },
   {
     files: movesWhatIsBeside,
@@ -230,7 +226,26 @@ export default defineConfig([
   },
   {
     files: ['apps/mobile/src/**/*-sheet.tsx'],
-    rules: forbid(words, outsideOfJavaScript, underTheFinger, withoutLayout, lessMotion, longLists),
+    rules: forbid(words, casts, ...movement, {
+      selector: 'Identifier[name=/^(fetchNextPage|FeedList|GroupedList|QueryList)$/]',
+      message:
+        'A list that grows is a page with an address, not a sheet. See docs/architecture/places.md.',
+    }),
+  },
+  { files: ['**/jest/**'], languageOptions: { globals: { jest: 'readonly' } } },
+  {
+    files: ['**/*.{cjs,js,mjs}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...looks,
+        {
+          selector: 'Literal[value=/^expo\\/internal/]',
+          message:
+            'Expo changes its internal files without notice. Use the package that its documents name.',
+        },
+      ],
+    },
   },
   {
     files: ['**/virtual-list.web.tsx'],

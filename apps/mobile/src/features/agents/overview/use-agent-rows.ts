@@ -2,6 +2,7 @@ import { useIsFocused } from 'expo-router';
 
 import { isMissing } from '@/hub/is-missing';
 import { hubNeedsUpdate } from '@/hub/needs-update';
+import { withData, withRows } from '@/queries/with-data';
 
 import { useSessionSearch } from '../search/search-queries';
 import { useComputers } from '../use-computers';
@@ -65,6 +66,6 @@ export function useAgentRows({ search, columns, now, shown }: RowsOptions) {
     loading: 'Searching…',
     failed: 'Could not search',
     empty: isTooOld ? hubNeedsUpdate : nobody,
-    query: { ...found, data: isTooOld ? [] : found.data && foundRows(found.data, named, columns) },
+    query: withRows(found, isTooOld ? [] : found.data && foundRows(found.data, named, columns)),
   };
 }
