@@ -32,4 +32,13 @@ Only an agent makes one, with a tool. Nothing is guessed out of its text. The to
 - **Nothing rings.** `todos` of a project counts what is open now, and the hub publishes `agent.todos.updated`.
 - An entry belongs to its session: it goes when the session is deleted, and moves to another project with it.
 
-**Older versions:** an older node does not offer the tools. An older hub does not ask for them, and answers 404 for the list.
+## In the app
+
+The code is in `features/agents/todos`. One quiet line above the agents and on the page of the morning opens the list of all, and the page of a project shows its own. The card of a project has the number. An entry is one sentence with who said it, and a press on it opens the conversation at that place.
+
+- **Choices and "Done" need one press.** After an entry has left the list, presses do not count for half a second, so a double press does not settle the next one.
+- **"Done" is quiet and has "Undo".** With `goesOn` it is an answer, because the agent waits for it.
+- **"Later" offers tonight, tomorrow and in a week,** and for a question that it needs no answer.
+- The text of an agent is shown in full and as plain text, also in a choice, because a press sends it.
+
+**Older versions:** an older node does not offer the tools. An older hub does not ask for them, and answers 404 for the list, and the app shows neither line nor number.

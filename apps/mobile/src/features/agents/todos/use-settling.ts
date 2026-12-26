@@ -2,6 +2,7 @@ import type { AgentTodo } from '@tsynapse/api';
 import { showToast } from '@tsynapse/ui';
 
 import { useDraft } from '@/drafts/use-draft';
+import { momentWords } from '@/features/later/moments';
 import { showFailure } from '@/hub/show-failure';
 
 import { hasJustMoved, noteMove } from './just-moved';
@@ -23,7 +24,11 @@ export function useSettling(todo: AgentTodo) {
     } else if (body.done) {
       showToast({ title: 'Done', action: { label: 'Undo', onPress: reopen } });
     } else if (body.laterUntil) {
-      showToast({ title: 'Put away until later', action: { label: 'Undo', onPress: bringBack } });
+      showToast({
+        title: 'Put away',
+        message: momentWords(body.laterUntil, Date.now()),
+        action: { label: 'Undo', onPress: bringBack },
+      });
     }
   };
   const { mutate, isPending, variables } = useSettleTodo(todo, {
@@ -32,7 +37,7 @@ export function useSettling(todo: AgentTodo) {
       if (settling.how === 'answer') draft.forgetIfStill(draft.text);
       tell(settling);
     },
-    onError: (error) => showFailure('Not saved', error),
+    onError: (error, { how }) => showFailure(how === 'answer' ? 'Not sent' : 'Not saved', error),
   });
   const settle = (settling: Settling) => {
     if (!hasJustMoved()) mutate(settling);

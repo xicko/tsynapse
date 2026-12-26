@@ -35,7 +35,7 @@ export function PutAway() {
   const todos = data ?? [];
   return (
     <Reveal open={todos.length > 0}>
-      <FoldedList title={`Put away until later: ${todos.length}`} count={todos.length + 1}>
+      <FoldedList title={`Put away until later: ${todos.length}`} count={todos.length}>
         {todos.map((todo) => (
           <PutAwayRow key={todo.id} todo={todo} now={now} />
         ))}

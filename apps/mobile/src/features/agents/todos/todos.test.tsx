@@ -100,10 +100,10 @@ test('a question is answered in the list with one press', async () => {
     expect(screen.queryByRole('button', { name: /^Which colour/ })).not.toBeOnTheScreen(),
   );
   expect(toast).toHaveBeenCalledWith({ title: 'Sent', message: 'It goes to Login page.' });
-  await press('Done');
+  await press(/^Done: /);
   expect(sent()).toHaveLength(1);
   await agents.wait(doubleTap);
-  await press('Done');
+  await press(/^Done: /);
   await waitFor(() => expect(sent()[1]).toEqual(['PATCH', undefined, { done: true, revision: 3 }]));
   expect(await screen.findByText('Nothing is left for you')).toBeOnTheScreen();
   await undo();
@@ -114,7 +114,7 @@ test('the place in the conversation is one press away, and own words go to the a
   const known = shop();
   left(known, { goesOn: true });
   const app = await agents.open('/agents/left');
-  await press('Write');
+  await press(/^Write in your own words: /);
   const field = await screen.findByLabelText('Your answer to: Open the login page on the phone.');
   fireEvent.changeText(field, ' It stays empty ');
   await press('Send');
@@ -125,7 +125,7 @@ test('the place in the conversation is one press away, and own words go to the a
   hub.publish({ type: 'agent.todos.updated', data: { sessionId: known.worker.id } });
   await button(/^Put the key/);
   await agents.wait(doubleTap);
-  await press('Done');
+  await press(/^Done: /);
   await waitFor(() => expect(sent()[1]).toEqual(['POST', 'answer', { revision: 3 }]));
   left(known, {});
   hub.publish({ type: 'agent.todos.updated', data: { sessionId: known.worker.id } });
@@ -137,13 +137,12 @@ test('the place in the conversation is one press away, and own words go to the a
 test('an entry that is put away can be brought back', async () => {
   left(shop(), {});
   await agents.open('/agents/left');
-  await press('Later');
+  await press(/^Ask me later: /);
   await press('In a week');
   await waitFor(() => expect(sent()[0]?.[2]).toMatchObject({ revision: 3 }));
   expect(await screen.findByText('Nothing is left for you')).toBeOnTheScreen();
-  await press(/^Show them\. Put away until later: 1/);
   await press(/^Bring back now: Open the login page/);
-  expect(await button('Done')).toBeOnTheScreen();
+  expect(await button(/^Done: /)).toBeOnTheScreen();
 });
 
 test('a refused answer stays in the list and says why', async () => {
@@ -155,7 +154,7 @@ test('a refused answer stays in the list and says why', async () => {
   await press('Answer: Red');
   await waitFor(() =>
     expect(toast).toHaveBeenCalledWith(
-      expect.objectContaining({ title: 'Not saved', tone: 'error' }),
+      expect.objectContaining({ title: 'Not sent', tone: 'error' }),
     ),
   );
   expect(await button(/^Which colour/)).toBeOnTheScreen();

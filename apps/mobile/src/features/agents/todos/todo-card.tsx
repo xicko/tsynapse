@@ -128,6 +128,7 @@ export function TodoCard({ todo, now }: { readonly todo: AgentTodo; readonly now
   const [writes, setWrites] = useState(settling.draft.text !== '');
   const { isPending, isTicking, finish, dismiss, putAway } = settling;
   const isQuestion = todo.kind === 'question';
+  const text = revealHidden(todo.text);
   const isShort = todo.choices.every((choice) => choice.length <= shortChoice);
   const parts = { todo, settling };
   const later = (): readonly MenuItem[] => [
@@ -152,6 +153,7 @@ export function TodoCard({ todo, now }: { readonly todo: AgentTodo; readonly now
             look="outline"
             px="$3"
             icon={Check}
+            aria-label={`Done: ${text}`}
             busy={isTicking}
             disabled={isPending && !isTicking}
             onPress={finish}
@@ -163,6 +165,7 @@ export function TodoCard({ todo, now }: { readonly todo: AgentTodo; readonly now
           look="outline"
           px="$3"
           icon={PenLine}
+          aria-label={`${isQuestion ? 'Answer' : 'Write'} in your own words: ${text}`}
           aria-expanded={writes}
           disabled={isPending}
           onPress={() => setWrites(!writes)}
@@ -173,6 +176,7 @@ export function TodoCard({ todo, now }: { readonly todo: AgentTodo; readonly now
           look="outline"
           px="$3"
           icon={Clock}
+          aria-label={`Ask me later: ${text}`}
           aria-haspopup="menu"
           disabled={isPending}
           onPress={(event) => showMenu('Ask me later', later(), event)}

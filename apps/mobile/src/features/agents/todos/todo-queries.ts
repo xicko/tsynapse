@@ -47,7 +47,7 @@ export type Settling =
 
 type SettleOptions = {
   readonly onSettled: (settling: Settling) => void;
-  readonly onError: (error: unknown) => void;
+  readonly onError: (error: unknown, settling: Settling) => void;
 };
 
 export function useSettleTodo(todo: AgentTodo, { onSettled, onError }: SettleOptions) {
