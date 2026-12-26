@@ -1,12 +1,8 @@
-import { Reveal } from '@tsynapse/ui';
-import { Text } from 'tamagui';
+import { FieldNote } from '@tsynapse/ui';
 
-export function ClipboardProblem({ problem }: { readonly problem: string | null }) {
-  return (
-    <Reveal open={problem !== null}>
-      <Text fontSize="$2" color="$dangerText" aria-live="polite">
-        {problem}
-      </Text>
-    </Reveal>
-  );
+import { useDesktopStore } from '@/desktop/desktop-store';
+
+export function ClipboardProblem() {
+  const problem = useDesktopStore(({ state }) => state?.clipboardProblem ?? undefined);
+  return <FieldNote hint={problem} />;
 }

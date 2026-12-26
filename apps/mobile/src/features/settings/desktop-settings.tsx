@@ -104,7 +104,7 @@ function ShellSettings({ shell, state }: DesktopProps) {
         value={state.clipboard}
         change={shell.setClipboard}
       >
-        <ClipboardProblem problem={state.clipboardProblem} />
+        <ClipboardProblem />
       </DesktopSwitch>
       <DesktopSwitch
         label="Start at login"

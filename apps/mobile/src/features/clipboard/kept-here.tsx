@@ -7,7 +7,6 @@ import { findShell } from '@/desktop/shell';
 import { useDesktopAction } from '@/features/settings/use-desktop-action';
 import { timeAgo } from '@/time/format-time';
 
-import { ClipboardProblem } from './clipboard-problem';
 import { nameOfSecret } from './secret-names';
 
 type KeptRowProps = {
@@ -38,15 +37,11 @@ function KeptRow({ shell, kept, now }: KeptRowProps) {
 
 export function KeptHere({ now }: { readonly now: number }) {
   const kept = useDesktopStore(({ state }) => state?.kept ?? null);
-  const problem = useDesktopStore(({ state }) => state?.clipboardProblem ?? null);
   const shell = findShell();
   if (!shell) return null;
   return (
-    <>
-      <ClipboardProblem problem={problem} />
-      <Reveal open={kept !== null} inGap="$3">
-        {kept ? <KeptRow shell={shell} kept={kept} now={now} /> : null}
-      </Reveal>
-    </>
+    <Reveal open={kept !== null} inGap="$3">
+      {kept ? <KeptRow shell={shell} kept={kept} now={now} /> : null}
+    </Reveal>
   );
 }

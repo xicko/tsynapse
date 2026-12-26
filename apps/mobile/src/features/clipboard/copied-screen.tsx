@@ -13,6 +13,7 @@ import { dayName } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { ClipComposer } from './clip-composer';
+import { ClipboardProblem } from './clipboard-problem';
 import { useClips } from './clip-queries';
 import { ClipRow } from './clip-row';
 import { isKept } from './clip-text';
@@ -78,7 +79,10 @@ function Shared({ settings }: PartProps) {
   return (
     <>
       <PageColumn kind="list" pt={pageEdge} gap="$3">
-        <ClipComposer />
+        <YStack gap="$2">
+          <ClipComposer />
+          <ClipboardProblem />
+        </YStack>
         <KeptHere now={now} />
         <Reveal open={typed !== '' || kept?.length !== 0} inGap="$3">
           <SearchRow typed={typed} onType={setTyped} />

@@ -4,6 +4,7 @@ import { installFakeHub } from '@/testing/fake-hub';
 import { installFakeShell } from '@/testing/fake-shell';
 import { renderWithHub } from '@/testing/render-with-hub';
 
+import { ClipboardProblem } from './clipboard-problem';
 import { KeptHere } from './kept-here';
 
 jest.mock('@/desktop/shell', () => jest.requireActual<object>('@/testing/fake-shell'));
@@ -23,7 +24,7 @@ test('a text that stayed on this computer is sent only after a press', async () 
 });
 
 test('a computer that cannot share by itself says why', async () => {
-  renderWithHub(hub, <KeptHere now={now} />);
+  renderWithHub(hub, <ClipboardProblem />);
   await shell.show({ clipboardProblem: 'This desktop does not let an app follow the clipboard.' });
   expect(screen.getByText(/does not let an app follow the clipboard/)).toBeOnTheScreen();
 });

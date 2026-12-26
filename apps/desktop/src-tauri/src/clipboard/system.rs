@@ -8,7 +8,7 @@ use clipboard_rs::{
 use super::{Board, Watching, marks};
 
 const LOOK_AGAIN: Duration = Duration::from_millis(500);
-const WAYLAND: &str = "This desktop uses Wayland, which lets no app see the clipboard in the background. Use the page Copied, or tsyn copy and tsyn paste in a terminal.";
+const WAYLAND: &str = "This desktop uses Wayland, so what you copy here is not shared by itself. Send it from the page Copied, or with tsyn copy in a terminal.";
 const NO_CLIPBOARD: &str = "This computer has no clipboard that an app can use.";
 #[cfg(target_os = "macos")]
 const MAC_REFUSES: &str = "macOS does not let tsynapse read the clipboard. Allow it in System Settings, Privacy & Security, Paste from Other Apps.";
