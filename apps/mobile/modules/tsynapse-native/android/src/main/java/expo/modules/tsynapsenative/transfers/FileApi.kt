@@ -130,7 +130,7 @@ internal class FileApi(tailnetGuard: TailnetGuard, limits: Limits = Limits()) {
   }
 
   suspend fun <T> download(hubUrl: String, fileId: String, offset: Long, read: (Response) -> T): T =
-    receive(hubUrl, offset, read, "files", fileId, "content") { this }
+    receive(hubUrl, offset, read, "files", fileId, "content") { header("Accept-Encoding", "identity") }
 
   suspend fun <T> downloadProgram(
     hubUrl: String,
@@ -138,20 +138,21 @@ internal class FileApi(tailnetGuard: TailnetGuard, limits: Limits = Limits()) {
     sha256: String,
     offset: Long,
     read: (Response) -> T,
-  ): T = receive(hubUrl, offset, read, "programs", name) { header("If-Range", "\"$sha256\"") }
+  ): T = receive(hubUrl, offset, read, "programs", name) {
+    if (offset > 0) header("If-Range", "\"$sha256\"") else this
+  }
 
   private suspend fun <T> receive(
     hubUrl: String,
     offset: Long,
     read: (Response) -> T,
     vararg path: String,
-    goOn: Request.Builder.() -> Request.Builder,
+    prepare: Request.Builder.() -> Request.Builder,
   ): T {
     val peer = Peer(hubUrl)
     val request = request(peer, *path) {
-      header("Accept-Encoding", "identity")
-      if (offset > 0) header("Range", "bytes=$offset-").goOn()
-      get()
+      if (offset > 0) header("Range", "bytes=$offset-")
+      prepare().get()
     }
     return receiving.newCall(request).answer(peer) { response ->
       if (offset > 0 && response.header("Content-Range")?.startsWith("bytes $offset-") != true) {

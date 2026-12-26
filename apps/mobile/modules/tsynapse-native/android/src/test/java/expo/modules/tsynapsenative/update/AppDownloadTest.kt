@@ -6,6 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import kotlin.random.Random
 
 @RunWith(RobolectricTestRunner::class)
 class AppDownloadTest {
@@ -28,6 +29,20 @@ class AppDownloadTest {
     assertEquals(Step.INSTALLING, test.follow())
     assertEquals(listOf("", "bytes=${1 shl 20}-"), test.hub.ranges)
     assertEquals(1, test.installer.installed.size)
+  }
+
+  @Test
+  fun `a packed app arrives whole, also when it breaks off`() {
+    val app = Random(1).nextBytes(3 shl 20).also { it.fill(0, toIndex = 2 shl 20) }
+    test.hub.app = app
+    test.hub.isPacked = true
+    test.offers()
+    test.hub.breaksOffAfter = test.hub.packed().size / 2
+    assertEquals(Step.INSTALLING, test.follow())
+    val (first, rest) = test.hub.ranges
+    assertEquals("", first)
+    assertTrue("asked for $rest", rest.removePrefix("bytes=").removeSuffix("-").toInt() in (2 shl 20)..<app.size)
+    assertEquals(String(app), test.installer.installed.single())
   }
 
   @Test

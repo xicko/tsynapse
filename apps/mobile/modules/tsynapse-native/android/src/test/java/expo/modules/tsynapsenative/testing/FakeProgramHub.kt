@@ -6,6 +6,8 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import okhttp3.mockwebserver.SocketPolicy
 import okio.Buffer
+import okio.GzipSink
+import okio.buffer
 import java.util.concurrent.CopyOnWriteArrayList
 
 internal class FakeProgramHub(var app: ByteArray) : AutoCloseable {
@@ -16,6 +18,9 @@ internal class FakeProgramHub(var app: ByteArray) : AutoCloseable {
 
   @Volatile
   var breaksOffAfter: Int? = null
+
+  @Volatile
+  var isPacked = false
 
   @Volatile
   var beforeContent: () -> Unit = {}
@@ -38,8 +43,11 @@ internal class FakeProgramHub(var app: ByteArray) : AutoCloseable {
     val range = request.getHeader("Range").orEmpty()
     ranges += range
     val offset = range.removePrefix("bytes=").removeSuffix("-").toIntOrNull() ?: 0
-    val rest = app.copyOfRange(offset, app.size)
-    val answer = MockResponse().setBody(Buffer().write(rest))
+    val answer = MockResponse()
+    val travelsPacked = isPacked && request.getHeader("Accept-Encoding") == "gzip"
+    val rest = if (travelsPacked) packed() else app.copyOfRange(offset, app.size)
+    answer.setBody(Buffer().write(rest))
+    if (travelsPacked) answer.setHeader("Content-Encoding", "gzip")
     if (offset > 0) answer.setResponseCode(206).setHeader("Content-Range", "bytes $offset-${app.size - 1}/${app.size}")
     val shorter = breaksOffAfter?.takeIf { it < rest.size } ?: return answer
     breaksOffAfter = null
@@ -47,6 +55,8 @@ internal class FakeProgramHub(var app: ByteArray) : AutoCloseable {
       .setHeader("Content-Length", rest.size)
       .setSocketPolicy(SocketPolicy.DISCONNECT_AT_END)
   }
+
+  fun packed(): ByteArray = Buffer().also { packed -> GzipSink(packed).buffer().use { it.write(app) } }.readByteArray()
 
   override fun close() = server.shutdown()
 }
