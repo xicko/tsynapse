@@ -11,17 +11,22 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import java.net.InetAddress
 import kotlin.coroutines.resume
 
 private const val WIRELESS_DEBUGGING = "adb_wifi_enabled"
 private const val TRIES = 4
 private const val BETWEEN_TRIES = 500L
+private const val LONGEST_ANSWER = 3_000L
 
 internal enum class AdbService(val type: String) {
   CONNECT("_adb-tls-connect._tcp"),
   PAIRING("_adb-tls-pairing._tcp"),
 }
+
+internal fun <T, R : Any> Flow<T>.answeredWithin(longestMillis: Long, ask: suspend (T) -> R?): Flow<R> =
+  mapNotNull { withTimeoutOrNull(longestMillis) { ask(it) } }
 
 internal class AdbAnnouncements(private val context: Context) {
   private val discovery = context.getSystemService(NsdManager::class.java)
@@ -32,7 +37,7 @@ internal class AdbAnnouncements(private val context: Context) {
     false
   }
 
-  fun follow(service: AdbService): Flow<AnnouncedAdb> = names(service.type).mapNotNull { addressOf(it) }
+  fun follow(service: AdbService): Flow<AnnouncedAdb> = names(service.type).answeredWithin(LONGEST_ANSWER, ::addressOf)
 
   private suspend fun addressOf(service: NsdServiceInfo): AnnouncedAdb? {
     repeat(TRIES) {
@@ -68,12 +73,23 @@ internal class AdbAnnouncements(private val context: Context) {
   }
 
   private suspend fun resolve(service: NsdServiceInfo): AnnouncedAdb? = suspendCancellableCoroutine { waiting ->
-    discovery.resolveService(service, object : NsdManager.ResolveListener {
+    val listener = object : NsdManager.ResolveListener {
       override fun onResolveFailed(service: NsdServiceInfo, errorCode: Int) = waiting.resume(null)
 
       override fun onServiceResolved(service: NsdServiceInfo) =
         waiting.resume(AnnouncedAdb(addressesOf(service), service.port))
-    })
+    }
+    waiting.invokeOnCancellation { giveUp(listener) }
+    discovery.resolveService(service, listener)
+  }
+
+  private fun giveUp(listener: NsdManager.ResolveListener) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return
+    try {
+      discovery.stopServiceResolution(listener)
+    } catch (_: IllegalArgumentException) {
+      return
+    }
   }
 
   private fun addressesOf(service: NsdServiceInfo): List<InetAddress> =

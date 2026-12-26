@@ -6,6 +6,7 @@ import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import androidx.core.app.RemoteInput
 import expo.modules.tsynapsenative.testing.context
+import expo.modules.tsynapsenative.wirelessDebuggingSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -58,5 +59,14 @@ class PairingNoticeTest {
     assertEquals("Pair Desk", notice.of(PairingStep.Looking).title)
     assertEquals("Type the 6 digits to pair Desk", notice.of(PairingStep.Asking(1)).title)
     assertEquals("Desk is paired", notice.of(PairingStep.Paired).title)
+  }
+
+  @Test
+  fun `without an answer it leads to the paired devices of Android`() {
+    val unknown = notice.of(PairingEnd.UNKNOWN)
+    assertEquals("Nobody knows whether Desk is paired", unknown.title)
+    assertEquals(wirelessDebuggingSettings().action, shadowOf(unknown.contentIntent).savedIntent.action)
+    assertEquals("Desk is paired", notice.of(PairingEnd.PAIRED).title)
+    assertEquals("No computer was paired", notice.of(PairingEnd.NOBODY).title)
   }
 }

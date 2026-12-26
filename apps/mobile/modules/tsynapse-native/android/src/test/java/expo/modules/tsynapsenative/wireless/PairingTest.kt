@@ -3,13 +3,16 @@ package expo.modules.tsynapsenative.wireless
 import expo.modules.tsynapsenative.hub.HubReply
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.InetAddress
 
@@ -96,5 +99,33 @@ class PairingTest {
     reply.complete(HubReply.Given(Unit))
     assertEquals(listOf(40_123 to "111111"), sent)
     assertEquals(PairingStep.Paired, pairing.step.value)
+  }
+
+  @Test
+  fun `a code on its way is waited for, also when the time is over`() = looking {
+    val end = async { pairing.untilItEnds(1_000) }
+    opens(40_123)
+    val reply = CompletableDeferred<HubReply<Unit>>()
+    answer = { reply.await() }
+    backgroundScope.launch { pairing.send("111111") }
+    advanceTimeBy(5_000)
+    assertTrue(end.isActive)
+    assertEquals("Android ends it before the answer came", PairingEnd.UNKNOWN, pairing.end)
+    reply.complete(HubReply.Given(Unit))
+    assertEquals(PairingEnd.PAIRED, end.await())
+  }
+
+  @Test
+  fun `says that nobody was paired only when each code was refused`() = looking {
+    opens(40_123)
+    assertEquals(PairingEnd.NOBODY, pairing.untilItEnds(1_000))
+    answer = { HubReply.Refused(409, null) }
+    pairing.send("111111")
+    assertEquals(PairingEnd.NOBODY, pairing.untilItEnds(1_000))
+    answer = { HubReply.Away }
+    pairing.send("222222")
+    answer = { HubReply.Refused(409, null) }
+    pairing.send("333333")
+    assertEquals("one code has no answer", PairingEnd.UNKNOWN, pairing.untilItEnds(1_000))
   }
 }

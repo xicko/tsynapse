@@ -174,7 +174,9 @@ A computer that keeps copies has everything that is on the hub.
 - **The phone does not show that somebody looks at its screen.** The app says so before the first view.
 - **The clipboard of the phone does not leave it.** It is used to type some letters and gets its text back, but a picture in it is lost.
 - **Unlocking checks that the lock screen is in front** before each step, so the PIN does not end up in an app.
-- **The code for pairing** is treated like a PIN and works once. A paired computer has a shell on the phone. **Taking trust in `adb` back does not take the pairing back:** the owner removes it on the phone.
+- **The code for pairing** is treated like a PIN and works once. On the phone itself Android asks for the unlocked screen before the notification takes it, but only from Android 12 on. The app keeps it nowhere.
+- **A paired computer has a shell on the phone,** over the network and by cable. Every program of that account can use it with plain `adb`. Android keeps the computer as long as it connects once in 7 days. **Taking trust in `adb` back does not take the pairing back:** the owner removes it on the phone.
+- **Wireless debugging stays on after the pairing,** until the owner turns it off.
 - **The app remembers the last 50 commands,** on that device only and without those that look like a secret.
 
 ## Installing

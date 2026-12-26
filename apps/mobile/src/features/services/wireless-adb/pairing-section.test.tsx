@@ -1,3 +1,4 @@
+import { focusManager } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import type { WirelessAdbState } from 'tsynapse-native';
 
@@ -12,17 +13,28 @@ jest.mock('tsynapse-native', () => jest.requireActual<object>('@/testing/fake-ph
 
 const hub = installFakeHub();
 const theButton = { name: 'Pair a computer' };
+const desk = { nodeId: 'desk', displayName: 'Desk' };
+const laptop = { nodeId: 'laptop', displayName: 'Laptop' };
 
 beforeEach(() => {
   resetPhone();
   hub.answer('get', '/devices', { items: [createDevice({ id: 'this-phone', current: true })] });
-  hub.answer('get', '/devices/{deviceId}/adb/pair', {
-    items: [
-      { nodeId: 'desk', displayName: 'Desk' },
-      { nodeId: 'laptop', displayName: 'Laptop' },
-    ],
-  });
+  hub.answer('get', '/devices/{deviceId}/adb/pair', { items: [desk, laptop] });
 });
+
+afterEach(() => act(() => focusManager.setFocused(undefined)));
+
+async function comeBackAndFind(items: (typeof desk)[]) {
+  const asked = () => hub.countOf('get', '/devices/{deviceId}/adb/pair');
+  const before = asked();
+  hub.answer('get', '/devices/{deviceId}/adb/pair', { items });
+  act(() => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+  });
+  await waitFor(() => expect(asked()).toBe(before + 1));
+  await act(() => new Promise((done) => setTimeout(done, 50)));
+}
 
 async function openScreen(rootPort: Partial<WirelessAdbState> | null = null) {
   phone.state = { ...phone.state, root: rootPort ? rootIs('on') : null };
@@ -39,6 +51,25 @@ test('a press starts the pairing with the computer that is named', async () => {
   expect(screen.getByText(/^Pairs Laptop with this phone/)).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', theButton));
   await waitFor(() => expect(phone.calls).toContain('pair laptop Laptop'));
+});
+
+test('the computer that was named stays, also when another one is better meanwhile', async () => {
+  await openScreen();
+  expect(await screen.findByText(/^Pairs Desk with this phone/)).toBeOnTheScreen();
+  await comeBackAndFind([laptop, desk]);
+  expect(screen.getByText(/^Pairs Desk with this phone/)).toBeOnTheScreen();
+  expect(screen.getByRole('radio', { name: 'Desk' })).toBeChecked();
+});
+
+test('a computer that is gone is not replaced without a choice', async () => {
+  await openScreen();
+  expect(await screen.findByText(/^Pairs Desk with this phone/)).toBeOnTheScreen();
+  await comeBackAndFind([laptop]);
+  expect(screen.getByText(/^Desk is not connected any more/)).toBeOnTheScreen();
+  expect(screen.getByRole('button', theButton)).toBeDisabled();
+  fireEvent.press(screen.getByRole('radio', { name: 'Laptop' }));
+  expect(screen.getByText(/^Pairs Laptop with this phone/)).toBeOnTheScreen();
+  expect(screen.getByRole('button', theButton)).toBeEnabled();
 });
 
 test('nothing starts before a computer is named', async () => {

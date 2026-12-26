@@ -5,6 +5,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import java.net.InetAddress
 
 private const val DIGITS = 6
@@ -22,6 +24,8 @@ internal sealed interface PairingStep {
   data object Paired : PairingStep
 }
 
+internal enum class PairingEnd { PAIRED, NOBODY, UNKNOWN }
+
 internal class Pairing(
   private val announced: Flow<AnnouncedAdb>,
   private val pairAt: suspend (port: Int, code: String) -> HubReply<Unit>,
@@ -30,8 +34,25 @@ internal class Pairing(
   private val steps = MutableStateFlow<PairingStep>(PairingStep.Looking)
   private var port: Int? = null
   private var timesAsked = 0
+  private var lacksAnAnswer = false
 
   val step: StateFlow<PairingStep> = steps.asStateFlow()
+
+  val isSending: Boolean
+    get() = steps.value is PairingStep.Sending
+
+  val end: PairingEnd
+    get() = when {
+      steps.value is PairingStep.Paired -> PairingEnd.PAIRED
+      isSending || lacksAnAnswer -> PairingEnd.UNKNOWN
+      else -> PairingEnd.NOBODY
+    }
+
+  suspend fun untilItEnds(longestMillis: Long): PairingEnd {
+    withTimeoutOrNull(longestMillis) { steps.first { it is PairingStep.Paired } }
+    steps.first { it !is PairingStep.Sending }
+    return end
+  }
 
   suspend fun look() = announced.collect { window ->
     if (window.port != port && window.addresses.any { it in ownAddresses() }) opened(window.port)
@@ -53,7 +74,9 @@ internal class Pairing(
       return
     }
     steps.value = PairingStep.Sending
-    steps.value = when (val reply = pairAt(asked, code)) {
+    val reply = pairAt(asked, code)
+    if (reply is HubReply.Away) lacksAnAnswer = true
+    steps.value = when (reply) {
       is HubReply.Given -> PairingStep.Paired
       is HubReply.Refused -> asking(PairingProblem.Refused(reply.detail))
       HubReply.Away -> asking(PairingProblem.HubAway)

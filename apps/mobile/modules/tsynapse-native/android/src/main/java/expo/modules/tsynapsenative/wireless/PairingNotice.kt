@@ -48,13 +48,19 @@ internal class PairingNotice(private val context: Context, private val computer:
     if (mayNotify(context)) NotificationManagerCompat.from(context).notify(RUNNING_PAIRING, of(step))
   }
 
-  fun tellThatItIsPaired() = tell(of(PairingStep.Paired))
+  fun tellTheEnd(end: PairingEnd) {
+    if (mayNotify(context)) NotificationManagerCompat.from(context).notify(TAG, RESULT, of(end))
+  }
 
-  fun tellThatTimeIsOver() =
-    tell(build(text(R.string.tsynapse_pair_over_title), text(R.string.tsynapse_pair_over_text)) { leadsToServices() })
-
-  private fun tell(notice: Notification) {
-    if (mayNotify(context)) NotificationManagerCompat.from(context).notify(TAG, RESULT, notice)
+  fun of(end: PairingEnd): Notification = when (end) {
+    PairingEnd.PAIRED -> of(PairingStep.Paired)
+    PairingEnd.NOBODY -> build(text(R.string.tsynapse_pair_over_title), text(R.string.tsynapse_pair_over_text)) {
+      leadsToServices()
+    }
+    PairingEnd.UNKNOWN -> build(about(R.string.tsynapse_pair_unknown_title), text(R.string.tsynapse_pair_unknown_text)) {
+      setAutoCancel(true)
+      setContentIntent(settings())
+    }
   }
 
   private fun titleOf(step: PairingStep.Asking): String =

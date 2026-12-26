@@ -77,7 +77,6 @@ function PairForm({ device, onPaired }: PairFormProps) {
   const pair = () => {
     if (!computer) return;
     const { nodeId, displayName } = computer;
-    choice.choose(nodeId);
     const wanted = { code: codeIn(code), port: portIn(port) };
     if (wanted.code === undefined || wanted.port === undefined) {
       form.report({

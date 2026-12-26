@@ -138,6 +138,8 @@
   <string name="tsynapse_pair_sending_text">%1$s talks to this phone.</string>
   <string name="tsynapse_pair_done_title">%1$s is paired</string>
   <string name="tsynapse_pair_done_text">It can control this phone now. Repeat it for other computers.</string>
+  <string name="tsynapse_pair_unknown_title">Nobody knows whether %1$s is paired</string>
+  <string name="tsynapse_pair_unknown_text">The answer did not come. Look under Paired devices in Wireless debugging, and pair again when it is not there.</string>
   <string name="tsynapse_pair_over_title">No computer was paired</string>
   <string name="tsynapse_pair_over_text">The 3 minutes are over. Press here to start again.</string>
   <plurals name="tsynapse_at_work">

@@ -143,7 +143,7 @@ describe('a port of Wireless debugging that knows no computer', () => {
     expect(sheet.getByRole('button', { name: 'Pair' })).toBeEnabled();
   });
 
-  test('names the next computer when the named one has left', async () => {
+  test('waits for a choice when the named computer has left', async () => {
     offerComputers(laptop);
     const sheet = await openSheet();
     await sheet.findByText(/^Pairs desk with this phone/);
@@ -152,7 +152,11 @@ describe('a port of Wireless debugging that knows no computer', () => {
     hub.fail('post', pairPath, 409, { type: 'urn:tsynapse:adb:no-computer', detail });
     typeDialog(sheet);
     expect(await sheet.findByText(detail)).toBeOnTheScreen();
-    expect(await sheet.findByText(/^Pairs laptop with this phone/)).toBeOnTheScreen();
+    expect(await sheet.findByText(/^desk is not connected any more/)).toBeOnTheScreen();
+    expect(sheet.getByRole('button', { name: 'Pair' })).toBeDisabled();
+    fireEvent.press(sheet.getByRole('radio', { name: 'laptop' }));
+    expect(sheet.getByText(/^Pairs laptop with this phone/)).toBeOnTheScreen();
+    expect(sheet.getByRole('button', { name: 'Pair' })).toBeEnabled();
     expect(asked()).toHaveLength(1);
   });
 

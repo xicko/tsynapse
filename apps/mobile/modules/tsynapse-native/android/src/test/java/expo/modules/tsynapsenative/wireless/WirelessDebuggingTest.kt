@@ -3,6 +3,8 @@ package expo.modules.tsynapsenative.wireless
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -37,6 +39,18 @@ class WirelessDebuggingTest {
   @Test
   fun `the same port announced twice is one port`() = runTest {
     assertEquals(40_123, portOf(announcing(AnnouncedAdb(listOf(own), 40_123), AnnouncedAdb(listOf(own), 40_123))))
+  }
+
+  @Test
+  fun `an announcement without an answer does not hold up the others`() = runTest {
+    val found = flowOf("silent", "gone", "this").answeredWithin(3_000) { name ->
+      when (name) {
+        "silent" -> awaitCancellation()
+        "gone" -> null
+        else -> AnnouncedAdb(listOf(own), 40_123)
+      }
+    }
+    assertEquals(listOf(40_123), found.toList().map { it.port })
   }
 
   @Test

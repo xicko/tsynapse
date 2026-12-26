@@ -15,12 +15,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.filterIsInstance
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
 
 private const val LONGEST = 170_000L
 
@@ -36,39 +33,42 @@ internal class PairingService : Service() {
     when (intent?.action) {
       START -> begin(intent)
       TYPED -> typed(intent)
-      else -> stopSelf()
+      else -> if (pairing?.isSending != true) stopSelf()
     }
     return START_NOT_STICKY
   }
 
   private fun begin(intent: Intent) {
+    if (pairing?.isSending == true) notice.tellTheEnd(PairingEnd.UNKNOWN)
+    work?.cancel()
+    pairing = null
     notice = PairingNotice(this, intent.getStringExtra(NAME).orEmpty())
     startInFront()
     val nodeId = intent.getStringExtra(NODE_ID) ?: return stopSelf()
-    work?.cancel()
     work = scope.launch {
       val services = withContext(Dispatchers.IO) { Services.of(this@PairingService) }
-      val paired = withTimeoutOrNull(LONGEST) { pair(services.newPairing(nodeId)) }
-      if (paired == null) notice.tellThatTimeIsOver() else notice.tellThatItIsPaired()
+      val end = pair(services.newPairing(nodeId))
+      notice.tellTheEnd(end)
       ServiceCompat.stopForeground(this@PairingService, ServiceCompat.STOP_FOREGROUND_REMOVE)
-      if (paired != null) services.reportAdbNow()
+      if (end != PairingEnd.NOBODY) services.reportAdbNow()
       stopSelf()
     }
   }
 
-  private suspend fun pair(pairing: Pairing): PairingStep.Paired = coroutineScope {
-    this@PairingService.pairing = pairing
-    val looking = launch { pairing.look() }
-    pairing.step
-      .onEach { if (it !is PairingStep.Paired) notice.change(it) }
-      .filterIsInstance<PairingStep.Paired>()
-      .first()
-      .also { looking.cancel() }
+  private suspend fun pair(current: Pairing): PairingEnd = coroutineScope {
+    pairing = current
+    val looking = launch { current.look() }
+    val telling = launch { current.step.filterNot { it is PairingStep.Paired }.collect(notice::change) }
+    current.untilItEnds(LONGEST).also {
+      looking.cancel()
+      telling.cancel()
+    }
   }
 
   private fun typed(intent: Intent) {
-    val current = pairing ?: return stopSelf()
-    typedCode(intent)?.let { scope.launch { current.send(it) } }
+    val running = work ?: return stopSelf()
+    val code = typedCode(intent) ?: return
+    pairing?.let { scope.launch(running) { it.send(code) } }
   }
 
   private fun startInFront() {
@@ -80,7 +80,7 @@ internal class PairingService : Service() {
   }
 
   override fun onTimeout(startId: Int) {
-    notice.tellThatTimeIsOver()
+    notice.tellTheEnd(pairing?.end ?: PairingEnd.NOBODY)
     stopSelf()
   }
 
