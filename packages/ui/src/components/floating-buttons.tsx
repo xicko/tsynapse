@@ -1,7 +1,7 @@
 import type { X } from '@tamagui/lucide-icons';
 import type { ReactNode } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { YGroup } from 'tamagui';
+import { getTokenValue, YGroup } from 'tamagui';
 
 import { IconButton } from './icon-button';
 
@@ -11,12 +11,11 @@ type FloatingButtonProps = {
   readonly onPress: () => void;
 };
 
-const edge = 24;
-
 export function FloatingButtons({ children }: { readonly children: ReactNode }) {
   const { bottom } = useSafeAreaInsets();
+  const edge = Number(getTokenValue('$5', 'space'));
   return (
-    <YGroup position="absolute" r={edge} b={edge + bottom}>
+    <YGroup position="absolute" r="$5" b={edge + bottom}>
       {children}
     </YGroup>
   );
