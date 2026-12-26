@@ -3,6 +3,7 @@ package logins
 import (
 	"context"
 	"log/slog"
+	"maps"
 	"net/netip"
 	"slices"
 	"sync"
@@ -12,9 +13,10 @@ import (
 )
 
 const (
-	watchAgain  = 10 * time.Second
-	lookEvery   = time.Minute
-	mostWaiting = 500
+	firstPause   = 10 * time.Second
+	longestPause = time.Hour
+	lookEvery    = time.Minute
+	mostWaiting  = 500
 )
 
 type sessions interface {
@@ -22,6 +24,11 @@ type sessions interface {
 }
 
 type reader func(ctx context.Context, arguments []string, each func(line []byte)) error
+
+type counter struct {
+	from source
+	hour time.Time
+}
 
 type Keeper struct {
 	sessions sessions
@@ -31,7 +38,7 @@ type Keeper struct {
 
 	mutex   sync.Mutex
 	waiting []nodelink.Login
-	failed  map[netip.Addr]nodelink.FailedLogins
+	failed  map[counter]nodelink.FailedLogins
 	offered []nodelink.FailedLogins
 	sees    nodelink.LoginSight
 }
@@ -42,7 +49,7 @@ func New(logger *slog.Logger) *Keeper {
 }
 
 func keeping(open sessions, read reader, logger *slog.Logger) *Keeper {
-	return &Keeper{sessions: open, read: read, logger: logger, news: make(chan struct{}, 1), failed: map[netip.Addr]nodelink.FailedLogins{}}
+	return &Keeper{sessions: open, read: read, logger: logger, news: make(chan struct{}, 1), failed: map[counter]nodelink.FailedLogins{}}
 }
 
 func (k *Keeper) Run(ctx context.Context) {
@@ -57,15 +64,19 @@ func (k *Keeper) Run(ctx context.Context) {
 }
 
 func (k *Keeper) followSessions(ctx context.Context) {
-	problem := ""
+	problem, wait := "", firstPause
 	for ctx.Err() == nil {
-		err := k.sessions.watch(ctx, func() { k.look(func(sees *nodelink.LoginSight) { sees.Logins = true }) }, k.add)
+		err := k.sessions.watch(ctx, func() {
+			problem, wait = "", firstPause
+			k.look(func(sees *nodelink.LoginSight) { sees.Logins = true })
+		}, k.add)
 		if ctx.Err() != nil {
 			return
 		}
 		k.look(func(sees *nodelink.LoginSight) { sees.Logins = false })
 		problem = k.note("logins from other computers are not seen here", problem, err)
-		pause(ctx, watchAgain)
+		pause(ctx, wait)
+		wait = min(wait*2, longestPause)
 	}
 }
 
@@ -116,6 +127,14 @@ func (k *Keeper) look(change func(sees *nodelink.LoginSight)) {
 	}
 }
 
+func (k *Keeper) announceFailures() {
+	k.mutex.Lock()
+	defer k.mutex.Unlock()
+	if len(k.failed) > 0 {
+		k.announce()
+	}
+}
+
 func (k *Keeper) announce() {
 	select {
 	case k.news <- struct{}{}:
@@ -141,13 +160,19 @@ func (k *Keeper) Waiting() nodelink.Logins {
 }
 
 func (k *Keeper) offerFailed() {
-	for address, failed := range k.failed {
+	for _, counted := range k.oldestFirst() {
 		if len(k.offered) == nodelink.MostLogins {
 			return
 		}
-		k.offered = append(k.offered, failed)
-		delete(k.failed, address)
+		k.offered = append(k.offered, k.failed[counted])
+		delete(k.failed, counted)
 	}
+}
+
+func (k *Keeper) oldestFirst() []counter {
+	return slices.SortedFunc(maps.Keys(k.failed), func(one, other counter) int {
+		return k.failed[one].LastAt.Compare(k.failed[other].LastAt)
+	})
 }
 
 func (k *Keeper) Told(told nodelink.Logins) {
@@ -182,7 +207,7 @@ func (k *Keeper) leastMissed() int {
 	return 0
 }
 
-func (k *Keeper) addFailure(address netip.Addr, at time.Time) {
+func (k *Keeper) addFailure(from source, at time.Time) {
 	k.mutex.Lock()
 	defer k.mutex.Unlock()
 	hour := at.Truncate(nodelink.LongestFailures)
@@ -192,8 +217,8 @@ func (k *Keeper) addFailure(address netip.Addr, at time.Time) {
 	counted := counter{from: from.counted(), hour: hour}
 	failed, isKnown := k.failed[counted]
 	if !isKnown {
-		if len(k.failed) == mostWaiting {
-			return
+		if len(k.failed) >= 2*mostWaiting {
+			delete(k.failed, k.oldestFirst()[0])
 		}
 		failed = nodelink.FailedLogins{Service: nodelink.LoginSSH, Address: from.address, Few: from.isFew, FirstAt: at, LastAt: at}
 	}
@@ -201,7 +226,11 @@ func (k *Keeper) addFailure(address netip.Addr, at time.Time) {
 		failed.Address = netip.Addr{}
 	}
 	failed.Count++
-	failed.LastAt = at
-	k.failed[address] = failed
-	k.announce()
+	if at.Before(failed.FirstAt) {
+		failed.FirstAt = at
+	}
+	if at.After(failed.LastAt) {
+		failed.LastAt = at
+	}
+	k.failed[counted] = failed
 }

@@ -22,6 +22,7 @@ const (
 	harmlessFailures = 50
 
 	ifNotYou         = " If that was not you, end that session and change the password or the keys of this computer."
+	findOutWhat      = " If that was not you, find out what tries to log in there."
 	lookForTheTunnel = " So nobody sees where it really came from. A tunnel such as ssh -R looks like this, and so does a program that runs there. If it was neither, end that session and look for what keeps the tunnel open."
 )
 
@@ -89,8 +90,7 @@ func sayKnownLogin(event store.SecurityEvent) (title, detail string) {
 }
 
 func sayUnknownLogin(event store.SecurityEvent) (title, detail string) {
-	return "Unknown login on " + event.DeviceName,
-		wayOf(event) + " from " + strangerOf(event) + ". If that was not you, end that session and change the password or the keys of this computer."
+	return "Unknown login on " + event.DeviceName, wayOf(event) + " from " + strangerIn(event) + "." + ifNotYou
 }
 
 func strangerIn(event store.SecurityEvent) string {
@@ -158,21 +158,38 @@ func addressIn(event store.SecurityEvent) string {
 	if event.Address == "" {
 		return "an address that the computer does not name"
 	}
-	return event.Address + ", which is none of your devices"
+	return event.Address
 }
 
-func sayFailedLogins(event store.SecurityEvent) (title, detail string) {
-	source := strangerOf(event)
-	if event.OtherDeviceID != "" {
-		source = sourceOf(event)
+func theComputerItself(store.SecurityEvent) string { return "the computer itself" }
+
+func sayLogins(what string, source func(store.SecurityEvent) string, advice string) func([]store.SecurityEvent) (string, string) {
+	return func(events []store.SecurityEvent) (string, string) {
+		var count, unnamed int64
+		var sources []string
+		hidden := "%d more"
+		for _, event := range events {
+			count += event.Count
+			switch from := source(event); {
+			case event.Address == furtherAddresses:
+				hidden, unnamed = "at least %d more", 1
+			case !slices.Contains(sources, from):
+				sources = append(sources, from)
+			}
+		}
+		if unseen := int64(max(len(sources)-mostSources, 0)) + unnamed; unseen > 0 {
+			sources = append(sources[:min(len(sources), mostSources)], fmt.Sprintf(hidden, unseen))
+		}
+		return fmt.Sprintf("%d %s on %s", count, what, events[len(events)-1].DeviceName), "From " + listed(sources) + "." + advice
 	}
-	return "Failed logins on " + event.DeviceName,
-		wayOf(event) + " from " + source + ", several times in a short while. If that was not you, find out what tries to log in there."
 }
 
-func sayFailedLoginsOutside(event store.SecurityEvent) (title, detail string) {
-	return "Failed logins from the internet on " + event.DeviceName,
-		wayOf(event) + ". That is usual for a computer that the internet can reach. It is harmless with keys instead of passwords, and it ends when only the tailnet may connect."
+func listed(names []string) string {
+	last := len(names) - 1
+	if last < 1 {
+		return strings.Join(names, "")
+	}
+	return strings.Join(names[:last], ", ") + " and " + names[last]
 }
 
 func wayOf(event store.SecurityEvent) string {

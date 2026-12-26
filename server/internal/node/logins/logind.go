@@ -46,8 +46,8 @@ func (l *logind) watch(ctx context.Context, began func(), tell func(nodelink.Log
 		return fmt.Errorf("reach the system bus: %w", err)
 	}
 	defer func() { _ = connection.Close() }()
-	sessions := make(chan *dbus.Signal, mostUnread)
-	connection.Signal(sessions)
+	signals := make(chan *dbus.Signal, mostUnread)
+	connection.Signal(signals)
 	if err := connection.AddMatchSignalContext(ctx, dbus.WithMatchObjectPath(loginPath), dbus.WithMatchInterface(managerName), dbus.WithMatchMember(sessionBegan)); err != nil {
 		return fmt.Errorf("follow the logins: %w", err)
 	}
@@ -56,7 +56,6 @@ func (l *logind) watch(ctx context.Context, began func(), tell func(nodelink.Log
 		return fmt.Errorf("list the sessions: %w", err)
 	}
 	began()
-	since := l.newest
 	for _, session := range open {
 		look(ctx, connection, session.Path, tell)
 	}
@@ -64,7 +63,7 @@ func (l *logind) watch(ctx context.Context, began func(), tell func(nodelink.Log
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
-		case signal, isOpen := <-sessions:
+		case signal, isOpen := <-signals:
 			if !isOpen {
 				return errBusClosed
 			}

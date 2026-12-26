@@ -76,6 +76,7 @@ func (q *Queries) CountAgain(ctx context.Context, arg CountAgainParams) error {
 		arg.OtherDeviceID,
 		arg.Address,
 		arg.Added,
+		arg.FirstAt,
 		arg.At,
 		arg.IsOwed,
 		arg.MoreThan,
@@ -169,18 +170,22 @@ func (q *Queries) FindEventNear(ctx context.Context, arg FindEventNearParams) (u
 const forgetLoginsBeyond = `-- name: ForgetLoginsBeyond :exec
 DELETE FROM security_logins
 WHERE security_logins.device_id = $1
+    AND security_logins.service = ANY($2::text[])
     AND security_logins.at <= (
-        SELECT kept.at FROM security_logins AS kept WHERE kept.device_id = $1 ORDER BY kept.at DESC OFFSET $2 LIMIT 1
+        SELECT kept.at FROM security_logins AS kept
+        WHERE kept.device_id = $1 AND kept.service = ANY($2::text[])
+        ORDER BY kept.at DESC OFFSET $3 LIMIT 1
     )
 `
 
 type ForgetLoginsBeyondParams struct {
 	DeviceID string
+	Services []string
 	Most     int32
 }
 
 func (q *Queries) ForgetLoginsBeyond(ctx context.Context, arg ForgetLoginsBeyondParams) error {
-	_, err := q.db.Exec(ctx, forgetLoginsBeyond, arg.DeviceID, arg.Most)
+	_, err := q.db.Exec(ctx, forgetLoginsBeyond, arg.DeviceID, arg.Services, arg.Most)
 	return err
 }
 
@@ -194,8 +199,8 @@ func (q *Queries) ForgetOwed(ctx context.Context, kind string) error {
 }
 
 const insertEvent = `-- name: InsertEvent :exec
-INSERT INTO security_events (kind, device_id, device_name, other_device_id, other_name, service, address, count, first_at, last_at, is_owed)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+INSERT INTO security_events (kind, device_id, device_name, other_device_id, other_name, service, address, count, first_at, last_at, is_owed, turned_off)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 `
 
 type InsertEventParams struct {

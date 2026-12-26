@@ -19,6 +19,7 @@ const (
 
 	KnownLogin   SecurityKind = "known-login"
 	UnknownLogin SecurityKind = "unknown-login"
+	TunnelLogin  SecurityKind = "tunnel-login"
 
 	FailedLogins        SecurityKind = "failed-logins"
 	FailedLoginsNearby  SecurityKind = "failed-logins-nearby"

@@ -3442,6 +3442,9 @@
             "format": "int64",
             "type": "integer"
           },
+          "few": {
+            "type": "boolean"
+          },
           "firstAt": {
             "format": "date-time",
             "type": "string"
@@ -3450,16 +3453,13 @@
             "format": "date-time",
             "type": "string"
           },
-          "nearby": {
-            "type": "boolean"
-          },
           "service": {
             "type": "string"
           }
         },
         "required": [
           "service",
-          "nearby",
+          "few",
           "count",
           "firstAt",
           "lastAt"

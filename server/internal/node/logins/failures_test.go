@@ -16,7 +16,12 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-func TestOnlyAConnectionThatEndedWithoutALoginIsAFailure(t *testing.T) {
+const (
+	theUnknown = "?"
+	nothing    = ""
+)
+
+func TestTheSourceOfAFailureIsNotWhatItsNameSays(t *testing.T) {
 	t.Parallel()
 	tests := map[string]string{
 		"Connection closed by authenticating user guest 100.64.0.1 port 40100 [preauth]":                                  "100.64.0.1:40100",
@@ -27,14 +32,29 @@ func TestOnlyAConnectionThatEndedWithoutALoginIsAFailure(t *testing.T) {
 		"Connection closed by invalid user  203.0.113.9 port 40100 [preauth]":                                             "203.0.113.9:40100",
 		"Connection closed by invalid user a 10.0.0.9 port 22 203.0.113.9 port 40100 [preauth]":                           "203.0.113.9:40100",
 		"Connection closed by invalid user a 10.0.0.9 port 22: b [preauth] 203.0.113.9 port 40100 [preauth]":              "203.0.113.9:40100",
-		"Disconnecting invalid user 10.0.0.9 port 22 fe80::1%eth0 port 40100: Too many authentication failures [preauth]": "[fe80::1]:40100",
-		"Connection closed by 203.0.113.9 port 40100 [preauth]":                                                           "",
-		"Disconnected from user guest 100.64.0.1 port 40100":                                                              "",
-		"Failed publickey for guest from 100.64.0.1 port 40100 ssh2":                                                      "",
-		"Accepted publickey for guest from 100.64.0.1 port 40100 ssh2: ED25519 SHA256:abc":                                "",
-		"Invalid user Connection closed by invalid user a 10.0.0.9 port 22 from 203.0.113.9 port 40100":                   "",
-		"Connection closed by invalid user admin UNKNOWN port 65535 [preauth]":                                            "",
-		"Connection closed by invalid user admin 203.0.113.9 port 99999 [preauth]":                                        "",
+		"Connection closed by invalid user a 10.0.0.9 port 203.0.113.9 port 40100 [preauth]":                              "203.0.113.9:40100",
+		"Disconnecting invalid user 10.0.0.9 port 22 fe80::1%eth0 port 40100: Too many authentication failures [preauth]": theUnknown,
+		"Connection closed by 203.0.113.9 port 40100 [preauth]":                                                           nothing,
+		"Disconnected from user guest 100.64.0.1 port 40100":                                                              nothing,
+		"Failed publickey for guest from 100.64.0.1 port 40100 ssh2":                                                      nothing,
+		"Accepted publickey for guest from 100.64.0.1 port 40100 ssh2: ED25519 SHA256:abc":                                nothing,
+		"Accepted password for guest from 100.64.0.1 port 40100 ssh2":                                                     nothing,
+		"Invalid user Connection closed by invalid user a 10.0.0.9 port 22 from 203.0.113.9 port 40100":                   nothing,
+		"Connection closed by invalid user admin UNKNOWN port 65535 [preauth]":                                            nothing,
+		"Connection closed by invalid user admin 203.0.113.9 port 99999 [preauth]":                                        nothing,
+
+		"Failed password for root from 127.0.0.1 port 57682 ssh2":                                                                                                           "127.0.0.1:57682",
+		"Failed password for invalid user a from 127.0.0.1 port 55638 ssh2":                                                                                                 "127.0.0.1:55638",
+		"Failed password for invalid user a from 10.0.0.9 port 22 ssh2 from 203.0.113.9 port 40100 ssh2":                                                                    "203.0.113.9:40100",
+		"Failed password for invalid user a from 10.0.0.9 port 22 ssh2 from 203.0.113.9 port 40100 ssh2: b":                                                                 nothing,
+		"Invalid user a from 127.0.0.1 port 55638":                                                                                                                          nothing,
+		"maximum authentication attempts exceeded for root from 127.0.0.1 port 42930 ssh2 [preauth]":                                                                        nothing,
+		"Disconnecting authenticating user root 127.0.0.1 port 42930: Too many authentication failures [preauth]":                                                           "127.0.0.1:42930",
+		"Disconnecting invalid user a 127.0.0.1 port 55638: Change of username or service not allowed: (a,ssh-connection) -> (xxxxxxxxxxxxxxx 100.64.0.1 port 22 [preauth]": theUnknown,
+		"Disconnecting invalid user a 127.0.0.1 port 55646: Change of username or service not allowed: (a,ssh-connection) -> (b,x fd7a:115c:a1e0::1 port 22: y) [preauth]":  theUnknown,
+		"Disconnecting invalid user a 127.0.0.1 port 57672: Change of username or service not allowed: (a,ssh-connection) -> (b,x 192.168.1.1 port 22: y) [preauth]":        theUnknown,
+		"Disconnecting invalid user a 127.0.0.1 port 34422: bad service request x 100.64.0.1 port 22: Too many authentication failures [preauth]":                           theUnknown,
+		"Disconnecting invalid user a 127.0.0.1 port 34416: bad service request x 100.64.0.1 port 22 [preauth]":                                                             theUnknown,
 	}
 	const oddSign, closedBy, resetBy = `\\377`, "Connection closed by invalid user ", "Connection reset by invalid user "
 	for _, cut := range []struct {
@@ -44,7 +64,7 @@ func TestOnlyAConnectionThatEndedWithoutALoginIsAFailure(t *testing.T) {
 		{500, closedBy + strings.Repeat(oddSign, 88) + "xxxx 100.64.0.1 port 30001"},
 		{500, "Disconnecting invalid user " + strings.Repeat(oddSign, 90) + "x 100.64.0.1 port 30005"},
 		{499, closedBy + strings.Repeat(oddSign, 88) + "xxx 100.64.0.7 port 33001"},
-		{394, resetBy + strings.Repeat(oddSign, 70) + " ::1 port 1"},
+		{399, resetBy + strings.Repeat(oddSign, 70) + " 10.0.0.1 port 1"},
 	} {
 		if len(cut.line) != cut.length {
 			t.Fatalf("a line has %d characters, want %d: %q", len(cut.line), cut.length, cut.line)
@@ -72,43 +92,56 @@ func TestOnlyAConnectionThatEndedWithoutALoginIsAFailure(t *testing.T) {
 	}
 }
 
-func TestAFewFailuresNearbyAreNotTold(t *testing.T) {
+func closed(address netip.Addr, port int) failure {
+	return failure{sources: []netip.AddrPort{netip.AddrPortFrom(address, uint16(port))}}
+}
+
+func TestOnlyManyFailuresOfOneAddressNearbyNameIt(t *testing.T) {
 	t.Parallel()
 	began := time.Date(2026, 5, 4, 12, 0, 0, 0, time.UTC)
 	near, far := netip.MustParseAddr("100.64.0.1"), netip.MustParseAddr("203.0.113.9")
 	tests := map[string]struct {
-		from    netip.Addr
-		every   time.Duration
-		times   int
-		onePort bool
-		want    int
+		from       netip.Addr
+		every      time.Duration
+		times      int
+		onePort    bool
+		isPassword bool
+		named, few int
+		far        int
 	}{
-		"four in a row":                   {from: near, every: time.Second, times: 4},
-		"five in a row":                   {from: near, every: time.Second, times: 5, want: 5},
-		"every one after the fifth":       {from: near, every: time.Second, times: 8, want: 8},
-		"one every three minutes":         {from: near, every: 3 * time.Minute, times: 30},
-		"one every two minutes":           {from: near, every: 2 * time.Minute, times: 30, want: 30},
-		"several lines of one connection": {from: near, every: time.Second, times: 8, onePort: true},
-		"each one from the internet":      {from: far, every: time.Hour, times: 3, want: 3},
-		"lines of one from the internet":  {from: far, every: time.Second, times: 3, onePort: true, want: 1},
+		"four in a row":                    {from: near, every: time.Second, times: 4, few: 4},
+		"five in a row":                    {from: near, every: time.Second, times: 5, named: 5},
+		"every one after the fifth":        {from: near, every: time.Second, times: 8, named: 8},
+		"one every three minutes":          {from: near, every: 3 * time.Minute, times: 30, few: 30},
+		"one every two minutes":            {from: near, every: 2 * time.Minute, times: 30, named: 30},
+		"several lines of one connection":  {from: near, every: time.Second, times: 8, onePort: true, few: 1},
+		"four passwords, then silence":     {from: near, every: time.Second, times: 4, onePort: true, isPassword: true, few: 4},
+		"six passwords of one connection":  {from: near, every: time.Second, times: 6, onePort: true, isPassword: true, named: 6},
+		"each one from the internet":       {from: far, every: time.Hour, times: 3, far: 3},
+		"lines of one from the internet":   {from: far, every: time.Second, times: 3, onePort: true, far: 1},
+		"four passwords from the internet": {from: far, every: time.Second, times: 4, onePort: true, isPassword: true, far: 4},
 	}
 	for name, test := range tests {
 		told := map[source]int{}
 		found := newFailures(func(from source, _ time.Time) { told[from.counted()]++ })
 		for number := range test.times {
-			port := uint16(40000)
+			port := 40000
 			if !test.onePort {
-				port += uint16(number)
+				port += number
 			}
 			at := began.Add(time.Duration(number) * test.every)
-			found.add(netip.AddrPortFrom(test.from, port), at)
+			seen := closed(test.from, port)
+			seen.isPassword = test.isPassword
+			found.add(seen, at)
+			if test.isPassword {
+				found.add(closed(test.from, port), at)
+			}
 			found.forget(at.Add(-failuresWithin))
 		}
 		found.forget(began.Add(1000 * time.Hour))
 		if told[source{address: near}] != test.named || told[aFewNearby] != test.few || told[outside] != test.far {
 			t.Errorf("%s: told %v", name, told)
 		}
-		found.forget(began.Add(1000 * time.Hour))
 		if len(found.near)+len(found.counted) != 0 {
 			t.Errorf("%s: %d addresses and %d connections are never forgotten", name, len(found.near), len(found.counted))
 		}
@@ -181,6 +214,12 @@ func (j *fakeJournal) look(ctx context.Context, arguments []string, each func(li
 	index := slices.IndexFunc(arguments, func(argument string) bool {
 		return strings.HasPrefix(argument, "--since=") || strings.HasPrefix(argument, "--after-cursor=")
 	})
+	if index < 0 {
+		if !j.isGone {
+			each([]byte(`{"__CURSOR":"c0"}`))
+		}
+		return nil
+	}
 	j.places = append(j.places, arguments[index])
 	if len(j.problems) > 0 {
 		problem := j.problems[0]
@@ -215,11 +254,11 @@ func TestFailedLoginsAreCountedUntilTheHubHasThem(t *testing.T) {
 		if !first.Sees.FailedLogins {
 			t.Error("it does not say that it sees failed logins")
 		}
-		wantCounts(t, first, map[string]int64{"invalid IP": 3, "192.168.1.9": 5})
+		wantCounts(t, first, map[string]int64{"outside": 3, "192.168.1.9": 5})
 
 		source.fail("192.168.1.9", 2)
 		time.Sleep(lookEvery)
-		wantCounts(t, keeper.Waiting(), map[string]int64{"invalid IP": 3, "192.168.1.9": 5})
+		wantCounts(t, keeper.Waiting(), map[string]int64{"outside": 3, "192.168.1.9": 5})
 		keeper.Told(first)
 		wantCounts(t, keeper.Waiting(), map[string]int64{"192.168.1.9": 2})
 		keeper.Told(keeper.Waiting())
@@ -243,7 +282,7 @@ func TestThousandsOfAddressesFromTheInternetAreOneNumber(t *testing.T) {
 			source.fail(fmt.Sprintf("2001:db8::%x", number+1), 1)
 		}
 		time.Sleep(lookEvery + time.Second)
-		wantCounts(t, keeper.Waiting(), map[string]int64{"invalid IP": 3000})
+		wantCounts(t, keeper.Waiting(), map[string]int64{"outside": 3000})
 	})
 }
 

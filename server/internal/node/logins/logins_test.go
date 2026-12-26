@@ -20,9 +20,10 @@ type tries struct {
 	login  nodelink.Login
 }
 
-func (t *tries) watch(_ context.Context, _ func(), tell func(nodelink.Login)) error {
-	t.made++
-	if t.made == 3 {
+func (t *tries) watch(_ context.Context, began func(), tell func(nodelink.Login)) error {
+	t.at = append(t.at, time.Now())
+	if len(t.at) == t.begins {
+		began()
 		tell(t.login)
 	}
 	return errors.New("no bus")
@@ -34,7 +35,7 @@ func loginAt(second int, address string) nodelink.Login {
 
 func TestAComputerWithoutABusIsTriedEverMoreRarely(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		source := &tries{login: loginAt(1, "100.64.0.1")}
+		source := &tries{login: loginAt(1, "100.64.0.1"), begins: 12}
 		keeper := keeping(source, nil, slog.New(slog.DiscardHandler))
 		ctx, end := context.WithCancel(t.Context())
 		defer end()
@@ -61,12 +62,12 @@ func TestAComputerWithoutABusIsTriedEverMoreRarely(t *testing.T) {
 
 func TestALoginWaitsOnce(t *testing.T) {
 	t.Parallel()
-	keeper := keeping(nil, slog.New(slog.DiscardHandler))
+	keeper := keeping(nil, nil, slog.New(slog.DiscardHandler))
 	for range 2 {
 		keeper.add(loginAt(1, "100.64.0.1"))
 		keeper.add(loginAt(2, "100.64.0.1"))
 	}
-	if waiting := keeper.Waiting(); len(waiting) != 2 {
+	if waiting := keeper.Waiting().Logins; len(waiting) != 2 {
 		t.Errorf("waiting = %+v", waiting)
 	}
 }

@@ -41,8 +41,8 @@ SET other_device_id = CASE WHEN other_device_id = @other_device_id AND address =
 WHERE id = @id;
 
 -- name: InsertEvent :exec
-INSERT INTO security_events (kind, device_id, device_name, other_device_id, other_name, service, address, count, first_at, last_at, is_owed)
-VALUES (@kind, @device_id, @device_name, @other_device_id, @other_name, @service, @address, @count, @first_at, @at, @is_owed);
+INSERT INTO security_events (kind, device_id, device_name, other_device_id, other_name, service, address, count, first_at, last_at, is_owed, turned_off)
+VALUES (@kind, @device_id, @device_name, @other_device_id, @other_name, @service, @address, @count, @first_at, @at, @is_owed, @turned_off);
 
 -- name: ListOwed :many
 SELECT * FROM security_events WHERE is_owed ORDER BY last_at, id;
@@ -81,8 +81,11 @@ ON CONFLICT DO NOTHING;
 -- name: ForgetLoginsBeyond :exec
 DELETE FROM security_logins
 WHERE security_logins.device_id = @device_id
+    AND security_logins.service = ANY(@services::text[])
     AND security_logins.at <= (
-        SELECT kept.at FROM security_logins AS kept WHERE kept.device_id = @device_id ORDER BY kept.at DESC OFFSET @most LIMIT 1
+        SELECT kept.at FROM security_logins AS kept
+        WHERE kept.device_id = @device_id AND kept.service = ANY(@services::text[])
+        ORDER BY kept.at DESC OFFSET @most LIMIT 1
     );
 
 -- name: ExpireLogins :exec

@@ -3,6 +3,7 @@ package security
 import (
 	"encoding/binary"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/netip"
 	"slices"
@@ -161,7 +162,7 @@ func TestInventedAddressesFillNeitherTheListNorThePhone(t *testing.T) {
 	}
 
 	bench.now = bench.now.Add(time.Hour)
-	if err := bench.service.noteLogins(t.Context(), "n1", []nodelink.Login{bench.loginFrom(strangerAddress, 0)}); err != nil {
+	if err := bench.service.noteLogins(t.Context(), "n1", nodelink.Logins{Logins: []nodelink.Login{bench.loginFrom(strangerAddress, 0)}}); err != nil {
 		t.Fatal(err)
 	}
 	bench.wantTold("Unknown login on laptop")
@@ -198,7 +199,7 @@ func TestEachNewStrangerRingsUpToThreeTimesADay(t *testing.T) {
 		}
 		bench.now = bench.now.Add(time.Hour)
 	}
-	if err := bench.service.noteLogins(t.Context(), "n1", []nodelink.Login{bench.loginFrom("203.0.113.4", 0)}); err != nil {
+	if err := bench.service.noteLogins(t.Context(), "n1", nodelink.Logins{Logins: []nodelink.Login{bench.loginFrom("203.0.113.4", 0)}}); err != nil {
 		t.Fatal(err)
 	}
 	bench.wantTold("Unknown login on laptop")
@@ -320,12 +321,12 @@ func TestTheOldestLoginsOfAComputerAreForgotten(t *testing.T) {
 	}
 	for _, nodeID := range []string{"n1", "n2"} {
 		for hour := range 5 {
-			if err := bench.service.noteLogins(t.Context(), nodeID, []nodelink.Login{bench.loginFrom(laptopAddress, time.Duration(hour)*time.Hour)}); err != nil {
+			if err := bench.service.noteLogins(t.Context(), nodeID, nodelink.Logins{Logins: []nodelink.Login{bench.loginFrom(laptopAddress, time.Duration(hour)*time.Hour)}}); err != nil {
 				t.Fatal(err)
 			}
 		}
 	}
-	if err := bench.service.queries.ForgetLoginsBeyond(t.Context(), store.ForgetLoginsBeyondParams{DeviceID: "n2", Most: 3}); err != nil {
+	if err := bench.service.queries.ForgetLoginsBeyond(t.Context(), store.ForgetLoginsBeyondParams{DeviceID: "n2", Services: loginServices, Most: 3}); err != nil {
 		t.Fatal(err)
 	}
 	if others, own := remembered("n1"), remembered("n2"); others != 5 || own != 3 {

@@ -36,15 +36,15 @@ func (r *loginReports) keep(ctx context.Context) error {
 		return ctx.Err()
 	case <-r.greeted:
 	}
-	var told nodelink.LoginSight
+	var told *nodelink.LoginSight
 	for {
 		var again <-chan time.Time
-		if waiting := r.logins.Waiting(); len(waiting.Logins) > 0 || len(waiting.Failed) > 0 || waiting.Sees != told {
+		if waiting := r.logins.Waiting(); len(waiting.Logins) > 0 || len(waiting.Failed) > 0 || told == nil || waiting.Sees != *told {
 			err := r.tell(ctx, waiting)
 			switch {
 			case err == nil:
 				r.logins.Told(waiting)
-				told = waiting.Sees
+				told = &waiting.Sees
 				continue
 			case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
 				return nil

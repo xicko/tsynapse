@@ -5,7 +5,10 @@ import (
 	"time"
 )
 
-const MostLogins = 100
+const (
+	MostLogins      = 100
+	LongestFailures = time.Hour
+)
 
 type LoginService string
 

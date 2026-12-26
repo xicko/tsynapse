@@ -31,13 +31,24 @@ const (
 type Service struct {
 	dependencies core.Dependencies
 	queries      *store.Queries
-	changing     sync.Mutex
-	seeing       sync.Mutex
-	sights       map[string]nodelink.LoginSight
+	changing     *semaphore.Weighted
+	reporting    sync.Map
+
+	seeing sync.Mutex
+	sights map[string]nodelink.LoginSight
+
+	mutex    sync.Mutex
+	noting   sync.WaitGroup
+	isEnding bool
 }
 
 func New(dependencies core.Dependencies) *Service {
-	return &Service{dependencies: dependencies, queries: store.New(dependencies.Database), sights: map[string]nodelink.LoginSight{}}
+	return &Service{
+		dependencies: dependencies,
+		queries:      store.New(dependencies.Database),
+		changing:     semaphore.NewWeighted(1),
+		sights:       map[string]nodelink.LoginSight{},
+	}
 }
 
 func (s *Service) UseDevices(devices core.Devices, places core.Places) {
@@ -143,7 +154,8 @@ func (s *Service) store(ctx context.Context, queries *store.Queries, happened co
 	if !happened.FirstAt.IsZero() && happened.FirstAt.Before(at) {
 		firstAt = happened.FirstAt
 	}
-	last, err := queries.FindLastEvent(ctx, store.FindLastEventParams{
+	dayBefore, dayAfter := at.Add(-joinedWithin), at.Add(joinedWithin)
+	joined, err := queries.FindEventNear(ctx, store.FindEventNearParams{
 		Kind:          string(happened.Kind),
 		DeviceID:      happened.DeviceID,
 		OtherDeviceID: happened.OtherDeviceID,

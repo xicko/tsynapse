@@ -3,6 +3,7 @@ package logins
 import (
 	"net/netip"
 	"regexp"
+	"slices"
 	"strconv"
 	"time"
 )
@@ -42,6 +43,22 @@ func failureIn(message string, isTrimmed bool) (failure, bool) {
 		from, isKnown := sourceIn(found)
 		return failure{sources: []netip.AddrPort{from}, isPassword: true}, isKnown
 	}
+	if found := gaveUp.FindStringSubmatch(message); found != nil {
+		from, isKnown := sourceIn(found)
+		return failure{sources: []netip.AddrPort{from}}, isKnown
+	}
+	if !sentAway.MatchString(message) {
+		return failure{}, false
+	}
+	var ended failure
+	for _, found := range anySource.FindAllStringSubmatch(message, -1) {
+		from, _ := sourceIn(found)
+		ended.sources = append(ended.sources, from)
+	}
+	return ended, true
+}
+
+func sourceIn(found []string) (netip.AddrPort, bool) {
 	address, err := netip.ParseAddr(found[1])
 	if err != nil {
 		return netip.AddrPort{}, false
@@ -79,32 +96,50 @@ type attempts struct {
 	told int
 }
 
+func (a *attempts) last() time.Time {
+	return a.at[len(a.at)-1]
+}
+
 type failures struct {
 	near    map[netip.Addr]*attempts
 	counted map[netip.AddrPort]time.Time
-	tell    func(address netip.Addr, at time.Time)
+	tell    func(from source, at time.Time)
 }
 
-func newFailures(tell func(address netip.Addr, at time.Time)) *failures {
+func newFailures(tell func(from source, at time.Time)) *failures {
 	return &failures{near: map[netip.Addr]*attempts{}, counted: map[netip.AddrPort]time.Time{}, tell: tell}
 }
 
-func (f *failures) add(from netip.AddrPort, at time.Time) {
-	if last, isCounted := f.counted[from]; isCounted && at.Sub(last) < failuresWithin {
+func (f *failures) add(seen failure, at time.Time) {
+	if !seen.isPassword && slices.ContainsFunc(seen.sources, func(from netip.AddrPort) bool { return f.isCounted(from, at) }) {
 		return
 	}
+	if len(seen.sources) != 1 || !seen.sources[0].IsValid() {
+		f.tell(outside, at)
+		return
+	}
+	from := seen.sources[0]
 	f.counted[from] = at
 	if !isNear(from.Addr()) {
-		f.tell(netip.Addr{}, at)
+		f.tell(outside, at)
 		return
 	}
-	made, isKnown := f.near[from.Addr()]
+	f.addNear(from.Addr(), at)
+}
+
+func (f *failures) isCounted(from netip.AddrPort, at time.Time) bool {
+	last, isKnown := f.counted[from]
+	return isKnown && at.Sub(last) < failuresWithin
+}
+
+func (f *failures) addNear(address netip.Addr, at time.Time) {
+	made, isKnown := f.near[address]
 	if !isKnown {
 		if len(f.near) == mostNear {
-			return
+			f.forgetQuietest()
 		}
 		made = &attempts{}
-		f.near[from.Addr()] = made
+		f.near[address] = made
 	}
 	var over int
 	for over < len(made.at) && at.Sub(made.at[over]) > failuresWithin {
@@ -152,8 +187,8 @@ func (f *failures) forget(before time.Time) {
 		}
 	}
 	for address, made := range f.near {
-		if made.at[len(made.at)-1].Before(before) {
-			delete(f.near, address)
+		if made.last().Before(before) {
+			f.drop(address)
 		}
 	}
 }

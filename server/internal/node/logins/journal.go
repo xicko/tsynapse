@@ -3,6 +3,7 @@ package logins
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strconv"
 	"time"
@@ -16,10 +17,11 @@ var (
 )
 
 type journal struct {
-	read   func(ctx context.Context, arguments []string, each func(line []byte)) error
-	found  *failures
-	cursor string
-	since  time.Time
+	read    reader
+	found   *failures
+	isThere bool
+	cursor  string
+	since   time.Time
 }
 
 type entry struct {
@@ -31,14 +33,19 @@ type entry struct {
 }
 
 func (j *journal) look(ctx context.Context) error {
+	if !j.isThere {
+		if err := j.ask(ctx, func([]byte) { j.isThere = true }, "--lines=1"); err != nil {
+			return err
+		}
+		if !j.isThere {
+			return errNoJournal
+		}
+	}
 	place := "--after-cursor=" + j.cursor
 	if j.cursor == "" {
 		place = "--since=@" + strconv.FormatInt(j.since.Unix(), 10)
 	}
-	err := j.read(ctx, []string{
-		"--system", "--quiet", "--no-pager", "--output=json", "--output-fields=MESSAGE", place,
-		"_UID=0", "_COMM=sshd", "+", "_UID=0", "_COMM=sshd-session",
-	}, j.take)
+	err := j.ask(ctx, j.take, place, "_UID=0", "_COMM=sshd", "+", "_UID=0", "_COMM=sshd-session")
 	if err != nil {
 		j.isThere, j.cursor = false, ""
 	}

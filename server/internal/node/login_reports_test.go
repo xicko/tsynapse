@@ -115,6 +115,17 @@ func TestLoginsWaitForTheHub(t *testing.T) {
 	})
 }
 
+func TestTheHubHearsWhenAComputerSeesNothingAnyMore(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		hub := &loginHub{}
+		reports, _ := hub.link(t, &keptLogins{news: make(chan struct{}, 1)})
+		reports.begin()
+		hub.wants(t, "node.logins {Logins:false FailedLogins:false}")
+		time.Sleep(time.Hour)
+		hub.wants(t)
+	})
+}
+
 func TestTheHubHearsWhatAComputerCanSee(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		kept, hub := &keptLogins{news: make(chan struct{}, 1), sees: nodelink.LoginSight{Logins: true}}, &loginHub{}
