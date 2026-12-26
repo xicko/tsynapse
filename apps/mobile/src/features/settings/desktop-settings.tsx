@@ -9,6 +9,7 @@ import { DesktopSwitch } from './desktop-switch';
 import { DesktopVersion } from './desktop-update';
 import { MirrorNotifications } from './mirror-notifications';
 import { NewsProblem, NodeStatusText } from './node-status';
+import { PanelShortcut } from './panel-shortcut';
 import { ReceiveFolder } from './receive-folder';
 
 type DesktopProps = {
@@ -117,6 +118,7 @@ function ShellSettings({ shell, state }: DesktopProps) {
       >
         <ClipboardProblem />
       </DesktopSwitch>
+      <PanelShortcut shell={shell} state={state} />
       <DesktopSwitch
         label="Start at login"
         note="Starts in the background, without a window."
