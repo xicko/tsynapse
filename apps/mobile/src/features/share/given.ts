@@ -19,6 +19,7 @@ export type Given = {
   readonly files: readonly PickedDocument[];
   readonly text: string;
   readonly words: string;
+  readonly isCut: boolean;
   readonly caption: string;
 };
 

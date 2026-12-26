@@ -29,6 +29,14 @@ function tellLeftOut(count: number) {
   });
 }
 
+const tellCut = () =>
+  showToast({
+    title: 'Only the beginning arrived',
+    message:
+      'Android passes on at most 100,000 characters of a text. Share a longer one as a file.',
+    tone: 'error',
+  });
+
 const tellFailure = () =>
   showToast({ title: 'What was shared could not be opened', tone: 'error' });
 
@@ -47,6 +55,7 @@ function givenIn(shared: readonly SharedContent[]): Given {
     files: free.flatMap(({ files }) => files),
     text: linesOf(alone.flatMap(({ title, text }) => [title, text])),
     words: linesOf(alone.map(({ text }) => text)),
+    isCut: free.some(({ isCut }) => isCut),
     caption: linesOf(captions.map(({ text }) => text)),
   };
 }
@@ -65,6 +74,7 @@ async function receive({ share, api, hubUrl, engine, queryClient }: Receiver) {
   const given = givenIn(shared);
   const leftOut = shared.reduce((sum, content) => sum + content.leftOut, 0);
   if (leftOut > 0) tellLeftOut(leftOut);
+  if (given.isCut) tellCut();
   for (const { files: sent, target } of aimed) {
     const recipient = recipientOf(target);
     rememberTarget(hubUrl, recipient);
@@ -77,7 +87,7 @@ async function receive({ share, api, hubUrl, engine, queryClient }: Receiver) {
   const [withAgents, withComputers, withClipboard] = await Promise.all([
     hasGiven && hasAgents(asked),
     pageIn(given) !== undefined && hasPageComputers(asked),
-    given.words !== '' && given.files.length === 0 && hasSharedClipboard(asked),
+    given.words !== '' && !given.isCut && given.files.length === 0 && hasSharedClipboard(asked),
   ]);
   await closeSheets();
   if (isSending) openPage({ pathname: '/storage', params: { tab: 'sent' } });

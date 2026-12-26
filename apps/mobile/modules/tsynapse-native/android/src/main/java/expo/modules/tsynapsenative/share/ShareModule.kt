@@ -75,6 +75,7 @@ class ShareModule : Module() {
       "leftOut" to shared.refused + shared.files.size - files.size,
       "title" to shared.title,
       "text" to shared.text,
+      "isCut" to shared.isCut,
       "target" to targetOf(shared)?.toMap(),
     )
   }

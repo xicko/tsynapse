@@ -45,7 +45,15 @@ function keepNote(body: string) {
 }
 
 function share(part: Partial<SharedContent>) {
-  phone.shared.push({ files: [], leftOut: 0, title: null, text: null, target: null, ...part });
+  phone.shared.push({
+    files: [],
+    leftOut: 0,
+    title: null,
+    text: null,
+    isCut: false,
+    target: null,
+    ...part,
+  });
   act(() => phone.sharedListeners.forEach((listener) => listener()));
 }
 

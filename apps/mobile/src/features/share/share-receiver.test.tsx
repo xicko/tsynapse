@@ -43,6 +43,7 @@ const shareOf = (part: Partial<SharedContent>): SharedContent => ({
   leftOut: 0,
   title: null,
   text: null,
+  isCut: false,
   target: null,
   ...part,
 });

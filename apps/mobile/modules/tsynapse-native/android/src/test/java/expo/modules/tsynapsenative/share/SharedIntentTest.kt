@@ -68,6 +68,12 @@ class SharedIntentTest {
   }
 
   @Test
+  fun `knows a text that was cut on the way`() {
+    val lengths = listOf(99_998, 99_999, 100_000, 100_001)
+    assertEquals(listOf(false, true, true, true), lengths.map { take(text("a".repeat(it)))?.isCut })
+  }
+
+  @Test
   fun `never opens the files of this app or a path for another app`() {
     val own = checkNotNull(
       context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PROVIDERS).providers,

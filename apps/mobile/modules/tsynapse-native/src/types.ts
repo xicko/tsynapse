@@ -184,6 +184,7 @@ export type SharedContent = {
   readonly leftOut: number;
   readonly title: string | null;
   readonly text: string | null;
+  readonly isCut: boolean;
   readonly target: DirectTarget | null;
 };
 

@@ -8,6 +8,7 @@ import android.os.Bundle
 import androidx.core.content.IntentCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import expo.modules.tsynapsenative.logFailure
+import expo.modules.tsynapsenative.wasCut
 
 private const val MOST_FILES = 100
 private const val LONGEST_TEXT = 100_000
@@ -18,6 +19,7 @@ internal data class Shared(
   val text: String?,
   val targetToken: String? = null,
   val title: String? = null,
+  val isCut: Boolean = false,
 )
 
 private val Intent.isShare: Boolean
@@ -39,15 +41,16 @@ internal fun takeShared(context: Context, intent: Intent?): Shared? {
 
 private fun read(context: Context, intent: Intent): Shared? {
   val words = wordsIn(intent, Intent.EXTRA_TEXT)
+  val isCut = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.let(::wasCut) == true
   val offered = filesOf(intent)
   val files = offered.filter { mayRead(context, it) }.take(MOST_FILES)
   if (offered.isNotEmpty()) {
     val targetToken = intent.getStringExtra(ShortcutManagerCompat.EXTRA_SHORTCUT_ID)
-    return Shared(files, offered.size - files.size, words, targetToken)
+    return Shared(files, offered.size - files.size, words, targetToken, isCut = isCut)
   }
   val title = wordsIn(intent, Intent.EXTRA_SUBJECT)
   if (words == null) return title?.let { Shared(emptyList(), 0, it) }
-  return Shared(emptyList(), 0, words, title = title?.takeUnless { it in words })
+  return Shared(emptyList(), 0, words, title = title?.takeUnless { it in words }, isCut = isCut)
 }
 
 private fun filesOf(intent: Intent): List<Uri> = if (intent.action == Intent.ACTION_SEND) {
