@@ -4,9 +4,7 @@ import { Reveal, Row } from '@tsynapse/ui';
 import { useEffect, useEffectEvent } from 'react';
 import { YStack } from 'tamagui';
 
-import { useHubAddress } from '@/hub/use-hub-address';
-
-import { openRemoteDesktop, remoteDesktopOf } from './remote-desktop';
+import { openRemoteDesktop, remoteDesktopOf, useWaysToScreens } from './remote-desktop';
 import { canBeWoken } from './waking/can-be-woken';
 import { useWakeThen } from './waking/use-wake-then';
 import { captionOf } from './waking/wake-then-button';
@@ -23,7 +21,7 @@ type RemoteDesktopRowProps = {
 };
 
 export function RemoteDesktopRow({ device, leave, startsNow }: RemoteDesktopRowProps) {
-  const remoteDesktop = remoteDesktopOf(device, useHubAddress());
+  const remoteDesktop = remoteDesktopOf(device, useWaysToScreens());
   const open = () => {
     if (remoteDesktop) void leave().then(() => openRemoteDesktop(remoteDesktop));
   };

@@ -1,4 +1,9 @@
+use std::net::IpAddr;
+
 use url::Url;
+
+const SHARED: [u8; 2] = [100, 64];
+const TAILNET: [u16; 3] = [0xfd7a, 0x115c, 0xa1e0];
 
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
 pub enum AddressError {
@@ -24,6 +29,16 @@ pub fn hub_address(text: &str) -> Result<String, AddressError> {
         return Err(AddressError::Path);
     }
     Ok(url.origin().ascii_serialization())
+}
+
+pub fn is_in_tailnet(address: IpAddr) -> bool {
+    match address.to_canonical() {
+        IpAddr::V4(address) => {
+            let [first, second, ..] = address.octets();
+            first == SHARED[0] && second & 0xc0 == SHARED[1]
+        }
+        IpAddr::V6(address) => address.segments().starts_with(&TAILNET),
+    }
 }
 
 #[derive(Debug, PartialEq, Eq)]

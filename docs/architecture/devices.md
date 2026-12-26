@@ -115,7 +115,7 @@ While a computer is on, its node reads whether a packet could wake it, at each l
 
 ### Waking and going on
 
-Where the app needs a computer that is off, one press wakes it and then does what was asked: open a terminal, start agents, send files or open its screen in the remote desktop app of the phone. Where something waits for the computer already, like a session, a request of an agent or a terminal that was open before it slept, the press only wakes it. All of these places use `useWakeThen` in `features/devices/waking`. It follows `lastWake` and the events of the hub, and asks every 5 seconds only while there are no live events. The wish lives in the app only. The hub knows of a wake, not of what comes after it.
+Where the app needs a computer that is off, one press wakes it and then does what was asked: open a terminal, start agents, send files or open its screen in a remote desktop app. Where something waits for the computer already, like a session, a request of an agent or a terminal that was open before it slept, the press only wakes it. All of these places use `useWakeThen` in `features/devices/waking`. It follows `lastWake` and the events of the hub, and asks every 5 seconds only while there are no live events. The wish lives in the app only. The hub knows of a wake, not of what comes after it.
 
 | What happens                                                              | How the wish ends                                                                        |
 | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -131,6 +131,14 @@ Where the app needs a computer that is off, one press wakes it and then does wha
 - **A computer that is off is offered only when a wake makes sense**: the hub knows its address and it is not the computer of the hub.
 - **An agent starts on a computer that is off as it did last time**, with the program and the folders of the last start or of its newest session. The app cannot ask such a computer for more. One that was never used is woken first and then chosen.
 - **The link to a remote desktop uses the kind of address that reaches the hub now**, IPv4 or IPv6. So it goes on working beside [a VPN that takes the IPv4 addresses](../architecture.md#apps), without a question. Whether the remote desktop app takes an IPv6 address is up to that app.
+- **The desktop app offers a screen only when a program there opens it.** It asks the system at the start and each time its window comes to the front, so a program that was just installed counts at once. A browser cannot know this and offers none. `apps/desktop/src-tauri/src/screen.rs` does it:
+
+  | Desktop app on | Screen of Windows | Screen of a Mac |
+  | --- | --- | --- |
+  | macOS | `rdp://`, for example with Microsoft's Windows App | `vnc://`, which Screen Sharing opens |
+  | Windows | `mstsc.exe /v:<address>:3389`, a part of Windows | `vnc://`, when a program for it is installed |
+  | Linux | `rdp://<address>`, when a program for it is installed | `vnc://`, when a program for it is installed |
+
 - **Opening the screen waits in the sheet of the device**, also when it was asked for in a menu or in a session, so that it can be seen and cancelled. It opens as soon as the computer is on. Whether its remote desktop is turned on is not known before.
 - **Files and messages do not need the wait.** The hub keeps them for the computer, so "Send" stays beside "Wake and send". The wait only lets files go straight there and not through the hub.
 

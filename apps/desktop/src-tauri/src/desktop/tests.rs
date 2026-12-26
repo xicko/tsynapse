@@ -38,6 +38,7 @@ fn start_beside(
         start_at_login: false,
         updates: false,
         system: "linux",
+        screens: vec![System::MacOs],
         version: "1.2.3".into(),
         release: Some("2026-12-22-0123456789ab"),
         show_message: Box::new(show_message),

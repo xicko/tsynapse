@@ -56,6 +56,7 @@ export type DesktopState = {
   readonly startAtLogin: boolean;
   readonly updates: boolean;
   readonly system: string;
+  readonly screens: readonly string[];
   readonly version: string;
   readonly release: string | null;
   readonly updateByItself: boolean;
@@ -83,6 +84,7 @@ export type DesktopShell = {
   readonly removeAgentFolder: (folder: string) => Promise<void>;
   readonly setReceive: (on: boolean) => Promise<void>;
   readonly openReceiveFolder: () => Promise<void>;
+  readonly openScreen: (system: string, address: string) => Promise<void>;
   readonly setStartAtLogin: (on: boolean) => Promise<void>;
   readonly setTray: (on: boolean) => Promise<void>;
   readonly setNotifications: (on: boolean) => Promise<void>;

@@ -18,6 +18,7 @@ mod node;
 mod notify;
 mod page;
 mod permission;
+mod screen;
 mod settings;
 mod shown;
 mod stage;
@@ -133,6 +134,7 @@ fn run() -> tauri::Result<()> {
             commands::remove_agent_folder,
             commands::set_receive,
             commands::open_receive_folder,
+            commands::open_screen,
             commands::set_start_at_login,
             commands::set_stay_awake,
             commands::set_tray,
@@ -162,6 +164,7 @@ fn set_up(app: &App) -> error::Result<()> {
         start_at_login: app.autolaunch().is_enabled().unwrap_or_default(),
         updates: update::is_configured(app.config()),
         system: env::consts::OS,
+        screens: screen::openable(),
         version: app.package_info().version.to_string(),
         release: option_env!("TSYN_RELEASE").filter(|release| !release.is_empty()),
         show_message: Box::new(notify::about(app.clone())),

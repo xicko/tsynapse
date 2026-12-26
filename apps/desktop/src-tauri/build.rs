@@ -19,6 +19,7 @@ const COMMANDS: &[&str] = &[
     "remove_agent_folder",
     "set_receive",
     "open_receive_folder",
+    "open_screen",
     "set_start_at_login",
     "set_stay_awake",
     "set_tray",

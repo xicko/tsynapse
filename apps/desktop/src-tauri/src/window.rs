@@ -13,6 +13,7 @@ use crate::{
     downloads::Downloads,
     error::Result,
     page::Page,
+    screen,
     settings::Theme,
 };
 
@@ -127,6 +128,11 @@ pub fn handle(app: &AppHandle, event: &RunEvent, tray: impl Fn() -> bool) {
         }
         RunEvent::WindowEvent {
             label,
+            event: WindowEvent::Focused(true),
+            ..
+        } if label == LABEL => look_for_screens(app),
+        RunEvent::WindowEvent {
+            label,
             event: WindowEvent::ThemeChanged(theme),
             ..
         } if label == LABEL => follow_system(app, *theme),
@@ -136,6 +142,12 @@ pub fn handle(app: &AppHandle, event: &RunEvent, tray: impl Fn() -> bool) {
         #[cfg(target_os = "macos")]
         RunEvent::Reopen { .. } => show(app),
         _ => {}
+    }
+}
+
+fn look_for_screens(app: &AppHandle) {
+    if let Some(desktop) = app.try_state::<Arc<Desktop>>() {
+        desktop.set_screens(screen::openable());
     }
 }
 

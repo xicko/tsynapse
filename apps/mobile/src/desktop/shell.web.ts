@@ -29,6 +29,7 @@ const shell: DesktopShell = {
   removeAgentFolder: (folder) => call('remove_agent_folder', { folder }),
   setReceive: (on) => call('set_receive', { on }),
   openReceiveFolder: () => call('open_receive_folder'),
+  openScreen: (system, address) => call('open_screen', { system, address }),
   setStartAtLogin: (on) => call('set_start_at_login', { on }),
   setTray: (on) => call('set_tray', { on }),
   setNotifications: (on) => call('set_notifications', { on }),

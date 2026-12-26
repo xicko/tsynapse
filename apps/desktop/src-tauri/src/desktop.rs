@@ -15,6 +15,7 @@ use crate::{
         Copying, Event, FoundHub, Launch, Message, News, Obstacle, Reading, Report, Status,
         Supervisor, find_hubs, inherited,
     },
+    screen::System,
     settings::{Settings, SettingsFile},
     update::Step,
 };
@@ -40,6 +41,7 @@ pub struct View {
     start_at_login: bool,
     updates: bool,
     system: &'static str,
+    screens: Vec<System>,
     version: String,
     release: Option<&'static str>,
     update: Step,
@@ -76,6 +78,7 @@ pub struct Setup {
     pub start_at_login: bool,
     pub updates: bool,
     pub system: &'static str,
+    pub screens: Vec<System>,
     pub version: String,
     pub release: Option<&'static str>,
     pub show_message: Box<dyn Fn(Message) + Send + Sync>,
@@ -104,6 +107,7 @@ impl Desktop {
                         start_at_login: setup.start_at_login,
                         updates: setup.updates,
                         system: setup.system,
+                        screens: setup.screens,
                         version: setup.version,
                         release: setup.release,
                         update: Step::default(),
@@ -193,6 +197,12 @@ impl Desktop {
 
     pub fn set_start_at_login(&self, on: bool) {
         self.show(|view| view.start_at_login = on);
+    }
+
+    pub fn set_screens(&self, screens: Vec<System>) {
+        if self.lock().view.screens != screens {
+            self.show(|view| view.screens = screens);
+        }
     }
 
     pub fn set_update(&self, step: Step) {

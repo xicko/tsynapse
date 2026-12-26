@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{net::IpAddr, sync::Arc};
 
 use tauri::{AppHandle, State, WebviewWindow, ipc::Channel};
 use tauri_plugin_autostart::ManagerExt;
@@ -13,6 +13,7 @@ use crate::{
     mirror,
     node::{Copying, FoundHub},
     permission::{self, Questions},
+    screen::{self, System},
     settings::{Settings, Theme},
     tray,
     update::Updates,
@@ -217,6 +218,11 @@ pub async fn set_receive(
 #[tauri::command]
 pub async fn open_receive_folder(app: AppHandle) -> Result<()> {
     click::open_receive_folder(&app)
+}
+
+#[tauri::command]
+pub fn open_screen(app: AppHandle, system: System, address: IpAddr) -> Result<()> {
+    screen::open(&app, system, address)
 }
 
 #[tauri::command]

@@ -37,14 +37,22 @@ thiserror = "2"
 tokio = { version = "1", features = ["io-util", "macros", "net", "process", "rt", "sync", "time"] }
 url = "2"
 
+[target.'cfg(target_os = "linux")'.dependencies]
+gio = "0.22"
+
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6.5"
-objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSPasteboard"] }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = [
+  "std",
+  "NSPasteboard",
+  "NSWorkspace",
+] }
 objc2-foundation = { version = "0.3.2", default-features = false, features = [
   "std",
   "NSArray",
   "NSDate",
   "NSString",
+  "NSURL",
   "NSUserNotification",
 ] }
 
@@ -57,6 +65,8 @@ windows = { version = "0.62.2", features = [
   "UI_Notifications",
   "UI_Notifications_Management",
 ] }
+
+windows-registry = "0.6.1"
 
 [dev-dependencies]
 base64 = "0.23"

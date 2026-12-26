@@ -4,14 +4,13 @@ import { Button } from '@tsynapse/ui';
 import type { ComponentProps } from 'react';
 
 import { openShell } from '@/features/remote/open-shell';
-import { useHubAddress } from '@/hub/use-hub-address';
 import { useNow } from '@/time/use-now';
 
 import { adbAddress, isAndroid, isComputer } from './device-facts';
 import { useDevices } from './devices-queries';
 import { macAddressOf } from './mac-address';
 import { isRestarting } from './power/power-view';
-import { openRemoteDesktop, remoteDesktopOf } from './remote-desktop';
+import { openRemoteDesktop, remoteDesktopOf, useWaysToScreens } from './remote-desktop';
 import { showControls } from './show-controls';
 import { useWake } from './use-wake';
 import { whoWakes, whyNobodyWakes } from './wake-help';
@@ -40,7 +39,7 @@ function WakeAction({ device }: DeviceProps) {
 
 export function UsualAction({ device }: DeviceProps) {
   const { id, displayName, online, current, belongsToOther } = device;
-  const hubAddress = useHubAddress();
+  const ways = useWaysToScreens();
   const mayWake = isComputer(device) && !device.hostsHub && macAddressOf(device) !== undefined;
   const sleeps = mayWake && !online && !current;
   if (sleeps && (!whyNobodyWakes(device) || wakeResultOf(device)?.open || isRestarting(device))) {
@@ -56,7 +55,7 @@ export function UsualAction({ device }: DeviceProps) {
     );
   }
   const mayOpen = online && !belongsToOther;
-  const remoteDesktop = mayOpen ? remoteDesktopOf(device, hubAddress) : undefined;
+  const remoteDesktop = mayOpen ? remoteDesktopOf(device, ways) : undefined;
   if (remoteDesktop) {
     return (
       <IconButton

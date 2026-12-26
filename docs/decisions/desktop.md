@@ -5,6 +5,7 @@ The window, its page, its messages and old versions of macOS.
 | Decision | Why |
 | --- | --- |
 | The desktop app starts the node itself instead of using Tauri's shell plugin | The plugin has no restarts and would give the page a command that starts programs. The node also has to end when the app is killed |
+| The desktop app asks the system which program opens `rdp` and `vnc`: `NSWorkspace` on a Mac, GIO on Linux, the registry and `mstsc.exe` on Windows | A link that nothing answers would be a button without an effect. The libraries were in the app already. `rdp://` does not work with Microsoft's client on Windows, and on Linux the programs read the plain form `rdp://<address>`, not the one of Microsoft |
 | What is new for the desktop app is read from the lists of the hub, not from its events | An event only says when to look. That way a lost connection, a failed request or a flood of events loses nothing and costs one request per list |
 | The desktop app needs macOS 12 | Many Macs that still work well cannot run a newer one. Before macOS 14 the system stops a page a few minutes after its window is hidden, so nothing that must go on may live in the page |
 | `tsyn` for a Mac is built with Go 1.26 and an older Tailscale library, from `server/monterey/go.mod`. The rest of the repository stays on the newest Go | Programs made with Go 1.27 need macOS 13. Holding everything back for old Macs would cost the hub its updates. The price is a second set of versions and a second run of the tests |

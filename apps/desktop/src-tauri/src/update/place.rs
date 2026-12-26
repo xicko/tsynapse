@@ -1,16 +1,16 @@
 use std::{
     env::consts::{ARCH, OS},
-    net::{IpAddr, Ipv4Addr, Ipv6Addr},
+    net::IpAddr,
 };
 
 use tauri::utils::{config::BundleType, platform::bundle_type};
 use tokio::net::lookup_host;
 use url::{Host, Url};
 
-use crate::error::{Error, Result};
-
-const SHARED: [u8; 2] = [100, 64];
-const TAILNET: [u16; 3] = [0xfd7a, 0x115c, 0xa1e0];
+use crate::{
+    address::is_in_tailnet,
+    error::{Error, Result},
+};
 
 pub fn kind_of_package() -> Option<&'static str> {
     match bundle_type()? {
@@ -60,19 +60,7 @@ pub async fn is_safe(hub: &Url) -> bool {
 }
 
 fn is_near(address: IpAddr) -> bool {
-    match address.to_canonical() {
-        IpAddr::V4(address) => address.is_loopback() || is_shared(address),
-        IpAddr::V6(address) => address.is_loopback() || is_of_tailscale(address),
-    }
-}
-
-fn is_shared(address: Ipv4Addr) -> bool {
-    let [first, second, ..] = address.octets();
-    first == SHARED[0] && second & 0xc0 == SHARED[1]
-}
-
-fn is_of_tailscale(address: Ipv6Addr) -> bool {
-    address.segments().starts_with(&TAILNET)
+    address.to_canonical().is_loopback() || is_in_tailnet(address)
 }
 
 #[cfg(test)]

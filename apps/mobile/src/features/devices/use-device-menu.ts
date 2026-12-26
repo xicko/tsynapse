@@ -17,7 +17,6 @@ import { copyText } from '@/components/copy-text';
 import { openUploadSheet } from '@/features/files/open-upload-sheet';
 import { useRecipients } from '@/features/files/use-recipients';
 import { openShell } from '@/features/remote/open-shell';
-import { useHubAddress } from '@/hub/use-hub-address';
 import { hasDetails } from '@/navigation/layout-store';
 import { openOnTab } from '@/navigation/places';
 
@@ -26,6 +25,7 @@ import { macAddressOf } from './mac-address';
 import { possiblePower } from './power/power-menu';
 import { isRestarting } from './power/power-view';
 import { useChangePower, type ChangePower } from './power/use-power';
+import { useWaysToScreens, type WaysToScreens } from './remote-desktop';
 import { showControls, wayToScreen } from './show-controls';
 import { useWake } from './use-wake';
 import { whyNobodyWakes } from './wake-help';
@@ -46,16 +46,16 @@ type Abilities = {
   readonly waking: boolean;
   readonly takesFiles: boolean;
   readonly changePower: ChangePower;
-  readonly hubAddress: string;
+  readonly ways: WaysToScreens;
 };
 
 export function deviceMenu(
   device: Device,
-  { wake, waking, takesFiles, changePower, hubAddress }: Abilities,
+  { wake, waking, takesFiles, changePower, ways }: Abilities,
 ): readonly MenuItem[] {
   const { id, displayName, online } = device;
   const address = mainAddress(device);
-  const screen = wayToScreen(device, hubAddress);
+  const screen = wayToScreen(device, ways);
   const offline = online ? undefined : 'Offline';
   const items: MenuItem[] = [
     { name: 'open', label: 'Details', icon: Info, run: () => openDevice(device) },
@@ -104,7 +104,7 @@ export function useDeviceMenu(device: Device): readonly MenuItem[] {
   const abilities = {
     ...useWake(device),
     changePower: useChangePower(),
-    hubAddress: useHubAddress(),
+    ways: useWaysToScreens(),
   };
   return deviceMenu(device, { ...abilities, takesFiles });
 }
