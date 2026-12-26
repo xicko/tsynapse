@@ -12,17 +12,57 @@ import (
 func (b *bench) failedFrom(address string, count int64, ago time.Duration) nodelink.FailedLogins {
 	failed := nodelink.FailedLogins{Service: nodelink.LoginSSH, Count: count, FirstAt: b.now.Add(-ago - time.Minute), LastAt: b.now.Add(-ago)}
 	if address != "" {
-		failed.Address, failed.Nearby = netip.MustParseAddr(address), true
+		failed.Address = netip.MustParseAddr(address)
 	}
 	return failed
+}
+
+func (b *bench) aFewFrom(address string, count int64, ago time.Duration) nodelink.FailedLogins {
+	few := b.failedFrom(address, count, ago)
+	few.Few = true
+	return few
+}
+
+func TestSlowGuessingNamesItsAddressWhenItIsTheOnlyOne(t *testing.T) {
+	t.Parallel()
+	const guesser, neighbour = "192.168.1.9", "192.168.1.10"
+	const several = "Over SSH from the tailnet or the local network, only a few from each address at a time. More than 50"
+	tests := map[string]struct {
+		from            []string
+		detail          string
+		source, address string
+	}{
+		"an unknown address":     {from: []string{guesser, guesser, guesser}, address: guesser, detail: "Over SSH from 192.168.1.9, which is none of your devices, only a few at a time. More than 50"},
+		"a device":               {from: []string{laptopAddress, laptopAddress, laptopAddress}, source: "n1", detail: "Over SSH from laptop, only a few at a time. More than 50"},
+		"two addresses":          {from: []string{guesser, neighbour, guesser}, detail: several},
+		"a device and a guesser": {from: []string{laptopAddress, guesser, laptopAddress}, detail: several},
+		"several in one report":  {from: []string{guesser, "", guesser}, detail: several},
+	}
+	for name, test := range tests {
+		bench := newLoginBench(t)
+		for _, address := range test.from {
+			bench.now = bench.now.Add(time.Hour)
+			if err := bench.reportAll(nodelink.Logins{Failed: []nodelink.FailedLogins{bench.aFewFrom(address, 20, 0)}}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		const title = "Many failed logins from nearby on server"
+		only := bench.wantListed(title)[0]
+		if only.Count != 60 || only.OtherDeviceID != test.source || only.Address != test.address || !strings.HasPrefix(only.Detail, test.detail) {
+			t.Errorf("%s: the row = %+v", name, only)
+		}
+		bench.wantTold(title)
+		if body := bench.Push.Sent()[0].Body; !strings.HasPrefix(body, test.detail) {
+			t.Errorf("%s: the message says %q", name, body)
+		}
+	}
 }
 
 func TestOnlyManyFailedLoginsNearbyAreTold(t *testing.T) {
 	t.Parallel()
 	const neighbourAddress = "192.168.1.9"
 	bench := newLoginBench(t)
-	aFew := bench.failedFrom("", 3, time.Minute)
-	aFew.Nearby = true
+	aFew := bench.aFewFrom("", 3, time.Minute)
 	first := nodelink.Logins{Failed: []nodelink.FailedLogins{
 		bench.failedFrom("", 300, time.Minute), aFew, bench.failedFrom(laptopAddress, 5, 2*time.Minute), bench.failedFrom(neighbourAddress, 6, 3*time.Minute),
 	}}
@@ -118,9 +158,7 @@ func TestSlowGuessingNearbyRingsOnceADay(t *testing.T) {
 			bench.now = bench.now.Add(time.Minute)
 		}
 		for range days * 24 {
-			slow := bench.failedFrom("", everyHour, 0)
-			slow.Nearby = true
-			if err := bench.reportAll(nodelink.Logins{Failed: []nodelink.FailedLogins{slow}}); err != nil {
+			if err := bench.reportAll(nodelink.Logins{Failed: []nodelink.FailedLogins{bench.aFewFrom("", everyHour, 0)}}); err != nil {
 				t.Fatal(err)
 			}
 			bench.now = bench.now.Add(time.Hour)
@@ -147,9 +185,7 @@ func TestAFewMistypedPasswordsNearbyDoNotRing(t *testing.T) {
 	mistype := func(count int64) {
 		t.Helper()
 		bench.now = bench.now.Add(time.Hour)
-		few := bench.failedFrom("", count, 0)
-		few.Nearby = true
-		if err := bench.reportAll(nodelink.Logins{Failed: []nodelink.FailedLogins{few}}); err != nil {
+		if err := bench.reportAll(nodelink.Logins{Failed: []nodelink.FailedLogins{bench.aFewFrom("", count, 0)}}); err != nil {
 			t.Fatal(err)
 		}
 	}

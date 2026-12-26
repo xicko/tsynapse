@@ -23,6 +23,7 @@ type Login struct {
 type FailedLogins struct {
 	Service LoginService `json:"service"`
 	Address netip.Addr   `json:"address,omitzero"`
+	Few     bool         `json:"few"`
 	Count   int64        `json:"count"`
 	FirstAt time.Time    `json:"firstAt"`
 	LastAt  time.Time    `json:"lastAt"`

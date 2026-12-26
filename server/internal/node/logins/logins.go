@@ -72,7 +72,7 @@ func (k *Keeper) followSessions(ctx context.Context) {
 func (k *Keeper) readFailures(ctx context.Context) {
 	found := newFailures(k.addFailure)
 	from := &journal{read: k.read, found: found, since: time.Now()}
-	problem := ""
+	problem, wait := "", lookEvery
 	for ctx.Err() == nil {
 		err := from.look(ctx)
 		if ctx.Err() != nil {
@@ -81,7 +81,11 @@ func (k *Keeper) readFailures(ctx context.Context) {
 		k.look(func(sees *nodelink.LoginSight) { sees.FailedLogins = err == nil })
 		problem = k.note("failed logins are not seen here", problem, err)
 		found.forget(time.Now().Add(-failuresWithin))
-		pause(ctx, lookEvery)
+		k.announceFailures()
+		if wait = min(wait*2, longestPause); err == nil {
+			wait = lookEvery
+		}
+		pause(ctx, wait)
 	}
 }
 
@@ -181,12 +185,20 @@ func (k *Keeper) leastMissed() int {
 func (k *Keeper) addFailure(address netip.Addr, at time.Time) {
 	k.mutex.Lock()
 	defer k.mutex.Unlock()
-	failed, isKnown := k.failed[address]
+	hour := at.Truncate(nodelink.LongestFailures)
+	if _, isKnown := k.failed[counter{from: from.counted(), hour: hour}]; !isKnown && len(k.failed) >= mostWaiting {
+		from.isFew = from.isFew || from.address.IsValid()
+	}
+	counted := counter{from: from.counted(), hour: hour}
+	failed, isKnown := k.failed[counted]
 	if !isKnown {
 		if len(k.failed) == mostWaiting {
 			return
 		}
-		failed = nodelink.FailedLogins{Service: nodelink.LoginSSH, Address: address, FirstAt: at}
+		failed = nodelink.FailedLogins{Service: nodelink.LoginSSH, Address: from.address, Few: from.isFew, FirstAt: at, LastAt: at}
+	}
+	if failed.Address != from.address {
+		failed.Address = netip.Addr{}
 	}
 	failed.Count++
 	failed.LastAt = at

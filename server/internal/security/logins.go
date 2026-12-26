@@ -35,18 +35,21 @@ type attempt struct {
 	service  string
 	failures int64
 	since    time.Time
-	isNearby bool
+	isFew    bool
 }
 
 func (a attempt) source() string {
-	switch {
-	case a.address.IsValid():
-		return a.address.String()
-	case a.isNearby:
+	if a.isFew {
 		return nearbyMark
-	default:
+	}
+	return a.from()
+}
+
+func (a attempt) from() string {
+	if !a.address.IsValid() {
 		return ""
 	}
+	return a.address.String()
 }
 
 func (a attempt) knownAs() string {
@@ -199,7 +202,7 @@ func (s *Service) recentIn(nodeID string, told nodelink.Logins) []attempt {
 			service:  string(failed.Service),
 			failures: min(max(failed.Count, 1), mostFailures),
 			since:    later(failed.FirstAt, failed.LastAt.Add(-nodelink.LongestFailures)),
-			isNearby: failed.Nearby,
+			isFew:    failed.Few,
 		})
 	}
 	oldest, tooOld := s.dependencies.Now().Add(-loginsKnownFor), 0
@@ -280,11 +283,8 @@ func timesOf(attempts []attempt) []time.Time {
 
 func (s *Service) eventOf(ctx context.Context, nodeID string, made attempt) (core.SecurityEvent, error) {
 	event := core.SecurityEvent{DeviceID: nodeID, Service: made.service, At: made.at, Count: made.failures, FirstAt: made.since}
-	if made.failures > 0 && !made.address.IsValid() {
+	if made.failures > 0 && !made.isFew && !made.address.IsValid() {
 		event.Kind = core.FailedLoginsOutside
-		if made.isNearby {
-			event.Kind = core.FailedLoginsNearby
-		}
 		return event, nil
 	}
 	var source string
@@ -296,6 +296,8 @@ func (s *Service) eventOf(ctx context.Context, nodeID string, made attempt) (cor
 		}
 	}
 	switch {
+	case made.isFew:
+		event.Kind, event.OtherDeviceID = core.FailedLoginsNearby, source
 	case made.failures > 0:
 		event.Kind, event.OtherDeviceID = core.FailedLogins, source
 	case source == nodeID:
@@ -307,7 +309,7 @@ func (s *Service) eventOf(ctx context.Context, nodeID string, made attempt) (cor
 		event.Kind = core.UnknownLogin
 	}
 	if source == "" {
-		event.Address = made.source()
+		event.Address = made.from()
 	}
 	return event, nil
 }

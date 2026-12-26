@@ -103,7 +103,7 @@ What happened to the devices that matters for their security is a short list, `G
 - **Each kind has a choice,** `PATCH /security-kinds/{kind}`: `off` stores nothing, `list` only stores, `message` also tells. The switch for alerts about devices does not matter here. A hub whose owner had turned those off starts with `list` for new devices.
 - **Several at a time** make one message with their titles, at most 10 of them.
 - **Logins from a new source ring each time, up to 3 times in 24 hours** for each computer and kind, and the same source once. The third message says that further ones are only in the list. Several that are reported together make one message, with their number and some of the addresses. A login through a tunnel rings once.
-- **Slow guessing nearby rings once in 24 hours,** when the failed logins that are only a few from each address add up to more than 50.
+- **Slow guessing nearby rings once in 24 hours,** when the failed logins that are only a few from each address add up to more than 50. The message names the address when it was only one.
 - **It is told once, and not forgotten before.** The row itself says that a message is owed (`is_owed`). One that could not be handed over is tried again every 5 minutes and after a restart, until the kind is no longer to be told.
 - **What happened at one moment is stored together or not at all.** `Note` answers whether it was stored, for a feature that can bring it again.
 - **One at a time changes the list,** and nobody waits for that longer than a few seconds. `NoteUse`, for what the owner does with a tap, does not wait at all: it writes beside the command, also when the app hangs up, and the hub finishes that before it ends.
@@ -144,12 +144,14 @@ What happened to the devices that matters for their security is a short list, `G
 
 - **Each wrong password counts,** and so does a connection that ended without a login and without a password. Somebody whose fourth key fits is no failure.
 - **A line is only believed where a stranger cannot write.** Whoever tries to log in chooses the name and the service, and the SSH server writes both into its lines. So an address counts only at the fixed end of a line, or when it is the only one in it. A line such as `Disconnecting … Change of username` that names two is counted without an address.
-- **A line of 500 or more characters is counted without an address, too.** The SSH server cuts each line there, and one unusual sign in a name takes up to five characters. So a long name can push the real address off the end, and the line then ends with what the stranger wrote. A line about a wrong password has at most 494 characters.
+- **A line that was cut has no address either.** The SSH server cuts each line at 500 characters, and one unusual sign in a name takes up to five. So a long name can push the real address off the end, and the line then ends with what the stranger wrote. The journal takes the spaces off its end, so a cut line can be shorter than 500 characters there. Two rules find it, and both count it without an address:
+  - The journal keeps such a line as it came in `SYSLOG_RAW`, a field that no other line of the SSH server has.
+  - The line has 390 or more characters. An older journal does not have the field, and no line that was cut is shorter: a name has at most 187 signs in it. A name that people use is far from that.
 - The journal says itself that a line comes from a program of `root` with the name of the SSH server. No other program can write such a line.
 - **Nothing is left out.** The node follows at most 1,000 addresses nearby. Then the one that was quiet for the longest gives way, and what it did is in the number. More than 500 numbers that wait for the hub become one for each hour.
 - What a computer sees starts with `tsyn`. What the hub did not confirm is sent again with the same numbers, and the hub knows it by its last time, so nothing counts twice. One report spans at most an hour of each address.
 - **Not every account may read the journal.** It takes one of the groups `adm`, `systemd-journal` or `wheel`, which the first account of most systems has. `tsyn` asks for no rights. `GET /security-watchers` says for each computer whether it sees logins and failed logins. The computer says so with every new link and when it changes. One without a journal does not see any.
-- **A journal that gives no answer within 30 seconds is not seen either.** The computer says so, stops `journalctl` and tries again a minute later, from the same place.
+- **A journal that gives no answer within 30 seconds is not seen either.** The computer says so and stops `journalctl`. After any failure of the journal it tries again after 2 minutes, then after twice as long each time, at most an hour, from the same place.
 
 **Whose address it is** says `DeviceAt` of `devices`: an address that Tailscale gave to a device, or the private address of a device that is online at the same [place](devices.md#places) as the computer. So a login over the home network is known, too. A private address elsewhere, or of a device that is off, is unknown.
 

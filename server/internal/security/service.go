@@ -152,9 +152,20 @@ func (s *Service) store(ctx context.Context, queries *store.Queries, happened co
 		TurnedOff:     string(happened.TurnedOff),
 		DayBefore:     dayBefore,
 		DayAfter:      dayAfter,
+		AnySource:     about.countsAll,
 	})
 	if err == nil {
-		if err := queries.CountAgain(ctx, store.CountAgainParams{ID: joined, Added: count, FirstAt: firstAt, At: at, IsOwed: isOwed, MoreThan: about.moreThan}); err != nil {
+		err := queries.CountAgain(ctx, store.CountAgainParams{
+			ID:            joined,
+			OtherDeviceID: happened.OtherDeviceID,
+			Address:       happened.Address,
+			Added:         count,
+			FirstAt:       firstAt,
+			At:            at,
+			IsOwed:        isOwed,
+			MoreThan:      about.moreThan,
+		})
+		if err != nil {
 			return fmt.Errorf("count a security event: %w", err)
 		}
 		return nil

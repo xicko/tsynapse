@@ -65,7 +65,7 @@ func TestEachKindHasItsChoice(t *testing.T) {
 		{Kind: "unknown-login", Label: "A login from a device that is not yours", Choice: withMessage},
 		{Kind: "tunnel-login", Label: "A login through a tunnel on the computer itself", Choice: withMessage},
 		{Kind: "failed-logins", Label: "Many failed logins from one address nearby", Choice: withMessage},
-		{Kind: "failed-logins-nearby", Label: "Failed logins nearby that add up to more than 50 a day", Choice: withMessage},
+		{Kind: "failed-logins-nearby", Label: "More than 50 failed logins a day nearby", Choice: withMessage},
 		{Kind: "failed-logins-outside", Label: "Failed logins from the internet", Choice: inList},
 		{Kind: "known-login", Label: "A login from a device of the tailnet", Choice: inList},
 		{Kind: "terminal-opened", Label: "A terminal was opened or joined", Choice: inList},

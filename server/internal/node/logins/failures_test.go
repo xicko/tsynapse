@@ -36,24 +36,35 @@ func TestOnlyAConnectionThatEndedWithoutALoginIsAFailure(t *testing.T) {
 		"Connection closed by invalid user admin UNKNOWN port 65535 [preauth]":                                            "",
 		"Connection closed by invalid user admin 203.0.113.9 port 99999 [preauth]":                                        "",
 	}
-	const oddSign = `\\377`
-	for start, signs := range map[string]string{
-		"Connection closed by invalid user ": strings.Repeat(oddSign, 88) + "xxxx 100.64.0.1 port 30001",
-		"Disconnecting invalid user ":        strings.Repeat(oddSign, 90) + "x 100.64.0.1 port 30005",
+	const oddSign, closedBy, resetBy = `\\377`, "Connection closed by invalid user ", "Connection reset by invalid user "
+	for _, cut := range []struct {
+		length int
+		line   string
+	}{
+		{500, closedBy + strings.Repeat(oddSign, 88) + "xxxx 100.64.0.1 port 30001"},
+		{500, "Disconnecting invalid user " + strings.Repeat(oddSign, 90) + "x 100.64.0.1 port 30005"},
+		{499, closedBy + strings.Repeat(oddSign, 88) + "xxx 100.64.0.7 port 33001"},
+		{394, resetBy + strings.Repeat(oddSign, 70) + " ::1 port 1"},
 	} {
-		if len(start+signs) != longestLine {
-			t.Fatalf("a line has %d characters, but the SSH server cuts at %d", len(start+signs), longestLine)
+		if len(cut.line) != cut.length {
+			t.Fatalf("a line has %d characters, want %d: %q", len(cut.line), cut.length, cut.line)
 		}
-		tests[start+signs] = theUnknown
+		tests[cut.line] = theUnknown
 	}
-	longName := "Failed password for invalid user " + strings.Repeat(`\303\277`, 50)
-	tests[longName+" from 2001:1db8:1111:2222:3333:4444:5555:6666 port 43704 ssh2"] = "[2001:1db8:1111:2222:3333:4444:5555:6666]:43704"
-	tests[longName+" from 100.64.0.1 port 22 "+strings.Repeat("x", longestLine)] = theUnknown
+	const longAddress = "2001:1db8:1111:2222:3333:4444:5555:6666"
+	tests["Failed password for invalid user "+strings.Repeat("x", 100)+" from "+longAddress+" port 43704 ssh2"] = "[" + longAddress + "]:43704"
+	tests["Failed password for invalid user "+strings.Repeat(`\303\277`, 50)+" from "+longAddress+" port 43704 ssh2"] = theUnknown
 
 	for message, want := range tests {
-		got := ""
-		if from, isFailure := failureIn(message); isFailure {
-			got = from.String()
+		got := nothing
+		if seen, isFailure := failureIn(message, false); isFailure {
+			var told source
+			newFailures(func(from source, _ time.Time) { told = from }).add(seen, time.Unix(0, 0))
+			if got = theUnknown; len(seen.sources) == 1 {
+				got = seen.sources[0].String()
+			} else if told != outside {
+				t.Errorf("%q is counted for %v", message, told)
+			}
 		}
 		if got != want {
 			t.Errorf("%q came from %q, want %q", message, got, want)
@@ -82,13 +93,8 @@ func TestAFewFailuresNearbyAreNotTold(t *testing.T) {
 		"lines of one from the internet":  {from: far, every: time.Second, times: 3, onePort: true, want: 1},
 	}
 	for name, test := range tests {
-		var told int
-		found := newFailures(func(address netip.Addr, _ time.Time) {
-			if isFar := !address.IsValid(); isFar != (test.from == far) {
-				t.Errorf("%s: told with the address %v", name, address)
-			}
-			told++
-		})
+		told := map[source]int{}
+		found := newFailures(func(from source, _ time.Time) { told[from.counted()]++ })
 		for number := range test.times {
 			port := uint16(40000)
 			if !test.onePort {
@@ -98,13 +104,40 @@ func TestAFewFailuresNearbyAreNotTold(t *testing.T) {
 			found.add(netip.AddrPortFrom(test.from, port), at)
 			found.forget(at.Add(-failuresWithin))
 		}
-		if told != test.want {
-			t.Errorf("%s: told %d, want %d", name, told, test.want)
+		found.forget(began.Add(1000 * time.Hour))
+		if told[source{address: near}] != test.named || told[aFewNearby] != test.few || told[outside] != test.far {
+			t.Errorf("%s: told %v", name, told)
 		}
 		found.forget(began.Add(1000 * time.Hour))
 		if len(found.near)+len(found.counted) != 0 {
 			t.Errorf("%s: %d addresses and %d connections are never forgotten", name, len(found.near), len(found.counted))
 		}
+	}
+}
+
+func TestAThousandAddressesNearbyHideNothing(t *testing.T) {
+	t.Parallel()
+	told := map[source]int{}
+	found := newFailures(func(from source, _ time.Time) { told[from.counted()]++ })
+	at, address := time.Unix(0, 0), netip.MustParseAddr("fe80::1")
+	const crowd = mostNear + 200
+	for range crowd {
+		address = address.Next()
+		at = at.Add(time.Millisecond)
+		for number := range enoughFailures - 1 {
+			found.add(closed(address, 1000+number), at)
+		}
+	}
+	attacker := netip.MustParseAddr("192.168.1.9")
+	for number := range 50 {
+		found.add(closed(attacker, 1000+number), at)
+	}
+	if len(found.near) != mostNear {
+		t.Errorf("%d addresses are followed", len(found.near))
+	}
+	found.forget(at.Add(time.Hour))
+	if named, few := told[source{address: attacker}], told[aFewNearby]; named != 50 || few != crowd*(enoughFailures-1) {
+		t.Errorf("%d failures are named and %d counted, want 50 and %d", named, few, crowd*(enoughFailures-1))
 	}
 }
 
@@ -176,7 +209,7 @@ func TestFailedLoginsAreCountedUntilTheHubHasThem(t *testing.T) {
 
 		source.fail("203.0.113.9", 3)
 		source.fail("192.168.1.9", 5)
-		time.Sleep(lookEvery + time.Second)
+		time.Sleep(2*lookEvery + time.Second)
 		<-keeper.News()
 		first := keeper.Waiting()
 		if !first.Sees.FailedLogins {
@@ -214,11 +247,25 @@ func TestThousandsOfAddressesFromTheInternetAreOneNumber(t *testing.T) {
 	})
 }
 
+func addressOf(failed nodelink.FailedLogins) string {
+	if !failed.Address.IsValid() {
+		return ""
+	}
+	return failed.Address.String()
+}
+
 func wantCounts(t *testing.T, waiting nodelink.Logins, want map[string]int64) {
 	t.Helper()
 	got := map[string]int64{}
 	for _, failed := range waiting.Failed {
-		got[failed.Address.String()] = failed.Count
+		from := "outside"
+		switch {
+		case failed.Few:
+			from = strings.TrimSpace("a few " + addressOf(failed))
+		case failed.Address.IsValid():
+			from = failed.Address.String()
+		}
+		got[from] += failed.Count
 		if failed.FirstAt.After(failed.LastAt) || failed.Service != nodelink.LoginSSH {
 			t.Errorf("failed logins = %+v", failed)
 		}
@@ -248,7 +295,7 @@ func TestAComputerWithoutAJournalDoesNotClaimToSeeFailures(t *testing.T) {
 		source.isGone = false
 		source.mutex.Unlock()
 		source.fail("203.0.113.9", 2)
-		time.Sleep(lookEvery)
+		time.Sleep(4 * lookEvery)
 		if waiting := keeper.Waiting(); !waiting.Sees.FailedLogins {
 			t.Error("it does not say that it sees failed logins by now")
 		} else {
@@ -277,7 +324,7 @@ func TestAJournalThatHangsIsNotSeen(t *testing.T) {
 			t.Error("it claims to see failed logins in a journal that does not answer")
 		}
 		source.turnSilent(false)
-		time.Sleep(lookEvery + time.Second)
+		time.Sleep(2*lookEvery + time.Second)
 		waiting := keeper.Waiting()
 		if !waiting.Sees.FailedLogins {
 			t.Error("it does not say that it sees failed logins again")
@@ -324,10 +371,10 @@ func TestFailuresWaitForTheHubByTheHour(t *testing.T) {
 	crowded := keeping(nil, nil, slog.New(slog.DiscardHandler))
 	address := netip.MustParseAddr("fe80::1")
 	for range mostWaiting + 50 {
-		crowded.addFailure(source{address: address, isNearby: true}, began)
+		crowded.addFailure(source{address: address}, began)
 		address = address.Next()
 	}
-	if folded := crowded.failed[counter{from: aFewNearby, hour: began.Truncate(time.Hour)}]; folded.Count != 50 || !folded.Nearby {
+	if folded := crowded.failed[counter{from: aFewNearby, hour: began.Truncate(time.Hour)}]; folded.Count != 50 || !folded.Few || folded.Address.IsValid() {
 		t.Errorf("what is beyond = %+v", folded)
 	}
 }

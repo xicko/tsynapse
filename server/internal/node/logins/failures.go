@@ -11,7 +11,7 @@ const (
 	failuresWithin = 10 * time.Minute
 	enoughFailures = 5
 	mostNear       = 1000
-	longestLine    = 500
+	shortestCut    = 390
 )
 
 var (
@@ -30,12 +30,12 @@ type failure struct {
 	isPassword bool
 }
 
-func failureIn(message string) (failure, bool) {
+func failureIn(message string, isTrimmed bool) (failure, bool) {
 	isPassword := anyPassword.MatchString(message)
 	if !isPassword && !anyEnd.MatchString(message) {
 		return failure{}, false
 	}
-	if len(message) >= longestLine {
+	if isTrimmed || len(message) >= shortestCut {
 		return failure{isPassword: isPassword}, true
 	}
 	if found := wrongPassword.FindStringSubmatch(message); found != nil {
@@ -55,6 +55,23 @@ func failureIn(message string) (failure, bool) {
 
 func isNear(address netip.Addr) bool {
 	return address.IsPrivate() || address.IsLoopback() || address.IsLinkLocalUnicast() || tailscaleAddresses.Contains(address)
+}
+
+type source struct {
+	address netip.Addr
+	isFew   bool
+}
+
+var (
+	outside    = source{}
+	aFewNearby = source{isFew: true}
+)
+
+func (s source) counted() source {
+	if s.isFew {
+		return aFewNearby
+	}
+	return s
 }
 
 type attempts struct {
@@ -89,22 +106,43 @@ func (f *failures) add(from netip.AddrPort, at time.Time) {
 		made = &attempts{}
 		f.near[from.Addr()] = made
 	}
-	made.add(at)
+	var over int
+	for over < len(made.at) && at.Sub(made.at[over]) > failuresWithin {
+		over++
+	}
+	f.leave(address, made, over)
+	made.at = append(made.at, at)
 	if len(made.at) < enoughFailures {
 		return
 	}
 	for _, untold := range made.at[made.told:] {
-		f.tell(from.Addr(), untold)
+		f.tell(source{address: address}, untold)
 	}
 	made.told = len(made.at)
 }
 
-func (a *attempts) add(at time.Time) {
-	var over int
-	for over < len(a.at) && at.Sub(a.at[over]) > failuresWithin {
-		over++
+func (f *failures) leave(address netip.Addr, made *attempts, count int) {
+	for _, at := range made.at[min(made.told, count):count] {
+		f.tell(source{address: address, isFew: true}, at)
 	}
-	a.at, a.told = append(a.at[over:], at), max(0, a.told-over)
+	made.at, made.told = made.at[count:], max(0, made.told-count)
+}
+
+func (f *failures) forgetQuietest() {
+	var quietest netip.Addr
+	var last time.Time
+	for address, made := range f.near {
+		if !quietest.IsValid() || made.last().Before(last) {
+			quietest, last = address, made.last()
+		}
+	}
+	f.drop(quietest)
+}
+
+func (f *failures) drop(address netip.Addr) {
+	made := f.near[address]
+	f.leave(address, made, len(made.at))
+	delete(f.near, address)
 }
 
 func (f *failures) forget(before time.Time) {

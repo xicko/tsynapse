@@ -8,9 +8,8 @@ LIMIT @row_limit::bigint;
 SELECT id FROM security_events
 WHERE kind = @kind
     AND device_id = @device_id
-    AND other_device_id = @other_device_id
     AND service = @service
-    AND address = @address
+    AND (@any_source::boolean OR (other_device_id = @other_device_id AND address = @address))
     AND turned_off = @turned_off
     AND first_at > @day_before
     AND last_at > @day_before
@@ -32,7 +31,10 @@ SELECT count(*) FROM (
 
 -- name: CountAgain :exec
 UPDATE security_events
-SET count = count + @added::bigint,
+SET other_device_id = CASE WHEN other_device_id = @other_device_id AND address = @address THEN other_device_id ELSE '' END,
+    other_name = CASE WHEN other_device_id = @other_device_id AND address = @address THEN other_name ELSE '' END,
+    address = CASE WHEN other_device_id = @other_device_id AND address = @address THEN address ELSE '' END,
+    count = count + @added::bigint,
     first_at = least(first_at, @first_at),
     last_at = greatest(last_at, @at),
     is_owed = is_owed OR (@is_owed AND told_at IS NULL AND count + @added::bigint > @more_than)

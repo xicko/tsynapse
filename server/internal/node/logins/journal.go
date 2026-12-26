@@ -26,6 +26,8 @@ type entry struct {
 	Cursor  string `json:"__CURSOR"`
 	Micros  string `json:"__REALTIME_TIMESTAMP"`
 	Message any    `json:"MESSAGE"`
+
+	BeforeTrim json.RawMessage `json:"SYSLOG_RAW"`
 }
 
 func (j *journal) look(ctx context.Context) error {
@@ -44,7 +46,7 @@ func (j *journal) look(ctx context.Context) error {
 }
 
 func (j *journal) ask(ctx context.Context, each func(line []byte), wanted ...string) error {
-	arguments := append([]string{"--system", "--quiet", "--no-pager", "--output=json", "--output-fields=MESSAGE"}, wanted...)
+	arguments := append([]string{"--system", "--quiet", "--no-pager", "--output=json", "--output-fields=MESSAGE,SYSLOG_RAW"}, wanted...)
 	limited, cancel := context.WithTimeoutCause(ctx, journalLimit, errSilentJournal)
 	defer cancel()
 	err := j.read(limited, arguments, each)
@@ -72,7 +74,7 @@ func (j *journal) take(line []byte) {
 	}
 	j.cursor, j.since = read.Cursor, at.Add(time.Microsecond)
 	message, _ := read.Message.(string)
-	if from, isFailure := failureIn(message); isFailure {
-		j.found.add(from, at)
+	if seen, isFailure := failureIn(message, len(read.BeforeTrim) > 0); isFailure {
+		j.found.add(seen, at)
 	}
 }

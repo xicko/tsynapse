@@ -26,14 +26,15 @@ const (
 )
 
 type kind struct {
-	id       core.SecurityKind
-	label    string
-	atFirst  string
-	aDay     int
-	moreThan int64
-	leaves   func(store.SecurityEvent) string
-	say      func(store.SecurityEvent) (title, detail string)
-	sayAll   func([]store.SecurityEvent) (title, detail string)
+	id        core.SecurityKind
+	label     string
+	atFirst   string
+	aDay      int
+	moreThan  int64
+	countsAll bool
+	leaves    func(store.SecurityEvent) string
+	say       func(store.SecurityEvent) (title, detail string)
+	sayAll    func([]store.SecurityEvent) (title, detail string)
 }
 
 var kinds = []kind{
@@ -42,7 +43,7 @@ var kinds = []kind{
 	{id: core.UnknownLogin, label: "A login from a device that is not yours", atFirst: withMessage, aDay: mostMessages, leaves: nobody, say: sayUnknownLogin, sayAll: sayLogins("unknown logins", addressIn, ifNotYou)},
 	{id: core.TunnelLogin, label: "A login through a tunnel on the computer itself", atFirst: withMessage, aDay: 1, leaves: nobody, say: sayTunnelLogin, sayAll: sayLogins("logins through a tunnel", theComputerItself, lookForTheTunnel)},
 	{id: core.FailedLogins, label: "Many failed logins from one address nearby", atFirst: withMessage, aDay: mostMessages, leaves: nobody, say: sayFailedLogins, sayAll: sayLogins("failed logins", failedFrom, findOutWhat)},
-	{id: core.FailedLoginsNearby, label: "Failed logins nearby that add up to more than 50 a day", atFirst: withMessage, aDay: 1, moreThan: harmlessFailures, leaves: nobody, say: sayFailedLoginsNearby, sayAll: sayLogins("failed logins", nearby, findOutWhat)},
+	{id: core.FailedLoginsNearby, label: "More than 50 failed logins a day nearby", atFirst: withMessage, aDay: 1, moreThan: harmlessFailures, countsAll: true, leaves: nobody, say: sayFailedLoginsNearby, sayAll: sayLogins("failed logins", nearby, findOutWhat)},
 	{id: core.FailedLoginsOutside, label: "Failed logins from the internet", atFirst: inList, leaves: nobody, say: sayFailedLoginsOutside},
 	{id: core.KnownLogin, label: "A login from a device of the tailnet", atFirst: inList, aDay: mostMessages, leaves: itsSource, say: sayKnownLogin, sayAll: sayLogins("logins", sourceOf, "")},
 	{id: core.TerminalOpened, label: "A terminal was opened or joined", atFirst: inList, leaves: itsSource, say: sayUse("Terminal on ", "Opened or joined")},
@@ -104,11 +105,14 @@ func strangerIn(event store.SecurityEvent) string {
 }
 
 func sayFailedLogins(event store.SecurityEvent) (title, detail string) {
-	source := strangerIn(event)
+	return "Failed logins on " + event.DeviceName, wayOf(event) + " from " + sourceOrStranger(event) + ", several times in a short while." + findOutWhat
+}
+
+func sourceOrStranger(event store.SecurityEvent) string {
 	if event.OtherDeviceID != "" {
-		source = sourceOf(event)
+		return sourceOf(event)
 	}
-	return "Failed logins on " + event.DeviceName, wayOf(event) + " from " + source + ", several times in a short while." + findOutWhat
+	return strangerIn(event)
 }
 
 func failedFrom(event store.SecurityEvent) string {
@@ -118,10 +122,22 @@ func failedFrom(event store.SecurityEvent) string {
 	return addressIn(event)
 }
 
-func nearby(store.SecurityEvent) string { return "the tailnet or the local network" }
+func isFromSeveral(event store.SecurityEvent) bool {
+	return event.OtherDeviceID == "" && event.Address == ""
+}
+
+func nearby(event store.SecurityEvent) string {
+	if isFromSeveral(event) {
+		return "the tailnet or the local network"
+	}
+	return failedFrom(event)
+}
 
 func sayFailedLoginsNearby(event store.SecurityEvent) (title, detail string) {
-	where := wayOf(event) + " from " + nearby(event) + ", only a few from each address at a time."
+	where := wayOf(event) + " from " + sourceOrStranger(event) + ", only a few at a time."
+	if isFromSeveral(event) {
+		where = wayOf(event) + " from " + nearby(event) + ", only a few from each address at a time."
+	}
 	if event.Count > harmlessFailures {
 		return "Many failed logins from nearby on " + event.DeviceName,
 			where + fmt.Sprintf(" More than %d within a day look like somebody who guesses slowly.", harmlessFailures) + findOutWhat

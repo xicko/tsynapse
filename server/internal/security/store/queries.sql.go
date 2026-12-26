@@ -50,24 +50,31 @@ func (q *Queries) CountAddressesNear(ctx context.Context, arg CountAddressesNear
 
 const countAgain = `-- name: CountAgain :exec
 UPDATE security_events
-SET count = count + $1::bigint,
-    first_at = least(first_at, $2),
-    last_at = greatest(last_at, $3),
-    is_owed = is_owed OR ($4 AND told_at IS NULL AND count + $1::bigint > $5)
-WHERE id = $6
+SET other_device_id = CASE WHEN other_device_id = $1 AND address = $2 THEN other_device_id ELSE '' END,
+    other_name = CASE WHEN other_device_id = $1 AND address = $2 THEN other_name ELSE '' END,
+    address = CASE WHEN other_device_id = $1 AND address = $2 THEN address ELSE '' END,
+    count = count + $3::bigint,
+    first_at = least(first_at, $4),
+    last_at = greatest(last_at, $5),
+    is_owed = is_owed OR ($6 AND told_at IS NULL AND count + $3::bigint > $7)
+WHERE id = $8
 `
 
 type CountAgainParams struct {
-	Added    int64
-	FirstAt  time.Time
-	At       time.Time
-	IsOwed   bool
-	MoreThan int64
-	ID       uuid.UUID
+	OtherDeviceID string
+	Address       string
+	Added         int64
+	FirstAt       time.Time
+	At            time.Time
+	IsOwed        bool
+	MoreThan      int64
+	ID            uuid.UUID
 }
 
 func (q *Queries) CountAgain(ctx context.Context, arg CountAgainParams) error {
 	_, err := q.db.Exec(ctx, countAgain,
+		arg.OtherDeviceID,
+		arg.Address,
 		arg.Added,
 		arg.At,
 		arg.IsOwed,
@@ -120,13 +127,12 @@ const findEventNear = `-- name: FindEventNear :one
 SELECT id FROM security_events
 WHERE kind = $1
     AND device_id = $2
-    AND other_device_id = $3
-    AND service = $4
-    AND address = $5
-    AND turned_off = $6
-    AND first_at > $7
-    AND last_at > $7
-    AND last_at < $8
+    AND service = $3
+    AND ($4::boolean OR (other_device_id = $5 AND address = $6))
+    AND turned_off = $7
+    AND first_at > $8
+    AND last_at > $8
+    AND last_at < $9
 ORDER BY last_at DESC, id DESC
 LIMIT 1
 `
@@ -134,8 +140,9 @@ LIMIT 1
 type FindEventNearParams struct {
 	Kind          string
 	DeviceID      string
-	OtherDeviceID string
 	Service       string
+	AnySource     bool
+	OtherDeviceID string
 	Address       string
 	TurnedOff     string
 	DayBefore     time.Time
@@ -146,8 +153,9 @@ func (q *Queries) FindEventNear(ctx context.Context, arg FindEventNearParams) (u
 	row := q.db.QueryRow(ctx, findEventNear,
 		arg.Kind,
 		arg.DeviceID,
-		arg.OtherDeviceID,
 		arg.Service,
+		arg.AnySource,
+		arg.OtherDeviceID,
 		arg.Address,
 		arg.TurnedOff,
 		arg.DayBefore,
