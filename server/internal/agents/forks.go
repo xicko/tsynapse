@@ -102,8 +102,10 @@ func (s *Service) forksOf(ctx context.Context, rows ...store.AgentSession) (fork
 	wanted := store.ListLinkedAgentForksParams{Origins: []uuid.UUID{}}
 	for _, row := range rows {
 		wanted.Sources = append(wanted.Sources, row.ID)
-		if row.ForkedFrom != nil {
-			wanted.Origins = append(wanted.Origins, *row.ForkedFrom)
+		for _, origin := range []*uuid.UUID{row.ForkedFrom, row.OpinionOf} {
+			if origin != nil {
+				wanted.Origins = append(wanted.Origins, *origin)
+			}
 		}
 	}
 	linked, err := s.queries.ListLinkedAgentForks(ctx, wanted)
@@ -119,13 +121,13 @@ func (s *Service) forksOf(ctx context.Context, rows ...store.AgentSession) (fork
 	return known, nil
 }
 
-func (f forks) from(row store.AgentSession) *AgentForkLink {
-	if row.ForkedFrom == nil {
+func (f forks) link(origin *uuid.UUID, sequence int64) *AgentForkLink {
+	if origin == nil {
 		return nil
 	}
-	title, isThere := f.origins[*row.ForkedFrom]
+	title, isThere := f.origins[*origin]
 	if !isThere {
 		return nil
 	}
-	return &AgentForkLink{SessionID: row.ForkedFrom.String(), Sequence: row.ForkedAt, Title: title}
+	return &AgentForkLink{SessionID: origin.String(), Sequence: sequence, Title: title}
 }

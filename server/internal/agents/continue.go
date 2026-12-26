@@ -56,7 +56,7 @@ func isAutomatic(prompt string) bool {
 }
 
 func (c *change) goOnAfterRestart(interruptedAt time.Time) {
-	if !c.mayGoOn || c.session.State != stateFailed || c.session.ResumeToken == "" || c.now.Sub(interruptedAt) > interruptedFor {
+	if !c.mayGoOn || c.session.OpinionOf != nil || c.session.State != stateFailed || c.session.ResumeToken == "" || c.now.Sub(interruptedAt) > interruptedFor {
 		return
 	}
 	c.session.Continues, c.session.ContinueAt = continuesRestart, &interruptedAt

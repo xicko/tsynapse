@@ -131,6 +131,9 @@ func (s *Service) create(ctx context.Context, order order, policies []string) ([
 				IsQuestion:    target.Question,
 				AskedLogin:    order.caller.Login,
 				AskedTags:     append([]string{}, order.caller.Tags...),
+				OpinionOf:     order.judges,
+				OpinionAt:     order.about.sequence,
+				OpinionOn:     order.about.approval,
 			})
 			if errors.Is(err, pgx.ErrNoRows) {
 				return errRepeated
@@ -221,9 +224,9 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 		LastEvent:      session.NodeEvent,
 		AnswerSeconds:  int64(s.answerWindow(ctx) / time.Second),
 		MessageID:      asked.messageID,
-		GoOn:           s.agentsGoOn(ctx),
+		GoOn:           s.agentsGoOn(ctx) && session.OpinionOf == nil,
 		Attachments:    asked.carried,
-		Asks:           true,
+		Asks:           session.OpinionOf == nil,
 		Plans:          asked.planning,
 		DeviceID:       session.NodeID,
 		Worktree:       asked.worktree,
@@ -309,7 +312,7 @@ func explain(err error) string {
 	var refused *nodelink.Error
 	switch {
 	case errors.Is(err, errCannotContinue), errors.Is(err, errOlderNode), errors.Is(err, errAttachmentGone), errors.Is(err, errCannotPlan),
-		errors.Is(err, errNoWorktrees), errors.Is(err, errWorktreeRemoved), errors.Is(err, errNoQueue), errors.Is(err, errNoForks), errors.Is(err, errNoQuestions):
+		errors.Is(err, errNoWorktrees), errors.Is(err, errWorktreeRemoved), errors.Is(err, errNoQueue), errors.Is(err, errNoForks), errors.Is(err, errNoQuestions), errors.Is(err, errNothingToJudge):
 		return err.Error()
 	case errors.As(err, &refused) && refused.Code == nodelink.CodeUnknownMethod:
 		return "this computer does not run coding agents"
@@ -447,6 +450,7 @@ type halt struct {
 	detail    string
 	deviceID  string
 	byManager bool
+	rests     bool
 }
 
 func (s *Service) stop(ctx context.Context, caller identity.Caller, sessionID uuid.UUID) error {
@@ -466,6 +470,9 @@ func (s *Service) endSession(ctx context.Context, sessionID uuid.UUID, wanted ha
 		}
 		err := made.end(ctx, stateStopped, wanted.detail)
 		made.outcome.deviceID, made.byManager = wanted.deviceID, wanted.byManager
+		if wanted.rests {
+			made.outcome = outcome{}
+		}
 		return err
 	})
 	if err != nil {

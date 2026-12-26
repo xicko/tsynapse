@@ -81,7 +81,8 @@ func (d describedSessions) session(row store.AgentSession) AgentSession {
 	session.Attachments = d.known.of(row.Attachments)
 	session.HandOver = d.chains.describe(row)
 	session.ProjectID, session.Role = d.roles.of(row)
-	session.ForkedFrom, session.Forks = d.forks.from(row), d.forks.made[row.ID]
+	session.ForkedFrom, session.Forks = d.forks.link(row.ForkedFrom, row.ForkedAt), d.forks.made[row.ID]
+	session.OpinionOf = d.forks.link(row.OpinionOf, row.OpinionAt)
 	session.Moved = row.ProjectChosen && session.ProjectID != ""
 	if used, isCounted := d.tokens[row.ID]; isCounted {
 		session.Tokens = &used

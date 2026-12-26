@@ -356,7 +356,8 @@ func problem(err error) error {
 		errors.Is(err, errReused), errors.Is(err, errDropped), errors.Is(err, errFull), errors.Is(err, errStillRuns), errors.Is(err, errWorksOn), errors.Is(err, errStillWaits), errors.Is(err, errNoTurn), errors.Is(err, errOlderNode), errors.Is(err, errCannotPlan),
 		errors.Is(err, errNoWorktrees), errors.Is(err, errWorktreeRemoved), errors.Is(err, errWorktreeInUse), errors.Is(err, errNoWorktree), errors.Is(err, errWorktreeShared),
 		errors.Is(err, errEdited), errors.Is(err, errNotQueued), errors.Is(err, errNeedsManager), errors.Is(err, errNoProjectYet), errors.Is(err, errManyPages), errors.Is(err, errQuestionApart),
-		errors.Is(err, errTodoSettled), errors.Is(err, errTodoChanged), errors.Is(err, errTodoToldOf):
+		errors.Is(err, errTodoSettled), errors.Is(err, errTodoChanged), errors.Is(err, errTodoToldOf),
+		errors.Is(err, errOpinionAtWork), errors.Is(err, errNoSuchAgent), errors.Is(err, errJudgesAnOpinion), errors.As(err, new(cannotJudge)):
 		return huma.Error409Conflict(err.Error())
 	case errors.Is(err, errAttachmentGone):
 		return core.Problem(http.StatusUnprocessableEntity, attachmentGone, err.Error())

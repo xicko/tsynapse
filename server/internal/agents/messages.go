@@ -380,6 +380,9 @@ func (s *Service) deliver(ctx context.Context) {
 		if err := s.handOver(ctx); err != nil && !errors.Is(err, context.Canceled) {
 			s.logger.Error("hand over the tasks of agents at their usage limit", "error", err)
 		}
+		if err := s.restOpinions(ctx); err != nil && !errors.Is(err, context.Canceled) {
+			s.logger.Error("end the opinions that are written", "error", err)
+		}
 		if err := s.goOn(ctx); err != nil && !errors.Is(err, context.Canceled) {
 			s.logger.Error("let interrupted agents go on", "error", err)
 		}

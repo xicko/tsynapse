@@ -24,6 +24,7 @@ var harmless = map[int64]string{
 	20261226000043: "the check of the kinds of agent events only allows one more, which an older hub reads as text",
 	20261226000046: "the check of the kinds of agent events only allows one more, which an older hub reads as text",
 	20261226000054: "the check only looks at the three new columns, which the version before leaves empty",
+	20261226000061: "the check of what begins a session only allows one more, which the version before treats as a session of the owner",
 }
 
 var (

@@ -146,10 +146,13 @@ func (s *Service) usable(ctx context.Context, nodeID, name string) (nodelink.Age
 		return nodelink.AgentProvider{}, false
 	}
 	provider := answer.Providers[index]
-	isUsedUp := slices.ContainsFunc(provider.Limits, func(limit nodelink.AgentLimit) bool {
+	return provider, provider.Problem == "" && !s.isUsedUp(provider)
+}
+
+func (s *Service) isUsedUp(provider nodelink.AgentProvider) bool {
+	return slices.ContainsFunc(provider.Limits, func(limit nodelink.AgentLimit) bool {
 		return limit.Used >= fullyUsed && (limit.ResetsAt == nil || limit.ResetsAt.After(s.now()))
 	})
-	return provider, provider.Problem == "" && !isUsedUp
 }
 
 func (s *Service) handTo(ctx context.Context, session store.AgentSession, next heir) (store.AgentSession, error) {

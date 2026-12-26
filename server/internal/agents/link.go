@@ -156,7 +156,7 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 			return err
 		}
 		detail, attachments = cmp.Or(sender, detail), attached
-		if isHandOver(event) {
+		if isHandOver(event) || isOpinion(event) {
 			text = c.session.Prompt
 		}
 	}
@@ -209,6 +209,9 @@ func (c *change) takePrompt(ctx context.Context, event nodelink.AgentEvent, curr
 	}
 	if isHandOver(event) {
 		sender = handOverPrompt
+	}
+	if isOpinion(event) {
+		sender = opinionPrompt
 	}
 	sender = cmp.Or(sender, crewSender(event.Text))
 	if attachments, err = c.attachedTo(ctx, event); err != nil {

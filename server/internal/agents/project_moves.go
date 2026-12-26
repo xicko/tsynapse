@@ -64,7 +64,7 @@ func (a *arrangement) begin(ctx context.Context, session store.AgentSession, fou
 	if order.manager != nil {
 		return a.hire(ctx, placed, *order.manager)
 	}
-	if placed.ProjectID == nil || order.begunBy == begunBySchedule {
+	if placed.ProjectID == nil || order.begunBy == begunBySchedule || order.judges != nil {
 		return placed, nil
 	}
 	if err := a.queries.ShowAgentProject(ctx, *placed.ProjectID); err != nil {

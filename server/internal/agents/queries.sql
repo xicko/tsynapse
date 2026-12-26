@@ -1,6 +1,7 @@
 -- name: ListAgentSessions :many
 SELECT * FROM agent_sessions
 WHERE id < sqlc.arg('before')
+    AND opinion_of IS NULL
     AND archived = sqlc.arg('archived')::boolean
     AND (sqlc.arg('state')::text = '' OR state = sqlc.arg('state')::text OR (sqlc.arg('state')::text = 'at_work' AND state IN ('starting', 'working', 'waiting')))
     AND (sqlc.narg('group_id')::uuid IS NULL OR group_id = sqlc.narg('group_id')::uuid)
@@ -14,6 +15,7 @@ SELECT * FROM agent_sessions
 WHERE (sqlc.arg('before')::uuid = 'ffffffff-ffff-ffff-ffff-ffffffffffff' OR (pinned, updated_at, id) < (
         SELECT earlier.pinned, earlier.updated_at, earlier.id FROM agent_sessions AS earlier WHERE earlier.id = sqlc.arg('before')::uuid
     ))
+    AND opinion_of IS NULL
     AND archived = sqlc.arg('archived')::boolean
     AND (sqlc.arg('state')::text = '' OR state = sqlc.arg('state')::text OR (sqlc.arg('state')::text = 'at_work' AND state IN ('starting', 'working', 'waiting')))
     AND (sqlc.narg('group_id')::uuid IS NULL OR group_id = sqlc.narg('group_id')::uuid)
@@ -47,7 +49,7 @@ ORDER BY id;
 
 -- name: ListAgentSessionsAtWork :many
 SELECT * FROM agent_sessions
-WHERE state IN ('starting', 'working', 'waiting') AND NOT is_question
+WHERE state IN ('starting', 'working', 'waiting') AND NOT is_question AND opinion_of IS NULL
 ORDER BY created_at, id;
 
 -- name: NoteAgentSilence :exec
@@ -57,14 +59,15 @@ UPDATE agent_sessions SET quiet_since = $2, told_quiet = $3, told_away = $4 WHER
 INSERT INTO agent_sessions (
     id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, created_by, created_at, updated_at,
     request_key, position, attachments, effort, begun_model, begun_effort, begun_policy, plan, worktree_from, begun_by,
-    project_id, project_chosen, is_worker, forked_from, forked_at, is_question, asked_login, asked_tags
+    project_id, project_chosen, is_worker, forked_from, forked_at, is_question, asked_login, asked_tags, opinion_of, opinion_at, opinion_on
 ) VALUES (
     sqlc.arg('id'), sqlc.narg('group_id'), sqlc.arg('node_id'), sqlc.arg('provider'), sqlc.arg('directory'), sqlc.arg('title'),
     sqlc.arg('prompt'), sqlc.arg('model'), sqlc.arg('approval_policy'), 'starting', sqlc.arg('created_by'), sqlc.arg('now'), sqlc.arg('now'),
     sqlc.narg('request_key'), sqlc.arg('position'), sqlc.arg('attachments'), sqlc.arg('effort'), sqlc.arg('model'), sqlc.arg('effort'),
     sqlc.arg('approval_policy'), sqlc.arg('plan'), sqlc.arg('worktree_from'), sqlc.arg('begun_by'),
     sqlc.narg('project_id'), sqlc.arg('project_chosen'), sqlc.arg('is_worker'), sqlc.narg('forked_from'), sqlc.arg('forked_at'),
-    sqlc.arg('is_question'), sqlc.arg('asked_login'), sqlc.arg('asked_tags')
+    sqlc.arg('is_question'), sqlc.arg('asked_login'), sqlc.arg('asked_tags'),
+    sqlc.narg('opinion_of'), sqlc.arg('opinion_at'), sqlc.narg('opinion_on')
 )
 ON CONFLICT (created_by, request_key, position) WHERE request_key IS NOT NULL DO NOTHING
 RETURNING *;
@@ -188,24 +191,26 @@ RETURNING id;
 UPDATE agent_sessions SET worktree_removed = true WHERE id = $1;
 
 -- name: DeleteAgentSession :exec
-DELETE FROM agent_sessions WHERE id = $1;
+DELETE FROM agent_sessions WHERE id = $1 OR opinion_of = $1;
 
 -- name: ListAgentSessionsWithOldOutput :many
-SELECT id FROM agent_sessions
-WHERE updated_at < sqlc.arg('changed_before')
-    AND NOT pinned
-    AND state IN ('idle', 'stopped', 'failed')
+SELECT agent_sessions.id FROM agent_sessions
+WHERE agent_sessions.updated_at < sqlc.arg('changed_before')
+    AND NOT agent_sessions.pinned
+    AND NOT EXISTS (SELECT 1 FROM agent_sessions AS judged WHERE judged.id = agent_sessions.opinion_of AND judged.pinned)
+    AND agent_sessions.state IN ('idle', 'stopped', 'failed')
     AND (EXISTS (SELECT 1 FROM agent_events WHERE agent_events.session_id = agent_sessions.id)
         OR EXISTS (SELECT 1 FROM agent_approvals WHERE agent_approvals.session_id = agent_sessions.id)
         OR EXISTS (SELECT 1 FROM agent_session_attachments WHERE agent_session_attachments.session_id = agent_sessions.id))
-ORDER BY updated_at;
+ORDER BY agent_sessions.updated_at;
 
 -- name: ListForgottenAgentSessions :many
-SELECT id FROM agent_sessions
-WHERE updated_at < sqlc.arg('changed_before')
-    AND NOT pinned
-    AND state IN ('idle', 'stopped', 'failed')
-ORDER BY updated_at;
+SELECT agent_sessions.id FROM agent_sessions
+WHERE agent_sessions.updated_at < sqlc.arg('changed_before')
+    AND NOT agent_sessions.pinned
+    AND NOT EXISTS (SELECT 1 FROM agent_sessions AS judged WHERE judged.id = agent_sessions.opinion_of AND judged.pinned)
+    AND agent_sessions.state IN ('idle', 'stopped', 'failed')
+ORDER BY agent_sessions.updated_at;
 
 -- name: RemoveAgentEvents :one
 WITH removed AS (
@@ -474,7 +479,7 @@ UPDATE agent_messages SET after_turn = true WHERE id = $1 AND status = 'waiting'
 
 -- name: ListUsedAgentFolders :many
 SELECT directory, max(created_at)::timestamptz AS used_at FROM agent_sessions
-WHERE node_id = $1 AND NOT is_question AND (state <> 'failed' OR resume_token <> '')
+WHERE node_id = $1 AND NOT is_question AND opinion_of IS NULL AND (state <> 'failed' OR resume_token <> '')
 GROUP BY directory
 ORDER BY used_at DESC
 LIMIT sqlc.arg('row_limit')::bigint;
@@ -683,6 +688,7 @@ LEFT JOIN LATERAL (
     LIMIT 1
 ) AS hit ON cardinality(missing.patterns) > 0
 WHERE (cardinality(missing.patterns) = 0 OR hit.sequence IS NOT NULL)
+    AND agent_sessions.opinion_of IS NULL
     AND (sqlc.arg('before')::uuid = 'ffffffff-ffff-ffff-ffff-ffffffffffff' OR (agent_sessions.updated_at, agent_sessions.id) < (
         SELECT earlier.updated_at, earlier.id FROM agent_sessions AS earlier WHERE earlier.id = sqlc.arg('before')::uuid
     ))
@@ -747,7 +753,7 @@ LIMIT 1;
 
 -- name: ListAgentWords :many
 SELECT kind, body, detail FROM agent_events
-WHERE session_id = $1 AND kind IN ('prompt', 'message')
+WHERE session_id = $1 AND sequence < sqlc.arg('before') AND kind IN ('prompt', 'message')
 ORDER BY sequence DESC
 LIMIT sqlc.arg('row_limit')::bigint;
 
@@ -907,7 +913,7 @@ WITH vacant AS (
     FROM agent_sessions AS session
     JOIN vacant ON vacant.id = session.project_id
     LEFT JOIN agent_project_folders AS folder ON folder.node_id = session.node_id AND folder.directory = session.directory
-    WHERE NOT session.archived AND NOT session.is_worker
+    WHERE NOT session.archived AND NOT session.is_worker AND session.opinion_of IS NULL
     ORDER BY session.project_id,
         session.begun_by <> 'schedule' DESC,
         session.forked_from IS NULL DESC,
@@ -932,7 +938,7 @@ WHERE (project.kind = 'session' OR project.title = '' AND NOT project.hidden)
 WITH listed AS (
     SELECT project.id, max(session.updated_at)::timestamptz AS changed_at, bool_or(session.pinned)::boolean AS pinned
     FROM agent_projects AS project
-    JOIN agent_sessions AS session ON session.project_id = project.id AND NOT session.archived
+    JOIN agent_sessions AS session ON session.project_id = project.id AND NOT session.archived AND session.opinion_of IS NULL
     WHERE project.hidden = sqlc.arg('hidden')::boolean
     GROUP BY project.id
 )
@@ -975,7 +981,7 @@ SELECT
     max(session.updated_at)::timestamptz AS changed_at
 FROM agent_sessions AS session
 JOIN agent_projects AS project ON project.id = session.project_id
-WHERE session.project_id = ANY(sqlc.arg('ids')::uuid[]) AND NOT session.archived
+WHERE session.project_id = ANY(sqlc.arg('ids')::uuid[]) AND NOT session.archived AND session.opinion_of IS NULL
 GROUP BY session.project_id, session.node_id
 ORDER BY session.project_id, session.node_id;
 
@@ -984,7 +990,7 @@ SELECT DISTINCT session.project_id::uuid AS project_id, session.node_id,
     (CASE WHEN folder.project_id = session.project_id AND folder.main <> '' THEN folder.main ELSE session.directory END)::text AS main
 FROM agent_sessions AS session
 LEFT JOIN agent_project_folders AS folder ON folder.node_id = session.node_id AND folder.directory = session.directory
-WHERE session.project_id = ANY(sqlc.arg('ids')::uuid[]) AND NOT session.archived
+WHERE session.project_id = ANY(sqlc.arg('ids')::uuid[]) AND NOT session.archived AND session.opinion_of IS NULL
 ORDER BY 1, 2, 3;
 
 -- name: ListAgentManagers :many
@@ -1284,3 +1290,38 @@ WHERE id = sqlc.arg('id') AND status = 'open' AND revision = sqlc.arg('revision'
 
 -- name: ChangeAgentTodo :one
 UPDATE agent_todos SET status = $2, settled_at = $3, later_until = $4 WHERE id = $1 RETURNING *;
+
+-- name: ListAgentOpinions :many
+SELECT sqlc.embed(agent_sessions), coalesce(said.kind, '')::text AS said_kind, coalesce(said.body, '')::text AS said
+FROM agent_sessions
+LEFT JOIN LATERAL (
+    SELECT agent_events.kind, agent_events.body FROM agent_events
+    WHERE agent_events.session_id = agent_sessions.id AND agent_events.kind IN ('message', 'error')
+    ORDER BY agent_events.sequence DESC
+    LIMIT 1
+) AS said ON true
+WHERE agent_sessions.opinion_of = sqlc.arg('judged')::uuid
+ORDER BY agent_sessions.id DESC
+LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: ListAgentOpinionsToRest :many
+SELECT id FROM agent_sessions
+WHERE opinion_of IS NOT NULL AND state = 'idle' AND background = 0 AND helpers = 0
+    AND NOT EXISTS (SELECT 1 FROM agent_messages WHERE agent_messages.session_id = agent_sessions.id AND agent_messages.status = 'waiting')
+ORDER BY id;
+
+-- name: AverageTokensOfAgentOpinions :many
+WITH counted AS (
+    SELECT session.id, session.provider,
+        sum(used.input) AS input, sum(used.cache_write) AS cache_write, sum(used.cache_read) AS cache_read, sum(used.output) AS output,
+        row_number() OVER (PARTITION BY session.provider ORDER BY session.id DESC) AS age
+    FROM agent_sessions AS session
+    JOIN agent_tokens AS used ON used.session_id = session.id
+    WHERE session.opinion_of IS NOT NULL
+    GROUP BY session.id
+)
+SELECT provider, avg(input)::bigint AS input, avg(cache_write)::bigint AS cache_write, avg(cache_read)::bigint AS cache_read, avg(output)::bigint AS output
+FROM counted
+WHERE age <= sqlc.arg('newest')::bigint
+GROUP BY provider
+ORDER BY provider;

@@ -117,6 +117,10 @@ func (s *Service) pushOutcome(ctx context.Context, session store.AgentSession, e
 	if s.isHeardByManager(ctx, session) || s.goesOnWithWorkers(ctx, session, ended) {
 		return
 	}
+	if session.OpinionOf != nil {
+		s.pushOpinion(ctx, session, ended)
+		return
+	}
 	s.sendPush(ctx, session, func(computer string) core.Message {
 		return core.Message{
 			Body:            ended.on(computer),
@@ -124,6 +128,26 @@ func (s *Service) pushOutcome(ctx context.Context, session store.AgentSession, e
 			Data:            map[string]string{"sessionId": session.ID.String()},
 			OnComputers:     true,
 			ExcludeDeviceID: ended.deviceID,
+		}
+	})
+}
+
+func (s *Service) pushOpinion(ctx context.Context, opinion store.AgentSession, ended outcome) {
+	said := map[string]string{finishedOutcome: " gave a second opinion", failedOutcome: " could not give a second opinion"}[ended.text]
+	if said == "" {
+		return
+	}
+	judged, err := s.find(ctx, *opinion.OpinionOf)
+	if err != nil {
+		s.logger.Error("find the session that an opinion is about", "session", opinion.ID, "error", err)
+		return
+	}
+	s.sendPush(ctx, judged, func(string) core.Message {
+		return core.Message{
+			Body:        nameOf(opinion.Provider) + said,
+			Key:         sessionKey(opinion),
+			Data:        map[string]string{"sessionId": judged.ID.String()},
+			OnComputers: true,
 		}
 	})
 }

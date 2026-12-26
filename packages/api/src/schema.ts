@@ -871,6 +871,41 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-sessions/{sessionId}/opinion-choices': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List who can give a second opinion on a plan or an answer, and about what it takes */
+    readonly get: operations['list-agent-opinion-choices'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-sessions/{sessionId}/opinions': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the second opinions on what this session planned and answered */
+    readonly get: operations['list-agent-opinions'];
+    readonly put?: never;
+    /** Let another agent, or a new session of the same one, read a plan or an answer and the files, and say what it thinks */
+    readonly post: operations['ask-agent-opinion'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-sessions/{sessionId}/pages': {
     readonly parameters: {
       readonly query?: never;
@@ -4015,6 +4050,69 @@ export interface components {
        */
       readonly working: number;
     };
+    readonly AgentOpinion: {
+      /**
+       * Format: uuid
+       * @description The plan to look at, while it waits for an answer
+       */
+      readonly approvalId?: string;
+      /** Format: date-time */
+      readonly createdAt: string;
+      /** @description Why there is none */
+      readonly failure?: string;
+      /** @description The model that answers. Missing until the agent named it */
+      readonly model?: string;
+      readonly provider: string;
+      /**
+       * Format: int64
+       * @description The message of the agent to look at
+       */
+      readonly sequence?: number;
+      /**
+       * Format: uuid
+       * @description The session that gives it. It may only read, no list of sessions has it, and it can be read, stopped, deleted and asked further like any other
+       */
+      readonly sessionId: string;
+      /** @enum {string} */
+      readonly state: 'working' | 'done' | 'stopped' | 'failed';
+      /** @description The opinion in Markdown, once it is done */
+      readonly text?: string;
+      /** @description What it took. At most a minute old */
+      readonly tokens?: components['schemas']['AgentTokens'];
+    };
+    readonly AgentOpinionChoice: {
+      /**
+       * Format: double
+       * @description What is left of the fullest limit of its account, in percent. Missing when nobody knows it
+       */
+      readonly left?: number;
+      /** @description Why it cannot be asked now, in words */
+      readonly obstacle?: string;
+      /** @description For example claude or codex */
+      readonly provider: string;
+      /**
+       * Format: date-time
+       * @description When that limit starts again
+       */
+      readonly resetsAt?: string;
+      /** @description It is the agent that wrote the result. It begins anew and does not know what it thought */
+      readonly same?: boolean;
+      /** @description What its last opinions took on average. Missing before the first one was counted */
+      readonly usual?: components['schemas']['AgentTokens'];
+    };
+    readonly AgentOpinionChoices: {
+      /** @description The agents on the computer of the session, the one to ask first */
+      readonly items: readonly components['schemas']['AgentOpinionChoice'][];
+      /**
+       * Format: int64
+       * @description About how many tokens the text is that it gets. The files that it reads come on top
+       */
+      readonly length: number;
+    };
+    readonly AgentOpinionList: {
+      /** @description The newest first, at most 50 */
+      readonly items: readonly components['schemas']['AgentOpinion'][];
+    };
     readonly AgentPage: {
       /**
        * Format: date-time
@@ -4267,10 +4365,10 @@ export interface components {
        */
       readonly background?: number;
       /**
-       * @description What started the session, when it was not the owner: a schedule, another agent that stopped at its usage limit, or the manager of its project
+       * @description What started the session, when it was not the owner: a schedule, another agent that stopped at its usage limit, or the manager of its project. With opinion the owner asked for a second opinion
        * @enum {string}
        */
-      readonly begunBy?: 'schedule' | 'hand_over' | 'manager';
+      readonly begunBy?: 'schedule' | 'hand_over' | 'manager' | 'opinion';
       /**
        * @description The approval policy that the session started with
        * @enum {string}
@@ -4328,6 +4426,8 @@ export interface components {
       /** @description The owner moved it to this project, whatever folder it works in */
       readonly moved?: boolean;
       readonly nodeId: string;
+      /** @description The session that this one gives a second opinion on. The sequence is 0 when it is about a plan */
+      readonly opinionOf?: components['schemas']['AgentForkLink'];
       /** @description On top of the list and never removed because of its age */
       readonly pinned?: boolean;
       /** @description True until a plan of the agent is approved, for a session that started with one. Until then the agent changes nothing */
@@ -4721,6 +4821,20 @@ export interface components {
       /** @description The same for all files of the sender in one group */
       readonly key: string;
       readonly name: string;
+    };
+    readonly AskOpinionInputBody: {
+      /**
+       * Format: uuid
+       * @description The plan to look at, while it waits for an answer
+       */
+      readonly approvalId?: string;
+      /** @description Who is asked */
+      readonly provider: string;
+      /**
+       * Format: int64
+       * @description The message of the agent to look at
+       */
+      readonly sequence?: number;
     };
     readonly AuditEntry: {
       readonly action: string;
@@ -7822,6 +7936,10 @@ export type AgentLoadList = components['schemas']['AgentLoadList'];
 export type AgentMessageInputBody = components['schemas']['AgentMessageInputBody'];
 export type AgentModel = components['schemas']['AgentModel'];
 export type AgentMorning = components['schemas']['AgentMorning'];
+export type AgentOpinion = components['schemas']['AgentOpinion'];
+export type AgentOpinionChoice = components['schemas']['AgentOpinionChoice'];
+export type AgentOpinionChoices = components['schemas']['AgentOpinionChoices'];
+export type AgentOpinionList = components['schemas']['AgentOpinionList'];
 export type AgentPage = components['schemas']['AgentPage'];
 export type AgentProject = components['schemas']['AgentProject'];
 export type AgentProjectComputer = components['schemas']['AgentProjectComputer'];
@@ -7858,6 +7976,7 @@ export type AgentWorktreeRemoval = components['schemas']['AgentWorktreeRemoval']
 export type Announcement = components['schemas']['Announcement'];
 export type AnswerTodoInputBody = components['schemas']['AnswerTodoInputBody'];
 export type ArrivedGroup = components['schemas']['ArrivedGroup'];
+export type AskOpinionInputBody = components['schemas']['AskOpinionInputBody'];
 export type AuditEntry = components['schemas']['AuditEntry'];
 export type BackupCopies = components['schemas']['BackupCopies'];
 export type BackupKeeper = components['schemas']['BackupKeeper'];
@@ -9979,6 +10098,113 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['SentMessage'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-agent-opinion-choices': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description The message of the agent to look at */
+        readonly sequence?: number;
+        /** @description The plan to look at. Either this or a sequence */
+        readonly approvalId?: string;
+      };
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentOpinionChoices'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-agent-opinions': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly 'Cache-Control'?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentOpinionList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'ask-agent-opinion': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: {
+        /** @description Made up by the client for one opinion. The same request sent again with it answers with the opinion that it started already */
+        readonly 'Idempotency-Key'?: string;
+      };
+      readonly path: {
+        readonly sessionId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['AskOpinionInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description Created */
+      readonly 201: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentOpinion'];
         };
       };
       /** @description Error */

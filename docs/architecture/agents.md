@@ -57,6 +57,13 @@ A helper that an agent starts has a timeline of its own, and the session keeps o
 
 "Ask anything" starts a session in an empty folder of the node, without a project. The hub sorts who can answer by the room in the limits of the accounts, and the app names the one it asks.
 
+### A second opinion
+
+Another agent, or a new session of the same one, reads a plan or an answer and says what it thinks. It is an ordinary session with `opinionOf`, so it can be read, stopped and asked further, but no list, project or count has it. Its program ends after the answer, and it goes when the session that it is about is deleted.
+
+- **Only a press starts one,** one at a time for a session. It never waits for a limit, goes on after a restart or is handed over.
+- **Before that the hub says what it takes:** the length of the text, what the last ones took, and what is left of the limit. An account with less than 10 % left is not asked.
+
 ### Ending an agent
 
 The whole process tree ends: the session of the system that the agent was started in, what else its descendants began, and what still carries the mark of the agent in its environment. On macOS each environment is a question of its own, and that of a protected program stays hidden. So there the node reads the marks only when it ends an agent, and writes down the processes while they start. A process is missed only if it begins a session of the system itself and its parent ends within a few milliseconds, and on Linux only if it empties its environment, too.

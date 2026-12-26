@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 	"strings"
 
@@ -53,19 +54,20 @@ func (s *Service) handOverText(ctx context.Context, next store.AgentSession) (st
 }
 
 func (s *Service) earlierWork(ctx context.Context, next, before store.AgentSession) ([]string, error) {
-	words, err := s.queries.ListAgentWords(ctx, store.ListAgentWordsParams{SessionID: before.ID, RowLimit: wordsLookedAt})
+	words, err := s.queries.ListAgentWords(ctx, store.ListAgentWordsParams{SessionID: before.ID, Before: math.MaxInt64, RowLimit: wordsLookedAt})
 	if err != nil {
 		return nil, fmt.Errorf("read what an agent was told and answered: %w", err)
 	}
 	slices.Reverse(words)
 	name := nameOf(before.Provider)
+	changed, _ := s.changesOf(ctx, before)
 	return []string{
 		s.firstPrompt(ctx, next, before),
 		section("What the owner wrote later", strings.Join(lastWords(words, kindPrompt, requestsPassed), "\n\n")),
 		section("What the manager of the project, another agent, wrote later", strings.Join(lastWords(words, managerPrompt, requestsPassed), "\n\n")),
 		section("The last answers of "+name, strings.Join(lastWords(words, "message", answersPassed), "\n\n")),
 		section("The list of tasks of "+name, taskLines(keptTasks(before))),
-		section("Files that changed since "+name+" began", s.changedFiles(ctx, before)),
+		section("Files that changed since "+name+" began", fileLines(changed)),
 	}, nil
 }
 
@@ -123,13 +125,15 @@ func taskLines(tasks []nodelink.AgentTask) string {
 	return strings.Join(lines, "\n")
 }
 
-func (s *Service) changedFiles(ctx context.Context, session store.AgentSession) string {
-	var found nodelink.AgentChanges
+func (s *Service) changesOf(ctx context.Context, session store.AgentSession) (found nodelink.AgentChanges, isKnown bool) {
 	err := s.call(ctx, changesTimeout, session.NodeID, nodelink.MethodAgentChanges, nodelink.AgentChangesAsk{SessionID: session.ID.String()}, &found)
 	if err != nil {
-		s.logger.Info("a hand-over does not name the changed files", "session", session.ID, "error", err)
-		return ""
+		s.logger.Info("the next agent does not hear which files changed", "session", session.ID, "error", err)
 	}
+	return found, err == nil
+}
+
+func fileLines(found nodelink.AgentChanges) string {
 	lines := make([]string, 0, len(found.Files))
 	for _, file := range found.Files[:min(len(found.Files), filesPassed)] {
 		lines = append(lines, "- "+oneLine(file.Path, detailLimit))
@@ -142,10 +146,12 @@ func (s *Service) changedFiles(ctx context.Context, session store.AgentSession) 
 
 func (s *Service) firstRequest(ctx context.Context, session store.AgentSession) (request, error) {
 	asked := request{text: session.Prompt, attachments: append([]uuid.UUID{}, session.Attachments...)}
-	if session.BegunBy != begunByHandOver {
-		return asked, nil
+	var err error
+	switch session.BegunBy {
+	case begunByHandOver:
+		asked.text, err = s.handOverText(ctx, session)
+	case begunByOpinion:
+		asked.text, err = s.opinionRequest(ctx, session)
 	}
-	text, err := s.handOverText(ctx, session)
-	asked.text = text
 	return asked, err
 }

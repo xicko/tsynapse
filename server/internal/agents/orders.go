@@ -29,6 +29,8 @@ type order struct {
 	runID       *uuid.UUID
 	manager     *uuid.UUID
 	fork        forkOrder
+	judges      *uuid.UUID
+	about       subject
 }
 
 type forkOrder struct {
@@ -39,8 +41,11 @@ type forkOrder struct {
 }
 
 func (o order) isAnsweredBy(session store.AgentSession, target AgentTarget) bool {
-	if session.Prompt != o.prompt || !slices.Equal(session.Attachments, o.attachments) || (session.ForkedFrom == nil) != (o.fork.source == nil) {
+	if session.Prompt != o.prompt || !slices.Equal(session.Attachments, o.attachments) || (session.ForkedFrom == nil) != (o.fork.source == nil) || (session.OpinionOf == nil) != (o.judges == nil) {
 		return false
+	}
+	if session.OpinionOf != nil {
+		return *session.OpinionOf == *o.judges && o.about.is(session.OpinionAt, session.OpinionOn) && session.Provider == target.Provider
 	}
 	if session.ForkedFrom != nil {
 		return *session.ForkedFrom == *o.fork.source && session.ForkedAt == o.fork.sequence

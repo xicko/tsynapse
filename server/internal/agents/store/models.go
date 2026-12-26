@@ -246,6 +246,9 @@ type AgentSession struct {
 	TokensCountedAt   *time.Time
 	AskedLogin        string
 	AskedTags         []string
+	OpinionOf         *uuid.UUID
+	OpinionAt         int64
+	OpinionOn         *uuid.UUID
 }
 
 type AgentTodo struct {

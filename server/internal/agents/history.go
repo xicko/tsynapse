@@ -40,6 +40,11 @@ func (s *Service) remove(ctx context.Context, sessionID uuid.UUID) error {
 	if err := s.keepsNoWriter(ctx, session); err != nil {
 		return err
 	}
+	if isResting(session.State) {
+		if err := s.endOpinionsOn(ctx, sessionID); err != nil {
+			return err
+		}
+	}
 	removed, attached, err := s.removeIf(ctx, sessionID, func(session store.AgentSession) error {
 		if !isResting(session.State) {
 			return errStillRuns
@@ -83,6 +88,9 @@ func (s *Service) removeIf(ctx context.Context, sessionID uuid.UUID, check func(
 	s.discardLoose(ctx, attachments)
 	s.push.Withdraw(sessionKey(removed))
 	s.events.Publish(events.AgentSessionDeleted, events.AgentSessionData{SessionID: sessionID.String()})
+	if removed.OpinionOf != nil {
+		s.announceJudged(removed)
+	}
 	return removed, len(attachments) > 0, nil
 }
 

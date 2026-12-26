@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 
 	"github.com/google/uuid"
@@ -94,7 +95,7 @@ func (s *Service) readWorker(ctx context.Context, asking seat, wanted nodelink.C
 }
 
 func (s *Service) lastSaid(ctx context.Context, workerID uuid.UUID, count int) ([]string, error) {
-	words, err := s.queries.ListAgentWords(ctx, store.ListAgentWordsParams{SessionID: workerID, RowLimit: wordsLookedAt})
+	words, err := s.queries.ListAgentWords(ctx, store.ListAgentWordsParams{SessionID: workerID, Before: math.MaxInt64, RowLimit: wordsLookedAt})
 	if err != nil {
 		return nil, fmt.Errorf("read what a worker wrote: %w", err)
 	}

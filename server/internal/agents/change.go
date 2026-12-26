@@ -256,6 +256,9 @@ func (s *Service) announce(ctx context.Context, made *change) {
 	if made.touched || made.arrived {
 		s.events.Publish(events.AgentSessionUpdated, events.AgentSessionData{SessionID: sessionID, Numbers: made.numbers()})
 	}
+	if made.touched && !made.onlyRoom && made.session.OpinionOf != nil {
+		s.announceJudged(made.session)
+	}
 	if len(made.entries) > 0 {
 		s.events.Publish(events.AgentEventCreated, events.AgentEventData{SessionID: sessionID, Sequence: made.session.LastSequence})
 	}

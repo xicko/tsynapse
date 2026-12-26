@@ -71,7 +71,7 @@ type AgentSession struct {
 	Kept           bool         `json:"kept" required:"false" doc:"The same as pinned, for apps that know only this word"`
 	SeenThrough    int64        `json:"seenThrough" required:"false" doc:"The newest event that a device of the owner showed, 0 before the first one. What comes after it is new on every device"`
 	RemovedThrough int64        `json:"removedThrough,omitempty" doc:"The events up to this sequence were removed, because the session did not change for a long time"`
-	BegunBy        string       `json:"begunBy,omitempty" enum:"schedule,hand_over,manager" doc:"What started the session, when it was not the owner: a schedule, another agent that stopped at its usage limit, or the manager of its project"`
+	BegunBy        string       `json:"begunBy,omitempty" enum:"schedule,hand_over,manager,opinion" doc:"What started the session, when it was not the owner: a schedule, another agent that stopped at its usage limit, or the manager of its project. With opinion the owner asked for a second opinion"`
 	CreatedBy      string       `json:"createdBy"`
 	CreatedAt      time.Time    `json:"createdAt"`
 	UpdatedAt      time.Time    `json:"updatedAt"`
@@ -94,6 +94,8 @@ type AgentSession struct {
 
 	ForkedFrom *AgentForkLink  `json:"forkedFrom,omitempty" doc:"The answer of another session from which this one went on. Missing when that session was deleted"`
 	Forks      []AgentForkLink `json:"forks,omitempty" nullable:"false" doc:"The sessions that went on from an answer of this one, the oldest first"`
+
+	OpinionOf *AgentForkLink `json:"opinionOf,omitempty" doc:"The session that this one gives a second opinion on. The sequence is 0 when it is about a plan"`
 
 	Question bool `json:"question,omitempty" doc:"It began as a question without a folder. It belongs to no project, and it is archived 7 days after its last change unless it is pinned"`
 }
@@ -286,6 +288,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	s.registerWorktrees(api)
 	s.registerUnfinished(api)
 	s.registerForks(api)
+	s.registerOpinions(api)
 	s.registerQuestionChoices(api)
 	s.registerHandOver(api)
 	s.registerProjects(api)
