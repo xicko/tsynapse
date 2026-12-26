@@ -1,7 +1,9 @@
 import { styled, View } from 'tamagui';
 
-import { focusRing, reachable, unavailable } from '../components/pressable';
+import { reachable } from '../components/pressable';
 import { ToggleTrack } from '../components/toggle';
+import { faded } from '../theme/faded';
+import { focusRing } from '../theme/focus-ring';
 
 const SwitchFrame = styled(View, {
   tag: 'button',
@@ -16,7 +18,7 @@ const SwitchFrame = styled(View, {
   cursor: 'pointer',
   hoverStyle: { bg: '$surfaceHover' },
   pressStyle: { bg: '$surfacePress' },
-  focusVisibleStyle: focusRing,
+  focusVisibleStyle: { ...focusRing, outlineOffset: 0 },
 });
 
 type SwitchProps = {
@@ -37,7 +39,7 @@ export function Switch({ label, value, busy = false, disabled = false, onChange 
       aria-disabled={disabled}
       aria-busy={busy}
       disabled={disabled}
-      opacity={disabled ? unavailable : 1}
+      opacity={disabled ? faded.off : 1}
       onPress={disabled ? undefined : () => onChange(!value)}
     >
       <ToggleTrack on={value} busy={busy} />

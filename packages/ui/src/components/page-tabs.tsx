@@ -12,6 +12,7 @@ import { Tabs, Text, View } from 'tamagui';
 import { faded } from '../theme/faded';
 import { focusRing } from '../theme/focus-ring';
 
+import { reachable } from './pressable';
 import { Swap } from './swap';
 import { TabLine, type TabPlace } from './tab-line';
 

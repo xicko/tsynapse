@@ -21,7 +21,7 @@ What every shared component keeps to, and where it lives. The tokens are in `pac
 - **It can be used without seeing it:** a name, a role and a value for TalkBack and VoiceOver, and the keys that the [ARIA patterns](https://www.w3.org/WAI/ARIA/apg/patterns/) name for a browser.
 - **It can be hit:** the target is 48 dp, also when the drawing is smaller.
 - **It holds what is put in:** text at 200 %, long names, and a page from right to left. `useDirection` says the direction. Use `start` and `end` instead of left and right.
-- **It takes its values from the tokens,** and works in the light and the dark theme.
+- **It takes its values from the tokens,** and works in the light and the dark theme. The ring of the focus, what is faded and the curve have names beside them: `focusRing`, `faded` and `settleCurve`.
 
 ## Looks
 

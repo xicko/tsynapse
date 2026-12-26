@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { View } from 'tamagui';
 
+import { focusRing } from '../theme/focus-ring';
+
 import { SliderLook, type SliderProps } from './slider-look';
 
 const over: CSSProperties = {
@@ -51,9 +53,7 @@ export function Slider({
       height={44}
       justify="center"
       rounded="$round"
-      {...(isMarked
-        ? { outlineColor: '$outlineColor', outlineStyle: 'solid', outlineWidth: 2 }
-        : {})}
+      {...(isMarked ? { ...focusRing, outlineOffset: 0 } : {})}
     >
       <SliderLook share={(now - least) / (most - least)} />
       <input

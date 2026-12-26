@@ -15,7 +15,6 @@ import { hintName } from '../hint/watch-hints';
 import { faded } from '../theme/faded';
 
 import { FadeIn } from './fade-in';
-import { unavailable } from './pressable';
 
 const pressed = { scale: 0.97 } as const;
 

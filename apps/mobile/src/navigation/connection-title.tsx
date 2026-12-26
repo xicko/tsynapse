@@ -34,7 +34,7 @@ function ShowWhatToDo() {
       bg="transparent"
       cursor="pointer"
       focusVisibleStyle={focusRing}
-      onPress={() => void SheetManager.show('connection-sheet')}
+      onPress={() => void openSheet('connection-sheet')}
     />
   );
 }

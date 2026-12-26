@@ -1,12 +1,10 @@
-import type { createAnimations } from '@tamagui/animations-moti';
-import { useReducedMotion } from 'react-native-reanimated';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 
 import { settleCurve } from './curves';
+import { inCss } from './in-css';
 import { motion } from './motion';
 
-type Movement = ReturnType<typeof createAnimations>['useAnimations'];
-
-export const useTransitions: Movement = ({ props, style }) => {
+export const useTransitions: typeof inCss.useAnimations = ({ props, style }) => {
   const isCalm = useReducedMotion();
   const pace = props.animation as keyof typeof motion;
   return {

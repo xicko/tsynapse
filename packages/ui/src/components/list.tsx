@@ -5,9 +5,11 @@ import { Spinner, styled, Text, View, XStack, YStack } from 'tamagui';
 
 import { menuTrigger } from '../menu/menu-trigger';
 import type { MenuItem } from '../menu/open-menu';
+import { faded } from '../theme/faded';
+import { focusRing } from '../theme/focus-ring';
 import { FadeIn } from './fade-in';
 import { Name } from './name';
-import { focusRing, reachable, unavailable } from './pressable';
+import { reachable } from './pressable';
 import { Problem } from './problem';
 import { Reveal } from './reveal';
 import { ToggleTrack } from './toggle';
@@ -27,7 +29,7 @@ const RowFrame = styled(XStack, {
   cursor: 'pointer',
   hoverStyle: { bg: '$surfaceHover' },
   pressStyle: { bg: '$surfacePress' },
-  focusVisibleStyle: { ...focusRing, outlineOffset: -2 },
+  focusVisibleStyle: focusRing,
   variants: {
     shown: {
       true: {
@@ -231,7 +233,7 @@ export function Row({
       aria-disabled={off}
       aria-busy={busy}
       disabled={off}
-      opacity={disabled ? unavailable : 1}
+      opacity={disabled ? faded.off : 1}
       onPress={off ? undefined : onPress}
       {...(off ? {} : menuTrigger(title, actions))}
       {...(holds ? { onLongPress } : {})}
@@ -288,7 +290,7 @@ export function SwitchRow({
       aria-disabled={off}
       aria-busy={saving}
       disabled={off}
-      opacity={off ? unavailable : 1}
+      opacity={off ? faded.off : 1}
       onPress={off ? undefined : () => onChange(!value)}
     >
       <RowText
