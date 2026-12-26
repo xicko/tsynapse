@@ -37,7 +37,7 @@ export const iconOf = (kind: string) => icons[kind] ?? ShieldQuestion;
 
 export function whenText({ count, lastAt }: Pick<SecurityEvent, 'count' | 'lastAt'>): string {
   const last = clockOf(new Date(lastAt));
-  return count === 1 ? last : `${count} times, the last at ${last}`;
+  return count === 1 ? last : `${count.toLocaleString('en')} times, the last at ${last}`;
 }
 
 export function daysOf(events: readonly SecurityEvent[], now: number): ItemGroup<SecurityEvent>[] {
