@@ -478,16 +478,18 @@ An agent never gets a phone by itself. The owner marks one as for tests by agent
 
 ### The devices of the owner
 
-An agent sees which devices the owner has, can wake one, and can send files to one. The rules are in the hub (`devicetools`), and each device has a setting for it.
+An agent sees which devices the owner has, can wake one, can send files to one, and can run a command on another computer. The rules are in the hub (`devicetools`), and each device has a setting for it.
 
 - **What an agent sees:** name, system, on or off, when it was last seen, and the battery. It sees no address, no place and no owner. What it sees goes to Anthropic or OpenAI like everything else that an agent reads. A device with `never` or of another person is not in the list, and asking for it by its name says that there is none.
 - **What it does needs a yes** for each time, as long as the setting is `ask`. The hub checks that the yes was given in this session and for exactly this question, so a yes for one device does not count for another.
 - **Who may give agents more:** the devices that may [trust a computer](#trust-from-the-app), because an agent could change the setting from its own computer. Every device of the owner may make it stricter.
 - **Only files in the folder of the session can be sent,** or in its worktree. Links are resolved first, and the node opens each file from that folder in a way that cannot leave it (`os.OpenInRoot`), so a link that is exchanged in between leads nowhere. A file outside is refused with the same words whether it exists or not. The node reads files that the agent may not, and otherwise this would be a way around the permissions of the session.
 - **The owner sees where the file lies in that folder, its size and the device.** Names with line breaks or hidden characters are shown in quotes with these written out, so a name cannot add a line to the question.
+- **A command on another computer always needs a yes,** in every policy and also with `allow`. The question names the computer first, then the full path of the folder and the whole command, with quotes around everything that is not a plain word and with line breaks written out, so nothing in it can look like another line. A command that is too long to show is refused. "Allow for this session" covers exactly this command in this folder on this computer, until the agent ends.
+- **It runs with the rights of the owner there,** as a terminal does, and only on a computer that is trusted with `terminal`. The settings of tsynapse (`TSYN_…`) are not in its environment, everything else that a terminal has is, and it reads every file that the owner can read. What it prints goes to the agent, and is kept in the session like the output of its own commands.
 - **It is no wall around the network.** A command that the owner allowed on a computer can call the hub as that computer, and wake a device there. The tools make this visible and ask for it. They give no right that a computer does not have.
 - **A session with `read_only`** gets none of this, and one whose plan is not approved can only look at the list and read [notifications](#notifications-that-an-agent-reads), when the owner allowed that.
-- **Kept:** the audit log has `agent.device.wake`, `agent.device.send` and `device.agent_use.<value>`, each with the device. A wake and a change of the setting are there also when they were refused. A file is there when the hub let it go, without its name.
+- **Kept:** the audit log has `agent.device.wake`, `agent.device.send`, `agent.device.run_command` and `device.agent_use.<value>`, each with the device and never with the command. A wake and a change of the setting are there also when they were refused. A file is there when the hub let it go, without its name.
 
 ## Pages of an agent
 

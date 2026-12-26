@@ -922,6 +922,9 @@
       "AgentCrewQuestion": {
         "additionalProperties": true,
         "properties": {
+          "repeatable": {
+            "type": "boolean"
+          },
           "text": {
             "type": "string"
           },
@@ -3055,6 +3058,35 @@
         },
         "type": "object"
       },
+      "DeviceRunAsk": {
+        "additionalProperties": true,
+        "properties": {
+          "command": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "device": {
+            "type": "string"
+          },
+          "folder": {
+            "type": "string"
+          },
+          "seconds": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "device",
+          "command"
+        ],
+        "type": "object"
+      },
       "DeviceSendAsk": {
         "additionalProperties": true,
         "properties": {
@@ -4463,6 +4495,65 @@
         "required": [
           "from",
           "seen"
+        ],
+        "type": "object"
+      },
+      "TerminalRan": {
+        "additionalProperties": true,
+        "properties": {
+          "exitCode": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "folder": {
+            "type": "string"
+          },
+          "leftOut": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "milliseconds": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "output": {
+            "type": "string"
+          },
+          "timedOut": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "folder",
+          "exitCode"
+        ],
+        "type": "object"
+      },
+      "TerminalRun": {
+        "additionalProperties": true,
+        "properties": {
+          "command": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "folder": {
+            "type": "string"
+          },
+          "onlyTry": {
+            "type": "boolean"
+          },
+          "seconds": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "command"
         ],
         "type": "object"
       },
@@ -5902,6 +5993,32 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CrewRead"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/agent.crew/run_command": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceRunAsk"
               }
             }
           },
@@ -8107,13 +8224,13 @@
         }
       }
     },
-    "/terminal.packages": {
+    "/terminal.run": {
       "post": {
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Nothing"
+                "$ref": "#/components/schemas/TerminalRun"
               }
             }
           },
@@ -8124,7 +8241,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PackageLists"
+                  "$ref": "#/components/schemas/TerminalRan"
                 }
               }
             },
@@ -8444,6 +8561,7 @@
                   "required",
                   "restart",
                   "room",
+                  "run_command",
                   "screenshot",
                   "send_file",
                   "server",

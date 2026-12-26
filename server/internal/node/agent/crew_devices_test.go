@@ -4,9 +4,12 @@ package agent
 
 import (
 	"context"
+	"slices"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -24,7 +27,7 @@ func TestTheDevicesAreOffered(t *testing.T) {
 	t.Parallel()
 	b := startBench(t, nil)
 	for _, provider := range []string{"claude", "codex"} {
-		b.waitForText(b.startWithDevices(provider, policyAsk, "crew"), "You can see list_devices send_file wake_device")
+		b.waitForText(b.startWithDevices(provider, policyAsk, "crew"), "You can see list_devices run_command send_file wake_device")
 		b.waitForText(b.startWithDevices(provider, policyReadOnly, "crew"), "no tools")
 	}
 }
@@ -101,8 +104,74 @@ func TestAYesThatNoLongerFitsIsNotAskedAgain(t *testing.T) {
 func TestAnAgentWaitsAsLongAsTheOwnerMayTake(t *testing.T) {
 	t.Parallel()
 	b := startBench(t, nil)
-	for provider, limit := range map[string]string{"claude": `"timeout":87000000`, "codex": "tool_timeout_sec=87000"} {
+	for provider, limit := range map[string]string{"claude": `"timeout":87420000`, "codex": "tool_timeout_sec=87420"} {
 		sessionID := b.startWithDevices(provider, policyAsk, "arguments")
 		b.waitFor(sessionID, "the limit of a tool", func(event nodelink.AgentEvent) bool { return strings.Contains(event.Text, limit) })
+	}
+}
+
+func TestAYesForTheSessionCoversTheSameCommandOnly(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	var mutex sync.Mutex
+	var used []string
+	b.hub.set(func() {
+		b.hub.answer = func(nodelink.AgentApproval) (nodelink.AgentDecision, error) {
+			return nodelink.AgentDecision{Allowed: true, ForSession: true}, nil
+		}
+		b.hub.crew = func(_ context.Context, ask nodelink.AgentCrewAsk) (nodelink.AgentCrewAnswer, error) {
+			if ask.ApprovalID == "" {
+				return nodelink.AgentCrewAnswer{Question: &nodelink.AgentCrewQuestion{Title: "Run a command", Text: string(ask.Arguments), Repeatable: true}}, nil
+			}
+			mutex.Lock()
+			defer mutex.Unlock()
+			used = append(used, ask.ApprovalID)
+			return nodelink.AgentCrewAnswer{Text: "ran"}, nil
+		}
+	})
+	same := `crew run_command {"device":"attic","command":["make"]}`
+	sessionID := b.startWithDevices("claude", policyAuto, same+"\n"+same+"\n"+`crew run_command {"device":"attic","command":["make","all"]}`)
+	b.waitForState(sessionID, stateIdle)
+	asked := b.hub.requests()
+	if len(asked) != 2 || !asked[0].Repeatable || !asked[1].Repeatable {
+		t.Fatalf("the owner was asked %+v", asked)
+	}
+	mutex.Lock()
+	defer mutex.Unlock()
+	if want := []string{asked[0].ID, asked[0].ID, asked[1].ID}; !slices.Equal(used, want) {
+		t.Fatalf("ran with the answers %v, want %v", used, want)
+	}
+}
+
+func TestACommandOnAnotherComputerEndsWithTheTurn(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	begun, ended := make(chan struct{}), make(chan struct{})
+	b.hub.set(func() {
+		b.hub.crew = func(ctx context.Context, _ nodelink.AgentCrewAsk) (nodelink.AgentCrewAnswer, error) {
+			close(begun)
+			<-ctx.Done()
+			close(ended)
+			return nodelink.AgentCrewAnswer{}, ctx.Err()
+		}
+	})
+	sessionID := b.startWithDevices("claude", policyAsk, `crew run_command {"device":"attic","command":["make"]}`)
+	<-begun
+	if err := b.call(nodelink.MethodAgentInterrupt, nodelink.AgentInterrupt{SessionID: sessionID, Run: 1}, nil); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-ended:
+	case <-time.After(time.Minute):
+		t.Fatal("the command goes on after the turn was stopped")
+	}
+}
+
+func TestAStepShowsTheCommandAsItIsWritten(t *testing.T) {
+	t.Parallel()
+	report, talk, _ := converseWithClaude(t)
+	talk.receive([]byte(`{"type":"assistant","message":{"content":[{"type":"tool_use","id":"t1","name":"mcp__tsynapse__run_command","input":{"device":"attic","command":["go","test","-run","A b"]}}]}}`))
+	if len(report.steps) != 1 || report.steps[0].about != `go test -run "A b"` {
+		t.Fatalf("shown as %+v", report.steps)
 	}
 }

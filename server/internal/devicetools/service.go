@@ -29,6 +29,7 @@ var defaultPace = pace{lookAgain: 2 * time.Second, giveUp: 90 * time.Second}
 
 type Service struct {
 	devices   core.Devices
+	nodes     core.Nodes
 	settings  core.Settings
 	audit     core.Audit
 	logger    *slog.Logger
@@ -42,6 +43,7 @@ type Service struct {
 func New(dependencies core.Dependencies, hands core.DeviceHands, computers core.Computers, reader core.NotificationReader) *Service {
 	return &Service{
 		devices:   dependencies.Devices,
+		nodes:     dependencies.Nodes,
 		settings:  dependencies.Settings,
 		audit:     dependencies.Audit,
 		logger:    dependencies.Logger,
@@ -74,6 +76,12 @@ func (s *Service) use(ctx context.Context, asked core.DeviceAsk) (core.DeviceAns
 			return core.DeviceAnswer{}, errBadArguments
 		}
 		return s.send(ctx, asked, wanted)
+	case nodelink.DeviceRun:
+		var wanted nodelink.DeviceRunAsk
+		if json.Unmarshal(asked.Arguments, &wanted) != nil {
+			return core.DeviceAnswer{}, errBadArguments
+		}
+		return s.run(ctx, asked, wanted)
 	case nodelink.DeviceNotifications:
 		var wanted nodelink.DeviceNotificationsAsk
 		if json.Unmarshal(asked.Arguments, &wanted) != nil {
@@ -132,5 +140,9 @@ func (s *Service) named(ctx context.Context, name string) (core.Device, error) {
 }
 
 func mayGoOn(device core.Device, asked core.DeviceAsk, question nodelink.AgentCrewQuestion) bool {
-	return device.AgentUse == core.AgentsAllow || asked.Approved != nil && *asked.Approved == question
+	return device.AgentUse == core.AgentsAllow || isApproved(asked, question)
+}
+
+func isApproved(asked core.DeviceAsk, question nodelink.AgentCrewQuestion) bool {
+	return asked.Approved != nil && asked.Approved.Title == question.Title && asked.Approved.Text == question.Text
 }

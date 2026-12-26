@@ -81,6 +81,7 @@ var methods = map[string]method{
 	nodelink.MethodTerminalSync:    call(nodelink.TerminalSync{}, nodelink.TerminalSyncResult{}),
 	nodelink.MethodTerminalFolders: call(nodelink.TerminalFolders{}, nodelink.TerminalFolderList{}),
 	nodelink.MethodFileSearch:      call(nodelink.FileSearch{}, nodelink.FoundFiles{}),
+	nodelink.MethodTerminalRun:     call(nodelink.TerminalRun{}, nodelink.TerminalRan{}),
 	nodelink.MethodFileRequest:     call(nodelink.FileRequest{}, nodelink.FilePromised{}),
 	nodelink.MethodFileNotSent:     call(nodelink.FileNotSent{}, nothing{}),
 	nodelink.MethodPackages:        call(nothing{}, nodelink.PackageLists{}),
@@ -160,6 +161,7 @@ var parts = map[string]exchange{
 
 	nodelink.MethodAgentCrew + "/" + nodelink.DeviceWake:          {asks: nodelink.DeviceWakeAsk{}, answers: nothing{}},
 	nodelink.MethodAgentCrew + "/" + nodelink.DeviceSend:          {asks: nodelink.DeviceSendAsk{}, answers: nothing{}},
+	nodelink.MethodAgentCrew + "/" + nodelink.DeviceRun:           {asks: nodelink.DeviceRunAsk{}, answers: nothing{}},
 	nodelink.MethodAgentCrew + "/" + nodelink.DeviceNotifications: {asks: nodelink.DeviceNotificationsAsk{}, answers: nothing{}},
 	nodelink.MethodAgentCrew + "/" + nodelink.ShowPage:            {asks: nodelink.AgentPageShown{}, answers: nothing{}},
 

@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"encoding/json"
 	"fmt"
 	"path/filepath"
 	"slices"
@@ -58,6 +59,9 @@ func (r run) describe(call, tool, action string, fields []field) step {
 			continue
 		}
 		value := fields[index].value
+		if name == "command" {
+			value = commandOf(value)
+		}
 		if slices.Contains(pathFields, name) {
 			value = r.relative(value)
 		}
@@ -65,6 +69,14 @@ func (r run) describe(call, tool, action string, fields []field) step {
 		break
 	}
 	return described
+}
+
+func commandOf(value string) string {
+	var arguments []string
+	if json.Unmarshal([]byte(value), &arguments) != nil || len(arguments) == 0 {
+		return value
+	}
+	return nodelink.CommandLine(arguments)
 }
 
 func (r run) relative(path string) string {

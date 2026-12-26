@@ -18,6 +18,11 @@ const crewSteps: Readonly<Record<string, CrewStep>> = {
   list_devices: { verb: looks, whom: 'the devices' },
   wake_device: { verb: ['Waking', 'Woke', 'wake'], whom: 'a device' },
   send_file: { verb: ['Sending', 'Sent', 'send'], whom: 'a file' },
+  run_command: {
+    verb: ['Running', 'Ran', 'run'],
+    whom: 'a command on another computer',
+    named: 'on another computer:',
+  },
   read_notifications: {
     verb: ['Reading', 'Read', 'read'],
     whom: 'notifications',

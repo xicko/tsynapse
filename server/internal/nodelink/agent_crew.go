@@ -28,8 +28,9 @@ const (
 )
 
 const (
-	LongestCrewWait = 4 * time.Minute
-	LongestCrewCall = LongestCrewWait + time.Minute
+	LongestCrewWait    = 4 * time.Minute
+	LongestCrewCall    = LongestCrewWait + time.Minute
+	LongestCommandCall = LongestCommand + 2*time.Minute
 )
 
 type AgentCrewAsk struct {
@@ -54,6 +55,8 @@ type AgentCrewAnswer struct {
 type AgentCrewQuestion struct {
 	Title string `json:"title"`
 	Text  string `json:"text"`
+
+	Repeatable bool `json:"repeatable,omitempty"`
 }
 
 type AgentCrewRole struct {

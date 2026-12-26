@@ -10,6 +10,7 @@ type FileToSend struct {
 
 const deviceWords = "You can see the devices of the owner with list_devices and wake one that is off with wake_device, for example a computer that your task needs. " +
 	"With send_file you put a file or a folder on one, for example a report or an app that you built and the owner wants there. " +
+	"With run_command you run one command on another computer, for example a build that needs its system. The owner is asked for each one. " +
 	"The owner may be asked first, and can take a long time to answer. When the owner says no, do not ask again. " +
 	"Use a device only when your task needs it."
 
@@ -17,4 +18,7 @@ var deviceTools = []tool{
 	looking[nothing](nodelink.DeviceList, "List devices", "Lists the devices of the owner: what they are called, whether they are on, their battery, and whether the owner is asked before you do something with one."),
 	acting[nodelink.DeviceWakeAsk](nodelink.DeviceWake, "Wake a device", "Wakes a computer of the owner that is off or asleep, and waits up to 90 seconds until it is on."),
 	acting[FileToSend](nodelink.DeviceSend, "Send a file", "Sends a file or a folder to a device of the owner. It has to be inside the folder that you work in. A device that is off gets it when it is on again."),
+	acting[nodelink.DeviceRunAsk](nodelink.DeviceRun, "Run a command on another computer", "Runs one command on another computer of the owner, after a yes, and gives its exit code and the end of its output. "+
+		"It gets no input, ends after at most 10 minutes and ends with your turn. The folder is one on that computer, and your files are not there unless you sent them. "+
+		"Run what belongs on your own computer yourself. For a task of its own on another computer, a manager starts a worker instead."),
 }

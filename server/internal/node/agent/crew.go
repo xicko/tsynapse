@@ -15,15 +15,16 @@ import (
 
 const (
 	crewPatience    = 15 * time.Second
-	longestCrewTool = nodelink.LongestAnswer + 2*nodelink.LongestCrewCall
+	longestCrewTool = nodelink.LongestAnswer + nodelink.LongestCrewCall + nodelink.LongestCommandCall
 	claudeCrewTool  = "mcp__" + crew.Name + "__"
 	claudeCrewRule  = claudeCrewTool + "*"
 )
 
 var (
 	errHubAway     = errors.New("the hub cannot be reached at the moment, try again later")
+	errTurnStopped = errors.New("this turn was stopped")
 	errAskedInVain = errors.New("something changed while the owner was asked, so the yes no longer fits. Look at the list and try again")
-	errHubUnclear  = errors.New("the hub did not confirm this, so nobody knows whether it was done. Look at the list of workers, or at the phone, before you do it again")
+	errHubUnclear  = errors.New("the hub did not confirm this, so nobody knows whether it was done. Look at the list of workers, or at the device, before you do it again")
 )
 
 func (s *session) openCrew(request nodelink.AgentStart) *crew.Desk {
@@ -85,14 +86,16 @@ func (s *session) askHub(ctx context.Context, tool string, arguments any) (nodel
 	if err != nil || answer.Question == nil {
 		return answer, err
 	}
-	asked.ApprovalID, err = newApprovalID()
+	approvalID, err := newApprovalID()
 	if err != nil {
 		return nodelink.AgentCrewAnswer{}, err
 	}
-	decision := s.decide(ctx, asking{id: asked.ApprovalID, tool: answer.Question.Title, summary: answer.Question.Text})
+	question := askingFor(approvalID, *answer.Question)
+	decision := s.decide(ctx, question)
 	if !decision.Allowed {
 		return nodelink.AgentCrewAnswer{Text: denial(decision.Reason), Failed: true}, nil
 	}
+	asked.ApprovalID = s.yesFor(question)
 	answer, err = s.callCrew(ctx, asked)
 	if err == nil && answer.Question != nil {
 		return nodelink.AgentCrewAnswer{}, errAskedInVain
@@ -101,9 +104,17 @@ func (s *session) askHub(ctx context.Context, tool string, arguments any) (nodel
 }
 
 func (s *session) callCrew(ctx context.Context, asked nodelink.AgentCrewAsk) (nodelink.AgentCrewAnswer, error) {
-	ctx, cancel := context.WithTimeout(ctx, nodelink.LongestCrewCall)
+	limit, ends := nodelink.LongestCrewCall, s.context
+	if asked.Tool == nodelink.DeviceRun {
+		turn, isStopping := s.currentTurn()
+		if isStopping {
+			return nodelink.AgentCrewAnswer{}, errTurnStopped
+		}
+		limit, ends = nodelink.LongestCommandCall, turn
+	}
+	ctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
-	defer context.AfterFunc(s.context, cancel)()
+	defer context.AfterFunc(ends, cancel)()
 	return s.hub.askCrew(ctx, asked)
 }
 

@@ -6,12 +6,13 @@ const (
 	DeviceList          = "list_devices"
 	DeviceWake          = "wake_device"
 	DeviceSend          = "send_file"
+	DeviceRun           = "run_command"
 	DeviceNotifications = "read_notifications"
 
 	MostNotificationsRead = 20
 )
 
-var deviceTools = []string{DeviceList, DeviceWake, DeviceSend, DeviceNotifications}
+var deviceTools = []string{DeviceList, DeviceWake, DeviceSend, DeviceRun, DeviceNotifications}
 
 func IsDeviceTool(name string) bool {
 	return slices.Contains(deviceTools, name)
@@ -26,6 +27,13 @@ type DeviceSendAsk struct {
 	Path      string `json:"path"`
 	Files     int    `json:"files,omitempty"`
 	SizeBytes int64  `json:"sizeBytes"`
+}
+
+type DeviceRunAsk struct {
+	Device  string   `json:"device" jsonschema:"the name of the computer, as list_devices gives it"`
+	Folder  string   `json:"folder,omitempty" jsonschema:"where the command runs on that computer. Without it, the home folder"`
+	Command []string `json:"command" jsonschema:"the program and its arguments, each on its own. No shell reads them, so for a pipe give sh, -c and the line"`
+	Seconds int      `json:"seconds,omitempty" jsonschema:"how long the command may take, up to 600. Without it, 120"`
 }
 
 type DeviceNotificationsAsk struct {

@@ -185,20 +185,23 @@ The hub remembers which programs each computer has, so that the list is there on
 
 ## The devices of the owner for agents
 
-Every session that may do more than read can see the devices of the owner, wake one and send a file to one, over the same MCP server and the same call as the tools for phones. `devicetools` has the tools, `agents` knows the session and the answer of the owner, and `devices` knows the devices and wakes them as it does for the owner.
+Every session that may do more than read can see the devices of the owner, wake one, send a file to one and run a command on another computer, over the same MCP server and the same call as the tools for phones. `devicetools` has the tools, `agents` knows the session and the answer of the owner, and `devices` knows the devices and wakes them as it does for the owner.
 
 | Tool | What it does |
 | --- | --- |
 | `list_devices` | name, system, on or off, when it was last seen, battery, whether it takes files, and what agents may do with it |
 | `wake_device` | wakes a device that is off, and waits up to 90 seconds until it is on |
 | `send_file` | sends a file or a folder of the session to a device, in the way of `tsyn send` |
+| `run_command` | runs one command on another computer, and gives the exit code and the end of the output |
 | `read_notifications` | shows [notifications of the devices](notifications.md#an-agent-that-reads-them), when the owner turned it on |
 
-- **One setting for each device,** `agentUse` in its config: with `ask`, which is the default, agents see it and the owner is asked before each use. With `allow` nobody is asked. With `never` the device does not exist for them, and [a device of another person](#devices-of-other-people) never does.
+- **One setting for each device,** `agentUse` in its config: with `ask`, which is the default, agents see it and the owner is asked before each use. With `allow` nobody is asked, except for a command. With `never` the device does not exist for them, and [a device of another person](#devices-of-other-people) never does.
 - **The hub says when to ask, and the computer asks.** The answer of the hub to a tool can be a question. The node then asks the owner with it, like for any other request of the session, and calls the tool again with the id of that request. The hub does it only when this session got a yes to exactly this question. So a request rings once, waits as long as every other one, and is asked in each policy, also in `auto`.
 - **A file goes from the computer of the agent, not through the tool.** The node packs what lies at the path and tells the hub its place in the folder, the size and the number of files. The owner is asked with these. After the yes the hub answers with the device, and the node sends as `tsyn send` does: straight to a computer when that works, else through the hub, where a device that is off fetches it later. What is sent is the list of files from before the question. A file whose size or time changed since then is not sent.
+- **A command runs in the node of the other computer,** by `terminal.run`, only where the owner allows a terminal. It gets no shell, no input and the environment of a new terminal, and its output is one text of at most the last 64 KiB. The hub first lets that computer look whether the folder and the program are there, and asks the owner with the full path of the folder. Then it runs for 2 minutes, or up to 10 when the agent says so. It ends earlier when the turn is stopped, the program of the agent ends or a link breaks: the request ends on both links, and the node ends everything that the command started, first gently and after 2 seconds with force. What a command leaves running after its own end stays, on Windows it ends with it.
+- **A yes for the session** is kept on the computer of the agent, like for its own commands, together with the id of the request. The node shows this id to the hub again, and the hub still compares computer, folder and command.
 - **Nobody is asked in vain.** A device that is on already, that cannot be woken or that takes no files, and a file outside the folder, is said to the agent before the owner hears of it.
-- **A tool may take as long as an answer,** up to 24 hours. By themselves, Claude Code gives up a silent call to an MCP server after 5 minutes, and Codex after the limit in its settings. The node sets a longer one for this server in both. Every call to the hub still ends after 5 minutes.
+- **A tool may take as long as an answer,** up to 24 hours. By themselves, Claude Code gives up a silent call to an MCP server after 5 minutes, and Codex after the limit in its settings. The node sets a longer one for this server in both. Every call to the hub still ends after 5 minutes, and one that runs a command after 12.
 - **Older versions:** an older node offers its agents no such tools, and an older hub gives none. The app shows the setting only when the hub knows it.
 
 ## NFC tags

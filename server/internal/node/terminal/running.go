@@ -1,0 +1,132 @@
+package terminal
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"os/exec"
+	"os/user"
+	"path/filepath"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/node/processes"
+	"github.com/xicko/tsynapse/server/internal/node/tools"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const (
+	usualCommand  = 2 * time.Minute
+	endPatience   = 2 * time.Second
+	outputGrace   = time.Second
+	commandMarker = "command-"
+)
+
+func (e *Executor) run(ctx context.Context, body json.RawMessage) (any, error) {
+	var request nodelink.TerminalRun
+	if err := json.Unmarshal(body, &request); err != nil || len(request.Command) == 0 || request.Command[0] == "" || request.Seconds < 0 || holdsNul(request) {
+		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the command is not valid")
+	}
+	plan, err := e.prepareCommand(ctx, request)
+	if err != nil {
+		return nil, err
+	}
+	if request.OnlyTry {
+		return nodelink.TerminalRan{Folder: plan.directory}, nil
+	}
+	closed := e.usage.open(true)
+	defer closed()
+	limit := usualCommand
+	if request.Seconds > 0 {
+		limit = min(time.Duration(request.Seconds)*time.Second, nodelink.LongestCommand)
+	}
+	return runToEnd(ctx, plan, limit)
+}
+
+func holdsNul(request nodelink.TerminalRun) bool {
+	return strings.ContainsRune(request.Folder, 0) || slices.ContainsFunc(request.Command, func(argument string) bool { return strings.ContainsRune(argument, 0) })
+}
+
+func (e *Executor) prepareCommand(ctx context.Context, request nodelink.TerminalRun) (launch, error) {
+	account, err := user.Current()
+	if err != nil {
+		return launch{}, fmt.Errorf("find the account of this node: %w", err)
+	}
+	directory, err := findDirectory(account.HomeDir, request.Folder)
+	if err != nil {
+		return launch{}, err
+	}
+	name := request.Command[0]
+	if filepath.Base(name) != name && !filepath.IsAbs(name) {
+		name = filepath.Join(directory, name)
+	}
+	program, err := tools.Find(ctx, name)
+	if err != nil {
+		return launch{}, nodelink.Errorf(nodelink.CodeNotFound, "the program does not exist on this computer")
+	}
+	shell, err := findShell(ctx, e.settings.Shell)
+	if err != nil {
+		return launch{}, nodelink.Errorf(nodelink.CodeUnavailable, "this computer has no usable shell")
+	}
+	folders := slices.Concat(filepath.SplitList(os.Getenv("PATH")), tools.Folders())
+	return launch{
+		path:        program,
+		arguments:   request.Command,
+		directory:   directory,
+		environment: append(environment(os.Environ(), account, shell, directory), "TERM=dumb", "PATH="+strings.Join(folders, string(filepath.ListSeparator))),
+	}, nil
+}
+
+func runToEnd(ctx context.Context, plan launch, limit time.Duration) (nodelink.TerminalRan, error) {
+	path := plan.path
+	limited, cancel := context.WithTimeout(ctx, limit)
+	defer cancel()
+	output := &lastOutput{}
+	mark := commandMarker + uuid.NewString()
+	command := exec.CommandContext(context.WithoutCancel(ctx), path)
+	command.Args = plan.arguments
+	command.Dir = plan.directory
+	command.Env = slices.Concat(plan.environment, []string{processes.Mark(mark)})
+	command.Stdout, command.Stderr = output, output
+	command.WaitDelay = outputGrace
+	processes.Prepare(command)
+	began := time.Now()
+	if err := command.Start(); err != nil {
+		return nodelink.TerminalRan{}, nodelink.Errorf(nodelink.CodeUnavailable, "the command could not be started")
+	}
+	tree, err := processes.Follow(command, mark, func(map[int]int64) {})
+	if err != nil {
+		return nodelink.TerminalRan{}, errors.Join(fmt.Errorf("follow a command: %w", err), command.Process.Kill(), command.Wait())
+	}
+	defer tree.Close()
+	exited, killed := make(chan struct{}), make(chan struct{})
+	mayRest := context.AfterFunc(limited, func() {
+		defer close(killed)
+		tree.Terminate()
+		select {
+		case <-exited:
+		case <-time.After(endPatience):
+		}
+		tree.Kill()
+	})
+	err = command.Wait()
+	close(exited)
+	if !mayRest() {
+		<-killed
+	}
+	var ended *exec.ExitError
+	switch {
+	case ctx.Err() != nil:
+		return nodelink.TerminalRan{}, ctx.Err()
+	case err != nil && !errors.As(err, &ended) && !errors.Is(err, exec.ErrWaitDelay):
+		return nodelink.TerminalRan{}, fmt.Errorf("run a command: %w", err)
+	}
+	ran := nodelink.TerminalRan{Folder: plan.directory, ExitCode: command.ProcessState.ExitCode(), TimedOut: limited.Err() != nil, Milliseconds: time.Since(began).Milliseconds()}
+	ran.Output, ran.LeftOut = output.text()
+	return ran, nil
+}

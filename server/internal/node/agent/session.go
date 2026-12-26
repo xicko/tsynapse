@@ -98,7 +98,7 @@ type session struct {
 	told         nodelink.AgentRoom
 	running      nodelink.AgentRunning
 	acting       nodelink.AgentActing
-	repeats      map[string]bool
+	repeats      map[string]string
 	halted       string
 	haltTimer    *pausable
 	stopping     chan struct{}

@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/xicko/tsynapse/server/internal/node/agent/crew"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -70,11 +71,33 @@ func codexAsking(tool string, request codexRequest, fields, extras []field) aski
 func (s *session) mayRepeat(asked asking) bool {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	if asked.repeat == "" || !s.repeats[asked.repeat] || s.ending != "" || s.isHalting() {
+	if asked.repeat == "" || !s.isRepeat(asked) || s.ending != "" || s.isHalting() {
 		return false
 	}
 	s.add(nodelink.AgentEvent{Kind: "state", Tool: cut(visible(asked.tool), nameLimit), Detail: repeatDetail}, true)
 	return true
+}
+
+func (s *session) isRepeat(asked asking) bool {
+	_, isAllowed := s.repeats[asked.repeat]
+	return isAllowed
+}
+
+func (s *session) yesFor(asked asking) string {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	if first := s.repeats[asked.repeat]; first != "" {
+		return first
+	}
+	return asked.id
+}
+
+func askingFor(id string, question nodelink.AgentCrewQuestion) asking {
+	asked := asking{id: id, tool: question.Title, summary: question.Text}
+	if question.Repeatable {
+		asked.repeat = repeatKey(question.Title, crew.Name, []field{{"command", question.Text}})
+	}
+	return asked
 }
 
 func (s *session) forgetRepeats() {
@@ -90,9 +113,9 @@ func (s *session) allowRepeats(asked asking, decision nodelink.AgentDecision) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 	if s.repeats == nil {
-		s.repeats = map[string]bool{}
+		s.repeats = map[string]string{}
 	}
 	if len(s.repeats) < mostRepeats {
-		s.repeats[asked.repeat] = true
+		s.repeats[asked.repeat] = asked.id
 	}
 }
