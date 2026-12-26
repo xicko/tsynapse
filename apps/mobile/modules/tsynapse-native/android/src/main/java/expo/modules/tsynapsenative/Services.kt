@@ -249,6 +249,7 @@ internal class Services(
       notice.hide()
       shareTargets.clear()
       bubbles.clear()
+      answers.hubChanged()
       widgets.paint()
     }
     start()

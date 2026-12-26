@@ -67,6 +67,7 @@ internal class QuickAnswer : BroadcastReceiver() {
     val services = Services.of(context)
     val place = AnswerPlace(sessionId, isInShade = true)
     if (typed != null) services.answers.write(place, typed)
+    services.answers.saved()
     val isLocked = context.getSystemService(KeyguardManager::class.java).isDeviceLocked || services.appLock.isOn
     val state = if (isLocked) null else withTimeoutOrNull(LONGEST_WAIT) { services.answers.send(place)?.await() }
     val shade = MessageShade(context)

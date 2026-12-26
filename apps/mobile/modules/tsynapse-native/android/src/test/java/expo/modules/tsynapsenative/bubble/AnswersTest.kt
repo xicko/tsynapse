@@ -1,5 +1,6 @@
 package expo.modules.tsynapsenative.bubble
 
+import androidx.core.database.sqlite.transaction
 import expo.modules.tsynapsenative.hub.TailnetGuard
 import expo.modules.tsynapsenative.testing.FakeSessions
 import expo.modules.tsynapsenative.testing.Fixture
@@ -7,17 +8,23 @@ import expo.modules.tsynapsenative.testing.OTHER_SESSION
 import expo.modules.tsynapsenative.testing.SESSION
 import expo.modules.tsynapsenative.testing.TestHub
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 private const val DAY = 24 * 60 * 60 * 1000L
+private const val PATIENCE = 2_000L
 
 @RunWith(RobolectricTestRunner::class)
 class AnswersTest {
@@ -29,6 +36,30 @@ class AnswersTest {
 
   private fun start() = Answers(fixture.settings, api, CoroutineScope(SupervisorJob() + Dispatchers.Default)) { now }
 
+  private fun Answers.type(text: String, place: AnswerPlace = this@AnswersTest.place) = runBlocking {
+    write(place, text)
+    saved()
+  }
+
+  private fun whileTheDiskIsBusy(work: () -> Unit) {
+    val isBusy = CountDownLatch(1)
+    val isDone = CountDownLatch(1)
+    val other = thread {
+      fixture.database.writableDatabase.transaction {
+        isBusy.countDown()
+        isDone.await(PATIENCE, TimeUnit.MILLISECONDS)
+      }
+    }
+    try {
+      isBusy.await()
+      work()
+      assertTrue("it waited for the disk", other.isAlive)
+    } finally {
+      isDone.countDown()
+      other.join()
+    }
+  }
+
   private fun Answers.sendNow(place: AnswerPlace = this@AnswersTest.place) = runBlocking { send(place)?.await() }
 
   @After
@@ -36,11 +67,11 @@ class AnswersTest {
 
   @Test
   fun `what was typed is still there after the app was closed`() {
-    start().write(place, "run it again")
+    start().type("run it again")
     assertEquals("run it again", start().draft(place))
     assertEquals("", start().draft(AnswerPlace(OTHER_SESSION)))
     assertEquals("", start().draft(AnswerPlace(SESSION, isInShade = true)))
-    start().write(place, "  ")
+    start().type("  ")
     assertEquals("", start().draft(place))
   }
 
@@ -113,16 +144,51 @@ class AnswersTest {
   }
 
   @Test
+  fun `typing and sending do not wait for the disk, and nothing goes out before its key is stored`() {
+    val storedKeys = mutableListOf<String?>()
+    hub.disturb = {
+      if (it.path.endsWith("/messages")) storedKeys += DraftStore(fixture.settings).read().byPlace[place.name]?.key
+      null
+    }
+    val answers = start()
+    answers.type("stop")
+    var sending: Deferred<AnswerState>? = null
+    whileTheDiskIsBusy {
+      answers.write(place, "stop the")
+      answers.write(place, "stop the tests")
+      sending = answers.send(place)
+      assertEquals("stop the tests", answers.draft(place))
+      assertEquals(AnswerStep.SENDING, answers.states.value[place]?.step)
+    }
+    assertEquals(AnswerStep.SENT, runBlocking { checkNotNull(sending).await() }.step)
+    assertEquals(listOf("stop the tests"), hub.answers)
+    assertEquals(hub.asked("POST", "/messages").map { it.idempotencyKey }, storedKeys)
+    assertEquals("", start().draft(place))
+  }
+
+  @Test
+  fun `the last of many quick changes is the one that stays`() {
+    val answers = start()
+    repeat(200) { answers.write(place, "word $it") }
+    runBlocking { answers.saved() }
+    assertEquals("word 199", start().draft(place))
+  }
+
+  @Test
   fun `old drafts, drafts of deleted sessions and those of another hub go`() {
-    start().write(place, "old")
+    start().type("old")
     now += 31 * DAY
     assertEquals("", start().draft(place))
-    start().write(place, "new")
-    start().write(AnswerPlace(OTHER_SESSION), "other")
-    start().forget(SESSION)
+    start().type("new")
+    start().type("other", AnswerPlace(OTHER_SESSION))
+    val answers = start()
+    answers.forget(SESSION)
+    runBlocking { answers.saved() }
     assertEquals("", start().draft(place))
     assertEquals("other", start().draft(AnswerPlace(OTHER_SESSION)))
     fixture.settings.useHub("http://other.test")
+    answers.hubChanged()
+    assertEquals("", answers.draft(AnswerPlace(OTHER_SESSION)))
     assertEquals("", start().draft(AnswerPlace(OTHER_SESSION)))
   }
 }
