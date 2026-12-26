@@ -19,9 +19,11 @@ const icons = {
   agent_prompt: Bot,
 } as const;
 
+const cityOf = (timeZone: string) => timeZone.split('/').at(-1)?.replaceAll('_', ' ');
+
 function planOf(job: Job, now: number): string {
   const { enabled, nextRunAt, runAt, timeZone, lastRun } = job;
-  const zone = runAt || timeZone === deviceTimeZone() ? '' : ` (${timeZone})`;
+  const zone = runAt || timeZone === deviceTimeZone() ? '' : ` (${cityOf(timeZone)})`;
   const next = enabled && nextRunAt ? `next ${timeUntil(nextRunAt, now)}` : overText(job);
   const state = (lastRun && waitText(lastRun)) ?? next;
   return [`${whenWords(job, now)}${zone}`, state].filter(Boolean).join(' · ');
@@ -48,7 +50,7 @@ export function JobRow({ job, now, shown }: JobRowProps) {
           titleLines={2}
           icon={icons[job.kind]}
           detail={planOf(job, now)}
-          detailLines={2}
+          detailLines={3}
           problem={failureOf(job, now)}
           trailing={null}
           shown={shown}
