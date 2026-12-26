@@ -1,6 +1,6 @@
 import { RuleTester } from 'eslint';
 import { after, describe, it } from 'node:test';
-import typescript from 'typescript-eslint';
+import { parser } from 'typescript-eslint';
 
 import values from '../../packages/ui/src/theme/values.json' with { type: 'json' };
 import { noBareValues } from './no-bare-values.mjs';
@@ -11,7 +11,7 @@ RuleTester.afterAll = after;
 
 const tester = new RuleTester({
   languageOptions: {
-    parser: typescript.parser,
+    parser,
     parserOptions: { ecmaFeatures: { jsx: true } },
   },
 });
