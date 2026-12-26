@@ -17,7 +17,7 @@ const app = {
 
 const scripts = '\\.[jt]sx?$';
 const compileForWeb = {
-  presets: [require.resolve('expo/internal/babel-preset')],
+  presets: [require.resolve('babel-preset-expo')],
   caller: { name: 'metro', bundler: 'jest', platform: 'web' },
 };
 

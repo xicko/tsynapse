@@ -17,7 +17,7 @@
     "./show/*": "./src/show/*.tsx"
   },
   "scripts": {
-    "lint": "eslint .",
+    "lint": "eslint --max-warnings 0 .",
     "test": "jest && node --test jest/*.test.mjs",
     "typecheck": "tsc --noEmit"
   },

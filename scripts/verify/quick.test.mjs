@@ -64,7 +64,9 @@ test('a change of the server tests the packages it touches', () => {
 test('a change of the app is inspected and tested where it is', () => {
   const chosen = chosenFor(`apps/mobile/${layout}`, 'apps/mobile/src/gone.ts');
   const start = 'pnpm --filter @tsynapse/mobile exec';
-  assert.deepEqual(chosen['apps-lint'], [`${start} eslint --no-warn-ignored ${layout}`]);
+  assert.deepEqual(chosen['apps-lint'], [
+    `${start} eslint --no-warn-ignored --max-warnings 0 ${layout}`,
+  ]);
   assert.deepEqual(chosen['apps-types'], ['pnpm turbo run @tsynapse/mobile#typecheck']);
   assert.deepEqual(chosen['apps-test'], [
     `${start} jest --passWithNoTests --filter=../../scripts/verify/beside.cjs --findRelatedTests ${layout}`,
@@ -108,8 +110,8 @@ test('new rules for lint inspect everything and test nothing', () => {
 test('the scripts, the deployment and the client of the API are inspected, too', () => {
   const chosen = chosenFor('scripts/files.mjs', 'deploy/hub.sh', 'packages/api/src/index.ts');
   assert.deepEqual(chosen['apps-lint'], [
-    'pnpm --filter @tsynapse/api exec eslint --no-warn-ignored src/index.ts',
-    'pnpm exec eslint --no-warn-ignored scripts/files.mjs',
+    'pnpm --filter @tsynapse/api exec eslint --no-warn-ignored --max-warnings 0 src/index.ts',
+    'pnpm exec eslint --no-warn-ignored --max-warnings 0 scripts/files.mjs',
   ]);
 });
 

@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { test } from 'node:test';
 
 const require = createRequire(import.meta.url);
-const preset = require.resolve('expo/internal/babel-preset');
+const preset = require.resolve('babel-preset-expo');
 const { transformSync } = require(require.resolve('@babel/core', { paths: [preset] }));
 
 const { plugins } = require('../babel.config.js')({ cache: { forever: () => undefined } });

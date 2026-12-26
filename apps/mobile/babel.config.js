@@ -25,7 +25,7 @@ const iconImports = ({ types }) => ({
 module.exports = (api) => {
   api.cache.forever();
   return {
-    presets: [require.resolve('expo/internal/babel-preset')],
+    presets: ['babel-preset-expo'],
     plugins: [iconImports],
   };
 };

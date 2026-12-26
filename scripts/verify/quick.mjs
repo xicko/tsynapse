@@ -20,6 +20,7 @@ const ofServerLint = /^server\/(\.golangci\.yml|go\.mod|Makefile)$/;
 const programs = /^(deploy|scripts)\/.+\.(cjs|js|mjs)$/;
 const linted = /\.(cjs|js|jsx|mjs|ts|tsx)$/;
 const imported = /\.(js|json|jsx|ts|tsx)$/;
+const strictly = ['--no-warn-ignored', '--max-warnings', '0'];
 
 const nameOf = (path) => `@tsynapse/${posix.basename(path)}`;
 const has = (path, task) => appPackages[path].includes(task);
@@ -92,7 +93,7 @@ function testMobile({ matches, inside }) {
 
 function lintPrograms({ present }) {
   const changed = present.filter((file) => programs.test(file));
-  return changed.length > 0 ? [['pnpm', 'exec', 'eslint', '--no-warn-ignored', ...changed]] : [];
+  return changed.length > 0 ? [['pnpm', 'exec', 'eslint', ...strictly, ...changed]] : [];
 }
 
 function lintApps(change, paths) {
@@ -103,7 +104,7 @@ function lintApps(change, paths) {
     .filter((path) => has(path, 'lint'))
     .map((path) => [path, change.inside(path, linted)])
     .filter(([, changed]) => changed.length > 0)
-    .map(([path, changed]) => inPackage(path, 'eslint', '--no-warn-ignored', ...changed));
+    .map(([path, changed]) => inPackage(path, 'eslint', ...strictly, ...changed));
   return [...packages, ...lintPrograms(change)];
 }
 

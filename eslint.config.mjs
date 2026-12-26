@@ -226,6 +226,24 @@ export default defineConfig([
   },
   { files: ['**/jest/**'], languageOptions: { globals: { jest: 'readonly' } } },
   {
+    files: ['**/*.{cjs,js,mjs}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...looks,
+        {
+          selector: 'Literal[value=/^expo\\/internal/]',
+          message:
+            'Expo changes its internal files without notice. Use the package that its documents name.',
+        },
+      ],
+    },
+  },
+  {
+    files: ['**/virtual-list.web.tsx'],
+    rules: { 'react-hooks/incompatible-library': 'off' },
+  },
+  {
     files: ['**/older-webkit.ts'],
     rules: { 'no-extend-native': ['error', { exceptions: ['Array'] }] },
   },
