@@ -1,4 +1,6 @@
 mod follower;
+#[cfg(not(target_os = "macos"))]
+mod installers;
 mod place;
 mod plugin;
 mod question;

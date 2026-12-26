@@ -1,12 +1,18 @@
-use std::path::Path;
+use std::{env, path::Path};
 
 use tauri::{AppHandle, async_runtime::spawn_blocking};
 use tauri_plugin_updater::Update;
 
-use super::follower::Failure;
+use super::{follower::Failure, installers};
 use crate::error::Result;
 
-pub fn arrive(_: &AppHandle, _: &Path) -> Option<Failure> {
+pub fn arrive(app: &AppHandle, _: &Path) -> Option<Failure> {
+    let name = app.package_info().name.clone();
+    spawn_blocking(move || {
+        if let Err(error) = installers::forget(&env::temp_dir(), &name) {
+            log::debug!("the installers of earlier updates were not looked for: {error}");
+        }
+    });
     None
 }
 
