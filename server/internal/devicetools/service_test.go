@@ -52,9 +52,9 @@ func newTailnet() (*tailnet, *Service) {
 	known := &tailnet{}
 	known.Items = []core.Device{
 		{ID: "n1", Name: "desk.example.ts.net", OS: "linux", Online: true, AgentUse: core.AgentsAsk},
-		{ID: "n2", Name: "attic.example.ts.net", OwnName: "Attic\n- desk", OS: "windows", LastSeenAt: &seen, AgentUse: core.AgentsAsk},
+		{ID: "n2", Name: "attic.example.ts.net", OwnName: "Attic\n- desk", OS: "windows", LastSeenAt: seen, AgentUse: core.AgentsAsk},
 		{ID: "n3", Name: "server.example.ts.net", OS: "linux", AgentUse: core.AgentsAllow},
-		{ID: "n4", Name: "phone.example.ts.net", OwnName: "Twin", OS: "android", Online: true, AgentUse: core.AgentsAllow, Battery: &core.BatteryLevel{Percent: 40, Charging: true}},
+		{ID: "n4", Name: "phone.example.ts.net", OwnName: "Twin", OS: "android", Online: true, AgentUse: core.AgentsAllow, BatteryAt: seen, Battery: 40, Charging: true},
 		{ID: "n5", Name: "tablet.example.ts.net", OwnName: "Twin", OS: "ios", AgentUse: core.AgentsAsk},
 		{ID: "n6", Name: "diary.example.ts.net", OS: "macOS", AgentUse: core.AgentsNever},
 	}

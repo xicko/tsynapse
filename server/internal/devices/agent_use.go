@@ -5,7 +5,6 @@ import (
 	"slices"
 
 	"github.com/xicko/tsynapse/server/internal/core"
-	"github.com/xicko/tsynapse/server/internal/devices/store"
 	"github.com/xicko/tsynapse/server/internal/identity"
 )
 
@@ -49,12 +48,4 @@ func (s *Service) WhyNotWake(ctx context.Context, deviceID string) error {
 
 func (s *Service) WakeForAgent(ctx context.Context, deviceID string) error {
 	return s.wake(ctx, deviceID, agentWakeAction)
-}
-
-func toPercent(row store.GetDeviceRow) *core.BatteryLevel {
-	battery := toBattery(row)
-	if battery == nil {
-		return nil
-	}
-	return &core.BatteryLevel{Percent: battery.Level, Charging: battery.Charging}
 }

@@ -34,9 +34,9 @@ func (s *Service) list(ctx context.Context, asked core.DeviceAsk) (core.DeviceAn
 
 func describe(device core.Device, isHere bool) string {
 	parts := []string{presence(device)}
-	if battery := device.Battery; battery != nil {
-		charge := fmt.Sprintf("battery %d %%", battery.Percent)
-		if battery.Charging {
+	if !device.BatteryAt.IsZero() {
+		charge := fmt.Sprintf("battery %d %%", device.Battery)
+		if device.Charging {
 			charge += " and charging"
 		}
 		parts = append(parts, charge)
@@ -55,7 +55,7 @@ func presence(device core.Device) string {
 	switch {
 	case device.Online:
 		return "on"
-	case device.LastSeenAt == nil:
+	case device.LastSeenAt.IsZero():
 		return "off"
 	default:
 		return "off, last seen " + device.LastSeenAt.UTC().Format(seenLayout)
