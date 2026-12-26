@@ -50,7 +50,7 @@ func (e *Executor) use(wanted, roots, missing []string) []*session {
 	e.roots, e.missing = roots, missing
 	var strayed []*session
 	for _, running := range e.sessions {
-		if !isAllowed(roots, running.directory) {
+		if !e.isWorkplace(roots, running.directory) {
 			strayed = append(strayed, running)
 		}
 	}

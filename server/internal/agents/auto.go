@@ -59,6 +59,9 @@ func (s *Service) policiesFor(ctx context.Context, order order) []string {
 	}
 	for index, target := range order.targets {
 		policies[index] = cmp.Or(order.policy, settings.AgentPolicy(target.Provider, target.NodeID), askPolicy)
+		if target.Question && order.policy == "" {
+			policies[index] = narrower(askPolicy, policies[index])
+		}
 	}
 	return policies
 }

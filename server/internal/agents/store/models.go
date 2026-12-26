@@ -209,6 +209,7 @@ type AgentSession struct {
 	ContinueAt        *time.Time
 	ContinueTold      bool
 	Background        int64
+	IsQuestion        bool
 	Attachments       []uuid.UUID
 	Plan              string
 	WorktreeFrom      string

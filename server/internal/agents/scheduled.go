@@ -219,7 +219,7 @@ func (s *Service) sayScheduled(ctx context.Context, wanted core.ScheduledPrompt,
 	}
 	isBusy := !isTurnOver(session) || s.goesOn(session, waiting)
 	if !isBusy && session.ApprovalPolicy != readOnlyPolicy {
-		release, err := s.holdFolder(ctx, session.NodeID, workFolder(session), session.ID)
+		release, err := s.holdFolderOf(ctx, session)
 		if err != nil {
 			return err
 		}

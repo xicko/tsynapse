@@ -151,7 +151,7 @@ func (s *Service) usable(ctx context.Context, nodeID, name string) (nodelink.Age
 
 func (s *Service) handTo(ctx context.Context, session store.AgentSession, next heir) (store.AgentSession, error) {
 	if next.policy != readOnlyPolicy {
-		release, err := s.holdFolder(ctx, session.NodeID, workFolder(session), session.ID)
+		release, err := s.holdFolderOf(ctx, session)
 		if err != nil {
 			return store.AgentSession{}, err
 		}
@@ -189,7 +189,10 @@ func (c *change) handTo(ctx context.Context, next heir) (store.AgentSession, err
 		return store.AgentSession{}, fmt.Errorf("create a session id: %w", err)
 	}
 	title, plan, folder := c.session.Title, "", workFolder(c.session)
-	if title == titleFor("", c.session.Provider, c.session.Directory) {
+	switch {
+	case c.session.IsQuestion:
+		folder = ""
+	case title == usualTitle(c.session):
 		title = ""
 	}
 	if next.planFirst {
@@ -201,6 +204,7 @@ func (c *change) handTo(ctx context.Context, next heir) (store.AgentSession, err
 		Model: next.rule.Model, Effort: next.rule.Effort, ApprovalPolicy: next.policy, Plan: plan,
 		CreatedBy: c.session.CreatedBy, Now: c.now, Attachments: next.attachments, BegunBy: begunByHandOver,
 		ProjectID: c.session.ProjectID, ProjectChosen: c.session.ProjectChosen, IsWorker: c.session.IsWorker,
+		IsQuestion: c.session.IsQuestion,
 	})
 	if err != nil {
 		return store.AgentSession{}, fmt.Errorf("store the session of the next agent: %w", err)

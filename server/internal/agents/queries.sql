@@ -5,6 +5,7 @@ WHERE id < sqlc.arg('before')
     AND (sqlc.arg('state')::text = '' OR state = sqlc.arg('state')::text)
     AND (sqlc.narg('group_id')::uuid IS NULL OR group_id = sqlc.narg('group_id')::uuid)
     AND (sqlc.narg('project_id')::uuid IS NULL OR project_id = sqlc.narg('project_id')::uuid)
+    AND (is_question OR NOT sqlc.arg('only_questions')::boolean)
 ORDER BY id DESC
 LIMIT sqlc.arg('row_limit')::bigint;
 
@@ -17,6 +18,7 @@ WHERE (sqlc.arg('before')::uuid = 'ffffffff-ffff-ffff-ffff-ffffffffffff' OR (pin
     AND (sqlc.arg('state')::text = '' OR state = sqlc.arg('state')::text)
     AND (sqlc.narg('group_id')::uuid IS NULL OR group_id = sqlc.narg('group_id')::uuid)
     AND (sqlc.narg('project_id')::uuid IS NULL OR project_id = sqlc.narg('project_id')::uuid)
+    AND (is_question OR NOT sqlc.arg('only_questions')::boolean)
 ORDER BY pinned DESC, updated_at DESC, id DESC
 LIMIT sqlc.arg('row_limit')::bigint;
 
@@ -50,13 +52,14 @@ UPDATE agent_sessions SET quiet_since = $2, told_quiet = $3, told_away = $4 WHER
 INSERT INTO agent_sessions (
     id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, created_by, created_at, updated_at,
     request_key, position, attachments, effort, begun_model, begun_effort, begun_policy, plan, worktree_from, begun_by,
-    project_id, project_chosen, is_worker, forked_from, forked_at
+    project_id, project_chosen, is_worker, forked_from, forked_at, is_question
 ) VALUES (
     sqlc.arg('id'), sqlc.narg('group_id'), sqlc.arg('node_id'), sqlc.arg('provider'), sqlc.arg('directory'), sqlc.arg('title'),
     sqlc.arg('prompt'), sqlc.arg('model'), sqlc.arg('approval_policy'), 'starting', sqlc.arg('created_by'), sqlc.arg('now'), sqlc.arg('now'),
     sqlc.narg('request_key'), sqlc.arg('position'), sqlc.arg('attachments'), sqlc.arg('effort'), sqlc.arg('model'), sqlc.arg('effort'),
     sqlc.arg('approval_policy'), sqlc.arg('plan'), sqlc.arg('worktree_from'), sqlc.arg('begun_by'),
-    sqlc.narg('project_id'), sqlc.arg('project_chosen'), sqlc.arg('is_worker'), sqlc.narg('forked_from'), sqlc.arg('forked_at')
+    sqlc.narg('project_id'), sqlc.arg('project_chosen'), sqlc.arg('is_worker'), sqlc.narg('forked_from'), sqlc.arg('forked_at'),
+    sqlc.arg('is_question')
 )
 ON CONFLICT (created_by, request_key, position) WHERE request_key IS NOT NULL DO NOTHING
 RETURNING *;
@@ -103,6 +106,7 @@ SET state = $2,
     without_auto = $34,
     helpers = $35,
     helpers_revision = $36,
+    directory = $37,
     archived = archived AND $2 IN ('idle', 'stopped', 'failed'),
     quiet_since = NULL
 WHERE id = $1
@@ -149,6 +153,7 @@ ORDER BY id;
 SELECT * FROM agent_sessions
 WHERE node_id = sqlc.arg('node_id')
     AND approval_policy <> 'read_only'
+    AND NOT is_question
     AND (state IN ('starting', 'working', 'waiting') OR (state = 'idle' AND queue_held = '' AND continues = '' AND EXISTS (
         SELECT 1 FROM agent_messages
         WHERE agent_messages.session_id = agent_sessions.id AND agent_messages.status = 'waiting' AND agent_messages.after_turn
@@ -166,6 +171,13 @@ RETURNING *;
 
 -- name: TakeAgentSessionFromArchive :exec
 UPDATE agent_sessions SET archived = false WHERE id = $1 AND archived;
+
+-- name: ArchiveOldAgentQuestions :many
+UPDATE agent_sessions SET archived = true
+WHERE is_question AND NOT archived AND NOT pinned AND updated_at < sqlc.arg('changed_before')
+    AND state IN ('idle', 'stopped', 'failed') AND continues = ''
+    AND NOT EXISTS (SELECT 1 FROM agent_messages WHERE agent_messages.session_id = agent_sessions.id AND agent_messages.status = 'waiting')
+RETURNING id;
 
 -- name: NoteRemovedAgentWorktree :exec
 UPDATE agent_sessions SET worktree_removed = true WHERE id = $1;
@@ -405,7 +417,7 @@ UPDATE agent_messages SET after_turn = true WHERE id = $1 AND status = 'waiting'
 
 -- name: ListUsedAgentFolders :many
 SELECT directory, max(created_at)::timestamptz AS used_at FROM agent_sessions
-WHERE node_id = $1 AND (state <> 'failed' OR resume_token <> '')
+WHERE node_id = $1 AND NOT is_question AND (state <> 'failed' OR resume_token <> '')
 GROUP BY directory
 ORDER BY used_at DESC
 LIMIT sqlc.arg('row_limit')::bigint;
@@ -766,12 +778,12 @@ UPDATE agent_project_folders SET told_at = sqlc.arg('told_at')::timestamptz WHER
 UPDATE agent_project_folders SET project_id = sqlc.arg('into')::uuid WHERE project_id = sqlc.arg('from')::uuid;
 
 -- name: ListAgentFoldersWithoutProject :many
-SELECT DISTINCT node_id, directory FROM agent_sessions WHERE project_id IS NULL ORDER BY node_id, directory;
+SELECT DISTINCT node_id, directory FROM agent_sessions WHERE project_id IS NULL AND NOT is_question ORDER BY node_id, directory;
 
 -- name: ListAgentFoldersToAskFor :many
 SELECT session.directory FROM agent_sessions AS session
 LEFT JOIN agent_project_folders AS folder ON folder.node_id = session.node_id AND folder.directory = session.directory
-WHERE session.node_id = sqlc.arg('node_id') AND (folder.told_at IS NULL OR folder.told_at < sqlc.arg('told_before')::timestamptz)
+WHERE session.node_id = sqlc.arg('node_id') AND NOT session.is_question AND (folder.told_at IS NULL OR folder.told_at < sqlc.arg('told_before')::timestamptz)
 GROUP BY session.directory
 ORDER BY max(session.updated_at) DESC
 LIMIT sqlc.arg('row_limit')::bigint;

@@ -137,6 +137,10 @@ func (w *worktrees) sessions() []string {
 }
 
 func (e *Executor) workplace(ctx context.Context, request nodelink.AgentStart) (string, *nodelink.AgentWorktree, error) {
+	if request.Question {
+		directory, err := e.questions.prepare(request.SessionID)
+		return directory, nil, err
+	}
 	_, _ = e.openFolders()
 	known, found, err := e.worktrees.load(request.SessionID)
 	if err != nil {

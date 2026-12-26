@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -38,5 +39,25 @@ func TestTheAccountWithTheMostRoomComesFirst(t *testing.T) {
 	}
 	if got := fmt.Sprint(places); got != "[{n7 codex} {n7 claude}]" {
 		t.Fatalf("the places are %s", got)
+	}
+}
+
+func TestTheFullestLimitTellsHowMuchRoomAnAccountHas(t *testing.T) {
+	t.Parallel()
+	b := newBench(t, workshop)
+	past, soon := b.now.Add(-time.Minute), b.now.Add(time.Hour).UTC()
+	account := weekly("claude", ada, 0)
+	account.Limits = []nodelink.AgentLimit{
+		{Name: "5 hours", Used: 100, ResetsAt: &past}, {Name: "7 days", Used: 40, ResetsAt: &soon}, {Name: "30 days", Used: 12}, {Name: "7 days, Small", Used: 99},
+	}
+	b.told[workshop] = []nodelink.AgentAccount{account, {Provider: "codex", State: nodelink.AgentAccountHasNoLimit}}
+	b.check()
+	rooms, err := b.service.Rooms(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	room, isKnown := rooms[core.AgentPlace{NodeID: workshop, Provider: "claude"}]
+	if !isKnown || len(rooms) != 1 || room.Used != 40 || !room.ResetsAt.Equal(soon) || b.now.Sub(room.MeasuredAt) > time.Minute {
+		t.Fatalf("the rooms are %+v", rooms)
 	}
 }

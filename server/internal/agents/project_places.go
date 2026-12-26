@@ -168,6 +168,9 @@ func (p site) among(repositories []nodelink.AgentFolder) site {
 func (s *Service) sitesFor(ctx context.Context, targets []AgentTarget) []site {
 	folders := map[string][]string{}
 	for _, target := range targets {
+		if target.Question {
+			continue
+		}
 		nodeID, directory := storable(target.NodeID), storable(target.Directory)
 		if !slices.Contains(folders[nodeID], directory) && !s.knowsFolder(ctx, nodeID, directory) {
 			folders[nodeID] = append(folders[nodeID], directory)

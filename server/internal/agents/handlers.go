@@ -24,7 +24,7 @@ func (s *Service) listSessions(ctx context.Context, input *ListInput) (*core.Out
 	if err != nil {
 		return nil, err
 	}
-	query := store.ListAgentSessionsParams{Before: before, State: input.State, Archived: input.Archived, RowLimit: int64(input.Limit) + 1}
+	query := store.ListAgentSessionsParams{Before: before, State: input.State, Archived: input.Archived, OnlyQuestions: input.Question, RowLimit: int64(input.Limit) + 1}
 	if input.GroupID != "" {
 		groupID, err := uuid.Parse(input.GroupID)
 		if err != nil {
@@ -71,6 +71,9 @@ func (s *Service) startSessions(ctx context.Context, input *StartAgentsInput) (*
 	}
 	if strings.TrimSpace(prompt) == "" && len(attachments) == 0 {
 		return nil, blank("body.prompt")
+	}
+	if err := checkTargets(input.Body.Targets, input.Body.AsManager); err != nil {
+		return nil, err
 	}
 	sessions, err := s.start(ctx, order{
 		caller:  caller,
@@ -342,7 +345,7 @@ func blank(location string) error {
 
 func problem(err error) error {
 	switch {
-	case errors.Is(err, errNoQueue), errors.Is(err, errNoForks):
+	case errors.Is(err, errNoQueue), errors.Is(err, errNoForks), errors.Is(err, errNoQuestions):
 		return core.Problem(http.StatusConflict, olderNode, err.Error()+".")
 	case errors.Is(err, errUnknownSession), errors.Is(err, errUnknownApproval), errors.Is(err, errUnknownMessage), errors.Is(err, errUnknownHelper),
 		errors.Is(err, errUnknownProject), errors.Is(err, errNoAnswer), errors.Is(err, errUnknownPage), errors.Is(err, errNotNamed):
@@ -350,7 +353,7 @@ func problem(err error) error {
 	case errors.Is(err, errDecided), errors.Is(err, errTooLate), errors.Is(err, errCannotContinue), errors.Is(err, errChanged),
 		errors.Is(err, errReused), errors.Is(err, errDropped), errors.Is(err, errFull), errors.Is(err, errStillRuns), errors.Is(err, errWorksOn), errors.Is(err, errStillWaits), errors.Is(err, errNoTurn), errors.Is(err, errOlderNode), errors.Is(err, errCannotPlan),
 		errors.Is(err, errNoWorktrees), errors.Is(err, errWorktreeRemoved), errors.Is(err, errWorktreeInUse), errors.Is(err, errNoWorktree), errors.Is(err, errWorktreeShared),
-		errors.Is(err, errEdited), errors.Is(err, errNotQueued), errors.Is(err, errNeedsManager), errors.Is(err, errNoProjectYet), errors.Is(err, errManyPages):
+		errors.Is(err, errEdited), errors.Is(err, errNotQueued), errors.Is(err, errNeedsManager), errors.Is(err, errNoProjectYet), errors.Is(err, errManyPages), errors.Is(err, errQuestionApart):
 		return huma.Error409Conflict(err.Error())
 	case errors.Is(err, errAttachmentGone):
 		return core.Problem(http.StatusUnprocessableEntity, attachmentGone, err.Error())
@@ -359,7 +362,7 @@ func problem(err error) error {
 	case errors.Is(err, errNotRepeatable), errors.Is(err, errNeedsAnswers), errors.Is(err, errWrongAnswers), errors.Is(err, errOnlyWords), errors.Is(err, errNothingToPlan),
 		errors.Is(err, errOneSession), errors.Is(err, errSameProject), errors.Is(err, errStaysManager), errors.Is(err, errNotInProject):
 		return huma.Error422UnprocessableEntity(err.Error())
-	case errors.Is(err, errNotAsking), errors.Is(err, errStopping):
+	case errors.Is(err, errNotAsking), errors.Is(err, errStopping), errors.Is(err, errQuestionAway):
 		return huma.Error503ServiceUnavailable(err.Error())
 	default:
 		return err
@@ -371,7 +374,7 @@ func toSession(row store.AgentSession) AgentSession {
 		ID:             row.ID.String(),
 		NodeID:         row.NodeID,
 		Provider:       row.Provider,
-		Directory:      row.Directory,
+		Directory:      shownDirectory(row),
 		Title:          row.Title,
 		Prompt:         row.Prompt,
 		Model:          row.Model,
@@ -403,6 +406,7 @@ func toSession(row store.AgentSession) AgentSession {
 		Planning:       row.Plan == planWanted,
 		Worktree:       toWorktree(row),
 		Tasks:          tasksOf(row, false),
+		Question:       row.IsQuestion,
 	}
 	if row.Continues == continuesLimit {
 		session.ContinuesAt = row.ContinueAt

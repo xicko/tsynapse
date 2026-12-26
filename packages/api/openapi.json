@@ -1977,6 +1977,90 @@
         ],
         "type": "object"
       },
+      "AgentQuestionChoice": {
+        "additionalProperties": false,
+        "properties": {
+          "chosen": {
+            "description": "It is what the owner chose",
+            "type": "boolean"
+          },
+          "effort": {
+            "description": "The least effort that the agent offers with its usual model. Missing when it offers none",
+            "type": "string"
+          },
+          "left": {
+            "description": "What is left of the fullest limit of its account, in percent. Missing when nobody knows it, also when it was read more than an hour ago",
+            "format": "double",
+            "type": "number"
+          },
+          "nodeId": {
+            "type": "string"
+          },
+          "provider": {
+            "description": "For example claude or codex",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why it has this place in the list, in words",
+            "type": "string"
+          },
+          "resetsAt": {
+            "description": "When that limit starts again",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "provider",
+          "reason"
+        ],
+        "type": "object"
+      },
+      "AgentQuestionChoiceList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "Who can answer a question now, the best first",
+            "items": {
+              "$ref": "#/components/schemas/AgentQuestionChoice"
+            },
+            "type": "array"
+          },
+          "obstacles": {
+            "description": "Why the others on connected computers cannot",
+            "items": {
+              "$ref": "#/components/schemas/AgentQuestionObstacle"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "obstacles"
+        ],
+        "type": "object"
+      },
+      "AgentQuestionObstacle": {
+        "additionalProperties": false,
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "nodeId": {
+            "type": "string"
+          },
+          "provider": {
+            "description": "Missing when no agent of this computer can answer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "message"
+        ],
+        "type": "object"
+      },
       "AgentRoom": {
         "additionalProperties": false,
         "properties": {
@@ -2082,6 +2166,7 @@
             "type": "string"
           },
           "directory": {
+            "description": "Empty for a question, which works in a folder of its own",
             "type": "string"
           },
           "effort": {
@@ -2166,6 +2251,10 @@
           },
           "provider": {
             "type": "string"
+          },
+          "question": {
+            "description": "It began as a question without a folder. It belongs to no project, and it is archived 7 days after its last change unless it is pinned",
+            "type": "boolean"
           },
           "quietSince": {
             "description": "Set when an agent that works said nothing for 20 minutes. Gone with its next sign of life",
@@ -2445,8 +2534,8 @@
         "additionalProperties": false,
         "properties": {
           "directory": {
+            "description": "Where the agent works. Needed for everything but a question",
             "maxLength": 1000,
-            "minLength": 1,
             "type": "string"
           },
           "effort": {
@@ -2468,6 +2557,10 @@
             "minLength": 1,
             "type": "string"
           },
+          "question": {
+            "description": "A question or a small job without a folder. The computer makes an empty one for it. It asks first unless another approval policy is given, and it is refused while the computer is away",
+            "type": "boolean"
+          },
           "worktreeFrom": {
             "description": "Make a Git worktree with a new branch for the session, which begins from this branch. Without it the agent works in the folder itself",
             "maxLength": 250,
@@ -2476,8 +2569,7 @@
         },
         "required": [
           "nodeId",
-          "provider",
-          "directory"
+          "provider"
         ],
         "type": "object"
       },
@@ -10632,6 +10724,61 @@
         ]
       }
     },
+    "/agent-question-choices": {
+      "get": {
+        "operationId": "list-agent-question-choices",
+        "parameters": [
+          {
+            "description": "The computer that the owner chose for questions",
+            "explode": false,
+            "in": "query",
+            "name": "nodeId",
+            "schema": {
+              "description": "The computer that the owner chose for questions",
+              "maxLength": 64,
+              "type": "string"
+            }
+          },
+          {
+            "description": "The agent that the owner chose for questions. What was chosen comes first as long as it can work",
+            "explode": false,
+            "in": "query",
+            "name": "provider",
+            "schema": {
+              "description": "The agent that the owner chose for questions. What was chosen comes first as long as it can work",
+              "maxLength": 40,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentQuestionChoiceList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List who can answer a question that names no computer, no agent and no folder, the best first",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
     "/agent-search": {
       "get": {
         "operationId": "search-agent-sessions",
@@ -10798,6 +10945,16 @@
               "description": "Only the sessions of this project",
               "format": "uuid",
               "type": "string"
+            }
+          },
+          {
+            "description": "Only questions",
+            "explode": false,
+            "in": "query",
+            "name": "question",
+            "schema": {
+              "description": "Only questions",
+              "type": "boolean"
             }
           }
         ],

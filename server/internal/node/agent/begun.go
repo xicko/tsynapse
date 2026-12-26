@@ -39,7 +39,7 @@ func (e *Executor) register(request nodelink.AgentStart, directory string) (*ses
 	if e.closed {
 		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "the node is shutting down")
 	}
-	if !isAllowed(e.roots, directory) {
+	if !e.isWorkplace(e.roots, directory) {
 		return nil, nodelink.Errorf(nodelink.CodeForbidden, folderReason)
 	}
 	if len(e.sessions) >= sessionLimit {

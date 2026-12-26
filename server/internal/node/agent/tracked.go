@@ -204,12 +204,12 @@ func (e *Executor) gone(ctx context.Context, body json.RawMessage, _ *nodelink.S
 }
 
 func (e *Executor) leave(ctx context.Context, sessionID string) error {
-	return errors.Join(e.tracker.forget(ctx, sessionID), e.leaveWorktree(ctx, sessionID))
+	return errors.Join(e.tracker.forget(ctx, sessionID), e.leaveWorktree(ctx, sessionID), e.questions.remove(sessionID))
 }
 
 func (e *Executor) followed() []string {
 	sessions := e.tracker.tracked()
-	for _, sessionID := range e.worktrees.sessions() {
+	for _, sessionID := range slices.Concat(e.worktrees.sessions(), e.questions.sessions()) {
 		if !slices.Contains(sessions, sessionID) {
 			sessions = append(sessions, sessionID)
 		}

@@ -45,8 +45,11 @@ func (o order) isAnsweredBy(session store.AgentSession, target AgentTarget) bool
 	if session.ForkedFrom != nil {
 		return *session.ForkedFrom == *o.fork.source && session.ForkedAt == o.fork.sequence
 	}
+	if session.IsQuestion != target.Question || !target.Question && session.Directory != storable(target.Directory) {
+		return false
+	}
 	return (o.policy == "" || session.BegunPolicy == o.policy) && (session.Plan != "") == o.planFirst && session.NodeID == storable(target.NodeID) &&
-		session.Provider == storable(target.Provider) && session.Directory == storable(target.Directory) && session.BegunModel == storable(target.Model) &&
+		session.Provider == storable(target.Provider) && session.BegunModel == storable(target.Model) &&
 		session.BegunEffort == target.Effort && session.WorktreeFrom == storable(target.WorktreeFrom)
 }
 

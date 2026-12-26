@@ -80,6 +80,7 @@ type Service struct {
 	phones        core.TestPhones
 	deviceTools   core.DeviceTools
 	weeks         core.AgentWeeks
+	rooms         core.AgentRooms
 	origins       []string
 }
 

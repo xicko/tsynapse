@@ -103,6 +103,7 @@ type Device struct {
 	Online        bool
 	BatterySync   bool
 	BatteryAt     time.Time
+	OnBattery     bool
 	AlertsEnabled bool
 	ADBPort       int
 	ADBGuessed    bool
@@ -204,6 +205,16 @@ type AgentPlace struct {
 
 type AgentAccounts interface {
 	WithRoom(ctx context.Context) ([]AgentPlace, error)
+}
+
+type AgentRoom struct {
+	Used       float64
+	ResetsAt   *time.Time
+	MeasuredAt time.Time
+}
+
+type AgentRooms interface {
+	Rooms(ctx context.Context) (map[AgentPlace]AgentRoom, error)
 }
 
 type AgentWeeks interface {

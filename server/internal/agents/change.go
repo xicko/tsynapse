@@ -140,6 +140,7 @@ func (c *change) save(ctx context.Context, before store.AgentSession) error {
 		Tasks:             c.session.Tasks,
 		Helpers:           c.session.Helpers,
 		HelpersRevision:   c.session.HelpersRevision,
+		Directory:         c.session.Directory,
 	})
 	if err != nil {
 		return fmt.Errorf("save an agent session: %w", err)

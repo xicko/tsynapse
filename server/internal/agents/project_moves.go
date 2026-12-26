@@ -51,6 +51,9 @@ func (a *arrangement) project(ctx context.Context, id uuid.UUID) (store.AgentPro
 }
 
 func (a *arrangement) begin(ctx context.Context, session store.AgentSession, found site, order order) (store.AgentSession, error) {
+	if session.IsQuestion {
+		return session, nil
+	}
 	if err := a.settle(ctx, found); err != nil {
 		return store.AgentSession{}, err
 	}
@@ -82,6 +85,9 @@ func (a *arrangement) lead(ctx context.Context, session store.AgentSession) erro
 }
 
 func (a *arrangement) move(ctx context.Context, session store.AgentSession, wanted wishes) (store.AgentSession, error) {
+	if session.IsQuestion && (wanted.project != nil || wanted.role != nil) {
+		return store.AgentSession{}, errQuestionApart
+	}
 	if wanted.project != nil {
 		if err := a.moveTo(ctx, session, *wanted.project); err != nil {
 			return store.AgentSession{}, err

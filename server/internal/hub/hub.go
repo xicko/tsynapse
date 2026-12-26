@@ -118,6 +118,7 @@ func (h *Hub) buildModules() []core.Module {
 	accountsService := accounts.New(dependencies)
 	dependencies.Accounts = accountsService
 	agentsService.UseWeeks(accountsService)
+	agentsService.UseRooms(accountsService)
 	loadService := load.New(dependencies)
 	agentsService.UsePauses(loadService)
 	notificationsService := notifications.New(dependencies)

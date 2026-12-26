@@ -48,6 +48,14 @@ func allowedDirectory(roots []string, directory string) (string, error) {
 	return resolved, nil
 }
 
+func (e *Executor) openDirectory(wanted string) (string, error) {
+	if directory, isOwn := e.questions.holds(wanted); isOwn {
+		return directory, nil
+	}
+	_, _ = e.openFolders()
+	return allowedDirectory(e.allowed(), wanted)
+}
+
 func isAllowed(roots []string, directory string) bool {
 	return slices.ContainsFunc(roots, func(root string) bool { return contains(root, directory) })
 }

@@ -76,6 +76,9 @@ func (s *Service) getBranch(ctx context.Context, input *PathInput) (*PrivateOutp
 	if err != nil {
 		return nil, problem(err)
 	}
+	if session.IsQuestion {
+		return &PrivateOutput[AgentSessionBranch]{CacheControl: privateAnswer, Body: AgentSessionBranch{Obstacle: nodelink.ObstacleNoRepository}}, nil
+	}
 	if session.WorktreeFrom != "" && (session.WorktreeDirectory == "" || session.WorktreeRemoved) {
 		return &PrivateOutput[AgentSessionBranch]{CacheControl: privateAnswer, Body: AgentSessionBranch{Obstacle: nodelink.ObstacleNoFolder}}, nil
 	}

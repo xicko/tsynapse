@@ -145,11 +145,11 @@ func (s *Service) fork(ctx context.Context, sourceID uuid.UUID, sequence int64, 
 
 func (o order) from(source store.AgentSession, sequence int64) order {
 	o.policy, o.planFirst = source.ApprovalPolicy, source.Plan == planWanted
-	if source.Title != titleFor("", source.Provider, source.Directory) {
+	if source.Title != usualTitle(source) {
 		o.title = source.Title
 	}
 	o.targets = []AgentTarget{{
-		NodeID: source.NodeID, Provider: source.Provider, Directory: source.Directory, Model: source.Model, Effort: source.Effort,
+		NodeID: source.NodeID, Provider: source.Provider, Directory: shownDirectory(source), Model: source.Model, Effort: source.Effort, Question: source.IsQuestion,
 	}}
 	if source.WorktreeFrom != "" {
 		o.targets[0].WorktreeFrom = cmp.Or(source.WorktreeBranch, source.WorktreeFrom)

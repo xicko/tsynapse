@@ -43,6 +43,7 @@ type request struct {
 	worktree    *nodelink.AgentWorktreeWish
 	runID       *uuid.UUID
 	fork        *nodelink.AgentFork
+	question    bool
 }
 
 func (s *Service) start(ctx context.Context, order order) ([]store.AgentSession, error) {
@@ -51,6 +52,9 @@ func (s *Service) start(ctx context.Context, order order) ([]store.AgentSession,
 		return nil, errNothingToPlan
 	}
 	ctx = context.WithoutCancel(ctx)
+	if s.isAnyQuestionAway(order) {
+		return s.questionAway(ctx, order)
+	}
 	sessions, err := s.create(ctx, order, policies)
 	if errors.Is(err, errRepeated) {
 		return s.repeated(ctx, order)
@@ -103,7 +107,7 @@ func (s *Service) create(ctx context.Context, order order, policies []string) ([
 				NodeID:         storable(target.NodeID),
 				Provider:       storable(target.Provider),
 				Directory:      storable(target.Directory),
-				Title:          titleFor(order.title, target.Provider, target.Directory),
+				Title:          order.titleAt(target),
 				Prompt:         order.prompt,
 				Model:          storable(target.Model),
 				Effort:         target.Effort,
@@ -121,6 +125,7 @@ func (s *Service) create(ctx context.Context, order order, policies []string) ([
 				ProjectChosen: order.fork.project != nil,
 				ForkedFrom:    order.fork.source,
 				ForkedAt:      order.fork.sequence,
+				IsQuestion:    target.Question,
 			})
 			if errors.Is(err, pgx.ErrNoRows) {
 				return errRepeated
@@ -188,7 +193,7 @@ func (s *Service) failStart(ctx context.Context, session store.AgentSession, pro
 }
 
 func (s *Service) launch(ctx context.Context, session store.AgentSession, asked request) (store.AgentSession, error) {
-	asked.planning, asked.worktree = session.Plan == planWanted, worktreeFor(session, asked.fork)
+	asked.planning, asked.worktree, asked.question = session.Plan == planWanted, worktreeFor(session, asked.fork), session.IsQuestion
 	skillsOff, err := s.skillsOff(ctx, session.NodeID)
 	if err != nil {
 		return session, err
@@ -202,7 +207,7 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 		SessionID:      session.ID.String(),
 		Run:            session.Run,
 		Provider:       session.Provider,
-		Directory:      session.Directory,
+		Directory:      shownDirectory(session),
 		Prompt:         asked.text,
 		Model:          session.Model,
 		Effort:         session.Effort,
@@ -218,6 +223,7 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 		DeviceID:       session.NodeID,
 		Worktree:       asked.worktree,
 		Fork:           asked.fork,
+		Question:       asked.question,
 		SkillsOff:      skillsOff,
 		Crew:           given.role,
 		Phones:         given.phones,
@@ -242,6 +248,7 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 		if made.session.Run == session.Run {
 			made.session.NodeInstance = started.Instance
 			made.worksIn(started.Worktree)
+			made.answersIn(started.Directory)
 			if asked.because != "" {
 				made.add(store.CreateAgentEventsParams{Kind: kindState, Body: stateStarting, Detail: asked.because, At: made.now})
 			}
@@ -295,7 +302,7 @@ func explain(err error) string {
 	var refused *nodelink.Error
 	switch {
 	case errors.Is(err, errCannotContinue), errors.Is(err, errOlderNode), errors.Is(err, errAttachmentGone), errors.Is(err, errCannotPlan),
-		errors.Is(err, errNoWorktrees), errors.Is(err, errWorktreeRemoved), errors.Is(err, errNoQueue), errors.Is(err, errNoForks):
+		errors.Is(err, errNoWorktrees), errors.Is(err, errWorktreeRemoved), errors.Is(err, errNoQueue), errors.Is(err, errNoForks), errors.Is(err, errNoQuestions):
 		return err.Error()
 	case errors.As(err, &refused) && refused.Code == nodelink.CodeUnknownMethod:
 		return "this computer does not run coding agents"

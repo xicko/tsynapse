@@ -35,13 +35,13 @@ func (s *Service) WithRoom(ctx context.Context) ([]core.AgentPlace, error) {
 	}
 	var found []candidate
 	for _, account := range known.Body.Items {
-		used, isKnown := account.used(s.now())
-		if !isKnown || used > mostUsed {
+		fullest, isKnown := account.fullest(s.now())
+		if !isKnown || fullest.Used > mostUsed {
 			continue
 		}
 		for _, place := range account.Places {
 			if place.State == nodelink.AgentAccountRead && slices.Contains(answered, place.NodeID) {
-				found = append(found, candidate{AgentPlace: core.AgentPlace{NodeID: place.NodeID, Provider: place.Provider}, used: used})
+				found = append(found, candidate{AgentPlace: core.AgentPlace{NodeID: place.NodeID, Provider: place.Provider}, used: fullest.Used})
 			}
 		}
 	}
@@ -53,15 +53,35 @@ func (s *Service) WithRoom(ctx context.Context) ([]core.AgentPlace, error) {
 	return places, nil
 }
 
-func (a AgentAccount) used(now time.Time) (most float64, isKnown bool) {
+func (s *Service) Rooms(ctx context.Context) (map[core.AgentPlace]core.AgentRoom, error) {
+	known, err := s.answer(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	rooms := map[core.AgentPlace]core.AgentRoom{}
+	for _, account := range known.Body.Items {
+		fullest, isKnown := account.fullest(s.now())
+		if !isKnown {
+			continue
+		}
+		for _, place := range account.Places {
+			rooms[core.AgentPlace{NodeID: place.NodeID, Provider: place.Provider}] = core.AgentRoom{
+				Used: fullest.Used, ResetsAt: fullest.ResetsAt, MeasuredAt: account.MeasuredAt,
+			}
+		}
+	}
+	return rooms, nil
+}
+
+func (a AgentAccount) fullest(now time.Time) (fullest AgentAccountLimit, isKnown bool) {
 	for _, limit := range a.Limits {
 		if strings.Contains(limit.Name, ofOneModel) {
 			continue
 		}
 		isKnown = true
-		if limit.ResetsAt == nil || limit.ResetsAt.After(now) {
-			most = max(most, limit.Used)
+		if (limit.ResetsAt == nil || limit.ResetsAt.After(now)) && limit.Used > fullest.Used {
+			fullest = limit
 		}
 	}
-	return most, isKnown
+	return fullest, isKnown
 }

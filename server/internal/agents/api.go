@@ -47,7 +47,7 @@ type AgentSession struct {
 	GroupID        string       `json:"groupId,omitempty" format:"uuid" doc:"Shared by sessions started together"`
 	NodeID         string       `json:"nodeId"`
 	Provider       string       `json:"provider"`
-	Directory      string       `json:"directory"`
+	Directory      string       `json:"directory" doc:"Empty for a question, which works in a folder of its own"`
 	Title          string       `json:"title"`
 	Prompt         string       `json:"prompt"`
 	Model          string       `json:"model,omitempty"`
@@ -94,6 +94,8 @@ type AgentSession struct {
 
 	ForkedFrom *AgentForkLink  `json:"forkedFrom,omitempty" doc:"The answer of another session from which this one went on. Missing when that session was deleted"`
 	Forks      []AgentForkLink `json:"forks,omitempty" nullable:"false" doc:"The sessions that went on from an answer of this one, the oldest first"`
+
+	Question bool `json:"question,omitempty" doc:"It began as a question without a folder. It belongs to no project, and it is archived 7 days after its last change unless it is pinned"`
 }
 
 type AgentSessionList struct {
@@ -103,11 +105,13 @@ type AgentSessionList struct {
 type AgentTarget struct {
 	NodeID    string `json:"nodeId" minLength:"1" maxLength:"64"`
 	Provider  string `json:"provider" minLength:"1" maxLength:"40"`
-	Directory string `json:"directory" minLength:"1" maxLength:"1000"`
+	Directory string `json:"directory,omitempty" maxLength:"1000" doc:"Where the agent works. Needed for everything but a question"`
 	Model     string `json:"model,omitempty" maxLength:"100"`
 	Effort    string `json:"effort,omitempty" pattern:"^[a-z][a-z0-9_-]{0,39}$" doc:"One of the efforts that the agent offers for the model. Without it the agent decides"`
 
 	WorktreeFrom string `json:"worktreeFrom,omitempty" maxLength:"250" doc:"Make a Git worktree with a new branch for the session, which begins from this branch. Without it the agent works in the folder itself"`
+
+	Question bool `json:"question,omitempty" doc:"A question or a small job without a folder. The computer makes an empty one for it. It asks first unless another approval policy is given, and it is refused while the computer is away"`
 }
 
 type StartAgentsInput struct {
@@ -134,6 +138,7 @@ type ListInput struct {
 	Archived bool `query:"archived" doc:"Only what is in the archive. Without this the archive is left out"`
 
 	ProjectID string `query:"projectId" format:"uuid" doc:"Only the sessions of this project"`
+	Question  bool   `query:"question" doc:"Only questions"`
 }
 
 type PathInput struct {
@@ -279,6 +284,7 @@ func (s *Service) Register(api huma.API, sockets chi.Router) {
 	s.registerBranch(api)
 	s.registerWorktrees(api)
 	s.registerForks(api)
+	s.registerQuestionChoices(api)
 	s.registerHandOver(api)
 	s.registerProjects(api)
 	s.registerTokens(api)

@@ -460,6 +460,23 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/agent-question-choices': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List who can answer a question that names no computer, no agent and no folder, the best first */
+    readonly get: operations['list-agent-question-choices'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-search': {
     readonly parameters: {
       readonly query?: never;
@@ -3570,6 +3587,39 @@ export interface components {
       /** @description A word or two about the question */
       readonly title?: string;
     };
+    readonly AgentQuestionChoice: {
+      /** @description It is what the owner chose */
+      readonly chosen?: boolean;
+      /** @description The least effort that the agent offers with its usual model. Missing when it offers none */
+      readonly effort?: string;
+      /**
+       * Format: double
+       * @description What is left of the fullest limit of its account, in percent. Missing when nobody knows it, also when it was read more than an hour ago
+       */
+      readonly left?: number;
+      readonly nodeId: string;
+      /** @description For example claude or codex */
+      readonly provider: string;
+      /** @description Why it has this place in the list, in words */
+      readonly reason: string;
+      /**
+       * Format: date-time
+       * @description When that limit starts again
+       */
+      readonly resetsAt?: string;
+    };
+    readonly AgentQuestionChoiceList: {
+      /** @description Who can answer a question now, the best first */
+      readonly items: readonly components['schemas']['AgentQuestionChoice'][];
+      /** @description Why the others on connected computers cannot */
+      readonly obstacles: readonly components['schemas']['AgentQuestionObstacle'][];
+    };
+    readonly AgentQuestionObstacle: {
+      readonly message: string;
+      readonly nodeId: string;
+      /** @description Missing when no agent of this computer can answer */
+      readonly provider?: string;
+    };
     readonly AgentRoom: {
       /**
        * Format: int64
@@ -3625,6 +3675,7 @@ export interface components {
       /** Format: date-time */
       readonly createdAt: string;
       readonly createdBy: string;
+      /** @description Empty for a question, which works in a folder of its own */
       readonly directory: string;
       /** @description How hard the agent thinks. Missing while the agent decides it */
       readonly effort?: string;
@@ -3674,6 +3725,8 @@ export interface components {
       readonly projectId?: string;
       readonly prompt: string;
       readonly provider: string;
+      /** @description It began as a question without a folder. It belongs to no project, and it is archived 7 days after its last change unless it is pinned */
+      readonly question?: boolean;
       /**
        * Format: date-time
        * @description Set when an agent that works said nothing for 20 minutes. Gone with its next sign of life
@@ -3804,12 +3857,15 @@ export interface components {
       readonly room?: number;
     };
     readonly AgentTarget: {
-      readonly directory: string;
+      /** @description Where the agent works. Needed for everything but a question */
+      readonly directory?: string;
       /** @description One of the efforts that the agent offers for the model. Without it the agent decides */
       readonly effort?: string;
       readonly model?: string;
       readonly nodeId: string;
       readonly provider: string;
+      /** @description A question or a small job without a folder. The computer makes an empty one for it. It asks first unless another approval policy is given, and it is refused while the computer is away */
+      readonly question?: boolean;
       /** @description Make a Git worktree with a new branch for the session, which begins from this branch. Without it the agent works in the folder itself */
       readonly worktreeFrom?: string;
     };
@@ -6506,6 +6562,9 @@ export type AgentProviderProblem = components['schemas']['AgentProviderProblem']
 export type AgentPullRequest = components['schemas']['AgentPullRequest'];
 export type AgentPullRequestChecks = components['schemas']['AgentPullRequestChecks'];
 export type AgentQuestion = components['schemas']['AgentQuestion'];
+export type AgentQuestionChoice = components['schemas']['AgentQuestionChoice'];
+export type AgentQuestionChoiceList = components['schemas']['AgentQuestionChoiceList'];
+export type AgentQuestionObstacle = components['schemas']['AgentQuestionObstacle'];
 export type AgentRoom = components['schemas']['AgentRoom'];
 export type AgentSearchHit = components['schemas']['AgentSearchHit'];
 export type AgentSession = components['schemas']['AgentSession'];
@@ -7642,6 +7701,40 @@ export interface operations {
       };
     };
   };
+  readonly 'list-agent-question-choices': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description The computer that the owner chose for questions */
+        readonly nodeId?: string;
+        /** @description The agent that the owner chose for questions. What was chosen comes first as long as it can work */
+        readonly provider?: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentQuestionChoiceList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'search-agent-sessions': {
     readonly parameters: {
       readonly query: {
@@ -7694,6 +7787,8 @@ export interface operations {
         readonly archived?: boolean;
         /** @description Only the sessions of this project */
         readonly projectId?: string;
+        /** @description Only questions */
+        readonly question?: boolean;
       };
       readonly header?: never;
       readonly path?: never;

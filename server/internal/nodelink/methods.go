@@ -362,6 +362,8 @@ type AgentStart struct {
 
 	Fork *AgentFork `json:"fork,omitempty"`
 
+	Question bool `json:"question,omitempty"`
+
 	Recap string `json:"recap,omitempty"`
 
 	SkillsOff []string `json:"skillsOff,omitempty"`
@@ -385,6 +387,8 @@ type AgentAttachment struct {
 type AgentStarted struct {
 	Instance string         `json:"instance"`
 	Worktree *AgentWorktree `json:"worktree,omitempty"`
+
+	Directory string `json:"directory,omitempty"`
 }
 
 type AgentSend struct {

@@ -129,6 +129,8 @@ func (r request) methodFor(plain string) (method string, refusal error) {
 	switch {
 	case r.afterTurn && plain == nodelink.MethodAgentSend:
 		return nodelink.MethodAgentSendNext, errNoQueue
+	case r.question && plain == nodelink.MethodAgentStart:
+		return nodelink.MethodAgentStartQuestion, errNoQuestions
 	case r.fork != nil:
 		return nodelink.MethodAgentStartForked, errNoForks
 	case r.worktree != nil:

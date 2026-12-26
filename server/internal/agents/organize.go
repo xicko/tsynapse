@@ -112,7 +112,7 @@ func mayArchive(ctx context.Context, queries *store.Queries, session store.Agent
 func (w wishes) in(session store.AgentSession) store.OrganizeAgentSessionParams {
 	placed := store.OrganizeAgentSessionParams{ID: session.ID, Title: session.Title, Pinned: session.Pinned, Archived: session.Archived, HandsOver: session.HandsOver}
 	if w.title != nil {
-		placed.Title = titleFor(*w.title, session.Provider, session.Directory)
+		placed.Title = cmp.Or(oneLine(*w.title, titleLimit), usualTitle(session))
 	}
 	if w.pinned != nil {
 		placed.Pinned = *w.pinned

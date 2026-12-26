@@ -55,5 +55,7 @@ func (e *Executor) Handlers(node.Caller) map[string]nodelink.Handler {
 
 		nodelink.MethodAgentCheckFork:   e.checkFork,
 		nodelink.MethodAgentStartForked: e.start,
+
+		nodelink.MethodAgentStartQuestion: e.start,
 	}
 }

@@ -57,6 +57,7 @@ type Executor struct {
 	attachments    *attachments
 	tracker        *tracker
 	worktrees      *worktrees
+	questions      *questionFolders
 	gits           *answers[string]
 	beginPatience  time.Duration
 	turnLimits     turnLimits
@@ -234,6 +235,10 @@ func (e *Executor) recover() error {
 	if err != nil {
 		return errors.Join(err, state.Close())
 	}
+	questions, err := openQuestionFolders(state, e.stateDirectory, e.logger)
+	if err != nil {
+		return errors.Join(err, state.Close())
+	}
 	shelf, err := skills.OpenShelf(state, e.stateDirectory)
 	if err != nil {
 		e.logger.Warn("the folder for the links to skills cannot be used", "error", withoutPath(err))
@@ -246,7 +251,7 @@ func (e *Executor) recover() error {
 		return errors.Join(err, state.Close())
 	}
 	e.state, e.boxes, e.attachments, e.tracker, e.worktrees = state, boxes, kept, followed, trees
-	e.skillShelf = shelf
+	e.questions, e.skillShelf = questions, shelf
 	e.limit.open(state)
 	go e.limit.keep(e.isBusy)
 	return nil
@@ -364,7 +369,12 @@ func (e *Executor) start(ctx context.Context, body json.RawMessage, _ *nodelink.
 	if err != nil {
 		return nil, err
 	}
-	e.tracker.begin(ctx, request.SessionID, directory)
+	started := nodelink.AgentStarted{Instance: e.instance, Worktree: worktree}
+	if request.Question {
+		started.Directory = directory
+	} else {
+		e.tracker.begin(ctx, request.SessionID, directory)
+	}
 	opened, err := e.reserve(ctx, request, directory)
 	if err != nil {
 		return nil, err
@@ -385,7 +395,7 @@ func (e *Executor) start(ctx context.Context, body json.RawMessage, _ *nodelink.
 			e.release(opened)
 		}()
 	}
-	return nodelink.AgentStarted{Instance: e.instance, Worktree: worktree}, nil
+	return started, nil
 }
 
 func (e *Executor) providerFor(ctx context.Context, name string) (provider, string, error) {
@@ -403,11 +413,6 @@ func (e *Executor) providerFor(ctx context.Context, name string) (provider, stri
 	return e.providers[index], program, nil
 }
 
-func (e *Executor) openDirectory(wanted string) (string, error) {
-	_, _ = e.openFolders()
-	return allowedDirectory(e.allowed(), wanted)
-}
-
 func checkStart(request nodelink.AgentStart) error {
 	switch {
 	case uuid.Validate(request.SessionID) != nil || request.Run < 1 || request.LastEvent < 0:
@@ -418,6 +423,8 @@ func checkStart(request nodelink.AgentStart) error {
 		return errBadSkillChoice
 	case request.Fork != nil && (request.ResumeToken != "" || !isForkable(*request.Fork)):
 		return errBadFork
+	case request.Question && request.Worktree != nil:
+		return nodelink.Errorf(nodelink.CodeInvalid, "a question has no worktree")
 	case request.Plans && request.ApprovalPolicy == policyReadOnly:
 		return nodelink.Errorf(nodelink.CodeInvalid, "a session that may only read has no plan to approve")
 	}

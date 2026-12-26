@@ -2297,6 +2297,9 @@
           "provider": {
             "type": "string"
           },
+          "question": {
+            "type": "boolean"
+          },
           "recap": {
             "type": "string"
           },
@@ -2337,6 +2340,9 @@
       "AgentStarted": {
         "additionalProperties": true,
         "properties": {
+          "directory": {
+            "type": "string"
+          },
           "instance": {
             "type": "string"
           },
@@ -6951,6 +6957,32 @@
       }
     },
     "/agent.startPlanned": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentStart"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentStarted"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/agent.startQuestion": {
       "post": {
         "requestBody": {
           "content": {

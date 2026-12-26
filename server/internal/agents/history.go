@@ -96,6 +96,9 @@ func (s *Service) forgetOld(ctx context.Context) {
 		if err := s.forgetUnused(ctx); err != nil && ctx.Err() == nil {
 			s.logger.Error("remove attachments that belong to no prompt", "error", err)
 		}
+		if err := s.archiveQuestions(ctx); err != nil && ctx.Err() == nil {
+			s.logger.Error("archive old questions", "error", err)
+		}
 		select {
 		case <-ctx.Done():
 			return
