@@ -8,6 +8,7 @@ export type SettingsChange = Pick<
   | 'agentPolicyExceptions'
   | 'agentsGoOn'
   | 'alertsEnabled'
+  | 'clipboardShared'
   | 'morningAt'
   | 'quietWhileInUse'
   | 'sumUpNotifications'

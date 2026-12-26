@@ -2,6 +2,7 @@ import { hubEventTypes, type HubEvent } from '@tsynapse/api';
 import { QueryClient, type InfiniteData, type QueryKey } from '@tanstack/react-query';
 
 import { agentKeys } from '@/features/agents/keys';
+import { clipKeys } from '@/features/clipboard/keys';
 import { deviceKeys } from '@/features/devices/keys';
 import { fileKeys } from '@/features/files/keys';
 import { jobKeys } from '@/features/jobs/keys';
@@ -61,8 +62,7 @@ const everyKey = {
   load: agentKeys.loadOf('desk'),
   loadLimits: agentKeys.loadLimits,
   terminals: terminalKeys.list,
-  testPhones: testPhoneKeys.list,
-  tags: tagKeys.list,
+  clips: clipKeys.list('photo'),
   backups: settingsKeys.backups,
   summaryApps: notificationKeys.summaryApps,
   problems: problemKeys.list,
@@ -120,6 +120,7 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   'backups.updated': ['backups'],
   'problem.updated': ['problems'],
   'terminals.updated': ['terminals'],
+  'clipboard.updated': ['clips'],
   'message.announced': [],
   'message.withdrawn': [],
 };

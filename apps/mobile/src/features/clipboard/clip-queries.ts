@@ -1,0 +1,70 @@
+import { ApiError, type Clip } from '@tsynapse/api';
+import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
+
+import { useHub } from '@/hub/hub-session';
+import { ignoreMissing } from '@/hub/ignore-missing';
+import { showFailure } from '@/hub/show-failure';
+import { unwrap } from '@/hub/unwrap';
+import { pagedQueryOptions, withoutItem, type Pages } from '@/queries/pages';
+
+import { clipKeys } from './keys';
+
+const inPage = 100;
+const forgetAfter = 60_000;
+const heldProblem = 'urn:tsynapse:clip-held';
+
+export type SecretKind = 'code' | 'key' | 'password';
+
+type Sent = { readonly text: string; readonly sensitive: boolean };
+
+export function secretKindOf(error: unknown): SecretKind | undefined {
+  if (!(error instanceof ApiError) || error.problem?.type !== heldProblem) return undefined;
+  const kind = error.problem.errors?.[0]?.message;
+  return kind === 'code' || kind === 'key' ? kind : 'password';
+}
+
+export function useClips(search: string) {
+  const { api } = useHub();
+  return useInfiniteQuery({
+    ...pagedQueryOptions<Clip>({
+      queryKey: clipKeys.list(search),
+      fetchPage: (cursor, signal) => {
+        const query = { cursor, limit: inPage, ...(search ? { search } : {}) };
+        return unwrap(api.GET('/clips', { params: { query }, signal }));
+      },
+    }),
+    gcTime: forgetAfter,
+  });
+}
+
+export function useSendClip() {
+  const { api, queryClient } = useHub();
+  return useMutation({
+    gcTime: 0,
+    mutationFn: (body: Sent) => unwrap(api.POST('/clips', { body })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: clipKeys.lists }),
+  });
+}
+
+export function useDeleteClip() {
+  const { api, queryClient } = useHub();
+  return useMutation({
+    mutationFn: (clipId: string) =>
+      ignoreMissing(api.DELETE('/clips/{clipId}', { params: { path: { clipId } } })),
+    onSuccess: async (_, clipId) => {
+      await queryClient.cancelQueries({ queryKey: clipKeys.lists });
+      queryClient.setQueriesData<Pages<Clip>>({ queryKey: clipKeys.lists }, withoutItem(clipId));
+    },
+    onError: (error) => showFailure('Not deleted', error),
+    onSettled: () => void queryClient.invalidateQueries({ queryKey: clipKeys.lists }),
+  });
+}
+
+export function useDeleteClips() {
+  const { api, queryClient } = useHub();
+  return useMutation({
+    mutationFn: () => api.DELETE('/clips'),
+    onSuccess: () => queryClient.resetQueries({ queryKey: clipKeys.lists }),
+    onError: (error) => showFailure('Not deleted', error),
+  });
+}

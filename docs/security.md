@@ -547,6 +547,12 @@ Neither the texts nor the summary are in a log. The hub stores a summary only wh
   - The log names a device but never its place or address, and events and push messages have nothing of it.
 - A message about a problem names the device and what to do, never the content of a note, file or notification. Who muted a kind of problem is in the audit log as `problems.mute`.
 - The log of the hub names the device and the app of each request, or the address of a caller that Tailscale does not know. It has no query and no body. `GET /hub/status` has the names of devices and no address or login.
+- **What is copied is shared only after the owner turned it on,** once for the whole hub. Then the hub sees each shared text and keeps it in its memory for a day, never in the database, a backup, a log, an event or a push message. The app says so at the switch.
+  - A clipboard belongs to one login. Another login sees nothing of it, and a tagged machine gets 403, because it belongs to nobody.
+  - A text that looks like a one-time code, a key or a password is held back on the device that copied it. The hub refuses it too, and its answer does not repeat it. Only a press on "Send this one" or `tsyn copy --secret` shares it, for 10 minutes.
+  - This is a guess from the shape of the text. A password that is made of ordinary words looks like text and is shared like text.
+  - **A device of the owner that somebody took over can put a text into this clipboard,** for example a command. So each text names the device that it came from, and a terminal of the app shows a text of several lines before it is pasted.
+  - The app keeps the list in memory and never in its saved lists.
 - An error from `core.Push` never contains the title or body of the message, because the sender logs it.
 - Mirrored notifications expire after `TSYN_NOTIFICATION_RETENTION`.
 - An Android phone keeps unsent notifications for up to 14 days in a database that only the app can read and that no backup contains. Deleted text is overwritten. An hourly job deletes older ones, also without a network. Android can delay it while the phone sleeps. To tell what is new, the phone also keeps fingerprints of the last notifications and messages, not their text.

@@ -61,6 +61,7 @@ A client may ask for a heartbeat every 5 to 30 seconds with `GET /api/v1/events?
 | `backups.updated`        | none                         | a backup starts or ends, a computer copied one, or when and how backups are made changes              | refetches the state of the backups                                  |
 | `problem.updated`        | none                         | the hub finds a problem, one changes or is over, or a kind is muted                                   | refetches the problems                                              |
 | `terminals.updated`      | none                         | a terminal opens, ends or is closed, or its computer goes away or comes back. It says nothing more, because a terminal belongs to one person | refetches the list of the own terminals                             |
+| `clipboard.updated`      | none                         | a text is shared with the clipboards, deleted or too old. It says nothing more, because a clipboard belongs to one person | refetches the list of what was copied                               |
 | `message.announced`      | none                         | a message that only phones would get was sent, such as a device alert or a problem                     | nothing. `tsyn news` reads it and shows it on its computer |
 | `message.withdrawn`      | none                         | a message was read, answered or deleted somewhere                                                      | nothing. `tsyn news` reads which ones and takes them from the screen of its computer |
 

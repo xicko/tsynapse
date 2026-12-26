@@ -1,0 +1,21 @@
+import type { Clip } from '@tsynapse/api';
+
+import { spanUntil, timeInDay } from '@/time/format-time';
+
+const shownCharacters = 400;
+export const hiddenText = '••••••••';
+
+export function previewOf(text: string): string {
+  const shown = text.trim().slice(0, shownCharacters);
+  return shown.replace(/\n\s*\n/g, '\n');
+}
+
+export function factsOf(clip: Clip, device: string, now: number): string {
+  const { copiedAt, expiresAt, sensitive } = clip;
+  const end = sensitive ? `gone in ${spanUntil(expiresAt, now)}` : undefined;
+  return [device, timeInDay(copiedAt, now), end].filter(Boolean).join(' · ');
+}
+
+export function isKept({ expiresAt }: Clip, now: number): boolean {
+  return Date.parse(expiresAt) > now;
+}

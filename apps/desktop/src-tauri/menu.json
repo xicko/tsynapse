@@ -75,6 +75,10 @@
       "id": "page nodes",
       "title": "Computers",
       "key": "9"
+    },
+    {
+      "id": "page copied",
+      "title": "Copied"
     }
   ],
   "help": {

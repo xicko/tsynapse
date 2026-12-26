@@ -1,6 +1,7 @@
 import {
   Bell,
   Bot,
+  ClipboardCopy,
   Clock,
   Folder,
   MessageCircle,
@@ -23,6 +24,7 @@ export const otherTabs = [
   { name: 'shell', title: 'Phone control', short: 'Phone', icon: Smartphone },
   { name: 'crons', title: 'Schedules', icon: Clock },
   { name: 'nodes', title: 'Computers', icon: Server },
+  { name: 'copied', title: 'Copied', icon: ClipboardCopy },
 ] as const;
 
 export const tabs = [...dailyTabs, ...otherTabs] as const;

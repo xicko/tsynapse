@@ -2,6 +2,7 @@ import type { HubEvent } from '@tsynapse/api';
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 
 import { agentKeys } from '@/features/agents/keys';
+import { clipKeys } from '@/features/clipboard/keys';
 import { deviceKeys } from '@/features/devices/keys';
 import { forgetFiles, groupEntryId } from '@/features/files/file-entries';
 import { fileKeys } from '@/features/files/keys';
@@ -114,6 +115,8 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
       return [settingsKeys.backups];
     case 'problem.updated':
       return [problemKeys.list];
+    case 'clipboard.updated':
+      return [clipKeys.lists];
     case 'terminals.updated':
       return [terminalKeys.list];
   }
