@@ -192,7 +192,7 @@ function RowEnd({ busy, children }: { readonly busy: boolean; readonly children:
   );
 }
 
-type RowProps = Omit<RowTextProps, 'detailLines' | 'children'> & {
+type RowProps = Omit<RowTextProps, 'children'> & {
   readonly label?: string | undefined;
   readonly icon?: typeof X | undefined;
   readonly leading?: ReactNode;
@@ -210,6 +210,7 @@ export function Row({
   title,
   titleLines,
   detail,
+  detailLines,
   problem,
   danger = false,
   label,
@@ -249,6 +250,7 @@ export function Row({
         title={title}
         titleLines={titleLines}
         detail={detail}
+        detailLines={detailLines}
         problem={problem}
         danger={danger}
       />

@@ -52,6 +52,7 @@ export function EntryListRow({
       title={name}
       titleLines={1}
       detail={[count, size, from, shortTime(createdAt, now), delivery].filter(Boolean).join(' · ')}
+      detailLines={2}
       label={[name, ...facts].filter(Boolean).join(', ')}
       leading={chosen ? <ChosenMark size={badgeSize} /> : <Badge entry={entry} />}
       trailing={

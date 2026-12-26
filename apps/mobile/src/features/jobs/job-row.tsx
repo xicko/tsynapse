@@ -45,8 +45,10 @@ export function JobRow({ job, now, shown }: JobRowProps) {
       <View flex={1} minW={0}>
         <Row
           title={job.name}
+          titleLines={2}
           icon={icons[job.kind]}
           detail={planOf(job, now)}
+          detailLines={2}
           problem={failureOf(job, now)}
           trailing={null}
           shown={shown}
