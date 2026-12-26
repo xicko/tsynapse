@@ -1,5 +1,5 @@
 import { screen, userEvent } from '@testing-library/react-native';
-import { View } from 'react-native';
+import { StyleSheet, View, type ViewProps } from 'react-native';
 
 import { inTheme, renderThemed } from '../testing/render';
 import { themes } from '../theme/themes';
@@ -48,11 +48,17 @@ test.each([
   expect(screen.getByText('Save')).toHaveProp('numberOfLines', lines);
 });
 
-const Picture = ({ size }: { readonly size?: number }) => <View testID="picture" width={size} />;
+const Picture = ({ size }: { readonly size?: number }) => (
+  <View testID="picture" style={{ width: size }} />
+);
+const pictureWidth = () => {
+  const { style } = screen.getByTestId('picture').props as ViewProps;
+  return StyleSheet.flatten(style)?.width;
+};
 
 test('a busy button tells it, keeps its word and has a ring in the place of its picture', () => {
   const { rerender } = renderThemed(<Button icon={Picture}>Save</Button>);
-  const { width } = screen.getByTestId('picture').props as { readonly width: number };
+  const width = pictureWidth();
   expect(width).toBeGreaterThan(0);
   rerender(
     inTheme(
@@ -63,7 +69,7 @@ test('a busy button tells it, keeps its word and has a ring in the place of its 
   );
   expect(button()).toBeBusy();
   expect(screen.getByText('Save')).toBeVisible();
-  expect(screen.getByTestId('picture')).toHaveProp('width', width);
+  expect(pictureWidth()).toBe(width);
   expect(screen.getByTestId('picture')).not.toBeVisible();
 });
 
