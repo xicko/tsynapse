@@ -48,11 +48,13 @@ export type ButtonProps = Omit<
 > & {
   readonly look?: ButtonLook;
   readonly busy?: boolean;
+  readonly keepsFocus?: boolean;
   readonly children?: ReactNode;
 };
 
 const pictureScale = pictureSize / appFont.size.true;
-export const upToTwoLines = { numberOfLines: 2, whiteSpace: 'normal', text: 'center' } as const;
+const withoutPointer = { pointerEvents: 'none' } as const;
+const upToTwoLines = { numberOfLines: 2, whiteSpace: 'normal', text: 'center' } as const;
 
 function hintOf({ children, 'aria-label': label }: ButtonProps): object {
   return Platform.OS === 'web' && label && !children ? { [hintName]: label } : {};
@@ -99,6 +101,7 @@ function PlainButton({
   look = 'secondary',
   busy = false,
   disabled = false,
+  keepsFocus = busy,
   icon,
   onPress,
   opacity,
@@ -108,7 +111,8 @@ function PlainButton({
   ...rest
 }: ButtonProps) {
   const off = busy || disabled;
-  const words = { fontWeight, ...(look === 'outline' ? upToTwoLines : {}), ...textProps };
+  const staysReachable = off && keepsFocus && Platform.OS === 'web';
+  const wraps = look === 'outline';
   const isUnderRing = busy && !icon && isText(children);
   return (
     <BaseButton
@@ -122,7 +126,8 @@ function PlainButton({
       {...rest}
       icon={iconOf(icon, busy, isUnderRing)}
       opacity={disabled && !busy ? faded.off : (opacity ?? 1)}
-      disabled={off}
+      disabled={off && !staysReachable}
+      {...(staysReachable ? withoutPointer : {})}
       aria-disabled={off}
       aria-busy={busy}
       onPress={off ? undefined : onPress}

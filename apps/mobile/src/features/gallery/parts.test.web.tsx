@@ -35,6 +35,7 @@ test('only the slide in view can be reached, and the buttons say where they lead
   await press('End');
   expect(reached()).toEqual(['Attic']);
   expect(named('No later one')?.getAttribute('aria-disabled')).toBe('true');
+  expect(named('No later one')?.matches(':disabled')).toBe(false);
   await doing(() => named('Back to 2 of 3')?.click());
   expect(reached()).toEqual(['Laptop']);
   await leave();
@@ -93,6 +94,7 @@ test('the two halves of a split button do two things, and none while it is busy'
   expect(save).toHaveBeenCalledTimes(1);
   await leave();
   const leaveBusy = await draw(true);
+  expect(one('[role=group] button')?.matches(':disabled')).toBe(false);
   for (const half of document.querySelectorAll<HTMLElement>('[role=group] button')) {
     await doing(() => half.click());
   }

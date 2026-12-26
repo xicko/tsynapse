@@ -61,6 +61,7 @@ export function Pagination({
         large
         label="Previous page"
         icon={isMirrored ? ChevronRight : ChevronLeft}
+        keepsFocus={!disabled}
         disabled={disabled || page === 1}
         onPress={() => onChange(page - 1)}
       />
@@ -95,6 +96,7 @@ export function Pagination({
         large
         label="Next page"
         icon={isMirrored ? ChevronLeft : ChevronRight}
+        keepsFocus={!disabled}
         disabled={disabled || page === pages}
         onPress={() => onChange(page + 1)}
       />

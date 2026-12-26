@@ -63,6 +63,7 @@ export function Carousel<Item>({ label, items, keyOf, show }: CarouselProps<Item
             large
             label={page === 1 ? 'No earlier one' : `Back to ${nameOf(page - 1)}`}
             icon={isMirrored ? ChevronRight : ChevronLeft}
+            keepsFocus
             disabled={page === 1}
             onPress={() => go(page - 1)}
           />
@@ -71,6 +72,7 @@ export function Carousel<Item>({ label, items, keyOf, show }: CarouselProps<Item
             large
             label={page === count ? 'No later one' : `On to ${nameOf(page + 1)}`}
             icon={isMirrored ? ChevronLeft : ChevronRight}
+            keepsFocus
             disabled={page === count}
             onPress={() => go(page + 1)}
           />
