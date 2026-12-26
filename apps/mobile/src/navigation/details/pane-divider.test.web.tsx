@@ -48,6 +48,14 @@ test('dragging the divider changes the width and keeps it once it is let go', as
   await remove();
 });
 
+test('a press on the divider leaves the keyboard where it is', async () => {
+  const remove = await drawInBrowser(<Divider />, 1400);
+  const event = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+  await doing(() => divider().dispatchEvent(event));
+  expect(event.defaultPrevented).toBe(true);
+  await remove();
+});
+
 test('the list and the details both keep room', async () => {
   const remove = await drawInBrowser(<Divider />, 1080);
   await pointer('pointerdown', 600);
