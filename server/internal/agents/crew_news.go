@@ -146,17 +146,16 @@ func (s *Service) waitForWorkers(ctx context.Context, asking seat, wanted nodeli
 	defer over.Stop()
 	for {
 		bell := s.crew.bell(asking.project.ID)
-		text, told, err := s.newsOf(ctx, asking.project.ID)
+		count, err := s.crewCount(ctx, asking.project.ID, asking.session.ID)
 		if err != nil {
 			return "", err
 		}
-		if len(told) > 0 {
-			return text, s.noteTold(ctx, told)
-		}
-		count, err := s.crewCount(ctx, asking.project.ID, asking.session.ID)
+		text, told, err := s.newsOf(ctx, asking.project.ID)
 		switch {
 		case err != nil:
 			return "", err
+		case len(told) > 0:
+			return text, s.noteTold(ctx, told)
 		case count.AtWork == 0:
 			return "There are no news, and no worker is at work.", nil
 		case count.Busy == 0:
