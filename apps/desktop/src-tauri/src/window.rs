@@ -15,6 +15,7 @@ use crate::{
     error::Result,
     page::Page,
     panel::Panel,
+    screen,
     settings::Theme,
 };
 
@@ -127,6 +128,8 @@ pub fn handle(app: &AppHandle, event: &RunEvent, tray: impl Fn() -> bool) {
             ..
         } if label == LABEL => {
             if closing_quits(tray(), cfg!(target_os = "macos")) {
+                #[cfg(target_os = "linux")]
+                crate::dead_page::end(app, LABEL);
                 app.exit(0);
             } else {
                 api.prevent_close();
@@ -151,6 +154,12 @@ pub fn handle(app: &AppHandle, event: &RunEvent, tray: impl Fn() -> bool) {
         #[cfg(target_os = "macos")]
         RunEvent::Reopen { .. } => show(app),
         _ => {}
+    }
+}
+
+fn look_for_screens(app: &AppHandle) {
+    if let Some(desktop) = app.try_state::<Arc<Desktop>>() {
+        desktop.set_screens(screen::openable());
     }
 }
 

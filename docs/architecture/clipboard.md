@@ -27,10 +27,11 @@ The desktop app shares what is copied by itself, on macOS, Windows and Linux wit
 
 A small window shows the pins and the copied texts on top of any app. It searches while somebody types, and Enter puts the chosen text into the clipboard. `src-tauri/src/panel` opens and places it, and `features/panel` is its page.
 
-- **Opening.** Shift+Cmd+C on a Mac and Alt+Shift+C elsewhere, or the keys chosen in the settings. On a Mac a left click on the icon in the menu bar opens it too, and a right click opens the menu. On Windows and Linux it is in the menu of the icon. It stands at the icon, or at the pointer when nobody knows where the icon is, and always on the free part of that screen.
+- **Opening.** Shift+Cmd+C on a Mac and Alt+Shift+C elsewhere, or the keys chosen in the settings. On a Mac a left click on the icon in the menu bar opens it too, and a right click opens the menu. On Windows and Linux it is in the menu of the icon. It stands at the icon, or at the pointer when nobody knows where the icon is or a Mac hides it, and always on the free part of that screen.
 - **The keys belong to other apps** until the hub says that the clipboard is shared. After a start the app goes by what the hub said last. A pause leaves them, because the panel is where the pause ends. All of this happens on the main thread, because the library waits for it with a lock in its hand.
-- **On a Mac the app in front stays in front.** The panel is an `NSPanel` that takes the keyboard without making tsynapse the active app, so the next Cmd+V goes where somebody was typing.
-- **It hides** after a text was taken, with Escape, with a second press and when another window gets the keyboard. The page is closed an hour after the last use.
+- **On a Mac the app in front stays in front.** The panel is an `NSPanel` that takes the keyboard without making tsynapse the active app, so the next Cmd+V goes where somebody was typing. Its page is made without the wish for focus, because that wish would bring tsynapse forward. The page gets the keyboard each time the panel opens, because on a Mac it cannot take it by itself. The panel also opens while tsynapse is hidden with Cmd+H.
+- **It hides** after a text was taken, with Escape, with a second press and when another window gets the keyboard. The page is closed an hour after the last use. Until then it listens to the hub, and it asks again when it opens.
+- **A pointer that rests** where the panel opens chooses nothing. A web view reports it as a move, and Enter would take the text under it and not the newest one.
 - **A pause** is the switch of this computer. **Ignore the next copy** passes over one change without reading it, and lasts until then, a pause or the end of the app.
 - **On Wayland** no app can wait for keys or place its own window. There the entry in the menu opens the page **Copied**.
 

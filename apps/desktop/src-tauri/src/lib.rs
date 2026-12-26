@@ -225,7 +225,7 @@ fn handle(app: &AppHandle, event: RunEvent) {
     if matches!(event, RunEvent::Exit) {
         block_on(desktop.end_programs());
         #[cfg(target_os = "linux")]
-        dead_page::end(app);
+        dead_page::end_every_one(app);
         update::leave(app);
     }
     panel::handle(app, &event);

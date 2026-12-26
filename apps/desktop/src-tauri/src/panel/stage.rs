@@ -57,6 +57,8 @@ impl PanelWindow {
 
     async fn leave(&self, window: WebviewWindow) -> Result<()> {
         system::let_go(&window).await?;
+        #[cfg(target_os = "linux")]
+        crate::dead_page::end(&self.app, LABEL);
         window.destroy()?;
         Ok(())
     }

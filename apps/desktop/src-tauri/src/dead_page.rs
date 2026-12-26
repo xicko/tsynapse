@@ -6,8 +6,6 @@ use std::{
 use tauri::{AppHandle, Manager, WebviewWindow};
 use webkit2gtk::{WebProcessTerminationReason, WebViewExt};
 
-use crate::window::LABEL;
-
 const TOO_SOON: Duration = Duration::from_secs(10);
 
 pub fn load_again(window: &WebviewWindow) -> tauri::Result<()> {
@@ -28,10 +26,17 @@ pub fn load_again(window: &WebviewWindow) -> tauri::Result<()> {
     })
 }
 
-pub fn end(app: &AppHandle) {
-    let Some(window) = app.get_webview_window(LABEL) else {
-        return;
-    };
+pub fn end(app: &AppHandle, label: &str) {
+    if let Some(window) = app.get_webview_window(label) {
+        end_process_of(&window);
+    }
+}
+
+pub fn end_every_one(app: &AppHandle) {
+    app.webview_windows().values().for_each(end_process_of);
+}
+
+fn end_process_of(window: &WebviewWindow) {
     if let Err(error) = window.with_webview(|page| page.inner().terminate_web_process()) {
         log::error!("the process of the page could not be ended: {error}");
     }

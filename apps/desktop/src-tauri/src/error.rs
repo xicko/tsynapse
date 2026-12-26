@@ -43,6 +43,13 @@ pub enum Error {
     Keys(#[from] tauri_plugin_global_shortcut::Error),
     #[error("use Ctrl, Alt or Cmd together with another key")]
     PlainKey,
+    #[error("this address is not in the tailnet")]
+    OutsideTailnet,
+    #[error("no program here opens the screen of this computer")]
+    NoScreenProgram,
+    #[cfg(windows)]
+    #[error("Remote Desktop did not start: {0}")]
+    RemoteDesktop(std::io::Error),
     #[error("the list of the menu cannot be read: {0}")]
     Menu(#[from] serde_json::Error),
     #[error("the search for a hub failed: {0}")]
