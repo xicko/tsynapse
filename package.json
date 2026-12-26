@@ -18,6 +18,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "generate": "make -C server generate && pnpm --filter @tsynapse/api generate",
+    "lint": "eslint scripts deploy --max-warnings 0",
     "merge": "node scripts/merge.mjs",
     "reason": "node scripts/reason.mjs",
     "release": "node deploy/release/build.mjs",

@@ -109,6 +109,10 @@ export default defineConfig([
     rules: {
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/no-confusing-void-expression': ['error', { ignoreArrowShorthand: true }],
+      '@typescript-eslint/no-floating-promises': [
+        'error',
+        { allowForKnownSafeCalls: [{ from: 'package', name: 'test', package: 'node:test' }] },
+      ],
       '@typescript-eslint/no-empty-object-type': [
         'error',
         { allowInterfaces: 'with-single-extends' },
@@ -132,7 +136,11 @@ export default defineConfig([
       'no-restricted-imports': ['error', { patterns: [familiesOfComponents] }],
     },
   },
-  { files: ['**/scripts/**'], rules: { 'no-console': 'off' } },
+  {
+    files: ['**/scripts/**', 'deploy/**'],
+    languageOptions: { globals: { __dirname: 'readonly', Buffer: 'readonly' } },
+    rules: { 'expo/no-env-var-destructuring': 'off', 'no-console': 'off' },
+  },
   {
     files: typescriptFiles,
     rules: forbid(outsideOfJavaScript, underTheFinger, withoutLayout, lessMotion),

@@ -8,9 +8,9 @@ test('requests go to the versioned API', async () => {
   const seen: string[] = [];
   const api = createApi({
     hubUrl: 'http://hub:7420/',
-    fetch: async (request) => {
+    fetch: (request) => {
       seen.push(`${request.method} ${request.url}`);
-      return Response.json({ items: [] });
+      return Promise.resolve(Response.json({ items: [] }));
     },
   });
   const { data } = await api.GET('/devices');
@@ -41,13 +41,15 @@ test('each request goes to the address that the hub has then', async () => {
 test('a problem becomes an error with its status', async () => {
   const api = createApi({
     hubUrl: 'http://hub:7420',
-    fetch: async () =>
-      Response.json(
-        { status: 503, detail: 'the node is not connected' },
-        {
-          status: 503,
-          headers: { 'content-type': 'application/problem+json', 'upload-offset': '7' },
-        },
+    fetch: () =>
+      Promise.resolve(
+        Response.json(
+          { status: 503, detail: 'the node is not connected' },
+          {
+            status: 503,
+            headers: { 'content-type': 'application/problem+json', 'upload-offset': '7' },
+          },
+        ),
       ),
   });
   await assert.rejects(api.GET('/devices'), (error) => {

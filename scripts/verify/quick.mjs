@@ -5,7 +5,7 @@ const rules = ['commit-messages', 'comments', 'file-size'];
 const appPackages = {
   'apps/desktop': ['lint', 'test'],
   'apps/mobile': ['lint', 'typecheck', 'test'],
-  'packages/api': ['typecheck', 'test'],
+  'packages/api': ['lint', 'typecheck', 'test'],
   'packages/ui': ['lint', 'typecheck', 'test'],
 };
 const withTests = ['server-test', 'apps-test', 'scripts', 'desktop', 'android'];
@@ -15,7 +15,7 @@ const ofAllPackages =
   /^(eslint\.config\.mjs|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json)$/;
 const ofAllMobileTests = /^apps\/mobile\/(package\.json|[^/]+\.config\.js)$/;
 const mobilePrograms = /^apps\/mobile\/(app\.config\.js|app\.json|(modules|plugins|scripts)\/)/;
-const ofServerLint = /^server\/(\.golangci\.yml|go\.mod|Makefile)$/;
+const programs = /^(deploy|scripts)\/.+\.(cjs|js|mjs)$/;
 const linted = /\.(cjs|js|jsx|mjs|ts|tsx)$/;
 const imported = /\.(js|json|jsx|ts|tsx)$/;
 
@@ -85,12 +85,19 @@ function testMobile({ matches, inside }) {
     .map((command) => inPackage('apps/mobile', ...command));
 }
 
-function lintApps({ inside }, paths) {
-  return paths
+function lintPrograms({ present }) {
+  const changed = present.filter((file) => programs.test(file));
+  return changed.length > 0 ? [['pnpm', 'exec', 'eslint', '--no-warn-ignored', ...changed]] : [];
+}
+
+function lintApps(change, paths) {
+  if (change.matches(ofAllPackages)) return [['pnpm', 'turbo', 'run', 'lint']];
+  const packages = paths
     .filter((path) => has(path, 'lint'))
-    .map((path) => [path, inside(path, linted)])
+    .map((path) => [path, change.inside(path, linted)])
     .filter(([, changed]) => changed.length > 0)
     .map(([path, changed]) => inPackage(path, 'eslint', '--no-warn-ignored', ...changed));
+  return [...packages, ...lintPrograms(change)];
 }
 
 function checkApps(files, root) {
@@ -101,7 +108,7 @@ function checkApps(files, root) {
   const others = change.touches('.github', 'server') ? readOtherFolders : [];
   const small = [...touched, ...others].filter((path) => path !== 'apps/mobile');
   const parts = {
-    'apps-lint': change.matches(ofAllPackages) ? turbo('lint', all) : lintApps(change, touched),
+    'apps-lint': lintApps(change, touched),
     'apps-types': turbo('typecheck', [...new Set(typed)]),
     'apps-test': [...turbo('test', [...new Set(small)]), ...testMobile(change)],
   };

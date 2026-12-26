@@ -91,8 +91,14 @@ test('the contract and new versions of libraries reach what depends on them', ()
   );
   const every = chosenFor('pnpm-lock.yaml');
   assert.deepEqual(every['apps-test'].at(-1), 'pnpm turbo run @tsynapse/mobile#test');
-  assert.deepEqual(every['apps-lint'], [
-    'pnpm turbo run @tsynapse/desktop#lint @tsynapse/mobile#lint @tsynapse/ui#lint',
+  assert.deepEqual(every['apps-lint'], ['pnpm turbo run lint']);
+});
+
+test('the scripts, the deployment and the client of the API are inspected, too', () => {
+  const chosen = chosenFor('scripts/files.mjs', 'deploy/hub.sh', 'packages/api/src/index.ts');
+  assert.deepEqual(chosen['apps-lint'], [
+    'pnpm --filter @tsynapse/api exec eslint --no-warn-ignored src/index.ts',
+    'pnpm exec eslint --no-warn-ignored scripts/files.mjs',
   ]);
 });
 
