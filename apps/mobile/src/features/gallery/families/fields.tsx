@@ -1,6 +1,8 @@
 import { ArrowUp, Send } from '@tamagui/lucide-icons';
-import { Button, IconButton, scale } from '@tsynapse/ui';
+import { Button, IconButton } from '@tsynapse/ui';
+import { CodeField } from '@tsynapse/ui/fields/code-field';
 import { FieldWithEnd } from '@tsynapse/ui/fields/field-with-end';
+import { NumberField } from '@tsynapse/ui/fields/number-field';
 import { SecretField } from '@tsynapse/ui/fields/secret-field';
 import { TextBox } from '@tsynapse/ui/fields/text-box';
 import { useState } from 'react';
@@ -55,6 +57,32 @@ function SecretFields({ data }: ShownProps) {
   const [secret, setSecret] = useState(data.address);
   return <SecretField label="Password" hint={data.line} value={secret} onChangeText={setSecret} />;
 }
+
+function Numbers({ data }: ShownProps) {
+  const [count, setCount] = useState<number | undefined>(data.count);
+  const [size, setSize] = useState<number | undefined>(1.5);
+  return (
+    <YStack gap="$4">
+      <NumberField label={data.line} hint={data.line} value={count} onChange={setCount} />
+      <NumberField
+        label="Largest file"
+        unit="GB"
+        least={0.5}
+        most={64}
+        step={0.5}
+        value={size}
+        onChange={setSize}
+      />
+    </YStack>
+  );
+}
+
+function Codes({ data }: ShownProps) {
+  const [code, setCode] = useState(String(data.count));
+  return <CodeField label="Code" hint={data.line} value={code} onChange={setCode} />;
+}
+
+const someCode = '481920';
 
 const whatHoldsIt = 'the button that saves it shows the wait';
 
@@ -127,6 +155,55 @@ export const fields: Family = {
         busy: whatHoldsIt,
         error: ({ data }) => <SecretField label="Wrong" error={data.problem} value={data.line} />,
         empty: () => <SecretField label="Nothing yet" value="" />,
+      },
+    },
+    {
+      name: 'NumberField',
+      Shown: Numbers,
+      states: {
+        disabled: ({ data }) => (
+          <NumberField disabled label="Not now" value={data.count} onChange={nothingHappens} />
+        ),
+        busy: ({ data }) => (
+          <NumberField busy label="Being saved" value={data.count} onChange={nothingHappens} />
+        ),
+        error: ({ data }) => (
+          <NumberField
+            label="Wrong"
+            error={data.problem}
+            value={data.count}
+            onChange={nothingHappens}
+          />
+        ),
+        empty: () => (
+          <NumberField
+            canBeEmpty
+            label="Nothing yet"
+            value={undefined}
+            least={1}
+            most={31}
+            onChange={nothingHappens}
+          />
+        ),
+      },
+    },
+    {
+      name: 'CodeField',
+      Shown: Codes,
+      states: {
+        disabled: () => (
+          <CodeField disabled label="Not now" value={someCode} onChange={nothingHappens} />
+        ),
+        busy: whatHoldsIt,
+        error: ({ data }) => (
+          <CodeField
+            label="Wrong"
+            error={data.problem}
+            value={someCode}
+            onChange={nothingHappens}
+          />
+        ),
+        empty: () => <CodeField label="Nothing yet" value="" onChange={nothingHappens} />,
       },
     },
   ],

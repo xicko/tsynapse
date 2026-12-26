@@ -2,9 +2,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { Device, PairAdbInputBody } from '@tsynapse/api';
 import { Link2 } from '@tamagui/lucide-icons';
 import { BottomSheet, TextField } from '@tsynapse/ui';
+import { CodeField } from '@tsynapse/ui/fields/code-field';
 import { useState } from 'react';
 import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
-import { View, XStack } from 'tamagui';
+import { View, YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
 import { SheetScroll } from '@/components/sheet-scroll';
@@ -30,7 +31,7 @@ declare module 'react-native-actions-sheet' {
   }
 }
 
-const codeIn = (typed: string) => /^\d{6}$/.exec(typed.replace(/\s/g, ''))?.[0];
+const digits = 6;
 
 function portIn(typed: string): number | undefined {
   const port = Number(/(?:^|:)(\d{1,5})$/.exec(typed.trim())?.[1]);
@@ -58,8 +59,6 @@ function usePairing(deviceId: string) {
   });
 }
 
-const half = { grow: 1, shrink: 1, flexBasis: 0, minW: 0 } as const;
-
 type PairFormProps = {
   readonly device: Device;
   readonly onPaired: (() => void) | undefined;
@@ -77,15 +76,16 @@ function PairForm({ device, onPaired }: PairFormProps) {
   const pair = () => {
     if (!computer) return;
     const { nodeId, displayName } = computer;
-    const wanted = { code: codeIn(code), port: portIn(port) };
-    if (wanted.code === undefined || wanted.port === undefined) {
+    const isWhole = code.length === digits;
+    const wantedPort = portIn(port);
+    if (!isWhole || wantedPort === undefined) {
       form.report({
-        ...(wanted.code === undefined ? { code: 'Enter the 6 digits.' } : {}),
-        ...(wanted.port === undefined ? { port: 'Enter the number after the colon.' } : {}),
+        ...(isWhole ? {} : { code: `Enter the ${digits} digits.` }),
+        ...(wantedPort === undefined ? { port: 'Enter the number after the colon.' } : {}),
       });
       return;
     }
-    const answer = { nodeId, code: wanted.code, port: wanted.port };
+    const answer = { nodeId, code, port: wantedPort };
     void form.save(async () => {
       const { inItsNetwork } = await mutateAsync(answer);
       onPaired?.();
@@ -105,40 +105,32 @@ function PairForm({ device, onPaired }: PairFormProps) {
             'Type the code and the number after the colon from that window, not from the page before.',
           ]}
         />
-        <XStack gap="$3" pt="$4">
-          <View {...half}>
-            <TextField
-              label="Code"
-              placeholder="6 digits"
-              inputMode="numeric"
-              maxLength={7}
-              autoComplete="off"
-              autoCorrect={false}
-              value={code}
-              error={form.problems.code}
-              onChangeText={(text) => {
-                setCode(text);
-                form.forget('code');
-              }}
-            />
-          </View>
-          <View {...half}>
-            <TextField
-              label="Port"
-              placeholder="After the colon"
-              inputMode="numeric"
-              autoComplete="off"
-              autoCorrect={false}
-              value={port}
-              error={form.problems.port}
-              onChangeText={(text) => {
-                setPort(text);
-                form.forget('port');
-              }}
-              onSubmitEditing={pair}
-            />
-          </View>
-        </XStack>
+        <YStack gap="$4" pt="$4">
+          <CodeField
+            label="Code"
+            digits={digits}
+            value={code}
+            error={form.problems.code}
+            onChange={(typed) => {
+              setCode(typed);
+              form.forget('code');
+            }}
+          />
+          <TextField
+            label="Port"
+            placeholder="After the colon"
+            inputMode="numeric"
+            autoComplete="off"
+            autoCorrect={false}
+            value={port}
+            error={form.problems.port}
+            onChangeText={(text) => {
+              setPort(text);
+              form.forget('port');
+            }}
+            onSubmitEditing={pair}
+          />
+        </YStack>
         <View pt="$4">
           <PairingComputer choice={choice} busy={form.busy} />
         </View>
