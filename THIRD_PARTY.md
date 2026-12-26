@@ -26,4 +26,6 @@ A finished program contains such libraries, so it brings their licenses along. T
 - `tsyn licenses` prints those of `tsyn`.
 - The web app has them in `licenses.txt`, next to its first page.
 - The desktop app has a file `licenses.txt` too, with its Rust libraries: in `Contents/Resources` on a Mac, in `/usr/lib/tsynapse` on Linux and beside the program on Windows.
-- The Android app has it as `assets/licenses.txt` in the APK, with its Android libraries. The iPhone app is only built by hand and does not have one yet.
+- The Android app has it as `assets/licenses.txt` in the APK, with its Android libraries and the C++ libraries inside React Native. The iPhone app is only built by hand and does not have one yet.
+
+Some packages have C++ code of others built in and do not name it, so it is missing in these lists: libwebp and libjpeg-turbo in Fresco, dav1d and libyuv in the AVIF decoder, TensorFlow Lite in the barcode scanner of Google, and the C++ library of the Android NDK. The AppImage also takes system libraries such as GTK along.

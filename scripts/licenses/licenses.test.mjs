@@ -3,10 +3,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { partsOfProgram } from './cargo.mjs';
 import { describeWorks } from './document.mjs';
 import { librariesIn, worksInAndroid } from './maven.mjs';
+import { partsNamedIn, worksInReactNative } from './react-native.mjs';
 import { textsIn, textsUpTo } from './texts.mjs';
 
 function folderWith(t, files) {
@@ -102,4 +104,26 @@ releaseRuntimeClasspath - Runtime classpath of /release.
 `;
   const names = ['one.test:plain', 'one.test:newer', 'two.test:new-name', 'two.test:no-version'];
   assert.deepEqual([...librariesIn(report)], names);
+});
+
+test('every C++ library that this React Native has built in brings its license', () => {
+  const works = worksInReactNative(fileURLToPath(new URL('../..', import.meta.url)));
+  assert.ok(works.some(({ name, version }) => name === 'Folly' && /^\d{4}\./.test(version)));
+  for (const { name, texts } of works) assert.ok(texts[0].length > 1000, name);
+});
+
+test('a C++ library without a known license stops the release', () => {
+  const versions = (line) =>
+    `# Others\nokio = "2"\n# Native Dependencies\n${line}\n\n[libraries]\n`;
+  assert.deepEqual(partsNamedIn(versions('boost="1_83_0"')), [
+    {
+      key: 'boost',
+      name: 'Boost',
+      version: '1.83.0',
+      terms: 'BSL-1.0',
+      source: 'https://github.com/boostorg/boost',
+    },
+  ]);
+  assert.throws(() => partsNamedIn(versions('newcomer = "1"')), /no license for "newcomer = "1""/);
+  assert.throws(() => partsNamedIn('[versions]\nokio = "2"\n'), /does not name/);
 });
