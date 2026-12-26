@@ -4864,6 +4864,70 @@
         ],
         "type": "object"
       },
+      "DiskHistory": {
+        "additionalProperties": false,
+        "properties": {
+          "disks": {
+            "description": "Empty when the computer said nothing in this time",
+            "items": {
+              "$ref": "#/components/schemas/DiskOverTime"
+            },
+            "type": "array"
+          },
+          "from": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "until": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "until",
+          "disks"
+        ],
+        "type": "object"
+      },
+      "DiskOverTime": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "The oldest first. A computer says it again after an hour at the latest, so a longer way between two items is a time when it was off or not connected",
+            "items": {
+              "$ref": "#/components/schemas/DiskRoom"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "Of the drive, such as C:. Missing for the disk that holds the home folder",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "DiskRoom": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "freeBytes": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "at",
+          "freeBytes"
+        ],
+        "type": "object"
+      },
       "EditMessageInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -11013,7 +11077,7 @@
             "type": "string"
           },
           "items": {
-            "description": "The oldest first. A minute is missing when the computer was off or not connected",
+            "description": "The oldest first. A step is missing when the computer was off or not connected",
             "items": {
               "$ref": "#/components/schemas/VitalMinute"
             },
@@ -11035,22 +11099,22 @@
         "additionalProperties": false,
         "properties": {
           "memory": {
-            "description": "In percent of the whole memory, at the end of the minute",
+            "description": "In percent of the whole memory, the mean of what the minutes ended with",
             "format": "float",
             "type": "number"
           },
           "minute": {
-            "description": "The minute that ends then",
+            "description": "The minute that ends then, or the last one of a longer step",
             "format": "date-time",
             "type": "string"
           },
           "processor": {
-            "description": "In percent of the whole computer, the mean of the minute. Missing, like every other part, when nobody could measure it",
+            "description": "In percent of the whole computer, the mean of the step. Missing, like every other part, when nobody could measure it",
             "format": "float",
             "type": "number"
           },
           "receivedPerSecond": {
-            "description": "In bytes, the mean of the minute",
+            "description": "In bytes, the mean of the step",
             "format": "int64",
             "type": "integer"
           },
@@ -11059,7 +11123,7 @@
             "type": "integer"
           },
           "temperature": {
-            "description": "In degrees Celsius, at the end of the minute",
+            "description": "In degrees Celsius, the mean of what the minutes ended with",
             "format": "float",
             "type": "number"
           }
@@ -18038,7 +18102,21 @@
               "default": 60,
               "description": "How far to look back",
               "format": "int64",
-              "maximum": 1440,
+              "maximum": 10080,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "How many minutes one item stands for. An answer has at most 1440 items for each line, so a long time needs a longer step",
+            "explode": false,
+            "in": "query",
+            "name": "step",
+            "schema": {
+              "default": 1,
+              "description": "How many minutes one item stands for. An answer has at most 1440 items for each line, so a long time needs a longer step",
+              "format": "int64",
+              "maximum": 60,
               "minimum": 1,
               "type": "integer"
             }
@@ -18066,7 +18144,7 @@
             "description": "Error"
           }
         },
-        "summary": "Read how busy, full and warm a computer was, minute by minute, for up to 7 days. Only for its owner",
+        "summary": "Read how busy, full and warm a computer was, in steps of a minute or longer, for up to 7 days. Only for its owner",
         "tags": [
           "devices"
         ]
@@ -20268,6 +20346,76 @@
           }
         },
         "summary": "Take a computer that is not connected off the list, until it links again",
+        "tags": [
+          "nodes"
+        ]
+      }
+    },
+    "/nodes/{nodeId}/disk-history": {
+      "get": {
+        "operationId": "get-node-disk-history",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "nodeId",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "description": "How far to look back",
+            "explode": false,
+            "in": "query",
+            "name": "minutes",
+            "schema": {
+              "default": 60,
+              "description": "How far to look back",
+              "format": "int64",
+              "maximum": 10080,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "How many minutes one item stands for. An answer has at most 1440 items for each line, so a long time needs a longer step",
+            "explode": false,
+            "in": "query",
+            "name": "step",
+            "schema": {
+              "default": 1,
+              "description": "How many minutes one item stands for. An answer has at most 1440 items for each line, so a long time needs a longer step",
+              "format": "int64",
+              "maximum": 60,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiskHistory"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Read how much room a computer had on its disks, for up to 7 days. Only for its owner",
         "tags": [
           "nodes"
         ]

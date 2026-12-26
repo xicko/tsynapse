@@ -67,7 +67,7 @@ func TestTheHubHearsWhenADiskGetsLow(t *testing.T) {
 
 		reports.begin()
 		hub.wants(t, 300)
-		hub.change(func() { hub.free = 200 })
+		hub.change(func() { hub.free = 296 })
 		pass(measureDisksEvery)
 		hub.wants(t, 300)
 		hub.change(func() { hub.free, hub.fullIn = 190, 20*time.Hour })

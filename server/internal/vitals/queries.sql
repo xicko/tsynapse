@@ -5,11 +5,18 @@ FROM devices
 WHERE id = @device_id
 ON CONFLICT (device_id, minute) DO NOTHING;
 
--- name: ListMinutes :many
-SELECT minute, processor, memory, temperature, received_per_second, sent_per_second
+-- name: ListSteps :many
+SELECT
+    max(minute)::timestamptz AS last_minute,
+    coalesce(avg(processor), 'NaN')::double precision AS processor,
+    coalesce(avg(memory), 'NaN')::double precision AS memory,
+    coalesce(avg(temperature), 'NaN')::double precision AS temperature,
+    coalesce(avg(received_per_second), 'NaN')::double precision AS received_per_second,
+    coalesce(avg(sent_per_second), 'NaN')::double precision AS sent_per_second
 FROM device_vitals
 WHERE device_id = @device_id AND minute > @after AND minute <= @until
-ORDER BY minute;
+GROUP BY date_bin(make_interval(secs => @step_seconds::double precision), minute - interval '1 minute', 'epoch'::timestamptz)
+ORDER BY last_minute;
 
 -- name: DeleteOldMinutes :exec
 DELETE FROM device_vitals AS old

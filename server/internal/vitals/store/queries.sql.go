@@ -50,39 +50,52 @@ func (q *Queries) DeleteOldMinutes(ctx context.Context, arg DeleteOldMinutesPara
 	return err
 }
 
-const listMinutes = `-- name: ListMinutes :many
-SELECT minute, processor, memory, temperature, received_per_second, sent_per_second
+const listSteps = `-- name: ListSteps :many
+SELECT
+    max(minute)::timestamptz AS last_minute,
+    coalesce(avg(processor), 'NaN')::double precision AS processor,
+    coalesce(avg(memory), 'NaN')::double precision AS memory,
+    coalesce(avg(temperature), 'NaN')::double precision AS temperature,
+    coalesce(avg(received_per_second), 'NaN')::double precision AS received_per_second,
+    coalesce(avg(sent_per_second), 'NaN')::double precision AS sent_per_second
 FROM device_vitals
 WHERE device_id = $1 AND minute > $2 AND minute <= $3
-ORDER BY minute
+GROUP BY date_bin(make_interval(secs => $4::double precision), minute - interval '1 minute', 'epoch'::timestamptz)
+ORDER BY last_minute
 `
 
-type ListMinutesParams struct {
-	DeviceID string
-	After    time.Time
-	Until    time.Time
+type ListStepsParams struct {
+	DeviceID    string
+	After       time.Time
+	Until       time.Time
+	StepSeconds float64
 }
 
-type ListMinutesRow struct {
-	Minute            time.Time
-	Processor         *float32
-	Memory            *float32
-	Temperature       *float32
-	ReceivedPerSecond *int64
-	SentPerSecond     *int64
+type ListStepsRow struct {
+	LastMinute        time.Time
+	Processor         float64
+	Memory            float64
+	Temperature       float64
+	ReceivedPerSecond float64
+	SentPerSecond     float64
 }
 
-func (q *Queries) ListMinutes(ctx context.Context, arg ListMinutesParams) ([]ListMinutesRow, error) {
-	rows, err := q.db.Query(ctx, listMinutes, arg.DeviceID, arg.After, arg.Until)
+func (q *Queries) ListSteps(ctx context.Context, arg ListStepsParams) ([]ListStepsRow, error) {
+	rows, err := q.db.Query(ctx, listSteps,
+		arg.DeviceID,
+		arg.After,
+		arg.Until,
+		arg.StepSeconds,
+	)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ListMinutesRow{}
+	items := []ListStepsRow{}
 	for rows.Next() {
-		var i ListMinutesRow
+		var i ListStepsRow
 		if err := rows.Scan(
-			&i.Minute,
+			&i.LastMinute,
 			&i.Processor,
 			&i.Memory,
 			&i.Temperature,

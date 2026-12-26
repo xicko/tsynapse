@@ -1952,7 +1952,7 @@ export interface paths {
       readonly path?: never;
       readonly cookie?: never;
     };
-    /** Read how busy, full and warm a computer was, minute by minute, for up to 7 days. Only for its owner */
+    /** Read how busy, full and warm a computer was, in steps of a minute or longer, for up to 7 days. Only for its owner */
     readonly get: operations['get-device-vital-history'];
     readonly put?: never;
     readonly post?: never;
@@ -2628,6 +2628,23 @@ export interface paths {
     readonly post?: never;
     /** Take a computer that is not connected off the list, until it links again */
     readonly delete: operations['remove-node'];
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/nodes/{nodeId}/disk-history': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Read how much room a computer had on its disks, for up to 7 days. Only for its owner */
+    readonly get: operations['get-node-disk-history'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
     readonly options?: never;
     readonly head?: never;
     readonly patch?: never;
@@ -5504,6 +5521,26 @@ export interface components {
        */
       readonly readAt?: string;
     };
+    readonly DiskHistory: {
+      /** @description Empty when the computer said nothing in this time */
+      readonly disks: readonly components['schemas']['DiskOverTime'][];
+      /** Format: date-time */
+      readonly from: string;
+      /** Format: date-time */
+      readonly until: string;
+    };
+    readonly DiskOverTime: {
+      /** @description The oldest first. A computer says it again after an hour at the latest, so a longer way between two items is a time when it was off or not connected */
+      readonly items: readonly components['schemas']['DiskRoom'][];
+      /** @description Of the drive, such as C:. Missing for the disk that holds the home folder */
+      readonly name?: string;
+    };
+    readonly DiskRoom: {
+      /** Format: date-time */
+      readonly at: string;
+      /** Format: int64 */
+      readonly freeBytes: number;
+    };
     readonly EditMessageInputBody: {
       /** @description The ids of all pictures and files that go with the new text */
       readonly attachments?: readonly string[];
@@ -7898,7 +7935,7 @@ export interface components {
     readonly VitalHistory: {
       /** Format: date-time */
       readonly from: string;
-      /** @description The oldest first. A minute is missing when the computer was off or not connected */
+      /** @description The oldest first. A step is missing when the computer was off or not connected */
       readonly items: readonly components['schemas']['VitalMinute'][];
       /** Format: date-time */
       readonly until: string;
@@ -7906,29 +7943,29 @@ export interface components {
     readonly VitalMinute: {
       /**
        * Format: float
-       * @description In percent of the whole memory, at the end of the minute
+       * @description In percent of the whole memory, the mean of what the minutes ended with
        */
       readonly memory?: number;
       /**
        * Format: date-time
-       * @description The minute that ends then
+       * @description The minute that ends then, or the last one of a longer step
        */
       readonly minute: string;
       /**
        * Format: float
-       * @description In percent of the whole computer, the mean of the minute. Missing, like every other part, when nobody could measure it
+       * @description In percent of the whole computer, the mean of the step. Missing, like every other part, when nobody could measure it
        */
       readonly processor?: number;
       /**
        * Format: int64
-       * @description In bytes, the mean of the minute
+       * @description In bytes, the mean of the step
        */
       readonly receivedPerSecond?: number;
       /** Format: int64 */
       readonly sentPerSecond?: number;
       /**
        * Format: float
-       * @description In degrees Celsius, at the end of the minute
+       * @description In degrees Celsius, the mean of what the minutes ended with
        */
       readonly temperature?: number;
     };
@@ -8224,6 +8261,9 @@ export type DeviceFacts = components['schemas']['DeviceFacts'];
 export type DeviceInputInputBody = components['schemas']['DeviceInputInputBody'];
 export type DeviceList = components['schemas']['DeviceList'];
 export type DevicePackages = components['schemas']['DevicePackages'];
+export type DiskHistory = components['schemas']['DiskHistory'];
+export type DiskOverTime = components['schemas']['DiskOverTime'];
+export type DiskRoom = components['schemas']['DiskRoom'];
 export type EditMessageInputBody = components['schemas']['EditMessageInputBody'];
 export type ErrorDetail = components['schemas']['ErrorDetail'];
 export type ErrorModel = components['schemas']['ErrorModel'];
@@ -12752,6 +12792,8 @@ export interface operations {
       readonly query?: {
         /** @description How far to look back */
         readonly minutes?: number;
+        /** @description How many minutes one item stands for. An answer has at most 1440 items for each line, so a long time needs a longer step */
+        readonly step?: number;
       };
       readonly header?: never;
       readonly path: {
@@ -14322,6 +14364,42 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-node-disk-history': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description How far to look back */
+        readonly minutes?: number;
+        /** @description How many minutes one item stands for. An answer has at most 1440 items for each line, so a long time needs a longer step */
+        readonly step?: number;
+      };
+      readonly header?: never;
+      readonly path: {
+        readonly nodeId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['DiskHistory'];
+        };
       };
       /** @description Error */
       readonly default: {

@@ -47,18 +47,18 @@ type NetworkVitals struct {
 }
 
 type VitalMinute struct {
-	Minute            time.Time `json:"minute" doc:"The minute that ends then"`
-	Processor         *float32  `json:"processor,omitempty" doc:"In percent of the whole computer, the mean of the minute. Missing, like every other part, when nobody could measure it"`
-	Memory            *float32  `json:"memory,omitempty" doc:"In percent of the whole memory, at the end of the minute"`
-	Temperature       *float32  `json:"temperature,omitempty" doc:"In degrees Celsius, at the end of the minute"`
-	ReceivedPerSecond *int64    `json:"receivedPerSecond,omitempty" doc:"In bytes, the mean of the minute"`
+	Minute            time.Time `json:"minute" doc:"The minute that ends then, or the last one of a longer step"`
+	Processor         *float32  `json:"processor,omitempty" doc:"In percent of the whole computer, the mean of the step. Missing, like every other part, when nobody could measure it"`
+	Memory            *float32  `json:"memory,omitempty" doc:"In percent of the whole memory, the mean of what the minutes ended with"`
+	Temperature       *float32  `json:"temperature,omitempty" doc:"In degrees Celsius, the mean of what the minutes ended with"`
+	ReceivedPerSecond *int64    `json:"receivedPerSecond,omitempty" doc:"In bytes, the mean of the step"`
 	SentPerSecond     *int64    `json:"sentPerSecond,omitempty"`
 }
 
 type VitalHistory struct {
 	From  time.Time     `json:"from"`
 	Until time.Time     `json:"until"`
-	Items []VitalMinute `json:"items" nullable:"false" doc:"The oldest first. A minute is missing when the computer was off or not connected"`
+	Items []VitalMinute `json:"items" nullable:"false" doc:"The oldest first. A step is missing when the computer was off or not connected"`
 }
 
 type vitalsInput struct {
@@ -67,10 +67,10 @@ type vitalsInput struct {
 
 type historyInput struct {
 	DeviceID string `path:"deviceId" maxLength:"200"`
-	Minutes  int    `query:"minutes" minimum:"1" maximum:"1440" default:"60" doc:"How far to look back"`
+	core.LookbackInput
 }
 
 func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("get-device-vitals", http.MethodGet, "/devices/{deviceId}/vitals", tag, "Ask a connected computer how busy, full and warm it is now. Only for its owner", http.StatusOK), s.live)
-	huma.Register(api, core.Operation("get-device-vital-history", http.MethodGet, "/devices/{deviceId}/vital-history", tag, "Read how busy, full and warm a computer was, minute by minute, for up to 7 days. Only for its owner", http.StatusOK), s.history)
+	huma.Register(api, core.Operation("get-device-vital-history", http.MethodGet, "/devices/{deviceId}/vital-history", tag, "Read how busy, full and warm a computer was, in steps of a minute or longer, for up to 7 days. Only for its owner", http.StatusOK), s.history)
 }

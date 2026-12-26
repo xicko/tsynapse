@@ -153,6 +153,15 @@ func (q *Queries) FindNode(ctx context.Context, id string) (Node, error) {
 	return i, err
 }
 
+const forgetOldDiskRooms = `-- name: ForgetOldDiskRooms :exec
+DELETE FROM node_disk_rooms WHERE minute < $1
+`
+
+func (q *Queries) ForgetOldDiskRooms(ctx context.Context, keptFrom time.Time) error {
+	_, err := q.db.Exec(ctx, forgetOldDiskRooms, keptFrom)
+	return err
+}
+
 const forgetOtherNames = `-- name: ForgetOtherNames :exec
 DELETE FROM trusted_node_names WHERE NOT name = ANY($1::text[])
 `
@@ -187,6 +196,29 @@ func (q *Queries) HoldUpdates(ctx context.Context, arg HoldUpdatesParams) error 
 	return err
 }
 
+const keepDiskRoom = `-- name: KeepDiskRoom :exec
+INSERT INTO node_disk_rooms (node_id, name, minute, free_bytes)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (node_id, name, minute) DO UPDATE SET free_bytes = excluded.free_bytes
+`
+
+type KeepDiskRoomParams struct {
+	NodeID    string
+	Name      string
+	Minute    time.Time
+	FreeBytes int64
+}
+
+func (q *Queries) KeepDiskRoom(ctx context.Context, arg KeepDiskRoomParams) error {
+	_, err := q.db.Exec(ctx, keepDiskRoom,
+		arg.NodeID,
+		arg.Name,
+		arg.Minute,
+		arg.FreeBytes,
+	)
+	return err
+}
+
 const keepHubKey = `-- name: KeepHubKey :one
 UPDATE hub_identity SET signing_seed = coalesce(signing_seed, $1::bytea) RETURNING signing_seed
 `
@@ -217,6 +249,45 @@ func (q *Queries) ListClaimedNames(ctx context.Context) ([]ListClaimedNamesRow, 
 	for rows.Next() {
 		var i ListClaimedNamesRow
 		if err := rows.Scan(&i.Name, &i.NodeID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listDiskRooms = `-- name: ListDiskRooms :many
+SELECT name, minute, free_bytes
+FROM node_disk_rooms
+WHERE node_id = $1 AND minute > $2 AND minute <= $3
+ORDER BY name, minute
+`
+
+type ListDiskRoomsParams struct {
+	NodeID string
+	After  time.Time
+	Until  time.Time
+}
+
+type ListDiskRoomsRow struct {
+	Name      string
+	Minute    time.Time
+	FreeBytes int64
+}
+
+func (q *Queries) ListDiskRooms(ctx context.Context, arg ListDiskRoomsParams) ([]ListDiskRoomsRow, error) {
+	rows, err := q.db.Query(ctx, listDiskRooms, arg.NodeID, arg.After, arg.Until)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListDiskRoomsRow{}
+	for rows.Next() {
+		var i ListDiskRoomsRow
+		if err := rows.Scan(&i.Name, &i.Minute, &i.FreeBytes); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

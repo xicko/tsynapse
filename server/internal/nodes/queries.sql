@@ -27,6 +27,20 @@ UPDATE nodes SET update_state = @update_state, update_reason = @update_reason WH
 -- name: StoreDisks :exec
 UPDATE nodes SET disks = @disks, disks_at = @disks_at::timestamptz WHERE id = @id;
 
+-- name: KeepDiskRoom :exec
+INSERT INTO node_disk_rooms (node_id, name, minute, free_bytes)
+VALUES (@node_id, @name, @minute, @free_bytes)
+ON CONFLICT (node_id, name, minute) DO UPDATE SET free_bytes = excluded.free_bytes;
+
+-- name: ForgetOldDiskRooms :exec
+DELETE FROM node_disk_rooms WHERE minute < @kept_from;
+
+-- name: ListDiskRooms :many
+SELECT name, minute, free_bytes
+FROM node_disk_rooms
+WHERE node_id = @node_id AND minute > @after AND minute <= @until
+ORDER BY name, minute;
+
 -- name: HoldUpdates :exec
 UPDATE nodes SET updates_held = @updates_held WHERE id = @id;
 

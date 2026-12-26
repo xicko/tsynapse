@@ -76,8 +76,12 @@ func (s *session) disks(ctx context.Context, body json.RawMessage, _ *nodelink.S
 	}
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), storeTimeout)
 	defer cancel()
-	if err := s.service.queries.StoreDisks(ctx, store.StoreDisksParams{ID: s.caller.DeviceID, Disks: content, DisksAt: s.service.dependencies.Now()}); err != nil {
+	now := s.service.dependencies.Now()
+	if err := s.service.queries.StoreDisks(ctx, store.StoreDisksParams{ID: s.caller.DeviceID, Disks: content, DisksAt: now}); err != nil {
 		return nil, fmt.Errorf("store how much room a computer has: %w", err)
+	}
+	if err := s.service.keepRoom(ctx, s.caller.DeviceID, report.Disks, now); err != nil {
+		return nil, err
 	}
 	return struct{}{}, nil
 }

@@ -15,6 +15,7 @@ import (
 const (
 	measureDisksEvery = 5 * time.Minute
 	repeatDisksAfter  = time.Hour
+	noticedShare      = 100
 )
 
 type diskReports struct {
@@ -71,11 +72,12 @@ func (r *diskReports) report(ctx context.Context) error {
 }
 
 func (r *diskReports) isKnown(disks []nodelink.Disk) bool {
-	return !r.lastAt.IsZero() && clock.Since(r.lastAt) < repeatDisksAfter && slices.EqualFunc(disks, r.last, areBothFine)
+	return !r.lastAt.IsZero() && clock.Since(r.lastAt) < repeatDisksAfter && slices.EqualFunc(disks, r.last, isNoNews)
 }
 
-func areBothFine(one, other nodelink.Disk) bool {
-	return one.Name == other.Name && isFine(one) && isFine(other)
+func isNoNews(one, other nodelink.Disk) bool {
+	moved := max(one.FreeBytes, other.FreeBytes) - min(one.FreeBytes, other.FreeBytes)
+	return one.Name == other.Name && isFine(one) && isFine(other) && moved < one.TotalBytes/noticedShare
 }
 
 func isFine(disk nodelink.Disk) bool {

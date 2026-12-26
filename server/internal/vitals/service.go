@@ -5,16 +5,14 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math"
 	"net/http"
 	"sync"
 	"time"
 
 	"golang.org/x/sync/errgroup"
 
-	"github.com/danielgtaylor/huma/v2"
-
 	"github.com/xicko/tsynapse/server/internal/core"
-	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/vitals/store"
 )
@@ -26,15 +24,18 @@ const (
 	keepAtMost  = 200_000
 	cleanEvery  = time.Hour
 	askedAtOnce = 16
+
+	onlyOwner = "only its owner can see how busy this computer is"
 )
 
 type Service struct {
 	queries *store.Queries
 	nodes   core.Nodes
 	devices core.Devices
-	isOwner func(caller identity.Caller, ownerLogin string) bool
 	logger  *slog.Logger
 	now     func() time.Time
+
+	requireOwner func(ctx context.Context, deviceID, refusal string) error
 
 	startedAt time.Time
 	ended     map[string]nodelink.Vitals
@@ -49,13 +50,14 @@ func New(dependencies core.Dependencies) *Service {
 		queries:   store.New(dependencies.Database),
 		nodes:     dependencies.Nodes,
 		devices:   dependencies.Devices,
-		isOwner:   dependencies.IsOwner,
 		logger:    dependencies.Logger,
 		now:       dependencies.Now,
 		startedAt: dependencies.Now(),
 		computers: map[string]*computer{},
 		moments:   map[string][]moment{},
 		ended:     map[string]nodelink.Vitals{},
+
+		requireOwner: dependencies.RequireOwner,
 	}
 }
 
@@ -143,6 +145,21 @@ func share(value float64) *float32 {
 	return &small
 }
 
+func meanShare(mean float64) *float32 {
+	if math.IsNaN(mean) {
+		return nil
+	}
+	return share(tenths(mean))
+}
+
+func meanBytes(mean float64) *int64 {
+	if math.IsNaN(mean) {
+		return nil
+	}
+	whole := int64(math.Round(mean))
+	return &whole
+}
+
 func (s *Service) ask(ctx context.Context, nodeID string) (told nodelink.Vitals, err error) {
 	ctx, cancel := context.WithTimeout(ctx, askTimeout)
 	defer cancel()
@@ -151,7 +168,7 @@ func (s *Service) ask(ctx context.Context, nodeID string) (told nodelink.Vitals,
 }
 
 func (s *Service) live(ctx context.Context, input *vitalsInput) (*core.Output[ComputerVitals], error) {
-	if err := s.requireOwner(ctx, input.DeviceID); err != nil {
+	if err := s.requireOwner(ctx, input.DeviceID, onlyOwner); err != nil {
 		return nil, err
 	}
 	asked := func(ctx context.Context) (nodelink.Vitals, error) { return s.ask(ctx, input.DeviceID) }
@@ -177,32 +194,20 @@ func (s *Service) computer(deviceID string) *computer {
 }
 
 func (s *Service) history(ctx context.Context, input *historyInput) (*core.Output[VitalHistory], error) {
-	if err := s.requireOwner(ctx, input.DeviceID); err != nil {
+	if err := s.requireOwner(ctx, input.DeviceID, onlyOwner); err != nil {
 		return nil, err
 	}
-	until := s.now().UTC()
-	from := until.Add(-time.Duration(input.Minutes) * time.Minute)
-	rows, err := s.queries.ListMinutes(ctx, store.ListMinutesParams{DeviceID: input.DeviceID, After: from, Until: until})
+	from, until := input.Until(s.now())
+	rows, err := s.queries.ListSteps(ctx, store.ListStepsParams{DeviceID: input.DeviceID, After: from, Until: until, StepSeconds: input.StepLength().Seconds()})
 	if err != nil {
 		return nil, fmt.Errorf("list the minutes of a computer: %w", err)
 	}
 	kept := VitalHistory{From: from, Until: until, Items: make([]VitalMinute, 0, len(rows))}
 	for _, row := range rows {
-		kept.Items = append(kept.Items, VitalMinute(row))
+		kept.Items = append(kept.Items, VitalMinute{
+			Minute: row.LastMinute.UTC(), Processor: meanShare(row.Processor), Memory: meanShare(row.Memory), Temperature: meanShare(row.Temperature),
+			ReceivedPerSecond: meanBytes(row.ReceivedPerSecond), SentPerSecond: meanBytes(row.SentPerSecond),
+		})
 	}
 	return &core.Output[VitalHistory]{Body: kept}, nil
-}
-
-func (s *Service) requireOwner(ctx context.Context, deviceID string) error {
-	device, err := s.devices.Find(ctx, deviceID)
-	if errors.Is(err, core.ErrNotFound) {
-		return huma.Error404NotFound("this device is not known")
-	}
-	if err != nil {
-		return fmt.Errorf("find a computer: %w", err)
-	}
-	if caller, _ := identity.FromContext(ctx); !s.isOwner(caller, device.OwnerLogin) {
-		return huma.Error403Forbidden("only its owner can see how busy this computer is")
-	}
-	return nil
 }

@@ -112,6 +112,32 @@ func TestTheHistoryHasEveryMinuteOnce(t *testing.T) {
 	coretest.WantStatus(t, api.Get("/devices/nOTHER/vital-history").Code, http.StatusNotFound)
 }
 
+func TestALongTimeIsToldInSteps(t *testing.T) {
+	t.Parallel()
+	b := newBench(t, nil)
+	for age, processor := range map[time.Duration]*float32{0: share(10), 9: share(30), 10: nil, 11: share(50), 40: nil} {
+		if err := b.service.queries.SaveMinute(t.Context(), store.SaveMinuteParams{DeviceID: "nDESK", Minute: noon.Add(-age * time.Minute), Processor: processor}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	api := coretest.Serve(t, b.service, coretest.Caller)
+	kept := coretest.Decode[VitalHistory](t, api.Get("/devices/nDESK/vital-history?minutes=10080&step=10").Body.Bytes())
+	if len(kept.Items) != 3 {
+		t.Fatalf("the history has %+v", kept.Items)
+	}
+	long, before, latest := kept.Items[0], kept.Items[1], kept.Items[2]
+	if long.Processor != nil || !long.Minute.Equal(noon.Add(-40*time.Minute)) || long.ReceivedPerSecond != nil {
+		t.Errorf("a step without a word about the processor has %+v", long)
+	}
+	if *before.Processor != 50 || !before.Minute.Equal(noon.Add(-10*time.Minute)) {
+		t.Errorf("the step before has %+v", before)
+	}
+	if *latest.Processor != 20 || !latest.Minute.Equal(noon) {
+		t.Errorf("the latest step has %+v", latest)
+	}
+	coretest.WantStatus(t, api.Get("/devices/nDESK/vital-history?minutes=10080").Code, http.StatusUnprocessableEntity)
+}
+
 func TestOnlyTheOwnerSeesWhenAComputerIsBusy(t *testing.T) {
 	t.Parallel()
 	b := newBench(t, func(string, any) (any, error) { return toldAt(100, 1000, 0), nil })

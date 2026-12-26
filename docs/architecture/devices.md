@@ -50,6 +50,8 @@ The hub asks each linked computer once a minute how busy, full and warm it is. T
 
 On Linux the node reads only the sensor of the processor, because reading the one of a disk or a graphics card can keep it from sleeping. Many desktop computers with Windows have no temperature to read.
 
+**The history goes back 7 days.** The state is kept once a minute and read in steps, each the mean of its minutes. The room on the disks is kept when a computer tells it: once an hour, within 5 minutes when a hundredth of a disk came or went or when little is left. A longer silence means that the computer was off or away.
+
 ## Waking computers
 
 A node tells the hub which network cards its computer has and in which networks, so a computer that is off can be woken although nobody typed an address.
