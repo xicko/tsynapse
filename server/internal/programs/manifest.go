@@ -118,12 +118,12 @@ func isSameApp(signed release.App, listed ReleasedApp) bool {
 func (m *manifest) fileCalled(name string) (file, bool) {
 	for _, program := range m.Programs {
 		if program.Name == name {
-			return file{name: name, sha256: program.SHA256, mediaType: programType}, true
+			return file{name: name, sizeBytes: program.SizeBytes, sha256: program.SHA256, mediaType: programType}, true
 		}
 	}
 	for _, app := range m.Apps {
 		if app.Name == name {
-			return file{name: name, sha256: app.SHA256, mediaType: app.mediaType()}, true
+			return file{name: name, sizeBytes: app.SizeBytes, sha256: app.SHA256, mediaType: app.mediaType()}, true
 		}
 	}
 	return file{}, false

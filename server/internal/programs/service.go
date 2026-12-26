@@ -4,17 +4,11 @@ import (
 	"context"
 	"errors"
 	"io/fs"
-	"net/http"
-	"os"
-	"time"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/danielgtaylor/huma/v2/adapters/humachi"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 )
-
-const longestDownload = 30 * time.Minute
 
 type Service struct {
 	dependencies core.Dependencies
@@ -69,31 +63,11 @@ func (s *Service) download(_ context.Context, input *ProgramInput) (*huma.Stream
 	if !found {
 		return nil, huma.Error404NotFound("this hub has no such program")
 	}
-	content, err := os.OpenInRoot(directory, wanted.name)
+	content, err := wanted.open(directory)
 	if err != nil {
 		return nil, problem(err)
 	}
 	return &huma.StreamResponse{Body: func(ctx huma.Context) { wanted.serve(ctx, content) }}, nil
-}
-
-type file struct {
-	name      string
-	sha256    string
-	mediaType string
-}
-
-func (f file) serve(ctx huma.Context, content *os.File) {
-	defer func() { _ = content.Close() }()
-	request, response := humachi.Unwrap(ctx)
-	header := response.Header()
-	header.Set("Content-Type", f.mediaType)
-	header.Set("Content-Disposition", `attachment; filename="`+f.name+`"`)
-	header.Set("X-Content-Type-Options", "nosniff")
-	header.Set("ETag", `"`+f.sha256+`"`)
-	connection := http.NewResponseController(response)
-	_ = connection.SetWriteDeadline(time.Now().Add(longestDownload))
-	defer func() { _ = connection.SetWriteDeadline(time.Time{}) }()
-	http.ServeContent(response, request, f.name, time.Time{}, content)
 }
 
 func problem(err error) error {

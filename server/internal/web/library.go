@@ -11,9 +11,10 @@ import (
 	"net/http"
 	"path"
 	"strconv"
-	"strings"
 	"sync"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/httpx"
 )
 
 const (
@@ -66,7 +67,7 @@ func (l *library) serve(response http.ResponseWriter, request *http.Request, nam
 		header.Set("Content-Type", contentType)
 		header.Set("Vary", "Accept-Encoding")
 	}
-	if found.packed != nil && takesGzip(request) && request.Header.Get("Range") == "" {
+	if found.packed != nil && httpx.TakesGzip(request) && request.Header.Get("Range") == "" {
 		header.Set("Cache-Control", cache)
 		header.Set("ETag", `"`+found.hash+`-gzip"`)
 		header.Set("Content-Encoding", "gzip")
@@ -132,20 +133,4 @@ func read(root fs.FS, name string, size int64) (contents, error) {
 		return contents{}, err
 	}
 	return contents{hash: hex.EncodeToString(hash.Sum(nil)), packed: bytes.Clone(packed.Bytes())}, nil
-}
-
-func takesGzip(request *http.Request) bool {
-	for _, offer := range strings.Split(strings.Join(request.Header.Values("Accept-Encoding"), ","), ",") {
-		coding, quality, _ := strings.Cut(offer, ";")
-		if !strings.EqualFold(strings.TrimSpace(coding), "gzip") {
-			continue
-		}
-		value, weighted := strings.CutPrefix(strings.ReplaceAll(quality, " ", ""), "q=")
-		if !weighted {
-			return true
-		}
-		weight, err := strconv.ParseFloat(value, 64)
-		return err == nil && weight > 0
-	}
-	return false
 }
