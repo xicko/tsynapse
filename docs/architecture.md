@@ -31,6 +31,7 @@ Each larger part has a page: what it is made of, what it promises, and what othe
 | [notifications.md](architecture/notifications.md) | notifications that come from phones and computers |
 | [push.md](architecture/push.md) | messages that the hub sends, widgets and bubbles |
 | [clipboard.md](architecture/clipboard.md) | what is copied on one device and pasted on another |
+| [panel.md](architecture/panel.md) | the small window beside the icon of the desktop app |
 | [files.md](architecture/files.md) | uploads and their way to a device, the search on every computer |
 | [folders.md](architecture/folders.md) | synced folders |
 | [terminals.md](architecture/terminals.md) | terminals and `tmux` |

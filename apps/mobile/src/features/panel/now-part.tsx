@@ -11,7 +11,9 @@ import { SessionLine } from '@/features/agents/projects/project-session-row';
 import { QueryView } from '@/queries/query-view';
 import { together } from '@/queries/together';
 
-function Requests({ waiting }: { readonly waiting: readonly AgentApproval[] }) {
+type WaitingProps = { readonly waiting: readonly AgentApproval[] };
+
+function Requests({ waiting }: WaitingProps) {
   if (waiting.length === 0) return null;
   return (
     <Section label="Needs your answer">
@@ -24,12 +26,17 @@ function Requests({ waiting }: { readonly waiting: readonly AgentApproval[] }) {
   );
 }
 
-function AtWork({ sessions }: { readonly sessions: readonly AgentSession[] }) {
+type AtWorkProps = WaitingProps & { readonly running: readonly AgentSession[] };
+
+function AtWork({ running, waiting }: AtWorkProps) {
+  const isAbove = ({ id }: AgentSession) => waiting.some(({ sessionId }) => sessionId === id);
+  const others = running.filter((session) => !isAbove(session));
+  if (others.length === 0 && waiting.length > 0) return null;
   return (
     <Section label="Working now">
-      {sessions.length > 0 ? (
+      {others.length > 0 ? (
         <Group>
-          {sessions.map((session) => (
+          {others.map((session) => (
             <SessionLine key={session.id} session={session} namesProgram />
           ))}
         </Group>
@@ -56,7 +63,7 @@ export function NowPart({ shell }: { readonly shell: DesktopShell }) {
           <ScrollView flex={1} minH={0}>
             <YStack p="$3" gap="$4">
               <Requests waiting={now.waiting} />
-              <AtWork sessions={now.running} />
+              <AtWork {...now} />
             </YStack>
           </ScrollView>
         )}

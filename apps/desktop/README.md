@@ -28,7 +28,7 @@ The app runs on macOS 12 and newer. A build for a Mac fails when the app or `tsy
 | `src-tauri/src/page.rs`, `stage.rs`, `dead_page.rs` | when a hidden page is closed, and what happens when its process dies |
 | `src-tauri/src/mirror/` | reads the notifications of Windows for the node |
 | `src-tauri/src/update/`, `comeback.rs` | following the hub to a newer app, and the way back |
-| `src-tauri/src/panel/` | the clipboard panel |
+| `src-tauri/src/panel/` | the [panel](../../docs/architecture/panel.md) beside the icon |
 | `src-tauri/capabilities/` | the commands that the page may call, and the fewer ones of the panel |
 | `apps/mobile/src/desktop/` | the other side: the page's link to this app |
 

@@ -66,13 +66,14 @@ test('without a request it shows who works, and leads to the big window', async 
 });
 
 test('a request that waits is there at once, and going back shows the rest', async () => {
-  const session = agents.session({ state: 'waiting' });
+  const session = agents.session({ state: 'waiting', title: 'Deploy the shop' });
   agents.approval(session, { summary: 'command: make deploy' });
   await open();
   expect(text()).toContain('command: make deploy');
   expect(named('Allow')).toBeDefined();
   await press('Back');
   expect(text()).toContain('Needs your answer');
+  expect(named(/^Deploy the shop/)).toBeUndefined();
   expect(named('Allow')).toBeUndefined();
   await press(/^Review the request for Bash/);
   expect(named('Allow')).toBeDefined();

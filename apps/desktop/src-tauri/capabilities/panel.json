@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "panel",
-  "description": "What the clipboard panel may ask of this computer, which is less than the page of the app.",
+  "description": "What the panel beside the icon may ask of this computer, which is less than the page of the app.",
   "windows": ["panel"],
   "platforms": ["linux", "macOS", "windows"],
   "permissions": [

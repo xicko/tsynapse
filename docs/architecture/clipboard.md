@@ -35,11 +35,9 @@ A program marks a text that nobody else should keep, with the marks of [nspasteb
 - **The phone cannot see what it replaces.** The newer copy wins by the time of the text alone.
 - **Android shows a small preview** at each text that arrives while the phone is unlocked, from Android 13 on. No app can turn that off.
 
-## The panel of the desktop app
+## In the panel of the desktop app
 
-A small window shows the copied texts on top of any app. Enter puts the chosen one into the clipboard.
+One part of the [panel](panel.md) shows the copied texts on top of any app. Enter puts the chosen one into the clipboard.
 
 - **Its keys belong to other apps** until the clipboard is shared.
-- **On a Mac the app in front stays in front,** so the next Cmd+V goes where somebody was typing. The panel is an `NSPanel` and takes the keyboard without making tsynapse the active app.
 - **A pointer that rests** where the panel opens chooses nothing. A web view reports it as a move, and Enter would take the wrong text.
-- **On Wayland** no app can wait for keys or place its own window. There the entry in the menu opens the page **Copied**.

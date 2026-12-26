@@ -30,7 +30,7 @@ What an agent may do, what it is shown, and what it can show. The rest is in [se
 
 - **No answer is a no.** That covers silence, a stopped session, a request that cannot be read and a node that ended. After silence the agent stops its turn, so it does not try another way.
 - **The end of a request is fixed when it is asked.** A yes counts only while the node waits for it.
-- **A yes is given only on the page of the request,** behind the app lock, after its last line was on the screen, and not in the first second. A bubble offers only a no, a notification neither. With the app lock on, a bubble shows nothing until the owner is recognised.
+- **A yes is given only on the page of the request,** in the app or in the panel of the desktop app, behind the app lock, after its last line was on the screen, and not in the first second. A bubble offers only a no, a notification neither. With the app lock on, a bubble shows nothing until the owner is recognised.
 - **The request shows every argument,** with hidden characters written out. One that was cut says so and can only be refused. `node/agent/render.go` writes that first line and `features/agents/approvals/request.ts` reads it, so change both together.
 - **A yes for the session** covers one shell command, character for character, in the same folder. It ends with the program of the session. What the command does can still change, because the agent may edit the script that it runs.
 - **A question changes nothing,** and its answer is never a yes to a command. When Codex asks for a secret, the node answers that nobody gives it, because it would be stored.
