@@ -19,6 +19,11 @@ func (s *Service) changeConfig(ctx context.Context, input *UpdateDeviceConfigInp
 	if err != nil {
 		return DeviceConfig{}, err
 	}
+	whyNotMore, err := s.whyNotMore(ctx, input.Body.AgentUse)
+	if err != nil {
+		return DeviceConfig{}, err
+	}
+	refused := false
 	var previous, updated DeviceConfig
 	err = pgx.BeginFunc(ctx, s.dependencies.Database, func(transaction pgx.Tx) error {
 		queries := s.queries.WithTx(transaction)
@@ -39,6 +44,9 @@ func (s *Service) changeConfig(ctx context.Context, input *UpdateDeviceConfigInp
 		if updated == previous {
 			return nil
 		}
+		if refused = whyNotMore != "" && givesAgentsMore(previous.AgentUse, updated.AgentUse); refused {
+			return huma.Error403Forbidden(whyNotMore)
+		}
 		return queries.StoreDeviceConfig(ctx, store.StoreDeviceConfigParams{
 			DeviceID:           input.DeviceID,
 			BatterySyncEnabled: row.BatterySyncEnabled,
@@ -46,13 +54,20 @@ func (s *Service) changeConfig(ctx context.Context, input *UpdateDeviceConfigInp
 			MacAddress:         row.MacAddress,
 			AdbPort:            row.AdbPort,
 			Name:               row.OwnName,
+			AgentUse:           row.AgentUse,
 		})
 	})
+	if refused {
+		s.recordAgentUse(ctx, input.DeviceID, updated.AgentUse, core.Refused)
+	}
 	if err != nil {
 		return DeviceConfig{}, fmt.Errorf("change a device config: %w", err)
 	}
 	if updated != previous {
 		s.publishUpdate(input.DeviceID)
+	}
+	if updated.AgentUse != previous.AgentUse {
+		s.recordAgentUse(ctx, input.DeviceID, updated.AgentUse, core.Succeeded)
 	}
 	return updated, nil
 }
@@ -77,6 +92,9 @@ func applyConfig(row *store.GetDeviceRow, input *UpdateDeviceConfigInput, macAdd
 	}
 	if enabled := input.Body.AlertsEnabled; enabled != nil {
 		row.AlertsEnabled = *enabled
+	}
+	if use := input.Body.AgentUse; use != nil {
+		row.AgentUse = *use
 	}
 	if input.Body.MACAddress != nil {
 		row.MacAddress = macAddress
@@ -108,6 +126,7 @@ func toConfig(row store.GetDeviceRow) DeviceConfig {
 		BatterySyncEnabled: row.BatterySyncEnabled,
 		AlertsEnabled:      row.AlertsEnabled,
 		MACAddress:         row.MacAddress.String(),
+		AgentUse:           row.AgentUse,
 	}
 	if row.OwnName != nil {
 		config.Name = *row.OwnName

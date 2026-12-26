@@ -12,12 +12,6 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-type AgentRefusal string
-
-func (r AgentRefusal) Error() string {
-	return string(r)
-}
-
 type PhoneAsk struct {
 	SessionID uuid.UUID
 	Tool      string

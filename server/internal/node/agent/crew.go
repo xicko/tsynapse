@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -13,21 +14,23 @@ import (
 )
 
 const (
-	crewPatience   = 15 * time.Second
-	claudeCrewTool = "mcp__" + crew.Name + "__"
-	claudeCrewRule = claudeCrewTool + "*"
+	crewPatience    = 15 * time.Second
+	longestCrewTool = nodelink.LongestAnswer + 2*nodelink.LongestCrewCall
+	claudeCrewTool  = "mcp__" + crew.Name + "__"
+	claudeCrewRule  = claudeCrewTool + "*"
 )
 
 var (
-	errHubAway    = errors.New("the hub cannot be reached at the moment, try again later")
-	errHubUnclear = errors.New("the hub did not confirm this, so nobody knows whether it was done. Look at the list of workers, or at the phone, before you do it again")
+	errHubAway     = errors.New("the hub cannot be reached at the moment, try again later")
+	errAskedInVain = errors.New("something changed while the owner was asked, so the yes no longer fits. Look at the list and try again")
+	errHubUnclear  = errors.New("the hub did not confirm this, so nobody knows whether it was done. Look at the list of workers, or at the phone, before you do it again")
 )
 
 func (s *session) openCrew(request nodelink.AgentStart) *crew.Desk {
 	if request.Crew == "" && !request.Pages || request.ApprovalPolicy == policyReadOnly {
 		return nil
 	}
-	opened, err := crew.Open(crew.Offer{Role: request.Crew, Phones: request.Phones, Pages: request.Pages}, s.askCrew)
+	opened, err := crew.Open(crew.Offer{Role: request.Crew, Phones: request.Phones, Devices: request.Devices}, s.askCrew)
 	if err != nil {
 		s.logger.Warn("an agent starts without the tools of tsynapse", "session", s.id, "error", err)
 		return nil
@@ -69,10 +72,31 @@ func (s *session) askHub(ctx context.Context, tool string, arguments any) (nodel
 	if err != nil {
 		return nodelink.AgentCrewAnswer{}, fmt.Errorf("read what the agent wants: %w", err)
 	}
+	asked := nodelink.AgentCrewAsk{SessionID: s.id, Run: s.run, Tool: tool, Arguments: encoded}
+	answer, err := s.callCrew(ctx, asked)
+	if err != nil || answer.Question == nil {
+		return answer, err
+	}
+	asked.ApprovalID, err = newApprovalID()
+	if err != nil {
+		return nodelink.AgentCrewAnswer{}, err
+	}
+	decision := s.decide(ctx, asking{id: asked.ApprovalID, tool: answer.Question.Title, summary: answer.Question.Text})
+	if !decision.Allowed {
+		return nodelink.AgentCrewAnswer{Text: denial(decision.Reason), Failed: true}, nil
+	}
+	answer, err = s.callCrew(ctx, asked)
+	if err == nil && answer.Question != nil {
+		return nodelink.AgentCrewAnswer{}, errAskedInVain
+	}
+	return answer, err
+}
+
+func (s *session) callCrew(ctx context.Context, asked nodelink.AgentCrewAsk) (nodelink.AgentCrewAnswer, error) {
 	ctx, cancel := context.WithTimeout(ctx, nodelink.LongestCrewCall)
 	defer cancel()
 	defer context.AfterFunc(s.context, cancel)()
-	return s.hub.askCrew(ctx, nodelink.AgentCrewAsk{SessionID: s.id, Run: s.run, Tool: tool, Arguments: encoded})
+	return s.hub.askCrew(ctx, asked)
 }
 
 func (h *hubLink) askCrew(ctx context.Context, asked nodelink.AgentCrewAsk) (nodelink.AgentCrewAnswer, error) {
@@ -104,7 +128,7 @@ func (e *Executor) changeCrewRole(_ context.Context, body json.RawMessage, _ *no
 	if running == nil || running.run != request.Run {
 		return nil, errNotRunning
 	}
-	return nil, running.offerCrew(crew.Offer{Role: request.Role, Phones: request.Phones})
+	return nil, running.offerCrew(crew.Offer{Role: request.Role, Phones: request.Phones, Devices: request.Devices})
 }
 
 func (r run) claudeCrew() []string {
@@ -112,7 +136,7 @@ func (r run) claudeCrew() []string {
 		return nil
 	}
 	return []string{"--mcp-config", `{"mcpServers":{"` + crew.Name + `":{"type":"http","url":"` + r.crew.Address() +
-		`","headers":{"Authorization":"Bearer ${` + r.crew.Variable() + `}"}}}}`}
+		`","timeout":` + strconv.FormatInt(longestCrewTool.Milliseconds(), 10) + `,"headers":{"Authorization":"Bearer ${` + r.crew.Variable() + `}"}}}}`}
 }
 
 func (r run) codexCrew() []string {
@@ -120,7 +144,7 @@ func (r run) codexCrew() []string {
 	return []string{
 		"--config", server + ".url=" + tomlText(r.crew.Address()),
 		"--config", server + ".bearer_token_env_var=" + tomlText(r.crew.Variable()),
-		"--config", fmt.Sprintf("%s.tool_timeout_sec=%d", server, int(nodelink.LongestCrewCall.Seconds())),
+		"--config", fmt.Sprintf("%s.tool_timeout_sec=%d", server, int(longestCrewTool.Seconds())),
 	}
 }
 

@@ -1,0 +1,35 @@
+package core
+
+import (
+	"context"
+	"encoding/json"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const (
+	AgentsAsk   = "ask"
+	AgentsAllow = "allow"
+	AgentsNever = "never"
+)
+
+type DeviceAsk struct {
+	NodeID    string
+	Tool      string
+	Arguments json.RawMessage
+	Approved  *nodelink.AgentCrewQuestion
+}
+
+type DeviceAnswer struct {
+	Text     string
+	Question *nodelink.AgentCrewQuestion
+}
+
+type DeviceTools interface {
+	Use(ctx context.Context, asked DeviceAsk) (DeviceAnswer, error)
+}
+
+type DeviceHands interface {
+	WhyNotWake(ctx context.Context, deviceID string) error
+	WakeForAgent(ctx context.Context, deviceID string) error
+}

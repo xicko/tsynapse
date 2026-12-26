@@ -77,8 +77,7 @@ type Service struct {
 	mayUse        func(caller identity.Caller) bool
 	pauses        core.Pauses
 	phones        core.TestPhones
-	weeks         core.AgentWeeks
-	origins       []string
+	deviceTools   core.DeviceTools
 }
 
 func New(dependencies core.Dependencies) *Service {

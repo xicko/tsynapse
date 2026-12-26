@@ -221,15 +221,8 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 		SkillsOff:      skillsOff,
 		Crew:           given.role,
 		Phones:         given.phones,
-		Pages:          true,
-	}
-	started, isOlder, err := s.startOn(ctx, timeout, session, asked, start)
-	if nodelink.HasCode(err, nodelink.CodeForgotten) {
-		asked.because = forgottenNote(session.Provider)
-		if start, err = s.startAnew(ctx, session, start); err == nil {
-			started, isOlder, err = s.startOn(ctx, timeout, session, asked, start)
-		}
-	}
+		Devices:        given.devices,
+	})
 	if err != nil {
 		if mayHaveStarted(err) && !isUnlaunched(session) {
 			s.stopRun(ctx, session)

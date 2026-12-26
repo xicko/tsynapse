@@ -40,7 +40,7 @@ type Service struct {
 	startedAt      time.Time
 	heard          heard
 	online         core.Lasting
-	lostLines      lostLines
+	givers         core.Givers
 }
 
 func New(dependencies core.Dependencies) *Service {
@@ -151,6 +151,9 @@ func toCoreDevice(row store.GetDeviceRow) core.Device {
 		ADBPort:       usedADBPort(row),
 		ADBGuessed:    row.AdbPort == nil && row.FoundAdbSource != nil && *row.FoundAdbSource == foundByHub,
 		ADBPairs:      row.AdbPort == nil && row.FoundAdbPort != nil && row.FoundAdbWireless,
+		AgentUse:      row.AgentUse,
+		LastSeenAt:    row.Device.LastSeenAt,
+		Battery:       toPercent(row),
 	}
 }
 

@@ -3865,6 +3865,15 @@
             "format": "int64",
             "type": "integer"
           },
+          "agentUse": {
+            "description": "What agents may do with the device. With ask they see it, and the owner is asked before they do something with it. With allow nobody is asked. With never it does not exist for them",
+            "enum": [
+              "ask",
+              "allow",
+              "never"
+            ],
+            "type": "string"
+          },
           "alertsEnabled": {
             "type": "boolean"
           },
@@ -8210,6 +8219,15 @@
             "maximum": 65535,
             "minimum": 0,
             "type": "integer"
+          },
+          "agentUse": {
+            "description": "Every device of the owner can make it stricter. Only one that may trust a computer can give agents more",
+            "enum": [
+              "ask",
+              "allow",
+              "never"
+            ],
+            "type": "string"
           },
           "alertsEnabled": {
             "type": "boolean"

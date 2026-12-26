@@ -110,8 +110,14 @@ type Device struct {
 	AppVersion    string
 	HeardAt       time.Time
 	ReceivesFiles bool
+	AgentUse      string
+	LastSeenAt    *time.Time
+	Battery       *BatteryLevel
+}
 
-	BelongsToOther bool
+type BatteryLevel struct {
+	Percent  int
+	Charging bool
 }
 
 type Devices interface {

@@ -26,7 +26,7 @@ func (s *Service) roleAtStart(ctx context.Context, session store.AgentSession) t
 		s.logger.Error("read whether agents may use a phone", "session", session.ID, "error", err)
 		return none
 	}
-	given := toldRole{run: session.Run, role: taken.role, phones: arePhones && mayUsePhones(session)}
+	given := toldRole{run: session.Run, role: taken.role, phones: arePhones && mayUsePhones(session), devices: s.mayUseDevices(session)}
 	s.crew.told(session.ID, given)
 	return given
 }
@@ -46,12 +46,15 @@ func (s *Service) tellRoles(ctx context.Context) error {
 	for _, row := range rows {
 		session := row.AgentSession
 		running[session.ID] = true
-		role := toldRole{run: session.Run, role: crewRole(session, row.ProjectKind, row.IsLed, row.Leads), phones: arePhones && mayUsePhones(session)}
+		role := toldRole{
+			run: session.Run, role: crewRole(session, row.ProjectKind, row.IsLed, row.Leads), phones: arePhones && mayUsePhones(session), devices: s.mayUseDevices(session),
+		}
 		if s.crew.knows(session.ID, role) || !s.isLinked(session.NodeID) {
 			continue
 		}
+		told := nodelink.AgentCrewRole{SessionID: session.ID.String(), Run: role.run, Role: role.role, Phones: role.phones, Devices: role.devices}
 		group.Go(func() error {
-			err := s.call(ctx, sendTimeout, session.NodeID, nodelink.MethodAgentCrewRole, nodelink.AgentCrewRole{SessionID: session.ID.String(), Run: role.run, Role: role.role, Phones: role.phones}, nil)
+			err := s.call(ctx, sendTimeout, session.NodeID, nodelink.MethodAgentCrewRole, told, nil)
 			if !isAway(err) {
 				s.crew.told(session.ID, role)
 			}

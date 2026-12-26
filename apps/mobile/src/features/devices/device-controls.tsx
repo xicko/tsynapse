@@ -1,5 +1,5 @@
 import type { Device } from '@tsynapse/api';
-import { IdCard, Info, Pencil, ScreenShare, Smartphone } from '@tamagui/lucide-icons';
+import { Bot, IdCard, Info, Pencil, ScreenShare, Smartphone } from '@tamagui/lucide-icons';
 import { Group, Row } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { SheetManager } from 'react-native-actions-sheet';
@@ -9,6 +9,8 @@ import { useNodes } from '@/features/nodes/nodes-queries';
 import { openScreen, openShell } from '@/features/remote/open-shell';
 import { TestPhoneSwitch } from '@/features/test-phones/test-phone-switch';
 
+import { agentUseTitle } from './agent-use';
+import { openAgentUse } from './agent-use-sheet';
 import { ConfigSwitches } from './config-switches';
 import { CopyRow } from './copy-button';
 import { adbAddress, adbPortOf, isAndroid, isComputer, mainAddress, ownerOf } from './device-facts';
@@ -123,6 +125,14 @@ export function DeviceControls({ device, leave, opensScreen }: ControlsProps) {
             leave={leave}
             opensScreen={opensScreen}
             hasPower={hasPower}
+          />
+        ) : null}
+        {device.config.agentUse ? (
+          <Row
+            title="What agents may do"
+            detail={agentUseTitle(device.config.agentUse)}
+            icon={Bot}
+            onPress={() => openAgentUse(device.id)}
           />
         ) : null}
       </Group>

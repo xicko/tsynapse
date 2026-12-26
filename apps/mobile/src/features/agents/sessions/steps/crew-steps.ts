@@ -15,6 +15,8 @@ const crewSteps: Readonly<Record<string, CrewStep>> = {
   wait_for_workers: { verb: ['Waiting for', 'Waited for', 'wait for'], whom: 'the workers' },
   stop_worker: { verb: ['Stopping', 'Stopped', 'stop'], whom: 'a worker' },
   message_manager: { verb: writes, whom: 'the manager' },
+  list_devices: { verb: looks, whom: 'the devices' },
+  wake_device: { verb: ['Waking', 'Woke', 'wake'], whom: 'a device' },
 };
 
 export function crewStepOf(tool: string): CrewStep | undefined {

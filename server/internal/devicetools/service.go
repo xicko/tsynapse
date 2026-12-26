@@ -1,0 +1,107 @@
+package devicetools
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const (
+	errUnknownTool    = core.AgentRefusal("The hub does not know this tool. It may run an older version of tsynapse.")
+	errBadArguments   = core.AgentRefusal("The hub cannot read what you asked for.")
+	errNoDeviceNamed  = core.AgentRefusal("Name the device, as list_devices gives it.")
+	errUnknownDevice  = core.AgentRefusal("There is no such device. Look at list_devices.")
+	errSeveralDevices = core.AgentRefusal("Several devices are called that. Use the first name that list_devices gives.")
+)
+
+type pace struct {
+	lookAgain time.Duration
+	giveUp    time.Duration
+}
+
+var defaultPace = pace{lookAgain: 2 * time.Second, giveUp: 90 * time.Second}
+
+type Service struct {
+	devices core.Devices
+	hands   core.DeviceHands
+	pace    pace
+}
+
+func New(devices core.Devices, hands core.DeviceHands) *Service {
+	return &Service{devices: devices, hands: hands, pace: defaultPace}
+}
+
+func (s *Service) Use(ctx context.Context, asked core.DeviceAsk) (core.DeviceAnswer, error) {
+	answer, err := s.use(ctx, asked)
+	return answer, core.ToldToAgent(err)
+}
+
+func (s *Service) use(ctx context.Context, asked core.DeviceAsk) (core.DeviceAnswer, error) {
+	switch asked.Tool {
+	case nodelink.DeviceList:
+		return s.list(ctx, asked)
+	case nodelink.DeviceWake:
+		var wanted nodelink.DeviceWakeAsk
+		if json.Unmarshal(asked.Arguments, &wanted) != nil {
+			return core.DeviceAnswer{}, errBadArguments
+		}
+		return s.wake(ctx, asked, wanted)
+	default:
+		return core.DeviceAnswer{}, errUnknownTool
+	}
+}
+
+func (s *Service) known(ctx context.Context) ([]core.Device, error) {
+	all, err := s.devices.List(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("list the devices for an agent: %w", err)
+	}
+	var shown []core.Device
+	for _, device := range all {
+		if device.AgentUse != core.AgentsNever {
+			shown = append(shown, device)
+		}
+	}
+	return shown, nil
+}
+
+func (s *Service) named(ctx context.Context, name string) (core.Device, error) {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return core.Device{}, errNoDeviceNamed
+	}
+	known, err := s.known(ctx)
+	if err != nil {
+		return core.Device{}, err
+	}
+	for _, nameOf := range []func(core.Device) string{
+		func(device core.Device) string { return device.Name },
+		func(device core.Device) string { return core.ShortName(device.Name) },
+		core.Device.DisplayName,
+	} {
+		var found []core.Device
+		for _, device := range known {
+			if strings.EqualFold(nameOf(device), name) {
+				found = append(found, device)
+			}
+		}
+		switch len(found) {
+		case 0:
+			continue
+		case 1:
+			return found[0], nil
+		default:
+			return core.Device{}, errSeveralDevices
+		}
+	}
+	return core.Device{}, errUnknownDevice
+}
+
+func mayGoOn(device core.Device, asked core.DeviceAsk, question nodelink.AgentCrewQuestion) bool {
+	return device.AgentUse == core.AgentsAllow || asked.Approved != nil && *asked.Approved == question
+}

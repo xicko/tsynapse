@@ -35,16 +35,20 @@ type Desk struct {
 }
 
 type Offer struct {
-	Role   string
-	Phones bool
-	Pages  bool
+	Role    string
+	Phones  bool
+	Devices bool
 }
 
 func (o Offer) words() string {
-	if !o.Phones {
-		return words[o.Role]
+	parts := []string{words[o.Role]}
+	if o.Phones {
+		parts = append(parts, phoneWords)
 	}
-	return strings.TrimSpace(words[o.Role] + "\n\n" + phoneWords)
+	if o.Devices {
+		parts = append(parts, deviceWords)
+	}
+	return strings.TrimSpace(strings.Join(parts, "\n\n"))
 }
 
 func Open(offer Offer, ask Ask) (*Desk, error) {
@@ -72,13 +76,18 @@ func (d *Desk) Offer(offer Offer) {
 	if offer.Role != d.offered.Role {
 		d.change(tools[d.offered.Role], tools[offer.Role])
 	}
-	switch {
-	case offer.Phones && !d.offered.Phones:
-		d.change(nil, phoneTools)
-	case !offer.Phones && d.offered.Phones:
-		d.change(phoneTools, nil)
-	}
+	d.turn(d.offered.Phones, offer.Phones, phoneTools)
+	d.turn(d.offered.Devices, offer.Devices, deviceTools)
 	d.offered = offer
+}
+
+func (d *Desk) turn(was, is bool, switched []tool) {
+	switch {
+	case is && !was:
+		d.change(nil, switched)
+	case was && !is:
+		d.change(switched, nil)
+	}
 }
 
 func (d *Desk) change(old, added []tool) {

@@ -453,45 +453,16 @@ An agent never gets a phone by itself. The owner marks one as for tests by agent
 - **Kept:** the audit log has `test_phone.allow`, `.forbid`, `.take_back` and one entry for each tool, with the phone. It never has a text, a picture, an app or a position. Pictures and what the phone shows stay in memory and go to the agent. The session shows each step with what the agent asked for, also a text that it typed, but not what the phone showed. The program of the agent keeps its own record on its computer, as for everything it reads.
 - **The helper** that reads the screen is built into `tsyn`, and a test compares its checksum with the one in its release. It has no icon and asks Android only for the network, as nearly every app does. It reads the screen only when ADB starts it. It stays on the phone until somebody uninstalls it.
 
-## Pages of an agent
+### The devices of the owner
 
-An agent can show an HTML page, and the page may run scripts after the owner opened it. Treat it as a page from a stranger: an agent may have copied anything into it from a web page or a repository. It must not reach the hub, the app, another page or the internet, because it can hold what the agent read on the computer.
+An agent sees which devices the owner has, and can wake one. The rules are in the hub (`devicetools`), and each device has a setting for it.
 
-**What locks it.** The view of the hub (`agents/pages_view.go`) shows it in a frame with `sandbox="allow-scripts"` and nothing more. Both documents have these headers, so opening the address of the view in a browser is as safe as the frame in the app:
-
-| Header | What it stops |
-| --- | --- |
-| `Content-Security-Policy` with `default-src 'none'` | Every request: scripts, pictures, `fetch`, sockets, workers, forms. Only what is inside the page works |
-| `sandbox allow-scripts` in the same header | The page has an origin of its own that is nobody's. It cannot read cookies, storage or the page around it, opens no window, starts no download, shows no dialog and cannot leave its frame |
-| `frame-src` with the one address of the document, in the view | The frame cannot go to another address, which would carry text out in the address |
-| `Connection-Allowlist` | What a content policy does not cover: `prerender`, name lookups, WebRTC. Chrome knows it, Safari does not |
-| `frame-ancestors` | Only the hub and the origins of the apps may show the view |
-
-**What stays open.** WebKit (iPhone, Safari, and the desktop app on macOS and Linux) knows no `Connection-Allowlist`. There a page can still open a bare connection with `<link rel="preconnect">`. No request and no content go through it, but the name of the host can carry a few characters to whoever owns that name. An owner who does not want this does not open pages there.
-
-**Which files a computer gives.** The node decides, and the hub only passes on an address that stands in an answer of the same session:
-
-- only `.html` and `.htm`, regular files with text in UTF-8, at most 4 MB,
-- only in the folder of the session or its worktree, which must be in a folder for agents, and in the folder of the skill `answer-me-with-html`: `~/.answer-me-with-html/pages`, or its folder for temporary files when nobody else may open that,
-- links are followed first, and what counts is where they lead. A name such as `notes.html` that leads to another kind of file or out of these folders is refused.
-
-A file outside is refused with the same words whether it exists or not. Neither the address nor the content is logged. The audit log has `agent.page` with the session.
-
-**What a page may hand over** is one text, offered to the owner. The app shows it, a press puts it into the message field, and only the owner sends it. The page cannot see whether that happened.
-
-`hub/hostile_page_test.go` opens a page in Chrome that tries about 60 ways out, and counts each connection, datagram and name lookup. It also opens the page without the lock, to prove that the test sees them. A change of the headers needs the same check in WebKit by hand.
-## NFC tags
-
-A sticker holds a random code of 128 bits and the name of the Android app, so that no other app opens it. It has no name of its own, no address and not what it does.
-
-- **The code is no key.** `POST /tag-taps` asks who calls, like every other request. Somebody who reads a sticker has a code that only the owner's own devices can use.
-- **The hub keeps a SHA-256 hash of the code** and answers the code one time, when the tag is made. A copy of the database makes no sticker.
-- **A tap does only what a person can do in the app,** through the same checks: wake-on-LAN that is turned off stays off, and a job that runs already is not started again. Nothing that could lose work, such as a shutdown, is in the list.
-- **A tap counts now or never.** The hub keeps none for later. Taps of the same tag within 2 seconds count once.
-- **A job that sends a prompt to an agent asks for the app lock first,** because it costs money and changes files. The phone says whether its lock is closed, so this guards the phone and not the hub, like the lock itself. Waking a computer goes at once.
-- **Only Android opens the window of a tap.** Its activity asks for a permission that only the NFC part of the system has, so another app cannot send a code with it. While the phone is locked it does nothing.
-- **A sticker is written once and read again.** One that holds something is only written over after a yes. It stays writable, so somebody who can touch it can put something else on it. That can break the sticker, but it cannot make the hub do anything new.
-- **Kept:** the audit log has each tap as `tag.tap` with the id of the tag, or `unknown`, and never the code.
+- **What an agent sees:** name, system, on or off, when it was last seen, and the battery. It sees no address, no place and no owner. What it sees goes to Anthropic or OpenAI like everything else that an agent reads. A device with `never` is not in the list, and asking for it by its name says that there is none.
+- **What it does needs a yes** for each time, as long as the setting is `ask`. The hub checks that the yes was given in this session and for exactly this question, so a yes for one device does not count for another.
+- **Who may give agents more:** the devices that may [trust a computer](#trust-from-the-app), because an agent could change the setting from its own computer. Every device of the owner may make it stricter.
+- **It is no wall around the network.** A command that the owner allowed on a computer can call the hub as that computer, and wake a device there. The tools make this visible and ask for it. They give no right that a computer does not have.
+- **A session with `read_only`** gets none of this, and one whose plan is not approved can only look at the list.
+- **Kept:** the audit log has `agent.device.wake` and `device.agent_use.<value>`, each with the device, also when it was refused.
 
 ## Notifications that an agent sums up
 

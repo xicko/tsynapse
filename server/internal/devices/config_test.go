@@ -6,6 +6,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 )
 
@@ -29,6 +30,7 @@ func TestChangeConfig(t *testing.T) {
 		{map[string]any{"name": " "}, DeviceConfig{AlertsEnabled: true}, false},
 	}
 	for _, step := range steps {
+		step.want.AgentUse = core.AgentsAsk
 		response := bench.api.Patch("/devices/"+phoneID+"/config", step.change)
 		coretest.WantStatus(t, response.Code, http.StatusOK)
 		if got := coretest.Decode[DeviceConfig](t, response.Body.Bytes()); got != step.want {
@@ -43,7 +45,7 @@ func TestChangeConfig(t *testing.T) {
 			bench.wantEvents(updated(phoneID))
 		}
 	}
-	if got := bench.device(serverID).Config; got != (DeviceConfig{BatterySyncEnabled: true, AlertsEnabled: true}) {
+	if got := bench.device(serverID).Config; got != (DeviceConfig{BatterySyncEnabled: true, AlertsEnabled: true, AgentUse: core.AgentsAsk}) {
 		t.Fatalf("another device changed to %+v", got)
 	}
 }
@@ -89,7 +91,7 @@ func TestRefusedConfig(t *testing.T) {
 		}
 	}
 	bench.wantEvents()
-	if got := bench.device(phoneID).Config; got != (DeviceConfig{BatterySyncEnabled: true, AlertsEnabled: true}) {
+	if got := bench.device(phoneID).Config; got != (DeviceConfig{BatterySyncEnabled: true, AlertsEnabled: true, AgentUse: core.AgentsAsk}) {
 		t.Fatalf("a refused change stored %+v", got)
 	}
 }
@@ -103,7 +105,7 @@ func TestRacingConfigChangesKeepEachOther(t *testing.T) {
 			group.Go(func() { bench.api.Patch("/devices/"+phoneID+"/config", change) })
 		}
 		group.Wait()
-		want := DeviceConfig{BatterySyncEnabled: true, MACAddress: "00:00:5e:00:53:01", ADBPort: 5555}
+		want := DeviceConfig{BatterySyncEnabled: true, MACAddress: "00:00:5e:00:53:01", ADBPort: 5555, AgentUse: core.AgentsAsk}
 		if got := bench.device(phoneID).Config; got != want {
 			t.Fatalf("config = %+v, want %+v", got, want)
 		}

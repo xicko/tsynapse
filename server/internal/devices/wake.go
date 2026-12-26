@@ -35,14 +35,14 @@ type wakeCall struct {
 	err     error
 }
 
-func (s *Service) Wake(ctx context.Context, deviceID string) error {
+func (s *Service) wake(ctx context.Context, deviceID, action string) error {
 	row, err := s.find(ctx, deviceID)
 	if err != nil {
 		return err
 	}
 	ctx = context.WithoutCancel(ctx)
 	outcome, err := s.startWake(ctx, row)
-	if auditErr := s.dependencies.Audit.Record(ctx, wakeAction, deviceID, outcome); auditErr != nil {
+	if auditErr := s.dependencies.Audit.Record(ctx, action, deviceID, outcome); auditErr != nil {
 		s.dependencies.Logger.Error("record a wake", "device", deviceID, "error", auditErr)
 	}
 	return err

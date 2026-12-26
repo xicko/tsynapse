@@ -144,14 +144,13 @@ var parts = map[string]exchange{
 	nodelink.MethodAgentCrew + "/" + nodelink.CrewStopWorker:     {asks: nodelink.CrewStop{}, answers: nothing{}},
 	nodelink.MethodAgentCrew + "/" + nodelink.CrewMessageManager: {asks: nodelink.CrewReport{}, answers: nothing{}},
 
-	nodelink.MethodAgentCrew + "/" + nodelink.ShowPage: {asks: nodelink.AgentPageShown{}, answers: nothing{}},
+	nodelink.MethodAgentCrew + "/" + nodelink.DeviceWake: {asks: nodelink.DeviceWakeAsk{}, answers: nothing{}},
 
-	nodelink.MethodAgentCrew + "/" + nodelink.PhoneTake:    {asks: nodelink.PhoneTakeAsk{}, answers: nothing{}},
-	nodelink.MethodAgentCrew + "/" + nodelink.PhoneInstall: {asks: nodelink.PhoneInstallAsk{}, answers: nothing{}},
-	nodelink.MethodAgentCrew + "/" + nodelink.PhoneOpen:    {asks: nodelink.PhoneOpenAsk{}, answers: nothing{}},
-	nodelink.MethodAgentCrew + "/" + nodelink.PhoneTap:     {asks: nodelink.PhoneTapAsk{}, answers: nothing{}},
-	nodelink.MethodAgentCrew + "/" + nodelink.PhoneType:    {asks: nodelink.PhoneTypeAsk{}, answers: nothing{}},
-	nodelink.MethodAgentCrew + "/" + nodelink.PhoneSwipe:   {asks: nodelink.PhoneSwipeAsk{}, answers: nothing{}},
-	nodelink.MethodAgentCrew + "/" + nodelink.PhonePress:   {asks: nodelink.PhonePressAsk{}, answers: nothing{}},
-	nodelink.MethodAgentCrew + "/" + nodelink.PhoneLog:     {asks: nodelink.PhoneLogAsk{}, answers: nothing{}},
+	nodelink.MethodAgentCrew + "/" + nodelink.PhoneTake:  {asks: nodelink.PhoneTakeAsk{}, answers: nothing{}},
+	nodelink.MethodAgentCrew + "/" + nodelink.PhoneOpen:  {asks: nodelink.PhoneOpenAsk{}, answers: nothing{}},
+	nodelink.MethodAgentCrew + "/" + nodelink.PhoneTap:   {asks: nodelink.PhoneTapAsk{}, answers: nothing{}},
+	nodelink.MethodAgentCrew + "/" + nodelink.PhoneType:  {asks: nodelink.PhoneTypeAsk{}, answers: nothing{}},
+	nodelink.MethodAgentCrew + "/" + nodelink.PhoneSwipe: {asks: nodelink.PhoneSwipeAsk{}, answers: nothing{}},
+	nodelink.MethodAgentCrew + "/" + nodelink.PhonePress: {asks: nodelink.PhonePressAsk{}, answers: nothing{}},
+	nodelink.MethodAgentCrew + "/" + nodelink.PhoneLog:   {asks: nodelink.PhoneLogAsk{}, answers: nothing{}},
 }

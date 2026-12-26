@@ -37,6 +37,8 @@ type AgentCrewAsk struct {
 	Run       int64           `json:"run"`
 	Tool      string          `json:"tool"`
 	Arguments json.RawMessage `json:"arguments,omitempty"`
+
+	ApprovalID string `json:"approvalId,omitempty"`
 }
 
 type AgentCrewAnswer struct {
@@ -44,6 +46,13 @@ type AgentCrewAnswer struct {
 	Shown   string `json:"shown,omitempty"`
 	Picture []byte `json:"picture,omitempty"`
 	Failed  bool   `json:"failed,omitempty"`
+
+	Question *AgentCrewQuestion `json:"question,omitempty"`
+}
+
+type AgentCrewQuestion struct {
+	Title string `json:"title"`
+	Text  string `json:"text"`
 }
 
 type AgentCrewRole struct {
@@ -51,6 +60,7 @@ type AgentCrewRole struct {
 	Run       int64  `json:"run"`
 	Role      string `json:"role"`
 	Phones    bool   `json:"phones,omitempty"`
+	Devices   bool   `json:"devices,omitempty"`
 }
 
 type CrewStart struct {

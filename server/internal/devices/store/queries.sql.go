@@ -231,6 +231,7 @@ SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_log
     device_configs.mac_address,
     device_configs.adb_port,
     device_configs.name AS own_name,
+    coalesce(device_configs.agent_use, 'ask')::text AS agent_use,
     device_batteries.level AS battery_level,
     device_batteries.charging AS battery_charging,
     device_batteries.measured_at AS battery_measured_at,
@@ -272,6 +273,7 @@ type GetDeviceRow struct {
 	MacAddress         net.HardwareAddr
 	AdbPort            *int32
 	OwnName            *string
+	AgentUse           string
 	BatteryLevel       *int32
 	BatteryCharging    *bool
 	BatteryMeasuredAt  *time.Time
@@ -323,6 +325,7 @@ func (q *Queries) GetDevice(ctx context.Context, id string) (GetDeviceRow, error
 		&i.MacAddress,
 		&i.AdbPort,
 		&i.OwnName,
+		&i.AgentUse,
 		&i.BatteryLevel,
 		&i.BatteryCharging,
 		&i.BatteryMeasuredAt,
@@ -486,6 +489,7 @@ SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_log
     device_configs.mac_address,
     device_configs.adb_port,
     device_configs.name AS own_name,
+    coalesce(device_configs.agent_use, 'ask')::text AS agent_use,
     device_batteries.level AS battery_level,
     device_batteries.charging AS battery_charging,
     device_batteries.measured_at AS battery_measured_at,
@@ -528,6 +532,7 @@ type ListDevicesRow struct {
 	MacAddress         net.HardwareAddr
 	AdbPort            *int32
 	OwnName            *string
+	AgentUse           string
 	BatteryLevel       *int32
 	BatteryCharging    *bool
 	BatteryMeasuredAt  *time.Time
@@ -585,6 +590,7 @@ func (q *Queries) ListDevices(ctx context.Context) ([]ListDevicesRow, error) {
 			&i.MacAddress,
 			&i.AdbPort,
 			&i.OwnName,
+			&i.AgentUse,
 			&i.BatteryLevel,
 			&i.BatteryCharging,
 			&i.BatteryMeasuredAt,
@@ -1246,14 +1252,15 @@ func (q *Queries) StoreDevice(ctx context.Context, arg StoreDeviceParams) error 
 }
 
 const storeDeviceConfig = `-- name: StoreDeviceConfig :exec
-INSERT INTO device_configs (device_id, battery_sync_enabled, alerts_enabled, mac_address, adb_port, name)
-VALUES ($1, $2, $3, $4, $5, $6)
+INSERT INTO device_configs (device_id, battery_sync_enabled, alerts_enabled, mac_address, adb_port, name, agent_use)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
 ON CONFLICT (device_id) DO UPDATE
 SET battery_sync_enabled = excluded.battery_sync_enabled,
     alerts_enabled = excluded.alerts_enabled,
     mac_address = excluded.mac_address,
     adb_port = excluded.adb_port,
     name = excluded.name,
+    agent_use = excluded.agent_use,
     updated_at = now()
 `
 
@@ -1264,6 +1271,7 @@ type StoreDeviceConfigParams struct {
 	MacAddress         net.HardwareAddr
 	AdbPort            *int32
 	Name               *string
+	AgentUse           string
 }
 
 func (q *Queries) StoreDeviceConfig(ctx context.Context, arg StoreDeviceConfigParams) error {
@@ -1274,6 +1282,7 @@ func (q *Queries) StoreDeviceConfig(ctx context.Context, arg StoreDeviceConfigPa
 		arg.MacAddress,
 		arg.AdbPort,
 		arg.Name,
+		arg.AgentUse,
 	)
 	return err
 }

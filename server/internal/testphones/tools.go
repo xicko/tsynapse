@@ -11,8 +11,6 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/danielgtaylor/huma/v2"
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -105,11 +103,7 @@ func (s *Service) Use(ctx context.Context, ask core.PhoneAsk) (core.PhoneAnswer,
 		return core.PhoneAnswer{}, err
 	}
 	answer, err := s.use(ctx, user, ask)
-	var problem *huma.ErrorModel
-	if errors.As(err, &problem) {
-		err = core.AgentRefusal(sentence(problem.Detail))
-	}
-	return answer, err
+	return answer, core.ToldToAgent(err)
 }
 
 func (s *Service) use(ctx context.Context, user core.PhoneUser, ask core.PhoneAsk) (core.PhoneAnswer, error) {
@@ -391,13 +385,4 @@ func lastPart(text string, limit int) string {
 		start += end + 1
 	}
 	return text[start:]
-}
-
-func sentence(text string) string {
-	first, width := utf8.DecodeRuneInString(text)
-	text = string(unicode.ToUpper(first)) + text[width:]
-	if strings.HasSuffix(text, ".") {
-		return text
-	}
-	return text + "."
 }

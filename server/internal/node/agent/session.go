@@ -469,9 +469,13 @@ func (s *session) decide(ctx context.Context, asked asking) nodelink.AgentDecisi
 	ctx, cancel := context.WithTimeout(ctx, s.timing.answer)
 	defer cancel()
 	defer context.AfterFunc(turn, cancel)()
-	approvalID, err := newApprovalID()
-	if err != nil {
-		return nodelink.AgentDecision{Reason: "the request could not be sent"}
+	approvalID := asked.id
+	if approvalID == "" {
+		made, err := newApprovalID()
+		if err != nil {
+			return nodelink.AgentDecision{Reason: "the request could not be sent"}
+		}
+		approvalID = made
 	}
 	decision, err := s.hub.ask(ctx, nodelink.AgentApproval{
 		ID: approvalID, SessionID: s.id, Run: s.run, Tool: tool, Summary: asked.summary, AnswerSeconds: s.answerSeconds, Repeatable: asked.repeat != "",

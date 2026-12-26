@@ -29,6 +29,7 @@ type DeviceConfig struct {
 	AlertsEnabled      bool   `json:"alertsEnabled"`
 	MACAddress         string `json:"macAddress,omitempty" doc:"Typed by the owner. It wins over networkCards"`
 	ADBPort            int    `json:"adbPort,omitempty" doc:"Typed by the owner. It wins over foundAdbPort"`
+	AgentUse           string `json:"agentUse" required:"false" enum:"ask,allow,never" doc:"What agents may do with the device. With ask they see it, and the owner is asked before they do something with it. With allow nobody is asked. With never it does not exist for them"`
 }
 
 type Device struct {
@@ -94,6 +95,7 @@ type UpdateDeviceConfigInput struct {
 		AlertsEnabled      *bool   `json:"alertsEnabled,omitempty"`
 		MACAddress         *string `json:"macAddress,omitempty" doc:"An empty string removes it" pattern:"^$|^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$"`
 		ADBPort            *int    `json:"adbPort,omitempty" doc:"Zero removes it" minimum:"0" maximum:"65535"`
+		AgentUse           *string `json:"agentUse,omitempty" enum:"ask,allow,never" doc:"Every device of the owner can make it stricter. Only one that may trust a computer can give agents more"`
 	}
 }
 
@@ -218,7 +220,7 @@ func (s *Service) putADBPort(ctx context.Context, input *ReportADBPortInput) (*c
 }
 
 func (s *Service) postWake(ctx context.Context, input *PathInput) (*core.Empty, error) {
-	if err := s.Wake(ctx, input.DeviceID); err != nil {
+	if err := s.wake(ctx, input.DeviceID, wakeAction); err != nil {
 		return nil, toProblem(err)
 	}
 	return &core.Empty{}, nil

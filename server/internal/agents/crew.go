@@ -101,6 +101,9 @@ func (s *Service) useTool(ctx context.Context, nodeID string, ask nodelink.Agent
 	if nodelink.IsPhoneTool(ask.Tool) {
 		return s.usePhone(ctx, asking.session, ask)
 	}
+	if nodelink.IsDeviceTool(ask.Tool) {
+		return s.useDevice(ctx, asking.session, ask)
+	}
 	text, err := s.useCrewTool(ctx, asking, ask)
 	return nodelink.AgentCrewAnswer{Text: text}, err
 }
@@ -163,12 +166,12 @@ func crewRole(session store.AgentSession, projectKind string, isLed, leads bool)
 
 func whyCrewFailed(err error) (reason string, isKnown bool) {
 	var refused crewRefusal
-	var phoneRefused core.AgentRefusal
+	var toldRefusal core.AgentRefusal
 	switch {
 	case errors.As(err, &refused):
 		return refused.Error(), true
-	case errors.As(err, &phoneRefused):
-		return phoneRefused.Error(), true
+	case errors.As(err, &toldRefusal):
+		return toldRefusal.Error(), true
 	case errors.Is(err, errFolderTaken):
 		return "Another agent works in this folder, and it has no Git repository, so only one can change files in it at a time.", true
 	case isRefused(err), isAway(err), mayWorkLater(err), errors.As(err, new(*nodelink.Error)):

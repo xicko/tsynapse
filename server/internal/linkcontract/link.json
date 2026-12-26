@@ -867,6 +867,9 @@
             "contentEncoding": "base64",
             "type": "string"
           },
+          "question": {
+            "$ref": "#/components/schemas/AgentCrewQuestion"
+          },
           "shown": {
             "type": "string"
           },
@@ -882,6 +885,9 @@
       "AgentCrewAsk": {
         "additionalProperties": true,
         "properties": {
+          "approvalId": {
+            "type": "string"
+          },
           "arguments": {},
           "run": {
             "format": "int64",
@@ -901,9 +907,28 @@
         ],
         "type": "object"
       },
+      "AgentCrewQuestion": {
+        "additionalProperties": true,
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "text"
+        ],
+        "type": "object"
+      },
       "AgentCrewRole": {
         "additionalProperties": true,
         "properties": {
+          "devices": {
+            "type": "boolean"
+          },
           "phones": {
             "type": "boolean"
           },
@@ -2041,6 +2066,9 @@
           "deviceId": {
             "type": "string"
           },
+          "devices": {
+            "type": "boolean"
+          },
           "directory": {
             "type": "string"
           },
@@ -2794,6 +2822,18 @@
             "type": "integer"
           }
         },
+        "type": "object"
+      },
+      "DeviceWakeAsk": {
+        "additionalProperties": true,
+        "properties": {
+          "device": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "device"
+        ],
         "type": "object"
       },
       "Ending": {
@@ -5585,6 +5625,32 @@
         }
       }
     },
+    "/agent.crew/wake_device": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceWakeAsk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/agent.crewRole": {
       "post": {
         "requestBody": {
@@ -7424,6 +7490,7 @@
                   "large",
                   "limited",
                   "list_computers",
+                  "list_devices",
                   "list_phones",
                   "list_workers",
                   "locate",
@@ -7504,8 +7571,7 @@
                   "wait_for_workers",
                   "waiting",
                   "wake",
-                  "walk",
-                  "windows_search",
+                  "wake_device",
                   "wired",
                   "wireless",
                   "without_limits",

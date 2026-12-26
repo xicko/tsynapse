@@ -21,6 +21,7 @@ var (
 )
 
 type asking struct {
+	id      string
 	tool    string
 	summary string
 	repeat  string

@@ -207,7 +207,7 @@ func TestAWakeOutlivesTheRequest(t *testing.T) {
 
 	ctx, leave := context.WithCancel(t.Context())
 	finished := make(chan error, 1)
-	go func() { finished <- bench.service.Wake(ctx, serverID) }()
+	go func() { finished <- bench.service.wake(ctx, serverID, wakeAction) }()
 	<-nodes.started
 	leave()
 	close(nodes.release)

@@ -4140,6 +4140,11 @@ export interface components {
        * @description Typed by the owner. It wins over foundAdbPort
        */
       readonly adbPort?: number;
+      /**
+       * @description What agents may do with the device. With ask they see it, and the owner is asked before they do something with it. With allow nobody is asked. With never it does not exist for them
+       * @enum {string}
+       */
+      readonly agentUse?: 'ask' | 'allow' | 'never';
       readonly alertsEnabled: boolean;
       readonly batterySyncEnabled: boolean;
       /** @description Typed by the owner. It wins over networkCards */
@@ -5823,6 +5828,11 @@ export interface components {
        * @description Zero removes it
        */
       readonly adbPort?: number;
+      /**
+       * @description Every device of the owner can make it stricter. Only one that may trust a computer can give agents more
+       * @enum {string}
+       */
+      readonly agentUse?: 'ask' | 'allow' | 'never';
       readonly alertsEnabled?: boolean;
       readonly batterySyncEnabled?: boolean;
       /** @description An empty string removes it */
