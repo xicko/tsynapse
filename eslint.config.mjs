@@ -36,6 +36,10 @@ const familiesOfComponents = {
   message:
     'Every page loads this file at the start, so it takes nothing from a family of components.',
 };
+const namesOfSheets = {
+  name: 'react-native-actions-sheet',
+  message: 'Take what belongs to sheets from @tsynapse/ui/sheets.',
+};
 const looks = [
   {
     selector:
@@ -176,12 +180,29 @@ export default defineConfig([
     },
   },
   {
+    files: partsOfTheApps,
+    ignores: ['packages/ui/src/sheets/**'],
+    rules: { 'no-restricted-imports': ['error', { paths: [namesOfSheets] }] },
+  },
+  {
     files: [
       'packages/ui/src/{*,{components,hint,menu,motion,scrollbar,theme,toast}/**/*}.{ts,tsx}',
     ],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [familiesOfComponents] }],
+      'no-restricted-imports': [
+        'error',
+        { paths: [namesOfSheets], patterns: [familiesOfComponents] },
+      ],
     },
+  },
+  {
+    files: ['packages/ui/src/sheets/**'],
+    rules: { 'no-restricted-imports': ['error', { patterns: [familiesOfComponents] }] },
+  },
+  { files: ['**/scripts/**'], rules: { 'no-console': 'off' } },
+  {
+    files: typescriptFiles,
+    rules: forbid(outsideOfJavaScript, underTheFinger, withoutLayout, lessMotion),
   },
   {
     files: partsOfTheApps,
