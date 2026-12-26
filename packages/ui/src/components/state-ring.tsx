@@ -1,6 +1,6 @@
 import { useRef, useState, type ComponentRef } from 'react';
-import { Platform, View, type ViewStyle } from 'react-native';
-import Animated, { css, cubicBezier, steps, useReducedMotion } from 'react-native-reanimated';
+import { View, type ViewStyle } from 'react-native';
+import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useTheme } from 'tamagui';
 
@@ -17,7 +17,7 @@ import {
   type MarkName,
   type RingState,
 } from '../motion/ring-marks';
-import { useTurnInStep } from '../motion/turn-in-step';
+import { Turning } from '../motion/turning';
 import { cooling, useDrawnState } from '../motion/use-drawn-state';
 import { motion, settle } from '../theme/motion';
 
@@ -25,10 +25,6 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
 const curve = cubicBezier(...settle);
-const turning = css.keyframes({ to: { transform: [{ rotate: '360deg' }] } });
-const oneTurn = 950;
-const stepsASecond = 30;
-const pace = Platform.OS === 'web' ? 'linear' : steps(Math.round((oneTurn / 1000) * stepsASecond));
 const markWaits = 120;
 const middle = canvas / 2;
 const viewBox = `0 0 ${canvas} ${canvas}`;
@@ -44,16 +40,6 @@ const colors = {
   failed: 'dangerText',
   stopped: 'textMuted',
 } as const satisfies Record<RingState, string>;
-
-function delayToTheClock(): number {
-  return -(Date.now() % oneTurn);
-}
-
-function useTurnDelay(turns: boolean): number {
-  const [turn, setTurn] = useState(() => ({ turns, delay: delayToTheClock() }));
-  if (turn.turns !== turns) setTurn({ turns, delay: delayToTheClock() });
-  return turn.delay;
-}
 
 type Tone = 'warningText' | 'textMuted';
 
@@ -85,10 +71,6 @@ function LivingRing({ size, color, state, turns, rests, isCool, isCalm }: Living
   const part = useRef<ComponentRef<typeof View>>(null);
   const isInView = useInView(part, turns && !rests);
   const isAwake = useAwake();
-  const turningPart = useRef<ComponentRef<typeof Animated.View>>(null);
-  const turnDelay = useTurnDelay(turns);
-  const isRunning = isInView && isAwake && !rests;
-  useTurnInStep({ part: turningPart, delay: turnDelay, isRunning: turns && isRunning });
   const mark = markOf(state);
   const [lastMark, setLastMark] = useState<MarkName>(mark ?? 'done');
   if (mark && mark !== lastMark) setLastMark(mark);
@@ -98,22 +80,7 @@ function LivingRing({ size, color, state, turns, rests, isCool, isCalm }: Living
   const moves = (duration: number) => (isCalm ? 0 : duration);
   return (
     <View ref={part} aria-hidden style={[whole, { width: size, height: size }]}>
-      <Animated.View
-        ref={turningPart}
-        style={[
-          over,
-          turns
-            ? {
-                animationName: turning,
-                animationDuration: oneTurn,
-                animationDelay: turnDelay,
-                animationIterationCount: 'infinite',
-                animationTimingFunction: pace,
-                animationPlayState: isRunning ? 'running' : 'paused',
-              }
-            : {},
-        ]}
-      >
+      <Turning turns={turns} isRunning={isInView && isAwake && !rests}>
         <Svg width={size} height={size} viewBox={viewBox}>
           <Circle {...ring} stroke={borderColor.val} />
           <AnimatedCircle
@@ -129,7 +96,7 @@ function LivingRing({ size, color, state, turns, rests, isCool, isCalm }: Living
             }}
           />
         </Svg>
-      </Animated.View>
+      </Turning>
       <View style={over}>
         <Svg width={size} height={size} viewBox={viewBox}>
           <AnimatedPath

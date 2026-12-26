@@ -13,26 +13,28 @@ jest.mock<object>('react-native-reanimated', () => {
 });
 const isCalm = jest.mocked(useReducedMotion);
 
-type Playing =
-  { readonly animationPlayState?: string; readonly animationDelay?: number } | undefined;
 type Moving = {
-  readonly style?: unknown;
+  readonly jestAnimatedStyle?: { readonly value?: { readonly transform?: [{ rotate: string }] } };
   readonly animatedProps?: { readonly strokeDashoffset?: number };
   readonly d?: string;
 };
 
 const parts = () => screen.UNSAFE_root.findAll(() => true).map(({ props }) => props as Moving);
-const turns = () =>
-  parts()
-    .flatMap(({ style }) => (style ?? {}) as Playing | Playing[])
-    .filter((style) => style?.animationPlayState);
-const playing = () => turns()[0]?.animationPlayState;
+const angles = () =>
+  screen.UNSAFE_root.findAll(({ type }) => typeof type === 'string')
+    .map(({ props }) => props as Moving)
+    .flatMap(({ jestAnimatedStyle }) => jestAnimatedStyle?.value?.transform?.[0].rotate ?? []);
 const drawnMark = () => parts().find(({ d }) => d !== undefined)?.d;
 const offset = () =>
   parts().find(({ animatedProps }) => animatedProps?.strokeDashoffset !== undefined)?.animatedProps
     ?.strokeDashoffset;
 const pass = (time: number) => {
   for (let passed = 0; passed < time; passed += 50) act(() => jest.advanceTimersByTime(50));
+};
+const isTurning = () => {
+  const before = angles();
+  pass(100);
+  return angles().some((angle, index) => angle !== before[index]);
 };
 
 beforeEach(() => jest.useFakeTimers());
@@ -47,7 +49,7 @@ test.each(['done', 'failed', 'stopped'] as const)(
     renderThemed(<StateRing state={state} />);
     expect(drawnMark()).toBe(marks[state].path);
     expect(offset()).toBeUndefined();
-    expect(playing()).toBeUndefined();
+    expect(angles()).toHaveLength(0);
   },
 );
 
@@ -55,14 +57,14 @@ test.each(['done', 'failed'] as const)(
   'a working ring turns, closes and is %s, and then nothing is left that moves',
   (state) => {
     const { rerender } = renderThemed(<StateRing state="working" />);
-    expect(playing()).toBe('running');
+    expect(isTurning()).toBe(true);
     rerender(inTheme(<StateRing state={state} />));
     pass(50);
     expect(drawnMark()).toBe(marks[state].path);
     expect(offset()).toBe(0);
-    expect(playing()).toBe('running');
-    pass(400);
-    expect(playing()).toBeUndefined();
+    expect(isTurning()).toBe(true);
+    pass(300);
+    expect(isTurning()).toBe(false);
     pass(2_000);
     expect(drawnMark()).toBe(marks[state].path);
     expect(offset()).toBeUndefined();
@@ -76,14 +78,14 @@ test('a ring that works again after its end turns again', () => {
   pass(3_000);
   rerender(at('working'));
   pass(50);
-  expect(playing()).toBe('running');
   expect(offset()).toBe(marks.done.length);
+  expect(isTurning()).toBe(true);
 });
 
 test('with reduced motion the ring has every state at once and never turns', () => {
   isCalm.mockReturnValue(true);
   const { rerender } = renderThemed(<StateRing state="working" />);
-  expect(playing()).toBeUndefined();
+  expect(isTurning()).toBe(false);
   rerender(inTheme(<StateRing state="done" />));
   expect(drawnMark()).toBe(marks.done.path);
   expect(offset()).toBeUndefined();
@@ -96,26 +98,39 @@ test('nothing turns while nobody looks', () => {
     </RestsWhen>
   );
   const { rerender } = renderThemed(at(false));
-  expect(playing()).toBe('running');
+  expect(isTurning()).toBe(true);
+  const [last] = angles();
   rerender(inTheme(at(true)));
-  expect(playing()).toBe('paused');
+  expect(isTurning()).toBe(false);
+  expect(angles()).toEqual([last]);
 });
 
-test('rings that begin at different times turn in step', () => {
-  const rings = (count: number) => (
+test('all rings turn as one, in 30 steps a second, also after a rest', () => {
+  const rings = (count: number, isResting = false) => (
     <>
-      {Array.from({ length: count }, (_, index) => (
-        <StateRing key={index} state="working" />
-      ))}
+      <StateRing state="working" />
+      <RestsWhen resting={isResting}>
+        {Array.from({ length: count }, (_, index) => (
+          <StateRing key={index} state="working" />
+        ))}
+      </RestsWhen>
     </>
   );
-  const { rerender } = renderThemed(rings(1));
-  const began = Date.now();
+  const { rerender } = renderThemed(rings(0));
   pass(400);
-  const passed = Date.now() - began;
   rerender(inTheme(rings(2)));
-  const delays = [...new Set(turns().map((style) => style?.animationDelay ?? 0))];
-  expect(delays).toHaveLength(2);
-  const [first = 0, second = 0] = delays;
-  expect(Math.abs((first - second - passed) % 950)).toBe(0);
+  pass(100);
+  rerender(inTheme(rings(2, true)));
+  pass(250);
+  rerender(inTheme(rings(2)));
+  const drawn = new Set<string>();
+  for (let passed = 0; passed < 950; passed += 1) {
+    act(() => jest.advanceTimersByTime(1));
+    const seen = new Set(angles());
+    expect(angles()).toHaveLength(3);
+    if (passed > 50) expect(seen.size).toBe(1);
+    for (const angle of seen) drawn.add(angle);
+  }
+  expect(drawn.size).toBeLessThanOrEqual(30);
+  expect(drawn.size).toBeGreaterThan(24);
 });

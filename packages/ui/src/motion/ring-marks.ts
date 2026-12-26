@@ -5,6 +5,7 @@ export const line = 1.75;
 export const radius = 6.6;
 export const around = 2 * Math.PI * radius;
 export const openShare = 0.26;
+export const oneTurn = 950;
 
 type Mark = { readonly path: string; readonly length: number };
 
