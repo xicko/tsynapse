@@ -3,6 +3,7 @@ package vitals
 import (
 	"context"
 	"strings"
+	"time"
 
 	"golang.org/x/sync/singleflight"
 
@@ -15,6 +16,8 @@ const (
 
 	lowestLimit  = 60
 	highestLimit = 125
+
+	patience = 2 * time.Second
 )
 
 var (
@@ -37,6 +40,8 @@ func (h *heat) read(ctx context.Context) *nodelink.TemperatureVitals {
 	answers := h.asking.DoChan("", func() (any, error) { return h.ask(context.WithoutCancel(ctx)) })
 	select {
 	case <-ctx.Done():
+		return nil
+	case <-time.After(patience):
 		return nil
 	case answer := <-answers:
 		found, _ := answer.Val.([]stat)

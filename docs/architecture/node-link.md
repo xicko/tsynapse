@@ -32,6 +32,7 @@ It comes and goes by itself:
 - When somebody [allows or takes back](../security.md#trust-from-the-app) something in the app, the hub changes the open link and tells the node with `node.trust`. The node starts only that part again, so agents that were refused before begin to work. A node that does not know the method links again when it is about agents.
 - A new offer changes the open link, so nothing that runs ends. The hub judges [trust](../security.md#nodes) again for each one. A hub that does not know `node.offer` hears about the change with the next link.
 - With `node.disks` a node says how much room its disks have: after each hello, every 5 minutes while one of them is low or fills up, and once an hour otherwise. The hub makes a [problem](operation.md#room-on-the-disks) of it.
+- With `node.vitals` the hub asks how busy, full and warm the computer is, see [devices.md](devices.md#the-state-of-a-computer). Like the disks, this is no capability: every node answers.
 
 ## One node for each computer
 

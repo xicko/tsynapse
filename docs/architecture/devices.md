@@ -71,6 +71,24 @@ Two devices are at the same place when they are on the same real network, like t
 - **An iPhone** reports when the app opens, comes back or stays open while the level changes. iOS gives an app no time of its own for this.
 - **An Android device that stays silent** is read over ADB with `dumpsys battery`, if it allowed a computer before. Every 15 minutes the hub looks for readings older than 30 minutes. It uses a connection that is open already, and opens one only when the reading is older than 2 hours, because that wakes the device. It never makes a device ask for permission. A device without a battery is asked once a day. These reads are not in the audit log.
 
+## The state of a computer
+
+How busy, full and warm a computer is comes from its node. The node measures nothing by itself: it answers `node.vitals`, and the hub asks each linked computer once a minute, and more often only while somebody looks.
+
+- **The node counts, the hub divides.** The answer has sums since the start of the node: the time that the processor worked and rested, and the bytes of the network. The share is the difference of two answers, so two people who look at once do not disturb each other, and the number of a minute is the mean of the whole minute, not of one moment. After a new start of the node the first answer has no share.
+- **Not available is never zero.** What a system does not say is missing in the answer, in the list and in the database.
+- **Now:** `GET /devices/{deviceId}/vitals` asks the computer. An answer younger than a second is given again. The first question after a pause of more than 2 minutes takes a second longer, because the hub needs two answers. An older node does not know the method: 409 `vitals:too-old`.
+- **Before:** `GET /devices/{deviceId}/vital-history` has one entry for each minute, for up to a day at once. A minute in which the computer was off or not linked is missing. The table `device_vitals` keeps 7 days, and at most 200,000 minutes of all computers together.
+
+| | Linux | macOS | Windows |
+| --- | --- | --- | --- |
+| Network | cards with a device in `/sys/class/net` | interfaces named `en` | cards with hardware |
+| Temperature | the sensors of the kernel | the sensors of the chip | the counter `Thermal Zone Information`, which many desktop computers do not have |
+
+- **Network** leaves out what only passes traffic on: tunnels, bridges, containers. Their bytes would count twice.
+- **Temperature** is that of the warmest sensor of the processor, never of a disk or a battery. A thermal zone of the board counts only after its number has changed once, because some boards report the same number for ever. Below 0 °C and above 130 °C a sensor is broken.
+- **In WSL and in a virtual machine** the numbers are those of that system: its share of the memory, its uptime, and no temperature.
+
 ## Waking computers
 
 A node with `wake` tells the hub which network cards its computer has, with `wake.cards`. So a computer that is off can be woken although nobody ever typed its MAC address.

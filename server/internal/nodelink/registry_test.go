@@ -18,6 +18,7 @@ func TestTheRegistryOnlyCallsWhatALinkCovers(t *testing.T) {
 		MethodWakeSend:     answer(MethodWakeSend),
 		MethodADBRun:       answer(MethodADBRun),
 		MethodTerminalOpen: answer(MethodTerminalOpen),
+		MethodVitals:       answer(MethodVitals),
 	})
 	registry := NewRegistry()
 	registry.Add("n1", []Capability{CapabilityWake}, hub)
@@ -33,6 +34,9 @@ func TestTheRegistryOnlyCallsWhatALinkCovers(t *testing.T) {
 	}
 	if first := <-asked; first != MethodWakeSend || len(asked) != 0 {
 		t.Fatalf("the node was asked for %s and %d more", first, len(asked))
+	}
+	if err := registry.Call(t.Context(), "n1", MethodVitals, struct{}{}, nil); err != nil {
+		t.Fatalf("what every node answers needs a capability: %v", err)
 	}
 }
 

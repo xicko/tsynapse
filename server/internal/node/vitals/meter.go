@@ -2,8 +2,10 @@ package vitals
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math"
 	"sync"
 	"time"
@@ -22,13 +24,17 @@ type Meter struct {
 	counters func(ctx context.Context) ([]net.IOCountersStat, error)
 	heat     heat
 
+	logger *slog.Logger
+
 	mutex     sync.Mutex
 	startedAt time.Time
 	traffic   traffic
+	problem   string
 }
 
-func New() *Meter {
+func New(logger *slog.Logger) *Meter {
 	return &Meter{
+		logger:    logger,
 		computer:  processes.ReadComputer,
 		uptime:    host.UptimeWithContext,
 		counters:  countCards,
@@ -37,7 +43,11 @@ func New() *Meter {
 	}
 }
 
-func (m *Meter) Read(ctx context.Context) (nodelink.Vitals, error) {
+func (m *Meter) Answer(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
+	return m.read(ctx), nil
+}
+
+func (m *Meter) read(ctx context.Context) nodelink.Vitals {
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
 	computer, computerProblem := m.computer(ctx)
@@ -60,11 +70,26 @@ func (m *Meter) Read(ctx context.Context) (nodelink.Vitals, error) {
 		read.UptimeSeconds = int64(seconds)
 	}
 	read.Temperature = m.heat.read(ctx)
-	return read, errors.Join(
-		computerProblem,
+	m.note(ctx, errors.Join(
+		about("read the processor and the memory", computerProblem),
 		about("read the network cards", networkProblem),
 		about("read how long the computer runs", uptimeProblem),
-	)
+	))
+	return read
+}
+
+func (m *Meter) note(ctx context.Context, problem error) {
+	if ctx.Err() != nil {
+		return
+	}
+	text := ""
+	if problem != nil {
+		text = problem.Error()
+	}
+	if text != "" && text != m.problem {
+		m.logger.Warn("a part of the state of this computer cannot be read", "error", problem)
+	}
+	m.problem = text
 }
 
 func about(what string, err error) error {

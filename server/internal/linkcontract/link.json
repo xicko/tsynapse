@@ -3997,6 +3997,24 @@
         ],
         "type": "object"
       },
+      "MemoryVitals": {
+        "additionalProperties": true,
+        "properties": {
+          "totalBytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "usedBytes": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "usedBytes",
+          "totalBytes"
+        ],
+        "type": "object"
+      },
       "MirrorBatch": {
         "additionalProperties": true,
         "properties": {
@@ -4123,6 +4141,24 @@
         "required": [
           "action",
           "reason"
+        ],
+        "type": "object"
+      },
+      "NetworkVitals": {
+        "additionalProperties": true,
+        "properties": {
+          "receivedBytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "sentBytes": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "receivedBytes",
+          "sentBytes"
         ],
         "type": "object"
       },
@@ -4523,6 +4559,29 @@
         ],
         "type": "object"
       },
+      "ProcessorVitals": {
+        "additionalProperties": true,
+        "properties": {
+          "busyMillis": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "restedMillis": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count",
+          "busyMillis",
+          "restedMillis"
+        ],
+        "type": "object"
+      },
       "ScreenInput": {
         "additionalProperties": true,
         "properties": {
@@ -4604,6 +4663,23 @@
           "longestSide",
           "bitRate",
           "framesPerSecond"
+        ],
+        "type": "object"
+      },
+      "TemperatureVitals": {
+        "additionalProperties": true,
+        "properties": {
+          "celsius": {
+            "format": "double",
+            "type": "number"
+          },
+          "limitCelsius": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "celsius"
         ],
         "type": "object"
       },
@@ -5191,6 +5267,40 @@
         },
         "required": [
           "state"
+        ],
+        "type": "object"
+      },
+      "Vitals": {
+        "additionalProperties": true,
+        "properties": {
+          "atMillis": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "countedSince": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "memory": {
+            "$ref": "#/components/schemas/MemoryVitals"
+          },
+          "network": {
+            "$ref": "#/components/schemas/NetworkVitals"
+          },
+          "processor": {
+            "$ref": "#/components/schemas/ProcessorVitals"
+          },
+          "temperature": {
+            "$ref": "#/components/schemas/TemperatureVitals"
+          },
+          "uptimeSeconds": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "countedSince",
+          "atMillis"
         ],
         "type": "object"
       },
@@ -8484,6 +8594,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/node.vitals": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Nothing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Vitals"
                 }
               }
             },

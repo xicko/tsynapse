@@ -3805,6 +3805,42 @@
         ],
         "type": "object"
       },
+      "ComputerVitals": {
+        "additionalProperties": false,
+        "properties": {
+          "measuredAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "memory": {
+            "$ref": "#/components/schemas/MemoryVitals"
+          },
+          "network": {
+            "$ref": "#/components/schemas/NetworkVitals"
+          },
+          "processor": {
+            "$ref": "#/components/schemas/ProcessorVitals"
+          },
+          "seconds": {
+            "description": "How long the time is that the processor and the network are the mean of. It ends at measuredAt",
+            "format": "double",
+            "type": "number"
+          },
+          "temperature": {
+            "$ref": "#/components/schemas/TemperatureVitals"
+          },
+          "uptimeSeconds": {
+            "description": "How long the computer has been running. Missing, like every other part, when its system does not say it",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "measuredAt",
+          "seconds"
+        ],
+        "type": "object"
+      },
       "Connection": {
         "additionalProperties": false,
         "properties": {
@@ -6067,6 +6103,25 @@
         ],
         "type": "object"
       },
+      "MemoryVitals": {
+        "additionalProperties": false,
+        "properties": {
+          "totalBytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "usedBytes": {
+            "description": "Without what the system can give back at once",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "usedBytes",
+          "totalBytes"
+        ],
+        "type": "object"
+      },
       "MergeProjectInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -6356,6 +6411,25 @@
           "medium",
           "source",
           "lastSeenAt"
+        ],
+        "type": "object"
+      },
+      "NetworkVitals": {
+        "additionalProperties": false,
+        "properties": {
+          "receivedPerSecond": {
+            "description": "In bytes, over all real network cards",
+            "format": "int64",
+            "type": "integer"
+          },
+          "sentPerSecond": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "receivedPerSecond",
+          "sentPerSecond"
         ],
         "type": "object"
       },
@@ -7928,6 +8002,26 @@
         ],
         "type": "object"
       },
+      "ProcessorVitals": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "description": "How many threads the processors run at once, as the system counts them",
+            "format": "int64",
+            "type": "integer"
+          },
+          "percent": {
+            "description": "Of the whole computer: 100 is every processor at work",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "count",
+          "percent"
+        ],
+        "type": "object"
+      },
       "Program": {
         "additionalProperties": false,
         "properties": {
@@ -9070,6 +9164,25 @@
         ],
         "type": "object"
       },
+      "TemperatureVitals": {
+        "additionalProperties": false,
+        "properties": {
+          "celsius": {
+            "description": "Of the warmest part of the processor that has a sensor",
+            "format": "double",
+            "type": "number"
+          },
+          "limitCelsius": {
+            "description": "What the sensor calls critical. Missing when it names nothing",
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "celsius"
+        ],
+        "type": "object"
+      },
       "Terminal": {
         "additionalProperties": false,
         "properties": {
@@ -9817,6 +9930,70 @@
           "receivedBytes",
           "maxChunkBytes",
           "expiresAt"
+        ],
+        "type": "object"
+      },
+      "VitalHistory": {
+        "additionalProperties": false,
+        "properties": {
+          "from": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "items": {
+            "description": "The oldest first. A minute is missing when the computer was off or not connected",
+            "items": {
+              "$ref": "#/components/schemas/VitalMinute"
+            },
+            "type": "array"
+          },
+          "until": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from",
+          "until",
+          "items"
+        ],
+        "type": "object"
+      },
+      "VitalMinute": {
+        "additionalProperties": false,
+        "properties": {
+          "memory": {
+            "description": "In percent of the whole memory, at the end of the minute",
+            "format": "float",
+            "type": "number"
+          },
+          "minute": {
+            "description": "The minute that ends then",
+            "format": "date-time",
+            "type": "string"
+          },
+          "processor": {
+            "description": "In percent of the whole computer, the mean of the minute. Missing, like every other part, when nobody could measure it",
+            "format": "float",
+            "type": "number"
+          },
+          "receivedPerSecond": {
+            "description": "In bytes, the mean of the minute",
+            "format": "int64",
+            "type": "integer"
+          },
+          "sentPerSecond": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "temperature": {
+            "description": "In degrees Celsius, at the end of the minute",
+            "format": "float",
+            "type": "number"
+          }
+        },
+        "required": [
+          "minute"
         ],
         "type": "object"
       },
@@ -16237,17 +16414,31 @@
         ]
       }
     },
-    "/devices/{deviceId}/unread-messages": {
+    "/devices/{deviceId}/vital-history": {
       "get": {
-        "operationId": "list-unread-messages",
+        "operationId": "get-device-vital-history",
         "parameters": [
           {
             "in": "path",
             "name": "deviceId",
             "required": true,
             "schema": {
-              "maxLength": 64,
+              "maxLength": 200,
               "type": "string"
+            }
+          },
+          {
+            "description": "How far to look back",
+            "explode": false,
+            "in": "query",
+            "name": "minutes",
+            "schema": {
+              "default": 60,
+              "description": "How far to look back",
+              "format": "int64",
+              "maximum": 1440,
+              "minimum": 1,
+              "type": "integer"
             }
           }
         ],
@@ -16256,7 +16447,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UnreadMessages"
+                  "$ref": "#/components/schemas/VitalHistory"
                 }
               }
             },
@@ -16273,9 +16464,51 @@
             "description": "Error"
           }
         },
-        "summary": "List the messages that the calling phone should show: sent to it, still useful, and neither read nor taken back. For a phone that Firebase tells that it threw messages away",
+        "summary": "Read how busy, full and warm a computer was, minute by minute, for up to 7 days",
         "tags": [
-          "push"
+          "devices"
+        ]
+      }
+    },
+    "/devices/{deviceId}/vitals": {
+      "get": {
+        "operationId": "get-device-vitals",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComputerVitals"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Ask a connected computer how busy, full and warm it is now",
+        "tags": [
+          "devices"
         ]
       }
     },

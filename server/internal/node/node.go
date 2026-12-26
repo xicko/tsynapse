@@ -16,6 +16,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node/machine"
 	"github.com/xicko/tsynapse/server/internal/node/room"
+	"github.com/xicko/tsynapse/server/internal/node/vitals"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/version"
 )
@@ -37,6 +38,7 @@ type Node struct {
 	news    chan struct{}
 	about   func() nodelink.Machine
 	disks   *room.Watcher
+	vitals  *vitals.Meter
 	logger  *slog.Logger
 	address string
 	release string
@@ -68,6 +70,7 @@ func New(ctx context.Context, settings config.Node, executors []Executor, logger
 		news:     make(chan struct{}, 1),
 		about:    sync.OnceValue(func() nodelink.Machine { return machine.Read(ctx) }),
 		disks:    room.New(),
+		vitals:   vitals.New(logger),
 		logger:   logger,
 		address:  settings.HubURL,
 		release:  cmp.Or(settings.Release, version.Current()),
@@ -189,6 +192,7 @@ func (n *Node) connect(ctx context.Context) error {
 	handlers := n.handlers(reached)
 	handlers[nodelink.MethodTrust] = runs.trustChanged
 	handlers[nodelink.MethodRelease] = n.releaseChanged
+	handlers[nodelink.MethodVitals] = n.vitals.Answer
 	reached.peer = nodelink.NewPeer(connection, "n", handlers, n.logger)
 	reports := &updateReports{upkeep: n.upkeep, hub: reached, greeted: make(chan struct{}), logger: n.logger}
 	disks := &diskReports{hub: reached, look: n.disks.Look, greeted: make(chan struct{}), logger: n.logger}

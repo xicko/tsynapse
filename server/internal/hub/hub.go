@@ -55,6 +55,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/terminals"
 	"github.com/xicko/tsynapse/server/internal/testphones"
 	"github.com/xicko/tsynapse/server/internal/version"
+	"github.com/xicko/tsynapse/server/internal/vitals"
 	"github.com/xicko/tsynapse/server/internal/web"
 )
 
@@ -184,6 +185,7 @@ func (h *Hub) buildModules() []core.Module {
 		h.care,
 		securityService,
 		licenses.Module{},
+		vitals.New(dependencies),
 		status.New(dependencies, status.Sources{Computers: nodesService, Notifications: notificationsService, Push: pushService, Backups: backupsService}),
 	}
 }

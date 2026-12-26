@@ -1792,15 +1792,32 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
-  readonly '/devices/{deviceId}/unread-messages': {
+  readonly '/devices/{deviceId}/vital-history': {
     readonly parameters: {
       readonly query?: never;
       readonly header?: never;
       readonly path?: never;
       readonly cookie?: never;
     };
-    /** List the messages that the calling phone should show: sent to it, still useful, and neither read nor taken back. For a phone that Firebase tells that it threw messages away */
-    readonly get: operations['list-unread-messages'];
+    /** Read how busy, full and warm a computer was, minute by minute, for up to 7 days */
+    readonly get: operations['get-device-vital-history'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/devices/{deviceId}/vitals': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** Ask a connected computer how busy, full and warm it is now */
+    readonly get: operations['get-device-vitals'];
     readonly put?: never;
     readonly post?: never;
     readonly delete?: never;
@@ -4748,6 +4765,24 @@ export interface components {
       /** @description True when tsynapse on that computer is too old to measure */
       readonly outdated?: boolean;
     };
+    readonly ComputerVitals: {
+      /** Format: date-time */
+      readonly measuredAt: string;
+      readonly memory?: components['schemas']['MemoryVitals'];
+      readonly network?: components['schemas']['NetworkVitals'];
+      readonly processor?: components['schemas']['ProcessorVitals'];
+      /**
+       * Format: double
+       * @description How long the time is that the processor and the network are the mean of. It ends at measuredAt
+       */
+      readonly seconds: number;
+      readonly temperature?: components['schemas']['TemperatureVitals'];
+      /**
+       * Format: int64
+       * @description How long the computer has been running. Missing, like every other part, when its system does not say it
+       */
+      readonly uptimeSeconds?: number;
+    };
     readonly Connection: {
       /** @description The relay of Tailscale that it is nearest to, like fra */
       readonly relay?: string;
@@ -5684,6 +5719,15 @@ export interface components {
        */
       readonly total: number;
     };
+    readonly MemoryVitals: {
+      /** Format: int64 */
+      readonly totalBytes: number;
+      /**
+       * Format: int64
+       * @description Without what the system can give back at once
+       */
+      readonly usedBytes: number;
+    };
     readonly MergeProjectInputBody: {
       /**
        * Format: uuid
@@ -5804,6 +5848,15 @@ export interface components {
        * @enum {string}
        */
       readonly source: 'computer' | 'neighbour';
+    };
+    readonly NetworkVitals: {
+      /**
+       * Format: int64
+       * @description In bytes, over all real network cards
+       */
+      readonly receivedPerSecond: number;
+      /** Format: int64 */
+      readonly sentPerSecond: number;
     };
     readonly NewTag: {
       /** @description What is written on the sticker. The hub keeps only a hash of it and never answers it again */
@@ -6348,6 +6401,18 @@ export interface components {
        */
       readonly others: number;
     };
+    readonly ProcessorVitals: {
+      /**
+       * Format: int64
+       * @description How many threads the processors run at once, as the system counts them
+       */
+      readonly count: number;
+      /**
+       * Format: double
+       * @description Of the whole computer: 100 is every processor at work
+       */
+      readonly percent: number;
+    };
     readonly Program: {
       /** @enum {string} */
       readonly arch: 'amd64' | 'arm64';
@@ -6765,6 +6830,18 @@ export interface components {
       /** @description True while the app lock of the phone is on and closed. A job that sends a prompt to an agent is then not started */
       readonly locked?: boolean;
     };
+    readonly TemperatureVitals: {
+      /**
+       * Format: double
+       * @description Of the warmest part of the processor that has a sensor
+       */
+      readonly celsius: number;
+      /**
+       * Format: double
+       * @description What the sensor calls critical. Missing when it names nothing
+       */
+      readonly limitCelsius?: number;
+    };
     readonly Terminal: {
       /** @description The node is not connected, and the terminal waits there */
       readonly away?: boolean;
@@ -7039,6 +7116,43 @@ export interface components {
       /** Format: int64 */
       readonly sizeBytes: number;
     };
+    readonly VitalHistory: {
+      /** Format: date-time */
+      readonly from: string;
+      /** @description The oldest first. A minute is missing when the computer was off or not connected */
+      readonly items: readonly components['schemas']['VitalMinute'][];
+      /** Format: date-time */
+      readonly until: string;
+    };
+    readonly VitalMinute: {
+      /**
+       * Format: float
+       * @description In percent of the whole memory, at the end of the minute
+       */
+      readonly memory?: number;
+      /**
+       * Format: date-time
+       * @description The minute that ends then
+       */
+      readonly minute: string;
+      /**
+       * Format: float
+       * @description In percent of the whole computer, the mean of the minute. Missing, like every other part, when nobody could measure it
+       */
+      readonly processor?: number;
+      /**
+       * Format: int64
+       * @description In bytes, the mean of the minute
+       */
+      readonly receivedPerSecond?: number;
+      /** Format: int64 */
+      readonly sentPerSecond?: number;
+      /**
+       * Format: float
+       * @description In degrees Celsius, at the end of the minute
+       */
+      readonly temperature?: number;
+    };
     readonly WaitingFile: {
       /** Format: date-time */
       readonly createdAt: string;
@@ -7284,6 +7398,7 @@ export type Clip = components['schemas']['Clip'];
 export type Commands = components['schemas']['Commands'];
 export type ComputerLoad = components['schemas']['ComputerLoad'];
 export type ComputerLoadProblem = components['schemas']['ComputerLoadProblem'];
+export type ComputerVitals = components['schemas']['ComputerVitals'];
 export type Connection = components['schemas']['Connection'];
 export type CreateFolderInputBody = components['schemas']['CreateFolderInputBody'];
 export type CreateJobInputBody = components['schemas']['CreateJobInputBody'];
@@ -7351,6 +7466,7 @@ export type LicenseTexts = components['schemas']['LicenseTexts'];
 export type LimitInputBody = components['schemas']['LimitInputBody'];
 export type Me = components['schemas']['Me'];
 export type MemoryLoad = components['schemas']['MemoryLoad'];
+export type MemoryVitals = components['schemas']['MemoryVitals'];
 export type MergeProjectInputBody = components['schemas']['MergeProjectInputBody'];
 export type MessageComputer = components['schemas']['MessageComputer'];
 export type MessageComputerList = components['schemas']['MessageComputerList'];
@@ -7361,6 +7477,7 @@ export type MirrorBatchResult = components['schemas']['MirrorBatchResult'];
 export type MirrorResult = components['schemas']['MirrorResult'];
 export type MissingPower = components['schemas']['MissingPower'];
 export type NetworkCard = components['schemas']['NetworkCard'];
+export type NetworkVitals = components['schemas']['NetworkVitals'];
 export type NewTag = components['schemas']['NewTag'];
 export type Node = components['schemas']['Node'];
 export type NodeDisk = components['schemas']['NodeDisk'];
@@ -7418,6 +7535,7 @@ export type Problem = components['schemas']['Problem'];
 export type ProblemKind = components['schemas']['ProblemKind'];
 export type ProblemList = components['schemas']['ProblemList'];
 export type ProcessorLoad = components['schemas']['ProcessorLoad'];
+export type ProcessorVitals = components['schemas']['ProcessorVitals'];
 export type Program = components['schemas']['Program'];
 export type ProgramList = components['schemas']['ProgramList'];
 export type ProjectTokenUse = components['schemas']['ProjectTokenUse'];
@@ -7459,6 +7577,7 @@ export type SummaryAppList = components['schemas']['SummaryAppList'];
 export type Tag = components['schemas']['Tag'];
 export type TagTap = components['schemas']['TagTap'];
 export type TapInputBody = components['schemas']['TapInputBody'];
+export type TemperatureVitals = components['schemas']['TemperatureVitals'];
 export type Terminal = components['schemas']['Terminal'];
 export type TerminalFolderList = components['schemas']['TerminalFolderList'];
 export type TerminalList = components['schemas']['TerminalList'];
@@ -7486,6 +7605,8 @@ export type UpdateSecurityKindInputBody = components['schemas']['UpdateSecurityK
 export type UpdateSettingsInputBody = components['schemas']['UpdateSettingsInputBody'];
 export type UpdateTagInputBody = components['schemas']['UpdateTagInputBody'];
 export type Upload = components['schemas']['Upload'];
+export type VitalHistory = components['schemas']['VitalHistory'];
+export type VitalMinute = components['schemas']['VitalMinute'];
 export type WaitingFile = components['schemas']['WaitingFile'];
 export type WaitingMessage = components['schemas']['WaitingMessage'];
 export type WaitingMessageList = components['schemas']['WaitingMessageList'];
@@ -11465,7 +11586,41 @@ export interface operations {
       };
     };
   };
-  readonly 'list-unread-messages': {
+  readonly 'get-device-vital-history': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description How far to look back */
+        readonly minutes?: number;
+      };
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['VitalHistory'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'get-device-vitals': {
     readonly parameters: {
       readonly query?: never;
       readonly header?: never;
@@ -11482,7 +11637,7 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content: {
-          readonly 'application/json': components['schemas']['UnreadMessages'];
+          readonly 'application/json': components['schemas']['ComputerVitals'];
         };
       };
       /** @description Error */

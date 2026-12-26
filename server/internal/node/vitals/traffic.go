@@ -25,10 +25,14 @@ func (t *traffic) add(counters []net.IOCountersStat) {
 }
 
 func grown(before, after uint64) int64 {
-	if after < before || after-before > math.MaxInt64 {
+	if after < before {
 		return 0
 	}
-	return int64(after - before)
+	passed := after - before
+	if passed > math.MaxInt64 {
+		return 0
+	}
+	return int64(passed)
 }
 
 func countCards(ctx context.Context) ([]net.IOCountersStat, error) {

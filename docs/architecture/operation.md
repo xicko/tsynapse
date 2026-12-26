@@ -66,6 +66,7 @@ The hub has to fit on a small server for years, so nothing in the database grows
 | Audit log | 180 days | |
 | Security events | 180 days after the last time | one row a day for what repeats |
 | Runs of schedules | the newest 200 entries of each schedule | |
+| State of a computer | 7 days, one entry a minute, at most 200,000 for all computers | about 1.6 MB for each computer |
 | Programs of a computer | the last list, until a year after its last answer | a few KB for each computer |
 
 With 300 notifications a day, 30 agents a month and 1,500 files, that is about 25 MB, and 24 MB of previews beside it. Measured with 1,500 previews of 17 KB: moving them out of the database made it 29 MB smaller, and each kept backup takes 0.7 MB instead of 28 MB.

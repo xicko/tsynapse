@@ -10,7 +10,11 @@ import (
 	"time"
 )
 
-const stillAlive = 10 * time.Second
+const (
+	stillAlive = 10 * time.Second
+
+	everyNode Capability = "node"
+)
 
 type Registry struct {
 	mutex sync.RWMutex
@@ -138,7 +142,7 @@ func (r *Registry) find(nodeID, method string) (*Link, error) {
 	if !found {
 		return nil, ErrDisconnected
 	}
-	if !link.Covers(method) {
+	if capabilityOf(method) != everyNode && !link.Covers(method) {
 		return nil, Errorf(CodeUnavailable, "the hub does not use %s on this node", capabilityOf(method))
 	}
 	return link, nil
