@@ -12,7 +12,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-const patience = 90 * time.Second
+const patience = 4 * time.Minute
 
 var errAbsent = errors.New("this computer does not have the package manager")
 

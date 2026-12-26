@@ -14599,7 +14599,7 @@
             "description": "Error"
           }
         },
-        "summary": "Ask a computer now which programs are installed. This can take a minute and a half",
+        "summary": "Ask a computer now which programs are installed. This can take four minutes",
         "tags": [
           "devices"
         ]

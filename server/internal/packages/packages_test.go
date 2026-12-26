@@ -164,6 +164,40 @@ func TestOldListsAreReadOnceAWeek(t *testing.T) {
 	look(tryAgain-2*lookEvery, desk)
 }
 
+func TestAManagerThatDidNotAnswerIsAskedAgainTheNextDay(t *testing.T) {
+	t.Parallel()
+	silent := nodelink.PackageLists{Lists: []nodelink.PackageList{{Manager: nodelink.ManagerWinget, Problem: "winget did not say what is installed"}}}
+	partly := apt("gh")
+	partly.Lists[0].Problem = "some were not read"
+	cases := map[string]struct {
+		first, second nodelink.PackageLists
+		again         time.Duration
+	}{
+		"it never answered":          {silent, silent, tryAgain},
+		"it answered before":         {apt("gh"), nodelink.PackageLists{Lists: []nodelink.PackageList{{Manager: nodelink.ManagerAPT, Problem: "apt did not answer"}}}, tryAgain},
+		"it answered with a remark":  {partly, partly, readAgain},
+		"it is gone from a computer": {apt("gh"), nodelink.PackageLists{}, readAgain},
+	}
+	for name, test := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			b := newBench(t)
+			b.told[desk] = test.first
+			b.read(http.StatusOK)
+			b.now, b.told[desk] = b.now.Add(time.Hour), test.second
+			b.read(http.StatusOK)
+			b.now = b.now.Add(test.again - time.Minute)
+			if fresh, err := b.service.freshOnes(t.Context()); err != nil || !slices.Contains(fresh, desk) {
+				t.Errorf("the computer is asked again too early: %v, %v", fresh, err)
+			}
+			b.now = b.now.Add(time.Minute)
+			if fresh, err := b.service.freshOnes(t.Context()); err != nil || slices.Contains(fresh, desk) {
+				t.Errorf("the computer is not asked again: %v, %v", fresh, err)
+			}
+		})
+	}
+}
+
 func TestOnlyAPersonSeesThePrograms(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)

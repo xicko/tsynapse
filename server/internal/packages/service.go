@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	patience      = 100 * time.Second
+	patience      = 4*time.Minute + 10*time.Second
 	lookEvery     = 15 * time.Minute
 	readAgain     = 7 * 24 * time.Hour
 	tryAgain      = 24 * time.Hour

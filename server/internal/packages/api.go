@@ -36,5 +36,5 @@ type DeviceInput struct {
 
 func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("get-device-packages", http.MethodGet, "/devices/{deviceId}/packages", tag, "Read which programs are installed on a computer, as the hub remembers them", http.StatusOK), s.get)
-	huma.Register(api, core.Operation("read-device-packages", http.MethodPost, "/devices/{deviceId}/package-readings", tag, "Ask a computer now which programs are installed. This can take a minute and a half", http.StatusOK), s.readNow)
+	huma.Register(api, core.Operation("read-device-packages", http.MethodPost, "/devices/{deviceId}/package-readings", tag, "Ask a computer now which programs are installed. This can take four minutes", http.StatusOK), s.readNow)
 }

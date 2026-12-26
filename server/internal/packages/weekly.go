@@ -2,7 +2,9 @@ package packages
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"time"
 
@@ -23,7 +25,7 @@ func (s *Service) Run(ctx context.Context) error {
 }
 
 func (s *Service) readOldLists(ctx context.Context) {
-	fresh, err := s.queries.ListFresh(ctx, s.now().Add(-readAgain))
+	fresh, err := s.freshOnes(ctx)
 	if err != nil {
 		s.logger.Error("find the computers whose programs were read lately", "error", err)
 		return
@@ -39,6 +41,32 @@ func (s *Service) readOldLists(ctx context.Context) {
 			s.putOff(ctx, nodeID, err)
 		}
 	}
+}
+
+func (s *Service) freshOnes(ctx context.Context) ([]string, error) {
+	rows, err := s.queries.ListReadSince(ctx, s.now().Add(-readAgain))
+	if err != nil {
+		return nil, err
+	}
+	fresh := []string{}
+	for _, row := range rows {
+		var lists []PackageList
+		if err := json.Unmarshal(row.Lists, &lists); err != nil {
+			return nil, fmt.Errorf("decode the programs of a computer: %w", err)
+		}
+		lacksOne := slices.ContainsFunc(lists, func(list PackageList) bool { return list.isUnanswered(row.ReadAt) })
+		if !lacksOne || s.now().Sub(row.ReadAt) < tryAgain {
+			fresh = append(fresh, row.NodeID)
+		}
+	}
+	return fresh, nil
+}
+
+func (l PackageList) isUnanswered(readAt time.Time) bool {
+	if l.Problem == "" || l.Problem == isGone {
+		return false
+	}
+	return len(l.Packages) == 0 || l.ReadAt.Before(readAt)
 }
 
 func (s *Service) failedLately(nodeID string) bool {

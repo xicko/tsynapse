@@ -1527,7 +1527,7 @@ export interface paths {
     };
     readonly get?: never;
     readonly put?: never;
-    /** Ask a computer now which programs are installed. This can take a minute and a half */
+    /** Ask a computer now which programs are installed. This can take four minutes */
     readonly post: operations['read-device-packages'];
     readonly delete?: never;
     readonly options?: never;

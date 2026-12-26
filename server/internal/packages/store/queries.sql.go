@@ -21,23 +21,23 @@ func (q *Queries) FindLists(ctx context.Context, nodeID string) (PackageList, er
 	return i, err
 }
 
-const listFresh = `-- name: ListFresh :many
-SELECT node_id FROM package_lists WHERE read_at > $1
+const listReadSince = `-- name: ListReadSince :many
+SELECT node_id, lists, read_at FROM package_lists WHERE read_at > $1
 `
 
-func (q *Queries) ListFresh(ctx context.Context, since time.Time) ([]string, error) {
-	rows, err := q.db.Query(ctx, listFresh, since)
+func (q *Queries) ListReadSince(ctx context.Context, since time.Time) ([]PackageList, error) {
+	rows, err := q.db.Query(ctx, listReadSince, since)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []string{}
+	items := []PackageList{}
 	for rows.Next() {
-		var node_id string
-		if err := rows.Scan(&node_id); err != nil {
+		var i PackageList
+		if err := rows.Scan(&i.NodeID, &i.Lists, &i.ReadAt); err != nil {
 			return nil, err
 		}
-		items = append(items, node_id)
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
