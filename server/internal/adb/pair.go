@@ -31,7 +31,11 @@ func (s *Service) pair(ctx context.Context, input *PairADBInput) (*core.Output[A
 	if !strings.EqualFold(device.OS, "android") || !device.Address.IsValid() {
 		return nil, huma.Error409Conflict("only an Android device can be paired")
 	}
-	paired, err := s.pairAnywhere(ctx, device, uint16(input.Body.Port), input.Body.Code)
+	if device.ADBPort == int(input.Body.Port) {
+		s.record(ctx, "adb.pair", device.ID, core.Refused)
+		return nil, core.Problem(http.StatusConflict, otherPort, otherDetail)
+	}
+	paired, err := s.pairAnywhere(ctx, device, input.Body.Port, input.Body.Code)
 	s.record(ctx, "adb.pair", device.ID, outcomeOf(err))
 	if err != nil {
 		return nil, err

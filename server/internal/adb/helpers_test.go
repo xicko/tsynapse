@@ -157,8 +157,8 @@ func listing(states ...nodelink.ADBDevice) *fakeNode {
 	}
 }
 
-func (n *fakeNode) pairsAs(answer nodelink.ADBPaired, err error) *fakeNode {
-	n.pair = func(context.Context, nodelink.ADBPair) (nodelink.ADBPaired, error) { return answer, err }
+func (n *fakeNode) refusesToPair(err error) *fakeNode {
+	n.pair = func(context.Context, nodelink.ADBPair) (nodelink.ADBPaired, error) { return nodelink.ADBPaired{}, err }
 	return n
 }
 

@@ -49,9 +49,9 @@ func TestWhyAPhoneWasNotPaired(t *testing.T) {
 		kind   string
 		calls  int
 	}{
-		"a wrong code is not tried on a second computer": {map[string]*fakeNode{"a": listing().pairsAs(nodelink.ADBPaired{}, nil), "b": listing()}, http.StatusConflict, wrongCode, 1},
-		"the dialog is closed":                           {map[string]*fakeNode{"a": listing().pairsAs(nodelink.ADBPaired{}, unavailable), "b": listing()}, http.StatusConflict, notPairing, 1},
-		"every computer is too old":                      {map[string]*fakeNode{"a": listing().pairsAs(nodelink.ADBPaired{}, older)}, http.StatusConflict, olderNode, 1},
+		"a wrong code is not tried on a second computer": {map[string]*fakeNode{"a": listing().refusesToPair(nil), "b": listing()}, http.StatusConflict, wrongCode, 1},
+		"the dialog is closed":                           {map[string]*fakeNode{"a": listing().refusesToPair(unavailable), "b": listing()}, http.StatusConflict, notPairing, 1},
+		"every computer is too old":                      {map[string]*fakeNode{"a": listing().refusesToPair(older)}, http.StatusConflict, olderNode, 1},
 		"there is no computer":                           {map[string]*fakeNode{}, http.StatusServiceUnavailable, noComputer, 0},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -69,7 +69,7 @@ func TestWhyAPhoneWasNotPaired(t *testing.T) {
 			}
 		})
 	}
-	api, _, nodes := serve(t, map[string]*fakeNode{"a": listing().pairsAs(nodelink.ADBPaired{}, older), "b": listing()}, phone)
+	api, _, nodes := serve(t, map[string]*fakeNode{"a": listing().refusesToPair(older), "b": listing()}, phone)
 	coretest.WantStatus(t, api.Post("/devices/phone/adb/pair", dialog).Code, http.StatusOK)
 	if calls := nodes.calls(); !slices.Equal(calls, []string{"a" + dialogCall, "b" + dialogCall}) {
 		t.Fatalf("beside an older computer the calls are %q", calls)
@@ -132,7 +132,9 @@ func TestARefusedPairingNeverRepeatsWhatWasTyped(t *testing.T) {
 	t.Parallel()
 	computer := phone
 	computer.ID, computer.OS = "computer", "linux"
-	api, _, nodes := serve(t, map[string]*fakeNode{"desk": listing()}, phone, computer)
+	debugging := phone
+	debugging.ID, debugging.ADBPort = "debugging", 40123
+	api, _, nodes := serve(t, map[string]*fakeNode{"desk": listing()}, phone, computer, debugging)
 	for name, body := range map[string]any{
 		"letters": map[string]any{"port": 37123, "code": "98765a"}, "too long": map[string]any{"port": 37123, "code": "9876543"},
 		"no port": map[string]any{"code": "987654"}, "a port that is none": map[string]any{"port": 70000, "code": "987654"},
@@ -144,6 +146,9 @@ func TestARefusedPairingNeverRepeatsWhatWasTyped(t *testing.T) {
 		}
 	}
 	coretest.WantStatus(t, api.Post("/devices/computer/adb/pair", dialog).Code, http.StatusConflict)
+	response := api.Post("/devices/debugging/adb/pair", map[string]any{"port": 40123, "code": dialogCode})
+	coretest.WantStatus(t, response.Code, http.StatusConflict)
+	wantProblem(t, response, otherPort)
 	coretest.WantStatus(t, api.Post("/devices/nobody/adb/pair", dialog).Code, http.StatusNotFound)
 	if calls := nodes.calls(); len(calls) != 0 {
 		t.Fatalf("calls = %q", calls)

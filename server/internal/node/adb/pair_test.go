@@ -3,6 +3,7 @@
 package adb
 
 import (
+	"net"
 	"slices"
 	"testing"
 
@@ -12,27 +13,39 @@ import (
 
 func TestAPhoneIsPairedWithACodeThatIsInNoArgument(t *testing.T) {
 	t.Parallel()
-	const address, code = "100.64.0.7:37123", "012345"
-	for output, want := range map[string]struct {
+	const code = "012345"
+	const failed = "error: protocol fault (couldn't read status message): Success"
+	window, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = window.Close() }()
+	closed, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil || closed.Close() != nil {
+		t.Fatal(err)
+	}
+	for name, test := range map[string]struct {
+		address  net.Addr
+		output   string
 		isPaired bool
 		failure  nodelink.Code
 	}{
-		"Successfully paired to 100.64.0.7:37123 [guid=adb-1A2B-x]":     {isPaired: true},
-		"Failed: Wrong password or connection was dropped.":             {},
-		"error: protocol fault (couldn't read status message): Success": {failure: nodelink.CodeUnavailable},
-		"Failed: Unable to start pairing client.":                       {failure: nodelink.CodeUnavailable},
+		"the right code":                        {address: window.Addr(), output: "Successfully paired to 100.64.0.7:37123 [guid=adb-1A2B-x]", isPaired: true},
+		"a wrong code":                          {address: window.Addr(), output: failed},
+		"a closed window looks the same to adb": {address: closed.Addr(), output: failed, failure: nodelink.CodeUnavailable},
 	} {
 		phone := adbtest.New(t)
-		phone.AnswerPair(output)
+		phone.AnswerPair(test.output)
+		address := test.address.String()
 		paired, err := call[nodelink.ADBPaired](t.Context(), t, newExecutor(phone.Path), nodelink.MethodADBPair, nodelink.ADBPair{Address: address, Code: code})
-		if paired.IsPaired != want.isPaired || (want.failure == "") != (err == nil) || want.failure != "" && !nodelink.HasCode(err, want.failure) {
-			t.Errorf("%q gives %+v, %v", output, paired, err)
+		if paired.IsPaired != test.isPaired || (test.failure == "") != (err == nil) || test.failure != "" && !nodelink.HasCode(err, test.failure) {
+			t.Errorf("%s gives %+v, %v", name, paired, err)
 		}
 		if calls := phone.Calls(); !slices.Equal(calls, []string{"pair " + address}) {
-			t.Errorf("adb was called with %q", calls)
+			t.Errorf("%s: adb was called with %q", name, calls)
 		}
 		if codes := phone.Codes(); !slices.Equal(codes, []string{code}) {
-			t.Errorf("adb read %q", codes)
+			t.Errorf("%s: adb read %q", name, codes)
 		}
 	}
 }

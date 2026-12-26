@@ -53,7 +53,7 @@ type UnlockDeviceInput struct {
 type PairADBInput struct {
 	PathInput
 	Body struct {
-		Port int    `json:"port" minimum:"1" maximum:"65535" doc:"The port of the dialog, not the one of Wireless debugging itself"`
+		Port uint16 `json:"port" minimum:"1" maximum:"65535" doc:"The port in the window with the code, not the one of Wireless debugging itself"`
 		Code string `json:"code" minLength:"6" maxLength:"6" pattern:"^[0-9]{6}$" writeOnly:"true"`
 	}
 }

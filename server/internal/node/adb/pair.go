@@ -3,6 +3,7 @@ package adb
 import (
 	"context"
 	"encoding/json"
+	"net"
 	"net/netip"
 	"regexp"
 	"strings"
@@ -12,10 +13,10 @@ import (
 )
 
 const (
-	pairTimeout = 10 * time.Second
+	pairTimeout  = 8 * time.Second
+	knockTimeout = 2 * time.Second
 
-	pairedWords    = "Successfully paired"
-	wrongCodeWords = "Wrong password"
+	pairedWords = "Successfully paired"
 )
 
 var (
@@ -40,9 +41,18 @@ func (e *Executor) pair(ctx context.Context, body json.RawMessage, _ *nodelink.S
 		return nil, err
 	case strings.Contains(result.Output, pairedWords):
 		return nodelink.ADBPaired{IsPaired: true}, nil
-	case strings.Contains(result.Output, wrongCodeWords):
+	case answers(ctx, address):
 		return nodelink.ADBPaired{}, nil
 	default:
 		return nil, errNotPairing
 	}
+}
+
+func answers(ctx context.Context, address netip.AddrPort) bool {
+	connection, err := (&net.Dialer{Timeout: knockTimeout}).DialContext(ctx, "tcp", address.String())
+	if err != nil {
+		return false
+	}
+	_ = connection.Close()
+	return true
 }

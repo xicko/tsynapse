@@ -4,7 +4,7 @@ import { Link2 } from '@tamagui/lucide-icons';
 import { BottomSheet, TextField } from '@tsynapse/ui';
 import { useState } from 'react';
 import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
-import { View, XStack } from 'tamagui';
+import { Text, View, XStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
 import { SheetScroll } from '@/components/sheet-scroll';
@@ -93,8 +93,8 @@ function PairForm({ device, onPaired }: PairFormProps) {
           title={`On ${device.displayName}`}
           steps={[
             'Open Developer options, then Wireless debugging, and turn it on.',
-            'Open "Pair device with pairing code", and leave it open.',
-            'Type what it shows here. One of your computers is paired then, and you do this once for each.',
+            'Press "Pair device with pairing code", and leave that window open.',
+            'Type the code and the number after the colon from that window. The page before it shows another number, which does not pair.',
           ]}
         />
         <XStack gap="$3" pt="$4">
@@ -131,6 +131,11 @@ function PairForm({ device, onPaired }: PairFormProps) {
             />
           </View>
         </XStack>
+        <Text pt="$3" fontSize="$2" color="$textMuted">
+          This pairs one of your computers. For a second one, do it again. To take it back, remove
+          the computer under Paired devices on the phone. That can also take away its permission
+          over a cable.
+        </Text>
       </SheetScroll>
       <FormButtons
         submitLabel="Pair"

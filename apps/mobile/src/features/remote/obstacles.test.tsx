@@ -89,7 +89,7 @@ describe('a port of Wireless debugging that knows no computer', () => {
       return connected;
     });
     fireEvent.changeText(sheet.getByLabelText('Code'), '012 345');
-    fireEvent.changeText(sheet.getByLabelText('Port'), '192.0.2.10:37123');
+    fireEvent.changeText(sheet.getByLabelText('Port'), 'Android_1A2B3C4D.local:37123');
     fireEvent.press(sheet.getByRole('button', { name: 'Pair' }));
     expect(await screen.findByText('desk is paired')).toBeOnTheScreen();
     expect(screen.getByText('With phone, in its own network')).toBeOnTheScreen();

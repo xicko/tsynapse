@@ -7659,8 +7659,8 @@
             "writeOnly": true
           },
           "port": {
-            "description": "The port of the dialog, not the one of Wireless debugging itself",
-            "format": "int64",
+            "description": "The port in the window with the code, not the one of Wireless debugging itself",
+            "format": "int32",
             "maximum": 65535,
             "minimum": 1,
             "type": "integer"

@@ -6305,8 +6305,8 @@ export interface components {
     readonly PairADBInputBody: {
       readonly code: string;
       /**
-       * Format: int64
-       * @description The port of the dialog, not the one of Wireless debugging itself
+       * Format: int32
+       * @description The port in the window with the code, not the one of Wireless debugging itself
        */
       readonly port: number;
     };
