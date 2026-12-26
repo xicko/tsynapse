@@ -35,10 +35,20 @@ type Node struct {
 	Trust          *NodeTrust              `json:"trust,omitempty" doc:"Who allowed what on this node, and whether the caller may change it"`
 	Problem        string                  `json:"problem,omitempty" doc:"What keeps this node from working well, for a person to read"`
 	Update         *NodeUpdate             `json:"update,omitempty" doc:"How this node follows the version of the hub. Absent when the hub has no programs to give out"`
+	Disks          []NodeDisk              `json:"disks,omitempty" nullable:"false" doc:"How much room there is, as the computer said last. A node of an older version does not say it"`
+	DisksAt        *time.Time              `json:"disksAt,omitempty" doc:"When it said so"`
 	LeftTailnet    bool                    `json:"leftTailnet,omitempty" doc:"The device of this node is no longer on the tailnet. It comes back under the same id or not at all"`
 	Connected      bool                    `json:"connected"`
 	ConnectedAt    time.Time               `json:"connectedAt"`
 	DisconnectedAt *time.Time              `json:"disconnectedAt,omitempty"`
+}
+
+type NodeDisk struct {
+	Name          string `json:"name,omitempty" doc:"The letter of a drive, such as C:. Absent for the disk with the home folder on Linux and macOS"`
+	HoldsLinux    bool   `json:"holdsLinux,omitempty" doc:"A drive of Windows with the disk file of this Linux, which runs in WSL. When it is full, every program in Linux stops"`
+	FreeBytes     int64  `json:"freeBytes"`
+	TotalBytes    int64  `json:"totalBytes"`
+	FullInSeconds int64  `json:"fullInSeconds,omitempty" doc:"When it is full at the pace of the last hours. Absent when it does not fill up"`
 }
 
 type WithheldCapability struct {
@@ -154,6 +164,10 @@ func toNode(row store.Node, reached verdict) (Node, error) {
 	if err != nil {
 		return Node{}, fmt.Errorf("read what a node cannot do: %w", err)
 	}
+	disks, err := disksOf(row)
+	if err != nil {
+		return Node{}, err
+	}
 	return Node{
 		ID:             row.ID,
 		Name:           row.Name,
@@ -165,6 +179,8 @@ func toNode(row store.Node, reached verdict) (Node, error) {
 		Withheld:       reached.withheld,
 		OffersCopies:   reached.offersCopies,
 		Unavailable:    lacks,
+		Disks:          disks,
+		DisksAt:        row.DisksAt,
 		ConnectedAt:    row.ConnectedAt,
 		DisconnectedAt: row.DisconnectedAt,
 	}, nil

@@ -28,6 +28,35 @@ const (
 
 var driveName = regexp.MustCompile(`^([A-Z]:)?$`)
 
+type keptDisk struct {
+	nodelink.Disk
+
+	OfHub bool `json:"ofHub,omitempty"`
+}
+
+func keptDisks(row store.Node) ([]keptDisk, error) {
+	var disks []keptDisk
+	if err := json.Unmarshal(row.Disks, &disks); err != nil {
+		return nil, fmt.Errorf("read how much room a computer has: %w", err)
+	}
+	return disks, nil
+}
+
+func disksOf(row store.Node) ([]NodeDisk, error) {
+	kept, err := keptDisks(row)
+	if err != nil {
+		return nil, err
+	}
+	var disks []NodeDisk
+	for _, disk := range kept {
+		disks = append(disks, NodeDisk{
+			Name: disk.Name, HoldsLinux: disk.Role == nodelink.DiskHost,
+			FreeBytes: disk.FreeBytes, TotalBytes: disk.TotalBytes, FullInSeconds: disk.FullInSeconds,
+		})
+	}
+	return disks, nil
+}
+
 func (s *session) disks(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 	var report nodelink.Disks
 	if len(body) > helloLimit || json.Unmarshal(body, &report) != nil || !areDisks(report.Disks) {
@@ -36,10 +65,11 @@ func (s *session) disks(ctx context.Context, body json.RawMessage, _ *nodelink.S
 	if link := s.link.Load(); link == nil || !s.service.registry.Holds(link) {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the room on the disks needs a hello before it")
 	}
-	useful := slices.DeleteFunc(slices.Clone(report.Disks), func(disk nodelink.Disk) bool {
-		return s.onHub && disk.Role != nodelink.DiskHost
-	})
-	content, err := json.Marshal(useful)
+	kept := make([]keptDisk, 0, len(report.Disks))
+	for _, disk := range report.Disks {
+		kept = append(kept, keptDisk{Disk: disk, OfHub: s.onHub && disk.Role != nodelink.DiskHost})
+	}
+	content, err := json.Marshal(kept)
 	if err != nil {
 		return nil, err
 	}
@@ -76,16 +106,17 @@ func (s *Service) lookAtDisks(ctx context.Context) ([]core.Finding, error) {
 		if one.DisksAt == nil {
 			continue
 		}
-		var disks []nodelink.Disk
-		if err := json.Unmarshal(one.Disks, &disks); err != nil {
-			return nil, fmt.Errorf("read how much room a computer has: %w", err)
+		disks, err := keptDisks(one.Node)
+		if err != nil {
+			return nil, err
 		}
 		age := now.Sub(*one.DisksAt)
 		for _, disk := range disks {
 			finding := core.Finding{Subject: one.ID + disk.Name, DeviceID: one.ID}
 			switch {
+			case disk.OfHub:
 			case one.isLinked && age < currentDisksFor:
-				findings = append(findings, aboutDisk(finding, one.name, disk))
+				findings = append(findings, aboutDisk(finding, one.name, disk.Disk))
 			case !one.isLinked && age < remembersDisksFor:
 				finding.Keeps = diskspace.AlmostOut
 				findings = append(findings, finding)

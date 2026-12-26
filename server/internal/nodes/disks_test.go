@@ -1,6 +1,8 @@
 package nodes
 
 import (
+	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -8,6 +10,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/diskspace"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/nodes/store"
 )
 
 const gigabyte = 1_000_000_000
@@ -74,6 +77,12 @@ func TestAComputerWhoseDiskIsNearlyFullIsFound(t *testing.T) {
 		t.Fatalf("two disks that are low give %+v", found)
 	}
 
+	listed := h.node(laptop)
+	want := []NodeDisk{{FreeBytes: 12 * gigabyte, TotalBytes: 932 * gigabyte}, {Name: "C:", HoldsLinux: true, FreeBytes: gigabyte, TotalBytes: 932 * gigabyte}}
+	if !slices.Equal(listed.Disks, want) || listed.DisksAt == nil || !listed.DisksAt.Equal(now.Truncate(time.Microsecond)) {
+		t.Fatalf("the list shows %+v from %v", listed.Disks, listed.DisksAt)
+	}
+
 	node.unlink()
 	h.eventually("the end of the link", func() bool { return len(h.registry.NodeIDs()) == 0 })
 	online.Online = false
@@ -104,5 +113,27 @@ func TestOnlyRoomThatCanBeIsTaken(t *testing.T) {
 		if err := node.tells(disks...); !nodelink.HasCode(err, nodelink.CodeInvalid) {
 			t.Errorf("%s is answered with %v", name, err)
 		}
+	}
+}
+
+func TestTheHubWarnsAboutItsOwnDiskOnlyOnce(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	h.fixture.Devices.Items = []core.Device{{ID: laptop.DeviceID, Name: laptop.DeviceName, Online: true}}
+	h.link(laptop)
+	own, below := diskWith(1, 0), driveOfWindows(1, 0)
+	content, err := json.Marshal([]keptDisk{{Disk: own, OfHub: true}, {Disk: below}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = h.service.queries.StoreDisks(t.Context(), store.StoreDisksParams{ID: laptop.DeviceID, Disks: content, DisksAt: time.Now()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if found := h.disksOf(laptop.DeviceID); len(found) != 1 || found["C:"].Level != diskspace.AlmostOut {
+		t.Fatalf("it found %+v", found)
+	}
+	if listed := h.node(laptop).Disks; len(listed) != 2 {
+		t.Fatalf("the list shows %+v", listed)
 	}
 }

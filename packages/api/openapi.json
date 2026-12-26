@@ -6321,6 +6321,18 @@
             "format": "date-time",
             "type": "string"
           },
+          "disks": {
+            "description": "How much room there is, as the computer said last. A node of an older version does not say it",
+            "items": {
+              "$ref": "#/components/schemas/NodeDisk"
+            },
+            "type": "array"
+          },
+          "disksAt": {
+            "description": "When it said so",
+            "format": "date-time",
+            "type": "string"
+          },
           "displayName": {
             "description": "The name in the config of the device, or the first label of the MagicDNS name",
             "type": "string"
@@ -6384,6 +6396,37 @@
           "withheldCapabilities",
           "connected",
           "connectedAt"
+        ],
+        "type": "object"
+      },
+      "NodeDisk": {
+        "additionalProperties": false,
+        "properties": {
+          "freeBytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "fullInSeconds": {
+            "description": "When it is full at the pace of the last hours. Absent when it does not fill up",
+            "format": "int64",
+            "type": "integer"
+          },
+          "holdsLinux": {
+            "description": "A drive of Windows with the disk file of this Linux, which runs in WSL. When it is full, every program in Linux stops",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "The letter of a drive, such as C:. Absent for the disk with the home folder on Linux and macOS",
+            "type": "string"
+          },
+          "totalBytes": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "freeBytes",
+          "totalBytes"
         ],
         "type": "object"
       },

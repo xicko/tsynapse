@@ -16,6 +16,7 @@ import { DeviceControls } from './device-controls';
 import { ownerOf, systemOf } from './device-facts';
 import { keyWarning, machinesPage } from './device-key';
 import { DeviceMark } from './device-mark';
+import { DiskSection } from './disk-section';
 import { FactRow, FactSection } from './fact-section';
 import { LostLineNote } from './lost-line-note';
 import { NetworkSection } from './network-section';
@@ -71,6 +72,7 @@ function Facts({ device }: DeviceProps) {
         {facts?.appVersion ? <FactRow label="tsynapse" value={facts.appVersion} /> : null}
         <FactRow label="Last seen" value={lastSeen(device, now)} />
       </FactSection>
+      <DiskSection device={device} now={now} />
       <FactSection title="Battery">
         {battery ? <BatteryBar battery={battery} now={now} /> : null}
         <FactRow

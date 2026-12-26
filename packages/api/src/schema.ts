@@ -5604,6 +5604,13 @@ export interface components {
       readonly connectedAt: string;
       /** Format: date-time */
       readonly disconnectedAt?: string;
+      /** @description How much room there is, as the computer said last. A node of an older version does not say it */
+      readonly disks?: readonly components['schemas']['NodeDisk'][];
+      /**
+       * Format: date-time
+       * @description When it said so
+       */
+      readonly disksAt?: string;
       /** @description The name in the config of the device, or the first label of the MagicDNS name */
       readonly displayName: string;
       /** @description The same as the device id */
@@ -5625,6 +5632,21 @@ export interface components {
       readonly version: string;
       /** @description What the node offers and the hub does not use */
       readonly withheldCapabilities: readonly components['schemas']['WithheldCapability'][];
+    };
+    readonly NodeDisk: {
+      /** Format: int64 */
+      readonly freeBytes: number;
+      /**
+       * Format: int64
+       * @description When it is full at the pace of the last hours. Absent when it does not fill up
+       */
+      readonly fullInSeconds?: number;
+      /** @description A drive of Windows with the disk file of this Linux, which runs in WSL. When it is full, every program in Linux stops */
+      readonly holdsLinux?: boolean;
+      /** @description The letter of a drive, such as C:. Absent for the disk with the home folder on Linux and macOS */
+      readonly name?: string;
+      /** Format: int64 */
+      readonly totalBytes: number;
     };
     readonly NodeList: {
       readonly items: readonly components['schemas']['Node'][];
@@ -7025,6 +7047,7 @@ export type MissingPower = components['schemas']['MissingPower'];
 export type NetworkCard = components['schemas']['NetworkCard'];
 export type NewTag = components['schemas']['NewTag'];
 export type Node = components['schemas']['Node'];
+export type NodeDisk = components['schemas']['NodeDisk'];
 export type NodeList = components['schemas']['NodeList'];
 export type NodeTrust = components['schemas']['NodeTrust'];
 export type NodeUpdate = components['schemas']['NodeUpdate'];

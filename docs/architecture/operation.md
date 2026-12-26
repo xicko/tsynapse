@@ -119,7 +119,7 @@ A feature hands `hub` a `core.Check` for each kind of problem, and `care` decide
 - **In Linux inside WSL** also the drive of Windows that holds its disk file. Linux shows the size that the file may grow to, not what the drive has left, so it can report hundreds of free GB until the drive is full and every program stops. The registry of Windows says which drive it is, and without an answer it is `C:`. A drive that is not mounted in Linux cannot be measured.
 - **On a Mac** that seems low, macOS is asked how much it can free by itself.
 
-The hub keeps the last report of each computer in its row in `nodes`. When a computer goes off with a full disk, the problem stays for 3 days, because it may be the reason.
+The hub keeps the last report of each computer in its row in `nodes`. When a computer goes off with a full disk, the problem stays for 3 days, because it may be the reason. `GET /nodes` has it as `disks`, and the page of a computer shows it under **Free room**, with the age when it is older than 2 hours. The disk of the computer that the hub runs on is there too, but only `disk` warns about it.
 
 ## How the hub is doing
 
