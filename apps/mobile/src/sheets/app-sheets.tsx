@@ -43,6 +43,7 @@ import { SessionSettingsSheet } from '@/features/agents/steering/session-setting
 import { QuoteSheet } from '@/features/agents/text/quote/quote-sheet';
 import { BackupSheet } from '@/features/settings/backups/backup-sheet';
 import { ComputerPolicySheet } from '@/features/settings/computer-policy-sheet';
+import { GallerySheet } from '@/features/gallery/gallery-sheet';
 import { HubAddressSheet } from '@/features/settings/hub-address-sheet';
 import { TagSheet } from '@/features/tags/tag-sheet';
 import { TerminalFolderSheet } from '@/features/terminals/terminal-folder-sheet';
@@ -72,6 +73,7 @@ export const sheets = {
   'folder-sheet': FolderSheet,
   'fork-sheet': ForkSheet,
   'found-file-sheet': FoundFileSheet,
+  'gallery-sheet': GallerySheet,
   'group-sheet': GroupSheet,
   'hub-address-sheet': HubAddressSheet,
   'job-sheet': JobSheet,

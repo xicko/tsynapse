@@ -1,4 +1,4 @@
-import { ExternalLink, RefreshCcw, Scale } from '@tamagui/lucide-icons';
+import { ExternalLink, RefreshCcw, Scale, Shapes } from '@tamagui/lucide-icons';
 import { Group, Row, Section } from '@tsynapse/ui';
 import { reloadAppAsync } from 'expo';
 import { router } from 'expo-router';
@@ -20,6 +20,12 @@ export function AppActions() {
             onPress={() => void Linking.openSettings()}
           />
         )}
+        <Row
+          title="Components"
+          detail="Everything this app is built from, with made-up data"
+          icon={Shapes}
+          onPress={() => router.push('/settings/components')}
+        />
         <Row
           title="Licenses"
           detail="The libraries inside and their terms"

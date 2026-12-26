@@ -1,0 +1,137 @@
+import { Laptop, Trash2 } from '@tamagui/lucide-icons';
+import { Badge, Card, Group, GroupPart, Row, RowButton, Section, SwipeAway } from '@tsynapse/ui';
+import { Text, YStack } from 'tamagui';
+
+import { GivingWay } from '@/components/giving-way';
+import { PageColumn } from '@/components/page-column';
+
+import { nothingHappens, State, type ShownProps, type SpecimenGroup } from '../specimen';
+
+function Rows({ data }: ShownProps) {
+  const [first] = data.items;
+  const shared = { title: first?.title ?? '', detail: first?.detail, onPress: nothingHappens };
+  return (
+    <YStack gap="$4">
+      <State name="title, detail and picture">
+        <Group>
+          {data.items.map(({ key, title, detail }) => (
+            <Row key={key} title={title} detail={detail} icon={Laptop} onPress={nothingHappens} />
+          ))}
+        </Group>
+      </State>
+      <State name="one line, busy, disabled, with a problem, dangerous, with a mark">
+        <Group>
+          <Row {...shared} titleLines={1} icon={Laptop} />
+          <Row {...shared} busy icon={Laptop} />
+          <Row {...shared} disabled icon={Laptop} />
+          <Row {...shared} problem={data.problem} icon={Laptop} />
+          <Row {...shared} danger icon={Trash2} />
+          <Row {...shared} trailing={<Badge tone="success">{data.line}</Badge>} />
+        </Group>
+      </State>
+    </YStack>
+  );
+}
+
+function RowButtons({ data }: ShownProps) {
+  const [first] = data.items;
+  const title = first?.title ?? '';
+  return (
+    <Group>
+      <RowButton title={title} onPress={nothingHappens}>
+        <Text flex={1}>{data.line}</Text>
+      </RowButton>
+      <RowButton title={title} shown onPress={nothingHappens}>
+        <Text flex={1}>Shown beside the list</Text>
+      </RowButton>
+      <RowButton title={title} chosen onPress={nothingHappens}>
+        <Text flex={1}>Chosen</Text>
+      </RowButton>
+    </Group>
+  );
+}
+
+function Parts({ data }: ShownProps) {
+  const items = data.items.slice(0, 5);
+  return (
+    <YStack>
+      {items.map(({ key, title, detail }, index) => (
+        <GroupPart key={key} first={index === 0} last={index === items.length - 1}>
+          <Row title={title} detail={detail} onPress={nothingHappens} />
+        </GroupPart>
+      ))}
+    </YStack>
+  );
+}
+
+function Cards({ data }: ShownProps) {
+  return (
+    <YStack gap="$3">
+      <Card>
+        <Text fontWeight="600">{data.line}</Text>
+        <Text color="$textMuted">{data.text}</Text>
+      </Card>
+      <Card>
+        <Text>{data.address}</Text>
+      </Card>
+    </YStack>
+  );
+}
+
+function Sections({ data }: ShownProps) {
+  return (
+    <YStack gap="$4">
+      {data.labels.slice(0, 3).map((label, index) => (
+        <Section key={index} label={label}>
+          <Card>
+            <Text>{data.line}</Text>
+          </Card>
+        </Section>
+      ))}
+    </YStack>
+  );
+}
+
+function Swiped({ data }: ShownProps) {
+  const [first] = data.items;
+  return (
+    <Group>
+      <SwipeAway label="Delete" onAway={nothingHappens}>
+        <Row title={first?.title ?? ''} detail="Swipe on a phone" onPress={nothingHappens} />
+      </SwipeAway>
+    </Group>
+  );
+}
+
+function Column({ data }: ShownProps) {
+  return (
+    <PageColumn kind="controls" bg="$field" py="$3">
+      <Text>{data.text}</Text>
+    </PageColumn>
+  );
+}
+
+function Giving({ data }: ShownProps) {
+  return (
+    <YStack maxH={140} borderWidth={1} borderColor="$borderColor">
+      <GivingWay>
+        <Text>{data.text}</Text>
+      </GivingWay>
+      <Text p="$2">This line stays when there is little room.</Text>
+    </YStack>
+  );
+}
+
+export const rows: SpecimenGroup = {
+  title: 'Rows and cards',
+  specimens: [
+    { name: 'Row', also: ['Group'], Shown: Rows },
+    { name: 'RowButton', Shown: RowButtons },
+    { name: 'GroupPart', Shown: Parts },
+    { name: 'Card', Shown: Cards },
+    { name: 'Section', Shown: Sections },
+    { name: 'SwipeAway', Shown: Swiped },
+    { name: 'PageColumn', Shown: Column },
+    { name: 'GivingWay', Shown: Giving },
+  ],
+};

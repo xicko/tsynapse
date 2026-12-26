@@ -8,6 +8,7 @@ import {
   Moon,
   PanelLeftClose,
   Plus,
+  Shapes,
   Sun,
   SunMoon,
   Upload,
@@ -116,6 +117,14 @@ export function useActionEntries(): readonly Entry[] {
       words: 'sync syncthing equal same keep computers',
       icon: FolderSync,
       run: openFolders,
+    },
+    {
+      id: 'components',
+      kind: 'Action',
+      label: 'Components',
+      words: 'gallery design buttons theme break ui',
+      icon: Shapes,
+      run: () => router.push('/settings/components'),
     },
     {
       id: 'new job',

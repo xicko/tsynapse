@@ -1,0 +1,133 @@
+import {
+  ChoiceGroup,
+  FieldNote,
+  MultiChoiceGroup,
+  SearchField,
+  Slider,
+  SwitchRow,
+  Group,
+  TextField,
+  ToggleTrack,
+} from '@tsynapse/ui';
+import { useState } from 'react';
+import { XStack, YStack } from 'tamagui';
+
+import { State, type ShownProps, type SpecimenGroup } from '../specimen';
+
+function TextFields({ data }: ShownProps) {
+  const [text, setText] = useState(data.address);
+  const [label = ''] = data.labels;
+  return (
+    <YStack gap="$4">
+      <TextField label={label} hint={data.line} value={text} onChangeText={setText} />
+      <TextField label="Empty" placeholder={data.line} value="" onChangeText={setText} />
+      <TextField label="Wrong" error={data.problem} value={text} onChangeText={setText} />
+      <TextField label="Disabled" disabled opacity={0.45} value={text} onChangeText={setText} />
+    </YStack>
+  );
+}
+
+function SearchFields({ data }: ShownProps) {
+  const [text, setText] = useState(data.address);
+  return (
+    <YStack gap="$3">
+      <XStack>
+        <SearchField label="Search" value="" onChange={setText} />
+      </XStack>
+      <XStack>
+        <SearchField label="Search what is typed" value={text} onChange={setText} />
+      </XStack>
+    </YStack>
+  );
+}
+
+function Choices({ data }: ShownProps) {
+  const choices = data.labels.map((label, value) => ({ value, label }));
+  const [one, setOne] = useState(0);
+  const [several, setSeveral] = useState<readonly number[]>([0, 1]);
+  return (
+    <YStack gap="$4">
+      <State name="one of them">
+        <ChoiceGroup label={data.line} choices={choices} selected={one} onSelect={setOne} />
+      </State>
+      <State name="several of them">
+        <MultiChoiceGroup
+          label="Several"
+          hint={data.text.slice(0, 160)}
+          choices={choices}
+          selected={several}
+          onChange={setSeveral}
+        />
+      </State>
+      <State name="disabled, and with a problem">
+        <ChoiceGroup label="Disabled" choices={choices} disabled selected={one} onSelect={setOne} />
+        <ChoiceGroup
+          label="Wrong"
+          choices={choices}
+          error={data.problem}
+          selected={undefined}
+          onSelect={setOne}
+        />
+      </State>
+    </YStack>
+  );
+}
+
+function Switches({ data }: ShownProps) {
+  const [isOn, setOn] = useState(true);
+  return (
+    <Group>
+      {data.items.slice(0, 6).map(({ key, title, detail }) => (
+        <SwitchRow key={key} label={title} hint={detail} value={isOn} onChange={setOn} />
+      ))}
+      <SwitchRow label="Off" value={false} onChange={setOn} />
+      <SwitchRow label="Saving" value={isOn} saving onChange={setOn} />
+      <SwitchRow label="Disabled" value={isOn} disabled onChange={setOn} />
+      <SwitchRow label="Not known" value={undefined} onChange={setOn} />
+    </Group>
+  );
+}
+
+function Tracks() {
+  return (
+    <XStack gap="$3">
+      <ToggleTrack on />
+      <ToggleTrack on={false} />
+      <ToggleTrack on busy />
+    </XStack>
+  );
+}
+
+function Sliders({ data }: ShownProps) {
+  const start = Math.min(100, Math.round(data.share * 100));
+  const [value, setValue] = useState(start);
+  return (
+    <YStack gap="$3">
+      <Slider label="Limit" value={value} shown={`${value}%`} step={5} onChoose={setValue} />
+      <Slider label="At its start" value={0} shown="0%" step={5} onChoose={setValue} />
+      <Slider label="At its end" value={100} shown="100%" step={5} onChoose={setValue} />
+    </YStack>
+  );
+}
+
+function Notes({ data }: ShownProps) {
+  return (
+    <YStack>
+      <FieldNote hint={data.text} />
+      <FieldNote error={data.problem} />
+    </YStack>
+  );
+}
+
+export const fields: SpecimenGroup = {
+  title: 'Fields and choices',
+  specimens: [
+    { name: 'TextField', Shown: TextFields },
+    { name: 'SearchField', Shown: SearchFields },
+    { name: 'ChoiceGroup', also: ['MultiChoiceGroup'], Shown: Choices },
+    { name: 'SwitchRow', Shown: Switches },
+    { name: 'ToggleTrack', Shown: Tracks },
+    { name: 'Slider', Shown: Sliders },
+    { name: 'FieldNote', Shown: Notes },
+  ],
+};

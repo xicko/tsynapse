@@ -1,0 +1,144 @@
+import {
+  Badge,
+  Button,
+  ChosenMark,
+  EmptyState,
+  ErrorState,
+  LoadingState,
+  OfflineState,
+  PlatformIcon,
+  StaleNotice,
+  StateRing,
+  StatusDot,
+  type BadgeTone,
+  type RingState,
+} from '@tsynapse/ui';
+import type { ReactNode } from 'react';
+import { Text, View, XStack, YStack } from 'tamagui';
+
+import { nothingHappens, State, type ShownProps, type SpecimenGroup } from '../specimen';
+
+const tones: readonly BadgeTone[] = ['neutral', 'accent', 'success', 'warning', 'danger'];
+const rings: readonly RingState[] = ['waiting', 'working', 'done', 'failed', 'stopped'];
+const platforms = ['windows', 'macos', 'linux', 'android', 'unknown'];
+
+function Page({ children }: { readonly children: ReactNode }) {
+  return (
+    <View minH={240} borderWidth={1} borderColor="$borderColor" rounded="$4" overflow="hidden">
+      {children}
+    </View>
+  );
+}
+
+function Loading({ data }: ShownProps) {
+  return (
+    <Page>
+      <LoadingState message={data.line} />
+    </Page>
+  );
+}
+
+function Empty({ data }: ShownProps) {
+  return (
+    <Page>
+      <EmptyState title={data.line} message={data.text}>
+        <Button onPress={nothingHappens}>{data.labels[0]}</Button>
+      </EmptyState>
+    </Page>
+  );
+}
+
+function Failed({ data }: ShownProps) {
+  return (
+    <Page>
+      <ErrorState title={data.line} message={data.problem} onRetry={nothingHappens} />
+    </Page>
+  );
+}
+
+function Offline({ data }: ShownProps) {
+  return (
+    <Page>
+      <OfflineState title={data.line} message={data.problem} onRetry={nothingHappens} />
+    </Page>
+  );
+}
+
+function Stale({ data }: ShownProps) {
+  return <StaleNotice message={data.problem} onRetry={nothingHappens} />;
+}
+
+function Badges({ data }: ShownProps) {
+  return (
+    <YStack gap="$3">
+      {tones.map((tone) => (
+        <XStack key={tone} flexWrap="wrap" gap="$2">
+          {data.labels.map((label, index) => (
+            <Badge key={index} tone={tone}>
+              {label}
+            </Badge>
+          ))}
+        </XStack>
+      ))}
+      <State name="with a number">
+        <Badge tone="accent">{data.count.toLocaleString()}</Badge>
+      </State>
+    </YStack>
+  );
+}
+
+function Dots() {
+  return (
+    <XStack gap="$3">
+      {tones.map((tone) => (
+        <StatusDot key={tone} tone={tone} />
+      ))}
+    </XStack>
+  );
+}
+
+function Rings() {
+  return (
+    <XStack gap="$4" flexWrap="wrap">
+      {rings.map((state) => (
+        <YStack key={state} items="center" gap="$1">
+          <StateRing state={state} size={28} />
+          <Text fontSize="$1" color="$textMuted">
+            {state}
+          </Text>
+        </YStack>
+      ))}
+    </XStack>
+  );
+}
+
+function Platforms() {
+  return (
+    <XStack gap="$4" flexWrap="wrap">
+      {platforms.map((platform) => (
+        <YStack key={platform} items="center" gap="$1">
+          <PlatformIcon platform={platform} />
+          <Text fontSize="$1" color="$textMuted">
+            {platform}
+          </Text>
+        </YStack>
+      ))}
+    </XStack>
+  );
+}
+
+export const states: SpecimenGroup = {
+  title: 'States and marks',
+  specimens: [
+    { name: 'LoadingState', Shown: Loading },
+    { name: 'EmptyState', Shown: Empty },
+    { name: 'ErrorState', Shown: Failed },
+    { name: 'OfflineState', Shown: Offline },
+    { name: 'StaleNotice', Shown: Stale },
+    { name: 'Badge', Shown: Badges },
+    { name: 'StatusDot', Shown: Dots },
+    { name: 'StateRing', Shown: Rings },
+    { name: 'ChosenMark', Shown: () => <ChosenMark size={28} /> },
+    { name: 'PlatformIcon', Shown: Platforms },
+  ],
+};
