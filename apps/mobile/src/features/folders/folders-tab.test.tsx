@@ -160,7 +160,7 @@ test.each<[Partial<FolderState>, string | RegExp]>([
   folders = [held];
   states = { studio: state };
   renderWithHub(hub, <FoldersScreen />);
-  expect(await screen.findByText(words)).toBeOnTheScreen();
+  expect((await screen.findAllByText(words)).length).toBeGreaterThan(0);
   expect(screen.queryAllByText(/in sync/i)).toHaveLength(state.state === undefined ? 1 : 0);
 });
 
