@@ -23,27 +23,6 @@ const reasons: Readonly<Record<ReaderProblem, string>> = {
   silent: 'It did not open in time. Another app may be able to show it.',
 };
 
-const isOwnPage = ({ url }: { readonly url: string }) => __DEV__ || url.startsWith('file:');
-
-const locked = {
-  useExpoDOMWebView: false,
-  domStorageEnabled: false,
-  allowFileAccess: false,
-  allowUniversalAccessFromFileURLs: false,
-  geolocationEnabled: false,
-  incognito: true,
-  javaScriptCanOpenWindowsAutomatically: false,
-  mediaCapturePermissionGrantType: 'deny',
-  allowsLinkPreview: false,
-  webviewDebuggingEnabled: __DEV__,
-  onShouldStartLoadWithRequest: isOwnPage,
-  contentInsetAdjustmentBehavior: 'never',
-  scrollEnabled: false,
-  bounces: false,
-  overScrollMode: 'never',
-  nestedScrollEnabled: true,
-} as const;
-
 type ProblemProps = {
   readonly file: HubFile;
   readonly problem: ReaderProblem;
@@ -85,8 +64,10 @@ function Pages({ file, onState, onPage }: DocumentPagesProps) {
     <View flex={1} pb={bottom}>
       <ReaderView
         dom={{
-          ...locked,
           style: styles.view,
+          contentInsetAdjustmentBehavior: 'never',
+          scrollEnabled: false,
+          bounces: false,
           onRenderProcessGone: giveUp,
           onContentProcessDidTerminate: giveUp,
         }}

@@ -227,12 +227,14 @@ export class FakeFiles {
     const interrupted = await this.beforeRead(request);
     if (interrupted) return interrupted;
     const id = request.path.split('/').at(-2) ?? '';
-    const content = this.files.has(id) ? this.contents.get(id) : undefined;
+    const file = this.files.get(id);
+    const content = file && this.contents.get(id);
     if (!content) return problem(404, { detail: 'there is no such file' });
+    const viewType = request.path.endsWith('/view') ? file.viewType : undefined;
     const [, start = '0', end = '0'] = /^bytes=(\d+)-(\d+)$/.exec(range) ?? [];
     return new Response(content.slice(Number(start), Number(end) + 1), {
       status: 206,
-      headers: { 'content-type': 'application/octet-stream' },
+      headers: { 'content-type': viewType ?? 'application/octet-stream' },
     });
   }
 

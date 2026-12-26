@@ -9,17 +9,23 @@ import type { ReaderViewProps } from './reader-types';
 
 const onlyItself = [
   "default-src 'none'",
-  "script-src file: 'unsafe-inline' 'wasm-unsafe-eval'",
+  "script-src file: 'wasm-unsafe-eval'",
   "style-src file: 'unsafe-inline'",
   'img-src blob: data:',
   'font-src blob: data:',
+  "form-action 'none'",
+  "base-uri 'none'",
 ].join('; ');
 
-function loadNothingElse() {
+function stayInside() {
   const rule = document.createElement('meta');
   rule.httpEquiv = 'Content-Security-Policy';
   rule.content = onlyItself;
   document.head.append(rule);
+  if (!('navigation' in window)) return;
+  window.navigation.addEventListener('navigate', (event) => {
+    if (!event.hashChange) event.preventDefault();
+  });
 }
 
 export default function ReaderView({ label, background, ...reading }: ReaderViewProps) {
@@ -31,7 +37,7 @@ export default function ReaderView({ label, background, ...reading }: ReaderView
 
   useEffect(() => {
     if (!container.current || !pages.current) return undefined;
-    if (!__DEV__) loadNothingElse();
+    if (!__DEV__) stayInside();
     return read(container.current, pages.current);
   }, []);
 

@@ -6,10 +6,11 @@ import {
   TouchManager,
 } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import 'pdfjs-dist/legacy/build/pdf.worker.mjs';
-import { EventBus, PDFLinkService, PDFViewer } from 'pdfjs-dist/legacy/web/pdf_viewer.mjs';
+import { EventBus, PDFViewer } from 'pdfjs-dist/legacy/web/pdf_viewer.mjs';
 
 import { decodeBase64 } from '@/features/terminals/connection/bytes';
 
+import { LinksOfFile } from './links-of-file';
 import type { ReaderProblem, ReaderViewProps } from './reader-types';
 
 const partSize = 256 * 1024;
@@ -46,7 +47,7 @@ export function createReader(container: HTMLDivElement, pages: HTMLDivElement, r
   const ended = new AbortController();
   const { signal } = ended;
   const eventBus = new EventBus();
-  const linkService = new PDFLinkService({ eventBus });
+  const linkService = new LinksOfFile(eventBus, reading.onLink);
   const viewer = new PDFViewer({
     container,
     viewer: pages,
@@ -115,17 +116,6 @@ export function createReader(container: HTMLDivElement, pages: HTMLDivElement, r
     ({ clientX, clientY }) => {
       if (viewer.currentScale > widest) fit();
       else zoom(widest * closerByTaps, [clientX, clientY], 0);
-    },
-    { signal },
-  );
-  container.addEventListener(
-    'click',
-    (event) => {
-      const link = event.target instanceof Element ? event.target.closest('a') : null;
-      const address = link?.getAttribute('href');
-      if (!address || address.startsWith('#')) return;
-      event.preventDefault();
-      reading.onLink(address);
     },
     { signal },
   );
