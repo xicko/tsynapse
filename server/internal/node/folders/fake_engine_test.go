@@ -67,7 +67,11 @@ func runFake(command, home string) error {
 	if os.Getenv("STNOUPGRADE") != "1" || os.Getenv("STPAUSED") != "1" || os.Getenv("TSYN_HUB_URL") != "" {
 		return fmt.Errorf("the environment of the engine is wrong")
 	}
-	fake := &fakeEngine{home: home, now: applied{Process: os.Getpid()}}
+	var before applied
+	if content, err := os.ReadFile(filepath.Join(home, appliedName)); err == nil {
+		_ = json.Unmarshal(content, &before)
+	}
+	fake := &fakeEngine{home: home, now: applied{Process: os.Getpid(), Devices: before.Devices, Folders: before.Folders}}
 	starts, _ := os.ReadFile(filepath.Join(home, startsName))
 	if err := os.WriteFile(filepath.Join(home, startsName), append(starts, '+'), 0o600); err != nil {
 		return err

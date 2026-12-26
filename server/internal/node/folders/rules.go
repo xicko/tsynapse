@@ -47,6 +47,7 @@ const (
 	errHoldsFiles = refusal("there are files in this folder that were not there when it was chosen. Take this computer out of the folder and add it again")
 	errNotStarted = refusal("Syncthing did not start")
 	errEnded      = refusal("Syncthing ended by itself")
+	errStillRuns  = refusal("Syncthing from the last start does not end")
 	errGone       = refusal("the folder is gone from this computer. Nothing was deleted elsewhere. Take this computer out of the folder and add it again")
 )
 

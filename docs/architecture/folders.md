@@ -20,7 +20,7 @@ The owner chooses a few small folders and the computers that hold them. A change
 
 A computer that is away can be chosen, too. It checks the place when it is back. When there are files that nobody knew of, it waits until somebody says yes to them.
 
-A computer asks for its folders when it links, when it is told to look, and once an hour. It keeps the last answer in `folders/state.json` in its settings folder, so the folders stay equal also without the hub.
+A computer asks for its folders when it links, when it is told to look, and once an hour. It keeps the last answer in `folders/state.json` in its settings folder, so the folders stay equal also without the hub. After a start it first waits for a new answer, for at most a minute, before the engine begins. So a computer that was taken out of a folder while it was off sends nothing any more, unless the hub is away, too.
 
 ## The engine
 
@@ -32,12 +32,13 @@ A computer asks for its folders when it links, when it is told to look, and once
 - **It looks for nobody.** Discovery, relays, NAT, usage reports and crash reports are off before it starts for the first time. It connects only to the addresses that the node gives it, and only inside of the tailnet.
 - **It listens on the Tailscale address of its computer,** on port 22000 or, when that is taken, on another one that it keeps. One open side is enough for two computers. The older version on macOS 12 opens no port and only connects to others, because it gets no more fixes.
 - **Its page** is on loopback, on a new port and with a new key at each start, and with a random password that nobody knows. Without a password that page would give its settings to every program on the computer.
-- It ends with the node. One that was left by a killed node is ended by the next, also when folders are off by then or none is left to keep. `tsyn uninstall` ends it too, and takes the marks of the engine out of each folder.
+- It ends with the node. One that was left by a killed node is ended by the next, also when folders are off by then or none is left to keep. When it does not end, no second one starts, and the node tries again. `tsyn uninstall` ends it too, and takes the marks of the engine out of each folder.
 
 ## What keeps files safe
 
 - **A folder that is gone is never taken for an empty one.** The node leaves a mark (`.stfolder`) in a folder when it takes it, once. Without the mark the folder rests on that computer, and the app says that it is gone. Otherwise an empty new folder would delete the files everywhere.
 - **A computer that was taken out knows nothing of the folder any more.** When it comes back, even with an empty folder, it gets the files of the others and deletes none.
+- **A damaged `folders/state.json`,** for example after a power cut, does not turn folders off. The node asks its engine which folders it held, lets go of each of them, and begins anew with those that the hub names. Where files lie, it waits for the yes that they come together, unless that yes was already given.
 - What another computer deleted or replaced goes into `.stversions` in the folder for 30 days.
 - A file that was changed on two computers stays in both forms, one of them with `.sync-conflict-` in its name.
 - `.DS_Store`, `Thumbs.db`, `desktop.ini` and `.git` stay on their own computer.

@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"maps"
 	"net"
+	"net/http"
 	"net/netip"
 	"os"
 	"path/filepath"
@@ -21,6 +22,7 @@ const (
 	usualPort     = 22000
 	firstRetry    = 5 * time.Second
 	lastRetry     = 30 * time.Minute
+	hubPatience   = time.Minute
 	longestReason = 300
 )
 
@@ -34,7 +36,8 @@ type keeper struct {
 	logger    *slog.Logger
 	root      *os.Root
 
-	firstRetry time.Duration
+	firstRetry  time.Duration
+	hubPatience time.Duration
 
 	news chan struct{}
 	told chan struct{}
@@ -103,6 +106,7 @@ func (k *keeper) tell(report nodelink.FoldersReport) {
 
 func (k *keeper) keep(ctx context.Context) {
 	defer k.stopEngine()
+	k.askFirst(ctx)
 	retry := k.firstRetry
 	for ctx.Err() == nil {
 		began := time.Now()
@@ -120,6 +124,13 @@ func (k *keeper) keep(ctx context.Context) {
 		k.pause(ctx, retry)
 		retry = min(2*retry, lastRetry)
 	}
+}
+
+func (k *keeper) askFirst(ctx context.Context) {
+	if err := endLeftover(ctx, k.base); err != nil {
+		k.logger.Warn("end the program that synced folders before", "reason", reasonOf(err))
+	}
+	k.pause(ctx, k.hubPatience)
 }
 
 func (k *keeper) waitForNews(ctx context.Context) (goesOn bool) {
@@ -153,7 +164,9 @@ func (k *keeper) settle(ctx context.Context) error {
 		k.engine = nil
 	}
 	if k.engine == nil {
-		endLeftover(ctx, k.base)
+		if err := endLeftover(ctx, k.base); err != nil {
+			return err
+		}
 	}
 	now := k.current()
 	if now.Rests {
@@ -173,6 +186,11 @@ func (k *keeper) settle(ctx context.Context) error {
 			return err
 		}
 		k.logger.Info("folders are kept equal", "version", k.pin.version, "folders", len(now.Wanted))
+	}
+	if now.Lost {
+		if err := k.recall(ctx); err != nil {
+			return err
+		}
 	}
 	if err := k.release(ctx, now.Wanted); err != nil {
 		return err
@@ -212,6 +230,22 @@ func (k *keeper) settle(ctx context.Context) error {
 	return nil
 }
 
+func (k *keeper) recall(ctx context.Context) error {
+	var held []struct {
+		ID   string `json:"id"`
+		Path string `json:"path"`
+	}
+	if err := k.engine.call(ctx, http.MethodGet, "config/folders", nil, &held); err != nil {
+		return err
+	}
+	return k.change(func(state *state) {
+		for _, one := range held {
+			state.Kept[one.ID] = kept{Path: one.Path}
+		}
+		state.Lost = false
+	})
+}
+
 func (k *keeper) finish(ctx context.Context) error {
 	if err := k.release(ctx, nil); err != nil {
 		return err
@@ -222,11 +256,11 @@ func (k *keeper) finish(ctx context.Context) error {
 }
 
 func (k *keeper) letGo(ctx context.Context) error {
-	endLeftover(ctx, k.base)
+	ended := endLeftover(ctx, k.base)
 	if err := k.open(); err != nil {
-		return err
+		return errors.Join(ended, err)
 	}
-	return errors.Join(k.release(ctx, nil), k.root.Close())
+	return errors.Join(ended, k.release(ctx, nil), k.root.Close())
 }
 
 func (k *keeper) stopEngine() {

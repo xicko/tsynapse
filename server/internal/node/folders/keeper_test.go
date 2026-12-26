@@ -3,13 +3,18 @@
 package folders
 
 import (
+	"encoding/json"
 	"errors"
 	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"syscall"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 
@@ -140,6 +145,74 @@ func TestAComputerThatComesBackBeginsAnew(t *testing.T) {
 	b.want(again)
 	b.engineHolds("Personal")
 	b.until("the folder is kept again", func() bool { return b.problemOf(personal) == "" && b.has("Synced/Personal/.stfolder") })
+}
+
+func TestNothingIsSyncedBeforeTheHubWasAsked(t *testing.T) {
+	b := newBench(t)
+	personal, letters := b.folder("Personal"), b.folder("Letters")
+	b.want(personal, letters)
+	b.engineHolds("Personal", "Letters")
+	b.end()
+	b.keeper.hubPatience = patience
+	b.start()
+	time.Sleep(300 * time.Millisecond)
+	if starts, err := os.ReadFile(filepath.Join(b.keeper.base, homeName, startsName)); err != nil || len(starts) != 1 {
+		t.Fatalf("the engine began with an old answer of the hub: %q, %v", starts, err)
+	}
+	b.want(letters)
+	b.engineHolds("Letters")
+}
+
+func TestAfterADamagedListAFolderBeginsAnew(t *testing.T) {
+	b := newBench(t)
+	personal := b.folder("Personal")
+	b.want(personal)
+	b.engineHolds("Personal")
+	b.write("Synced/Personal/letter.txt", "mine")
+	b.end()
+	b.write(filepath.Join(".config", baseName, stateName), "")
+	b.start()
+	b.want(personal)
+	b.until("its own old files need a yes", func() bool { return b.problemOf(personal) == errHoldsFiles.Error() })
+	if b.engineHolds(); b.has("Synced/Personal/.stfolder") || !b.has("Synced/Personal/letter.txt") {
+		t.Fatal("the engine still knows the folder from before, or a file is gone")
+	}
+	personal.MayHoldFiles = true
+	b.want(personal)
+	b.engineHolds("Personal")
+	b.until("the folder is kept again", func() bool { return b.problemOf(personal) == "" && b.has("Synced/Personal/.stfolder") })
+}
+
+func TestAnEngineThatDoesNotEndIsRemembered(t *testing.T) {
+	t.Parallel()
+	left := httptest.NewServer(http.HandlerFunc(func(answer http.ResponseWriter, request *http.Request) {
+		if strings.HasSuffix(request.URL.Path, "/shutdown") {
+			answer.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		_ = json.NewEncoder(answer).Encode(status{ID: ownID})
+	}))
+	defer left.Close()
+	base := t.TempDir()
+	path := filepath.Join(base, runningName)
+	note, err := json.Marshal(client{Address: left.Listener.Addr().String(), Key: "key"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, note, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	isRemembered := func() bool {
+		_, err := os.Stat(path)
+		return err == nil
+	}
+	if err := endLeftover(t.Context(), base); !errors.Is(err, errStillRuns) || !isRemembered() {
+		t.Fatalf("an engine that goes on is forgotten: %v", err)
+	}
+	left.Close()
+	if err := endLeftover(t.Context(), base); err != nil || isRemembered() {
+		t.Fatalf("an engine that is gone stands in the way: %v", err)
+	}
 }
 
 func TestWithoutTrustTheEngineRestsAndForgetsNothing(t *testing.T) {

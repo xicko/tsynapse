@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"io/fs"
@@ -164,17 +165,24 @@ func (e *engine) leaveNote(base string) error {
 	return os.WriteFile(filepath.Join(base, runningName), note, privateFile)
 }
 
-func endLeftover(ctx context.Context, base string) {
+func endLeftover(ctx context.Context, base string) error {
 	path := filepath.Join(base, runningName)
-	note, err := fs.ReadFile(os.DirFS(base), runningName)
-	if err != nil {
-		return
-	}
+	note, _ := fs.ReadFile(os.DirFS(base), runningName)
 	var left client
-	if json.Unmarshal(note, &left) == nil && strings.HasPrefix(left.Address, "127.0.0.1:") && left.shutDown(ctx) == nil {
-		waitUntilGone(ctx, left)
+	if json.Unmarshal(note, &left) == nil && strings.HasPrefix(left.Address, "127.0.0.1:") {
+		if left.shutDown(ctx) == nil {
+			waitUntilGone(ctx, left)
+		}
+		told, err := left.status(ctx)
+		switch {
+		case errors.Is(err, context.DeadlineExceeded), errors.Is(err, context.Canceled):
+			return nil
+		case nodelink.IsFolderEngineID(told.ID):
+			return errStillRuns
+		}
 	}
 	_ = os.Remove(path)
+	return nil
 }
 
 func waitUntilGone(ctx context.Context, left client) {

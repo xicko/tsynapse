@@ -60,10 +60,14 @@ func (e *Executor) Available(context.Context) error {
 		addresses: node.NewTailnet(e.settings).Addresses,
 		logger:    e.logger,
 
-		firstRetry: firstRetry,
+		firstRetry:  firstRetry,
+		hubPatience: hubPatience,
 	}
 	if err := made.open(); err != nil {
 		return err
+	}
+	if made.state.Lost {
+		e.logger.Warn("the list of the synced folders is damaged, so each of them begins anew")
 	}
 	e.keeper = made
 	return nil
@@ -93,11 +97,11 @@ func (e *Executor) SwitchedOff() {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), stopPatience)
 	defer cancel()
-	endLeftover(ctx, base)
+	ended := endLeftover(ctx, base)
 	off := &keeper{base: base, logger: e.logger}
-	err := off.open()
-	if err == nil {
-		err = errors.Join(off.rest(), off.root.Close())
+	err := errors.Join(ended, off.open())
+	if off.root != nil {
+		err = errors.Join(err, off.rest(), off.root.Close())
 	}
 	if err != nil {
 		e.logger.Warn("remember that folders are turned off", "reason", reasonOf(err))

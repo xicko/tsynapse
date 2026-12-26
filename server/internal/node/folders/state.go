@@ -24,6 +24,7 @@ const (
 type state struct {
 	Wanted    []nodelink.WantedFolder `json:"wanted"`
 	Rests     bool                    `json:"rests,omitempty"`
+	Lost      bool                    `json:"lost,omitempty"`
 	Kept      map[string]kept         `json:"kept"`
 	ListensAt netip.AddrPort          `json:"listensAt"`
 }
@@ -34,16 +35,16 @@ type kept struct {
 }
 
 func readState(root *os.Root) (state, error) {
-	known := state{Kept: map[string]kept{}}
 	content, err := root.ReadFile(stateName)
 	if errors.Is(err, fs.ErrNotExist) {
-		return known, nil
-	}
-	if err == nil {
-		err = json.Unmarshal(content, &known)
+		return state{Kept: map[string]kept{}}, nil
 	}
 	if err != nil {
 		return state{}, fmt.Errorf("read which folders this computer keeps: %w", err)
+	}
+	var known state
+	if json.Unmarshal(content, &known) != nil {
+		return state{Kept: map[string]kept{}, Lost: true}, nil
 	}
 	if known.Kept == nil {
 		known.Kept = map[string]kept{}
@@ -56,10 +57,19 @@ func (s state) save(root *os.Root) error {
 	if err != nil {
 		return err
 	}
-	if err := root.WriteFile(stateName+unfinished, content, privateFile); err != nil {
+	if err := writeWhole(root, stateName+unfinished, content); err != nil {
 		return fmt.Errorf("remember which folders this computer keeps: %w", err)
 	}
 	return root.Rename(stateName+unfinished, stateName)
+}
+
+func writeWhole(root *os.Root, name string, content []byte) error {
+	file, err := root.OpenFile(name, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, privateFile)
+	if err != nil {
+		return err
+	}
+	_, err = file.Write(content)
+	return errors.Join(err, file.Sync(), file.Close())
 }
 
 func usable(wanted []nodelink.WantedFolder) []nodelink.WantedFolder {
