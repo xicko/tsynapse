@@ -1,6 +1,7 @@
-import type { AgentAnswer, AgentQuestion } from '@tsynapse/api';
+import type { AgentAnswer, AgentAttachment, AgentQuestion } from '@tsynapse/api';
 import { YStack } from 'tamagui';
 
+import { AttachmentsShown } from '../attachments/attachments-shown';
 import { PlainText } from '../text/plain-text-view';
 
 import { inWords } from './answers';
@@ -8,22 +9,46 @@ import { inWords } from './answers';
 type AskedAnswersProps = {
   readonly questions: readonly AgentQuestion[];
   readonly answers: readonly AgentAnswer[] | undefined;
+  readonly attachments?: readonly AgentAttachment[] | undefined;
 };
 
-export function AskedAnswers({ questions, answers = [] }: AskedAnswersProps) {
+type AnswerProps = {
+  readonly words: string;
+  readonly ids: readonly string[];
+  readonly attachments: readonly AgentAttachment[];
+};
+
+function Answer({ words, ids, attachments }: AnswerProps) {
+  const shown = attachments.filter(({ id }) => ids.includes(id));
+  const unseen = ids.length - shown.length;
+  return (
+    <>
+      {words ? <PlainText>{words}</PlainText> : null}
+      <AttachmentsShown attachments={shown} />
+      {unseen > 0 ? (
+        <PlainText fontSize="$2" color="$textMuted">
+          {unseen === 1 ? 'With a picture or file' : `With ${unseen} pictures or files`}
+        </PlainText>
+      ) : null}
+    </>
+  );
+}
+
+export function AskedAnswers({ questions, answers = [], attachments = [] }: AskedAnswersProps) {
   return (
     <YStack gap="$3">
-      {questions.map((question, index) => {
-        const answer = inWords(question, answers[index]);
-        return (
-          <YStack key={index} gap="$1">
-            <PlainText fontSize="$2" color="$textMuted">
-              {question.text}
-            </PlainText>
-            {answer ? <PlainText>{answer}</PlainText> : null}
-          </YStack>
-        );
-      })}
+      {questions.map((question, index) => (
+        <YStack key={index} gap="$1">
+          <PlainText fontSize="$2" color="$textMuted">
+            {question.text}
+          </PlainText>
+          <Answer
+            words={inWords(question, answers[index])}
+            ids={answers[index]?.attachments ?? []}
+            attachments={attachments}
+          />
+        </YStack>
+      ))}
     </YStack>
   );
 }

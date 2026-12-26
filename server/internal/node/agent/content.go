@@ -13,8 +13,10 @@ const (
 	claudePictureLimit  = 7_500_000
 	claudePicturesLimit = 20_000_000
 
-	filesHeading = "Files that came with this message:"
-	patternSigns = `*?[]!#\`
+	filesHeading       = "Files that came with this message:"
+	answerFilesHeading = "Files that came with this answer:"
+	filesMissing       = "Pictures or files came with this answer, but they did not reach this computer. Say so."
+	patternSigns       = `*?[]!#\`
 )
 
 var shownPictures = []string{"image/gif", "image/jpeg", "image/png", "image/webp"}
@@ -32,19 +34,22 @@ type claudeSource struct {
 }
 
 func (p prompt) withFiles(files []attached) string {
-	text := joined(p.preface, p.text)
+	return withList(joined(p.preface, p.text), filesHeading, files)
+}
+
+func withList(text, heading string, files []attached) string {
 	if len(files) == 0 {
 		return text
 	}
-	lines := []string{filesHeading}
+	lines := []string{heading}
 	for _, file := range files {
 		lines = append(lines, "- "+file.path)
 	}
-	listed := strings.Join(lines, "\n")
+	list := strings.Join(lines, "\n")
 	if strings.TrimSpace(text) == "" {
-		return listed
+		return list
 	}
-	return text + "\n\n" + listed
+	return text + "\n\n" + list
 }
 
 func claudeContent(said prompt) (any, error) {

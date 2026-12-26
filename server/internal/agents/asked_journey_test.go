@@ -3,7 +3,10 @@
 package agents_test
 
 import (
+	"bytes"
 	"net/http"
+	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -68,6 +71,48 @@ func TestAPhoneAnswersTheQuestionsOfAnAgent(t *testing.T) {
 	}
 	if strings.Contains(s.log.String(), "private") {
 		t.Fatal("the log holds a question or an answer")
+	}
+}
+
+func TestAPictureGoesWithAnAnswer(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
+	s := newSystem(t)
+	computer := agenttest.Install(t)
+	s.startNode("workshop", computer)
+	listed := regexp.MustCompile(`Files that came with this answer:\\n- ([^"]+private\.png)`)
+	for _, provider := range []string{"claude", "codex"} {
+		id := s.start(privateQuestions+"\nsay done", target("workshop", provider, computer.Folder(provider)))[0].ID
+		waiting := s.pending(1)[0]
+		if !waiting.Questions[0].TakesAttachments {
+			t.Fatalf("%s: the phone offers no pictures for %+v", provider, waiting.Questions)
+		}
+		first, second := s.upload("private.png", screenshot(t)), s.upload("private.png", screenshot(t))
+		gone := []map[string]any{{"choices": []int{1}}, {"attachments": []string{id}}}
+		coretest.WantStatus(t, s.reply(waiting.ID, map[string]any{"decision": "allow", "answers": gone}), http.StatusUnprocessableEntity)
+		answers := []map[string]any{{"choices": []int{1}, "attachments": []string{first}}, {"attachments": []string{second}}}
+		coretest.WantStatus(t, s.reply(waiting.ID, map[string]any{"decision": "allow", "answers": answers}), http.StatusOK)
+		coretest.WantStatus(t, s.reply(waiting.ID, map[string]any{"decision": "allow", "answers": answers}), http.StatusOK)
+		s.waitForState(id, "idle")
+		timeline := s.timeline(id)
+		found := listed.FindAllStringSubmatch(messages(timeline)[0], -1)
+		if len(found) != 2 || !strings.Contains(messages(timeline)[0], "SQLite") {
+			t.Fatalf("%s said %q", provider, messages(timeline))
+		}
+		for _, match := range found {
+			if content, err := os.ReadFile(match[1]); err != nil || !bytes.Equal(content, screenshot(t)) {
+				t.Fatalf("%s: the picture has %d bytes, %v", provider, len(content), err)
+			}
+		}
+		for _, event := range timeline {
+			if event.Asked != nil && (len(event.Attachments) != 2 || !slices.Equal(event.Asked.Answers[0].Attachments, []string{first})) {
+				t.Fatalf("%s: the timeline shows %+v with %+v", provider, event.Asked, event.Attachments)
+			}
+		}
+	}
+	if strings.Contains(s.log.String(), "private") {
+		t.Fatal("the log holds the name of a picture")
 	}
 }
 

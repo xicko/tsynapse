@@ -2776,6 +2776,8 @@ export interface components {
       readonly outdated?: boolean;
     };
     readonly AgentAnswer: {
+      /** @description The ids of uploaded pictures and files that belong to this answer, at most 20 for all answers together. They may go with a choice, with a text or alone. The event of the answer describes them */
+      readonly attachments?: readonly string[];
       /** @description The positions of the taken choices. The first is 0 */
       readonly choices?: readonly number[];
       /** @description An answer in own words, in place of a choice, or together with choices when several can be taken */
@@ -3440,6 +3442,8 @@ export interface components {
       readonly choices: readonly components['schemas']['AgentChoice'][];
       /** @description True when several choices can be taken */
       readonly multiple: boolean;
+      /** @description True when pictures and files can go with the answer. An older node does not take them */
+      readonly takesAttachments?: boolean;
       readonly text: string;
       /** @description A word or two about the question */
       readonly title?: string;

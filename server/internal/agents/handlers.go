@@ -287,11 +287,15 @@ func (s *Service) decideApproval(ctx context.Context, input *DecideApprovalInput
 	if err != nil {
 		return nil, err
 	}
+	answers, err := answersFrom(input.Body.Answers)
+	if err != nil {
+		return nil, err
+	}
 	approval, err := s.decide(ctx, caller, approvalID, answer{
 		allow:      input.Body.Decision == "allow",
 		forSession: input.Body.ForSession,
 		reason:     strings.TrimSpace(storable(input.Body.Reason)),
-		answers:    answersFrom(input.Body.Answers),
+		answers:    answers,
 	})
 	if err != nil {
 		return nil, problem(err)
@@ -352,7 +356,7 @@ func problem(err error) error {
 		return core.Problem(http.StatusUnprocessableEntity, attachmentGone, err.Error())
 	case errors.Is(err, errUnknownAttachment):
 		return huma.Error404NotFound(err.Error())
-	case errors.Is(err, errNotRepeatable), errors.Is(err, errNeedsAnswers), errors.Is(err, errWrongAnswers), errors.Is(err, errNothingToPlan),
+	case errors.Is(err, errNotRepeatable), errors.Is(err, errNeedsAnswers), errors.Is(err, errWrongAnswers), errors.Is(err, errOnlyWords), errors.Is(err, errNothingToPlan),
 		errors.Is(err, errOneSession), errors.Is(err, errSameProject), errors.Is(err, errStaysManager), errors.Is(err, errNotInProject):
 		return huma.Error422UnprocessableEntity(err.Error())
 	case errors.Is(err, errNotAsking), errors.Is(err, errStopping):

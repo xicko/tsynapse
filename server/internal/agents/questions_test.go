@@ -67,15 +67,16 @@ func TestAQuestionIsAnsweredFromAnotherDevice(t *testing.T) {
 		t.Fatalf("the push message says %q", body)
 	}
 	for name, answers := range map[string][]map[string]any{
-		"none":              nil,
-		"too few":           {picked(0)},
-		"too many":          {picked(0), picked(0), picked(0)},
-		"nothing chosen":    {picked(0), picked()},
-		"an unknown choice": {picked(2), picked(0)},
-		"two for one":       {picked(0, 1), picked(0)},
-		"a choice and text": {{"choices": []int{0}, "text": "both"}, picked(0)},
-		"twice the same":    {picked(0), picked(1, 1)},
-		"a blank text":      {inWords("  "), picked(0)},
+		"none":                            nil,
+		"too few":                         {picked(0)},
+		"too many":                        {picked(0), picked(0), picked(0)},
+		"nothing chosen":                  {picked(0), picked()},
+		"an unknown choice":               {picked(2), picked(0)},
+		"two for one":                     {picked(0, 1), picked(0)},
+		"a choice and text":               {{"choices": []int{0}, "text": "both"}, picked(0)},
+		"twice the same":                  {picked(0), picked(1, 1)},
+		"a blank text":                    {inWords("  "), picked(0)},
+		"a picture for an older computer": {{"choices": []int{0}, "attachments": []string{"01940000-0000-7000-8000-000000000001"}}, picked(0)},
 	} {
 		if code := b.reply(b.phone, asked.id, "allow", answers...); code != http.StatusUnprocessableEntity {
 			t.Errorf("%s: status = %d", name, code)

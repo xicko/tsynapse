@@ -343,6 +343,15 @@
       "AgentAnswer": {
         "additionalProperties": false,
         "properties": {
+          "attachments": {
+            "description": "The ids of uploaded pictures and files that belong to this answer, at most 20 for all answers together. They may go with a choice, with a text or alone. The event of the answer describes them",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array",
+            "uniqueItems": true
+          },
           "choices": {
             "description": "The positions of the taken choices. The first is 0",
             "items": {
@@ -1942,6 +1951,10 @@
           },
           "multiple": {
             "description": "True when several choices can be taken",
+            "type": "boolean"
+          },
+          "takesAttachments": {
+            "description": "True when pictures and files can go with the answer. An older node does not take them",
             "type": "boolean"
           },
           "text": {

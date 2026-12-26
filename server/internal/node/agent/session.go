@@ -487,7 +487,7 @@ func (s *session) decide(ctx context.Context, asked asking) nodelink.AgentDecisi
 			s.halt(tool)
 		}
 		s.allowRepeats(asked, decision)
-		return decision
+		return s.withFiles(ctx, decision)
 	}
 	s.logger.Warn("a request of an agent was denied without an answer", "session", s.id, "error", err)
 	s.add(nodelink.AgentEvent{Kind: "state", ApprovalID: approvalID}, true)

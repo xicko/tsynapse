@@ -314,6 +314,15 @@
       "AgentAnswer": {
         "additionalProperties": true,
         "properties": {
+          "attachments": {
+            "items": {
+              "$ref": "#/components/schemas/AgentAttachment"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "choices": {
             "items": {
               "format": "int64",
@@ -1802,6 +1811,9 @@
             ]
           },
           "multiple": {
+            "type": "boolean"
+          },
+          "takesAttachments": {
             "type": "boolean"
           },
           "text": {

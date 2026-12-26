@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -8,7 +9,10 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/google/uuid"
+
 	"github.com/xicko/tsynapse/server/internal/agents/store"
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -36,6 +40,7 @@ const (
 var (
 	errNeedsAnswers  = errors.New("the agent asks a question: answer each part of it, or say no")
 	errWrongAnswers  = errors.New("the answers do not fit the question")
+	errOnlyWords     = errors.New("this computer runs an older version of tsyn, which takes no pictures and files in an answer. Update it")
 	errNothingToPlan = errors.New("a session that may only read changes nothing, so it cannot start with a plan")
 	errCannotPlan    = errors.New("this computer runs an older version of tsyn, which cannot start with a plan. Update it")
 )
@@ -45,6 +50,8 @@ type AgentQuestion struct {
 	Text     string        `json:"text"`
 	Choices  []AgentChoice `json:"choices" nullable:"false"`
 	Multiple bool          `json:"multiple" doc:"True when several choices can be taken"`
+
+	TakesAttachments bool `json:"takesAttachments,omitempty" doc:"True when pictures and files can go with the answer. An older node does not take them"`
 }
 
 type AgentChoice struct {
@@ -55,6 +62,8 @@ type AgentChoice struct {
 type AgentAnswer struct {
 	Choices []int64 `json:"choices,omitempty" nullable:"false" maxItems:"20" uniqueItems:"true" doc:"The positions of the taken choices. The first is 0"`
 	Text    string  `json:"text,omitempty" maxLength:"4000" doc:"An answer in own words, in place of a choice, or together with choices when several can be taken"`
+
+	Attachments []string `json:"attachments,omitempty" nullable:"false" maxItems:"20" uniqueItems:"true" doc:"The ids of uploaded pictures and files that belong to this answer, at most 20 for all answers together. They may go with a choice, with a text or alone. The event of the answer describes them"`
 }
 
 type AgentAsked struct {
@@ -86,6 +95,8 @@ func questionsOf(asked nodelink.AgentApproval) (kind string, encoded []byte, err
 			Text:     shortened(storable(given.Text), questionLimit),
 			Choices:  make([]AgentChoice, 0, len(given.Choices)),
 			Multiple: given.Multiple,
+
+			TakesAttachments: given.TakesAttachments,
 		}
 		for _, choice := range given.Choices {
 			question.Choices = append(question.Choices, AgentChoice{
@@ -141,7 +152,22 @@ func (a answer) fits(asked store.AgentApproval) error {
 			return err
 		}
 	}
+	if len(attachmentsIn(a.answers)) > attachmentsAtMost {
+		return errWrongAnswers
+	}
 	return nil
+}
+
+func attachmentsIn(answers []AgentAnswer) []uuid.UUID {
+	var attachments []uuid.UUID
+	for _, answer := range answers {
+		for _, text := range answer.Attachments {
+			if id, err := uuid.Parse(text); err == nil {
+				attachments = append(attachments, id)
+			}
+		}
+	}
+	return attachments
 }
 
 func (a AgentAnswer) fits(question AgentQuestion) error {
@@ -151,8 +177,10 @@ func (a AgentAnswer) fits(question AgentQuestion) error {
 	}
 	isUnknown := func(choice int64) bool { return choice < 0 || choice >= int64(len(question.Choices)) }
 	switch {
-	case count == 0:
+	case count == 0 && len(a.Attachments) == 0:
 		return errNeedsAnswers
+	case len(a.Attachments) > 0 && !question.TakesAttachments:
+		return errOnlyWords
 	case count > 1 && !question.Multiple, slices.ContainsFunc(a.Choices, isUnknown):
 		return errWrongAnswers
 	}
@@ -181,18 +209,42 @@ func (a answer) encoded() ([]byte, error) {
 	return encoded, nil
 }
 
-func answersFrom(given []AgentAnswer) []AgentAnswer {
+func answersFrom(given []AgentAnswer) ([]AgentAnswer, error) {
 	answers := make([]AgentAnswer, 0, len(given))
-	for _, answer := range given {
+	for index, answer := range given {
+		attachments, err := core.ParseIDs(fmt.Sprintf("body.answers[%d].attachments", index), answer.Attachments)
+		if err != nil {
+			return nil, err
+		}
 		choices := slices.Clone(answer.Choices)
 		slices.Sort(choices)
-		answers = append(answers, AgentAnswer{Choices: choices, Text: strings.TrimSpace(storable(answer.Text))})
+		kept := AgentAnswer{Choices: choices, Text: strings.TrimSpace(storable(answer.Text))}
+		for _, id := range attachments {
+			kept.Attachments = append(kept.Attachments, id.String())
+		}
+		answers = append(answers, kept)
 	}
-	return answers
+	return answers, nil
 }
 
-func decisionOf(approval store.AgentApproval) (nodelink.AgentDecision, error) {
-	answers, err := read[nodelink.AgentAnswer](approval.Answers)
+func (s *Service) carryAnswers(ctx context.Context, approval store.AgentApproval) ([]nodelink.AgentAnswer, error) {
+	given, err := read[AgentAnswer](approval.Answers)
+	if err != nil {
+		return nil, err
+	}
+	var answers []nodelink.AgentAnswer
+	for index, answer := range given {
+		carrying, err := s.carry(ctx, request{attachments: attachmentsIn(given[index : index+1])})
+		if err != nil {
+			return nil, err
+		}
+		answers = append(answers, nodelink.AgentAnswer{Choices: answer.Choices, Text: answer.Text, Attachments: carrying.carried})
+	}
+	return answers, nil
+}
+
+func (s *Service) decisionOf(ctx context.Context, approval store.AgentApproval) (nodelink.AgentDecision, error) {
+	answers, err := s.carryAnswers(ctx, approval)
 	return nodelink.AgentDecision{
 		Allowed:    approval.Status == statusAllowed,
 		Reason:     approval.Reason,

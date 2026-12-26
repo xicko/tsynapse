@@ -89,9 +89,8 @@ function Problem({ id, event }: EventProps) {
 }
 
 export const EventRow = memo(function EventRow(props: EventProps) {
-  const { kind } = props.event;
-  const { asked } = props.event;
-  if (asked) return <AskedRow asked={asked} at={props.event.at} now={props.now} />;
+  const { kind, asked, attachments, at } = props.event;
+  if (asked) return <AskedRow asked={asked} attachments={attachments} at={at} now={props.now} />;
   if (kind === 'prompt') return <Prompt {...props} />;
   if (kind === 'page') return <PageCard event={props.event} now={props.now} />;
   return kind === 'error' ? <Problem {...props} /> : <StateChange {...props} />;

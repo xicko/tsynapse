@@ -71,6 +71,8 @@ func questionAsking(inquiries []inquiry) asking {
 			Title:    clipped(readable(inquiry.Title), labelLimit),
 			Text:     clipped(readable(inquiry.Text), questionLimit),
 			Multiple: inquiry.Multiple,
+
+			TakesAttachments: true,
 		}
 		lines := []string{question.Text}
 		for _, offered := range inquiry.Choices {

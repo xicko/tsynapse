@@ -25,7 +25,7 @@ const wholePage = {
 
 const inFront = [StyleSheet.absoluteFill, { zIndex: 10, pointerEvents: 'none' }] as const;
 
-function DropHint() {
+function DropHint({ to }: { readonly to: string }) {
   return (
     <FadeIn quick style={inFront}>
       <View
@@ -51,7 +51,7 @@ function DropHint() {
         >
           <Paperclip size={18} color="$color" />
           <Text color="$color" fontWeight="600">
-            Drop to add it to your message
+            {`Drop to add it to ${to}`}
           </Text>
         </XStack>
       </XStack>
@@ -59,13 +59,19 @@ function DropHint() {
   );
 }
 
-export function AttachArea({ draftName, initial, children }: AttachAreaProps) {
+export function AttachArea({
+  draftName,
+  initial,
+  to = 'your message',
+  closed = false,
+  children,
+}: AttachAreaProps) {
   const place = usePlace(draftName, initial);
   const isFocused = useIsFocused();
   const [over, setOver] = useState(false);
 
   const paste = useEffectEvent((event: ClipboardEvent) => {
-    if (event.defaultPrevented || !isFocused || isCovered()) return;
+    if (closed || event.defaultPrevented || !isFocused || isCovered()) return;
     const files = readPaste(event.clipboardData, isTyping(event.target), new Date());
     if (files.length === 0) return;
     event.preventDefault();
@@ -77,7 +83,8 @@ export function AttachArea({ draftName, initial, children }: AttachAreaProps) {
     return () => document.removeEventListener('paste', onPaste);
   }, []);
 
-  const isOurs = ({ dataTransfer }: DragEvent) => carriesFiles(dataTransfer) && !isCovered();
+  const isOurs = ({ dataTransfer }: DragEvent) =>
+    !closed && carriesFiles(dataTransfer) && !isCovered();
   const onDragOver = (event: DragEvent) => {
     if (!isOurs(event)) return;
     event.preventDefault();
@@ -101,7 +108,7 @@ export function AttachArea({ draftName, initial, children }: AttachAreaProps) {
   return (
     <div style={wholePage} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
       {children}
-      {over ? <DropHint /> : null}
+      {over ? <DropHint to={to} /> : null}
     </div>
   );
 }

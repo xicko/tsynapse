@@ -154,3 +154,19 @@ func (s *session) hand(said prompt) error {
 	s.mutex.Unlock()
 	return talk.send(said)
 }
+
+func (s *session) withFiles(ctx context.Context, decision nodelink.AgentDecision) nodelink.AgentDecision {
+	for index, answer := range decision.Answers {
+		if len(answer.Attachments) == 0 {
+			continue
+		}
+		files, err := s.collect(ctx, answer.Attachments)
+		if err != nil {
+			s.problem("the pictures and files of an answer did not reach the agent")
+			answer.Text = joined(answer.Text, filesMissing)
+		}
+		answer.Text, answer.Attachments = withList(answer.Text, answerFilesHeading, files), nil
+		decision.Answers[index] = answer
+	}
+	return decision
+}

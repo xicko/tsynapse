@@ -10,6 +10,8 @@ type AgentQuestion struct {
 	Text     string        `json:"text"`
 	Choices  []AgentChoice `json:"choices,omitempty"`
 	Multiple bool          `json:"multiple,omitempty"`
+
+	TakesAttachments bool `json:"takesAttachments,omitempty"`
 }
 
 type AgentChoice struct {
@@ -20,4 +22,6 @@ type AgentChoice struct {
 type AgentAnswer struct {
 	Choices []int64 `json:"choices,omitempty"`
 	Text    string  `json:"text,omitempty"`
+
+	Attachments []AgentAttachment `json:"attachments,omitempty"`
 }

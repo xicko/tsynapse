@@ -3,10 +3,13 @@
 package agent
 
 import (
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -85,6 +88,36 @@ func TestQuestionsAreAnsweredTogether(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestThePicturesOfAnAnswerReachTheAgentOrItHearsThatTheyAreMissing(t *testing.T) {
+	t.Parallel()
+	for _, name := range names {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			b := startBench(t, nil)
+			shot := b.hub.contents.add("shot.png", "image/png", []byte("picture"))
+			gone := b.hub.contents.add("gone.png", "image/png", []byte("another"))
+			gone.ID = uuid.NewString()
+			b.answerWith(func(nodelink.AgentApproval) nodelink.AgentDecision {
+				return nodelink.AgentDecision{Allowed: true, Answers: []nodelink.AgentAnswer{
+					{Choices: []int64{1}, Attachments: []nodelink.AgentAttachment{shot}}, {Attachments: []nodelink.AgentAttachment{gone}},
+				}}
+			})
+			request := b.requestThatAsks(name, b.computer.Folder("app"), "ask ["+storeQuestion+","+nameQuestion+"]\nsay after")
+			said := messagesOf(b.waitForState(b.start(request), stateIdle))
+			if len(said) != 2 || !strings.Contains(said[0], answerFilesHeading) || !strings.Contains(said[0], filesMissing) || said[1] != "after" {
+				t.Fatalf("the agent said %q", said)
+			}
+			stored := b.storedAttachments()
+			if len(stored) != 1 || !strings.Contains(said[0], filepath.Base(stored[0])) {
+				t.Fatalf("the agent said %q, and the computer keeps %q", said, stored)
+			}
+			if asked := b.hub.requests(); !asked[0].Questions[0].TakesAttachments {
+				t.Fatalf("the hub was asked %+v", asked)
+			}
+		})
 	}
 }
 

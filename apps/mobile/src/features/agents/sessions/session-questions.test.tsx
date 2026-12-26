@@ -2,6 +2,7 @@ import type { AgentEvent, AgentQuestion } from '@tsynapse/api';
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { installFakeAgents } from '../testing/fake-agents';
+import { attachmentOf } from '../testing/fake-attachments';
 
 const agents = installFakeAgents();
 
@@ -43,6 +44,15 @@ test('an answered question stays as one quiet row with its answers', async () =>
   expect(screen.getByText(/^You answered · /)).toBeOnTheScreen();
   expect(screen.queryByText(/waiting for an answer/)).toBeNull();
   expect(screen.queryByText(/answered from phone/)).toBeNull();
+});
+
+test('the pictures of an answer stay with the question they belong to', async () => {
+  const attachments = [attachmentOf(1), attachmentOf(2)];
+  const answers = [{ choices: [1] }, { attachments: [attachmentOf(2).id] }];
+  const asked = { kind: 'question', outcome: 'allowed', questions, answers } as const;
+  await show({ ...settled(asked), attachments });
+  expect(screen.getByRole('button', { name: 'Look at photo-2.jpg' })).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'Look at photo-1.jpg' })).toBeNull();
 });
 
 test.each([

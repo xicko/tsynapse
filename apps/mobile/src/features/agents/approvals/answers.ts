@@ -31,23 +31,29 @@ export function withWords({ multiple }: AgentQuestion, given: Given): Given {
   return { ...given, choices: [], usesWords: true };
 }
 
-function answerTo({ choices: offered }: AgentQuestion, given: Given): AgentAnswer | undefined {
+export function answerTo(
+  { choices: offered }: AgentQuestion,
+  { choices, words, ...given }: Given,
+  attachments: readonly string[] = [],
+): AgentAnswer | undefined {
   const usesWords = given.usesWords || offered.length === 0;
-  const text = usesWords ? given.words.trim() : '';
-  if (usesWords && text === '') return undefined;
-  if (given.choices.length === 0 && text === '') return undefined;
+  const text = usesWords ? words.trim() : '';
+  const isOpen = text === '' && (usesWords || choices.length === 0);
+  if (isOpen && attachments.length === 0) return undefined;
   return {
-    ...(given.choices.length > 0 ? { choices: [...given.choices] } : {}),
+    ...(choices.length > 0 ? { choices: [...choices] } : {}),
     ...(text ? { text } : {}),
+    ...(attachments.length > 0 ? { attachments: [...attachments] } : {}),
   };
 }
 
 export function answersTo(
   questions: readonly AgentQuestion[],
   given: readonly Given[],
+  attachments: readonly (readonly string[])[],
 ): readonly AgentAnswer[] | undefined {
   const answers = questions.map((question, index) =>
-    answerTo(question, given[index] ?? nothingGiven),
+    answerTo(question, given[index] ?? nothingGiven, attachments[index]),
   );
   const complete = answers.filter((answer) => answer !== undefined);
   return complete.length === questions.length ? complete : undefined;

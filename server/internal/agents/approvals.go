@@ -69,7 +69,7 @@ func (s *Service) await(ctx context.Context, nodeID string, asked nodelink.Agent
 			return nodelink.AgentDecision{}, fmt.Errorf("wait for an answer: %w", err)
 		}
 	}
-	return decisionOf(approval)
+	return s.decisionOf(ctx, approval)
 }
 
 func (s *Service) ask(ctx context.Context, nodeID string, approvalID uuid.UUID, asked nodelink.AgentApproval) (store.AgentApproval, error) {
@@ -171,7 +171,7 @@ func outcomeOf(err error) core.Outcome {
 	case err == nil:
 		return core.Succeeded
 	case errors.Is(err, errTooLate), errors.Is(err, errDecided), errors.Is(err, errNotAsking), errors.Is(err, errNotRepeatable),
-		errors.Is(err, errNeedsAnswers), errors.Is(err, errWrongAnswers):
+		errors.Is(err, errNeedsAnswers), errors.Is(err, errWrongAnswers), errors.Is(err, errOnlyWords):
 		return core.Refused
 	default:
 		return core.Failed
@@ -260,6 +260,9 @@ func (s *Service) answer(ctx context.Context, asked store.AgentApproval, given a
 			refusal = errNotAsking
 			return nil
 		}
+		if err := s.attach(ctx, made.queries, asked.SessionID, attachmentsIn(given.answers)); err != nil {
+			return err
+		}
 		approval, err = made.settle(ctx, current.ID, given)
 		if err != nil {
 			return err
@@ -299,8 +302,12 @@ func (c *change) proceed(ctx context.Context, settled store.AgentApproval, detai
 	if err != nil {
 		return err
 	}
+	given, err := read[AgentAnswer](settled.Answers)
+	if err != nil {
+		return err
+	}
 	c.session.State = state
-	c.add(store.CreateAgentEventsParams{Kind: kindState, Body: state, Tool: settled.Tool, Detail: detail, At: c.now, Asked: asked})
+	c.add(store.CreateAgentEventsParams{Kind: kindState, Body: state, Tool: settled.Tool, Detail: detail, At: c.now, Asked: asked, Attachments: attachmentsIn(given)})
 	return nil
 }
 
