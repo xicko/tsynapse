@@ -1,6 +1,6 @@
 import type { AgentSession } from '@tsynapse/api';
 import { CalendarClock } from '@tamagui/lucide-icons';
-import { Button, FieldNote, Problem, Reveal, Section } from '@tsynapse/ui';
+import { Button, FieldNote, IconButton, Problem, Reveal, Section } from '@tsynapse/ui';
 import { router, useIsFocused } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
@@ -328,13 +328,11 @@ export function StartForm({ options, draftName, prompt, attached, initial }: Sta
           <StartFailure error={start.error} />
           <WakingNote waking={waking} />
           <XStack gap="$2" width="100%" maxW={420} self="center">
-            <Button
-              aria-label="Plan for later"
-              aria-haspopup="dialog"
-              width={44}
-              height={44}
-              p={0}
+            <IconButton
+              label="Plan for later"
               icon={CalendarClock}
+              look="secondary"
+              aria-haspopup="dialog"
               disabled={isBusy}
               onPress={planIt}
             />

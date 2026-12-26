@@ -1,6 +1,6 @@
 import { ApiError } from '@tsynapse/api';
 import { ArrowUp, ChevronDown, MessageCircleQuestion, X } from '@tamagui/lucide-icons';
-import { Button, Reveal, SmoothHeight, Swap } from '@tsynapse/ui';
+import { Button, IconButton, Reveal, SmoothHeight, Swap } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
 import { Text, View, XStack, YStack } from 'tamagui';
 
@@ -22,7 +22,6 @@ import { useAttachments } from '../attachments/use-attachments';
 import { MultilineField } from '../multiline-field';
 import { openSession } from '../open-agent';
 import { wasRefused } from '../refused';
-import { SquareButton } from '../sessions/square-button';
 import { useStart } from '../start/start-queries';
 import { useComputers } from '../use-computers';
 import { useProviderAt } from '../use-providers';
@@ -207,11 +206,11 @@ function AskField({ onClose }: { readonly onClose: () => void }) {
             {words() ? <WhoLine words={words()} canChange={first !== undefined} /> : null}
           </Swap>
         </View>
-        <SquareButton label="Close the question" icon={X} busy={false} onPress={onClose} />
-        <SquareButton
+        <IconButton label="Close the question" icon={X} onPress={onClose} look="secondary" />
+        <IconButton
           label="Ask"
           icon={ArrowUp}
-          primary
+          look="primary"
           busy={start.isPending}
           disabled={!isReady}
           onPress={ask}

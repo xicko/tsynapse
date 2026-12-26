@@ -1,4 +1,4 @@
-import { Button, useTypedText } from '@tsynapse/ui';
+import { IconButton, useTypedText } from '@tsynapse/ui';
 import { Send, Trash2 } from '@tamagui/lucide-icons';
 import { Platform } from 'react-native';
 import { Input, XStack } from 'tamagui';
@@ -35,14 +35,7 @@ export function CommandField({
   return (
     <XStack gap="$2" items="center">
       {onClear ? (
-        <Button
-          width={44}
-          height={44}
-          p={0}
-          icon={Trash2}
-          aria-label="Clear output"
-          onPress={onClear}
-        />
+        <IconButton label="Clear output" icon={Trash2} look="secondary" onPress={onClear} />
       ) : null}
       <Input
         flex={1}
@@ -64,12 +57,10 @@ export function CommandField({
         spellCheck={false}
         keyboardType={commandKeyboard}
       />
-      <Button
-        width={44}
-        height={44}
-        p={0}
+      <IconButton
+        label="Send command"
         icon={Send}
-        aria-label="Send command"
+        look="secondary"
         busy={sending}
         onPress={submit}
       />

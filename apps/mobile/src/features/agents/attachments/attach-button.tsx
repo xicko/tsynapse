@@ -1,5 +1,5 @@
 import { Camera, File, Images, Paperclip } from '@tamagui/lucide-icons';
-import { Button, showMenu, showToast, type MenuItem } from '@tsynapse/ui';
+import { IconButton, type MenuItem, showMenu, showToast } from '@tsynapse/ui';
 
 import { mostAttachments } from './attachment';
 import { CameraRefusedError } from './on-device/camera-refused-error';
@@ -39,13 +39,12 @@ export function AttachButton({ look = 'secondary', count, onPicked }: AttachButt
     item('files', 'Files', File, pickFiles),
   ];
   return (
-    <Button
-      aria-label={title}
+    <IconButton
+      label={title}
+      icon={Paperclip}
+      {...(look === 'ghost' ? { iconColor: '$textMuted' as const } : {})}
       aria-haspopup="menu"
       look={look}
-      width={44}
-      p={0}
-      icon={<Paperclip size={20} {...(look === 'ghost' ? { color: '$textMuted' } : {})} />}
       onPress={(event) => showMenu(title, items, event)}
     />
   );

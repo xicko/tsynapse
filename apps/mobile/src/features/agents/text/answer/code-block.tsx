@@ -1,5 +1,5 @@
 import { Copy } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
+import { IconButton } from '@tsynapse/ui';
 import { memo } from 'react';
 import { ScrollView } from 'react-native';
 import { Text, XStack, YStack } from 'tamagui';
@@ -41,15 +41,7 @@ export const CodeBlock = memo(function CodeBlock({ language, children }: CodeBlo
         <Text fontSize="$1" color="$textMuted" select="none">
           {languageName(language) ?? 'Code'}
         </Text>
-        <Button
-          look="ghost"
-          width={44}
-          height={44}
-          p={0}
-          icon={Copy}
-          aria-label="Copy code"
-          onPress={() => void copyText(children, 'Code')}
-        />
+        <IconButton label="Copy code" icon={Copy} onPress={() => void copyText(children, 'Code')} />
       </XStack>
       {isWrapped ? (
         <YStack px="$3" pb="$3">

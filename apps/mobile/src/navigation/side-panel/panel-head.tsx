@@ -1,5 +1,5 @@
 import { ArrowLeft, X } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
+import { IconButton } from '@tsynapse/ui';
 import type { ReactNode, Ref } from 'react';
 import { Text, XStack, type TamaguiElement } from 'tamagui';
 
@@ -25,14 +25,11 @@ export function PanelHead({ title, what, back, onClose, closeRef, children }: Pa
       borderBottomWidth={1}
       borderColor="$borderColor"
     >
-      <Button
+      <IconButton
         {...(closeRef ? { ref: closeRef } : {})}
-        look="ghost"
-        width={44}
-        height={44}
-        p={0}
-        aria-label={isBeside ? `Close ${what}` : back}
-        icon={isBeside ? <X size={18} /> : <ArrowLeft size={18} />}
+        label={isBeside ? `Close ${what}` : 'Back to the agent'}
+        icon={isBeside ? X : ArrowLeft}
+        iconSize={18}
         onPress={onClose}
       />
       <Text role="heading" flex={1} minW={0} fontWeight="600" numberOfLines={1}>

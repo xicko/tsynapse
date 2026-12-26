@@ -1,5 +1,5 @@
-import { ListChecks, X } from '@tamagui/lucide-icons';
-import { Button, type MenuItem } from '@tsynapse/ui';
+import { Ellipsis, ListChecks, X } from '@tamagui/lucide-icons';
+import { IconButton, type MenuItem } from '@tsynapse/ui';
 import { Text, XStack } from 'tamagui';
 
 import { useSelectionKeys } from './selection-keys';
@@ -34,39 +34,13 @@ export function SelectionBar({ selection, actions }: SelectionBarProps) {
   });
   return (
     <XStack role="toolbar" aria-label="Selection" items="center" gap="$1" minH={44}>
-      <Button
-        look="ghost"
-        width={44}
-        height={44}
-        p={0}
-        aria-label="Clear the selection"
-        icon={<X size={20} />}
-        onPress={clear}
-      />
+      <IconButton label="Clear the selection" icon={X} onPress={clear} />
       <Text role="status" flex={1} fontWeight="600" numberOfLines={1}>
         {`${ids.length} selected`}
       </Text>
-      <Button
-        look="ghost"
-        width={44}
-        height={44}
-        p={0}
-        aria-label="Select all"
-        icon={<ListChecks size={20} />}
-        disabled={hasAll}
-        onPress={chooseAll}
-      />
-      {actions.map(({ name, label, icon: Icon, run }) => (
-        <Button
-          key={name}
-          look="ghost"
-          width={44}
-          height={44}
-          p={0}
-          aria-label={label}
-          icon={Icon ? <Icon size={20} /> : undefined}
-          onPress={run}
-        />
+      <IconButton label="Select all" icon={ListChecks} disabled={hasAll} onPress={chooseAll} />
+      {actions.map(({ name, label, icon = Ellipsis, run }) => (
+        <IconButton key={name} label={label} icon={icon} onPress={run} />
       ))}
     </XStack>
   );

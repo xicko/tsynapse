@@ -1,4 +1,4 @@
-import { BottomSheet, Button, SheetButton, SheetButtons } from '@tsynapse/ui';
+import { BottomSheet, Button, IconButton, SheetButton, SheetButtons } from '@tsynapse/ui';
 import { X } from '@tamagui/lucide-icons';
 import { SheetManager, type SheetDefinition } from 'react-native-actions-sheet';
 import { Text, XStack, YStack } from 'tamagui';
@@ -39,15 +39,7 @@ function RecentCommandRow({ text }: { readonly text: string }) {
           {text}
         </Text>
       </Button>
-      <Button
-        look="ghost"
-        width={44}
-        height={44}
-        p={0}
-        icon={X}
-        aria-label={`Forget ${text}`}
-        onPress={() => forgetCommand(text)}
-      />
+      <IconButton label={`Forget ${text}`} icon={X} onPress={() => forgetCommand(text)} />
     </XStack>
   );
 }

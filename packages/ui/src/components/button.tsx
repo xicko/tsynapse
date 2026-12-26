@@ -9,6 +9,8 @@ import {
 import { Platform } from 'react-native';
 import { Button as BaseButton, Spinner, View } from 'tamagui';
 
+import { hintName } from '../hint/watch-hints';
+
 import { FadeIn } from './fade-in';
 
 const pressed = { scale: 0.97 } as const;
@@ -46,8 +48,8 @@ export type ButtonProps = Omit<
 const dimmed = 0.45;
 const upToTwoLines = { numberOfLines: 2, whiteSpace: 'normal', text: 'center' } as const;
 
-function tooltipOf({ children, 'aria-label': label }: ButtonProps): object {
-  return Platform.OS === 'web' && label && !children ? { title: label } : {};
+function hintOf({ children, 'aria-label': label }: ButtonProps): object {
+  return Platform.OS === 'web' && label && !children ? { [hintName]: label } : {};
 }
 
 type IconProps = { readonly flexShrink?: number };
@@ -99,7 +101,7 @@ function PlainButton({
       pressStyle={pressed}
       {...looks[look]}
       {...(wraps ? { textProps: upToTwoLines } : {})}
-      {...tooltipOf({ ...rest, children })}
+      {...hintOf({ ...rest, children })}
       {...rest}
       {...(busy && !isOver ? { icon: spinner } : icon ? { icon: steady(icon) } : {})}
       opacity={disabled && !busy ? dimmed : (opacity ?? 1)}

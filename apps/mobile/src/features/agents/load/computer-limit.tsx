@@ -1,6 +1,6 @@
 import type { HeldLimit } from '@tsynapse/api';
 import { Minus, Plus } from '@tamagui/lucide-icons';
-import { Button, FieldNote, Reveal, Slider } from '@tsynapse/ui';
+import { Button, FieldNote, IconButton, Reveal, Slider } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Text, View, XStack, YStack } from 'tamagui';
 
@@ -42,13 +42,11 @@ export function ComputerLimit({ name, nodeId, held }: ComputerLimitProps) {
         </Text>
       </XStack>
       <XStack items="center" gap="$2">
-        <Button
+        <IconButton
+          label={`Less for the agents of ${name}`}
           icon={Minus}
-          width={44}
-          height={44}
-          p={0}
+          look="secondary"
           disabled={percent <= paused}
-          aria-label={`Less for the agents of ${name}`}
           onPress={() => choose({ percent: Math.max(paused, lower) })}
         />
         <View flex={1}>
@@ -62,13 +60,11 @@ export function ComputerLimit({ name, nodeId, held }: ComputerLimitProps) {
             onChoose={(next) => choose({ percent: next })}
           />
         </View>
-        <Button
+        <IconButton
+          label={`More for the agents of ${name}`}
           icon={Plus}
-          width={44}
-          height={44}
-          p={0}
+          look="secondary"
           disabled={percent >= unlimited}
-          aria-label={`More for the agents of ${name}`}
           onPress={() => choose({ percent: Math.min(unlimited, higher) })}
         />
       </XStack>

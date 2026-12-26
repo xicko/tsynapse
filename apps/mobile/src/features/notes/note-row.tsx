@@ -1,12 +1,11 @@
 import type { Note } from '@tsynapse/api';
 import { Trash2 } from '@tamagui/lucide-icons';
-import { confirm } from '@tsynapse/ui';
+import { confirm, IconButton } from '@tsynapse/ui';
 import { memo } from 'react';
 
 import { CopyButton } from '@/features/devices/copy-button';
 import { timeInDay } from '@/time/format-time';
 
-import { BinButton } from './bin-button';
 import { NoteBubble } from './note-bubble';
 import { useNoteMenu } from './note-menu';
 import { useDeleteNote } from './notes-queries';
@@ -65,7 +64,7 @@ export const NoteRow = memo(function NoteRow({
       tools={
         <>
           <CopyButton iconOnly label="Copy note" text={body} />
-          <BinButton label="Delete note" onPress={() => void remove()} />
+          <IconButton icon={Trash2} label="Delete note" onPress={() => void remove()} />
         </>
       }
     />

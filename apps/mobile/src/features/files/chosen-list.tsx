@@ -1,5 +1,5 @@
 import { Folder, X } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
+import { Button, IconButton } from '@tsynapse/ui';
 import { useState } from 'react';
 
 import { foldersIn, looseIn } from './bundles';
@@ -13,16 +13,7 @@ const mostRows = 8;
 type LeaveOutProps = { readonly name: string; readonly onPress: () => void };
 
 function LeaveOut({ name, onPress }: LeaveOutProps) {
-  return (
-    <Button
-      look="ghost"
-      width={44}
-      p={0}
-      icon={X}
-      aria-label={`Leave out ${name}`}
-      onPress={onPress}
-    />
-  );
+  return <IconButton label={`Leave out ${name}`} icon={X} onPress={onPress} />;
 }
 
 type ChosenListProps = {

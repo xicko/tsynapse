@@ -1,7 +1,6 @@
 import type { Device } from '@tsynapse/api';
 import { Power, ScreenShare, SlidersHorizontal, Smartphone } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
-import type { ComponentProps } from 'react';
+import { IconButton } from '@tsynapse/ui';
 
 import { openShell } from '@/features/remote/open-shell';
 import { useNow } from '@/time/use-now';
@@ -17,14 +16,6 @@ import { whoWakes, whyNobodyWakes } from './wake-help';
 import { wakeResultOf } from './wake-result';
 
 type DeviceProps = { readonly device: Device };
-
-type IconButtonProps = Pick<ComponentProps<typeof Button>, 'icon' | 'busy' | 'onPress'> & {
-  readonly label: string;
-};
-
-function IconButton({ label, ...rest }: IconButtonProps) {
-  return <Button look="ghost" width={44} height={44} p={0} aria-label={label} {...rest} />;
-}
 
 function WakeAction({ device }: DeviceProps) {
   const { wake, waking } = useWake(device);

@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronUp, X } from '@tamagui/lucide-icons';
-import { Button, Reveal } from '@tsynapse/ui';
+import { Button, IconButton, Reveal } from '@tsynapse/ui';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
 import { XStack, YStack } from 'tamagui';
@@ -31,13 +31,10 @@ function CommentRow({ comment, onRemove }: CommentRowProps) {
           {comment.note}
         </PlainText>
       </YStack>
-      <Button
-        look="ghost"
-        aria-label={`Remove the comment on ${place}`}
-        width={44}
-        height={44}
-        p={0}
-        icon={<X size={18} />}
+      <IconButton
+        label={`Remove the comment on ${place}`}
+        icon={X}
+        iconSize={18}
         onPress={onRemove}
       />
     </XStack>

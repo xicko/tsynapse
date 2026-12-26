@@ -1,4 +1,4 @@
-import { Button, Problem, SmoothHeight, Swap } from '@tsynapse/ui';
+import { Button, IconButton, Problem, SmoothHeight, Swap } from '@tsynapse/ui';
 import type { AdbResult, Device } from '@tsynapse/api';
 import { CornerUpLeft, Radio, Square } from '@tamagui/lucide-icons';
 import { useState } from 'react';
@@ -126,13 +126,9 @@ export function CommandCard({ run, device, onReuse, onRepeat, onLive }: CommandC
             {result?.output ? (
               <CopyButton iconOnly label="Copy output" text={result.output} />
             ) : null}
-            <Button
-              look="ghost"
-              width={44}
-              height={44}
-              p={0}
+            <IconButton
+              label={`Use again: ${text}`}
               icon={CornerUpLeft}
-              aria-label={`Use again: ${text}`}
               onPress={() => onReuse(text)}
             />
           </XStack>

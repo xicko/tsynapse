@@ -1,6 +1,6 @@
 import type { AgentSession, WaitingMessage } from '@tsynapse/api';
 import { ArrowUp, Pencil, X } from '@tamagui/lucide-icons';
-import { Button, FadeIn, Reveal, showToast } from '@tsynapse/ui';
+import { Button, FadeIn, IconButton, Reveal, showToast } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { Failure } from '@/components/failure';
@@ -66,24 +66,18 @@ function QueuedRow({ message, isSending, isRemoving, onEdit, onSend, onRemove }:
           </YStack>
         </XStack>
       </Button>
-      <Button
-        look="ghost"
-        aria-label={`Send now: ${name}`}
-        width={44}
-        height={44}
-        p={0}
-        icon={<ArrowUp size={18} />}
+      <IconButton
+        label={`Send now: ${name}`}
+        icon={ArrowUp}
+        iconSize={18}
         busy={isSending}
         disabled={isBusy}
         onPress={onSend}
       />
-      <Button
-        look="ghost"
-        aria-label={`Remove: ${name}`}
-        width={44}
-        height={44}
-        p={0}
-        icon={<X size={18} />}
+      <IconButton
+        label={`Remove: ${name}`}
+        icon={X}
+        iconSize={18}
         busy={isRemoving}
         disabled={isBusy}
         onPress={onRemove}

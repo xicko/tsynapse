@@ -1,6 +1,6 @@
 import type { Terminal } from '@tsynapse/api';
 import { AArrowDown, AArrowUp, LogOut, Trash2 } from '@tamagui/lucide-icons';
-import { BottomSheet, Button, Section, SwitchRow } from '@tsynapse/ui';
+import { BottomSheet, Button, IconButton, Section, SwitchRow } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 import { Text, XStack, YStack } from 'tamagui';
 
@@ -39,24 +39,20 @@ function TextSize() {
   return (
     <Section label="Text size">
       <XStack gap="$3" items="center">
-        <Button
-          width={52}
-          height={44}
-          p={0}
+        <IconButton
+          look="secondary"
           icon={AArrowDown}
-          aria-label="Smaller text"
+          label="Smaller text"
           disabled={textSize <= smallestText}
           onPress={() => setTextSize(textSize - 1)}
         />
         <Text role="status" aria-label={`Text size ${textSize}`} minW={32} text="center">
           {textSize}
         </Text>
-        <Button
-          width={52}
-          height={44}
-          p={0}
+        <IconButton
+          look="secondary"
           icon={AArrowUp}
-          aria-label="Larger text"
+          label="Larger text"
           disabled={textSize >= largestText}
           onPress={() => setTextSize(textSize + 1)}
         />

@@ -1,5 +1,5 @@
 import { Trash2 } from '@tamagui/lucide-icons';
-import { Button, confirm, SearchField } from '@tsynapse/ui';
+import { confirm, IconButton, SearchField } from '@tsynapse/ui';
 import { XStack } from 'tamagui';
 
 import { useDeleteClips } from './clip-queries';
@@ -26,12 +26,10 @@ export function SearchRow({ typed, onType }: SearchRowProps) {
   return (
     <XStack gap="$2">
       <SearchField label="Search" maxLength={100} value={typed} onChange={onType} />
-      <Button
-        width={44}
-        height={44}
-        p={0}
-        aria-label="Delete all"
+      <IconButton
+        label="Delete all"
         icon={Trash2}
+        look="secondary"
         busy={isPending}
         onPress={() => void askToDelete()}
       />

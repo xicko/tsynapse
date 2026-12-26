@@ -1,6 +1,6 @@
 import { ArrowLeft } from '@tamagui/lucide-icons';
 import type { AgentHelper } from '@tsynapse/api';
-import { Button, StateRing } from '@tsynapse/ui';
+import { IconButton, StateRing } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { Text, View, XStack } from 'tamagui';
 
@@ -32,14 +32,11 @@ function Summary({ sessionId, helper }: SummaryProps) {
       <PageColumn kind="text">
         <XStack items="center" gap="$2" minH={44}>
           {useHasDetails() ? (
-            <Button
-              look="ghost"
-              width={44}
-              height={44}
-              p={0}
+            <IconButton
+              label={parentId ? 'Back to the helper that started it' : 'Back to the agent'}
+              icon={ArrowLeft}
+              iconSize={18}
               ml="$-3"
-              aria-label={parentId ? 'Back to the helper that started it' : 'Back to the agent'}
-              icon={<ArrowLeft size={18} />}
               onPress={goBack}
             />
           ) : null}

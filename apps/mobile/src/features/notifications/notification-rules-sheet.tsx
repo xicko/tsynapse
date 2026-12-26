@@ -1,6 +1,6 @@
 import type { NotificationRule } from '@tsynapse/api';
 import { Plus, Trash2 } from '@tamagui/lucide-icons';
-import { BottomSheet, Button, confirm } from '@tsynapse/ui';
+import { BottomSheet, Button, confirm, IconButton } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition } from 'react-native-actions-sheet';
 import { Text, View, XStack, YGroup, YStack } from 'tamagui';
 
@@ -44,12 +44,8 @@ function RuleRow({ rule, scope, onRemove }: RuleRowProps) {
           {scope ? `${kinds[rule.kind]} · ${scope}` : kinds[rule.kind]}
         </Text>
       </YStack>
-      <Button
-        look="ghost"
-        width={44}
-        height={44}
-        p={0}
-        aria-label={`Delete the rule for ${rule.pattern}`}
+      <IconButton
+        label={`Delete the rule for ${rule.pattern}`}
         icon={Trash2}
         onPress={() => void remove()}
       />

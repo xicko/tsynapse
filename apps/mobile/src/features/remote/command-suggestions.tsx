@@ -1,4 +1,4 @@
-import { Button } from '@tsynapse/ui';
+import { Button, IconButton } from '@tsynapse/ui';
 import { History } from '@tamagui/lucide-icons';
 import { ScrollView } from 'react-native';
 import { Text, XStack } from 'tamagui';
@@ -24,12 +24,10 @@ export function CommandSuggestions({ deviceId, typed, onPick }: CommandSuggestio
   };
   return (
     <XStack gap="$2">
-      <Button
-        width={44}
-        height={44}
-        p={0}
+      <IconButton
+        label="Recent commands"
         icon={History}
-        aria-label="Recent commands"
+        look="secondary"
         onPress={() => void pickFromAll()}
       />
       <ScrollView

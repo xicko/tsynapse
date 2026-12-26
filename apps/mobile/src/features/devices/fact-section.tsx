@@ -1,5 +1,5 @@
 import { Pencil } from '@tamagui/lucide-icons';
-import { Button, Card, Section } from '@tsynapse/ui';
+import { Card, IconButton, Section } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { Text, XStack } from 'tamagui';
 
@@ -37,17 +37,7 @@ export function FactRow({ label, value, canCopy = false, onChange }: FactRowProp
         {value || '—'}
       </Text>
       {canCopy && value ? <CopyButton iconOnly label={`Copy ${label}`} text={value} /> : null}
-      {onChange ? (
-        <Button
-          look="ghost"
-          width={44}
-          height={44}
-          p={0}
-          icon={Pencil}
-          aria-label={`Change ${label}`}
-          onPress={onChange}
-        />
-      ) : null}
+      {onChange ? <IconButton label={`Change ${label}`} icon={Pencil} onPress={onChange} /> : null}
     </XStack>
   );
 }

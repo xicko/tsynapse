@@ -1,5 +1,5 @@
 import { Filter, Trash2 } from '@tamagui/lucide-icons';
-import { Button, SearchField, Swap } from '@tsynapse/ui';
+import { IconButton, SearchField, Swap } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { SheetManager } from 'react-native-actions-sheet';
@@ -97,12 +97,10 @@ export function NotificationsScreen() {
                   value={filter.search}
                   onChange={(text) => setFilter((current) => ({ ...current, search: text }))}
                 />
-                <Button
-                  width={44}
-                  height={44}
-                  p={0}
-                  aria-label="Filter"
+                <IconButton
+                  label="Filter"
                   icon={Filter}
+                  look="secondary"
                   onPress={() => void chooseFilter()}
                 />
               </XStack>

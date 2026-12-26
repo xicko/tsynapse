@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronUp } from '@tamagui/lucide-icons';
-import { BottomSheet, Button, ChoiceGroup, Group, motion, settle } from '@tsynapse/ui';
+import { BottomSheet, ChoiceGroup, Group, IconButton, motion, settle } from '@tsynapse/ui';
 import type { SheetDefinition } from 'react-native-actions-sheet';
 import Animated, { Easing, LinearTransition } from 'react-native-reanimated';
 import { Text, XStack } from 'tamagui';
@@ -50,23 +50,15 @@ function PlaceRow({ tab: { name, title, icon: Icon }, first, last, onMove }: Pla
         </Text>
       ) : (
         <XStack>
-          <Button
-            look="ghost"
-            width={44}
-            height={44}
-            p={0}
+          <IconButton
+            label={`Move ${title} forward`}
             icon={ChevronUp}
-            aria-label={`Move ${title} forward`}
             disabled={first}
             onPress={() => onMove(-1)}
           />
-          <Button
-            look="ghost"
-            width={44}
-            height={44}
-            p={0}
+          <IconButton
+            label={`Move ${title} back`}
             icon={ChevronDown}
-            aria-label={`Move ${title} back`}
             disabled={last}
             onPress={() => onMove(1)}
           />

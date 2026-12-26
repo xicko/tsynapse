@@ -1,6 +1,6 @@
 import type { AgentSession } from '@tsynapse/api';
 import { FileDiff, SquareTerminal } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
+import { IconButton } from '@tsynapse/ui';
 import type { ComponentProps } from 'react';
 
 import { useShownItem } from '@/navigation/details/shown-item';
@@ -10,22 +10,19 @@ import { closeBeside, openChanges } from '../open-agent';
 
 import { useSessionTerminal } from './use-session-terminal';
 
-type PanelButtonProps = Pick<ComponentProps<typeof Button>, 'icon' | 'busy' | 'onPress'> & {
-  readonly label: string;
-  readonly isOpen: boolean;
-};
+type PanelButtonProps = Pick<
+  ComponentProps<typeof IconButton>,
+  'busy' | 'icon' | 'label' | 'onPress'
+> & { readonly isOpen: boolean };
 
-function PanelButton({ label, isOpen, ...button }: PanelButtonProps) {
+function PanelButton({ isOpen, ...button }: PanelButtonProps) {
   const opensBeside = useHasDetails();
   return (
-    <Button
+    <IconButton
       {...button}
+      iconSize={18}
       look={isOpen ? 'selected' : 'ghost'}
-      aria-label={label}
       {...(opensBeside ? { 'aria-expanded': isOpen } : {})}
-      width={44}
-      height={44}
-      p={0}
     />
   );
 }
@@ -37,7 +34,7 @@ function TerminalButton({ session }: { readonly session: AgentSession }) {
   return (
     <PanelButton
       label="Terminal in this folder"
-      icon={<SquareTerminal size={18} />}
+      icon={SquareTerminal}
       busy={isPending}
       isOpen={isOpen}
       onPress={() => (isOpen ? closeBeside(session.id) : show())}
@@ -52,7 +49,7 @@ export function BesideButtons({ session }: { readonly session: AgentSession }) {
       {useHasDetails() ? <TerminalButton session={session} /> : null}
       <PanelButton
         label="Show what changed"
-        icon={<FileDiff size={18} />}
+        icon={FileDiff}
         isOpen={isOpen}
         onPress={() => (isOpen ? closeBeside(session.id) : openChanges(session.id))}
       />

@@ -1,5 +1,5 @@
 import { TriangleAlert, X } from '@tamagui/lucide-icons';
-import { Button, Reveal } from '@tsynapse/ui';
+import { Button, IconButton, Reveal } from '@tsynapse/ui';
 import { useEffect } from 'react';
 import { Text, XStack, YStack } from 'tamagui';
 import { tsynapseNative, type BackgroundServices } from 'tsynapse-native';
@@ -37,15 +37,7 @@ function TroubleCard({ trouble, more, onRepair, onHide }: TroubleCardProps) {
         <Text flex={1} fontSize="$3" fontWeight="600" color="$color">
           {trouble.title}
         </Text>
-        <Button
-          look="ghost"
-          width={44}
-          height={44}
-          p={0}
-          icon={X}
-          aria-label={`Hide: ${trouble.title}`}
-          onPress={onHide}
-        />
+        <IconButton label={`Hide: ${trouble.title}`} icon={X} onPress={onHide} />
       </XStack>
       <Text fontSize="$2" color="$textMuted">
         {more > 0 ? `${trouble.reason} And ${more} more under Services.` : trouble.reason}

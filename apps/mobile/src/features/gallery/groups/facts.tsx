@@ -1,11 +1,10 @@
-import { File, Send } from '@tamagui/lucide-icons';
+import { File } from '@tamagui/lucide-icons';
 import { useState } from 'react';
 import { Text, YStack } from 'tamagui';
 
 import { CardButton } from '@/features/agents/card-button';
 import { Fact as FactOfAgents, Facts } from '@/features/agents/facts';
 import { MultilineField } from '@/features/agents/multiline-field';
-import { SquareButton } from '@/features/agents/sessions/square-button';
 import { CopyButton, CopyRow } from '@/features/devices/copy-button';
 import { OnlineBadge } from '@/features/devices/device-badges';
 import { DeviceMark } from '@/features/devices/device-mark';
@@ -13,7 +12,6 @@ import { FactRow, FactSection } from '@/features/devices/fact-section';
 import { Fact as FactOfFiles } from '@/features/files/fact';
 import { FileBadge, IconBadge } from '@/features/files/file-badge';
 import { FileRow } from '@/features/files/file-row';
-import { BinButton } from '@/features/notes/bin-button';
 import { AppIcon } from '@/features/notifications/app-icon';
 import { KeyButton, ModifierButton } from '@/features/terminals/key-bar/key-button';
 
@@ -130,20 +128,10 @@ function CardButtons({ data }: ShownProps) {
 function SmallButtons({ data }: ShownProps) {
   return (
     <YStack gap="$4">
-      <State name="SquareButton">
-        <InLine>
-          <SquareButton label="Send" icon={Send} primary busy={false} onPress={nothingHappens} />
-          <SquareButton label="Send" icon={Send} busy={false} onPress={nothingHappens} />
-          <SquareButton label="Send" icon={Send} busy onPress={nothingHappens} />
-          <SquareButton label="Send" icon={Send} disabled busy={false} onPress={nothingHappens} />
-        </InLine>
-      </State>
-      <State name="CopyButton and BinButton">
+      <State name="CopyButton">
         <InLine>
           <CopyButton label="Copy" text={data.line} />
           <CopyButton label="Copy" text={data.line} iconOnly />
-          <BinButton label="Delete" onPress={nothingHappens} />
-          <BinButton label="Delete" busy onPress={nothingHappens} />
         </InLine>
         <CopyRow label={data.labels[0] ?? ''} text={data.line} />
       </State>
@@ -188,7 +176,7 @@ export const facts: SpecimenGroup = {
     { name: 'DeviceMark', of: 'devices', Shown: DeviceMarks },
     { name: 'OnlineBadge', of: 'devices', Shown: OnlineBadges },
     { name: 'CardButton', of: 'agents', Shown: CardButtons },
-    { name: 'Small buttons', of: 'agents, devices, notes and terminals', Shown: SmallButtons },
+    { name: 'Small buttons', of: 'devices and terminals', Shown: SmallButtons },
     { name: 'MultilineField', of: 'agents', Shown: LongFields },
   ],
 };

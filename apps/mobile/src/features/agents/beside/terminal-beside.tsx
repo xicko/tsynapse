@@ -1,6 +1,6 @@
 import type { AgentSession, Terminal } from '@tsynapse/api';
 import { Maximize2 } from '@tamagui/lucide-icons';
-import { Button, EmptyState } from '@tsynapse/ui';
+import { Button, EmptyState, IconButton } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
 import { useRef, useState } from 'react';
 import type { HostInstance } from 'react-native';
@@ -51,13 +51,10 @@ function ShownTerminal({ session, terminalId, terminals }: ShownTerminalProps) {
         onClose={close}
       >
         {terminal ? (
-          <Button
-            look="ghost"
-            width={44}
-            height={44}
-            p={0}
-            aria-label="Open the terminal on its own page"
-            icon={<Maximize2 size={18} />}
+          <IconButton
+            label="Open the terminal on its own page"
+            icon={Maximize2}
+            iconSize={18}
             onPress={openAlone}
           />
         ) : null}

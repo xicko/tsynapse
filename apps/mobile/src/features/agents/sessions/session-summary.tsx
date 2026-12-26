@@ -1,4 +1,4 @@
-import { Button, Reveal } from '@tsynapse/ui';
+import { Button, IconButton, Reveal } from '@tsynapse/ui';
 import type { AgentSession } from '@tsynapse/api';
 import { ChevronDown, ChevronUp, ScreenShare } from '@tamagui/lucide-icons';
 import { useState } from 'react';
@@ -88,17 +88,14 @@ function ScreenButton({ nodeId }: { readonly nodeId: string }) {
   const screen = device && wayToScreen(device, ways);
   if (!device || !screen) return null;
   return (
-    <Button
-      look="ghost"
-      aria-label={
+    <IconButton
+      label={
         screen.wakes
           ? `Wake ${device.displayName} and open its screen`
           : `Open the screen of ${device.displayName}`
       }
-      width={44}
-      height={44}
-      p={0}
-      icon={<ScreenShare size={18} />}
+      icon={ScreenShare}
+      iconSize={18}
       disabled={screen.blocked !== undefined}
       onPress={screen.open}
     />

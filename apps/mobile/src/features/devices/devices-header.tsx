@@ -1,6 +1,6 @@
 import type { Device } from '@tsynapse/api';
 import { RefreshCw } from '@tamagui/lucide-icons';
-import { Button, Problem } from '@tsynapse/ui';
+import { IconButton, Problem } from '@tsynapse/ui';
 import { Platform } from 'react-native';
 import { Text, YStack } from 'tamagui';
 
@@ -37,16 +37,7 @@ export function DevicesHeader({ devices, refreshing, onRefresh }: DevicesHeaderP
       </YStack>
       <PresenceButton devices={devices} />
       {Platform.OS === 'web' ? (
-        <Button
-          look="ghost"
-          aria-label="Refresh"
-          busy={refreshing}
-          width={44}
-          height={44}
-          p={0}
-          icon={RefreshCw}
-          onPress={onRefresh}
-        />
+        <IconButton label="Refresh" icon={RefreshCw} busy={refreshing} onPress={onRefresh} />
       ) : null}
     </PageColumn>
   );

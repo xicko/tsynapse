@@ -1,4 +1,4 @@
-import { Button, Row, SteadyCaption } from '@tsynapse/ui';
+import { Button, IconButton, Row, SteadyCaption } from '@tsynapse/ui';
 import { Check, ClipboardCopy, X } from '@tamagui/lucide-icons';
 import { setStringAsync } from 'expo-clipboard';
 import { useEffect, useState } from 'react';
@@ -44,14 +44,10 @@ export function CopyRow({ label, text }: Pick<CopyButtonProps, 'label' | 'text'>
 
 export function CopyButton({ label, text, iconOnly = false }: CopyButtonProps) {
   const { caption, icon, copy } = useCopy(label, text);
+  if (iconOnly) return <IconButton label={caption} icon={icon} onPress={copy} />;
   return (
-    <Button
-      {...(iconOnly ? { look: 'ghost' as const, width: 44, height: 44, p: 0 } : {})}
-      aria-label={caption}
-      icon={icon}
-      onPress={copy}
-    >
-      {iconOnly ? undefined : <SteadyCaption shown={caption} others={[label, results.copied]} />}
+    <Button aria-label={caption} icon={icon} onPress={copy}>
+      <SteadyCaption shown={caption} others={[label, results.copied]} />
     </Button>
   );
 }

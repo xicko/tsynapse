@@ -4,6 +4,7 @@ import {
   FloatingButton,
   FloatingButtons,
   HeaderButton,
+  IconButton,
   SheetButton,
   SheetButtons,
   type ButtonLook,
@@ -12,7 +13,7 @@ import { View, XStack, YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
 
-import { nothingHappens, State, type ShownProps, type SpecimenGroup } from '../specimen';
+import { InLine, nothingHappens, State, type ShownProps, type SpecimenGroup } from '../specimen';
 
 const looks: readonly ButtonLook[] = [
   'primary',
@@ -60,6 +61,21 @@ function Buttons({ data }: ShownProps) {
         </XStack>
       </State>
     </YStack>
+  );
+}
+
+function IconButtons() {
+  const shared = { icon: Pencil, onPress: nothingHappens };
+  return (
+    <InLine>
+      {looks.map((look) => (
+        <IconButton key={look} {...shared} look={look} label={`Change it, ${look}`} />
+      ))}
+      <IconButton {...shared} look="primary" large label="Larger" />
+      <IconButton {...shared} look="secondary" forceStyle="press" label="Pressed" />
+      <IconButton {...shared} look="secondary" busy label="Busy" />
+      <IconButton {...shared} look="secondary" disabled label="Disabled" />
+    </InLine>
   );
 }
 
@@ -126,6 +142,7 @@ export const buttons: SpecimenGroup = {
   title: 'Buttons',
   specimens: [
     { name: 'Button', Shown: Buttons },
+    { name: 'IconButton', also: ['HintHost'], Shown: IconButtons },
     { name: 'HeaderButton', Shown: HeaderButtons },
     { name: 'FloatingButtons', also: ['FloatingButton'], Shown: Floating },
     { name: 'SheetButtons', also: ['SheetButton'], Shown: ButtonsOfSheets },

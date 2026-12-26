@@ -1,12 +1,11 @@
 import type { AgentChangedFile } from '@tsynapse/api';
 import { ArrowDown, ArrowUp } from '@tamagui/lucide-icons';
-import { Button } from '@tsynapse/ui';
+import { Button, IconButton } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { MultilineField } from '../multiline-field';
-import { SquareButton } from '../sessions/square-button';
 import { isSamePlace, numberedLines } from '../sessions/steps/numbered-lines';
 import { PlainText } from '../text/plain-text-view';
 
@@ -47,19 +46,21 @@ function Moves({ sessionId, range, isOver, file, picked, onMove }: MovesProps) {
   const below = at >= 0 ? lines[at + 1] : undefined;
   return (
     <>
-      <SquareButton
+      <IconButton
         label="Choose the line above"
         icon={ArrowUp}
-        busy={false}
+
         disabled={!above}
         onPress={() => above && onMove(above)}
+        look="secondary"
       />
-      <SquareButton
+      <IconButton
         label="Choose the line below"
         icon={ArrowDown}
-        busy={false}
+
         disabled={!below}
         onPress={() => below && onMove(below)}
+        look="secondary"
       />
     </>
   );

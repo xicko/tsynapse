@@ -1,3 +1,4 @@
+import { IconButton } from '@tsynapse/ui';
 import type { AgentSession } from '@tsynapse/api';
 import { ArrowUp } from '@tamagui/lucide-icons';
 import { View, XStack, YStack } from 'tamagui';
@@ -30,7 +31,6 @@ import { isHubAway, useLaterMessages } from './later-queries';
 import { extrasOf } from './message-request';
 import { sessionDraft } from './session-draft';
 import { useSendMessage, type Outgoing } from './session-queries';
-import { SquareButton } from './square-button';
 import { StopButton, useStoppedTurn } from './stop-button';
 import { useEndingAgent } from './use-ending-agent';
 
@@ -145,10 +145,10 @@ export function Composer({ session, computer }: ComposerProps) {
             <SettingsLine session={session} />
           </View>
           <StopButton session={session} turn={turn} ending={ending} />
-          <SquareButton
+          <IconButton
             label="Send the message"
             icon={ArrowUp}
-            primary
+            look="primary"
             busy={message.isPending}
             disabled={!isReady}
             onPress={send}

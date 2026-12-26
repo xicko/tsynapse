@@ -1,5 +1,5 @@
 import { FolderOpen, Pause, Play, RotateCcw, Server, Signal, X } from '@tamagui/lucide-icons';
-import { Button, Reveal } from '@tsynapse/ui';
+import { Button, IconButton, Reveal } from '@tsynapse/ui';
 
 import { chooseAgain, comesFromFolder } from './choose-again';
 import { isRunning, mayTakeTheHub, type Remedy, type SentGroup, type Transfer } from './transfer';
@@ -111,16 +111,6 @@ export function RemedyButtons(props: ButtonsProps) {
       />
     </>
   );
-}
-
-type IconButtonProps = {
-  readonly icon: typeof Play;
-  readonly label: string;
-  readonly onPress: () => void;
-};
-
-function IconButton({ icon, label, onPress }: IconButtonProps) {
-  return <Button look="ghost" width={44} p={0} icon={icon} aria-label={label} onPress={onPress} />;
 }
 
 export function PauseButton({ name, transfers }: ButtonsProps) {

@@ -1,5 +1,5 @@
 import { Archive, Gauge, Plus } from '@tamagui/lucide-icons';
-import { Button, EmptyState, SearchField, Swap } from '@tsynapse/ui';
+import { Button, EmptyState, IconButton, SearchField, Swap } from '@tsynapse/ui';
 import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactElement } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
@@ -289,23 +289,18 @@ export function AgentsScreen() {
         <PageColumn kind="list" pt="$2">
           <XStack gap="$2">
             <SearchField label="Search agents" value={typed} onChange={setTyped} />
-            <Button
-              width={44}
-              height={44}
-              p={0}
+            <IconButton
+              label="Show the archive"
+              icon={Archive}
               role="switch"
               aria-checked={archive}
-              aria-label="Show the archive"
               look={archive ? 'selected' : 'secondary'}
-              icon={Archive}
               onPress={() => setArchive(!archive)}
             />
-            <Button
-              width={44}
-              height={44}
-              p={0}
-              aria-label="Accounts and limits"
+            <IconButton
+              label="Accounts and limits"
               icon={Gauge}
+              look="secondary"
               onPress={() => router.push(limitsHref)}
             />
           </XStack>

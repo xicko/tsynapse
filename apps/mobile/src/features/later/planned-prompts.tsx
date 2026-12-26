@@ -1,6 +1,6 @@
 import type { AgentSession, Job } from '@tsynapse/api';
 import { CalendarClock, X } from '@tamagui/lucide-icons';
-import { Button, FadeIn, Reveal } from '@tsynapse/ui';
+import { Button, FadeIn, IconButton, Reveal } from '@tsynapse/ui';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { useNow } from '@/time/use-now';
@@ -44,13 +44,10 @@ function PlannedRow({ job, now }: { readonly job: Job; readonly now: number }) {
           </YStack>
         </XStack>
       </Button>
-      <Button
-        look="ghost"
-        aria-label={`Remove: ${name}`}
-        width={44}
-        height={44}
-        p={0}
-        icon={<X size={18} />}
+      <IconButton
+        label={`Remove: ${name}`}
+        icon={X}
+        iconSize={18}
         busy={isPending}
         disabled={isPending}
         onPress={() => remove(undefined)}

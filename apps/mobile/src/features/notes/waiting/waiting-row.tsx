@@ -1,10 +1,9 @@
 import { Pencil, Trash2 } from '@tamagui/lucide-icons';
-import { Button, confirm, Problem } from '@tsynapse/ui';
+import { Button, confirm, IconButton, Problem } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
 import { CopyButton } from '@/features/devices/copy-button';
 
-import { BinButton } from '../bin-button';
 import { NoteBubble } from '../note-bubble';
 import { useNoteMenu } from '../note-menu';
 
@@ -58,7 +57,7 @@ export function WaitingRow({ note, endsRun, onEdit }: WaitingRowProps) {
       tools={
         <>
           <CopyButton iconOnly label="Copy note" text={body} />
-          <BinButton label="Discard note" onPress={() => void discard()} />
+          <IconButton icon={Trash2} label="Discard note" onPress={() => void discard()} />
         </>
       }
     >
