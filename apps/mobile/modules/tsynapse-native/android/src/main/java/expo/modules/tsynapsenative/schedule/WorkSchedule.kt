@@ -94,6 +94,15 @@ internal class WorkSchedule(context: Context) : UpdatePlans, ScreenshotWatch {
     work.enqueueUniqueWork(LOST_MESSAGES, ExistingWorkPolicy.KEEP, request.build())
   }
 
+  fun showMessagesAgain(delayMillis: Long) {
+    val request = OneTimeWorkRequest.Builder(MessagesBackWorker::class.java)
+      .setInputData(Data.Builder().putLong(DELAY, delayMillis).build())
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      request.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+    }
+    work.enqueueUniqueWork(MESSAGES_BACK, ExistingWorkPolicy.KEEP, request.build())
+  }
+
   fun blink(key: String) {
     val request = OneTimeWorkRequest.Builder(BlinkWorker::class.java).setInputData(blinksFor(key))
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -203,6 +212,8 @@ internal class WorkSchedule(context: Context) : UpdatePlans, ScreenshotWatch {
     const val BLINK = "blink"
     const val LOST_MESSAGES = "lost-messages"
     const val LAST_ARRIVED_AT = "last-arrived-at"
+    const val MESSAGES_BACK = "messages-back"
+    const val DELAY = "delay"
     const val SCREENSHOTS = "screenshots"
     const val SCREENSHOT_WATCH = "screenshot-watch"
     const val UPDATE = "update"

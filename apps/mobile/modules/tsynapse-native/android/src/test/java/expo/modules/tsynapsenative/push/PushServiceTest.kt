@@ -233,6 +233,9 @@ class PushServiceTest {
     assertEquals("a message that Google delivers after its withdrawal", 1, notifications.activeNotifications.size)
   }
 
+  private fun swipe(notification: Notification) =
+    SwipedAway().onReceive(context, shadowOf(notification.deleteIntent).savedIntent)
+
   private fun toldAsRead(): List<String> = Removals(ServiceDatabase(context)).next()?.items.orEmpty().map { "${it.key} ${it.messageId}" }
 
   @Test
@@ -241,9 +244,7 @@ class PushServiceTest {
     service.onMessageReceived(data("note:1"))
     service.onMessageReceived(data("approval:1", "approvalId" to "1"))
     MessageShade(context).tellAboutLostMessages()
-    assertNull(posted("approval:1").deleteIntent)
-    assertNull(posted("lost-messages").deleteIntent)
-    SwipedAway().onReceive(context, shadowOf(posted("note:1").deleteIntent).savedIntent)
+    listOf("approval:1", "lost-messages", "note:1").forEach { swipe(posted(it)) }
     waitUntil("it is noted") { toldAsRead() == listOf("note:1 id-of-note:1") }
   }
 
@@ -352,9 +353,10 @@ class PushServiceTest {
     notifications.notify("another notice of the app", 1, posted("notification:1"))
     service.onMessageReceived(withdrawal("notification:1", "notification:3", "notification:4", sentAt = later))
     assertEquals(setOf("notification:2", "pixel/chat", "another notice of the app"), tags())
+    val last = posted("notification:2")
     notifications.cancel("notification:2", 0)
-    SwipedAway().onReceive(context, Intent())
-    assertEquals(setOf("another notice of the app"), tags())
+    swipe(last)
+    waitUntil("the bundle is gone") { tags() == setOf("another notice of the app") }
   }
 
   @Test

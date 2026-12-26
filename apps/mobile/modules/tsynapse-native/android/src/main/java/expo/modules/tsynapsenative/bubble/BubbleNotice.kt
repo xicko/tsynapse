@@ -31,7 +31,7 @@ internal data class ShownBubble(
   val isBubble: Boolean,
 )
 
-internal enum class Entrance { OPEN, RING, QUIET }
+internal enum class Entrance { OPEN, RING, QUIET, SILENT }
 
 internal fun sessionIdOf(intent: Intent?): String? =
   intent?.data?.takeIf { it.scheme == SCHEME }?.schemeSpecificPart?.takeIf(sessionShape::matches)
@@ -85,12 +85,13 @@ internal class BubbleNotice(private val context: Context) {
       .setLocusId(LocusIdCompat(shortcutIdOf(session.id)))
       .setBubbleMetadata(bubble(session, icon, isRead = unread.isEmpty(), opens = entrance == Entrance.OPEN))
       .setContentIntent(
-        openAppIntent(context, shortcutIdOf(session.id), data, newest?.messageId) { message?.let { whenRead(it) } }
+        openAppIntent(context, shortcutIdOf(session.id), data, newest?.messageId) { message?.let { whenRead(it, session.id) } }
       )
       .setOnlyAlertOnce(entrance != Entrance.RING)
       .setAutoCancel(true)
-    message?.let { swipedAwayIntent(context, it) }?.let(builder::setDeleteIntent)
-    if (unread.isEmpty() && channel != Channels.QUIET) builder.setSilent(true)
+    message?.let { builder.setDeleteIntent(swipedAwayIntent(context, it, session.id)) }
+    val isSilent = unread.isEmpty() || entrance == Entrance.SILENT
+    if (isSilent && channel != Channels.QUIET) builder.setSilent(true)
     if (entrance == Entrance.RING && channel != Channels.QUIET) builder.setDefaults(NotificationCompat.DEFAULT_ALL)
     builder.extras.putString(UNREAD, writeUnread(unread))
     builder.extras.putString(CHANNEL, channel)

@@ -40,6 +40,7 @@ internal class Bubbles(
   private val answers: Answers,
   private val scope: CoroutineScope,
   private val tellRead: (ReadMessage) -> Unit,
+  private val forgetMessages: (sessionId: String) -> Unit,
   private val settleLater: (Long) -> Unit,
   private val allowWithRoot: suspend () -> Unit,
   private val now: () -> Long = System::currentTimeMillis,
@@ -126,6 +127,25 @@ internal class Bubbles(
     return isOnItsChannel || message.channel == Channels.QUIET
   }
 
+  @Synchronized
+  fun showAgain(messages: List<PushedMessage>): List<PushedMessage> = messages
+    .groupBy { it.data["sessionId"]?.let(store::find) }
+    .flatMap { (session, ofSession) -> if (session == null) ofSession else showAgain(session, ofSession) }
+
+  private fun showAgain(session: BubbledSession, messages: List<PushedMessage>): List<PushedMessage> {
+    val access = permission.of(session.id)
+    if (!access.isAllowed) return messages
+    val before = notice.find(session.id)?.unread.orEmpty()
+    val missing = messages.filterNot { message -> RecentWithdrawals.covers(message) || before.any { it.key == message.key } }
+    if (missing.isNotEmpty()) {
+      val unread = (missing.map { unreadOf(it, now()) } + before).takeLast(MOST_UNREAD)
+      val channel = if (access == BubbleAccess.EVERYWHERE) missing.last().channel else Channels.AGENTS
+      notice.show(session, unread, channel, Entrance.SILENT)
+      planToSettle(unread)
+    }
+    return messages.filterNot { access == BubbleAccess.EVERYWHERE || it.channel in setOf(Channels.AGENTS, Channels.QUIET) }
+  }
+
   fun takeBack(withdrawal: Withdrawal) {
     drop { it.key in withdrawal.keys && withdrawal.covers(it.sentAt) }
     val touched = store.sessions.filter { shortcutIdOf(it.id) in withdrawal.keys }
@@ -171,6 +191,7 @@ internal class Bubbles(
   @Synchronized
   fun remove(sessionId: String, withDraft: Boolean = false) {
     if (withDraft) answers.forget(sessionId)
+    forgetMessages(sessionId)
     store.remove(sessionId)
     shortcuts.remove(sessionId)
     notice.hide(sessionId)
@@ -193,6 +214,7 @@ internal class Bubbles(
   private fun markRead(sessionId: String) {
     val session = store.find(sessionId)?.copy(usedAt = now()) ?: return
     store.put(session)
+    forgetMessages(sessionId)
     val shown = notice.find(sessionId) ?: return
     shown.unread.mapNotNull { it.asMessage(session, shown.channel).asRead() }.forEach(tellRead)
     if (shown.unread.isNotEmpty()) showRead(session)

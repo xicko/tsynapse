@@ -51,7 +51,7 @@ internal class HubWatch(
 
   private suspend fun look(hubUrl: String): Connection = when (val answer = hub.identify(hubUrl)) {
     is HubAnswer.Accepted -> Connection.OK
-    is HubAnswer.Refused -> if (answer.status in setOf(401, 403)) Connection.REFUSED else Connection.OK
+    is HubAnswer.Refused -> if (answer.isAboutThisDevice) Connection.REFUSED else Connection.OK
     HubAnswer.Unreachable -> Connection.LOST
   }
 }

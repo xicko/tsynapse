@@ -11,6 +11,9 @@ internal sealed interface HubAnswer {
   data class Refused(val status: Int) : HubAnswer {
     val isFinal: Boolean
       get() = status in 400..499 && status !in mayChange
+
+    val isAboutThisDevice: Boolean
+      get() = status == 401 || status == 403
   }
 
   data object Unreachable : HubAnswer

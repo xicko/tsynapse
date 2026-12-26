@@ -9,7 +9,7 @@ import org.json.JSONObject
 import java.io.File
 
 private const val FILE_NAME = "tsynapse-services.db"
-private const val VERSION = 7
+private const val VERSION = 8
 
 private const val TRANSFERS = """
   CREATE TABLE transfers (
@@ -92,6 +92,19 @@ private const val SENT_SCREENSHOTS = """
   )
 """
 
+private const val KEPT_MESSAGES = """
+  CREATE TABLE kept_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    item_key TEXT NOT NULL UNIQUE,
+    message_id TEXT NOT NULL,
+    sent_at INTEGER NOT NULL,
+    shown_at INTEGER NOT NULL,
+    ends_at INTEGER,
+    session_id TEXT,
+    content TEXT NOT NULL
+  )
+"""
+
 internal class ServiceDatabase(private val context: Context) :
   SQLiteOpenHelper(context, File(context.noBackupFilesDir, FILE_NAME).path, null, VERSION) {
 
@@ -107,6 +120,7 @@ internal class ServiceDatabase(private val context: Context) :
     createQueue(database)
     createTransfers(database)
     database.execSQL(SENT_SCREENSHOTS.trimIndent())
+    createKeptMessages(database)
   }
 
   override fun onOpen(database: SQLiteDatabase) {
@@ -124,12 +138,14 @@ internal class ServiceDatabase(private val context: Context) :
     }
     if (oldVersion in 3..5) sinceVersionSix.forEach(database::execSQL)
     if (oldVersion < 7) database.execSQL(SENT_SCREENSHOTS.trimIndent())
+    if (oldVersion < 8) createKeptMessages(database)
   }
 
   override fun onDowngrade(database: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
     for (table in listOf("waiting", "dropped", "shown", "seen_messages", "removals")) database.execSQL("DROP TABLE IF EXISTS $table")
     createQueue(database)
     createTransfers(database)
+    createKeptMessages(database)
   }
 
   private fun keepQueueOfVersionOne(database: SQLiteDatabase) {
@@ -173,6 +189,11 @@ internal class ServiceDatabase(private val context: Context) :
   private fun createTransfers(database: SQLiteDatabase) {
     database.execSQL("DROP TABLE IF EXISTS transfers")
     database.execSQL(TRANSFERS.trimIndent())
+  }
+
+  private fun createKeptMessages(database: SQLiteDatabase) {
+    database.execSQL("DROP TABLE IF EXISTS kept_messages")
+    database.execSQL(KEPT_MESSAGES.trimIndent())
   }
 
   private fun copyQueueOfVersionOne(database: SQLiteDatabase) {

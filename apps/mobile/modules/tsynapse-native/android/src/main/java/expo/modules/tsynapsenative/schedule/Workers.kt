@@ -8,6 +8,7 @@ import expo.modules.tsynapsenative.logFailure
 import expo.modules.tsynapsenative.storage.Connection
 import expo.modules.tsynapsenative.transfers.Holder
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 
 private const val MOST_ATTEMPTS = 6
 private const val MOST_LATE_ATTEMPTS = 2
@@ -70,6 +71,16 @@ internal class LostMessagesWorker(context: Context, parameters: WorkerParameters
   override fun gaveUp(services: Services) = services.lostMessages.giveUp()
 }
 
+internal class MessagesBackWorker(context: Context, parameters: WorkerParameters) :
+  ServiceWorker(context, parameters) {
+
+  override suspend fun run(services: Services): Boolean {
+    delay(inputData.getLong(WorkSchedule.DELAY, 0))
+    services.messagesBack.bringBack()
+    return true
+  }
+}
+
 internal class GroupNewsWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
   override suspend fun run(services: Services): Boolean {
     services.transfers.tellAboutIncompleteGroups()
@@ -94,6 +105,7 @@ internal class CleanupWorker(context: Context, parameters: WorkerParameters) : S
   override suspend fun run(services: Services): Boolean {
     services.keepListening()
     services.outbox.dropExpired()
+    services.kept.dropOld()
     return true
   }
 }

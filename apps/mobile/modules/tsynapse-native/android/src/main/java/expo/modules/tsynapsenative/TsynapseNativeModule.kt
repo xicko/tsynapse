@@ -117,7 +117,7 @@ class TsynapseNativeModule : Module() {
     val read = takeReadMessage(intent)
     val readBundle = takeReadBundle(intent)
     return takeOpenedMessage(intent, services.settings::rememberOpenedMessage)?.also {
-      read?.let(services::messageRead)
+      read?.let(services::messageOpened)
       readBundle?.let(services::bundleRead)
     }
   }

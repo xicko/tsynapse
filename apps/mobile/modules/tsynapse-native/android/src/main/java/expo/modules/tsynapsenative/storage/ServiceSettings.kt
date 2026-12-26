@@ -155,6 +155,7 @@ internal class ServiceSettings(
     if (previous != hubUrl) {
       setQueueAside(now())
       perHub.forEach { forgetSetting(it) }
+      forgetKeptMessages()
       saveSetting(HUB_URL, hubUrl)
       if (previous != null) saveSetting(PUSH_OUTDATED, true.toString())
     }

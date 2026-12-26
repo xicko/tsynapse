@@ -12,6 +12,7 @@ import expo.modules.tsynapsenative.push.OnScreen
 import expo.modules.tsynapsenative.push.PushService
 import expo.modules.tsynapsenative.push.RecentWithdrawals
 import expo.modules.tsynapsenative.push.ReadMessage
+import expo.modules.tsynapsenative.push.SwipedAway
 import expo.modules.tsynapsenative.testing.BubblyNotifications
 import expo.modules.tsynapsenative.testing.FakeSessions
 import expo.modules.tsynapsenative.testing.LongLivedShortcuts
@@ -312,6 +313,44 @@ class BubblesTest {
     push.onMessageReceived(outcome("Finished on desk", id = "7"))
     services.current.messageRead(ReadMessage("session:$SESSION", "7"))
     assertTrue(checkNotNull(find()?.bubbleMetadata).isNotificationSuppressed)
+  }
+
+  private fun restart() {
+    notifications.cancelAll()
+    RecentWithdrawals.forgetAll()
+    services.startProcess()
+    runBlocking { services.current.messagesBack.bringBack() }
+  }
+
+  @Test
+  fun `after a restart its messages are back in it at once and without a sound`() {
+    open()
+    push.onMessageReceived(outcome("Finished on desk", id = "7"))
+    push.onMessageReceived(request())
+    val texts = checkNotNull(find()).texts
+    assertEquals(2, texts.size)
+    BubblyNotifications.rings.clear()
+    restart()
+    val back = checkNotNull(find())
+    assertEquals(texts, back.texts)
+    assertEquals(Notification.GROUP_ALERT_SUMMARY, back.groupAlertBehavior)
+    assertEquals("Android drops changes that come many in a second", listOf(false), BubblyNotifications.rings)
+    assertEquals(1, notifications.activeNotifications.size)
+  }
+
+  @Test
+  fun `what was read or swiped away in a bubble stays away after a restart`() {
+    open()
+    push.onMessageReceived(outcome("Finished on desk", id = "7"))
+    push.onMessageReceived(request())
+    SwipedAway().onReceive(context, shadowOf(find()?.deleteIntent).savedIntent)
+    waitUntil("all of it is forgotten") { services.current.kept.all().isEmpty() }
+
+    push.onMessageReceived(outcome("Failed on desk", id = "8"))
+    bubbles.opened(SESSION) {}
+    waitUntil("it is read") { services.current.kept.all().isEmpty() }
+    restart()
+    assertNull(find())
   }
 
   @Test

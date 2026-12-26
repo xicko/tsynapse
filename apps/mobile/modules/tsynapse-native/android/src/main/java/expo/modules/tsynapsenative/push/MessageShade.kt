@@ -15,7 +15,7 @@ import expo.modules.tsynapsenative.ring.ringing
 import expo.modules.tsynapsenative.ring.untilStopped
 
 internal const val PUSHED = 0
-private const val MOST_SHOWN = 40
+internal const val MOST_SHOWN = 40
 private const val GOODBYE = 4_000L
 private const val ID = "tsynapse.id"
 private const val GIVES_WAY = "tsynapse.gives-way"
@@ -23,21 +23,28 @@ private const val SENT_AT = "tsynapse.sent-at"
 private const val LOST_MESSAGES = "lost-messages"
 private val turn = Any()
 
-internal class MessageShade(private val context: Context) {
+internal class MessageShade(
+  private val context: Context,
+  private val gaveWay: (Map<String, String>) -> Unit = {},
+) {
   private val notifications = NotificationManagerCompat.from(context)
   private val bundles = Bundles(context)
 
-  fun show(message: PushedMessage) {
-    if (!mayNotify(context)) return
+  fun show(message: PushedMessage, again: Boolean = false): Boolean {
+    if (!mayNotify(context)) return false
     Channels.create(context)
-    synchronized(turn) { if (!RecentWithdrawals.covers(message)) post(message) }
+    return synchronized(turn) {
+      val isWanted = !RecentWithdrawals.covers(message) && !(again && shows(message.key))
+      if (isWanted) post(message, again)
+      isWanted
+    }
   }
 
-  private fun post(message: PushedMessage) {
+  private fun post(message: PushedMessage, again: Boolean) {
     val (earlier, others) = notifications.activeNotifications.partition { it.tag == message.key }
     val repeated = message.id != null && earlier.any { it.notification.extras.getString(ID) == message.id }
     val left = makeRoom(others)
-    notifications.notify(message.key, PUSHED, draw(message, repeated))
+    notifications.notify(message.key, PUSHED, draw(message, repeated, again))
     bundles.settle(left, message)
   }
 
@@ -88,15 +95,17 @@ internal class MessageShade(private val context: Context) {
   private fun shown(key: String): Notification? =
     notifications.activeNotifications.find { it.tag == key && it.id == PUSHED }?.notification
 
-  fun tellAboutLostMessages() = show(
-    PushedMessage(
-      key = LOST_MESSAGES,
-      id = null,
-      title = context.getString(R.string.tsynapse_lost_messages_title),
-      body = context.getString(R.string.tsynapse_lost_messages_text),
-      channel = Channels.DEFAULT,
+  fun tellAboutLostMessages() {
+    show(
+      PushedMessage(
+        key = LOST_MESSAGES,
+        id = null,
+        title = context.getString(R.string.tsynapse_lost_messages_title),
+        body = context.getString(R.string.tsynapse_lost_messages_text),
+        channel = Channels.DEFAULT,
+      )
     )
-  )
+  }
 
   fun forgetLostMessages() = remove(LOST_MESSAGES)
 
@@ -107,6 +116,7 @@ internal class MessageShade(private val context: Context) {
       .sortedWith(compareByDescending<StatusBarNotification> { it.notification.givesWay }.thenBy { it.postTime })
       .take(maxOf(tooMany, 0))
     giveWay.forEach { notifications.cancel(it.tag, it.id) }
+    if (giveWay.isNotEmpty()) gaveWay(giveWay.associate { it.tag to it.notification.extras.getString(ID).orEmpty() })
     return shown - giveWay.toSet()
   }
 
@@ -116,7 +126,7 @@ internal class MessageShade(private val context: Context) {
   private val Notification.sentAt: Long
     get() = extras.getLong(SENT_AT)
 
-  private fun draw(message: PushedMessage, repeated: Boolean): Notification {
+  private fun draw(message: PushedMessage, repeated: Boolean, silent: Boolean): Notification {
     val builder = NotificationCompat.Builder(context, message.channel)
       .setSmallIcon(R.drawable.tsynapse_notification)
       .setContentTitle(message.title)
@@ -126,6 +136,7 @@ internal class MessageShade(private val context: Context) {
       .setContentIntent(openAppIntent(context, message.key, message.data, message.messageId) { whenRead(message) })
       .setDeleteIntent(swipedAwayIntent(context, message))
       .setOnlyAlertOnce(repeated)
+      .setSilent(silent)
       .setAutoCancel(true)
       .setGroup(message.bundle)
     if (message.channel != Channels.QUIET) builder.setDefaults(NotificationCompat.DEFAULT_ALL)

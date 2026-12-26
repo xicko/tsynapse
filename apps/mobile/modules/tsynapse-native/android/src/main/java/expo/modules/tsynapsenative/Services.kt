@@ -1,6 +1,7 @@
 package expo.modules.tsynapsenative
 
 import android.content.Context
+import android.database.sqlite.SQLiteException
 import android.os.Process
 import android.service.notification.StatusBarNotification
 import expo.modules.tsynapsenative.atwork.AgentsAtWork
@@ -40,12 +41,15 @@ import expo.modules.tsynapsenative.neighbours.NeighbourReporter
 import expo.modules.tsynapsenative.push.FirebasePushTokens
 import expo.modules.tsynapsenative.push.LostMessages
 import expo.modules.tsynapsenative.push.MessageShade
+import expo.modules.tsynapsenative.push.MessagesBack
 import expo.modules.tsynapsenative.push.OnScreen
 import expo.modules.tsynapsenative.push.PushRegistration
 import expo.modules.tsynapsenative.push.PushTokens
 import expo.modules.tsynapsenative.push.PushedMessage
 import expo.modules.tsynapsenative.push.ReadMessage
+import expo.modules.tsynapsenative.push.Withdrawal
 import expo.modules.tsynapsenative.push.asRead
+import expo.modules.tsynapsenative.push.toKeep
 import expo.modules.tsynapsenative.ring.Way
 import expo.modules.tsynapsenative.ring.ringing
 import expo.modules.tsynapsenative.root.AppOnPhone
@@ -64,6 +68,7 @@ import expo.modules.tsynapsenative.screenshots.ScreenshotSender
 import expo.modules.tsynapsenative.screenshots.Screenshots
 import expo.modules.tsynapsenative.share.ShareTargets
 import expo.modules.tsynapsenative.storage.Connection
+import expo.modules.tsynapsenative.storage.KeptMessages
 import expo.modules.tsynapsenative.storage.Outbox
 import expo.modules.tsynapsenative.storage.RemovalKind
 import expo.modules.tsynapsenative.storage.Removals
@@ -107,6 +112,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 private const val TIME_FOR_A_TAP = 20_000L
+private const val UNTIL_ANDROID_HAS_TIDIED_UP = 5_000L
 
 internal class Services(
   private val context: Context,
@@ -125,7 +131,8 @@ internal class Services(
   val tailnet = TailnetLink(settings, tunnel, tailscale)
 
   private val tailnetGuard = TailnetGuard(tunnel, settings::hubIsOnTailnet)
-  private val hub = HubLink(HubApi(tailnetGuard), settings)
+  val kept = KeptMessages(database)
+  private val hub = HubLink(HubApi(tailnetGuard), settings, wasSentAway = kept::forgetAll)
   private val pause = DeliveryPause()
   private val removals = Removals(database)
   private val delivery = Delivery(
@@ -235,11 +242,13 @@ internal class Services(
     answers = answers,
     scope = scope,
     tellRead = ::tellRead,
+    forgetMessages = kept::forgetSession,
     settleLater = schedule::settleBubblesLater,
     allowWithRoot = ::allowBubbles,
   )
-  private val shade = MessageShade(context)
+  private val shade = MessageShade(context, gaveWay = kept::forget)
   val lostMessages = LostMessages(settings, hub, shade, show = ::showMessage)
+  val messagesBack = MessagesBack(settings, hub, kept, showAgain = ::showAgain)
   private val quickCalls = HubCalls(tailnetGuard, settings::hubUrl, TIME_FOR_A_TAP)
   val tags = TagApi(quickCalls)
   val waker = Waker(TileMemory(database), WakeApi(quickCalls), hasHub = { settings.hubUrl != null }, scope)
@@ -293,24 +302,54 @@ internal class Services(
   fun showMessage(message: PushedMessage) {
     when {
       bubbles.isOnPage(message) || OnScreen.shows(message) -> message.asRead()?.let(::messageRead)
-      !bubbles.show(message) -> shade.show(message)
+      else -> {
+        if (message.ringing == null) keep(message)
+        if (!bubbles.show(message) && !shade.show(message)) kept.forget(message.key, message.id.orEmpty())
+      }
     }
     if (message.ringing == Way.LIGHT) schedule.blink(message.key)
   }
 
+  private fun keep(message: PushedMessage) {
+    try {
+      kept.keep(message.toKeep(System.currentTimeMillis()))
+    } catch (failure: SQLiteException) {
+      logFailure("keeping a message for after a restart", failure)
+    }
+  }
+
+  private fun showAgain(messages: List<PushedMessage>) =
+    bubbles.showAgain(messages).forEach { shade.show(it, again = true) }
+
+  fun takeBack(withdrawal: Withdrawal) {
+    shade.takeBack(withdrawal)
+    bubbles.takeBack(withdrawal)
+    kept.forgetSentUntil(withdrawal.keys.associateWith { withdrawal.sentAt })
+  }
+
   fun messageRead(message: ReadMessage) {
     shade.settle()
+    kept.forget(message.key, message.id)
+    message.sessionId?.let(kept::forgetSession)
+    if (message.staysElsewhere) return
     tellRead(message)
     bubbles.wasRead(message)
   }
 
-  fun bundleRead(name: String) {
+  fun messageOpened(message: ReadMessage) = afterwards("telling the hub what was opened") { messageRead(message) }
+
+  fun bundleRead(name: String) = afterwards("telling the hub that a bundle was read") {
+    val read = shade.takeBundle(name).associate { it.key to it.id }
+    kept.forget(read)
+    if (read.isNotEmpty() && removals.addAll(RemovalKind.PUSHED, read)) schedule.deliver()
+  }
+
+  private fun afterwards(action: String, work: () -> Unit) {
     scope.launch {
       try {
-        val read = shade.takeBundle(name).associate { it.key to it.id }
-        if (read.isNotEmpty() && removals.addAll(RemovalKind.PUSHED, read)) schedule.deliver()
+        work()
       } catch (failure: RuntimeException) {
-        logFailure("telling the hub that a bundle was read", failure)
+        logFailure(action, failure)
       }
     }
   }
@@ -344,6 +383,7 @@ internal class Services(
     if (isNewVersion) updates.wasReplaced()
     forgetAnnouncement()
     updates.phoneStarted()
+    schedule.showMessagesAgain(delayMillis = if (isNewVersion) UNTIL_ANDROID_HAS_TIDIED_UP else 0)
     transfers.tellAgain()
     start()
   }

@@ -5,9 +5,16 @@ import org.json.JSONObject
 
 internal typealias DeviceCall = suspend HubApi.(hubUrl: String, deviceId: String) -> HubAnswer
 
-internal class HubLink(private val api: HubApi, private val settings: ServiceSettings) {
+private const val LARGEST_PAGE = 100
+
+internal class HubLink(
+  private val api: HubApi,
+  private val settings: ServiceSettings,
+  private val wasSentAway: () -> Unit = {},
+) {
   suspend fun identify(hubUrl: String): HubAnswer {
     val answer = api.me(hubUrl)
+    if (answer is HubAnswer.Refused && answer.isAboutThisDevice && settings.hubUrl == hubUrl) wasSentAway()
     if (answer !is HubAnswer.Accepted) return answer
     val deviceId = answer.deviceId ?: return HubAnswer.Unreachable
     settings.rememberDevice(hubUrl, deviceId, answer.onTailnet, answer.hubId)
@@ -30,6 +37,11 @@ internal class HubLink(private val api: HubApi, private val settings: ServiceSet
     if (settings.deviceId == null) identify(hubUrl)
     val deviceId = settings.deviceId ?: return null
     return api.read(hubUrl, listOf("devices", deviceId, "unread-messages"), emptyMap(), whenMissing = JSONObject())
+  }
+
+  suspend fun withdrawnMessages(hubUrl: String, cursor: String?): JSONObject? {
+    val query = mapOf("limit" to LARGEST_PAGE.toString()) + listOfNotNull(cursor?.let { "cursor" to it })
+    return api.read(hubUrl, listOf("withdrawn-messages"), query, whenMissing = JSONObject())
   }
 
   suspend fun reportDelivery(hubUrl: String, fileId: String, problem: String?): HubAnswer =
