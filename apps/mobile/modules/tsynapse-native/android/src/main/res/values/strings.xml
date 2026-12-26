@@ -23,6 +23,7 @@
   <string name="tsynapse_copy_code">Copy %1$s</string>
   <string name="tsynapse_copied">Copied</string>
   <string name="tsynapse_copy_to_others">Copy to other devices</string>
+  <string name="tsynapse_card_covered">Another app lies over this window, so your press did not count. Close that app and press again.</string>
   <string name="tsynapse_send_working">Sending to your other devices</string>
   <string name="tsynapse_send_done">Copied for your other devices</string>
   <string name="tsynapse_send_done_sensitive">Copied for your other devices, for 10 minutes</string>

@@ -1,5 +1,7 @@
 package expo.modules.tsynapsenative.clipboard
 
+import android.Manifest
+import android.app.Application
 import android.app.KeyguardManager
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -12,6 +14,7 @@ import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
+import android.view.WindowManager
 import android.widget.CheckBox
 import android.widget.TextView
 import expo.modules.tsynapsenative.R
@@ -32,6 +35,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
+import org.robolectric.shadows.ShadowToast
 import java.time.Duration
 
 private const val PATIENCE = 5_000L
@@ -56,6 +60,7 @@ class SendingTest {
   fun connect() {
     services.current.settings.useHub(services.hub.url)
     services.hub.respond = ::answer
+    shadowOf(context as Application).grantPermissions(Manifest.permission.HIDE_OVERLAY_WINDOWS)
     install(BROWSER, "Browser")
     install(OTHER, "Other")
     trustedApps.trust(CallingApp(BROWSER, "Browser", installedAt = 1))
@@ -160,6 +165,13 @@ class SendingTest {
       shadowOf(Looper.getMainLooper()).idle()
     }
   }
+
+  private val SendingActivity.hidesOverlays: Boolean
+    get() {
+      val hides = WindowManager.LayoutParams::class.java.getField("SYSTEM_FLAG_HIDE_NON_SYSTEM_OVERLAY_WINDOWS").getInt(null)
+      val flags = WindowManager.LayoutParams::class.java.getField("privateFlags").getInt(window.attributes)
+      return flags and hides != 0
+    }
 
   private fun SendingActivity.asks(): Boolean = findViewById<View>(R.id.tsynapse_card_choice).visibility == View.VISIBLE
 
@@ -309,10 +321,29 @@ class SendingTest {
   }
 
   @Test
-  fun `a window of another app in front of the question takes no press for it`() {
+  fun `a press while another app covers any part of the question does not count, and the phone says why`() {
     val window = mark("Milk", OTHER)
     window.says(OTHER_ASKS)
-    assertTrue(window.findViewById<View>(R.id.tsynapse_card_choice).filterTouchesWhenObscured)
+    listOf(MotionEvent.FLAG_WINDOW_IS_OBSCURED, MotionEvent.FLAG_WINDOW_IS_PARTIALLY_OBSCURED).forEach { covered ->
+      ShadowToast.reset()
+      window.press(R.id.tsynapse_card_always, covered)
+      window.press(R.id.tsynapse_card_yes, covered)
+      assertTrue(ShadowToast.getTextOfLatestToast().startsWith("Another app lies over this window"))
+    }
+    assertTrue(window.asks())
+    assertFalse(window.always.isChecked)
+    assertFalse(window.isFinishing)
+    assertEquals(emptyList<ReceivedRequest>(), sent)
+  }
+
+  @Test
+  fun `other apps cannot draw over the window while it asks`() {
+    val window = mark("Milk", OTHER)
+    window.says(OTHER_ASKS)
+    assertTrue(window.hidesOverlays)
+    window.press(R.id.tsynapse_card_yes)
+    window.says(DONE)
+    assertFalse(window.hidesOverlays)
   }
 
   @Test

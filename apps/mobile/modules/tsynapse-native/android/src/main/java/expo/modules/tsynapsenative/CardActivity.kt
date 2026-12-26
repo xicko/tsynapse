@@ -5,10 +5,12 @@ import android.app.KeyguardManager
 import android.os.Build
 import android.os.Bundle
 import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
 import android.view.View
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.TextView
+import android.widget.Toast
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -23,10 +25,14 @@ private const val READING_TIME = 2_500L
 private const val LONG_READING_TIME = 5_000L
 private const val TIME_TO_LOOK = 700L
 private const val NOT_READY = 0.4f
+private const val COVERED = MotionEvent.FLAG_WINDOW_IS_OBSCURED or MotionEvent.FLAG_WINDOW_IS_PARTIALLY_OBSCURED
 
 internal abstract class CardActivity : Activity() {
   protected val services by lazy { Services.of(this) }
   protected val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+  private val choice: View
+    get() = findViewById(R.id.tsynapse_card_choice)
 
   private var isInFront = false
   private var looking: Job? = null
@@ -46,6 +52,15 @@ internal abstract class CardActivity : Activity() {
     letLookFirst()
   }
 
+  override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+    val isAsking = choice.visibility == View.VISIBLE
+    if (!isAsking || event.flags and COVERED == 0) return super.dispatchTouchEvent(event)
+    if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+      Toast.makeText(this, R.string.tsynapse_card_covered, Toast.LENGTH_LONG).show()
+    }
+    return true
+  }
+
   override fun onDestroy() {
     super.onDestroy()
     scope.cancel()
@@ -61,8 +76,8 @@ internal abstract class CardActivity : Activity() {
     findViewById<TextView>(R.id.tsynapse_card_text).showUnlessNull(beginning)
     val remember = findViewById<CheckBox>(R.id.tsynapse_card_always)
     remember.showUnlessNull(always)
-    val choice = findViewById<View>(R.id.tsynapse_card_choice)
     choice.visibility = View.VISIBLE
+    hideOverlays(true)
     letLookFirst()
     findViewById<View>(R.id.tsynapse_card_no).setOnClickListener { finish() }
     suspendCancellableCoroutine { waiting ->
@@ -72,7 +87,12 @@ internal abstract class CardActivity : Activity() {
       }
     }
     choice.visibility = View.GONE
+    hideOverlays(false)
     return always != null && remember.isChecked
+  }
+
+  private fun hideOverlays(hidden: Boolean) {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) window.setHideOverlayWindows(hidden)
   }
 
   private fun letLookFirst() {
