@@ -1,10 +1,10 @@
 import { ClipboardPaste } from '@tamagui/lucide-icons';
-import { Button, useTypedText } from '@tsynapse/ui';
+import { Button } from '@tsynapse/ui';
+import { FieldWithEnd } from '@tsynapse/ui/fields/field-with-end';
 import { ClipboardPasteButton, isPasteButtonAvailable } from 'expo-clipboard';
 import { useState } from 'react';
-import { Input, XGroup, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
-import { useGrowingField } from '@/components/use-growing-field';
 import { canReadClipboard, readClipboard } from '@/features/terminals/pane/clipboard';
 
 import { useShareText } from './use-share-text';
@@ -44,46 +44,32 @@ function SendCopied({ busy, onText }: SendCopiedProps) {
 
 export function ClipComposer() {
   const [text, setText] = useState('');
-  useTypedText(text);
   const { share, isPending } = useShareText();
-  const growing = useGrowingField(text, tallest);
 
   const send = async () => {
     if (await share(text)) setText('');
   };
 
   return (
-    <YStack gap="$2" items="flex-start">
-      <XGroup width="100%">
-        <Input
-          flex={1}
-          multiline
-          height="auto"
-          minH={44}
-          py="$3"
-          borderWidth={1}
-          borderColor="$borderColor"
-          placeholder="Type or paste a text for your devices"
-          aria-label="Text for your devices"
-          autoComplete="off"
-          value={text}
-          onChangeText={setText}
-          {...growing}
-        />
-        <Button
-          height="auto"
-          minH={44}
-          borderWidth={1}
-          borderLeftWidth={0}
-          borderColor="$borderColor"
-          busy={isPending}
-          disabled={!text.trim()}
-          onPress={() => void send()}
-        >
-          Send
-        </Button>
-      </XGroup>
-      <SendCopied busy={isPending} onText={(copied) => void share(copied)} />
+    <YStack gap="$2">
+      <FieldWithEnd
+        label="Text for your devices"
+        labelShown={false}
+        placeholder="Type or paste a text for your devices"
+        autoComplete="off"
+        value={text}
+        onChangeText={setText}
+        tallest={tallest}
+        onSubmit={() => void send()}
+        end={
+          <Button busy={isPending} disabled={!text.trim()} onPress={() => void send()}>
+            Send
+          </Button>
+        }
+      />
+      <XStack>
+        <SendCopied busy={isPending} onText={(copied) => void share(copied)} />
+      </XStack>
     </YStack>
   );
 }

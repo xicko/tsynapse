@@ -1,6 +1,7 @@
 import type { Device } from '@tsynapse/api';
 import { Unlock } from '@tamagui/lucide-icons';
-import { Button, TextField } from '@tsynapse/ui';
+import { Button } from '@tsynapse/ui';
+import { SecretField } from '@tsynapse/ui/fields/secret-field';
 import { useCallback, useState } from 'react';
 
 import { useNow } from '@/time/use-now';
@@ -40,7 +41,7 @@ export function UnlockCard({ device }: { readonly device: Device }) {
       icon={Unlock}
       description="Enter the PIN or password of the device. It is sent once and not kept."
     >
-      <TextField
+      <SecretField
         label="PIN or password"
         error={mistake ?? problem}
         value={pin}
@@ -51,11 +52,7 @@ export function UnlockCard({ device }: { readonly device: Device }) {
         }}
         onSubmitEditing={submit}
         returnKeyType="go"
-        secureTextEntry
         maxLength={64}
-        autoCorrect={false}
-        autoCapitalize="none"
-        spellCheck={false}
         autoComplete="one-time-code"
         textContentType="oneTimeCode"
         importantForAutofill="no"

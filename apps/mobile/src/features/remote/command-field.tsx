@@ -1,7 +1,8 @@
-import { IconButton, useTypedText } from '@tsynapse/ui';
+import { IconButton } from '@tsynapse/ui';
+import { FieldWithEnd } from '@tsynapse/ui/fields/field-with-end';
 import { Send, Trash2 } from '@tamagui/lucide-icons';
 import { Platform } from 'react-native';
-import { Input, XStack } from 'tamagui';
+import { View, XStack } from 'tamagui';
 
 import { useRecall } from './recall';
 
@@ -26,7 +27,6 @@ export function CommandField({
   onSubmit,
   onClear,
 }: CommandFieldProps) {
-  useTypedText(draft);
   const { recall, forgetPlace } = useRecall(deviceId, draft, onDraft);
   const submit = () => {
     forgetPlace();
@@ -37,33 +37,28 @@ export function CommandField({
       {onClear ? (
         <IconButton label="Clear output" icon={Trash2} look="secondary" onPress={onClear} />
       ) : null}
-      <Input
-        flex={1}
-        aria-label="ADB command"
-        aria-invalid={invalid}
-        placeholder="adb shell getprop ro.product.model"
-        value={draft}
-        onChangeText={(text) => {
-          forgetPlace();
-          onDraft(text);
-        }}
-        onKeyPress={recall}
-        onSubmitEditing={submit}
-        submitBehavior="submit"
-        returnKeyType="send"
-        autoCorrect={false}
-        autoComplete="off"
-        autoCapitalize="none"
-        spellCheck={false}
-        keyboardType={commandKeyboard}
-      />
-      <IconButton
-        label="Send command"
-        icon={Send}
-        look="secondary"
-        busy={sending}
-        onPress={submit}
-      />
+      <View flex={1} minW={0}>
+        <FieldWithEnd
+          label="ADB command"
+          labelShown={false}
+          wrong={invalid}
+          placeholder="adb shell getprop ro.product.model"
+          value={draft}
+          onChangeText={(text) => {
+            forgetPlace();
+            onDraft(text);
+          }}
+          onKeyPress={recall}
+          onSubmit={submit}
+          returnKeyType="send"
+          autoCorrect={false}
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          keyboardType={commandKeyboard}
+          end={<IconButton label="Send command" icon={Send} busy={sending} onPress={submit} />}
+        />
+      </View>
     </XStack>
   );
 }

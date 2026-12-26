@@ -1,6 +1,7 @@
-import { useShowsDialogs } from '@tsynapse/ui';
 import { useLayoutEffect, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
+
+import { useShowsDialogs } from '../../components/dialog-window';
 
 const shareOfWideWindow = 0.4;
 

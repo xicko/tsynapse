@@ -1,17 +1,22 @@
+import { TextBox } from '@tsynapse/ui/fields/text-box';
 import { useState } from 'react';
-import { TextArea } from 'tamagui';
 
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';
-
-import { useGrowingField } from './use-growing-field';
 
 const lineHeight = 20;
 const linesOf = (field: HTMLTextAreaElement) => field.value.split('\n').length;
 
 function Field({ limit }: { readonly limit?: number }) {
   const [text, setText] = useState('');
-  const growing = useGrowingField(text, limit);
-  return <TextArea aria-label="Message" value={text} onChangeText={setText} {...growing} />;
+  return (
+    <TextBox
+      label="Message"
+      minH={0}
+      value={text}
+      onChangeText={setText}
+      {...(limit === undefined ? {} : { tallest: limit })}
+    />
+  );
 }
 
 const field = () => {
