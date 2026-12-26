@@ -23,13 +23,17 @@ internal class Removals(
       rows.getInt(0)
     }
 
-  fun add(kind: RemovalKind, key: String, messageId: String = ""): Boolean = database.writableDatabase.transaction {
+  fun add(kind: RemovalKind, key: String, messageId: String = ""): Boolean = addAll(kind, mapOf(key to messageId))
+
+  fun addAll(kind: RemovalKind, messageIds: Map<String, String>): Boolean = database.writableDatabase.transaction {
     val hasHub = readSetting(SettingName.HUB_URL) != null
     if (hasHub) {
-      execSQL(
-        "INSERT OR REPLACE INTO removals (kind, item_key, message_id, removed_at) VALUES (?, ?, ?, ?)",
-        arrayOf<Any>(kind.name, key, messageId, now()),
-      )
+      messageIds.forEach { (key, messageId) ->
+        execSQL(
+          "INSERT OR REPLACE INTO removals (kind, item_key, message_id, removed_at) VALUES (?, ?, ?, ?)",
+          arrayOf<Any>(kind.name, key, messageId, now()),
+        )
+      }
       execSQL(
         "DELETE FROM removals WHERE removed_at < ? OR id <= (SELECT max(id) FROM removals) - ?",
         arrayOf<Any>(now() - longestWait, MOST_REMOVALS),

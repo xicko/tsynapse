@@ -55,6 +55,16 @@ class RemovalsTest {
   }
 
   @Test
+  fun `keeps several at once, and none of them without a hub`() {
+    val read = mapOf("note:1" to "first", "note:2" to "second")
+    assertFalse(removals.addAll(RemovalKind.PUSHED, read))
+    assertEquals(0, removals.size)
+    settings.useHub(HUB)
+    assertTrue(removals.addAll(RemovalKind.PUSHED, read))
+    assertEquals(listOf("PUSHED note:1 first", "PUSHED note:2 second"), waiting())
+  }
+
+  @Test
   fun `what is removed again while the hub hears of it is told again`() {
     settings.useHub(HUB)
     removals.add(RemovalKind.SHOWN, "a")

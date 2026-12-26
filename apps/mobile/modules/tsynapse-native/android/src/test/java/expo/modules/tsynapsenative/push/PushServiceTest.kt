@@ -338,11 +338,10 @@ class PushServiceTest {
     assertEquals(mapOf("category" to "notification", "deviceId" to "phone-2"), takeOpenedMessage(intent, opened::add))
     assertEquals(listOf("bundle google-notification:2"), opened)
     services.current.bundleRead("pixel/chat")
+    waitUntil("both are noted") {
+      toldAsRead().toSet() == setOf("notification:1 id-of-notification:1", "notification:2 id-of-notification:2")
+    }
     assertEquals(setOf("notification:3"), tags())
-    assertEquals(
-      setOf("notification:1 id-of-notification:1", "notification:2 id-of-notification:2"),
-      toldAsRead().toSet(),
-    )
   }
 
   @Test

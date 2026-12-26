@@ -305,8 +305,14 @@ internal class Services(
   }
 
   fun bundleRead(name: String) {
-    val told = shade.takeBundle(name).map { removals.add(RemovalKind.PUSHED, it.key, it.id) }
-    if (told.any { it }) schedule.deliver()
+    scope.launch {
+      try {
+        val read = shade.takeBundle(name).associate { it.key to it.id }
+        if (read.isNotEmpty() && removals.addAll(RemovalKind.PUSHED, read)) schedule.deliver()
+      } catch (failure: RuntimeException) {
+        logFailure("telling the hub that a bundle was read", failure)
+      }
+    }
   }
 
   private fun tellRead(message: ReadMessage) {
