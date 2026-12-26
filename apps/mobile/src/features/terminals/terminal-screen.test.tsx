@@ -7,6 +7,7 @@ import { installFakeHub, json, problem } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
 import { openTab } from '@/testing/open-tab';
 
+import { savedFolders, useFolderStore } from './folder-store';
 import { useTerminalStore } from './terminal-store';
 import { emulate, emulators, lastEmulator } from './testing/fake-emulator';
 import {
@@ -41,6 +42,7 @@ const header = (name: string) => screen.findByRole('button', { name: `Terminal: 
 beforeEach(() => {
   jest.mocked(usesTouch).mockReturnValue(true);
   useTerminalStore.setState(useTerminalStore.getInitialState(), true);
+  useFolderStore.setState({ byPlace: {} });
   answerTerminals(hub);
 });
 
@@ -186,6 +188,38 @@ describe('opening', () => {
     expect(hub.requests.findLast(({ method }) => method === 'POST')?.body).toMatchObject({
       nodeId: 'desk',
       directory: '/srv/typo',
+    });
+  });
+
+  test('in a folder offers those used last and the repositories, and one press opens', async () => {
+    hub.answer('get', '/nodes', { items: [{ ...desk, capabilities: ['terminal', 'agent'] }] });
+    hub.answer('get', '/agent-folders', {
+      complete: true,
+      items: [{ path: '/code/shop' }, { path: '/code/weather' }, { path: '/code/notes' }],
+    });
+    useFolderStore.getState().remember(`${hub.url} desk`, '/srv/site');
+    useFolderStore.getState().remember(`${hub.url} desk`, '/code/notes/');
+    hub.answer('post', '/terminals', { ...one, directory: '/code/shop' });
+    await openTerminalTab(hub);
+    await pressLater('Open in a folder on desk');
+    await screen.findByRole('button', { name: 'Open in /code/shop' });
+    const offered = () =>
+      screen
+        .getAllByRole('button', { name: /^Open in \// })
+        .map(({ props }) => props['aria-label'] as string);
+    expect(offered()).toEqual(
+      ['/code/notes', '/srv/site', '/code/shop', '/code/weather'].map((path) => `Open in ${path}`),
+    );
+    fireEvent.changeText(screen.getByLabelText('Folder'), 'sho');
+    expect(offered()).toEqual(['Open in /code/shop']);
+    press('Open in /code/shop');
+    expect(await header('desk')).toBeOnTheScreen();
+    expect(hub.requests.findLast(({ method }) => method === 'POST')?.body).toMatchObject({
+      nodeId: 'desk',
+      directory: '/code/shop',
+    });
+    expect(savedFolders()).toEqual({
+      [`${hub.url} desk`]: ['/code/shop', '/code/notes', '/srv/site'],
     });
   });
 

@@ -14,7 +14,7 @@ export function isWithin(root: string, folder: string): boolean {
 }
 
 export function findFolders(
-  folders: readonly AgentFolder[],
+  folders: readonly Pick<AgentFolder, 'path'>[],
   typed: string,
   listed: readonly string[],
 ): readonly string[] {

@@ -9,6 +9,7 @@ import { unwrap } from '@/hub/unwrap';
 import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import type { TerminalSize } from './connection/terminal-connection';
+import { placeOf as folderPlace, useFolderStore } from './folder-store';
 import { terminalKeys } from './keys';
 import { useLiveArguments } from './live-arguments';
 import { askForShell } from './new-shell';
@@ -97,9 +98,10 @@ export function useFolderCompletion(nodeId: Node['id'] | undefined, typed: strin
 }
 
 export function useOpenTerminal() {
-  const { api } = useHub();
+  const { api, hubUrl } = useHub();
   const queryClient = useQueryClient();
   const remember = useLiveArguments((state) => state.remember);
+  const rememberFolder = useFolderStore((state) => state.remember);
   return useSingleMutation({
     mutationKey: terminalKeys.open,
     mutationFn: ({ columns, rows, ...wanted }: NewTerminal) => {
@@ -111,6 +113,9 @@ export function useOpenTerminal() {
     },
     onSuccess: async (opened, wanted) => {
       if ('words' in wanted) remember(opened.id, wanted.words);
+      else if (wanted.directory) {
+        rememberFolder(folderPlace(hubUrl, wanted.nodeId), wanted.directory);
+      }
       await queryClient.cancelQueries({ queryKey: terminalKeys.list });
       queryClient.setQueryData<TerminalList>(terminalKeys.list, (list) =>
         withTerminal(list, opened),

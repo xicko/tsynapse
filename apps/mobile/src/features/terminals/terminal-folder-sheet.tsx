@@ -1,5 +1,5 @@
-import { Folder, SquareTerminal } from '@tamagui/lucide-icons';
-import { BottomSheet, Group, Row, TextField } from '@tsynapse/ui';
+import { SquareTerminal } from '@tamagui/lucide-icons';
+import { BottomSheet, TextField } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Platform } from 'react-native';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
@@ -9,14 +9,12 @@ import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { useContentSize } from '@/navigation/layout-store';
 
+import { KnownFolders } from './known-folders';
 import { likelySize } from './terminal-store';
-import { useFolderCompletion, useOpenTerminal } from './terminals-queries';
+import { useOpenTerminal } from './terminals-queries';
 
 const sheetId = 'terminal-folder-sheet';
 const longestPath = 1000;
-const shownFolders = 6;
-
-const lastPart = (path: string) => path.split(/[\\/]/).at(-1) ?? '';
 
 type FolderRequest = {
   readonly nodeId: string;
@@ -34,35 +32,6 @@ export async function askForFolder(request: FolderRequest): Promise<void> {
   await SheetManager.show(sheetId, { payload: request });
 }
 
-type SuggestionsProps = {
-  readonly nodeId: string | undefined;
-  readonly typed: string;
-  readonly onPick: (folder: string) => void;
-};
-
-function Suggestions({ nodeId, typed, onPick }: SuggestionsProps) {
-  const { data = [] } = useFolderCompletion(nodeId, typed);
-  const start = typed.trim().toLowerCase();
-  const others = data.filter(
-    (folder) => folder !== typed && lastPart(folder.toLowerCase()).startsWith(lastPart(start)),
-  );
-  if (others.length === 0) return null;
-  return (
-    <Group>
-      {others.slice(0, shownFolders).map((folder) => (
-        <Row
-          key={folder}
-          title={folder}
-          label={`Use ${folder}`}
-          icon={Folder}
-          trailing={null}
-          onPress={() => onPick(folder)}
-        />
-      ))}
-    </Group>
-  );
-}
-
 export function TerminalFolderSheet({ payload }: SheetProps<'terminal-folder-sheet'>) {
   const [directory, setDirectory] = useState('');
   const space = useContentSize();
@@ -73,23 +42,24 @@ export function TerminalFolderSheet({ payload }: SheetProps<'terminal-folder-she
     failed: 'Could not open the terminal',
   });
 
-  const submit = () => {
+  const openIn = (folder: string) => {
     if (!payload) return;
-    if (directory.trim() === '') {
+    if (folder.trim() === '') {
       form.report({ directory: 'Enter a folder.' });
       return;
     }
     void form.save(async () => {
       const { nodeId } = payload;
-      const opened = await openTerminal({
-        nodeId,
-        directory: directory.trim(),
-        ...likelySize(space),
+      const wanted = { nodeId, directory: folder.trim(), ...likelySize(space) };
+      const opened = await openTerminal(wanted).catch((cause: unknown) => {
+        setDirectory(folder);
+        throw cause;
       });
       payload.onOpened(opened.id);
       return undefined;
     });
   };
+  const submit = () => openIn(directory);
 
   return (
     <BottomSheet id={sheetId} title="Open in a folder" subtitle={payload?.computer}>
@@ -112,14 +82,18 @@ export function TerminalFolderSheet({ payload }: SheetProps<'terminal-folder-she
           }}
           onSubmitEditing={submit}
         />
-        <Suggestions
-          nodeId={payload?.nodeId}
-          typed={directory}
-          onPick={(folder) => {
-            setDirectory(`${folder}${folder.includes('\\') ? '\\' : '/'}`);
-            form.forget('directory');
-          }}
-        />
+        {payload ? (
+          <KnownFolders
+            nodeId={payload.nodeId}
+            typed={directory}
+            busy={form.busy}
+            onOpen={openIn}
+            onPick={(folder) => {
+              setDirectory(`${folder}${folder.includes('\\') ? '\\' : '/'}`);
+              form.forget('directory');
+            }}
+          />
+        ) : null}
       </SheetScroll>
       <FormButtons
         submitLabel="Open"

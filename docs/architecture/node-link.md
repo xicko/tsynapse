@@ -59,7 +59,7 @@ The folders for agents are opened anew for each list and start, so a disk that i
 
 `GET /agent-folders?nodeId=` lists the Git repositories below the folders for agents, together with the folders of earlier sessions, the last used or changed first. The node looks 4 levels deep, for at most 2 seconds and through at most 20,000 entries, and keeps the answer for a minute. It follows no links, skips hidden folders and `node_modules`, and on a Mac the folders in the home folder that would open a question of macOS. `complete` is false when it could not look at everything. A node that is too old for this still gets the used folders. `GET /agent-providers` names in `models` what Codex lists itself, the short names of Claude Code, and the models of earlier sessions. Every other folder and model can still be typed.
 
-`GET /terminal-folders?nodeId=&prefix=` completes a typed path for a terminal. A terminal may start anywhere, so this looks everywhere the account of the node may look, and only for a person who may open terminals.
+`GET /terminal-folders?nodeId=&prefix=` completes a typed path for a terminal. A terminal may start anywhere, so this looks everywhere the account of the node may look, and only for a person who may open terminals. The sheet for a new terminal also offers the last 5 folders in which this device opened one there, and the list of `GET /agent-folders` when agents may use the computer. One press on such a folder opens the terminal.
 
 ## Staying awake
 
