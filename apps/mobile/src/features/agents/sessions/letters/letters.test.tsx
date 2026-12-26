@@ -27,9 +27,9 @@ test('news of workers are one row, and a press shows what each of them wrote', a
   fireEvent.press(row);
   const sheet = within(await screen.findByTestId('letter-sheet'));
   expect(sheet.getByText('All is well')).toBeOnTheScreen();
-  expect(sheet.getByText('Its branch is agent-1.')).toBeOnTheScreen();
+  expect(sheet.getByText('Ended its turn. Its branch is agent-1.')).toBeOnTheScreen();
   expect(sheet.getByText('On attic')).toBeOnTheScreen();
-  expect(sheet.getByText('The program crashed.')).toBeOnTheScreen();
+  expect(sheet.getByText('Failed. The program crashed.')).toBeOnTheScreen();
   fireEvent.press(sheet.getByRole('button', { name: 'Copy what Reviewer wrote' }));
   expect(setStringAsync).toHaveBeenCalledWith('## All is **well**');
 });
