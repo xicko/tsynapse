@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -84,6 +85,19 @@ func TestAnOwnerAtTheComputerGetsRoom(t *testing.T) {
 	}
 }
 
+func (b *bench) waitUntilItStandsStill(sessionID string) {
+	b.t.Helper()
+	running := b.executor.find(sessionID)
+	running.mutex.Lock()
+	id := running.process.command.Process.Pid
+	running.mutex.Unlock()
+	agenttest.Eventually(b.t, "every thread of the agent stands still", func() bool {
+		var told syscall.WaitStatus
+		changed, err := syscall.Wait4(id, &told, syscall.WUNTRACED|syscall.WNOHANG, nil)
+		return err == nil && changed == id && told.Stopped()
+	})
+}
+
 func TestAPausedAgentGoesOnWhereItWas(t *testing.T) {
 	t.Parallel()
 	const idle = 3 * time.Second
@@ -102,6 +116,7 @@ func TestAPausedAgentGoesOnWhereItWas(t *testing.T) {
 			if reason := b.executor.Busy(); reason != "" {
 				t.Errorf("paused agents keep the computer awake: %s", reason)
 			}
+			b.waitUntilItStandsStill(resting)
 			if err := b.call(nodelink.MethodAgentSend, nodelink.AgentSend{SessionID: resting, Run: 1, Text: "say more"}, nil); err != nil {
 				t.Fatal(err)
 			}
