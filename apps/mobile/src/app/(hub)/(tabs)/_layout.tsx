@@ -4,10 +4,11 @@ import { router, Tabs } from 'expo-router';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BottomBar } from '@/navigation/bottom-bar';
 import { useHasSidebar } from '@/navigation/layout-store';
 import { inPageFrame } from '@/navigation/page-frame';
-import { TabBar } from '@/navigation/tab-bar';
 import { tabs } from '@/navigation/tabs';
+import { useTitlePlace } from '@/navigation/use-title-place';
 import { headerOptions } from '@/theme/app-theme';
 
 function SettingsButton() {
@@ -18,12 +19,13 @@ export default function TabsLayout() {
   const { bottom } = useSafeAreaInsets();
   const wide = useHasSidebar();
   const isCalm = useReducedMotion();
+  const titlePlace = useTitlePlace();
   return (
     <Tabs
-      tabBar={(props) => (wide ? null : <TabBar {...props} />)}
+      tabBar={(props) => <BottomBar {...props} />}
       screenOptions={{
         ...headerOptions,
-        headerTitleAlign: wide ? 'left' : 'center',
+        ...titlePlace,
         animation: isCalm ? 'none' : 'fade',
         sceneStyle: { paddingBottom: wide ? bottom : 0 },
       }}

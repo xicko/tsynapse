@@ -22,8 +22,8 @@ import { useHubStore } from '@/hub/hub-store';
 import { LockGate } from '@/lock/lock-gate';
 import { BackButton, BackOrTo } from '@/navigation/back-button';
 import { AppShortcuts } from '@/keyboard/app-shortcuts';
-import { useHasSidebar } from '@/navigation/layout-store';
 import { PageFrame } from '@/navigation/page-frame';
+import { useTitlePlace } from '@/navigation/use-title-place';
 import { WithSidebar } from '@/navigation/with-sidebar';
 import { NewPageWatch } from '@/page/new-page-watch';
 import { Errands } from '@/palette/errands';
@@ -65,7 +65,7 @@ function agentPage(title: string) {
 export default function HubLayout() {
   const hubUrl = useHubStore((state) => state.hubUrl);
   const { bottom } = useSafeAreaInsets();
-  const headerTitleAlign = useHasSidebar() ? 'left' : 'center';
+  const titlePlace = useTitlePlace();
   if (hubUrl === null) return <ConnectScreen />;
   const page = (title: string) => ({ title, contentStyle: { paddingBottom: bottom } });
   return (
@@ -78,10 +78,7 @@ export default function HubLayout() {
             <LeftRecordings />
             <ConnectionWatch>
               <WithSidebar>
-                <Stack
-                  screenOptions={{ ...pageOptions, headerTitleAlign }}
-                  screenLayout={StackPage}
-                >
+                <Stack screenOptions={{ ...pageOptions, ...titlePlace }} screenLayout={StackPage}>
                   <Stack.Screen name="index" options={{ headerShown: false }} />
                   <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
                   <Stack.Screen name="services" options={page(servicesTitle)} />

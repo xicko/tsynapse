@@ -17,7 +17,7 @@ export function WithSidebar({ children }: { readonly children: ReactNode }) {
   return (
     <SafeAreaInsetsContext value={wide ? { ...insets, left: 0 } : insets}>
       <XStack flex={1}>
-        {wide ? <Sidebar /> : null}
+        <Sidebar shown={wide} />
         <View flex={1} minW={0}>
           {children}
         </View>

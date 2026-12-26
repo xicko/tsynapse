@@ -1,7 +1,7 @@
 import { PanelLeftClose, PanelLeftOpen, Search } from '@tamagui/lucide-icons';
 import { motion, settle, StatusDot } from '@tsynapse/ui';
 import { usePathname } from 'expo-router';
-import { ScrollView } from 'react-native';
+import { Platform, ScrollView } from 'react-native';
 import { SheetManager } from 'react-native-actions-sheet';
 import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,14 +13,16 @@ import { pageKeyLabel } from '@/keyboard/page-keys';
 import { shortcutLabel, useShortcut } from '@/keyboard/use-shortcut';
 import { hasPalette, usePaletteStore } from '@/palette/palette-store';
 
-import { useLayoutStore, useSidebar } from './layout-store';
+import { railWidth, useLayoutStore, useSidebar } from './layout-store';
 import { goTo, ownPages, placeOf, type PlaceName } from './places';
 import { SidebarRow } from './sidebar-row';
 import { dailyTabs, otherTabs, type TabName } from './tabs';
 import { useLive } from './use-live';
+import { useMoving } from './use-moving';
 import { useNotices } from './use-notices';
 
 const curve = cubicBezier(...settle);
+const slides = Platform.OS === 'web';
 
 function ConnectionRow({ open }: { readonly open: boolean }) {
   const connected = useEventsStatus() === 'open';
@@ -37,16 +39,15 @@ function ConnectionRow({ open }: { readonly open: boolean }) {
   );
 }
 
-export function Sidebar() {
+function Pages() {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
-  const { canOpen, open, width } = useSidebar();
+  const { canOpen, open } = useSidebar();
   const toggle = useLayoutStore((state) => state.toggleSidebar);
   const search = usePaletteStore((state) => state.show);
   useShortcut('b', toggle, { enabled: canOpen });
   const notices = useNotices();
   const live = useLive();
-  const duration = useReducedMotion() ? 0 : motion.standard;
   const current = placeOf(pathname);
 
   const row = (place: {
@@ -68,57 +69,72 @@ export function Sidebar() {
   );
 
   return (
+    <YStack
+      role="navigation"
+      aria-label="Pages"
+      flex={1}
+      width="100%"
+      minW={railWidth}
+      pt={insets.top + 8}
+      pb={insets.bottom + 8}
+      pl={insets.left}
+      bg="$surface"
+      borderRightWidth={1}
+      borderColor="$borderColor"
+    >
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 2, overflow: 'hidden' }}>
+        {hasPalette ? (
+          <SidebarRow
+            role="button"
+            title="Search"
+            icon={Search}
+            open={open}
+            hint={shortcutLabel('k')}
+            onPress={search}
+          />
+        ) : null}
+        {dailyTabs.map(row)}
+        <Separator my={8} mx={16} borderColor="$borderColor" />
+        {otherTabs.map(row)}
+      </ScrollView>
+      <View gap={2} pt={8}>
+        {ownPages.map(row)}
+        <ConnectionRow open={open} />
+        {canOpen ? (
+          <SidebarRow
+            role="button"
+            title={open ? 'Collapse' : 'Show names'}
+            icon={open ? PanelLeftClose : PanelLeftOpen}
+            open={open}
+            hint={shortcutLabel('b')}
+            onPress={toggle}
+          />
+        ) : null}
+      </View>
+    </YStack>
+  );
+}
+
+export function Sidebar({ shown }: { readonly shown: boolean }) {
+  const insets = useSafeAreaInsets();
+  const { width } = useSidebar();
+  const duration = useReducedMotion() ? 0 : motion.standard;
+  const isDrawn = useMoving(shown, duration) || shown;
+  if (!shown && !slides) return null;
+  return (
     <Animated.View
-      testID="sidebar"
+      testID={isDrawn ? 'sidebar' : undefined}
+      aria-hidden={!shown}
       style={{
-        width: width + insets.left,
+        width: shown ? width + insets.left : 0,
+        alignItems: 'flex-end',
         overflow: 'hidden',
         transitionProperty: 'width',
         transitionDuration: duration,
         transitionTimingFunction: curve,
       }}
     >
-      <YStack
-        role="navigation"
-        aria-label="Pages"
-        flex={1}
-        pt={insets.top + 8}
-        pb={insets.bottom + 8}
-        pl={insets.left}
-        bg="$surface"
-        borderRightWidth={1}
-        borderColor="$borderColor"
-      >
-        <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 2, overflow: 'hidden' }}>
-          {hasPalette ? (
-            <SidebarRow
-              role="button"
-              title="Search"
-              icon={Search}
-              open={open}
-              hint={shortcutLabel('k')}
-              onPress={search}
-            />
-          ) : null}
-          {dailyTabs.map(row)}
-          <Separator my={8} mx={16} borderColor="$borderColor" />
-          {otherTabs.map(row)}
-        </ScrollView>
-        <View gap={2} pt={8}>
-          {ownPages.map(row)}
-          <ConnectionRow open={open} />
-          {canOpen ? (
-            <SidebarRow
-              role="button"
-              title={open ? 'Collapse' : 'Show names'}
-              icon={open ? PanelLeftClose : PanelLeftOpen}
-              open={open}
-              hint={shortcutLabel('b')}
-              onPress={toggle}
-            />
-          ) : null}
-        </View>
-      </YStack>
+      {isDrawn ? <Pages /> : null}
     </Animated.View>
   );
 }
