@@ -5,6 +5,7 @@ import { installFakeHub } from '@/testing/fake-hub';
 import { openApp } from '@/testing/open-app';
 import { useThemeStore } from '@/theme/theme-store';
 
+import { testIdOf } from './gallery-screen';
 import { specimenGroups } from './specimen-groups';
 
 const notShown: Readonly<Record<string, string>> = {
@@ -42,6 +43,7 @@ const componentsOfThePackage = Object.keys(ui).filter(
 
 const shownNames = specimenGroups
   .flatMap(({ specimens }) => specimens)
+  .filter(({ of }) => of === undefined)
   .flatMap(({ name, also = [] }) => [name, ...also]);
 
 const hub = installFakeHub();
@@ -62,10 +64,10 @@ test.each(['small', 'usual', 'lots', 'breaking'])(
   'all of them can be drawn with this much data: %s',
   async (amount) => {
     await openApp(hub, `/settings/components?data=${amount}`);
-    expect(await screen.findByTestId('specimen-Button')).toBeOnTheScreen();
+    expect(await screen.findByTestId('specimen-Button-all')).toBeOnTheScreen();
     for (const { specimens } of specimenGroups) {
-      for (const { name } of specimens) {
-        expect(screen.getByTestId(`specimen-${name}`)).toBeOnTheScreen();
+      for (const specimen of specimens) {
+        expect(screen.getByTestId(testIdOf(specimen))).toBeOnTheScreen();
       }
     }
   },

@@ -20,6 +20,9 @@ export type MockData = {
   readonly picture: string | undefined;
 };
 
+const smallPicture =
+  'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60"><rect width="80" height="60" fill="teal"/></svg>';
+
 const longAddress = 'bartholomew.fitzgerald@northwind-industries-holdings.example.com';
 const longLink =
   'https://example.com/workspaces/acme/projects/q3-launch/docs/9f8e7d6c5b4a?tab=comments&filter=unresolved';
@@ -65,7 +68,7 @@ const mockData: Readonly<Record<Amount, MockData>> = {
     problem: 'The hub did not answer. Try again in a minute.',
     count: 12,
     share: 0.42,
-    picture: 'https://example.com/picture.png',
+    picture: smallPicture,
   },
   lots: {
     labels: [
@@ -85,7 +88,7 @@ const mockData: Readonly<Record<Amount, MockData>> = {
     problem: `The hub did not answer for 30 seconds. ${paragraph}`,
     count: 1_284,
     share: 0.97,
-    picture: 'https://example.com/picture.png',
+    picture: smallPicture,
   },
   breaking: {
     labels: [
@@ -118,7 +121,7 @@ const mockData: Readonly<Record<Amount, MockData>> = {
     problem: `TypeError: Cannot read properties of undefined (reading '${longAddress}')`,
     count: 12_345_678,
     share: 1.42,
-    picture: 'https://example.com/missing.png',
+    picture: 'data:image/png;base64,AAAA',
   },
 };
 

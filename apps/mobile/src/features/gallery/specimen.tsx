@@ -1,5 +1,5 @@
-import { Children, type ComponentType, type ReactNode } from 'react';
-import { Text, YStack } from 'tamagui';
+import type { ComponentType, ReactNode } from 'react';
+import { Text, XStack, YStack } from 'tamagui';
 
 import type { MockData } from './mock-data';
 
@@ -8,6 +8,7 @@ export type ShownProps = { readonly data: MockData };
 export type Specimen = {
   readonly name: string;
   readonly also?: readonly string[];
+  readonly of?: string;
   readonly Shown: ComponentType<ShownProps>;
 };
 
@@ -29,12 +30,11 @@ export function State({ name, children }: StateProps) {
   );
 }
 
-export function Nothing({ children }: { readonly children?: ReactNode }) {
-  if (Children.count(children) > 0) return children;
+export function InLine({ children }: { readonly children: ReactNode }) {
   return (
-    <Text fontSize="$1" color="$textMuted">
-      Shows nothing with this data
-    </Text>
+    <XStack items="center" flexWrap="wrap" gap="$3">
+      {children}
+    </XStack>
   );
 }
 

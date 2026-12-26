@@ -12,19 +12,23 @@ import { amounts, dataFor, type Amount } from './mock-data';
 import type { Specimen, SpecimenGroup } from './specimen';
 import { specimenGroups } from './specimen-groups';
 
+export const testIdOf = ({ name, of = 'all' }: Pick<Specimen, 'name' | 'of'>): string =>
+  `specimen-${name}-${of}`;
+
 type WithAmount = { readonly amount: Amount };
 
 const Shelf = memo(function Shelf({ specimen, amount }: WithAmount & { specimen: Specimen }) {
-  const { name, also = [], Shown } = specimen;
+  const { name, also = [], of, Shown } = specimen;
+  const about = [of && `of ${of}`, also.length > 0 && `with ${also.join(', ')}`].filter(Boolean);
   return (
-    <YStack gap="$3" testID={`specimen-${name}`}>
+    <YStack gap="$3" testID={testIdOf(specimen)}>
       <YStack>
         <Text role="heading" fontSize="$4" fontWeight="600">
           {name}
         </Text>
-        {also.length > 0 ? (
+        {about.length > 0 ? (
           <Text fontSize="$1" color="$textMuted">
-            {`with ${also.join(', ')}`}
+            {about.join(', ')}
           </Text>
         ) : null}
       </YStack>
@@ -38,7 +42,7 @@ function Shelves({ group, amount }: WithAmount & { readonly group: SpecimenGroup
     <YStack gap="$5">
       <H4>{group.title}</H4>
       {group.specimens.map((specimen) => (
-        <Shelf key={specimen.name} specimen={specimen} amount={amount} />
+        <Shelf key={testIdOf(specimen)} specimen={specimen} amount={amount} />
       ))}
     </YStack>
   );
