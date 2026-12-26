@@ -152,6 +152,20 @@ describe('a command that restarts the phone', () => {
     await waitFor(() => expect(commands()).toEqual([{ arguments: ['reboot'] }]));
     expect(field().props.value).toBe('');
   });
+
+  test('is only sent again after another yes', async () => {
+    hub.fail('post', commandsPath, 503, { type: 'urn:tsynapse:adb:not-ready', detail: 'not yet' });
+    await openShellTab(hub, 'Terminal');
+    run('reboot');
+    await screen.findByText('Restart or turn off phone?');
+    press('Send it');
+    await screen.findByText('Not yet.');
+    press('Try again');
+    expect(await screen.findByText('Restart or turn off phone?')).toBeOnTheScreen();
+    expect(commands()).toHaveLength(1);
+    press('Send it');
+    await waitFor(() => expect(commands()).toHaveLength(2));
+  });
 });
 
 describe('a command that does not end', () => {

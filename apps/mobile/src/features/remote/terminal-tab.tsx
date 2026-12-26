@@ -43,9 +43,17 @@ export function TerminalTab({ device, draft, onDraft }: TerminalTabProps) {
     setProblem(undefined);
   };
 
-  const send = async (text: string, words: readonly string[]) => {
+  const isAgreed = async (words: readonly string[]) => {
     const risk = riskOf(words, device.displayName);
-    if (risk && !(await confirm({ ...risk, destroys: true }))) return;
+    return !risk || confirm({ ...risk, destroys: true });
+  };
+
+  const repeat = async ({ text, words }: CommandRun) => {
+    if (await isAgreed(words)) run(text, words);
+  };
+
+  const send = async (text: string, words: readonly string[]) => {
+    if (!(await isAgreed(words))) return;
     edit('');
     rememberCommand(text, device.id);
     if (isLive(words)) start(words, () => run(text, words));
@@ -88,7 +96,7 @@ export function TerminalTab({ device, draft, onDraft }: TerminalTabProps) {
               run={shown}
               device={device}
               onReuse={edit}
-              onRepeat={() => run(shown.text, shown.words)}
+              onRepeat={() => void repeat(shown)}
               onLive={() => start(shown.words)}
             />
           ))}
