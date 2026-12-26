@@ -19,12 +19,12 @@ internal sealed interface PairingStep {
   data object Looking : PairingStep
   data class Asking(val time: Int, val problem: PairingProblem? = null) : PairingStep
   data object Sending : PairingStep
-  data class Paired(val computer: String?) : PairingStep
+  data object Paired : PairingStep
 }
 
 internal class Pairing(
   private val announced: Flow<AnnouncedAdb>,
-  private val pairAt: suspend (port: Int, code: String) -> HubReply<String?>,
+  private val pairAt: suspend (port: Int, code: String) -> HubReply<Unit>,
   private val ownAddresses: () -> Set<InetAddress> = ::addressesOfThisPhone,
 ) {
   private val steps = MutableStateFlow<PairingStep>(PairingStep.Looking)
@@ -54,7 +54,7 @@ internal class Pairing(
     }
     steps.value = PairingStep.Sending
     steps.value = when (val reply = pairAt(asked, code)) {
-      is HubReply.Given -> PairingStep.Paired(reply.value)
+      is HubReply.Given -> PairingStep.Paired
       is HubReply.Refused -> asking(PairingProblem.Refused(reply.detail))
       HubReply.Away -> asking(PairingProblem.HubAway)
     }

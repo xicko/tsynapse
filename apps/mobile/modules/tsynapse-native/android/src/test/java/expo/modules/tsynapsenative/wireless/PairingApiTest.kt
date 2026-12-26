@@ -23,27 +23,21 @@ class PairingApiTest {
   @After
   fun close() = fixture.close()
 
-  private fun hubSays(pair: MockResponse, nodes: MockResponse = TestHub.problem(500)) {
-    fixture.hub.respond = { if (it.path.endsWith("/adb/pair")) pair else nodes }
+  private fun hubSays(pair: MockResponse) {
+    fixture.hub.respond = { pair }
   }
 
-  private fun pair() = runBlocking { api.pair(40_123, "012345") }
+  private fun pair() = runBlocking { api.pair("node-2", 40_123, "012345") }
 
   @Test
-  fun `sends the port and the code of this phone and names the computer`() {
-    val nodes = """{"items":[{"id":"node-1","displayName":"Laptop"},{"id":"node-2","displayName":"Desk"}]}"""
-    hubSays(TestHub.json("""{"nodeId":"node-2"}"""), TestHub.json(nodes))
-    assertEquals(HubReply.Given("Desk"), pair())
-    val request = fixture.hub.requests.first()
+  fun `sends the named computer, the port and the code of this phone`() {
+    hubSays(TestHub.json("""{"nodeId":"node-2"}"""))
+    assertEquals(HubReply.Given(Unit), pair())
+    val request = fixture.hub.requests.single()
     assertEquals("POST /api/v1/devices/phone-1/adb/pair", "${request.method} ${request.path}")
+    assertEquals("node-2", request.json.getString("nodeId"))
     assertEquals(40_123, request.json.getInt("port"))
     assertEquals("012345", request.json.getString("code"))
-  }
-
-  @Test
-  fun `a computer without a known name is paired all the same`() {
-    hubSays(TestHub.json("""{"nodeId":"node-2"}"""))
-    assertEquals(HubReply.Given(null), pair())
   }
 
   @Test

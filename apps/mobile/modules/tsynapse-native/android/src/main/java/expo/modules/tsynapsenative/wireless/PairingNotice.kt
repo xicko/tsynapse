@@ -23,9 +23,9 @@ internal const val RUNNING_PAIRING = 7_201
 internal fun typedCode(intent: Intent): String? =
   RemoteInput.getResultsFromIntent(intent)?.getCharSequence(CODE)?.toString()
 
-internal class PairingNotice(private val context: Context) {
+internal class PairingNotice(private val context: Context, private val computer: String) {
   fun of(step: PairingStep): Notification = when (step) {
-    PairingStep.Looking -> build(R.string.tsynapse_pair_looking_title, text(R.string.tsynapse_pair_looking_text)) {
+    PairingStep.Looking -> build(about(R.string.tsynapse_pair_looking_title), text(R.string.tsynapse_pair_looking_text)) {
       setContentIntent(settings())
       setSilent(true)
       untilItEnds()
@@ -34,34 +34,31 @@ internal class PairingNotice(private val context: Context) {
       addAction(typeTheCode())
       untilItEnds()
     }
-    PairingStep.Sending -> build(R.string.tsynapse_pair_sending_title, text(R.string.tsynapse_pair_sending_text)) {
+    PairingStep.Sending -> build(text(R.string.tsynapse_pair_sending_title), about(R.string.tsynapse_pair_sending_text)) {
       setProgress(0, 0, true)
       setSilent(true)
       untilItEnds()
     }
-    is PairingStep.Paired -> paired(step.computer ?: text(R.string.tsynapse_pair_done_computer))
+    PairingStep.Paired -> build(about(R.string.tsynapse_pair_done_title), text(R.string.tsynapse_pair_done_text)) {
+      leadsToServices()
+    }
   }
 
   fun change(step: PairingStep) {
     if (mayNotify(context)) NotificationManagerCompat.from(context).notify(RUNNING_PAIRING, of(step))
   }
 
-  fun tell(step: PairingStep.Paired) = tell(of(step))
+  fun tellThatItIsPaired() = tell(of(PairingStep.Paired))
 
   fun tellThatTimeIsOver() =
-    tell(build(R.string.tsynapse_pair_over_title, text(R.string.tsynapse_pair_over_text)) { leadsToServices() })
+    tell(build(text(R.string.tsynapse_pair_over_title), text(R.string.tsynapse_pair_over_text)) { leadsToServices() })
 
   private fun tell(notice: Notification) {
     if (mayNotify(context)) NotificationManagerCompat.from(context).notify(TAG, RESULT, notice)
   }
 
-  private fun paired(computer: String): Notification =
-    build(context.getString(R.string.tsynapse_pair_done_title, computer), text(R.string.tsynapse_pair_done_text)) {
-      leadsToServices()
-    }
-
-  private fun titleOf(step: PairingStep.Asking): Int =
-    if (step.problem == null) R.string.tsynapse_pair_asking_title else R.string.tsynapse_pair_problem_title
+  private fun titleOf(step: PairingStep.Asking): String =
+    if (step.problem == null) about(R.string.tsynapse_pair_asking_title) else text(R.string.tsynapse_pair_problem_title)
 
   private fun textOf(problem: PairingProblem?): String = when (problem) {
     null -> text(R.string.tsynapse_pair_asking_text)
@@ -72,8 +69,7 @@ internal class PairingNotice(private val context: Context) {
 
   private fun text(id: Int): String = context.getString(id)
 
-  private fun build(title: Int, text: String, more: NotificationCompat.Builder.() -> Unit): Notification =
-    build(text(title), text, more)
+  private fun about(id: Int): String = context.getString(id, computer)
 
   private fun build(title: String, text: String, more: NotificationCompat.Builder.() -> Unit): Notification =
     NotificationCompat.Builder(context, Channels.DEVICES)

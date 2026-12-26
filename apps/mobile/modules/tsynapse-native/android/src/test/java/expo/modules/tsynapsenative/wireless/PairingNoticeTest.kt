@@ -15,7 +15,7 @@ import org.robolectric.Shadows.shadowOf
 
 @RunWith(RobolectricTestRunner::class)
 class PairingNoticeTest {
-  private val notice = PairingNotice(context)
+  private val notice = PairingNotice(context, "Desk")
 
   private val Notification.title: String?
     get() = extras.getCharSequence(NotificationCompat.EXTRA_TITLE)?.toString()
@@ -54,8 +54,9 @@ class PairingNoticeTest {
   }
 
   @Test
-  fun `names the computer that is paired`() {
-    assertEquals("Desk is paired", notice.of(PairingStep.Paired("Desk")).title)
-    assertEquals("A computer is paired", notice.of(PairingStep.Paired(null)).title)
+  fun `names the computer before the code is typed and after it`() {
+    assertEquals("Pair Desk", notice.of(PairingStep.Looking).title)
+    assertEquals("Type the 6 digits to pair Desk", notice.of(PairingStep.Asking(1)).title)
+    assertEquals("Desk is paired", notice.of(PairingStep.Paired).title)
   }
 }

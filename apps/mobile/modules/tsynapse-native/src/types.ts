@@ -152,9 +152,11 @@ export type WirelessAdb = {
 
 export type PairingStart = 'started' | 'no-notifications' | 'no-settings';
 
+export type ComputerToPair = { readonly nodeId: string; readonly displayName: string };
+
 export type PhonePairing = {
   readonly isSupported: () => boolean;
-  readonly start: () => PairingStart;
+  readonly start: (computer: ComputerToPair) => PairingStart;
 };
 
 export type KeptDocument = {

@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import type { WirelessAdbState } from 'tsynapse-native';
 
+import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub } from '@/testing/fake-hub';
 import { phone, resetPhone, rooted, rootIs } from '@/testing/fake-phone';
 import { renderWithHub } from '@/testing/render-with-hub';
@@ -14,7 +15,13 @@ const theButton = { name: 'Pair a computer' };
 
 beforeEach(() => {
   resetPhone();
-  hub.answer('get', '/devices', { items: [] });
+  hub.answer('get', '/devices', { items: [createDevice({ id: 'this-phone', current: true })] });
+  hub.answer('get', '/devices/{deviceId}/adb/pair', {
+    items: [
+      { nodeId: 'desk', displayName: 'Desk' },
+      { nodeId: 'laptop', displayName: 'Laptop' },
+    ],
+  });
 });
 
 async function openScreen(rootPort: Partial<WirelessAdbState> | null = null) {
@@ -25,17 +32,27 @@ async function openScreen(rootPort: Partial<WirelessAdbState> | null = null) {
   await act(() => new Promise((done) => setTimeout(done, 50)));
 }
 
-test('a press starts the pairing on the phone', async () => {
+test('a press starts the pairing with the computer that is named', async () => {
   await openScreen();
+  expect(await screen.findByText(/^Pairs Desk with this phone/)).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('radio', { name: 'Laptop' }));
+  expect(screen.getByText(/^Pairs Laptop with this phone/)).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', theButton));
-  await waitFor(() => expect(phone.calls).toContain('pair'));
+  await waitFor(() => expect(phone.calls).toContain('pair laptop Laptop'));
+});
+
+test('nothing starts before a computer is named', async () => {
+  hub.fail('get', '/devices/{deviceId}/adb/pair', 503, { detail: 'no computer is connected' });
+  await openScreen();
+  expect(await screen.findByText('No computer is connected.')).toBeOnTheScreen();
+  expect(screen.getByRole('button', theButton)).toBeDisabled();
 });
 
 test('without notifications there is no place for the code, so it asks for them first', async () => {
   phone.state = { ...phone.state, notificationsAllowed: false };
   await openScreen();
   fireEvent.press(screen.getByRole('button', theButton));
-  await waitFor(() => expect(phone.calls).toContain('pair'));
+  await waitFor(() => expect(phone.calls).toContain('pair desk Desk'));
   expect(phone.state.notificationsAllowed).toBe(true);
 });
 

@@ -1,6 +1,15 @@
 import { Link2 } from '@tamagui/lucide-icons';
 import { Button, Section, showToast } from '@tsynapse/ui';
-import type { BackgroundServices, PairingStart, PhonePairing, WirelessAdb } from 'tsynapse-native';
+import type {
+  BackgroundServices,
+  ComputerToPair,
+  PairingStart,
+  PhonePairing,
+  WirelessAdb,
+} from 'tsynapse-native';
+
+import { PairingComputer, usePairingChoice } from '@/features/remote/pairing-computer';
+import { useTailnetDevices } from '@/queries/use-tailnet-devices';
 
 import { Hint } from '../service-rows';
 import { useWirelessAdbState } from './wireless-adb-state';
@@ -16,22 +25,21 @@ const problems: Readonly<Partial<Record<PairingStart, { title: string; message: 
   },
 };
 
-type PairingSectionProps = {
+type PairingFormProps = {
+  readonly deviceId: string;
   readonly pairing: PhonePairing;
   readonly services: BackgroundServices;
-  readonly wirelessAdb: WirelessAdb;
 };
 
-export function PairingSection({ pairing, services, wirelessAdb }: PairingSectionProps) {
-  const { data: rootPort } = useWirelessAdbState(wirelessAdb);
-  const isOpenThroughRoot = rootPort && (rootPort.access !== 'closed' || rootPort.keptOpen);
-  if (rootPort === undefined || isOpenThroughRoot || !pairing.isSupported()) return null;
+function PairingForm({ deviceId, pairing, services }: PairingFormProps) {
+  const choice = usePairingChoice(deviceId);
+  const { computer } = choice;
 
-  const start = async () => {
-    let started = pairing.start();
+  const start = async (named: ComputerToPair) => {
+    let started = pairing.start(named);
     if (started === 'no-notifications') {
       await services.allowNotifications();
-      started = pairing.start();
+      started = pairing.start(named);
     }
     const problem = problems[started];
     if (problem) showToast({ ...problem, tone: 'error' });
@@ -39,14 +47,29 @@ export function PairingSection({ pairing, services, wirelessAdb }: PairingSectio
 
   return (
     <Section label="Wireless debugging">
-      <Button icon={Link2} onPress={() => void start()}>
+      <PairingComputer choice={choice} />
+      <Button
+        icon={Link2}
+        disabled={!computer}
+        onPress={computer ? () => void start(computer) : undefined}
+      >
         Pair a computer
       </Button>
-      <Hint>
-        Lets one of your computers control this phone without a cable. You type a code from Android
-        into a notification.
-      </Hint>
+      <Hint>Android shows a code, and you type it into a notification.</Hint>
       <Hint>If Android opens the page about the phone, press Build number 7 times first.</Hint>
     </Section>
   );
+}
+
+type PairingSectionProps = Omit<PairingFormProps, 'deviceId'> & {
+  readonly wirelessAdb: WirelessAdb;
+};
+
+export function PairingSection({ pairing, services, wirelessAdb }: PairingSectionProps) {
+  const { current } = useTailnetDevices();
+  const { data: rootPort } = useWirelessAdbState(wirelessAdb);
+  const isOpenThroughRoot = rootPort && (rootPort.access !== 'closed' || rootPort.keptOpen);
+  if (!current || rootPort === undefined || isOpenThroughRoot || !pairing.isSupported())
+    return null;
+  return <PairingForm deviceId={current.id} pairing={pairing} services={services} />;
 }

@@ -124,9 +124,9 @@
   <string name="tsynapse_update_done_text">Version %1$s is installed. Press here to open it.</string>
   <string name="tsynapse_adb_open_title">ADB is open to every network</string>
   <string name="tsynapse_adb_open_text">Port %1$d is no longer limited to your tailnet. Open tsynapse to limit it again or to close it.</string>
-  <string name="tsynapse_pair_looking_title">Pair a computer</string>
+  <string name="tsynapse_pair_looking_title">Pair %1$s</string>
   <string name="tsynapse_pair_looking_text">Turn on Wireless debugging, open it, and press \"Pair device with pairing code\". Then type the code here.</string>
-  <string name="tsynapse_pair_asking_title">Type the 6 digits here</string>
+  <string name="tsynapse_pair_asking_title">Type the 6 digits to pair %1$s</string>
   <string name="tsynapse_pair_asking_text">Leave the window with the code open, and pull this notification down.</string>
   <string name="tsynapse_pair_problem_title">Not paired yet</string>
   <string name="tsynapse_pair_not_six">The code has 6 digits. Type it again.</string>
@@ -135,9 +135,8 @@
   <string name="tsynapse_pair_type">Type the code</string>
   <string name="tsynapse_pair_digits">6 digits</string>
   <string name="tsynapse_pair_sending_title">Pairing…</string>
-  <string name="tsynapse_pair_sending_text">One of your computers talks to this phone.</string>
+  <string name="tsynapse_pair_sending_text">%1$s talks to this phone.</string>
   <string name="tsynapse_pair_done_title">%1$s is paired</string>
-  <string name="tsynapse_pair_done_computer">A computer</string>
   <string name="tsynapse_pair_done_text">It can control this phone now. Repeat it for other computers.</string>
   <string name="tsynapse_pair_over_title">No computer was paired</string>
   <string name="tsynapse_pair_over_text">The 3 minutes are over. Press here to start again.</string>

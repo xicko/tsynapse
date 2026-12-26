@@ -104,7 +104,7 @@ class TsynapseNativeModule : Module() {
     AsyncFunction("closeAdbPort") Coroutine { -> services.wirelessAdb.close().value }
     Function("openDeveloperOptions") { screens.openDeveloperOptions() }
     Function("canPairItself") { Build.VERSION.SDK_INT >= Build.VERSION_CODES.R }
-    Function("pairWithAComputer") { pairWithAComputer() }
+    Function("pairWithComputer") { nodeId: String, name: String -> pairWithComputer(nodeId, name) }
 
     Function("canAddWidgets") { services.widgets.canBeAdded }
     Function("addWidget") { kind: String -> services.widgets.add(kind) }
@@ -116,9 +116,9 @@ class TsynapseNativeModule : Module() {
     }
   }
 
-  private fun pairWithAComputer(): String {
+  private fun pairWithComputer(nodeId: String, name: String): String {
     if (!Channels.isShown(context, Channels.DEVICES)) return "no-notifications"
-    PairingService.start(context)
+    PairingService.start(context, nodeId, name)
     return if (screens.openWirelessDebugging()) "started" else "no-settings"
   }
 

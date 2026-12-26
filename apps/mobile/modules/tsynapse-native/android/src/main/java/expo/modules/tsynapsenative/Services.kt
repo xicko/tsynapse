@@ -388,9 +388,9 @@ internal class Services(
 
   fun keepListening() = MirrorListener.bindIfAway(context)
 
-  fun newPairing(): Pairing {
+  fun newPairing(nodeId: String): Pairing {
     val api = PairingApi(quickCalls.within(TIME_TO_PAIR)) { if (hub.knowsThisDevice()) settings.deviceId else null }
-    return Pairing(announcements.follow(AdbService.PAIRING), api::pair)
+    return Pairing(announcements.follow(AdbService.PAIRING), { port, code -> api.pair(nodeId, port, code) })
   }
 
   fun reportAdbNow() = adbReports.now()

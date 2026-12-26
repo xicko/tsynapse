@@ -61,7 +61,7 @@ declare class AndroidModule extends NativeModule<AndroidEvents> {
   closeAdbPort(): Promise<RootResult>;
   openDeveloperOptions(): boolean;
   canPairItself(): boolean;
-  pairWithAComputer(): PairingStart;
+  pairWithComputer(nodeId: string, name: string): PairingStart;
   canAddWidgets(): boolean;
   addWidget(kind: WidgetKind): boolean;
 }
@@ -229,7 +229,7 @@ export const tsynapseNative: TsynapseNative = {
   },
   pairing: {
     isSupported: () => android.canPairItself(),
-    start: () => android.pairWithAComputer(),
+    start: ({ nodeId, displayName }) => android.pairWithComputer(nodeId, displayName),
   },
   documents: {
     pick: (multiple) => documents.pick(multiple),

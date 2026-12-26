@@ -19,7 +19,7 @@ class PairingTest {
   private val other = InetAddress.getByName("192.0.2.11")
   private val windows = MutableSharedFlow<AnnouncedAdb>()
   private val sent = mutableListOf<Pair<Int, String>>()
-  private var answer: suspend () -> HubReply<String?> = { HubReply.Given("Desk") }
+  private var answer: suspend () -> HubReply<Unit> = { HubReply.Given(Unit) }
   private val pairing = Pairing(windows, { port, code -> sent += port to code; answer() }, { setOf(own) })
 
   private fun looking(test: suspend TestScope.() -> Unit) = runTest(UnconfinedTestDispatcher()) {
@@ -42,7 +42,7 @@ class PairingTest {
     assertEquals(null, problem)
     pairing.send(" 012 345 ")
     assertEquals(listOf(40_123 to "012345"), sent)
-    assertEquals(PairingStep.Paired("Desk"), pairing.step.value)
+    assertEquals(PairingStep.Paired, pairing.step.value)
   }
 
   @Test
@@ -66,9 +66,9 @@ class PairingTest {
     answer = { HubReply.Away }
     pairing.send("222222")
     assertEquals(PairingProblem.HubAway, problem)
-    answer = { HubReply.Given(null) }
+    answer = { HubReply.Given(Unit) }
     pairing.send("333333")
-    assertEquals(PairingStep.Paired(null), pairing.step.value)
+    assertEquals(PairingStep.Paired, pairing.step.value)
   }
 
   @Test
@@ -87,14 +87,14 @@ class PairingTest {
   @Test
   fun `one code is sent at a time, also when a window opens meanwhile`() = looking {
     opens(40_123)
-    val reply = CompletableDeferred<HubReply<String?>>()
+    val reply = CompletableDeferred<HubReply<Unit>>()
     answer = { reply.await() }
     backgroundScope.launch { pairing.send("111111") }
     opens(40_999)
     pairing.send("222222")
     assertEquals(PairingStep.Sending, pairing.step.value)
-    reply.complete(HubReply.Given("Desk"))
+    reply.complete(HubReply.Given(Unit))
     assertEquals(listOf(40_123 to "111111"), sent)
-    assertEquals(PairingStep.Paired("Desk"), pairing.step.value)
+    assertEquals(PairingStep.Paired, pairing.step.value)
   }
 }

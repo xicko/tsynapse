@@ -314,9 +314,9 @@ export const tsynapseNative: TsynapseNative = {
   },
   pairing: {
     isSupported: () => phone.canPair,
-    start: () => {
+    start: ({ nodeId, displayName }) => {
       if (!phone.state.notificationsAllowed) return 'no-notifications';
-      phone.calls.push('pair');
+      phone.calls.push(`pair ${nodeId} ${displayName}`);
       return phone.pairingStarts;
     },
   },

@@ -26,7 +26,7 @@ private const val LONGEST = 170_000L
 
 internal class PairingService : Service() {
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-  private val notice by lazy { PairingNotice(this) }
+  private lateinit var notice: PairingNotice
   private var work: Job? = null
   private var pairing: Pairing? = null
 
@@ -34,20 +34,22 @@ internal class PairingService : Service() {
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     when (intent?.action) {
-      START -> begin()
+      START -> begin(intent)
       TYPED -> typed(intent)
       else -> stopSelf()
     }
     return START_NOT_STICKY
   }
 
-  private fun begin() {
+  private fun begin(intent: Intent) {
+    notice = PairingNotice(this, intent.getStringExtra(NAME).orEmpty())
     startInFront()
+    val nodeId = intent.getStringExtra(NODE_ID) ?: return stopSelf()
     work?.cancel()
     work = scope.launch {
       val services = withContext(Dispatchers.IO) { Services.of(this@PairingService) }
-      val paired = withTimeoutOrNull(LONGEST) { pair(services.newPairing()) }
-      if (paired == null) notice.tellThatTimeIsOver() else notice.tell(paired)
+      val paired = withTimeoutOrNull(LONGEST) { pair(services.newPairing(nodeId)) }
+      if (paired == null) notice.tellThatTimeIsOver() else notice.tellThatItIsPaired()
       ServiceCompat.stopForeground(this@PairingService, ServiceCompat.STOP_FOREGROUND_REMOVE)
       if (paired != null) services.reportAdbNow()
       stopSelf()
@@ -92,7 +94,12 @@ internal class PairingService : Service() {
     const val TYPED = "tsynapse.pairing.typed"
     const val STOP = "tsynapse.pairing.stop"
 
-    fun start(context: Context) =
-      ContextCompat.startForegroundService(context, Intent(context, PairingService::class.java).setAction(START))
+    private const val NODE_ID = "nodeId"
+    private const val NAME = "name"
+
+    fun start(context: Context, nodeId: String, name: String) {
+      val intent = Intent(context, PairingService::class.java).setAction(START).putExtra(NODE_ID, nodeId).putExtra(NAME, name)
+      ContextCompat.startForegroundService(context, intent)
+    }
   }
 }

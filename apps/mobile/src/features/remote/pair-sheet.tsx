@@ -1,25 +1,23 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AdbPairingComputer, Device, PairAdbInputBody } from '@tsynapse/api';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { Device, PairAdbInputBody } from '@tsynapse/api';
 import { Link2 } from '@tamagui/lucide-icons';
-import { BottomSheet, ChoiceGroup, TextField } from '@tsynapse/ui';
+import { BottomSheet, TextField } from '@tsynapse/ui';
 import { useState } from 'react';
 import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
-import { Text, View, XStack, YStack } from 'tamagui';
+import { View, XStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
 import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { useDevice } from '@/features/devices/devices-queries';
-import { sentence } from '@/features/nodes/capabilities';
-import { failureMessage } from '@/hub/failure';
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
 
 import { remoteKeys } from './keys';
 import { connectLimit } from './limits';
-import { ObstacleLine } from './obstacle-line';
 import { kindOf } from './obstacles';
+import { PairingComputer, usePairingChoice } from './pairing-computer';
 import { Steps } from './steps';
 
 const sheetId = 'adb-pair-sheet';
@@ -37,18 +35,6 @@ const codeIn = (typed: string) => /^\d{6}$/.exec(typed.replace(/\s/g, ''))?.[0];
 function portIn(typed: string): number | undefined {
   const port = Number(/(?:^|:)(\d{1,5})$/.exec(typed.trim())?.[1]);
   return port >= 1 && port <= 65_535 ? port : undefined;
-}
-
-function usePairingComputers(deviceId: string) {
-  const { api } = useHub();
-  return useQuery({
-    queryKey: remoteKeys.pairingComputers(deviceId),
-    queryFn: ({ signal }) =>
-      unwrap(api.GET('/devices/{deviceId}/adb/pair', { params: { path: { deviceId } }, signal })),
-    select: ({ items }): readonly AdbPairingComputer[] => items,
-    staleTime: Infinity,
-    gcTime: 0,
-  });
 }
 
 function usePairing(deviceId: string) {
@@ -74,69 +60,24 @@ function usePairing(deviceId: string) {
 
 const half = { grow: 1, shrink: 1, flexBasis: 0, minW: 0 } as const;
 
-type PairingComputerProps = {
-  readonly computers: readonly AdbPairingComputer[] | undefined;
-  readonly named: AdbPairingComputer | undefined;
-  readonly error: unknown;
-  readonly busy: boolean;
-  readonly onRetry: () => void;
-  readonly onChoose: (nodeId: string) => void;
-};
-
-function PairingComputer({
-  computers = [],
-  named,
-  error,
-  busy,
-  onRetry,
-  onChoose,
-}: PairingComputerProps) {
-  if (!named && error) {
-    const text = sentence(failureMessage(error));
-    return <ObstacleLine text={text} wayOut={{ label: 'Try again', onPress: onRetry }} />;
-  }
-  return (
-    <YStack gap="$3" pt="$4">
-      {computers.length > 1 ? (
-        <ChoiceGroup
-          label="Computer"
-          choices={computers.map(({ nodeId, displayName }) => ({
-            value: nodeId,
-            label: displayName,
-          }))}
-          selected={named?.nodeId}
-          disabled={busy}
-          onSelect={onChoose}
-        />
-      ) : null}
-      <Text fontSize="$2" color="$textMuted">
-        {named
-          ? `Pairs ${named.displayName} with this phone. It can control the phone then. To undo, remove it under Paired devices on the phone.`
-          : 'Looking for your computers…'}
-      </Text>
-    </YStack>
-  );
-}
-
 type PairFormProps = {
   readonly device: Device;
   readonly onPaired: (() => void) | undefined;
 };
 
 function PairForm({ device, onPaired }: PairFormProps) {
-  const { data: computers, error: unlisted, refetch } = usePairingComputers(device.id);
+  const choice = usePairingChoice(device.id);
   const { mutateAsync } = usePairing(device.id);
-  const [chosenId, setChosenId] = useState<string>();
   const [code, setCode] = useState('');
   const [port, setPort] = useState('');
   const form = useSheetForm({ sheetId, fields: ['code', 'port'], failed: 'Not paired' });
 
-  const computer = computers?.find(({ nodeId }) => nodeId === chosenId) ?? computers?.[0];
+  const { computer } = choice;
 
   const pair = () => {
     if (!computer) return;
     const { nodeId, displayName } = computer;
-    setChosenId(nodeId);
+    choice.choose(nodeId);
     const wanted = { code: codeIn(code), port: portIn(port) };
     if (wanted.code === undefined || wanted.port === undefined) {
       form.report({
@@ -199,14 +140,9 @@ function PairForm({ device, onPaired }: PairFormProps) {
             />
           </View>
         </XStack>
-        <PairingComputer
-          computers={computers}
-          named={computer}
-          error={unlisted}
-          busy={form.busy}
-          onRetry={() => void refetch()}
-          onChoose={setChosenId}
-        />
+        <View pt="$4">
+          <PairingComputer choice={choice} busy={form.busy} />
+        </View>
       </SheetScroll>
       <FormButtons
         submitLabel="Pair"
