@@ -22,18 +22,18 @@ They show the real app with the made-up home in `src/testing/pictured-home.ts`, 
 
 ## Where things are
 
-| Path | What |
-|---|---|
-| `src/app/` | routes only. Each file re-exports a screen |
-| `src/features/<name>/` | screens, queries, query keys and sheets of one feature |
-| `src/hub/` | the hub address, the check of it, and the session: API client, query cache and socket |
-| `src/events/` | the events socket and the map from events to queries |
-| `src/desktop/` | the link to the desktop app. `findShell()` is undefined in a browser and on a phone |
-| `src/queries/` | screens and helpers for loading, empty, error, offline and paged data |
-| `src/testing/` | the fake hub, phone, network and app state. `src/features/agents/testing/` has a hub with agents |
-| `modules/tsynapse-native/` | the Android background services, and the empty versions for the web and iOS |
-| `modules/file-digest/` | the SHA-256 of a file on a phone, read in pieces |
-| `packages/ui` | theme, fonts, shared components and toasts |
+| Path                       | What                                                                                             |
+| -------------------------- | ------------------------------------------------------------------------------------------------ |
+| `src/app/`                 | routes only. Each file re-exports a screen                                                       |
+| `src/features/<name>/`     | screens, queries, query keys and sheets of one feature                                           |
+| `src/hub/`                 | the hub address, the check of it, and the session: API client, query cache and socket            |
+| `src/events/`              | the events socket and the map from events to queries                                             |
+| `src/desktop/`             | the link to the desktop app. `findShell()` is undefined in a browser and on a phone              |
+| `src/queries/`             | screens and helpers for loading, empty, error, offline and paged data                            |
+| `src/testing/`             | the fake hub, phone, network and app state. `src/features/agents/testing/` has a hub with agents |
+| `modules/tsynapse-native/` | the Android background services, and the empty versions for the web and iOS                      |
+| `modules/file-digest/`     | the SHA-256 of a file on a phone, read in pieces                                                 |
+| `packages/ui`              | theme, fonts, shared components and toasts                                                       |
 
 ## Adding a screen
 
@@ -92,7 +92,14 @@ Wait for something to go away with `not.toBeOnTheScreen()`. A failing `toBeNull(
 
 `src/features/terminals` has the socket of one terminal (`connection/`), xterm.js with touch and keyboards (`emulator/`), the keys that a phone lacks (`key-bar/`), and what puts them together (`pane/`).
 
-- **Code in `emulator/` runs in a web view on a phone.** Only JSON passes, so bytes travel as Base64.
+| Part          | What it does                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `connection/` | the socket of one terminal: reconnects, tells the size, confirms the output. It knows nothing of the emulator       |
+| `emulator/`   | xterm.js, touch, and the text field for keyboards on a screen. `emulator-view.tsx` is the DOM component             |
+| `key-bar/`    | the keys that a phone lacks. Ctrl and Alt count for the next key. A second press locks them and a third one lets go |
+| `pane/`       | puts the three together for one terminal, with paste, copy, links and what is said when the connection is lost      |
+
+- **Code in `emulator/` runs in a web view on a phone.** It gets settings, sends events and has one function, `run(command)`. Only JSON passes, so bytes travel as Base64.
 - **`strict-field.ts` decides which keyboard Android shows.** Its field has to be a password field first and a text field after. Without that, or as a `textarea`, the keyboard corrects commands.
 - **`limit-memory.ts` uses parts of xterm.js that are not public.** Its test fails when an update moves them.
 - **After a change of the emulator,** open `vim` and `less` in the web export with a touch screen and with a mouse, and then on a real phone: what a keyboard sends differs from one keyboard to the next.
@@ -112,10 +119,22 @@ The desktop app shows the export in the WebKit of the system, on macOS 12 as old
 
 ## Long lists and scrollbars
 
-- **`VirtualList`** in `src/virtual-list` mounts only the rows near what is seen, because every mounted row takes memory. What must last, such as an unfolded text, belongs in a store. On a phone the output of an agent is drawn by `LegendList` and `FeedList` by `FlatList`.
-- **Computers show the scrollbar of `packages/ui/src/scrollbar`.** It finds everything that scrolls by itself. To show none, as on a row of tabs, give the list `showsHorizontalScrollIndicator={false}`. A dialog that scrolls puts its content in `ScrollingBody`.
-- **`pnpm check:scrolling`** opens the export in the installed Chrome at three widths. It fails when a page scrolls sideways without a reason, when a scrollbar takes room, and when a row moves by anything else than the wheel. Add new pages and dialogs to `scripts/scrolling/needless.mjs`, and what they load to `src/testing/example-hub.ts`.
-- **`pnpm measure:memory`** measures the memory in WebKit, see [macos-12.md](../../docs/macos-12.md#how-much-memory-the-page-takes).
+Every mounted row takes memory. `VirtualList` in `src/virtual-list` mounts only the rows within 1,500 px of what is seen. It is built on TanStack Virtual and used by the output of an agent and by `FeedList`. On a phone the output of an agent is drawn by `LegendList` of `@legendapp/list`, which starts at the end, and `FeedList` by `FlatList`.
+
+- Rows may have any height and may change it. What is read stays in its place when rows above it load or change.
+- A list that `opensAt="end"` has its newest row at the bottom and loads older ones at the top. It is not mirrored.
+- Rows are unmounted when they are far away. What must last, such as an unfolded text, belongs in a store.
+- **`pnpm check:scrolling`** also reads long lists. It fails when a row moves by anything else than the wheel, or when too many rows are mounted.
+- **`pnpm measure:jumps`** opens the pages of the export in `dist` with slow answers, in two sizes and in two orders, and tells which parts move by themselves. More than 0.05 is a jump that people notice, and fails. Add a folder and a path such as `/settings/agents` to look at one page. It takes about 4 minutes.
+- **`pnpm measure:memory`** measures the memory in WebKit. See [docs/macos-12.md](../../docs/macos-12.md#how-much-memory-the-page-takes).
+
+## Scrollbars
+
+Computers show the scrollbar of `packages/ui/src/scrollbar`. `ScrollbarHost` in `_layout.tsx` finds everything that scrolls by itself, so a new screen needs nothing. The browser still does the scrolling. Phones and tablets keep the scrollbar of their system.
+
+- **To show none,** as on a row of tabs, give the list `showsHorizontalScrollIndicator={false}`.
+- **A dialog that scrolls** puts its content in `ScrollingBody`. `Reveal` and `SmoothHeight` are 4 px wider than their place on both sides, for the focus rings, and would make it scroll sideways.
+- **`pnpm check:scrolling`** opens the export in the installed Chrome at 360, 768 and 1440 px. It fails when a page or a dialog scrolls sideways without a reason, when a scrollbar takes room, and when the scrollbar does not follow the pointer. Add new pages and dialogs to `scripts/scrolling/needless.mjs`, and what they load to `src/testing/example-hub.ts`.
 
 ## Android background services
 

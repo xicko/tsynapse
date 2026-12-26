@@ -10,7 +10,7 @@
     "check:scrolling": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-scrolling.mjs",
     "ios": "expo run:ios",
     "lint": "eslint .",
-    "pictures": "node scripts/pictures/take.mjs",
+    "measure:jumps": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/measure-jumps.mjs",
     "measure:memory": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/measure-memory.mjs",
     "start": "expo start",
     "test": "jest && node --test scripts/*.test.mjs modules/*/*.test.mjs plugins/*.test.mjs",
