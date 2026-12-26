@@ -1,13 +1,13 @@
 import { FolderSync } from '@tamagui/lucide-icons';
 import { Row } from '@tsynapse/ui';
-import { router } from 'expo-router';
 
 import { useNodes } from '@/features/nodes/nodes-queries';
+import { openPage } from '@/navigation/places';
 
 import { useFolders } from './folder-queries';
 import { overviewOf } from './folder-text';
 
-export const openFolders = () => router.push('/folders');
+export const openFolders = () => openPage('/folders');
 
 export function FoldersRow() {
   const { data: folders = [] } = useFolders();

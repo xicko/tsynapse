@@ -71,23 +71,22 @@ export function useRemoveFolder(folderId: string) {
   });
 }
 
-export function useAddAgain({ id, computers }: Folder, { nodeId, path }: FolderComputer) {
+export function useAddAgain({ id, computers }: Folder, { nodeId }: FolderComputer) {
   const { api } = useHub();
   const queryClient = useQueryClient();
-  const params = { path: { folderId: id } };
-  const others = computers
-    .filter((computer) => computer.nodeId !== nodeId)
-    .map((computer) => ({ nodeId: computer.nodeId, path: computer.path }));
+  const places = computers.map((computer) => ({
+    nodeId: computer.nodeId,
+    path: computer.path,
+    ...(computer.nodeId === nodeId ? { again: true } : {}),
+  }));
   return useSingleMutation({
     mutationKey: folderKeys.addAgain(id, nodeId),
-    mutationFn: async () => {
-      await api.PATCH('/folders/{folderId}', { params, body: { computers: others } });
-      await api.PATCH('/folders/{folderId}', {
-        params,
-        body: { computers: [...others, { nodeId, path }], join: true },
-      });
-    },
-    onError: (error) => showFailure('The computer was not added again', error),
+    mutationFn: () =>
+      api.PATCH('/folders/{folderId}', {
+        params: { path: { folderId: id } },
+        body: { computers: places, join: true },
+      }),
+    onError: (error) => showFailure('Nothing was changed', error),
     onSettled: () => queryClient.invalidateQueries({ queryKey: folderKeys.list }),
   });
 }

@@ -17,8 +17,9 @@ const (
 )
 
 type FolderCheck struct {
-	Name string `json:"name"`
-	Path string `json:"path,omitempty"`
+	FolderID string `json:"folderId,omitempty"`
+	Name     string `json:"name"`
+	Path     string `json:"path,omitempty"`
 }
 
 type FolderPlace struct {

@@ -38,7 +38,7 @@ A computer asks for its folders when it links, when it is told to look, and once
 
 - **A folder that is gone is never taken for an empty one.** The node leaves a mark (`.stfolder`) in a folder when it takes it, once. Without the mark the folder rests on that computer, and the app says that it is gone. Otherwise an empty new folder would delete the files everywhere.
 - **A computer that was taken out knows nothing of the folder any more.** When it comes back, even with an empty folder, it gets the files of the others and deletes none.
-- **A damaged `folders/state.json`,** for example after a power cut, does not turn folders off. The node asks its engine which folders it held, lets go of each of them, and begins anew with those that the hub names. Where files lie, it waits for the yes that they come together, unless that yes was already given.
+- **"Add again" on the page** does both in one request (`again` for that computer). When the computer refuses the place, nothing changes.
 - What another computer deleted or replaced goes into `.stversions` in the folder for 30 days.
 - A file that was changed on two computers stays in both forms, one of them with `.sync-conflict-` in its name.
 - `.DS_Store`, `Thumbs.db`, `desktop.ini` and `.git` stay on their own computer.

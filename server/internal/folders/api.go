@@ -48,6 +48,7 @@ type FolderCheckList struct {
 type FolderPlace struct {
 	NodeID string `json:"nodeId" minLength:"1" maxLength:"64"`
 	Path   string `json:"path,omitempty" maxLength:"500" doc:"Without it the folder lies in Synced in the home folder, with its name"`
+	Again  bool   `json:"again,omitempty" doc:"Let a computer that holds the folder begin anew, for example when the folder is gone there. It gets the files of the others and deletes none"`
 }
 
 type folderChecksInput struct {

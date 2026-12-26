@@ -134,6 +134,12 @@ func TestAComputerThatComesBackBeginsAnew(t *testing.T) {
 	b.want(personal)
 	b.engineHolds("Personal")
 	b.write("Synced/Personal/letter.txt", "mine")
+	check := func(folderID string) string {
+		return b.keeper.check(t.Context(), nodelink.FolderCheck{FolderID: folderID, Name: "Personal"}).Refusal
+	}
+	if refusal := check(personal.ID); refusal != "" || check("") != errOverlaps.Error() {
+		t.Fatalf("a folder stands in its own way, or another one may lie there: %q", refusal)
+	}
 	again := personal
 	again.Joining = uuid.NewString()
 	b.want(again)

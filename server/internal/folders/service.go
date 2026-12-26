@@ -123,7 +123,7 @@ func textOf(texts ...*string) string {
 }
 
 func (s *Service) checkPlaces(ctx context.Context, input *folderChecksInput) (*core.Output[FolderCheckList], error) {
-	checks, err := s.check(ctx, strings.TrimSpace(input.Body.Name), input.Body.Computers)
+	checks, err := s.check(ctx, "", strings.TrimSpace(input.Body.Name), input.Body.Computers)
 	if err != nil {
 		return nil, err
 	}
@@ -147,7 +147,7 @@ func (s *Service) create(ctx context.Context, input *createFolderInput) (*core.C
 	if len(known) >= mostFolders {
 		return nil, huma.Error409Conflict(fmt.Sprintf("there are %d folders already, and more are too many", mostFolders))
 	}
-	places, err := s.places(ctx, name, input.Body.Computers, false, input.Body.Join)
+	places, err := s.places(ctx, "", name, input.Body.Computers, false, input.Body.Join)
 	if err != nil {
 		return nil, err
 	}
@@ -188,7 +188,7 @@ func (s *Service) update(ctx context.Context, input *updateFolderInput) (*core.O
 		}
 	}
 	stay, joining, leaving := compare(held, input.Body.Computers)
-	places, err := s.places(ctx, row.Name, joining, stay > 0, input.Body.Join)
+	places, err := s.places(ctx, row.ID.String(), row.Name, joining, stay > 0, input.Body.Join)
 	if err != nil {
 		return nil, err
 	}
@@ -236,7 +236,7 @@ func compare(held []store.ListFolderComputersRow, wanted []FolderPlace) (stay in
 }
 
 func isSamePlace(computer store.ListFolderComputersRow, place FolderPlace) bool {
-	return computer.NodeID == place.NodeID && (place.Path == "" || place.Path == computer.Path)
+	return computer.NodeID == place.NodeID && !place.Again && (place.Path == "" || place.Path == computer.Path)
 }
 
 func (s *Service) remove(ctx context.Context, input *folderInput) (*core.Empty, error) {

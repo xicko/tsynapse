@@ -16,8 +16,8 @@ import (
 
 const checkTimeout = 15 * time.Second
 
-func (s *Service) places(ctx context.Context, name string, computers []FolderPlace, isHeld, joins bool) ([]chosenPlace, error) {
-	checks, err := s.check(ctx, name, computers)
+func (s *Service) places(ctx context.Context, folderID, name string, computers []FolderPlace, isHeld, joins bool) ([]chosenPlace, error) {
+	checks, err := s.check(ctx, folderID, name, computers)
 	if err != nil {
 		return nil, err
 	}
@@ -39,7 +39,7 @@ func (s *Service) places(ctx context.Context, name string, computers []FolderPla
 	return chosen, nil
 }
 
-func (s *Service) check(ctx context.Context, name string, computers []FolderPlace) ([]FolderCheck, error) {
+func (s *Service) check(ctx context.Context, folderID, name string, computers []FolderPlace) ([]FolderCheck, error) {
 	seen := map[string]bool{}
 	for _, computer := range computers {
 		if seen[computer.NodeID] {
@@ -58,13 +58,13 @@ func (s *Service) check(ctx context.Context, name string, computers []FolderPlac
 			checks[index] = FolderCheck{NodeID: computer.NodeID, Path: computer.Path, Refusal: notTrusted}
 			continue
 		}
-		group.Go(func() { checks[index] = s.ask(ctx, name, computer) })
+		group.Go(func() { checks[index] = s.ask(ctx, folderID, name, computer) })
 	}
 	group.Wait()
 	return checks, ctx.Err()
 }
 
-func (s *Service) ask(ctx context.Context, name string, computer FolderPlace) FolderCheck {
+func (s *Service) ask(ctx context.Context, folderID, name string, computer FolderPlace) FolderCheck {
 	ctx, cancel := context.WithTimeout(ctx, checkTimeout)
 	defer cancel()
 	check := FolderCheck{NodeID: computer.NodeID, Path: computer.Path}
@@ -72,7 +72,7 @@ func (s *Service) ask(ctx context.Context, name string, computer FolderPlace) Fo
 		check.Path = nodelink.UsualFolderPath(name)
 	}
 	var place nodelink.FolderPlace
-	err := s.dependencies.Nodes.Call(ctx, computer.NodeID, nodelink.MethodFoldersCheck, nodelink.FolderCheck{Name: name, Path: computer.Path}, &place)
+	err := s.dependencies.Nodes.Call(ctx, computer.NodeID, nodelink.MethodFoldersCheck, nodelink.FolderCheck{FolderID: folderID, Name: name, Path: computer.Path}, &place)
 	switch {
 	case errors.Is(err, nodelink.ErrDisconnected):
 		check.Away = true

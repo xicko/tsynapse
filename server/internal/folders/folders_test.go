@@ -256,6 +256,10 @@ func TestAComputerThatComesBackJoinsAnew(t *testing.T) {
 	if len(now) != 1 || now[0].Joining == before || now[0].Name != "Ours" || b.wanted(tower)[0].Joining != stays {
 		t.Fatalf("the laptop comes back as %+v", now)
 	}
+	b.change(folder, map[string]any{"computers": []map[string]any{{"nodeId": tower}, {"nodeId": attic}, {"nodeId": laptop, "path": now[0].Path, "again": true}}})
+	if anew := b.wanted(laptop); len(anew) != 1 || anew[0].Joining == now[0].Joining || anew[0].Path != now[0].Path || b.wanted(tower)[0].Joining != stays {
+		t.Fatalf("the laptop begins anew as %+v", anew)
+	}
 	late := nodelink.FoldersReport{EngineID: laptopEngine, Folders: []nodelink.FolderReport{{ID: folder.ID, Joining: before}}}
 	if err := b.report(laptop, late); err != nil || b.only().Computers[2].Kept {
 		t.Fatalf("an old word counts for the new time: %v, %+v", err, b.only())

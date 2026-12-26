@@ -169,20 +169,25 @@ test('a change keeps the places of the computers that stay', async () => {
   ]);
 });
 
-test('a computer with a problem is taken out and added again with one press', async () => {
+test('a computer with a problem begins anew after a yes, with one press', async () => {
   folders = [personal];
   const sure = jest.mocked(confirm).mockResolvedValueOnce(true);
   renderWithHub(hub, <FoldersScreen />);
   fireEvent.press(await screen.findByRole('button', { name: 'Add tower to Personal again' }));
-  await waitFor(() => expect(bodies('PATCH', '/folders/')).toHaveLength(2));
+  await waitFor(() =>
+    expect(bodies('PATCH', '/folders/')).toEqual([
+      {
+        computers: [
+          { nodeId: 'studio', path: '~/Synced/Personal' },
+          { nodeId: 'tower', path: '~/Papers', again: true },
+        ],
+        join: true,
+      },
+    ]),
+  );
   expect(sure.mock.calls[0]?.[0].message).toMatch(
     /Files that lie at ~\/Papers there go to the others/,
   );
-  const studio = { nodeId: 'studio', path: '~/Synced/Personal' };
-  expect(bodies('PATCH', '/folders/')).toEqual([
-    { computers: [studio] },
-    { computers: [studio, { nodeId: 'tower', path: '~/Papers' }], join: true },
-  ]);
   expect(screen.queryByRole('button', { name: /^Add studio/ })).not.toBeOnTheScreen();
 });
 

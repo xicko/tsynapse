@@ -44,11 +44,10 @@ const (
 	errHub        = refusal("the hub of tsynapse keeps its passwords and backups there, so it never leaves this computer")
 	errNoFolder   = refusal("there is a file with this name, not a folder")
 	errTooSlow    = refusal("this folder answers too slowly")
-	errHoldsFiles = refusal("there are files in this folder that were not there when it was chosen. Take this computer out of the folder and add it again")
+	errHoldsFiles = refusal("there are files in this folder that were not there when it was chosen. Add this computer again, then they go to the others, too")
 	errNotStarted = refusal("Syncthing did not start")
 	errEnded      = refusal("Syncthing ended by itself")
-	errStillRuns  = refusal("Syncthing from the last start does not end")
-	errGone       = refusal("the folder is gone from this computer. Nothing was deleted elsewhere. Take this computer out of the folder and add it again")
+	errGone       = refusal("the folder is gone from this computer. Nothing was deleted elsewhere. Add this computer again, then it gets the files of the others")
 )
 
 var (
