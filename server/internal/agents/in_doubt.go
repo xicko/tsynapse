@@ -12,6 +12,9 @@ import (
 var errStillTelling = errors.New("the computer still tells what the agent did last")
 
 func (s *Service) isInDoubt(session store.AgentSession, asked request, refusal error) bool {
+	if asked.goesOn {
+		return errors.Is(refusal, nodelink.ErrDisconnected)
+	}
 	return asked.isKept && isAway(refusal) && (asked.afterTurn || s.isCareful(session.NodeID))
 }
 
@@ -28,9 +31,20 @@ func (s *Service) isStillTelling(ctx context.Context, session store.AgentSession
 	return nodelink.HasCode(err, nodelink.CodeUnavailable)
 }
 
-func (s *Service) leaveOpen(ctx context.Context, before store.AgentSession, run int64) error {
-	_, err := s.change(ctx, before.ID, func(_ context.Context, made *change) error {
-		if made.session.Run == run && made.session.State == stateStarting {
+func (s *Service) undoResume(ctx context.Context, before, restarted store.AgentSession, asked request, refusal error) error {
+	switch {
+	case !s.isInDoubt(restarted, asked, refusal):
+		return s.restore(ctx, before, restarted.Run)
+	case asked.goesOn:
+		return nil
+	default:
+		return s.leaveOpen(ctx, restarted)
+	}
+}
+
+func (s *Service) leaveOpen(ctx context.Context, restarted store.AgentSession) error {
+	_, err := s.change(ctx, restarted.ID, func(_ context.Context, made *change) error {
+		if made.session.Run == restarted.Run && made.session.State == stateStarting {
 			made.rest()
 		}
 		return nil
@@ -65,5 +79,6 @@ func (c *change) isAwaited(ctx context.Context) (bool, error) {
 	if err != nil {
 		return false, fmt.Errorf("list waiting agent messages: %w", err)
 	}
-	return len(waiting) > 0, nil
+	_, isForNow := firstForNow(waiting)
+	return isForNow || len(waiting) > 0 && c.session.QueueHeld == "", nil
 }

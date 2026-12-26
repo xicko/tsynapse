@@ -134,7 +134,7 @@ func (s *Service) continueOne(ctx context.Context, sessionID uuid.UUID) error {
 		return s.tellInterrupted(ctx, sessionID)
 	}
 	kind, reason := continuations[session.Continues], session.Continues
-	asked := request{text: kind.prompt, because: kind.note}
+	asked := request{text: kind.prompt, because: kind.note, goesOn: session.Continues == continuesRestart}
 	if shared.shared {
 		asked.text, reason = sharedPrompt, begunByHandOver
 	}
@@ -154,6 +154,9 @@ func (s *Service) continueOne(ctx context.Context, sessionID uuid.UUID) error {
 	note := store.NoteAgentContinuationParams{SessionID: sessionID, Reason: reason, At: s.now()}
 	if err := s.queries.NoteAgentContinuation(ctx, note); err != nil {
 		return fmt.Errorf("note that an agent went on: %w", err)
+	}
+	if asked.goesOn && errors.Is(refusal, context.DeadlineExceeded) {
+		return s.tellInterrupted(ctx, sessionID)
 	}
 	return s.forgetWait(ctx, session)
 }

@@ -1,6 +1,7 @@
 package agents
 
 import (
+	"context"
 	"net/http"
 	"slices"
 	"strings"
@@ -82,6 +83,55 @@ func TestAnInterruptedAgentGoesOnByItself(t *testing.T) {
 		t.Fatalf("the prompt of the hub looks like one of the owner: %+v", events)
 	}
 	b.wantPushed()
+}
+
+func TestAnAgentStillGoesOnWhenTheAnswerToItsStartIsLost(t *testing.T) {
+	t.Parallel()
+	goesOnUntil := func(t *testing.T, answer error) (*bench, string) {
+		t.Helper()
+		b := newBench(t)
+		id := b.work()
+		b.deliver(id, interrupted(4, 1, b.clock.read()))
+		b.comesBack()
+		b.node.startErr = func(string) error { return answer }
+		b.goOn()
+		b.wantStarts(2)
+		b.node.startErr = nil
+		return b, id
+	}
+	t.Run("it started", func(t *testing.T) {
+		t.Parallel()
+		b, id := goesOnUntil(t, nodelink.ErrDisconnected)
+		if stops := b.node.stops(); len(stops) != 0 {
+			t.Fatalf("the hub stopped %+v without knowing if it started", stops)
+		}
+		if stopped := b.returns(id, 2); len(stopped) != 0 {
+			t.Fatalf("the agent that went on must stop: %+v", stopped)
+		}
+		b.deliver(id, nodelink.AgentEvent{Number: 5, Run: 2, Kind: "prompt", Text: restartPrompt}, state(6, 2, stateWorking))
+		b.goOn()
+		b.wantState(id, stateWorking)
+		b.wantStarts(2)
+	})
+	t.Run("it did not start", func(t *testing.T) {
+		t.Parallel()
+		b, id := goesOnUntil(t, nodelink.ErrDisconnected)
+		b.returns(id)
+		if waits := b.wantState(id, stateFailed); waits.Continues != continuesRestart {
+			t.Fatalf("the session does not say that it goes on: %+v", waits)
+		}
+		b.goOn()
+		b.wantStarts(3)
+	})
+	t.Run("the computer was too slow", func(t *testing.T) {
+		t.Parallel()
+		b, id := goesOnUntil(t, context.DeadlineExceeded)
+		if waits := b.wantState(id, stateFailed); waits.Continues != continuesRestart {
+			t.Fatalf("the session does not say that it goes on: %+v", waits)
+		}
+		b.goOn()
+		b.wantStarts(3)
+	})
 }
 
 func TestAnAgentThatWasLostInACrashGoesOn(t *testing.T) {

@@ -40,6 +40,7 @@ type request struct {
 	carried     []nodelink.AgentAttachment
 	afterTurn   bool
 	isKept      bool
+	goesOn      bool
 	planning    bool
 	worktree    *nodelink.AgentWorktreeWish
 	runID       *uuid.UUID
@@ -406,11 +407,7 @@ func (s *Service) resume(ctx context.Context, before store.AgentSession, asked r
 		return err
 	}
 	if _, err := s.launch(ctx, restarted, asked); err != nil {
-		undo := s.restore
-		if s.isInDoubt(restarted, asked, err) {
-			undo = s.leaveOpen
-		}
-		if undoErr := undo(ctx, before, restarted.Run); undoErr != nil {
+		if undoErr := s.undoResume(ctx, before, restarted, asked, err); undoErr != nil {
 			s.logger.Error("restore an agent session", "session", before.ID, "error", undoErr)
 		}
 		return err

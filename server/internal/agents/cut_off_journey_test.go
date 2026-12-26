@@ -4,6 +4,7 @@ package agents_test
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -168,6 +169,48 @@ func TestAMessageArrivesOnceWhereverTheHubEnds(t *testing.T) {
 			s.waitForState(id, "idle")
 			if got := slices.DeleteFunc(prompts(s.timeline(id)), func(text string) bool { return text != "say "+moment.name }); len(got) != 1 {
 				t.Fatalf("the agent got the message %d times: %q", len(got), states(s.timeline(id)))
+			}
+		})
+	}
+}
+
+func TestAnInterruptedTurnGoesOnWhereverTheHubEnds(t *testing.T) {
+	if apart.Ran(t) {
+		return
+	}
+	for name, isTaken := range map[string]bool{"before the agent starts again": false, "after the agent started again": true} {
+		t.Run(name, func(t *testing.T) {
+			s := newSystem(t)
+			ending := &cut{stop: s.stopHub}
+			s.adapt = func(executor node.Executor) node.Executor { return cutExecutor{executor, ending} }
+			computer := agenttest.Install(t)
+			stopNode := s.startNode("workshop", computer)
+			id := s.start("say 0\nhang", target("workshop", "claude", computer.Folder("app")))[0].ID
+			s.waitForMessage(id, "0")
+			s.queue(id, "later-"+id, "say later")
+			made, isBack := ending.arm(nodelink.MethodAgentStart, isTaken), make(chan struct{})
+			go func() {
+				defer close(isBack)
+				<-made
+				s.startHub()
+			}()
+			stopNode()
+			s.startNode("workshop", computer)
+			select {
+			case <-isBack:
+			case <-time.After(30 * time.Second):
+				t.Fatal("the hub did not end where it should")
+			}
+			s.waitForMessage(id, "later")
+			s.waitForState(id, "idle")
+			var got []string
+			for _, event := range s.timeline(id) {
+				if event.Kind == "prompt" {
+					got = append(got, cmp.Or(event.Detail, event.Text))
+				}
+			}
+			if want := []string{"say 0\nhang", "automatic", "say later"}; !slices.Equal(got, want) {
+				t.Fatalf("the agent got %q, want %q", got, want)
 			}
 		})
 	}
