@@ -4,6 +4,7 @@ const { inTurn } = require('@tsynapse/ui/jest/in-turn');
 const moduleNameMapper = {
   '^@/(.*)$': '<rootDir>/src/$1',
   '^tsynapse-native$': '<rootDir>/modules/tsynapse-native/src/index',
+  '\\.wasm$': '<rootDir>/src/testing/empty.js',
 };
 
 const app = {

@@ -9,6 +9,7 @@ export const fileKeys = {
   contents: ['files', 'contents'],
   contentsOf: (groupId: string) => ['files', 'contents', groupId],
   text: (fileId: string) => ['files', 'text', fileId],
+  part: (fileId: string, begin: number, end: number) => ['files', 'part', fileId, begin, end],
   removal: ['files', 'removal'],
   space: ['files', 'space'],
   arrivals: ['files', 'arrivals'],

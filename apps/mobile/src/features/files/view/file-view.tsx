@@ -1,5 +1,5 @@
 import type { File as HubFile } from '@tsynapse/api';
-import { ExternalLink, Maximize2, PanelsTopLeft, Play } from '@tamagui/lucide-icons';
+import { BookOpen, ExternalLink, Maximize2, PanelsTopLeft, Play } from '@tamagui/lucide-icons';
 import { Button } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
@@ -18,6 +18,7 @@ import { Player } from './player';
 import { TextView } from './text-view';
 import { viewKindOf } from './view-kind';
 
+const isInBrowser = Platform.OS === 'web';
 const highest = 360;
 const shareOfWindow = 0.42;
 
@@ -150,15 +151,15 @@ export function FileView({ file, inRow }: FileViewProps) {
     case 'text':
       return <TextView file={file} />;
     case 'document':
-      return Platform.OS === 'web' ? (
+      return (
         <Button
           self={side}
           justify="flex-start"
-          icon={ExternalLink}
-          onPress={() => void openAddress(address)}
+          icon={isInBrowser ? ExternalLink : BookOpen}
+          onPress={() => void (isInBrowser ? openAddress(address) : openFilePage(file.id))}
         >
           Open
         </Button>
-      ) : null;
+      );
   }
 }

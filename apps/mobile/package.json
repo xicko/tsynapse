@@ -80,6 +80,7 @@
     "expo-system-ui": "~58.0.7",
     "expo-tailscale-check": "^0.2.0",
     "expo-video": "~58.0.14",
+    "pdfjs-dist": "~6.5.438",
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-native": "catalog:",

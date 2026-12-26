@@ -29,6 +29,11 @@ jest.mock('react-native-reanimated/mock', () =>
 );
 
 jest.mock('react-native-webview', () => jest.requireActual<object>('./fake-web-view'));
+jest.mock('@/features/files/view/document/reader-view', () => ({
+  __esModule: true,
+  default: jest.requireActual<{ FakeReaderView: unknown }>('@/features/files/testing/fake-reader')
+    .FakeReaderView,
+}));
 
 configure({ asyncUtilTimeout: 10_000 });
 

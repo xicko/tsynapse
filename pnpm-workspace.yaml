@@ -28,6 +28,7 @@ catalog:
 overrides:
   '@react-native/metro-config': 0.88.2
   react-native-worklets: 'catalog:'
+  'pdfjs-dist>@napi-rs/canvas': '-'
 
 allowBuilds:
   '@parcel/watcher': false

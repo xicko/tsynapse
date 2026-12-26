@@ -5,7 +5,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { SheetManager } from 'react-native-actions-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { View, XStack } from 'tamagui';
+import { Text, View, XStack } from 'tamagui';
 
 import { copyText } from '@/components/copy-text';
 import { useReach } from '@/events/use-reach';
@@ -20,16 +20,25 @@ import { SidePanel, usePanelPlace } from '@/navigation/side-panel/side-panel';
 import { QueryView } from '@/queries/query-view';
 
 import { useFile } from '../files-queries';
+import { DocumentPages } from '../view/document/document-pages';
+import { viewKindOf } from '../view/view-kind';
 
 import { forgetWantedCopy, useCopyOnPhone } from './copy-on-phone';
 import { closeFilePage } from './open-file-page';
 
 const words = { heading: 'The page offers this text', take: 'Copy it' };
 
-function Actions({ file }: { readonly file: HubFile }) {
+type ActionsProps = { readonly file: HubFile; readonly place: string | undefined };
+
+function Actions({ file, place }: ActionsProps) {
   const isPanel = usePanelPlace() !== undefined;
   return (
-    <XStack>
+    <XStack items="center">
+      {place === undefined ? null : (
+        <Text px="$2" fontSize="$2" color="$textMuted">
+          {place}
+        </Text>
+      )}
       {isPanel ? null : (
         <IconButton
           label="Details, download and share"
@@ -37,7 +46,7 @@ function Actions({ file }: { readonly file: HubFile }) {
           onPress={() => void SheetManager.show('file-sheet', { payload: { fileId: file.id } })}
         />
       )}
-      <OpenInBrowser place={`/files/${file.id}/page`} />
+      {file.isPage ? <OpenInBrowser place={`/files/${file.id}/page`} /> : null}
     </XStack>
   );
 }
@@ -60,13 +69,18 @@ function CopyButton({ onPress, isLast }: CopyButtonProps) {
   );
 }
 
+const isDocument = (file: HubFile) =>
+  DocumentPages !== undefined && viewKindOf(file) === 'document';
+
 function FilePage({ fileId }: { readonly fileId: string }) {
   const query = useFile(fileId);
   const reach = useReach();
   const [frame, setFrame] = useState<FrameState>('loading');
+  const [place, setPlace] = useState<string>();
   const file = query.data;
   const isAway = reach !== 'ok' || query.failureCount > 0 || query.isError;
-  const isNoPage = file !== undefined && !file.isPage;
+  const opensHere = file !== undefined && (file.isPage || isDocument(file));
+  const isNoPage = file !== undefined && !opensHere;
   const isLost = frame === 'failed' || (frame === 'loading' && (isAway || isNoPage));
   const openCopy = useCopyOnPhone(fileId, isLost);
   const follow = (state: FrameState) => {
@@ -77,18 +91,20 @@ function FilePage({ fileId }: { readonly fileId: string }) {
     <View flex={1} bg="$background">
       <PageWithBar>
         <PageHead title={file?.name ?? 'Page'} back="Back to the file" onClose={closeFilePage}>
-          {file?.isPage ? <Actions file={file} /> : null}
+          {opensHere ? <Actions file={file} place={place} /> : null}
         </PageHead>
         <QueryView query={query} loading="Getting the page…" failed="Could not get the page">
-          {({ id, name, isPage }) =>
-            isPage ? (
+          {(shown) =>
+            shown.isPage ? (
               <PageContent
-                place={`/files/${id}/page`}
-                title={name}
+                place={`/files/${shown.id}/page`}
+                title={shown.name}
                 words={words}
                 onTake={(offered) => void copyText(offered, 'Text')}
                 onState={follow}
               />
+            ) : DocumentPages && isDocument(shown) ? (
+              <DocumentPages file={shown} onState={follow} onPage={setPlace} />
             ) : (
               <EmptyState
                 title="This file cannot be shown as a page"
@@ -97,7 +113,7 @@ function FilePage({ fileId }: { readonly fileId: string }) {
             )
           }
         </QueryView>
-        <CopyButton onPress={openCopy} isLast={!file?.isPage} />
+        <CopyButton onPress={openCopy} isLast={!opensHere} />
       </PageWithBar>
     </View>
   );

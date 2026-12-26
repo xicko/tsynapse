@@ -1,0 +1,81 @@
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { Linking } from 'react-native';
+
+import { decodeBase64 } from '@/features/terminals/connection/bytes';
+import { installFakeHub, problem } from '@/testing/fake-hub';
+import { openApp } from '@/testing/open-app';
+
+import { contentOf } from '../testing/content';
+import { resetFileSystem } from '../testing/engine-harness';
+import { FakeFiles } from '../testing/fake-files';
+import { reader } from '../testing/fake-reader';
+
+jest.mock('../on-device/native-digest', () => jest.requireActual<object>('../testing/fake-digest'));
+
+const hub = installFakeHub();
+const content = contentOf(1_000);
+let files: FakeFiles;
+
+const press = async (name: string | RegExp) =>
+  fireEvent.press(await screen.findByRole('button', { name }));
+const pages = () => screen.findByLabelText('Pages of paper.pdf');
+
+async function open() {
+  const { id } = files.store('paper.pdf', content, { viewType: 'application/pdf' });
+  const app = await openApp(hub, '/storage');
+  await press(/^paper\.pdf, /);
+  await press('Open');
+  await waitFor(() => expect(app.getPathname()).toBe(`/storage/pages/${id}`));
+  expect(await pages()).toBeOnTheScreen();
+}
+
+beforeEach(() => {
+  resetFileSystem();
+  files = new FakeFiles(hub);
+  hub.answer('get', '/devices', { items: [] });
+});
+
+test('the reader gets only the parts of the PDF that it asks for', async () => {
+  await open();
+  expect(reader().sizeBytes).toBe(1_000);
+  let part = '';
+  await act(async () => void (part = await reader().readPart(200, 300)));
+  expect(decodeBase64(part)).toEqual(content.slice(200, 300));
+  expect(files.ranges).toEqual(['bytes=200-299']);
+  act(() => reader().onPage(2, 12));
+  expect(screen.getByText('2 of 12')).toBeOnTheScreen();
+  await press('Details, download and share');
+  expect(await screen.findByTestId('file-sheet')).toBeOnTheScreen();
+});
+
+test('a part that does not arrive is asked for again', async () => {
+  await open();
+  let failures = 1;
+  files.beforeRead = () => (failures-- > 0 ? problem(503, { detail: 'later' }) : undefined);
+  let part = '';
+  await act(async () => void (part = await reader().readPart(0, 10)));
+  expect(decodeBase64(part)).toEqual(content.slice(0, 10));
+});
+
+test('a PDF that cannot be shown says why and can be tried again', async () => {
+  await open();
+  act(() => reader().onProblem('locked'));
+  expect(screen.getByText(/^It asks for a password/)).toBeOnTheScreen();
+  expect(screen.queryByLabelText('Pages of paper.pdf')).toBeNull();
+  await press('Retry');
+  expect(await pages()).toBeOnTheScreen();
+  act(() => reader().onProblem('unreachable'));
+  expect(screen.getByText('The hub did not answer.')).toBeOnTheScreen();
+});
+
+test('a link of the PDF opens only after a question that names its address', async () => {
+  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  await open();
+  act(() => reader().onLink('javascript:alert(1)'));
+  act(() => reader().onLink('https://example.com/terms'));
+  expect(await screen.findByText(/It leads to example\.com/)).toBeOnTheScreen();
+  expect(openURL).not.toHaveBeenCalled();
+  await press('Open');
+  await waitFor(() => expect(openURL).toHaveBeenCalledWith('https://example.com/terms'));
+  expect(openURL).toHaveBeenCalledTimes(1);
+});
