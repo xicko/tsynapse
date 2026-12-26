@@ -38,6 +38,18 @@ test('a session is deleted from its details after a question', async () => {
   expect(screen.queryByText('Old secrets')).toBeNull();
 });
 
+test('before a question is deleted it is said that its files go too', async () => {
+  const session = agents.session({ state: 'idle', kept: false, directory: '', question: true });
+  await openDetails(session.id);
+  sure.mockClear();
+  sure.mockResolvedValueOnce(false);
+  fireEvent.press(screen.getByRole('button', { name: 'Delete' }));
+  await waitFor(() => expect(sure).toHaveBeenCalledTimes(1));
+  const { message } = sure.mock.calls[0]?.[0] ?? {};
+  expect(message).toContain('goes too, with every file in it');
+  expect(message).not.toContain('The files it changed stay');
+});
+
 test('a session that works has to be stopped before', async () => {
   const session = agents.session({ state: 'working', kept: false });
   await openDetails(session.id);
