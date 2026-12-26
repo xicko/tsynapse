@@ -12,6 +12,11 @@ export function licensesOfApp(root, ofThisSystem = []) {
     source: 'https://github.com/rsms/inter',
     texts: [read('packages', 'ui', 'assets', 'fonts', 'LICENSE')],
   };
-  const works = describeWorks([inter, ...worksInApps(root), ...ofThisSystem]);
+  const lucide = {
+    name: 'Lucide',
+    source: 'https://github.com/lucide-icons/lucide',
+    texts: [read('scripts', 'licenses', 'lucide.txt')],
+  };
+  const works = describeWorks([inter, lucide, ...worksInApps(root), ...ofThisSystem]);
   return [read('LICENSE'), read('THIRD_PARTY.md'), works].join('\n\n');
 }

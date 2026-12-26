@@ -17,7 +17,7 @@ test.each([
   ['Your order 99120344 is on the way'],
   ['Use code SUMMER for 2500₮ off'],
   ['The code review of 2026 is done'],
-  ['Call +1 555 0100 with your pin'],
+  ['Call +1 202 555 0147 with your pin'],
   ['Verify the download: 1500 MB'],
   [`A code ${'was asked for a long time ago and '.repeat(3)}123456`],
   ['482913'],

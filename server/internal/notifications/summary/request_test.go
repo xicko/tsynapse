@@ -11,7 +11,7 @@ import (
 
 func TestLongNumbersAndLinksAreTakenOut(t *testing.T) {
 	for text, want := range map[string]string{
-		"Call me on +1 555-0100": "Call me on [number]",
+		"Call me on +1 202 555-0147": "Call me on [number]",
 		"Call (555) 010-0199 now":   "Call [number] now",
 		"It is 4 8 2 9":             "It is [number]",
 		"It is 4–8–2–9":             "It is [number]",
