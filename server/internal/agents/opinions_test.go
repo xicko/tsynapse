@@ -85,7 +85,7 @@ func TestAnotherAgentLooksAtAnAnswer(t *testing.T) {
 	before, project := outline(b.events(judged)), b.session(judged).ProjectID
 
 	choices := b.whoJudges(judged, "sequence="+strconv.FormatInt(answer, 10))
-	if len(choices.Items) != 2 || choices.Items[0].Provider != "codex" || choices.Items[0].Same || !choices.Items[1].Same || choices.Items[0].Obstacle != "" || choices.Length < 100 {
+	if len(choices.Items) != 2 || choices.Items[0].Provider != "codex" || choices.Items[0].Same || !choices.Items[1].Same || choices.Items[0].Obstacle != "" || choices.TextTokens < 100 {
 		t.Fatalf("the choices are %+v", choices)
 	}
 	about := map[string]any{"sequence": answer}

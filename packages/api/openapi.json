@@ -1687,7 +1687,7 @@
             },
             "type": "array"
           },
-          "length": {
+          "textTokens": {
             "description": "About how many tokens the text is that it gets. The files that it reads come on top",
             "format": "int64",
             "type": "integer"
@@ -1695,7 +1695,7 @@
         },
         "required": [
           "items",
-          "length"
+          "textTokens"
         ],
         "type": "object"
       },

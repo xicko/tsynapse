@@ -4107,7 +4107,7 @@ export interface components {
        * Format: int64
        * @description About how many tokens the text is that it gets. The files that it reads come on top
        */
-      readonly length: number;
+      readonly textTokens: number;
     };
     readonly AgentOpinionList: {
       /** @description The newest first, at most 50 */

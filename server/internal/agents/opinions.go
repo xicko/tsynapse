@@ -95,7 +95,7 @@ func (s *Service) opinionChoices(ctx context.Context, sessionID uuid.UUID, about
 			choices[index].Usual = &AgentTokens{Input: used.Input, CacheWrite: used.CacheWrite, CacheRead: used.CacheRead, Output: used.Output}
 		}
 	}
-	return AgentOpinionChoices{Items: choices, Length: int64(len(text)/bytesOfOneToken) + 1}, nil
+	return AgentOpinionChoices{Items: choices, TextTokens: int64(len(text)/bytesOfOneToken) + 1}, nil
 }
 
 func (s *Service) judged(ctx context.Context, sessionID uuid.UUID) (store.AgentSession, error) {

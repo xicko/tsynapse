@@ -32,8 +32,8 @@ type AgentOpinionChoice struct {
 }
 
 type AgentOpinionChoices struct {
-	Items  []AgentOpinionChoice `json:"items" nullable:"false" doc:"The agents on the computer of the session, the one to ask first"`
-	Length int64                `json:"length" doc:"About how many tokens the text is that it gets. The files that it reads come on top"`
+	Items      []AgentOpinionChoice `json:"items" nullable:"false" doc:"The agents on the computer of the session, the one to ask first"`
+	TextTokens int64                `json:"textTokens" doc:"About how many tokens the text is that it gets. The files that it reads come on top"`
 }
 
 type AskOpinionInput struct {
