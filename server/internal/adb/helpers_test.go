@@ -45,6 +45,7 @@ type fakeNode struct {
 	list    func(context.Context) error
 	connect func(ctx context.Context, serial string) (nodelink.ADBDevice, error)
 	run     func(ctx context.Context, request nodelink.ADBRun) (nodelink.ADBResult, error)
+	pair    func(ctx context.Context, request nodelink.ADBPair) (nodelink.ADBPaired, error)
 }
 
 func (f *fakeNodes) link(nodeID string, node *fakeNode) {
@@ -117,6 +118,9 @@ func (f *fakeNodes) answer(ctx context.Context, nodeID string, node *fakeNode, m
 	case nodelink.ADBConnect:
 		f.remember(nodeID + " connect " + request.Serial)
 		return node.connect(ctx, request.Serial)
+	case nodelink.ADBPair:
+		f.remember(nodeID + " pair " + request.Address + " " + request.Code)
+		return node.pair(ctx, request)
 	case nodelink.ADBRun:
 		f.remember(fmt.Sprintf("%s run %s %q", nodeID, request.Serial, request.Arguments))
 		return node.run(ctx, request)
@@ -147,7 +151,15 @@ func listing(states ...nodelink.ADBDevice) *fakeNode {
 		run: func(context.Context, nodelink.ADBRun) (nodelink.ADBResult, error) {
 			return nodelink.ADBResult{Output: "ok"}, nil
 		},
+		pair: func(context.Context, nodelink.ADBPair) (nodelink.ADBPaired, error) {
+			return nodelink.ADBPaired{IsPaired: true}, nil
+		},
 	}
+}
+
+func (n *fakeNode) pairsAs(answer nodelink.ADBPaired, err error) *fakeNode {
+	n.pair = func(context.Context, nodelink.ADBPair) (nodelink.ADBPaired, error) { return answer, err }
+	return n
 }
 
 func inState(state string) nodelink.ADBDevice {

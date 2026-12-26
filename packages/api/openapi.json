@@ -50,6 +50,23 @@
         ],
         "type": "object"
       },
+      "ADBPairing": {
+        "additionalProperties": false,
+        "properties": {
+          "inItsNetwork": {
+            "description": "The device did not answer over Tailscale, so a computer in the same network paired it there",
+            "type": "boolean"
+          },
+          "nodeId": {
+            "description": "The computer that the device knows now",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId"
+        ],
+        "type": "object"
+      },
       "ADBResult": {
         "additionalProperties": false,
         "properties": {
@@ -7631,6 +7648,30 @@
         ],
         "type": "object"
       },
+      "PairADBInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "maxLength": 6,
+            "minLength": 6,
+            "pattern": "^[0-9]{6}$",
+            "type": "string",
+            "writeOnly": true
+          },
+          "port": {
+            "description": "The port of the dialog, not the one of Wireless debugging itself",
+            "format": "int64",
+            "maximum": 65535,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "port",
+          "code"
+        ],
+        "type": "object"
+      },
       "PastedPicture": {
         "additionalProperties": false,
         "properties": {
@@ -15195,6 +15236,59 @@
           }
         },
         "summary": "Press a key, type, tap or swipe",
+        "tags": [
+          "adb"
+        ]
+      }
+    },
+    "/devices/{deviceId}/adb/pair": {
+      "post": {
+        "description": "The hub picks one trusted computer that the device does not know yet, the best one first, and answers with it. When the device does not answer over Tailscale, a computer in the same network tries it there. The code and the port are the ones that Android shows under \"Pair device with pairing code\".",
+        "operationId": "pair-adb",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deviceId",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PairADBInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ADBPairing"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Pair a computer with the Wireless debugging of an Android device",
         "tags": [
           "adb"
         ]

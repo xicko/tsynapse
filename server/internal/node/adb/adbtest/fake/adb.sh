@@ -27,6 +27,13 @@ connect)
     mv "$FAKE_PHONE/devices-after-connect" "$FAKE_PHONE/devices"
   fi
   ;;
+pair)
+  printf 'Enter pairing code: '
+  read -r code
+  printf '%s\n' "$code" >>"$FAKE_PHONE/codes"
+  cat "$FAKE_PHONE/pair"
+  grep -q '^Successfully' "$FAKE_PHONE/pair"
+  ;;
 disconnect)
   echo "disconnected $2"
   ;;

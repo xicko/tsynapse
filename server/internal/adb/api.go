@@ -50,6 +50,19 @@ type UnlockDeviceInput struct {
 	}
 }
 
+type PairADBInput struct {
+	PathInput
+	Body struct {
+		Port int    `json:"port" minimum:"1" maximum:"65535" doc:"The port of the dialog, not the one of Wireless debugging itself"`
+		Code string `json:"code" minLength:"6" maxLength:"6" pattern:"^[0-9]{6}$" writeOnly:"true"`
+	}
+}
+
+type ADBPairing struct {
+	NodeID       string `json:"nodeId" doc:"The computer that the device knows now"`
+	InItsNetwork bool   `json:"inItsNetwork,omitempty" doc:"The device did not answer over Tailscale, so a computer in the same network paired it there"`
+}
+
 type DeviceInputInput struct {
 	PathInput
 	Body struct {
@@ -66,12 +79,16 @@ type DeviceInputInput struct {
 
 func (s *Service) Register(api huma.API, _ chi.Router) {
 	unlock := core.Operation("unlock-device", http.MethodPost, "/devices/{deviceId}/adb/unlock", tag, "Unlock an Android device", http.StatusNoContent)
-	unlock.Middlewares = huma.Middlewares{hideRejectedPIN(api)}
+	unlock.Middlewares = huma.Middlewares{hideRejected(api, "send a PIN of 4 to 64 letters or digits")}
+	pair := core.Operation("pair-adb", http.MethodPost, "/devices/{deviceId}/adb/pair", tag, "Pair a computer with the Wireless debugging of an Android device", http.StatusOK)
+	pair.Description = "The hub picks one trusted computer that the device does not know yet, the best one first, and answers with it. When the device does not answer over Tailscale, a computer in the same network tries it there. The code and the port are the ones that Android shows under \"Pair device with pairing code\"."
+	pair.Middlewares = huma.Middlewares{hideRejected(api, "send the 6 digits and the port that the device shows")}
 
 	huma.Register(api, core.Operation("list-adb-connections", http.MethodGet, "/adb/connections", tag, "List ADB connections across nodes", http.StatusOK), s.list)
 	huma.Register(api, core.Operation("connect-adb", http.MethodPost, "/devices/{deviceId}/adb/connect", tag, "Connect ADB to a device over the tailnet", http.StatusOK), s.connectDevice)
 	huma.Register(api, core.Operation("run-adb", http.MethodPost, "/devices/{deviceId}/adb/commands", tag, "Run an ADB command", http.StatusOK), s.run)
 	huma.Register(api, unlock, s.unlock)
+	huma.Register(api, pair, s.pair)
 	huma.Register(api, core.Operation("send-device-input", http.MethodPost, "/devices/{deviceId}/adb/input", tag, "Press a key, type, tap or swipe", http.StatusNoContent), s.sendInput)
 	huma.Register(api, core.Operation("list-device-apps", http.MethodGet, "/devices/{deviceId}/apps", tag, "List the apps on an Android device", http.StatusOK), s.listApps)
 	huma.Register(api, core.Operation("act-on-device-app", http.MethodPost, "/devices/{deviceId}/apps/{package}/actions", tag, "Open, stop, show or uninstall an app", http.StatusNoContent), s.actOnApp)

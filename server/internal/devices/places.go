@@ -299,6 +299,13 @@ func (s *Service) Beside(ctx context.Context, deviceID string) ([]string, error)
 	return beside, nil
 }
 
+func placeAddress(row store.GetDeviceRow) netip.Addr {
+	if row.PlaceAddress == nil {
+		return netip.Addr{}
+	}
+	return *row.PlaceAddress
+}
+
 func toPlace(row store.GetDeviceRow) *Place {
 	if row.PlaceID == nil || row.PlaceAddress == nil || row.PlaceSeenAt == nil {
 		return nil

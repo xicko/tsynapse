@@ -20,6 +20,8 @@ const (
 	refused      = "adb:refused"
 	silent       = "adb:silent"
 	unpaired     = "adb:unpaired"
+	wrongCode    = "adb:wrong-code"
+	notPairing   = "adb:not-pairing"
 	notAllowed   = "adb:not-allowed"
 	notReady     = "adb:not-ready"
 	unfinished   = "adb:unfinished"
@@ -36,6 +38,11 @@ const (
 	silentDetail  = "This phone is online, but its ADB port does not answer. The firewall of the phone blocks it, or the phone has a new Tailscale address."
 	pairingDetail = "Pair this phone first. It answers on a port of Wireless debugging, which lets in only computers that were paired."
 	offlineDetail = "This phone is offline."
+	codeDetail    = "The phone did not take this code. Look at the 6 digits again, or open the dialog on the phone once more."
+	dialogDetail  = " The dialog with the code has to stay open on the phone, and its port is another one each time."
+
+	onlyTailnetDetail = "The phone does not answer on this port over Tailscale, and none of your computers is in the same network as the phone to try it there."
+	nowhereDetail     = "The phone answers on this port neither over Tailscale nor in its own network."
 )
 
 var (

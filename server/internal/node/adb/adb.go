@@ -75,6 +75,7 @@ func (e *Executor) Handlers(hub node.Caller) map[string]nodelink.Handler {
 	handlers := map[string]nodelink.Handler{
 		nodelink.MethodADBDevices: e.devices,
 		nodelink.MethodADBConnect: e.connect,
+		nodelink.MethodADBPair:    e.pair,
 		nodelink.MethodADBRun:     e.run,
 		nodelink.MethodADBLook:    e.look,
 		nodelink.MethodADBInstall: e.install,

@@ -74,7 +74,13 @@ export function wayOutOf(error: unknown, device: Reached, retry?: () => void): W
         onPress: () => openPort(device, 'silent', retry),
       };
     case 'unpaired':
-      return { label: 'How to pair it', onPress: () => void showHelp(device.id, 'pair', retry) };
+      return {
+        label: 'Pair it',
+        onPress: () =>
+          void SheetManager.show('adb-pair-sheet', {
+            payload: { deviceId: device.id, onPaired: retry },
+          }),
+      };
     case 'no-port':
     case 'unconfirmed-port':
       return {

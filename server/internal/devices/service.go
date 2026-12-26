@@ -151,6 +151,7 @@ func toCoreDevice(row store.GetDeviceRow) core.Device {
 		Hostname:      row.Device.Hostname,
 		OS:            row.Device.Os,
 		Address:       mainAddress(row.Device.Addresses),
+		PlaceAddress:  placeAddress(row),
 		Online:        row.Device.Online,
 		BatterySync:   config.BatterySyncEnabled,
 		BatteryAt:     battery.MeasuredAt,

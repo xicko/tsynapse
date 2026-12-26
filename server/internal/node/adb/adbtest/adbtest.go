@@ -53,6 +53,16 @@ func (p *Phone) AnswerConnect(output string) {
 	p.write("connect", output+"\n")
 }
 
+func (p *Phone) AnswerPair(output string) {
+	p.t.Helper()
+	p.write("pair", output+"\n")
+}
+
+func (p *Phone) Codes() []string {
+	p.t.Helper()
+	return p.lines("codes")
+}
+
 func (p *Phone) Keyguard(dump string) {
 	p.t.Helper()
 	p.write("keyguard", dump+"\n")

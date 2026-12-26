@@ -1439,6 +1439,26 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/devices/{deviceId}/adb/pair': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /**
+     * Pair a computer with the Wireless debugging of an Android device
+     * @description The hub picks one trusted computer that the device does not know yet, the best one first, and answers with it. When the device does not answer over Tailscale, a computer in the same network tries it there. The code and the port are the ones that Android shows under "Pair device with pairing code".
+     */
+    readonly post: operations['pair-adb'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/devices/{deviceId}/adb/unlock': {
     readonly parameters: {
       readonly query?: never;
@@ -3193,6 +3213,12 @@ export interface components {
     };
     readonly ADBConnectionList: {
       readonly items: readonly components['schemas']['ADBConnection'][];
+    };
+    readonly ADBPairing: {
+      /** @description The device did not answer over Tailscale, so a computer in the same network paired it there */
+      readonly inItsNetwork?: boolean;
+      /** @description The computer that the device knows now */
+      readonly nodeId: string;
     };
     readonly ADBResult: {
       /** Format: int64 */
@@ -6276,6 +6302,14 @@ export interface components {
       /** @description Absent on the last page */
       readonly nextCursor?: string;
     };
+    readonly PairADBInputBody: {
+      readonly code: string;
+      /**
+       * Format: int64
+       * @description The port of the dialog, not the one of Wireless debugging itself
+       */
+      readonly port: number;
+    };
     readonly PastedPicture: {
       /** @description The path of the picture on that computer, quoted for its shell, to paste into the terminal */
       readonly text: string;
@@ -7316,6 +7350,7 @@ export interface components {
 }
 export type AdbConnection = components['schemas']['ADBConnection'];
 export type AdbConnectionList = components['schemas']['ADBConnectionList'];
+export type AdbPairing = components['schemas']['ADBPairing'];
 export type AdbResult = components['schemas']['ADBResult'];
 export type ActOnAppInputBody = components['schemas']['ActOnAppInputBody'];
 export type Action = components['schemas']['Action'];
@@ -7547,6 +7582,7 @@ export type PageSecurityEvent = components['schemas']['PageSecurityEvent'];
 export type PageTag = components['schemas']['PageTag'];
 export type PageWaitingFile = components['schemas']['PageWaitingFile'];
 export type PageWithdrawnMessage = components['schemas']['PageWithdrawnMessage'];
+export type PairAdbInputBody = components['schemas']['PairADBInputBody'];
 export type PastedPicture = components['schemas']['PastedPicture'];
 export type PatchBarkInputBody = components['schemas']['PatchBarkInputBody'];
 export type PhoneUse = components['schemas']['PhoneUse'];
@@ -10720,6 +10756,41 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'pair-adb': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly deviceId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['PairADBInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['ADBPairing'];
+        };
       };
       /** @description Error */
       readonly default: {

@@ -27,6 +27,12 @@ The ADB feature needs one number for each phone. It comes from the first of thes
 
 **One computer asks at a time.** A phone has to allow the key of each computer on its screen. The hub remembers which ones it allowed and tries those first. When a phone reports a new port and allows no computer yet, the best trusted one in this order asks at once, while the phone is in the hand of its owner. The app names the computer. A command never makes a second computer ask, only a press on **Try again** does. Phone control connects by itself when it opens, once for each visit, and not while a computer is asking.
 
+**Wireless debugging needs pairing.** Its port lets in only computers that were paired once. The app takes the 6 digits and the port of the dialog "Pair device with pairing code" (`POST /devices/{id}/adb/pair`).
+
+- The hub picks the best trusted computer that the phone does not know yet, and the app names it. For a second computer the owner does it again.
+- The computer runs `adb pair` with the Tailscale address of the phone. When nobody answers there, a computer in the same network as the phone tries its address in that network. The hub knows both from its [places](devices.md#places). A wrong code is never tried a second time.
+- A paired computer counts as allowed. When the phone stops knowing it, the hub notices with the next connection and offers to pair again.
+
 **A command has 30 seconds.** The node ends it then and returns what it printed with `timedOut`. The hub waits 5 seconds longer, so the answer still comes. Of a long output the node keeps the first 64 KiB and the end, whole lines only, up to 1 MiB in all. A line in between says how much is missing. A node from before this returns nothing after 30 seconds, and the hub says so.
 
 **A failure has a cause.** The hub reads the answer of adb and sets the `type` of the problem to `urn:tsynapse:adb:` and one of these words. The app chooses the button by it and never reads the sentence.
@@ -37,6 +43,7 @@ The ADB feature needs one number for each phone. It comes from the first of thes
 | `refused` | nothing listens on the port, as after a restart of the phone |
 | `silent` | the phone is online, but nothing comes back from the port |
 | `unpaired` | the port belongs to Wireless debugging, which does not know the computer |
+| `wrong-code`, `not-pairing` | pairing: the phone did not take the code, or nobody answers on the port of the dialog |
 | `not-allowed` | a computer waits for the prompt on the phone |
 | `not-ready` | adb lists the phone, but not as ready |
 | `no-port`, `unconfirmed-port` | the port is missing, or the hub only found it by trying |

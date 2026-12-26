@@ -26,6 +26,7 @@ import { NotificationRulesSheet } from '@/features/notifications/notification-ru
 import { NotificationSheet } from '@/features/notifications/notification-sheet';
 import { SummaryAppsSheet } from '@/features/notifications/summary-apps-sheet';
 import { AdbHelpSheet } from '@/features/remote/adb-help-sheet';
+import { AdbPairSheet } from '@/features/remote/pair-sheet';
 import { CommandHistorySheet } from '@/features/remote/command-history-sheet';
 import { ForkSheet } from '@/features/agents/forks/fork-sheet';
 import { SessionNameSheet } from '@/features/agents/organize/session-name-sheet';
@@ -54,6 +55,7 @@ import { UpdateSheet } from '@/releases/update-sheet';
 
 export const sheets = {
   'adb-help-sheet': AdbHelpSheet,
+  'adb-pair-sheet': AdbPairSheet,
   'adb-port-sheet': AdbPortSheet,
   'add-computer-sheet': AddComputerSheet,
   'add-device-sheet': AddDeviceSheet,

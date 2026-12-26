@@ -196,7 +196,7 @@ func TestARejectedPINIsNotRepeated(t *testing.T) {
 		"a repeated field":  `{"pin":` + secret + `,"pin":"` + secret + `"}`,
 		"broken JSON":       `{"pin":"` + secret + `"`,
 		"bare text":         secret,
-		"too large":         `{"pin":"` + secret + `"}` + strings.Repeat(" ", pinBodyLimit),
+		"too large":         `{"pin":"` + secret + `"}` + strings.Repeat(" ", secretBodyLimit),
 	} {
 		t.Run(name, func(t *testing.T) {
 			test.unlock(t, http.StatusUnprocessableEntity, "Content-Type: application/json", strings.NewReader(body))

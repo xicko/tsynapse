@@ -53,6 +53,7 @@ const (
 	MethodWakeNeighbour = "wake.neighbour"
 	MethodADBDevices    = "adb.devices"
 	MethodADBConnect    = "adb.connect"
+	MethodADBPair       = "adb.pair"
 	MethodADBRun        = "adb.run"
 	MethodADBOpen       = "adb.open"
 	MethodADBJoin       = "adb.join"

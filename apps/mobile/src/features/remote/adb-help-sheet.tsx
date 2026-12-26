@@ -1,17 +1,17 @@
 import type { Device } from '@tsynapse/api';
-import { BottomSheet, Section, SheetButton, SheetButtons } from '@tsynapse/ui';
+import { BottomSheet, SheetButton, SheetButtons } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
-import { Text, XStack, YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
-import { CopyButton } from '@/features/devices/copy-button';
-import { adbPortOf, mainAddress } from '@/features/devices/device-facts';
+import { adbPortOf } from '@/features/devices/device-facts';
 import { useDevice } from '@/features/devices/devices-queries';
+
+import { Steps, type Way } from './steps';
 
 const sheetId = 'adb-help-sheet';
 const usualPort = 5555;
 
-export type HelpTopic = 'closed' | 'silent' | 'pair';
+export type HelpTopic = 'closed' | 'silent';
 
 declare module 'react-native-actions-sheet' {
   interface Sheets {
@@ -22,16 +22,9 @@ declare module 'react-native-actions-sheet' {
   }
 }
 
-type Way = {
-  readonly title: string;
-  readonly steps: readonly string[];
-  readonly command?: string;
-};
-
 const titles = {
   closed: 'Open ADB again',
   silent: 'Let ADB through again',
-  pair: 'Pair this phone',
 } as const;
 
 function waysOf(topic: HelpTopic, device: Device): readonly Way[] {
@@ -79,41 +72,7 @@ function waysOf(topic: HelpTopic, device: Device): readonly Way[] {
           ],
         },
       ];
-    case 'pair':
-      return [
-        {
-          title: 'Once for each computer',
-          steps: [
-            `On ${phone}, open Developer options, then Wireless debugging, then "Pair device with pairing code".`,
-            'Run this command on the computer that controls the phone, with the port from that screen. Then enter the code.',
-          ],
-          command: `adb pair ${mainAddress(device) ?? phone}:PORT`,
-        },
-      ];
   }
-}
-
-function Steps({ title, steps, command }: Way) {
-  return (
-    <Section label={title}>
-      <YStack gap="$2" px="$1">
-        {steps.map((step, index) => (
-          <XStack key={step} gap="$2">
-            <Text color="$textMuted">{`${index + 1}.`}</Text>
-            <Text flex={1}>{step}</Text>
-          </XStack>
-        ))}
-        {command ? (
-          <XStack items="center" gap="$2" pl="$3" rounded="$3" bg="$field">
-            <Text flex={1} select="text" fontSize="$2">
-              {command}
-            </Text>
-            <CopyButton iconOnly label="Copy the command" text={command} />
-          </XStack>
-        ) : null}
-      </YStack>
-    </Section>
-  );
 }
 
 type HelpProps = { readonly deviceId: string; readonly topic: HelpTopic };

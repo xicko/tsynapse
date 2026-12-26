@@ -14,6 +14,15 @@ type ADBConnect struct {
 	Serial string `json:"serial"`
 }
 
+type ADBPair struct {
+	Address string `json:"address"`
+	Code    string `json:"code"`
+}
+
+type ADBPaired struct {
+	IsPaired bool `json:"isPaired"`
+}
+
 type ADBRun struct {
 	Serial    string   `json:"serial"`
 	Arguments []string `json:"arguments"`

@@ -45,11 +45,15 @@ func (e *Executor) command(ctx context.Context, timeout time.Duration, input str
 }
 
 func (e *Executor) control(ctx context.Context, timeout time.Duration, arguments ...string) (nodelink.ADBResult, error) {
+	return e.controlWith(ctx, timeout, "", arguments...)
+}
+
+func (e *Executor) controlWith(ctx context.Context, timeout time.Duration, input string, arguments ...string) (nodelink.ADBResult, error) {
 	if err := e.controls.acquire(ctx); err != nil {
 		return nodelink.ADBResult{}, err
 	}
 	defer e.controls.release()
-	result, err := e.execute(ctx, timeout, "", arguments...)
+	result, err := e.execute(ctx, timeout, input, arguments...)
 	if err == nil && result.TimedOut {
 		return nodelink.ADBResult{}, nodelink.Errorf(nodelink.CodeUnavailable, "adb did not finish within %s", timeout)
 	}

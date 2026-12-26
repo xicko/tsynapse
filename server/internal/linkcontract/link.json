@@ -149,6 +149,34 @@
         ],
         "type": "object"
       },
+      "ADBPair": {
+        "additionalProperties": true,
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "address",
+          "code"
+        ],
+        "type": "object"
+      },
+      "ADBPaired": {
+        "additionalProperties": true,
+        "properties": {
+          "isPaired": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "isPaired"
+        ],
+        "type": "object"
+      },
       "ADBResult": {
         "additionalProperties": true,
         "properties": {
@@ -5908,6 +5936,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TerminalOutput"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/adb.pair": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ADBPair"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ADBPaired"
                 }
               }
             },

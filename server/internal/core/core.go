@@ -109,6 +109,7 @@ type Device struct {
 	Hostname      string
 	OS            string
 	Address       netip.Addr
+	PlaceAddress  netip.Addr
 	Online        bool
 	BatterySync   bool
 	BatteryAt     time.Time

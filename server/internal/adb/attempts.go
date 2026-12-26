@@ -20,8 +20,11 @@ func (s *Service) attempts(ctx context.Context, nodeIDs []string, phone target) 
 	return func(yield func(attempt) bool) {
 		for index, nodeID := range nodeIDs {
 			device, err := s.connectInShare(ctx, len(nodeIDs)-index, nodeID, phone.serial)
-			if err == nil {
+			switch {
+			case err == nil:
 				s.learn(ctx, phone.deviceID, nodeID, device.State)
+			case phone.pairs && obstacleTo(phone, err).weight == phoneUnpaired:
+				s.learn(ctx, phone.deviceID, nodeID, stateUnauthorized)
 			}
 			if !yield(attempt{nodeID: nodeID, device: device, err: err}) {
 				return

@@ -69,6 +69,7 @@ var methods = map[string]method{
 
 	nodelink.MethodADBDevices: call(nothing{}, nodelink.ADBDevices{}),
 	nodelink.MethodADBConnect: call(nodelink.ADBConnect{}, nodelink.ADBDevice{}),
+	nodelink.MethodADBPair:    call(nodelink.ADBPair{}, nodelink.ADBPaired{}),
 	nodelink.MethodADBRun:     call(nodelink.ADBRun{}, nodelink.ADBResult{}),
 	nodelink.MethodADBLook:    call(nodelink.ADBLookAsk{}, nodelink.ADBLook{}),
 	nodelink.MethodADBInstall: call(nodelink.ADBInstall{}, nodelink.ADBInstalled{}).carrying(nodelink.BuildPart{}, nodelink.BuildTaken{}),

@@ -66,12 +66,48 @@ test('a silent phone is opened and closed once in the app', async () => {
   expect(hub.countOf('post', connectPath)).toBe(1);
 });
 
-test('a port of Wireless debugging has to be paired first', async () => {
-  refuse('unpaired', 'Pair this phone first.', 409);
-  await openShellTab(hub, 'Actions');
-  fireEvent.press(await button('How to pair it'));
-  const sheet = await help();
-  expect(sheet.getByText('adb pair 192.0.2.10:PORT')).toBeOnTheScreen();
+describe('a port of Wireless debugging that knows no computer', () => {
+  const pairPath = '/devices/{deviceId}/adb/pair';
+  const openSheet = async () => {
+    refuse('unpaired', 'Pair this phone first.', 409);
+    await openShellTab(hub, 'Actions');
+    fireEvent.press(await button('Pair it'));
+    return within(await screen.findByTestId('adb-pair-sheet'));
+  };
+  const asked = () => hub.requests.filter(({ path }) => path.endsWith('/adb/pair'));
+
+  test('is paired with the code and the port of the dialog, and then connects', async () => {
+    const sheet = await openSheet();
+    fireEvent.press(sheet.getByRole('button', { name: 'Pair' }));
+    expect(sheet.getByText('Enter the 6 digits.')).toBeOnTheScreen();
+    expect(sheet.getByText('Enter the number after the colon.')).toBeOnTheScreen();
+    expect(asked()).toHaveLength(0);
+
+    hub.answer('post', pairPath, { nodeId: adbNode.id, inItsNetwork: true });
+    hub.answer('post', connectPath, () => {
+      hub.answer('get', connections, { items: [connected] });
+      return connected;
+    });
+    fireEvent.changeText(sheet.getByLabelText('Code'), '012 345');
+    fireEvent.changeText(sheet.getByLabelText('Port'), '192.0.2.10:37123');
+    fireEvent.press(sheet.getByRole('button', { name: 'Pair' }));
+    expect(await screen.findByText('desk is paired')).toBeOnTheScreen();
+    expect(screen.getByText('With phone, in its own network')).toBeOnTheScreen();
+    expect(asked()[0]?.body).toEqual({ code: '012345', port: 37_123 });
+    expect(await screen.findByText('Connected through desk')).toBeOnTheScreen();
+  });
+
+  test('says why it was not paired, and keeps what was typed', async () => {
+    const sheet = await openSheet();
+    const detail = 'The phone did not take this code.';
+    hub.fail('post', pairPath, 409, { type: 'urn:tsynapse:adb:wrong-code', detail });
+    fireEvent.changeText(sheet.getByLabelText('Code'), '111111');
+    fireEvent.changeText(sheet.getByLabelText('Port'), '37123');
+    fireEvent.press(sheet.getByRole('button', { name: 'Pair' }));
+    expect(await sheet.findByText(detail)).toBeOnTheScreen();
+    expect(sheet.getByLabelText('Port')).toHaveDisplayValue('37123');
+    expect(hub.countOf('post', connectPath)).toBe(1);
+  });
 });
 
 test.each([
