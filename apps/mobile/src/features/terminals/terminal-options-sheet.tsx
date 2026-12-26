@@ -8,6 +8,7 @@ import { SheetScroll } from '@/components/sheet-scroll';
 import { showFailure } from '@/hub/show-failure';
 
 import { canDetectScreenReader } from './pane/use-screen-reader';
+import { canDivide } from './split/can-divide';
 import { confirmClose } from './terminal-row';
 import { largestText, smallestText, useTerminalStore } from './terminal-store';
 import { useCloseTerminal, useTerminals } from './terminals-queries';
@@ -97,6 +98,13 @@ function shortcutsHere() {
     ['Copy the selection', isMac ? '⌘C' : 'Ctrl+Shift+C'],
     ['Paste', isMac ? '⌘V' : 'Ctrl+Shift+V'],
     ['Leave the terminal with the keyboard', 'Ctrl+Shift+L'],
+    ...(canDivide
+      ? [
+          ['Divide to the right', isMac ? '⌘D' : 'Ctrl+Shift+D'],
+          ['Divide downwards', isMac ? '⌘E' : 'Ctrl+Shift+E'],
+          ['Go to the terminal beside it', isMac ? '⌥⌘ and an arrow' : 'Alt and an arrow'],
+        ]
+      : []),
   ] as const;
 }
 

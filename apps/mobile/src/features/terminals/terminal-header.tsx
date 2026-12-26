@@ -1,0 +1,122 @@
+import type { Terminal } from '@tsynapse/api';
+import {
+  ChevronDown,
+  Columns2,
+  Plus,
+  Rows2,
+  Server,
+  Settings2,
+  SquareTerminal,
+} from '@tamagui/lucide-icons';
+import { Button, HeaderButton, showMenu, type MenuItem } from '@tsynapse/ui';
+import type { Ref } from 'react';
+import { Text, View, XStack, type TamaguiElement } from 'tamagui';
+
+import { useArrowShortcut, useShortcut } from '@/keyboard/use-shortcut';
+
+import type { Direction } from './split/layout';
+import type { Split } from './split/use-split';
+
+const mostOffered = 8;
+
+const ways = [
+  { direction: 'right', icon: Columns2, title: 'Divide to the right' },
+  { direction: 'down', icon: Rows2, title: 'Divide downwards' },
+] as const;
+
+type SelectorProps = {
+  readonly ref: Ref<TamaguiElement>;
+  readonly name: string;
+  readonly onPress: () => void;
+};
+
+export function TerminalSelector({ ref, name, onPress }: SelectorProps) {
+  return (
+    <Button
+      ref={ref}
+      look="ghost"
+      height={44}
+      px="$3"
+      maxW="100%"
+      aria-label={`Terminal: ${name}`}
+      onPress={onPress}
+    >
+      <XStack items="center" gap="$2" maxW="100%">
+        <Text shrink={1} fontWeight="600" numberOfLines={1}>
+          {name}
+        </Text>
+        <View shrink={0}>
+          <ChevronDown size={16} />
+        </View>
+      </XStack>
+    </Button>
+  );
+}
+
+export type OtherTerminal = Pick<Terminal, 'id'> & { readonly name: string };
+
+type ActionsProps = {
+  readonly split: Split;
+  readonly here: string;
+  readonly others: readonly OtherTerminal[];
+  readonly keysWork: boolean;
+  readonly onNew: (direction: Direction) => void;
+  readonly onElsewhere: (direction: Direction) => void;
+  readonly onOptions: () => void;
+};
+
+export function TerminalActions({
+  split,
+  here,
+  others,
+  keysWork,
+  onNew,
+  onElsewhere,
+  onOptions,
+}: ActionsProps) {
+  const { isWide, isDivided, obstacleOf, add, goTo } = split;
+  const open = (direction: Direction) => () => {
+    if (obstacleOf(direction) === undefined) onNew(direction);
+  };
+  useShortcut('d', open('right'), { enabled: isWide && keysWork, inTerminal: 'd' });
+  useShortcut('e', open('down'), { enabled: isWide && keysWork, inTerminal: 'e' });
+  useArrowShortcut(goTo, isDivided && keysWork);
+
+  const itemsFor = (direction: Direction): readonly MenuItem[] => [
+    { name: 'new', label: `New terminal on ${here}`, icon: Plus, run: () => onNew(direction) },
+    ...others.slice(0, mostOffered).map(({ id, name }) => ({
+      name: id,
+      label: name,
+      icon: SquareTerminal,
+      run: () => add(id, direction),
+    })),
+    {
+      name: 'elsewhere',
+      label: 'Another computer or folder…',
+      icon: Server,
+      run: () => onElsewhere(direction),
+    },
+  ];
+
+  return (
+    <XStack>
+      {isWide
+        ? ways.map(({ direction, icon, title }) => {
+            const obstacle = obstacleOf(direction);
+            return (
+              <View key={direction} mr="$-3">
+                <HeaderButton
+                  label={obstacle ? `${title}. ${obstacle}` : title}
+                  icon={icon}
+                  opensMenu
+                  disabled={obstacle !== undefined}
+                  onPress={(event) => showMenu(title, itemsFor(direction), event)}
+                />
+              </View>
+            );
+          })
+        : null}
+      <HeaderButton label="Terminal options" icon={Settings2} onPress={onOptions} />
+    </XStack>
+  );
+}

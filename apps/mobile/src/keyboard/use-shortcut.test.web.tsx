@@ -2,14 +2,20 @@ import { TextInput } from 'react-native';
 
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';
 
-import { shortcutLabel, useShortcut } from './use-shortcut';
+import { shortcutLabel, useArrowShortcut, useShortcut } from './use-shortcut';
 
 const toggle = jest.fn();
+const go = jest.fn();
 let agent: jest.SpyInstance;
 
 function Shortcut({ enabled }: { readonly enabled: boolean }) {
   useShortcut('b', toggle, { enabled, inTerminal: 'p' });
   return <p>{shortcutLabel('b')}</p>;
+}
+
+function Arrows({ enabled }: { readonly enabled: boolean }) {
+  useArrowShortcut(go, enabled);
+  return null;
 }
 
 async function press(
@@ -95,3 +101,25 @@ test('a keyboard with other letters has the same keys in the same places', async
   expect(toggle).toHaveBeenCalledTimes(1);
   await remove();
 });
+
+test.each([
+  ['Macintosh; Intel Mac OS X 10_15_7', { altKey: true, metaKey: true }, { altKey: true }],
+  ['X11; Linux x86_64', { altKey: true }, { altKey: true, ctrlKey: true }],
+])(
+  'on %s an arrow goes to what is beside, and only with its keys',
+  async (system, right, wrong) => {
+    agent.mockReturnValue(system);
+    go.mockClear();
+    const remove = await drawInBrowser(<Arrows enabled />);
+    expect(await press('ArrowLeft', right)).toBe(true);
+    expect(go.mock.calls).toEqual([['left']]);
+    expect(await press('ArrowLeft', wrong)).toBe(false);
+    expect(await press('ArrowLeft')).toBe(false);
+    expect(await press('a', right)).toBe(false);
+    expect(go).toHaveBeenCalledTimes(1);
+    await remove();
+    const removeOther = await drawInBrowser(<Arrows enabled={false} />);
+    expect(await press('ArrowLeft', right)).toBe(false);
+    await removeOther();
+  },
+);

@@ -47,6 +47,7 @@ type TerminalPaneProps = {
   readonly terminal: Terminal;
   readonly computer: string;
   readonly shown: boolean;
+  readonly active: boolean;
   readonly returns: number;
   readonly onTitle: (title: string) => void;
   readonly onEnd: () => void;
@@ -65,6 +66,7 @@ export function TerminalPane({
   terminal,
   computer,
   shown,
+  active,
   returns,
   onTitle,
   onEnd,
@@ -89,8 +91,8 @@ export function TerminalPane({
   const isOpen = state.kind === 'open';
 
   useEffect(() => {
-    if (shown && isOpen && !touch) run({ do: 'focus' });
-  }, [shown, isOpen, touch, run, returns]);
+    if (active && isOpen && !touch) run({ do: 'focus' });
+  }, [active, isOpen, touch, run, returns]);
 
   const focus = () => {
     if (!touch) run({ do: 'focus' });
@@ -181,7 +183,7 @@ export function TerminalPane({
           />
           {hasEnded ? null : notice}
         </View>
-        {touch && (!hasEnded || selected) ? (
+        {touch && active && (!hasEnded || selected) ? (
           <KeyBar
             holds={holds}
             onKey={session.press}

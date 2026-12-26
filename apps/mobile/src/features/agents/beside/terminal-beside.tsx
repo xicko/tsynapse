@@ -66,6 +66,7 @@ function ShownTerminal({ session, terminalId, terminals }: ShownTerminalProps) {
           terminal={terminal}
           computer={computer}
           shown={isFocused}
+          active={isFocused}
           returns={0}
           onTitle={setTitle}
           onEnd={refresh}

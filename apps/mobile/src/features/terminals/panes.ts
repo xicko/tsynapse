@@ -9,11 +9,18 @@ export type Pane = {
   readonly ended: boolean;
 };
 
-export function showPane(panes: readonly Pane[], terminal: Terminal): readonly Pane[] {
-  const known = panes.find((pane) => pane.terminal.id === terminal.id);
-  if (known && panes.at(-1) === known) return panes;
-  const others = panes.filter((pane) => pane !== known && !pane.ended);
-  return [...others, known ?? { terminal, title: '', ended: false }];
+export function showPanes(panes: readonly Pane[], terminals: readonly Terminal[]): readonly Pane[] {
+  const newest = panes.slice(-terminals.length);
+  if (terminals.every(({ id }, index) => newest[index]?.terminal.id === id)) return panes;
+  const shown = terminals.map(
+    (terminal) =>
+      panes.find((pane) => pane.terminal.id === terminal.id) ?? {
+        terminal,
+        title: '',
+        ended: false,
+      },
+  );
+  return [...panes.filter((pane) => !pane.ended && !shown.includes(pane)), ...shown];
 }
 
 export function arrangePanes(panes: readonly Pane[]) {

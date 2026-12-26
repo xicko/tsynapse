@@ -50,6 +50,17 @@ A program in a terminal, such as Claude Code, takes a picture as a path on its o
 - **Ctrl+Shift+V** gives a page only the text, so the app then looks into the clipboard itself. A browser allows that only on `https` and `localhost`. On a hub with `http`, Shift+Insert and the menu of the browser paste a picture.
 - **The path is one of the computer of the terminal.** After an `ssh` to another one, or in a container, it leads nowhere. A phone that is shown live takes no picture.
 
+### Several side by side
+
+In a window from 700 points the page shows up to four terminals at once (`features/terminals/split`). Two buttons in its header divide the chosen one to the right or downwards, for a new terminal in the same folder, one that is open already, or another computer. Phones show one, as before.
+
+- **The layout stands in the address.** `id` is the chosen terminal and `view` the whole, such as `r50(<id>,d30(<id>,<id>))`: to the right at 50 percent, then down at 30. So a reload, a link and the desktop app that opens its page again bring back the same view. An address that nobody wrote shows only `id`.
+- **No terminal moves in the page.** All live ones are drawn beside each other in one list, each at its place in percent, and the hidden ones without a place. So dividing, hiding and showing again never builds an emulator or a socket anew.
+- **Only the chosen one takes the keys.** A click, Alt and an arrow (⌥⌘ on a Mac), or its title chooses another one. Ctrl+Shift+D and E divide (⌘D and ⌘E).
+- **Hiding ends nothing.** The cross in a title only takes the terminal out of the view.
+- **Each keeps room for 40 columns and 10 rows.** Without that room a button says so. When the window becomes too small for the whole view, it shows only the chosen terminal, and all again when there is room.
+- A shell is told its new size once, after the line between two terminals rests for 60 ms.
+
 ### A terminal lives on its computer
 
 The shell and its newest 256 KiB of output belong to the node (`node/terminal`, `scrollback`). A lost link, a restart of the hub, a closed app or a phone that sleeps ends nothing.

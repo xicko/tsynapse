@@ -1,8 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 
 import { isCovered, isTyping } from './free-keys';
 import { onApple } from './on-apple';
-import type { ShortcutOptions } from './use-shortcut';
+import type { ArrowKey, ShortcutOptions } from './use-shortcut';
 
 const codes: Readonly<Record<string, string>> = { ',': 'Comma' };
 
@@ -49,6 +49,30 @@ export function useShortcut(
     window.addEventListener('keydown', onKeyDown, { capture: true });
     return () => window.removeEventListener('keydown', onKeyDown, { capture: true });
   }, [letter, run, enabled, letterInTerminal]);
+}
+
+const arrows: Readonly<Record<string, ArrowKey>> = {
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+};
+
+export function useArrowShortcut(run: (arrow: ArrowKey) => void, enabled: boolean): void {
+  const go = useEffectEvent(run);
+  useEffect(() => {
+    if (!enabled) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const { key, altKey, ctrlKey, metaKey, shiftKey } = event;
+      const arrow = arrows[key];
+      if (!arrow || !altKey || ctrlKey || shiftKey || metaKey !== onApple()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      go(arrow);
+    };
+    window.addEventListener('keydown', onKeyDown, { capture: true });
+    return () => window.removeEventListener('keydown', onKeyDown, { capture: true });
+  }, [enabled]);
 }
 
 export function usePlainKey(key: string, run: () => void): void {

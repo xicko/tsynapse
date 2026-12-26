@@ -1,10 +1,8 @@
 import type { Terminal, TmuxSession } from '@tsynapse/api';
-import { ChevronDown, Settings2 } from '@tamagui/lucide-icons';
-import { Button, HeaderButton } from '@tsynapse/ui';
-import { Tabs, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
-import { useRef, useState, type Ref } from 'react';
+import { Tabs, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, type HostInstance } from 'react-native';
-import { Text, View, XStack, type TamaguiElement } from 'tamagui';
+import { View, type TamaguiElement } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { showFailure } from '@/hub/show-failure';
@@ -13,10 +11,14 @@ import { QueryView } from '@/queries/query-view';
 
 import { useLiveArguments } from './live-arguments';
 import { TerminalPane } from './pane/terminal-pane';
-import { arrangePanes, changePane, dropPane, showPane, type Pane } from './panes';
+import { arrangePanes, changePane, dropPane, showPanes, type Pane } from './panes';
 import { usePlaceName } from './places';
+import type { Direction } from './split/layout';
+import { SplitView } from './split/split-view';
+import { useSplit } from './split/use-split';
 import { TerminalChoices } from './terminal-choices';
 import { askForFolder } from './terminal-folder-sheet';
+import { TerminalActions, TerminalSelector } from './terminal-header';
 import { TerminalKeeper } from './terminal-keeper';
 import { showOptions } from './terminal-options-sheet';
 import { likelySize } from './terminal-store';
@@ -32,46 +34,12 @@ import {
   type OnPhone,
 } from './terminals-queries';
 
-type SelectorProps = {
-  readonly ref: Ref<TamaguiElement>;
-  readonly name: string;
-  readonly onPress: () => void;
-};
-
-function TerminalSelector({ ref, name, onPress }: SelectorProps) {
-  return (
-    <Button
-      ref={ref}
-      look="ghost"
-      height={44}
-      px="$3"
-      maxW="100%"
-      aria-label={`Terminal: ${name}`}
-      onPress={onPress}
-    >
-      <XStack items="center" gap="$2" maxW="100%">
-        <Text shrink={1} fontWeight="600" numberOfLines={1}>
-          {name}
-        </Text>
-        <View shrink={0}>
-          <ChevronDown size={16} />
-        </View>
-      </XStack>
-    </Button>
-  );
-}
-
-type TerminalRoute = {
-  readonly setParams: (params: { readonly id: string | undefined }) => void;
-};
-
 type TerminalsProps = {
   readonly terminals: readonly Terminal[];
   readonly activeId: string | undefined;
 };
 
 function Terminals({ terminals, activeId }: TerminalsProps) {
-  const route = useNavigation<TerminalRoute>();
   const [panes, setPanes] = useState<readonly Pane[]>([]);
   const [leaving, setLeaving] = useState<string>();
   const [returns, setReturns] = useState(0);
@@ -88,21 +56,34 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
   const tmuxSessions = useTmuxSessions(isFocused);
   const { open: openTmux, openingId: openingTmux } = useOpenTmux();
 
+  const isKnown = (id: string) =>
+    terminals.some((terminal) => terminal.id === id) ||
+    panes.some(({ terminal }) => terminal.id === id);
+  const split = useSplit({ activeId, isThere: (id) => id !== leaving && isKnown(id) });
+  const latest = useRef(split);
+  useEffect(() => {
+    latest.current = split;
+  });
   if (leaving !== undefined && leaving !== activeId) setLeaving(undefined);
-  const wanted = terminals.find(({ id }) => id === activeId && id !== leaving);
-  const next = wanted ? showPane(panes, wanted) : panes;
+  const wanted = [...split.shownIds.filter((id) => id !== activeId), activeId].flatMap(
+    (shownId) => terminals.find(({ id }) => id === shownId && id !== leaving) ?? [],
+  );
+  const next = showPanes(panes, wanted);
   if (next !== panes) setPanes(next);
   const active = next.find(({ terminal }) => terminal.id === activeId);
   const { viewed, kept } = arrangePanes(next);
   const titles = Object.fromEntries(next.map(({ terminal, title }) => [terminal.id, title]));
 
-  const showTerminal = (id: string | undefined) => route.setParams({ id });
+  const place = (id: string, direction?: Direction) => {
+    if (direction) latest.current.add(id, direction);
+    else latest.current.show(id);
+  };
 
   const leave = (terminalId: string) => {
     setPanes((current) => dropPane(current, terminalId));
-    if (terminalId !== activeId) return;
-    setLeaving(terminalId);
-    showTerminal(undefined);
+    if (!latest.current.holds(terminalId)) return;
+    if (terminalId === activeId) setLeaving(terminalId);
+    latest.current.leave(terminalId);
   };
 
   const markEnded = (terminalId: string) => {
@@ -110,16 +91,16 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
     refresh();
   };
 
-  const openAt = (place: OnComputer | OnPhone) =>
+  const openAt = (where: OnComputer | OnPhone, direction?: Direction) =>
     open.mutate(
-      { ...place, ...likelySize(space) },
+      { ...where, ...likelySize(space) },
       {
-        onSuccess: ({ id }) => showTerminal(id),
+        onSuccess: ({ id }) => place(id, direction),
         onError: (error) =>
-          showFailure(`Could not open a terminal on ${nameOfPlace(place)}`, error),
+          showFailure(`Could not open a terminal on ${nameOfPlace(where)}`, error),
       },
     );
-  const openOn = (nodeId: string) => openAt({ nodeId });
+  const openOn = (nodeId: string, direction?: Direction) => openAt({ nodeId }, direction);
 
   const placeAgain = ({
     id,
@@ -133,25 +114,31 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
     return words && { deviceId, words };
   };
 
-  const showTmux = async (session: TmuxSession) => {
+  const placeBeside = ({ nodeId, directory }: Terminal): OnComputer => ({
+    nodeId,
+    ...(directory ? { directory } : {}),
+  });
+
+  const showTmux = async (session: TmuxSession, direction?: Direction) => {
     const terminalId = await openTmux({ session });
-    if (terminalId !== undefined) showTerminal(terminalId);
+    if (terminalId !== undefined) place(terminalId, direction);
   };
 
   const returnToTerminal = () => setReturns((count) => count + 1);
 
-  const openInFolder = async (nodeId: string) => {
-    await askForFolder({ nodeId, computer: nameOfPlace({ nodeId }), onOpened: showTerminal });
+  const openInFolder = async (nodeId: string, direction?: Direction) => {
+    const onOpened = (id: string) => place(id, direction);
+    await askForFolder({ nodeId, computer: nameOfPlace({ nodeId }), onOpened });
     returnToTerminal();
   };
 
-  const choose = async () => {
+  const choose = async (direction?: Direction) => {
     const choice = await chooseTerminal({ activeId, titles });
-    if (choice?.kind === 'show') showTerminal(choice.terminalId);
+    if (choice?.kind === 'show') place(choice.terminalId, direction);
     else if (choice?.kind === 'closed') leave(choice.terminalId);
-    else if (choice?.kind === 'open') openOn(choice.nodeId);
-    else if (choice?.kind === 'tmux') void showTmux(choice.session);
-    if (choice?.kind === 'folder') await openInFolder(choice.nodeId);
+    else if (choice?.kind === 'open') openOn(choice.nodeId, direction);
+    else if (choice?.kind === 'tmux') void showTmux(choice.session, direction);
+    if (choice?.kind === 'folder') await openInFolder(choice.nodeId, direction);
     else returnToTerminal();
   };
 
@@ -169,6 +156,10 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
     ]
       .filter(Boolean)
       .join(' · ');
+  const nameBeside = (pane: Pane) =>
+    [nameOf(pane), !pane.title && !pane.terminal.tmux && pane.terminal.directory]
+      .filter(Boolean)
+      .join(' · ');
 
   return (
     <>
@@ -184,10 +175,23 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
                   />
                 ),
                 headerRight: () => (
-                  <HeaderButton
-                    label="Terminal options"
-                    icon={Settings2}
-                    onPress={() => void showActiveOptions(active)}
+                  <TerminalActions
+                    split={split}
+                    here={nameOfPlace({ nodeId: active.terminal.nodeId })}
+                    others={terminals
+                      .filter(({ id, ended }) => !ended && !split.shownIds.includes(id))
+                      .map((terminal) => ({
+                        id: terminal.id,
+                        name: nameBeside({
+                          terminal,
+                          title: titles[terminal.id] ?? '',
+                          ended: false,
+                        }),
+                      }))}
+                    keysWork={isFocused}
+                    onNew={(direction) => openAt(placeBeside(active.terminal), direction)}
+                    onElsewhere={(direction) => void choose(direction)}
+                    onOptions={() => void showActiveOptions(active)}
                   />
                 ),
               }
@@ -204,9 +208,9 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
               here={isFocused}
               tmuxSessions={tmuxSessions}
               openingTmux={openingTmux}
-              onShow={showTerminal}
+              onShow={(id) => place(id)}
               onClosed={leave}
-              onOpen={openOn}
+              onOpen={(nodeId) => openOn(nodeId)}
               onChooseFolder={(nodeId) => void openInFolder(nodeId)}
               onOpenTmux={(session) => void showTmux(session)}
             />
@@ -216,25 +220,27 @@ function Terminals({ terminals, activeId }: TerminalsProps) {
       {kept.map(({ terminal: { id } }) => (
         <TerminalKeeper key={id} terminalId={id} onEnd={() => markEnded(id)} />
       ))}
-      {viewed.map((pane) => {
-        const { id } = pane.terminal;
-        const again = placeAgain(pane.terminal);
-        const terminal = terminals.find((known) => known.id === id) ?? pane.terminal;
-        return (
-          <TerminalPane
-            key={id}
-            terminal={terminal}
-            computer={nameOfPlace(pane.terminal)}
-            shown={pane === active}
-            returns={returns}
-            onTitle={(title) => setPanes((current) => changePane(current, id, { title }))}
-            onEnd={() => markEnded(id)}
-            onReplace={again && (() => openAt(again))}
-            onLeave={() => leave(id)}
-            onFocusOut={focusSelector}
-          />
-        );
-      })}
+      <SplitView split={split} panes={viewed} nameOf={nameBeside}>
+        {(pane) => {
+          const { id } = pane.terminal;
+          const again = placeAgain(pane.terminal);
+          const terminal = terminals.find((known) => known.id === id) ?? pane.terminal;
+          return (
+            <TerminalPane
+              terminal={terminal}
+              computer={nameOfPlace(pane.terminal)}
+              shown={split.shownIds.includes(id)}
+              active={pane === active}
+              returns={returns}
+              onTitle={(title) => setPanes((current) => changePane(current, id, { title }))}
+              onEnd={() => markEnded(id)}
+              onReplace={again && (() => openAt(again))}
+              onLeave={() => leave(id)}
+              onFocusOut={focusSelector}
+            />
+          );
+        }}
+      </SplitView>
     </>
   );
 }
