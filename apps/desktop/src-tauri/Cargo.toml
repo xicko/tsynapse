@@ -78,11 +78,11 @@ windows = { version = "0.62.2", features = [
   "UI_Notifications_Management",
 ] }
 
-windows-registry = "0.6.1"
+windows-registry = "0.101.0"
 
 [dev-dependencies]
 base64 = "0.23"
-minisign = "0.7"
+minisign = "0.11"
 tauri = { version = "2.13.1", features = ["test"] }
 tempfile = "3"
 

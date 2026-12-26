@@ -6,7 +6,7 @@ use std::{
 };
 
 use base64::{Engine, engine::general_purpose::STANDARD};
-use minisign::{KeyPair, PublicKeyBox, SecretKey};
+use minisign::{KeyAlgorithm, KeyPair, PublicKeyBox, SecretKey};
 use serde_json::{Value, json};
 use tauri::{
     App,
@@ -24,7 +24,7 @@ fn encode(text: &str) -> String {
 }
 
 fn key() -> (String, SecretKey) {
-    let KeyPair { pk, sk } = KeyPair::generate_unencrypted_keypair().unwrap();
+    let KeyPair { pk, sk } = KeyPair::generate_unencrypted_keypair(KeyAlgorithm::Ed25519).unwrap();
     let public: PublicKeyBox = pk.to_box().unwrap();
     (encode(&public.to_string()), sk)
 }
