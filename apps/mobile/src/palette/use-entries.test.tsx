@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { SheetManager } from 'react-native-actions-sheet';
 
 import { savedDrafts } from '@/drafts/draft-store';
 import { useAskBoxStore } from '@/features/agents/questions/ask-box-store';
@@ -75,7 +76,7 @@ test.each([
   expect(await labelsFor(typed)).toEqual(expect.arrayContaining(labels));
 });
 
-test('a computer that is on can be put to sleep from anywhere', async () => {
+test('a computer that is on can be put to sleep from anywhere, after a question', async () => {
   const power = {
     actions: ['sleep', 'lock'],
     missing: [],
@@ -91,8 +92,14 @@ test('a computer that is on can be put to sleep from anywhere', async () => {
   );
   const sleep = entries.find(({ label }) => label === 'Sleep office-pc');
   expect(sleep?.staysHere).toBe(true);
+  const ask = jest.spyOn(SheetManager, 'show').mockResolvedValue(undefined);
   act(() => sleep?.run());
-  await waitFor(() => expect(hub.countOf('post', '/devices/{deviceId}/power')).toBe(1));
+  await waitFor(() =>
+    expect(ask).toHaveBeenCalledWith('confirm-sheet', {
+      payload: expect.objectContaining({ title: 'Sleep: office-pc?' }) as unknown,
+    }),
+  );
+  expect(hub.countOf('post', '/devices/{deviceId}/power')).toBe(0);
 });
 
 test('wakes and runs from anywhere, and says why a terminal cannot open', async () => {

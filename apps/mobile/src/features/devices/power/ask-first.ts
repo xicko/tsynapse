@@ -10,8 +10,15 @@ type Question = {
   readonly force: boolean;
 };
 
+const asksFirst: Readonly<Record<PowerAction, boolean>> = {
+  sleep: true,
+  'shut-down': true,
+  restart: true,
+  lock: false,
+};
+
 export function needsAYes({ action, force }: Question): boolean {
-  return force || action === 'shut-down' || action === 'restart';
+  return force || asksFirst[action];
 }
 
 function aboutPrograms({ action, force }: Question): string | undefined {
@@ -30,11 +37,7 @@ export function agrees(question: Question, ends: Ends | undefined): Promise<bool
   const { device, action, force } = question;
   const name = actionNames[action];
   const label = force ? `${name} anyway` : name;
-  const parts = [
-    action === 'sleep' ? undefined : sentenceAbout(ends),
-    aboutPrograms(question),
-    aboutWaking(question),
-  ];
+  const parts = [sentenceAbout(action, ends), aboutPrograms(question), aboutWaking(question)];
   return confirm({
     title: `${label}: ${device.displayName}?`,
     message: parts.filter(Boolean).join(' '),

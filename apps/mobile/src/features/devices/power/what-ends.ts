@@ -4,6 +4,8 @@ import { isRunning, type Transfer } from '@/features/files/transfers/transfer';
 import { hubFetchWithin } from '@/hub/hub-fetch';
 import { unwrap } from '@/hub/unwrap';
 
+import type { PowerAction } from './power-words';
+
 const patience = 4_000;
 const mostSessions = 100;
 const runningStates = ['starting', 'working', 'waiting'] as const;
@@ -23,16 +25,16 @@ function listed(parts: readonly string[]): string {
   return `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`;
 }
 
-export function sentenceAbout(ends: Ends | undefined): string {
+export function sentenceAbout(action: PowerAction, ends: Ends | undefined): string {
   if (!ends) return 'What runs there could not be checked.';
   const parts = [
     ...counted(ends.agents, 'running agent', 'running agents'),
     ...counted(ends.terminals, 'open terminal', 'open terminals'),
     ...counted(ends.transfers, 'transfer', 'transfers'),
   ];
-  return parts.length === 0
-    ? 'No agent, terminal or transfer runs there.'
-    : `This ends there: ${listed(parts)}.`;
+  if (parts.length === 0) return 'No agent, terminal or transfer runs there.';
+  const loss = action === 'sleep' ? 'This stands still until it wakes' : 'This ends there';
+  return `${loss}: ${listed(parts)}.`;
 }
 
 async function agentsOn(api: Api, deviceId: Device['id']): Promise<number> {

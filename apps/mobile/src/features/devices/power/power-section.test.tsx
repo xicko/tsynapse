@@ -72,6 +72,12 @@ async function choose(action: string) {
   fireEvent.press(await screen.findByRole('button', { name: action }));
 }
 
+async function agreeToSleep() {
+  await screen.findByText('Sleep: desk?');
+  const [, agreed] = screen.getAllByRole('button', { name: 'Sleep' });
+  fireEvent.press(agreed ?? button('Sleep'));
+}
+
 beforeEach(() => {
   nodes = [node];
   hub.answer('get', '/devices', () => ({ items: [device] }));
@@ -83,7 +89,26 @@ beforeEach(() => {
   hub.respond('post', path, () => new Response(null, { status: 202 }));
 });
 
-test('sleep acts at once, is followed until the computer is gone, and becomes Wake', async () => {
+test('sleep asks first, and a second tap on a row that was Wake sends nothing', async () => {
+  hub.answer('get', '/terminals', { items: [{ id: 'one', nodeId: 'desk' } as Terminal] });
+  hub.answer('post', '/devices/{deviceId}/wake', () => undefined as never);
+  await open({ ...off, wakeHelp: { chance: 'likely', helpers: [] } });
+  fireEvent.press(button(/^Wake on LAN, /));
+  update({ ...on, power: { ...everything, wakeUp: 'no-node' } });
+  fireEvent.press(await screen.findByRole('button', { name: sleep }));
+  expect(await screen.findByText('Sleep: desk?')).toBeOnTheScreen();
+  expect(
+    screen.getByText(
+      'This stands still until it wakes: 1 open terminal. No other connected computer can wake it again.',
+    ),
+  ).toBeOnTheScreen();
+  fireEvent.press(button('Cancel'));
+  await waitFor(() => expect(screen.queryByText('Sleep: desk?')).not.toBeOnTheScreen());
+  await waitFor(() => expect(button(sleep)).toBeEnabled());
+  expect(sent()).toEqual([]);
+});
+
+test('sleep is followed until the computer is gone, and becomes Wake', async () => {
   const gate = createGate();
   hub.respond('post', path, async () => {
     await gate.pass();
@@ -92,6 +117,7 @@ test('sleep acts at once, is followed until the computer is gone, and becomes Wa
   });
   await open(on);
   fireEvent.press(button('Sleep, The app can wake it again'));
+  await agreeToSleep();
   await waitFor(() => expect(button(sleep)).toBeBusy());
   fireEvent.press(button(sleep));
   gate.open();
@@ -219,6 +245,7 @@ test('a refusal says why and can be tried again', async () => {
   hub.fail('post', path, 503, { detail: 'the node is not connected' });
   await open(on);
   fireEvent.press(button(sleep));
+  await agreeToSleep();
   expect(await screen.findByText('desk did not go to sleep')).toBeOnTheScreen();
   expect(screen.getByText('the node is not connected')).toBeOnTheScreen();
   await waitFor(() => expect(button(sleep)).toBeEnabled());
