@@ -64,6 +64,7 @@
       "./modules/tsynapse-native/app.plugin.js",
       "./plugins/release-key.js",
       "./plugins/licenses.js",
+      "./plugins/licenses-ios.js",
       "expo-image",
       "expo-video",
       [

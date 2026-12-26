@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { partsOfProgram } from './cargo.mjs';
 import { describeWorks } from './document.mjs';
 import { librariesIn, worksInAndroid } from './maven.mjs';
+import { worksInIphone } from './pods.mjs';
 import { partsNamedIn, worksInReactNative } from './react-native.mjs';
 import { textsIn, textsUpTo } from './texts.mjs';
 
@@ -126,4 +127,24 @@ test('a C++ library without a known license stops the release', () => {
   ]);
   assert.throws(() => partsNamedIn(versions('newcomer = "1"')), /no license for "newcomer = "1""/);
   assert.throws(() => partsNamedIn('[versions]\nokio = "2"\n'), /does not name/);
+});
+
+test('a pod brings its own text, the text of its file, or the name of its license', (t) => {
+  const folder = folderWith(t, { LICENSE: 'from the file\n' });
+  const pod = { version: '1', source: 'https://pod.test' };
+  const works = worksInIphone([
+    { ...pod, name: 'spoken', license: { type: 'MIT', text: 'own text' } },
+    { ...pod, name: 'filed', license: { type: 'BSD' }, file: join(folder, 'LICENSE') },
+    { ...pod, name: 'bare', license: { type: 'Apache License, Version 2.0' }, file: null },
+  ]);
+  assert.deepEqual(
+    works.map(({ name, terms, texts }) => [name, terms, texts]),
+    [
+      ['spoken', 'MIT', ['own text']],
+      ['filed', 'BSD', ['from the file']],
+      ['bare', 'Apache-2.0', []],
+    ],
+  );
+  assert.throws(() => worksInIphone([]), /names no library/);
+  assert.throws(() => worksInIphone([{ ...pod, name: 'silent' }]), /silent .* names no license/);
 });
