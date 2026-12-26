@@ -127,7 +127,7 @@ func TestCoreDevice(t *testing.T) {
 	if got.Address.String() != "100.64.0.2" || got.ADBPort != 5555 {
 		t.Errorf("device = %+v", got)
 	}
-	if got.AlertsEnabled || !got.BatterySync || !got.Online || got.OS != "android" || got.Hostname != "phone-host" || got.Name != "phone.example.ts.net" {
+	if got.AlertsEnabled || !got.BatterySync || !got.Online || got.OS != "android" || got.Hostname != "phone-host" || got.Name != "phone.example.ts.net" || got.OwnerLogin != "me@example.com" {
 		t.Errorf("device = %+v", got)
 	}
 	listed, err := bench.service.List(t.Context())

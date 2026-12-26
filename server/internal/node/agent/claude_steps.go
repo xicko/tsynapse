@@ -29,7 +29,7 @@ type claudeStep struct {
 	quiet     bool
 	lists     bool
 	waits     bool
-	onPhone   bool
+	showsData bool
 }
 
 type claudeEdit struct {
@@ -71,7 +71,7 @@ func (c *claudeConversation) starts(block claudeBlock, helper string) {
 	started.arguments = clipped(render(fields), started.limit())
 	started.lists = slices.Contains(claudeTaskTools, block.Name) && (helper == "" || block.Name != claudeTodos)
 	started.waits = started.lists
-	started.onPhone = isPhoneStep(block.Name)
+	started.showsData = showsData(block.Name)
 	if started.lists || slices.Contains(claudeEditors, block.Name) {
 		started.input = block.Input
 	}
@@ -91,7 +91,7 @@ func (c *claudeConversation) ends(block claudeBlock, told json.RawMessage, helpe
 		started.call, started.helper = block.ToolUseID, helper
 	}
 	output := claudeOutput(block.Content)
-	if started.onPhone {
+	if started.showsData {
 		output = firstText(block.Content)
 	}
 	done := c.helpers.returns(block.ToolUseID, told, stepResult{output: output, failed: block.IsError})

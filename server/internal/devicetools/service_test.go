@@ -70,7 +70,7 @@ func newTailnet() (*tailnet, *Service) {
 		{ID: "n7", Name: "guest.example.ts.net", OS: "linux", AgentUse: core.AgentsAllow, BelongsToOther: true},
 	}
 	audit := &coretest.Audit{}
-	service := New(core.Dependencies{Devices: known, Audit: audit, Logger: slog.New(slog.DiscardHandler)}, known, computers{"n1", "n3", "n6"})
+	service := New(core.Dependencies{Devices: known, Audit: audit, Logger: slog.New(slog.DiscardHandler)}, known, computers{"n1", "n3", "n6"}, &fakeReader{})
 	service.pace = pace{lookAgain: time.Millisecond, giveUp: 200 * time.Millisecond}
 	return known, service
 }

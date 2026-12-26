@@ -29,20 +29,26 @@ var defaultPace = pace{lookAgain: 2 * time.Second, giveUp: 90 * time.Second}
 
 type Service struct {
 	devices   core.Devices
+	settings  core.Settings
 	audit     core.Audit
 	logger    *slog.Logger
 	hands     core.DeviceHands
 	computers core.Computers
+	reader    core.NotificationReader
+	now       func() time.Time
 	pace      pace
 }
 
-func New(dependencies core.Dependencies, hands core.DeviceHands, computers core.Computers) *Service {
+func New(dependencies core.Dependencies, hands core.DeviceHands, computers core.Computers, reader core.NotificationReader) *Service {
 	return &Service{
 		devices:   dependencies.Devices,
+		settings:  dependencies.Settings,
 		audit:     dependencies.Audit,
 		logger:    dependencies.Logger,
 		hands:     hands,
 		computers: computers,
+		reader:    reader,
+		now:       dependencies.Now,
 		pace:      defaultPace,
 	}
 }
@@ -68,6 +74,12 @@ func (s *Service) use(ctx context.Context, asked core.DeviceAsk) (core.DeviceAns
 			return core.DeviceAnswer{}, errBadArguments
 		}
 		return s.send(ctx, asked, wanted)
+	case nodelink.DeviceNotifications:
+		var wanted nodelink.DeviceNotificationsAsk
+		if json.Unmarshal(asked.Arguments, &wanted) != nil {
+			return core.DeviceAnswer{}, errBadArguments
+		}
+		return s.read(ctx, asked, wanted)
 	default:
 		return core.DeviceAnswer{}, errUnknownTool
 	}

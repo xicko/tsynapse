@@ -57,11 +57,12 @@ type AgentCrewQuestion struct {
 }
 
 type AgentCrewRole struct {
-	SessionID string `json:"sessionId"`
-	Run       int64  `json:"run"`
-	Role      string `json:"role"`
-	Phones    bool   `json:"phones,omitempty"`
-	Devices   bool   `json:"devices,omitempty"`
+	SessionID     string `json:"sessionId"`
+	Run           int64  `json:"run"`
+	Role          string `json:"role"`
+	Phones        bool   `json:"phones,omitempty"`
+	Devices       bool   `json:"devices,omitempty"`
+	Notifications bool   `json:"notifications,omitempty"`
 }
 
 type CrewStart struct {

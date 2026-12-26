@@ -35,11 +35,11 @@ type Desk struct {
 }
 
 type Offer struct {
-	Role     string
-	Phones   bool
-	Devices  bool
-	Pages    bool
-	Pictures bool
+	Role          string
+	Phones        bool
+	Devices       bool
+	Notifications bool
+	Pages         bool
 }
 
 func (o Offer) words() string {
@@ -49,6 +49,9 @@ func (o Offer) words() string {
 	}
 	if o.Devices {
 		parts = append(parts, deviceWords)
+	}
+	if o.Notifications {
+		parts = append(parts, notificationWords)
 	}
 	return strings.TrimSpace(strings.Join(parts, "\n\n"))
 }
@@ -83,6 +86,7 @@ func (d *Desk) Offer(offer Offer) {
 	}
 	d.turn(d.offered.Phones, offer.Phones, phoneTools)
 	d.turn(d.offered.Devices, offer.Devices, deviceTools)
+	d.turn(d.offered.Notifications, offer.Notifications, notificationTools)
 	d.offered = offer
 }
 

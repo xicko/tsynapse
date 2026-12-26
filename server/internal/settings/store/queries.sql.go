@@ -10,7 +10,7 @@ import (
 )
 
 const getSettings = `-- name: GetSettings :one
-SELECT id, alerts_enabled, wake_enabled, updated_at, agent_answer_minutes, quiet_while_in_use, agent_history_days, agents_go_on, sum_up_notifications, clipboard_shared, agent_policies, agent_policy_exceptions, morning_at, time_zone FROM settings
+SELECT id, alerts_enabled, wake_enabled, updated_at, agent_answer_minutes, quiet_while_in_use, agent_history_days, agents_go_on, sum_up_notifications, clipboard_shared, agents_read_notifications, agent_policies, agent_policy_exceptions, morning_at, time_zone FROM settings
 `
 
 func (q *Queries) GetSettings(ctx context.Context) (Setting, error) {
@@ -27,6 +27,7 @@ func (q *Queries) GetSettings(ctx context.Context) (Setting, error) {
 		&i.AgentsGoOn,
 		&i.SumUpNotifications,
 		&i.ClipboardShared,
+		&i.AgentsReadNotifications,
 		&i.AgentPolicies,
 		&i.AgentPolicyExceptions,
 		&i.MorningAt,
@@ -47,25 +48,27 @@ SET alerts_enabled = coalesce($1, alerts_enabled),
     time_zone = coalesce($8, time_zone),
     clipboard_shared = coalesce($9, clipboard_shared),
     sum_up_notifications = coalesce($10, sum_up_notifications),
-    agent_policies = jsonb_strip_nulls(agent_policies || coalesce($11::jsonb, '{}')),
-    agent_policy_exceptions = jsonb_strip_nulls(agent_policy_exceptions || coalesce($12::jsonb, '{}')),
+    agents_read_notifications = coalesce($11, agents_read_notifications),
+    agent_policies = jsonb_strip_nulls(agent_policies || coalesce($12::jsonb, '{}')),
+    agent_policy_exceptions = jsonb_strip_nulls(agent_policy_exceptions || coalesce($13::jsonb, '{}')),
     updated_at = now()
-RETURNING id, alerts_enabled, wake_enabled, updated_at, agent_answer_minutes, quiet_while_in_use, agent_history_days, agents_go_on, sum_up_notifications, clipboard_shared, agent_policies, agent_policy_exceptions, morning_at, time_zone
+RETURNING id, alerts_enabled, wake_enabled, updated_at, agent_answer_minutes, quiet_while_in_use, agent_history_days, agents_go_on, sum_up_notifications, clipboard_shared, agents_read_notifications, agent_policies, agent_policy_exceptions, morning_at, time_zone
 `
 
 type UpdateSettingsParams struct {
-	AlertsEnabled         *bool
-	WakeEnabled           *bool
-	AgentAnswerMinutes    *int32
-	QuietWhileInUse       *bool
-	AgentHistoryDays      *int32
-	AgentsGoOn            *bool
-	MorningAt             *string
-	TimeZone              *string
-	ClipboardShared       *bool
-	SumUpNotifications    *bool
-	AgentPolicies         []byte
-	AgentPolicyExceptions []byte
+	AlertsEnabled           *bool
+	WakeEnabled             *bool
+	AgentAnswerMinutes      *int32
+	QuietWhileInUse         *bool
+	AgentHistoryDays        *int32
+	AgentsGoOn              *bool
+	MorningAt               *string
+	TimeZone                *string
+	ClipboardShared         *bool
+	SumUpNotifications      *bool
+	AgentsReadNotifications *bool
+	AgentPolicies           []byte
+	AgentPolicyExceptions   []byte
 }
 
 func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) (Setting, error) {
@@ -80,6 +83,7 @@ func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) 
 		arg.TimeZone,
 		arg.ClipboardShared,
 		arg.SumUpNotifications,
+		arg.AgentsReadNotifications,
 		arg.AgentPolicies,
 		arg.AgentPolicyExceptions,
 	)
@@ -95,6 +99,7 @@ func (q *Queries) UpdateSettings(ctx context.Context, arg UpdateSettingsParams) 
 		&i.AgentsGoOn,
 		&i.SumUpNotifications,
 		&i.ClipboardShared,
+		&i.AgentsReadNotifications,
 		&i.AgentPolicies,
 		&i.AgentPolicyExceptions,
 		&i.MorningAt,

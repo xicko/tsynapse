@@ -664,6 +664,105 @@ func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsPa
 	return items, nil
 }
 
+const listNotificationsForAgent = `-- name: ListNotificationsForAgent :many
+SELECT
+    coalesce(notifications.copy_of, notifications.id)::uuid AS first_id,
+    notification_sources.device_id,
+    notification_sources.platform,
+    notification_sources.app_id,
+    coalesce(nullif(notification_sources.app_name, ''), app_icons.app_name, '')::text AS app_name,
+    app_icons.category,
+    app_icons.recheck_at,
+    notifications.title,
+    notifications.body,
+    notifications.conversation,
+    notifications.posted_at
+FROM notifications
+JOIN notification_sources ON notification_sources.id = notifications.source_id
+LEFT JOIN app_icons
+    ON notification_sources.platform = 'android'
+    AND app_icons.app_id = coalesce($1::jsonb ->> lower(notification_sources.app_id), notification_sources.app_id)
+WHERE notification_sources.device_id = ANY($2::text[])
+  AND notifications.posted_at >= $3::timestamptz
+  AND ($4::timestamptz IS NULL OR notifications.posted_at < $4::timestamptz)
+  AND (
+    $5::text = ''
+    OR lower(normalize(notification_sources.app_id || E'\n' || notification_sources.app_name, NFC) COLLATE "pg_c_utf8")
+        LIKE '%' || lower(normalize($5::text, NFC) COLLATE "pg_c_utf8") || '%'
+    OR (
+      notification_sources.platform = 'android'
+      AND notification_sources.app_name = ''
+      AND lower(notification_sources.app_id) = ANY($6::text[])
+    )
+  )
+ORDER BY notifications.posted_at DESC, notifications.id DESC
+LIMIT $7::bigint
+`
+
+type ListNotificationsForAgentParams struct {
+	Aliases       []byte
+	DeviceIds     []string
+	Since         time.Time
+	Before        *time.Time
+	App           string
+	NamedPackages []string
+	RowLimit      int64
+}
+
+type ListNotificationsForAgentRow struct {
+	FirstID      uuid.UUID
+	DeviceID     string
+	Platform     string
+	AppID        string
+	AppName      string
+	Category     *string
+	RecheckAt    *time.Time
+	Title        string
+	Body         string
+	Conversation string
+	PostedAt     time.Time
+}
+
+func (q *Queries) ListNotificationsForAgent(ctx context.Context, arg ListNotificationsForAgentParams) ([]ListNotificationsForAgentRow, error) {
+	rows, err := q.db.Query(ctx, listNotificationsForAgent,
+		arg.Aliases,
+		arg.DeviceIds,
+		arg.Since,
+		arg.Before,
+		arg.App,
+		arg.NamedPackages,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListNotificationsForAgentRow{}
+	for rows.Next() {
+		var i ListNotificationsForAgentRow
+		if err := rows.Scan(
+			&i.FirstID,
+			&i.DeviceID,
+			&i.Platform,
+			&i.AppID,
+			&i.AppName,
+			&i.Category,
+			&i.RecheckAt,
+			&i.Title,
+			&i.Body,
+			&i.Conversation,
+			&i.PostedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listRecentSightings = `-- name: ListRecentSightings :many
 SELECT
     notifications.id,

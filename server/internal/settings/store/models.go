@@ -9,18 +9,19 @@ import (
 )
 
 type Setting struct {
-	ID                    bool
-	AlertsEnabled         bool
-	WakeEnabled           bool
-	UpdatedAt             time.Time
-	AgentAnswerMinutes    int32
-	QuietWhileInUse       bool
-	AgentHistoryDays      int32
-	AgentsGoOn            bool
-	SumUpNotifications    bool
-	ClipboardShared       bool
-	AgentPolicies         []byte
-	AgentPolicyExceptions []byte
-	MorningAt             string
-	TimeZone              string
+	ID                      bool
+	AlertsEnabled           bool
+	WakeEnabled             bool
+	UpdatedAt               time.Time
+	AgentAnswerMinutes      int32
+	QuietWhileInUse         bool
+	AgentHistoryDays        int32
+	AgentsGoOn              bool
+	SumUpNotifications      bool
+	ClipboardShared         bool
+	AgentsReadNotifications bool
+	AgentPolicies           []byte
+	AgentPolicyExceptions   []byte
+	MorningAt               string
+	TimeZone                string
 }

@@ -22,6 +22,7 @@ type DeviceAsk struct {
 
 type DeviceAnswer struct {
 	Text      string
+	Shown     string
 	Question  *nodelink.AgentCrewQuestion
 	Recipient *nodelink.AgentRecipient
 }

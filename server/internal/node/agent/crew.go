@@ -30,7 +30,7 @@ func (s *session) openCrew(request nodelink.AgentStart) *crew.Desk {
 	if request.Crew == "" && !request.Pages && !request.Pictures || request.ApprovalPolicy == policyReadOnly {
 		return nil
 	}
-	opened, err := crew.Open(crew.Offer{Role: request.Crew, Phones: request.Phones, Devices: request.Devices, Pages: request.Pages, Pictures: request.Pictures}, s.askCrew)
+	opened, err := crew.Open(crew.Offer{Role: request.Crew, Phones: request.Phones, Devices: request.Devices, Notifications: request.Notifications, Pages: request.Pages}, s.askCrew)
 	if err != nil {
 		s.logger.Warn("an agent starts without the tools of tsynapse", "session", s.id, "error", err)
 		return nil
@@ -134,7 +134,7 @@ func (e *Executor) changeCrewRole(_ context.Context, body json.RawMessage, _ *no
 	if running == nil || running.run != request.Run {
 		return nil, errNotRunning
 	}
-	return nil, running.offerCrew(crew.Offer{Role: request.Role, Phones: request.Phones, Devices: request.Devices})
+	return nil, running.offerCrew(crew.Offer{Role: request.Role, Phones: request.Phones, Devices: request.Devices, Notifications: request.Notifications})
 }
 
 func (r run) claudeCrew() []string {
@@ -154,9 +154,9 @@ func (r run) codexCrew() []string {
 	}
 }
 
-func isPhoneStep(claudeTool string) bool {
+func showsData(claudeTool string) bool {
 	name, isOurs := strings.CutPrefix(claudeTool, claudeCrewTool)
-	return isOurs && nodelink.IsPhoneTool(name)
+	return isOurs && (nodelink.IsPhoneTool(name) || name == nodelink.DeviceNotifications)
 }
 
 func firstText(content json.RawMessage) string {

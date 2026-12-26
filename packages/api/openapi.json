@@ -8056,6 +8056,10 @@
             "description": "An agent that was interrupted by a restart of its computer, or that waits for a usage limit, goes on by itself",
             "type": "boolean"
           },
+          "agentsReadNotifications": {
+            "description": "An agent may read notifications when the owner asks it to. Their texts go to Anthropic or OpenAI for that. Codes, secrets and banks are left out, and a session that never asks before it does something cannot read any",
+            "type": "boolean"
+          },
           "alertsEnabled": {
             "description": "Send push alerts when devices come and go",
             "type": "boolean"
@@ -8974,6 +8978,10 @@
             "type": "object"
           },
           "agentsGoOn": {
+            "type": "boolean"
+          },
+          "agentsReadNotifications": {
+            "description": "Only a device that may trust computers can turn this on, usually a phone",
             "type": "boolean"
           },
           "alertsEnabled": {

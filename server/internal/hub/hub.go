@@ -138,7 +138,8 @@ func (h *Hub) buildModules() []core.Module {
 	testPhonesService.UseGivers(nodesService)
 	nodesService.UseTestPhones(testPhonesService)
 	devicesService.UseGivers(nodesService)
-	agentsService.UseDeviceTools(devicetools.New(dependencies, devicesService, nodesService))
+	settingsService.UseGivers(nodesService)
+	agentsService.UseDeviceTools(devicetools.New(dependencies, devicesService, nodesService, notificationsService))
 	h.care = care.New(dependencies, slices.Concat(
 		devicesService.Checks(), nodesService.Checks(), filesService.Checks(), pushService.Checks(), backupsService.Checks(), agentsService.Checks(),
 	))

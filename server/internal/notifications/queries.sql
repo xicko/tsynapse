@@ -374,6 +374,40 @@ WHERE notifications.id = ANY(sqlc.arg('ids')::uuid[])
   AND NOT notifications.silent
 ORDER BY notifications.posted_at DESC, notifications.id DESC;
 
+-- name: ListNotificationsForAgent :many
+SELECT
+    coalesce(notifications.copy_of, notifications.id)::uuid AS first_id,
+    notification_sources.device_id,
+    notification_sources.platform,
+    notification_sources.app_id,
+    coalesce(nullif(notification_sources.app_name, ''), app_icons.app_name, '')::text AS app_name,
+    app_icons.category,
+    app_icons.recheck_at,
+    notifications.title,
+    notifications.body,
+    notifications.conversation,
+    notifications.posted_at
+FROM notifications
+JOIN notification_sources ON notification_sources.id = notifications.source_id
+LEFT JOIN app_icons
+    ON notification_sources.platform = 'android'
+    AND app_icons.app_id = coalesce(sqlc.arg('aliases')::jsonb ->> lower(notification_sources.app_id), notification_sources.app_id)
+WHERE notification_sources.device_id = ANY(sqlc.arg('device_ids')::text[])
+  AND notifications.posted_at >= sqlc.arg('since')::timestamptz
+  AND (sqlc.narg('before')::timestamptz IS NULL OR notifications.posted_at < sqlc.narg('before')::timestamptz)
+  AND (
+    sqlc.arg('app')::text = ''
+    OR lower(normalize(notification_sources.app_id || E'\n' || notification_sources.app_name, NFC) COLLATE "pg_c_utf8")
+        LIKE '%' || lower(normalize(sqlc.arg('app')::text, NFC) COLLATE "pg_c_utf8") || '%'
+    OR (
+      notification_sources.platform = 'android'
+      AND notification_sources.app_name = ''
+      AND lower(notification_sources.app_id) = ANY(sqlc.arg('named_packages')::text[])
+    )
+  )
+ORDER BY notifications.posted_at DESC, notifications.id DESC
+LIMIT sqlc.arg('row_limit')::bigint;
+
 -- name: ListAppsToSumUp :many
 SELECT DISTINCT
     notification_sources.platform,

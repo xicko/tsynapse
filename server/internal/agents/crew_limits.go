@@ -32,6 +32,8 @@ type toldRole struct {
 	role    string
 	phones  bool
 	devices bool
+
+	notifications bool
 }
 
 func newCrewBoard() *crewBoard {

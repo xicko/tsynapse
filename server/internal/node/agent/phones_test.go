@@ -75,6 +75,7 @@ func TestWhatThePhoneShowsStaysOutOfTheSession(t *testing.T) {
 		tool, want string
 	}{
 		{"mcp__tsynapse__tap", "This is the screen."},
+		{"mcp__tsynapse__read_notifications", "This is the screen."},
 		{"mcp__other__tap", "This is the screen.\n> private message\n[image]"},
 		{"mcp__tsynapse__read_worker", "This is the screen.\n> private message\n[image]"},
 	} {

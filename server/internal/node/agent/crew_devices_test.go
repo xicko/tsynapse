@@ -29,6 +29,25 @@ func TestTheDevicesAreOffered(t *testing.T) {
 	}
 }
 
+func TestReadingNotificationsComesAndGoesWhileTheAgentRuns(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	for _, provider := range []string{"claude", "codex"} {
+		request := b.request(provider, b.computer.Folder("app"), "crew")
+		request.Crew, request.Notifications = nodelink.CrewNone, true
+		sessionID := b.start(request)
+		b.waitForText(sessionID, "With read_notifications you read_notifications")
+		b.waitForState(sessionID, stateIdle)
+		if err := b.call(nodelink.MethodAgentCrewRole, nodelink.AgentCrewRole{SessionID: sessionID, Run: 1, Role: nodelink.CrewNone}, nil); err != nil {
+			t.Fatal(err)
+		}
+		if err := b.call(nodelink.MethodAgentSend, nodelink.AgentSend{SessionID: sessionID, Run: 1, Text: "crew"}, nil); err != nil {
+			t.Fatal(err)
+		}
+		b.waitForText(sessionID, "With read_notifications you")
+	}
+}
+
 func TestTheOwnerIsAskedBeforeADeviceIsUsed(t *testing.T) {
 	t.Parallel()
 	for provider, policy := range map[string]string{"claude": policyAuto, "codex": policyAsk} {

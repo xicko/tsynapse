@@ -1,14 +1,17 @@
 package settings
 
 import (
+	"context"
 	"net/http"
 	"slices"
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
 	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/identity"
 )
 
 func TestSettings(t *testing.T) {
@@ -175,6 +178,45 @@ func TestNoAgentSumsUpUntilTheOwnerSaysSo(t *testing.T) {
 		coretest.WantStatus(t, api.Patch("/settings", map[string]any{"sumUpNotifications": true}).Code, http.StatusOK)
 	}
 	if entries := fixture.Audit.Entries(); len(entries) != 2 || entries[0].Action != summariesAction || entries[0].Target != "on" {
+		t.Fatalf("the audit log has %+v", entries)
+	}
+}
+
+type trustedHand struct{ reason string }
+
+func (h *trustedHand) WhyNotGiver(context.Context, identity.Caller) (string, error) {
+	return h.reason, nil
+}
+
+func TestOnlyATrustedDeviceLetsAgentsReadNotifications(t *testing.T) {
+	t.Parallel()
+	fixture := coretest.New(databasetest.New(t))
+	service := New(fixture.Dependencies)
+	hand := &trustedHand{}
+	service.UseGivers(hand)
+	api := coretest.Serve(t, service, coretest.Caller)
+	wants := func(want bool) {
+		t.Helper()
+		current, err := service.Current(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if shown := coretest.Decode[Settings](t, api.Get("/settings").Body.Bytes()).AgentsReadNotifications; shown != want || current.AgentsReadNotifications != want {
+			t.Fatalf("agents read notifications: shown %t, used %t, want %t", shown, current.AgentsReadNotifications, want)
+		}
+	}
+	wants(false)
+	hand.reason = "only a phone or tablet can allow this"
+	coretest.WantStatus(t, api.Patch("/settings", map[string]any{"agentsReadNotifications": true, "wakeEnabled": false}).Code, http.StatusForbidden)
+	wants(false)
+	hand.reason = ""
+	coretest.WantStatus(t, api.Patch("/settings", map[string]any{"agentsReadNotifications": true}).Code, http.StatusOK)
+	wants(true)
+	hand.reason = "only a phone or tablet can allow this"
+	coretest.WantStatus(t, api.Patch("/settings", map[string]any{"agentsReadNotifications": false}).Code, http.StatusOK)
+	wants(false)
+	want := []coretest.AuditEntry{{Action: readingAction, Target: "on", Outcome: core.Refused}, {Action: readingAction, Target: "on", Outcome: core.Succeeded}, {Action: readingAction, Target: "off", Outcome: core.Succeeded}}
+	if entries := fixture.Audit.Entries(); !slices.Equal(entries, want) {
 		t.Fatalf("the audit log has %+v", entries)
 	}
 }

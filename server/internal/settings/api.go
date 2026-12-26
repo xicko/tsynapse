@@ -27,6 +27,8 @@ type Settings struct {
 	UpdatedAt          time.Time `json:"updatedAt"`
 	SumUpNotifications bool      `json:"sumUpNotifications" required:"false" doc:"When a device was away, an agent on a computer of the owner may read the texts of its notifications to sum them up. They go to Anthropic or OpenAI for that"`
 
+	AgentsReadNotifications bool `json:"agentsReadNotifications" required:"false" doc:"An agent may read notifications when the owner asks it to. Their texts go to Anthropic or OpenAI for that. Codes, secrets and banks are left out, and a session that never asks before it does something cannot read any"`
+
 	AgentPolicies         map[string]AgentPolicy `json:"agentPolicies" required:"false" doc:"The approval policy of a new agent session for which nobody chose one, by the name of the agent. An agent that is missing asks"`
 	AgentPolicyExceptions map[string]AgentPolicy `json:"agentPolicyExceptions" required:"false" doc:"The same for all agents of a single computer, by the id of its node. It goes before agentPolicies"`
 }
@@ -43,6 +45,8 @@ type UpdateSettingsInput struct {
 		TimeZone           *string `json:"timeZone,omitempty" minLength:"1" maxLength:"64"`
 		ClipboardShared    *bool   `json:"clipboardShared,omitempty"`
 		SumUpNotifications *bool   `json:"sumUpNotifications,omitempty"`
+
+		AgentsReadNotifications *bool `json:"agentsReadNotifications,omitempty" doc:"Only a device that may trust computers can turn this on, usually a phone"`
 
 		AgentPolicies         map[string]WantedPolicy `json:"agentPolicies,omitempty" maxProperties:"20" doc:"Changes only the agents that it names. default takes the choice back"`
 		AgentPolicyExceptions map[string]WantedPolicy `json:"agentPolicyExceptions,omitempty" maxProperties:"100" doc:"Changes only the nodes that it names. default takes the exception back"`
@@ -70,6 +74,9 @@ func (s *Service) update(ctx context.Context, input *UpdateSettingsInput) (*core
 	if zone := input.Body.TimeZone; zone != nil && !isTimeZone(*zone) {
 		return nil, huma.Error422UnprocessableEntity("this time zone is not known")
 	}
+	if err := s.mayLetRead(ctx, input.Body.AgentsReadNotifications); err != nil {
+		return nil, err
+	}
 	byAgent, err := changeOf(input.Body.AgentPolicies)
 	if err != nil {
 		return nil, err
@@ -90,6 +97,8 @@ func (s *Service) update(ctx context.Context, input *UpdateSettingsInput) (*core
 		ClipboardShared:    input.Body.ClipboardShared,
 		SumUpNotifications: input.Body.SumUpNotifications,
 
+		AgentsReadNotifications: input.Body.AgentsReadNotifications,
+
 		AgentPolicies:         byAgent,
 		AgentPolicyExceptions: byNode,
 	})
@@ -97,7 +106,8 @@ func (s *Service) update(ctx context.Context, input *UpdateSettingsInput) (*core
 		return nil, err
 	}
 	s.recordPolicies(ctx, input.Body.AgentPolicies, input.Body.AgentPolicyExceptions)
-	s.recordSummaries(ctx, input.Body.SumUpNotifications)
+	s.recordSwitch(ctx, summariesAction, input.Body.SumUpNotifications, core.Succeeded)
+	s.recordSwitch(ctx, readingAction, input.Body.AgentsReadNotifications, core.Succeeded)
 	return &core.Output[Settings]{Body: updated}, nil
 }
 

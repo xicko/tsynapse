@@ -228,6 +228,7 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 		Crew:           given.role,
 		Phones:         given.phones,
 		Devices:        given.devices,
+		Notifications:  given.notifications,
 		Pages:          true,
 		Pictures:       true,
 	}

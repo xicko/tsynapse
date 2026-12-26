@@ -941,6 +941,9 @@
           "devices": {
             "type": "boolean"
           },
+          "notifications": {
+            "type": "boolean"
+          },
           "phones": {
             "type": "boolean"
           },
@@ -2279,6 +2282,9 @@
           "model": {
             "type": "string"
           },
+          "notifications": {
+            "type": "boolean"
+          },
           "pages": {
             "type": "boolean"
           },
@@ -3020,6 +3026,31 @@
           "seconds": {
             "format": "int64",
             "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "DeviceNotificationsAsk": {
+        "additionalProperties": true,
+        "properties": {
+          "app": {
+            "type": "string"
+          },
+          "before": {
+            "type": "string"
+          },
+          "device": {
+            "type": "string"
+          },
+          "most": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "since": {
+            "type": "string"
+          },
+          "words": {
+            "type": "string"
           }
         },
         "type": "object"
@@ -5838,6 +5869,32 @@
         }
       }
     },
+    "/agent.crew/read_notifications": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeviceNotificationsAsk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/agent.crew/read_worker": {
       "post": {
         "requestBody": {
@@ -8379,6 +8436,7 @@
                   "queue",
                   "read",
                   "read_app_log",
+                  "read_notifications",
                   "read_worker",
                   "refused",
                   "removed",

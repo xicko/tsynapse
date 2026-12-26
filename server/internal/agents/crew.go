@@ -106,6 +106,9 @@ func (s *Service) useTool(ctx context.Context, nodeID string, ask nodelink.Agent
 	if nodelink.IsPhoneTool(ask.Tool) {
 		return s.usePhone(ctx, asking.session, ask)
 	}
+	if ask.Tool == nodelink.DeviceNotifications {
+		return s.readNotifications(ctx, asking.session, ask)
+	}
 	if nodelink.IsDeviceTool(ask.Tool) {
 		return s.useDevice(ctx, asking.session, ask)
 	}

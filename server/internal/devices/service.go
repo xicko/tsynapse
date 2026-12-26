@@ -160,6 +160,7 @@ func toCoreDevice(row store.GetDeviceRow) core.Device {
 		LastSeenAt:    seenAt,
 		Battery:       battery.Level,
 		Charging:      battery.Charging,
+		OwnerLogin:    row.Device.OwnerLogin,
 	}
 }
 

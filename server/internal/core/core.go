@@ -114,6 +114,7 @@ type Device struct {
 	LastSeenAt    time.Time
 	Battery       int
 	Charging      bool
+	OwnerLogin    string
 
 	BelongsToOther bool
 }
@@ -188,6 +189,8 @@ type SettingsValues struct {
 	ClipboardShared bool
 
 	SumUpNotifications bool
+
+	AgentsReadNotifications bool
 
 	AgentPolicies         map[string]string
 	AgentPolicyExceptions map[string]string

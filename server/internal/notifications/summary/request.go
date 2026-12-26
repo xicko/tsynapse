@@ -71,7 +71,11 @@ func (t Text) line() (line, bool) {
 	if t.IsPrivate() {
 		return line{}, false
 	}
-	from, text := part(t.Title, longestName), part(t.Body, longestText)
+	return t.shown(longestText)
+}
+
+func (t Text) shown(longest int) (line, bool) {
+	from, text := part(t.Title, longestName), part(t.Body, longest)
 	if isEmpty(from) && isEmpty(text) {
 		return line{}, false
 	}

@@ -16,11 +16,16 @@ type Service struct {
 	queries *store.Queries
 	events  events.Publisher
 	audit   core.Audit
+	givers  core.Givers
 	logger  *slog.Logger
 }
 
 func New(dependencies core.Dependencies) *Service {
 	return &Service{queries: store.New(dependencies.Database), events: dependencies.Events, audit: dependencies.Audit, logger: dependencies.Logger}
+}
+
+func (s *Service) UseGivers(givers core.Givers) {
+	s.givers = givers
 }
 
 func (s *Service) Run(context.Context) error {
@@ -49,6 +54,8 @@ func (s *Service) Current(ctx context.Context) (core.SettingsValues, error) {
 
 		SumUpNotifications: row.SumUpNotifications,
 
+		AgentsReadNotifications: row.AgentsReadNotifications,
+
 		AgentPolicies:         plainPolicies(byAgent),
 		AgentPolicyExceptions: plainPolicies(byNode),
 	}, nil
@@ -71,6 +78,8 @@ func toSettings(row store.Setting) (Settings, error) {
 		ClipboardShared:    row.ClipboardShared,
 		UpdatedAt:          row.UpdatedAt,
 		SumUpNotifications: row.SumUpNotifications,
+
+		AgentsReadNotifications: row.AgentsReadNotifications,
 
 		AgentPolicies:         byAgent,
 		AgentPolicyExceptions: byNode,
