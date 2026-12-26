@@ -19,7 +19,7 @@ const percentOf = (share: number) => Math.min(hundred, Math.round(share * hundre
 function Limits({ data }: ShownProps) {
   const limits = data.items.slice(0, 5).map(({ title }, index) => ({
     name: title,
-    used: Math.min(1, data.share + index / 5),
+    used: percentOf(data.share + index / 5),
     resetsAt: ago(-60 * (index + 2)),
   }));
   return <LimitBars account={{ limits, measuredAt: ago(2) }} now={mockNow} />;

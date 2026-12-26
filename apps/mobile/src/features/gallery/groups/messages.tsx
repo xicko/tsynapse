@@ -43,7 +43,7 @@ function Steps({ data }: ShownProps) {
   const started = eventWith('', { ...begun, detail: `command: ${data.address}` });
   const shared = { sessionId: 'gallery', now: mockNow };
   const result = eventWith(data.text, { kind: 'result' });
-  const failed = eventWith(data.problem, { kind: 'error' });
+  const failed = eventWith(data.problem, { kind: 'result', detail: 'failed' });
   return (
     <YStack>
       <StepRow {...shared} step={{ started, ended: undefined, notes: [], isOver: false }} />
@@ -98,7 +98,9 @@ function Cards({ data }: ShownProps) {
       {sessionStates.map((state, index) => (
         <SessionCard
           key={state}
-          session={sessionWith(data.items[index % data.items.length]?.title ?? '', state)}
+          session={sessionWith(data.items[index % data.items.length]?.title ?? '', state, {
+            prompt: data.text,
+          })}
           computer={data.labels[0] ?? ''}
           standstill={undefined}
           news={index === 2}
