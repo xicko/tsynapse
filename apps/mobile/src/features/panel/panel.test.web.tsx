@@ -93,6 +93,11 @@ test('a typed answer stays while the panel is closed or shows the copied texts',
     );
     field?.dispatchEvent(new Event('input', { bubbles: true }));
   });
+  await doing(() => {
+    field?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  });
+  await settle(20);
+  expect(shell.calls.hidePanel).toHaveBeenCalledTimes(1);
   await turn('blur');
   await open('copied');
   expect(hasUnsentText()).toBe(true);
