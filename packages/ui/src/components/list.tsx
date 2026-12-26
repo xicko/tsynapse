@@ -315,7 +315,7 @@ export function SwitchRow({
     children,
   };
   const track = <ToggleTrack on={value ?? false} busy={saving} />;
-  const opacity = off ? unavailable : 1;
+  const opacity = off ? faded.off : 1;
   const button = {
     ...reachable,
     role: 'switch',

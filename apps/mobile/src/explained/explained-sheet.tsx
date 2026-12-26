@@ -1,8 +1,9 @@
 import { BottomSheet } from '@tsynapse/ui';
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
+import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { explained, type Topic } from './facts';
 
@@ -19,7 +20,7 @@ declare module 'react-native-actions-sheet' {
 export const explains =
   (topic: Topic) =>
   (title: string): void =>
-    void SheetManager.show(sheetId, { payload: { title, topic } });
+    void openSheet(sheetId, { title, topic });
 
 function Fact({ children }: { readonly children: string }) {
   return (

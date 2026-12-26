@@ -2,15 +2,16 @@ import { Info } from '@tamagui/lucide-icons';
 import type { ReactNode } from 'react';
 import { View, XStack } from 'tamagui';
 
+import { faded } from '../theme/faded';
+import { focusRing } from '../theme/focus-ring';
+import { oneOff } from '../theme/one-off';
 import { IconButton } from './icon-button';
-import { focusRing } from './pressable';
 
-const whilePressed = 0.6;
-const ringInsideTheField = -8;
+const aroundTheIcon = oneOff(-8, 'the field of 44 reaches over the rows beside it');
 const onlyTheIcon = {
   hoverStyle: { bg: 'transparent' },
-  pressStyle: { bg: 'transparent', opacity: whilePressed },
-  focusVisibleStyle: { ...focusRing, bg: 'transparent', outlineOffset: ringInsideTheField },
+  pressStyle: { bg: 'transparent', opacity: faded.pressed },
+  focusVisibleStyle: { ...focusRing, bg: 'transparent', outlineOffset: aroundTheIcon },
 } as const;
 
 export type OnInfo = (label: string) => void;
