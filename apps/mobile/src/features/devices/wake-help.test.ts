@@ -63,7 +63,7 @@ test('the computer that was last on its network is named', () => {
 
 test('a computer that is on there without its node says so', () => {
   expect(whoWakes(lonely('no-node', { stillThere: true }), devices, now)).toBe(
-    'mini is on in the network of attic, but tsyn node does not answer there',
+    'mini is on in the network of attic, but tsynapse does not answer there',
   );
 });
 

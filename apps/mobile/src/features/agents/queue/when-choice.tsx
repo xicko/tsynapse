@@ -31,7 +31,7 @@ type WhenChoiceProps = {
 export function WhenChoice({ hasMessage, computer, choice, onLater }: WhenChoiceProps) {
   const { when, choose, inTurn, lacksQueue } = choice;
   const hint = lacksQueue
-    ? `${computer} runs an older version of tsyn, so a message always goes into the running turn. Update it to queue messages.`
+    ? `This goes into the running turn. Update tsynapse on ${computer} to queue messages.`
     : undefined;
   return (
     <Reveal open={inTurn && hasMessage} follows inGap="$2">

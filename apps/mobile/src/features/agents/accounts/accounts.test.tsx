@@ -89,7 +89,7 @@ test('saved values are there at once and say their age until the new ones arrive
   gate.open();
   expect(await screen.findByText('20% used')).toBeOnTheScreen();
   expect(screen.getByText('Read just now')).toBeOnTheScreen();
-  expect(screen.getByText('No 5-hour limit was told. Some plans have none.')).toBeOnTheScreen();
+  expect(screen.getByText('No 5-hour limit is known.')).toBeOnTheScreen();
 });
 
 test('what cannot be read says why', async () => {

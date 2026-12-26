@@ -16,7 +16,7 @@ function questionFor(reason: Reason, computer: string) {
     case 'older':
       return {
         title: 'End the whole agent?',
-        message: `${computer} or the hub runs an older version of tsyn, which cannot stop only this turn. A message can start the agent again later.`,
+        message: 'This ends the agent, not only its turn. A message can start it again later.',
         confirmLabel: 'End',
       };
     case 'asked':

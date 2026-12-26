@@ -17,7 +17,7 @@ const kept = { id: '7', kind: 'code', since: Math.floor(now / 1000) };
 test('a text that stayed on this computer is sent only after a press', async () => {
   renderWithHub(hub, <KeptHere now={now} />);
   await shell.show({ kept });
-  expect(screen.getByText('Kept here: looks like a one-time code')).toBeOnTheScreen();
+  expect(screen.getByText('Not sent. It looks like a one-time code')).toBeOnTheScreen();
   expect(shell.calls.sendKept).not.toHaveBeenCalled();
   fireEvent.press(screen.getByRole('button', { name: 'Send this one' }));
   await waitFor(() => expect(shell.calls.sendKept).toHaveBeenCalledWith('7'));

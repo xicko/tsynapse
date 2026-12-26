@@ -112,7 +112,7 @@ function SettingsForm({ session }: SettingsRequest) {
             onChange={(policy) => setWanted({ ...wanted, policy: policy ?? wanted.policy })}
             problem={
               wanted.policy === 'auto' && !isOffered(provider, 'auto')
-                ? `Not possible yet here. Update tsyn and ${providerName(session.provider)} on this computer.`
+                ? `Not possible yet here. Update tsynapse and ${providerName(session.provider)} on this computer.`
                 : undefined
             }
           />

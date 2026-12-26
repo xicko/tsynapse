@@ -75,7 +75,9 @@ describe('without a terminal', () => {
     expect(screen.getByText('Not connected')).toBeOnTheScreen();
     expect(screen.getByText('Does not offer terminals')).toBeOnTheScreen();
     expect(screen.getByText('No shell was found.')).toBeOnTheScreen();
-    expect(screen.getByText(/Add terminal:n-strange to TSYN_TRUSTED_NODES/)).toBeOnTheScreen();
+    expect(
+      screen.getByText(/hub\.sh trust terminal:n-strange on the computer of the hub/),
+    ).toBeOnTheScreen();
     expect(screen.getAllByRole('button', { name: /^Open a terminal on/ })).toHaveLength(1);
   });
 

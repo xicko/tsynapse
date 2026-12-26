@@ -101,7 +101,9 @@ test('a device that may not allow it says who can', async () => {
   const refusal = 'only a phone or tablet can allow this';
   show({ ...withheld, trust: { mayAllow: false, refusal, given: [] } });
   expect(
-    await screen.findByText(/^Only a phone or tablet can allow this\. Add terminal:node-1/),
+    await screen.findByText(
+      /^Only a phone or tablet can allow this\. Run .* trust terminal:node-1 on the computer/,
+    ),
   ).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: allowShell })).toBeNull();
 });
@@ -112,7 +114,7 @@ test('only what was allowed in the app can be taken back here', async () => {
     hub.answer('get', '/nodes', { items: [withheld] });
     return undefined;
   });
-  expect(await screen.findByText('Set on the hub, in TSYN_TRUSTED_NODES')).toBeOnTheScreen();
+  expect(await screen.findByText('Set on the hub, with hub.sh trust')).toBeOnTheScreen();
   expect(screen.getAllByText('Take back')).toHaveLength(1);
   await pressLater('Take back shell from desk');
   expect(await screen.findByText('Not allowed to open a terminal yet')).toBeOnTheScreen();

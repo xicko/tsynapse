@@ -64,10 +64,7 @@ function Computers({ words }: { readonly words: string }) {
         const hosts = hostsOf(nodes, mayWake);
         if (hosts.length === 0) {
           return (
-            <EmptyState
-              title="No computers yet"
-              message="Run tsyn node on a computer and it is searched here."
-            />
+            <EmptyState title="No computers yet" message="Add one under Settings > Computers." />
           );
         }
         if (words.length < shortestSearch) {

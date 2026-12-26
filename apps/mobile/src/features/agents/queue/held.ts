@@ -13,7 +13,7 @@ const reasons: Readonly<Record<Held, (computer: string) => string>> = {
   old: () => `Waits, because the next message is older than 24 hours. ${sendOne}`,
   editing: () => 'Waits, because somebody edits the next message.',
   outdated: (computer) =>
-    `Waits, because ${computer} runs an older version of tsyn. Update it, or send the messages now.`,
+    `Waits until you update tsynapse on ${computer}. Or send the messages now.`,
 };
 
 export const describeHeld = (held: Held, computer: string): string => reasons[held](computer);

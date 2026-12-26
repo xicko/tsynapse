@@ -8,7 +8,7 @@ const mostFiles = 10_000;
 
 const notOffered: Obstacle = {
   title: 'Not turned on there',
-  help: 'Turn on "Sync folders" there, in the settings of the desktop app, or name folders when you run the install command again.',
+  help: 'Turn on "Sync folders" in the app there. Without the app, run the install command again with folders.',
 };
 
 export type Helper = { readonly node: Node; readonly obstacle?: Obstacle };

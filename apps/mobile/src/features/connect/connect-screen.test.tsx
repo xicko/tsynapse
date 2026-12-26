@@ -33,7 +33,7 @@ test('a page that a hub serves uses that hub without asking', async () => {
   await waitFor(() => expect(hubUrl()).toBe(hub.url));
 });
 
-test('a page that something else serves asks, and names the setting that lets it in', async () => {
+test('a page that something else serves asks, and says where the hub opens instead', async () => {
   serveFrom('http://localhost:8081');
   hub.reachable = false;
   renderInApp(<ConnectScreen />);
@@ -41,7 +41,7 @@ test('a page that something else serves asks, and names the setting that lets it
   expect(hubUrl()).toBeNull();
   fireEvent.press(screen.getByRole('button', { name: 'Connect' }));
   expect(
-    await screen.findByText(/must list http:\/\/localhost:8081 in TSYN_ALLOWED_ORIGINS/),
+    await screen.findByText(/Or open http:\/\/hub\.test(:\d+)? in a browser\.$/),
   ).toBeOnTheScreen();
 });
 

@@ -14,7 +14,7 @@ function isSettings(value: unknown): boolean {
 function unreachableMessage(hubUrl: string): string {
   const message = 'The hub did not answer. Check the address and your tailnet connection.';
   if (Platform.OS !== 'web' || window.location.origin === hubUrl) return message;
-  return `${message} A hub on another address must list ${window.location.origin} in TSYN_ALLOWED_ORIGINS.`;
+  return `${message} Or open ${hubUrl} in a browser.`;
 }
 
 function refusal({ status, problem, message }: ApiError): string {

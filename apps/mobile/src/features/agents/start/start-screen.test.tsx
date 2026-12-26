@@ -314,7 +314,7 @@ describe('what is missing or wrong', () => {
     for (const text of [
       'Not connected',
       'Not trusted by the hub',
-      'Add agent:server to TSYN_TRUSTED_NODES on the hub and start the hub again.',
+      'Run ~/tsynapse/hub.sh trust agent:server on the computer of the hub.',
       'Does not offer agents',
       'No coding agent is installed.',
       'No agent installed',

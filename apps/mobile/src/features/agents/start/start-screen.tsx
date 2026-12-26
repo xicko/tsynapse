@@ -43,10 +43,7 @@ function Start({
     >
       {(options) =>
         options.length === 0 ? (
-          <EmptyState
-            title="No computers yet"
-            message="Run tsyn node on a computer and it appears here."
-          />
+          <EmptyState title="No computers yet" message="Add one under Settings > Computers." />
         ) : (
           <StartForm
             options={options}

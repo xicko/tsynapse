@@ -211,7 +211,7 @@ test.each([
   ['refused', /because desk refused the next message/],
   ['old', /older than 24 hours/],
   ['editing', /somebody edits the next message/],
-  ['outdated', /because desk runs an older version of tsyn/],
+  ['outdated', /until you update tsynapse on desk/],
 ] as const)('a queue that is held says why: %s', async (held, reason) => {
   list = { items: [queued(901, 'first')], held };
   await openSession({ state: 'idle' });
@@ -311,7 +311,7 @@ test('an older computer says that it cannot queue, and gets the message now', as
   await openSession();
   hub.answer('post', messagesPath, { queued: false });
   await type('Go on');
-  expect(await screen.findByText(/desk runs an older version of tsyn/)).toBeOnTheScreen();
+  expect(await screen.findByText(/Update tsynapse on desk to queue messages/)).toBeOnTheScreen();
   expect(await choice('Now')).toBeChecked();
   fireEvent.press(button('Send the message'));
   await waitFor(() => expect(sent()).toEqual([{ text: 'Go on' }]));

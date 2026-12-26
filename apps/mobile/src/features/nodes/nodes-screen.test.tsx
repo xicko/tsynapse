@@ -94,7 +94,7 @@ test('says what the hub does not trust a computer with and how to change it', as
   expect(await screen.findByText('Not allowed to run coding agents yet')).toBeOnTheScreen();
   expect(
     screen.getByText(
-      `Add agent:node-1 to TSYN_TRUSTED_NODES on the hub and start the hub again. The hub says: ${reason}.`,
+      `Run ~/tsynapse/hub.sh trust agent:node-1 on the computer of the hub. The hub says: ${reason}.`,
     ),
   ).toBeOnTheScreen();
   expect(screen.getByText('Not allowed to open a terminal yet')).toBeOnTheScreen();

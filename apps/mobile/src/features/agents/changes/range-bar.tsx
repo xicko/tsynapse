@@ -24,7 +24,7 @@ function olderText(problem: unknown, computer: string): string | undefined {
     case 'hub':
       return 'The hub is older than this app and cannot show the changes of a single turn. Update it.';
     case 'computer':
-      return `${computer} runs an older version of tsyn, which cannot show the changes of a single turn. Update it.`;
+      return `Update tsynapse on ${computer} to see the changes of a single turn.`;
     case undefined:
       return undefined;
   }

@@ -191,8 +191,8 @@ function problemText({ error, range, computer, away }: ProblemProps) {
       };
     case 'computer':
       return {
-        title: `${computer} runs an older version of tsyn`,
-        message: 'It cannot show changes yet. Update it, and the next session has them.',
+        title: `${computer} needs an update`,
+        message: 'Update tsynapse there, and the next session shows its changes.',
       };
     case undefined:
       return away

@@ -85,7 +85,9 @@ function RoomAndLimits({ session: opened }: RoomRequest) {
                 key={name}
                 name={revealHidden(name)}
                 percent={used}
-                note={resetsAt ? `Starts again ${timeUntil(resetsAt, now)}` : 'No end was told'}
+                note={
+                  resetsAt ? `Starts again ${timeUntil(resetsAt, now)}` : 'Reset time not known'
+                }
               />
             ))}
           </YStack>

@@ -64,7 +64,7 @@ test('a computer without Auto says what to update', async () => {
   fireEvent.press(await button(/^Change this session/));
   fireEvent.press(await choice(/^Auto, with a safety check/));
   expect(
-    screen.getByText('Not possible yet here. Update tsyn and Claude Code on this computer.'),
+    screen.getByText('Not possible yet here. Update tsynapse and Claude Code on this computer.'),
   ).toBeOnTheScreen();
 });
 
@@ -98,8 +98,8 @@ test.each([
   [
     'computer',
     'ask',
-    'Asks, because tsyn on this computer needs an update for Auto',
-    'Asks: tsyn needs an update',
+    'Asks, because tsynapse on this computer needs an update for Auto',
+    'Asks: tsynapse needs an update',
   ],
   [
     'refused',

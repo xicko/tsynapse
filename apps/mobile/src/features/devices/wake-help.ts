@@ -26,7 +26,7 @@ export function whoIsMissing(
   const [name] = last ? namesOf([last.deviceId], devices) : [];
   if (!last || !name) return undefined;
   if (last.stillThere) {
-    return `${name} is on in the network of ${displayName}, but tsyn node does not answer there`;
+    return `${name} is on in the network of ${displayName}, but tsynapse does not answer there`;
   }
   const seen = `Last seen there: ${name}, ${timeAgo(last.seenAt, now)}`;
   return `No computer in the network of ${displayName} is on. ${seen}`;

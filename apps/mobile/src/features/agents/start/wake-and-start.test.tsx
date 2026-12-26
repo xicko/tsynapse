@@ -134,7 +134,7 @@ test('a second press between the computer and its agent does not start twice', a
   await wakeAndStart();
   turnOn([]);
   tell();
-  expect(await screen.findByText(/^desk is on\. Waiting for tsyn there\./)).toBeOnTheScreen();
+  expect(await screen.findByText(/^desk is on\. Waiting for tsynapse there\./)).toBeOnTheScreen();
   fireEvent(field(), 'keyPress', {
     nativeEvent: { key: 'Enter', metaKey: true },
     preventDefault: jest.fn(),

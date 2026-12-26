@@ -119,7 +119,7 @@ export function Withheld({ node, withheld }: WithheldProps) {
 }
 
 function whoAllowed({ source, by, at }: Given, now: number): string {
-  if (source === 'setting') return 'Set on the hub, in TSYN_TRUSTED_NODES';
+  if (source === 'setting') return 'Set on the hub, with hub.sh trust';
   return `Allowed by ${by ?? 'another device'}${at ? `, ${timeAgo(at, now)}` : ''}`;
 }
 

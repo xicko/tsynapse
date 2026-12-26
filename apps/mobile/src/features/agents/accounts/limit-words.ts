@@ -111,7 +111,7 @@ export function whyWithout(place: Pick<AgentAccountPlace, 'provider' | 'state' |
     case 'logged_out':
       return `Nobody is logged in to ${name} there. Start it once on that computer and log in.`;
     case 'without_limits':
-      return 'It has no subscription, for example because it uses an API key, so there are no limits to show.';
+      return 'No subscription, so no limits.';
     case 'read':
     case 'unreadable':
       return `The limits could not be read: ${revealHidden(place.problem ?? 'it did not say why')}.`;

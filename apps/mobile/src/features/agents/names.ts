@@ -62,7 +62,7 @@ function whyNotAuto({ provider, withoutAuto }: Running): string {
     case 'program':
       return `${providerName(provider)} on this computer needs an update for Auto`;
     case 'computer':
-      return 'tsyn on this computer needs an update for Auto';
+      return 'tsynapse on this computer needs an update for Auto';
     case 'refused':
     case undefined:
       return `${providerName(provider)} offers no Auto here`;
@@ -79,7 +79,7 @@ export function insteadOfAuto(session: Running): string | undefined {
 const shortReasons = {
   model: () => 'this model has no Auto',
   program: ({ provider }: Running) => `${providerName(provider)} needs an update`,
-  computer: () => 'tsyn needs an update',
+  computer: () => 'tsynapse needs an update',
   refused: () => 'no Auto here',
 } as const;
 

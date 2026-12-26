@@ -211,7 +211,7 @@ test('a turn that the computer no longer knows does not blame the hub', async ()
 });
 
 test.each([
-  ['an older computer', 409, 'urn:tsynapse:agents:older-node', /^desk runs an older version/],
+  ['an older computer', 409, 'urn:tsynapse:agents:older-node', /^Update tsynapse on desk/],
   ['an older hub', 404, 'about:blank', /^The hub is older than this app/],
 ])('%s still shows everything, and is told to be updated', async (_, status, type, told) => {
   hub.fail('get', turnsPath, status, { type });

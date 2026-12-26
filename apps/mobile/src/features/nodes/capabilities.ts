@@ -26,7 +26,7 @@ export function sentence(text: string): string {
 }
 
 export function howToTrust(nodeId: string, capability: WithheldCapability['capability']): string {
-  return `Add ${capability}:${nodeId} to TSYN_TRUSTED_NODES on the hub and start the hub again.`;
+  return `Run ~/tsynapse/hub.sh trust ${capability}:${nodeId} on the computer of the hub.`;
 }
 
 const inTheApp = 'Settings > Computers';
@@ -34,7 +34,7 @@ const inTheApp = 'Settings > Computers';
 function howToAllow(node: Node, capability: WithheldCapability['capability']): string {
   if (!node.trust) return howToTrust(node.id, capability);
   if (node.trust.mayAllow) return `Allow it under ${inTheApp}.`;
-  return `Allow it on your phone under ${inTheApp}. ${howToTrust(node.id, capability)}`;
+  return `Allow it on your phone under ${inTheApp}. Or: ${howToTrust(node.id, capability)}`;
 }
 
 export function lackOf(node: Node, capability: string): Lack | undefined {
@@ -47,7 +47,7 @@ export function obstacleTo(
   notOffered: Obstacle,
 ): Obstacle | undefined {
   if (!node.connected) {
-    return { title: 'Not connected', help: 'Turn it on and check that tsyn node runs there.' };
+    return { title: 'Not connected', help: 'Turn it on. tsynapse has to run there.' };
   }
   if (node.withheldCapabilities.some((withheld) => withheld.capability === capability)) {
     return { title: 'Not trusted by the hub', help: howToAllow(node, capability) };

@@ -110,7 +110,7 @@ test('one press wakes the computer and opens the terminal once, when it is there
 
   change({ online: true });
   tell();
-  expect(await screen.findByText(/^desk is on. Waiting for tsyn there/)).toBeOnTheScreen();
+  expect(await screen.findByText(/^desk is on. Waiting for tsynapse there/)).toBeOnTheScreen();
   expect(opened()).toBe(0);
   change({ online: true }, true);
   tell();

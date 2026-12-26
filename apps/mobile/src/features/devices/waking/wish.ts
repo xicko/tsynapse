@@ -99,7 +99,7 @@ const unheard = 'No computer that is on shares its network, so it may not hear t
 
 export function progressOf(wish: Pick<Wish, 'ids'>, seen: Pick<Seen, 'devices' | 'isReady'>) {
   const absent = absentOf(wish, seen);
-  if (absent.length === 0) return `${areOn(wish.ids, seen.devices)}. Waiting for tsyn there.`;
+  if (absent.length === 0) return `${areOn(wish.ids, seen.devices)}. Waiting for tsynapse there.`;
   const names = nameThem(
     absent.map(({ id }) => id),
     seen.devices,

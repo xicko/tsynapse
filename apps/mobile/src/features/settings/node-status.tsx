@@ -11,11 +11,8 @@ function offers(capabilities: readonly string[], missing: readonly Lack[]): stri
 }
 
 function elsewhere({ holder, hub }: Extract<ProgramStatus, { state: 'elsewhere' }>): string {
-  const node =
-    holder === 'service'
-      ? 'the node that the install command set up'
-      : 'the node of another tsynapse app';
-  return `This computer is connected by ${node}${hub ? `, to ${hub}` : ''}. This app takes over when that one stops.`;
+  const other = holder === 'service' ? 'tsynapse from the install command' : 'another tsynapse app';
+  return `This computer is connected by ${other}${hub ? `, to ${hub}` : ''}. This app takes over when that one stops.`;
 }
 
 function describe(status: ProgramStatus, missing: readonly Lack[]): string {

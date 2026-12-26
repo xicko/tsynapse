@@ -24,8 +24,7 @@ const told: Readonly<Record<Obstacle, Told>> = {
   },
   not_begun: {
     title: 'The beginning is not known',
-    message:
-      'The computer remembers a folder from the moment an agent starts in it. The next message that starts the agent again begins it.',
+    message: 'The next message that starts the agent begins the comparison.',
   },
   no_folder: {
     title: 'The folder is gone',

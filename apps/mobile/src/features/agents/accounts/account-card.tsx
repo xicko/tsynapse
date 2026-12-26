@@ -36,16 +36,14 @@ export function AccountCard({ account, nodes, now }: AccountCardProps) {
           </Text>
         </XStack>
         <PlainText fontSize="$2" color="$textMuted">
-          {[name || 'It did not tell the name of the account', organization]
-            .filter(Boolean)
-            .join(' · ')}
+          {[name || 'Account name not known', organization].filter(Boolean).join(' · ')}
         </PlainText>
       </YStack>
       <LimitBars account={account} now={now} />
       <YStack gap="$1">
         {lacksShortLimit(account) ? (
           <Text fontSize="$2" color="$textMuted">
-            No 5-hour limit was told. Some plans have none.
+            No 5-hour limit is known.
           </Text>
         ) : null}
         {credits ? (

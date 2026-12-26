@@ -25,11 +25,11 @@ type Package = PackageList['packages'][number];
 
 export const notOffered: Obstacle = {
   title: 'Does not offer a shell',
-  help: 'The hub asks for the programs in the same way as for a shell. Turn the shell on in the desktop app there.',
+  help: 'Turn on "Shell on this computer" in the app there.',
 };
 
 export const noProgram: Obstacle = {
-  title: 'tsyn does not run there',
+  title: 'tsynapse does not run there',
   help: 'Set it up under Settings > Computers.',
 };
 

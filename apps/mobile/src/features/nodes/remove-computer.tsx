@@ -32,7 +32,7 @@ export function RemoveComputer({ node }: { readonly node: Node }) {
     const agreed = await confirm({
       title: `Remove ${node.displayName}?`,
       message:
-        'It leaves this list, and what you allowed it in the app is taken back. If tsyn node connects there again, it is back in the list.',
+        'What you allowed it in the app is taken back. While tsynapse runs there, it comes back into the list.',
       confirmLabel: 'Remove',
     });
     if (agreed) mutate();

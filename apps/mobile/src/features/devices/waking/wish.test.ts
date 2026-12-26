@@ -23,7 +23,7 @@ function judged(seen: Partial<Seen>, arrivedAt?: number, before = asleep()) {
     here: true,
     devices: [asleep()],
     isReady: () => false,
-    missing: 'tsyn node does not answer there.',
+    missing: 'tsynapse does not answer there.',
   };
   return judge(arrivedAt === undefined ? wish : { ...wish, arrivedAt }, { ...usual, ...seen });
 }
@@ -86,7 +86,7 @@ describe('what happens to a wish', () => {
       ending: {
         ids: ['desk'],
         tone: 'problem',
-        text: 'desk is on, but tsyn node does not answer there.',
+        text: 'desk is on, but tsynapse does not answer there.',
       },
     });
   });
@@ -103,7 +103,7 @@ test('how it goes is said calmly', () => {
     /No computer that is on shares its network/,
   );
   expect(progressOf(wish, { devices: [asleep({ online: true })], isReady })).toBe(
-    'desk is on. Waiting for tsyn there.',
+    'desk is on. Waiting for tsynapse there.',
   );
 });
 

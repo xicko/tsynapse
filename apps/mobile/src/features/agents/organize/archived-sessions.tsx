@@ -28,7 +28,7 @@ export function ArchivedSessions({ sessions, above }: ArchivedSessionsProps) {
       failed="Could not load the archive"
       empty={{
         title: 'Nothing is archived',
-        message: 'Hold an agent in the list and choose “Archive” to put it here.',
+        message: '“Archive” in the menu of an agent puts it here.',
       }}
       keyOf={({ id }) => id}
       renderItem={(session) => (

@@ -13,8 +13,8 @@ export type StartOption = {
 const notOffered: Obstacle = {
   title: 'Does not offer agents',
   help:
-    'Turn agents on in the desktop app there, or name agent and the folders for it ' +
-    'when you run the install command again.',
+    'Turn on "Agents on this computer" in the app there. ' +
+    'Without the app, run the install command again with agent and the folders for it.',
 };
 
 const notInstalled: Obstacle = {

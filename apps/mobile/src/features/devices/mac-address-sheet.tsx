@@ -33,7 +33,7 @@ function MacAddressForm({ deviceId }: { readonly deviceId: string }) {
       parse={parse}
       input={{
         placeholder: address ?? '00:00:5e:00:53:01',
-        hint: 'The address of its network card. A node on the same network sends the wake packet.',
+        hint: 'The hardware address of its network card',
       }}
     />
   );

@@ -10,7 +10,7 @@ export type Host = {
 
 const notOffered: Obstacle = {
   title: 'Does not offer terminals',
-  help: 'Turn the shell on in the desktop app there, or name terminal when you run the install command again.',
+  help: 'Turn on "Shell on this computer" in the app there. Without the app, run the install command again with terminal.',
 };
 
 const never = () => false;

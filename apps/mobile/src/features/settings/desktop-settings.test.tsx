@@ -314,7 +314,7 @@ test('the node that was installed here has the link, so its switches are not sho
   const status = { state: 'elsewhere', holder: 'service', hub: 'http://hub.test' } as const;
   await open({ system: 'linux', nodeReport: { status, missing: [] } });
   expect(
-    screen.getByText(/connected by the node that the install command set up, to http:\/\/hub.test/),
+    screen.getByText(/connected by tsynapse from the install command, to http:\/\/hub.test/),
   ).toBeOnTheScreen();
   expect(screen.getByText(/run the install command again with --capabilities/)).toBeOnTheScreen();
   expect(button('Connect this computer to the hub')).toBeChecked();

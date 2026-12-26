@@ -21,7 +21,7 @@ function cannotPlan(options: readonly StartOption[], choices: Choices): string |
     return chosen && !chosen.plans ? [`${providerName(chosen.name)} on ${node.displayName}`] : [];
   });
   return names.length > 0
-    ? `Not possible yet with ${names.join(', ')}. Update tsyn there.`
+    ? `Not possible yet with ${names.join(', ')}. Update tsynapse there.`
     : undefined;
 }
 

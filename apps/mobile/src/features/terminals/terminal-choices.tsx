@@ -73,10 +73,7 @@ export function TerminalChoices({
       >
         {(nodes) =>
           nodes.length === 0 ? (
-            <EmptyState
-              title="No computers yet"
-              message="Run tsyn node on a computer and it appears here."
-            />
+            <EmptyState title="No computers yet" message="Add one under Settings > Computers." />
           ) : (
             <Section label="Open a new one on">
               {hostsOf(nodes, sleepers.mayWake).map((host) => (

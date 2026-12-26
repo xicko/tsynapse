@@ -10,7 +10,7 @@ export function NfcOff() {
       <Group>
         <Row
           title="NFC is off"
-          problem="This phone feels no sticker. Press here to turn it on."
+          problem="Press here to turn it on"
           icon={Nfc}
           onPress={() => tsynapseNative.tags?.openSettings()}
         />

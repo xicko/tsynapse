@@ -75,7 +75,7 @@ test('a computer that sleeps is woken with one press and then searched', async (
 
   change('desk', { online: true });
   tell('desk');
-  expect(await screen.findByText(/^desk is on\. Waiting for tsyn there/)).toBeOnTheScreen();
+  expect(await screen.findByText(/^desk is on\. Waiting for tsynapse there/)).toBeOnTheScreen();
   expect(asked()).toEqual(['laptop']);
   change('desk', { online: true }, true);
   tell('desk');

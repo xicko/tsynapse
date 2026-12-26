@@ -80,7 +80,7 @@ test('the switch keeps new terminals out of tmux', async () => {
   await screen.findByLabelText(/^Terminal on /);
   connectTo('one');
   await pressLater('Terminal options');
-  const option = await screen.findByRole('switch', { name: 'Go on when the node restarts' });
+  const option = await screen.findByRole('switch', { name: 'Go on when tsynapse restarts' });
   expect(option).toBeChecked();
   fireEvent.press(option);
   expect(option).not.toBeChecked();
