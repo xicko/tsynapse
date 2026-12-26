@@ -3,6 +3,7 @@ import { expectAnswer, onMoved, reportLate, searchFor } from './traffic';
 const readLimit = 20_000;
 const writeLimit = 60_000;
 const fileContents = 'application/octet-stream';
+const words = /^(?:text\/|application\/(?:[\w.-]+\+)?json\b)/i;
 
 export class UnreachableError extends Error {
   constructor(method: string, cause: unknown) {
@@ -18,11 +19,17 @@ function isFileContents({ headers }: Response): boolean {
   return headers.get('content-type')?.startsWith(fileContents) ?? false;
 }
 
+async function readBody(response: Response): Promise<string | ArrayBuffer | null> {
+  const type = response.headers.get('content-type');
+  if (type === null || words.test(type)) return (await response.text()) || null;
+  const bytes = await response.arrayBuffer();
+  return bytes.byteLength > 0 ? bytes : null;
+}
+
 async function withBody(response: Response): Promise<Response> {
   if (isFileContents(response)) return response;
   const { status, statusText, headers } = response;
-  const text = await response.text();
-  return new Response(text || null, { status, statusText, headers });
+  return new Response(await readBody(response), { status, statusText, headers });
 }
 
 type Sending = {

@@ -145,6 +145,16 @@ test('the answer arrives whole, and no timer outlives it', async () => {
   expect(jest.getTimerCount()).toBe(0);
 });
 
+test('bytes that are no text arrive as they were sent', async () => {
+  const bytes = Uint8Array.of(0x25, 0x50, 0x44, 0x46, 0xe2, 0xe3, 0xcf, 0xd3, 0xff, 0x00, 0x80);
+  const headers = { 'content-type': 'application/pdf', 'content-range': 'bytes 0-10/90' };
+  useFetch(() => Promise.resolve(new Response(bytes, { status: 206, headers })));
+  const answer = await hubFetch(new Request(url));
+  expect(answer.status).toBe(206);
+  expect(answer.headers.get('content-range')).toBe('bytes 0-10/90');
+  expect(new Uint8Array(await answer.arrayBuffer())).toEqual(bytes);
+});
+
 test('an answer without a body stays empty', async () => {
   useFetch(() => Promise.resolve(new Response(null, { status: 204 })));
   const answer = await hubFetch(new Request(url, { method: 'DELETE' }));
