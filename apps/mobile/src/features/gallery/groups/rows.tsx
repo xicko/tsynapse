@@ -6,6 +6,7 @@ import {
   Group,
   GroupPart,
   Name,
+  PageTabs,
   Row,
   RowButton,
   Section,

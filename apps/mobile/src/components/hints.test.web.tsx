@@ -1,5 +1,6 @@
 import { Pencil, Trash2 } from '@tamagui/lucide-icons';
 import { Button, HintHost, IconButton, Name } from '@tsynapse/ui';
+import { act, type ReactNode } from 'react';
 
 import { drawInBrowser } from '@/testing/draw-in-browser';
 
@@ -87,22 +88,16 @@ test('a finger and a button that has words get no hint', () => {
 });
 
 test('a name that is cut shows all of it, and one that fits says nothing', async () => {
-  await remove();
   const name = 'Q3 Board Deck — FINAL (revised) v12.pdf';
-  remove = await drawInBrowser(
-    <>
-      <Name lines={1}>{name}</Name>
-      <HintHost />
-    </>,
-  );
+  await draw(<Name lines={1}>{name}</Name>);
   const carrier = document.querySelector('[data-hint-when-cut]');
   expect(carrier?.textContent).toBe(name);
-  await pointAt(carrier);
-  await pass(waits);
+  pointAt(carrier);
+  pass(waits);
   expect(hint()).toBeUndefined();
-  await pointAt(document.body);
-  Object.defineProperty(carrier?.firstElementChild, 'scrollWidth', { value: 900 });
-  await pointAt(carrier);
-  await pass(waits);
+  pointAt(document.body);
+  Object.defineProperty(carrier?.firstElementChild, 'scrollWidth', { value: 2_000 });
+  pointAt(carrier);
+  pass(waits);
   expect(hint()).toBe(name);
 });
