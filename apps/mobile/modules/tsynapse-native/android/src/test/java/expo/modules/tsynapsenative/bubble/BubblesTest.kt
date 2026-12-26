@@ -348,7 +348,9 @@ class BubblesTest {
 
     push.onMessageReceived(outcome("Failed on desk", id = "8"))
     bubbles.opened(SESSION) {}
-    waitUntil("it is read") { services.current.kept.all().isEmpty() }
+    waitUntil("it is read") {
+      services.current.kept.all().isEmpty() && find()?.bubbleMetadata?.isNotificationSuppressed == true
+    }
     restart()
     assertNull(find())
   }
