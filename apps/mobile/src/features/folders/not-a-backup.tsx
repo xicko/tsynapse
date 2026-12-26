@@ -27,7 +27,8 @@ export function NotABackup() {
           the same folder.
         </Text>
         <Text fontSize="$2" color="$textMuted">
-          Keys, settings of programs and browser profiles in a folder stay on their own computer.
+          Folders like .ssh and .config in it stay on their own computer. Do not keep keys or
+          passwords in a synced folder.
         </Text>
       </YStack>
     </XStack>

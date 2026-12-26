@@ -64,7 +64,7 @@ func judge(folderID string, holders []holder) []FolderState {
 		case Behind:
 			state.Files, state.Bytes = own.told.Missing, own.told.Bytes
 		case Stuck:
-			state.Files = own.told.Failed
+			state.Files, state.Leftovers = own.told.Failed, own.told.Leftovers
 		case Apart:
 			state.Others = nodeIDsOf(apart)
 			state.Reason, state.Since = whyApart(own, apart)

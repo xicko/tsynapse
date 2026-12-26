@@ -24,9 +24,10 @@ var (
 	staysOut           = []string{
 		repository, "/" + ignoreFile, "/" + marker, "/.stversions",
 		"/bin", "/shims", "/PowerShell", "/WindowsPowerShell", "Documents/PowerShell", "Documents/WindowsPowerShell",
-		".ssh", ".gnupg", ".pki", ".aws", ".azure", ".kube", ".docker", ".password-store", ".netrc", ".git-credentials",
+		".ssh", ".gnupg", ".pki", ".aws", ".azure", ".kube", ".docker/config.json", ".password-store", ".netrc", ".git-credentials",
 		".config", ".local", ".cache", ".var",
-		".mozilla", ".thunderbird", "cookies.sqlite", "key4.db", "logins.json", "Login Data", "Network/Cookies",
+		".mozilla", ".thunderbird", "cookies.sqlite", "cookies.sqlite-wal", "key4.db", "logins.json", "logins-backup.json", "sessionstore-backups",
+		"Login Data", "Login Data For Account", "Web Data", "Network/Cookies", "Default/Cookies", "Profile */Cookies",
 	}
 )
 
@@ -65,7 +66,7 @@ func withoutOurLines(content string) string {
 func keepOut(root *os.Root) error {
 	content, err := root.ReadFile(ignoreFile)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return err
+		return errNoLines
 	}
 	if wanted := withOurLines(string(content)); wanted != string(content) {
 		return replace(root, wanted)

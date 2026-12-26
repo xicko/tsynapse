@@ -52,6 +52,16 @@ function inSync({ others = [] }: FolderState, { folder, nodes }: Seen): Computer
   };
 }
 
+function stuck({ files = 0, leftovers = 0 }: FolderState): string {
+  const failed = files - leftovers;
+  const [were, them] = leftovers === 1 ? ['was', 'it'] : ['were', 'them'];
+  const left = `${countOf(leftovers, 'folder')} ${were} deleted elsewhere, but files that stay on this computer are still in ${them}. Take out what you need and delete ${them} here, too.`;
+  if (leftovers > 0 && failed === 0) return left;
+  const what = failed > 0 ? `${countOf(failed, 'file')} cannot be written` : 'Syncthing stopped';
+  const words = `${what} here. Look at the free room and at the rights of the folder.`;
+  return leftovers > 0 ? `${words} ${left}` : words;
+}
+
 function known(state: FolderState, seen: Seen): ComputerState {
   const { files = 0, bytes = 0 } = state;
   switch (state.state) {
@@ -66,10 +76,7 @@ function known(state: FolderState, seen: Seen): ComputerState {
     case 'working':
       return { tone: 'info', words: 'Comparing the files…' };
     case 'stuck':
-      return {
-        tone: 'danger',
-        words: `${files > 0 ? `${countOf(files, 'file')} cannot be written here` : 'Syncthing stopped here'}. Look at the free room and at the rights of the folder.`,
-      };
+      return { tone: 'danger', words: stuck(state) };
     case 'unwatched':
       return {
         tone: 'danger',

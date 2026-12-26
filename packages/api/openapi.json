@@ -5281,6 +5281,11 @@
             "format": "uuid",
             "type": "string"
           },
+          "leftovers": {
+            "description": "stuck: how many of files are folders that were deleted on another computer and still hold files here that are never synced",
+            "format": "int64",
+            "type": "integer"
+          },
           "nodeId": {
             "type": "string"
           },

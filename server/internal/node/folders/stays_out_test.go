@@ -62,7 +62,7 @@ func TestAFolderFromBeforeGetsTheLinesAndGivesThemBack(t *testing.T) {
 	}
 }
 
-func TestAFolderWithoutTheLinesRests(t *testing.T) {
+func TestAFolderWithoutTheLinesRestsAndSaysWhy(t *testing.T) {
 	b := newBench(t)
 	personal := b.folder("Personal")
 	b.want(personal)
@@ -71,9 +71,12 @@ func TestAFolderWithoutTheLinesRests(t *testing.T) {
 	if err := os.Remove(filepath.Join(b.home, "Synced/Personal/.stignore")); err != nil {
 		t.Fatal(err)
 	}
-	b.write("Synced/Personal/.stignore/inside.txt", "no file")
+	b.write("elsewhere.txt", "*.tmp\n")
+	if err := os.Symlink(filepath.Join(b.home, "elsewhere.txt"), filepath.Join(b.home, "Synced/Personal/.stignore")); err != nil {
+		t.Fatal(err)
+	}
 	b.start()
-	b.until("the reason is told", func() bool { return b.problemOf(personal) != "" })
+	b.until("the reason is told", func() bool { return b.problemOf(personal) == errNoLines.Error() })
 	if now := b.engineHolds("Personal"); !now.Folders[0].Paused {
 		t.Fatalf("the folder is synced without the lines: %+v", now.Folders[0])
 	}

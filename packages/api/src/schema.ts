@@ -5434,6 +5434,11 @@ export interface components {
       readonly files?: number;
       /** Format: uuid */
       readonly folderId: string;
+      /**
+       * Format: int64
+       * @description stuck: how many of files are folders that were deleted on another computer and still hold files here that are never synced
+       */
+      readonly leftovers?: number;
       readonly nodeId: string;
       /** @description in_sync: the computers with the same files. apart: the computers that are not reached */
       readonly others?: readonly string[];

@@ -246,8 +246,8 @@ A computer accepts files only with `files`, which is off at first.
 ### Synced folders
 
 - **The node decides which folder is allowed.** It lies in the home folder, and is no hidden folder, no folder of settings, of programs, of a cloud service, with a Git repository or of a hub. Links are followed before the check.
-- **Keys, settings of programs, browser profiles and the PowerShell folders** inside a chosen folder neither leave nor arrive. The node writes this into the `.stignore` of the folder at each start, above the lines of the owner. Another computer cannot send a `.stignore`.
-- **Both are lists of known names and not a wall.** Whoever may choose a synced folder, which is every allowed login, can read and change every other file in it, also a script that the owner starts later.
+- **Folders such as `.ssh` and `.config`, known files of browsers and the PowerShell folders** inside a chosen folder neither leave nor arrive. The node writes this into the `.stignore` of the folder at each start, above the lines of the owner. Another computer cannot send a `.stignore`.
+- **Both are lists of known names and not a wall.** A key or a password elsewhere in the folder, such as `.env` or `id_ed25519`, goes along. Whoever may choose a synced folder, which is every allowed login, can read and change every other file in it, also a script that the owner starts later.
 - **Only a person sees and changes them,** never a device with a tag. Files of two computers come together only after a yes.
 - **The hub learns the names and places of folders** how many files there are, and how many files and how much data are still missing, never a file or its name.
 - **Syncthing comes from one fixed address,** with its SHA-256 in our code, checked at each start. Discovery, relays, NAT, reports and its own updates are off. It accepts only computers that the node named, and its page is on loopback with a new key at each start. On macOS 12 it is an old version without fixes to come. It opens no port there.

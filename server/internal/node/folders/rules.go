@@ -51,6 +51,7 @@ const (
 	errNoFolder   = refusal("there is a file with this name, not a folder")
 	errTooSlow    = refusal("this folder answers too slowly")
 	errHoldsFiles = refusal("there are files in this folder that were not there when it was chosen. Add this computer again, then they go to the others, too")
+	errNoLines    = refusal("the file .stignore in this folder cannot be read. It has to be an ordinary file, not a link to another place")
 	errNotStarted = refusal("Syncthing did not start")
 	errEnded      = refusal("Syncthing ended by itself")
 	errStillRuns  = refusal("Syncthing from the last start does not end")

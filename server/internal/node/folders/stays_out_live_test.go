@@ -19,8 +19,8 @@ func TestLiveWhatStaysOutNeitherLeavesNorArrives(t *testing.T) {
 	}
 	p := pair{t, newRealBench(t, newest, false), newRealBench(t, newest, false)}
 	const inside = "Synced/Personal/"
-	secrets := []string{".ssh/id", "deep/.Config/settings", "deep/profile/key4.db", "deep/profile/Login Data"}
-	ordinary := []string{"letter.txt", ".gitignore", "deep/.editorconfig", "deep/bin/note.txt", "deep/PowerShell/note.txt"}
+	secrets := []string{".ssh/id", "deep/.Config/settings", "deep/profile/key4.db", "deep/profile/Login Data", "deep/Profile 2/Cookies", "deep/.docker/config.json"}
+	ordinary := []string{"letter.txt", ".gitignore", "deep/.editorconfig", "deep/bin/note.txt", "deep/PowerShell/note.txt", "deep/.docker/Dockerfile", "deep/Cookies/recipe.txt"}
 	for _, name := range append(secrets, ordinary...) {
 		p.one.write(inside+name, "from the owner")
 	}
@@ -91,4 +91,23 @@ func TestLiveWhatStaysOutNeitherLeavesNorArrives(t *testing.T) {
 			t.Errorf("%s arrived at the owner", name)
 		}
 	}
+
+	if err := os.RemoveAll(filepath.Join(p.two.home, inside, "deep")); err != nil {
+		t.Fatal(err)
+	}
+	scan(p.two)
+	p.until("the reason is known", func() bool {
+		one, _ := p.states()
+		return one.Phase == nodelink.FolderRests && one.Leftovers > 0 && one.Leftovers == one.Failed
+	})
+	for _, name := range secrets {
+		if !p.one.has(inside + name) {
+			t.Errorf("%s of the owner is gone", name)
+		}
+	}
+	if err := os.RemoveAll(filepath.Join(p.one.home, inside, "deep")); err != nil {
+		t.Fatal(err)
+	}
+	scan(p.one)
+	p.until("in sync without the folder", isInSync)
 }

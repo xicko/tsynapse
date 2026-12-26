@@ -14,6 +14,8 @@ import (
 const (
 	stateIdle  = "idle"
 	stateError = "error"
+
+	stillHoldsIgnored = "directory has been deleted on a remote device but contains ignored files"
 )
 
 type live struct {
@@ -48,6 +50,12 @@ type folderStatus struct {
 	WatchError     string           `json:"watchError"`
 	Sequence       int64            `json:"sequence"`
 	RemoteSequence map[string]int64 `json:"remoteSequence"`
+}
+
+type folderErrors struct {
+	Errors []struct {
+		Error string `json:"error"`
+	} `json:"errors"`
 }
 
 func (k *keeper) show(running live) {
@@ -119,12 +127,32 @@ func (l *live) state(ctx context.Context, folder liveFolder, peers map[string]no
 		state.Phase, state.IsUnwatched = phaseOf(now), now.WatchError != ""
 		state.Missing, state.Bytes, state.Failed, state.Sequence = now.NeedTotalItems, now.NeedBytes, now.PullErrors, now.Sequence
 	}
+	if state.Failed > 0 {
+		leftovers, err := l.leftovers(ctx, folder.id)
+		if err != nil {
+			return state, err
+		}
+		state.Leftovers = min(leftovers, state.Failed)
+	}
 	for _, id := range folder.peers {
 		peer := peers[id]
 		peer.Seen = now.RemoteSequence[id]
 		state.Peers = append(state.Peers, peer)
 	}
 	return state, nil
+}
+
+func (l *live) leftovers(ctx context.Context, folderID string) (count int64, err error) {
+	var failed folderErrors
+	if err := l.client.call(ctx, http.MethodGet, "folder/errors?folder="+url.QueryEscape(folderID), nil, &failed); err != nil {
+		return 0, err
+	}
+	for _, one := range failed.Errors {
+		if strings.Contains(one.Error, stillHoldsIgnored) {
+			count++
+		}
+	}
+	return count, nil
 }
 
 func phaseOf(now folderStatus) nodelink.FolderPhase {

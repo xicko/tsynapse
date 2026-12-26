@@ -3853,6 +3853,10 @@
           "joining": {
             "type": "string"
           },
+          "leftovers": {
+            "format": "int64",
+            "type": "integer"
+          },
           "missing": {
             "format": "int64",
             "type": "integer"

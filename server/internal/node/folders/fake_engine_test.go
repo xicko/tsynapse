@@ -99,7 +99,7 @@ func (f *fakeEngine) ServeHTTP(answer http.ResponseWriter, request *http.Request
 	case "GET system/status":
 		_, _ = fmt.Fprintf(answer, `{"myID":%q,"lastDialStatus":%s}`, ownID, f.says("calls"))
 		return
-	case "GET system/connections", "GET stats/device":
+	case "GET system/connections", "GET stats/device", "GET folder/errors":
 		_, _ = io.WriteString(answer, f.says(asked))
 		return
 	case "GET db/status":

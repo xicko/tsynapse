@@ -63,8 +63,9 @@ func TestTheStateIsWhatTheEngineSaysAndNamesNoFile(t *testing.T) {
 		"system/connections": `{"connections":{"` + otherID + `":{"connected":true}}}`,
 		"stats/device":       `{"` + otherID + `":{"lastSeen":"2026-12-26T11:00:00+02:00"}}`,
 		personal.ID:          `{"state":"syncing","needTotalItems":7,"needBytes":4096,"pullErrors":2,"watchError":"failed to set up inotify handler","sequence":9,"remoteSequence":{"` + otherID + `":4}}`,
+		"folder/errors":      `{"errors":[{"path":"project","error":"delete dir: ` + stillHoldsIgnored + ` (see ignore documentation for (?d) prefix)"},{"path":"a.txt","error":"no space left"}]}`,
 	})
-	want.Phase, want.Missing, want.Bytes, want.Failed, want.Sequence, want.IsUnwatched = nodelink.FolderWorks, 7, 4096, 2, 9, true
+	want.Phase, want.Missing, want.Bytes, want.Failed, want.Leftovers, want.Sequence, want.IsUnwatched = nodelink.FolderWorks, 7, 4096, 2, 1, 9, true
 	want.Peers = []nodelink.FolderPeerState{{EngineID: otherID, IsLinked: true, LastSeen: &seen, Seen: 4}}
 	if got := b.onlyState(); !reflect.DeepEqual(got, want) {
 		t.Fatalf("a computer that is reached: %+v, want %+v", got, want)
