@@ -3,7 +3,8 @@ import expo from 'eslint-config-expo/flat.js';
 import typescript from 'typescript-eslint';
 
 const typescriptFiles = ['**/*.{ts,tsx}'];
-const textsOfTheApps = ['apps/mobile/src/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'];
+const partsOfTheApps = ['apps/mobile/src/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'];
+const tests = ['**/*.test.*', '**/testing/**'];
 
 const textsWith = (words, message) =>
   [
@@ -11,6 +12,11 @@ const textsWith = (words, message) =>
     `TemplateElement[value.raw=/${words}/]`,
     `JSXText[value=/${words}/]`,
   ].map((selector) => ({ selector, message }));
+
+const words = textsWith(
+  '\\b([Tt]he|[Ii]ts|[Aa]|[Tt]his) node\\b|\\btsyn (?!install|uninstall|copy)|\\btsyn[.,]( |$)|TSYN_',
+  'People see tsynapse on a computer, not a node or tsyn. For the owner of the hub, name the command of hub.sh.',
+);
 
 const familiesOfComponents = {
   regex: String.raw`^\.\.?/(choices|content|dates|fields|popover|show)/`,
@@ -131,9 +137,20 @@ export default defineConfig([
     files: typescriptFiles,
     rules: forbid(outsideOfJavaScript, underTheFinger, withoutLayout, lessMotion),
   },
-  { files: movesWhatIsBeside, rules: forbid(outsideOfJavaScript, underTheFinger, lessMotion) },
-  { files: isAskedAbove, rules: forbid(outsideOfJavaScript, underTheFinger, withoutLayout) },
-  { files: waitsForRepair, rules: forbid(outsideOfJavaScript, lessMotion) },
+  {
+    files: partsOfTheApps,
+    ignores: tests,
+    rules: forbid(words, outsideOfJavaScript, underTheFinger, withoutLayout, lessMotion),
+  },
+  {
+    files: movesWhatIsBeside,
+    rules: forbid(words, outsideOfJavaScript, underTheFinger, lessMotion),
+  },
+  {
+    files: isAskedAbove,
+    rules: forbid(words, outsideOfJavaScript, underTheFinger, withoutLayout),
+  },
+  { files: waitsForRepair, rules: forbid(words, outsideOfJavaScript, lessMotion) },
   {
     files: ['**/*.test.tsx'],
     rules: forbid({
@@ -141,20 +158,6 @@ export default defineConfig([
       message:
         'Each failed try prints the whole screen, which takes seconds. Use .not.toBeOnTheScreen() here.',
     }),
-  },
-  {
-    files: textsOfTheApps,
-    ignores: ['**/*.test.*', '**/testing/**'],
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        ...looks,
-        ...textsWith(
-          '\\b([Tt]he|[Ii]ts|[Aa]|[Tt]his) node\\b|\\btsyn (?!install|uninstall|copy)|\\btsyn[.,]( |$)|TSYN_',
-          'People see tsynapse on a computer, not a node or tsyn. For the owner of the hub, name the command of hub.sh.',
-        ),
-      ],
-    },
   },
   { files: ['**/jest/**'], languageOptions: { globals: { jest: 'readonly' } } },
   {

@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { test } from 'node:test';
+
+import { ESLint, Linter } from 'eslint';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const eslint = new ESLint({ cwd: root });
+
+const places = [
+  'apps/mobile/src/features/nodes/capabilities.ts',
+  'apps/mobile/src/navigation/sidebar.tsx',
+  'packages/ui/src/components/reveal.tsx',
+  'packages/ui/src/components/slider.tsx',
+  'packages/ui/src/motion/rolling-rows.tsx',
+];
+
+const refused = {
+  'the name of the program': "const text = 'Run tsyn node on a computer';",
+  'the word of the code for a computer': "const text = 'Its node reads this';",
+  'the program in a sentence': 'const text = `Update tsyn on ${computer}.`;',
+  'a setting of the hub': '<Text>Add it to TSYN_TRUSTED_NODES</Text>;',
+};
+
+const allowed = {
+  'a command that somebody types': "const text = 'To use this app instead, run tsyn uninstall.';",
+  'an address of the hub': "const text = 'Open http://hub/nodes there.';",
+  'the name that people know': "const text = 'tsynapse does not answer there.';",
+};
+
+async function faultsIn(place, code) {
+  const { languageOptions, rules } = await eslint.calculateConfigForFile(place);
+  const parser = { parser: languageOptions.parser, parserOptions: { ecmaFeatures: { jsx: true } } };
+  const config = {
+    files: ['**/*.{ts,tsx}'],
+    languageOptions: parser,
+    rules: { 'no-restricted-syntax': rules['no-restricted-syntax'] },
+  };
+  return new Linter().verify(code, [config], { filename: 'text.tsx' });
+}
+
+for (const [name, code] of Object.entries(refused)) {
+  test(`a text of the app has not ${name}`, async () => {
+    for (const place of places) assert.equal((await faultsIn(place, code)).length, 1, place);
+  });
+}
+
+for (const [name, code] of Object.entries(allowed)) {
+  test(`a text of the app may have ${name}`, async () => {
+    for (const place of places) assert.deepEqual(await faultsIn(place, code), [], place);
+  });
+}
+
+test('a test may repeat what an older hub says', async () => {
+  const code = "const detail = 'the node is not connected';";
+  assert.deepEqual(await faultsIn('apps/mobile/src/features/nodes/trust.test.tsx', code), []);
+});
