@@ -126,9 +126,12 @@ func (h *Hub) buildModules() []core.Module {
 	agentsService.UseDeviceTools(devicetools.New(devicesService, devicesService))
 	terminalsService := terminals.New(dependencies)
 	foldersService := folders.New(dependencies)
-	nodesService := nodes.New(dependencies, registry, []core.LinkModule{devicesService, agentsService, accountsService, loadService, filesService, notificationsService, terminalsService, backupsService, foldersService})
+	fileRequestsService := filerequests.New(dependencies)
+	nodesService := nodes.New(dependencies, registry, []core.LinkModule{devicesService, agentsService, accountsService, loadService, filesService, notificationsService, terminalsService, backupsService, fileRequestsService, foldersService})
 	backupsService.UseTrust(nodesService)
 	foldersService.UseTrust(nodesService)
+	jobsService := jobs.New(dependencies)
+	actionsService := actions.New(devicesService, devicesService, jobsService)
 	testPhonesService.UseGivers(nodesService)
 	devicesService.UseGivers(nodesService)
 	h.care = care.New(dependencies, slices.Concat(
@@ -151,6 +154,7 @@ func (h *Hub) buildModules() []core.Module {
 		tags.New(dependencies, actionsService),
 		filesService,
 		filesearch.New(dependencies),
+		fileRequestsService,
 		foldersService,
 		terminalsService,
 		screens.New(dependencies),

@@ -42,7 +42,7 @@ type Node struct {
 }
 
 type WithheldCapability struct {
-	Capability string `json:"capability" enum:"adb,terminal,agent"`
+	Capability string `json:"capability" enum:"adb,terminal,agent,folders"`
 	Reason     string `json:"reason" doc:"Why, and which setting changes it"`
 }
 

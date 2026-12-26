@@ -6243,7 +6243,7 @@ export interface components {
     };
     readonly WithheldCapability: {
       /** @enum {string} */
-      readonly capability: 'adb' | 'terminal' | 'agent';
+      readonly capability: 'adb' | 'terminal' | 'agent' | 'folders';
       /** @description Why, and which setting changes it */
       readonly reason: string;
     };

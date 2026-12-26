@@ -29,7 +29,8 @@ Each larger part has a file of its own:
 | [devices.md](architecture/devices.md) | what a device is, places, batteries, waking computers and turning them off, and what agents may do with a device |
 | [notifications.md](architecture/notifications.md) | notifications that come from phones and computers |
 | [push.md](architecture/push.md) | messages that the hub sends, widgets and bubbles |
-| [files.md](architecture/files.md) | uploads, bundles, previews, transfers to computers and phones, and the search on every computer |
+| [clipboard.md](architecture/clipboard.md) | what is copied on one device and pasted on another |
+| [files.md](architecture/files.md) | uploads, bundles, previews, transfers to computers and phones, the search on every computer, and files that somebody asks for |
 | [folders.md](architecture/folders.md) | folders that stay equal on several computers |
 | [terminals.md](architecture/terminals.md) | terminals and `tmux` |
 | [phone-control.md](architecture/phone-control.md) | ADB, commands, the screen of a phone, and a phone for tests by agents |
@@ -76,6 +77,7 @@ Each larger part has a file of its own:
 | `settings`, `devices`, `nodes`, … | one feature each                                                              |
 | `filesearch`                      | the feature that searches one computer for files by name, and keeps nothing   |
 | `folders`, `node/folders`         | which folders are kept equal on which computers, and the program that does it |
+| `filerequests`                    | the feature that asks a computer to send a file                               |
 | `care`                            | the list of problems that the hub finds by itself, and the messages about them |
 | `status`                          | how the hub is doing: version, disk, database, push, computers, devices       |
 | `programs`                        | the feature that gives new computers `tsyn` and the script that installs it   |

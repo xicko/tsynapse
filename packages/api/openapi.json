@@ -9064,7 +9064,8 @@
             "enum": [
               "adb",
               "terminal",
-              "agent"
+              "agent",
+              "folders"
             ],
             "type": "string"
           },
