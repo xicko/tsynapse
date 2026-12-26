@@ -11,18 +11,25 @@ import android.widget.CheckBox
 import android.widget.TextView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
 private const val READING_TIME = 2_500L
 private const val LONG_READING_TIME = 5_000L
+private const val TIME_TO_LOOK = 700L
+private const val NOT_READY = 0.4f
 
 internal abstract class CardActivity : Activity() {
   protected val services by lazy { Services.of(this) }
   protected val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+  private var isInFront = false
+  private var looking: Job? = null
 
   protected val isPhoneLocked: Boolean
     get() = getSystemService(KeyguardManager::class.java).isDeviceLocked
@@ -31,6 +38,12 @@ internal abstract class CardActivity : Activity() {
     super.onCreate(savedInstanceState)
     setContentView(R.layout.tsynapse_card)
     findViewById<View>(R.id.tsynapse_card).setOnClickListener { finish() }
+  }
+
+  override fun onWindowFocusChanged(hasFocus: Boolean) {
+    super.onWindowFocusChanged(hasFocus)
+    isInFront = hasFocus
+    letLookFirst()
   }
 
   override fun onDestroy() {
@@ -50,6 +63,7 @@ internal abstract class CardActivity : Activity() {
     remember.showUnlessNull(always)
     val choice = findViewById<View>(R.id.tsynapse_card_choice)
     choice.visibility = View.VISIBLE
+    letLookFirst()
     findViewById<View>(R.id.tsynapse_card_no).setOnClickListener { finish() }
     suspendCancellableCoroutine { waiting ->
       findViewById<Button>(R.id.tsynapse_card_yes).apply {
@@ -60,6 +74,24 @@ internal abstract class CardActivity : Activity() {
     choice.visibility = View.GONE
     return always != null && remember.isChecked
   }
+
+  private fun letLookFirst() {
+    looking?.cancel()
+    takePresses(false)
+    if (!isInFront) return
+    looking = scope.launch {
+      delay(TIME_TO_LOOK)
+      takePresses(true)
+    }
+  }
+
+  private fun takePresses(enabled: Boolean) =
+    listOf(R.id.tsynapse_card_yes, R.id.tsynapse_card_no, R.id.tsynapse_card_always).forEach {
+      findViewById<View>(it).apply {
+        isEnabled = enabled
+        alpha = if (enabled) 1f else NOT_READY
+      }
+    }
 
   private fun TextView.showUnlessNull(shown: String?) {
     text = shown

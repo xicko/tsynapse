@@ -63,7 +63,6 @@
         style="@style/TsynapseBubbleText"
         android:layout_width="match_parent"
         android:layout_marginTop="4dp"
-        android:checked="true"
         android:minHeight="48dp" />
 
       <LinearLayout
