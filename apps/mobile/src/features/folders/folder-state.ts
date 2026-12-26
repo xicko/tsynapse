@@ -32,9 +32,14 @@ function namesIn(nodes: readonly Node[], ids: readonly string[] = []): string {
   );
 }
 
-function apart({ others, reason, since }: FolderState, { nodes, now }: Seen): ComputerState {
+function apart(state: FolderState, { nodes, states, now }: Seen): ComputerState {
+  const { folderId, others, reason, since } = state;
   const names = namesIn(nodes, others);
   if (!reason) return { tone: 'info', words: `Looking for ${names}…` };
+  const first = states.find(
+    (one) => one.folderId === folderId && one.reason === reason && one.since === since,
+  );
+  if (first !== state) return { tone: 'danger', words: `Cannot reach ${names}.` };
   const reached = since ? `Not reached since ${sinceTime(since, now)}.` : 'It was never reached.';
   return { tone: 'danger', words: `Cannot reach ${names}. ${obstacles[reason]} ${reached}` };
 }

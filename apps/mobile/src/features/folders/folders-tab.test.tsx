@@ -166,6 +166,18 @@ test.each<[Partial<FolderState>, string | RegExp]>([
   expect(screen.queryAllByText(/in sync/i)).toHaveLength(state.state === undefined ? 1 : 0);
 });
 
+test('the same reason is told once in a folder, and another one is told, too', async () => {
+  folders = [held];
+  const cut = { state: 'apart', others: ['attic'], reason: 'silent' } as const;
+  states = { studio: cut, tower: cut, attic: { ...cut, others: ['tower'], reason: 'refused' } };
+  renderWithHub(hub, <FoldersTab />);
+  expect(
+    await screen.findByText(/^Cannot reach attic\. Nothing answers there\./),
+  ).toBeOnTheScreen();
+  expect(screen.getByText('Cannot reach attic.')).toBeOnTheScreen();
+  expect(screen.getByText(/^Cannot reach tower\. The computer answers/)).toBeOnTheScreen();
+});
+
 test.each([
   ['an error', () => Response.json({ status: 500 }, { status: 500 })],
   ['no answer', () => new Promise<Response>(() => undefined)],
