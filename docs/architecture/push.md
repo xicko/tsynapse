@@ -77,6 +77,8 @@ A computer has no push service. `tsyn news` reads the lists of the hub instead, 
 
 **Requests of agents, and the first 10 other messages, stand alone.** Of what is left, each kind makes one message that quotes the first 5 and opens their page, such as "7 more notes".
 
+**A page is offered on one computer.** The share sheet of the phone and the menu of a note send a link with `POST /devices/{deviceId}/opened-pages`. The hub announces it for that computer only (`only_device`), with the address as the text, and neither phones nor ntfy get it. A press on the message opens the address in the browser there. A computer that is off finds the message for a day. The hub notes in `push_computers`, at most once a day, which computer read its announcements, and `GET /message-computers` lists those of the last 90 days. So a server without the desktop app is not offered.
+
 ### Taking messages back
 
 What was read, answered or deleted on one device leaves the others.

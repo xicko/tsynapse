@@ -66,13 +66,13 @@ test('a shared link is offered on the computers that show messages, also without
   share({ text: `A page\n${link}` });
   expect(await screen.findByText('Open it on')).toBeOnTheScreen();
   await button(/^Attic, Off now/);
-  const offered = screen.getAllByRole('button', { name: /, (With one press|Off now)/ });
+  const offered = screen.getAllByRole('button', { name: /, (A message there|Off now)/ });
   expect(offered.map(({ props }) => props['aria-label'] as string)).toEqual([
-    'Desk, With one press there',
-    'Attic, Off now, waits for a day',
+    'Desk, A message there opens it',
+    'Attic, Off now, the message waits a day',
   ]);
   expect(screen.queryByRole('button', { name: /^New agent/ })).toBeNull();
-  fireEvent.press(await button(/^Desk, With/));
+  fireEvent.press(await button(/^Desk, A message/));
   expect(await screen.findByText('Sent to Desk')).toBeOnTheScreen();
   expect(sent()).toEqual([{ path: '/devices/desk/opened-pages', body: { url: link } }]);
 });

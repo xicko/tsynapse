@@ -89,7 +89,7 @@ function AgentChoices({ given, onChoose }: ChoicesProps) {
               titleLines={1}
               detail={[
                 computers.nameOf(session.nodeId),
-                folderName(session.directory),
+                workplaceName(session),
                 stateLabel({ session, standstill, now }),
               ].join(' · ')}
               icon={Bot}

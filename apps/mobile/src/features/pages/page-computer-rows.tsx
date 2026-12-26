@@ -15,7 +15,7 @@ export function PageComputerRows({ computers, onChoose }: PageComputerRowsProps)
         <Row
           key={computer.id}
           title={computer.name}
-          detail={computer.online ? 'With one press there' : 'Off now, waits for a day'}
+          detail={computer.online ? 'A message there opens it' : 'Off now, the message waits a day'}
           icon={Monitor}
           onPress={() => onChoose(computer)}
         />
