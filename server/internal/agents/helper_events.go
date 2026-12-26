@@ -31,8 +31,14 @@ func (c *change) addHelperStep(ctx context.Context, helper *heldHelper, event no
 		limit, diffs = helperShortLimit, noDiffs
 	}
 	step := store.CreateAgentEventsParams{Kind: event.Kind}
-	if err := describeStep(&step, event, diffs); err != nil {
+	holdsEdit, err := describeStep(&step, event, diffs)
+	if err != nil {
 		return err
+	}
+	if holdsEdit {
+		if err := c.keepHelperEditOnce(ctx, helper, step.Call); err != nil {
+			return err
+		}
 	}
 	entry := store.CreateAgentHelperEventsParams{
 		Kind: event.Kind, Body: clipped(storable(event.Text), limit), Tool: oneLine(event.Tool, toolLimit), Detail: clipped(storable(event.Detail), limit),

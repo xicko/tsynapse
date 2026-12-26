@@ -44,9 +44,9 @@ type diffLimits struct {
 	all int
 }
 
-func describeStep(entry *store.CreateAgentEventsParams, event nodelink.AgentEvent, limits diffLimits) error {
+func describeStep(entry *store.CreateAgentEventsParams, event nodelink.AgentEvent, limits diffLimits) (holdsEdit bool, err error) {
 	if !slices.Contains(stepKinds, event.Kind) {
-		return nil
+		return false, nil
 	}
 	if len(event.Call) <= callLimit {
 		entry.Call = storable(event.Call)
@@ -55,14 +55,13 @@ func describeStep(entry *store.CreateAgentEventsParams, event nodelink.AgentEven
 	about, _, _ := strings.Cut(storable(event.About), "\n")
 	entry.About = shortened(about, aboutLimit)
 	if len(event.Changes) == 0 {
-		return nil
+		return false, nil
 	}
-	encoded, err := json.Marshal(boundedChanges(event.Changes, limits))
-	if err != nil {
-		return fmt.Errorf("encode the changes of an agent: %w", err)
+	changes := boundedChanges(event.Changes, limits)
+	if entry.Changes, err = json.Marshal(changes); err != nil {
+		return false, fmt.Errorf("encode the changes of an agent: %w", err)
 	}
-	entry.Changes = encoded
-	return nil
+	return event.Kind == "result" && holdTheEdit(changes), nil
 }
 
 func known(name string, names []string, other string) string {

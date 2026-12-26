@@ -6755,6 +6755,54 @@ func (q *Queries) ShortenAgentHelper(ctx context.Context, arg ShortenAgentHelper
 	return err
 }
 
+const shortenAgentHelperStep = `-- name: ShortenAgentHelperStep :one
+WITH step AS (
+    SELECT began.helper_id, began.sequence, began.detail FROM agent_helper_events AS began
+    WHERE began.helper_id = $1 AND began.kind = 'tool' AND began.call = $2
+    ORDER BY began.sequence DESC
+    LIMIT 1
+), shortened AS (
+    UPDATE agent_helper_events SET detail = split_part(step.detail, E'\n', 1)
+    FROM step
+    WHERE agent_helper_events.helper_id = step.helper_id AND agent_helper_events.sequence = step.sequence
+    RETURNING octet_length(step.detail) - octet_length(agent_helper_events.detail) AS saved
+)
+SELECT coalesce(sum(saved), 0)::bigint AS saved FROM shortened
+`
+
+type ShortenAgentHelperStepParams struct {
+	HelperID uuid.UUID
+	Call     string
+}
+
+func (q *Queries) ShortenAgentHelperStep(ctx context.Context, arg ShortenAgentHelperStepParams) (int64, error) {
+	row := q.db.QueryRow(ctx, shortenAgentHelperStep, arg.HelperID, arg.Call)
+	var saved int64
+	err := row.Scan(&saved)
+	return saved, err
+}
+
+const shortenAgentStep = `-- name: ShortenAgentStep :exec
+UPDATE agent_events SET detail = split_part(detail, E'\n', 1)
+WHERE agent_events.session_id = $1 AND agent_events.sequence = (
+    SELECT step.sequence FROM agent_events AS step
+    WHERE step.session_id = $1 AND step.sequence > $3 AND step.kind = 'tool' AND step.call = $2
+    ORDER BY step.sequence DESC
+    LIMIT 1
+)
+`
+
+type ShortenAgentStepParams struct {
+	SessionID uuid.UUID
+	Call      string
+	After     int64
+}
+
+func (q *Queries) ShortenAgentStep(ctx context.Context, arg ShortenAgentStepParams) error {
+	_, err := q.db.Exec(ctx, shortenAgentStep, arg.SessionID, arg.Call, arg.After)
+	return err
+}
+
 const showAgentProject = `-- name: ShowAgentProject :exec
 UPDATE agent_projects SET hidden = false WHERE id = $1 AND hidden
 `

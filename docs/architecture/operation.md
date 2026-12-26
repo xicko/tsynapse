@@ -52,25 +52,26 @@ How the hub is installed, updated and backed up, and how it looks after itself.
 
 The hub has to fit on a small server for years, so nothing in the database grows without an end:
 
-| Kind | Kept |
-| --- | --- |
-| Previews of files | with the file |
-| Output of agents | 90 days |
-| Notifications | 30 days |
-| Audit log | 180 days |
-| Runs of schedules | the newest 200 entries of each schedule |
-| Programs of a computer | the last list, a few KB for each computer, until a year after its last answer |
+| Kind | Kept | Takes |
+| --- | --- | --- |
+| Previews of files | with the file | about 16 KB each, and as much again in every kept backup |
+| Output of agents | 90 days | about 1.6 KB for an edit of 1 KB |
+| Notifications | 30 days | about 0.6 KB each |
+| Audit log | 180 days | |
+| Runs of schedules | the newest 200 entries of each schedule | |
+| Programs of a computer | the last list, until a year after its last answer | a few KB for each computer |
 
 With 300 notifications a day, 30 agents a month and 1,500 files, that is about 50 MB. Half of it is previews.
 
 - **Runs that ended the same way are one entry.** The newest 50 runs of a schedule stay as they are. An older one joins the entry before it when both have the same end, the same message and the same reason to start. The entry has the number of runs and the time of the first and the last one, so a failure and the recovery after it stay visible one by one.
+- **The text of an edit is stored once.** An agent sends it with the tool, so that a request can show it, and again as the diff of the result. When the diff is stored, the hub keeps only the first line of the tool, which is the path (`agents/edit_text.go`). An edit that failed, or that has a file without a diff, keeps its text. This made an edit a third smaller and its part of a backup a quarter. Edits from before stay as they are until their 90 days are over.
 - **The log of changes** of Postgres is limited to 128 MB with `max_wal_size` and rests at 32 to 64 MB. By default it may grow to 1 GB. A large import can pass the limit for a moment, and then Postgres writes its data more often.
 - **The logs of the containers** have at most 5 files of 10 MB each, which Docker compresses.
 
-**Settings > Hub** shows the sizes of a hub. Two tests fail when a row takes much more room than today, and they print the sizes:
+**Settings > Hub** shows the sizes of a hub. Three tests fail when a row takes much more room than today, and they print the sizes:
 
 ```
-go test -run Room -v ./internal/jobs ./internal/notifications
+go test -run Room -v ./internal/agents ./internal/jobs ./internal/notifications
 ```
 
 ## Problems

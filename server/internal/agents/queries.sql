@@ -283,6 +283,20 @@ WHERE helper_id = $1 AND sequence > sqlc.arg('after')
 ORDER BY sequence
 LIMIT sqlc.arg('row_limit')::bigint;
 
+-- name: ShortenAgentHelperStep :one
+WITH step AS (
+    SELECT began.helper_id, began.sequence, began.detail FROM agent_helper_events AS began
+    WHERE began.helper_id = $1 AND began.kind = 'tool' AND began.call = $2
+    ORDER BY began.sequence DESC
+    LIMIT 1
+), shortened AS (
+    UPDATE agent_helper_events SET detail = split_part(step.detail, E'\n', 1)
+    FROM step
+    WHERE agent_helper_events.helper_id = step.helper_id AND agent_helper_events.sequence = step.sequence
+    RETURNING octet_length(step.detail) - octet_length(agent_helper_events.detail) AS saved
+)
+SELECT coalesce(sum(saved), 0)::bigint AS saved FROM shortened;
+
 -- name: RemoveAgentHelperEvents :exec
 DELETE FROM agent_helper_events WHERE helper_id = $1 AND sequence <= sqlc.arg('through');
 
@@ -302,6 +316,15 @@ DELETE FROM agent_approvals WHERE session_id = $1;
 -- name: CreateAgentEvents :copyfrom
 INSERT INTO agent_events (session_id, sequence, kind, body, tool, detail, at, call, action, about, changes, attachments, asked, starts, conversation, place)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16);
+
+-- name: ShortenAgentStep :exec
+UPDATE agent_events SET detail = split_part(detail, E'\n', 1)
+WHERE agent_events.session_id = $1 AND agent_events.sequence = (
+    SELECT step.sequence FROM agent_events AS step
+    WHERE step.session_id = $1 AND step.sequence > sqlc.arg('after') AND step.kind = 'tool' AND step.call = $2
+    ORDER BY step.sequence DESC
+    LIMIT 1
+);
 
 -- name: ListAgentEvents :many
 SELECT * FROM agent_events

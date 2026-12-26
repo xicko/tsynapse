@@ -168,8 +168,14 @@ func (c *change) take(ctx context.Context, event nodelink.AgentEvent) error {
 
 		Attachments: attachments,
 	}
-	if err := describeStep(&entry, event, agentDiffs); err != nil {
+	holdsEdit, err := describeStep(&entry, event, agentDiffs)
+	if err != nil {
 		return err
+	}
+	if holdsEdit {
+		if err := c.keepEditOnce(ctx, entry.Call); err != nil {
+			return err
+		}
 	}
 	if err := c.tieToHelper(ctx, &entry, event, current); err != nil {
 		return err
