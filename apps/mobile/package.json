@@ -27,6 +27,18 @@
           "expo-speech-recognition"
         ]
       }
+    },
+    "install": {
+      "exclude": [
+        "react-native-reanimated",
+        "react-native-worklets"
+      ]
+    }
+  },
+  "reanimated": {
+    "staticFeatureFlags": {
+      "ANDROID_SYNCHRONOUSLY_UPDATE_UI_PROPS": true,
+      "ENABLE_SHARED_ELEMENT_TRANSITIONS": false
     }
   },
   "dependencies": {
