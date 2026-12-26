@@ -26,10 +26,27 @@
         "backgroundColor": "#171717",
         "backgroundThrottling": "disabled",
         "dragDropEnabled": false
+      },
+      {
+        "label": "panel",
+        "create": false,
+        "url": "panel",
+        "title": "Copied texts",
+        "width": 380,
+        "height": 520,
+        "resizable": false,
+        "maximizable": false,
+        "minimizable": false,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false,
+        "backgroundColor": "#171717",
+        "dragDropEnabled": false
       }
     ],
     "security": {
-      "capabilities": ["main"],
+      "capabilities": ["main", "panel"],
       "csp": {
         "default-src": "'none'",
         "script-src": "'self'",

@@ -27,6 +27,7 @@
     "allow-set-notifications",
     "allow-set-clipboard",
     "allow-send-kept",
+    "allow-set-panel-shortcut",
     "allow-set-update-by-itself",
     "allow-check-for-update",
     "allow-install-update",

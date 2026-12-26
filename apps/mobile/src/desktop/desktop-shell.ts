@@ -34,6 +34,13 @@ export type KeptText = {
   readonly since: number;
 };
 
+export type PanelChoices = { readonly shortcut: string | null };
+
+export type TakenText = {
+  readonly text: string;
+  readonly secondsLeft: number | null;
+};
+
 export type DesktopState = {
   readonly hub: string | null;
   readonly hubDevice: string | null;
@@ -52,6 +59,10 @@ export type DesktopState = {
   readonly clipboard: boolean;
   readonly clipboardProblem: string | null;
   readonly kept: KeptText | null;
+  readonly panel: PanelChoices;
+  readonly ignoresNextCopy: boolean;
+  readonly shortcutProblem: string | null;
+  readonly requestsWaiting: number;
   readonly nodeReport: NodeReport;
   readonly newsStatus: ProgramStatus;
   readonly startAtLogin: boolean;
@@ -92,6 +103,11 @@ export type DesktopShell = {
   readonly setNotifications: (on: boolean) => Promise<void>;
   readonly setClipboard: (on: boolean) => Promise<void>;
   readonly sendKept: (id: string) => Promise<void>;
+  readonly takeText: (taken: TakenText) => Promise<void>;
+  readonly ignoreNextCopy: (on: boolean) => Promise<void>;
+  readonly hidePanel: () => Promise<void>;
+  readonly openFromPanel: (errand: string) => Promise<void>;
+  readonly setPanelShortcut: (keys: string | null) => Promise<void>;
   readonly setUpdateByItself: (on: boolean) => Promise<void>;
   readonly checkForUpdate: () => Promise<void>;
   readonly installUpdate: () => Promise<void>;

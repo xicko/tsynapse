@@ -20,7 +20,7 @@ fn copied(told: &Receiver<Told>) -> Vec<String> {
     told.try_iter()
         .filter_map(|one| match one {
             Told::Copied(text) => Some(text),
-            Told::Refusal(_) => None,
+            Told::Ignored | Told::Refusal(_) => None,
         })
         .collect()
 }
@@ -130,4 +130,40 @@ fn a_mac_that_refuses_is_not_read_until_it_allows_it() {
     fake.copy(&[TEXT], "two");
     assert!(matches!(told.try_recv(), Ok(Told::Refusal(None))));
     assert_eq!(copied(&told), ["two"]);
+}
+
+#[test]
+fn only_the_next_copy_is_left_alone() {
+    let (fake, clipboard, told) = start();
+    clipboard.ignore_next(true);
+    clipboard.put(clip("from the phone", 0, None));
+    fake.tell();
+    assert!(told.try_recv().is_err(), "our own text is not a copy");
+    fake.copy(&[TEXT], "one");
+    assert_eq!(fake.reads(), 0);
+    assert!(matches!(told.try_recv(), Ok(Told::Ignored)));
+    fake.copy(&[TEXT], "two");
+    assert_eq!(copied(&told), ["two"]);
+    clipboard.ignore_next(true);
+    clipboard.ignore_next(false);
+    fake.copy(&[TEXT], "three");
+    assert_eq!(copied(&told), ["three"]);
+}
+
+#[test]
+fn a_text_is_taken_also_while_it_is_off_and_does_not_go_out() {
+    let (fake, clipboard, told) = start();
+    clipboard.take("again".into(), None).unwrap();
+    fake.tell();
+    assert_eq!(fake.there(), "again");
+    clipboard.put(clip("older", 300, None));
+    assert_eq!(fake.there(), "again");
+    assert!(copied(&told).is_empty());
+
+    let fake = Fake::default();
+    let closed = Clipboard::new(fake.opener(), |_| {});
+    closed.take("a secret".into(), Some(600)).unwrap();
+    assert_eq!(fake.there(), "a secret");
+    closed.clear(1);
+    assert_eq!(fake.there(), "");
 }

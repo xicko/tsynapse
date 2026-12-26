@@ -56,12 +56,6 @@ impl MainWindow {
         let mut left_at = self.left_at.lock().unwrap_or_else(PoisonError::into_inner);
         std::mem::replace(&mut left_at, new)
     }
-
-    async fn is_gone(&self) {
-        while self.window().is_some() {
-            sleep(NEXT_LOOK).await;
-        }
-    }
 }
 
 impl Stage for MainWindow {
@@ -98,7 +92,7 @@ impl Stage for MainWindow {
             return;
         };
         self.left_at(window.url().ok());
-        self.desktop.forget_page();
+        self.desktop.forget_page(LABEL);
         self.app.state::<Errands>().forget_page();
         #[cfg(target_os = "linux")]
         crate::dead_page::end(&self.app);
@@ -107,12 +101,23 @@ impl Stage for MainWindow {
             return;
         }
         drop(window);
-        if timeout(GONE, self.is_gone()).await.is_err() {
-            log::error!("the page did not close");
-        } else {
+        if is_gone_soon(&self.app, LABEL).await {
             log::info!("nobody looked at the page, so it was closed until the window opens again");
         }
     }
+}
+
+pub async fn is_gone_soon(app: &AppHandle, label: &str) -> bool {
+    let gone = async {
+        while app.get_webview_window(label).is_some() {
+            sleep(NEXT_LOOK).await;
+        }
+    };
+    let is_gone = timeout(GONE, gone).await.is_ok();
+    if !is_gone {
+        log::error!("the page did not close");
+    }
+    is_gone
 }
 
 pub async fn in_use(app: &AppHandle) -> Option<&'static str> {

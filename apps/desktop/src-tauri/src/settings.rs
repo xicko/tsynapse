@@ -11,6 +11,11 @@ use tauri::Url;
 use crate::address::is_page_of_agent;
 
 const A_DAY: u64 = 24 * 60 * 60;
+const PANEL_KEYS: &str = if cfg!(target_os = "macos") {
+    "Shift+Cmd+C"
+} else {
+    "Alt+Shift+C"
+};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -49,6 +54,20 @@ fn seconds(time: SystemTime) -> u64 {
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
+pub struct PanelChoices {
+    pub shortcut: Option<String>,
+}
+
+impl Default for PanelChoices {
+    fn default() -> Self {
+        Self {
+            shortcut: Some(PANEL_KEYS.into()),
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
 pub struct Settings {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub update_put_off: Option<PutOff>,
@@ -71,6 +90,7 @@ pub struct Settings {
     pub clipboard: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub clipboard_told_for: Option<String>,
+    pub panel: PanelChoices,
     pub update_by_itself: bool,
 }
 
@@ -95,6 +115,7 @@ impl Default for Settings {
             notifications: true,
             clipboard: true,
             clipboard_told_for: None,
+            panel: PanelChoices::default(),
             update_by_itself: true,
         }
     }

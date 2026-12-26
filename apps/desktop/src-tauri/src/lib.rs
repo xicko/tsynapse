@@ -19,6 +19,7 @@ mod mirror;
 mod node;
 mod notify;
 mod page;
+mod panel;
 mod permission;
 mod screen;
 mod settings;
@@ -52,6 +53,7 @@ use crate::{
     errand::Errands,
     login::Choice,
     page::Page,
+    panel::Panel,
     permission::Questions,
     settings::SettingsFile,
     stage::MainWindow,
@@ -111,6 +113,7 @@ fn run() -> tauri::Result<()> {
         .plugin(
             tauri_plugin_window_state::Builder::new()
                 .with_state_flags(StateFlags::SIZE | StateFlags::POSITION | StateFlags::MAXIMIZED)
+                .with_denylist(&[panel::LABEL])
                 .build(),
         );
     if update::is_configured(context.config()) {
@@ -118,7 +121,9 @@ fn run() -> tauri::Result<()> {
     }
     #[cfg(target_os = "macos")]
     {
-        builder = builder.on_web_content_process_terminate(window::load_again);
+        builder = builder
+            .plugin(tauri_nspanel::init())
+            .on_web_content_process_terminate(window::load_again);
     }
     builder
         .invoke_handler(tauri::generate_handler![
@@ -144,6 +149,11 @@ fn run() -> tauri::Result<()> {
             commands::set_notifications,
             commands::set_clipboard,
             commands::send_kept,
+            commands::take_text,
+            commands::ignore_next_copy,
+            commands::hide_panel,
+            commands::open_from_panel,
+            commands::set_panel_shortcut,
             commands::set_update_by_itself,
             commands::check_for_update,
             commands::install_update,
@@ -176,6 +186,7 @@ fn set_up(app: &App) -> error::Result<()> {
         open_clipboard: Box::new(clipboard::open),
         start_by_itself: Box::new(login::by_itself(app.clone(), Arc::clone(&choice))),
         linked: Box::new(update::about(app.clone())),
+        keys_changed: Box::new(panel::shortcut::about(app.clone())),
     });
     let settings = desktop.settings();
     let comes_back = comeback.take();
@@ -186,11 +197,16 @@ fn set_up(app: &App) -> error::Result<()> {
     app.manage(Questions::default());
     app.manage(Downloads::default());
     app.manage(Errands::load()?);
-    app.manage(Page::new(MainWindow::new(app.clone(), desktop)));
+    app.manage(Page::new(
+        MainWindow::new(app.clone(), Arc::clone(&desktop)),
+        window::REST,
+    ));
+    app.manage(Panel::new(app.clone(), Arc::clone(&desktop)));
     app.on_menu_event(menu::choose);
     #[cfg(target_os = "macos")]
     menu::create(app)?;
     tray::create(app, settings.tray)?;
+    panel::shortcut::follow(app);
     if comes_back || !window::starts_hidden(env::args_os()) {
         let window = window::create(app, settings.theme, None)?;
         window::bring_forward(&window)?;
@@ -212,5 +228,6 @@ fn handle(app: &AppHandle, event: RunEvent) {
         dead_page::end(app);
         update::leave(app);
     }
+    panel::handle(app, &event);
     window::handle(app, &event, || desktop.settings().tray);
 }

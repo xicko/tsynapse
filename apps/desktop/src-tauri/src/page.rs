@@ -16,10 +16,7 @@ struct Pace {
     next_look: Duration,
 }
 
-const PACE: Pace = Pace {
-    first_look: Duration::from_secs(600),
-    next_look: Duration::from_secs(60),
-};
+const NEXT_LOOK: Duration = Duration::from_secs(60);
 
 enum Wish {
     Show,
@@ -39,8 +36,12 @@ pub struct Page {
 }
 
 impl Page {
-    pub fn new(stage: impl Stage) -> Self {
-        Self::with_pace(stage, PACE)
+    pub fn new(stage: impl Stage, rest: Duration) -> Self {
+        let pace = Pace {
+            first_look: rest,
+            next_look: NEXT_LOOK,
+        };
+        Self::with_pace(stage, pace)
     }
 
     fn with_pace(stage: impl Stage, pace: Pace) -> Self {

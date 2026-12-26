@@ -1,6 +1,6 @@
 import { act } from '@testing-library/react-native';
 
-import type { DesktopShell, DesktopState, Errand } from '@/desktop/desktop-shell';
+import type { DesktopShell, DesktopState, Errand, TakenText } from '@/desktop/desktop-shell';
 import { useDesktopStore } from '@/desktop/desktop-store';
 
 import initialState from './desktop-state.json';
@@ -52,6 +52,11 @@ function createShell(): jest.Mocked<DesktopShell> {
     setNotifications: jest.fn((notifications: boolean) => show({ notifications })),
     setClipboard: jest.fn((clipboard: boolean) => show({ clipboard })),
     sendKept: jest.fn((_id: string) => show({ kept: null })),
+    takeText: jest.fn((_taken: TakenText) => Promise.resolve()),
+    ignoreNextCopy: jest.fn((ignoresNextCopy: boolean) => show({ ignoresNextCopy })),
+    hidePanel: jest.fn(() => Promise.resolve()),
+    openFromPanel: jest.fn((_errand: string) => Promise.resolve()),
+    setPanelShortcut: jest.fn((shortcut: string | null) => show({ panel: { shortcut } })),
     setUpdateByItself: jest.fn((updateByItself: boolean) => show({ updateByItself })),
     checkForUpdate: jest.fn(() => Promise.resolve()),
     installUpdate: jest.fn(() => Promise.resolve()),

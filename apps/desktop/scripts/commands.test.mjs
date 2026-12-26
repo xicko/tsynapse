@@ -5,15 +5,19 @@ import { test } from 'node:test';
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const names = (text, pattern) => [...text.matchAll(pattern)].map(([, name]) => name).sort();
 
-const capability = JSON.parse(read('../src-tauri/capabilities/main.json'));
-const { app } = JSON.parse(read('../src-tauri/tauri.conf.json'));
+const readJson = (path) => JSON.parse(read(path));
+const main = readJson('../src-tauri/capabilities/main.json');
+const panel = readJson('../src-tauri/capabilities/panel.json');
+const { app } = readJson('../src-tauri/tauri.conf.json');
 const isFromPlugin = (permission) => permission.includes(':');
-const allowed = capability.permissions
-  .filter((permission) => !isFromPlugin(permission))
-  .map((permission) => permission.replace(/^allow-/, '').replaceAll('-', '_'))
-  .sort();
+const commandsOf = ({ permissions }) =>
+  permissions
+    .filter((permission) => !isFromPlugin(permission))
+    .map((permission) => permission.replace(/^allow-/, '').replaceAll('-', '_'))
+    .sort();
+const allowed = [...new Set([...commandsOf(main), ...commandsOf(panel)])].sort();
 
-test('the page may call the commands that it uses, and no others', () => {
+test('the pages may call the commands that they use, and no others', () => {
   const [, declared] = /COMMANDS[^=]*= &\[(.*?)\]/s.exec(read('../src-tauri/build.rs'));
   const used = names(read('../../mobile/src/desktop/shell.web.ts'), /call(?:<[^>]*>)?\('(\w+)'/g);
   const handled = names(read('../src-tauri/src/lib.rs'), /commands::(\w+),/g);
@@ -23,16 +27,38 @@ test('the page may call the commands that it uses, and no others', () => {
 });
 
 test('the only thing a plugin tells the page is what its own script asks at the start', () => {
-  assert.deepEqual(capability.permissions.filter(isFromPlugin), [
+  assert.deepEqual(main.permissions.filter(isFromPlugin), [
     'notification:allow-is-permission-granted',
   ]);
 });
 
-test('only the page of the app may call them', () => {
-  assert.deepEqual(app.security.capabilities, [capability.identifier]);
-  assert.deepEqual(capability.windows, ['main']);
-  assert.equal(capability.remote, undefined);
-  assert.equal(capability.local ?? true, true);
+test('the panel can turn on nothing that reaches into the computer', () => {
+  assert.deepEqual(commandsOf(panel), [
+    'hide_panel',
+    'ignore_next_copy',
+    'open_from_panel',
+    'send_kept',
+    'set_clipboard',
+    'take_text',
+    'watch',
+  ]);
+  assert.deepEqual(panel.permissions.filter(isFromPlugin), []);
+});
+
+test('only the two pages of the app may call them', () => {
+  const pages = [main, panel];
+  assert.deepEqual(app.security.capabilities, ['main', 'panel']);
+  assert.deepEqual(
+    pages.map(({ identifier, windows }) => [identifier, windows]),
+    [
+      ['main', ['main']],
+      ['panel', ['panel']],
+    ],
+  );
+  for (const page of pages) {
+    assert.equal(page.remote, undefined);
+    assert.equal(page.local ?? true, true);
+  }
   assert.equal(app.withGlobalTauri ?? false, false);
 });
 

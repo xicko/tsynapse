@@ -14,10 +14,23 @@
   "tray": true,
   "notifications": true,
   "clipboard": true,
-  "nodeReport": { "status": { "state": "off" }, "missing": [] },
-  "newsStatus": { "state": "off" },
+  "panel": {
+    "shortcut": "Alt+Shift+C"
+  },
+  "nodeReport": {
+    "status": {
+      "state": "off"
+    },
+    "missing": []
+  },
+  "newsStatus": {
+    "state": "off"
+  },
   "clipboardProblem": null,
   "kept": null,
+  "ignoresNextCopy": false,
+  "shortcutProblem": null,
+  "requestsWaiting": 0,
   "startAtLogin": false,
   "updates": false,
   "system": "linux",
@@ -25,5 +38,7 @@
   "version": "1.2.3",
   "release": "2026-12-22-0123456789ab",
   "updateByItself": true,
-  "update": { "step": "unknown" }
+  "update": {
+    "step": "unknown"
+  }
 }

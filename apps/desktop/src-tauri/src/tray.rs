@@ -4,7 +4,7 @@ use std::sync::{
 };
 
 use tauri::{
-    AppHandle, Manager, Wry, include_image,
+    AppHandle, Manager, PhysicalPosition, Wry, include_image,
     menu::{MenuBuilder, MenuItem, MenuItemBuilder},
     tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent},
 };
@@ -12,13 +12,14 @@ use tauri::{
 use crate::{
     errand::Errands,
     error::Result,
-    menu::{OPEN, QUIT, item},
-    window,
+    menu::{COPIED, OPEN, QUIT, item},
+    panel, window,
 };
 
 const ICON: &str = "tray";
 const NAME: &str = "tsynapse";
 const AGENTS: &str = "page agents";
+const LEFT_CLICK_OPENS_THE_PANEL: bool = cfg!(target_os = "macos");
 
 #[derive(Default)]
 pub struct Requests {
@@ -30,10 +31,11 @@ pub fn create(app: &AppHandle, visible: bool) -> Result<()> {
     let open = MenuItemBuilder::with_id(OPEN, "Open tsynapse").build(app)?;
     let quit = MenuItemBuilder::with_id(QUIT, "Quit tsynapse").build(app)?;
     let requests = MenuItemBuilder::with_id(AGENTS, sentence(0)).build(app)?;
-    let mut menu = MenuBuilder::new(app)
-        .item(&open)
-        .item(&requests)
-        .separator();
+    let mut menu = MenuBuilder::new(app).item(&open).item(&requests);
+    if !LEFT_CLICK_OPENS_THE_PANEL {
+        menu = menu.item(&MenuItemBuilder::with_id(COPIED, "Copied texts").build(app)?);
+    }
+    menu = menu.separator();
     let errands = app.state::<Errands>();
     for new in &errands.menu.new {
         menu = menu.item(&item(app, new, false)?);
@@ -51,7 +53,7 @@ pub fn create(app: &AppHandle, visible: bool) -> Result<()> {
     builder
         .tooltip(NAME)
         .menu(&menu)
-        .show_menu_on_left_click(cfg!(target_os = "macos"))
+        .show_menu_on_left_click(false)
         .on_tray_icon_event(click)
         .build(app)?
         .set_visible(visible)?;
@@ -127,10 +129,25 @@ fn click(icon: &TrayIcon, event: TrayIconEvent) {
         button_state: MouseButtonState::Up,
         ..
     } = event
-        && !cfg!(target_os = "macos")
     {
-        window::show(icon.app_handle());
+        let app = icon.app_handle();
+        if LEFT_CLICK_OPENS_THE_PANEL {
+            panel::toggle(app);
+        } else {
+            window::show(app);
+        }
     }
+}
+
+pub fn middle_of_the_icon(app: &AppHandle) -> Result<Option<PhysicalPosition<f64>>> {
+    let Some(icon) = app.tray_by_id(ICON) else {
+        return Ok(None);
+    };
+    Ok(icon.rect()?.map(|icon| {
+        let corner = icon.position.to_physical::<f64>(1.0);
+        let size = icon.size.to_physical::<f64>(1.0);
+        PhysicalPosition::new(corner.x + size.width / 2.0, corner.y + size.height / 2.0)
+    }))
 }
 
 #[cfg(test)]

@@ -3,7 +3,7 @@ mod system;
 #[cfg(test)]
 pub mod testing;
 
-pub use system::open;
+pub use system::{is_closed_to_apps, open};
 
 use std::{
     sync::{Arc, Mutex, MutexGuard, PoisonError, Weak},
@@ -35,6 +35,7 @@ pub type Open = dyn Fn() -> Result<Box<dyn Board>, &'static str> + Send + Sync;
 
 pub enum Told {
     Copied(String),
+    Ignored,
     Refusal(Refusal),
 }
 
@@ -56,6 +57,7 @@ struct State {
     changed_at: Option<SystemTime>,
     last_put: Option<String>,
     puts: u64,
+    ignores_next: bool,
 }
 
 pub struct Clipboard {
@@ -117,6 +119,11 @@ impl Clipboard {
         state.watching = None;
         state.changed_at = None;
         state.last_put = None;
+        state.ignores_next = false;
+    }
+
+    pub fn ignore_next(&self, on: bool) {
+        self.lock().ignores_next = on;
     }
 
     pub fn put(&self, clip: Clip) {
@@ -128,16 +135,37 @@ impl Clipboard {
         if is_older || state.watching.is_none() {
             return;
         }
-        let Some(board) = &state.board else { return };
-        if let Err(error) = board.put(&clip.text, clip.seconds_left.is_some()) {
+        if let Err(error) = self.write(&mut state, clip.text, clip.seconds_left) {
             log::warn!("a text of another device did not reach the clipboard: {error}");
-            return;
         }
+    }
+
+    pub fn take(&self, text: String, seconds_left: Option<u64>) -> Result<(), String> {
+        let mut state = self.lock();
+        if state.board.is_none() {
+            state.board = Some((self.open)()?);
+        }
+        self.write(&mut state, text, seconds_left)?;
+        state.changed_at = Some(SystemTime::now());
+        Ok(())
+    }
+
+    fn write(
+        &self,
+        state: &mut State,
+        text: String,
+        seconds_left: Option<u64>,
+    ) -> Result<(), String> {
+        let Some(board) = &state.board else {
+            return Ok(());
+        };
+        board.put(&text, seconds_left.is_some())?;
         state.puts += 1;
-        state.last_put = Some(clip.text);
-        if let Some(seconds) = clip.seconds_left {
+        state.last_put = Some(text);
+        if let Some(seconds) = seconds_left {
             self.clear_after(Duration::from_secs(seconds), state.puts);
         }
+        Ok(())
     }
 
     fn clear_after(&self, time: Duration, put: u64) {
@@ -168,12 +196,15 @@ impl Clipboard {
         if state.round != round || state.watching.is_none() {
             return;
         }
-        let before = state.refusal;
+        let (before, was_ignoring) = (state.refusal, state.ignores_next);
         let copied = read(&mut state);
-        let refusal = state.refusal;
+        let (refusal, is_ignoring) = (state.refusal, state.ignores_next);
         drop(state);
         if refusal != before {
             (self.tell)(Told::Refusal(refusal));
+        }
+        if was_ignoring && !is_ignoring {
+            (self.tell)(Told::Ignored);
         }
         if let Some(text) = copied {
             (self.tell)(Told::Copied(text));
@@ -192,6 +223,10 @@ fn read(state: &mut State) -> Option<String> {
         return None;
     }
     state.changed_at = Some(SystemTime::now());
+    if std::mem::take(&mut state.ignores_next) {
+        state.last_put = None;
+        return None;
+    }
     state.refusal = board.refusal();
     if state.refusal.is_some() || !marks::may_travel(&formats, |format| board.content(format)) {
         return None;

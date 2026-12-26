@@ -29,8 +29,12 @@ struct Watcher {
 
 impl Watching for Watcher {}
 
+pub fn is_closed_to_apps() -> bool {
+    env::var_os("WAYLAND_DISPLAY").is_some_and(|name| !name.is_empty())
+}
+
 pub fn open() -> Result<Box<dyn Board>, &'static str> {
-    if env::var_os("WAYLAND_DISPLAY").is_some_and(|name| !name.is_empty()) {
+    if is_closed_to_apps() {
         return Err(WAYLAND);
     }
     match ClipboardContext::new() {

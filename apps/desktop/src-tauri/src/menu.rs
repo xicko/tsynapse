@@ -6,10 +6,11 @@ use tauri::{
 use crate::{
     errand::{Entry, Errands},
     error::Result,
-    window,
+    panel, window,
 };
 
 pub const OPEN: &str = "open";
+pub const COPIED: &str = "copied texts";
 pub const QUIT: &str = "quit";
 const RELOAD: &str = "reload";
 
@@ -24,6 +25,7 @@ pub fn item(app: &AppHandle, errand: &Entry, with_keys: bool) -> Result<MenuItem
 pub fn choose(app: &AppHandle, event: MenuEvent) {
     match event.id().as_ref() {
         OPEN => window::show(app),
+        COPIED => panel::toggle(app),
         QUIT => app.exit(0),
         RELOAD => window::reload(app),
         id => {

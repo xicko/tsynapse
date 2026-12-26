@@ -1,6 +1,7 @@
 use std::{net::IpAddr, sync::Arc};
 
-use tauri::{AppHandle, State, WebviewWindow, ipc::Channel};
+use serde::Deserialize;
+use tauri::{AppHandle, Manager, State, WebviewWindow, ipc::Channel};
 use tauri_plugin_autostart::ManagerExt;
 
 use crate::{
@@ -12,6 +13,7 @@ use crate::{
     login::Choice,
     mirror,
     node::{Copying, FoundHub},
+    panel,
     permission::{self, Questions},
     screen::{self, System},
     settings::{Settings, Theme},
@@ -23,8 +25,8 @@ use crate::{
 type App<'a> = State<'a, Arc<Desktop>>;
 
 #[tauri::command]
-pub fn watch(desktop: App<'_>, watcher: Channel<View>) {
-    desktop.watch(watcher);
+pub fn watch(desktop: App<'_>, window: WebviewWindow, watcher: Channel<View>) {
+    desktop.watch(window.label(), watcher);
 }
 
 #[tauri::command]
@@ -53,10 +55,14 @@ pub fn set_hub(desktop: App<'_>, address: Option<String>, others: Vec<String>) -
 #[tauri::command]
 pub fn set_theme(desktop: App<'_>, window: WebviewWindow, theme: Theme) -> Result<()> {
     window::set_theme(&window, theme)?;
+    let before = desktop.settings();
     desktop.change(|settings| {
         settings.theme = theme;
         Ok(())
     })?;
+    if before.theme != theme {
+        panel::load_again(window.app_handle(), theme)?;
+    }
     Ok(())
 }
 
@@ -293,6 +299,51 @@ pub fn set_clipboard(desktop: App<'_>, on: bool) -> Result<()> {
 #[tauri::command]
 pub fn send_kept(desktop: App<'_>, id: &str) {
     desktop.say_copying(&Copying::Share(id));
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Taken {
+    text: String,
+    seconds_left: Option<u64>,
+}
+
+#[tauri::command]
+pub fn take_text(app: AppHandle, desktop: App<'_>, taken: Taken) -> Result<()> {
+    desktop.take_text(taken.text, taken.seconds_left)?;
+    panel::hide(&app);
+    Ok(())
+}
+
+#[tauri::command]
+pub fn ignore_next_copy(desktop: App<'_>, on: bool) {
+    desktop.ignore_next_copy(on);
+}
+
+#[tauri::command]
+pub fn hide_panel(app: AppHandle) {
+    panel::hide(&app);
+}
+
+#[tauri::command]
+pub fn open_from_panel(app: AppHandle, errands: State<'_, Errands>, errand: Option<&str>) {
+    panel::hide(&app);
+    window::show(&app);
+    if let Some(errand) = errand.filter(|errand| errands.knows(errand)) {
+        errands.send(errand);
+    }
+}
+
+#[tauri::command]
+pub fn set_panel_shortcut(desktop: App<'_>, keys: Option<String>) -> Result<()> {
+    if let Some(keys) = &keys {
+        panel::shortcut::check(keys)?;
+    }
+    desktop.change(|settings| {
+        settings.panel.shortcut = keys;
+        Ok(())
+    })?;
+    Ok(())
 }
 
 #[tauri::command]

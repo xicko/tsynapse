@@ -1,8 +1,9 @@
-use std::{ffi::OsStr, sync::Arc};
+use std::{ffi::OsStr, sync::Arc, time::Duration};
 
 use tauri::{
     AppHandle, Manager, RunEvent, Theme as WindowTheme, Url, WebviewUrl, WebviewWindow,
     WebviewWindowBuilder, WindowEvent,
+    utils::config::WindowConfig,
     webview::{Color, NewWindowResponse, PermissionKind, PermissionResponse},
 };
 use tauri_plugin_opener::OpenerExt;
@@ -13,22 +14,16 @@ use crate::{
     downloads::Downloads,
     error::Result,
     page::Page,
-    screen,
+    panel::Panel,
     settings::Theme,
 };
 
 pub const LABEL: &str = "main";
+pub const REST: Duration = Duration::from_secs(10 * 60);
 pub const HIDDEN: &str = "--hidden";
 
 pub fn create(app: &AppHandle, theme: Theme, address: Option<Url>) -> Result<WebviewWindow> {
-    let mut config = app
-        .config()
-        .app
-        .windows
-        .iter()
-        .find(|window| window.label == LABEL)
-        .cloned()
-        .ok_or(tauri::Error::WindowNotFound)?;
+    let mut config = config(app, LABEL)?;
     let page = page_address(app)?;
     if let Some(address) = address.filter(|address| destination(address, &page) == Destination::App)
     {
@@ -59,6 +54,12 @@ pub fn create(app: &AppHandle, theme: Theme, address: Option<Url>) -> Result<Web
     #[cfg(target_os = "linux")]
     crate::dead_page::load_again(&window)?;
     Ok(window)
+}
+
+pub fn config(app: &AppHandle, label: &str) -> Result<WindowConfig> {
+    let windows = &app.config().app.windows;
+    let config = windows.iter().find(|window| window.label == label);
+    Ok(config.cloned().ok_or(tauri::Error::WindowNotFound)?)
 }
 
 pub fn show(app: &AppHandle) {
@@ -126,8 +127,7 @@ pub fn handle(app: &AppHandle, event: &RunEvent, tray: impl Fn() -> bool) {
             ..
         } if label == LABEL => {
             if closing_quits(tray(), cfg!(target_os = "macos")) {
-                #[cfg(target_os = "linux")]
-                crate::dead_page::end(app);
+                app.exit(0);
             } else {
                 api.prevent_close();
                 app.state::<Page>().hide();
@@ -142,23 +142,19 @@ pub fn handle(app: &AppHandle, event: &RunEvent, tray: impl Fn() -> bool) {
             label,
             event: WindowEvent::ThemeChanged(theme),
             ..
-        } if label == LABEL => follow_system(app, *theme),
+        } => follow_system(app, label, *theme),
         RunEvent::ExitRequested {
             code: None, api, ..
-        } if app.state::<Page>().is_resting() => api.prevent_exit(),
+        } if app.state::<Page>().is_resting() || app.state::<Panel>().is_resting() => {
+            api.prevent_exit();
+        }
         #[cfg(target_os = "macos")]
         RunEvent::Reopen { .. } => show(app),
         _ => {}
     }
 }
 
-fn look_for_screens(app: &AppHandle) {
-    if let Some(desktop) = app.try_state::<Arc<Desktop>>() {
-        desktop.set_screens(screen::openable());
-    }
-}
-
-fn page_address(app: &AppHandle) -> Result<Url> {
+pub fn page_address(app: &AppHandle) -> Result<Url> {
     if tauri::is_dev()
         && let Some(address) = &app.config().build.dev_url
     {
@@ -197,7 +193,7 @@ pub fn open_in_browser(app: &AppHandle, url: &Url) {
     }
 }
 
-fn fixed(theme: Theme) -> Option<WindowTheme> {
+pub fn fixed(theme: Theme) -> Option<WindowTheme> {
     match theme {
         Theme::System => None,
         Theme::Dark => Some(WindowTheme::Dark),
@@ -205,8 +201,8 @@ fn fixed(theme: Theme) -> Option<WindowTheme> {
     }
 }
 
-fn follow_system(app: &AppHandle, theme: WindowTheme) {
-    if let Some(window) = app.get_webview_window(LABEL)
+fn follow_system(app: &AppHandle, label: &str, theme: WindowTheme) {
+    if let Some(window) = app.get_webview_window(label)
         && let Err(error) = window.set_background_color(Some(background(theme)))
     {
         log::warn!("the window could not follow the theme of the system: {error}");

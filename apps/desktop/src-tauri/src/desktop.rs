@@ -1,4 +1,5 @@
 use std::{
+    collections::HashMap,
     env,
     path::{Path, PathBuf},
     sync::{Arc, Mutex, MutexGuard, PoisonError, Weak},
@@ -38,6 +39,9 @@ pub struct View {
     news_status: Status,
     clipboard_problem: Option<&'static str>,
     kept: Option<Kept>,
+    ignores_next_copy: bool,
+    shortcut_problem: Option<&'static str>,
+    requests_waiting: usize,
     start_at_login: bool,
     updates: bool,
     system: &'static str,
@@ -49,7 +53,8 @@ pub struct View {
 
 struct State {
     view: View,
-    watcher: Option<Channel<View>>,
+    watchers: HashMap<String, Channel<View>>,
+    is_shared: Option<bool>,
 }
 
 pub struct Desktop {
@@ -61,6 +66,7 @@ pub struct Desktop {
     show_requests: Box<dyn Fn(usize) + Send + Sync>,
     start_by_itself: Box<dyn Fn() -> bool + Send + Sync>,
     linked: Box<dyn Fn() + Send + Sync>,
+    keys_changed: Box<dyn Fn() + Send + Sync>,
     clipboard: Arc<Clipboard>,
     node: Supervisor,
     news: Supervisor,
@@ -87,6 +93,7 @@ pub struct Setup {
     pub open_clipboard: Box<Open>,
     pub start_by_itself: Box<dyn Fn() -> bool + Send + Sync>,
     pub linked: Box<dyn Fn() + Send + Sync>,
+    pub keys_changed: Box<dyn Fn() + Send + Sync>,
 }
 
 impl Desktop {
@@ -104,6 +111,9 @@ impl Desktop {
                         news_status: Status::default(),
                         clipboard_problem: None,
                         kept: None,
+                        ignores_next_copy: false,
+                        shortcut_problem: None,
+                        requests_waiting: 0,
                         start_at_login: setup.start_at_login,
                         updates: setup.updates,
                         system: setup.system,
@@ -112,13 +122,15 @@ impl Desktop {
                         release: setup.release,
                         update: Step::default(),
                     },
-                    watcher: None,
+                    watchers: HashMap::new(),
+                    is_shared: None,
                 }),
                 show_message: setup.show_message,
                 withdraw_messages: setup.withdraw_messages,
                 show_requests: setup.show_requests,
                 start_by_itself: setup.start_by_itself,
                 linked: setup.linked,
+                keys_changed: setup.keys_changed,
                 clipboard: Clipboard::new(setup.open_clipboard, move |told| {
                     if let Some(desktop) = copier.upgrade() {
                         desktop.heard_from_the_clipboard(told);
@@ -133,7 +145,7 @@ impl Desktop {
                     if let Some(desktop) = news_owner.upgrade() {
                         if matches!(&event, Event::Report(report) if !matches!(report.status, Status::Linked { .. }))
                         {
-                            (desktop.show_requests)(0);
+                            desktop.count_requests(0);
                         }
                         if matches!(&event, Event::Report(report) if !report.status.is_running()) {
                             desktop.leave_the_clipboard();
@@ -173,24 +185,34 @@ impl Desktop {
             .ok_or(Error::NoReceiveFolder)
     }
 
-    pub fn watch(&self, watcher: Channel<View>) {
+    pub fn watch(&self, page: &str, watcher: Channel<View>) {
         let mut state = self.lock();
         send(&watcher, &state.view);
-        state.watcher = Some(watcher);
+        state.watchers.insert(page.to_owned(), watcher);
     }
 
     pub fn change(&self, edit: impl FnOnce(&mut Settings) -> Result<()>) -> Result<Settings> {
         let mut state = self.lock();
-        let mut settings = state.view.settings.clone();
+        let before = state.view.settings.clone();
+        let mut settings = before.clone();
         edit(&mut settings)?;
-        if settings != state.view.settings {
-            self.file.save(&settings).map_err(Error::Settings)?;
-            self.run_programs(&settings);
-            if !settings.clipboard {
-                self.clipboard.stop();
-            }
-            state.view.settings = settings.clone();
-            tell(&state);
+        if settings == before {
+            return Ok(settings);
+        }
+        self.file.save(&settings).map_err(Error::Settings)?;
+        self.run_programs(&settings);
+        if !settings.clipboard {
+            self.clipboard.stop();
+            state.view.ignores_next_copy = false;
+        }
+        if settings.hub != before.hub {
+            state.is_shared = None;
+        }
+        state.view.settings = settings.clone();
+        tell(&state);
+        drop(state);
+        if (&settings.hub, &settings.panel) != (&before.hub, &before.panel) {
+            (self.keys_changed)();
         }
         Ok(settings)
     }
@@ -230,6 +252,7 @@ impl Desktop {
     fn heard_from_the_clipboard(&self, told: Told) {
         match told {
             Told::Copied(text) => self.say_copying(&Copying::Copied(&text)),
+            Told::Ignored => self.show(|view| view.ignores_next_copy = false),
             Told::Refusal(problem) => self.show(|view| view.clipboard_problem = problem),
         }
     }
@@ -261,13 +284,42 @@ impl Desktop {
         let mut state = self.lock();
         let kept = state.view.kept.take();
         let problem = state.view.clipboard_problem.take();
-        if kept.is_some() || problem.is_some() {
+        let ignored = std::mem::take(&mut state.view.ignores_next_copy);
+        if kept.is_some() || problem.is_some() || ignored {
             tell(&state);
         }
     }
 
-    pub fn forget_page(&self) {
-        self.lock().watcher = None;
+    pub fn take_text(&self, text: String, seconds_left: Option<u64>) -> Result<()> {
+        self.clipboard
+            .take(text, seconds_left)
+            .map_err(Error::Clipboard)
+    }
+
+    pub fn ignore_next_copy(&self, on: bool) {
+        self.clipboard.ignore_next(on);
+        self.show(|view| view.ignores_next_copy = on);
+    }
+
+    pub fn keys_of_the_panel(&self) -> Option<String> {
+        let state = self.lock();
+        let settings = &state.view.settings;
+        let was_shared = settings.clipboard_told_for == settings.hub;
+        let is_wanted = settings.hub.is_some() && state.is_shared.unwrap_or(was_shared);
+        settings.panel.shortcut.clone().filter(|_| is_wanted)
+    }
+
+    pub fn show_shortcut_problem(&self, problem: Option<&'static str>) {
+        self.show(|view| view.shortcut_problem = problem);
+    }
+
+    fn count_requests(&self, waiting: usize) {
+        self.show(|view| view.requests_waiting = waiting);
+        (self.show_requests)(waiting);
+    }
+
+    pub fn forget_page(&self, page: &str) {
+        self.lock().watchers.remove(page);
     }
 
     pub async fn end_programs(&self) {
@@ -298,9 +350,11 @@ impl Desktop {
                     }
                 }
             }
-            Event::News(News::Requests { waiting }) => (self.show_requests)(waiting),
+            Event::News(News::Requests { waiting }) => self.count_requests(waiting),
             Event::News(News::Withdrawn { withdraw }) => (self.withdraw_messages)(withdraw),
             Event::News(News::Sharing { sharing }) => {
+                self.lock().is_shared = Some(sharing);
+                (self.keys_changed)();
                 if sharing && self.settings().clipboard {
                     self.share_the_clipboard();
                 } else {
@@ -343,7 +397,7 @@ impl Desktop {
 }
 
 fn tell(state: &State) {
-    if let Some(watcher) = &state.watcher {
+    for watcher in state.watchers.values() {
         send(watcher, &state.view);
     }
 }

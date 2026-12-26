@@ -9,7 +9,7 @@ use serde_json::Value;
 use tauri::{async_runtime::block_on, ipc::InvokeResponseBody};
 
 use super::*;
-use crate::clipboard::testing::Fake;
+use crate::{clipboard::testing::Fake, settings::PanelChoices};
 
 const PAGE_STATE: &str = include_str!("../../../../mobile/src/testing/desktop-state.json");
 
@@ -33,6 +33,14 @@ fn start_beside(
     show_requests: impl Fn(usize) + Send + Sync + 'static,
 ) -> Arc<Desktop> {
     Desktop::start(Setup {
+        show_message: Box::new(show_message),
+        show_requests: Box::new(show_requests),
+        ..setup(clipboard, folder)
+    })
+}
+
+fn setup(clipboard: &Fake, folder: &Path) -> Setup {
+    Setup {
         file: SettingsFile::new(&folder.join("config")),
         tsyn: folder.join("tsyn"),
         start_at_login: false,
@@ -41,23 +49,31 @@ fn start_beside(
         screens: vec![System::MacOs],
         version: "1.2.3".into(),
         release: Some("2026-12-22-0123456789ab"),
-        show_message: Box::new(show_message),
+        show_message: Box::new(|_| {}),
         withdraw_messages: Box::new(|_| {}),
-        show_requests: Box::new(show_requests),
+        show_requests: Box::new(|_| {}),
         open_clipboard: clipboard.opener(),
         start_by_itself: Box::new(|| true),
         linked: Box::new(|| {}),
-    })
+        keys_changed: Box::new(|| {}),
+    }
 }
 
 fn watch(desktop: &Desktop) -> Receiver<Value> {
+    watch_from(desktop, "main")
+}
+
+fn watch_from(desktop: &Desktop, page: &str) -> Receiver<Value> {
     let (sender, views) = channel();
-    desktop.watch(Channel::new(move |body| {
-        if let InvokeResponseBody::Json(text) = body {
-            let _ = sender.send(serde_json::from_str(&text)?);
-        }
-        Ok(())
-    }));
+    desktop.watch(
+        page,
+        Channel::new(move |body| {
+            if let InvokeResponseBody::Json(text) = body {
+                let _ = sender.send(serde_json::from_str(&text)?);
+            }
+            Ok(())
+        }),
+    );
     views
 }
 
@@ -75,7 +91,8 @@ fn the_page_gets_the_state_at_once_and_then_every_change() {
     let folder = tempfile::tempdir().unwrap();
     let desktop = start(folder.path());
     let views = watch(&desktop);
-    let known_to_the_page: Value = serde_json::from_str(PAGE_STATE).unwrap();
+    let mut known_to_the_page: Value = serde_json::from_str(PAGE_STATE).unwrap();
+    known_to_the_page["panel"]["shortcut"] = PanelChoices::default().shortcut.into();
     assert_eq!(views.recv().unwrap(), known_to_the_page);
     desktop
         .change(|settings| {
@@ -102,6 +119,65 @@ fn a_page_that_loads_again_replaces_the_old_one() {
     desktop.set_start_at_login(true);
     until(&new, |view| view["startAtLogin"] == true);
     assert!(old.iter().all(|view| view["startAtLogin"] == false));
+}
+
+#[test]
+fn each_window_hears_of_changes_until_its_page_is_gone() {
+    let folder = tempfile::tempdir().unwrap();
+    let desktop = start(folder.path());
+    let (page, panel) = (watch(&desktop), watch_from(&desktop, "panel"));
+    desktop.ignore_next_copy(true);
+    until(&page, |view| view["ignoresNextCopy"] == true);
+    until(&panel, |view| view["ignoresNextCopy"] == true);
+    desktop.forget_page("panel");
+    desktop.set_start_at_login(true);
+    until(&page, |view| view["startAtLogin"] == true);
+    assert!(panel.iter().all(|view| view["startAtLogin"] == false));
+}
+
+#[test]
+fn the_keys_of_the_panel_are_taken_only_while_the_hub_shares() {
+    let folder = tempfile::tempdir().unwrap();
+    let (sender, changes) = channel();
+    let desktop = Desktop::start(Setup {
+        keys_changed: Box::new(move || {
+            let _ = sender.send(());
+        }),
+        ..setup(&Fake::default(), folder.path())
+    });
+    let keys = || {
+        assert!(changes.try_iter().next().is_some());
+        desktop.keys_of_the_panel()
+    };
+    let choose = |edit: fn(&mut Settings)| {
+        let change = |settings: &mut Settings| {
+            edit(settings);
+            Ok(())
+        };
+        desktop.change(change).unwrap();
+    };
+    let share = |sharing| {
+        desktop.follow(Event::News(News::Sharing { sharing }), |_, _| {});
+    };
+    let usual = PanelChoices::default().shortcut;
+    assert_eq!(desktop.keys_of_the_panel(), None, "there is no hub");
+    choose(|settings| settings.use_hub(Some("http://hub.test".into())));
+    assert_eq!(keys(), None, "nobody turned it on");
+    share(true);
+    assert_eq!(keys(), usual);
+    choose(|settings| settings.clipboard = false);
+    assert!(
+        changes.try_iter().next().is_none(),
+        "a pause leaves the keys"
+    );
+    choose(|settings| settings.panel.shortcut = Some("Ctrl+Alt+KeyV".into()));
+    assert_eq!(keys().as_deref(), Some("Ctrl+Alt+KeyV"));
+    share(false);
+    assert_eq!(keys(), None);
+    share(true);
+    choose(|settings| settings.use_hub(Some("http://another.test".into())));
+    assert_eq!(keys(), None, "the other hub has to say so first");
+    block_on(desktop.end_programs());
 }
 
 #[test]
@@ -237,7 +313,7 @@ fn a_page_that_is_gone_gets_nothing_until_the_next_one_watches() {
     let folder = tempfile::tempdir().unwrap();
     let desktop = start(folder.path());
     let gone = watch(&desktop);
-    desktop.forget_page();
+    desktop.forget_page("main");
     desktop.set_start_at_login(true);
     assert!(gone.iter().all(|view| view["startAtLogin"] == false));
     let next = watch(&desktop);

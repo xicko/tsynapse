@@ -1,0 +1,99 @@
+use std::sync::Arc;
+
+use tauri::{
+    AppHandle, LogicalSize, Manager, WebviewWindow, WebviewWindowBuilder,
+    webview::NewWindowResponse,
+};
+
+use super::{LABEL, place, system};
+use crate::{
+    address::{Destination, destination},
+    desktop::Desktop,
+    error::Result,
+    page::Stage,
+    stage::is_gone_soon,
+    window::{config, fixed, page_address, set_theme},
+};
+
+pub struct PanelWindow {
+    app: AppHandle,
+    desktop: Arc<Desktop>,
+}
+
+impl PanelWindow {
+    pub fn new(app: AppHandle, desktop: Arc<Desktop>) -> Self {
+        Self { app, desktop }
+    }
+
+    fn window(&self) -> Option<WebviewWindow> {
+        self.app.get_webview_window(LABEL)
+    }
+
+    async fn create(&self) -> Result<WebviewWindow> {
+        let page = page_address(&self.app)?;
+        let theme = self.desktop.settings().theme;
+        let config = config(&self.app, LABEL)?;
+        let builder = WebviewWindowBuilder::from_config(&self.app, &config)?;
+        let window = system::shape(builder)
+            .theme(fixed(theme))
+            .on_navigation(move |url| destination(url, &page) == Destination::App)
+            .on_new_window(|_, _| NewWindowResponse::Deny)
+            .build()?;
+        set_theme(&window, theme)?;
+        system::prepare(&window).await?;
+        Ok(window)
+    }
+
+    async fn open(&self) -> Result<()> {
+        let window = match self.window() {
+            Some(window) => window,
+            None => self.create().await?,
+        };
+        let size = window
+            .inner_size()?
+            .to_logical::<f64>(window.scale_factor()?);
+        place::move_beside_the_icon(&window, LogicalSize::new(size.width, size.height))?;
+        system::bring_forward(&window).await
+    }
+
+    async fn leave(&self, window: WebviewWindow) -> Result<()> {
+        system::let_go(&window).await?;
+        window.destroy()?;
+        Ok(())
+    }
+}
+
+impl Stage for PanelWindow {
+    async fn show(&self) {
+        if let Err(error) = self.open().await {
+            log::error!("the panel could not be shown: {error}");
+        }
+    }
+
+    async fn hide(&self) -> bool {
+        let Some(window) = self.window() else {
+            return false;
+        };
+        if let Err(error) = window.hide() {
+            log::error!("the panel could not be hidden: {error}");
+            return false;
+        }
+        true
+    }
+
+    async fn would_lose_something(&self) -> bool {
+        false
+    }
+
+    async fn close(&self) {
+        let Some(window) = self.window() else {
+            return;
+        };
+        self.desktop.forget_page(LABEL);
+        if let Err(error) = self.leave(window).await {
+            log::error!("the panel could not be closed: {error}");
+            return;
+        }
+        is_gone_soon(&self.app, LABEL).await;
+    }
+}
