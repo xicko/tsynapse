@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"slices"
+	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -15,11 +16,32 @@ import (
 const gigabyte = 1_000_000_000
 
 type diskHub struct {
+	mutex   sync.Mutex
+	free    int64
+	fullIn  time.Duration
+	broken  error
 	heard   []int64
 	failure error
 }
 
+func (h *diskHub) change(apply func()) {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
+	apply()
+}
+
+func (h *diskHub) look(context.Context) ([]nodelink.Disk, error) {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
+	if h.broken != nil {
+		return nil, h.broken
+	}
+	return []nodelink.Disk{{FreeBytes: h.free * gigabyte, TotalBytes: 500 * gigabyte, FullInSeconds: int64(h.fullIn / time.Second)}}, nil
+}
+
 func (h *diskHub) Call(_ context.Context, _ string, parameters, _ any) error {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
 	h.heard = append(h.heard, parameters.(nodelink.Disks).Disks[0].FreeBytes/gigabyte)
 	return h.failure
 }
@@ -27,6 +49,8 @@ func (h *diskHub) Call(_ context.Context, _ string, parameters, _ any) error {
 func (h *diskHub) wants(t *testing.T, want ...int64) {
 	t.Helper()
 	synctest.Wait()
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
 	if !slices.Equal(h.heard, want) {
 		t.Fatalf("the hub heard of %d GB, want %d", h.heard, want)
 	}
@@ -34,14 +58,8 @@ func (h *diskHub) wants(t *testing.T, want ...int64) {
 
 func TestTheHubHearsWhenADiskGetsLow(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		free, fullIn, broken := int64(300), time.Duration(0), error(nil)
-		hub := &diskHub{}
-		reports := &diskReports{hub: hub, greeted: make(chan struct{}), logger: slog.New(slog.DiscardHandler), look: func(context.Context) ([]nodelink.Disk, error) {
-			if broken != nil {
-				return nil, broken
-			}
-			return []nodelink.Disk{{FreeBytes: free * gigabyte, TotalBytes: 500 * gigabyte, FullInSeconds: int64(fullIn / time.Second)}}, nil
-		}}
+		hub := &diskHub{free: 300}
+		reports := &diskReports{hub: hub, greeted: make(chan struct{}), logger: slog.New(slog.DiscardHandler), look: hub.look}
 		ended := make(chan error, 1)
 		go func() { ended <- reports.keep(t.Context()) }()
 		pass(measureDisksEvery)
@@ -49,32 +67,32 @@ func TestTheHubHearsWhenADiskGetsLow(t *testing.T) {
 
 		reports.begin()
 		hub.wants(t, 300)
-		free = 200
+		hub.change(func() { hub.free = 200 })
 		pass(measureDisksEvery)
 		hub.wants(t, 300)
-		free, fullIn = 190, 20*time.Hour
+		hub.change(func() { hub.free, hub.fullIn = 190, 20*time.Hour })
 		pass(measureDisksEvery)
 		hub.wants(t, 300, 190)
-		free = 185
+		hub.change(func() { hub.free = 185 })
 		pass(measureDisksEvery)
 		hub.wants(t, 300, 190, 185)
-		free, fullIn = 250, 0
+		hub.change(func() { hub.free, hub.fullIn = 250, 0 })
 		pass(measureDisksEvery)
 		hub.wants(t, 300, 190, 185, 250)
-		free = 249
+		hub.change(func() { hub.free = 249 })
 		pass(repeatDisksAfter - measureDisksEvery)
 		hub.wants(t, 300, 190, 185, 250)
 		pass(measureDisksEvery)
 		hub.wants(t, 300, 190, 185, 250, 249)
 
-		broken = errors.New("the disk is gone")
+		hub.change(func() { hub.broken = errors.New("the disk is gone") })
 		pass(measureDisksEvery)
 		hub.wants(t, 300, 190, 185, 250, 249)
-		free, broken, hub.failure = 1, nil, errors.New("busy")
+		hub.change(func() { hub.free, hub.broken, hub.failure = 1, nil, errors.New("busy") })
 		pass(measureDisksEvery)
 		hub.wants(t, 300, 190, 185, 250, 249, 1)
 
-		hub.failure = nodelink.Errorf(nodelink.CodeUnknownMethod, "an older hub")
+		hub.change(func() { hub.failure = nodelink.Errorf(nodelink.CodeUnknownMethod, "an older hub") })
 		pass(measureDisksEvery)
 		if err := <-ended; err != nil {
 			t.Fatalf("an older hub ends the link: %v", err)
