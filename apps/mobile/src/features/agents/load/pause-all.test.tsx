@@ -57,6 +57,23 @@ test('the page names a computer that is away and pauses later', async () => {
   ).toBeOnTheScreen();
 });
 
+test('a computer that is too old to pause is named, and not every agent is called paused', async () => {
+  known.nodes = [computer('desk'), computer('laptop')];
+  hub.answer('put', '/agent-pause', () => {
+    limits = [{ nodeId: 'desk', percent: 0, changedAt: at, pausedAt: at, formerPercent: 40 }];
+    return {
+      items: [
+        ...limits.map((limit) => ({ ...limit, holds: true })),
+        { nodeId: 'laptop', changedAt: at, holds: false, problem: 'too old' },
+      ],
+    };
+  });
+  await agents.open('/agents');
+  fireEvent.press(await screen.findByRole('button', { name: 'Pause all agents' }));
+  expect(await screen.findByText('Agents are paused, but not on laptop')).toBeOnTheScreen();
+  expect(screen.queryByText('All agents are paused')).toBeNull();
+});
+
 test('a computer that does not take it and a hub that is too old are named', async () => {
   hub.answer('put', '/agent-pause', () => {
     limits = [{ nodeId: 'desk', percent: 0, changedAt: at, pausedAt: at }];

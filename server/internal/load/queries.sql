@@ -23,6 +23,12 @@ SET former_percent = agent_limits.percent, percent = 0, changed_at = excluded.ch
 WHERE agent_limits.percent IS DISTINCT FROM 0
 RETURNING *;
 
+-- name: TakeBackPause :many
+UPDATE agent_limits
+SET percent = former_percent, former_percent = NULL, paused_at = NULL
+WHERE node_id = ANY (sqlc.arg('node_ids')::text[]) AND paused_at IS NOT NULL
+RETURNING *;
+
 -- name: ResumeAll :many
 UPDATE agent_limits
 SET percent = former_percent, former_percent = NULL, paused_at = NULL, changed_at = sqlc.arg('changed_at')::timestamptz

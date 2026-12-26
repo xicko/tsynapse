@@ -201,3 +201,24 @@ func TestAPauseReachesAComputerThatIsAway(t *testing.T) {
 		t.Fatalf("the limits are %+v", limits)
 	}
 }
+
+func TestAComputerThatCannotPauseIsNotCalledPaused(t *testing.T) {
+	t.Parallel()
+	for name, answer := range map[string]func() (any, error){
+		"old": func() (any, error) { return nil, nodelink.Errorf(nodelink.CodeUnknownMethod, "unknown") },
+		"off": func() (any, error) { return nil, nil },
+	} {
+		b := newLimitBench(t, workshop)
+		b.set(workshop, map[string]any{"percent": 40})
+		b.answer = answer
+		if told := b.all(http.MethodPut); len(told) != 1 || told[0].Holds || told[0].Problem == "" || told[0].PausedAt != nil || *told[0].Percent != 40 {
+			t.Errorf("%s: the pause says %+v", name, told)
+		}
+		if paused, err := b.service.PausedNodes(t.Context()); err != nil || len(paused) != 0 {
+			t.Errorf("%s: PausedNodes() = %v, %v", name, paused, err)
+		}
+		if resumed := b.all(http.MethodDelete); len(resumed) != 0 {
+			t.Errorf("%s: going on changed %+v", name, resumed)
+		}
+	}
+}

@@ -166,7 +166,7 @@ Each computer has one limit for all its agents together, from 0 to 100 percent o
 - **Without a choice the computer chooses:** 70 percent while somebody used the keyboard or the mouse in the last 5 minutes, no limit otherwise. A computer without a screen has no limit. The app says which of the two holds, and *Automatic* goes back to it.
 - **At 100** nothing is limited, and agents still have a lower priority than what the owner does.
 - **At 0** agents are paused. Nothing is ended: their processes stand still and go on where they were.
-- **All at once.** `PUT /agent-pause` sets the limit of every computer that offers agents to 0 and remembers the one it had, and `DELETE /agent-pause` gives it back. A computer that was paused by hand before stays paused, and one whose limit is changed during the pause keeps the new one. A computer that is away pauses when it links. What a container does goes on, because it belongs to Docker.
+- **All at once.** `PUT /agent-pause` sets the limit of every computer that offers agents to 0 and remembers the one it had, and `DELETE /agent-pause` gives it back. A computer that was paused by hand before stays paused, and one whose limit is changed during the pause keeps the new one. A computer that is away pauses when it links. One that cannot limit agents, because its `tsyn` is too old or limits are off there, gets its limit back at once, and the app names it as not paused. What a container does goes on, because it belongs to Docker.
 
 | | Linux with systemd | macOS, Linux without it | Windows |
 | --- | --- | --- | --- |

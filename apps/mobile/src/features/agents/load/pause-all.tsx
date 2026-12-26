@@ -33,7 +33,7 @@ export function PauseAllButton({ short = false }: { readonly short?: boolean }) 
   );
 }
 
-function useStateOf(paused: readonly AgentLoadLimit[]): string {
+function useStateOf(paused: readonly AgentLoadLimit[], goingOn: readonly string[]): string {
   const { data: nodes = [] } = useNodes();
   const { nameOf } = useComputers();
   const now = useNow();
@@ -46,18 +46,19 @@ function useStateOf(paused: readonly AgentLoadLimit[]): string {
   return [
     `Paused since ${clockTime(since, now)}. Nothing was ended, and each computer gets its own limit back.`,
     away.length > 0 ? `${inOneLine(away)} ${later}.` : '',
+    goingOn.length > 0 ? `Agents on ${inOneLine(goingOn)} are not paused.` : '',
   ]
     .filter(Boolean)
     .join(' ');
 }
 
 export function PauseAll() {
-  const { paused } = usePauseAll();
+  const { paused, goingOn } = usePauseAll();
   return (
     <YStack gap="$2">
       <PauseAllButton />
       <Text px="$1" fontSize="$2" color="$textMuted" role="status">
-        {useStateOf(paused)}
+        {useStateOf(paused, goingOn)}
       </Text>
     </YStack>
   );

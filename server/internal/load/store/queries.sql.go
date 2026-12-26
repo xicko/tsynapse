@@ -154,3 +154,36 @@ func (q *Queries) SaveLimit(ctx context.Context, arg SaveLimitParams) (AgentLimi
 	)
 	return i, err
 }
+
+const takeBackPause = `-- name: TakeBackPause :many
+UPDATE agent_limits
+SET percent = former_percent, former_percent = NULL, paused_at = NULL
+WHERE node_id = ANY ($1::text[]) AND paused_at IS NOT NULL
+RETURNING node_id, percent, changed_at, paused_at, former_percent
+`
+
+func (q *Queries) TakeBackPause(ctx context.Context, nodeIds []string) ([]AgentLimit, error) {
+	rows, err := q.db.Query(ctx, takeBackPause, nodeIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentLimit{}
+	for rows.Next() {
+		var i AgentLimit
+		if err := rows.Scan(
+			&i.NodeID,
+			&i.Percent,
+			&i.ChangedAt,
+			&i.PausedAt,
+			&i.FormerPercent,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

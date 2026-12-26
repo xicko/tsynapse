@@ -19,7 +19,12 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-const tellTimeout = 20 * time.Second
+const (
+	tellTimeout = 20 * time.Second
+
+	tooOldToLimit   = "tsynapse on this computer is too old to limit agents"
+	limitsTurnedOff = "limits for agents are turned off on this computer"
+)
 
 func (s *Service) LinkHandlers(nodeID string) map[string]nodelink.Handler {
 	return map[string]nodelink.Handler{
@@ -75,22 +80,49 @@ func (s *Service) setLimit(ctx context.Context, input *limitInput) (*core.Output
 }
 
 func (s *Service) pauseAll(ctx context.Context, _ *core.Empty) (*core.Output[ChangedAgentLoadLimitList], error) {
+	ctx = context.WithoutCancel(ctx)
 	paused, err := s.queries.PauseAll(ctx, store.PauseAllParams{PausedAt: s.now().UTC(), Capability: string(nodelink.CapabilityAgent)})
 	if err != nil {
 		return nil, fmt.Errorf("pause the agents of all computers: %w", err)
 	}
-	return s.tellAll(ctx, paused), nil
+	changed := s.tellAll(ctx, paused)
+	if err := s.takeBackPause(ctx, changed); err != nil {
+		return nil, err
+	}
+	return s.told(changed), nil
+}
+
+func (s *Service) takeBackPause(ctx context.Context, changed []ChangedAgentLoadLimit) error {
+	var unable []string
+	for _, limit := range changed {
+		if limit.Problem == tooOldToLimit || limit.Problem == limitsTurnedOff {
+			unable = append(unable, limit.NodeID)
+		}
+	}
+	if len(unable) == 0 {
+		return nil
+	}
+	limits, err := s.queries.TakeBackPause(ctx, unable)
+	if err != nil {
+		return fmt.Errorf("take back the pause of computers that cannot pause: %w", err)
+	}
+	for _, limit := range limits {
+		place := slices.IndexFunc(changed, func(one ChangedAgentLoadLimit) bool { return one.NodeID == limit.NodeID })
+		changed[place].AgentLoadLimit = AgentLoadLimit(limit)
+	}
+	return nil
 }
 
 func (s *Service) resumeAll(ctx context.Context, _ *core.Empty) (*core.Output[ChangedAgentLoadLimitList], error) {
+	ctx = context.WithoutCancel(ctx)
 	resumed, err := s.queries.ResumeAll(ctx, s.now().UTC())
 	if err != nil {
 		return nil, fmt.Errorf("let the agents of all computers go on: %w", err)
 	}
-	return s.tellAll(ctx, resumed), nil
+	return s.told(s.tellAll(ctx, resumed)), nil
 }
 
-func (s *Service) tellAll(ctx context.Context, limits []store.AgentLimit) *core.Output[ChangedAgentLoadLimitList] {
+func (s *Service) tellAll(ctx context.Context, limits []store.AgentLimit) []ChangedAgentLoadLimit {
 	changed := make([]ChangedAgentLoadLimit, len(limits))
 	var group sync.WaitGroup
 	for place, limit := range limits {
@@ -101,6 +133,10 @@ func (s *Service) tellAll(ctx context.Context, limits []store.AgentLimit) *core.
 	}
 	group.Wait()
 	slices.SortFunc(changed, func(a, b ChangedAgentLoadLimit) int { return strings.Compare(a.NodeID, b.NodeID) })
+	return changed
+}
+
+func (s *Service) told(changed []ChangedAgentLoadLimit) *core.Output[ChangedAgentLoadLimitList] {
 	if len(changed) > 0 {
 		s.events.Publish(events.AgentLimitsUpdated, nil)
 	}
@@ -116,12 +152,12 @@ func (s *Service) tell(ctx context.Context, nodeID string, percent *int32) (hold
 	case errors.Is(err, nodelink.ErrDisconnected):
 		return false, ""
 	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
-		return false, "tsynapse on this computer is too old to limit agents"
+		return false, tooOldToLimit
 	case err != nil:
 		s.logger.Warn("a node did not take the limit for its agents", "node", nodeID, "error", err)
 		return false, "the computer did not take the limit"
 	case held == nil:
-		return false, "limits for agents are turned off on this computer"
+		return false, limitsTurnedOff
 	}
 	return held.Problem == "", held.Problem
 }

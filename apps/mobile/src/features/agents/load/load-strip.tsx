@@ -7,6 +7,7 @@ import { loadHref } from '../agent-routes';
 import { useComputers } from '../use-computers';
 
 import { listLookInterval, useAgentLoad } from './load-queries';
+import { pausedWords } from './limit-words';
 import { takenBy, takenShown } from './load-words';
 import { PauseAllButton } from './pause-all';
 import { usePauseAll } from './use-pause-all';
@@ -15,8 +16,8 @@ export function LoadStrip() {
   const { data } = useAgentLoad({ every: listLookInterval });
   const { nameOf } = useComputers();
   const taken = data ? takenBy(data) : [];
-  const { isPaused } = usePauseAll();
-  const words = isPaused ? 'All agents are paused' : `Agents take ${takenShown(taken, nameOf)}`;
+  const { isPaused, goingOn } = usePauseAll();
+  const words = isPaused ? pausedWords(goingOn) : `Agents take ${takenShown(taken, nameOf)}`;
   return (
     <Reveal open={isPaused || taken.length > 0}>
       <XStack items="center" gap="$2" pt="$2">
