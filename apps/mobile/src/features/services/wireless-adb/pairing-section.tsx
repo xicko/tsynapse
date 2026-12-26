@@ -8,11 +8,11 @@ import { useWirelessAdbState } from './wireless-adb-state';
 const problems: Readonly<Partial<Record<PairingStart, { title: string; message: string }>>> = {
   'no-notifications': {
     title: 'Notifications are off',
-    message: 'The 6 digits go into a notification about devices. Allow it, then press again.',
+    message: 'You type the code into one. Allow them, then press again.',
   },
   'no-settings': {
     title: 'The settings could not be opened',
-    message: 'Open the Developer options, then Wireless debugging. The notification waits there.',
+    message: 'Open Developer options, then Wireless debugging. The notification waits.',
   },
 };
 
@@ -43,13 +43,10 @@ export function PairingSection({ pairing, services, wirelessAdb }: PairingSectio
         Pair a computer
       </Button>
       <Hint>
-        One of your computers can control this phone then, without a cable. Android shows a code,
-        and you type its 6 digits into a notification of tsynapse.
+        Lets one of your computers control this phone without a cable. You type a code from Android
+        into a notification.
       </Hint>
-      <Hint>
-        When Android opens the page about the phone instead, press Build number there 7 times. This
-        brings the Developer options.
-      </Hint>
+      <Hint>If Android opens the page about the phone, press Build number 7 times first.</Hint>
     </Section>
   );
 }
