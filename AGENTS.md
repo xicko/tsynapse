@@ -26,6 +26,7 @@ Run from the root.
 
 ```bash
 pnpm install
+pnpm map <word>       # where a part lives: hub, routes, node, app, pages, document. Without a word all parts
 pnpm check            # everything CI runs that needs no database
 pnpm server:db        # Postgres for development on 127.0.0.1:54820, and for tests in memory on 54821
 pnpm server:test      # Go tests, with the race detector
