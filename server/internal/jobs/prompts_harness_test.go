@@ -8,13 +8,13 @@ import (
 	"slices"
 	"sync"
 	"testing"
-	"testing/synctest"
 	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const (
@@ -198,7 +198,7 @@ var errNoWay = errors.New("the database is away")
 func (h *harness) restart(offFor time.Duration) {
 	h.t.Helper()
 	h.stop()
-	synctest.Sleep(offFor)
+	until.StillAfter(offFor)
 	h.start()
 }
 

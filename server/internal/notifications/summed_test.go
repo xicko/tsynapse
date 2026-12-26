@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 type scriptedSummaries struct {
@@ -61,7 +63,7 @@ func TestNoAgentIsAskedAboutAFewOrAboutNewOnes(t *testing.T) {
 		a.summaries = agent
 		a.arrive(t, 0, arrivedOften("Chat", fewestToSumUp-1, time.Hour)...)
 		a.after(t, settleAfterLast, 1)
-		synctest.Sleep(catchUpPace.Keep + time.Second)
+		until.StillAfter(catchUpPace.Keep + time.Second)
 		a.arrive(t, 0, arrivedOften("Chat", 40, time.Minute)...)
 		a.after(t, settleAfterLast, 2)
 		if len(agent.asked) != 0 {

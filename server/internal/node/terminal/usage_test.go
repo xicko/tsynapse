@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func TestATerminalIsInUseUntilItIsForgottenOrClosed(t *testing.T) {
@@ -17,16 +18,16 @@ func TestATerminalIsInUseUntilItIsForgottenOrClosed(t *testing.T) {
 		}
 		closeFirst := executor.usage.open(true)
 		closeSecond := executor.usage.open(true)
-		synctest.Sleep(forgottenAfter - time.Second)
+		until.StillAfter(forgottenAfter - time.Second)
 		if executor.Busy() == "" {
 			t.Fatal("an open terminal is not in use")
 		}
 		executor.usage.mark()
-		synctest.Sleep(forgottenAfter - time.Second)
+		until.StillAfter(forgottenAfter - time.Second)
 		if executor.Busy() == "" {
 			t.Fatal("a used terminal is not in use")
 		}
-		synctest.Sleep(time.Second)
+		until.StillAfter(time.Second)
 		if executor.Busy() != "" {
 			t.Fatal("a forgotten terminal is in use")
 		}

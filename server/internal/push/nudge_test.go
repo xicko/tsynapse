@@ -117,9 +117,9 @@ func TestManyFilesInARowMakeFewNudges(t *testing.T) {
 		})
 		for range 40 {
 			pacing.to("n1")
-			synctest.Sleep(time.Second)
+			until.StillAfter(time.Second)
 		}
-		synctest.Sleep(time.Minute)
+		until.StillAfter(time.Minute)
 		pacing.to("n1")
 		synctest.Wait()
 		pacing.gatherer.End()

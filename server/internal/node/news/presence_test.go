@@ -64,7 +64,7 @@ func (w *watched) change(idleFor time.Duration, tellErr error) {
 
 func (w *watched) want(t *testing.T, passed time.Duration, want ...string) {
 	t.Helper()
-	synctest.Sleep(passed)
+	until.StillAfter(passed)
 	w.mutex.Lock()
 	defer w.mutex.Unlock()
 	if !slices.Equal(w.told, want) {

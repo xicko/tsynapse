@@ -8,6 +8,8 @@ import (
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 type fakeNetwork struct {
@@ -49,7 +51,7 @@ func keepTrying(t *testing.T, use func(node *lonelyNode)) {
 			node.tries.Add(1)
 			return errors.New("the hub is away")
 		})
-		synctest.Sleep(20 * time.Minute)
+		until.StillAfter(20 * time.Minute)
 		use(node)
 	})
 }
@@ -58,12 +60,12 @@ func (n *lonelyNode) wantTryWithin(t *testing.T, limit time.Duration, sign func(
 	t.Helper()
 	tries := n.tries.Load()
 	for n.tries.Load() == tries {
-		synctest.Sleep(time.Second)
+		until.StillAfter(time.Second)
 	}
-	synctest.Sleep(time.Second)
+	until.StillAfter(time.Second)
 	tries = n.tries.Load()
 	sign()
-	synctest.Sleep(limit)
+	until.StillAfter(limit)
 	if n.tries.Load() == tries {
 		t.Fatalf("no new try within %v", limit)
 	}
@@ -72,7 +74,7 @@ func (n *lonelyNode) wantTryWithin(t *testing.T, limit time.Duration, sign func(
 func TestANodeThatWaitsForTheHubTriesOnceAMinute(t *testing.T) {
 	keepTrying(t, func(node *lonelyNode) {
 		before := node.tries.Load()
-		synctest.Sleep(time.Hour)
+		until.StillAfter(time.Hour)
 		if tries := node.tries.Load() - before; tries < 50 || tries > 60 {
 			t.Fatalf("tried %d times in an hour", tries)
 		}
@@ -83,7 +85,7 @@ func TestANodeTriesAtOnceAfterSleep(t *testing.T) {
 	keepTrying(t, func(node *lonelyNode) {
 		node.wantTryWithin(t, lookInterval, func() { node.clock.slept.Add(int64(time.Hour)) })
 		tries := node.tries.Load()
-		synctest.Sleep(10 * time.Second)
+		until.StillAfter(10 * time.Second)
 		if node.tries.Load() < tries+2 {
 			t.Fatal("the pauses did not start small again")
 		}
@@ -93,9 +95,9 @@ func TestANodeTriesAtOnceAfterSleep(t *testing.T) {
 func TestANodeTriesAtOnceWhenTheNetworkIsBack(t *testing.T) {
 	keepTrying(t, func(node *lonelyNode) {
 		node.network.standing.Store("")
-		synctest.Sleep(2 * time.Minute)
+		until.StillAfter(2 * time.Minute)
 		node.wantTryWithin(t, lookInterval, func() { node.network.standing.Store("[100.64.0.9]") })
-		synctest.Sleep(5 * time.Minute)
+		until.StillAfter(5 * time.Minute)
 		node.wantTryWithin(t, lookInterval, func() { node.network.standing.Store("[100.64.0.10]") })
 	})
 }

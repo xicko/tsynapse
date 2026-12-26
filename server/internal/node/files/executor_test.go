@@ -53,9 +53,9 @@ func TestTheHubIsAskedOnStartOnANudgeAndNowAndThen(t *testing.T) {
 			t.Fatalf("asked %d times after %d nudges, want %d to %d", asked, nudges, fewest, most)
 		}
 		hub.fail(errors.New("the hub is busy"))
-		synctest.Sleep(lookInterval)
+		until.StillAfter(lookInterval)
 		hub.fail(nil)
-		synctest.Sleep(lookInterval)
+		until.StillAfter(lookInterval)
 		want(asked + lanes)
 		stop()
 		if err := <-finished; err != nil {

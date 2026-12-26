@@ -15,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/files/store"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func arrivals(t *testing.T) (*Service, *coretest.Push) {
@@ -37,11 +38,11 @@ func TestManyFilesRingOnce(t *testing.T) {
 			t.Fatalf("the first file is told with %+v", sent)
 		}
 		for number := 2; number <= 200; number++ {
-			synctest.Sleep(500 * time.Millisecond)
+			until.StillAfter(500 * time.Millisecond)
 			complete(service, "pixel", number)
 		}
 		complete(service, "laptop", 1)
-		synctest.Sleep(settleFiles)
+		until.StillAfter(settleFiles)
 
 		sent := pushed.Sent()
 		if len(sent) != 4 {
@@ -61,7 +62,7 @@ func TestAMessageNamesTheFilesThatItShows(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		service, pushed := arrivals(t)
 		first, second := complete(service, "pixel", 1), complete(service, "pixel", 2)
-		synctest.Sleep(settleFiles)
+		until.StillAfter(settleFiles)
 		if shows := pushed.Sent()[1].Shows; !slices.Equal(shows, []string{"file:" + first.ID.String(), "file:" + second.ID.String()}) {
 			t.Fatalf("the message shows %v", shows)
 		}
@@ -80,7 +81,7 @@ func TestAFileAfterALongPauseRingsAgain(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		service, pushed := arrivals(t)
 		complete(service, "pixel", 1)
-		synctest.Sleep(filesPace.Keep + time.Second)
+		until.StillAfter(filesPace.Keep + time.Second)
 		complete(service, "pixel", 2)
 		if sent := pushed.Sent(); len(sent) != 2 || sent[1].Body != "2.jpg" || sent[1].Quiet {
 			t.Fatalf("messages = %+v", sent)

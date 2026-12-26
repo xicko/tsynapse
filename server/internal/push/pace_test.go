@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func TestRetryDelays(t *testing.T) {
@@ -112,7 +113,7 @@ func TestWaitingForARetryEndsWithTheHub(t *testing.T) {
 				if attempts == 1 && time.Since(started) != testCase.stopAfter {
 					t.Fatalf("gave up after %v, want at once", time.Since(started))
 				}
-				synctest.Sleep(2 * time.Hour)
+				until.StillAfter(2 * time.Hour)
 			})
 		})
 	}
@@ -193,7 +194,7 @@ func TestAnAlarmDuringAnOutageIsTriedAtOnce(t *testing.T) {
 				chat := soon("chat")
 				chat.GivesWay = true
 				waiting.enqueue(target{}, chat)
-				synctest.Sleep(50*time.Minute + time.Millisecond)
+				until.StillAfter(50*time.Minute + time.Millisecond)
 				before := len(delivered.list())
 				added := soon("alarm")
 				added.GivesWay = testCase.givesWay

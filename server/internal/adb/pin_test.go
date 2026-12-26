@@ -16,6 +16,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const secret = "73914682"
@@ -247,14 +248,14 @@ func TestUnlockingFinishesWhenTheCallerLeavesAndNeverOverlaps(t *testing.T) {
 				t.Errorf("the first unlock failed: %v", err)
 			}
 		})
-		synctest.Sleep(time.Second)
+		until.StillAfter(time.Second)
 		leave()
 		group.Go(func() {
 			if err := unlock(impatient, "2222"); err == nil {
 				t.Error("the second unlock did not give up")
 			}
 		})
-		synctest.Sleep(time.Second)
+		until.StillAfter(time.Second)
 		group.Go(func() {
 			if err := unlock(t.Context(), "3333"); err != nil {
 				t.Errorf("the third unlock failed: %v", err)

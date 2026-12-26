@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const desktopMac = `AC Power:
@@ -271,24 +272,24 @@ func TestReadinessIsToldAtTheStartAndSeldom(t *testing.T) {
 		if got := hub.takeReadiness(nil); !slices.Equal(got, want) {
 			t.Fatalf("at the start: %q", got)
 		}
-		synctest.Sleep(readInterval - time.Second)
+		until.StillAfter(readInterval - time.Second)
 		if got := hub.takeReadiness(errors.New("the hub is busy")); len(got) != 0 {
 			t.Fatalf("too often: %q", got)
 		}
-		synctest.Sleep(2 * time.Second)
+		until.StillAfter(2 * time.Second)
 		if got := hub.takeReadiness(nil); !slices.Equal(got, want) {
 			t.Fatalf("the next time: %q", got)
 		}
-		synctest.Sleep(retryInterval)
+		until.StillAfter(retryInterval)
 		if got := hub.takeReadiness(nodelink.Errorf(nodelink.CodeUnknownMethod, "no such method")); !slices.Equal(got, want) {
 			t.Fatalf("after a failure: %q", got)
 		}
-		synctest.Sleep(readInterval)
+		until.StillAfter(readInterval)
 		if got := hub.takeReadiness(nil); !slices.Equal(got, want) {
 			t.Fatalf("the last one: %q", got)
 		}
 		hub.take(nil)
-		synctest.Sleep(2 * time.Hour)
+		until.StillAfter(2 * time.Hour)
 		if got := hub.takeReadiness(nil); len(got) != 0 {
 			t.Fatalf("an old hub is still told: %q", got)
 		}

@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 type fakeHub struct {
@@ -370,18 +371,18 @@ func TestADamagedFileIsFetchedLessAndLessOften(t *testing.T) {
 		if want := []nodelink.FileDelivered{{FileID: "f1", Problem: errDamaged.Error()}}; !slices.Equal(hub.delivered, want) {
 			t.Fatalf("delivered = %+v, want %+v", hub.delivered, want)
 		}
-		synctest.Sleep(shortestSetback)
+		until.StillAfter(shortestSetback)
 		collect(2)
-		synctest.Sleep(shortestSetback)
+		until.StillAfter(shortestSetback)
 		collect(2)
-		synctest.Sleep(shortestSetback)
+		until.StillAfter(shortestSetback)
 		collect(3)
 		for range 20 {
-			synctest.Sleep(longestSetback)
+			until.StillAfter(longestSetback)
 			collect(len(hub.offsets) + 1)
 		}
 		hub.files["f1"] = content
-		synctest.Sleep(longestSetback)
+		until.StillAfter(longestSetback)
 		collect(len(hub.offsets) + 1)
 		h.wantContent("a.txt", content)
 		if len(collected.setbacks) != 0 {

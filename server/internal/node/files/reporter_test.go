@@ -4,10 +4,10 @@ import (
 	"errors"
 	"slices"
 	"testing"
-	"testing/synctest"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func (h *harness) receiveDirectly(name string) nodelink.FileReceived {
@@ -68,7 +68,7 @@ func TestALateReportSaysWhenTheFileCame(t *testing.T) {
 	inBubble(t, func(t *testing.T, h *harness, hub *fakeHub) {
 		h.ledger.finish(transfer{key: "k", storedAs: "k", sum: "s", direct: &nodelink.FileReceived{Key: "k"}})
 		away := 20 * 24 * time.Hour
-		synctest.Sleep(away)
+		until.StillAfter(away)
 		h.ledger.sweep(time.Now())
 		h.reporter.report(t.Context(), hub)
 		if len(hub.received) != 1 || hub.received[0].SecondsAgo != int64(away/time.Second) {

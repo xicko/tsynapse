@@ -7,10 +7,11 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
-	"testing/synctest"
 	"time"
 
 	"github.com/coder/websocket"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const smallBuffer = 2
@@ -18,15 +19,15 @@ const smallBuffer = 2
 func TestOnlyAQuietLinkIsTested(t *testing.T) {
 	withBuffers(t, smallBuffer, nil, func(t *testing.T, client *client) {
 		tests := client.answerTests(0)
-		synctest.Sleep(testInterval / 4)
+		until.StillAfter(testInterval / 4)
 		for range 10 {
-			synctest.Sleep(testInterval / 2)
+			until.StillAfter(testInterval / 2)
 			client.send(frame{Kind: kindCancel, ID: "n1"})
 		}
 		if count := tests.Load(); count != 0 {
 			t.Fatalf("a link that is in use was tested %d times", count)
 		}
-		synctest.Sleep(3 * testInterval)
+		until.StillAfter(3 * testInterval)
 		if count := tests.Load(); count != 2 {
 			t.Fatalf("a quiet link was tested %d times in three intervals, want 2", count)
 		}
@@ -36,7 +37,7 @@ func TestOnlyAQuietLinkIsTested(t *testing.T) {
 func TestASlowLinkStaysOpen(t *testing.T) {
 	withoutBuffers(t, nil, func(t *testing.T, client *client) {
 		tests := client.answerTests(testTimeout - time.Second)
-		synctest.Sleep(time.Hour)
+		until.StillAfter(time.Hour)
 		select {
 		case err := <-client.ended:
 			t.Fatalf("the link ended with %v after %d tests", err, tests.Load())
@@ -65,7 +66,7 @@ func TestALargeFrameThatIsStillArrivingKeepsTheLink(t *testing.T) {
 			pieces = append(pieces, strings.Repeat("a", size))
 		}
 		for _, piece := range append(pieces, `"}`) {
-			synctest.Sleep(testInterval / 4)
+			until.StillAfter(testInterval / 4)
 			if _, err := io.WriteString(message, piece); err != nil {
 				t.Fatalf("the link ended while a frame arrived: %v", err)
 			}
@@ -84,7 +85,7 @@ func TestAQuietLinkStaysOpen(t *testing.T) {
 	withBuffers(t, smallBuffer, nil, func(t *testing.T, client *client) {
 		client.join(map[string]Handler{MethodWakeSend: quick})
 		for range 3 {
-			synctest.Sleep(time.Hour)
+			until.StillAfter(time.Hour)
 			if err := client.peer.Call(t.Context(), MethodWakeSend, WakeSend{}, nil); err != nil {
 				t.Fatalf("Call() = %v after an hour of silence", err)
 			}
@@ -94,7 +95,7 @@ func TestAQuietLinkStaysOpen(t *testing.T) {
 
 func TestASilentLinkEnds(t *testing.T) {
 	withBuffers(t, smallBuffer, nil, func(t *testing.T, client *client) {
-		synctest.Sleep(testInterval / 2)
+		until.StillAfter(testInterval / 2)
 		client.send(frame{Kind: kindCancel, ID: "n1"})
 		started := time.Now()
 		client.wantEnd(nil)
@@ -119,7 +120,7 @@ func (c *sleepyClock) sleep(duration time.Duration) {
 func TestALinkThatDiedDuringSleepEndsAtOnce(t *testing.T) {
 	clock := &sleepyClock{}
 	withClock(t, clock.now, smallBuffer, nil, func(t *testing.T, client *client) {
-		synctest.Sleep(lookInterval + time.Second)
+		until.StillAfter(lookInterval + time.Second)
 		client.send(frame{Kind: kindCancel, ID: "n1"})
 		clock.sleep(time.Hour)
 		started := time.Now()
@@ -134,17 +135,17 @@ func TestALinkThatLivesAfterSleepStays(t *testing.T) {
 	clock := &sleepyClock{}
 	withClock(t, clock.now, smallBuffer, nil, func(t *testing.T, client *client) {
 		tests := client.answerTests(wokenTimeout - time.Second)
-		synctest.Sleep(time.Second)
+		until.StillAfter(time.Second)
 		for range 3 {
 			before := tests.Load()
 			clock.sleep(time.Minute)
-			synctest.Sleep(lookInterval + wokenTimeout)
+			until.StillAfter(lookInterval + wokenTimeout)
 			if tests.Load() != before+1 {
 				t.Fatal("the link was not tested once after the computer woke up")
 			}
 		}
 		clock.sleep(-time.Hour)
-		synctest.Sleep(lookInterval)
+		until.StillAfter(lookInterval)
 		select {
 		case err := <-client.ended:
 			t.Fatalf("the link ended with %v", err)
@@ -156,7 +157,7 @@ func TestALinkThatLivesAfterSleepStays(t *testing.T) {
 func TestAQuietLinkIsNotTestedMoreOftenThanNeeded(t *testing.T) {
 	withBuffers(t, smallBuffer, nil, func(t *testing.T, client *client) {
 		tests := client.answerTests(0)
-		synctest.Sleep(time.Hour)
+		until.StillAfter(time.Hour)
 		if count := tests.Load(); count > int64(time.Hour/testInterval) || count < int64(time.Hour/(testInterval+2*lookInterval)) {
 			t.Fatalf("a quiet link was tested %d times in an hour", count)
 		}

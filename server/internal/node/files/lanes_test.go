@@ -8,6 +8,7 @@ import (
 	"testing/synctest"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func (h *fakeHub) told() []string {
@@ -49,7 +50,7 @@ func TestSmallFilesOvertakeALargeOne(t *testing.T) {
 		hub.mutex.Lock()
 		limited.sends = nil
 		hub.mutex.Unlock()
-		synctest.Sleep(usualPatience.silent + restBetween)
+		until.StillAfter(usualPatience.silent + restBetween)
 		want("f2", "f3", "f1")
 		h.wantContent("large.mp4", large)
 		stop()

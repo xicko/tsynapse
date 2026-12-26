@@ -9,6 +9,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/diskspace"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const gigabyte = 1_000_000_000
@@ -63,7 +64,7 @@ func TestADriveOfWindowsFillsUpWhileLinuxShowsRoom(t *testing.T) {
 			if time.Now().Minute()%20 == 0 {
 				free["/mnt/c"] -= 2
 			}
-			synctest.Sleep(5 * time.Minute)
+			until.StillAfter(5 * time.Minute)
 		}
 		if len(disks) != 2 || disks[0].FullInSeconds != 0 || disks[0].Name != "" {
 			t.Fatalf("it found %+v", disks)

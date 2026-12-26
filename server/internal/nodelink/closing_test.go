@@ -7,8 +7,9 @@ import (
 	"log/slog"
 	"sync"
 	"testing"
-	"testing/synctest"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func untilCancelled(ctx context.Context, _ json.RawMessage, _ *Stream) (any, error) {
@@ -63,7 +64,7 @@ func TestAClosedStreamIsWaitedFor(t *testing.T) {
 			node.shutdown()
 			node.group.Wait()
 		}()
-		synctest.Sleep(2 * time.Second)
+		until.StillAfter(2 * time.Second)
 		select {
 		case <-ended:
 			t.Fatal("the link did not wait for the cancellation that it still sends")

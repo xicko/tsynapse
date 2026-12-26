@@ -9,10 +9,10 @@ import (
 	"slices"
 	"sync"
 	"testing"
-	"testing/synctest"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func (h *fakeHub) storeIn(group nodelink.FileGroup, folder, id, name string, content []byte) {
@@ -172,9 +172,9 @@ func TestAGroupIsToldWhenItIsComplete(t *testing.T) {
 		for number := range 40 {
 			hub.storeIn(trip, "", fmt.Sprintf("f%02d", number), fmt.Sprint(number), pattern(10+number, 1))
 			collected.collectAll(t.Context(), hub)
-			synctest.Sleep(missingAfter / 2)
+			until.StillAfter(missingAfter / 2)
 		}
-		synctest.Sleep(missingAfter)
+		until.StillAfter(missingAfter)
 		want := []message{{Title: "Trip from phone", Body: "40 files. " + h.announcer.place, About: receivedFiles}}
 		if got := h.messages(); !slices.Equal(got, want) {
 			t.Fatalf("told %+v, want %+v", got, want)
@@ -191,17 +191,17 @@ func TestAGroupThatMissesAFileIsToldAfterAWhile(t *testing.T) {
 		hub.storeIn(trip, "", "f3", "c", pattern(30, 1))
 		hub.files["f3"] = pattern(30, 2)
 		collected.collectAll(t.Context(), hub)
-		synctest.Sleep(missingAfter - time.Second)
+		until.StillAfter(missingAfter - time.Second)
 		if early := h.messages(); len(early) != 0 {
 			t.Fatalf("told %+v before the rest could come", early)
 		}
-		synctest.Sleep(time.Second + settleTime)
+		until.StillAfter(time.Second + settleTime)
 		h.stop()
 
 		again := h.startAgain()
 		hub.storeIn(trip, "", "f4", "c", pattern(30, 1))
 		again.deliveriesFrom(hub).collectAll(t.Context(), hub)
-		synctest.Sleep(settleTime)
+		until.StillAfter(settleTime)
 		place := h.announcer.place
 		want := []message{{Title: "Trip from phone", Body: "2 of 3 files. " + place, About: receivedFiles}}
 		if got := h.messages(); !slices.Equal(got, want) {

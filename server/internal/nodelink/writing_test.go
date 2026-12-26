@@ -8,6 +8,8 @@ import (
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func TestASlowReaderGetsEveryAnswer(t *testing.T) {
@@ -18,7 +20,7 @@ func TestASlowReaderGetsEveryAnswer(t *testing.T) {
 			client.request(number, MethodADBRun, nil)
 		}
 		for number := range requests {
-			synctest.Sleep(pace)
+			until.StillAfter(pace)
 			if answer := client.answer(); answer.Error != nil {
 				t.Fatalf("answer %d = %+v", number, answer)
 			}

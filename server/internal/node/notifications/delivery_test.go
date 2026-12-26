@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 type call struct {
@@ -111,7 +112,7 @@ func message(title string) posted {
 }
 
 func pass(duration time.Duration) {
-	synctest.Sleep(duration)
+	until.StillAfter(duration)
 }
 
 func wantTitles(t *testing.T, hub *fakeHub, want ...string) {

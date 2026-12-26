@@ -2,6 +2,7 @@ package until
 
 import (
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -26,6 +27,11 @@ func Equal[T comparable](t testing.TB, what string, want T, read func() T) {
 	}) {
 		t.Fatalf("waited %s in vain: %s is %+v, want %+v", patience, what, got, want)
 	}
+}
+
+func StillAfter(duration time.Duration) {
+	time.Sleep(duration)
+	synctest.Wait()
 }
 
 func comes(isTrue func() bool) bool {

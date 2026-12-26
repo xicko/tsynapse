@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 type reading struct {
@@ -128,11 +129,11 @@ func TestTheHubHearsItLaterWhenItIsAway(t *testing.T) {
 		r := openReading(t)
 		r.refuses(errors.New("away"))
 		r.hears(t, `{"opened":"note:1"}`, `{"opened":"session:1"}`)
-		synctest.Sleep(sendAgain * 3 / 2)
+		until.StillAfter(sendAgain * 3 / 2)
 		r.wants(t)
 		r.refuses(nil)
 		r.board.put("session:1", []mark{{name: "session:1", at: time.Now()}})
-		synctest.Sleep(sendAgain)
+		until.StillAfter(sendAgain)
 		r.wants(t, "note:1")
 	})
 }
@@ -143,7 +144,7 @@ func TestAnOldHubIsToldOnce(t *testing.T) {
 		r := openReading(t)
 		r.refuses(node.ErrUnknownPath)
 		r.hears(t, `{"opened":"note:1"}`)
-		synctest.Sleep(time.Hour)
+		until.StillAfter(time.Hour)
 		if r.tries != 1 {
 			t.Fatalf("told %d times", r.tries)
 		}

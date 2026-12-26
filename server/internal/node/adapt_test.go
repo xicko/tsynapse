@@ -13,6 +13,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 type offeredHere struct {
@@ -173,7 +174,7 @@ func TestAnExecutorThatCanAdaptIsKept(t *testing.T) {
 		agent := &pickyExecutor{fakeExecutor: fakeExecutor{capability: nodelink.CapabilityAgent, obstacle: errNoTool}}
 		settings := config.Node{Capabilities: []string{"agent"}}
 		b.node.Adapt(settings, []Executor{agent})
-		synctest.Sleep(10 * time.Minute)
+		until.StillAfter(10 * time.Minute)
 		agent.become(nil)
 		settings.AgentRoots = []string{"/work"}
 		b.node.Adapt(settings, []Executor{&pickyExecutor{fakeExecutor: fakeExecutor{capability: nodelink.CapabilityAgent}}})

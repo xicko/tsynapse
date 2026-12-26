@@ -21,6 +21,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/database"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
 	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 type published struct {
@@ -246,7 +247,7 @@ func (a *activeRuns) count() int {
 
 func (h *harness) sleep(duration time.Duration) {
 	h.t.Helper()
-	synctest.Sleep(duration)
+	until.StillAfter(duration)
 }
 
 func (h *harness) sleepUntil(moment string) {

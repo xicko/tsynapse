@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 type tries struct {
@@ -48,7 +49,7 @@ func TestAComputerWithoutABusIsTriedEverMoreRarely(t *testing.T) {
 		if got := keeper.Waiting().Logins; len(got) != 0 {
 			t.Errorf("after it was told, %+v waits", got)
 		}
-		synctest.Sleep(time.Minute)
+		until.StillAfter(time.Minute)
 		var pauses []time.Duration
 		for index := range source.at[1:] {
 			pauses = append(pauses, source.at[index+1].Sub(source.at[index])/time.Second)

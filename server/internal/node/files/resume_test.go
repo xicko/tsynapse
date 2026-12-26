@@ -10,12 +10,12 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
-	"testing/synctest"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/diskspace"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 type limitedHub struct {
@@ -230,11 +230,11 @@ func TestLeftoversGoAway(t *testing.T) {
 		hub.store("f1", "a.txt", pattern(100, 1))
 		h.collectUntil(hub, map[string]int64{"f1": 60})
 		h.stop()
-		synctest.Sleep(keptForHub)
+		until.StillAfter(keptForHub)
 		later := h.startAgain()
 		later.wantAside(1)
 		later.stop()
-		synctest.Sleep(time.Hour)
+		until.StillAfter(time.Hour)
 		h.startAgain().wantSettled()
 	})
 }
@@ -260,7 +260,7 @@ func TestAnotherFolderKeepsItsLeftoversUntilTheirTimeIsOver(t *testing.T) {
 		hub.store("f2", "b.txt", content)
 		back.collectUntil(hub, map[string]int64{"f2": 60})
 		back.stop()
-		synctest.Sleep(keptForHub + time.Hour)
+		until.StillAfter(keptForHub + time.Hour)
 		moved.startAgain().stop()
 		back.wantNames("a.txt")
 		back.wantSettled()
@@ -304,7 +304,7 @@ func TestAStoredFileIsRememberedAfterARestart(t *testing.T) {
 			t.Fatalf("told %+v", hub.delivered)
 		}
 		again.stop()
-		synctest.Sleep(remembered + time.Hour)
+		until.StillAfter(remembered + time.Hour)
 		if left := h.startAgain().saved(); len(left) != 0 {
 			t.Fatalf("still remembers %+v", left)
 		}
@@ -391,10 +391,10 @@ func TestADirectLeftoverGoesAwayAfterADay(t *testing.T) {
 			t.Fatal(err)
 		}
 		collected := h.deliveriesFrom(hub)
-		synctest.Sleep(keptDirect)
+		until.StillAfter(keptDirect)
 		collected.collectAll(t.Context(), hub)
 		h.wantAside(1)
-		synctest.Sleep(time.Minute)
+		until.StillAfter(time.Minute)
 		collected.collectAll(t.Context(), hub)
 		h.wantSettled()
 	})
@@ -412,7 +412,7 @@ func (h *harness) leaveDirect(key string, size int) {
 	if err := left.pause(); err != nil {
 		h.t.Fatal(err)
 	}
-	synctest.Sleep(time.Second)
+	until.StillAfter(time.Second)
 }
 
 func TestLeftoversOfSendersGiveWayToAFileThatNeedsTheRoom(t *testing.T) {

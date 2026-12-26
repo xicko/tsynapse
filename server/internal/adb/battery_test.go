@@ -11,6 +11,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const (
@@ -81,7 +82,7 @@ func afterFirstRound(t *testing.T, nodes map[string]*fakeNode, device func() cor
 		service, fixture, fake := newService(nodes, device())
 		service.learn(t.Context(), phone.ID, "a", stateReady)
 		startService(t, service)
-		synctest.Sleep(batteryInterval)
+		until.StillAfter(batteryInterval)
 		check(service, fixture, fake)
 	})
 }
@@ -148,9 +149,9 @@ func TestAConnectionIsOpenedOnlyForAnOldBatteryAndByAnAllowedComputer(t *testing
 	unreachable["a"] = listing()
 	afterFirstRound(t, unreachable, func() core.Device { return withBattery(missingBattery) }, func(_ *Service, _ *coretest.Fixture, fake *fakeNodes) {
 		wantConnects(t, fake, connectOnA)
-		synctest.Sleep(missingBattery - batteryInterval)
+		until.StillAfter(missingBattery - batteryInterval)
 		wantConnects(t, fake)
-		synctest.Sleep(batteryInterval)
+		until.StillAfter(batteryInterval)
 		wantConnects(t, fake, connectOnA)
 	})
 }
@@ -161,9 +162,9 @@ func TestADeviceWithoutABatteryIsAskedOnceADay(t *testing.T) {
 	never := func() core.Device { return withBattery(1000 * time.Hour) }
 	afterFirstRound(t, nodes, never, func(_ *Service, fixture *coretest.Fixture, fake *fakeNodes) {
 		wantConnects(t, fake, readBattery)
-		synctest.Sleep(noBatteryFor - batteryInterval)
+		until.StillAfter(noBatteryFor - batteryInterval)
 		wantConnects(t, fake)
-		synctest.Sleep(batteryInterval)
+		until.StillAfter(batteryInterval)
 		wantConnects(t, fake, readBattery)
 		if reports := fixture.Devices.Batteries(); len(reports) != 0 {
 			t.Errorf("reported %+v", reports)

@@ -10,6 +10,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const (
@@ -160,7 +161,7 @@ func TestABetterComputerThatFailsRests(t *testing.T) {
 		bench.command(nearNode)
 		bench.command(nearNode)
 		bench.wantConnects(hubNode)
-		synctest.Sleep(changeRest)
+		until.StillAfter(changeRest)
 		bench.command(nearNode)
 		bench.wantConnects(hubNode)
 	})
@@ -191,7 +192,7 @@ func TestNobodyAsksAPhoneThatAllowsAnotherComputer(t *testing.T) {
 	nodes := map[string]*fakeNode{hubNode: listing().connectsAs(stateUnauthorized), nearNode: ready()}
 	withOrder(t, []string{nearNode}, nodes, func(bench orderBench) {
 		startService(bench.T, bench.service)
-		synctest.Sleep(3 * askInterval)
+		until.StillAfter(3 * askInterval)
 		bench.wantConnects()
 	})
 }
@@ -201,7 +202,7 @@ func TestAPhoneThatAllowsNobodyIsAskedByTheComputerOfTheHub(t *testing.T) {
 	nodes := map[string]*fakeNode{hubNode: listing().connectsAs(stateUnauthorized), farNode: listing().connectsAs(stateUnauthorized)}
 	withOrder(t, nil, nodes, func(bench orderBench) {
 		startService(bench.T, bench.service)
-		synctest.Sleep(3 * askInterval)
+		until.StillAfter(3 * askInterval)
 		bench.wantConnects(hubNode)
 	})
 }

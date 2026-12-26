@@ -19,6 +19,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node/send"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 const thisHub = "n9"
@@ -188,7 +189,7 @@ func TestTheSameRequestSendsOnce(t *testing.T) {
 		again(3, nodelink.FileRequest{Key: "third", Path: path})
 		outcome = nil
 		again(4, nodelink.FileRequest{Key: "third", Path: path})
-		synctest.Sleep(remembered + time.Second)
+		until.StillAfter(remembered + time.Second)
 		again(5, first)
 	})
 }
@@ -242,7 +243,7 @@ func TestTheHubHearsWhatFailedWhenItIsBack(t *testing.T) {
 		}
 		synctest.Wait()
 		hub.refusal.Store(nil)
-		synctest.Sleep(tellAgain + time.Second)
+		until.StillAfter(tellAgain + time.Second)
 		if len(hub.told) != 1 || <-hub.told != (nodelink.FileNotSent{Name: "report.pdf", RecipientID: "n1", Reason: "it changed while it was sent"}) {
 			t.Fatal("the hub did not hear of it once")
 		}

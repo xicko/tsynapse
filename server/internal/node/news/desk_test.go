@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 type answer func(ctx context.Context, asked []topic) ([]piece, []topic)
@@ -103,7 +104,7 @@ func (o *office) titles() []string {
 }
 
 func later(duration time.Duration) {
-	synctest.Sleep(duration)
+	until.StillAfter(duration)
 }
 
 func TestAMessageIsShownSoonAndOtherEventsAskForNothing(t *testing.T) {

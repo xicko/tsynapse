@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 type fakeComputer struct {
@@ -104,7 +105,7 @@ func (d *desk) ask(t *testing.T, change any) error {
 }
 
 func pass(duration time.Duration) {
-	synctest.Sleep(duration)
+	until.StillAfter(duration)
 }
 
 func TestTheAnswerComesBeforeTheComputerLeaves(t *testing.T) {

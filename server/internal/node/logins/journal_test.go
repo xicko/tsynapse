@@ -9,6 +9,8 @@ import (
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func TestALineThatTheJournalTrimmedHasNoAddress(t *testing.T) {
@@ -59,7 +61,7 @@ func TestAJournalThatFailsIsAskedEverMoreRarely(t *testing.T) {
 		ctx, end := context.WithCancel(t.Context())
 		defer end()
 		go keeper.Run(ctx)
-		synctest.Sleep(6 * time.Hour)
+		until.StillAfter(6 * time.Hour)
 		var pauses []time.Duration
 		for index := range at[1:] {
 			pauses = append(pauses, at[index+1].Sub(at[index])/time.Minute)

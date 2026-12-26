@@ -12,6 +12,8 @@ import (
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 type fakeHold struct {
@@ -84,7 +86,7 @@ func atDesk(t *testing.T, desk *desk, use func()) {
 			defer close(ended)
 			keeper.Run(ctx)
 		}()
-		synctest.Sleep(time.Second)
+		until.StillAfter(time.Second)
 		use()
 		stop()
 		<-ended
@@ -95,7 +97,7 @@ func atDesk(t *testing.T, desk *desk, use func()) {
 }
 
 func pass(duration time.Duration) {
-	synctest.Sleep(duration)
+	until.StillAfter(duration)
 }
 
 func TestAComputerIsAwakeWhileItWorksAndAMinuteLonger(t *testing.T) {

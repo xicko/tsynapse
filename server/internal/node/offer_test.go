@@ -15,6 +15,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 var thisMachine = nodelink.Machine{Kind: nodelink.KindLaptop, Model: "Test Book", System: "Test OS 3"}
@@ -161,7 +162,7 @@ func follow(t *testing.T, hub *fakeHub, executors ...*fakeExecutor) offerBench {
 }
 
 func pass(duration time.Duration) {
-	synctest.Sleep(duration)
+	until.StillAfter(duration)
 }
 
 func lacks(capability nodelink.Capability, reason error) nodelink.Unavailable {

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 type loginHub struct {
@@ -102,7 +103,7 @@ func TestLoginsWaitForTheHub(t *testing.T) {
 		kept.add("100.64.0.3")
 		hub.wants(t, "node.logins 100.64.0.3")
 		hub.turn(nodelink.ErrDisconnected)
-		synctest.Sleep(tellLoginsAgain)
+		until.StillAfter(tellLoginsAgain)
 		if err := <-ended; !errors.Is(err, nodelink.ErrDisconnected) {
 			t.Fatalf("the reports end with %v", err)
 		}
@@ -121,7 +122,7 @@ func TestTheHubHearsWhenAComputerSeesNothingAnyMore(t *testing.T) {
 		reports, _ := hub.link(t, &keptLogins{news: make(chan struct{}, 1)})
 		reports.begin()
 		hub.wants(t, "node.logins {Logins:false FailedLogins:false}")
-		synctest.Sleep(time.Hour)
+		until.StillAfter(time.Hour)
 		hub.wants(t)
 	})
 }

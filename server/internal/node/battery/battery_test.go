@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 type sent struct {
@@ -73,7 +74,7 @@ func runFor(t *testing.T, battery *fakeBattery, hub *fakeHub, script func()) []s
 }
 
 func pass(duration time.Duration) {
-	synctest.Sleep(duration)
+	until.StillAfter(duration)
 }
 
 func TestReportsOnChange(t *testing.T) {
