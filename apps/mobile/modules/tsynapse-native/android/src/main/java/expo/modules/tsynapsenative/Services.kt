@@ -40,6 +40,7 @@ import expo.modules.tsynapsenative.mirror.RemovalReport
 import expo.modules.tsynapsenative.neighbours.LocalNetworks
 import expo.modules.tsynapsenative.neighbours.NeighbourReporter
 import expo.modules.tsynapsenative.push.CatchUp
+import expo.modules.tsynapsenative.push.Channels
 import expo.modules.tsynapsenative.push.FirebasePushTokens
 import expo.modules.tsynapsenative.push.LostMessages
 import expo.modules.tsynapsenative.push.MessageShade
@@ -134,7 +135,7 @@ internal class Services(
 
   private val tailnetGuard = TailnetGuard(tunnel, settings::hubIsOnTailnet)
   val kept = KeptMessages(database, waitUntil = WaitingMark(context)::setWaitsUntil)
-  private val hub = HubLink(HubApi(tailnetGuard), settings, wasSentAway = kept::forgetAll)
+  private val hub = HubLink(HubApi(tailnetGuard), settings, wasSentAway = ::forgetWhatThisHubSent)
   private val pause = DeliveryPause()
   private val removals = Removals(database)
   private val delivery = Delivery(
@@ -251,7 +252,7 @@ internal class Services(
   private val shade = MessageShade(context, gaveWay = kept::forget)
   val lostMessages = LostMessages(settings, hub, shade, removals, show = ::showMessage)
   private val catchUp = CatchUp(push, lostMessages, scope)
-  val messagesBack = MessagesBack(settings, hub, kept, showAgain = ::showAgain)
+  val messagesBack = MessagesBack(settings, hub, kept, isShown = { Channels.isShown(context, it.channel) }, showAgain = ::showAgain)
   private val quickCalls = HubCalls(tailnetGuard, settings::hubUrl, TIME_FOR_A_TAP)
   val tags = TagApi(quickCalls)
   val waker = Waker(TileMemory(database), WakeApi(quickCalls), hasHub = { settings.hubUrl != null }, scope)
@@ -307,7 +308,7 @@ internal class Services(
     when {
       bubbles.isOnPage(message) || OnScreen.shows(message) -> message.asRead()?.let(::messageRead)
       else -> {
-        if (message.ringing == null) keep(message)
+        if (message.ringing == null && Channels.isShown(context, message.channel)) keep(message)
         if (!bubbles.show(message) && !shade.show(message)) kept.forget(message.key, message.id.orEmpty())
       }
     }

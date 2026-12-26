@@ -34,12 +34,13 @@ type beforeUnlock struct {
 	pace     pace
 	gatherer *gathering.Gatherer[struct{}]
 
-	mutex  sync.Mutex
-	phones map[string]*lockedPhone
+	mutex        sync.Mutex
+	phones       map[string]*lockedPhone
+	lastToldLoud map[string]time.Time
 }
 
 func newBeforeUnlock(pace pace, now func() time.Time, send func(deviceID string, outgoing message)) *beforeUnlock {
-	made := &beforeUnlock{now: now, pace: pace, phones: map[string]*lockedPhone{}}
+	made := &beforeUnlock{now: now, pace: pace, phones: map[string]*lockedPhone{}, lastToldLoud: map[string]time.Time{}}
 	made.gatherer = gathering.New(gathering.Pace{Longest: pace.untilAway}, func(deviceID string, _ *struct{}) {
 		if id, err := uuid.NewV7(); err == nil {
 			send(deviceID, message{id: id.String(), Message: core.Message{
@@ -114,15 +115,25 @@ func (b *beforeUnlock) wordFor(deviceID string, somethingWaits bool) string {
 		delete(b.phones, deviceID)
 		return ""
 	}
-	if word == phone.told && b.now().Sub(phone.toldAt) < sameWordAgainAfter {
+	if word == waitsAloud && word != phone.told && b.isRecent(b.lastToldLoud[deviceID]) {
+		word = waitsQuietly
+	}
+	if word == phone.told && b.isRecent(phone.toldAt) {
 		return ""
 	}
 	return word
 }
 
+func (b *beforeUnlock) isRecent(then time.Time) bool {
+	return b.now().Sub(then) < sameWordAgainAfter
+}
+
 func (b *beforeUnlock) told(deviceID, word string) {
 	b.mutex.Lock()
 	defer b.mutex.Unlock()
+	if word == waitsAloud {
+		b.lastToldLoud[deviceID] = b.now()
+	}
 	phone := b.phones[deviceID]
 	switch {
 	case phone == nil:

@@ -61,7 +61,10 @@ internal class KeptMessages(
     execSQL("DELETE FROM $TABLE WHERE id NOT IN (SELECT id FROM $TABLE ORDER BY id DESC LIMIT $MOST_KEPT)")
   }
 
-  fun dropOld() = change { deleteOld() }
+  fun dropOld() {
+    change { deleteOld() }
+    database.emptyLog()
+  }
 
   fun forget(key: String, messageId: String) = forget(mapOf(key to messageId))
 
@@ -77,8 +80,12 @@ internal class KeptMessages(
 
   fun forgetSession(sessionId: String) = change { delete(TABLE, "session_id = ?", arrayOf(sessionId)) }
 
-  fun forgetAll() = change { forgetKeptMessages() }
+  fun forgetAll() {
+    change { forgetKeptMessages() }
+    database.emptyLog()
+  }
 
+  @Synchronized
   private fun change(work: SQLiteDatabase.() -> Unit) = waitUntil(
     database.writableDatabase.transaction {
       work()

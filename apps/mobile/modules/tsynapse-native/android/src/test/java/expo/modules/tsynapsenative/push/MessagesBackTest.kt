@@ -185,6 +185,7 @@ class MessagesBackTest {
         fixture.settings,
         fixture.link,
         services.current.kept,
+        isShown = { true },
         showAgain = { shown -> back += shown.map { it.key } },
         patience = 300,
       )
@@ -232,6 +233,19 @@ class MessagesBackTest {
 
     shown().values.forEach(::swipe)
     waitUntil("all are forgotten") { kept().isEmpty() }
+  }
+
+  @Test
+  fun `a kind that the owner switched off is neither kept nor shown again`() {
+    receive("note:1")
+    receive("device:1", "category" to "devices")
+    notifications.getNotificationChannel("notes").importance = NotificationManager.IMPORTANCE_NONE
+    receive("note:2")
+    assertEquals(setOf("note:1", "device:1"), kept())
+    restart()
+    bringBack()
+    assertEquals(setOf("device:1"), shown().keys)
+    assertEquals(setOf("device:1"), kept())
   }
 
   @Test

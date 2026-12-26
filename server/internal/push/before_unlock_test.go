@@ -135,3 +135,31 @@ func TestTheSameWordIsNotRepeatedForAWhile(t *testing.T) {
 		}
 	}
 }
+
+func TestManyRequestsThatAreAnsweredSoonWakeAPhoneOnce(t *testing.T) {
+	t.Parallel()
+	now := time.Now()
+	watch := newBeforeUnlock(quickPace, func() time.Time { return now }, func(string, message) {})
+	words := map[string]int{}
+	tell := func(waits bool) {
+		if word := watch.wordFor("n1", waits); word != "" {
+			watch.told("n1", word)
+			words[word]++
+		}
+	}
+	for range 12 {
+		watch.sent("n1", message{})
+		tell(true)
+		now = now.Add(time.Minute)
+		tell(false)
+	}
+	if words[waitsAloud] != 1 || words[waitsQuietly] != 11 {
+		t.Fatalf("12 requests within 12 minutes gave %v", words)
+	}
+	now = now.Add(sameWordAgainAfter)
+	watch.sent("n1", message{})
+	tell(true)
+	if words[waitsAloud] != 2 {
+		t.Fatalf("one that rings much later gave %v", words)
+	}
+}

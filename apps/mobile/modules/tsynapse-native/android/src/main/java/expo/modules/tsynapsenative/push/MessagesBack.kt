@@ -18,6 +18,7 @@ internal class MessagesBack(
   private val settings: ServiceSettings,
   private val hub: HubLink,
   private val kept: KeptMessages,
+  private val isShown: (PushedMessage) -> Boolean,
   private val showAgain: (List<PushedMessage>) -> Unit,
   private val patience: Long = PATIENCE,
   private val now: () -> Long = System::currentTimeMillis,
@@ -26,10 +27,10 @@ internal class MessagesBack(
     val hubUrl = settings.hubUrl ?: return
     if (kept.all().isEmpty()) return
     withTimeoutOrNull(patience) { askWhatIsOver(hubUrl) }
-    val messages = kept.all().mapNotNull { it.toShow(now()) }
+    val (messages, switchedOff) = kept.all().mapNotNull { it.toShow(now()) }.partition(isShown)
     val first = messages.asReversed().sortedBy { it.givesWay }
     val withoutRoom = first.drop(MOST_SHOWN).toSet()
-    kept.forget(withoutRoom.associate { it.key to it.id.orEmpty() })
+    kept.forget((withoutRoom + switchedOff).associate { it.key to it.id.orEmpty() })
     showAgain(messages - withoutRoom)
   }
 
