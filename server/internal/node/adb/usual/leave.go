@@ -37,7 +37,7 @@ type note struct {
 
 type Leaving struct {
 	server     Server
-	ownProgram func(ctx context.Context) (found program, clients int, isFound bool, err error)
+	ownProgram func(ctx context.Context) (found program, clients []uint32, isFound bool, err error)
 	folder     string
 	left       note
 	written    []byte
@@ -48,7 +48,7 @@ func NewLeaving(server Server, folder string) *Leaving {
 	return &Leaving{server: server, ownProgram: server.ownProgram, folder: folder}
 }
 
-func (l *Leaving) GoOn(ctx context.Context) error {
+func (l *Leaving) GoOn(ctx context.Context, ofTheNode ...uint32) error {
 	if l.folder == "" {
 		return nil
 	}
@@ -61,7 +61,7 @@ func (l *Leaving) GoOn(ctx context.Context) error {
 	if !l.left.IsOver {
 		ctx, cancel := context.WithTimeout(ctx, patience)
 		defer cancel()
-		failure = l.leave(ctx)
+		failure = l.leave(ctx, ofTheNode)
 	}
 	if l.left.Program == nil && !l.left.IsOver {
 		return failure
@@ -69,7 +69,7 @@ func (l *Leaving) GoOn(ctx context.Context) error {
 	return errors.Join(failure, l.write())
 }
 
-func (l *Leaving) leave(ctx context.Context) error {
+func (l *Leaving) leave(ctx context.Context, ofTheNode []uint32) error {
 	found, clients, isFound, err := l.ownProgram(ctx)
 	if err != nil {
 		return err
@@ -89,7 +89,7 @@ func (l *Leaving) leave(ctx context.Context) error {
 		}
 		l.left = note{Program: &found, Phones: slices.DeleteFunc(serialsIn(devices), isElsewhere)}
 	}
-	if clients > 0 {
+	if slices.ContainsFunc(clients, func(port uint32) bool { return !slices.Contains(ofTheNode, port) }) {
 		return nil
 	}
 	if err := l.takePhonesOut(ctx); err != nil {

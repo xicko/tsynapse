@@ -219,6 +219,21 @@ func TestNoPhoneIsTakenFromAProgramThatUsesTheServer(t *testing.T) {
 	}
 }
 
+func TestTheConnectionOfTheNodeItselfKeepsNoServer(t *testing.T) {
+	t.Parallel()
+	fake, server := startServer(t, ofTheHub)
+	own, err := server.Dial(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = own.Close() }()
+	leaving := NewLeaving(server, t.TempDir())
+	fake.wants(t, leaving, false, "before the node knows its connection")
+	if err := leaving.GoOn(t.Context(), PortOf(own)); err != nil || !leaving.left.IsOver {
+		t.Fatalf("over %v, %v, after %q", leaving.left.IsOver, err, fake.services())
+	}
+}
+
 func TestPhonesAreTakenOutOnceAlsoWithoutANote(t *testing.T) {
 	t.Parallel()
 	folder := filepath.Join(t.TempDir(), "settings")
@@ -245,7 +260,7 @@ func TestTheServerOfAnotherAccountIsLeftAlone(t *testing.T) {
 	t.Parallel()
 	fake, server := startServer(t, ofTheHub)
 	leaving := NewLeaving(server, t.TempDir())
-	leaving.ownProgram = func(context.Context) (program, int, bool, error) { return program{}, 0, false, nil }
+	leaving.ownProgram = func(context.Context) (program, []uint32, bool, error) { return program{}, nil, false, nil }
 	if err := leaving.GoOn(t.Context()); err != nil || !leaving.left.IsOver || len(fake.services()) > 0 {
 		t.Fatalf("over %v, %v, it was asked %q", leaving.left.IsOver, err, fake.services())
 	}

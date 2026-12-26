@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"net"
+	"net/netip"
 	"os"
 	"strings"
 )
@@ -19,6 +20,26 @@ func Find() Server { return findWith(os.Getenv) }
 
 func (s Server) Dial(ctx context.Context) (net.Conn, error) {
 	return (&net.Dialer{}).DialContext(ctx, s.network, s.address)
+}
+
+func (s Server) IsThere(ctx context.Context) bool {
+	connection, err := s.Dial(ctx)
+	if err == nil {
+		_ = connection.Close()
+	}
+	return err == nil
+}
+
+func PortOf(connection net.Conn) uint32 {
+	at, err := netip.ParseAddrPort(connection.LocalAddr().String())
+	if err != nil {
+		return 0
+	}
+	return uint32(at.Port())
+}
+
+func (s Server) Environment() []string {
+	return []string{"ADB_SERVER_SOCKET=" + s.network + ":" + s.address}
 }
 
 func findWith(setting func(string) string) Server {

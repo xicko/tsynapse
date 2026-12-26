@@ -104,7 +104,7 @@ func (e *Executor) leaveUsualServer(ctx context.Context, failureBefore string) (
 	if e.isSimulated {
 		return ""
 	}
-	err := e.usual.GoOn(ctx)
+	err := e.usual.GoOn(ctx, e.cables.PortsInUse()...)
 	if err == nil || ctx.Err() != nil {
 		return ""
 	}

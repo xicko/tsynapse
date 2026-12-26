@@ -37,23 +37,28 @@ func (s Server) place() (at netip.AddrPort, isHere bool) {
 	return at, s.network != socketFile && err == nil && at.Addr().IsLoopback()
 }
 
-func (s Server) ownProgram(ctx context.Context) (found program, clients int, isFound bool, err error) {
+func (s Server) IsOwn(ctx context.Context) (bool, error) {
+	_, _, isFound, err := s.ownProgram(ctx)
+	return isFound, err
+}
+
+func (s Server) ownProgram(ctx context.Context) (found program, clients []uint32, isFound bool, err error) {
 	at, isHere := s.place()
 	if !isHere {
-		return program{}, 0, false, nil
+		return program{}, nil, false, nil
 	}
 	open, err := connections.ConnectionsWithContext(ctx, "tcp")
 	if err != nil {
-		return program{}, 0, false, fmt.Errorf("look who listens on %s: %w", at, err)
+		return program{}, nil, false, fmt.Errorf("look who listens on %s: %w", at, err)
 	}
 	open = slices.DeleteFunc(open, func(one connections.ConnectionStat) bool { return one.Laddr.Port != uint32(at.Port()) })
 	id := listenerAt(at.Addr(), open)
 	if id == 0 {
-		return program{}, 0, false, ctx.Err()
+		return program{}, nil, false, ctx.Err()
 	}
 	for _, one := range open {
 		if one.Status == isEstablished && one.Pid == id {
-			clients++
+			clients = append(clients, one.Raddr.Port)
 		}
 	}
 	started, isOwn := startOfOwn(ctx, id)
