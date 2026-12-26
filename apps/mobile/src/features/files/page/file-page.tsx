@@ -31,13 +31,9 @@ function Actions({ file }: { readonly file: HubFile }) {
   return (
     <XStack>
       {isPanel ? null : (
-        <Button
-          look="ghost"
-          width={44}
-          height={44}
-          p={0}
-          aria-label="Details, download and share"
-          icon={<Info size={20} />}
+        <IconButton
+          label="Details, download and share"
+          icon={Info}
           onPress={() => void SheetManager.show('file-sheet', { payload: { fileId: file.id } })}
         />
       )}
