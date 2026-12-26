@@ -3,13 +3,15 @@ package security
 import (
 	"encoding/binary"
 	"encoding/json"
-	"fmt"
+	"net/http"
 	"net/netip"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/security/store"
 )
@@ -37,7 +39,12 @@ func (b *bench) loginFrom(address string, ago time.Duration) nodelink.Login {
 
 func (b *bench) report(logins ...nodelink.Login) error {
 	b.t.Helper()
-	body, err := json.Marshal(nodelink.Logins{Logins: logins})
+	return b.reportAll(nodelink.Logins{Logins: logins})
+}
+
+func (b *bench) reportAll(told nodelink.Logins) error {
+	b.t.Helper()
+	body, err := json.Marshal(told)
 	if err != nil {
 		b.t.Fatal(err)
 	}
@@ -358,10 +365,74 @@ func TestAClockThatIsAheadDoesNotHideLaterLogins(t *testing.T) {
 	}
 }
 
+func (b *bench) failedFrom(address string, count int64, ago time.Duration) nodelink.FailedLogins {
+	failed := nodelink.FailedLogins{Service: nodelink.LoginSSH, Count: count, FirstAt: b.now.Add(-ago - time.Minute), LastAt: b.now.Add(-ago)}
+	if address != "" {
+		failed.Address = netip.MustParseAddr(address)
+	}
+	return failed
+}
+
+func TestOnlyFailedLoginsNearbyAreTold(t *testing.T) {
+	t.Parallel()
+	const neighbourAddress = "192.168.1.9"
+	bench := newLoginBench(t)
+	first := nodelink.Logins{Failed: []nodelink.FailedLogins{
+		bench.failedFrom("", 300, time.Minute), bench.failedFrom(laptopAddress, 5, 2*time.Minute), bench.failedFrom(neighbourAddress, 6, 3*time.Minute),
+	}}
+	more := nodelink.Logins{Failed: []nodelink.FailedLogins{bench.failedFrom("", 20, 0), bench.failedFrom(laptopAddress, 2, 0)}}
+	for _, told := range []nodelink.Logins{first, first, more} {
+		if err := bench.reportAll(told); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := map[string]struct {
+		count          int64
+		source, detail string
+	}{
+		"failed-logins-outside:":            {count: 320, detail: "Over SSH. That is usual"},
+		"failed-logins:":                    {count: 7, source: "n1", detail: "Over SSH from laptop, several times"},
+		"failed-logins:" + neighbourAddress: {count: 6, detail: "Over SSH from 192.168.1.9, which is none of your devices, several times"},
+	}
+	items := bench.page("").Items
+	for _, item := range items {
+		wanted := want[item.Kind+":"+item.Address]
+		if item.Count != wanted.count || item.OtherDeviceID != wanted.source || !strings.HasPrefix(item.Detail, wanted.detail) || !item.FirstAt.Before(item.LastAt) {
+			t.Errorf("listed %+v, want %+v", item, wanted)
+		}
+	}
+	if len(items) != len(want) {
+		t.Errorf("listed %d rows", len(items))
+	}
+	bench.wantTold("2 security events")
+}
+
+func TestTheHubSaysWhatEachComputerCanSee(t *testing.T) {
+	t.Parallel()
+	bench := newLoginBench(t)
+	for _, sees := range []nodelink.LoginSight{{Logins: true, FailedLogins: true}, {Logins: true}, {Logins: true}} {
+		if err := bench.reportAll(nodelink.Logins{Sees: sees}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	response := bench.api.Get("/security-watchers")
+	coretest.WantStatus(t, response.Code, http.StatusOK)
+	if got := coretest.Decode[SecurityWatcherList](t, response.Body.Bytes()).Items; !slices.Equal(got, []SecurityWatcher{{DeviceID: "n2", Logins: true}}) {
+		t.Errorf("watchers = %+v", got)
+	}
+	if published := bench.Events.Published(); len(published) != 2 {
+		t.Errorf("the app is told %d times", len(published))
+	}
+	bench.wantListed()
+}
+
 func TestTooManyLoginsAtOnceAreRefused(t *testing.T) {
 	t.Parallel()
 	bench := newLoginBench(t)
 	if err := bench.report(make([]nodelink.Login, nodelink.MostLogins+1)...); !nodelink.HasCode(err, nodelink.CodeInvalid) {
+		t.Fatalf("the answer is %v", err)
+	}
+	if err := bench.reportAll(nodelink.Logins{Failed: make([]nodelink.FailedLogins, nodelink.MostLogins+1)}); !nodelink.HasCode(err, nodelink.CodeInvalid) {
 		t.Fatalf("the answer is %v", err)
 	}
 	bench.wantListed()

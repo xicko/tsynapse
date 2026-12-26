@@ -101,13 +101,15 @@ What happened to the devices that matters for their security is a short list. It
 
 | Kind | Noted when | At first |
 | --- | --- | --- |
-| `new-device` | Tailscale names a device that the hub has never seen | told |
-| `moved-name` | a device has the name that another one had last, so whoever uses the name reaches another computer | told |
-| `unknown-login` | somebody logged in to a computer from an address that is none of the devices | told |
-| `tunnel-login` | somebody logged in to a computer from itself, as through `ssh -R`. Nobody sees where it really came from | told |
-| `known-login` | somebody logged in from another device of the tailnet | listed |
-| `terminal-opened`, `phone-controlled`, `agent-used` | a device used a terminal, a phone or an agent, or joined another one's | listed |
-| `kind-turned-off`, `kind-muted` | somebody chose to hear less of a kind. Nobody can turn these two off | listed |
+| `new-device` | Tailscale names a device whose id the hub has never seen. A device that was away and comes back is not new. One that came while the hub was off is noted at its next start. The devices of the first sync of a hub are not | `message` |
+| `moved-name` | a device has a name in the tailnet that another device had last. It takes the place of `new-device`. Whoever uses the name, for example for `ssh`, reaches another computer | `message` |
+| `unknown-login` | somebody logged in to a computer from an address that is none of the devices, or that the computer does not name | `message` |
+| `failed-logins` | at least 5 connections over SSH within 10 minutes ended without a login, from one address of the tailnet or a private network | `message` |
+| `failed-logins-outside` | a connection over SSH from the internet ended without a login. All addresses together are one row a day for each computer | `list` |
+| `known-login` | somebody logged in to a computer from a device of the tailnet | `list` |
+| `terminal-opened` | a terminal of a computer was opened | `list` |
+| `phone-controlled` | a phone got a command, keys, a tap or an action on an app over ADB, or its screen or a live view was opened. Reading a state, the battery or the list of its apps does not count | `list` |
+| `agent-used` | an agent was started, got a message, or one of its requests was answered | `list` |
 
 - **Each kind can be told, only listed or off.**
 - **What happens again within 24 hours is one row,** with its number and the first and last time. Logins from new addresses ring up to 3 times a day for each computer and kind.
@@ -117,7 +119,26 @@ What happened to the devices that matters for their security is a short list. It
 - **A row has two names where they differ,** the one in the hub and the one in the tailnet. Any device can give itself a name in the hub, so a stranger could be called "Laptop" there.
 - **A computer can only fill its own part:** at most 20 rows with an address in 24 hours for each kind. Further ones share one row.
 
-**Logins** come from `systemd-logind`, so far only on Linux. It sees SSH, Tailscale SSH and what else opens such a session. Not seen are logins that began and ended while `tsyn` was not running, and those of an SSH server without PAM. The name of the account stays on the computer. An address is known when Tailscale gave it to a device that was online then, or when it was the private address of a device at the same [place](devices.md#places). The public IPv4 address of the home counts as unknown, because all devices there share it.
+**A use names the device that it came from.** `core.UseOf` takes it from the caller. Only what a device asked for is a use: a schedule, a worker of a manager and an agent that takes over at a limit are what the hub and the agents do by themselves. A refused or failed attempt is in the audit log only. A message about a use leaves out the device that did it.
+
+**Logins come from the computers.** `node/logins` asks `systemd-logind` over the system bus which sessions began from another computer, and follows its signal for new ones. Every account may do that, and nothing has to be installed. It sees SSH, and what else opens such a session, for example Tailscale SSH. So far that is Linux only.
+
+- A login has a service, an address and a time. The name of the account stays on the computer.
+- What the hub has not heard waits in memory, at most 500 logins. When there are more, the oldest one goes whose address came again later, so a flood does not push out a rare one.
+- When `tsyn` starts, it names the sessions that are open. The hub knows a login again by its time, so nothing counts twice.
+- Not seen are logins that began and ended while `tsyn` was not running, and those of an SSH server without PAM.
+
+**Failed logins** come from the system journal, the only place that has them. `node/logins` asks `journalctl` once a minute for the new lines of the SSH server.
+
+- **A connection counts, not a line.** Only the line that says that a connection ended before anybody was logged in counts. So somebody whose fourth key fits is no failure.
+- **The end of the line is read, never the name.** Whoever tries to log in chooses the name, and could write another address into it.
+- The journal says itself that a line comes from a program of `root` with the name of the SSH server. No other program can write such a line.
+- What a computer sees starts with `tsyn`. A failure of a minute that the hub did not confirm is sent again with the same numbers, so nothing counts twice.
+- **Not every account may read the journal.** It takes one of the groups `adm`, `systemd-journal` or `wheel`, which the first account of most systems has. `tsyn` asks for no rights. `GET /security-watchers` says for each computer whether it sees logins and failed logins, and changes when that changes.
+
+**Whose address it is** says `DeviceAt` of `devices`: an address that Tailscale gave to a device, or the private address of a device that is online at the same [place](devices.md#places) as the computer. So a login over the home network is known, too. A private address elsewhere, or of a device that is off, is unknown.
+
+`Note` never stops its caller. When the list cannot be written, the log of the hub says so and the feature goes on.
 
 ## How the hub is doing
 

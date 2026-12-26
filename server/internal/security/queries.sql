@@ -32,15 +32,12 @@ SELECT count(*) FROM (
 
 -- name: CountAgain :exec
 UPDATE security_events
-SET count = count + 1,
-    first_at = least(first_at, @at),
-    last_at = greatest(last_at, @at),
-    is_owed = is_owed OR (@is_owed AND told_at IS NULL)
+SET count = count + @added::bigint, last_at = @at, is_owed = is_owed OR (@is_owed AND told_at IS NULL)
 WHERE id = @id;
 
 -- name: InsertEvent :exec
-INSERT INTO security_events (kind, device_id, device_name, other_device_id, other_name, service, address, first_at, last_at, is_owed, turned_off)
-VALUES (@kind, @device_id, @device_name, @other_device_id, @other_name, @service, @address, @at, @at, @is_owed, @turned_off);
+INSERT INTO security_events (kind, device_id, device_name, other_device_id, other_name, service, address, count, first_at, last_at, is_owed)
+VALUES (@kind, @device_id, @device_name, @other_device_id, @other_name, @service, @address, @count, @first_at, @at, @is_owed);
 
 -- name: ListOwed :many
 SELECT * FROM security_events WHERE is_owed ORDER BY last_at, id;

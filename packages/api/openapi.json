@@ -8917,6 +8917,43 @@
         ],
         "type": "object"
       },
+      "SecurityWatcher": {
+        "additionalProperties": false,
+        "properties": {
+          "deviceId": {
+            "type": "string"
+          },
+          "failedLogins": {
+            "description": "Whether it notices failed logins. On Linux its account needs to read the system journal",
+            "type": "boolean"
+          },
+          "logins": {
+            "description": "Whether it notices logins from other computers",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "deviceId",
+          "logins",
+          "failedLogins"
+        ],
+        "type": "object"
+      },
+      "SecurityWatcherList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SecurityWatcher"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
       "SeeSessionInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -20153,6 +20190,37 @@
           }
         },
         "summary": "Choose what becomes of a kind of security event",
+        "tags": [
+          "security"
+        ]
+      }
+    },
+    "/security-watchers": {
+      "get": {
+        "operationId": "list-security-watchers",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecurityWatcherList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the computers that notice logins since the hub runs, and what each of them can see",
         "tags": [
           "security"
         ]

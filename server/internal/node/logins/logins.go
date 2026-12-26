@@ -3,6 +3,7 @@ package logins
 import (
 	"context"
 	"log/slog"
+	"net/netip"
 	"slices"
 	"sync"
 	"time"
@@ -11,51 +12,110 @@ import (
 )
 
 const (
-	firstPause   = 10 * time.Second
-	longestPause = time.Hour
-	mostWaiting  = 500
+	watchAgain  = 10 * time.Second
+	lookEvery   = time.Minute
+	mostWaiting = 500
 )
 
-type source interface {
+type sessions interface {
 	watch(ctx context.Context, began func(), tell func(nodelink.Login)) error
 }
 
+type reader func(ctx context.Context, arguments []string, each func(line []byte)) error
+
 type Keeper struct {
-	source source
-	logger *slog.Logger
-	news   chan struct{}
+	sessions sessions
+	read     reader
+	logger   *slog.Logger
+	news     chan struct{}
 
 	mutex   sync.Mutex
 	waiting []nodelink.Login
+	failed  map[netip.Addr]nodelink.FailedLogins
+	offered []nodelink.FailedLogins
+	sees    nodelink.LoginSight
 }
 
 func New(logger *slog.Logger) *Keeper {
-	return keeping(thisComputer(), logger)
+	open, read := thisComputer()
+	return keeping(open, read, logger)
 }
 
-func keeping(from source, logger *slog.Logger) *Keeper {
-	return &Keeper{source: from, logger: logger, news: make(chan struct{}, 1)}
+func keeping(open sessions, read reader, logger *slog.Logger) *Keeper {
+	return &Keeper{sessions: open, read: read, logger: logger, news: make(chan struct{}, 1), failed: map[netip.Addr]nodelink.FailedLogins{}}
 }
 
 func (k *Keeper) Run(ctx context.Context) {
-	if k.source == nil {
-		return
+	var watching sync.WaitGroup
+	defer watching.Wait()
+	if k.sessions != nil {
+		watching.Go(func() { k.followSessions(ctx) })
 	}
-	problem, wait := "", firstPause
+	if k.read != nil {
+		watching.Go(func() { k.readFailures(ctx) })
+	}
+}
+
+func (k *Keeper) followSessions(ctx context.Context) {
+	problem := ""
 	for ctx.Err() == nil {
-		err := k.source.watch(ctx, func() { problem, wait = "", firstPause }, k.add)
+		err := k.sessions.watch(ctx, func() { k.look(func(sees *nodelink.LoginSight) { sees.Logins = true }) }, k.add)
 		if ctx.Err() != nil {
 			return
 		}
-		if err != nil && err.Error() != problem {
-			problem = err.Error()
-			k.logger.Info("logins from other computers are not seen here", "retry", wait, "error", err)
+		k.look(func(sees *nodelink.LoginSight) { sees.Logins = false })
+		problem = k.note("logins from other computers are not seen here", problem, err)
+		pause(ctx, watchAgain)
+	}
+}
+
+func (k *Keeper) readFailures(ctx context.Context) {
+	found := newFailures(k.addFailure)
+	from := &journal{read: k.read, found: found, since: time.Now()}
+	problem := ""
+	for ctx.Err() == nil {
+		err := from.look(ctx)
+		if ctx.Err() != nil {
+			return
 		}
-		select {
-		case <-ctx.Done():
-		case <-time.After(wait):
-		}
-		wait = min(wait*2, longestPause)
+		k.look(func(sees *nodelink.LoginSight) { sees.FailedLogins = err == nil })
+		problem = k.note("failed logins are not seen here", problem, err)
+		found.forget(time.Now().Add(-failuresWithin))
+		pause(ctx, lookEvery)
+	}
+}
+
+func pause(ctx context.Context, wait time.Duration) {
+	select {
+	case <-ctx.Done():
+	case <-time.After(wait):
+	}
+}
+
+func (k *Keeper) note(what, before string, err error) string {
+	if err == nil {
+		return ""
+	}
+	if err.Error() != before {
+		k.logger.Info(what, "error", err)
+	}
+	return err.Error()
+}
+
+func (k *Keeper) look(change func(sees *nodelink.LoginSight)) {
+	k.mutex.Lock()
+	defer k.mutex.Unlock()
+	before := k.sees
+	change(&k.sees)
+	if k.sees != before {
+		k.announce()
+	}
+}
+
+func (k *Keeper) announce() {
+	select {
+	case k.news <- struct{}{}:
+	default:
 	}
 }
 
@@ -63,16 +123,34 @@ func (k *Keeper) News() <-chan struct{} {
 	return k.news
 }
 
-func (k *Keeper) Waiting() []nodelink.Login {
+func (k *Keeper) Waiting() nodelink.Logins {
 	k.mutex.Lock()
 	defer k.mutex.Unlock()
-	return slices.Clone(k.waiting[:min(len(k.waiting), nodelink.MostLogins)])
+	if len(k.offered) == 0 {
+		k.offerFailed()
+	}
+	return nodelink.Logins{
+		Logins: append([]nodelink.Login{}, k.waiting[:min(len(k.waiting), nodelink.MostLogins)]...),
+		Failed: slices.Clone(k.offered),
+		Sees:   k.sees,
+	}
 }
 
-func (k *Keeper) Told(told []nodelink.Login) {
+func (k *Keeper) offerFailed() {
+	for address, failed := range k.failed {
+		if len(k.offered) == nodelink.MostLogins {
+			return
+		}
+		k.offered = append(k.offered, failed)
+		delete(k.failed, address)
+	}
+}
+
+func (k *Keeper) Told(told nodelink.Logins) {
 	k.mutex.Lock()
 	defer k.mutex.Unlock()
-	k.waiting = slices.DeleteFunc(k.waiting, func(login nodelink.Login) bool { return slices.Contains(told, login) })
+	k.waiting = slices.DeleteFunc(k.waiting, func(login nodelink.Login) bool { return slices.Contains(told.Logins, login) })
+	k.offered = nil
 }
 
 func (k *Keeper) add(login nodelink.Login) {
@@ -86,10 +164,7 @@ func (k *Keeper) add(login nodelink.Login) {
 		k.waiting = slices.Delete(k.waiting, index, index+1)
 	}
 	k.waiting = append(k.waiting, login)
-	select {
-	case k.news <- struct{}{}:
-	default:
-	}
+	k.announce()
 }
 
 func (k *Keeper) leastMissed() int {
@@ -101,4 +176,20 @@ func (k *Keeper) leastMissed() int {
 		}
 	}
 	return 0
+}
+
+func (k *Keeper) addFailure(address netip.Addr, at time.Time) {
+	k.mutex.Lock()
+	defer k.mutex.Unlock()
+	failed, isKnown := k.failed[address]
+	if !isKnown {
+		if len(k.failed) == mostWaiting {
+			return
+		}
+		failed = nodelink.FailedLogins{Service: nodelink.LoginSSH, Address: address, FirstAt: at}
+	}
+	failed.Count++
+	failed.LastAt = at
+	k.failed[address] = failed
+	k.announce()
 }

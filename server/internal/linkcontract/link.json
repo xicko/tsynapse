@@ -3431,6 +3431,37 @@
         ],
         "type": "object"
       },
+      "FailedLogins": {
+        "additionalProperties": true,
+        "properties": {
+          "address": {
+            "format": "ip",
+            "type": "string"
+          },
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "firstAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "lastAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "service",
+          "count",
+          "firstAt",
+          "lastAt"
+        ],
+        "type": "object"
+      },
       "FileDelivered": {
         "additionalProperties": true,
         "properties": {
@@ -4161,9 +4192,34 @@
         ],
         "type": "object"
       },
+      "LoginSight": {
+        "additionalProperties": true,
+        "properties": {
+          "failedLogins": {
+            "type": "boolean"
+          },
+          "logins": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "logins",
+          "failedLogins"
+        ],
+        "type": "object"
+      },
       "Logins": {
         "additionalProperties": true,
         "properties": {
+          "failed": {
+            "items": {
+              "$ref": "#/components/schemas/FailedLogins"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "logins": {
             "items": {
               "$ref": "#/components/schemas/Login"
@@ -4172,10 +4228,14 @@
               "array",
               "null"
             ]
+          },
+          "sees": {
+            "$ref": "#/components/schemas/LoginSight"
           }
         },
         "required": [
-          "logins"
+          "logins",
+          "sees"
         ],
         "type": "object"
       },

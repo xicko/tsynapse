@@ -2884,6 +2884,23 @@ export interface paths {
     readonly patch: operations['update-security-kind'];
     readonly trace?: never;
   };
+  readonly '/security-watchers': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the computers that notice logins since the hub runs, and what each of them can see */
+    readonly get: operations['list-security-watchers'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/settings': {
     readonly parameters: {
       readonly query?: never;
@@ -6804,6 +6821,16 @@ export interface components {
     readonly SecurityKindList: {
       readonly items: readonly components['schemas']['SecurityKind'][];
     };
+    readonly SecurityWatcher: {
+      readonly deviceId: string;
+      /** @description Whether it notices failed logins. On Linux its account needs to read the system journal */
+      readonly failedLogins: boolean;
+      /** @description Whether it notices logins from other computers */
+      readonly logins: boolean;
+    };
+    readonly SecurityWatcherList: {
+      readonly items: readonly components['schemas']['SecurityWatcher'][];
+    };
     readonly SeeSessionInputBody: {
       /**
        * Format: int64
@@ -7703,6 +7730,8 @@ export type ScreenQuality = components['schemas']['ScreenQuality'];
 export type SecurityEvent = components['schemas']['SecurityEvent'];
 export type SecurityKind = components['schemas']['SecurityKind'];
 export type SecurityKindList = components['schemas']['SecurityKindList'];
+export type SecurityWatcher = components['schemas']['SecurityWatcher'];
+export type SecurityWatcherList = components['schemas']['SecurityWatcherList'];
 export type SeeSessionInputBody = components['schemas']['SeeSessionInputBody'];
 export type SentMessage = components['schemas']['SentMessage'];
 export type SessionLoad = components['schemas']['SessionLoad'];
@@ -14245,6 +14274,35 @@ export interface operations {
         };
         content: {
           readonly 'application/json': components['schemas']['SecurityKind'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-security-watchers': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['SecurityWatcherList'];
         };
       };
       /** @description Error */

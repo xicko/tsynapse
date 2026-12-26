@@ -50,21 +50,24 @@ func (q *Queries) CountAddressesNear(ctx context.Context, arg CountAddressesNear
 
 const countAgain = `-- name: CountAgain :exec
 UPDATE security_events
-SET count = count + 1,
-    first_at = least(first_at, $1),
-    last_at = greatest(last_at, $1),
-    is_owed = is_owed OR ($2 AND told_at IS NULL)
-WHERE id = $3
+SET count = count + $1::bigint, last_at = $2, is_owed = is_owed OR ($3 AND told_at IS NULL)
+WHERE id = $4
 `
 
 type CountAgainParams struct {
+	Added  int64
 	At     time.Time
 	IsOwed bool
 	ID     uuid.UUID
 }
 
 func (q *Queries) CountAgain(ctx context.Context, arg CountAgainParams) error {
-	_, err := q.db.Exec(ctx, countAgain, arg.At, arg.IsOwed, arg.ID)
+	_, err := q.db.Exec(ctx, countAgain,
+		arg.Added,
+		arg.At,
+		arg.IsOwed,
+		arg.ID,
+	)
 	return err
 }
 
@@ -177,8 +180,8 @@ func (q *Queries) ForgetOwed(ctx context.Context, kind string) error {
 }
 
 const insertEvent = `-- name: InsertEvent :exec
-INSERT INTO security_events (kind, device_id, device_name, other_device_id, other_name, service, address, first_at, last_at, is_owed, turned_off)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8, $9, $10)
+INSERT INTO security_events (kind, device_id, device_name, other_device_id, other_name, service, address, count, first_at, last_at, is_owed)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 `
 
 type InsertEventParams struct {
@@ -189,6 +192,8 @@ type InsertEventParams struct {
 	OtherName     string
 	Service       string
 	Address       string
+	Count         int64
+	FirstAt       time.Time
 	At            time.Time
 	IsOwed        bool
 	TurnedOff     string
@@ -203,6 +208,8 @@ func (q *Queries) InsertEvent(ctx context.Context, arg InsertEventParams) error 
 		arg.OtherName,
 		arg.Service,
 		arg.Address,
+		arg.Count,
+		arg.FirstAt,
 		arg.At,
 		arg.IsOwed,
 		arg.TurnedOff,

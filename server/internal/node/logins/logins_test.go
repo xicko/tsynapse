@@ -20,10 +20,9 @@ type tries struct {
 	login  nodelink.Login
 }
 
-func (t *tries) watch(_ context.Context, began func(), tell func(nodelink.Login)) error {
-	t.at = append(t.at, time.Now())
-	if len(t.at) == t.begins {
-		began()
+func (t *tries) watch(_ context.Context, _ func(), tell func(nodelink.Login)) error {
+	t.made++
+	if t.made == 3 {
 		tell(t.login)
 	}
 	return errors.New("no bus")
@@ -35,17 +34,17 @@ func loginAt(second int, address string) nodelink.Login {
 
 func TestAComputerWithoutABusIsTriedEverMoreRarely(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
-		source := &tries{login: loginAt(1, "100.64.0.1"), begins: 12}
-		keeper := keeping(source, slog.New(slog.DiscardHandler))
+		source := &tries{login: loginAt(1, "100.64.0.1")}
+		keeper := keeping(source, nil, slog.New(slog.DiscardHandler))
 		ctx, end := context.WithCancel(t.Context())
 		defer end()
 		go keeper.Run(ctx)
 		<-keeper.News()
-		if got := keeper.Waiting(); !slices.Equal(got, []nodelink.Login{source.login}) {
+		if got := keeper.Waiting().Logins; !slices.Equal(got, []nodelink.Login{source.login}) {
 			t.Errorf("waiting = %+v", got)
 		}
-		keeper.Told([]nodelink.Login{source.login})
-		if got := keeper.Waiting(); len(got) != 0 {
+		keeper.Told(nodelink.Logins{Logins: []nodelink.Login{source.login}})
+		if got := keeper.Waiting().Logins; len(got) != 0 {
 			t.Errorf("after it was told, %+v waits", got)
 		}
 		time.Sleep(time.Minute)
@@ -74,13 +73,13 @@ func TestALoginWaitsOnce(t *testing.T) {
 
 func TestAFloodDoesNotPushOutARareLogin(t *testing.T) {
 	t.Parallel()
-	keeper := keeping(nil, slog.New(slog.DiscardHandler))
+	keeper := keeping(nil, nil, slog.New(slog.DiscardHandler))
 	rare := loginAt(0, "203.0.113.9")
 	keeper.add(rare)
 	for second := range mostWaiting + 50 {
 		keeper.add(loginAt(second+1, "100.64.0.1"))
 	}
-	waiting := keeper.Waiting()
+	waiting := keeper.Waiting().Logins
 	if len(keeper.waiting) != mostWaiting || waiting[0] != rare || len(waiting) != nodelink.MostLogins {
 		t.Fatalf("%d logins wait, the first is %+v", len(keeper.waiting), waiting[0])
 	}

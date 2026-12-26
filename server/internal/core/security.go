@@ -19,10 +19,9 @@ const (
 
 	KnownLogin   SecurityKind = "known-login"
 	UnknownLogin SecurityKind = "unknown-login"
-	TunnelLogin  SecurityKind = "tunnel-login"
 
-	KindTurnedOff SecurityKind = "kind-turned-off"
-	KindMuted     SecurityKind = "kind-muted"
+	FailedLogins        SecurityKind = "failed-logins"
+	FailedLoginsOutside SecurityKind = "failed-logins-outside"
 )
 
 type SecurityEvent struct {
@@ -33,6 +32,8 @@ type SecurityEvent struct {
 	OtherName     string
 	Service       string
 	Address       string
+	Count         int64
+	FirstAt       time.Time
 	At            time.Time
 	TurnedOff     SecurityKind
 }

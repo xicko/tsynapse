@@ -1,0 +1,58 @@
+package logins
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strconv"
+	"time"
+)
+
+type journal struct {
+	read   func(ctx context.Context, arguments []string, each func(line []byte)) error
+	found  *failures
+	cursor string
+	since  time.Time
+}
+
+type entry struct {
+	Cursor  string `json:"__CURSOR"`
+	Micros  string `json:"__REALTIME_TIMESTAMP"`
+	Message any    `json:"MESSAGE"`
+}
+
+func (j *journal) look(ctx context.Context) error {
+	place := "--after-cursor=" + j.cursor
+	if j.cursor == "" {
+		place = "--since=@" + strconv.FormatInt(j.since.Unix(), 10)
+	}
+	err := j.read(ctx, []string{
+		"--system", "--quiet", "--no-pager", "--output=json", "--output-fields=MESSAGE", place,
+		"_UID=0", "_COMM=sshd", "+", "_UID=0", "_COMM=sshd-session",
+	}, j.take)
+	if err != nil {
+		j.cursor = ""
+		return fmt.Errorf("read the journal: %w", err)
+	}
+	return nil
+}
+
+func (j *journal) take(line []byte) {
+	var read entry
+	if err := json.Unmarshal(line, &read); err != nil {
+		return
+	}
+	micros, err := strconv.ParseInt(read.Micros, 10, 64)
+	if err != nil {
+		return
+	}
+	at := time.UnixMicro(micros).UTC()
+	if j.cursor == "" && at.Before(j.since) {
+		return
+	}
+	j.cursor, j.since = read.Cursor, at.Add(time.Microsecond)
+	message, _ := read.Message.(string)
+	if from, isFailure := failureIn(message); isFailure {
+		j.found.add(from, at)
+	}
+}

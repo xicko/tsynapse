@@ -2,6 +2,6 @@
 
 package logins
 
-func thisComputer() source {
-	return nil
+func thisComputer() (sessions, reader) {
+	return nil, nil
 }

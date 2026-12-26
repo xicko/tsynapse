@@ -13,8 +13,8 @@ const tellLoginsAgain = time.Minute
 
 type seenLogins interface {
 	News() <-chan struct{}
-	Waiting() []nodelink.Login
-	Told(told []nodelink.Login)
+	Waiting() nodelink.Logins
+	Told(told nodelink.Logins)
 }
 
 type loginReports struct {
@@ -36,13 +36,15 @@ func (r *loginReports) keep(ctx context.Context) error {
 		return ctx.Err()
 	case <-r.greeted:
 	}
+	var told nodelink.LoginSight
 	for {
 		var again <-chan time.Time
-		if waiting := r.logins.Waiting(); len(waiting) > 0 {
+		if waiting := r.logins.Waiting(); len(waiting.Logins) > 0 || len(waiting.Failed) > 0 || waiting.Sees != told {
 			err := r.tell(ctx, waiting)
 			switch {
 			case err == nil:
 				r.logins.Told(waiting)
+				told = waiting.Sees
 				continue
 			case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
 				return nil
@@ -61,8 +63,8 @@ func (r *loginReports) keep(ctx context.Context) error {
 	}
 }
 
-func (r *loginReports) tell(ctx context.Context, waiting []nodelink.Login) error {
+func (r *loginReports) tell(ctx context.Context, waiting nodelink.Logins) error {
 	ctx, cancel := context.WithTimeout(ctx, helloTimeout)
 	defer cancel()
-	return r.hub.Call(ctx, nodelink.MethodLogins, nodelink.Logins{Logins: waiting}, nil)
+	return r.hub.Call(ctx, nodelink.MethodLogins, waiting, nil)
 }

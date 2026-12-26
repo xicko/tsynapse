@@ -3,6 +3,7 @@ package node
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/netip"
 	"slices"
@@ -23,7 +24,11 @@ type loginHub struct {
 func (h *loginHub) Call(_ context.Context, method string, parameters, _ any) error {
 	h.mutex.Lock()
 	defer h.mutex.Unlock()
-	for _, login := range parameters.(nodelink.Logins).Logins {
+	told := parameters.(nodelink.Logins)
+	if len(told.Logins) == 0 {
+		h.heard = append(h.heard, fmt.Sprintf("%s %+v", method, told.Sees))
+	}
+	for _, login := range told.Logins {
 		h.heard = append(h.heard, method+" "+login.Address.String())
 	}
 	return h.failure
@@ -49,21 +54,22 @@ func (h *loginHub) wants(t *testing.T, want ...string) {
 type keptLogins struct {
 	mutex   sync.Mutex
 	waiting []nodelink.Login
+	sees    nodelink.LoginSight
 	news    chan struct{}
 }
 
 func (k *keptLogins) News() <-chan struct{} { return k.news }
 
-func (k *keptLogins) Waiting() []nodelink.Login {
+func (k *keptLogins) Waiting() nodelink.Logins {
 	k.mutex.Lock()
 	defer k.mutex.Unlock()
-	return slices.Clone(k.waiting)
+	return nodelink.Logins{Logins: slices.Clone(k.waiting), Sees: k.sees}
 }
 
-func (k *keptLogins) Told(told []nodelink.Login) {
+func (k *keptLogins) Told(told nodelink.Logins) {
 	k.mutex.Lock()
 	defer k.mutex.Unlock()
-	k.waiting = k.waiting[len(told):]
+	k.waiting = k.waiting[len(told.Logins):]
 }
 
 func (k *keptLogins) add(address string) {
@@ -109,6 +115,25 @@ func TestLoginsWaitForTheHub(t *testing.T) {
 	})
 }
 
+func TestTheHubHearsWhatAComputerCanSee(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		kept, hub := &keptLogins{news: make(chan struct{}, 1), sees: nodelink.LoginSight{Logins: true}}, &loginHub{}
+		for range 2 {
+			reports, ended := hub.link(t, kept)
+			reports.begin()
+			hub.wants(t, "node.logins {Logins:true FailedLogins:false}")
+			hub.turn(nodelink.ErrDisconnected)
+			kept.add("100.64.0.1")
+			if err := <-ended; !errors.Is(err, nodelink.ErrDisconnected) {
+				t.Errorf("the link ended with %v", err)
+			}
+			hub.wants(t, "node.logins 100.64.0.1")
+			hub.turn(nil)
+			kept.Told(kept.Waiting())
+		}
+	})
+}
+
 func TestAnOlderHubIsNotAskedAgain(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		kept := &keptLogins{news: make(chan struct{}, 1)}
@@ -119,7 +144,7 @@ func TestAnOlderHubIsNotAskedAgain(t *testing.T) {
 		if err := <-ended; err != nil {
 			t.Fatalf("an older hub ends the link: %v", err)
 		}
-		if waiting := kept.Waiting(); len(waiting) != 1 {
+		if waiting := kept.Waiting().Logins; len(waiting) != 1 {
 			t.Fatalf("%d logins wait for a newer hub", len(waiting))
 		}
 	})

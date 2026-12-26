@@ -14,6 +14,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/security/store"
 )
 
@@ -30,16 +31,13 @@ const (
 type Service struct {
 	dependencies core.Dependencies
 	queries      *store.Queries
-	changing     *semaphore.Weighted
-	reporting    sync.Map
-
-	mutex    sync.Mutex
-	noting   sync.WaitGroup
-	isEnding bool
+	changing     sync.Mutex
+	seeing       sync.Mutex
+	sights       map[string]nodelink.LoginSight
 }
 
 func New(dependencies core.Dependencies) *Service {
-	return &Service{dependencies: dependencies, queries: store.New(dependencies.Database), changing: semaphore.NewWeighted(1)}
+	return &Service{dependencies: dependencies, queries: store.New(dependencies.Database), sights: map[string]nodelink.LoginSight{}}
 }
 
 func (s *Service) UseDevices(devices core.Devices, places core.Places) {
@@ -140,8 +138,11 @@ func (s *Service) store(ctx context.Context, queries *store.Queries, happened co
 	if now := s.dependencies.Now(); at.IsZero() || at.After(now) {
 		at = now
 	}
-	dayBefore, dayAfter := at.Add(-joinedWithin), at.Add(joinedWithin)
-	joined, err := queries.FindEventNear(ctx, store.FindEventNearParams{
+	count, firstAt := max(happened.Count, 1), at
+	if !happened.FirstAt.IsZero() && happened.FirstAt.Before(at) {
+		firstAt = happened.FirstAt
+	}
+	last, err := queries.FindLastEvent(ctx, store.FindLastEventParams{
 		Kind:          string(happened.Kind),
 		DeviceID:      happened.DeviceID,
 		OtherDeviceID: happened.OtherDeviceID,
@@ -151,30 +152,15 @@ func (s *Service) store(ctx context.Context, queries *store.Queries, happened co
 		DayBefore:     dayBefore,
 		DayAfter:      dayAfter,
 	})
-	if err == nil {
-		if err := queries.CountAgain(ctx, store.CountAgainParams{ID: joined, At: at, IsOwed: isOwed}); err != nil {
-			return fmt.Errorf("count a security event: %w", err)
-		}
-		return nil
-	}
-	if !errors.Is(err, pgx.ErrNoRows) {
-		return fmt.Errorf("find the security event of its kind on that day: %w", err)
-	}
-	if happened.Address != "" && happened.Address != furtherAddresses {
-		listed, err := queries.CountAddressesNear(ctx, store.CountAddressesNearParams{
-			Kind:      string(happened.Kind),
-			DeviceID:  happened.DeviceID,
-			Besides:   furtherAddresses,
-			DayBefore: dayBefore,
-			DayAfter:  dayAfter,
-			Most:      mostAddresses,
-		})
-		if err != nil {
-			return fmt.Errorf("count the addresses of that day: %w", err)
-		}
-		if listed == mostAddresses {
-			happened.Address = furtherAddresses
-			return s.store(ctx, queries, happened, isOwed)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+	case err != nil:
+		return false, fmt.Errorf("find the last security event of its kind: %w", err)
+	case isReported && !at.After(last.LastAt):
+		return false, nil
+	case at.Sub(last.FirstAt) < joinedWithin:
+		if err := queries.CountAgain(ctx, store.CountAgainParams{ID: last.ID, Added: count, At: at, IsOwed: isOwed}); err != nil {
+			return false, fmt.Errorf("count a security event: %w", err)
 		}
 	}
 	if happened, err = s.named(ctx, happened); err != nil {
@@ -188,6 +174,8 @@ func (s *Service) store(ctx context.Context, queries *store.Queries, happened co
 		OtherName:     happened.OtherName,
 		Service:       happened.Service,
 		Address:       happened.Address,
+		Count:         count,
+		FirstAt:       firstAt,
 		At:            at,
 		IsOwed:        isOwed,
 		TurnedOff:     string(happened.TurnedOff),

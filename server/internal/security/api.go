@@ -5,8 +5,10 @@ import (
 	"encoding/base64"
 	"encoding/binary"
 	"fmt"
+	"maps"
 	"math"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -53,6 +55,16 @@ type SecurityKindList struct {
 	Items []SecurityKind `json:"items" nullable:"false"`
 }
 
+type SecurityWatcher struct {
+	DeviceID     string `json:"deviceId"`
+	Logins       bool   `json:"logins" doc:"Whether it notices logins from other computers"`
+	FailedLogins bool   `json:"failedLogins" doc:"Whether it notices failed logins. On Linux its account needs to read the system journal"`
+}
+
+type SecurityWatcherList struct {
+	Items []SecurityWatcher `json:"items" nullable:"false"`
+}
+
 type UpdateSecurityKindInput struct {
 	Kind string `path:"kind" maxLength:"64"`
 	Body struct {
@@ -63,6 +75,7 @@ type UpdateSecurityKindInput struct {
 func (s *Service) Register(api huma.API, _ chi.Router) {
 	huma.Register(api, core.Operation("list-security-events", http.MethodGet, "/security-events", tag, "List what happened to the devices that matters for their security, the last first", http.StatusOK), s.list)
 	huma.Register(api, core.Operation("list-security-kinds", http.MethodGet, "/security-kinds", tag, "List which kinds of security events there are and what was chosen for each", http.StatusOK), s.listKinds)
+	huma.Register(api, core.Operation("list-security-watchers", http.MethodGet, "/security-watchers", tag, "List the computers that notice logins since the hub runs, and what each of them can see", http.StatusOK), s.listWatchers)
 	huma.Register(api, core.Operation("update-security-kind", http.MethodPatch, "/security-kinds/{kind}", tag, "Choose what becomes of a kind of security event", http.StatusOK), s.choose)
 }
 
@@ -143,6 +156,17 @@ func (s *Service) listKinds(ctx context.Context, _ *core.Empty) (*core.Output[Se
 		listed.Items = append(listed.Items, SecurityKind{Kind: string(known.id), Label: known.label, Choice: choices[known.id]})
 	}
 	return &core.Output[SecurityKindList]{Body: listed}, nil
+}
+
+func (s *Service) listWatchers(context.Context, *core.Empty) (*core.Output[SecurityWatcherList], error) {
+	s.seeing.Lock()
+	defer s.seeing.Unlock()
+	listed := SecurityWatcherList{Items: make([]SecurityWatcher, 0, len(s.sights))}
+	for _, deviceID := range slices.Sorted(maps.Keys(s.sights)) {
+		sees := s.sights[deviceID]
+		listed.Items = append(listed.Items, SecurityWatcher{DeviceID: deviceID, Logins: sees.Logins, FailedLogins: sees.FailedLogins})
+	}
+	return &core.Output[SecurityWatcherList]{Body: listed}, nil
 }
 
 func (s *Service) choose(ctx context.Context, input *UpdateSecurityKindInput) (*core.Output[SecurityKind], error) {
