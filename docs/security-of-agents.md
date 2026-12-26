@@ -6,7 +6,7 @@ What an agent may do, what it is shown, and what it can show. The rest is in [se
 
 ## Where an agent may run
 
-- **Three things are needed:** `agent` in the capabilities of the computer, at least one folder in `TSYN_AGENT_ROOTS`, and [trust](security.md#nodes) from another device. When trust ends, the node stops its agents.
+- **Three things are needed:** `agent` in the capabilities of the computer, at least one folder in `TSYN_AGENT_ROOTS`, and [trust](security.md#nodes) from another device. When trust ends, the node stops its agents, or with its next link when it is away.
 - **An agent starts only inside those folders,** after links are followed. This limits where it starts, not what an allowed command can reach.
 - **Its environment has no secret of the node:** no `TSYN_` variable and no API key. The agent has to be logged in by itself.
 - **Settings, hooks and MCP servers of a project are not loaded,** because a repository could use them to allow itself. The owner's own settings count: a tool that they allow does not ask in `ask` and `edit`, and MCP servers of Codex run in every policy.
@@ -35,7 +35,7 @@ What an agent may do, what it is shown, and what it can show. The rest is in [se
 - **A yes for the session** covers one shell command, character for character, in the same folder. It ends with the program of the session. What the command does can still change, because the agent may edit the script that it runs.
 - **A question changes nothing,** and its answer is never a yes to a command. When Codex asks for a secret, the node answers that nobody gives it, because it would be stored.
 - **Before a plan is approved nothing is changed,** and an approved plan is no yes to the commands in it. One gap is left: a command that the owner's own settings of Claude Code allow runs also while it plans.
-- **A message that waits is checked again before it goes out:** its login must still be allowed and the computer still trusted.
+- **A message that waits is checked again before it goes out:** its login must still be allowed and the computer still trusted. The same holds for a prompt for later. **The login is not looked at again** when a turn goes on after a limit, at a hand-over, and when a manager starts a worker.
 - **An app that may read notifications can also press what is in them.** So it can send its own text to a session while the phone is unlocked and the app lock is off. It cannot allow a request.
 
 ## What an agent writes
@@ -54,7 +54,7 @@ A web page that the agent read can make it write anything, so the app treats its
 
 - **Prompts of the hub** only go on with a turn that a restart or a usage limit ended. The text is fixed, and everything else stays as it was. `agentsGoOn` turns it off.
 - **A hand-over at a usage limit gives no new rights.** It is off at first. The next agent gets the narrower policy, and no request goes along. The company behind it gets the prompts and answers of the first one.
-- **A question to "whoever has the most room"** goes to Anthropic on one day and to OpenAI on another. The app names the agent before anything is sent. It runs in an empty folder of its own.
+- **A question to "whoever has the most room"** goes to Anthropic on one day and to OpenAI on another. The app names the agent before anything is sent. It runs in an empty folder of its own, but with the rights of `ask`, so it can look around on the computer.
 - **A prompt for later allows no more than the owner could do now.** Login, trust and folder are checked again before each one. It never answers a request, never starts in a folder where another agent may write, and wakes only a computer of the one who made it. A repeated one ends after 3 failures in a row at the latest.
 - **A manager leads workers without new rights.** It reaches only its own project, a worker gets the narrowest policy of the manager, the wish and the settings, and requests go to the owner. Text of an agent is quoted under a sentence of the hub and is never taken for the owner. A model can still be misled by what it reads, so the limit that holds is the policy. See [projects.md](architecture/projects.md#the-tools-of-a-manager).
 - **What an agent [leaves for the owner](architecture/left-for-the-owner.md)** is its text, never a wish of the owner.
@@ -64,7 +64,7 @@ A web page that the agent read can make it write anything, so the app treats its
 
 - **The Git repository is untrusted input.** Git runs with fixed arguments and a private Git folder, without hooks, filters, pagers or settings of the repository. It gets no commit, branch or stash from this. Changes go to the app that asks and are not stored on the hub.
 - **The private folder has copies** of files that were not committed, up to 100 MB, never those that Git ignores. It goes with the session.
-- **A worktree is the one thing that the node writes into a repository,** and only when the owner chose it: a branch `agent-…` and its entry. It is removed on wish or with its session. When something would be lost, it stays until a second yes, which names that.
+- **A worktree is the one thing that the node writes into a repository,** and only when the owner chose it: a branch `agent-…` and its entry. It is removed on wish or with its session. When files are not committed or a commit is on no branch, it stays until a second yes, which names what would be lost. **Of the files that Git ignores only `.env*`, `*.local`, `*.pem` and `*.key` count,** outside of folders with dependencies. Any other one, such as a local database, is deleted without a word.
 - **`gh` finds the pull request of a branch** with the login that it has. The node reads no token, and the request only reads.
 - **The address of a remote** loses its login and token before it leaves the computer.
 - **Limits of an account** are asked from the program. The node reads no file with a login. The name of the account, usually an email address, is in the database of the hub.
@@ -80,7 +80,7 @@ An agent never gets a phone by itself. The owner marks one as for tests, and onl
 - **The owner gives the whole phone,** as if the agent held it: notifications, apps with an account, and tsynapse on it, where the agent can press what the owner can. So a phone with private accounts is no phone for tests.
 - **Only a device that may [trust a computer](security.md#trust-from-the-app) can mark one.** The marked phone itself can no longer trust anything. Every device can take the phone back.
 - **The yes for the phone counts for all its tools.** `read_only` gets none.
-- **No shell, no root and no PIN.** The hub makes every command, and nothing that the agent writes becomes part of one.
+- **No shell, no root and no PIN.** The hub makes every command, and nothing that the agent writes becomes part of one. A phone is not opened on a port that the hub only found by trying it.
 - **The one file is an APK that the agent built,** from its folders. Android checks the signature. It stays on the phone until somebody uninstalls it.
 - **What the phone shows is data,** quoted under a sentence of the hub, and never a wish of the owner.
 - **A simulated phone** is a container without rights and without a way to the internet or the tailnet. Only there can an agent pick files and answer questions for permission. Another program on that computer can reach its ADB port.
@@ -91,7 +91,8 @@ An agent never gets a phone by itself. The owner marks one as for tests, and onl
 - **An agent sees** name, system, on or off, when it was last seen, and the battery. It sees no address and no place, and no device with `never` or of another person.
 - **Waking a device and sending a file need a yes each time,** as long as the setting is `ask`. Only a device that may trust a computer can allow more.
 - **Only files in the folder of the session can be sent,** opened in a way that cannot leave it. The owner sees where the file lies.
-- **A command on another computer always needs a yes,** in every policy, and the computer must be trusted with `terminal`. The question has the computer, the folder and the whole command. It runs with the rights of the owner there, and what it prints goes to the agent.
+- **A command on another computer needs a yes in every policy,** and the computer must be trusted with `terminal`. After "Allow for this session" exactly this command runs again there without one, until the agent ends. The question has the computer, the folder and the whole command. It runs with the rights of the owner there, and what it prints goes to the agent.
+- **`read_only` gets none of these tools,** and a session whose plan is not approved can only look at the list.
 - **This is no wall around the network.** An allowed command can call the hub as its computer.
 
 ## Pages of an agent
@@ -123,7 +124,7 @@ An HTML page of an agent may run scripts after the owner opened it. Treat it as 
 A server for development asks nobody who calls and often gives out more than its page. So the node never opens it to the tailnet, only a door for one device.
 
 - **Only a press opens it,** and only for the device that asked. Tailscale names who is at the other end of each connection.
-- **An address with 128 random bits** becomes a cookie, so another program on that device does not come in. The door refuses every request and socket of another origin.
+- **An address with 128 random bits** becomes a cookie, so another program on that device does not come in. The door refuses every request that names another origin, and every socket without its own. A `GET` that names none goes through, for example for a picture in a page on another port of that computer. That page does not see the answer.
 - **The program sees only cookies that it set itself,** not the logins of other services on that computer.
 - **Only what this session runs.** The node looks again before each connection, and there is no door when another program could answer on that port.
 - **It closes** 30 minutes after the last request, 12 hours after it was opened last, and with the session. There are at most 5.
@@ -134,8 +135,8 @@ A server for development asks nobody who calls and often gives out more than its
 Off until the owner turns it on, on a device that may trust a computer. The texts go to Anthropic or OpenAI.
 
 - **Left out is the same as [for a summary](#notifications-that-an-agent-sums-up).**
-- **An agent reads only the devices of the login that owns its computer,** and none with `never`.
-- **The text comes from strangers and can hold orders.** It is quoted, which lowers the risk and does not take it away. So a session in `auto` does not get the tool. Look twice at a command after the agent read messages.
+- **An agent reads the devices of the login that owns its computer and those with a tag,** and none with `never`. On a computer with a tag it reads those with a tag, and all others only when they belong to one person.
+- **The text comes from strangers and can hold orders.** It is quoted, which lowers the risk and does not take it away. So a session in `auto` does not get the tool. One that is changed to `auto` later still knows what it read. Look twice at a command after the agent read messages.
 - **This is no wall against a shell.** An allowed command can ask the hub for the list.
 
 ## Notifications that an agent sums up

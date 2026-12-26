@@ -82,6 +82,7 @@ What `care` does with it:
 | `tailnet` | Tailscale has told the hub nothing for 10 minutes |
 | `backup` | the last one failed and there was no good one for 36 hours, or the newest could not be restored in a trial |
 | `backup-copies` | a computer that keeps copies got no new one for 7 days |
+| `folders-apart` | a computer has not reached the others of a [synced folder](folders.md#whether-a-folder-is-in-sync) for a day, although all of them were on for the last hour |
 | `agent-messages` | Claude Code or Codex sent a kind of message that the node [does not know](agents.md#when-claude-code-or-codex-change) |
 | `restarts` | the hub started 3 times in 10 minutes and nobody asked for it |
 

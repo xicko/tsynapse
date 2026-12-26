@@ -88,6 +88,7 @@ What every screen can rely on:
 - **A change that can be repeated without harm waits for the hub** (`waitForHub` in `src/changes`), also after a restart of the app. A message to an agent waits for at most 24 hours. Whatever else acts on a device at once is never kept.
 - **"Tailscale is off" and "the hub does not answer" are two messages.** `src/hub/tailnet.ts` has the one answer for the whole app. A web page and the desktop app cannot know it.
 - **A button shows its shape:** a fill, or the look `outline`. The look `ghost` is only for rows that open or fold something, titles in a header, and buttons that are only an icon.
+- **A button with only a picture is `IconButton`,** with a name for screen readers. On a computer the name shows as a hint by itself.
 
 ## Settings
 

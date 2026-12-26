@@ -12,6 +12,7 @@ A feature calls `core.Push.Send` and goes on. `push` sends the message to every 
 - **Mirrored notifications give way** to everything else.
 - **Phones stay quiet while somebody works at a computer** that shows the same. A request of an agent, a job, an alert and a problem always ring.
 - **What is on the screen makes no message.**
+- **After a restart of the phone or an update of the app, what was shown comes back,** without a sound and with its old time. Android takes all messages away then and says nothing. The app first asks the hub what was read elsewhere meanwhile, and waits 10 seconds at most. Without the hub it shows what it has.
 - **A text is never logged,** also not when it was refused.
 
 ## What the services demand

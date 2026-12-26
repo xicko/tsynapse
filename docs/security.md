@@ -34,7 +34,7 @@ The rest of this page lists the promises, for whoever changes the code or wants 
 - **The login must be in `TSYN_ALLOWED_LOGINS`,** and a tagged machine in `TSYN_ALLOWED_TAGS`.
 - **What a device says about itself** (battery, notifications, push tokens, its files) is accepted only from that device. The hub takes it from Tailscale, never from the request.
 - **A device of somebody else is left alone.** The hub tries no port there and looks for no address.
-- **A slow caller holds nothing up.** A request has 15 seconds for its body, also when the hub refuses it.
+- **A slow caller holds nothing up.** A request has 15 seconds for its body, also when the hub refuses it. Only uploads set their own pace.
 - **A link can only suggest a hub.** `tsynapse://connect` carries an address, and the app changes nothing before a press.
 
 ### Browsers
@@ -63,7 +63,7 @@ What needs trust, and what does not:
 - **The state of a computer is private.** It has numbers only and no name of a program or a file. Only the owner of the computer reads it, because it shows when somebody works there.
 - **The computer of the hub always stays on.** The hub refuses to sleep, shut down, restart or lock it, because nothing could wake it again.
 - **A node checks the hub too.** It sends its first byte only when the connection runs through Tailscale to a device of the tailnet, or when the hub is on the same computer. `TSYN_HUB_DEVICE` ties it to one device. It follows no redirects and uses no proxy.
-- **A hub that moved proves its key.** To pose as the hub, somebody needs a backup or its disk, and also its address in the tailnet. After a backup got into wrong hands, `UPDATE hub_identity SET signing_seed = NULL` in the database makes a new key.
+- **A hub that moved proves its key.** To pose as the hub, somebody needs a backup or its disk, and also its address in the tailnet. When a node uses the name of the hub instead of its address, the name of a removed device is enough. After a backup got into wrong hands, `UPDATE hub_identity SET signing_seed = NULL` in the database makes a new key.
 
 ### Trust from the app
 
@@ -71,7 +71,7 @@ Two sides have to agree: the computer offers the capability in its own settings,
 
 - **Never the computer itself, and never a tagged machine.** Without a setting it takes a phone or tablet that never ran a node and is not [for tests by agents](security-of-agents.md#phones-for-tests), and only while one login at most is allowed. With several people, one could send the PIN of another one's phone to a computer of their own.
 - **`TSYN_TRUST_FROM` changes this:** `phones` also with several logins, `any` for every other device with a login, `none` for nobody, or a list of ids. With `none`, what was allowed in the app no longer counts.
-- **Anybody with a login may take trust back.** That ends the terminals and agents of the computer at once.
+- **Anybody with a login may take trust back.** That ends the terminals and agents of the computer at once, or with its next link when it is away.
 - **It counts for the id, and only for what the computer offers now.** Nothing is allowed in advance.
 - **It is never silent.** All other devices get an urgent message, and the audit log has it, also when it was refused.
 - **A computer asks once** and never again, also not after a no.
@@ -96,12 +96,13 @@ A computer that keeps copies has everything that is on the hub.
 ### Terminals
 
 - **A terminal belongs to the login that opened it.** Another login gets 404, a tagged machine 403. Every return checks the login and the trust of the computer again.
-- **It goes on without a screen, so it is a shell that waits.** It ends an hour after somebody last looked when the shell is at its prompt, after 24 hours when a program runs, and at once when `terminal` is taken back. One that [runs in tmux](architecture/terminals.md#a-shell-that-outlives-its-node) keeps the same limits without its node.
+- **It goes on without a screen, so it is a shell that waits.** It ends an hour after somebody last looked when the shell is at its prompt, and after 24 hours when a program runs. When `terminal` is taken back it ends at once, or with the next link or at these limits when the computer is away. One that [runs in tmux](architecture/terminals.md#a-shell-that-outlives-its-node) goes on without its node, and ends after 24 hours if none comes back.
 - **A shell never sees the settings of the node** (`TSYN_…`).
 - **What was typed or shown is never logged or stored.** It is in the memory of the node and the hub, at most 256 KiB each, and in the tmux of the node.
 - **Closing one ends everything in its session,** also what was started with `nohup`. A program with a session of its own, such as the owner's tmux, goes on.
 - **The tmux of the owner is not changed,** and what its panes show is never read. Sessions are chosen by id, never by name.
-- **Folders, names of files, the search for files and the programs of a computer** need the same login and the same trust as a terminal. No log has one of them.
+- **Folders, names of files, the search for files and the programs of a computer** need the same login and the same trust as a terminal, and so does asking a computer for a file. No log has one of them.
+- **Folders and files for agents** need trust in `agent` and no login, so an allowed tagged machine gets them too.
 - **A list of programs that is set up on another computer has only names,** checked by the hub and the node, because a Brewfile is a program. Nothing is installed: the command waits in a terminal without Enter.
 - **The app does not trust what a terminal prints.** A link opens after a question with its real host. No escape sequence reaches the clipboard or types anything, and output cannot fill the memory of the app.
 - **Pasted text loses its control characters,** and several lines are shown before they go in. A pasted picture gets its name from the node.
@@ -109,7 +110,8 @@ A computer that keeps copies has everything that is on the hub.
 ### Phones over ADB
 
 - **Only listed subcommands run,** checked by the hub and the node, because others would reach the node itself.
-- **A live view or the screen of a phone** has the rules of a terminal, with trust in `adb`. Pictures, touches and keys are never stored or logged. The audit log names the kind of command, never what was in it.
+- **A live view or the screen of a phone** has the rules of a terminal, with trust in `adb`. Neither opens on a port that the hub only found by trying it. Pictures, touches and keys are never stored or logged. The audit log names the kind of command, never what was in it.
+- **The phone does not show that somebody looks at its screen.** The app says so before the first view.
 - **The clipboard of the phone does not leave it.** It is used to type some letters and gets its text back, but a picture in it is lost.
 - **Unlocking checks that the lock screen is in front** before each step, so the PIN does not end up in an app.
 - **The code for pairing** is treated like a PIN and works once. A paired computer has a shell on the phone. **Taking trust in `adb` back does not take the pairing back:** the owner removes it on the phone.
@@ -151,7 +153,7 @@ What to do about keys:
 
 - **A spare key** comes from `pnpm release:keys --spare` and belongs in another place.
 - **A lost key** costs nothing with a spare one. Without it, move the old file away, build a release and install each computer again.
-- **A stolen key** alone is not enough, the thief also needs the hub. A list without it ends its use. If the thief had the hub too, install each computer again.
+- **A stolen key** alone is not enough, the thief also needs the hub. A list without it ends its use on each computer that gets the next release. If the thief had the hub too, install each computer again.
 - **A `tsyn` from before the lists** knows only the first key, see [versions.md](versions.md).
 
 ## Updates of the apps
@@ -185,9 +187,9 @@ On a rooted phone the Android app works with root after the owner said yes once,
 - **The commands are fixed in the app.** Text from the hub, a push message, a web page or an agent never becomes part of one. A value from outside, such as a port, is checked first and quoted.
 - **The hub can only name an action from a list.** At present there is none.
 - **Root changes only what belongs to this app,** and the port of ADB with its firewall rules. Never other apps, other modules, partitions or SELinux.
-- **What the owner takes away stays away,** and a no is not asked again.
+- **What the owner takes away stays away,** and a no is not asked again. But after more than 7 days without a look the app cannot know who took it away, and repairs it.
 - **An update is checked twice:** by the app, and by root for exactly the bytes that Android gets. Root is never told to allow an older version.
-- **One switch turns it off again,** closes the port and takes the module away.
+- **One switch turns it off again,** closes the port and takes the module away. The permissions that it gave stay.
 - **The app lists the last 30 things** that it did with root. The list stays on the phone.
 
 ### Wireless ADB on a rooted phone
@@ -213,7 +215,7 @@ What the limit does not do:
 ## The desktop app
 
 - **The window shows only the app.** Every other link opens in the browser, and no other origin can call a command. The one exception is a locked [page of an agent](security-of-agents.md#pages-of-an-agent).
-- **The page can call a fixed list of commands** (`capabilities/main.json`), with no files, no shell and no program of its choice. The clipboard panel can call fewer.
+- **The page can call a fixed list of commands** (`capabilities/main.json`), with no files, no shell and no program of its choice. The clipboard panel can call fewer. The page may connect to any host, because the hub is chosen at run time.
 - **A shell, agents and the notifications of the computer** need a yes in a dialog of the system that a script cannot answer. Return, Escape and Space say no. The yes holds for one hub.
 - **Folders** are only added through the picker of the system.
 - **Variables of the environment cannot turn a capability on.** A capability that is switched off ends at once.
@@ -231,17 +233,17 @@ A computer accepts files only with `files`, which is off at first.
 - **A name is a label.** Paths, hidden characters and reserved names are removed, nothing is replaced, and nothing leaves the folder, also not through a link. The same holds for paths in a zip.
 - **A file gets its name after its hash fits** and is never executable. It is not marked as downloaded, so macOS and Windows do not warn before it is opened.
 - **The hub never sees the content of a file that went straight.** Every device that may call the hub can read the list of what was sent.
-- **On an Android phone** a file arrives without a question, unless the owner turns that off. It lands where other apps with that permission can read it, and is never opened by itself.
+- **On an Android phone** a file arrives without a question, unless the owner turns that off. It lands where other apps with that permission can read it and where a backup of photos takes it, and is never opened by itself.
 - **Screenshots go by themselves only after a switch,** only new ones, only from the folder that the owner picked, and never over the disk of the hub.
 - **What other apps share** needs a press in tsynapse, after unlocking. Only `content://` addresses of other apps are taken, so nobody can make it send a file of its own. A device in the top row of the share sheet is that press, and has a random token instead of its id. Names of up to 8 devices are visible there while the app is locked.
-- **A file is downloaded as `application/octet-stream` with `nosniff`.** To look at one, its type comes from its content, out of a fixed list. HTML has a locked page.
+- **A file is downloaded as `application/octet-stream` with `nosniff`.** To look at one, its type comes from its content, out of a fixed list, and the answer runs nothing. HTML has a locked page. A PDF comes without that policy, because Chrome does not show one with it.
 
 ### Synced folders
 
 - **The node decides which folder is allowed.** It lies in the home folder, and is no hidden folder, no folder of settings, of a cloud service, with a Git repository or of a hub. Links are followed before the check.
 - **Only a person sees and changes them,** never a device with a tag. Files of two computers come together only after a yes.
-- **The hub learns the names and places of folders** and how many files there are, never a file or its name.
-- **Syncthing comes from one fixed address,** with its SHA-256 in our code, checked at each start. Discovery, relays, NAT, reports and its own updates are off. It accepts only computers that the node named, and its page is on loopback with a new key at each start.
+- **The hub learns the names and places of folders** how many files there are, and how many files and how much data are still missing, never a file or its name.
+- **Syncthing comes from one fixed address,** with its SHA-256 in our code, checked at each start. Discovery, relays, NAT, reports and its own updates are off. It accepts only computers that the node named, and its page is on loopback with a new key at each start. On macOS 12 it is an old version without fixes to come. It opens no port there.
 - **A bad file travels, too, and so does a deletion.** It is not a backup.
 
 ## NFC tags
@@ -259,21 +261,24 @@ A computer accepts files only with `files`, which is off at first.
 | [Security events](architecture/operation.md#security-events): kind, devices, times, and the address of an unknown login | the hub | 180 days | every allowed login |
 | [Place](architecture/devices.md#places) of a device: a random id and its private address, only the last one | the hub | 90 days after the device was last online | the owner of a device at that place |
 | Whether a phone is at home, and since when, without a history | the hub | until the next change | the owner of the phone |
+| Texts of alerts, problems and broadcasts | the hub | until they are over, at most 7 days | every device that may call the hub |
 | Copied texts, after the owner turned it on | memory of the hub | a day, at most 10 minutes for a secret | the same login, never a tagged machine |
 | Pinned texts, not encrypted | the hub and its backups | until the pin is removed | the same login |
+| Text of the messages that the phone shows, also one with a one-time code | the app on the phone | until each is opened, swiped away or over, at most 7 days and 200 | only the app |
 | Unsent notifications | the phone or the computer | 14 days | only the app or the user of the computer |
 | First page of the usual lists | the app on the phone | 7 days | only the app |
 | Drafts, and changes that wait for the hub | the app | 30 days, 24 hours for a message that waits, 7 days for other changes | only the app |
 | Recording of a spoken message | the app on the phone | until its text is in the field, at most 30 days | only the app |
 
-- **The audit log and the logs never have** a text, a prompt, an output, a command with its arguments, the name of a file or folder, a key, a token, a PIN or a search. An error from a push never has the text of the message.
+- **The audit log and the logs never have** a text, a prompt, an output, a command with its arguments, the name of a file or folder, a key, a token, a PIN or a search. An error from a push never has the text of the message, and a push token is never given back, also not in an error.
 - **A device with a tag has no owner.** What only the owner of a device reads, every allowed login reads about such a one.
 - **Public addresses** say roughly where somebody is. They are compared in memory and never stored or logged.
 - **A backup holds everything in the database and every file,** and is not encrypted. An encrypted disk or `age` is the way to carry one elsewhere. What was deleted stays in older backups until the last of them is gone. `hub.env` and `credentials/` are in no backup.
-- **A copied text that looks like a secret** is held back on the device and refused by the hub. This is a guess from its shape: a password made of ordinary words is shared like text. What a password manager marks is not read. A device that somebody took over can put a text into the clipboard, so each text names where it came from.
+- **A copied text that looks like a secret** is held back on a computer. A phone and a browser do not know the rule: there the text reaches the hub, which refuses it and keeps nothing. This is a guess from its shape: a password made of ordinary words is shared like text. What a password manager marks is not read. A device that somebody took over can put a text into the clipboard, so each text names where it came from.
 - **On Linux the node sees every notification** that a program sends to the desktop, also hidden ones. On Windows unsent ones are encrypted for the user.
+- **A phone that the hub no longer lets in** forgets the messages that it showed. One that was taken out of the tailnet cannot ask, so there they stay until the 7 days are over.
 - **Widgets and the tile show names and states** of devices, the tile also on a locked phone. Nothing can be approved there.
-- **Photos lose their place** and other EXIF data before they leave the phone.
+- **Photos for an agent lose their place** and other EXIF data before they leave the phone. A photo that is sent from Files goes as it is.
 - **The app lock** asks again after the time that the owner chose. The list of recent apps shows no picture of the app. Transfers, terminals and the connection go on behind it.
 - **Nobody can flood the others.** Notifications of one app, one computer or one device have limits, and cannot push out a request of an agent or an alarm. Every allowed device can let an Android phone ring at alarm volume for up to 2 minutes. The channel `ring` in Android turns that off.
 
