@@ -38,7 +38,7 @@ function Title({ children, danger = false }: { readonly children: string; danger
 function Message({ children }: { readonly children: string | undefined }) {
   if (!children) return null;
   return (
-    <Text text="center" maxW={420} color="$textMuted">
+    <Text text="center" width="100%" maxW={420} color="$textMuted">
       {children}
     </Text>
   );
@@ -46,7 +46,11 @@ function Message({ children }: { readonly children: string | undefined }) {
 
 function RetryButton({ onRetry }: RetryProps) {
   if (!onRetry) return null;
-  return <Button onPress={onRetry}>Retry</Button>;
+  return (
+    <Button shrink={0} onPress={onRetry}>
+      Retry
+    </Button>
+  );
 }
 
 export function LoadingState({ message }: { readonly message: string }) {
@@ -54,7 +58,7 @@ export function LoadingState({ message }: { readonly message: string }) {
     <View flex={1} justify="center" items="center" bg="$background" aria-busy role="status">
       <FadeIn after={shortWait}>
         <Spinner size="large" color="$color" />
-        <Text mt="$3" color="$textMuted">
+        <Text mt="$3" px="$5" text="center" color="$textMuted">
           {message}
         </Text>
       </FadeIn>
@@ -114,7 +118,7 @@ export function StaleNotice({ message, onRetry }: { readonly message: string } &
       py="$2"
       bg="$field"
     >
-      <Text flex={1} fontSize="$2" color="$color">
+      <Text flex={1} minW={0} fontSize="$2" color="$color">
         {message}
       </Text>
       <RetryButton onRetry={onRetry} />

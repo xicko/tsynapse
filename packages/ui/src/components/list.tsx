@@ -52,6 +52,7 @@ function stateOf(shown: boolean | undefined, chosen: boolean | undefined) {
 
 const reachable = Platform.OS === 'web' ? {} : { accessible: true };
 const unavailable = 0.45;
+const mostForTheEnd = '50%';
 
 export function Group({ children }: { readonly children: ReactNode }) {
   return (
@@ -174,8 +175,12 @@ function RowText({
 function RowEnd({ busy, children }: { readonly busy: boolean; readonly children: ReactNode }) {
   if (!busy && !children) return null;
   return (
-    <View shrink={0} items="center" justify="center">
-      {children ? <View opacity={busy ? 0 : 1}>{children}</View> : null}
+    <View shrink={0} maxW={mostForTheEnd} items="center" justify="center">
+      {children ? (
+        <View maxW="100%" opacity={busy ? 0 : 1}>
+          {children}
+        </View>
+      ) : null}
       {busy ? (
         <View {...(children ? { position: 'absolute' } : {})}>
           <FadeIn>

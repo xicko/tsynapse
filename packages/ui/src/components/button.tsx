@@ -1,4 +1,11 @@
-import type { ComponentProps, ReactNode } from 'react';
+import {
+  cloneElement,
+  createElement,
+  isValidElement,
+  type ComponentProps,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { Platform } from 'react-native';
 import { Button as BaseButton, Spinner, View } from 'tamagui';
 
@@ -43,6 +50,13 @@ function tooltipOf({ children, 'aria-label': label }: ButtonProps): object {
   return Platform.OS === 'web' && label && !children ? { title: label } : {};
 }
 
+type Icon = NonNullable<ButtonProps['icon']>;
+
+function inFullSize(icon: Icon): Icon {
+  const element = isValidElement(icon) ? icon : createElement(icon);
+  return cloneElement(element as ReactElement<{ style?: object }>, { style: { flexShrink: 0 } });
+}
+
 type BusyCaptionProps = {
   readonly spinner: ReactNode;
   readonly wraps: boolean;
@@ -85,7 +99,7 @@ function PlainButton({
       {...(wraps ? { textProps: upToTwoLines } : {})}
       {...tooltipOf({ ...rest, children })}
       {...rest}
-      {...(busy && !isOver ? { icon: spinner } : icon ? { icon } : {})}
+      {...(busy && !isOver ? { icon: spinner } : icon ? { icon: inFullSize(icon) } : {})}
       opacity={disabled && !busy ? dimmed : (opacity ?? 1)}
       disabled={off}
       aria-disabled={off}
