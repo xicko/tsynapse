@@ -124,9 +124,14 @@ pub fn handle(app: &AppHandle, event: &RunEvent, tray: impl Fn() -> bool) {
             label,
             event: WindowEvent::CloseRequested { api, .. },
             ..
-        } if label == LABEL && !closing_quits(tray(), cfg!(target_os = "macos")) => {
-            api.prevent_close();
-            app.state::<Page>().hide();
+        } if label == LABEL => {
+            if closing_quits(tray(), cfg!(target_os = "macos")) {
+                #[cfg(target_os = "linux")]
+                crate::dead_page::end(app);
+            } else {
+                api.prevent_close();
+                app.state::<Page>().hide();
+            }
         }
         RunEvent::WindowEvent {
             label,

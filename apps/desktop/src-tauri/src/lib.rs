@@ -207,6 +207,8 @@ fn handle(app: &AppHandle, event: RunEvent) {
     };
     if matches!(event, RunEvent::Exit) {
         block_on(desktop.end_programs());
+        #[cfg(target_os = "linux")]
+        dead_page::end(app);
         update::leave(app);
     }
     window::handle(app, &event, || desktop.settings().tray);

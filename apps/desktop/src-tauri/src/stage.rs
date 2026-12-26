@@ -100,6 +100,8 @@ impl Stage for MainWindow {
         self.left_at(window.url().ok());
         self.desktop.forget_page();
         self.app.state::<Errands>().forget_page();
+        #[cfg(target_os = "linux")]
+        crate::dead_page::end(&self.app);
         if let Err(error) = window.destroy() {
             log::error!("the page could not be closed: {error}");
             return;

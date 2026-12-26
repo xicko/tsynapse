@@ -34,7 +34,7 @@ To build it you need Go, Rust 1.94 or newer and the [system packages of Tauri](h
 | `src-tauri/src/mirror/` | reads the notifications of Windows for the node |
 | `src-tauri/src/update/` | following the hub to a newer app, and the way back |
 | `src-tauri/src/comeback.rs` | showing the window again after an update by a press |
-| `src-tauri/src/dead_page.rs` | loading the page again on Linux after its process has died |
+| `src-tauri/src/dead_page.rs` | on Linux, loading the page again after its process has died, and ending that process when the page closes |
 | `src-tauri/src/window.rs`, `tray.rs` | the window, its links and the tray icon |
 | `src-tauri/capabilities/main.json` | the commands that the page may call |
 | `apps/mobile/src/desktop/` | the other side: the page's link to this app |
@@ -44,6 +44,7 @@ A command has five places: `commands.rs`, `lib.rs`, `build.rs`, `capabilities/ma
 ## How it behaves
 
 - **Window.** Closing it hides it, and the app stays in the tray. After 10 minutes the page is closed as well to free its memory, and the next click opens it where it was. Typed text, a running download and an upload that is not finished keep it open. The output in the Shell tab, filters and the scroll position do not. When the tray icon is hidden, closing quits on Windows and Linux, because nothing would bring the window back. macOS has the Dock. In full screen on a Mac the first close only leaves full screen. Size and position are kept.
+- **The page on Linux** runs in a process of its own. The app ends it when the page closes and when the app quits. Left to itself, a busy one that needs more than 10 seconds is ended by WebKit as a crash, which writes all of its memory to the disk.
 - **One instance.** Starting the app again shows the window that is there.
 - **Start at login** switches itself on after the first connection to a hub, and one message says so. Somebody who used the switch before that, or uses it later, has decided for good. A copy that runs from a disk image leaves it alone until it is installed. The app then starts without a window and without a page.
 - **Links** to other addresses open in the browser. The window only ever shows the app.
