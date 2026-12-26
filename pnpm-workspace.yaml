@@ -31,3 +31,6 @@ overrides:
 
 allowBuilds:
   '@parcel/watcher': false
+
+patchedDependencies:
+  '@tamagui/core@1.127.1': patches/@tamagui__core@1.127.1.patch

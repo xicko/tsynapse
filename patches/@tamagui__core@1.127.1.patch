@@ -1,0 +1,84 @@
+diff --git a/dist/cjs/hooks/useElementLayout.cjs b/dist/cjs/hooks/useElementLayout.cjs
+index aca036d437d3dd309ed5fe1c2b87e2db55f31fe3..91f081530725e317e78aab221f569fa8bf092d38 100644
+--- a/dist/cjs/hooks/useElementLayout.cjs
++++ b/dist/cjs/hooks/useElementLayout.cjs
+@@ -32,7 +32,7 @@ var import_constants = require("@tamagui/constants"),
+   import_web = require("@tamagui/web");
+ const LayoutHandlers = /* @__PURE__ */new WeakMap(),
+   Nodes = /* @__PURE__ */new Set();
+-let strategy = "async";
++let strategy = "async", isMeasuring = !1, measure = () => {};
+ function setOnLayoutStrategy(state) {
+   strategy = state;
+ }
+@@ -46,7 +46,7 @@ if (import_constants.isClient) if (rAF) {
+   let layoutOnAnimationFrame = function () {
+       const now = Date.now(),
+         timeSinceLastFrame = now - lastFrameAt;
+-      lastFrameAt = now, strategy !== "off" && (timeSinceLastFrame > 16.67 * numDroppedFramesUntilPause || Nodes.forEach(updateLayoutIfChanged)), rAF(layoutOnAnimationFrame);
++      lastFrameAt = now, strategy !== "off" && (timeSinceLastFrame > 16.67 * numDroppedFramesUntilPause || Nodes.forEach(updateLayoutIfChanged)), isMeasuring = Nodes.size > 0, isMeasuring && rAF(layoutOnAnimationFrame);
+     },
+     avoidUpdates = !0;
+   const queuedUpdates = /* @__PURE__ */new Map();
+@@ -94,7 +94,9 @@ if (import_constants.isClient) if (rAF) {
+       onLayout(event);
+     }
+   }
+-  rAF(layoutOnAnimationFrame);
++  measure = () => {
++    isMeasuring || (isMeasuring = !0, lastFrameAt = Date.now(), rAF(layoutOnAnimationFrame));
++  };
+ } else process.env.NODE_ENV === "development" && console.warn("No requestAnimationFrame - please polyfill for onLayout to work correctly");
+ const getElementLayoutEvent = target => {
+     let res = null;
+@@ -194,7 +196,7 @@ function useElementLayout(ref, onLayout) {
+   node && onLayout && LayoutHandlers.set(node, onLayout), (0, import_constants.useIsomorphicLayoutEffect)(() => {
+     if (!onLayout) return;
+     const node2 = ref.current?.host;
+-    if (node2) return LayoutHandlers.set(node2, onLayout), Nodes.add(node2), onLayout(getElementLayoutEvent(node2)), () => {
++    if (node2) return LayoutHandlers.set(node2, onLayout), Nodes.add(node2), measure(), onLayout(getElementLayoutEvent(node2)), () => {
+       Nodes.delete(node2), LayoutHandlers.delete(node2), NodeRectCache.delete(node2);
+       const timer = DebounceTimers.get(node2);
+       timer && (clearTimeout(timer), DebounceTimers.delete(node2)), LastChangeTime.delete(node2);
+diff --git a/dist/esm/hooks/useElementLayout.mjs b/dist/esm/hooks/useElementLayout.mjs
+index 4e82922645885bdb286385086cb6d9728a4228bb..129ddc5f55ba3327133bc33920db403dde39951b 100644
+--- a/dist/esm/hooks/useElementLayout.mjs
++++ b/dist/esm/hooks/useElementLayout.mjs
+@@ -2,7 +2,7 @@ import { isClient, useIsomorphicLayoutEffect } from "@tamagui/constants";
+ import { isEqualShallow, ___onDidFinishClientRender } from "@tamagui/web";
+ const LayoutHandlers = /* @__PURE__ */new WeakMap(),
+   Nodes = /* @__PURE__ */new Set();
+-let strategy = "async";
++let strategy = "async", isMeasuring = !1, measure = () => {};
+ function setOnLayoutStrategy(state) {
+   strategy = state;
+ }
+@@ -16,7 +16,7 @@ if (isClient) if (rAF) {
+   let layoutOnAnimationFrame = function () {
+       const now = Date.now(),
+         timeSinceLastFrame = now - lastFrameAt;
+-      lastFrameAt = now, strategy !== "off" && (timeSinceLastFrame > 16.67 * numDroppedFramesUntilPause || Nodes.forEach(updateLayoutIfChanged)), rAF(layoutOnAnimationFrame);
++      lastFrameAt = now, strategy !== "off" && (timeSinceLastFrame > 16.67 * numDroppedFramesUntilPause || Nodes.forEach(updateLayoutIfChanged)), isMeasuring = Nodes.size > 0, isMeasuring && rAF(layoutOnAnimationFrame);
+     },
+     avoidUpdates = !0;
+   const queuedUpdates = /* @__PURE__ */new Map();
+@@ -64,7 +64,9 @@ if (isClient) if (rAF) {
+       onLayout(event);
+     }
+   }
+-  rAF(layoutOnAnimationFrame);
++  measure = () => {
++    isMeasuring || (isMeasuring = !0, lastFrameAt = Date.now(), rAF(layoutOnAnimationFrame));
++  };
+ } else process.env.NODE_ENV === "development" && console.warn("No requestAnimationFrame - please polyfill for onLayout to work correctly");
+ const getElementLayoutEvent = target => {
+     let res = null;
+@@ -164,7 +166,7 @@ function useElementLayout(ref, onLayout) {
+   node && onLayout && LayoutHandlers.set(node, onLayout), useIsomorphicLayoutEffect(() => {
+     if (!onLayout) return;
+     const node2 = ref.current?.host;
+-    if (node2) return LayoutHandlers.set(node2, onLayout), Nodes.add(node2), onLayout(getElementLayoutEvent(node2)), () => {
++    if (node2) return LayoutHandlers.set(node2, onLayout), Nodes.add(node2), measure(), onLayout(getElementLayoutEvent(node2)), () => {
+       Nodes.delete(node2), LayoutHandlers.delete(node2), NodeRectCache.delete(node2);
+       const timer = DebounceTimers.get(node2);
+       timer && (clearTimeout(timer), DebounceTimers.delete(node2)), LastChangeTime.delete(node2);
