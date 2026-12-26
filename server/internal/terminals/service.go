@@ -12,6 +12,7 @@ import (
 	"github.com/coder/websocket"
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
+	"golang.org/x/sync/semaphore"
 	"golang.org/x/sync/singleflight"
 
 	"github.com/xicko/tsynapse/server/internal/core"
@@ -38,7 +39,8 @@ type Service struct {
 	restoring  sync.Mutex
 	isRestored bool
 
-	repeats singleflight.Group
+	repeats  singleflight.Group
+	pictures *semaphore.Weighted
 
 	mutex    sync.Mutex
 	stopping bool
@@ -53,6 +55,7 @@ func New(dependencies core.Dependencies) *Service {
 		dependencies: dependencies,
 		queries:      store.New(dependencies.Database),
 		limits:       defaultLimits,
+		pictures:     semaphore.NewWeighted(picturesAtOnce),
 		sessions:     map[string]*session{},
 		opening:      map[string]string{},
 		held:         map[string]int{},

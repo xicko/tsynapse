@@ -6,7 +6,10 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"sync"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -67,6 +70,37 @@ func TestAPictureReachesTheComputerOfTheTerminal(t *testing.T) {
 	r.paste(me, opened.ID, binaryType, nil, http.StatusUnprocessableEntity)
 	r.paste(me, opened.ID, binaryType, make([]byte, nodelink.PictureLimit+1), http.StatusRequestEntityTooLarge)
 	r.paste(me, opened.ID, binaryType, []byte("a script"), http.StatusUnprocessableEntity)
+}
+
+func TestOnlyAFewPicturesAreTakenAtOnce(t *testing.T) {
+	t.Parallel()
+	r := &rig{t: t, shells: make(chan *shell, 16)}
+	taken := make(chan struct{}, 3*picturesAtOnce)
+	var most atomic.Int64
+	r.build(map[string]nodelink.Handler{
+		nodelink.MethodTerminalOpen: r.serveShell,
+		nodelink.MethodTerminalPicture: func(ctx context.Context, _ json.RawMessage, stream *nodelink.Stream) (any, error) {
+			taken <- struct{}{}
+			defer func() { <-taken }()
+			build, err := nodelink.ReceiveBuild(ctx, stream)
+			if err != nil {
+				return nil, err
+			}
+			_, err = io.Copy(io.Discard, build)
+			time.Sleep(100 * time.Millisecond)
+			most.Store(max(most.Load(), int64(len(taken))))
+			return nodelink.TerminalPictureKept{Text: "/cache/picture.png"}, err
+		},
+	})
+	opened, _ := r.open()
+	var group sync.WaitGroup
+	for range cap(taken) {
+		group.Go(func() { r.paste(me, opened.ID, binaryType, []byte("pixels"), http.StatusCreated) })
+	}
+	group.Wait()
+	if most.Load() > picturesAtOnce {
+		t.Fatalf("%d pictures were taken at once, want at most %d", most.Load(), picturesAtOnce)
+	}
 }
 
 func TestAnOlderComputerTakesNoPicture(t *testing.T) {

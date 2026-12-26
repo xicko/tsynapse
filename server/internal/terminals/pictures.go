@@ -15,6 +15,9 @@ import (
 )
 
 const (
+	picturesAtOnce = 3
+	pictureWait    = 20 * time.Second
+	pictureArrival = 30 * time.Second
 	pictureTimeout = 2 * time.Minute
 	binaryType     = "application/octet-stream"
 )
@@ -24,6 +27,7 @@ var (
 	errPictureLarge  = huma.Error413RequestEntityTooLarge("a picture may have at most 10 MB")
 	errNoPicture     = huma.Error422UnprocessableEntity("there is no picture")
 	errOnlyComputers = huma.Error422UnprocessableEntity("a picture can only be pasted into a terminal of a computer, not of a phone")
+	errManyPictures  = huma.Error503ServiceUnavailable("other pictures are still on their way. Try again in a moment")
 	errNodeTooOld    = huma.Error503ServiceUnavailable("the tsyn on this computer is too old to take a picture. Update it")
 )
 
@@ -66,6 +70,11 @@ func (s *Service) pastePicture(ctx context.Context, input *PastePictureInput) (*
 	if about.DeviceID != "" {
 		return nil, errOnlyComputers
 	}
+	if !s.takesPicture(ctx) {
+		return nil, errManyPictures
+	}
+	defer s.pictures.Release(1)
+	_ = input.request.SetReadDeadline(time.Now().Add(pictureArrival))
 	content, err := io.ReadAll(io.LimitReader(input.request.BodyReader(), nodelink.PictureLimit+1))
 	switch {
 	case err != nil:
@@ -85,6 +94,12 @@ func (s *Service) pastePicture(ctx context.Context, input *PastePictureInput) (*
 		return nil, core.NodeError(err)
 	}
 	return &core.Output[PastedPicture]{Body: PastedPicture{Text: kept.Text}}, nil
+}
+
+func (s *Service) takesPicture(ctx context.Context) bool {
+	ctx, cancel := context.WithTimeout(ctx, pictureWait)
+	defer cancel()
+	return s.pictures.Acquire(ctx, 1) == nil
 }
 
 func (s *Service) passOn(ctx context.Context, nodeID string, content []byte) (kept nodelink.TerminalPictureKept, err error) {
