@@ -12,9 +12,9 @@ import androidx.core.app.Person
 import androidx.core.content.LocusIdCompat
 import androidx.core.graphics.drawable.IconCompat
 import expo.modules.tsynapsenative.R
-import expo.modules.tsynapsenative.connection.mayNotify
 import expo.modules.tsynapsenative.push.Channels
 import expo.modules.tsynapsenative.push.openAppIntent
+import expo.modules.tsynapsenative.push.postNotice
 import expo.modules.tsynapsenative.push.swipedAwayIntent
 import expo.modules.tsynapsenative.push.whenRead
 
@@ -57,9 +57,9 @@ internal class BubbleNotice(private val context: Context) {
   fun find(sessionId: String): ShownBubble? = shown.find { it.sessionId == sessionId }
 
   fun show(session: BubbledSession, unread: List<Unread>, channel: String, entrance: Entrance) {
-    if (!mayNotify(context) || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
     Channels.create(context)
-    notifications.notify(shortcutIdOf(session.id), BUBBLE, draw(session, unread, channel, entrance))
+    postNotice(context, shortcutIdOf(session.id), BUBBLE) { draw(session, unread, channel, entrance) }
   }
 
   fun hide(sessionId: String) = notifications.cancel(shortcutIdOf(sessionId), BUBBLE)

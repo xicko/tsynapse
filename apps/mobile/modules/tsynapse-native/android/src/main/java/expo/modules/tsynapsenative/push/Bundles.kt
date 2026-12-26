@@ -5,7 +5,6 @@ import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.tsynapsenative.R
-import expo.modules.tsynapsenative.connection.mayNotify
 
 internal const val BUNDLE = 1_000
 private const val FEWEST = 2
@@ -27,11 +26,8 @@ internal class Bundles(private val context: Context) {
   }
 
   private fun cover(name: String, channel: String, message: PushedMessage) {
-    if (!mayNotify(context)) return
     val data = message.data.filterKeys { it in whereItLeads }
-    notifications.notify(
-      name,
-      BUNDLE,
+    postNotice(context, name, BUNDLE) {
       NotificationCompat.Builder(context, channel)
         .setSmallIcon(R.drawable.tsynapse_notification)
         .setContentTitle(message.title)
@@ -40,7 +36,7 @@ internal class Bundles(private val context: Context) {
         .setGroup(name)
         .setGroupSummary(true)
         .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
-        .build(),
-    )
+        .build()
+    }
   }
 }

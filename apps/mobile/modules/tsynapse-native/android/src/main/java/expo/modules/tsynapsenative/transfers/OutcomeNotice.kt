@@ -6,9 +6,10 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.tsynapsenative.R
-import expo.modules.tsynapsenative.connection.mayNotify
 import expo.modules.tsynapsenative.push.Channels
+import expo.modules.tsynapsenative.push.mayNotify
 import expo.modules.tsynapsenative.push.openAppIntent
+import expo.modules.tsynapsenative.push.postNotice
 
 private const val TAG = "tsynapse-transfer-outcome"
 
@@ -103,7 +104,7 @@ internal class OutcomeNotice(private val context: Context) {
       notice.addAction(0, context.getString(R.string.tsynapse_transfer_continue), goOn)
     }
     if (kind == Kind.RECEIVED) addActions(notice, told.values.flatMap { it.saved })
-    notifications.notify(TAG, kind.id, notice.build())
+    postNotice(context, TAG, kind.id, notice::build)
   }
 
   private fun cameByItself(kind: Kind): Boolean = kind == Kind.RECEIVED && notifications.activeNotifications.any {

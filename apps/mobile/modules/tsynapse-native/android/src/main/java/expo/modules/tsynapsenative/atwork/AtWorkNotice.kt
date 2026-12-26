@@ -9,6 +9,7 @@ import androidx.core.app.NotificationManagerCompat
 import expo.modules.tsynapsenative.R
 import expo.modules.tsynapsenative.push.Channels
 import expo.modules.tsynapsenative.push.openAppIntent
+import expo.modules.tsynapsenative.push.postNotice
 import expo.modules.tsynapsenative.storage.ServiceSettings
 
 private const val TAG = "tsynapse-at-work"
@@ -37,7 +38,7 @@ internal class AtWorkNotice(
     if (!isOn) return
     Channels.create(context)
     waitForAndroid()
-    notifications.notify(TAG, ID, draw(work))
+    postNotice(context, TAG, ID) { draw(work) }
   }
 
   private fun waitForAndroid() {

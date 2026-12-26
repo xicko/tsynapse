@@ -8,8 +8,8 @@ import android.content.Context
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationManagerCompat
-import expo.modules.tsynapsenative.connection.mayNotify
 import expo.modules.tsynapsenative.push.Channels
+import expo.modules.tsynapsenative.push.mayNotify
 
 internal enum class BubbleAccess {
   EVERYWHERE,

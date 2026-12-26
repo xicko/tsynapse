@@ -4,9 +4,9 @@ import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.tsynapsenative.R
-import expo.modules.tsynapsenative.connection.mayNotify
 import expo.modules.tsynapsenative.push.Channels
 import expo.modules.tsynapsenative.push.openAppIntent
+import expo.modules.tsynapsenative.push.postNotice
 
 private const val TAG = "tsynapse-adb-port"
 private const val ID = 1
@@ -14,10 +14,9 @@ private const val ID = 1
 internal class PortNotice(private val context: Context) {
   private val notifications = NotificationManagerCompat.from(context)
 
-  fun show(port: Int): Boolean {
-    if (!mayNotify(context) || !notifications.areNotificationsEnabled()) return false
+  fun show(port: Int): Boolean = postNotice(context, TAG, ID) {
     val text = context.getString(R.string.tsynapse_adb_open_text, port)
-    val notice = NotificationCompat.Builder(context, Channels.DEVICES)
+    NotificationCompat.Builder(context, Channels.DEVICES)
       .setSmallIcon(R.drawable.tsynapse_notification)
       .setContentTitle(context.getString(R.string.tsynapse_adb_open_title))
       .setContentText(text)
@@ -26,8 +25,6 @@ internal class PortNotice(private val context: Context) {
       .setAutoCancel(true)
       .setLocalOnly(true)
       .build()
-    notifications.notify(TAG, ID, notice)
-    return true
   }
 
   fun hide() = notifications.cancel(TAG, ID)

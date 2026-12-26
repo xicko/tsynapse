@@ -8,7 +8,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.tsynapsenative.R
 import expo.modules.tsynapsenative.bubble.answerAction
-import expo.modules.tsynapsenative.connection.mayNotify
 import expo.modules.tsynapsenative.ring.Way
 import expo.modules.tsynapsenative.ring.ring
 import expo.modules.tsynapsenative.ring.ringing
@@ -44,7 +43,7 @@ internal class MessageShade(
     val (earlier, others) = notifications.activeNotifications.partition { it.tag == message.key }
     val repeated = message.id != null && earlier.any { it.notification.extras.getString(ID) == message.id }
     val left = makeRoom(others)
-    notifications.notify(message.key, PUSHED, draw(message, repeated, again))
+    postNotice(context, message.key, PUSHED) { draw(message, repeated, again) }
     bundles.settle(left, message)
   }
 
@@ -54,8 +53,7 @@ internal class MessageShade(
   }
 
   fun follow(key: String, text: String, again: NotificationCompat.Action?) {
-    val shown = shown(key)
-    if (shown == null || !mayNotify(context)) return
+    val shown = shown(key) ?: return
     val builder = NotificationCompat.Builder(context, NotificationCompat.getChannelId(shown) ?: Channels.DEFAULT)
       .setSmallIcon(R.drawable.tsynapse_notification)
       .setContentTitle(shown.extras.getCharSequence(Notification.EXTRA_TITLE))
@@ -69,7 +67,7 @@ internal class MessageShade(
     builder.extras.putString(ID, shown.extras.getString(ID))
     builder.extras.putBoolean(GIVES_WAY, shown.givesWay)
     builder.extras.putLong(SENT_AT, shown.sentAt)
-    notifications.notify(key, PUSHED, builder.build())
+    postNotice(context, key, PUSHED, builder::build)
   }
 
   fun remove(key: String) {

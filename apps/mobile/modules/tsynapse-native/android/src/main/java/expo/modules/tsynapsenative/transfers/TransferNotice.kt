@@ -4,11 +4,10 @@ import android.app.Notification
 import android.content.Context
 import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
 import expo.modules.tsynapsenative.R
-import expo.modules.tsynapsenative.connection.mayNotify
 import expo.modules.tsynapsenative.push.Channels
 import expo.modules.tsynapsenative.push.openAppIntent
+import expo.modules.tsynapsenative.push.postNotice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -25,8 +24,6 @@ internal class TransferNotice(
   private val beforeFirst: Long = 1_500,
   private val betweenLooks: Long = 1_000,
 ) {
-  private val notifications = NotificationManagerCompat.from(context)
-
   @Volatile
   private var shown: Content? = null
 
@@ -40,7 +37,7 @@ internal class TransferNotice(
       val content = contentOf(read())
       if (content == shown) continue
       shown = content
-      if (mayNotify(context)) notifications.notify(NOTICE, draw(content))
+      postNotice(context, null, NOTICE) { draw(content) }
     }
   }
 

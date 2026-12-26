@@ -6,12 +6,11 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.RemoteInput
 import expo.modules.tsynapsenative.R
-import expo.modules.tsynapsenative.connection.mayNotify
 import expo.modules.tsynapsenative.push.Channels
 import expo.modules.tsynapsenative.push.openAppIntent
+import expo.modules.tsynapsenative.push.postNotice
 import expo.modules.tsynapsenative.wirelessDebuggingSettings
 
 private const val TAG = "tsynapse-pairing"
@@ -45,11 +44,11 @@ internal class PairingNotice(private val context: Context, private val computer:
   }
 
   fun change(step: PairingStep) {
-    if (mayNotify(context)) NotificationManagerCompat.from(context).notify(RUNNING_PAIRING, of(step))
+    postNotice(context, null, RUNNING_PAIRING) { of(step) }
   }
 
   fun tellTheEnd(end: PairingEnd) {
-    if (mayNotify(context)) NotificationManagerCompat.from(context).notify(TAG, RESULT, of(end))
+    postNotice(context, TAG, RESULT) { of(end) }
   }
 
   fun of(end: PairingEnd): Notification = when (end) {

@@ -7,9 +7,9 @@ import android.net.Uri
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.tsynapsenative.R
-import expo.modules.tsynapsenative.connection.mayNotify
 import expo.modules.tsynapsenative.push.Channels
 import expo.modules.tsynapsenative.push.openAppIntent
+import expo.modules.tsynapsenative.push.postNotice
 import java.util.concurrent.TimeUnit
 
 private const val TAG = "tsynapse-update"
@@ -63,10 +63,9 @@ internal class UpdateNotice(private val context: Context) {
     release: String,
     press: PendingIntent?,
     more: NotificationCompat.Builder.() -> Unit = {},
-  ): Boolean {
-    if (!mayNotify(context)) return false
+  ): Boolean = postNotice(context, TAG, ID) {
     val said = context.getString(text, release)
-    val notice = NotificationCompat.Builder(context, Channels.PROBLEMS)
+    NotificationCompat.Builder(context, Channels.PROBLEMS)
       .setSmallIcon(R.drawable.tsynapse_notification)
       .setContentTitle(context.getString(title))
       .setContentText(said)
@@ -77,7 +76,5 @@ internal class UpdateNotice(private val context: Context) {
       .setLocalOnly(true)
       .apply(more)
       .build()
-    notifications.notify(TAG, ID, notice)
-    return true
   }
 }

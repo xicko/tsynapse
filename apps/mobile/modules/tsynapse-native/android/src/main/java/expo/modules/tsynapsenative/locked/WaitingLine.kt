@@ -4,8 +4,8 @@ import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.tsynapsenative.R
-import expo.modules.tsynapsenative.connection.mayNotify
 import expo.modules.tsynapsenative.push.Channels
+import expo.modules.tsynapsenative.push.postNotice
 
 private const val TAG = "tsynapse-before-unlock"
 private const val ID = 1
@@ -17,12 +17,9 @@ internal class WaitingLine(private val context: Context) {
     get() = notifications.activeNotifications.any { it.tag == TAG }
 
   fun show(aloud: Boolean) {
-    if (!mayNotify(context)) return
     Channels.create(context)
-    val line = context.getString(R.string.tsynapse_before_unlock)
-    notifications.notify(
-      TAG,
-      ID,
+    postNotice(context, TAG, ID) {
+      val line = context.getString(R.string.tsynapse_before_unlock)
       NotificationCompat.Builder(context, Channels.BEFORE_UNLOCK)
         .setSmallIcon(R.drawable.tsynapse_notification)
         .setContentText(line)
@@ -32,8 +29,8 @@ internal class WaitingLine(private val context: Context) {
         .setShowWhen(false)
         .setLocalOnly(true)
         .setSilent(!aloud)
-        .build(),
-    )
+        .build()
+    }
   }
 
   fun hide() = notifications.cancel(TAG, ID)
