@@ -117,7 +117,7 @@ The desktop app shows the export in the WebKit of the system, on macOS 12 as old
 
 - **`pages.mjs`** names every page. A test fails when a route has neither a page there nor a reason in `leftOut`.
 - **`src/testing/every-answer`** has a filled answer for every `GET` of the contract. A new one is an error of the types until it has its answer. Changes are answered with the value that they change.
-- **`openPage`** opens one page with a size, a theme and a rule from `rules.mjs` for the answers: good, late, empty, failed, refused, unreachable, or `only` one of them. The time is always the same.
+- **`openPage`** opens one page with a size, a theme and a rule from `rules.mjs` for the answers: good, late, empty, failed, refused, unreachable, or `only` one of them. The clock always starts at the same time, and runs, because some pages never finish loading while it stands still.
 
 ## Long lists and scrollbars
 

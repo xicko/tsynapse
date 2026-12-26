@@ -23,7 +23,7 @@ export async function openPage(browser, origin, { path }, options = {}) {
   const problems = [];
   let isFound = false;
   page.on('pageerror', ({ message }) => problems.push(message));
-  await page.clock.setFixedTime(now);
+  await page.clock.install({ time: now });
   if (hasEvents) await meetsTheHub(page);
   else await page.routeWebSocket(/\/api\/v1\//, (socket) => socket.close());
   await page.route(`**${prefix}/**`, async (route) => {
