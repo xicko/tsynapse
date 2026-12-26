@@ -179,7 +179,7 @@ test('each request about files reaches its own function of the phone', async () 
   const received = [...requests, ...changes].map((name) => called(name)?.mock.calls);
   expect(received).toEqual([
     [[true]],
-    [[500]],
+    [[500, 10_000]],
     [[uri]],
     [[[]]],
     [[]],
