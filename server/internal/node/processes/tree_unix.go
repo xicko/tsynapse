@@ -19,6 +19,7 @@ type member struct {
 	id      int
 	parent  int
 	group   int
+	session int
 	started int64
 	mark    string
 	spent   time.Duration
@@ -29,6 +30,7 @@ type member struct {
 type family struct {
 	processes map[int]int64
 	groups    map[int]int64
+	sessions  map[int]int64
 }
 
 type Tree struct {
@@ -43,7 +45,7 @@ type Tree struct {
 }
 
 func Prepare(command *exec.Cmd) {
-	command.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	command.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 }
 
 func Follow(command *exec.Cmd, name string, remember func(processes map[int]int64)) (*Tree, error) {
@@ -123,19 +125,34 @@ func (f family) has(process member) bool {
 }
 
 func (f family) with(found []member) family {
-	next := family{processes: map[int]int64{}, groups: map[int]int64{}}
+	next := family{
+		processes: map[int]int64{},
+		groups:    ledIn(found, f.groups, member.ofGroup),
+		sessions:  ledIn(found, f.sessions, member.ofSession),
+	}
 	for _, process := range found {
 		next.processes[process.id] = process.started
-		if leaderStarted, known := f.groups[process.group]; known {
-			next.groups[process.group] = leaderStarted
+	}
+	return next
+}
+
+func (m member) ofGroup() int { return m.group }
+
+func (m member) ofSession() int { return m.session }
+
+func ledIn(found []member, before map[int]int64, leaderOf func(member) int) map[int]int64 {
+	leaders := map[int]int64{}
+	for _, process := range found {
+		if leaderStarted, known := before[leaderOf(process)]; known {
+			leaders[leaderOf(process)] = leaderStarted
 		}
 	}
 	for _, process := range found {
-		if process.id == process.group {
-			next.groups[process.group] = process.started
+		if process.id == leaderOf(process) {
+			leaders[process.id] = process.started
 		}
 	}
-	return next
+	return leaders
 }
 
 func related(processes []member, known family, mark string, self int) []member {
@@ -143,14 +160,16 @@ func related(processes []member, known family, mark string, self int) []member {
 	for _, process := range processes {
 		started[process.id] = process.started
 	}
+	isLed := func(leader int, leaders map[int]int64) bool {
+		knownStart, isKnown := leaders[leader]
+		start, isRunning := started[leader]
+		return isKnown && (!isRunning || start == knownStart)
+	}
 	belongs := map[int]bool{}
 	for _, process := range processes {
-		groupStarted, inGroup := known.groups[process.group]
-		if leaderStarted, running := started[process.group]; running && leaderStarted != groupStarted {
-			inGroup = false
-		}
 		isMarked := mark != "" && process.mark == mark
-		if process.id != self && (isMarked || inGroup || known.has(process)) {
+		stayed := isLed(process.group, known.groups) || isLed(process.session, known.sessions)
+		if process.id != self && (isMarked || stayed || known.has(process)) {
 			belongs[process.id] = true
 		}
 	}

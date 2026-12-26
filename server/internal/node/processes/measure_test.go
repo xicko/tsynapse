@@ -78,6 +78,25 @@ func TestAProcessThatLeftIsMeasured(t *testing.T) {
 	until.Equal(t, "the number of processes after its parent has ended", 1, func() int { return gone.measure(t).Processes })
 }
 
+func TestWorkIsFoundAfterItsShellHasEnded(t *testing.T) {
+	t.Parallel()
+	agent := follow(t, "abandon")
+	agent.hears(t, "abandoned")
+	const withoutMarks = ""
+	late, err := Follow(agent.command, withoutMarks, func(map[int]int64) {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(late.Close)
+	seen, err := Look()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if used := late.Measure(seen); used.Processes != 2 {
+		t.Errorf("%d processes are found, want the agent and what its shell left behind", used.Processes)
+	}
+}
+
 func TestALookFromBeforeAProcessBeganForgetsNothing(t *testing.T) {
 	t.Parallel()
 	before, err := Look()

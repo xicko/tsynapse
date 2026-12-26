@@ -45,6 +45,15 @@ func perform(work []string) {
 		left := helper(strings.Split(work[1], ",")...)
 		left.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
 		must(left.Start())
+	case "abandon":
+		must(helper("part").Run())
+		say("abandoned")
+		forever()
+	case "part":
+		left := helper("wait")
+		left.Stdout = nil
+		left.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+		must(left.Start())
 	case "wait":
 		say("waits")
 		forever()
@@ -92,9 +101,10 @@ func helper(work ...string) *exec.Cmd {
 }
 
 type followed struct {
-	tree *Tree
-	told *bufio.Scanner
-	id   int
+	command *exec.Cmd
+	tree    *Tree
+	told    *bufio.Scanner
+	id      int
 }
 
 func follow(t *testing.T, work ...string) *followed {
@@ -119,7 +129,7 @@ func follow(t *testing.T, work ...string) *followed {
 		_ = command.Wait()
 		tree.Close()
 	})
-	return &followed{tree: tree, told: bufio.NewScanner(output), id: command.Process.Pid}
+	return &followed{command: command, tree: tree, told: bufio.NewScanner(output), id: command.Process.Pid}
 }
 
 func (f *followed) hears(t *testing.T, word string) (spent time.Duration) {

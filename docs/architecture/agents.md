@@ -55,7 +55,7 @@ A helper that an agent starts has a timeline of its own, and the session keeps o
 
 ### Ending an agent
 
-The whole process tree ends: the group, its descendants, and what still carries the mark of the session in its environment. macOS hides the environment of its own programs, so there the node also writes down the processes while they start. A process is missed only if its shell ends within a few milliseconds, or on Linux when it empties its environment and leaves both.
+The whole process tree ends: the session of the system that the agent was started in, what else its descendants began, and what still carries the mark of the agent in its environment. macOS hides the environment of its own programs, so there the node also writes down the processes while they start. A process is missed only if it begins a session of the system itself and its parent ends within a few milliseconds, and on Linux only if it empties its environment, too.
 
 ## When Claude Code or Codex change
 
@@ -81,7 +81,7 @@ The short number leaves out what was read from the cache, about 96 % of all toke
 
 ## What agents take, and their limit
 
-A process belongs to an agent when it carries the mark of the session, when its parent does, or when it was in such a group before. What an agent asks another service to do, such as Docker, is not counted.
+A process belongs to an agent when it carries the mark of the agent, when its parent does, or when it is in a session or a group of the system that a process of the agent began. The kernel keeps the last two also after the parent has ended. What an agent asks another service to do, such as Docker, is not counted.
 
 Each computer has one limit for all its agents together. Without a choice it is 70 percent while somebody uses the computer, and none otherwise. At 0 agents are paused: nothing is ended. Projects share the limit evenly while they work.
 

@@ -2,6 +2,7 @@ package processes
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io/fs"
 	"os"
@@ -13,6 +14,7 @@ const (
 	stateField   = 0
 	parentField  = 1
 	groupField   = 2
+	sessionField = 3
 	spentField   = 11
 	reapedField  = 13
 	startedField = 19
@@ -78,12 +80,13 @@ func parseStat(details []byte) (member, bool) {
 	}
 	parent, parentErr := strconv.Atoi(string(fields[parentField]))
 	group, groupErr := strconv.Atoi(string(fields[groupField]))
+	session, sessionErr := strconv.Atoi(string(fields[sessionField]))
 	started, startedErr := strconv.ParseInt(string(fields[startedField]), 10, 64)
-	if parentErr != nil || groupErr != nil || startedErr != nil {
+	if errors.Join(parentErr, groupErr, sessionErr, startedErr) != nil {
 		return member{}, false
 	}
 	return member{
-		parent: parent, group: group, started: started,
+		parent: parent, group: group, session: session, started: started,
 		spent: ticksIn(fields[spentField:]), reaped: ticksIn(fields[reapedField:]),
 	}, true
 }

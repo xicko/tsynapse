@@ -31,6 +31,9 @@ func listProcesses(withMarks bool) ([]member, error) {
 			group:   int(process.Eproc.Pgid),
 			started: process.Proc.P_starttime.Nano(),
 		}
+		if listed.session, err = unix.Getsid(listed.id); err != nil {
+			continue
+		}
 		if withMarks {
 			listed.mark = markOf(listed.id)
 		}
