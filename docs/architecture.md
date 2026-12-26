@@ -68,7 +68,7 @@ The code of the server is in `server/internal`, one folder for each part. To fol
 
 | Package | Job |
 | --- | --- |
-| `devices`, `nodes` | the devices of the tailnet, and the computers with `tsyn`: what they offer and what the hub may use |
+| `devices`, `nodes`, `vitals` | the devices of the tailnet, the computers with `tsyn`: what they offer and what the hub may use, and how busy, full and warm they are |
 | `notifications`, `push`, `clipboard`, `notes` | what devices hand over, the messages that the hub sends, copied texts, and notes |
 | `files`, `folders`, `filesearch`, `filerequests` | uploads and their way to a device, folders that stay equal, the search on one computer, and asking a computer for a file |
 | `terminals`, `screens`, `adb` | shells, the screen of a phone, and commands for a phone. `adb/policy` decides which |
