@@ -128,7 +128,11 @@ function ClipboardChoice({ given, onChoose }: ChoicesProps) {
   return (
     <Row
       title="Clipboard"
-      detail="For your other devices"
+      detail={
+        given.words === given.text
+          ? 'For your other devices'
+          : 'For your other devices, without the title'
+      }
       icon={ClipboardCopy}
       onPress={() => onChoose(() => void copy())}
     />

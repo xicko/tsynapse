@@ -43,7 +43,15 @@ beforeEach(() => {
 });
 
 function share(part: Partial<SharedContent>) {
-  phone.shared.push({ files: [], leftOut: 0, title: null, text: null, target: null, ...part });
+  phone.shared.push({
+    files: [],
+    leftOut: 0,
+    title: null,
+    text: null,
+    isCut: false,
+    target: null,
+    ...part,
+  });
   act(() => phone.sharedListeners.forEach((listener) => listener()));
 }
 
@@ -54,7 +62,7 @@ test('a shared page goes into the clipboard without its title, and the app stays
   const app = await startApp();
   await waitFor(() => expect(app.getPathname()).toBe('/devices'));
   share({ title: 'A page', text: link });
-  await press(/^Clipboard/);
+  await press(/^Clipboard, For your other devices, without the title/);
   expect(await screen.findByText('Copied for your other devices')).toBeOnTheScreen();
   expect(sent()).toEqual([{ path: '/clips', body: { text: link, sensitive: false } }]);
   expect(app.getPathname()).toBe('/devices');
@@ -79,4 +87,13 @@ test('what looks like a code is only sent after another press', async () => {
     { text: code, sensitive: false },
     { text: code, sensitive: true },
   ]);
+});
+
+test('a text that Android cut is not offered to the clipboard, and says so', async () => {
+  await startApp();
+  share({ text: 'the beginning', isCut: true });
+  expect(await screen.findByText('Only the beginning arrived')).toBeOnTheScreen();
+  await waitFor(() => expect(savedDrafts()).toEqual({ [`${hub.url}/note`]: 'the beginning' }));
+  expect(screen.queryByRole('button', { name: /^Clipboard/ })).toBeNull();
+  expect(sent()).toEqual([]);
 });
