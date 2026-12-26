@@ -18,6 +18,7 @@ import expo.modules.tsynapsenative.storage.SettingName.HUB_URL
 import expo.modules.tsynapsenative.storage.SettingName.LARGE_FILES_OVER_MOBILE_DATA
 import expo.modules.tsynapsenative.storage.SettingName.LAST_MESSAGE
 import expo.modules.tsynapsenative.storage.SettingName.LAST_STOP
+import expo.modules.tsynapsenative.storage.SettingName.MESSAGES_LOST
 import expo.modules.tsynapsenative.storage.SettingName.NEIGHBOURS_LOOKED
 import expo.modules.tsynapsenative.storage.SettingName.ON_TAILNET
 import expo.modules.tsynapsenative.storage.SettingName.OPENED_MESSAGES
@@ -53,6 +54,7 @@ private val perHub = listOf(
   ANNOUNCED_CONNECTION,
   PUSH_SENT,
   LAST_MESSAGE,
+  MESSAGES_LOST,
   REPORT_SENT,
   FACTS_SENT,
   NEIGHBOURS_LOOKED,
@@ -113,6 +115,12 @@ internal class ServiceSettings(
   var lastMessageAt: Long?
     get() = database.readableDatabase.readSetting(LAST_MESSAGE)?.toLongOrNull()
     set(receivedAt) = write(LAST_MESSAGE, receivedAt.toString())
+
+  var messagesLostSince: Long?
+    get() = database.readableDatabase.readSetting(MESSAGES_LOST)?.toLongOrNull()
+    set(moment) {
+      if (moment != null) write(MESSAGES_LOST, moment.toString()) else database.writableDatabase.forgetSetting(MESSAGES_LOST)
+    }
 
   var workPutAway: Long?
     get() = database.readableDatabase.readSetting(WORK_PUT_AWAY)?.toLongOrNull()
@@ -184,6 +192,9 @@ internal class ServiceSettings(
   fun listing(name: String): String? = database.readableDatabase.readSetting(name)
 
   fun rememberListing(hubUrl: String, name: String, listing: String) = ifStillUsing(hubUrl) { saveSetting(name, listing) }
+
+  val hasSentAPushToken: Boolean
+    get() = database.readableDatabase.readSetting(PUSH_SENT) != null
 
   fun forgetSentPushToken() {
     database.writableDatabase.forgetSetting(PUSH_SENT)

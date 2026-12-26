@@ -16,6 +16,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -52,7 +53,10 @@ class LostMessagesTest {
     services.hub.respond = { if (it.path.endsWith("/devices/phone-1/unread-messages")) answer else null }
   }
 
-  private fun bringBack() = runBlocking { services.current.lostMessages.bringBack(lastArrivedAt = now - 24 * HOUR) }
+  private fun bringBack(): Boolean {
+    services.current.settings.messagesLostSince = now - 24 * HOUR
+    return runBlocking { services.current.lostMessages.bringBack() }
+  }
 
   private fun resultAfter(failedAttempts: Int) = runBlocking {
     TestListenableWorkerBuilder<LostMessagesWorker>(context).setRunAttemptCount(failedAttempts).build().doWork()
@@ -103,6 +107,7 @@ class LostMessagesTest {
 
   @Test
   fun `only the last attempt without an answer says so, and that leaves when everything is there`() {
+    services.current.settings.messagesLostSince = now - 24 * HOUR
     hubAnswers(TestHub.problem(503))
     for (failedAttempts in 0..4) {
       assertEquals(Result.retry(), resultAfter(failedAttempts))
@@ -111,7 +116,8 @@ class LostMessagesTest {
     assertEquals(Result.success(), resultAfter(failedAttempts = 5))
     assertEquals(setOf("lost-messages"), shown().keys)
     hubKnows(sent("note:1", "category" to "note"))
-    assertTrue(bringBack())
+    runBlocking { services.current.deliver() }
     assertEquals(setOf("note:1"), shown().keys)
+    assertFalse(services.current.lostMessages.areDue)
   }
 }

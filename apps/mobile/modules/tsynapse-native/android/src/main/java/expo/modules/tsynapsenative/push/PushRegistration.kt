@@ -28,6 +28,9 @@ internal class PushRegistration(
   val isSetUp: Boolean
     get() = tokens.isSetUp
 
+  val isDue: Boolean
+    get() = tokens.isSetUp && settings.hubUrl != null && !settings.hasSentAPushToken
+
   suspend fun register(): Boolean = turn.withLock {
     val hubUrl = settings.hubUrl
     if (hubUrl == null || !tokens.isSetUp) return@withLock true

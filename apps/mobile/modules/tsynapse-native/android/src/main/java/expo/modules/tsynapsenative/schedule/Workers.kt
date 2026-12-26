@@ -65,7 +65,7 @@ internal class LostMessagesWorker(context: Context, parameters: WorkerParameters
 
   override suspend fun run(services: Services): Boolean {
     services.deliver()
-    return services.lostMessages.bringBack(inputData.getLong(WorkSchedule.LAST_ARRIVED_AT, 0))
+    return !services.lostMessages.areDue
   }
 
   override fun gaveUp(services: Services) = services.lostMessages.giveUp()

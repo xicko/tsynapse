@@ -38,6 +38,7 @@ import expo.modules.tsynapsenative.mirror.OneTimeCodes
 import expo.modules.tsynapsenative.mirror.RemovalReport
 import expo.modules.tsynapsenative.neighbours.LocalNetworks
 import expo.modules.tsynapsenative.neighbours.NeighbourReporter
+import expo.modules.tsynapsenative.push.CatchUp
 import expo.modules.tsynapsenative.push.FirebasePushTokens
 import expo.modules.tsynapsenative.push.LostMessages
 import expo.modules.tsynapsenative.push.MessageShade
@@ -248,7 +249,7 @@ internal class Services(
   )
   private val shade = MessageShade(context, gaveWay = kept::forget)
   val lostMessages = LostMessages(settings, hub, shade, show = ::showMessage)
-  val messagesBack = MessagesBack(settings, hub, kept, showAgain = ::showAgain)
+  private val catchUp = CatchUp(push, lostMessages, scope)
   private val quickCalls = HubCalls(tailnetGuard, settings::hubUrl, TIME_FOR_A_TAP)
   val tags = TagApi(quickCalls)
   val waker = Waker(TileMemory(database), WakeApi(quickCalls), hasHub = { settings.hubUrl != null }, scope)
@@ -444,12 +445,13 @@ internal class Services(
 
   suspend fun deliver(): Boolean {
     val delivered = delivery.deliverAll()
-    return push.register() && delivered
+    return catchUp.now() && delivered
   }
 
   private inner class News : NetworkNews {
     override fun arrived() {
       mirror.networkArrived()
+      catchUp.networkArrived()
       transfers.engine.wake()
       refreshWidgets()
       tailnet.changed()

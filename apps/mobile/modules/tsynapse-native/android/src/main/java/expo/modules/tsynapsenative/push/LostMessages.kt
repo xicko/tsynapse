@@ -3,6 +3,8 @@ package expo.modules.tsynapsenative.push
 import expo.modules.tsynapsenative.hub.HubLink
 import expo.modules.tsynapsenative.hub.readTimestamp
 import expo.modules.tsynapsenative.storage.ServiceSettings
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 
 internal class LostMessages(
@@ -12,16 +14,26 @@ internal class LostMessages(
   private val show: (PushedMessage) -> Unit,
   private val now: () -> Long = System::currentTimeMillis,
 ) {
-  suspend fun bringBack(lastArrivedAt: Long): Boolean {
-    val hubUrl = settings.hubUrl ?: return true
-    val answer = hub.unreadMessages(hubUrl) ?: return false
+  private val turn = Mutex()
+
+  val areDue: Boolean
+    get() = settings.messagesLostSince != null
+
+  suspend fun bringBack(): Boolean = turn.withLock {
+    val hubUrl = settings.hubUrl
+    val lastArrivedAt = settings.messagesLostSince
+    if (hubUrl == null || lastArrivedAt == null) return@withLock true
+    val answer = hub.unreadMessages(hubUrl) ?: return@withLock false
     showAll(messagesIn(answer).filterNot { shade.shows(it.key, it.id) || RecentWithdrawals.covers(it) })
     val knownSince = readTimestamp(answer.optString("knownSince"))
     if (knownSince != null && knownSince <= lastArrivedAt) shade.forgetLostMessages() else shade.tellAboutLostMessages()
-    return true
+    settings.messagesLostSince = null
+    true
   }
 
-  fun giveUp() = shade.tellAboutLostMessages()
+  fun giveUp() {
+    if (areDue) shade.tellAboutLostMessages()
+  }
 
   private fun showAll(messages: List<PushedMessage>) {
     val loudest = messages.firstOrNull { !it.isRequest && !it.givesWay }

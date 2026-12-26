@@ -29,6 +29,7 @@ internal object SettingName {
   const val WORK_PUT_AWAY = "work-put-away"
   const val LARGE_FILES_OVER_MOBILE_DATA = "large-files-over-mobile-data"
   const val LAST_MESSAGE = "last-message"
+  const val MESSAGES_LOST = "messages-lost"
   const val LAST_STOP = "last-stop"
   const val TOLD_GROUPS = "told-groups"
   const val TOLD_WAITING = "told-waiting"

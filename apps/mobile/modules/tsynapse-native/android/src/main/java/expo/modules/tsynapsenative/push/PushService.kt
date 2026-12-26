@@ -10,7 +10,10 @@ private const val NUDGE = "nudge"
 private const val FILES = "files"
 
 internal class PushService : FirebaseMessagingService() {
-  override fun onNewToken(token: String) = WorkSchedule(this).deliver()
+  override fun onNewToken(token: String) {
+    Services.of(this).settings.forgetSentPushToken()
+    WorkSchedule(this).deliver()
+  }
 
   override fun onMessageReceived(message: RemoteMessage) {
     val services = Services.of(this)
@@ -25,6 +28,9 @@ internal class PushService : FirebaseMessagingService() {
     services.refreshWidgets()
   }
 
-  override fun onDeletedMessages() =
-    WorkSchedule(this).bringBackMessages(lastArrivedAt = Services.of(this).settings.lastMessageAt ?: 0)
+  override fun onDeletedMessages() {
+    val settings = Services.of(this).settings
+    if (settings.messagesLostSince == null) settings.messagesLostSince = settings.lastMessageAt ?: 0
+    WorkSchedule(this).bringBackMessages()
+  }
 }
