@@ -1,13 +1,29 @@
+import { readFileSync } from 'node:fs';
+
 import { defineConfig, globalIgnores } from 'eslint/config';
 import query from '@tanstack/eslint-plugin-query';
 import expo from 'eslint-config-expo/flat.js';
 import typescript from 'typescript-eslint';
 
-import values from './packages/ui/src/theme/values.json' with { type: 'json' };
 import { noBareValues } from './scripts/lint/no-bare-values.mjs';
 
 const typescriptFiles = ['**/*.{ts,tsx}'];
-const designRules = noBareValues(values);
+const values = new URL('packages/ui/src/theme/values.json', import.meta.url);
+const designRules = noBareValues(JSON.parse(readFileSync(values, 'utf8')));
+const partsOfTheApps = ['apps/mobile/src/**/*.{ts,tsx}', 'packages/ui/src/**/*.{ts,tsx}'];
+const tests = ['**/*.test.*', '**/testing/**'];
+
+const textsWith = (words, message) =>
+  [
+    `Literal[value=/${words}/]`,
+    `TemplateElement[value.raw=/${words}/]`,
+    `JSXText[value=/${words}/]`,
+  ].map((selector) => ({ selector, message }));
+
+const words = textsWith(
+  '\\b([Tt]he|[Ii]ts|[Aa]|[Tt]his) node\\b|\\btsyn (?!install|uninstall|copy)|\\btsyn[.,]( |$)|TSYN_',
+  'People see tsynapse on a computer, not a node or tsyn. For the owner of the hub, name the command of hub.sh.',
+);
 
 const familiesOfComponents = {
   regex: String.raw`^\.\.?/(choices|content|dates|fields|popover|show)/`,
@@ -143,12 +159,34 @@ export default defineConfig([
     },
   },
   {
-    files: ['**/src/**/*.{ts,tsx}'],
-    ignores: ['**/*.test.*', '**/testing/**', '**/theme/**'],
+    files: partsOfTheApps,
+    ignores: [...tests, '**/theme/**'],
     plugins: { design: { rules: designRules } },
     rules: Object.fromEntries(Object.keys(designRules).map((name) => [`design/${name}`, 'error'])),
   },
-  { files: ['**/scripts/**'], rules: { 'no-console': 'off' } },
+  {
+    files: ['**/scripts/**', 'deploy/**'],
+    languageOptions: { globals: { __dirname: 'readonly', Buffer: 'readonly' } },
+    rules: { 'expo/no-env-var-destructuring': 'off', 'no-console': 'off' },
+  },
+  {
+    files: typescriptFiles,
+    rules: forbid(outsideOfJavaScript, underTheFinger, withoutLayout, lessMotion),
+  },
+  {
+    files: partsOfTheApps,
+    ignores: tests,
+    rules: forbid(words, outsideOfJavaScript, underTheFinger, withoutLayout, lessMotion),
+  },
+  {
+    files: movesWhatIsBeside,
+    rules: forbid(words, outsideOfJavaScript, underTheFinger, lessMotion),
+  },
+  {
+    files: isAskedAbove,
+    rules: forbid(words, outsideOfJavaScript, underTheFinger, withoutLayout),
+  },
+  { files: waitsForRepair, rules: forbid(words, outsideOfJavaScript, lessMotion) },
   {
     files: ['**/*.test.tsx'],
     rules: forbid({

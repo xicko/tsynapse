@@ -1,9 +1,12 @@
 import { RuleTester } from 'eslint';
+import { readFileSync } from 'node:fs';
 import { after, describe, it } from 'node:test';
 import { parser } from 'typescript-eslint';
 
-import values from '../../packages/ui/src/theme/values.json' with { type: 'json' };
 import { noBareValues } from './no-bare-values.mjs';
+
+const file = new URL('../../packages/ui/src/theme/values.json', import.meta.url);
+const values = JSON.parse(readFileSync(file, 'utf8'));
 
 RuleTester.describe = describe;
 RuleTester.it = it;

@@ -43,7 +43,7 @@ function RuleRow({ rule, scope, onRemove }: RuleRowProps) {
       pl="$4"
       pr="$2"
       py="$2"
-      borderTopWidth={1}
+      borderTopWidth="$line.hairline"
       borderColor="$borderColor"
     >
       <YStack flex={1} minW={0}>

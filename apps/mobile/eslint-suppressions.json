@@ -1052,16 +1052,6 @@
       "count": 1
     }
   },
-  "src/features/notifications/notification-rules-sheet.tsx": {
-    "design/size": {
-      "count": 1
-    }
-  },
-  "src/features/notifications/summary-apps-sheet.tsx": {
-    "design/size": {
-      "count": 1
-    }
-  },
   "src/features/page-view/reply-strip.tsx": {
     "design/line": {
       "count": 1

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-const mostOldPlaces = 627;
+const mostOldPlaces = 625;
 const lists = ['apps/mobile', 'packages/ui'].map((folder) =>
   JSON.parse(readFileSync(new URL(`../../${folder}/eslint-suppressions.json`, import.meta.url))),
 );
