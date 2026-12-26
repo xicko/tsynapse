@@ -135,7 +135,9 @@ function Menu({ items, x, y, leave, above = false }: OpenedMenu) {
     });
     const entries = entriesOf(box.current);
     const chosen = entries.find((entry) => entry.getAttribute('aria-checked') === 'true');
-    chosen?.scrollIntoView({ block: 'nearest' });
+    if (chosen) {
+      box.current.scrollTop = chosen.offsetTop - (height - chosen.offsetHeight) / 2;
+    }
     (chosen ?? entries[0])?.focus({ preventScroll: true });
     return leave;
   }, [x, y, leave, above]);

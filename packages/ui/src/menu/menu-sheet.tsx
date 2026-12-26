@@ -31,7 +31,7 @@ export function MenuSheet({ payload }: SheetProps<'menu-sheet'>) {
   const maxHeight = useSheetScrollLimit();
   return (
     <BottomSheet id={sheetId} title={payload?.title ?? ''}>
-      <ScrollView style={{ maxHeight }}>
+      <ScrollView style={{ maxHeight }} keyboardShouldPersistTaps="handled">
         <Group>
           {payload?.items.map((item) => (
             <Row
