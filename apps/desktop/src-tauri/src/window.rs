@@ -8,7 +8,7 @@ use tauri::{
 use tauri_plugin_opener::OpenerExt;
 
 use crate::{
-    address::{Destination, destination, is_page_of_agent},
+    address::{Destination, destination},
     desktop::Desktop,
     downloads::Downloads,
     error::Result,
@@ -167,8 +167,7 @@ fn page_address(app: &AppHandle) -> Result<Url> {
 
 fn shows_page_of_agent(app: &AppHandle, url: &Url) -> bool {
     app.try_state::<Arc<Desktop>>()
-        .and_then(|desktop| desktop.settings().hub)
-        .is_some_and(|hub| is_page_of_agent(url, &hub))
+        .is_some_and(|desktop| desktop.settings().shows_page_of_agent(url))
 }
 
 fn follow(app: &AppHandle, url: &Url, page: &Url) -> bool {

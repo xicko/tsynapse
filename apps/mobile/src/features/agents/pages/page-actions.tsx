@@ -8,6 +8,7 @@ import { openAddress } from '@/features/notes/open-address';
 import { failureMessage } from '@/hub/failure';
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
+import { useHubAddress } from '@/hub/use-hub-address';
 
 import { agentKeys } from '../keys';
 
@@ -18,7 +19,8 @@ import { givePage, givingPage } from './page-file';
 const square = { look: 'ghost', width: 44, height: 44, p: 0 } as const;
 
 export function PageActions({ page }: { readonly page: AgentPage }) {
-  const { api, hubUrl } = useHub();
+  const { api } = useHub();
+  const hubAddress = useHubAddress();
   const giving = useMutation({
     mutationKey: agentKeys.givePage(page.id),
     mutationFn: async () => {
@@ -46,7 +48,7 @@ export function PageActions({ page }: { readonly page: AgentPage }) {
         {...square}
         aria-label="Open in the browser"
         icon={<ExternalLink size={20} />}
-        onPress={() => void openAddress(viewAddress(hubUrl, page.id))}
+        onPress={() => void openAddress(viewAddress(hubAddress, page.id))}
       />
     </XStack>
   );

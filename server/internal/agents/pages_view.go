@@ -46,6 +46,10 @@ type shownPage struct {
 	Replies  bool
 }
 
+func (s *Service) ShowPagesIn(origins []string) {
+	s.origins = append(s.origins, origins...)
+}
+
 func (s *Service) viewPage(ctx context.Context, input *PageViewInput) (*huma.StreamResponse, error) {
 	page, err := s.pageWith(ctx, &input.PagePathInput)
 	if err != nil {

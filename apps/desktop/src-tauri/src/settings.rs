@@ -6,6 +6,9 @@ use std::{
 };
 
 use serde::{Deserialize, Serialize};
+use tauri::Url;
+
+use crate::address::is_page_of_agent;
 
 const A_DAY: u64 = 24 * 60 * 60;
 
@@ -113,6 +116,13 @@ impl Settings {
             self.other_addresses.clear();
             self.hub = hub;
         }
+    }
+
+    pub fn shows_page_of_agent(&self, url: &Url) -> bool {
+        self.hub
+            .iter()
+            .chain(&self.other_addresses)
+            .any(|hub| is_page_of_agent(url, hub))
     }
 
     pub fn add_agent_folder(&mut self, folder: String) {
@@ -249,6 +259,22 @@ mod tests {
             !settings.power,
             "an update let others turn this computer off"
         );
+    }
+
+    #[test]
+    fn a_page_of_an_agent_shows_at_each_address_of_the_hub() {
+        let settings = chosen();
+        for (hub, expected) in [
+            ("http://hub.test:7420", true),
+            ("http://[fd7a:115c:a1e0::1]:7420", true),
+            ("http://other.test:7420", false),
+        ] {
+            let page = format!("{hub}/api/v1/agent-pages/0a-1f/view");
+            assert_eq!(
+                settings.shows_page_of_agent(&page.parse().unwrap()),
+                expected
+            );
+        }
     }
 
     #[test]

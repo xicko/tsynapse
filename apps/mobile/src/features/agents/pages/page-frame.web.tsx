@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef } from 'react';
 
-import { useHub } from '@/hub/hub-session';
+import { useHubAddress } from '@/hub/use-hub-address';
 
 import { framedAddress } from './page-address';
 import type { PageFrameProps } from './page-frame-props';
@@ -9,7 +9,7 @@ import { offeredBy } from './reply';
 const wholeRoom = { display: 'block', width: '100%', height: '100%', border: 0 } as const;
 
 export function PageFrame({ pageId, title, onOffered }: PageFrameProps) {
-  const { hubUrl } = useHub();
+  const hubAddress = useHubAddress();
   const frame = useRef<HTMLIFrameElement>(null);
 
   const hear = useEffectEvent(({ source, data }: MessageEvent<unknown>) => {
@@ -29,7 +29,7 @@ export function PageFrame({ pageId, title, onOffered }: PageFrameProps) {
       ref={frame}
       title={title}
       sandbox="allow-scripts"
-      src={framedAddress(hubUrl, pageId)}
+      src={framedAddress(hubAddress, pageId)}
       style={wholeRoom}
     />
   );

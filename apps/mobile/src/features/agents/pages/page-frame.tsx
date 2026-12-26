@@ -5,7 +5,7 @@ import Animated from 'react-native-reanimated';
 import { WebView } from 'react-native-webview';
 import { View } from 'tamagui';
 
-import { useHub } from '@/hub/hub-session';
+import { useHubAddress } from '@/hub/use-hub-address';
 
 import { framedAddress, staysInPage } from './page-address';
 import type { PageFrameProps } from './page-frame-props';
@@ -30,7 +30,7 @@ const locked = {
 const openNothing = () => undefined;
 
 export function PageFrame({ pageId, title, onOffered }: PageFrameProps) {
-  const { hubUrl } = useHub();
+  const hubAddress = useHubAddress();
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<'loading' | 'shown' | 'failed'>('loading');
   const fail = () => setState('failed');
@@ -68,9 +68,9 @@ export function PageFrame({ pageId, title, onOffered }: PageFrameProps) {
           key={attempt}
           {...locked}
           aria-label={title}
-          source={{ uri: framedAddress(hubUrl, pageId) }}
+          source={{ uri: framedAddress(hubAddress, pageId) }}
           originWhitelist={everyAddressAsksUs}
-          onShouldStartLoadWithRequest={({ url }) => staysInPage(url, hubUrl, pageId)}
+          onShouldStartLoadWithRequest={({ url }) => staysInPage(url, hubAddress, pageId)}
           onOpenWindow={openNothing}
           onMessage={({ nativeEvent }) => {
             const text = offeredBy(nativeEvent.data);

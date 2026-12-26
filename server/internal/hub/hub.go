@@ -65,6 +65,7 @@ type Hub struct {
 	modules  []core.Module
 	care     *care.Service
 	heard    func(deviceID string)
+	framed   func(origins []string)
 	answers  atomic.Pointer[[]string]
 	logger   *slog.Logger
 }
@@ -139,6 +140,7 @@ func (h *Hub) buildModules() []core.Module {
 		devicesService.Checks(), nodesService.Checks(), filesService.Checks(), pushService.Checks(), backupsService.Checks(), agentsService.Checks(),
 	))
 	h.heard = devicesService.Heard
+	h.framed = agentsService.ShowPagesIn
 
 	return []core.Module{
 		settingsService,
@@ -196,7 +198,9 @@ func (h *Hub) Handler(ctx context.Context) (http.Handler, huma.API, error) {
 			return nil, nil, err
 		}
 		options.AllowedHosts = append(options.AllowedHosts, names...)
-		options.AllowedOrigins = append(options.AllowedOrigins, ownOrigins(names, h.config.Listen)...)
+		origins := ownOrigins(names, h.config.Listen)
+		options.AllowedOrigins = append(options.AllowedOrigins, origins...)
+		h.framed(origins)
 	}
 	handler, api := httpx.NewRouter(options)
 	return handler, api, nil

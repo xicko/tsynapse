@@ -2,7 +2,7 @@ import { doing, drawInBrowser } from '@/testing/draw-in-browser';
 
 import { PageFrame } from './page-frame';
 
-jest.mock('@/hub/hub-session', () => ({ useHub: () => ({ hubUrl: 'http://hub.test:7420' }) }));
+jest.mock('@/hub/use-hub-address', () => ({ useHubAddress: () => 'http://hub.test:7420' }));
 
 const frame = () => {
   const found = document.querySelector('iframe');

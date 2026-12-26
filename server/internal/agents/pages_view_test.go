@@ -33,6 +33,7 @@ func TestAPageIsLockedInItsFrame(t *testing.T) {
 	b := newBench(t)
 	b.fixture.Dependencies.Config.AllowedOrigins = []string{"tauri://localhost"}
 	b.serve()
+	b.service.ShowPagesIn([]string{"http://hub.example.ts.net:7420"})
 	id := b.shownPage(planPage)
 	frame, document := b.got("/agent-pages/"+id+"/view", "Host: example.com"), b.got("/agent-pages/"+id+"/document")
 	for name, test := range map[string]struct {
@@ -42,7 +43,7 @@ func TestAPageIsLockedInItsFrame(t *testing.T) {
 		"the frame": {frame.Header(), map[string]string{
 			"Connection-Allowlist": "(response-origin)",
 			"Content-Security-Policy": locked + "frame-src http://example.com/api/v1/agent-pages/" + id + "/document https://example.com/api/v1/agent-pages/" + id +
-				"/document; frame-ancestors 'self' tauri://localhost",
+				"/document; frame-ancestors 'self' tauri://localhost http://hub.example.ts.net:7420",
 		}},
 		"the page": {document.Header(), map[string]string{"Connection-Allowlist": "()", "Content-Security-Policy": locked + "frame-src 'none'"}},
 	} {
