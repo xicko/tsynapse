@@ -37,7 +37,11 @@ async function newRequest(t, { path = 'server/new.go', content = 'new\n', ...mor
 
   const file = join(outside, 'request.json');
   const request = {
-    ...{ author: { is_bot: false }, baseRefName: 'main', body: '**Not checked:** a Mac' },
+    ...{
+      author: { is_bot: false },
+      baseRefName: 'main',
+      body: '**Why:** so\r\n\r\n**Not checked:** a Mac\r\n\r\nCloses: #3',
+    },
     ...{
       headRefOid: head,
       isCrossRepository: false,
@@ -85,6 +89,24 @@ test('a request that passes is merged as the tree that was checked', async (t) =
   request.git('fetch', '--quiet', 'origin');
   assert.equal(request.git('show', 'origin/main:server/new.go'), 'new');
   assert.match(request.asked().join('\n'), new RegExp(`statuses/${request.head} .*context=gate`));
+});
+
+test('the text of the request goes into Git, and that of a robot stays out', async (t) => {
+  const messageOf = async (more) => {
+    const request = await newRequest(t, { request: more });
+    const { passes, output } = await request.merge();
+    assert.equal(passes, true, output);
+    request.git('fetch', '--quiet', 'origin');
+    return request.git('log', '-1', '--format=%B%(trailers:key=Closes,valueonly)', 'origin/main');
+  };
+  assert.equal(
+    await messageOf({}),
+    'feat(server): add something (#7)\n\n**Why:** so\n\n**Not checked:** a Mac\n\nCloses: #3\n#3',
+  );
+  assert.equal(
+    await messageOf({ author: { is_bot: true }, body: 'Pages of release notes' }),
+    'feat(server): add something (#7)',
+  );
 });
 
 test('the check sees the change joined with the newest main', async (t) => {
@@ -136,6 +158,7 @@ for (const [what, more, reason] of [
   ['a merged request', { state: 'MERGED' }, /it is merged$/],
   ['a stacked request', { baseRefName: 'feat/below' }, /it goes into feat\/below\. Merge/],
   ['a text that leaves out what nobody tried', { body: '**Why:**' }, /add a part "Not checked"/i],
+  ['a text without a reason', { body: '**Not checked:** a Mac' }, /does not say why\. Add a part/],
   ['a title without a scope', { title: 'Add something' }, /expected "type\(scope\)/],
   ['a head that nobody pushed', { headRefOid: 'other' }, /new commits just now/],
 ]) {

@@ -51,7 +51,17 @@ async function findProblem(request, { onlyCheck, ...options }) {
   if (!author.is_bot && !/not checked/i.test(body)) {
     return 'its text does not say what is not checked. Add a part "Not checked", also when it is short';
   }
+  if (!author.is_bot && !/^(#+ |\*\*)why\b/im.test(body)) {
+    return 'its text does not say why. Add a part "**Why:**" with one or two sentences. It goes into Git, and the code has no comments that could say it';
+  }
   return findProblemOfTitle(title, options);
+}
+
+function messageOf({ author, body, number, title }) {
+  return {
+    subject: `${title} (#${number})`,
+    body: author.is_bot ? '' : body.replaceAll('\r\n', '\n').trim(),
+  };
 }
 
 async function perform({ number, depth, onlyCheck, write }, { place, gitHub, options }) {
@@ -74,7 +84,7 @@ async function perform({ number, depth, onlyCheck, write }, { place, gitHub, opt
       continue;
     }
     await gitHub.note(head, line);
-    const commit = await gitHub.merge(number, head);
+    const commit = await gitHub.merge(number, head, messageOf(request));
     if ((await place.treeOf(commit)) !== tree) {
       throw new Error(
         `it is merged as ${commit.slice(0, 8)}, but main moved in the last moment, so nobody checked this tree. Run pnpm verify --all on main`,

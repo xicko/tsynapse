@@ -137,7 +137,9 @@ Title in commit form. Body in this order:
 - **Change:** short bullets.
 - **Checked:** what was actually run, and where.
 - **Not checked:** said plainly.
-- `Closes #N`.
+- `Closes: #N` or `Refs: #N` as the last paragraph. With the colon Git reads it, too.
+
+`pnpm merge` writes this text into the merge commit, where `git log` finds it.
 
 ## Issues
 

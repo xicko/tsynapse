@@ -1,5 +1,7 @@
 **Why:**
 
+**Ideas weighed:**
+
 **Change:**
 
 - 
@@ -12,4 +14,4 @@
 
 - 
 
-Closes #
+Closes: #

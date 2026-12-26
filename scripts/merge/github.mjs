@@ -40,9 +40,9 @@ export function openGitHub({ folder, environment, between = pause }) {
       await ask('api', '--silent', `repos/{owner}/{repo}/statuses/${commit}`, ...given);
     },
 
-    async merge(number, commit) {
+    async merge(number, commit, { subject, body }) {
       const given = ['pr', 'merge', String(number), '--merge', '--match-head-commit', commit];
-      const problem = await ask(...given).then(
+      const problem = await ask(...given, '--subject', subject, '--body', body).then(
         () => undefined,
         (error) => error,
       );
