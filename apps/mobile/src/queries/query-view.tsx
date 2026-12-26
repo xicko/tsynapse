@@ -30,6 +30,22 @@ const frames = {
   content: () => ({ flexShrink: 1, minHeight: 0, gap: Number(getTokenValue('$4', 'space')) }),
 } as const;
 
+export function SavedDataNotes<Data>({ query }: Pick<QueryViewProps<Data>, 'query'>) {
+  const { error, dataUpdatedAt, refetch } = query;
+  const missing = useHubMissing();
+  const offline = useOffline();
+  const problem = useProblem(error);
+  const away = offline || isUnreachable(error);
+  return (
+    <>
+      {dataUpdatedAt ? <AgeLine updatedAt={dataUpdatedAt} /> : null}
+      <Reveal open={problem !== undefined && !(missing && away)}>
+        <StaleNotice message={`${problem} Showing saved data.`} onRetry={() => void refetch()} />
+      </Reveal>
+    </>
+  );
+}
+
 function QueryStates<Data>({
   query,
   loading,
@@ -37,9 +53,8 @@ function QueryStates<Data>({
   fits = 'page',
   children,
 }: QueryViewProps<Data>) {
-  const { data, error, dataUpdatedAt, refetch } = query;
+  const { data, error, refetch } = query;
   const [wasThere] = useState(data !== undefined);
-  const missing = useHubMissing();
   const reach = useReach();
   const offline = useOffline();
   const problem = useProblem(error);
@@ -49,10 +64,7 @@ function QueryStates<Data>({
   if (data !== undefined) {
     return (
       <>
-        {dataUpdatedAt ? <AgeLine updatedAt={dataUpdatedAt} /> : null}
-        <Reveal open={problem !== undefined && !(missing && away)}>
-          <StaleNotice message={`${problem} Showing saved data.`} onRetry={retry} />
-        </Reveal>
+        <SavedDataNotes query={query} />
         <FadeIn still={wasThere} style={frames[fits]()}>
           {children(data)}
         </FadeIn>

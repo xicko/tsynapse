@@ -21,7 +21,7 @@ import { startHref, todosHref } from '@/features/agents/agent-routes';
 import { openAskBox, questionDraft } from '@/features/agents/questions/ask-box-store';
 import { openUploadSheet } from '@/features/files/open-upload-sheet';
 import { openFileSearch } from '@/features/files/search/open-search';
-import { openFolders } from '@/features/folders/folders-row';
+import { openFolders } from '@/features/folders/open-folders';
 import { pageKeyLabel } from '@/keyboard/page-keys';
 import { shortcutLabel } from '@/keyboard/use-shortcut';
 import { useLayoutStore, useSidebar } from '@/navigation/layout-store';

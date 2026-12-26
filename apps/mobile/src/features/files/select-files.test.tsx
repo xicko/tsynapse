@@ -69,6 +69,6 @@ test('says when nothing was deleted, and why', async () => {
 test('downloads several files', async () => {
   await selectTwo();
   fireEvent.press(button('Download'));
-  await waitFor(() => expect(screen.getAllByText(/Downloaded|Saved|Share/).length).toBe(2));
+  expect(await screen.findByText('2 files arrived')).toBeOnTheScreen();
   expect(screen.queryByText('2 selected')).not.toBeOnTheScreen();
 });

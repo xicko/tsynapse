@@ -76,7 +76,7 @@ async function receive({ share, api, hubUrl, engine, queryClient }: Receiver) {
     pageIn(given) !== undefined && hasPageComputers(asked),
   ]);
   await closeSheets();
-  if (isSending) openPage('/storage');
+  if (isSending) openPage({ pathname: '/storage', params: { tab: 'sent' } });
   if (!hasGiven) return;
   if (withAgents || withComputers) openShareSheet({ given, withAgents });
   else giveToDevices(hubUrl, given);

@@ -17,6 +17,7 @@ import { resetFileSystem } from './testing/engine-harness';
 import { FakeComputer } from './testing/fake-computer';
 import { FakeFiles } from './testing/fake-files';
 import { nextPick } from './testing/fake-picker';
+import { openTab } from './testing/open-tab';
 
 jest.mock('expo-document-picker', () => jest.requireActual<object>('./testing/fake-picker'));
 jest.mock('./on-device/native-digest', () => jest.requireActual<object>('./testing/fake-digest'));
@@ -97,7 +98,7 @@ test('is not there when no computer receives files', async () => {
   expect(screen.queryByLabelText('Send to')).toBeNull();
 });
 
-test('sends straight to the chosen computer, says so and can be dismissed', async () => {
+test('sends straight to the chosen computer, and says so until somebody looked', async () => {
   files.availableBytes = 10;
   await openWith('film.mp4');
   expect(await screen.findByText(/and the hub has 10 B free/)).toBeOnTheScreen();
@@ -111,15 +112,14 @@ test('sends straight to the chosen computer, says so and can be dismissed', asyn
     screen.getByLabelText('If it goes through the hub, delete it there after'),
   ).toBeOnTheScreen();
   press('Send');
+  await openTab('Sent');
   expect(await screen.findByText('Arrived on desk. It went straight there.')).toBeOnTheScreen();
   expect(screen.getByText('Sent straight to desk')).toBeOnTheScreen();
   expect(computer.stored).toHaveLength(1);
   expect(files.uploads.size).toBe(0);
-  expect(screen.queryByRole('button', { name: /^Open or share/ })).toBeNull();
-  press('Dismiss film.mp4');
-  await waitFor(() =>
-    expect(screen.queryByRole('button', { name: 'Dismiss film.mp4' })).not.toBeOnTheScreen(),
-  );
+  await openTab('Files');
+  await openTab('Sent');
+  expect(await screen.findByText('Nothing was sent')).toBeOnTheScreen();
 });
 
 test('chooses the computer that got the last file, and puts it first', async () => {
@@ -212,6 +212,7 @@ test('a phone that fetches files can be chosen like a computer', async () => {
   choose('pixel');
   expect(screen.getByText('pixel fetches it from the hub by itself.')).toBeOnTheScreen();
   press('Send');
+  await openTab('Sent');
   expect(await screen.findByText('On the hub. pixel takes it from there.')).toBeOnTheScreen();
   expect(files.onlyUpload().wanted.recipientId).toBe('pixel');
   expect(computer.keys).toHaveLength(0);
@@ -223,6 +224,7 @@ test('says when the file had to take the hub', async () => {
   await screen.findByLabelText('Send to');
   choose('desk');
   press('Send');
+  await openTab('Sent');
   expect(await screen.findByText(/^On the hub, because desk could not be/)).toBeOnTheScreen();
   expect(screen.getByText('Uploaded for desk')).toBeOnTheScreen();
   expect(files.onlyUpload().wanted.recipientId).toBe('desk');
@@ -292,6 +294,7 @@ test('wakes a computer that is off and sends once it is there', async () => {
 
   answerDevices({ online: true });
   hub.answer('get', '/nodes', { items: [nodeOf('desk'), nodeOf('attic'), nodeOf('phone')] });
+  await openTab('Sent');
   expect(await screen.findByText('Arrived on attic. It went straight there.')).toBeOnTheScreen();
   expect(hub.countOf('post', '/upload-introductions')).toBe(1);
   expect(hub.countOf('post', '/devices/{deviceId}/wake')).toBe(1);
@@ -332,6 +335,7 @@ test('nothing goes while more files are being chosen, and a closed chooser lets 
   await act(() => jest.advanceTimersByTimeAsync(20_000));
   expect(hub.countOf('post', '/upload-introductions')).toBe(0);
   chooser.resolve({ canceled: true, assets: null });
+  await openTab('Sent');
   expect(await screen.findByText('Arrived on attic. It went straight there.')).toBeOnTheScreen();
 });
 

@@ -10,6 +10,7 @@ import { contentOf } from './testing/content';
 import { resetFileSystem } from './testing/engine-harness';
 import { FakeFiles } from './testing/fake-files';
 import { nextPick } from './testing/fake-picker';
+import { openTab } from './testing/open-tab';
 
 jest.mock('expo-document-picker', () => jest.requireActual<object>('./testing/fake-picker'));
 jest.mock('./on-device/native-digest', () => jest.requireActual<object>('./testing/fake-digest'));
@@ -196,6 +197,8 @@ describe('uploading', () => {
     renderWithHub(hub, <FilesScreen />);
     await screen.findByText('No files yet');
     await upload('film.mp4', contentOf(200));
+    expect(await screen.findByText('Sending film.mp4, 50%')).toBeOnTheScreen();
+    await openTab('Sent');
     expect(await screen.findByText('Uploading, 100 B of 200 B')).toBeOnTheScreen();
     expect(
       screen.getByRole('progressbar', { name: 'Progress of film.mp4' }),
@@ -228,6 +231,7 @@ describe('uploading', () => {
     renderWithHub(hub, <FilesScreen />);
     await screen.findByText('No files yet');
     await upload('film.mp4');
+    press(/^1 file needs your help/);
     expect(await screen.findByText(/is not the same as the file/)).toBeOnTheScreen();
     press('Start film.mp4 again');
     expect(await screen.findByText('File uploaded')).toBeOnTheScreen();
@@ -238,6 +242,7 @@ describe('uploading', () => {
     renderWithHub(hub, <FilesScreen />);
     await screen.findByText('No files yet');
     await upload('film.mp4');
+    await openTab('Sent');
     expect(await screen.findByText(/The hub has no room for this file/)).toBeOnTheScreen();
     files.beforeCreate = () => undefined;
     press('Continue film.mp4');

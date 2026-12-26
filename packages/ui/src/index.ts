@@ -12,6 +12,7 @@ export { Swap } from './components/swap';
 export { FloatingButton, FloatingButtons } from './components/floating-buttons';
 export { HeaderButton } from './components/header-button';
 export { Group, GroupPart, Row, RowButton, SwitchRow } from './components/list';
+export { PageTabs, type PageTab } from './components/page-tabs';
 export { PlatformIcon } from './components/platform-icon';
 export { Reveal, SmoothHeight } from './components/reveal';
 export { RollingText } from './components/rolling-text';

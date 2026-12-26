@@ -1,0 +1,110 @@
+import { FileSearch } from '@tamagui/lucide-icons';
+import { Button, Reveal, SearchField } from '@tsynapse/ui';
+import { XStack, YStack } from 'tamagui';
+
+import { ListAndDetails } from '@/navigation/details/list-and-details';
+import { useShownItem } from '@/navigation/details/shown-item';
+import { GroupedList } from '@/queries/grouped-list';
+import { selectionMenu } from '@/selection/selection-bar';
+import { useNow } from '@/time/use-now';
+
+import { EntryListRow } from './entry-list-row';
+import { EntryPage } from './entry-page';
+import { FileSpace } from './file-space';
+import type { FileOrder } from './keys';
+import { NewsLine } from './news-line';
+import { openFileSearch } from './search/open-search';
+import { shortestSearch } from './search/search-queries';
+import { SortedBySize } from './sorted-by-size';
+import type { FilesTabName, News } from './transfers/transfer-news';
+import { UploadButton } from './upload-button';
+import type { ChosenEntries } from './use-chosen-entries';
+import type { useFiles } from './files-queries';
+
+const nothingYet = {
+  title: 'No files yet',
+  message: 'Upload a file, and every device on your tailnet can download it here.',
+};
+
+const noFile = {
+  title: 'Choose a file',
+  message: 'Where it comes from and what you can do with it appear here.',
+};
+
+type FilesTabProps = {
+  readonly files: ReturnType<typeof useFiles>;
+  readonly chosen: ChosenEntries;
+  readonly typed: string;
+  readonly search: string;
+  readonly order: FileOrder;
+  readonly news: News | undefined;
+  readonly onType: (text: string) => void;
+  readonly onOrder: (order: FileOrder) => void;
+  readonly onTab: (tab: FilesTabName) => void;
+};
+
+export function FilesTab({
+  files,
+  chosen: { selection, actions },
+  typed,
+  search,
+  order,
+  news,
+  onType,
+  onOrder,
+  onTab,
+}: FilesTabProps) {
+  const now = useNow();
+  const { shown, isShown } = useShownItem();
+  const nothingFound = {
+    title: 'No file found',
+    message: `Nothing here has "${search}" in its name.`,
+  };
+  const header = (
+    <YStack gap="$2" mt={-4} pb="$2.5">
+      <XStack>
+        <SearchField label="Search files" value={typed} onChange={onType} />
+      </XStack>
+      <Reveal open={search.length >= shortestSearch} inGap="$2">
+        <Button
+          look="outline"
+          self="flex-start"
+          icon={FileSearch}
+          onPress={() => openFileSearch(search)}
+        >
+          Search on all computers
+        </Button>
+      </Reveal>
+      <FileSpace onPress={() => onOrder('size')} />
+      <Reveal open={order === 'size'} inGap="$2">
+        <SortedBySize onClear={() => onOrder('newest')} />
+      </Reveal>
+      <Reveal open={news !== undefined} inGap="$2">
+        {news ? <NewsLine news={news} onPress={() => onTab(news.tab)} /> : null}
+      </Reveal>
+    </YStack>
+  );
+  return (
+    <ListAndDetails shown={shown} nothing={noFile} details={(id) => <EntryPage entryId={id} />}>
+      <GroupedList
+        query={files}
+        header={header}
+        headerStays
+        loading="Loading files…"
+        failed="Could not load files"
+        empty={search ? nothingFound : nothingYet}
+        keyOf={({ id }) => id}
+        renderItem={(entry) => (
+          <EntryListRow
+            entry={entry}
+            now={now}
+            shown={isShown(entry.id)}
+            selection={selection}
+            selectionActions={selectionMenu(selection, actions)}
+          />
+        )}
+      />
+      <UploadButton />
+    </ListAndDetails>
+  );
+}

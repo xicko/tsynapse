@@ -28,6 +28,10 @@ export function HeaderAction(action: HeaderActionProps) {
   return <Tabs.Screen options={{ headerRight: () => <ActionButton {...action} /> }} />;
 }
 
+export function NoHeaderAction() {
+  return <Tabs.Screen options={{ headerRight: () => null }} />;
+}
+
 export function PageAction(action: HeaderActionProps) {
   return <Stack.Screen options={{ headerRight: () => <ActionButton {...action} /> }} />;
 }

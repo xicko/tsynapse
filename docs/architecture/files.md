@@ -39,6 +39,21 @@ A folder, and more than 3 files in one step, are one entry in every list: a **gr
 - **A folder chosen on a phone** is read with one permission for the whole folder. The phone gives it back when neither the sheet nor a transfer needs a file of it.
 - **`tsyn send`** sends a folder, or more than 3 files, as a group. The key of the group comes from its files, their sizes and times, so the same command goes on after an interruption, and a changed folder is sent as a new group.
 
+### The Files page
+
+The page has tabs (`PageTabs` of `packages/ui`), and `tab` in the address says which one is open.
+
+| Tab | What it shows |
+| --- | --- |
+| Files | What the hub has. The search, the room and at most one low line stand above the list and scroll away with it |
+| Arrived | What came to this device, one row for each file, on a phone only. A press opens it, the menu has the rest, and one press clears them all. A download that still runs is a card above them |
+| Sent | What this device is sending now, and below it what reached any device in the last 30 days |
+| Synced folders | [The folders](folders.md) that are the same on several computers |
+
+- **Nothing that arrives makes the list smaller.** One line of 44 px tells the most urgent thing and leads to its tab: a file that needs help, then what is moving, then what is paused, then what arrived (`transfer-news.ts`).
+- **What arrived is new until somebody looked.** The ids of the files that were seen are kept on the device (`seen-arrivals.ts`). The number beside "Arrived" and the line go with them, the rows stay until they are cleared.
+- **A finished upload has no button to close it.** It is a row in "Sent" until the tab was looked at, and it is left out when the list of the hub has it already.
+
 ### Transfers on Android
 
 `apps/mobile/modules/tsynapse-native` moves the files itself, in `transfers/`. The app only shows the rows of its table and passes on what the person taps. An iPhone, a page and the desktop app use the engine in TypeScript behind the same interface.

@@ -8,6 +8,7 @@ import { FilesScreen } from './files-screen';
 import { contentOf } from './testing/content';
 import { resetFileSystem } from './testing/engine-harness';
 import { FakeFiles } from './testing/fake-files';
+import { openTab } from './testing/open-tab';
 
 jest.mock('expo-router', () => ({
   ...jest.requireActual<object>('expo-router'),
@@ -88,16 +89,15 @@ test('goes with one request, and with all its files', async () => {
   expect(hub.countOf('delete', '/files/{fileId}')).toBe(0);
 });
 
-test('a phone downloads each file of it, and shows one row for all', async () => {
+test('a phone downloads each file of it, and shows them below its name', async () => {
   storeTrip();
   renderWithHub(hub, <FilesScreen />);
   await openTrip();
   press('Download');
-  expect(await screen.findByText('3 files downloaded to this device')).toBeOnTheScreen();
-  expect(screen.getAllByText('Trip').length).toBeGreaterThan(0);
-  expect(screen.queryByRole('button', { name: 'Open or share map.pdf' })).toBeNull();
-  press('Show the 3 files');
-  expect(await screen.findByRole('button', { name: 'Open or share map.pdf' })).toBeOnTheScreen();
+  expect(await screen.findByText('3 files arrived')).toBeOnTheScreen();
+  await openTab('Arrived');
+  expect(await screen.findByRole('button', { name: /^map\.pdf, / })).toBeOnTheScreen();
+  expect(screen.getByRole('heading', { name: 'Trip' })).toBeOnTheScreen();
 });
 
 test('a selection of files and groups is deleted together', async () => {

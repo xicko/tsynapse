@@ -3,7 +3,6 @@ import { Text, XStack, YStack } from 'tamagui';
 
 import { FileRow } from '../file-row';
 import { ProgressBar } from '../progress-bar';
-import { DownloadActions } from './download-actions';
 import type { TransferEngine } from './engine';
 import { isSaved, isSent, type Transfer } from './transfer';
 import { PauseButton, RemedyButtons, RemoveButton } from './transfer-buttons';
@@ -15,14 +14,7 @@ type TransferRowProps = {
   readonly now: number;
 };
 
-function removalQuestion({ record, phase }: Transfer) {
-  if (phase.name === 'finished') {
-    return {
-      title: 'Remove this download?',
-      message: `This deletes the copy of "${record.name}" that the app keeps on this device.`,
-      confirmLabel: 'Remove',
-    };
-  }
+function removalQuestion({ record }: Transfer) {
   const what = record.kind === 'upload' ? 'upload' : 'download';
   return {
     title: `Stop this ${what}?`,
@@ -83,9 +75,6 @@ export function TransferRow({ transfer, now }: TransferRowProps) {
           moving={phase.name === 'moving'}
           pace={describePace(transfer, now)}
         />
-      </Reveal>
-      <Reveal open={phase.name === 'finished' && record.kind === 'download'} inGap="$3">
-        <DownloadActions transfer={transfer} />
       </Reveal>
       <RemedyButtons {...buttons} />
     </Card>

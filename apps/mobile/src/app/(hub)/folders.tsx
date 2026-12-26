@@ -1,1 +1,5 @@
-export { FoldersScreen as default } from '@/features/folders/folders-screen';
+import { Redirect } from 'expo-router';
+
+export default function FoldersPage() {
+  return <Redirect href="/storage?tab=folders" />;
+}

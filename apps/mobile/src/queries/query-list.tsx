@@ -6,7 +6,7 @@ import { Spinner, Text, View, YStack } from 'tamagui';
 import { type ColumnKind, columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
 import { useContentSize } from '@/navigation/layout-store';
 
-import { QueryView, type QueryState } from './query-view';
+import { QueryView, SavedDataNotes, type QueryState } from './query-view';
 import { loadMore, type LoadableQuery } from './load-more';
 import { MovingRowView } from './moving-row-view';
 import { useManualRefresh } from './use-manual-refresh';
@@ -20,6 +20,7 @@ type QueryListProps<Item> = {
     LoadableQuery & { readonly isFetchNextPageError?: boolean };
   readonly first?: readonly Item[];
   readonly header?: ReactElement;
+  readonly headerStays?: boolean;
   readonly loading: string;
   readonly failed: string;
   readonly empty: { readonly title: string; readonly message: string };
@@ -59,6 +60,7 @@ export function QueryList<Item>({
   query,
   first = [],
   header,
+  headerStays = false,
   loading,
   failed,
   empty,
@@ -82,47 +84,61 @@ export function QueryList<Item>({
     still: columns > 1,
   });
 
-  return (
-    <QueryView
-      query={{ data, error: listError, dataUpdatedAt, refetch }}
-      loading={loading}
-      failed={failed}
-    >
-      {() => (
-        <FlatList
-          key={columns}
-          testID="query-list"
-          data={rows}
-          numColumns={columns}
-          keyExtractor={({ key }) => key}
-          renderItem={({ item }) => (
-            <View {...(columns > 1 ? equalShare : {})} maxW={`${100 / columns}%`}>
-              <MovingRowView moves={item.moves} onClosed={() => markClosed(item.key)}>
-                {renderItem(item.row)}
-              </MovingRowView>
-            </View>
-          )}
-          columnWrapperStyle={columns > 1 ? { gap } : undefined}
-          contentContainerStyle={{
-            flexGrow: 1,
-            gap,
-            padding: pageEdge,
-            paddingBottom: spaceBelow,
-            ...(column ? columnStyle(column) : {}),
-          }}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
-          onEndReached={isFetchNextPageError ? undefined : loadNextPage}
-          ListHeaderComponent={header}
-          ListEmptyComponent={<EmptyState title={empty.title} message={empty.message} />}
-          ListFooterComponent={
-            <ListFooter
-              loading={isFetchingNextPage}
-              failed={isFetchNextPageError}
-              onRetry={loadNextPage}
-            />
-          }
-        />
+  const listQuery = { data, error: listError, dataUpdatedAt, refetch };
+  const isUnread = data === undefined;
+  const states = isUnread ? (
+    <QueryView query={listQuery} loading={loading} failed={failed}>
+      {() => null}
+    </QueryView>
+  ) : undefined;
+  const list = (
+    <FlatList
+      key={columns}
+      testID="query-list"
+      data={rows}
+      numColumns={columns}
+      keyExtractor={({ key }) => key}
+      renderItem={({ item }) => (
+        <View {...(columns > 1 ? equalShare : {})} maxW={`${100 / columns}%`}>
+          <MovingRowView moves={item.moves} onClosed={() => markClosed(item.key)}>
+            {renderItem(item.row)}
+          </MovingRowView>
+        </View>
       )}
+      columnWrapperStyle={columns > 1 ? { gap } : undefined}
+      contentContainerStyle={{
+        flexGrow: 1,
+        gap,
+        padding: pageEdge,
+        paddingBottom: spaceBelow,
+        ...(column ? columnStyle(column) : {}),
+      }}
+      keyboardShouldPersistTaps={headerStays ? 'handled' : 'never'}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
+      onEndReached={isUnread || isFetchNextPageError ? undefined : loadNextPage}
+      ListHeaderComponent={header}
+      ListEmptyComponent={states ?? <EmptyState title={empty.title} message={empty.message} />}
+      ListFooterComponent={
+        <ListFooter
+          loading={isFetchingNextPage}
+          failed={isFetchNextPageError}
+          onRetry={loadNextPage}
+        />
+      }
+    />
+  );
+
+  if (headerStays) {
+    return (
+      <View flex={1} minH={0}>
+        {isUnread ? null : <SavedDataNotes query={listQuery} />}
+        {list}
+      </View>
+    );
+  }
+  return (
+    <QueryView query={listQuery} loading={loading} failed={failed}>
+      {() => list}
     </QueryView>
   );
 }

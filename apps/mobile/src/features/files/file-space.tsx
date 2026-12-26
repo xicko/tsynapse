@@ -18,7 +18,8 @@ const pressed = {
   },
 } as const;
 
-const spaceHeight = 54;
+const textHeight = 28;
+const toReachIt = { top: 8, bottom: 8 };
 
 type FileSpaceProps = { readonly onPress: () => void };
 
@@ -27,11 +28,16 @@ export function FileSpace({ onPress }: FileSpaceProps) {
   const problem = useProblem(error);
   if (!data) {
     return (
-      <XStack minH={spaceHeight} items="center">
-        <Text fontSize="$2" color="$textMuted">
-          {problem ? 'The free space on the hub is unknown.' : 'Reading the free space on the hub…'}
-        </Text>
-      </XStack>
+      <YStack>
+        <XStack minH={textHeight} items="center">
+          <Text fontSize="$2" color="$textMuted">
+            {problem
+              ? 'The free space on the hub is unknown.'
+              : 'Reading the free space on the hub…'}
+          </Text>
+        </XStack>
+        <ProgressBar label="Used space on the hub" percent={0} quiet thin />
+      </YStack>
     );
   }
   const { usedBytes, availableBytes, totalBytes, unfinishedBytes } = data;
@@ -40,7 +46,7 @@ export function FileSpace({ onPress }: FileSpaceProps) {
   const used = `Files: ${formatBytes(usedBytes)}${unfinished}`;
   const free = `${formatBytes(availableBytes)} free of ${formatBytes(totalBytes)}`;
   return (
-    <YStack gap="$1">
+    <YStack>
       <XStack
         {...reachable}
         {...pressed}
@@ -50,7 +56,8 @@ export function FileSpace({ onPress }: FileSpaceProps) {
         items="center"
         justify="space-between"
         columnGap="$3"
-        minH={44}
+        minH={textHeight}
+        hitSlop={toReachIt}
         cursor="pointer"
         onPress={onPress}
       >
@@ -61,7 +68,7 @@ export function FileSpace({ onPress }: FileSpaceProps) {
           {used}
         </Text>
       </XStack>
-      <ProgressBar label="Used space on the hub" percent={percent} quiet />
+      <ProgressBar label="Used space on the hub" percent={percent} quiet thin />
     </YStack>
   );
 }

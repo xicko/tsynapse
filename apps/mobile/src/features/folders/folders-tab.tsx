@@ -7,7 +7,7 @@ import { ScrollView, Text, View } from 'tamagui';
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { isMissing } from '@/hub/is-missing';
-import { PageAction } from '@/navigation/header-action';
+import { HeaderAction, NoHeaderAction } from '@/navigation/header-action';
 import { useHasSidebar } from '@/navigation/layout-store';
 import { QueryView } from '@/queries/query-view';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
@@ -53,7 +53,7 @@ function useFoldersAndNodes() {
   return { data, error: folders.error ?? nodes.error, refetch };
 }
 
-export function FoldersScreen() {
+export function FoldersTab() {
   const query = useFoldersAndNodes();
   const wide = useHasSidebar();
   const { refreshing, refresh } = useManualRefresh(query.refetch);
@@ -86,13 +86,17 @@ export function FoldersScreen() {
                   <NotReady helpers={helpers} />
                 </PageColumn>
               </ScrollView>
-              {!canBegin ? null : wide ? (
-                <PageAction {...newFolder} />
-              ) : (
+              {wide ? (
+                canBegin ? (
+                  <HeaderAction {...newFolder} />
+                ) : (
+                  <NoHeaderAction />
+                )
+              ) : canBegin ? (
                 <FloatingButtons>
                   <FloatingButton {...newFolder} />
                 </FloatingButtons>
-              )}
+              ) : null}
             </>
           );
         }}

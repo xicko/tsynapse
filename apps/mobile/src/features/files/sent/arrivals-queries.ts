@@ -5,7 +5,7 @@ import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
 import { pagedQueryOptions } from '@/queries/pages';
 
-import { fileKeys } from './keys';
+import { fileKeys } from '../keys';
 
 export function useArrivals() {
   const { api } = useHub();

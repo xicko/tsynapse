@@ -9,10 +9,12 @@ type ProgressBarProps = {
   readonly label: string;
   readonly percent: number;
   readonly quiet?: boolean;
+  readonly thin?: boolean;
 };
 
-export function ProgressBar({ label, percent, quiet = false }: ProgressBarProps) {
+export function ProgressBar({ label, percent, quiet = false, thin = false }: ProgressBarProps) {
   const duration = useReducedMotion() ? 0 : motion.relaxed;
+  const height = thin ? 3 : 6;
   return (
     <Group
       accessible
@@ -22,7 +24,7 @@ export function ProgressBar({ label, percent, quiet = false }: ProgressBarProps)
       aria-valuemax={100}
       aria-valuenow={percent}
     >
-      <View height={6} rounded={3} overflow="hidden" bg="$control">
+      <View height={height} rounded={3} overflow="hidden" bg="$control">
         <Animated.View
           style={{
             width: `${percent}%`,
@@ -31,7 +33,7 @@ export function ProgressBar({ label, percent, quiet = false }: ProgressBarProps)
             transitionTimingFunction: curve,
           }}
         >
-          <View height={6} rounded={3} bg={quiet ? '$borderStrong' : '$accent'} />
+          <View height={height} rounded={3} bg={quiet ? '$borderStrong' : '$accent'} />
         </Animated.View>
       </View>
     </Group>

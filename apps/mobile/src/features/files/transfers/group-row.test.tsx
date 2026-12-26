@@ -5,13 +5,13 @@ import { installFakeHub } from '@/testing/fake-hub';
 import { renderWithHub } from '@/testing/render-with-hub';
 
 import type { ChosenFile } from '../on-device/types';
+import { SentTab } from '../sent/sent-tab';
 import { sendFiles } from '../send-files';
 import { contentOf } from '../testing/content';
 import { resetFileSystem } from '../testing/engine-harness';
 import { FakeFiles } from '../testing/fake-files';
 import { pickFile } from '../testing/fake-picker';
 import { TransferRunner } from './transfer-runner';
-import { TransfersPanel } from './transfers-panel';
 import { useTransferEngine } from './use-transfers';
 
 jest.mock('expo-document-picker', () => jest.requireActual<object>('../testing/fake-picker'));
@@ -37,7 +37,7 @@ beforeEach(() => {
     <>
       <TransferRunner />
       <Sender />
-      <TransfersPanel />
+      <SentTab />
     </>,
   );
 });

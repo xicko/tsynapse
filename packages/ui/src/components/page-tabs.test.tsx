@@ -1,0 +1,82 @@
+import { Folder, Inbox, Send } from '@tamagui/lucide-icons';
+import { fireEvent, screen } from '@testing-library/react-native';
+import { ScrollView, Text } from 'react-native';
+
+import { inTheme, renderThemed } from '../testing/render';
+import { PageTabs } from './page-tabs';
+
+const tabs = [
+  { name: 'files', label: 'Files', icon: Folder },
+  { name: 'arrived', label: 'Arrived', icon: Inbox, count: 2 },
+  { name: 'sent', label: 'Sent', icon: Send, count: 0 },
+] as const;
+
+type Name = (typeof tabs)[number]['name'];
+
+const pageOf = (selected: Name, onSelect: (name: Name) => void = jest.fn()) => (
+  <PageTabs label="Files" tabs={tabs} selected={selected} onSelect={onSelect}>
+    <Text>{`page ${selected}`}</Text>
+  </PageTabs>
+);
+
+const tab = (name: string) => screen.getByRole('tab', { name });
+
+function measure(widths: readonly number[], seen: number) {
+  const row = screen.UNSAFE_getByType(ScrollView);
+  fireEvent(row, 'layout', { nativeEvent: { layout: { width: seen, height: 44, x: 0, y: 0 } } });
+  tabs.forEach(({ name }, index) => {
+    const layout = { width: widths[index], height: 44, x: 0, y: 0 };
+    fireEvent(screen.getByTestId(`place of ${name}`), 'layout', { nativeEvent: { layout } });
+  });
+}
+
+const lineTransform = () => {
+  const { style } = screen.getByTestId('tab-line').props as { style: object };
+  return JSON.stringify(style);
+};
+
+test('says which one is chosen and how much is new', () => {
+  renderThemed(pageOf('files'));
+  expect(tab('Files')).toBeSelected();
+  expect(tab('Arrived, 2')).not.toBeSelected();
+  expect(tab('Sent')).not.toBeSelected();
+  expect(screen.getByText('page files')).toBeOnTheScreen();
+  expect(screen.getByText('2')).toBeOnTheScreen();
+  expect(screen.queryByText('0')).toBeNull();
+});
+
+test('a press chooses another one, the chosen one does nothing', () => {
+  const onSelect = jest.fn();
+  renderThemed(pageOf('files', onSelect));
+  fireEvent.press(tab('Files'), { preventDefault: jest.fn() });
+  expect(onSelect).not.toHaveBeenCalled();
+  fireEvent.press(tab('Sent'));
+  expect(onSelect).toHaveBeenCalledWith('sent');
+});
+
+test('the line stands below the chosen one', () => {
+  const { rerender } = renderThemed(pageOf('arrived'));
+  expect(screen.queryByTestId('tab-line')).toBeNull();
+  measure([80, 110, 70], 360);
+  expect(lineTransform()).toContain('"translateX":84');
+  expect(lineTransform()).toContain('"scaleX":110');
+  rerender(inTheme(pageOf('sent')));
+  expect(lineTransform()).toContain('"translateX":194');
+});
+
+test('something else can stand in the place of the tabs', () => {
+  renderThemed(
+    <PageTabs
+      label="Files"
+      tabs={tabs}
+      selected="files"
+      onSelect={jest.fn()}
+      instead={<Text>3 selected</Text>}
+    >
+      <Text>the list</Text>
+    </PageTabs>,
+  );
+  expect(screen.getByText('3 selected')).toBeOnTheScreen();
+  expect(screen.queryByRole('tab')).toBeNull();
+  expect(screen.getByText('the list')).toBeOnTheScreen();
+});

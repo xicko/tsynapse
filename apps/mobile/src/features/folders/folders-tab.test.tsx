@@ -6,7 +6,7 @@ import { TextInput } from 'react-native';
 import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
 import { renderWithHub } from '@/testing/render-with-hub';
 
-import { FoldersScreen } from './folders-screen';
+import { FoldersTab } from './folders-tab';
 
 jest.mock('@tsynapse/ui', () => ({
   ...jest.requireActual<object>('@tsynapse/ui'),
@@ -86,21 +86,21 @@ function field(label: string) {
 }
 
 async function openNew() {
-  renderWithHub(hub, <FoldersScreen />);
+  renderWithHub(hub, <FoldersTab />);
   fireEvent.press(await screen.findByRole('button', { name: 'New folder' }));
   await screen.findByText('Sync a folder');
 }
 
 async function openChange() {
   folders = [personal];
-  renderWithHub(hub, <FoldersScreen />);
+  renderWithHub(hub, <FoldersTab />);
   fireEvent.press(await screen.findByRole('button', { name: 'Change Personal' }));
   await screen.findByRole('checkbox', { name: /^studio/ });
 }
 
 test('the page says that it is no backup and what is wrong on a computer', async () => {
   folders = [personal];
-  renderWithHub(hub, <FoldersScreen />);
+  renderWithHub(hub, <FoldersTab />);
   expect(await screen.findByText('This is not a backup')).toBeOnTheScreen();
   expect(screen.getByText(/delete a file on one computer, it is deleted on all/)).toBeOnTheScreen();
   expect(screen.getByText('Turned on')).toBeOnTheScreen();
@@ -173,7 +173,7 @@ test('a change keeps the places of the computers that stay', async () => {
 test('a computer with a problem begins anew after a yes, with one press', async () => {
   folders = [personal];
   const sure = jest.mocked(confirm).mockResolvedValueOnce(true);
-  renderWithHub(hub, <FoldersScreen />);
+  renderWithHub(hub, <FoldersTab />);
   fireEvent.press(await screen.findByRole('button', { name: 'Add tower to Personal again' }));
   await waitFor(() =>
     expect(bodies('PATCH', '/folders/')).toEqual([
@@ -199,7 +199,7 @@ test('a folder is only given up after a question that says where the files stay'
     return undefined;
   });
   const sure = jest.mocked(confirm).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
-  renderWithHub(hub, <FoldersScreen />);
+  renderWithHub(hub, <FoldersTab />);
   const stop = await screen.findByRole('button', { name: 'Stop syncing Personal' });
   fireEvent.press(stop);
   await waitFor(() => expect(sure).toHaveBeenCalledTimes(1));
@@ -219,7 +219,7 @@ test('a computer that offers it can be allowed on the page', async () => {
       computer('attic', { capabilities: [] }),
     ],
   });
-  renderWithHub(hub, <FoldersScreen />);
+  renderWithHub(hub, <FoldersTab />);
   expect(await screen.findByText(/It needs two computers that you allow/)).toBeOnTheScreen();
   expect(button('Allow office to sync folders')).toBeOnTheScreen();
   expect(screen.getByText(/^Not turned on there/)).toBeOnTheScreen();
@@ -228,6 +228,6 @@ test('a computer that offers it can be allowed on the page', async () => {
 
 test('an older hub is named as the reason', async () => {
   hub.fail('get', '/folders', 404);
-  renderWithHub(hub, <FoldersScreen />);
+  renderWithHub(hub, <FoldersTab />);
   expect(await screen.findByText('The hub needs an update')).toBeOnTheScreen();
 });

@@ -10,6 +10,7 @@ import { FilesScreen } from './files-screen';
 import { contentOf } from './testing/content';
 import { resetFileSystem } from './testing/engine-harness';
 import { FakeFiles } from './testing/fake-files';
+import { openTab } from './testing/open-tab';
 
 jest.mock('./on-device/native-digest', () => jest.requireActual<object>('./testing/fake-digest'));
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn(() => Promise.resolve()) }));
@@ -60,9 +61,10 @@ test('shows the whole name, the device it came from and the hash', async () => {
 test('downloads a file, then offers to open or share it from this device', async () => {
   await openFile();
   press('Download');
-  expect(await screen.findByText('Downloaded to this device')).toBeOnTheScreen();
+  expect(await screen.findByText('1 file arrived')).toBeOnTheScreen();
   await sheetCloses();
-  press('Open or share film.mp4');
+  await openTab('Arrived');
+  fireEvent.press(await screen.findByRole('button', { name: /^film\.mp4, / }));
   await waitFor(() =>
     expect(shareAsync).toHaveBeenCalledWith(
       expect.stringMatching(/\/finished\/film\.mp4$/),
@@ -70,8 +72,7 @@ test('downloads a file, then offers to open or share it from this device', async
     ),
   );
   jest.mocked(shareAsync).mockRejectedValueOnce(new Error('no app'));
-  await waitFor(() => expect(screen.getByRole('button', { name: /^Open or share/ })).toBeEnabled());
-  press('Open or share film.mp4');
+  fireEvent.press(screen.getByRole('button', { name: /^film\.mp4, / }));
   expect(await screen.findByText('The file could not be shared.')).toBeOnTheScreen();
 });
 

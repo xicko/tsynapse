@@ -1,0 +1,38 @@
+import { useState } from 'react';
+import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import { useTheme } from 'tamagui';
+
+import { motion, settle } from '../theme/motion';
+
+const thickness = 2;
+const curve = cubicBezier(...settle);
+
+export type TabPlace = { readonly left: number; readonly width: number };
+
+type TabLineProps = { readonly at: string; readonly place: TabPlace };
+
+export function TabLine({ at, place: { left, width } }: TabLineProps) {
+  const theme = useTheme();
+  const isCalm = useReducedMotion();
+  const [last, setLast] = useState({ at, hasMoved: false });
+  if (last.at !== at) setLast({ at, hasMoved: true });
+  return (
+    <Animated.View
+      testID="tab-line"
+      pointerEvents="none"
+      style={{
+        position: 'absolute',
+        bottom: 0,
+        left: 0,
+        width: 1,
+        height: thickness,
+        backgroundColor: theme.accentText.val,
+        transformOrigin: 'left',
+        transform: [{ translateX: left }, { scaleX: width }],
+        transitionProperty: 'transform',
+        transitionDuration: last.hasMoved && !isCalm ? motion.standard : 0,
+        transitionTimingFunction: curve,
+      }}
+    />
+  );
+}

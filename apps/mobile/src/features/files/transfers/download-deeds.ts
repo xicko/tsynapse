@@ -1,0 +1,43 @@
+import { downloadStore } from '../on-device/downloads';
+import type { DownloadRecord } from './transfer';
+
+export type Outcome = { readonly text: string; readonly failed: boolean };
+export type Action = (download: DownloadRecord) => Promise<Outcome | undefined>;
+
+const failure = (text: string): Outcome => ({ text, failed: true });
+
+function reasonOf(error: unknown): string | undefined {
+  const code = error instanceof Error && 'code' in error ? error.code : undefined;
+  if (code === 'ERR_FILE_MISSING') return 'The file is no longer on this phone.';
+  if (code === 'ERR_NO_APP') return 'No app on this phone opens this file.';
+  return undefined;
+}
+
+export const openDownload: Action = async (download) => {
+  try {
+    await downloadStore?.open(download);
+    return undefined;
+  } catch (error) {
+    return failure(reasonOf(error) ?? 'The file could not be opened.');
+  }
+};
+
+export const saveDownload: Action = async (download) => {
+  try {
+    const outcome = await downloadStore?.saveToFolder?.(download);
+    if (outcome === 'saved') return { text: 'Saved to the folder.', failed: false };
+    if (outcome === 'exists') return failure('That folder already has a file with this name.');
+    return undefined;
+  } catch {
+    return failure('That folder did not take the file, or it is full.');
+  }
+};
+
+export const shareDownload: Action = async (download) => {
+  try {
+    await downloadStore?.share(download);
+    return undefined;
+  } catch (error) {
+    return failure(reasonOf(error) ?? 'The file could not be shared.');
+  }
+};
