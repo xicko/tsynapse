@@ -12,7 +12,32 @@ The list comes from the Tailscale on the computer of the hub, over its local soc
 
 ### Devices of other people
 
-A tailnet can hold devices of people who do not use this hub. The hub does nothing by itself to a device whose owner is not in `TSYN_ALLOWED_LOGINS`: it tries no port, reads no battery and looks for no network card. What somebody does by hand still works. A device with a tag has no owner and never counts as one of them.
+The owner can give each device a name of its own in the app. It is `name` in the config of the device, and `displayName` follows it in every list, push message and notice of a computer. The name on the tailnet, which is also the address, stays as it is.
+
+What Tailscale says about a device, and what the hub does with each field, is in [tailscale-fields.md](../tailscale-fields.md).
+
+The app marks the computer that the hub runs on with **Hub** in the list, and says it in the details.
+
+## Characters
+
+Each device has a small animal, so that devices are told apart at a glance. It stands still and blinks while the device is online, walks while agents work on it, and sleeps while it is offline. It is only decoration: the state is always there as text and as a dot, and a screen reader hears the same as without it.
+
+- **The hub gives it** (`devices/characters.go`) in the transaction that stores the tailnet, to each device that has none. It takes the first one that no device has. One that a removed device had comes later, and when all are taken, the least used one is shared. Its name stays in `character` in the config of the device, so every app shows the same one, also after another device came or left.
+- **The owner chooses another** in the details of the device, or `none` for the picture of its kind. The same one may stand for two devices then. The sheet says which device has it already.
+- **A name is text, not a fixed list.** An app shows the picture of the kind for a name that it does not know. With an older hub the field is missing, and the app shows no choice.
+- **The pictures** are in `apps/mobile/assets/characters`: 4 x 3 cells of 64 x 64 pixels with at most 32 colours. The first row is online, the second working, the third offline. A new character needs its picture, a line in `features/devices/characters/characters.ts` and one in `characters.go`. A test compares the two.
+- **Sharp at every size:** a pixel of the picture is always a whole number of pixels of the screen, so the size follows the screen and is at most the wanted one.
+- **It rests by itself.** The app sets the time in steps of 160 ms and wakes only when another cell comes. Nothing moves outside the visible part, in the background or with fewer animations, nor on a phone in the power saver.
+
+## Devices of other people
+
+A tailnet can hold devices of people who do not use this hub. `belongsToOther` of a device is true when it has an owner whose login is not in `TSYN_ALLOWED_LOGINS`. A device with a tag has no owner, so it never counts as one.
+
+- **Nothing happens to such a device by itself.** The hub does not try its ADB port, does not make it ask whether it allows ADB, does not read its battery over ADB, and lets no node or phone look for its network card. A port that the hub found before is forgotten.
+- **What somebody does by hand still works.** A typed ADB port or MAC address is used when a command, a PIN or a wake is asked for.
+- **The app lists them last**, under "Other people", with the owner. They do not count as online or offline.
+
+A hub that allows only tags knows no person, so there every device with an owner belongs to somebody else. A hub for development has no logins, and there no device does.
 
 ## Places
 

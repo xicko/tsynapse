@@ -33,6 +33,7 @@ They show the real app with the made-up home in `src/testing/pictured-home.ts`, 
 | `src/testing/` | the fake hub, phone, network and app state. `src/features/agents/testing/` has a hub with agents |
 | `modules/tsynapse-native/` | the Android background services, and the empty versions for the web and iOS |
 | `modules/file-digest/` | the SHA-256 of a file on a phone, read in pieces |
+| `modules/sprite/` | a view that plays the cells of a small picture with sharp pixels, for the characters of the devices |
 | `packages/ui` | theme, fonts, shared components and toasts |
 
 ## Adding a screen
