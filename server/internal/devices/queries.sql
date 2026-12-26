@@ -6,7 +6,7 @@ SELECT sqlc.embed(devices),
     device_configs.adb_port,
     device_configs.name AS own_name,
     coalesce(device_configs.agent_use, 'ask')::text AS agent_use,
-    device_configs.always_on,
+    coalesce(device_configs.character, '')::text AS character,
     device_batteries.level AS battery_level,
     device_batteries.charging AS battery_charging,
     device_batteries.holding AS battery_holding,
@@ -53,7 +53,7 @@ SELECT sqlc.embed(devices),
     device_configs.adb_port,
     device_configs.name AS own_name,
     coalesce(device_configs.agent_use, 'ask')::text AS agent_use,
-    device_configs.always_on,
+    coalesce(device_configs.character, '')::text AS character,
     device_batteries.level AS battery_level,
     device_batteries.charging AS battery_charging,
     device_batteries.holding AS battery_holding,
@@ -155,8 +155,8 @@ WHERE removed_at IS NULL;
 SELECT id FROM devices WHERE id = @id AND removed_at IS NULL FOR NO KEY UPDATE;
 
 -- name: StoreDeviceConfig :exec
-INSERT INTO device_configs (device_id, battery_sync_enabled, alerts_enabled, mac_address, adb_port, name, agent_use, always_on)
-VALUES (@device_id, @battery_sync_enabled, @alerts_enabled, @mac_address, @adb_port, @name, @agent_use, @always_on)
+INSERT INTO device_configs (device_id, battery_sync_enabled, alerts_enabled, mac_address, adb_port, name, agent_use, character)
+VALUES (@device_id, @battery_sync_enabled, @alerts_enabled, @mac_address, @adb_port, @name, @agent_use, @character)
 ON CONFLICT (device_id) DO UPDATE
 SET battery_sync_enabled = excluded.battery_sync_enabled,
     alerts_enabled = excluded.alerts_enabled,
@@ -164,8 +164,23 @@ SET battery_sync_enabled = excluded.battery_sync_enabled,
     adb_port = excluded.adb_port,
     name = excluded.name,
     agent_use = excluded.agent_use,
-    always_on = excluded.always_on,
+    character = excluded.character,
     updated_at = now();
+
+-- name: ListCharacters :many
+SELECT devices.id,
+    (devices.removed_at IS NULL)::boolean AS present,
+    coalesce(device_configs.character, '')::text AS character
+FROM devices
+LEFT JOIN device_configs ON device_configs.device_id = devices.id
+ORDER BY devices.first_synced_at, devices.id;
+
+-- name: GiveCharacter :exec
+INSERT INTO device_configs (device_id, character)
+VALUES (@device_id, @character)
+ON CONFLICT (device_id) DO UPDATE
+SET character = excluded.character
+WHERE device_configs.character = '';
 
 -- name: StoreBattery :execrows
 INSERT INTO device_batteries (device_id, level, charging, holding, measured_at)

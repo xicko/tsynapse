@@ -150,6 +150,9 @@ func TestABackupFromBeforeBringsItsPreviews(t *testing.T) {
 	place.goBackBefore(t, 20261226000054)
 	photo := place.addFile(t, "a photo")
 	place.run(t, "INSERT INTO file_thumbnails (file_id, content, created_at) VALUES ($1, 'a small photo', now())", photo)
+	place.run(t, "ALTER TABLE files DROP COLUMN preview_id, DROP COLUMN preview_bytes, DROP COLUMN preview_sha256")
+	place.run(t, "ALTER TABLE device_configs DROP COLUMN character")
+	place.run(t, "DELETE FROM goose_db_version WHERE version_id >= 20261226000054")
 	saved := place.keep(t, savedAt, "")
 	var exported bytes.Buffer
 	if _, err := place.vault.Export(t.Context(), saved.Name, &exported, false); err != nil {

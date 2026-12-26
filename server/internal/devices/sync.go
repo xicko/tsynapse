@@ -19,9 +19,10 @@ const (
 )
 
 type changes struct {
-	added   []store.Device
-	updated []store.Device
-	removed []string
+	added    []store.Device
+	updated  []store.Device
+	removed  []string
+	newLooks int
 }
 
 func (s *Service) Run(ctx context.Context) error {
@@ -100,7 +101,7 @@ func (s *Service) keep(ctx context.Context, observed []store.Device) error {
 	if err != nil {
 		return err
 	}
-	if len(found.added) > 0 || len(found.removed) > 0 {
+	if len(found.added) > 0 || len(found.removed) > 0 || found.newLooks > 0 {
 		s.dependencies.Events.Publish(events.DevicesSynced, nil)
 	}
 	for _, device := range found.updated {
@@ -150,7 +151,8 @@ func (s *Service) storeTailnet(ctx context.Context, observed []store.Device) (ch
 		if err := queries.MarkDevicesSynced(ctx, now); err != nil {
 			return fmt.Errorf("mark synced devices: %w", err)
 		}
-		return nil
+		found.newLooks, err = giveCharacters(ctx, queries)
+		return err
 	})
 	if err != nil {
 		return changes{}, fmt.Errorf("store the tailnet: %w", err)

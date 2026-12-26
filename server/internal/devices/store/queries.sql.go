@@ -262,7 +262,7 @@ SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_log
     device_configs.adb_port,
     device_configs.name AS own_name,
     coalesce(device_configs.agent_use, 'ask')::text AS agent_use,
-    device_configs.always_on,
+    coalesce(device_configs.character, '')::text AS character,
     device_batteries.level AS battery_level,
     device_batteries.charging AS battery_charging,
     device_batteries.holding AS battery_holding,
@@ -306,7 +306,7 @@ type GetDeviceRow struct {
 	AdbPort            *int32
 	OwnName            *string
 	AgentUse           string
-	AlwaysOn           *bool
+	Character          string
 	BatteryLevel       *int32
 	BatteryCharging    *bool
 	BatteryHolding     *bool
@@ -360,7 +360,7 @@ func (q *Queries) GetDevice(ctx context.Context, id string) (GetDeviceRow, error
 		&i.AdbPort,
 		&i.OwnName,
 		&i.AgentUse,
-		&i.AlwaysOn,
+		&i.Character,
 		&i.BatteryLevel,
 		&i.BatteryCharging,
 		&i.BatteryHolding,
@@ -398,6 +398,24 @@ func (q *Queries) GetHubID(ctx context.Context) (uuid.UUID, error) {
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const giveCharacter = `-- name: GiveCharacter :exec
+INSERT INTO device_configs (device_id, character)
+VALUES ($1, $2)
+ON CONFLICT (device_id) DO UPDATE
+SET character = excluded.character
+WHERE device_configs.character = ''
+`
+
+type GiveCharacterParams struct {
+	DeviceID  string
+	Character string
+}
+
+func (q *Queries) GiveCharacter(ctx context.Context, arg GiveCharacterParams) error {
+	_, err := q.db.Exec(ctx, giveCharacter, arg.DeviceID, arg.Character)
+	return err
 }
 
 const leaveCarriedDevice = `-- name: LeaveCarriedDevice :exec
@@ -518,6 +536,41 @@ func (q *Queries) ListCards(ctx context.Context, deviceID string) ([]DeviceCard,
 	return items, nil
 }
 
+const listCharacters = `-- name: ListCharacters :many
+SELECT devices.id,
+    (devices.removed_at IS NULL)::boolean AS present,
+    coalesce(device_configs.character, '')::text AS character
+FROM devices
+LEFT JOIN device_configs ON device_configs.device_id = devices.id
+ORDER BY devices.first_synced_at, devices.id
+`
+
+type ListCharactersRow struct {
+	ID        string
+	Present   bool
+	Character string
+}
+
+func (q *Queries) ListCharacters(ctx context.Context) ([]ListCharactersRow, error) {
+	rows, err := q.db.Query(ctx, listCharacters)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListCharactersRow{}
+	for rows.Next() {
+		var i ListCharactersRow
+		if err := rows.Scan(&i.ID, &i.Present, &i.Character); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listDevices = `-- name: ListDevices :many
 SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_login, devices.addresses, devices.tags, devices.online, devices.last_seen_at, devices.key_expires_at, devices.first_synced_at, devices.synced_at, devices.removed_at, devices.key_expired, devices.joined_at, devices.is_exit_node, devices.offered_networks,
     coalesce(device_configs.battery_sync_enabled, true)::boolean AS battery_sync_enabled,
@@ -526,7 +579,7 @@ SELECT devices.id, devices.name, devices.hostname, devices.os, devices.owner_log
     device_configs.adb_port,
     device_configs.name AS own_name,
     coalesce(device_configs.agent_use, 'ask')::text AS agent_use,
-    device_configs.always_on,
+    coalesce(device_configs.character, '')::text AS character,
     device_batteries.level AS battery_level,
     device_batteries.charging AS battery_charging,
     device_batteries.holding AS battery_holding,
@@ -571,7 +624,7 @@ type ListDevicesRow struct {
 	AdbPort            *int32
 	OwnName            *string
 	AgentUse           string
-	AlwaysOn           *bool
+	Character          string
 	BatteryLevel       *int32
 	BatteryCharging    *bool
 	BatteryHolding     *bool
@@ -631,7 +684,7 @@ func (q *Queries) ListDevices(ctx context.Context) ([]ListDevicesRow, error) {
 			&i.AdbPort,
 			&i.OwnName,
 			&i.AgentUse,
-			&i.AlwaysOn,
+			&i.Character,
 			&i.BatteryLevel,
 			&i.BatteryCharging,
 			&i.BatteryHolding,
@@ -1350,7 +1403,7 @@ func (q *Queries) StoreDevice(ctx context.Context, arg StoreDeviceParams) error 
 }
 
 const storeDeviceConfig = `-- name: StoreDeviceConfig :exec
-INSERT INTO device_configs (device_id, battery_sync_enabled, alerts_enabled, mac_address, adb_port, name, agent_use, always_on)
+INSERT INTO device_configs (device_id, battery_sync_enabled, alerts_enabled, mac_address, adb_port, name, agent_use, character)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
 ON CONFLICT (device_id) DO UPDATE
 SET battery_sync_enabled = excluded.battery_sync_enabled,
@@ -1359,7 +1412,7 @@ SET battery_sync_enabled = excluded.battery_sync_enabled,
     adb_port = excluded.adb_port,
     name = excluded.name,
     agent_use = excluded.agent_use,
-    always_on = excluded.always_on,
+    character = excluded.character,
     updated_at = now()
 `
 
@@ -1371,7 +1424,7 @@ type StoreDeviceConfigParams struct {
 	AdbPort            *int32
 	Name               *string
 	AgentUse           string
-	AlwaysOn           *bool
+	Character          string
 }
 
 func (q *Queries) StoreDeviceConfig(ctx context.Context, arg StoreDeviceConfigParams) error {
@@ -1383,7 +1436,7 @@ func (q *Queries) StoreDeviceConfig(ctx context.Context, arg StoreDeviceConfigPa
 		arg.AdbPort,
 		arg.Name,
 		arg.AgentUse,
-		arg.AlwaysOn,
+		arg.Character,
 	)
 	return err
 }

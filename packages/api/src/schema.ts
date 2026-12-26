@@ -5077,6 +5077,8 @@ export interface components {
        */
       readonly alwaysOn?: 'automatic' | 'yes' | 'no';
       readonly batterySyncEnabled: boolean;
+      /** @description The small animal that stands for the device, for example penguin. The hub gives each device another one while there are enough. With none it has the picture of its kind. Missing until the hub gave one. A client shows the picture of its kind for a name that it does not know */
+      readonly character?: string;
       /** @description Typed by the owner. It wins over networkCards */
       readonly macAddress?: string;
       /** @description Chosen by the owner. It wins over the MagicDNS name in displayName */
@@ -7192,6 +7194,8 @@ export interface components {
       /** @enum {string} */
       readonly alwaysOn?: 'automatic' | 'yes' | 'no';
       readonly batterySyncEnabled?: boolean;
+      /** @description The name of an animal, or none for the picture of its kind */
+      readonly character?: string;
       /** @description An empty string removes it */
       readonly macAddress?: string;
       /** @description An empty string removes it */

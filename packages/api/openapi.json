@@ -4426,6 +4426,10 @@
           "batterySyncEnabled": {
             "type": "boolean"
           },
+          "character": {
+            "description": "The small animal that stands for the device, for example penguin. The hub gives each device another one while there are enough. With none it has the picture of its kind. Missing until the hub gave one. A client shows the picture of its kind for a name that it does not know",
+            "type": "string"
+          },
           "macAddress": {
             "description": "Typed by the owner. It wins over networkCards",
             "type": "string"
@@ -9896,6 +9900,12 @@
           },
           "batterySyncEnabled": {
             "type": "boolean"
+          },
+          "character": {
+            "description": "The name of an animal, or none for the picture of its kind",
+            "maxLength": 32,
+            "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+            "type": "string"
           },
           "macAddress": {
             "description": "An empty string removes it",
