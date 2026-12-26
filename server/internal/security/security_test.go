@@ -62,7 +62,9 @@ func TestEachKindHasItsChoice(t *testing.T) {
 	want := []SecurityKind{
 		{Kind: "new-device", Label: "A new device is in the tailnet", Choice: inList},
 		{Kind: "moved-name", Label: "A known name belongs to another device", Choice: withMessage},
-		{Kind: "terminal-opened", Label: "A terminal was opened or joined", Choice: inList},
+		{Kind: "unknown-login", Label: "A login from a device that is not yours", Choice: withMessage},
+		{Kind: "known-login", Label: "A login from a device of the tailnet", Choice: inList},
+		{Kind: "terminal-opened", Label: "A terminal was opened", Choice: inList},
 		{Kind: "phone-controlled", Label: "A phone was controlled over ADB", Choice: inList},
 		{Kind: "agent-used", Label: "An agent was started or told something", Choice: inList},
 	}

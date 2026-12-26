@@ -12,6 +12,23 @@ import (
 	"github.com/google/uuid"
 )
 
+const countAgain = `-- name: CountAgain :exec
+UPDATE security_events
+SET count = count + 1, last_at = $1, is_owed = is_owed OR ($2 AND told_at IS NULL)
+WHERE id = $3
+`
+
+type CountAgainParams struct {
+	At     time.Time
+	IsOwed bool
+	ID     uuid.UUID
+}
+
+func (q *Queries) CountAgain(ctx context.Context, arg CountAgainParams) error {
+	_, err := q.db.Exec(ctx, countAgain, arg.At, arg.IsOwed, arg.ID)
+	return err
+}
+
 const expireEvents = `-- name: ExpireEvents :execrows
 DELETE FROM security_events WHERE last_at < $1
 `
@@ -24,6 +41,52 @@ func (q *Queries) ExpireEvents(ctx context.Context, lastBefore time.Time) (int64
 	return result.RowsAffected(), nil
 }
 
+const findLastEvent = `-- name: FindLastEvent :one
+SELECT id, kind, device_id, device_name, other_device_id, other_name, count, first_at, last_at, told_at, is_owed, service, address FROM security_events
+WHERE kind = $1
+    AND device_id = $2
+    AND other_device_id = $3
+    AND service = $4
+    AND address = $5
+ORDER BY last_at DESC, id DESC
+LIMIT 1
+`
+
+type FindLastEventParams struct {
+	Kind          string
+	DeviceID      string
+	OtherDeviceID string
+	Service       string
+	Address       string
+}
+
+func (q *Queries) FindLastEvent(ctx context.Context, arg FindLastEventParams) (SecurityEvent, error) {
+	row := q.db.QueryRow(ctx, findLastEvent,
+		arg.Kind,
+		arg.DeviceID,
+		arg.OtherDeviceID,
+		arg.Service,
+		arg.Address,
+	)
+	var i SecurityEvent
+	err := row.Scan(
+		&i.ID,
+		&i.Kind,
+		&i.DeviceID,
+		&i.DeviceName,
+		&i.OtherDeviceID,
+		&i.OtherName,
+		&i.Count,
+		&i.FirstAt,
+		&i.LastAt,
+		&i.ToldAt,
+		&i.IsOwed,
+		&i.Service,
+		&i.Address,
+	)
+	return i, err
+}
+
 const forgetOwed = `-- name: ForgetOwed :exec
 UPDATE security_events SET is_owed = false WHERE kind = $1 AND is_owed
 `
@@ -34,8 +97,8 @@ func (q *Queries) ForgetOwed(ctx context.Context, kind string) error {
 }
 
 const insertEvent = `-- name: InsertEvent :exec
-INSERT INTO security_events (kind, device_id, device_name, other_device_id, other_name, first_at, last_at, is_owed, turned_off)
-VALUES ($1, $2, $3, $4, $5, $6, $6, $7, $8)
+INSERT INTO security_events (kind, device_id, device_name, other_device_id, other_name, service, address, first_at, last_at, is_owed)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8, $9)
 `
 
 type InsertEventParams struct {
@@ -44,6 +107,8 @@ type InsertEventParams struct {
 	DeviceName    string
 	OtherDeviceID string
 	OtherName     string
+	Service       string
+	Address       string
 	At            time.Time
 	IsOwed        bool
 	TurnedOff     string
@@ -56,53 +121,13 @@ func (q *Queries) InsertEvent(ctx context.Context, arg InsertEventParams) error 
 		arg.DeviceName,
 		arg.OtherDeviceID,
 		arg.OtherName,
+		arg.Service,
+		arg.Address,
 		arg.At,
 		arg.IsOwed,
 		arg.TurnedOff,
 	)
 	return err
-}
-
-const joinEvent = `-- name: JoinEvent :execrows
-UPDATE security_events
-SET count = count + 1, last_at = $1, is_owed = is_owed OR ($2 AND told_at IS NULL)
-WHERE id = (
-    SELECT joined.id FROM security_events AS joined
-    WHERE joined.kind = $3
-        AND joined.device_id = $4
-        AND joined.other_device_id = $5
-        AND joined.turned_off = $6
-        AND joined.first_at > $7
-        AND joined.last_at > $7
-    ORDER BY joined.first_at DESC
-    LIMIT 1
-)
-`
-
-type JoinEventParams struct {
-	At            time.Time
-	IsOwed        bool
-	Kind          string
-	DeviceID      string
-	OtherDeviceID string
-	TurnedOff     string
-	FirstAfter    time.Time
-}
-
-func (q *Queries) JoinEvent(ctx context.Context, arg JoinEventParams) (int64, error) {
-	result, err := q.db.Exec(ctx, joinEvent,
-		arg.At,
-		arg.IsOwed,
-		arg.Kind,
-		arg.DeviceID,
-		arg.OtherDeviceID,
-		arg.TurnedOff,
-		arg.FirstAfter,
-	)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
 }
 
 const listChoices = `-- name: ListChoices :many
@@ -135,7 +160,7 @@ func (q *Queries) ListChoices(ctx context.Context) ([]ListChoicesRow, error) {
 }
 
 const listEvents = `-- name: ListEvents :many
-SELECT id, kind, device_id, device_name, other_device_id, other_name, count, first_at, last_at, told_at, is_owed, turned_off FROM security_events
+SELECT id, kind, device_id, device_name, other_device_id, other_name, count, first_at, last_at, told_at, is_owed, service, address FROM security_events
 WHERE (last_at, id) < ($1::timestamptz, $2::uuid)
 ORDER BY last_at DESC, id DESC
 LIMIT $3::bigint
@@ -168,7 +193,8 @@ func (q *Queries) ListEvents(ctx context.Context, arg ListEventsParams) ([]Secur
 			&i.LastAt,
 			&i.ToldAt,
 			&i.IsOwed,
-			&i.TurnedOff,
+			&i.Service,
+			&i.Address,
 		); err != nil {
 			return nil, err
 		}
@@ -181,7 +207,7 @@ func (q *Queries) ListEvents(ctx context.Context, arg ListEventsParams) ([]Secur
 }
 
 const listOwed = `-- name: ListOwed :many
-SELECT id, kind, device_id, device_name, other_device_id, other_name, count, first_at, last_at, told_at, is_owed, turned_off FROM security_events WHERE is_owed ORDER BY last_at, id
+SELECT id, kind, device_id, device_name, other_device_id, other_name, count, first_at, last_at, told_at, is_owed, service, address FROM security_events WHERE is_owed ORDER BY last_at, id
 `
 
 func (q *Queries) ListOwed(ctx context.Context) ([]SecurityEvent, error) {
@@ -205,7 +231,8 @@ func (q *Queries) ListOwed(ctx context.Context) ([]SecurityEvent, error) {
 			&i.LastAt,
 			&i.ToldAt,
 			&i.IsOwed,
-			&i.TurnedOff,
+			&i.Service,
+			&i.Address,
 		); err != nil {
 			return nil, err
 		}

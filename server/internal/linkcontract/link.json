@@ -4007,6 +4007,45 @@
         ],
         "type": "object"
       },
+      "Login": {
+        "additionalProperties": true,
+        "properties": {
+          "address": {
+            "format": "ip",
+            "type": "string"
+          },
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "service": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "service",
+          "at"
+        ],
+        "type": "object"
+      },
+      "Logins": {
+        "additionalProperties": true,
+        "properties": {
+          "logins": {
+            "items": {
+              "$ref": "#/components/schemas/Login"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "logins"
+        ],
+        "type": "object"
+      },
       "Machine": {
         "additionalProperties": true,
         "properties": {
@@ -8529,6 +8568,32 @@
         }
       }
     },
+    "/node.logins": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Logins"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/node.offer": {
       "post": {
         "requestBody": {
@@ -9416,6 +9481,7 @@
                   "read_notifications",
                   "read_worker",
                   "refused",
+                  "remote",
                   "removed",
                   "replace_left_for_owner",
                   "repository",
@@ -9436,6 +9502,7 @@
                   "sleep",
                   "slow",
                   "spotlight",
+                  "ssh",
                   "start_worker",
                   "stop_worker",
                   "stopped",

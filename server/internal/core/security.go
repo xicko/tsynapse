@@ -2,6 +2,7 @@ package core
 
 import (
 	"context"
+	"time"
 
 	"github.com/xicko/tsynapse/server/internal/identity"
 )
@@ -16,7 +17,8 @@ const (
 	PhoneControlled SecurityKind = "phone-controlled"
 	AgentUsed       SecurityKind = "agent-used"
 
-	KindTurnedOff SecurityKind = "kind-turned-off"
+	KnownLogin   SecurityKind = "known-login"
+	UnknownLogin SecurityKind = "unknown-login"
 )
 
 type SecurityEvent struct {
@@ -25,7 +27,9 @@ type SecurityEvent struct {
 	DeviceName    string
 	OtherDeviceID string
 	OtherName     string
-	TurnedOff     SecurityKind
+	Service       string
+	Address       string
+	At            time.Time
 }
 
 func UseOf(ctx context.Context, kind SecurityKind, deviceID string) SecurityEvent {

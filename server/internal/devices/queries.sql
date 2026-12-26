@@ -103,6 +103,22 @@ LEFT JOIN noted_names ON noted_names.device_id = devices.id
 WHERE noted_names.name IS DISTINCT FROM devices.name
 ON CONFLICT (device_id) DO UPDATE SET name = excluded.name;
 
+-- name: FindDeviceAt :one
+SELECT devices.id
+FROM devices
+LEFT JOIN device_places ON device_places.device_id = devices.id
+WHERE devices.removed_at IS NULL
+    AND (
+        @address::inet = ANY(devices.addresses)
+        OR (
+            devices.online
+            AND device_places.address = @address
+            AND device_places.place_id = (SELECT own.place_id FROM device_places AS own WHERE own.device_id = @seen_by)
+        )
+    )
+ORDER BY @address = ANY(devices.addresses) DESC, devices.id
+LIMIT 1;
+
 -- name: StoreDevice :exec
 INSERT INTO devices (id, name, hostname, os, owner_login, addresses, tags, online, last_seen_at, key_expires_at, key_expired, joined_at, is_exit_node, offered_networks, first_synced_at, synced_at)
 VALUES (@id, @name, @hostname, @os, @owner_login, @addresses, @tags, @online, @last_seen_at, @key_expires_at, @key_expired, @joined_at, @is_exit_node, @offered_networks, @synced_at, @synced_at)

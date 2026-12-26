@@ -21,11 +21,10 @@ func messageAbout(happened []store.SecurityEvent) core.Message {
 	if len(happened) == 1 {
 		only := happened[0]
 		message.Title, message.Body = say(only)
-		message.Key = strings.TrimSuffix(strings.Join([]string{keyPrefix, only.Kind, only.DeviceID, only.OtherDeviceID}, ":"), ":")
+		message.Key = strings.TrimSuffix(strings.Join([]string{keyPrefix, only.Kind, only.DeviceID, only.OtherDeviceID + only.Address}, ":"), ":")
 		message.Data = map[string]string{"deviceId": only.DeviceID}
-		message.ExcludeDeviceID = only.DeviceID
-		if known, isKnown := find(only.Kind); isKnown && known.isUse {
-			message.ExcludeDeviceID = only.OtherDeviceID
+		if known, isKnown := find(only.Kind); isKnown {
+			message.ExcludeDeviceID = known.leaves(only)
 		}
 		return message
 	}

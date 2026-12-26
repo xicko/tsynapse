@@ -1,6 +1,7 @@
 package coretest
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"log/slog"
@@ -153,7 +154,15 @@ func (a *Accounts) WithRoom(context.Context) ([]core.AgentPlace, error) {
 type Places struct {
 	Hub  string
 	Near map[string][]string
+	At   map[netip.Addr]string
 	Err  error
+}
+
+func (p *Places) DeviceAt(_ context.Context, address netip.Addr, _ string) (string, error) {
+	if deviceID, isKnown := p.At[address]; isKnown {
+		return deviceID, p.Err
+	}
+	return "", cmp.Or(p.Err, core.ErrNotFound)
 }
 
 func (p *Places) HubDevice() string {

@@ -1,0 +1,126 @@
+package node
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/netip"
+	"slices"
+	"sync"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+type loginHub struct {
+	mutex   sync.Mutex
+	failure error
+	heard   []string
+}
+
+func (h *loginHub) Call(_ context.Context, method string, parameters, _ any) error {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
+	for _, login := range parameters.(nodelink.Logins).Logins {
+		h.heard = append(h.heard, method+" "+login.Address.String())
+	}
+	return h.failure
+}
+
+func (h *loginHub) turn(failure error) {
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
+	h.failure = failure
+}
+
+func (h *loginHub) wants(t *testing.T, want ...string) {
+	t.Helper()
+	synctest.Wait()
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
+	if !slices.Equal(h.heard, want) {
+		t.Fatalf("the hub heard %q, want %q", h.heard, want)
+	}
+	h.heard = nil
+}
+
+type keptLogins struct {
+	mutex   sync.Mutex
+	waiting []nodelink.Login
+	news    chan struct{}
+}
+
+func (k *keptLogins) News() <-chan struct{} { return k.news }
+
+func (k *keptLogins) Waiting() []nodelink.Login {
+	k.mutex.Lock()
+	defer k.mutex.Unlock()
+	return slices.Clone(k.waiting)
+}
+
+func (k *keptLogins) Told(told []nodelink.Login) {
+	k.mutex.Lock()
+	defer k.mutex.Unlock()
+	k.waiting = k.waiting[len(told):]
+}
+
+func (k *keptLogins) add(address string) {
+	k.mutex.Lock()
+	k.waiting = append(k.waiting, nodelink.Login{Service: nodelink.LoginSSH, Address: netip.MustParseAddr(address)})
+	k.mutex.Unlock()
+	k.news <- struct{}{}
+}
+
+func (h *loginHub) link(t *testing.T, kept *keptLogins) (*loginReports, chan error) {
+	t.Helper()
+	reports := &loginReports{hub: h, logins: kept, greeted: make(chan struct{}), logger: slog.New(slog.DiscardHandler)}
+	ended := make(chan error, 1)
+	go func() { ended <- reports.keep(t.Context()) }()
+	return reports, ended
+}
+
+func TestLoginsWaitForTheHub(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		kept, hub := &keptLogins{news: make(chan struct{}, 1)}, &loginHub{}
+		reports, ended := hub.link(t, kept)
+		kept.add("100.64.0.1")
+		hub.wants(t)
+		reports.begin()
+		hub.wants(t, "node.logins 100.64.0.1")
+		kept.add("100.64.0.2")
+		hub.wants(t, "node.logins 100.64.0.2")
+
+		hub.turn(errors.New("busy"))
+		kept.add("100.64.0.3")
+		hub.wants(t, "node.logins 100.64.0.3")
+		hub.turn(nodelink.ErrDisconnected)
+		time.Sleep(tellLoginsAgain)
+		if err := <-ended; !errors.Is(err, nodelink.ErrDisconnected) {
+			t.Fatalf("the reports end with %v", err)
+		}
+		hub.wants(t, "node.logins 100.64.0.3")
+
+		hub.turn(nil)
+		reports, _ = hub.link(t, kept)
+		reports.begin()
+		hub.wants(t, "node.logins 100.64.0.3")
+	})
+}
+
+func TestAnOlderHubIsNotAskedAgain(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		kept := &keptLogins{news: make(chan struct{}, 1)}
+		hub := &loginHub{failure: nodelink.Errorf(nodelink.CodeUnknownMethod, "an older hub")}
+		reports, ended := hub.link(t, kept)
+		reports.begin()
+		kept.add("100.64.0.4")
+		if err := <-ended; err != nil {
+			t.Fatalf("an older hub ends the link: %v", err)
+		}
+		if waiting := kept.Waiting(); len(waiting) != 1 {
+			t.Fatalf("%d logins wait for a newer hub", len(waiting))
+		}
+	})
+}

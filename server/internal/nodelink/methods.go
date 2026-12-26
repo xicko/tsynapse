@@ -27,6 +27,7 @@ const (
 	MethodRelease       = "node.release"
 	MethodUpdate        = "node.update"
 	MethodDisks         = "node.disks"
+	MethodLogins        = "node.logins"
 	MethodBatteryReport = "battery.report"
 	MethodAgentEvents   = "agent.events"
 	MethodAgentApproval = "agent.approval"

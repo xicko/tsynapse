@@ -14,6 +14,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/xicko/tsynapse/server/internal/config"
+	"github.com/xicko/tsynapse/server/internal/node/logins"
 	"github.com/xicko/tsynapse/server/internal/node/machine"
 	"github.com/xicko/tsynapse/server/internal/node/room"
 	"github.com/xicko/tsynapse/server/internal/node/vitals"
@@ -38,7 +39,7 @@ type Node struct {
 	news    chan struct{}
 	about   func() nodelink.Machine
 	disks   *room.Watcher
-	vitals  *vitals.Meter
+	logins  *logins.Keeper
 	logger  *slog.Logger
 	address string
 	release string
@@ -70,7 +71,7 @@ func New(ctx context.Context, settings config.Node, executors []Executor, logger
 		news:     make(chan struct{}, 1),
 		about:    sync.OnceValue(func() nodelink.Machine { return machine.Read(ctx) }),
 		disks:    room.New(),
-		vitals:   vitals.New(logger),
+		logins:   logins.New(logger),
 		logger:   logger,
 		address:  settings.HubURL,
 		release:  cmp.Or(settings.Release, version.Current()),
@@ -138,7 +139,10 @@ func (n *Node) Busy() string {
 
 func (n *Node) Run(ctx context.Context) error {
 	n.begin()
+	var watching sync.WaitGroup
+	watching.Go(func() { n.logins.Run(ctx) })
 	KeepLinked(ctx, n.tailnet, n.logger, n.connect)
+	watching.Wait()
 	n.adapting.Lock()
 	defer n.adapting.Unlock()
 	n.finished = true
@@ -196,6 +200,7 @@ func (n *Node) connect(ctx context.Context) error {
 	reached.peer = nodelink.NewPeer(connection, "n", handlers, n.logger)
 	reports := &updateReports{upkeep: n.upkeep, hub: reached, greeted: make(chan struct{}), logger: n.logger}
 	disks := &diskReports{hub: reached, look: n.disks.Look, greeted: make(chan struct{}), logger: n.logger}
+	seen := &loginReports{hub: reached, logins: n.logins, greeted: make(chan struct{}), logger: n.logger}
 
 	group.Go(func() error { return reached.peer.Run(ctx) })
 	group.Go(func() error {
@@ -203,11 +208,12 @@ func (n *Node) connect(ctx context.Context) error {
 		return nil
 	})
 	group.Go(func() error {
-		announced := &announcer{node: n, hub: reached, run: runs.start, reports: reports, disks: disks}
+		announced := &announcer{node: n, hub: reached, run: runs.start, reports: reports, disks: disks, logins: seen}
 		return announced.keep(ctx)
 	})
 	group.Go(func() error { return reports.keep(ctx) })
 	group.Go(func() error { return disks.keep(ctx) })
+	group.Go(func() error { return seen.keep(ctx) })
 	defer reports.end()
 	return group.Wait()
 }

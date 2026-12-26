@@ -3,6 +3,7 @@ package devices
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"net/netip"
@@ -11,7 +12,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
+	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/devices/store"
 	"github.com/xicko/tsynapse/server/internal/events"
 )
@@ -296,6 +299,20 @@ func (s *Service) Beside(ctx context.Context, deviceID string) ([]string, error)
 		return nil, fmt.Errorf("read which devices are on the same network: %w", err)
 	}
 	return beside, nil
+}
+
+func (s *Service) DeviceAt(ctx context.Context, address netip.Addr, seenBy string) (string, error) {
+	if address.IsLoopback() {
+		return seenBy, nil
+	}
+	deviceID, err := s.queries.FindDeviceAt(ctx, store.FindDeviceAtParams{Address: address, SeenBy: seenBy})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", core.ErrNotFound
+	}
+	if err != nil {
+		return "", fmt.Errorf("find the device of an address: %w", err)
+	}
+	return deviceID, nil
 }
 
 func toPlace(row store.GetDeviceRow) *Place {

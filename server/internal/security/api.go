@@ -32,8 +32,10 @@ type SecurityEvent struct {
 	Kind          string    `json:"kind"`
 	DeviceID      string    `json:"deviceId" doc:"The device that it is about"`
 	DeviceName    string    `json:"deviceName" doc:"Its name at that time"`
-	OtherDeviceID string    `json:"otherDeviceId,omitempty" doc:"The device that used it, or that had the name before"`
+	OtherDeviceID string    `json:"otherDeviceId,omitempty" doc:"The device that it came from, or that had the name before"`
 	OtherName     string    `json:"otherName,omitempty" doc:"The name of that device at that time. Absent when it had the name before and was no longer in the tailnet"`
+	Service       string    `json:"service,omitempty" enum:"ssh,remote" doc:"How somebody logged in"`
+	Address       string    `json:"address,omitempty" doc:"Where a login came from, only when it is none of the devices"`
 	Title         string    `json:"title" doc:"For a person to read"`
 	Detail        string    `json:"detail" doc:"What it means and what to do"`
 	Count         int64     `json:"count" doc:"How often it happened between the first and the last time"`
@@ -93,6 +95,8 @@ func toEvent(row store.SecurityEvent) SecurityEvent {
 		DeviceName:    row.DeviceName,
 		OtherDeviceID: row.OtherDeviceID,
 		OtherName:     row.OtherName,
+		Service:       row.Service,
+		Address:       row.Address,
 		Title:         title,
 		Detail:        detail,
 		Count:         row.Count,

@@ -6649,6 +6649,8 @@ export interface components {
       readonly longestSide: number;
     };
     readonly SecurityEvent: {
+      /** @description Where a login came from, only when it is none of the devices */
+      readonly address?: string;
       /**
        * Format: int64
        * @description How often it happened between the first and the last time
@@ -6667,10 +6669,15 @@ export interface components {
       readonly kind: string;
       /** Format: date-time */
       readonly lastAt: string;
-      /** @description The device that used it, or that had the name before */
+      /** @description The device that it came from, or that had the name before */
       readonly otherDeviceId?: string;
       /** @description The name of that device at that time. Absent when it had the name before and was no longer in the tailnet */
       readonly otherName?: string;
+      /**
+       * @description How somebody logged in
+       * @enum {string}
+       */
+      readonly service?: 'ssh' | 'remote';
       /** @description For a person to read */
       readonly title: string;
     };

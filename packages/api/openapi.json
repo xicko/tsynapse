@@ -8644,6 +8644,10 @@
       "SecurityEvent": {
         "additionalProperties": false,
         "properties": {
+          "address": {
+            "description": "Where a login came from, only when it is none of the devices",
+            "type": "string"
+          },
           "count": {
             "description": "How often it happened between the first and the last time",
             "format": "int64",
@@ -8677,11 +8681,19 @@
             "type": "string"
           },
           "otherDeviceId": {
-            "description": "The device that used it, or that had the name before",
+            "description": "The device that it came from, or that had the name before",
             "type": "string"
           },
           "otherName": {
             "description": "The name of that device at that time. Absent when it had the name before and was no longer in the tailnet",
+            "type": "string"
+          },
+          "service": {
+            "description": "How somebody logged in",
+            "enum": [
+              "ssh",
+              "remote"
+            ],
             "type": "string"
           },
           "title": {

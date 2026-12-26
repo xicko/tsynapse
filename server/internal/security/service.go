@@ -34,8 +34,8 @@ func New(dependencies core.Dependencies) *Service {
 	return &Service{dependencies: dependencies, queries: store.New(dependencies.Database)}
 }
 
-func (s *Service) UseDevices(devices core.Devices) {
-	s.dependencies.Devices = devices
+func (s *Service) UseDevices(devices core.Devices, places core.Places) {
+	s.dependencies.Devices, s.dependencies.Places = devices, places
 }
 
 func (s *Service) Run(ctx context.Context) error {
@@ -89,41 +89,53 @@ func (s *Service) note(ctx context.Context, happened []core.SecurityEvent) (isOw
 	}
 	s.changing.Lock()
 	defer s.changing.Unlock()
+	var isNews bool
 	err = pgx.BeginFunc(ctx, s.dependencies.Database, func(transaction pgx.Tx) error {
 		queries := s.queries.WithTx(transaction)
 		for _, one := range happened {
-			if err := s.store(ctx, queries, one, choices[one.Kind] == withMessage); err != nil {
+			isNewOne, err := s.store(ctx, queries, one, choices[one.Kind] == withMessage)
+			if err != nil {
 				return err
 			}
+			isNews = isNews || isNewOne
 		}
 		return nil
 	})
 	if err != nil {
 		return false, err
 	}
-	s.publish()
-	return slices.ContainsFunc(happened, func(one core.SecurityEvent) bool { return choices[one.Kind] == withMessage }), nil
+	if isNews {
+		s.publish()
+	}
+	return nil
 }
 
-func (s *Service) store(ctx context.Context, queries *store.Queries, happened core.SecurityEvent, isOwed bool) error {
-	now := s.dependencies.Now()
-	joined, err := queries.JoinEvent(ctx, store.JoinEventParams{
-		At:            now,
-		IsOwed:        isOwed,
+func (s *Service) store(ctx context.Context, queries *store.Queries, happened core.SecurityEvent, isOwed bool) (isNews bool, err error) {
+	at, isReported := happened.At, !happened.At.IsZero()
+	if now := s.dependencies.Now(); !isReported || at.After(now) {
+		at = now
+	}
+	last, err := queries.FindLastEvent(ctx, store.FindLastEventParams{
 		Kind:          string(happened.Kind),
 		DeviceID:      happened.DeviceID,
 		OtherDeviceID: happened.OtherDeviceID,
-		TurnedOff:     string(happened.TurnedOff),
-		FirstAfter:    now.Add(-joinedWithin),
+		Service:       happened.Service,
+		Address:       happened.Address,
 	})
-	if err != nil {
-		return fmt.Errorf("count a security event: %w", err)
-	}
-	if joined > 0 {
-		return nil
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+	case err != nil:
+		return false, fmt.Errorf("find the last security event of its kind: %w", err)
+	case isReported && !at.After(last.LastAt):
+		return false, nil
+	case at.Sub(last.FirstAt) < joinedWithin:
+		if err := queries.CountAgain(ctx, store.CountAgainParams{ID: last.ID, At: at, IsOwed: isOwed}); err != nil {
+			return false, fmt.Errorf("count a security event: %w", err)
+		}
+		return true, nil
 	}
 	if happened, err = s.named(ctx, happened); err != nil {
-		return err
+		return false, err
 	}
 	err = queries.InsertEvent(ctx, store.InsertEventParams{
 		Kind:          string(happened.Kind),
@@ -131,14 +143,16 @@ func (s *Service) store(ctx context.Context, queries *store.Queries, happened co
 		DeviceName:    happened.DeviceName,
 		OtherDeviceID: happened.OtherDeviceID,
 		OtherName:     happened.OtherName,
-		At:            now,
+		Service:       happened.Service,
+		Address:       happened.Address,
+		At:            at,
 		IsOwed:        isOwed,
 		TurnedOff:     string(happened.TurnedOff),
 	})
 	if err != nil {
-		return fmt.Errorf("store a security event: %w", err)
+		return false, fmt.Errorf("store a security event: %w", err)
 	}
-	return nil
+	return true, nil
 }
 
 func (s *Service) named(ctx context.Context, happened core.SecurityEvent) (core.SecurityEvent, error) {

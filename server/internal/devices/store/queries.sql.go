@@ -39,6 +39,35 @@ func (q *Queries) ClaimWake(ctx context.Context, arg ClaimWakeParams) (int64, er
 	return result.RowsAffected(), nil
 }
 
+const findDeviceAt = `-- name: FindDeviceAt :one
+SELECT devices.id
+FROM devices
+LEFT JOIN device_places ON device_places.device_id = devices.id
+WHERE devices.removed_at IS NULL
+    AND (
+        $1::inet = ANY(devices.addresses)
+        OR (
+            devices.online
+            AND device_places.address = $1
+            AND device_places.place_id = (SELECT own.place_id FROM device_places AS own WHERE own.device_id = $2)
+        )
+    )
+ORDER BY $1 = ANY(devices.addresses) DESC, devices.id
+LIMIT 1
+`
+
+type FindDeviceAtParams struct {
+	Address netip.Addr
+	SeenBy  string
+}
+
+func (q *Queries) FindDeviceAt(ctx context.Context, arg FindDeviceAtParams) (string, error) {
+	row := q.db.QueryRow(ctx, findDeviceAt, arg.Address, arg.SeenBy)
+	var id string
+	err := row.Scan(&id)
+	return id, err
+}
+
 const finishWake = `-- name: FinishWake :execrows
 UPDATE device_wakes SET finished_at = $1::timestamptz, came_online = $2
 WHERE device_id = $3 AND attempted_at = $4 AND finished_at IS NULL

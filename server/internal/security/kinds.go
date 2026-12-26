@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/security/store"
 )
 
@@ -20,17 +21,25 @@ type kind struct {
 	id      core.SecurityKind
 	label   string
 	atFirst string
-	isUse   bool
+	leaves  func(store.SecurityEvent) string
 	say     func(store.SecurityEvent) (title, detail string)
 }
 
 var kinds = []kind{
-	{id: core.NewDevice, label: "A new device is in the tailnet", atFirst: withMessage, say: sayNewDevice},
-	{id: core.MovedName, label: "A known name belongs to another device", atFirst: withMessage, say: sayMovedName},
-	{id: core.TerminalOpened, label: "A terminal was opened or joined", atFirst: inList, isUse: true, say: sayUse("Terminal on ", "Opened or joined")},
-	{id: core.PhoneControlled, label: "A phone was controlled over ADB", atFirst: inList, isUse: true, say: sayUse("Control of ", "By a command, keys or its screen,")},
-	{id: core.AgentUsed, label: "An agent was started or told something", atFirst: inList, isUse: true, say: sayUse("Agent on ", "Started, or given a message, an answer or a schedule,")},
+	{id: core.NewDevice, label: "A new device is in the tailnet", atFirst: withMessage, leaves: itself, say: sayNewDevice},
+	{id: core.MovedName, label: "A known name belongs to another device", atFirst: withMessage, leaves: itself, say: sayMovedName},
+	{id: core.UnknownLogin, label: "A login from a device that is not yours", atFirst: withMessage, leaves: nobody, say: sayUnknownLogin},
+	{id: core.KnownLogin, label: "A login from a device of the tailnet", atFirst: inList, leaves: itsSource, say: sayKnownLogin},
+	{id: core.TerminalOpened, label: "A terminal was opened", atFirst: inList, leaves: itsSource, say: sayUse("Terminal on ", "Opened")},
+	{id: core.PhoneControlled, label: "A phone was controlled over ADB", atFirst: inList, leaves: itsSource, say: sayUse("Control of ", "By a command, keys or its screen,")},
+	{id: core.AgentUsed, label: "An agent was started or told something", atFirst: inList, leaves: itsSource, say: sayUse("Agent on ", "Started, or given a message or an answer,")},
 }
+
+func itself(event store.SecurityEvent) string { return event.DeviceID }
+
+func itsSource(event store.SecurityEvent) string { return event.OtherDeviceID }
+
+func nobody(store.SecurityEvent) string { return "" }
 
 func sayNewDevice(event store.SecurityEvent) (title, detail string) {
 	return "New device: " + event.DeviceName,
@@ -48,21 +57,35 @@ func sayMovedName(event store.SecurityEvent) (title, detail string) {
 
 func sayUse(title, verb string) func(store.SecurityEvent) (string, string) {
 	return func(event store.SecurityEvent) (string, string) {
-		source := event.OtherName
-		if event.OtherDeviceID == event.DeviceID {
-			source = "the device itself"
-		}
-		return title + event.DeviceName, verb + " from " + source + "."
+		return title + event.DeviceName, verb + " from " + sourceOf(event) + "."
 	}
 }
 
-func sayTurnedOff(event store.SecurityEvent) (title, detail string) {
-	about := event.TurnedOff
-	if known, isKnown := find(event.TurnedOff); isKnown {
-		about = strings.ToLower(known.label[:1]) + known.label[1:]
+func sourceOf(event store.SecurityEvent) string {
+	if event.OtherDeviceID == event.DeviceID {
+		return "the device itself"
 	}
-	return "Not noted any more: " + about,
-		"Turned off from " + event.DeviceName + ". Turn it on again under Security if you did not want this."
+	return event.OtherName
+}
+
+func sayKnownLogin(event store.SecurityEvent) (title, detail string) {
+	return "Login on " + event.DeviceName, wayOf(event) + " from " + sourceOf(event) + "."
+}
+
+func sayUnknownLogin(event store.SecurityEvent) (title, detail string) {
+	source := "an address that the computer does not name"
+	if event.Address != "" {
+		source = event.Address + ", which is none of your devices"
+	}
+	return "Unknown login on " + event.DeviceName,
+		wayOf(event) + " from " + source + ". If that was not you, end that session and change the password or the keys of this computer."
+}
+
+func wayOf(event store.SecurityEvent) string {
+	if event.Service == string(nodelink.LoginSSH) {
+		return "Over SSH"
+	}
+	return "Over the network"
 }
 
 func say(event store.SecurityEvent) (title, detail string) {
