@@ -132,7 +132,6 @@ pub struct Failure {
 struct Found<Update> {
     update: Update,
     release: String,
-    content: Option<Vec<u8>>,
 }
 
 struct Round<S: Source> {
@@ -213,17 +212,7 @@ impl<S: Source> Round<S> {
         match self.source.look().await {
             Ok(Some(update)) => {
                 let release = S::name(&update);
-                let has_the_file = self
-                    .found
-                    .as_ref()
-                    .is_some_and(|found| found.release == release && found.content.is_some());
-                if !has_the_file {
-                    self.found = Some(Found {
-                        update,
-                        release,
-                        content: None,
-                    });
-                }
+                self.found = Some(Found { update, release });
                 true
             }
             Ok(None) => {
@@ -243,7 +232,7 @@ impl<S: Source> Round<S> {
 
     async fn bring(
         &mut self,
-        mut found: Found<S::Update>,
+        found: Found<S::Update>,
         is_pressed: bool,
     ) -> Option<Found<S::Update>> {
         let release = found.release.clone();
@@ -270,27 +259,23 @@ impl<S: Source> Round<S> {
                 return Some(found);
             }
         }
-        let content = match found.content.take() {
-            Some(content) => content,
-            None => match self.source.download(&found.update).await {
-                Ok(content) => content,
-                Err(error) => {
-                    self.fails(release, &error.to_string());
-                    return Some(found);
-                }
-            },
+        if !is_pressed && self.must_wait(&release).await {
+            return Some(found);
+        }
+        let content = match self.source.download(&found.update).await {
+            Ok(content) => content,
+            Err(error) => {
+                self.fails(release, &error.to_string());
+                return Some(found);
+            }
         };
-        if !is_pressed && let Some(reason) = self.reason_to_wait(&release).await {
-            self.source.tell(Step::Ready { release, reason });
-            self.waits_for_rest = true;
-            found.content = Some(content);
+        if !is_pressed && self.must_wait(&release).await {
             return Some(found);
         }
         if is_pressed
             && consent == Consent::Unneeded
             && self.source.consent().await == Consent::Refused
         {
-            found.content = Some(content);
             return Some(self.let_it_run(found));
         }
         self.source.tell(Step::Installing {
@@ -317,11 +302,18 @@ impl<S: Source> Round<S> {
         found
     }
 
-    async fn reason_to_wait(&mut self, release: &str) -> Option<String> {
-        if self.waits_for_an_answer(release) {
-            return Some(WAITS_FOR_AN_ANSWER.into());
+    async fn must_wait(&mut self, release: &str) -> bool {
+        let reason = if self.waits_for_an_answer(release) {
+            Some(WAITS_FOR_AN_ANSWER.into())
+        } else {
+            self.source.obstacle().await
+        };
+        self.waits_for_rest = reason.is_some();
+        if let Some(reason) = reason {
+            let release = release.into();
+            self.source.tell(Step::Ready { release, reason });
         }
-        self.source.obstacle().await
+        self.waits_for_rest
     }
 
     fn waits_for_an_answer(&mut self, release: &str) -> bool {

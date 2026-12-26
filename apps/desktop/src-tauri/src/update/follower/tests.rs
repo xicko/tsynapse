@@ -28,6 +28,7 @@ struct Hub {
     obstacle: Mutex<Option<&'static str>>,
     keeps_the_work: AtomicBool,
     work_begins_later: AtomicBool,
+    work_begins_with_the_file: AtomicBool,
     asked: AtomicUsize,
     downloads: AtomicUsize,
     installs: Mutex<Vec<(String, bool)>>,
@@ -57,6 +58,9 @@ impl Source for Shop {
 
     async fn download(&self, update: &Self::Update) -> Result<Vec<u8>> {
         self.hub.downloads.fetch_add(1, SeqCst);
+        if self.hub.work_begins_with_the_file.swap(false, SeqCst) {
+            *self.hub.obstacle.lock().unwrap() = Some("an agent works");
+        }
         if self.hub.refuses_the_file.load(SeqCst) {
             return Err(Error::Untrusted);
         }
@@ -222,11 +226,49 @@ fn a_new_version_is_installed_once_nothing_is_in_the_way() {
         assert_eq!(bench.next(), waits);
     }
     assert!(bench.installs().is_empty());
+    assert_eq!(bench.hub.downloads.load(SeqCst), 0);
     *bench.hub.obstacle.lock().unwrap() = None;
     bench.until(&installing("two"));
     bench.nothing_more();
     assert_eq!(bench.installs(), [("two".to_owned(), false)]);
     assert_eq!(bench.hub.downloads.load(SeqCst), 1);
+}
+
+#[test]
+fn of_many_versions_a_busy_computer_loads_only_the_last() {
+    let bench = Bench::new(None, None, QUICK);
+    *bench.hub.obstacle.lock().unwrap() = Some("an agent works");
+    for release in ["two", "three", "four"] {
+        *bench.hub.release.lock().unwrap() = Some(release);
+        bench.follower.look();
+        bench.until(&Step::Ready {
+            release: release.into(),
+            reason: "an agent works".into(),
+        });
+    }
+    *bench.hub.obstacle.lock().unwrap() = None;
+    bench.until(&installing("four"));
+    assert_eq!(bench.installs(), [("four".to_owned(), false)]);
+    assert_eq!(bench.hub.downloads.load(SeqCst), 1);
+}
+
+#[test]
+fn work_that_begins_with_the_download_goes_on() {
+    let bench = Bench::new(Some("two"), None, QUICK);
+    bench.hub.work_begins_with_the_file.store(true, SeqCst);
+    bench.follower.look();
+    for _ in 0..3 {
+        let waits = Step::Ready {
+            release: "two".into(),
+            reason: "an agent works".into(),
+        };
+        assert_eq!(bench.next(), waits);
+    }
+    assert!(bench.installs().is_empty());
+    assert_eq!(bench.hub.downloads.load(SeqCst), 1);
+    *bench.hub.obstacle.lock().unwrap() = None;
+    bench.until(&installing("two"));
+    assert_eq!(bench.installs(), [("two".to_owned(), false)]);
 }
 
 #[test]
