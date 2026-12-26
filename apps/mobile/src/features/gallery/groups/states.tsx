@@ -18,7 +18,16 @@ import { Text, View, XStack, YStack } from 'tamagui';
 
 import { nothingHappens, State, type ShownProps, type SpecimenGroup } from '../specimen';
 
-const tones: readonly BadgeTone[] = ['neutral', 'accent', 'success', 'warning', 'danger'];
+const tones: readonly BadgeTone[] = [
+  'neutral',
+  'accent',
+  'info',
+  'success',
+  'warning',
+  'danger',
+  'violet',
+  'cyan',
+];
 const rings: readonly RingState[] = ['waiting', 'working', 'done', 'failed', 'stopped'];
 const platforms = ['windows', 'macos', 'linux', 'android', 'unknown'];
 
