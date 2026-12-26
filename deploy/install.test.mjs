@@ -21,12 +21,21 @@ import { fileURLToPath } from 'node:url';
 import { gatherFiles } from './release/publish.mjs';
 
 const version = '2026-01-02-abc';
-const program = `#!/bin/sh\necho "$*" >>"$FAKE/ran"\ncat "$FAKE/hubs"\n`;
+const program = `#!/bin/sh
+echo "$*" >>"$FAKE/ran"
+if [ -s "$FAKE/late" ]; then
+  sed -i.old 1d "$FAKE/late"
+  echo 'tsyn: tailscale is not connected on this computer' >&2
+  exit 1
+fi
+cat "$FAKE/hubs"
+`;
 const hubScript = '#!/bin/sh\necho "install $*" >>"$FAKE/ran"\n';
 const tools = {
   uname: 'case $1 in -m) echo x86_64 ;; *) echo "${FAKE_SYSTEM:-Linux}" ;; esac',
   sw_vers: 'echo "${FAKE_MACOS:-15.1}"',
   sysctl: 'exit 1',
+  sleep: 'exit 0',
   id: 'case $1 in -u) echo "${FAKE_ID:-1000}" ;; -un) echo ada ;; *) echo "${FAKE_GROUPS:-ada docker}" ;; esac',
   sg: 'echo "sg $1" >>"$FAKE/ran"; exec sh -c "$3"',
   systemctl: 'exit 0',
@@ -135,7 +144,9 @@ class Trial {
   }
 }
 
-const searched = 'ran-linux-amd64: find-hub --plain';
+const search = 'find-hub --plain';
+const searched = `ran-linux-amd64: ${search}`;
+const searchedInVain = `ran-linux-amd64: ${Array(4).fill(search).join('\n')}`;
 
 test('the only hub of the tailnet gets this computer, with the options of the command', async (t) => {
   const trial = new Trial(t);
@@ -146,6 +157,19 @@ test('the only hub of the tailnet gets this computer, with the options of the co
   assert.match(output, /found your hub on computer-0/);
   assert.deepEqual(trial.ran, ['ran: node --capabilities battery,files', searched]);
   assert.deepEqual(readdirSync(trial.home), []);
+});
+
+test('a tailnet that was just connected gets some time to answer', async (t) => {
+  const trial = new Trial(t);
+  await trial.publish();
+  trial.hubs(trial.hub);
+  const late = join(trial.folder, 'fake', 'late');
+  writeFileSync(late, 'not\nyet\n');
+  const { status, output } = await trial.run();
+  assert.equal(status, 0, output);
+  assert.equal(trial.ran[0], 'ran: node');
+  writeFileSync(late, 'never\n'.repeat(9));
+  assert.match((await trial.run()).output, /could not be asked.+tailscale is not connected/);
 });
 
 test('a Mac gets the program for its system', async (t) => {
@@ -206,6 +230,15 @@ test('nothing runs when a file, the list or its maker is another one', async (t)
     ],
     'a changed list': [
       (trial) => trial.change('SHA256SUMS', `${readFileSync(join(trial.online, 'SHA256SUMS'))}x`),
+      /not signed by its maker/,
+    ],
+    'a changed signature': [
+      (trial) => {
+        const lines = readFileSync(join(trial.online, 'SHA256SUMS.sig'), 'utf8').split('\n');
+        const last = lines.length - 3;
+        lines[last] = lines[last].replace(/^./, (sign) => (sign === 'A' ? 'B' : 'A'));
+        trial.change('SHA256SUMS.sig', lines.join('\n'));
+      },
       /not signed by its maker/,
     ],
     'the list of a stranger': [
@@ -285,7 +318,7 @@ test('without a hub it offers one, and installs it only after a yes', async (t) 
     asked.output,
     /no hub on your tailnet yet[\s\S]+nothing was installed[\s\S]+--as-hub/,
   );
-  assert.deepEqual(trial.ran, [searched]);
+  assert.deepEqual(trial.ran, [searchedInVain]);
   const wanted = await trial.run(['--as-hub', '--login', 'me@example.com']);
   assert.equal(wanted.status, 0, wanted.output);
   assert.equal(trial.ran[0], 'ran: install install me@example.com');

@@ -161,10 +161,21 @@ fetch_checked() {
   [ "$(checksum_of "$folder/$1")" = "$wanted" ] || fail "$1 is damaged or was changed, so nothing of it was run"
 }
 
+look_for_hubs() {
+  for pause in 1 2 4 0; do
+    if "$folder/$program" find-hub --plain >"$folder/hubs" 2>"$folder/problem" && [ -s "$folder/hubs" ]; then
+      return
+    fi
+    sleep "$pause"
+  done
+  [ ! -s "$folder/problem" ] || fail "your tailnet could not be asked for a hub: $(cat "$folder/problem")"
+}
+
 find_hub() {
   fetch_checked "$program"
   chmod 700 "$folder/$program"
-  "$folder/$program" find-hub --plain >"$folder/hubs" || fail 'the devices of your tailnet could not be asked for a hub'
+  say 'looking for your hub on the tailnet'
+  look_for_hubs
   if [ -n "$hub" ]; then
     cut -d ' ' -f 1 <"$folder/hubs" | grep -qxF -e "${hub%/}" || fail "no hub of your tailnet answers at $hub"
     hub=${hub%/}
