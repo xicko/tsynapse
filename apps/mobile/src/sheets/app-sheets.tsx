@@ -5,6 +5,7 @@ import { ConnectionSheet } from '@/events/connection-sheet';
 import { AddDeviceSheet } from '@/features/connect/add-device-sheet';
 import { AdbPortSheet } from '@/features/devices/adb-port-sheet';
 import { AgentUseSheet } from '@/features/devices/agent-use-sheet';
+import { AlwaysOnSheet } from '@/features/devices/always-on-sheet';
 import { DeviceControlSheet } from '@/features/devices/device-control-sheet';
 import { DeviceNameSheet } from '@/features/devices/device-name-sheet';
 import { MacAddressSheet } from '@/features/devices/mac-address-sheet';
@@ -60,6 +61,8 @@ export const sheets = {
   'add-computer-sheet': AddComputerSheet,
   'add-device-sheet': AddDeviceSheet,
   'agent-use-sheet': AgentUseSheet,
+  'always-on-sheet': AlwaysOnSheet,
+  'arrivals-sheet': ArrivalsSheet,
   'backup-sheet': BackupSheet,
   'command-history-sheet': CommandHistorySheet,
   'computer-policy-sheet': ComputerPolicySheet,

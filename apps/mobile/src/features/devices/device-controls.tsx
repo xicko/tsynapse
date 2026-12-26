@@ -1,5 +1,14 @@
 import type { Device } from '@tsynapse/api';
-import { Bot, IdCard, Info, Package, Pencil, ScreenShare, Smartphone } from '@tamagui/lucide-icons';
+import {
+  Bot,
+  IdCard,
+  Info,
+  Package,
+  Pencil,
+  Plug,
+  ScreenShare,
+  Smartphone,
+} from '@tamagui/lucide-icons';
 import { Group, Row } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { SheetManager } from 'react-native-actions-sheet';
@@ -11,6 +20,8 @@ import { TestPhoneSwitch } from '@/features/test-phones/test-phone-switch';
 
 import { agentUseTitle } from './agent-use';
 import { openAgentUse } from './agent-use-sheet';
+import { alwaysOnTitle } from './always-on';
+import { openAlwaysOn } from './always-on-sheet';
 import { ConfigSwitches } from './config-switches';
 import { CopyRow } from './copy-button';
 import { adbAddress, adbPortOf, isAndroid, isComputer, mainAddress, ownerOf } from './device-facts';
@@ -107,6 +118,14 @@ function ComputerControls({
           }
         />
       )}
+      {device.config.alwaysOn && !device.hostsHub ? (
+        <Row
+          title="Always on"
+          detail={alwaysOnTitle(device.config.alwaysOn)}
+          icon={Plug}
+          onPress={() => openAlwaysOn(device.id)}
+        />
+      ) : null}
     </>
   );
 }
