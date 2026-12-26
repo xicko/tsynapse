@@ -45,16 +45,24 @@ func TestTheLastLineIsReadableAndShort(t *testing.T) {
 
 func TestACommandInAPipeKeepsItsStreamsAndItsCode(t *testing.T) {
 	t.Parallel()
-	var output, problems bytes.Buffer
-	streams := Streams{Input: strings.NewReader("typed\n"), Output: &output, Errors: &problems}
-	last, err := Remembering(t.Context(), inShell("cat; echo broken >&2; exit 4"), streams, 100)
-	if output.String() != "typed\n" || problems.String() != "broken\n" || last != "broken" {
-		t.Errorf("it wrote %q and %q, and the last line is %q", output.String(), problems.String(), last)
+	for _, step := range []struct {
+		script, output, problems, last string
+		code                           int
+	}{
+		{"cat", "typed\n", "", "typed", 0},
+		{"echo broken >&2; exit 4", "", "broken\n", "broken", 4},
+		{"kill -KILL $$", "", "", "", 137},
+	} {
+		var output, problems bytes.Buffer
+		last, err := Remembering(t.Context(), inShell(step.script), Streams{Input: strings.NewReader("typed\n"), Output: &output, Errors: &problems}, 100)
+		if output.String() != step.output || problems.String() != step.problems || last != step.last {
+			t.Errorf("%q wrote %q and %q, and the last line is %q", step.script, output.String(), problems.String(), last)
+		}
+		if ended, _ := errors.AsType[Ended](err); ended.Code != step.code || (err == nil) != (step.code == 0) {
+			t.Errorf("%q gives %v, want %d", step.script, err, step.code)
+		}
 	}
-	if ended, isEnd := errors.AsType[Ended](err); !isEnd || ended.Code != 4 {
-		t.Errorf("a command that ended with 4 gives %v", err)
-	}
-	if _, err := Remembering(t.Context(), []string{"no such program"}, streams, 100); err == nil {
+	if _, err := Remembering(t.Context(), []string{"no such program"}, Streams{Output: io.Discard, Errors: io.Discard}, 100); err == nil {
 		t.Error("a command that does not exist ran")
 	}
 }
