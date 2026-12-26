@@ -1,5 +1,5 @@
 import { Pencil, Trash2 } from '@tamagui/lucide-icons';
-import { Button, confirm, IconButton, Problem } from '@tsynapse/ui';
+import { Button, IconButton, Problem, showToast } from '@tsynapse/ui';
 import { XStack, YStack } from 'tamagui';
 
 import { CopyButton } from '@/features/devices/copy-button';
@@ -18,16 +18,14 @@ type WaitingRowProps = {
 export function WaitingRow({ note, endsRun, onEdit }: WaitingRowProps) {
   const { id, body, problem } = note;
   const away = useWaitingStore((state) => state.away);
-  const { remove, tryAgain } = useWaitingStore.getState();
+  const { remove, bringBack, tryAgain } = useWaitingStore.getState();
 
-  const discard = async () => {
-    const agreed = await confirm({
-      title: 'Discard this note?',
-      message: 'It has not reached the hub, and no other device has it.',
-      confirmLabel: 'Discard',
-      destroys: true,
+  const discard = () => {
+    remove(id);
+    showToast({
+      title: 'Note discarded',
+      action: { label: 'Undo', onPress: () => bringBack(note) },
     });
-    if (agreed) remove(id);
   };
   const edit = () => {
     onEdit(body);
@@ -40,7 +38,7 @@ export function WaitingRow({ note, endsRun, onEdit }: WaitingRowProps) {
       label: 'Discard',
       icon: Trash2,
       danger: true,
-      run: () => void discard(),
+      run: discard,
     },
   ];
   const menu = useNoteMenu(body, others);
@@ -57,7 +55,7 @@ export function WaitingRow({ note, endsRun, onEdit }: WaitingRowProps) {
       tools={
         <>
           <CopyButton iconOnly label="Copy note" text={body} />
-          <IconButton icon={Trash2} label="Discard note" onPress={() => void discard()} />
+          <IconButton icon={Trash2} label="Discard note" onPress={discard} />
         </>
       }
     >

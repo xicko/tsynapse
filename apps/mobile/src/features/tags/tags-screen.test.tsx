@@ -6,6 +6,7 @@ import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
 import { phone, resetPhone } from '@/testing/fake-phone';
 import { createJob } from '@/testing/job-fixture';
+import { undoRemoval, untilRemoved } from '@/testing/removal';
 import { renderWithHub } from '@/testing/render-with-hub';
 import { sheetToClose } from '@/testing/sheet-to-close';
 
@@ -146,6 +147,25 @@ test('a tag without a sticker is taken back', async () => {
   await sheetToClose('Hold the phone on the sticker');
   await waitFor(() => expect(hub.countOf('delete', '/tags/{tagId}')).toBe(1));
   expect(phone.stickerCalls.at(-1)).toBe('stop');
+});
+
+test('a deleted tag can be brought back, and is gone after that time', async () => {
+  tags = [desk];
+  renderWithHub(hub, <TagsScreen />);
+  const remove = async () => {
+    fireEvent(await screen.findByRole('button', { name: /^Wake desk/ }), 'longPress');
+    fireEvent.press(await screen.findByRole('button', { name: 'Delete' }));
+    await screen.findByText('Wake desk deleted');
+  };
+  await remove();
+  expect(screen.queryByText('Wake desk')).toBeNull();
+  await undoRemoval();
+  expect(screen.getByText('Wake desk')).toBeOnTheScreen();
+  expect(tags).toEqual([desk]);
+  await remove();
+  await untilRemoved();
+  expect(await screen.findByText('No tags yet')).toBeOnTheScreen();
+  expect(tags).toEqual([]);
 });
 
 test('what a tag does is changed without its sticker', async () => {

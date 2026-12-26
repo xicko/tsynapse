@@ -7,6 +7,7 @@ import { keptQueries } from '@/saved/kept-queries';
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub, json, problem } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
+import { untilRemoved } from '@/testing/removal';
 import { renderWithHub } from '@/testing/render-with-hub';
 
 import { CopiedScreen } from './copied-screen';
@@ -174,6 +175,7 @@ test('a secret is sent only after a second yes', async () => {
 });
 
 test('deletes one text and all of them', async () => {
+  jest.useFakeTimers();
   clips = [copied('1'), copied('2'), copied('3')];
   hub.respond('delete', '/clips/{clipId}', ({ path }) => {
     clips = clips.filter(({ id }) => !path.endsWith(`/${id}`));
@@ -186,11 +188,17 @@ test('deletes one text and all of them', async () => {
   renderWithHub(hub, <CopiedScreen />);
   fireEvent(await screen.findByRole('button', { name: /^Text 2/ }), 'longPress');
   fireEvent.press(await screen.findByRole('button', { name: 'Delete' }));
-  await waitFor(() => expect(screen.queryByText('Text 2')).not.toBeOnTheScreen());
+  await screen.findByText('Copied text deleted');
+  expect(screen.queryByText('Text 2')).toBeNull();
   expect(screen.getByText('Text 1')).toBeOnTheScreen();
+  expect(clips).toHaveLength(3);
+  await untilRemoved();
+  expect(clips).toHaveLength(2);
+  expect(screen.queryByText('Text 2')).toBeNull();
   fireEvent.press(button('Delete all'));
   fireEvent.press(await screen.findByRole('button', { name: 'Delete' }));
   expect(await screen.findByText('Nothing here yet')).toBeOnTheScreen();
+  jest.useRealTimers();
 });
 
 test('is never kept in the storage of the phone', () => {

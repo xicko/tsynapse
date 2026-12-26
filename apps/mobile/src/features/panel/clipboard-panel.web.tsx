@@ -1,5 +1,6 @@
 import { View, YStack } from 'tamagui';
 
+import { useRemoveOnLeaving } from '@/changes/removals';
 import { useDesktopStore } from '@/desktop/desktop-store';
 import { findShell } from '@/desktop/shell';
 import { useSettings } from '@/features/settings/settings-queries';
@@ -25,7 +26,8 @@ const unready = {
 function PanelOfHub() {
   const shell = findShell();
   const state = useDesktopStore((store) => store.state);
-  const { query, settings } = useSettings();
+  const { settings, error } = useSettings();
+  useRemoveOnLeaving();
   if (!shell || !state) return null;
   if (!settings) {
     return query.error ? (

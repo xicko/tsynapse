@@ -6,6 +6,7 @@ import { keptQueries } from '@/saved/kept-queries';
 import { storage, storageKeys } from '@/storage/storage';
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub, json, problem } from '@/testing/fake-hub';
+import { undoRemoval, untilRemoved } from '@/testing/removal';
 import { renderWithHub } from '@/testing/render-with-hub';
 
 import { CopiedScreen } from './copied-screen';
@@ -116,9 +117,16 @@ test('pinned texts are copied and removed also while nothing is shared', async (
   renderWithHub(hub, <CopiedScreen />);
   fireEvent.press(await row(/^Kept text, Desk/));
   await waitFor(() => expect(setStringAsync).toHaveBeenCalledWith('Kept text', {}));
+  jest.useFakeTimers();
   await choose(/^Kept text/, 'Remove the pin');
-  await waitFor(() => expect(screen.queryByText('Kept text')).not.toBeOnTheScreen());
-  expect(pins).toEqual([]);
+  await undoRemoval();
+  expect(screen.getByText('Kept text')).toBeOnTheScreen();
+  expect(pins).toHaveLength(1);
+  await choose(/^Kept text/, 'Remove the pin');
+  await untilRemoved();
+  expect(screen.queryByText('Kept text')).toBeNull();
+  await waitFor(() => expect(pins).toEqual([]));
+  jest.useRealTimers();
 });
 
 test('pinned texts are never kept in the storage of the phone', () => {

@@ -1,9 +1,7 @@
 import type { Notification } from '@tsynapse/api';
-import { showToast } from '@tsynapse/ui';
 import { H4, ScrollView, Text, XStack, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
-import { leaveShown } from '@/navigation/details/leave-shown';
 
 import { AppIcon } from './app-icon';
 import { NotificationActions, NotificationText } from './notification-details';
@@ -12,14 +10,7 @@ import { blockApp } from './notification-menu';
 import { appNameOf, headingOf } from './notification-text';
 import { NotificationView } from './notification-view';
 import { useOneNotification } from './notifications-queries';
-
-function goOnAfterwards() {
-  const leave = leaveShown();
-  return () => {
-    leave();
-    showToast({ title: 'Notification deleted' });
-  };
-}
+import { idsOfMessage } from './same-message';
 
 function Heading({ notification }: { readonly notification: Notification }) {
   const appName = appNameOf(notification);
@@ -39,9 +30,10 @@ function Heading({ notification }: { readonly notification: Notification }) {
 type NotificationPageProps = {
   readonly notificationId: string;
   readonly onOnly: (app: NotificationApp) => void;
+  readonly onDelete: (ids: readonly string[]) => void;
 };
 
-export function NotificationPage({ notificationId, onOnly }: NotificationPageProps) {
+export function NotificationPage({ notificationId, onOnly, onDelete }: NotificationPageProps) {
   return (
     <NotificationView query={useOneNotification(notificationId)}>
       {(notification) => (
@@ -53,7 +45,7 @@ export function NotificationPage({ notificationId, onOnly }: NotificationPagePro
               notification={notification}
               onOnly={onOnly}
               onBlock={(appId) => void blockApp(appId)}
-              onDelete={goOnAfterwards}
+              onDelete={() => onDelete(idsOfMessage(notification))}
             />
           </PageColumn>
         </ScrollView>

@@ -9,6 +9,7 @@ import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
 import { paintedText } from '@/testing/painted-text';
+import { undoRemoval, untilRemoved } from '@/testing/removal';
 import { renderWithHub } from '@/testing/render-with-hub';
 import { sheetToClose } from '@/testing/sheet-to-close';
 import { useThemeStore } from '@/theme/theme-store';
@@ -245,18 +246,20 @@ test('a note whose answer got lost is sent again as the same one', async () => {
   expect(keys[1]).toBe(keys[0]);
 });
 
-test('a waiting note can be discarded after a question', async () => {
+test('a discarded note that waits can be brought back in its place', async () => {
   await open();
   hub.reachable = false;
   type('Note to forget');
   fireEvent.press(button('Send'));
   await screen.findByText('Waiting for the hub');
   await chooseFor('Note to forget', 'Discard');
-  await screen.findByText('Discard this note?');
-  fireEvent.press(button('Discard'));
   await waitFor(() => expect(screen.queryByText('Note to forget')).not.toBeOnTheScreen());
   expect(savedWaiting()).toEqual([]);
-  await sheetToClose('Discard this note?');
+  type('Written after it');
+  fireEvent.press(button('Send'));
+  fireEvent.press(button('Undo'));
+  expect(savedWaiting().map(({ body }) => body)).toEqual(['Note to forget', 'Written after it']);
+  expect(useWaitingStore.getState().notes).toEqual(savedWaiting());
 });
 
 test('a note that is not sent yet is in the field again after a restart', async () => {
@@ -318,15 +321,25 @@ test('a part of a note can be selected in its own window', async () => {
   await sheetToClose('Select a part');
 });
 
-test('deletes a note after a question, also when it is already gone', async () => {
+test('deletes a note, also when it is already gone', async () => {
   await openOnlyFirst();
   hub.respond('delete', '/notes/{noteId}', () => {
     stored = [];
     return new Response('{"detail":"not found"}', { status: 404 });
   });
   await deleteFirst();
+  await untilRemoved();
   expect(await screen.findByText('No notes yet')).toBeOnTheScreen();
   expect(screen.queryByText('Note not deleted')).toBeNull();
+});
+
+test('a deleted note can be brought back', async () => {
+  await openOnlyFirst();
+  await deleteFirst();
+  expect(screen.queryByText('Note 1')).toBeNull();
+  await undoRemoval();
+  expect(screen.getByText('Note 1')).toBeOnTheScreen();
+  expect(hub.countOf('delete', '/notes/{noteId}')).toBe(0);
 });
 
 test('says why a note was not deleted', async () => {
@@ -344,9 +357,7 @@ async function openOnlyFirst() {
 
 async function deleteFirst() {
   await chooseFor('Note 1', 'Delete');
-  await screen.findByText('Delete this note?');
-  fireEvent.press(button('Delete'));
-  await sheetToClose('Delete this note?');
+  await screen.findByText('Note deleted');
 }
 
 async function openOnly(text: string) {

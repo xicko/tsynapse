@@ -1,5 +1,5 @@
 export const tagKeys = {
   list: ['tags', 'list'],
   nfc: ['tags', 'nfc'],
-  remove: (tagId: string) => ['tags', 'remove', tagId],
+  remove: ['tags', 'remove'],
 } as const;

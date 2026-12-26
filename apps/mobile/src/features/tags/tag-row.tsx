@@ -1,32 +1,16 @@
 import type { Tag } from '@tsynapse/api';
 import { Nfc, Pencil, Trash2 } from '@tamagui/lucide-icons';
-import { confirm, Row, type MenuItem } from '@tsynapse/ui';
-
-import { openSheet } from '@/sheets/open-sheet';
+import { Row, type MenuItem } from '@tsynapse/ui';
+import { SheetManager } from 'react-native-actions-sheet';
 
 import { deedOf, isGone, lastTapOf } from './tag-words';
 import { useDeleteTag } from './tags-queries';
 
 function useTagMenu(tag: Tag): readonly MenuItem[] {
-  const { mutate } = useDeleteTag(tag);
-  const askAndDelete = async () => {
-    const agreed = await confirm({
-      title: `Delete ${tag.name}?`,
-      message: 'Its sticker does nothing any more. You can use the sticker for a new tag.',
-      confirmLabel: 'Delete',
-      destroys: true,
-    });
-    if (agreed) mutate();
-  };
+  const remove = useDeleteTag(tag);
   return [
     { name: 'edit', label: 'Edit', icon: Pencil, run: () => editTag(tag) },
-    {
-      name: 'delete',
-      label: 'Delete',
-      icon: Trash2,
-      danger: true,
-      run: () => void askAndDelete(),
-    },
+    { name: 'delete', label: 'Delete', icon: Trash2, danger: true, run: remove },
   ];
 }
 

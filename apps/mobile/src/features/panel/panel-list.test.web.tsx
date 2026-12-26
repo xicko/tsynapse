@@ -22,13 +22,13 @@ jest.mock('@/queries/use-tailnet-devices', () => ({ useTailnetDevices: () => ({ 
 jest.mock('@/features/clipboard/clip-queries', () => ({
   ...jest.requireActual<typeof ClipQueries>('@/features/clipboard/clip-queries'),
   useClips: () => ({ data: mockLists.clips, hasNextPage: false, refetch: mockRefetch }),
-  useDeleteClip: () => ({ mutate: mockDelete }),
+  useDeleteClip: () => mockDelete,
   useDeleteClips: () => ({ mutate: mockDeleteAll }),
 }));
 jest.mock('@/features/clipboard/pin-queries', () => ({
   usePins: () => ({ data: mockLists.pins, isOffered: true, refetch: mockRefetch }),
   usePin: () => ({ mutate: mockPin }),
-  useUnpin: () => ({ mutate: mockUnpin }),
+  useUnpin: () => mockUnpin,
 }));
 
 const shell = installFakeShell();

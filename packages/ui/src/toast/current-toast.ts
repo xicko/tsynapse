@@ -41,11 +41,15 @@ function moveTo(next: readonly string[]): void {
   else change(current && { ...current, moved: true });
 }
 
-export function showToast(request: ToastRequest): void {
+export function showToast(request: ToastRequest): () => void {
   clearTimeout(timer);
   timer = setTimeout(hideToast, request.action ? timeToAct : shownFor[request.tone ?? 'info']);
   shownSoFar += 1;
-  change({ ...request, id: shownSoFar, moved: false });
+  const id = shownSoFar;
+  change({ ...request, id, moved: false });
+  return () => {
+    if (current?.id === id) hideToast();
+  };
 }
 
 export function useToastOnTop(): ShownToast | undefined {

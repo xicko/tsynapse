@@ -12,7 +12,7 @@ import { TextRow } from './text-row';
 type PinRowProps = { readonly pin: PinnedClip; readonly device: string };
 
 export const PinRow = memo(function PinRow({ pin: { id, text }, device }: PinRowProps) {
-  const { mutate: unpin } = useUnpin();
+  const unpin = useUnpin();
   const actions: readonly MenuItem[] = [
     { name: 'copy', label: 'Copy', icon: Copy, run: () => void copyText(text) },
     ...actionsForText(text),

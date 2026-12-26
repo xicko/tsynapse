@@ -10,6 +10,8 @@ import { storage } from '@/storage/storage';
 import { installFakeHub } from '@/testing/fake-hub';
 import { renderWithHub } from '@/testing/render-with-hub';
 
+import { removeNow } from './removals';
+
 jest.mock('expo-router', () => ({
   ...jest.requireActual<object>('expo-router'),
   useIsFocused: () => true,
@@ -136,9 +138,9 @@ test('the line under the title counts what waits, and a deleted note is gone at 
   setOnline(false);
   fireEvent(screen.getByRole('button', { name: /bread/ }), 'longPress');
   fireEvent.press(await screen.findByRole('button', { name: 'Delete' }));
-  await screen.findByText('Delete this note?');
-  fireEvent.press(await screen.findByRole('button', { name: 'Delete' }));
-  await waitFor(() => expect(screen.queryByText('bread')).not.toBeOnTheScreen());
+  await screen.findByText('Note deleted');
+  expect(screen.queryByText('bread')).toBeNull();
+  act(() => removeNow());
   expect(
     await screen.findByRole('button', { name: /1 change waits/ }, { timeout: 8_000 }),
   ).toBeOnTheScreen();

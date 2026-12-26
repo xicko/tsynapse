@@ -24,6 +24,7 @@ type WaitingState = {
   readonly refuse: (id: string, problem: string) => void;
   readonly tryAgain: (id: string) => void;
   readonly remove: (id: string) => void;
+  readonly bringBack: (note: WaitingNote) => void;
   readonly settle: (id: string, noteId: string) => void;
   readonly setAway: (away: boolean) => void;
 };
@@ -50,12 +51,16 @@ function read(key: string): readonly WaitingNote[] {
   return [];
 }
 
+function inOrder(one: WaitingNote, other: WaitingNote): number {
+  return one.writtenAt - other.writtenAt || (one.id < other.id ? -1 : 1);
+}
+
 export function savedWaiting(): readonly WaitingNote[] {
   return storage
     .getAllKeys()
     .filter((key) => key.startsWith(prefix))
     .flatMap(read)
-    .sort((one, other) => one.writtenAt - other.writtenAt || (one.id < other.id ? -1 : 1));
+    .sort(inOrder);
 }
 
 function save(note: WaitingNote): void {
@@ -89,6 +94,10 @@ export const useWaitingStore = create<WaitingState>((set, get) => {
     remove: (id) => {
       storage.delete(prefix + id);
       set(({ notes }) => ({ notes: notes.filter((note) => note.id !== id) }));
+    },
+    bringBack: (note) => {
+      save(note);
+      set(({ notes }) => ({ notes: [...notes, note].sort(inOrder) }));
     },
     settle: (id, noteId) => {
       set(({ sentAs }) => ({ sentAs: new Map([...sentAs, [noteId, id]]) }));

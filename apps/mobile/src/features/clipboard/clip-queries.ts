@@ -1,6 +1,7 @@
 import { ApiError, type Clip } from '@tsynapse/api';
 import { useInfiniteQuery, useMutation } from '@tanstack/react-query';
 
+import { useRemoval, useRemoved, withoutRemoved } from '@/changes/removals';
 import { useHub } from '@/hub/hub-session';
 import { ignoreMissing } from '@/hub/ignore-missing';
 import { showFailure } from '@/hub/show-failure';
@@ -25,7 +26,8 @@ export function secretKindOf(error: unknown): SecretKind | undefined {
 
 export function useClips(search: string) {
   const { api } = useHub();
-  return useInfiniteQuery({
+  const removed = useRemoved(clipKeys.remove);
+  const query = useInfiniteQuery({
     ...pagedQueryOptions<Clip>({
       queryKey: clipKeys.list(search),
       fetchPage: (cursor, signal) => {
@@ -35,6 +37,7 @@ export function useClips(search: string) {
     }),
     gcTime: forgetAfter,
   });
+  return { ...query, data: withoutRemoved(query.data, removed) };
 }
 
 export function useSendClip() {
@@ -48,7 +51,8 @@ export function useSendClip() {
 
 export function useDeleteClip() {
   const { api, queryClient } = useHub();
-  return useMutation({
+  const remove = useRemoval({
+    mutationKey: clipKeys.remove,
     mutationFn: (clipId: string) =>
       ignoreMissing(api.DELETE('/clips/{clipId}', { params: { path: { clipId } } })),
     onSuccess: async (_, clipId) => {
@@ -58,6 +62,7 @@ export function useDeleteClip() {
     onError: (error) => showFailure('Not deleted', error),
     onSettled: () => void queryClient.invalidateQueries({ queryKey: clipKeys.lists }),
   });
+  return (clipId: string) => remove(clipId, 'Copied text deleted');
 }
 
 export function useDeleteClips() {

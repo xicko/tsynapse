@@ -5,14 +5,13 @@ import {
   useQueryClient,
   type QueryClient,
 } from '@tanstack/react-query';
-import { showToast } from '@tsynapse/ui';
 
+import { useRemoval, useRemoved, withoutRemoved } from '@/changes/removals';
 import { useHub } from '@/hub/hub-session';
 import { ignoreMissing } from '@/hub/ignore-missing';
 import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
 import { pagedQueryOptions, withoutItem } from '@/queries/pages';
-import { useSingleMutation } from '@/queries/use-single-mutation';
 
 import { tagKeys } from './keys';
 
@@ -24,13 +23,15 @@ function refreshTags(queryClient: QueryClient): void {
 
 export function useTags() {
   const { api } = useHub();
-  return useInfiniteQuery(
+  const removed = useRemoved(tagKeys.remove);
+  const query = useInfiniteQuery(
     pagedQueryOptions({
       queryKey: tagKeys.list,
       fetchPage: (cursor, signal) =>
         unwrap(api.GET('/tags', { params: { query: { limit: pageSize, cursor } }, signal })),
     }),
   );
+  return { ...query, data: withoutRemoved(query.data, removed) };
 }
 
 export function useCreateTag() {
@@ -55,17 +56,17 @@ export function useChangeTag(tagId: string) {
 export function useDeleteTag({ id: tagId, name }: Pick<Tag, 'id' | 'name'>) {
   const { api } = useHub();
   const queryClient = useQueryClient();
-  return useSingleMutation({
-    mutationKey: tagKeys.remove(tagId),
+  const remove = useRemoval({
+    mutationKey: tagKeys.remove,
     mutationFn: () => ignoreMissing(api.DELETE('/tags/{tagId}', { params: { path: { tagId } } })),
     onSuccess: async () => {
       await queryClient.cancelQueries({ queryKey: tagKeys.list });
       queryClient.setQueriesData({ queryKey: tagKeys.list }, withoutItem(tagId));
-      showToast({ title: `${name} deleted` });
     },
     onError: (error) => showFailure(`${name} was not deleted`, error),
     onSettled: () => refreshTags(queryClient),
   });
+  return () => remove(tagId, `${name} deleted`);
 }
 
 export function useForgetTag(): (tagId: string) => void {

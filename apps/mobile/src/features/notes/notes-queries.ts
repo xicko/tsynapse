@@ -1,7 +1,6 @@
 import type { Note } from '@tsynapse/api';
-import { useMutation } from '@tanstack/react-query';
 
-import { usePendingChanges } from '@/changes/use-pending-changes';
+import { useRemoval, useRemoved } from '@/changes/removals';
 import { waitForHub } from '@/changes/waiting-change';
 import { useHub, type HubSession } from '@/hub/hub-session';
 import { ignoreMissing } from '@/hub/ignore-missing';
@@ -37,10 +36,8 @@ export function noteRemoval(session: HubSession) {
 }
 
 export function useDeleteNote() {
-  return useMutation(noteRemoval(useHub())).mutate;
+  const remove = useRemoval(noteRemoval(useHub()));
+  return (noteId: string) => remove(noteId, 'Note deleted');
 }
 
-export function useRemovedNotes(): ReadonlySet<string> {
-  const removals = usePendingChanges<string>(noteKeys.remove);
-  return new Set(removals.map(({ values }) => values));
-}
+export const useRemovedNotes = () => useRemoved(noteKeys.remove);

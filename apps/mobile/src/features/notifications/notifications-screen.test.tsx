@@ -6,8 +6,8 @@ import { Image, StyleSheet, type StyleProp, type TextStyle } from 'react-native'
 
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub, json, problem, type FakeRequest } from '@/testing/fake-hub';
-import { holdThenFail } from '@/testing/hold-then-fail';
 import { paintedText } from '@/testing/painted-text';
+import { undoRemoval, untilRemoved } from '@/testing/removal';
 import { renderWithHub } from '@/testing/render-with-hub';
 import { sheetToClose } from '@/testing/sheet-to-close';
 import { useThemeStore } from '@/theme/theme-store';
@@ -393,7 +393,7 @@ test('narrows the list to the app of a notification', async () => {
   await sheetToClose('Copy text');
 });
 
-test('deletes a notification once and does not wait for a refresh to hide it', async () => {
+test('deletes a notification once from its sheet and does not wait for a refresh to hide it', async () => {
   await open();
   await openRow('Title 1');
   hub.respond('delete', '/notifications/{notificationId}', () => {
@@ -404,12 +404,12 @@ test('deletes a notification once and does not wait for a refresh to hide it', a
   fireEvent.press(remove);
   fireEvent.press(remove);
   expect(await screen.findByText('Notification deleted')).toBeOnTheScreen();
-  await waitFor(() =>
-    expect(screen.queryByRole('button', { name: /Title 1/ })).not.toBeOnTheScreen(),
-  );
+  await sheetToClose('Copy text');
+  expect(screen.queryByRole('button', { name: /Title 1/ })).toBeNull();
+  await untilRemoved();
+  expect(screen.queryByRole('button', { name: /Title 1/ })).toBeNull();
   expect(row('Title 2')).toBeOnTheScreen();
   expect(hub.countOf('delete', '/notifications/{notificationId}')).toBe(1);
-  await sheetToClose('Copy text');
 });
 
 test('a notification that another device deleted first counts as deleted', async () => {
@@ -418,35 +418,20 @@ test('a notification that another device deleted first counts as deleted', async
   stored = stored.slice(0, 1);
   hub.fail('delete', '/notifications/{notificationId}', 404, { detail: 'not found' });
   fireEvent.press(button('Delete'));
-  expect(await screen.findByText('Notification deleted')).toBeOnTheScreen();
-  await waitFor(() =>
-    expect(screen.queryByRole('button', { name: /Title 1/ })).not.toBeOnTheScreen(),
-  );
   await sheetToClose('Copy text');
+  await untilRemoved();
+  expect(screen.queryByRole('button', { name: /Title 1/ })).toBeNull();
+  expect(screen.queryByText('Notification not deleted')).toBeNull();
 });
 
-test('says why a notification was not deleted and keeps it', async () => {
-  await open();
-  await openRow('Title 1');
-  hub.fail('delete', '/notifications/{notificationId}', 500, { detail: 'the database is away' });
-  fireEvent.press(button('Delete'));
-  expect(await screen.findByRole('alert')).toHaveTextContent('the database is away');
-  expect(row('Title 1')).toBeOnTheScreen();
-});
-
-test('says that a notification was not deleted after its sheet was closed', async () => {
-  const detail = 'the database is away';
-  const deleting = holdThenFail(hub, 'delete', '/notifications/{notificationId}', detail);
+test('a notification that was deleted from its sheet can be brought back', async () => {
   await open();
   await openRow('Title 1');
   fireEvent.press(button('Delete'));
-  await waitFor(() => expect(deleting.wasReached()).toBe(true));
-  fireEvent.press(button('Close'));
   await sheetToClose('Copy text');
-  deleting.open();
-  expect(await screen.findByText('Notification not deleted')).toBeOnTheScreen();
-  expect(screen.getByText(detail)).toBeOnTheScreen();
+  await undoRemoval();
   expect(row('Title 1')).toBeOnTheScreen();
+  expect(hub.countOf('delete', '/notifications/{notificationId}')).toBe(0);
 });
 
 test('starts a rule for the app of a notification', async () => {

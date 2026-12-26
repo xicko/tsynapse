@@ -16,8 +16,8 @@ export function usePanelActions(shell: DesktopShell) {
   const [question, setQuestion] = useState<Question>();
   const { run } = useDesktopAction('That did not work');
   const { mutate: pinClip } = usePin();
-  const { mutate: unpin } = useUnpin();
-  const { mutate: deleteClip } = useDeleteClip();
+  const unpin = useUnpin();
+  const deleteClip = useDeleteClip();
   const { mutate: deleteAll } = useDeleteClips();
 
   const take = ({ text, clip }: PanelEntry) =>

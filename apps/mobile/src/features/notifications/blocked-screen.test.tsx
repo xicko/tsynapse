@@ -8,6 +8,7 @@ import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
 import { holdThenFail } from '@/testing/hold-then-fail';
 import { openApp } from '@/testing/open-app';
 import { paintedText } from '@/testing/painted-text';
+import { undoRemoval, untilRemoved } from '@/testing/removal';
 import { renderWithHub } from '@/testing/render-with-hub';
 import { sheetToClose } from '@/testing/sheet-to-close';
 import { useThemeStore } from '@/theme/theme-store';
@@ -144,42 +145,39 @@ test('tells about a failure after the form was closed', async () => {
   expect(screen.getByText(away)).toBeOnTheScreen();
 });
 
-test('deletes a rule only after it was confirmed', async () => {
+test('a deleted rule can be brought back, and is gone after that time', async () => {
   hub.respond('delete', '/notification-rules/{ruleId}', () => {
     rules = rules.slice(1);
     return new Response(null, { status: 204 });
   });
-  openRules();
-  const remove = await screen.findByRole('button', { name: 'Delete the rule for pattern 1' });
-  fireEvent.press(remove);
-  fireEvent.press(await screen.findByRole('button', { name: 'Cancel' }));
-  await waitFor(() => expect(screen.queryByText('Delete this rule?')).not.toBeOnTheScreen());
+  await openRules();
+  await deleteFirst();
+  expect(rulesSheet().queryByText('pattern 1')).toBeNull();
+  await undoRemoval();
+  expect(rulesSheet().getByText('pattern 1')).toBeOnTheScreen();
   expect(hub.countOf('delete', '/notification-rules/{ruleId}')).toBe(0);
-  fireEvent.press(remove);
-  fireEvent.press(await screen.findByRole('button', { name: 'Delete' }));
-  await waitFor(() => expect(screen.queryByText('pattern 1')).not.toBeOnTheScreen());
+  await deleteFirst();
+  await untilRemoved();
+  expect(rulesSheet().queryByText('pattern 1')).toBeNull();
   expect(hub.requests.at(-2)).toMatchObject({ method: 'DELETE', path: '/notification-rules/1' });
-  await sheetToClose('Delete this rule?');
 });
 
-async function confirmDelete() {
+async function deleteFirst() {
   fireEvent.press(await screen.findByRole('button', { name: 'Delete the rule for pattern 1' }));
-  fireEvent.press(await screen.findByRole('button', { name: 'Delete' }));
-  await sheetToClose('Delete this rule?');
 }
 
 test('a rule that was not deleted comes back, and a message says why', async () => {
   hub.fail('delete', '/notification-rules/{ruleId}', 500, { detail: away });
-  openRules();
-  await confirmDelete();
-  expect(await screen.findByText('Rule not deleted')).toBeOnTheScreen();
+  await openRules();
+  await deleteFirst();
+  expect(await openRulesWindow().findByText('Rule not deleted')).toBeOnTheScreen();
   expect(screen.getByText(away)).toBeOnTheScreen();
   expect(await screen.findByText('pattern 1')).toBeOnTheScreen();
   hub.respond('delete', '/notification-rules/{ruleId}', () => {
     rules = rules.slice(1);
     return new Response(null, { status: 204 });
   });
-  await confirmDelete();
+  await deleteFirst();
   await waitFor(() => expect(screen.queryByText('pattern 1')).not.toBeOnTheScreen());
 });
 
@@ -196,8 +194,8 @@ test.each(['light', 'dark'] as const)('every rule is readable on the %s theme', 
 
 test('a rule that is being deleted stays away when the page is opened again', async () => {
   const deleting = holdThenFail(hub, 'delete', '/notification-rules/{ruleId}', away);
-  await openApp(hub, '/notifications/blocked');
-  await confirmDelete();
+  await openRules();
+  await deleteFirst();
   await waitFor(() => expect(deleting.wasReached()).toBe(true));
   fireEvent.press(button('Back'));
   await waitFor(() => expect(screen).toHavePathname('/notifications'));
@@ -209,7 +207,24 @@ test('a rule that is being deleted stays away when the page is opened again', as
   expect(await screen.findByText('pattern 1')).toBeOnTheScreen();
 });
 
-test('loads the rest of a long list at its end', async () => {
+test('a rule that is being deleted stays away when the rules are opened again', async () => {
+  const deleting = holdThenFail(hub, 'delete', '/notification-rules/{ruleId}', away);
+  await openRules();
+  await deleteFirst();
+  await waitFor(() => expect(deleting.wasReached()).toBe(true));
+  fireEvent.press(button('Close'));
+  await waitFor(() =>
+    expect(screen.queryByTestId('notification-rules-sheet')).not.toBeOnTheScreen(),
+  );
+  await showRules();
+  await rulesSheet().findByText('com.example.game');
+  expect(rulesSheet().queryByText('pattern 1')).toBeNull();
+  deleting.open();
+  expect(await openRulesWindow().findByText('Rule not deleted')).toBeOnTheScreen();
+  expect(await rulesSheet().findByText('pattern 1')).toBeOnTheScreen();
+});
+
+test('loads the rest of a long list on request', async () => {
   hub.answer('get', '/notification-rules', ({ query }) =>
     query['cursor'] === '1' ? { items: [rule('0')] } : { items: [rule('1')], nextCursor: '1' },
   );

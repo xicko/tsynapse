@@ -1,7 +1,7 @@
 import type { CreateNotificationRuleInputBody } from '@tsynapse/api';
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { usePendingChanges } from '@/changes/use-pending-changes';
+import { useRemoval, useRemoved } from '@/changes/removals';
 import { waitForHub } from '@/changes/waiting-change';
 import { useHub, type HubSession } from '@/hub/hub-session';
 import { ignoreMissing } from '@/hub/ignore-missing';
@@ -53,7 +53,7 @@ export function ruleRemoval(session: HubSession) {
 }
 
 export function useRemovals() {
-  const removals = usePendingChanges<string>(notificationKeys.removeRule);
-  const { mutate } = useMutation(ruleRemoval(useHub()));
-  return { removed: new Set(removals.map(({ values }) => values)), remove: mutate };
+  const removed = useRemoved(notificationKeys.removeRule);
+  const remove = useRemoval(ruleRemoval(useHub()));
+  return { removed, remove: (ruleId: string) => remove(ruleId, 'Rule deleted') };
 }

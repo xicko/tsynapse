@@ -24,9 +24,11 @@ import { addressOfFilter, filterFromAddress } from './filter-address';
 import { filterQuery, noFilter, type NotificationApp } from './notification-filter';
 import { NotificationList } from './notification-list';
 import { NotificationPage } from './notification-page';
+import { useAway, usePutAway } from './notification-removal';
 import { SenderProblems } from './sender-problems';
 import { entriesIn, useNotificationRows } from './use-notification-rows';
-import { usePutAway } from './use-put-away';
+
+type Ids = readonly string[];
 
 const nobody = () => undefined;
 
@@ -39,7 +41,8 @@ export function NotificationsScreen() {
   const address = useLocalSearchParams();
   const [filter, setFilter] = useState(() => filterFromAddress(address));
   const { nameOf } = useTailnetDevices();
-  const { away, putAway } = usePutAway();
+  const away = useAway();
+  const putAway = usePutAway();
   const now = useNow();
   const search = useSettled(filter.search);
   useKeepInAddress(addressOfFilter({ ...filter, search }));
@@ -59,9 +62,9 @@ export function NotificationsScreen() {
     const app = await openSheet('notification-sheet', { notificationId });
     if (app) showOnly(app);
   };
-  const goOnWithout = (notificationIds: readonly string[]) => {
-    const leave = shown && notificationIds.includes(shown) ? leaveShown() : undefined;
-    putAway(notificationIds, list.withCopies(notificationIds));
+  const goOnWithout = (chosen: Ids, everyCopy: Ids = list.withCopies(chosen)) => {
+    const leave = shown && everyCopy.includes(shown) ? leaveShown() : undefined;
+    putAway(chosen, everyCopy);
     leave?.();
   };
   useItemToOpen((notificationId) => void open(notificationId));
@@ -82,7 +85,13 @@ export function NotificationsScreen() {
     <ListAndDetails
       shown={shown && away.has(shown) ? undefined : shown}
       nothing={noNotification}
-      details={(id) => <NotificationPage notificationId={id} onOnly={showOnly} />}
+      details={(id) => (
+        <NotificationPage
+          notificationId={id}
+          onOnly={showOnly}
+          onDelete={(everyCopy) => goOnWithout([id], everyCopy)}
+        />
+      )}
     >
       <PhoneTrouble />
       <View flex={1} gap="$2">
@@ -119,7 +128,7 @@ export function NotificationsScreen() {
           isShown={isShown}
           onOpen={(id) => void open(id)}
           onOnly={showOnly}
-          onAway={goOnWithout}
+          onAway={(ids) => goOnWithout(ids)}
         />
       </View>
     </ListAndDetails>

@@ -19,7 +19,7 @@ type ClipRowProps = {
 
 export const ClipRow = memo(function ClipRow({ clip, device, now, canPin }: ClipRowProps) {
   const { id, text, sensitive } = clip;
-  const { mutate: remove } = useDeleteClip();
+  const remove = useDeleteClip();
   const askToPin = useAskToPin();
   const [open, setOpen] = useState(false);
   const hidden = sensitive === true && !open;

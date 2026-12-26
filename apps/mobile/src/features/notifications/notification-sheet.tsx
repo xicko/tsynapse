@@ -1,4 +1,4 @@
-import { BottomSheet, showToast } from '@tsynapse/ui';
+import { BottomSheet } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 
 import { SheetScroll } from '@/components/sheet-scroll';
@@ -6,9 +6,11 @@ import { SheetScroll } from '@/components/sheet-scroll';
 import { NotificationActions, NotificationText } from './notification-details';
 import type { NotificationApp } from './notification-filter';
 import { blockApp } from './notification-menu';
+import { usePutAway } from './notification-removal';
 import { appNameOf, headingOf } from './notification-text';
 import { NotificationView } from './notification-view';
 import { useOneNotification } from './notifications-queries';
+import { idsOfMessage } from './same-message';
 
 const sheetId = 'notification-sheet';
 
@@ -21,11 +23,6 @@ declare module 'react-native-actions-sheet' {
   }
 }
 
-async function closeDeleted() {
-  await SheetManager.hide(sheetId);
-  showToast({ title: 'Notification deleted' });
-}
-
 async function leaveAndBlock(appId: string) {
   await SheetManager.hide(sheetId);
   await blockApp(appId);
@@ -34,6 +31,7 @@ async function leaveAndBlock(appId: string) {
 function OpenedNotification({ notificationId }: { readonly notificationId: string }) {
   const query = useOneNotification(notificationId);
   const { notification } = query;
+  const putAway = usePutAway();
   return (
     <BottomSheet
       id={sheetId}
@@ -50,7 +48,10 @@ function OpenedNotification({ notificationId }: { readonly notificationId: strin
               notification={loaded}
               onOnly={(app) => void SheetManager.hide(sheetId, { payload: app })}
               onBlock={(appId) => void leaveAndBlock(appId)}
-              onDelete={() => () => void closeDeleted()}
+              onDelete={() => {
+                putAway([notificationId], idsOfMessage(loaded));
+                void SheetManager.hide(sheetId);
+              }}
             />
           </>
         )}

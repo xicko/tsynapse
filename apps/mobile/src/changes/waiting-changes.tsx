@@ -8,12 +8,13 @@ import { jobSwitch } from '@/features/jobs/jobs-queries';
 import { noteRemoval } from '@/features/notes/notes-queries';
 import { ruleRemoval } from '@/features/notifications/rules-queries';
 import { summaryAppChoice } from '@/features/notifications/summary-apps-queries';
-import { notificationRemoval } from '@/features/notifications/use-put-away';
+import { notificationRemoval } from '@/features/notifications/notification-removal';
 import { muteChange } from '@/features/problems/problems-queries';
 import { securityChoice } from '@/features/security/security-queries';
 import { settingsChange } from '@/features/settings/settings-queries';
 import { useHub, type HubSession } from '@/hub/hub-session';
 
+import { useRemoveOnLeaving } from './removals';
 import { keepChanges, restoreChanges } from './saved-changes';
 
 function restore(session: HubSession): void {
@@ -41,6 +42,7 @@ function restore(session: HubSession): void {
 export function WaitingChanges({ children }: { readonly children: ReactNode }) {
   const session = useHub();
   useState(() => restore(session));
+  useRemoveOnLeaving();
 
   useEffect(() => {
     const { queryClient, hubUrl } = session;

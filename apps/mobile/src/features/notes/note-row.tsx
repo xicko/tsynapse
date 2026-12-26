@@ -1,6 +1,6 @@
 import type { Note } from '@tsynapse/api';
 import { Trash2 } from '@tamagui/lucide-icons';
-import { confirm, IconButton } from '@tsynapse/ui';
+import { IconButton } from '@tsynapse/ui';
 import { memo } from 'react';
 
 import { CopyButton } from '@/features/devices/copy-button';
@@ -33,22 +33,13 @@ export const NoteRow = memo(function NoteRow({
 }: NoteRowProps) {
   const { id, body, deviceName, createdAt } = note;
   const deleteNote = useDeleteNote();
-
-  const remove = async () => {
-    const agreed = await confirm({
-      title: 'Delete this note?',
-      message: 'It disappears from every device.',
-      confirmLabel: 'Delete',
-      destroys: true,
-    });
-    if (agreed) deleteNote(id);
-  };
+  const remove = () => deleteNote(id);
   const removal = {
     name: 'delete',
     label: 'Delete',
     icon: Trash2,
     danger: true,
-    run: () => void remove(),
+    run: remove,
   };
   const menu = useNoteMenu(body, [removal]);
 
@@ -64,7 +55,7 @@ export const NoteRow = memo(function NoteRow({
       tools={
         <>
           <CopyButton iconOnly label="Copy note" text={body} />
-          <IconButton icon={Trash2} label="Delete note" onPress={() => void remove()} />
+          <IconButton icon={Trash2} label="Delete note" onPress={remove} />
         </>
       }
     />
