@@ -138,6 +138,14 @@ for (const [what, more, reason] of [
   });
 }
 
+test('a draft may be tried without a merge', async (t) => {
+  const request = await newRequest(t, { request: { isDraft: true } });
+  const before = request.mainNow();
+  const { passes, last } = await request.merge({ onlyCheck: true });
+  assert.equal(passes, true, last);
+  assert.equal(request.mainNow(), before);
+});
+
 test('a conflict names the files and what to do', async (t) => {
   const request = await newRequest(t, { path: 'generated.txt', content: 'theirs\n' });
   request.commit('generated.txt', 'ours\n');

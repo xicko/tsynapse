@@ -38,10 +38,10 @@ function findProblemOfTitle(title, { folder, environment }) {
   });
 }
 
-async function findProblem(request, options) {
+async function findProblem(request, { onlyCheck, ...options }) {
   const { author, baseRefName, body, isDraft, state, title } = request;
   if (state !== 'OPEN') return `it is ${state.toLowerCase()}`;
-  if (isDraft) return 'it is a draft';
+  if (isDraft && !onlyCheck) return 'it is a draft';
   if (baseRefName !== 'main') {
     return `it goes into ${baseRefName}. Merge the one below first, then this one goes into main`;
   }
@@ -54,7 +54,7 @@ async function findProblem(request, options) {
 async function perform({ number, depth, onlyCheck, write }, { place, gitHub, options }) {
   for (let round = 1; ; round += 1) {
     const request = await gitHub.read(number);
-    const problem = await findProblem(request, options);
+    const problem = await findProblem(request, { ...options, onlyCheck });
     if (problem) throw new Error(problem);
     const { main, head, tree, changed } = await place.prepare(number);
     if (head !== request.headRefOid) throw new Error('it got new commits just now. Start again');
