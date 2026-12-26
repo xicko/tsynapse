@@ -1,14 +1,15 @@
 package databasetest
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"fmt"
 	"io/fs"
 	"net/url"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -23,26 +24,23 @@ const defaultURL = "postgres://tsynapse:tsynapse@127.0.0.1:54821/tsynapse"
 
 const (
 	templateLock  = 7420
+	ownerLock     = 7421
 	keptTemplates = 20
-	longestTest   = time.Hour
+	mostAtOnce    = 100
+	longestWait   = 30 * time.Second
 )
+
+var firstOfProcess sync.Once
 
 func New(t *testing.T) *pgxpool.Pool {
 	t.Helper()
-	adminURL := os.Getenv("TSYN_TEST_DATABASE_URL")
-	if adminURL == "" {
-		adminURL = defaultURL
-	}
-	admin, err := pgx.Connect(t.Context(), adminURL)
-	if err != nil {
-		t.Fatalf("reach the test database, start it with pnpm server:db: %v", err)
-	}
+	adminURL := cmp.Or(os.Getenv("TSYN_TEST_DATABASE_URL"), defaultURL)
+	admin := connect(t, adminURL)
+	firstOfProcess.Do(func() { removeAbandoned(t, admin) })
+	waitForRoom(t, admin)
 	template := "template_" + migrationsHash(t)
-	id, err := uuid.NewV7()
-	if err != nil {
-		t.Fatal(err)
-	}
-	name := "test_" + strings.ReplaceAll(id.String(), "-", "")
+	name := "tested_" + strings.ReplaceAll(uuid.NewString(), "-", "")
+	execute(t, admin, "SELECT pg_advisory_lock($1, hashtext($2))", ownerLock, name)
 	for !copyTemplate(t, admin, template, name) {
 		buildTemplate(t, admin, adminURL, template)
 	}
@@ -60,6 +58,15 @@ func New(t *testing.T) *pgxpool.Pool {
 		}
 	})
 	return pool
+}
+
+func connect(t *testing.T, address string) *pgx.Conn {
+	t.Helper()
+	connection, err := pgx.Connect(t.Context(), address)
+	if err != nil {
+		t.Fatalf("reach the test database, start it with pnpm server:db: %v", err)
+	}
+	return connection
 }
 
 func copyTemplate(t *testing.T, admin *pgx.Conn, template, name string) bool {
@@ -80,7 +87,7 @@ func buildTemplate(t *testing.T, admin *pgx.Conn, adminURL, template string) {
 	if isReady(t, admin, template) {
 		return
 	}
-	sweep(t, admin)
+	removeOldTemplates(t, admin)
 	execute(t, admin, "DROP DATABASE IF EXISTS "+template)
 	execute(t, admin, "CREATE DATABASE "+template)
 	if err := database.Migrate(t.Context(), withDatabase(t, adminURL, template)); err != nil {
@@ -100,26 +107,46 @@ func isReady(t *testing.T, admin *pgx.Conn, template string) bool {
 	return ready
 }
 
-func sweep(t *testing.T, admin *pgx.Conn) {
+func removeAbandoned(t *testing.T, admin *pgx.Conn) {
 	t.Helper()
-	rows, err := admin.Query(t.Context(), `
-		SELECT datname FROM pg_database WHERE datname LIKE 'test\_%' AND datname < $1
-		UNION ALL
-		(SELECT datname FROM pg_database WHERE datname LIKE 'template\_%' AND datistemplate ORDER BY oid DESC OFFSET $2)`,
-		fmt.Sprintf("test_%012x", time.Now().Add(-longestTest).UnixMilli()), keptTemplates)
-	if err != nil {
-		t.Fatal(err)
-	}
-	unused, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, name := range unused {
-		if strings.HasPrefix(name, "template_") {
-			execute(t, admin, "ALTER DATABASE "+name+" IS_TEMPLATE false")
-		}
+	for _, name := range namesFrom(t, admin, `
+		SELECT datname FROM pg_database
+		WHERE datname LIKE 'tested\_%' AND pg_try_advisory_lock($1, hashtext(datname))`, ownerLock) {
 		execute(t, admin, "DROP DATABASE IF EXISTS "+name+" WITH (FORCE)")
+		execute(t, admin, "SELECT pg_advisory_unlock($1, hashtext($2))", ownerLock, name)
 	}
+}
+
+func removeOldTemplates(t *testing.T, admin *pgx.Conn) {
+	t.Helper()
+	for _, name := range namesFrom(t, admin, `
+		SELECT datname FROM pg_database
+		WHERE datname LIKE 'template\_%' AND datistemplate ORDER BY oid DESC OFFSET $1`, keptTemplates) {
+		execute(t, admin, "ALTER DATABASE "+name+" IS_TEMPLATE false")
+		execute(t, admin, "DROP DATABASE "+name+" WITH (FORCE)")
+	}
+}
+
+func waitForRoom(t *testing.T, admin *pgx.Conn) {
+	t.Helper()
+	for deadline := time.Now().Add(longestWait); time.Now().Before(deadline); time.Sleep(100 * time.Millisecond) {
+		if len(namesFrom(t, admin, `SELECT datname FROM pg_database WHERE datname LIKE 'tested\_%'`)) < mostAtOnce {
+			return
+		}
+	}
+}
+
+func namesFrom(t *testing.T, admin *pgx.Conn, query string, arguments ...any) []string {
+	t.Helper()
+	rows, err := admin.Query(t.Context(), query, arguments...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	names, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		t.Fatal(err)
+	}
+	return names
 }
 
 func migrationsHash(t *testing.T) string {

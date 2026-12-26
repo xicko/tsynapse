@@ -1,43 +1,40 @@
 package databasetest
 
 import (
-	"fmt"
+	"cmp"
+	"os"
 	"slices"
 	"testing"
-	"time"
-
-	"github.com/jackc/pgx/v5"
 )
 
-func TestOldDatabasesGoAndNewOnesStay(t *testing.T) {
+func TestOnlyAbandonedDatabasesGo(t *testing.T) {
 	t.Parallel()
-	admin, err := pgx.ConnectConfig(t.Context(), New(t).Config().ConnConfig)
-	if err != nil {
-		t.Fatal(err)
-	}
+	own := New(t).Config().ConnConfig.Database
+	address := cmp.Or(os.Getenv("TSYN_TEST_DATABASE_URL"), defaultURL)
+	admin, owner := connect(t, address), connect(t, address)
 	defer func() { _ = admin.Close(t.Context()) }()
-	create := func(age time.Duration) string {
-		now := time.Now()
-		name := fmt.Sprintf("test_%012x%020x", now.Add(-age).UnixMilli(), now.UnixNano())
-		execute(t, admin, "CREATE DATABASE "+name)
-		return name
+	abandoned, used := own+"_abandoned", own+"_used"
+	for _, name := range []string{abandoned, used} {
+		execute(t, owner, "SELECT pg_advisory_lock($1, hashtext($2))", ownerLock, name)
+		execute(t, owner, "CREATE DATABASE "+name)
 	}
-	old, young := create(longestTest+time.Minute), create(longestTest-time.Minute)
-	defer execute(t, admin, "DROP DATABASE "+young)
+	left := func() []string {
+		return namesFrom(t, admin, "SELECT datname FROM pg_database WHERE datname LIKE $1 ORDER BY datname", own+"%")
+	}
 
-	execute(t, admin, "SELECT pg_advisory_lock($1)", templateLock)
-	sweep(t, admin)
-	execute(t, admin, "SELECT pg_advisory_unlock($1)", templateLock)
+	execute(t, owner, "SELECT pg_advisory_unlock($1, hashtext($2))", ownerLock, abandoned)
+	removeAbandoned(t, admin)
+	if got, want := left(), []string{own, used}; !slices.Equal(got, want) {
+		t.Errorf("%v are left, want %v", got, want)
+	}
 
-	rows, err := admin.Query(t.Context(), "SELECT datname FROM pg_database WHERE datname = ANY($1)", []string{old, young})
-	if err != nil {
+	if err := owner.Close(t.Context()); err != nil {
 		t.Fatal(err)
 	}
-	left, err := pgx.CollectRows(rows, pgx.RowTo[string])
-	if err != nil {
-		t.Fatal(err)
-	}
-	if want := []string{young}; !slices.Equal(left, want) {
-		t.Errorf("%v are left, want %v", left, want)
+	execute(t, admin, "SELECT pg_advisory_lock($1, hashtext($2))", ownerLock, used)
+	execute(t, admin, "SELECT pg_advisory_unlock($1, hashtext($2))", ownerLock, used)
+	removeAbandoned(t, admin)
+	if got, want := left(), []string{own}; !slices.Equal(got, want) {
+		t.Errorf("%v are left after the owner is gone, want %v", got, want)
 	}
 }

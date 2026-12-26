@@ -27,7 +27,7 @@ services:
       - -c
       - full_page_writes=off
       - -c
-      - max_connections=300
+      - max_connections=1000
       - -c
       - max_wal_senders=0
       - -c
@@ -41,7 +41,7 @@ services:
     ports:
       - '127.0.0.1:54821:5432'
     tmpfs:
-      - /var/lib/postgresql:size=2g
+      - /var/lib/postgresql:size=4g
     healthcheck:
       test: ['CMD', 'pg_isready', '-U', 'tsynapse', '-d', 'tsynapse']
       interval: 2s
