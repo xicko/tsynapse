@@ -94,36 +94,17 @@ func runSend(ctx context.Context, arguments []string, input io.Reader, output io
 func sendGroup(ctx context.Context, sender *send.Sender, bundle send.Bundle, output io.Writer, line *progressLine) error {
 	defer func() { line.before = "" }()
 	total := len(bundle.Parcels)
-	ways := map[send.Way]int{}
-	var problems []error
-	for index, parcel := range bundle.Parcels {
+	way, err := sender.SendBundle(ctx, bundle, func(index int) {
 		line.before = fmt.Sprintf("%s  %d of %d  ", bundle.Name, index+1, total)
-		way, err := sender.Send(ctx, parcel)
-		line.clear()
-		if ctx.Err() != nil {
-			return fmt.Errorf("%s: %w", bundle.Name, errInterrupted)
-		}
-		if err != nil {
-			err = fmt.Errorf("%s: %w", parcel.Path, err)
-			if !send.IsAboutTheFile(err) {
-				return err
-			}
-			problems = append(problems, err)
-			continue
-		}
-		ways[way]++
+	})
+	line.clear()
+	if ctx.Err() != nil {
+		return fmt.Errorf("%s: %w", bundle.Name, errInterrupted)
 	}
-	if len(problems) > 0 {
-		return fmt.Errorf("%d of %d files of %s were not sent: %w", len(problems), total, bundle.Name, errors.Join(problems...))
+	if err != nil {
+		return err
 	}
-	way := send.Through
-	if ways[send.Through] == 0 {
-		way = send.Direct
-	}
-	if ways[send.Earlier] == total {
-		way = send.Earlier
-	}
-	_, err := fmt.Fprintln(output, resultOf(fmt.Sprintf("%s (%s)", bundle.Name, filesIn(total)), way, bundle.Parcels[0].Recipient))
+	_, err = fmt.Fprintln(output, resultOf(fmt.Sprintf("%s (%s)", bundle.Name, filesIn(total)), way, bundle.Parcels[0].Recipient))
 	return err
 }
 

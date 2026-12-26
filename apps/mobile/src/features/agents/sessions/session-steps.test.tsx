@@ -62,6 +62,7 @@ describe('what an agent did', () => {
       ['list_workers', '', 'Looked at the workers'],
       ['wait_for_workers', '', 'Waited for the workers'],
       ['wake_device', 'attic', 'Woke attic'],
+      ['send_file', 'out/report.pdf', 'Sent out/report.pdf'],
     ] as const;
     await show(
       agents.session({ state: 'idle' }),
@@ -70,7 +71,7 @@ describe('what an agent did', () => {
         tool: index % 2 === 0 ? `mcp__tsynapse__${name}` : `tsynapse.${name}`,
       })),
     );
-    fireEvent.press(row(/^Used 5 other tools/));
+    fireEvent.press(row(/^Used 6 other tools/));
     for (const [, , title] of steps) expect(row(new RegExp(title))).toBeOnTheScreen();
   });
 

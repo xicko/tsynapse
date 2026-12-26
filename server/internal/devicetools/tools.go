@@ -25,14 +25,18 @@ func (s *Service) list(ctx context.Context, asked core.DeviceAsk) (core.DeviceAn
 	if len(known) == 0 {
 		return core.DeviceAnswer{Text: noDevices}, nil
 	}
+	computers, err := s.computers.UsedFor(ctx, nodelink.CapabilityFiles)
+	if err != nil {
+		return core.DeviceAnswer{}, fmt.Errorf("list who takes files for an agent: %w", err)
+	}
 	lines := []string{listOpening}
 	for _, device := range known {
-		lines = append(lines, "- "+describe(device, device.ID == asked.NodeID))
+		lines = append(lines, "- "+describe(device, device.ID == asked.NodeID, takesFiles(device, computers)))
 	}
 	return core.DeviceAnswer{Text: strings.Join(lines, "\n")}, nil
 }
 
-func describe(device core.Device, isHere bool) string {
+func describe(device core.Device, isHere, takesFiles bool) string {
 	parts := []string{presence(device)}
 	if !device.BatteryAt.IsZero() {
 		charge := fmt.Sprintf("battery %d %%", device.Battery)
@@ -41,8 +45,11 @@ func describe(device core.Device, isHere bool) string {
 		}
 		parts = append(parts, charge)
 	}
-	if isHere {
+	switch {
+	case isHere:
 		parts = append(parts, "you run on it")
+	case takesFiles:
+		parts = append(parts, "takes files")
 	}
 	use := core.AgentsAsk
 	if device.AgentUse == core.AgentsAllow {

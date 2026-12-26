@@ -870,6 +870,9 @@
           "question": {
             "$ref": "#/components/schemas/AgentCrewQuestion"
           },
+          "recipient": {
+            "$ref": "#/components/schemas/AgentRecipient"
+          },
           "shown": {
             "type": "string"
           },
@@ -1823,6 +1826,25 @@
         },
         "required": [
           "lastEvent"
+        ],
+        "type": "object"
+      },
+      "AgentRecipient": {
+        "additionalProperties": true,
+        "properties": {
+          "connected": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
         ],
         "type": "object"
       },
@@ -2825,6 +2847,31 @@
             "type": "integer"
           }
         },
+        "type": "object"
+      },
+      "DeviceSendAsk": {
+        "additionalProperties": true,
+        "properties": {
+          "device": {
+            "type": "string"
+          },
+          "files": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "device",
+          "path",
+          "sizeBytes"
+        ],
         "type": "object"
       },
       "DeviceWakeAsk": {
@@ -5581,13 +5628,13 @@
         }
       }
     },
-    "/agent.crew/show_page": {
+    "/agent.crew/send_file": {
       "post": {
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AgentPageShown"
+                "$ref": "#/components/schemas/DeviceSendAsk"
               }
             }
           },
@@ -7812,7 +7859,7 @@
                   "required",
                   "restart",
                   "room",
-                  "screenshot",
+                  "send_file",
                   "server",
                   "settings",
                   "several",

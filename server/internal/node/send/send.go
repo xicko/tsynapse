@@ -57,6 +57,9 @@ type Parcel struct {
 	Request   string
 	Group     *Group
 	Folder    string
+	Root      string
+
+	seen *seen
 }
 
 type Sender struct {
@@ -78,7 +81,7 @@ func (s *Sender) Send(ctx context.Context, parcel Parcel) (_ Way, err error) {
 	if report.Name == "" {
 		report.Name = filepath.Base(parcel.Path)
 	}
-	source, err := openSource(ctx, parcel.Path, parcel.Name, func(done, size int64) {
+	source, err := openSource(ctx, parcel, func(done, size int64) {
 		report.Reading, report.Done, report.Size = true, done, size
 		s.options.Report(report)
 	})

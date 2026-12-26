@@ -158,6 +158,20 @@ func (s *Service) TrustedWith(ctx context.Context, capability nodelink.Capabilit
 	return trusted, nil
 }
 
+func (s *Service) UsedFor(ctx context.Context, capability nodelink.Capability) ([]string, error) {
+	listed, err := s.list(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	var used []string
+	for _, node := range listed.Body.Items {
+		if slices.Contains(node.Capabilities, string(capability)) {
+			used = append(used, node.ID)
+		}
+	}
+	return used, nil
+}
+
 func (s *Service) nameOf(ctx context.Context, row store.Node) string {
 	return core.CallerName(ctx, s.dependencies.Devices, identity.Caller{DeviceID: row.ID, DeviceName: row.Name})
 }

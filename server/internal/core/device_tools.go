@@ -21,8 +21,9 @@ type DeviceAsk struct {
 }
 
 type DeviceAnswer struct {
-	Text     string
-	Question *nodelink.AgentCrewQuestion
+	Text      string
+	Question  *nodelink.AgentCrewQuestion
+	Recipient *nodelink.AgentRecipient
 }
 
 type DeviceTools interface {
@@ -32,4 +33,8 @@ type DeviceTools interface {
 type DeviceHands interface {
 	WhyNotWake(ctx context.Context, deviceID string) error
 	WakeForAgent(ctx context.Context, deviceID string) error
+}
+
+type Computers interface {
+	UsedFor(ctx context.Context, capability nodelink.Capability) ([]string, error)
 }

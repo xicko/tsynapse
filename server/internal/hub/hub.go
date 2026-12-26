@@ -123,7 +123,6 @@ func (h *Hub) buildModules() []core.Module {
 	dependencies.Phones = adbService
 	testPhonesService := testphones.New(dependencies, adbService, agentsService)
 	agentsService.UsePhones(testPhonesService)
-	agentsService.UseDeviceTools(devicetools.New(devicesService, devicesService))
 	terminalsService := terminals.New(dependencies)
 	foldersService := folders.New(dependencies)
 	fileRequestsService := filerequests.New(dependencies)
@@ -134,6 +133,7 @@ func (h *Hub) buildModules() []core.Module {
 	actionsService := actions.New(devicesService, devicesService, jobsService)
 	testPhonesService.UseGivers(nodesService)
 	devicesService.UseGivers(nodesService)
+	agentsService.UseDeviceTools(devicetools.New(dependencies, devicesService, nodesService))
 	h.care = care.New(dependencies, slices.Concat(
 		devicesService.Checks(), nodesService.Checks(), filesService.Checks(), pushService.Checks(), backupsService.Checks(), agentsService.Checks(),
 	))

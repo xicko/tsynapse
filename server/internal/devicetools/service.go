@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -27,13 +28,23 @@ type pace struct {
 var defaultPace = pace{lookAgain: 2 * time.Second, giveUp: 90 * time.Second}
 
 type Service struct {
-	devices core.Devices
-	hands   core.DeviceHands
-	pace    pace
+	devices   core.Devices
+	audit     core.Audit
+	logger    *slog.Logger
+	hands     core.DeviceHands
+	computers core.Computers
+	pace      pace
 }
 
-func New(devices core.Devices, hands core.DeviceHands) *Service {
-	return &Service{devices: devices, hands: hands, pace: defaultPace}
+func New(dependencies core.Dependencies, hands core.DeviceHands, computers core.Computers) *Service {
+	return &Service{
+		devices:   dependencies.Devices,
+		audit:     dependencies.Audit,
+		logger:    dependencies.Logger,
+		hands:     hands,
+		computers: computers,
+		pace:      defaultPace,
+	}
 }
 
 func (s *Service) Use(ctx context.Context, asked core.DeviceAsk) (core.DeviceAnswer, error) {
@@ -51,6 +62,12 @@ func (s *Service) use(ctx context.Context, asked core.DeviceAsk) (core.DeviceAns
 			return core.DeviceAnswer{}, errBadArguments
 		}
 		return s.wake(ctx, asked, wanted)
+	case nodelink.DeviceSend:
+		var wanted nodelink.DeviceSendAsk
+		if json.Unmarshal(asked.Arguments, &wanted) != nil || wanted.Path == "" || wanted.Files < 0 || wanted.SizeBytes < 0 {
+			return core.DeviceAnswer{}, errBadArguments
+		}
+		return s.send(ctx, asked, wanted)
 	default:
 		return core.DeviceAnswer{}, errUnknownTool
 	}

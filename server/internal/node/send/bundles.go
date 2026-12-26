@@ -1,6 +1,7 @@
 package send
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
@@ -161,7 +162,52 @@ func (p Parcel) membership() *membership {
 	return &membership{Key: p.Group.key, Name: p.Group.Name, Count: p.Group.Count, Folder: p.Folder}
 }
 
-func IsAboutTheFile(err error) bool {
+func (b Bundle) To(recipient Recipient) Bundle {
+	addressed := Bundle{Name: b.Name, Parcels: slices.Clone(b.Parcels)}
+	var together *Group
+	if b.IsGroup() {
+		sum := sha256.Sum256([]byte(b.Parcels[0].Group.key + "\x00" + recipient.ID))
+		together = &Group{Name: b.Name, Count: len(b.Parcels), key: hex.EncodeToString(sum[:])}
+	}
+	for index := range addressed.Parcels {
+		addressed.Parcels[index].Recipient, addressed.Parcels[index].Group = recipient, together
+	}
+	return addressed
+}
+
+func (s *Sender) SendBundle(ctx context.Context, bundle Bundle, begin func(index int)) (Way, error) {
+	total := len(bundle.Parcels)
+	ways := map[Way]int{}
+	var problems []error
+	for index, parcel := range bundle.Parcels {
+		begin(index)
+		way, err := s.Send(ctx, parcel)
+		if ctx.Err() != nil {
+			return "", ctx.Err()
+		}
+		if err != nil {
+			err = fmt.Errorf("%s: %w", parcel.Path, err)
+			if !isAboutTheFile(err) {
+				return "", err
+			}
+			problems = append(problems, err)
+			continue
+		}
+		ways[way]++
+	}
+	switch {
+	case len(problems) > 0:
+		return "", fmt.Errorf("%d of %d files of %s were not sent: %w", len(problems), total, bundle.Name, errors.Join(problems...))
+	case ways[Earlier] == total:
+		return Earlier, nil
+	case ways[Through] > 0:
+		return Through, nil
+	default:
+		return Direct, nil
+	}
+}
+
+func isAboutTheFile(err error) bool {
 	_, isPathError := errors.AsType[*fs.PathError](err)
 	return isPathError || errors.Is(err, ErrChanged) || errors.Is(err, ErrBadName)
 }

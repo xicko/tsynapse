@@ -61,8 +61,8 @@ func (s *session) offerCrew(offer crew.Offer) error {
 }
 
 func (s *session) askCrew(ctx context.Context, tool string, arguments any) (nodelink.AgentCrewAnswer, error) {
-	if page, isPage := arguments.(crew.PageAsk); isPage {
-		return s.showPage(ctx, page)
+	if wanted, isFile := arguments.(crew.FileToSend); isFile {
+		return s.sendFile(ctx, wanted)
 	}
 	return s.askHub(ctx, tool, arguments)
 }

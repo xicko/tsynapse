@@ -6,12 +6,13 @@ export const agentUses = [
   {
     value: 'ask',
     title: 'Ask me first',
-    explanation: 'Agents see it in their list. You are asked each time before one wakes it.',
+    explanation:
+      'Agents see it in their list. You are asked each time before one wakes it or sends a file to it.',
   },
   {
     value: 'allow',
     title: 'Use it without asking',
-    explanation: 'Agents see it and may wake it when their task needs it.',
+    explanation: 'Agents see it, and may wake it and send files to it when their task needs that.',
   },
   {
     value: 'never',

@@ -59,7 +59,7 @@ func (e *Executor) register(request nodelink.AgentStart, directory string) (*ses
 	}
 	box.startAfter(request.LastEvent)
 	opened := newSession(request.SessionID, request.Run, box, e.hub, e.timing.with(request.AnswerSeconds), e.logger)
-	opened.directory, opened.tracker = directory, e.tracker
+	opened.directory, opened.tracker, opened.carry = directory, e.tracker, e.carry
 	opened.answerSeconds = request.AnswerSeconds
 	opened.queueProgram = e.queueProgram
 	opened.upload, opened.pageShelves = e.upload, e.pageShelves

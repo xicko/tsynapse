@@ -34,7 +34,8 @@ type source struct {
 	sum     string
 }
 
-func openSource(ctx context.Context, path, name string, reading func(done, size int64)) (_ *source, err error) {
+func openSource(ctx context.Context, parcel Parcel, reading func(done, size int64)) (_ *source, err error) {
+	path, name := parcel.Path, parcel.Name
 	place, err := filepath.Abs(path)
 	if err != nil {
 		return nil, fmt.Errorf("find %s: %w", path, err)
@@ -45,7 +46,7 @@ func openSource(ctx context.Context, path, name string, reading func(done, size 
 	if err := checkName(name); err != nil {
 		return nil, err
 	}
-	file, information, err := openNormal(path)
+	file, err := parcel.open(place)
 	if err != nil {
 		return nil, err
 	}
@@ -54,6 +55,19 @@ func openSource(ctx context.Context, path, name string, reading func(done, size 
 			err = errors.Join(err, file.Close())
 		}
 	}()
+	information, err := file.Stat()
+	if err != nil {
+		return nil, err
+	}
+	if information.IsDir() {
+		return nil, fmt.Errorf("%s is a folder", path)
+	}
+	if !information.Mode().IsRegular() {
+		return nil, fmt.Errorf("%s is not a normal file. Send its content with: tsyn send --name file.txt - < %s", path, path)
+	}
+	if parcel.seen != nil && !parcel.seen.fits(information) {
+		return nil, ErrChanged
+	}
 	found := &source{file: file, name: name, place: place, size: information.Size(), written: information.ModTime()}
 	if found.sum, err = found.hash(ctx, reading); err != nil {
 		return nil, err
@@ -61,52 +75,19 @@ func openSource(ctx context.Context, path, name string, reading func(done, size 
 	return found, found.check()
 }
 
-func Look(path string) (size int64, err error) {
-	if err := checkName(filepath.Base(path)); err != nil {
-		return 0, err
+func (p Parcel) open(place string) (*os.File, error) {
+	if p.Root != "" {
+		inside, err := filepath.Rel(p.Root, place)
+		if err != nil {
+			return nil, err
+		}
+		return os.OpenInRoot(p.Root, inside)
 	}
-	file, information, err := openNormal(path)
+	target, err := filepath.EvalSymlinks(place)
 	if err != nil {
-		return 0, err
+		target = place
 	}
-	return information.Size(), file.Close()
-}
-
-func openNormal(path string) (_ *os.File, information os.FileInfo, err error) {
-	place, err := filepath.Abs(path)
-	if err != nil {
-		return nil, nil, fmt.Errorf("find %s: %w", path, err)
-	}
-	if target, err := filepath.EvalSymlinks(place); err == nil {
-		place = target
-	}
-	if information, err = os.Stat(place); err != nil {
-		return nil, nil, err
-	}
-	if err := checkKind(path, information); err != nil {
-		return nil, nil, err
-	}
-	file, err := os.OpenInRoot(filepath.Dir(place), filepath.Base(place))
-	if err != nil {
-		return nil, nil, err
-	}
-	if information, err = file.Stat(); err == nil {
-		err = checkKind(path, information)
-	}
-	if err != nil {
-		return nil, nil, errors.Join(err, file.Close())
-	}
-	return file, information, nil
-}
-
-func checkKind(path string, information os.FileInfo) error {
-	if information.IsDir() {
-		return fmt.Errorf("%s %w", path, ErrFolder)
-	}
-	if !information.Mode().IsRegular() {
-		return fmt.Errorf("%s %w. Send its content with: tsyn send --name file.txt - < %s", path, ErrNotNormal, path)
-	}
-	return nil
+	return os.OpenInRoot(filepath.Dir(target), filepath.Base(target))
 }
 
 func checkName(name string) error {

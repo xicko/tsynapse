@@ -50,8 +50,7 @@ type Executor struct {
 	live           *liveBoards
 	settings       config.Node
 	fetch          fetcher
-	upload         uploader
-	pageShelves    func() []string
+	carry          carrier
 	attachments    *attachments
 	tracker        *tracker
 	worktrees      *worktrees
@@ -130,6 +129,7 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 	executor.locate, executor.locateGit, executor.locateGitHub = executor.findProgram, executor.findGit, executor.findGitHub
 	executor.listed = newFileLists(executor.listFiles)
 	executor.limit.pause = executor.pauseSessions
+	executor.carry = executor.sendBundle
 	if settings.LimitAgents {
 		executor.offerQueue(settings.StateDir)
 	}

@@ -47,7 +47,8 @@ type AgentCrewAnswer struct {
 	Picture []byte `json:"picture,omitempty"`
 	Failed  bool   `json:"failed,omitempty"`
 
-	Question *AgentCrewQuestion `json:"question,omitempty"`
+	Question  *AgentCrewQuestion `json:"question,omitempty"`
+	Recipient *AgentRecipient    `json:"recipient,omitempty"`
 }
 
 type AgentCrewQuestion struct {

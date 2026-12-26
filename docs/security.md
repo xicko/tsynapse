@@ -470,14 +470,16 @@ An agent never gets a phone by itself. The owner marks one as for tests by agent
 
 ### The devices of the owner
 
-An agent sees which devices the owner has, and can wake one. The rules are in the hub (`devicetools`), and each device has a setting for it.
+An agent sees which devices the owner has, can wake one, and can send files to one. The rules are in the hub (`devicetools`), and each device has a setting for it.
 
 - **What an agent sees:** name, system, on or off, when it was last seen, and the battery. It sees no address, no place and no owner. What it sees goes to Anthropic or OpenAI like everything else that an agent reads. A device with `never` or of another person is not in the list, and asking for it by its name says that there is none.
 - **What it does needs a yes** for each time, as long as the setting is `ask`. The hub checks that the yes was given in this session and for exactly this question, so a yes for one device does not count for another.
 - **Who may give agents more:** the devices that may [trust a computer](#trust-from-the-app), because an agent could change the setting from its own computer. Every device of the owner may make it stricter.
+- **Only files in the folder of the session can be sent,** or in its worktree. Links are resolved first, and the node opens each file from that folder in a way that cannot leave it (`os.OpenInRoot`), so a link that is exchanged in between leads nowhere. The node reads files that the agent may not, and otherwise this would be a way around the permissions of the session.
+- **The owner sees where the file lies in that folder, its size and the device.** Names with line breaks or hidden characters are shown in quotes with these written out, so a name cannot add a line to the question.
 - **It is no wall around the network.** A command that the owner allowed on a computer can call the hub as that computer, and wake a device there. The tools make this visible and ask for it. They give no right that a computer does not have.
 - **A session with `read_only`** gets none of this, and one whose plan is not approved can only look at the list.
-- **Kept:** the audit log has `agent.device.wake` and `device.agent_use.<value>`, each with the device, also when it was refused.
+- **Kept:** the audit log has `agent.device.wake`, `agent.device.send` and `device.agent_use.<value>`, each with the device. A wake and a change of the setting are there also when they were refused. A file is there when the hub let it go, without its name.
 
 ## Pages of an agent
 

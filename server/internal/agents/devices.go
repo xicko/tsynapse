@@ -38,7 +38,7 @@ func (s *Service) useDevice(ctx context.Context, session store.AgentSession, ask
 		return nodelink.AgentCrewAnswer{}, err
 	}
 	answered, err := s.deviceTools.Use(ctx, core.DeviceAsk{NodeID: session.NodeID, Tool: ask.Tool, Arguments: ask.Arguments, Approved: approved})
-	return nodelink.AgentCrewAnswer{Text: answered.Text, Question: answered.Question}, err
+	return nodelink.AgentCrewAnswer{Text: answered.Text, Question: answered.Question, Recipient: answered.Recipient}, err
 }
 
 func (s *Service) approvedQuestion(ctx context.Context, session store.AgentSession, written string) (*nodelink.AgentCrewQuestion, error) {

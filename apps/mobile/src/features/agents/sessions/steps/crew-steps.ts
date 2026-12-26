@@ -17,6 +17,7 @@ const crewSteps: Readonly<Record<string, CrewStep>> = {
   message_manager: { verb: writes, whom: 'the manager' },
   list_devices: { verb: looks, whom: 'the devices' },
   wake_device: { verb: ['Waking', 'Woke', 'wake'], whom: 'a device' },
+  send_file: { verb: ['Sending', 'Sent', 'send'], whom: 'a file' },
 };
 
 export function crewStepOf(tool: string): CrewStep | undefined {

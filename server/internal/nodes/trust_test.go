@@ -126,6 +126,24 @@ func TestANodeIsTrustedPerCapability(t *testing.T) {
 	h.wantReason(server, "adb", "adb:"+server.DeviceID)
 }
 
+func TestWhatAComputerIsUsedForIsKnownWhileItIsOff(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t)
+	h.trust("adb:" + laptop.DeviceID)
+	h.link(laptop, nodelink.CapabilityFiles, nodelink.CapabilityADB)
+	h.link(server, nodelink.CapabilityBattery, nodelink.CapabilityADB).unlink()
+	for capability, want := range map[nodelink.Capability][]string{
+		nodelink.CapabilityFiles:   {laptop.DeviceID},
+		nodelink.CapabilityBattery: {server.DeviceID},
+		nodelink.CapabilityADB:     {laptop.DeviceID},
+		nodelink.CapabilityWake:    nil,
+	} {
+		if used, err := h.service.UsedFor(t.Context(), capability); err != nil || !slices.Equal(used, want) {
+			t.Errorf("used for %s: %q, %v, want %q", capability, used, err, want)
+		}
+	}
+}
+
 func TestTrustDoesNotAddWhatANodeDoesNotOffer(t *testing.T) {
 	t.Parallel()
 	h := newHarness(t)

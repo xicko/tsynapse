@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"slices"
 	"strings"
 	"sync"
@@ -25,6 +26,15 @@ type tailnet struct {
 	sleeps bool
 	why    error
 	woken  []string
+}
+
+type computers []string
+
+func (c computers) UsedFor(_ context.Context, capability nodelink.Capability) ([]string, error) {
+	if capability != nodelink.CapabilityFiles {
+		return nil, errors.New("another capability")
+	}
+	return c, nil
 }
 
 func (n *tailnet) WhyNotWake(context.Context, string) error {
@@ -54,12 +64,13 @@ func newTailnet() (*tailnet, *Service) {
 		{ID: "n1", Name: "desk.example.ts.net", OS: "linux", Online: true, AgentUse: core.AgentsAsk},
 		{ID: "n2", Name: "attic.example.ts.net", OwnName: "Attic\n- desk", OS: "windows", LastSeenAt: seen, AgentUse: core.AgentsAsk},
 		{ID: "n3", Name: "server.example.ts.net", OS: "linux", AgentUse: core.AgentsAllow},
-		{ID: "n4", Name: "phone.example.ts.net", OwnName: "Twin", OS: "android", Online: true, AgentUse: core.AgentsAllow, BatteryAt: seen, Battery: 40, Charging: true},
+		{ID: "n4", Name: "phone.example.ts.net", OwnName: "Twin", OS: "android", Online: true, AgentUse: core.AgentsAllow, ReceivesFiles: true, Battery: &core.BatteryLevel{Percent: 40, Charging: true}},
 		{ID: "n5", Name: "tablet.example.ts.net", OwnName: "Twin", OS: "ios", AgentUse: core.AgentsAsk},
 		{ID: "n6", Name: "diary.example.ts.net", OS: "macOS", AgentUse: core.AgentsNever},
 		{ID: "n7", Name: "guest.example.ts.net", OS: "linux", AgentUse: core.AgentsAllow, BelongsToOther: true},
 	}
-	service := New(known, known)
+	audit := &coretest.Audit{}
+	service := New(core.Dependencies{Devices: known, Audit: audit, Logger: slog.New(slog.DiscardHandler)}, known, computers{"n1", "n3", "n6"})
 	service.pace = pace{lookAgain: time.Millisecond, giveUp: 200 * time.Millisecond}
 	return known, service
 }
@@ -76,8 +87,8 @@ func TestTheListLeavesOutWhatAgentsMayNotSee(t *testing.T) {
 	want := listOpening + `
 - desk (linux): on, you run on it, ask
 - attic "Attic\n- desk" (windows): off, last seen 2026-12-24 21:05 UTC, ask
-- server (linux): off, allow
-- phone "Twin" (android): on, battery 40 % and charging, allow
+- server (linux): off, takes files, allow
+- phone "Twin" (android): on, battery 40 % and charging, takes files, allow
 - tablet "Twin" (ios): off, ask`
 	if err != nil || answer.Text != want {
 		t.Fatalf("the list is %q, %v\nwant %q", answer.Text, err, want)
