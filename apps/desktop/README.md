@@ -34,6 +34,7 @@ To build it you need Go, Rust 1.94 or newer and the [system packages of Tauri](h
 | `src-tauri/src/mirror/` | reads the notifications of Windows for the node |
 | `src-tauri/src/update/` | following the hub to a newer app, and the way back |
 | `src-tauri/src/comeback.rs` | showing the window again after an update by a press |
+| `src-tauri/src/dead_page.rs` | loading the page again on Linux after its process has died |
 | `src-tauri/src/window.rs`, `tray.rs` | the window, its links and the tray icon |
 | `src-tauri/capabilities/main.json` | the commands that the page may call |
 | `apps/mobile/src/desktop/` | the other side: the page's link to this app |

@@ -56,6 +56,8 @@ pub fn create(app: &AppHandle, theme: Theme, address: Option<Url>) -> Result<Web
         })
         .build()?;
     window.set_background_color(Some(background(window.theme()?)))?;
+    #[cfg(target_os = "linux")]
+    crate::dead_page::load_again(&window)?;
     Ok(window)
 }
 

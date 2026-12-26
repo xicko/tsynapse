@@ -7,6 +7,8 @@ mod clipboard;
 mod closing;
 mod comeback;
 mod commands;
+#[cfg(target_os = "linux")]
+mod dead_page;
 mod desktop;
 mod downloads;
 mod errand;

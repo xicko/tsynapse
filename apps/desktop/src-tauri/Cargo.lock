@@ -4603,6 +4603,7 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "url",
+ "webkit2gtk",
  "windows",
  "windows-registry 0.6.1",
 ]
