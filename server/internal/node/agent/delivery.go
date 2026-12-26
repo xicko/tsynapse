@@ -182,7 +182,7 @@ func (e *Executor) sync(ctx context.Context, hub node.Caller) error {
 
 func (e *Executor) forgetFolders(sessions []string, compared time.Time) {
 	for _, sessionID := range sessions {
-		if e.find(sessionID) != nil {
+		if e.isAtWork(sessionID) {
 			continue
 		}
 		if err := e.attachments.forget(sessionID, compared); err != nil {

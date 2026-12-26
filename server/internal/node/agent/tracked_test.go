@@ -196,7 +196,6 @@ func TestTheBeginningGoesWithTheSession(t *testing.T) {
 		if err := b.call(nodelink.MethodAgentStop, nodelink.AgentStop{SessionID: id, Run: 1}, nil); err != nil {
 			t.Fatal(err)
 		}
-		agenttest.Eventually(t, "the session ends", func() bool { return b.executor.find(id) == nil })
 	}
 	if err := b.call(nodelink.MethodAgentGone, nodelink.AgentGone{SessionID: first}, nil); err != nil {
 		t.Fatal(err)
@@ -211,6 +210,31 @@ func TestTheBeginningGoesWithTheSession(t *testing.T) {
 	report, _ := b.hub.lastReport()
 	if !slices.Equal(report.Tracked, []string{second}) {
 		t.Fatalf("the node reported %v", report.Tracked)
+	}
+}
+
+func TestASessionIsForgottenRightAfterItsStop(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	folder := b.computer.Repository("app", map[string]string{"a.txt": "one\n"})
+	for range 10 {
+		id := b.start(b.request(claudeName, folder, "say hello"))
+		b.waitForState(id, stateIdle)
+		for _, step := range []struct {
+			method  string
+			request any
+		}{
+			{nodelink.MethodAgentStop, nodelink.AgentStop{SessionID: id, Run: 1}},
+			{nodelink.MethodAgentForget, nodelink.AgentForget{SessionID: id}},
+			{nodelink.MethodAgentGone, nodelink.AgentGone{SessionID: id}},
+		} {
+			if err := b.call(step.method, step.request, nil); err != nil {
+				t.Fatalf("%s: %v", step.method, err)
+			}
+		}
+	}
+	if left := b.executor.tracker.tracked(); len(left) > 0 {
+		t.Fatalf("the node keeps %v", left)
 	}
 }
 

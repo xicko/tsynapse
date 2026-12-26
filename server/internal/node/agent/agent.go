@@ -474,7 +474,7 @@ func (e *Executor) forget(_ context.Context, body json.RawMessage, _ *nodelink.S
 	if err := json.Unmarshal(body, &request); err != nil {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the session is not valid")
 	}
-	if e.find(request.SessionID) != nil {
+	if e.isAtWork(request.SessionID) {
 		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "the agent still runs")
 	}
 	return nil, e.attachments.forget(request.SessionID, time.Now())

@@ -197,7 +197,7 @@ func (e *Executor) gone(ctx context.Context, body json.RawMessage, _ *nodelink.S
 	if err := json.Unmarshal(body, &request); err != nil {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the session is not valid")
 	}
-	if e.find(request.SessionID) != nil {
+	if e.isAtWork(request.SessionID) {
 		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "the agent still runs")
 	}
 	return nil, e.leave(ctx, request.SessionID)
@@ -219,7 +219,7 @@ func (e *Executor) followed() []string {
 
 func (e *Executor) forgetGone(ctx context.Context, sessions []string) {
 	for _, sessionID := range sessions {
-		if e.find(sessionID) != nil {
+		if e.isAtWork(sessionID) {
 			continue
 		}
 		if err := e.leave(ctx, sessionID); err != nil {
