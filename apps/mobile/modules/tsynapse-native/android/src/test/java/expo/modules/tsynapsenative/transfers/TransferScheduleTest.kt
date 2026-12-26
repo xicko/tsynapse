@@ -126,7 +126,7 @@ class TransferScheduleTest {
   }
 
   @Test
-  fun `the actions of the notification pause, continue and cancel`() {
+  fun `the actions of the notification pause and continue`() {
     upload()
     fun press(action: TransferAction) = action.intent(context, listOf("upload-1")).send()
     press(TransferAction.PAUSE)
@@ -135,9 +135,6 @@ class TransferScheduleTest {
     press(TransferAction.CONTINUE)
     idleMainLooper()
     waitUntil("it goes on") { transfers.now().single().transfer.state == State.RUNNABLE }
-    press(TransferAction.CANCEL)
-    idleMainLooper()
-    waitUntil("it is cancelled") { transfers.now().isEmpty() }
   }
 
   @Test

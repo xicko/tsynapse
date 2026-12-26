@@ -13,7 +13,6 @@ private const val ENTRIES = "ids"
 
 internal enum class TransferAction {
   PAUSE,
-  CANCEL,
   CONTINUE,
   USE_MOBILE_DATA,
   ;

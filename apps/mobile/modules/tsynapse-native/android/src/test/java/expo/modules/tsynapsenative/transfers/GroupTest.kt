@@ -132,7 +132,7 @@ class GroupTest {
     waitForNotice("Trip", "Paused")
     runBlocking { test.transfers.act(TransferAction.CONTINUE, listOf(key)) }
     assertEquals(listOf(State.RUNNABLE, State.RUNNABLE), test.table.all().map { it.state })
-    runBlocking { test.transfers.act(TransferAction.CANCEL, listOf(key)) }
+    runBlocking { test.transfers.engine.cancel(test.table.all().map { it.id }) }
     waitUntil("nothing is left") { test.table.all().isEmpty() }
     assertEquals(1, hub.uploads.size)
     assertTrue(hub.uploads.values.single().isComplete)

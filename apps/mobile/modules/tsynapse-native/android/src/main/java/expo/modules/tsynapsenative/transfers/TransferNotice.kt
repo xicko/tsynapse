@@ -113,13 +113,8 @@ internal class TransferNotice(
       .setProgress(FULL, content.percent ?: 0, content.percent == null)
     if (!content.canPause) return builder.build()
     val only = listOfNotNull(content.onlyEntry)
-    if (only.isEmpty()) {
-      builder.addAction(0, text(R.string.tsynapse_transfers_pause), TransferAction.PAUSE.intent(context, emptyList()))
-    } else {
-      builder.addAction(0, text(R.string.tsynapse_transfer_pause), TransferAction.PAUSE.intent(context, only))
-      builder.addAction(0, text(R.string.tsynapse_transfer_cancel), TransferAction.CANCEL.intent(context, only))
-    }
-    return builder.build()
+    val pause = if (only.isEmpty()) R.string.tsynapse_transfers_pause else R.string.tsynapse_transfer_pause
+    return builder.addAction(0, text(pause), TransferAction.PAUSE.intent(context, only)).build()
   }
 
   private fun text(@StringRes id: Int) = context.getString(id)

@@ -201,7 +201,6 @@ internal class Transfers(
     val ids = withContext(Dispatchers.IO) { idsOf(entryKeys.toSet()) }
     when (action) {
       TransferAction.PAUSE -> outcomes.tellPaused(if (entryKeys.isEmpty()) engine.pauseAll() else engine.pause(ids))
-      TransferAction.CANCEL -> engine.cancel(ids)
       TransferAction.CONTINUE -> {
         outcomes.forgetPaused()
         engine.goOn(ids)

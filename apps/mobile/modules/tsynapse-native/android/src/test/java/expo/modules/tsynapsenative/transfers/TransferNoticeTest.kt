@@ -54,13 +54,13 @@ class TransferNoticeTest {
   }
 
   @Test
-  fun `shows name, percent, speed and time left with both actions`() {
+  fun `shows name, percent, speed and time left, and can be paused but not cancelled`() {
     val drawn = firstDrawn()
     assertEquals("film.mp4", drawn.text(NotificationCompat.EXTRA_TITLE))
     assertEquals("45%, 5 MB/s, 1 min left", drawn.text(NotificationCompat.EXTRA_TEXT))
     assertEquals("Upload", drawn.text(NotificationCompat.EXTRA_SUB_TEXT))
     assertEquals(45, drawn.extras.getInt(NotificationCompat.EXTRA_PROGRESS))
-    assertEquals(listOf("Pause", "Cancel"), drawn.actions.map { it.title.toString() })
+    assertEquals(listOf("Pause"), drawn.actions.map { it.title.toString() })
   }
 
   @Test
