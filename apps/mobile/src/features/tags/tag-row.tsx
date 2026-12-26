@@ -1,7 +1,8 @@
 import type { Tag } from '@tsynapse/api';
 import { Nfc, Pencil, Trash2 } from '@tamagui/lucide-icons';
 import { Row, type MenuItem } from '@tsynapse/ui';
-import { SheetManager } from 'react-native-actions-sheet';
+
+import { openSheet } from '@/sheets/open-sheet';
 
 import { deedOf, isGone, lastTapOf } from './tag-words';
 import { useDeleteTag } from './tags-queries';

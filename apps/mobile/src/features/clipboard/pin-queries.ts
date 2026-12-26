@@ -16,7 +16,7 @@ const forgetAfter = 60_000;
 export function usePins() {
   const { api } = useHub();
   const removed = useRemoved(clipKeys.unpin);
-  const query = useInfiniteQuery({
+  const { data, error, refetch, isFetched } = useInfiniteQuery({
     ...pagedQueryOptions<PinnedClip>({
       queryKey: clipKeys.pins,
       fetchPage: (cursor, signal) =>
@@ -25,9 +25,11 @@ export function usePins() {
     gcTime: forgetAfter,
   });
   return {
-    ...query,
-    data: withoutRemoved(query.data, removed),
-    isOffered: query.data !== undefined,
+    data: withoutRemoved(data, removed),
+    error,
+    refetch,
+    isFetched,
+    isOffered: data !== undefined,
   };
 }
 

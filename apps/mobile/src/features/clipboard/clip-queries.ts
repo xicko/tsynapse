@@ -7,6 +7,7 @@ import { ignoreMissing } from '@/hub/ignore-missing';
 import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
 import { pagedQueryOptions, withoutItem, type Pages } from '@/queries/pages';
+import { withRows } from '@/queries/with-data';
 
 import { clipKeys } from './keys';
 
@@ -37,7 +38,9 @@ export function useClips(search: string) {
     }),
     gcTime: forgetAfter,
   });
-  return { ...query, data: withoutRemoved(query.data, removed) };
+  const { isPending, fetchNextPage } = query;
+  const shown = withRows(query, withoutRemoved(query.data, removed));
+  return { ...shown, isPending, fetchNextPage };
 }
 
 export function useSendClip() {

@@ -12,6 +12,7 @@ import { ignoreMissing } from '@/hub/ignore-missing';
 import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
 import { pagedQueryOptions, withoutItem } from '@/queries/pages';
+import { withRows } from '@/queries/with-data';
 
 import { tagKeys } from './keys';
 
@@ -31,7 +32,7 @@ export function useTags() {
         unwrap(api.GET('/tags', { params: { query: { limit: pageSize, cursor } }, signal })),
     }),
   );
-  return { ...query, data: withoutRemoved(query.data, removed) };
+  return withRows(query, withoutRemoved(query.data, removed));
 }
 
 export function useCreateTag() {

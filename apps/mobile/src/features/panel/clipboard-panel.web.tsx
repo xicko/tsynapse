@@ -26,7 +26,7 @@ const unready = {
 function PanelOfHub() {
   const shell = findShell();
   const state = useDesktopStore((store) => store.state);
-  const { settings, error } = useSettings();
+  const { query, settings } = useSettings();
   useRemoveOnLeaving();
   if (!shell || !state) return null;
   if (!settings) {

@@ -1,6 +1,6 @@
 import type { NotificationRule } from '@tsynapse/api';
 import { Plus, Trash2 } from '@tamagui/lucide-icons';
-import { confirm, FloatingButton, FloatingButtons, IconButton } from '@tsynapse/ui';
+import { FloatingButton, FloatingButtons, IconButton } from '@tsynapse/ui';
 import { Text, View, XStack, YStack } from 'tamagui';
 
 import { PageAction } from '@/navigation/header-action';
@@ -27,15 +27,6 @@ type RuleRowProps = {
 };
 
 function RuleRow({ rule, scope, onRemove }: RuleRowProps) {
-  const remove = async () => {
-    const agreed = await confirm({
-      title: 'Delete this rule?',
-      message: `Notifications with “${rule.pattern}” will be stored and pushed again.`,
-      confirmLabel: 'Delete',
-      destroys: true,
-    });
-    if (agreed) onRemove();
-  };
   return (
     <XStack
       items="center"
@@ -52,11 +43,7 @@ function RuleRow({ rule, scope, onRemove }: RuleRowProps) {
           {scope ? `${kinds[rule.kind]} · ${scope}` : kinds[rule.kind]}
         </Text>
       </YStack>
-      <IconButton
-        label={`Delete the rule for ${rule.pattern}`}
-        icon={Trash2}
-        onPress={() => void remove()}
-      />
+      <IconButton label={`Delete the rule for ${rule.pattern}`} icon={Trash2} onPress={onRemove} />
     </XStack>
   );
 }
