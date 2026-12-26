@@ -13,6 +13,10 @@ var writtenCases []byte
 type examples struct {
 	HoldsCode   []string `json:"holdsCode"`
 	HoldsNoCode []string `json:"holdsNoCode"`
+	Guessed     []struct {
+		Text string `json:"text"`
+		Kind Kind   `json:"kind"`
+	} `json:"guessed"`
 }
 
 func readCases(t *testing.T) examples {
