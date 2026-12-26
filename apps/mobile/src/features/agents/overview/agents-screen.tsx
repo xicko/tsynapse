@@ -13,7 +13,6 @@ import { HeaderAction } from '@/navigation/header-action';
 import { ListAndDetails } from '@/navigation/details/list-and-details';
 import { useShownItem, type ShownItem } from '@/navigation/details/shown-item';
 import { useContentSize, useHasSidebar } from '@/navigation/layout-store';
-import { SidePanel } from '@/navigation/side-panel/side-panel';
 import { ListFooter } from '@/queries/query-list';
 import { MovingRowView } from '@/queries/moving-row-view';
 import { QueryView } from '@/queries/query-view';
@@ -24,10 +23,9 @@ import { useNow } from '@/time/use-now';
 import { limitsHref, startHref } from '../agent-routes';
 import { ApprovalCard } from '../approvals/approval-card';
 import { ApprovalPage } from '../approvals/approval-screen';
+import { AgentBeside } from '../beside/agent-beside';
 import { HelperPage } from '../helpers/helper-screen';
 import { LoadStrip } from '../load/load-strip';
-import { ChangesPage } from '../changes/changes-screen';
-import { PagePage } from '../pages/page-screen';
 import { HiddenProjects } from '../projects/hidden-projects';
 import { ProjectCard } from '../projects/project-card';
 import { ProjectPage } from '../projects/project-screen';
@@ -253,11 +251,9 @@ export function AgentsScreen() {
   const requests = useShownItem('request');
   const changes = useShownItem('changes');
   const helper = useShownItem('helper').shown;
-  const page = useShownItem('page').shown;
   const projects = useShownItem('project');
   const chosen = useShownItem();
   const sessions = changes.shown ? changes : chosen;
-  const changesKey = changes.shown && `changes ${changes.shown}`;
   const projectKey = projects.shown && `project ${projects.shown}`;
   const helperKey = helper && chosen.shown && `helper ${chosen.shown} ${helper}`;
   const address = useLocalSearchParams();
@@ -271,26 +267,21 @@ export function AgentsScreen() {
   return (
     <>
       <ListAndDetails
-        shown={requests.shown ?? projectKey ?? changesKey ?? helperKey ?? sessions.shown}
+        shown={requests.shown ?? projectKey ?? helperKey ?? sessions.shown}
         nothing={noAgent}
         details={(id) => {
           if (id === requests.shown) return <ApprovalPage approvalId={id} />;
-          if (id === changesKey) return <ChangesPage sessionId={id.slice('changes '.length)} />;
           const [kind, sessionId = '', helperId = ''] = id.split(' ');
           if (kind === 'project') return <ProjectPage projectId={sessionId} />;
           const isHelper = kind === 'helper';
-          const agent = isHelper ? sessionId : id;
           return (
-            <SidePanel
-              label="Page from the agent"
-              panel={page ? <PagePage sessionId={agent} pageId={page} /> : null}
-            >
+            <AgentBeside sessionId={isHelper ? sessionId : id}>
               {isHelper ? (
                 <HelperPage sessionId={sessionId} helperId={helperId} />
               ) : (
                 <SessionPage sessionId={id} />
               )}
-            </SidePanel>
+            </AgentBeside>
           );
         }}
       >

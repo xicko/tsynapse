@@ -7,21 +7,23 @@ import type {
 } from '@tsynapse/api';
 import { Button, EmptyState, Reveal, Swap } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { FlatList, RefreshControl } from 'react-native';
 import { Text, View, XStack, YStack } from 'tamagui';
 
-import { columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
+import { columnStyle, PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { WakeOffer } from '@/features/files/wake-offer';
 import { BesideList } from '@/navigation/details/beside-list';
 import { PageTitle } from '@/navigation/details/page-title';
+import { usePanelPlace } from '@/navigation/side-panel/side-panel';
 import { QueryView } from '@/queries/query-view';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
 import { useNow } from '@/time/use-now';
 
+import { PanelHead } from '../beside/panel-head';
 import { BottomBar, PageWithBar } from '../bottom-bar';
 import { workplaceName } from '../names';
-import { returnToSession } from '../open-agent';
+import { closeBeside, returnToSession } from '../open-agent';
 import { BranchLine } from '../publish/branch-line';
 import { useSessionBranch } from '../publish/branch-queries';
 import { PublishButton } from '../publish/publish-button';
@@ -61,6 +63,7 @@ type SummaryProps = {
 
 function Summary({ session, changes, computer, range, turns, branch }: SummaryProps) {
   const now = useNow();
+  const isPanel = usePanelPlace() !== undefined;
   const { added, removed } = changes;
   return (
     <YStack gap="$1" pb="$3">
@@ -74,9 +77,11 @@ function Summary({ session, changes, computer, range, turns, branch }: SummaryPr
         {aboutRange(range, turns, changes, now)}
       </Text>
       <XStack mt="$1" gap="$2" flexWrap="wrap">
-        <Button look="outline" onPress={() => returnToSession(session.id)}>
-          Open the session
-        </Button>
+        {isPanel ? null : (
+          <Button look="outline" onPress={() => returnToSession(session.id)}>
+            Open the session
+          </Button>
+        )}
         <PublishButton session={session} computer={computer} branch={branch} />
       </XStack>
       <BranchLine branch={branch} computer={computer} nodeId={session.nodeId} />
@@ -199,6 +204,25 @@ function problemText({ error, range, computer, away }: ProblemProps) {
   }
 }
 
+function Head({ sessionId }: { readonly sessionId: string }) {
+  if (!usePanelPlace()) return <PageTitle>Changes</PageTitle>;
+  return <PanelHead title="Changes" what="the changes" onClose={() => closeBeside(sessionId)} />;
+}
+
+type LineBarProps = { readonly open: boolean; readonly children: ReactNode };
+
+function LineBar({ open, children }: LineBarProps) {
+  return (
+    <Reveal open={open} follows keeps="bottom">
+      <View bg="$surface" borderTopWidth={1} borderColor="$borderColor">
+        <PageColumn kind="text" py="$3">
+          {children}
+        </PageColumn>
+      </View>
+    </Reveal>
+  );
+}
+
 function LoadedChanges({ session }: { readonly session: AgentSession }) {
   const computers = useComputers();
   const computer = computers.get(session.nodeId);
@@ -212,6 +236,7 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
   const { comments, put, remove } = useComments(session.id);
   const [picked, setPicked] = useState<PickedLine>();
   const [editing, setEditing] = useState(0);
+  const isBeside = usePanelPlace() === 'beside';
   const away = computer?.connected === false;
   const problem = query.data
     ? undefined
@@ -231,9 +256,33 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
     setEditing((count) => count + 1);
   };
 
+  const comment =
+    picked && isFull ? (
+      <XStack items="center" gap="$2">
+        <Text flex={1} fontSize="$2" color="$textMuted">
+          {`${mostComments} comments are the most for one message. Send them first.`}
+        </Text>
+        <Button look="outline" onPress={close}>
+          Close
+        </Button>
+      </XStack>
+    ) : picked ? (
+      <EditedComment
+        key={editing}
+        sessionId={session.id}
+        range={range}
+        isOver={turnIn(range, turns)?.endedAt !== undefined}
+        file={query.data?.files.find(({ path }) => path === picked.path)}
+        picked={picked}
+        onMove={setPicked}
+        onClose={close}
+        comments={{ comments, put, remove }}
+      />
+    ) : null;
+
   return (
     <PageWithBar>
-      <PageTitle>Changes</PageTitle>
+      <Head sessionId={session.id} />
       <RangeBar
         session={session}
         computer={name}
@@ -270,44 +319,30 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
           )}
         </QueryView>
       )}
-      <BottomBar
-        above={
-          <Reveal open={!picked && !session.worktree?.removed} inGap="$2">
+      {isBeside ? (
+        <LineBar open={comment !== null}>{comment}</LineBar>
+      ) : (
+        <BottomBar
+          above={
+            <Reveal open={!picked && !session.worktree?.removed} inGap="$2">
+              <YStack gap="$2">
+                <QueuedMessages session={session} computer={name} away={away} />
+              </YStack>
+            </Reveal>
+          }
+        >
+          <Swap at={picked ? `line ${editing}` : 'message'}>
             <YStack gap="$2">
-              <QueuedMessages session={session} computer={name} away={away} />
+              {comment ??
+                (session.worktree?.removed ? (
+                  <WorktreeGone session={session} />
+                ) : (
+                  <Composer session={session} computer={name} />
+                ))}
             </YStack>
-          </Reveal>
-        }
-      >
-        <Swap at={picked ? `line ${editing}` : 'message'}>
-          <YStack gap="$2">
-            {picked && isFull ? (
-              <XStack items="center" gap="$2">
-                <Text flex={1} fontSize="$2" color="$textMuted">
-                  {`${mostComments} comments are the most for one message. Send them first.`}
-                </Text>
-                <Button onPress={close}>Close</Button>
-              </XStack>
-            ) : picked ? (
-              <EditedComment
-                key={editing}
-                sessionId={session.id}
-                range={range}
-                isOver={turnIn(range, turns)?.endedAt !== undefined}
-                file={query.data?.files.find(({ path }) => path === picked.path)}
-                picked={picked}
-                onMove={setPicked}
-                onClose={close}
-                comments={{ comments, put, remove }}
-              />
-            ) : session.worktree?.removed ? (
-              <WorktreeGone session={session} />
-            ) : (
-              <Composer session={session} computer={name} />
-            )}
-          </YStack>
-        </Swap>
-      </BottomBar>
+          </Swap>
+        </BottomBar>
+      )}
     </PageWithBar>
   );
 }

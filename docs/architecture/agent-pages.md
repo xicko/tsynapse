@@ -43,6 +43,8 @@ The page "Changes" of a session (`features/agents/changes`) lists the changed fi
 
 Above the list the owner chooses between everything, what is new since they last looked, and each turn. The device remembers for each session the last turn that was over when the page was open. "Since you last looked" is what changed after that turn. It counts anew when the owner comes back to the page, also from another app, and only if a turn ended in the meantime. A comment on a turn says which one, and is marked only there, because the same line has another number in another state of the file.
 
+In [the panel beside the chat](#the-panel-beside-the-chat) this page has no message field of its own. The one of the chat shows the comments and takes them along.
+
 The text of an answer goes through `AnswerText` in `features/agents/text`. With `live` it takes text that grows. It draws only the last block again, and waits with what it cannot know yet: a line that is only a mark, the head of a table until the line below it, a row of a table and a link until they are complete.
 
 A page that stays open must not fill the memory of the device that would stop the agent. While the page follows the end it keeps 200 to 600 events and drops the oldest, which load again on the way up. While the owner reads further up, nothing is dropped, and from 600 events on the new ones wait. A page that is more than 600 events behind opens at the end again, and one that was left keeps only its last 50 events.
@@ -54,3 +56,13 @@ The list of agents asks for `order=updated`, so an old session that just finishe
 In that order the hub puts the pinned sessions first, so they are on the first page, too, however old they are. The app shows them in a group of their own below the requests that wait for an answer.
 
 The field above the list asks the hub (`features/agents/search`) once typing pauses. A hit in a text opens the session with `at`, the sequence of the event: the timeline then starts at that event, reads 500 from there and goes on in both directions. It has its own entry in the memory of the app, so the end of the session stays as it was. A hub without the search answers 404, and the page says that it needs an update.
+
+## The panel beside the chat
+
+From 1080 points on, the chat has room for one more thing at its side: a [page of the agent](shown-pages.md), its changes, or a terminal. `navigation/side-panel` takes any content, and `features/agents/beside` decides what it is.
+
+- **One at a time.** Opening one takes the place of the other. The address has it (`/agents?show=…` with `page=…`, `changes=…` or `terminal=…`), so a reload shows it again. An address with only `changes=<session>` still works. Another session begins without a panel, and the chat keeps its place in the text while the panel changes.
+- **The width** is kept like the width of the list, and the chat keeps at least 320 points. Without room for both the panel covers the chat, which stays loaded below it. Then the changes have a message field, as on a phone.
+- **The terminal** is the newest one that runs in the folder of the session on its computer, or a new one there. A terminal of tmux or of a phone does not count. It is an ordinary terminal and is in the list of the page "Terminal", too. Closing the panel does not end it. It is shown in one place at a time, so opening it here takes it from another window, which can take it back.
+- **On a phone** the changes and a page have a screen of their own, and the terminal opens on its page from the details of the session.
+- **A web page that the agent runs** opens in the browser and not here, because the app is often on `https` and the page is not.

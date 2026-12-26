@@ -13,6 +13,8 @@ import {
   sessionHref,
 } from './agent-routes';
 
+const nothingBeside = { changes: undefined, page: undefined, terminal: undefined } as const;
+
 export function openSession(sessionId: string, sequence?: number): void {
   if (hasDetails()) {
     openOnTab({ pathname: '/agents', params: { show: sessionId, ...placeAt(sequence) } });
@@ -22,8 +24,12 @@ export function openSession(sessionId: string, sequence?: number): void {
 }
 
 export function openChanges(sessionId: string): void {
-  if (hasDetails()) openOnTab({ pathname: '/agents', params: { changes: sessionId } });
+  if (hasDetails()) router.setParams({ ...nothingBeside, show: sessionId, changes: sessionId });
   else router.push(changesHref(sessionId));
+}
+
+export function openTerminalBeside(sessionId: string, terminalId: string): void {
+  router.setParams({ ...nothingBeside, show: sessionId, terminal: terminalId });
 }
 
 export function openHelper(sessionId: string, helperId: string): void {
@@ -35,12 +41,12 @@ export function openHelper(sessionId: string, helperId: string): void {
 }
 
 export function openPageOf(sessionId: string, pageId: string): void {
-  if (hasDetails()) router.setParams({ page: pageId });
+  if (hasDetails()) router.setParams({ ...nothingBeside, show: sessionId, page: pageId });
   else router.push(pageHref(sessionId, pageId));
 }
 
-export function closePageOf(sessionId: string): void {
-  if (hasDetails()) router.setParams({ page: undefined });
+export function closeBeside(sessionId: string): void {
+  if (hasDetails()) router.setParams({ ...nothingBeside, show: sessionId });
   else returnToSession(sessionId);
 }
 

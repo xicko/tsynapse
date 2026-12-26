@@ -1,10 +1,9 @@
-import { ArrowLeft, X } from '@tamagui/lucide-icons';
 import type { AgentPage } from '@tsynapse/api';
-import { Button, EmptyState, LoadingState } from '@tsynapse/ui';
+import { EmptyState, LoadingState } from '@tsynapse/ui';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Text, View, XStack } from 'tamagui';
+import { Text, View } from 'tamagui';
 
 import { addToDraft } from '@/drafts/use-draft';
 import { useHub } from '@/hub/hub-session';
@@ -12,8 +11,9 @@ import { BesideList } from '@/navigation/details/beside-list';
 import { usePanelPlace } from '@/navigation/side-panel/side-panel';
 import { QueryView } from '@/queries/query-view';
 
+import { PanelHead } from '../beside/panel-head';
 import { PageWithBar } from '../bottom-bar';
-import { closePageOf, keepPageInAddress } from '../open-agent';
+import { closeBeside, keepPageInAddress } from '../open-agent';
 import { sessionDraft } from '../sessions/session-draft';
 import { revealHidden } from '../text/plain-text';
 
@@ -34,32 +34,11 @@ type HeadProps = { readonly sessionId: string; readonly page?: AgentPage | undef
 function Head({ sessionId, page }: HeadProps) {
   const title = page ? revealHidden(page.title) : 'Page';
   const actions = page ? <PageActions page={page} /> : null;
-  const place = usePanelPlace();
-  const isBeside = place === 'beside';
-  if (!place) return <Stack.Screen options={{ title, headerRight: () => actions }} />;
+  if (!usePanelPlace()) return <Stack.Screen options={{ title, headerRight: () => actions }} />;
   return (
-    <XStack
-      items="center"
-      gap="$2"
-      px="$2"
-      minH={56}
-      borderBottomWidth={1}
-      borderColor="$borderColor"
-    >
-      <Button
-        look="ghost"
-        width={44}
-        height={44}
-        p={0}
-        aria-label={isBeside ? 'Close the page' : 'Back to the agent'}
-        icon={isBeside ? <X size={18} /> : <ArrowLeft size={18} />}
-        onPress={() => closePageOf(sessionId)}
-      />
-      <Text role="heading" flex={1} minW={0} fontWeight="600" numberOfLines={1}>
-        {title}
-      </Text>
+    <PanelHead title={title} what="the page" onClose={() => closeBeside(sessionId)}>
       {actions}
-    </XStack>
+    </PanelHead>
   );
 }
 
@@ -74,7 +53,7 @@ function ShownPage({ sessionId, page }: ShownPageProps) {
     if (offered === undefined) return;
     addToDraft(hubUrl, sessionDraft(sessionId), messageFrom(page.title, offered), '\n\n');
     setOffered(undefined);
-    if (!isBeside) closePageOf(sessionId);
+    if (!isBeside) closeBeside(sessionId);
   };
   return (
     <>

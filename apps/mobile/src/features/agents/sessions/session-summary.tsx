@@ -1,6 +1,6 @@
 import { Button, Reveal } from '@tsynapse/ui';
 import type { AgentSession } from '@tsynapse/api';
-import { ChevronDown, ChevronUp, FileDiff, ScreenShare } from '@tamagui/lucide-icons';
+import { ChevronDown, ChevronUp, ScreenShare } from '@tamagui/lucide-icons';
 import { useState } from 'react';
 import { Text, View, XStack, YStack } from 'tamagui';
 
@@ -11,6 +11,7 @@ import { wayToScreen } from '@/features/devices/show-controls';
 import { fullTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
+import { BesideButtons } from '../beside/beside-buttons';
 import { ChangedFiles } from '../changes/changed-files';
 import { ComputerButtons } from '../computers/computer-card';
 import { useNamedDevice } from '../computers/named-device';
@@ -19,7 +20,6 @@ import { FolderFact } from '../folder-fact';
 import { LinkedSessions } from '../forks/fork-links';
 import { LoadFact } from '../load/load-fact';
 import { insteadOfAuto, workplaceName } from '../names';
-import { openChanges } from '../open-agent';
 import { agentWords } from '../running-model';
 import { SessionState, stateLabel } from '../session-state';
 import { TokensFact } from '../tokens/tokens-fact';
@@ -144,17 +144,7 @@ export function SessionSummary({ session, computer, standstill, now }: SessionSu
             </XStack>
           </Button>
           <ScreenButton nodeId={session.nodeId} />
-          {session.question ? null : (
-            <Button
-              look="ghost"
-              aria-label="Show what changed"
-              width={44}
-              height={44}
-              p={0}
-              icon={<FileDiff size={18} />}
-              onPress={() => openChanges(session.id)}
-            />
-          )}
+          {session.question ? null : <BesideButtons session={session} />}
         </XStack>
       </PageColumn>
       <GivingWay>
