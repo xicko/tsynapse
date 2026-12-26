@@ -14,11 +14,10 @@ function openedIn(pathname: '/notifications' | '/storage', itemId: string | unde
 export function screenFor(message: OpenedMessage): Href | undefined {
   const { deviceId, fileId, groupId, jobId, notificationId } = message;
   switch (message.category) {
+    case 'computers':
     case 'devices':
       if (!deviceId || !tailnetId.test(deviceId)) return '/devices';
       return { pathname: '/devices/[deviceId]', params: { deviceId } };
-    case 'computers':
-      return '/nodes';
     case 'clipboard':
       return '/copied';
     case 'files':

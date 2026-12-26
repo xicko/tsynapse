@@ -5,7 +5,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { installFakeHub } from '@/testing/fake-hub';
 import { renderWithHub } from '@/testing/render-with-hub';
 
-import { NodesScreen } from './nodes-screen';
+import { ComputerSection } from './computer-section';
 
 const mockAuthenticate = jest.fn(() => Promise.resolve({ success: true }));
 
@@ -54,7 +54,7 @@ const allowed: Node = {
 
 const show = (node: Node) => {
   hub.answer('get', '/nodes', { items: [node] });
-  renderWithHub(hub, <NodesScreen />);
+  renderWithHub(hub, <ComputerSection device={{ id: 'node-1' }} now={Date.now()} />);
 };
 
 const pressLater = async (name: string) =>

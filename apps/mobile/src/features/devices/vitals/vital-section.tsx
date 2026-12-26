@@ -1,7 +1,7 @@
 import type { Device } from '@tsynapse/api';
 import { Text } from 'tamagui';
 
-import { useNodes } from '@/features/nodes/nodes-queries';
+import { useNode } from '@/features/nodes/nodes-queries';
 import { failureMessage } from '@/hub/failure';
 
 import { useDevices } from '../devices-queries';
@@ -71,7 +71,7 @@ function Vitals({ device: { id } }: DeviceProps) {
 }
 
 export function VitalSection({ device }: DeviceProps) {
-  const node = useNodes().data?.find(({ id }) => id === device.id);
+  const node = useNode(device.id);
   const own = useDevices().data?.find(({ current }) => current)?.ownerLogin;
   const isOfSomebodyElse = own && device.ownerLogin && device.ownerLogin !== own;
   return node?.connected && !isOfSomebodyElse ? <Vitals device={device} /> : null;

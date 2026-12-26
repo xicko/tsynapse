@@ -1,10 +1,9 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { setStringAsync } from 'expo-clipboard';
 
+import { openSheet } from '@/sheets/open-sheet';
 import { installFakeHub } from '@/testing/fake-hub';
 import { renderWithHub } from '@/testing/render-with-hub';
-
-import { NodesScreen } from './nodes-screen';
 
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn(() => Promise.resolve(true)) }));
 
@@ -12,9 +11,11 @@ const hub = installFakeHub();
 const commands = { unix: 'fetch | sh', windows: 'fetch { run }' };
 
 async function open() {
-  hub.answer('get', '/nodes', { items: [] });
-  renderWithHub(hub, <NodesScreen />);
-  fireEvent.press(await screen.findByRole('button', { name: 'Add a computer' }));
+  renderWithHub(hub, <></>);
+  await act(async () => {
+    void openSheet('add-computer-sheet');
+    await Promise.resolve();
+  });
 }
 
 test('shows the command of each system and copies it', async () => {

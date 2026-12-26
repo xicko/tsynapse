@@ -4,7 +4,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { installFakeHub } from '@/testing/fake-hub';
 import { renderWithHub } from '@/testing/render-with-hub';
 
-import { NodesScreen } from './nodes-screen';
+import { ComputerSection } from './computer-section';
 
 const hub = installFakeHub();
 
@@ -25,8 +25,8 @@ const follow = () => screen.queryByRole('switch', { name: 'Update by itself' });
 
 async function show(update: Node['update'], node: Partial<Node> = {}) {
   hub.answer('get', '/nodes', { items: [{ ...desk, ...node, ...(update ? { update } : {}) }] });
-  renderWithHub(hub, <NodesScreen />);
-  await screen.findByText('desk');
+  renderWithHub(hub, <ComputerSection device={{ id: 'node-1' }} now={Date.now()} />);
+  await screen.findByText('tsynapse on this computer');
 }
 
 test('a computer that runs the version of the hub is not talked about', async () => {

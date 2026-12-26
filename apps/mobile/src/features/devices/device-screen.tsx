@@ -1,4 +1,3 @@
-import { Button, EmptyState } from '@tsynapse/ui';
 import { router, useLocalSearchParams } from 'expo-router';
 import { View } from 'tamagui';
 
@@ -8,17 +7,14 @@ import { QueryView } from '@/queries/query-view';
 
 import { DeviceDetails } from './device-details';
 import { useDevice } from './devices-queries';
+import { GoneDevice } from './gone-computer';
 
 type DevicePageProps = { readonly deviceId: string; readonly leave: () => void };
 
 export function DevicePage({ deviceId, leave }: DevicePageProps) {
   const query = useDevice(deviceId);
   if (isMissing(query.error)) {
-    return (
-      <EmptyState title="Device not found" message="It is not on your tailnet any more.">
-        <Button onPress={leave}>Go to devices</Button>
-      </EmptyState>
-    );
+    return <GoneDevice deviceId={deviceId} leave={leave} />;
   }
   return (
     <View flex={1} bg="$background">

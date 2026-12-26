@@ -14,6 +14,10 @@ export function useNodes() {
   });
 }
 
+export function useNode(nodeId: string) {
+  return useNodes().data?.find(({ id }) => id === nodeId);
+}
+
 export function useInstallCommands() {
   const { api } = useHub();
   return useQuery({

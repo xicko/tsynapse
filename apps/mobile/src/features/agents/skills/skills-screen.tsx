@@ -112,7 +112,7 @@ function Chosen({ nodes }: { readonly nodes: readonly Node[] }) {
     return (
       <EmptyState
         title="No computer runs agents"
-        message="Skills belong to a computer. Allow agents on one under Settings > Computers."
+        message="Skills belong to a computer. Allow agents on the page of one, under Devices."
       />
     );
   }

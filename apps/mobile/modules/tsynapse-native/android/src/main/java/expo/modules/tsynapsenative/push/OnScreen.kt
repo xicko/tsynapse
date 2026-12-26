@@ -8,13 +8,14 @@ internal object OnScreen {
     val path = path ?: return false
     val approvalId = message.data["approvalId"]
     if (approvalId != null) return path == "/agents" || path == "/agents/approvals/$approvalId"
-    val page = pageOf(message.data["category"]) ?: return false
+    val category = message.data["category"]
+    if (category == "computers") return path == "/devices/${message.data["deviceId"]}"
+    val page = pageOf(category) ?: return false
     return path == page || path.startsWith("$page/")
   }
 
   private fun pageOf(category: String?): String? = when (category) {
     "agents" -> "/agents"
-    "computers" -> "/nodes"
     "devices" -> "/devices"
     "files" -> "/storage"
     "jobs" -> "/crons"

@@ -121,7 +121,7 @@ The unpacked folder can go afterwards. The hub lives in `~/tsynapse`.
 
 ## 3. A computer
 
-This connects a computer, so that it shows its battery, can be woken and can do more when you allow it. In the browser, open **Settings > Computers**, press the plus and copy the command. The hub also printed it at the end of step 2.
+This connects a computer, so that it shows its battery, can be woken and can do more when you allow it. In the browser, open **Devices**, press the plus and copy the command. The hub also printed it at the end of step 2.
 
 Run it in a terminal of the new computer as your own user, never with `sudo`. Tailscale has to be on there.
 
@@ -166,7 +166,7 @@ In PowerShell, the options go before the last `}`:
 
 **The list replaces the one from before,** so name everything that the computer should offer. Later, `~/.local/bin/tsyn install --capabilities …` changes it without the long command.
 
-**Then allow it on the hub too.** `adb`, `terminal`, `agent` and `folders` work only on computers that you trust with them. Do that on your phone, in its browser or in the app after step 4: open **Settings > Computers** and press **Allow**. A computer does not show that button. Without a phone, do it on the computer of the hub. The command above printed the line, with the id of the computer:
+**Then allow it on the hub too.** `adb`, `terminal`, `agent` and `folders` work only on computers that you trust with them. Do that on your phone, in its browser or in the app after step 4: open the computer under **Devices** and press **Allow**. A computer does not show that button. Without a phone, do it on the computer of the hub. The command above printed the line, with the id of the computer:
 
 ```bash
 ~/tsynapse/hub.sh trust terminal:nEXAMPLE1CNTRL
@@ -384,7 +384,7 @@ If a computer writes `another computer answers at the address of the hub` instea
 
 **An app for macOS that was added later** is not in a backup. Copy the folder `~/tsynapse/macos` as well, or add the app once more from a Mac.
 
-**Check it** in the app: **Settings > Computers** shows every computer as connected, and **Settings** shows a new backup after some minutes and a new copy after that.
+**Check it** in the app: the page of each computer under **Devices** says that it is connected, and **Settings** shows a new backup after some minutes and a new copy after that.
 
 ## The keys
 

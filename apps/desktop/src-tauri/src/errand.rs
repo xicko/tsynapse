@@ -164,7 +164,7 @@ mod tests {
     fn only_listed_errands_are_known() {
         let errands = Errands::load().unwrap();
         for id in [
-            "page nodes",
+            "page devices",
             "shortcuts",
             "page settings",
             "upload",

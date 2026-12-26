@@ -1,6 +1,6 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
 
-import { NodesScreen } from '@/features/nodes/nodes-screen';
+import { ComputerList } from '@/testing/computer-list';
 import { ConnectionTitle } from '@/navigation/connection-title';
 import { installFakeAppState } from '@/testing/fake-app-state';
 import { installFakeHub } from '@/testing/fake-hub';
@@ -30,7 +30,7 @@ const open = () =>
     hub,
     <ConnectionWatch>
       <ConnectionTitle>Computers</ConnectionTitle>
-      <NodesScreen />
+      <ComputerList />
     </ConnectionWatch>,
   );
 

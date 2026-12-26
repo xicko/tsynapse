@@ -83,7 +83,7 @@ The disk image is in `apps/desktop/src-tauri/target/x86_64-apple-darwin/release/
 
 There was no Mac with macOS 12 when this was built. The programs were tried on macOS 15, also the ones for Intel. If you have such a Mac, please look at these and open an issue, also when all is well:
 
-1. **The start.** Run the command from **Settings > Computers > Add a computer** in Terminal and start the app from Applications. macOS should not ask whether to open it, because it did not come through a browser. The settings screen should say that the node is linked.
+1. **The start.** Run the command from **Devices > Add a computer** in Terminal and start the app from Applications. macOS should not ask whether to open it, because it did not come through a browser. The settings screen should say that the node is linked.
 2. **The look.** Every tab, once in light and once in dark.
 3. **Messages without a page.** Allow notifications and hide the window with the red button. After 10 minutes the web content process of the app should be gone from Activity Monitor. After 30, send a note from the phone: it should show once. A click on the icon in the Dock should open the app where it was.
 4. **After sleep.** Close the lid for 10 minutes and open it. Within 15 seconds after Tailscale is connected the node should be linked, and what came in between should show once.

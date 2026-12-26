@@ -4,6 +4,7 @@ import { screen } from 'expo-router/testing-library';
 import { useHubStore } from '@/hub/hub-store';
 import { tabs } from '@/navigation/tabs';
 import { storage, storageKeys } from '@/storage/storage';
+import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub } from '@/testing/fake-hub';
 import { FakeSocket } from '@/testing/fake-socket';
 import { createGate } from '@/testing/gate';
@@ -12,16 +13,6 @@ import { startApp } from '@/testing/open-app';
 const hub = installFakeHub();
 
 const settings = { alertsEnabled: true, wakeEnabled: true, updatedAt: '2026-01-02T03:04:05Z' };
-const node = {
-  id: 'node-1',
-  os: 'linux',
-  arch: 'amd64',
-  version: '0.1.0',
-  capabilities: [],
-  withheldCapabilities: [],
-  connected: true,
-  connectedAt: '2026-01-02T03:04:05Z',
-};
 
 beforeEach(() => {
   hub.answer('get', '/settings', settings);
@@ -45,10 +36,8 @@ describe('the first run', () => {
 
   test.each([
     ['/settings', 'Wake-on-LAN'],
-    ['/nodes', 'No computers yet'],
     ['/storage', 'No files yet'],
   ])('%s waits for a hub and then opens', async (path, content) => {
-    hub.answer('get', '/nodes', { items: [] });
     hub.answer('get', '/file-entries', { items: [] });
     const app = await startApp(path);
     expect(screen.getByText('Connect to your hub')).toBeOnTheScreen();
@@ -121,9 +110,12 @@ describe('with a hub', () => {
     await waitFor(() => expect(app.getPathname()).toBe('/devices'));
     fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
     await waitFor(() => expect(app.getPathname()).toBe('/settings'));
-    fireEvent.press(screen.getByRole('button', { name: 'Computers' }));
-    await waitFor(() => expect(app.getPathname()).toBe('/nodes'));
-    expect(screen.getByRole('tab', { name: 'Computers' })).toBeSelected();
+  });
+
+  test('the address of the page that held the computers leads to the devices', async () => {
+    const app = await startApp('/nodes');
+    await waitFor(() => expect(app.getPathname()).toBe('/devices'));
+    expect(screen.getByRole('tab', { name: 'Devices' })).toBeSelected();
   });
 
   test('an unknown link offers a way out', async () => {
@@ -133,16 +125,14 @@ describe('with a hub', () => {
   });
 
   test('changing the hub drops the old socket and everything the old hub said', async () => {
-    hub.answer('get', '/nodes', {
-      items: [{ ...node, name: 'old.example.ts.net', displayName: 'old computer' }],
-    });
-    await startApp('/nodes');
+    hub.answer('get', '/devices', { items: [createDevice({ displayName: 'old computer' })] });
+    await startApp();
     expect(await screen.findByText('old computer')).toBeOnTheScreen();
     const oldSocket = FakeSocket.opened.at(-1);
-    hub.answer('get', '/nodes', () => new Promise<never>(() => undefined));
+    hub.answer('get', '/devices', () => new Promise<never>(() => undefined));
     act(() => useHubStore.getState().saveHubUrl('http://other.test:7420'));
     await waitFor(() => expect(screen.queryByText('old computer')).not.toBeOnTheScreen());
-    expect(screen.getByText('Loading computers…')).toBeOnTheScreen();
+    expect(screen.getByText('Fetching devices…')).toBeOnTheScreen();
     expect(oldSocket?.closed).toBe(true);
     expect(FakeSocket.opened.at(-1)?.url).toBe('ws://other.test:7420/api/v1/events');
   });

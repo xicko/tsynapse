@@ -87,10 +87,13 @@ test('an entry of the menu closes what is open and does the same as here', async
   await doing(() => undefined);
   expect(mockClose).toHaveBeenCalledTimes(1);
   expect(mockGoTo.mock.calls).toEqual([['storage']]);
+  await shell.send('page nodes');
+  await doing(() => undefined);
+  expect(mockGoTo).toHaveBeenLastCalledWith('devices');
   await shell.send('search');
   expect(usePaletteStore.getState().open).toBe(true);
   await shell.send('something unknown');
-  expect(mockGoTo).toHaveBeenCalledTimes(1);
+  expect(mockGoTo).toHaveBeenCalledTimes(2);
 });
 
 test('a click on a message opens what it is about', async () => {

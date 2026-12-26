@@ -70,7 +70,7 @@ test.each([
   ['note', '/message'],
   ['jobs', '/crons'],
   ['problems', '/settings'],
-  ['computers', '/nodes'],
+  ['computers', '/devices'],
   ['test', '/services'],
   ['files', '/storage'],
   ['broadcast', '/devices'],
@@ -80,6 +80,14 @@ test.each([
   const app = await startApp();
   openMessage({ category });
   await waitFor(() => expect(app.getPathname()).toBe(path));
+});
+
+test('a message about a computer opens the page of its device', async () => {
+  hub.respond('get', '/devices/{deviceId}', () => json(404, { status: 404, title: 'Not Found' }));
+  useSavedHub();
+  const app = await startApp();
+  openMessage({ category: 'computers', deviceId: 'device1' });
+  await waitFor(() => expect(app.getPathname()).toBe('/devices/device1'));
 });
 
 test('a message of a list goes back to the tabs instead of opening them a second time', async () => {

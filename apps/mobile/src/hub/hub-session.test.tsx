@@ -2,7 +2,7 @@ import { act, screen, waitFor } from '@testing-library/react-native';
 import { Platform } from 'react-native';
 
 import { ConnectionWatch } from '@/events/connection-watch';
-import { NodesScreen } from '@/features/nodes/nodes-screen';
+import { ComputerList } from '@/testing/computer-list';
 import { ConnectionTitle } from '@/navigation/connection-title';
 import { installFakeAppState } from '@/testing/fake-app-state';
 import { installFakeHub } from '@/testing/fake-hub';
@@ -43,7 +43,7 @@ async function open() {
     hub,
     <ConnectionWatch>
       <ConnectionTitle>Computers</ConnectionTitle>
-      <NodesScreen />
+      <ComputerList />
     </ConnectionWatch>,
   );
   await screen.findByText('No computers yet');
@@ -80,7 +80,7 @@ test('a short gap stays quiet', async () => {
 });
 
 test('a change between the first answer and the first connection is not missed', async () => {
-  renderWithHub(hub, <NodesScreen />);
+  renderWithHub(hub, <ComputerList />);
   await screen.findByText('No computers yet');
   hub.answer('get', '/nodes', { items: [desktop] });
   await hub.connect();
@@ -95,7 +95,7 @@ test('the first connection does not cut off an answer that is on its way', async
     await slow.pass();
     return { items: [desktop] };
   });
-  renderWithHub(hub, <NodesScreen />);
+  renderWithHub(hub, <ComputerList />);
   await waitFor(() => expect(slow.wasReached()).toBe(true));
   act(() => lastSocket().receiveEvent('ready'));
   await act(() => jest.advanceTimersByTimeAsync(1_000));
@@ -134,7 +134,7 @@ test('a hub on this device needs no network', async () => {
     <HubSessionProvider hubUrl="http://127.0.0.1:7420">
       <ConnectionWatch>
         <ConnectionTitle>Computers</ConnectionTitle>
-        <NodesScreen />
+        <ComputerList />
       </ConnectionWatch>
     </HubSessionProvider>,
   );

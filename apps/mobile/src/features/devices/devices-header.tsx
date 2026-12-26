@@ -1,10 +1,11 @@
 import type { Device } from '@tsynapse/api';
-import { RefreshCw } from '@tamagui/lucide-icons';
+import { Plus, RefreshCw } from '@tamagui/lucide-icons';
 import { IconButton, Problem } from '@tsynapse/ui';
 import { Platform } from 'react-native';
 import { Text, YStack } from 'tamagui';
 
 import { PageColumn } from '@/components/page-column';
+import { openSheet } from '@/sheets/open-sheet';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -36,6 +37,11 @@ export function DevicesHeader({ devices, refreshing, onRefresh }: DevicesHeaderP
         ) : null}
       </YStack>
       <PresenceButton devices={devices} />
+      <IconButton
+        label="Add a computer"
+        icon={Plus}
+        onPress={() => void openSheet('add-computer-sheet')}
+      />
       {Platform.OS === 'web' ? (
         <IconButton label="Refresh" icon={RefreshCw} busy={refreshing} onPress={onRefresh} />
       ) : null}

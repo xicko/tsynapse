@@ -5,11 +5,13 @@ import { H4, ScrollView, Text, XStack, YStack } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { takesDropsFor } from '@/features/files/drop-anywhere/takes-drops';
+import { useNode } from '@/features/nodes/nodes-queries';
 import { openAddress } from '@/features/notes/open-address';
 import { fullTime, timeAgo } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { BatteryBar } from './battery-bar';
+import { ComputerSection } from './computer-section';
 import { CopyButton } from './copy-button';
 import { OnlineBadge } from './device-badges';
 import { DeviceControls } from './device-controls';
@@ -55,9 +57,9 @@ function KeyWarning({ device, now }: DeviceProps & { readonly now: number }) {
   );
 }
 
-function Facts({ device }: DeviceProps) {
-  const now = useNow();
-  const { battery, facts } = device;
+function Facts({ device, now }: DeviceProps & { readonly now: number }) {
+  const hasOwnSection = useNode(device.id) !== undefined;
+  const { config, battery, facts } = device;
   return (
     <YStack gap="$5">
       <KeyWarning device={device} now={now} />
@@ -69,7 +71,9 @@ function Facts({ device }: DeviceProps) {
         {facts?.model ? <FactRow canCopy label="Model" value={facts.model} /> : null}
         <FactRow label="System" value={systemOf(device)} />
         {facts?.chosenName ? <FactRow label="Calls itself" value={facts.chosenName} /> : null}
-        {facts?.appVersion ? <FactRow label="tsynapse" value={facts.appVersion} /> : null}
+        {facts?.appVersion && !hasOwnSection ? (
+          <FactRow label="tsynapse" value={facts.appVersion} />
+        ) : null}
         <FactRow label="Last seen" value={lastSeen(device, now)} />
       </FactSection>
       {battery || !isComputer(device) ? (
@@ -88,6 +92,7 @@ function Facts({ device }: DeviceProps) {
 }
 
 export function DeviceDetails({ device }: DeviceProps) {
+  const now = useNow();
   const [raw, setRaw] = useState(false);
   return (
     <ScrollView bg="$background" {...takesDropsFor(device.id)}>
@@ -109,7 +114,8 @@ export function DeviceDetails({ device }: DeviceProps) {
         </XStack>
         <LostLineNote device={device} />
         <DeviceControls device={device} />
-        <Facts device={device} />
+        <ComputerSection device={device} now={now} />
+        <Facts device={device} now={now} />
         <Button look="outline" aria-expanded={raw} onPress={() => setRaw(!raw)}>
           {raw ? 'Hide raw data' : 'Show raw data'}
         </Button>

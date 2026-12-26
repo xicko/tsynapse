@@ -13,6 +13,36 @@ const good = 0.05;
 const watched = 8_000;
 const fastest = 250;
 const slowest = 2_450;
+const sizes = [
+  { width: 360, height: 800 },
+  { width: 1280, height: 900 },
+];
+const pages = [
+  '/agents',
+  `/agents/${sessionId}`,
+  `/agents/changes/${sessionId}`,
+  '/agents/away',
+  '/agents/left',
+  '/agents/limits',
+  '/agents/load',
+  '/agents/start',
+  '/copied',
+  '/crons',
+  '/devices',
+  '/devices/phone',
+  '/find',
+  '/hub',
+  '/message',
+  '/notifications',
+  '/settings',
+  '/settings/agents',
+  '/settings/skills',
+  '/shell',
+  '/storage',
+  '/storage?tab=folders',
+  '/terminal',
+];
+
 const numberOf = (path) =>
   [...path].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % (slowest - fastest), 7);
 const orders = [

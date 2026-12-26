@@ -1,7 +1,7 @@
 import { act, screen, waitFor } from '@testing-library/react-native';
 
 import { ConnectionWatch } from '@/events/connection-watch';
-import { NodesScreen } from '@/features/nodes/nodes-screen';
+import { ComputerList } from '@/testing/computer-list';
 
 import {
   answerTerminals,
@@ -75,7 +75,7 @@ test('lists and live changes go on at the other address within 15 seconds', asyn
     hub,
     <ConnectionWatch>
       <ConnectionTitle>Computers</ConnectionTitle>
-      <NodesScreen />
+      <ComputerList />
     </ConnectionWatch>,
   );
   await screen.findByText('No computers yet');

@@ -10,6 +10,8 @@ import { openPage } from '@/navigation/places';
 import { useActionEntries, usePageEntries } from './page-entries';
 import { usePaletteStore } from './palette-store';
 
+const moved: Readonly<Record<string, string>> = { 'page nodes': 'page devices' };
+
 function report() {
   showToast({
     title: 'Desktop app',
@@ -35,7 +37,8 @@ function TakeErrands({ shell }: { readonly shell: DesktopShell }) {
       show();
       return;
     }
-    const entry = [...pages, ...actions].find((known) => known.id === errand);
+    const wanted = moved[errand] ?? errand;
+    const entry = [...pages, ...actions].find((known) => known.id === wanted);
     if (!entry) return;
     hide();
     if (!entry.staysHere) await closeSheets();

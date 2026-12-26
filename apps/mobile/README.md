@@ -38,7 +38,7 @@ They show the real app with the made-up home in `src/testing/pictured-home.ts`, 
 
 ## Adding a screen
 
-`src/features/nodes` is the example to copy.
+`src/features/jobs` is the example to copy.
 
 1. **Keys** go in `keys.ts`. Every query and `src/events/event-queries.ts` use them, so an event finds the query it refreshes. The compiler and `event-queries.test.ts` fail when an event has no entry.
 2. **Queries** take `api` from `useHub()` and go through `unwrap`, with the `signal` passed on. Lists with a cursor use `pagedQueryOptions`.
@@ -70,7 +70,7 @@ const hub = installFakeHub();
 
 test('refetches when a computer changes', async () => {
   hub.answer('get', '/nodes', { items: [desktop] });
-  renderWithHub(hub, <NodesScreen />);
+  renderWithHub(hub, <ComputerSection device={desktop} now={Date.now()} />);
   await screen.findByText('Connected');
   await hub.connect();
   hub.answer('get', '/nodes', { items: [{ ...desktop, connected: false }] });

@@ -68,6 +68,11 @@ function pairPhone({ id, current }: Reached, retry: (() => void) | undefined) {
   else void openSheet('adb-pair-sheet', { deviceId: id, onPaired: retry });
 }
 
+export const toDevices: WayOut = {
+  label: 'Devices',
+  onPress: () => openOnTab('/devices'),
+};
+
 export function wayOutOf(error: unknown, device: Reached, retry?: () => void): WayOut | undefined {
   switch (kindOf(error)) {
     case 'refused':
@@ -91,7 +96,7 @@ export function wayOutOf(error: unknown, device: Reached, retry?: () => void): W
       };
     case 'no-computer':
     case 'older-node':
-      return { label: 'Computers', onPress: () => openOnTab('/nodes') };
+      return toDevices;
     case undefined:
     default:
       return retry && { label: 'Try again', onPress: retry };

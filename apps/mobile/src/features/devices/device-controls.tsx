@@ -4,7 +4,7 @@ import { Group, Row } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { YStack } from 'tamagui';
 
-import { useNodes } from '@/features/nodes/nodes-queries';
+import { useNode } from '@/features/nodes/nodes-queries';
 import { usePhonesOnCable } from '@/features/remote/adb-connections';
 import { openScreen, openShell } from '@/features/remote/open-shell';
 import { TestPhoneSwitch } from '@/features/test-phones/test-phone-switch';
@@ -93,7 +93,7 @@ function ComputerControls({ device, hasPower, hasTsyn }: ComputerProps) {
 
 export function DeviceControls({ device }: ControlsProps) {
   const address = mainAddress(device);
-  const node = useNodes().data?.find(({ id }) => id === device.id);
+  const node = useNode(device.id);
   const hasPower =
     isComputer(device) && !device.hostsHub && (node !== undefined || device.power !== undefined);
   return (

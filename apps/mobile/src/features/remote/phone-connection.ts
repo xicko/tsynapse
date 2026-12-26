@@ -3,14 +3,14 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
+import { openDevice } from '@/features/devices/open-device';
 import { useNodes } from '@/features/nodes/nodes-queries';
-import { openOnTab } from '@/navigation/places';
 import { useNow } from '@/time/use-now';
 
 import { useAdbConnections, useConnectAdb } from './adb-connections';
 import { remoteKeys } from './keys';
 import { findMissingNode } from './missing-node';
-import { explain, offlineSince, wayOutOf, type WayOut } from './obstacles';
+import { explain, offlineSince, toDevices, wayOutOf, type WayOut } from './obstacles';
 
 export type PhoneConnection =
   | { readonly kind: 'checking' | 'connecting'; readonly text: string }
@@ -38,7 +38,8 @@ export function usePhoneConnection(device: Device): PhoneConnection {
   const ready =
     listed !== undefined && (online || Boolean(listed.cable) || answer?.state === 'device');
   const asking = [answer, ...found].find((connection) => connection?.state === 'unauthorized');
-  const missingNode = ready ? undefined : findMissingNode(nodes);
+  const missing = ready ? undefined : findMissingNode(nodes);
+  const missingNode = missing?.text;
   const mayConnect =
     focused && online && connections !== undefined && nodes !== undefined && !missingNode;
   const connectsNow = mayConnect && !ready && !asking && !connecting;
@@ -94,9 +95,12 @@ export function usePhoneConnection(device: Device): PhoneConnection {
     const way = listed.cable ? ', by cable' : '';
     return { kind: 'ready', text: `Connected through ${nameOf(listed.nodeId)}${way}` };
   }
-  if (missingNode !== undefined) {
-    const wayOut = { label: 'Computers', onPress: () => openOnTab('/nodes') };
-    return { kind: 'missing', text: missingNode, wayOut };
+  if (missing) {
+    const { text, node } = missing;
+    const wayOut = node
+      ? { label: `Show ${node.displayName}`, onPress: () => openDevice(node) }
+      : toDevices;
+    return { kind: 'missing', text, wayOut };
   }
   if (refusal) {
     const wayOut = wayOutOf(refusal, device, connect);

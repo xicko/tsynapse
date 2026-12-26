@@ -80,6 +80,6 @@ func aboutLink(nodeID, name string, isLinked bool, unlinked time.Duration) core.
 	finding.Level = 1
 	finding.Title = fmt.Sprintf("%s is on, but tsynapse does not run there", name)
 	finding.Detail = "Its terminal, agents, files and notifications do not work, and it cannot wake others."
-	finding.Action = "Open tsynapse there, or run the command for adding a computer again. If it should not be connected any more, remove it."
+	finding.Action = "Open tsynapse on that computer, or run the command for adding a computer there again. If it should not be connected any more, remove it on its page under Devices."
 	return finding
 }

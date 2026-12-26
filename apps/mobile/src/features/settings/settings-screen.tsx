@@ -6,7 +6,6 @@ import {
   Nfc,
   PanelBottom,
   QrCode,
-  Server,
   ShieldCheck,
 } from '@tamagui/lucide-icons';
 import { ChoiceGroup, Group, Row, Section } from '@tsynapse/ui';
@@ -21,7 +20,6 @@ import { TrustedAppsRow } from '@/features/clipboard/trusted-apps-row';
 import { NeedsAttention } from '@/features/problems/needs-attention';
 import { canUseTags } from '@/features/tags/use-nfc';
 import { useHasSidebar } from '@/navigation/layout-store';
-import { openOnTab } from '@/navigation/places';
 import { openSheet } from '@/sheets/open-sheet';
 import { useThemeStore } from '@/theme/theme-store';
 
@@ -59,7 +57,6 @@ export function SettingsScreen() {
               icon={QrCode}
               onPress={() => void openSheet('add-device-sheet')}
             />
-            <Row title="Computers" icon={Server} onPress={() => openOnTab('/nodes')} />
             <Row
               title="Agents"
               detail="What they may do, limits, and the message in the morning"

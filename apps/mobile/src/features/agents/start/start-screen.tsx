@@ -43,7 +43,7 @@ function Start({
     >
       {(options) =>
         options.length === 0 ? (
-          <EmptyState title="No computers yet" message="Add one under Settings > Computers." />
+          <EmptyState title="No computers yet" message="Add one with the plus under Devices." />
         ) : (
           <StartForm
             options={options}

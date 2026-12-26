@@ -73,7 +73,7 @@ export function TerminalChoices({
       >
         {(nodes) =>
           nodes.length === 0 ? (
-            <EmptyState title="No computers yet" message="Add one under Settings > Computers." />
+            <EmptyState title="No computers yet" message="Add one with the plus under Devices." />
           ) : (
             <Section label="Open a new one on">
               {hostsOf(nodes, sleepers.mayWake).map((host) => (

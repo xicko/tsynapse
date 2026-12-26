@@ -26,28 +26,22 @@ function useRemoveComputer(nodeId: string) {
   });
 }
 
-export function RemoveComputer({ node }: { readonly node: Node }) {
+type RemoveComputerProps = { readonly node: Node; readonly onRemoved?: () => void };
+
+export function RemoveComputer({ node, onRemoved }: RemoveComputerProps) {
   const { mutate, isPending } = useRemoveComputer(node.id);
   const remove = async () => {
     const agreed = await confirm({
       title: `Remove ${node.displayName}?`,
       message:
-        'What you allowed it in the app is taken back. While tsynapse runs there, it comes back into the list.',
+        'What you allowed it in the app is taken back. While tsynapse runs there, it comes back.',
       confirmLabel: 'Remove',
     });
-    if (agreed) mutate();
+    if (agreed) mutate(undefined, { onSuccess: () => onRemoved?.() });
   };
   return (
-    <Button
-      size="$3"
-      minH={44}
-      self="flex-start"
-      look="outline"
-      busy={isPending}
-      aria-label={`Remove ${node.displayName}`}
-      onPress={() => void remove()}
-    >
-      Remove
+    <Button look="outline" busy={isPending} onPress={() => void remove()}>
+      {`Remove ${node.displayName}`}
     </Button>
   );
 }

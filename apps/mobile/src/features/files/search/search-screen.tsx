@@ -64,7 +64,7 @@ function Computers({ words }: { readonly words: string }) {
         const hosts = hostsOf(nodes, mayWake);
         if (hosts.length === 0) {
           return (
-            <EmptyState title="No computers yet" message="Add one under Settings > Computers." />
+            <EmptyState title="No computers yet" message="Add one with the plus under Devices." />
           );
         }
         if (words.length < shortestSearch) {

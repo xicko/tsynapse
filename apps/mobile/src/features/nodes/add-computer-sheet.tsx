@@ -73,15 +73,15 @@ function Command({ commands, known }: CommandProps) {
       <Group>
         <SwitchRow
           label="Offer its shell"
-          hint="The hub uses it only after you press Allow in this list."
+          hint="The hub uses it only after you press Allow on its page."
           value={allowsShell}
           onChange={setAllowsShell}
         />
       </Group>
       <Text color="$textMuted">
         {Platform.OS === 'web'
-          ? 'The computer appears in the list as soon as it runs.'
-          : `To copy it on the computer itself, open ${hubUrl}/nodes there. It appears in the list as soon as it runs.`}
+          ? 'As soon as it runs, its page shows what it can do.'
+          : `To copy it on the computer itself, open ${hubUrl}/devices there. As soon as it runs, its page shows what it can do.`}
       </Text>
     </>
   );

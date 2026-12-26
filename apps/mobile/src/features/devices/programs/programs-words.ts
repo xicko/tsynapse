@@ -30,7 +30,7 @@ const notOffered: Obstacle = {
 
 const noProgram: Obstacle = {
   title: 'tsynapse does not run there',
-  help: 'Set it up under Settings > Computers.',
+  help: 'Add it with the plus under Devices.',
 };
 
 export function obstacleAt(deviceId: string, nodes: readonly Node[]): Obstacle | undefined {

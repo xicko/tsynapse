@@ -65,27 +65,26 @@ function FollowSwitch({ node, automatic }: { readonly node: Node; readonly autom
   );
 }
 
-export function NodeUpdates({ node }: { readonly node: Node }) {
-  const { update } = node;
-  if (!update) return null;
-  const told = tell(update, node.connected);
+type NodeProps = { readonly node: Node };
+
+export function UpdateNote({ node: { update, connected } }: NodeProps) {
+  const told = update && tell(update, connected);
+  if (!told) return null;
   return (
-    <>
-      {told ? (
-        <YStack gap="$1" aria-live="polite">
-          <Text fontSize="$2" fontWeight="500" color={told.tone} select="text">
-            {told.title}
-          </Text>
-          {told.detail ? (
-            <Text fontSize="$2" color="$textMuted" select="text">
-              {told.detail}
-            </Text>
-          ) : null}
-        </YStack>
+    <YStack gap="$1" aria-live="polite">
+      <Text fontSize="$2" fontWeight="500" color={told.tone} select="text">
+        {told.title}
+      </Text>
+      {told.detail ? (
+        <Text fontSize="$2" color="$textMuted" select="text">
+          {told.detail}
+        </Text>
       ) : null}
-      {update.automatic === undefined ? null : (
-        <FollowSwitch node={node} automatic={update.automatic} />
-      )}
-    </>
+    </YStack>
   );
+}
+
+export function UpdateSwitch({ node }: NodeProps) {
+  const automatic = node.update?.automatic;
+  return automatic === undefined ? null : <FollowSwitch node={node} automatic={automatic} />;
 }

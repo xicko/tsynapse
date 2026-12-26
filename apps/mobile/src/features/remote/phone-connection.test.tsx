@@ -246,7 +246,7 @@ describe('without a computer that runs ADB', () => {
     hub.answer('get', connections, { items: [] });
     await openShellTab(hub, 'Actions');
     expect(await screen.findByText(text)).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Computers' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Devices' })).toBeOnTheScreen();
     expect(connects()).toBe(0);
   });
 
@@ -266,7 +266,7 @@ describe('without a computer that runs ADB', () => {
     expect(
       await screen.findByText(`The hub does not use ADB on desk: ${reason}.`),
     ).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Computers' })).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Show desk' })).toBeOnTheScreen();
     expect(connects()).toBe(0);
   });
 

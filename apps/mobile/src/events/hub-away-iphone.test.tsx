@@ -1,7 +1,7 @@
 import { act, screen } from '@testing-library/react-native';
 import { SheetManager } from 'react-native-actions-sheet';
 
-import { NodesScreen } from '@/features/nodes/nodes-screen';
+import { ComputerList } from '@/testing/computer-list';
 import { ConnectionTitle } from '@/navigation/connection-title';
 import { installFakeHub } from '@/testing/fake-hub';
 import { changeNetwork, setNetwork } from '@/testing/fake-network';
@@ -31,7 +31,7 @@ const open = () =>
     hub,
     <ConnectionWatch>
       <ConnectionTitle>Computers</ConnectionTitle>
-      <NodesScreen />
+      <ComputerList />
     </ConnectionWatch>,
   );
 
