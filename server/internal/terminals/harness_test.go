@@ -316,10 +316,16 @@ func (c *client) read() (websocket.MessageType, []byte, error) {
 
 func (c *client) waitForBytes(count int) string {
 	c.t.Helper()
+	silentSince := time.Now()
 	for c.shown.Len() < count {
 		kind, message, err := c.read()
 		if err != nil || kind != websocket.MessageBinary {
 			c.t.Fatalf("after %d of %d bytes: %v %q, %v", c.shown.Len(), count, kind, message, err)
+		}
+		if len(message) > 0 {
+			silentSince = time.Now()
+		} else if time.Since(silentSince) > patience {
+			c.t.Fatalf("nothing was shown for %s after %q", patience, c.shown.String())
 		}
 		c.shown.Write(message)
 	}

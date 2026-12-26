@@ -173,11 +173,12 @@ exit 5
 
 func TestARealShellStartsACommandOnlyWithEnter(t *testing.T) {
 	t.Parallel()
-	rig := newShellRig(t, `PS1='ready> ' exec /bin/sh -i`)
-	started := filepath.Join(t.TempDir(), "started")
-	opened := rig.request(me, http.MethodPost, "/terminals", map[string]any{"nodeId": nodeID, "typed": "touch '" + started + "'"}, http.StatusCreated)
+	folder := t.TempDir()
+	started := filepath.Join(folder, "started")
+	rig := newShellRig(t, `cd '`+folder+`' && PS1='ready> ' exec /bin/sh -i`)
+	opened := rig.request(me, http.MethodPost, "/terminals", map[string]any{"nodeId": nodeID, "typed": "touch started"}, http.StatusCreated)
 	client := rig.join(coretest.Decode[Terminal](t, opened).ID)
-	client.waitFor("touch '" + started + "'")
+	client.waitFor("touch started")
 	time.Sleep(200 * time.Millisecond)
 	if _, err := os.Stat(started); err == nil {
 		t.Fatal("the command started by itself")
