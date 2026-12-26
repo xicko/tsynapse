@@ -36,6 +36,7 @@ pnpm check:last-release # runs the last release beside this version, once on mai
 pnpm verify --quick   # what your change touches
 pnpm merge <number>   # the only way into main: joins the newest main, checks that tree, merges it
 pnpm verify --all     # everything the workflows run, once on main before a release
+pnpm reason <file>:<line> # why a line is as it is: its commit, its pull request, later repairs
 ```
 
 ## Verify

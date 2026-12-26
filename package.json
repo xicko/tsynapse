@@ -18,6 +18,7 @@
     "format:check": "prettier --check .",
     "generate": "make -C server generate && pnpm --filter @tsynapse/api generate",
     "merge": "node scripts/merge.mjs",
+    "reason": "node scripts/reason.mjs",
     "release": "node deploy/release/build.mjs",
     "release:keys": "node deploy/release/keys-command.mjs",
     "server:db": "docker compose -f server/compose.dev.yml up -d --wait",
