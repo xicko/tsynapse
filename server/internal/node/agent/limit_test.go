@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -140,6 +141,39 @@ func TestATurnThatLostItsConnectionInAPauseGoesOn(t *testing.T) {
 	b.limit(at(100))
 	events := b.waitForState(sessionID, stateFailed)
 	if ended := latest(events); !ended.Interrupted {
+		t.Fatalf("the hub does not hear that the turn may go on: %+v", ended)
+	}
+}
+
+func TestATurnThatFailsBeforeTheEndOfAPauseIsNotedGoesOn(t *testing.T) {
+	t.Parallel()
+	failed := make(chan struct{})
+	note := sync.OnceFunc(func() { close(failed) })
+	b := startBench(t, limited(func(executor *Executor) {
+		executor.limit.pause = func(paused bool) {
+			if !paused {
+				<-failed
+			}
+			executor.pauseSessions(paused)
+		}
+	}))
+	defer note()
+	folder := b.computer.Folder("app")
+	mark := filepath.Join(folder, "go")
+	sessionID := b.start(b.request(claudeName, folder, "run while [ ! -e "+mark+" ]; do sleep 0.05; done\nfail API Error: Connection error."))
+	b.waitForState(sessionID, stateWorking)
+	b.limit(at(0))
+	agenttest.Write(t, mark, "")
+	resumed := make(chan error, 1)
+	go func() {
+		resumed <- b.call(nodelink.MethodAgentLimit, nodelink.AgentLimitChoice{Percent: at(100)}, nil)
+	}()
+	ended := latest(b.waitForState(sessionID, stateFailed))
+	note()
+	if err := <-resumed; err != nil {
+		t.Fatal(err)
+	}
+	if !ended.Interrupted {
 		t.Fatalf("the hub does not hear that the turn may go on: %+v", ended)
 	}
 }

@@ -76,5 +76,5 @@ func (s *session) setPaused(paused bool) {
 }
 
 func (s *session) lostWhilePaused() bool {
-	return s.state == stateWorking && !s.resumedAt.IsZero() && time.Since(s.resumedAt) < pauseAftermath
+	return s.state == stateWorking && (s.paused || !s.resumedAt.IsZero() && time.Since(s.resumedAt) < pauseAftermath)
 }
