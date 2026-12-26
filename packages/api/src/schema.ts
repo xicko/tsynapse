@@ -5857,6 +5857,10 @@ export interface components {
       /** @description What to open there, from the first slash on. Without it the start page */
       readonly path?: string;
     };
+    readonly OpenPageInputBody: {
+      /** @description The address of a page, with http or https */
+      readonly url: string;
+    };
     readonly OpenScreenInputBody: {
       /** @description Keep the display of the phone itself dark */
       readonly dark?: boolean;
@@ -7138,6 +7142,7 @@ export type NotificationSender = components['schemas']['NotificationSender'];
 export type NotificationSenderList = components['schemas']['NotificationSenderList'];
 export type OpenAgentPageInputBody = components['schemas']['OpenAgentPageInputBody'];
 export type OpenAgentSiteInputBody = components['schemas']['OpenAgentSiteInputBody'];
+export type OpenPageInputBody = components['schemas']['OpenPageInputBody'];
 export type OpenScreenInputBody = components['schemas']['OpenScreenInputBody'];
 export type OpenTerminalInputBody = components['schemas']['OpenTerminalInputBody'];
 export type OtherPrograms = components['schemas']['OtherPrograms'];

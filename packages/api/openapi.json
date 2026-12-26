@@ -6910,6 +6910,21 @@
         },
         "type": "object"
       },
+      "OpenPageInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "description": "The address of a page, with http or https",
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": "object"
+      },
       "OpenScreenInputBody": {
         "additionalProperties": false,
         "properties": {
