@@ -20,7 +20,7 @@ function InOneLine({ children, ...look }: Omit<NameProps, 'lines'>) {
       {...(end ? { style: startsAtTheLeft } : {})}
       {...{ [cutHintName]: children }}
     >
-      <Text {...look} {...exact} shrink={1} minW={0} numberOfLines={1}>
+      <Text {...look} shrink={1} minW={0} numberOfLines={1} {...exact}>
         {start}
       </Text>
       {end ? (
