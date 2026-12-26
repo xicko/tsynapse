@@ -73,6 +73,6 @@ test('the numbers open the pages in the desktop app and stay with a browser', as
   await press('2', { ctrlKey: true });
   await press('9', { ctrlKey: true });
   await press(',', { ctrlKey: true });
-  expect(open.mock.calls.map(([name]) => name)).toEqual(['notifications', 'nodes', 'settings']);
+  expect(open.mock.calls.map(([name]) => name)).toEqual(['notifications', 'copied', 'settings']);
   await remove();
 });
