@@ -3,15 +3,23 @@ import { useWindowDimensions } from 'react-native';
 import { View, YStack } from 'tamagui';
 
 import { GivingWay } from '@/components/giving-way';
+import { useKeyboardShown } from '@/keyboard/keyboard-frame';
 
 const linesAround = 168;
 const oneLine = 44;
 const focusRing = 4;
+const lowPage = 500;
 
 const PageHeight = createContext(Infinity);
+const IsLow = createContext(false);
 const FieldHeight = createContext(Infinity);
 
 export const useRoomForField = () => use(FieldHeight);
+
+export function useIsCramped(): boolean {
+  const isLow = use(IsLow);
+  return useKeyboardShown() || isLow;
+}
 
 type PartsProps = { readonly children: ReactNode };
 
@@ -19,7 +27,9 @@ export function MeasuredPage({ children }: PartsProps) {
   const [height, setHeight] = useState(Infinity);
   return (
     <View flex={1} onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}>
-      <PageHeight value={height}>{children}</PageHeight>
+      <PageHeight value={height}>
+        <IsLow value={height < lowPage}>{children}</IsLow>
+      </PageHeight>
     </View>
   );
 }

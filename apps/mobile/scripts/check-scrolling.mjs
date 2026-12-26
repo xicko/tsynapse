@@ -8,6 +8,7 @@ import { checkField, crowded } from './scrolling/keeps-its-field.mjs';
 import { checkPlaces } from './scrolling/keeps-its-place.mjs';
 import { needlessScrolling } from './scrolling/needless.mjs';
 import { checkScrollbar } from './scrolling/scrollbar.mjs';
+import { checkEnd } from './scrolling/shows-the-end.mjs';
 import { serveExport } from './serve-export.mjs';
 
 const root = resolve(process.argv[2] ?? 'dist');
@@ -26,6 +27,7 @@ try {
   if (found.length > 0) process.exitCode = 1;
   await checkScrollbar(browser, origin);
   await checkPlaces(browser, long.origin);
+  await checkEnd(browser, origin);
   await checkField(browser, { usual: origin, crowd: crowd.origin });
 } finally {
   await browser.close();

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { View, XStack, YStack } from 'tamagui';
 
+import { useIsCramped } from '../room-for-field';
 import { PlainText } from '../text/plain-text-view';
 
 import { lastLines } from './last-lines';
@@ -12,7 +13,8 @@ import { useLiveText } from './use-live-text';
 import { openBlock, useWork, type Work, type WorkOptions } from './use-work';
 
 const lineHeight = 44;
-const roomBelow = 100;
+const leastBelow = 12;
+const roomBelow = 88;
 const shownLines = 6;
 const calmBefore = 300;
 
@@ -50,7 +52,7 @@ function Line({ work: { sign, caption, isShown }, thoughts }: LineProps) {
       }}
     >
       <RestsWhen resting={!isShown}>
-        <View mx="$-2">
+        <View>
           {thoughts ? <ThoughtsButton {...thoughts} /> : null}
           <XStack
             height={lineHeight}
@@ -115,19 +117,27 @@ export function Activity({ live, ...options }: ActivityProps) {
   const work = useWork({ ...options, live: live.state });
   const thinking = openBlock(live.state, 'thinking');
   const output = openBlock(live.state, 'output');
+  const isCramped = useIsCramped();
   return (
-    <View pb={roomBelow}>
-      <Line
-        work={work}
-        thoughts={
-          thinking === undefined ? undefined : { isOpen, onPress: () => setIsOpen(!isOpen) }
-        }
-      />
+    <View pb={leastBelow}>
+      <View mx="$-2">
+        <Reveal open={work.isShown || !isCramped} follows>
+          <Line
+            work={work}
+            thoughts={
+              thinking === undefined ? undefined : { isOpen, onPress: () => setIsOpen(!isOpen) }
+            }
+          />
+        </Reveal>
+      </View>
       <Reveal open={isOpen && thinking !== undefined} follows>
         {thinking === undefined ? null : <Thought blocks={live.blocks} id={thinking} />}
       </Reveal>
       <Reveal open={output !== undefined} follows>
         {output === undefined ? null : <LastOutput blocks={live.blocks} id={output} />}
+      </Reveal>
+      <Reveal open={!isCramped} follows>
+        <View height={roomBelow} />
       </Reveal>
     </View>
   );
