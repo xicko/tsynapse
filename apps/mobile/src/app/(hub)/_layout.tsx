@@ -108,6 +108,10 @@ export default function HubLayout() {
                     name="find"
                     options={{ title: 'Search all computers', headerLeft: BackToFiles }}
                   />
+                  <Stack.Screen
+                    name="folders"
+                    options={{ title: 'Folders that stay equal', headerLeft: BackToFiles }}
+                  />
                   <Stack.Screen name="agents/away" options={agentPage('While you were away')} />
                   <Stack.Screen name="agents/limits" options={agentPage('Accounts and limits')} />
                   <Stack.Screen name="agents/load" options={agentPage('What agents take')} />

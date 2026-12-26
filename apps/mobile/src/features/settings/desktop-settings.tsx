@@ -27,6 +27,9 @@ const receiveNote =
 const clipboardNote =
   'What you copy here goes to your other devices, and what you copy there comes here. It begins when "Share what I copy" is on under Copied. What a password manager marks, and what looks like a password or a code, stays here.';
 
+const foldersNote =
+  'Your other devices can choose folders in your home folder. Their files stay the same on the computers that hold them. This is not a backup: a deletion on one computer deletes the file on all of them. Changing the hub turns it off.';
+
 const stayAwakeNote =
   'Keeps this computer from falling asleep while an agent works, a terminal is in use or a file arrives. On battery it does so only above 20%. With a closed lid it sleeps anyway.';
 
@@ -66,6 +69,14 @@ function RemoteAccess({ shell, state }: DesktopProps) {
       >
         <AgentFolders shell={shell} folders={state.agentFolders} />
       </DesktopSwitch>
+      {state.folders === undefined ? null : (
+        <DesktopSwitch
+          label="Keep folders equal"
+          note={foldersNote}
+          value={state.folders}
+          change={shell.setFolders}
+        />
+      )}
       <DesktopSwitch
         label="Stay awake while working"
         note={stayAwakeNote}

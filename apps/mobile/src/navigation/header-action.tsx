@@ -1,6 +1,6 @@
 import type { X } from '@tamagui/lucide-icons';
 import { Button } from '@tsynapse/ui';
-import { Tabs } from 'expo-router';
+import { Stack, Tabs } from 'expo-router';
 import { View } from 'tamagui';
 
 import { pageEdge } from '@/components/page-column';
@@ -26,4 +26,8 @@ function ActionButton({ label, icon, onPress }: HeaderActionProps) {
 
 export function HeaderAction(action: HeaderActionProps) {
   return <Tabs.Screen options={{ headerRight: () => <ActionButton {...action} /> }} />;
+}
+
+export function PageAction(action: HeaderActionProps) {
+  return <Stack.Screen options={{ headerRight: () => <ActionButton {...action} /> }} />;
 }

@@ -70,6 +70,20 @@ test('a shell stays off when the question of the system is answered with no', as
   expect(button('Shell on this computer')).not.toBeChecked();
 });
 
+test('folders are kept equal only when that is on, and the switch says what a deletion does', async () => {
+  await open();
+  expect(button('Keep folders equal')).not.toBeChecked();
+  expect(screen.getByText(/not a backup: a deletion on one computer deletes/)).toBeOnTheScreen();
+  fireEvent.press(button('Keep folders equal'));
+  await waitFor(() => expect(shell.calls.setFolders).toHaveBeenCalledWith(true));
+});
+
+test('a desktop app that cannot keep folders equal shows no switch for it', async () => {
+  await open({ folders: undefined });
+  expect(screen.queryByRole('switch', { name: 'Keep folders equal' })).not.toBeOnTheScreen();
+  expect(button('Stay awake while working')).toBeOnTheScreen();
+});
+
 const mirror = "Send this computer's notifications";
 
 test.each(['windows', 'linux'])(

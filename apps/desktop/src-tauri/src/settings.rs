@@ -62,6 +62,7 @@ pub struct Settings {
     pub terminal: bool,
     pub agent: bool,
     pub agent_folders: Vec<String>,
+    pub folders: bool,
     pub receive_folder: Option<String>,
     pub mirror: bool,
     pub stay_awake: bool,
@@ -86,6 +87,7 @@ impl Default for Settings {
             terminal: false,
             agent: false,
             agent_folders: Vec::new(),
+            folders: false,
             receive_folder: None,
             mirror: false,
             stay_awake: true,
@@ -110,6 +112,7 @@ impl Settings {
         if self.hub != hub {
             self.terminal = false;
             self.agent = false;
+            self.folders = false;
             self.receive_folder = None;
             self.mirror = false;
             self.hub_device = None;
@@ -206,6 +209,7 @@ mod tests {
             terminal: true,
             agent: true,
             agent_folders: vec!["/work/one".into()],
+            folders: true,
             receive_folder: Some("/work/received".into()),
             mirror: true,
             stay_awake: false,
@@ -220,6 +224,7 @@ mod tests {
         let settings = SettingsFile::new(folder.path()).load();
         assert_eq!(settings, Settings::of_a_new_computer());
         assert!(!settings.terminal && !settings.agent && !settings.mirror);
+        assert!(!settings.folders);
         assert_eq!(settings.receive_folder, None);
     }
 
@@ -284,6 +289,7 @@ mod tests {
         assert_eq!(settings, chosen());
         settings.use_hub(Some("http://other.test:7420".into()));
         assert!(!settings.terminal && !settings.agent && !settings.mirror);
+        assert!(!settings.folders);
         assert_eq!(settings.hub_device, None);
         assert!(settings.other_addresses.is_empty());
         assert_eq!(settings.receive_folder, None);

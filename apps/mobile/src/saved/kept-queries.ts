@@ -3,6 +3,7 @@ import { hashKey, type QueryKey } from '@tanstack/react-query';
 import { agentKeys } from '@/features/agents/keys';
 import { deviceKeys } from '@/features/devices/keys';
 import { fileKeys } from '@/features/files/keys';
+import { folderKeys } from '@/features/folders/keys';
 import { jobKeys } from '@/features/jobs/keys';
 import { nodeKeys } from '@/features/nodes/keys';
 import { noteKeys } from '@/features/notes/keys';
@@ -17,6 +18,7 @@ const keys: readonly QueryKey[] = [
   noteKeys.list,
   fileKeys.list(''),
   fileKeys.space,
+  folderKeys.list,
   jobKeys.list,
   agentKeys.runningSessions,
   agentKeys.recentSessions,

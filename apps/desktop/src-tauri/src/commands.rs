@@ -133,6 +133,25 @@ pub async fn set_agent(
 }
 
 #[tauri::command]
+pub async fn set_folders(
+    desktop: App<'_>,
+    questions: State<'_, Questions>,
+    window: WebviewWindow,
+    on: bool,
+) -> Result<()> {
+    let switch = |settings: &mut Settings| {
+        settings.folders = on;
+        Ok(())
+    };
+    if on {
+        let question = permission::about_folders;
+        return permission::grant(&window, &desktop, &questions, question, switch).await;
+    }
+    desktop.change(switch)?;
+    Ok(())
+}
+
+#[tauri::command]
 pub async fn set_mirror(
     app: AppHandle,
     desktop: App<'_>,

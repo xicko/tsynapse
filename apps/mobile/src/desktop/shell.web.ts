@@ -23,6 +23,7 @@ const shell: DesktopShell = {
   setPower: (on) => call('set_power', { on }),
   setTerminal: (on) => call('set_terminal', { on }),
   setAgent: (on) => call('set_agent', { on }),
+  setFolders: (on) => call('set_folders', { on }),
   setMirror: (on) => call('set_mirror', { on }),
   setStayAwake: (on) => call('set_stay_awake', { on }),
   addAgentFolder: () => call('add_agent_folder'),

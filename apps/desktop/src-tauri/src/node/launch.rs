@@ -122,11 +122,12 @@ impl Launch {
 }
 
 fn agreed_device(settings: &Settings) -> Option<String> {
-    let receives = settings.receive_folder.is_some();
-    settings
-        .hub_device
-        .clone()
-        .filter(|_| settings.terminal || settings.agent || settings.mirror || receives)
+    let is_agreed = settings.terminal
+        || settings.agent
+        || settings.folders
+        || settings.mirror
+        || settings.receive_folder.is_some();
+    settings.hub_device.clone().filter(|_| is_agreed)
 }
 
 pub fn inherited(

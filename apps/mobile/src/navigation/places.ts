@@ -11,6 +11,7 @@ export type PlaceName = TabName | PageName;
 
 const parts: Readonly<Record<string, PlaceName>> = {
   find: 'storage',
+  folders: 'storage',
   hub: 'settings',
   jobs: 'crons',
   services: 'settings',

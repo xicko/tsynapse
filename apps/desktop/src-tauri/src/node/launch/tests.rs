@@ -199,6 +199,28 @@ fn a_computer_is_only_turned_off_from_elsewhere_when_that_is_on() {
 }
 
 #[test]
+fn folders_are_only_kept_equal_when_that_is_on_and_agreed_to() {
+    let capabilities = |settings: Settings| {
+        let environment = Launch::node(&settings).unwrap().environment([], None);
+        value(&environment, "TSYN_NODE_CAPABILITIES").unwrap()
+    };
+    let on = Settings {
+        folders: true,
+        ..settings()
+    };
+    assert_eq!(capabilities(settings()), "battery,wake,adb");
+    assert_eq!(capabilities(on.clone()), "battery,wake,adb,folders");
+    assert_eq!(
+        capabilities(Settings {
+            hub_device: None,
+            ..on
+        }),
+        "battery,wake,adb",
+        "nobody knows which hub was agreed to"
+    );
+}
+
+#[test]
 fn the_node_is_told_when_the_computer_may_sleep() {
     let told = |stay_awake| {
         let launch = Launch::node(&Settings {
@@ -262,6 +284,10 @@ fn a_right_is_only_for_the_hub_that_was_agreed_to() {
             ..off.clone()
         },
         Settings {
+            folders: true,
+            ..off.clone()
+        },
+        Settings {
             mirror: true,
             ..off.clone()
         },
@@ -316,6 +342,7 @@ fn a_running_node_hears_everything_that_can_change() {
     let next = Launch::node(&Settings {
         agent: true,
         agent_folders: vec!["/work/one, two".into()],
+        folders: true,
         mirror: true,
         receive_folder: Some("/work/in".into()),
         stay_awake: false,
@@ -328,7 +355,7 @@ fn a_running_node_hears_everything_that_can_change() {
     assert_eq!(
         serde_json::from_str::<serde_json::Value>(&change).unwrap(),
         serde_json::json!({
-            "capabilities": ["battery", "wake", "adb", "files", "agent", "notifications"],
+            "capabilities": ["battery", "wake", "adb", "files", "agent", "folders", "notifications"],
             "agentRoots": ["/work/one, two"],
             "receiveDir": "/work/in",
             "hubDevice": "nHUB1CNTRL",

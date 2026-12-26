@@ -20,8 +20,9 @@ import { EntryListRow } from './entry-list-row';
 import { EntryPage } from './entry-page';
 import { FileSpace } from './file-space';
 import { useFiles } from './files-queries';
-import { LatestArrival } from './latest-arrival';
+
 import type { FileOrder } from './keys';
+import { MoreFiles } from './more-files';
 import { openUploadSheet } from './open-upload-sheet';
 import { openFileSearch } from './search/open-search';
 import { shortestSearch } from './search/search-queries';
@@ -88,7 +89,7 @@ export function FilesScreen() {
           <Reveal open={order === 'size'} inGap="$3">
             <SortedBySize onClear={() => setOrder('newest')} />
           </Reveal>
-          <LatestArrival now={now} />
+          <MoreFiles now={now} />
         </PageColumn>
         <TransfersPanel />
         <GroupedList

@@ -54,6 +54,17 @@ pub fn about_agents(hub: &str) -> Question {
     }
 }
 
+pub fn about_folders(hub: &str) -> Question {
+    Question {
+        title: "Keep folders of this computer equal?",
+        text: format!(
+            "Everyone who can use the hub at {hub} will be able to choose a folder in your home \
+             folder. Its files go to the other computers that hold it, and what changes or is \
+             deleted there changes here, too."
+        ),
+    }
+}
+
 pub fn about_mirror(hub: &str) -> Question {
     Question {
         title: "Send the notifications of this computer?",
@@ -339,6 +350,7 @@ mod tests {
         for (question, power) in [
             (about_terminal("http://hub.test"), "command"),
             (about_agents("http://hub.test"), "command"),
+            (about_folders("http://hub.test"), "deleted"),
             (about_mirror("http://hub.test"), "one-time codes"),
         ] {
             assert!(question.text.contains("http://hub.test"));

@@ -46,6 +46,14 @@ A computer asks for its folders when it links, when it is told to look, and once
 
 **It is not a backup.** A deletion travels, too.
 
+## In the app
+
+The page is under Files. Its first words are that this is not a backup and that a deletion travels.
+
+- **Turn it on:** the switch "Keep folders equal" in the settings of the desktop app, or `folders` in the capabilities of the install command. Then allow the computer from another device, on the page itself or under Computers.
+- **A new folder** is called "Personal" and lies on every computer that may hold one, until the owner changes that. The app asks each computer about its place while the owner chooses, and warns above 1 GB or 10,000 files.
+- **The yes to bring files together** counts for the computers and places that were shown. When another one with files is chosen, the app asks again.
+
 ## Trust
 
 `folders` needs trust from both sides, like a shell. The computer has to offer it, and the owner has to allow it from another device. A computer that loses the trust stops its engine, and the others stop talking to it at once. See [security.md](../security.md#folders-that-stay-equal).

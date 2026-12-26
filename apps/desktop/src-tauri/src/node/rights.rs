@@ -50,6 +50,9 @@ impl Rights {
             rights.capabilities.push("agent");
             rights.agent_folders.clone_from(&settings.agent_folders);
         }
+        if settings.folders {
+            rights.capabilities.push("folders");
+        }
         if settings.mirror {
             rights.capabilities.push(NOTIFICATIONS);
         }

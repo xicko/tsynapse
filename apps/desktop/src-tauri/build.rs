@@ -14,6 +14,7 @@ const COMMANDS: &[&str] = &[
     "set_power",
     "set_terminal",
     "set_agent",
+    "set_folders",
     "set_mirror",
     "add_agent_folder",
     "remove_agent_folder",

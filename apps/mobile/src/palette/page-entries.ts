@@ -1,6 +1,7 @@
 import {
   Bot,
   FileSearch,
+  FolderSync,
   Keyboard,
   MessageCircleQuestion,
   Moon,
@@ -18,6 +19,7 @@ import { startHref } from '@/features/agents/agent-routes';
 import { openAskBox, questionDraft } from '@/features/agents/questions/ask-box-store';
 import { openUploadSheet } from '@/features/files/open-upload-sheet';
 import { openFileSearch } from '@/features/files/search/open-search';
+import { openFolders } from '@/features/folders/folders-row';
 import { pageKeyLabel } from '@/keyboard/page-keys';
 import { shortcutLabel } from '@/keyboard/use-shortcut';
 import { useLayoutStore, useSidebar } from '@/navigation/layout-store';
@@ -97,6 +99,14 @@ export function useActionEntries(): readonly Entry[] {
         goTo('storage', pathname);
         openUploadSheet();
       },
+    },
+    {
+      id: 'folders',
+      kind: 'Action',
+      label: 'Folders that stay equal',
+      words: 'sync syncthing synced same keep computers',
+      icon: FolderSync,
+      run: openFolders,
     },
     {
       id: 'new job',

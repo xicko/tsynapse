@@ -1,0 +1,227 @@
+import type { Folder, FolderCheck, FolderPlace, Node } from '@tsynapse/api';
+import { confirm } from '@tsynapse/ui';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { TextInput } from 'react-native';
+
+import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
+import { renderWithHub } from '@/testing/render-with-hub';
+
+import { FoldersScreen } from './folders-screen';
+
+jest.mock('@tsynapse/ui', () => ({
+  ...jest.requireActual<object>('@tsynapse/ui'),
+  confirm: jest.fn(),
+}));
+
+const hub = installFakeHub();
+const together = 'Bring the files together';
+let folders: Folder[] = [];
+let filesOn: Record<string, Partial<FolderCheck>> = {};
+
+function computer(id: string, fields: Partial<Node> = {}): Node {
+  return {
+    id,
+    name: `${id}.example.ts.net`,
+    displayName: id,
+    os: 'linux',
+    arch: 'amd64',
+    version: '9.9.9',
+    capabilities: ['folders'],
+    withheldCapabilities: [],
+    trust: { mayAllow: true, given: [] },
+    connected: true,
+    connectedAt: '2026-01-02T03:04:05Z',
+    ...fields,
+  };
+}
+
+const personal: Folder = {
+  id: '01940000-0000-7000-8000-000000000001',
+  name: 'Personal',
+  createdAt: '2026-01-02T03:04:05Z',
+  computers: [
+    { nodeId: 'studio', path: '~/Synced/Personal', kept: true },
+    { nodeId: 'tower', path: '~/Papers', kept: false, problem: 'the folder is gone' },
+  ],
+};
+
+type Asked = { readonly name: string; readonly computers: readonly FolderPlace[] };
+
+beforeEach(() => {
+  jest.mocked(confirm).mockReset();
+  folders = [];
+  filesOn = {};
+  hub.answer('get', '/nodes', { items: ['studio', 'tower', 'attic'].map((id) => computer(id)) });
+  hub.answer('get', '/folders', () => ({ items: folders }));
+  hub.answer('post', '/folder-checks', ({ body }: FakeRequest) => {
+    const { name, computers } = body as Asked;
+    const usual = `~/Synced/${name}`;
+    return {
+      items: computers.map(({ nodeId, path = usual }) => ({
+        nodeId,
+        path,
+        files: 0,
+        bytes: 0,
+        ...filesOn[nodeId],
+      })),
+    };
+  });
+  hub.answer('post', '/folders', () => personal);
+  hub.answer('patch', '/folders/{folderId}', () => personal);
+});
+
+const button = (name: string) => screen.getByRole('button', { name });
+const box = (name: string) => screen.getByRole('checkbox', { name: new RegExp(`^${name}`) });
+const bodies = (method: string, path: string) =>
+  hub.requests
+    .filter((request) => request.method === method && request.path.startsWith(path))
+    .map(({ body }) => body);
+
+function field(label: string) {
+  const found = screen
+    .UNSAFE_getAllByType(TextInput)
+    .find(({ props }) => props['aria-label'] === label);
+  if (!found) throw new Error(`There is no field ${label}`);
+  return found;
+}
+
+async function openNew() {
+  renderWithHub(hub, <FoldersScreen />);
+  fireEvent.press(await screen.findByRole('button', { name: 'New folder' }));
+  await screen.findByText('Keep a folder equal');
+}
+
+async function openChange() {
+  folders = [personal];
+  renderWithHub(hub, <FoldersScreen />);
+  fireEvent.press(await screen.findByRole('button', { name: 'Change Personal' }));
+  await screen.findByRole('checkbox', { name: /^studio/ });
+}
+
+test('the page says that it is no backup and what is wrong on a computer', async () => {
+  folders = [personal];
+  renderWithHub(hub, <FoldersScreen />);
+  expect(await screen.findByText('This is not a backup')).toBeOnTheScreen();
+  expect(screen.getByText(/delete a file on one computer, it is deleted on all/)).toBeOnTheScreen();
+  expect(screen.getByText('Kept equal')).toBeOnTheScreen();
+  expect(screen.getByText('The folder is gone.')).toBeOnTheScreen();
+});
+
+test('a new folder lies on every computer that may hold one', async () => {
+  await openNew();
+  expect(await screen.findAllByText('~/Synced/Personal\nNo files there yet')).toHaveLength(3);
+  fireEvent.press(box('attic'));
+  fireEvent.press(button('Choose other places'));
+  fireEvent.changeText(field('Place on tower'), ' ~/Papers ');
+  fireEvent.press(button('Keep equal'));
+  expect(await screen.findByText('Personal is kept equal')).toBeOnTheScreen();
+  expect(bodies('POST', '/folders')).toEqual([
+    {
+      name: 'Personal',
+      computers: [{ nodeId: 'studio' }, { nodeId: 'tower', path: '~/Papers' }],
+      join: false,
+    },
+  ]);
+});
+
+test('files of two computers come together only after a yes to exactly these computers', async () => {
+  filesOn = { studio: { files: 3 }, tower: { files: 4 }, attic: { files: 5 } };
+  await openNew();
+  fireEvent.press(box('attic'));
+  const join = await screen.findByRole('switch', { name: together });
+  await screen.findByText(/^studio and tower have files there already/);
+  expect(button('Keep equal')).toBeDisabled();
+  fireEvent.press(join);
+  expect(button('Keep equal')).toBeEnabled();
+  fireEvent.press(box('attic'));
+  await screen.findByText(/^studio, tower and attic have files there already/);
+  expect(screen.getByRole('switch', { name: together })).not.toBeChecked();
+  expect(button('Keep equal')).toBeDisabled();
+  fireEvent.press(screen.getByRole('switch', { name: together }));
+  fireEvent.press(button('Keep equal'));
+  expect(await screen.findByText('Personal is kept equal')).toBeOnTheScreen();
+  expect(bodies('POST', '/folders')).toEqual([expect.objectContaining({ join: true })]);
+});
+
+test('a place that a computer refuses is not chosen', async () => {
+  filesOn = { tower: { refusal: 'there is a Git repository in this folder' } };
+  await openNew();
+  expect(await screen.findByText('There is a Git repository in this folder.')).toBeOnTheScreen();
+  expect(button('Keep equal')).toBeDisabled();
+  fireEvent.press(box('tower'));
+  await waitFor(() => expect(button('Keep equal')).toBeEnabled());
+});
+
+test('a change keeps the places of the computers that stay', async () => {
+  filesOn = { attic: { files: 1 } };
+  await openChange();
+  fireEvent.press(box('studio'));
+  fireEvent.press(box('attic'));
+  fireEvent.press(await screen.findByRole('switch', { name: together }));
+  fireEvent.press(button('Save'));
+  expect(await screen.findByText('Personal was changed')).toBeOnTheScreen();
+  expect(bodies('PATCH', '/folders/')).toEqual([
+    {
+      name: 'Personal',
+      computers: [{ nodeId: 'tower', path: '~/Papers' }, { nodeId: 'attic' }],
+      join: true,
+    },
+  ]);
+});
+
+test('a computer with a problem is taken out and added again with one press', async () => {
+  folders = [personal];
+  const sure = jest.mocked(confirm).mockResolvedValueOnce(true);
+  renderWithHub(hub, <FoldersScreen />);
+  fireEvent.press(await screen.findByRole('button', { name: 'Add tower to Personal again' }));
+  await waitFor(() => expect(bodies('PATCH', '/folders/')).toHaveLength(2));
+  expect(sure.mock.calls[0]?.[0].message).toMatch(
+    /Files that lie at ~\/Papers there go to the others/,
+  );
+  const studio = { nodeId: 'studio', path: '~/Synced/Personal' };
+  expect(bodies('PATCH', '/folders/')).toEqual([
+    { computers: [studio] },
+    { computers: [studio, { nodeId: 'tower', path: '~/Papers' }], join: true },
+  ]);
+  expect(screen.queryByRole('button', { name: /^Add studio/ })).not.toBeOnTheScreen();
+});
+
+test('a folder is only given up after a question that says where the files stay', async () => {
+  folders = [personal];
+  hub.answer('delete', '/folders/{folderId}', () => {
+    folders = [];
+    return undefined;
+  });
+  const sure = jest.mocked(confirm).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  renderWithHub(hub, <FoldersScreen />);
+  const stop = await screen.findByRole('button', { name: 'Stop keeping Personal equal' });
+  fireEvent.press(stop);
+  await waitFor(() => expect(sure).toHaveBeenCalledTimes(1));
+  expect(sure.mock.calls[0]?.[0].message).toMatch(/The files stay on every computer/);
+  expect(hub.countOf('delete', '/folders/{folderId}')).toBe(0);
+  fireEvent.press(stop);
+  expect(await screen.findByText('The same files on several computers')).toBeOnTheScreen();
+  expect(hub.countOf('delete', '/folders/{folderId}')).toBe(1);
+});
+
+test('a computer that offers it can be allowed on the page', async () => {
+  const withheldCapabilities = [{ capability: 'folders', reason: 'not yet' }] as const;
+  hub.answer('get', '/nodes', {
+    items: [
+      computer('studio'),
+      computer('office', { capabilities: [], withheldCapabilities }),
+      computer('attic', { capabilities: [] }),
+    ],
+  });
+  renderWithHub(hub, <FoldersScreen />);
+  expect(await screen.findByText(/It needs two computers that you allow/)).toBeOnTheScreen();
+  expect(button('Allow office to keep folders equal')).toBeOnTheScreen();
+  expect(screen.getByText(/^Not turned on there/)).toBeOnTheScreen();
+  expect(screen.queryByRole('button', { name: 'New folder' })).not.toBeOnTheScreen();
+});
+
+test('an older hub is named as the reason', async () => {
+  hub.fail('get', '/folders', 404);
+  renderWithHub(hub, <FoldersScreen />);
+  expect(await screen.findByText('The hub needs an update')).toBeOnTheScreen();
+});

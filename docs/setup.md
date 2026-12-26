@@ -91,7 +91,7 @@ The hub prints one command for each system. They are also in the app, under **Se
 
 The command ends with `linked to http://…`, or says what is wrong. Run it again at any time: it updates `tsyn` and keeps your settings.
 
-**Choose what the hub may do there.** Without a choice it is `battery,wake,adb,power` on a new computer. `terminal`, `agent`, `notifications` and `files` are off until you name them. `agent` needs the folders where agents may work, and `files` needs the folder for what you send to this computer:
+**Choose what the hub may do there.** Without a choice it is `battery,wake,adb,power` on a new computer. `terminal`, `agent`, `notifications`, `files` and `folders` are off until you name them. `folders` keeps [folders equal](architecture/folders.md) on several computers. `agent` needs the folders where agents may work, and `files` needs the folder for what you send to this computer:
 
 ```bash
 … | sh -s -- --capabilities battery,wake,terminal,agent,files --agent-roots ~/code --receive-dir ~/Downloads
