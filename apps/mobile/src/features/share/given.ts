@@ -11,6 +11,7 @@ import { sessionDraft } from '@/features/agents/sessions/session-draft';
 import { startDraft } from '@/features/agents/start/start-draft';
 import { chosenFrom } from '@/features/files/on-device/picked-file';
 import { openUploadSheet } from '@/features/files/open-upload-sheet';
+import { linksOf } from '@/features/notes/note-parts';
 import { openPage } from '@/navigation/places';
 
 export type Given = {
@@ -30,6 +31,10 @@ function pickedFrom({ uri, name, mediaType, sizeBytes }: PickedDocument): Picked
       discard: () => void tsynapseNative.documents?.putDown(uri),
     },
   };
+}
+
+export function pageIn({ files, text }: Given): string | undefined {
+  return files.length > 0 ? undefined : linksOf(text)[0];
 }
 
 export function discardGiven({ files }: Given): void {

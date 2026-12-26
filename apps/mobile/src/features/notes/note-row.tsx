@@ -8,7 +8,7 @@ import { timeInDay } from '@/time/format-time';
 
 import { BinButton } from './bin-button';
 import { NoteBubble } from './note-bubble';
-import { noteMenu } from './note-menu';
+import { useNoteMenu } from './note-menu';
 import { useDeleteNote } from './notes-queries';
 
 type NoteRowProps = {
@@ -51,6 +51,7 @@ export const NoteRow = memo(function NoteRow({
     danger: true,
     run: () => void remove(),
   };
+  const menu = useNoteMenu(body, [removal]);
 
   return (
     <NoteBubble
@@ -60,7 +61,7 @@ export const NoteRow = memo(function NoteRow({
       startsRun={startsRun}
       endsRun={endsRun}
       foot={endsRun ? timeInDay(createdAt, now) : undefined}
-      menu={noteMenu(body, [removal])}
+      menu={menu}
       tools={
         <>
           <CopyButton iconOnly label="Copy note" text={body} />

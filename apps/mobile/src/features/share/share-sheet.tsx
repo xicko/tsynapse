@@ -11,24 +11,29 @@ import { stateLabel } from '@/features/agents/session-state';
 import { revealHidden } from '@/features/agents/text/plain-text';
 import { useComputers } from '@/features/agents/use-computers';
 import { useStandstill } from '@/features/agents/use-standstill';
+import { usePageOffer } from '@/features/pages/offer-page';
+import { PageComputerRows } from '@/features/pages/page-computer-rows';
+import { usePageComputers } from '@/features/pages/page-computers';
 import { useHub } from '@/hub/hub-session';
 import { closeSheets } from '@/navigation/close-sheets';
 import { useNow } from '@/time/use-now';
 
-import { discardGiven, giveToAgent, giveToDevices, type Given } from './given';
+import { discardGiven, giveToAgent, giveToDevices, pageIn, type Given } from './given';
 
 const sheetId = 'share-sheet';
 const mostSessions = 8;
 const longestPreview = 120;
 
+type Question = { readonly given: Given; readonly withAgents: boolean };
+
 declare module 'react-native-actions-sheet' {
   interface Sheets {
-    'share-sheet': SheetDefinition<{ payload: Given }>;
+    'share-sheet': SheetDefinition<{ payload: Question }>;
   }
 }
 
-export function openShareSheet(given: Given): void {
-  void SheetManager.show(sheetId, { payload: given });
+export function openShareSheet(question: Question): void {
+  void SheetManager.show(sheetId, { payload: question });
 }
 
 function describe({ files, text, caption }: Given): string {
@@ -45,54 +50,73 @@ type ChoicesProps = {
   readonly onChoose: (give: () => void) => void;
 };
 
-function Choices({ given, onChoose }: ChoicesProps) {
+function ComputerChoices({ given, onChoose }: ChoicesProps) {
+  const page = pageIn(given);
+  const computers = usePageComputers(page !== undefined);
+  const offer = usePageOffer();
+  if (page === undefined || computers.length === 0) return null;
+  return (
+    <Section label="Open it on">
+      <PageComputerRows
+        computers={computers}
+        onChoose={(computer) => onChoose(() => offer(page, computer))}
+      />
+    </Section>
+  );
+}
+
+function AgentChoices({ given, onChoose }: ChoicesProps) {
   const hub = useHub();
   const now = useNow();
   const computers = useComputers();
   const { standstillOf } = useStandstill();
   const sessions = (useRecentSessions().data ?? []).filter(takesMessages).slice(0, mostSessions);
-  const toDevices = () => onChoose(() => giveToDevices(hub.hubUrl, given));
   return (
-    <>
+    <Section label="Agents">
       <Group>
-        {given.files.length > 0 ? (
-          <Row title="Files" detail="For your devices" icon={Folder} onPress={toDevices} />
-        ) : (
-          <Row title="Notes" detail="In your next note" icon={MessageCircle} onPress={toDevices} />
-        )}
+        <Row
+          title="New agent"
+          detail="In its first prompt"
+          icon={Plus}
+          onPress={() => onChoose(() => giveToAgent(hub, given))}
+        />
+        {sessions.map((session) => {
+          const standstill = standstillOf(session, now);
+          return (
+            <Row
+              key={session.id}
+              title={revealHidden(session.title)}
+              titleLines={1}
+              detail={[
+                computers.nameOf(session.nodeId),
+                folderName(session.directory),
+                stateLabel({ session, standstill, now }),
+              ].join(' · ')}
+              icon={Bot}
+              onPress={() => onChoose(() => giveToAgent(hub, given, session.id))}
+            />
+          );
+        })}
       </Group>
-      <Section label="Agents">
-        <Group>
-          <Row
-            title="New agent"
-            detail="In its first prompt"
-            icon={Plus}
-            onPress={() => onChoose(() => giveToAgent(hub, given))}
-          />
-          {sessions.map((session) => {
-            const standstill = standstillOf(session, now);
-            return (
-              <Row
-                key={session.id}
-                title={revealHidden(session.title)}
-                titleLines={1}
-                detail={[
-                  computers.nameOf(session.nodeId),
-                  workplaceName(session),
-                  stateLabel({ session, standstill, now }),
-                ].join(' · ')}
-                icon={Bot}
-                onPress={() => onChoose(() => giveToAgent(hub, given, session.id))}
-              />
-            );
-          })}
-        </Group>
-      </Section>
-    </>
+    </Section>
   );
 }
 
-function ShareChoices({ given }: { readonly given: Given }) {
+function DeviceChoice({ given, onChoose }: ChoicesProps) {
+  const { hubUrl } = useHub();
+  const toDevices = () => onChoose(() => giveToDevices(hubUrl, given));
+  return (
+    <Group>
+      {given.files.length > 0 ? (
+        <Row title="Files" detail="For your devices" icon={Folder} onPress={toDevices} />
+      ) : (
+        <Row title="Notes" detail="In your next note" icon={MessageCircle} onPress={toDevices} />
+      )}
+    </Group>
+  );
+}
+
+function ShareChoices({ given, withAgents }: Question) {
   const chosen = useRef(false);
 
   useEffect(
@@ -111,12 +135,14 @@ function ShareChoices({ given }: { readonly given: Given }) {
   return (
     <BottomSheet id={sheetId} title="Where should it go?" subtitle={describe(given)}>
       <SheetScroll>
-        <Choices given={given} onChoose={choose} />
+        <DeviceChoice given={given} onChoose={choose} />
+        <ComputerChoices given={given} onChoose={choose} />
+        {withAgents ? <AgentChoices given={given} onChoose={choose} /> : null}
       </SheetScroll>
     </BottomSheet>
   );
 }
 
 export function ShareSheet({ payload }: SheetProps<'share-sheet'>) {
-  return payload ? <ShareChoices given={payload} /> : null;
+  return payload ? <ShareChoices {...payload} /> : null;
 }

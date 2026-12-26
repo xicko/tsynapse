@@ -4,6 +4,7 @@ import { Platform, Share } from 'react-native';
 import { SheetManager } from 'react-native-actions-sheet';
 
 import { copyText } from '@/components/copy-text';
+import { usePageEntries } from '@/features/pages/use-page-entries';
 
 import { linksOf } from './note-parts';
 import { openAddress } from './open-address';
@@ -30,8 +31,9 @@ function onlyOnPhones(body: string): readonly MenuItem[] {
   ];
 }
 
-export function noteMenu(body: string, others: readonly MenuItem[]): readonly MenuItem[] {
+export function useNoteMenu(body: string, others: readonly MenuItem[]): readonly MenuItem[] {
   const links = linksOf(body).slice(0, mostLinks);
+  const elsewhere = usePageEntries(links);
   return [
     ...links.map((link) => ({
       name: `open ${link}`,
@@ -39,6 +41,7 @@ export function noteMenu(body: string, others: readonly MenuItem[]): readonly Me
       icon: ExternalLink,
       run: () => void openAddress(link),
     })),
+    ...elsewhere,
     { name: 'copy', label: 'Copy', icon: Copy, run: () => copyNote(body) },
     ...onlyOnPhones(body),
     ...others,

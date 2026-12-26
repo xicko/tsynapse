@@ -6,7 +6,7 @@ import { CopyButton } from '@/features/devices/copy-button';
 
 import { BinButton } from '../bin-button';
 import { NoteBubble } from '../note-bubble';
-import { noteMenu } from '../note-menu';
+import { useNoteMenu } from '../note-menu';
 
 import { useWaitingStore, type WaitingNote } from './waiting-store';
 
@@ -44,6 +44,7 @@ export function WaitingRow({ note, endsRun, onEdit }: WaitingRowProps) {
       run: () => void discard(),
     },
   ];
+  const menu = useNoteMenu(body, others);
 
   return (
     <NoteBubble
@@ -53,7 +54,7 @@ export function WaitingRow({ note, endsRun, onEdit }: WaitingRowProps) {
       startsRun={false}
       endsRun={endsRun || problem !== undefined}
       foot={endsRun && !problem ? (away ? 'Waiting for the hub' : 'Sending…') : undefined}
-      menu={noteMenu(body, others)}
+      menu={menu}
       tools={
         <>
           <CopyButton iconOnly label="Copy note" text={body} />

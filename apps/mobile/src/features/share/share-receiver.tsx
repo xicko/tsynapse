@@ -16,10 +16,10 @@ import { isLocked, useLockStore } from '@/lock/lock-store';
 import { closeSheets } from '@/navigation/close-sheets';
 import { openPage } from '@/navigation/places';
 
-import { hasAgents } from './has-agents';
 import { DirectTargets, recipientOf } from './direct-targets';
-import { giveToDevices, type Given } from './given';
+import { giveToDevices, pageIn, type Given } from './given';
 import { openShareSheet } from './share-sheet';
+import { hasAgents, hasPageComputers } from './what-can-take';
 
 function tellLeftOut(count: number) {
   showToast({
@@ -70,11 +70,15 @@ async function receive({ share, api, hubUrl, engine, queryClient }: Receiver) {
   const hasGiven = given.files.length > 0 || given.text !== '';
   const isSending = aimed.some((content) => content.files.length > 0);
   if (!hasGiven && !isSending) return;
-  const mayGoToAgents = hasGiven && (await hasAgents({ api, hubUrl, queryClient }));
+  const asked = { api, hubUrl, queryClient };
+  const [withAgents, withComputers] = await Promise.all([
+    hasGiven && hasAgents(asked),
+    pageIn(given) !== undefined && hasPageComputers(asked),
+  ]);
   await closeSheets();
   if (isSending) openPage('/storage');
   if (!hasGiven) return;
-  if (mayGoToAgents) openShareSheet(given);
+  if (withAgents || withComputers) openShareSheet({ given, withAgents });
   else giveToDevices(hubUrl, given);
 }
 
