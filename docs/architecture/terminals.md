@@ -32,15 +32,13 @@ How a shell of a computer reaches the apps, and how it survives lost connections
 | 4004       | the terminal is gone: closed, left alone, or ended with its node | opens a new one                   |
 | any other  | the connection failed, also 1012 when the hub starts again    | connects again                       |
 
-### Pasting a picture
+### A line that waits for Enter
 
-A program in a terminal, such as Claude Code, takes a picture as a path on its own computer. So the app sends the picture of its clipboard there and pastes the path.
+`POST /terminals` with `typed` types one line into the new shell and never presses Enter, so a person reads it there and starts it. The hub does this (`terminals/prompt.go`), so it also works when the app is closed right after.
 
-- **`POST /terminals/{id}/pictures`** takes PNG, JPEG, GIF or WebP up to 10 MB. The hub passes it to the node with `terminal.picture`, in the parts that builds for phones have, and stores nothing.
-- **The node decides by the content** whether it is a picture. It writes it to `pasted-pictures` in `tsynapse-node` in the cache folder of the user, and answers with the path, quoted for its shell. A picture is deleted after a day: the node looks each hour while it is linked, and with each new picture.
-- **A text wins.** When the clipboard has both, as after copying cells of a table, the text is pasted.
-- **Ctrl+Shift+V** gives a page only the text, so the app then looks into the clipboard itself. A browser allows that only on `https` and `localhost`. On a hub with `http`, Shift+Insert and the menu of the browser paste a picture.
-- **The path is one of the computer of the terminal.** After an `ssh` to another one, or in a container, it leads nowhere. A phone that is shown live takes no picture.
+- It waits until the shell printed something and was then quiet for 300 ms, at most 5 seconds. Text that comes before the prompt would stand there twice.
+- When somebody types first, the line is left out. An answer of the screen, which begins with an escape, does not count as typing.
+- A line with a control character is refused with 422, so no caller can add an Enter. A phone and a session of the owner's `tmux` cannot be given one.
 
 ### A terminal lives on its computer
 

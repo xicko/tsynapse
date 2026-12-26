@@ -191,7 +191,24 @@ The hub remembers which programs each computer has, so that the list is there on
 - **Only names.** The node and the hub both compare each name with the form that its package manager allows (`nodelink/packages.go`) and drop everything else: a path, an address, a version. A list has at most 2,000 names for each manager.
 - **Gentle.** A program that is asked runs with low priority, without a terminal and without an input, so it can ask for no password, and all of them together are stopped after 4 minutes. The first `winget export` after a start took a minute on a real computer, later ones 15 to 20 seconds. `winget` gets no yes to an agreement. When it needs one for the Microsoft Store, only its own source is read, and the list says so.
 - **A list is never lost to a mistake.** When a manager does not answer, its last good list stays, with the reason. When a manager is gone from the computer, for example after the disk was wiped, its list stays for 90 days.
-- **A computer that did not answer** is asked again after a day, and so is one on which a package manager gave nothing. One that is off, or whose `tsyn` is too old, is asked at the next look.
+- **A computer that did not answer** is asked again after a day. One that is off, or whose `tsyn` is too old, is asked at the next look.
+- **A computer that is gone** keeps its list for a year after its last answer, or until the owner lets the hub forget it. `GET /package-lists` names every computer with a list, also those that left the tailnet.
+
+### A new computer like an old one
+
+*Set up like another computer*, on the page with the programs, takes the list of a computer with the same system. Everything is ticked that the new computer does not have. For that the app asks the new computer anew when the page opens. A list from before its disk was wiped does not count as installed.
+
+- **The node writes the file, and nothing starts.** `POST /devices/{deviceId}/package-files` takes the ticked names. The node (`node/packages/set_up.go`) writes them into `set-up` in its settings folder and answers with one line for the shell. The app opens a terminal with [that line typed](terminals.md#a-line-that-waits-for-enter). The owner reads it, presses Enter and gives the password there.
+
+| Manager | File | Line |
+| --- | --- | --- |
+| Homebrew and App Store | `Brewfile` | `brew bundle install --no-upgrade --file=…`, with the whole path of `brew`, because a new shell may not know it yet |
+| winget | `winget.json` | `winget import --ignore-unavailable --no-upgrade -i …`. Without the first option one lost program stops all others |
+| apt | `apt.txt` | `sudo apt-get update && sudo xargs -o -a … -n 1 apt-get install -y`. One program at a time, because one that this system does not have would stop all others |
+
+- **It can be started again.** What is there already is passed over, and the file is replaced as a whole.
+- **Without Homebrew** the answer is 409 `packages:no-manager`, and the app offers a terminal with the command of Homebrew's own installer.
+- **An app of the App Store** needs its number. Those without one are named, to get them by hand.
 
 ## The devices of the owner for agents
 

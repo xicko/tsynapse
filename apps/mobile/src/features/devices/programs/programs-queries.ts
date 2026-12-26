@@ -40,7 +40,7 @@ export function useReadPrograms(deviceId: Device['id']) {
 
 const lastsFor = 60_000;
 
-export function useProgramsNow(deviceId: Device['id'], reachable: boolean) {
+export function useProgramsNow(deviceId: Device['id']) {
   const { api } = useHub();
   const queryClient = useQueryClient();
   return useQuery({
@@ -52,7 +52,6 @@ export function useProgramsNow(deviceId: Device['id'], reachable: boolean) {
       queryClient.setQueryData(deviceKeys.programs(deviceId), read);
       return read;
     },
-    enabled: reachable,
     staleTime: lastsFor,
     retry: false,
   });

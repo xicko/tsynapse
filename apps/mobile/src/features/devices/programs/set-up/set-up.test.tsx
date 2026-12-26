@@ -61,7 +61,9 @@ beforeEach(() => {
   hub.answer('get', '/terminals', { items: [] });
   hub.answer('get', '/devices', { items: [mini] });
   hub.answer('get', '/devices/{deviceId}', mini);
-  hub.answer('get', '/devices/{deviceId}/packages', old);
+  hub.answer('get', '/devices/{deviceId}/packages', ({ path }) =>
+    path.includes('mini') ? { items: [] } : old,
+  );
   hub.answer('post', '/devices/{deviceId}/package-readings', fresh);
   hub.answer('get', '/package-lists', {
     items: [remembered('mini'), remembered('laptop', { gone: true })],

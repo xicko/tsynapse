@@ -51,11 +51,12 @@ function SetUp({ node, sources }: SetUpProps) {
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
   const chosen = sources.find(({ deviceId }) => deviceId === picked) ?? sources[0];
   const source = usePrograms(chosen?.deviceId ?? '');
-  const there = useProgramsNow(node.id, true);
+  const known = usePrograms(node.id);
+  const there = useProgramsNow(node.id);
   const { install, installHomebrew, lack, busy } = useInstall(node);
   if (!chosen) return null;
 
-  const offers = source.data ? offersFor(source.data, there.data) : [];
+  const offers = source.data ? offersFor(source.data, there.data ?? known.data) : [];
   const lists = chosenFrom(offers, skipped);
   const count = lists.reduce((sum, { packages }) => sum + packages.length, 0);
   const skip = (keys: readonly string[], isSkipped: boolean) =>
