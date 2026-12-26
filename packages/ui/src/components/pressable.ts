@@ -4,7 +4,7 @@ import { faded } from '../theme/faded';
 
 export const reachable = Platform.OS === 'web' ? {} : { accessible: true };
 
-const withoutPointer = Platform.OS === 'web' ? ({ pointerEvents: 'none' } as const) : {};
+export const withoutPointer = Platform.OS === 'web' ? ({ pointerEvents: 'none' } as const) : {};
 
 export const offLook = (disabled: boolean) =>
   disabled ? { opacity: faded.off, ...withoutPointer } : { opacity: 1 };

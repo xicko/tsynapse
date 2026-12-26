@@ -31,7 +31,7 @@ export function Carousel<Item>({ label, items, keyOf, show }: CarouselProps<Item
     <YStack {...described('carousel')} role="group" aria-label={label} width="100%" gap="$1">
       <View
         overflow="hidden"
-        onLayout={({ nativeEvent }) => setWidth(Math.floor(nativeEvent.layout.width))}
+        onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
         {...{ onWheel: takeOver, onPointerDown: takeOver }}
       >
         <ScrollView

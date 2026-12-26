@@ -17,6 +17,7 @@ import { appFont } from '../theme/font';
 
 import { ButtonWords, pictureSize, wordWeight } from './button-parts';
 import { FadeIn } from './fade-in';
+import { withoutPointer } from './pressable';
 
 const pressed = { scale: 0.97 } as const;
 
@@ -53,8 +54,7 @@ export type ButtonProps = Omit<
 };
 
 const pictureScale = pictureSize / appFont.size.true;
-const withoutPointer = { pointerEvents: 'none' } as const;
-const upToTwoLines = { numberOfLines: 2, whiteSpace: 'normal', text: 'center' } as const;
+export const upToTwoLines = { numberOfLines: 2, whiteSpace: 'normal', text: 'center' } as const;
 
 function hintOf({ children, 'aria-label': label }: ButtonProps): object {
   return Platform.OS === 'web' && label && !children ? { [hintName]: label } : {};
@@ -112,7 +112,7 @@ function PlainButton({
 }: ButtonProps) {
   const off = busy || disabled;
   const staysReachable = off && keepsFocus && Platform.OS === 'web';
-  const wraps = look === 'outline';
+  const words = { fontWeight, ...(look === 'outline' ? upToTwoLines : {}), ...textProps };
   const isUnderRing = busy && !icon && isText(children);
   return (
     <BaseButton
