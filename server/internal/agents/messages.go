@@ -228,10 +228,14 @@ func requestOf(message store.AgentMessage) request {
 }
 
 func (s *Service) settle(ctx context.Context, message store.AgentMessage) error {
-	if _, err := s.queries.SettleAgentMessage(ctx, store.SettleAgentMessageParams{ID: message.ID, Status: messageDelivered}); err != nil {
+	settled, err := s.queries.SettleAgentMessage(ctx, store.SettleAgentMessageParams{ID: message.ID, Status: messageDelivered})
+	if err != nil {
 		return fmt.Errorf("note that an agent message arrived: %w", err)
 	}
-	return nil
+	if settled == 0 {
+		return nil
+	}
+	return s.noteAsker(ctx, message.SessionID, senderOf(message))
 }
 
 func (s *Service) forgetNew(ctx context.Context, asked expected) error {
@@ -256,7 +260,11 @@ func (s *Service) outlived(message store.AgentMessage) string {
 }
 
 func (s *Service) isAllowed(message store.AgentMessage) bool {
-	return s.mayUse(identity.Caller{Login: message.Login, Tags: message.Tags})
+	return s.mayUse(senderOf(message))
+}
+
+func senderOf(message store.AgentMessage) identity.Caller {
+	return identity.Caller{Login: message.Login, Tags: message.Tags}
 }
 
 func (s *Service) isCareful(nodeID string) bool {

@@ -14,8 +14,6 @@ import (
 
 func (b *bench) inTurn() string {
 	b.t.Helper()
-	b.fixture.Dependencies.Config.AllowedLogins = []string{phone.Login, coretest.Caller.Login}
-	b.serve()
 	b.linked(workshop)
 	id := b.startOne().ID
 	b.deliver(id, state(1, 1, stateWorking))

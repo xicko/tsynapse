@@ -129,6 +129,8 @@ func (s *Service) create(ctx context.Context, order order, policies []string) ([
 				ForkedFrom:    order.fork.source,
 				ForkedAt:      order.fork.sequence,
 				IsQuestion:    target.Question,
+				AskedLogin:    order.caller.Login,
+				AskedTags:     append([]string{}, order.caller.Tags...),
 			})
 			if errors.Is(err, pgx.ErrNoRows) {
 				return errRepeated
@@ -322,7 +324,7 @@ func explain(err error) string {
 	}
 }
 
-func (s *Service) send(ctx context.Context, sessionID uuid.UUID, asked request) error {
+func (s *Service) send(ctx context.Context, caller identity.Caller, sessionID uuid.UUID, asked request) error {
 	release, err := s.locks.acquire(ctx, sessionID)
 	if err != nil {
 		return err
@@ -335,7 +337,11 @@ func (s *Service) send(ctx context.Context, sessionID uuid.UUID, asked request) 
 	if err := s.attachTo(ctx, sessionID, asked.attachments); err != nil {
 		return err
 	}
-	return clientError(s.pass(context.WithoutCancel(ctx), session, asked))
+	ctx = context.WithoutCancel(ctx)
+	if err := s.pass(ctx, session, asked); err != nil {
+		return clientError(err)
+	}
+	return s.noteAsker(ctx, session.ID, caller)
 }
 
 func (s *Service) pass(ctx context.Context, session store.AgentSession, asked request) error {

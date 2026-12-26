@@ -50,6 +50,9 @@ func (s *Service) openLate(ctx context.Context, sessionID uuid.UUID) error {
 	if err != nil || !isUnlaunched(session) || !s.isReady(session.NodeID) {
 		return err
 	}
+	if !s.isStillWanted(session) {
+		return s.neverLaunch(ctx, session, notAllowedReason)
+	}
 	if isFree, err := s.standDown(ctx, session); err != nil || !isFree {
 		return err
 	}

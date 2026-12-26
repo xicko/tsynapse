@@ -67,6 +67,9 @@ func (s *Service) handOne(ctx context.Context, session store.AgentSession) error
 	if err != nil || !isWanted {
 		return err
 	}
+	if !s.isStillWanted(session) {
+		return s.continueNever(ctx, session.ID, notAllowedReason)
+	}
 	next, isPossible, err := s.heirOf(ctx, session, rule)
 	if err != nil {
 		return err
@@ -204,7 +207,7 @@ func (c *change) handTo(ctx context.Context, next heir) (store.AgentSession, err
 		Model: next.rule.Model, Effort: next.rule.Effort, ApprovalPolicy: next.policy, Plan: plan,
 		CreatedBy: c.session.CreatedBy, Now: c.now, Attachments: next.attachments, BegunBy: begunByHandOver,
 		ProjectID: c.session.ProjectID, ProjectChosen: c.session.ProjectChosen, IsWorker: c.session.IsWorker,
-		IsQuestion: c.session.IsQuestion,
+		IsQuestion: c.session.IsQuestion, AskedLogin: c.session.AskedLogin, AskedTags: c.session.AskedTags,
 	})
 	if err != nil {
 		return store.AgentSession{}, fmt.Errorf("store the session of the next agent: %w", err)

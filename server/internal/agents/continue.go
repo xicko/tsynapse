@@ -176,6 +176,9 @@ func (s *Service) whyNot(ctx context.Context, session store.AgentSession) (strin
 	if now.Sub(*session.ContinueAt) > kind.within {
 		return kind.tooLate, nil
 	}
+	if !s.isStillWanted(session) {
+		return notAllowedReason, nil
+	}
 	if !s.agentsGoOn(ctx) {
 		return switchedOff, nil
 	}

@@ -132,6 +132,7 @@ func newBench(t *testing.T) *bench {
 	fixture.Devices.Items = []core.Device{{ID: workshop, Name: "workshop.example.ts.net"}}
 	b := &bench{t: t, fixture: fixture, clock: &clock{now: time.Now().UTC().Truncate(time.Microsecond)}, node: &scriptedNode{}, patience: int64(nodelink.LongestAnswer / time.Second)}
 	fixture.Dependencies.Now = b.clock.read
+	fixture.Dependencies.Config.AllowedLogins = []string{phone.Login, coretest.Caller.Login}
 	fixture.Contents.Directory = t.TempDir()
 	fixture.Dependencies.Nodes = answeringNodes{fixture.Nodes}
 	fixture.Nodes.Handlers = b.node.handlers()

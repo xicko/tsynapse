@@ -244,6 +244,8 @@ type AgentSession struct {
 	ForkedFrom        *uuid.UUID
 	ForkedAt          int64
 	TokensCountedAt   *time.Time
+	AskedLogin        string
+	AskedTags         []string
 }
 
 type AgentTodo struct {

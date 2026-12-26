@@ -36,8 +36,6 @@ func (b *bench) details(id, kind string) []string {
 
 func (b *bench) rested() string {
 	b.t.Helper()
-	b.fixture.Dependencies.Config.AllowedLogins = []string{phone.Login, coretest.Caller.Login}
-	b.serve()
 	b.linked(workshop)
 	b.answerWith(nodelink.MethodAgentChanges, nodelink.AgentChanges{Files: []nodelink.AgentChangedFile{{Path: "parser.go"}}}, nil)
 	id := b.startOne().ID

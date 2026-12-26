@@ -11,7 +11,6 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/agents/store"
-	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -25,6 +24,9 @@ const (
 func (s *Service) startWorker(ctx context.Context, asking seat, wanted nodelink.CrewStart) (string, error) {
 	if asking.session.Plan == planWanted {
 		return "", errPlanFirst
+	}
+	if !s.isStillWanted(asking.session) {
+		return "", errAskerGone
 	}
 	task, err := crewText(wanted.Task, "what the worker has to do")
 	if err != nil {
@@ -50,8 +52,10 @@ func (s *Service) startWorker(ctx context.Context, asking seat, wanted nodelink.
 		return "", err
 	}
 	ctx = context.WithoutCancel(ctx)
+	asker := askerOf(asking.session)
+	asker.DeviceID = asking.session.CreatedBy
 	created, err := s.createWorker(ctx, order{
-		caller: identity.Caller{DeviceID: asking.session.CreatedBy}, prompt: fromManager(taskOpening, task), title: wanted.Name, policy: policy,
+		caller: asker, prompt: fromManager(taskOpening, task), title: wanted.Name, policy: policy,
 		begunBy: begunByManager, attachments: []uuid.UUID{}, manager: &asking.session.ID,
 		targets: []AgentTarget{{NodeID: computer.nodeID, Provider: provider, Directory: computer.folder, Model: wanted.Model, Effort: wanted.Effort, WorktreeFrom: branch}},
 	})

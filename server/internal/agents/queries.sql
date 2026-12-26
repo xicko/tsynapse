@@ -57,14 +57,14 @@ UPDATE agent_sessions SET quiet_since = $2, told_quiet = $3, told_away = $4 WHER
 INSERT INTO agent_sessions (
     id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, created_by, created_at, updated_at,
     request_key, position, attachments, effort, begun_model, begun_effort, begun_policy, plan, worktree_from, begun_by,
-    project_id, project_chosen, is_worker, forked_from, forked_at, is_question
+    project_id, project_chosen, is_worker, forked_from, forked_at, is_question, asked_login, asked_tags
 ) VALUES (
     sqlc.arg('id'), sqlc.narg('group_id'), sqlc.arg('node_id'), sqlc.arg('provider'), sqlc.arg('directory'), sqlc.arg('title'),
     sqlc.arg('prompt'), sqlc.arg('model'), sqlc.arg('approval_policy'), 'starting', sqlc.arg('created_by'), sqlc.arg('now'), sqlc.arg('now'),
     sqlc.narg('request_key'), sqlc.arg('position'), sqlc.arg('attachments'), sqlc.arg('effort'), sqlc.arg('model'), sqlc.arg('effort'),
     sqlc.arg('approval_policy'), sqlc.arg('plan'), sqlc.arg('worktree_from'), sqlc.arg('begun_by'),
     sqlc.narg('project_id'), sqlc.arg('project_chosen'), sqlc.arg('is_worker'), sqlc.narg('forked_from'), sqlc.arg('forked_at'),
-    sqlc.arg('is_question')
+    sqlc.arg('is_question'), sqlc.arg('asked_login'), sqlc.arg('asked_tags')
 )
 ON CONFLICT (created_by, request_key, position) WHERE request_key IS NOT NULL DO NOTHING
 RETURNING *;
@@ -446,9 +446,17 @@ WITH reopened AS (
 UPDATE agent_messages SET status = 'dropped', body = '', attachments = '{}'
 WHERE agent_messages.session_id = $1 AND agent_messages.status = 'waiting' AND NOT agent_messages.after_turn;
 
+-- name: NoteAgentAsker :exec
+UPDATE agent_sessions SET asked_login = $2, asked_tags = $3 WHERE id = $1;
+
 -- name: NoteArrivedAgentMessage :execrows
+WITH asked AS (
+    UPDATE agent_sessions SET asked_login = message.login, asked_tags = message.tags
+    FROM agent_messages AS message
+    WHERE message.id = $1 AND message.session_id = $2 AND message.status = 'waiting' AND agent_sessions.id = message.session_id
+)
 UPDATE agent_messages SET status = 'delivered', body = ''
-WHERE id = $1 AND session_id = $2 AND status = 'waiting';
+WHERE agent_messages.id = $1 AND agent_messages.session_id = $2 AND agent_messages.status = 'waiting';
 
 -- name: EditAgentMessage :one
 UPDATE agent_messages SET body = $2, attachments = $3, revision = revision + 1, edited_until = NULL

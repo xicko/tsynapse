@@ -169,7 +169,7 @@ func (s *Service) sendMessage(ctx context.Context, input *AgentMessageInput) (*c
 	}
 	queued := false
 	if input.IdempotencyKey == "" {
-		err = s.send(ctx, sessionID, asked)
+		err = s.send(ctx, caller, sessionID, asked)
 	} else {
 		queued, err = s.say(ctx, caller, sessionID, asked, input.IdempotencyKey)
 	}

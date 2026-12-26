@@ -111,6 +111,9 @@ func (s *Service) messageWorker(ctx context.Context, asking seat, wanted nodelin
 	if asking.session.Plan == planWanted {
 		return "", errPlanFirst
 	}
+	if !s.isStillWanted(asking.session) {
+		return "", errAskerGone
+	}
 	text, err := crewText(wanted.Text, "what you want to tell the worker")
 	if err != nil {
 		return "", err
@@ -139,6 +142,9 @@ func (s *Service) messageWorker(ctx context.Context, asking seat, wanted nodelin
 	err = s.pass(ctx, worker, request{text: fromManager(messageOpening, text), messageID: id.String()})
 	s.recordOutcome(ctx, messageAction, worker.ID, err)
 	if err != nil {
+		return "", err
+	}
+	if err := s.noteAsker(ctx, worker.ID, askerOf(asking.session)); err != nil {
 		return "", err
 	}
 	if err := s.queries.AddAgentCrewNote(ctx, store.AddAgentCrewNoteParams{ID: id, WorkerID: worker.ID, Kind: noteSent, At: s.now(), ToldAt: new(s.now())}); err != nil {

@@ -23,8 +23,6 @@ func codexIn(nodeID string) map[string]any {
 func (b *bench) startAuto() string {
 	b.t.Helper()
 	b.fixture.Settings.Values.AgentPolicies = map[string]string{"claude": autoPolicy}
-	b.fixture.Dependencies.Config.AllowedLogins = []string{phone.Login, coretest.Caller.Login}
-	b.serve()
 	b.linked(workshop)
 	return b.startOne().ID
 }

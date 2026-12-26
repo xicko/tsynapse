@@ -44,8 +44,6 @@ func (w *begunWorkers) last(t *testing.T) (nodelink.AgentStart, string) {
 func newCrewBench(t *testing.T, also ...map[string]any) *crewBench {
 	t.Helper()
 	b := newBench(t)
-	b.fixture.Dependencies.Config.AllowedLogins = []string{phone.Login, coretest.Caller.Login}
-	b.serve()
 	b.fixture.Devices.Items = append(b.fixture.Devices.Items, core.Device{ID: attic, Name: "attic.example.ts.net"})
 	b.disks(map[string]disk{
 		workshop: {shopFolder: repository(shopFolder, sharedAddress)},

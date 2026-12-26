@@ -29,8 +29,6 @@ func (b *bench) compared(running ...string) {
 
 func (b *bench) planner() {
 	b.t.Helper()
-	b.fixture.Dependencies.Config.AllowedLogins = []string{phone.Login, coretest.Caller.Login}
-	b.serve()
 	b.compared()
 }
 

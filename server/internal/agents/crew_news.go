@@ -203,7 +203,7 @@ func (s *Service) tellManager(ctx context.Context, sessionID uuid.UUID) error {
 		return err
 	}
 	leading, err := s.seatFor(ctx, session)
-	if err != nil || leading.role != nodelink.CrewManager || session.State != stateIdle || session.QueueHeld != "" || session.Continues != "" {
+	if err != nil || leading.role != nodelink.CrewManager || session.State != stateIdle || session.QueueHeld != "" || session.Continues != "" || !s.isStillWanted(session) {
 		return err
 	}
 	waiting, err := s.queries.ListWaitingAgentMessages(ctx, sessionID)
@@ -245,7 +245,7 @@ func (s *Service) isHeardByManager(ctx context.Context, session store.AgentSessi
 		return false
 	}
 	manager, err := s.find(ctx, *taken.project.ManagerID)
-	return err == nil && hears(manager) && manager.QueueHeld == "" && manager.Continues == "" && s.isLinked(manager.NodeID)
+	return err == nil && hears(manager) && manager.QueueHeld == "" && manager.Continues == "" && s.isStillWanted(manager) && s.isLinked(manager.NodeID)
 }
 
 func (s *Service) goesOnWithWorkers(ctx context.Context, session store.AgentSession, ended outcome) bool {

@@ -78,8 +78,6 @@ func (b *bench) comeBack(id string) {
 
 func (b *bench) idle() string {
 	b.t.Helper()
-	b.fixture.Dependencies.Config.AllowedLogins = []string{phone.Login, coretest.Caller.Login}
-	b.serve()
 	id := b.startOne().ID
 	b.deliver(id, state(1, 1, stateWorking), state(2, 1, stateIdle))
 	return id
