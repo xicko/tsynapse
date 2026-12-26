@@ -2,7 +2,7 @@ import { confirm } from '@tsynapse/ui';
 import { SheetManager } from 'react-native-actions-sheet';
 
 import { guards, type Guard } from '@/changes/guards';
-import { useHiddenStore } from '@/changes/removals';
+import { useHiddenStore } from '@/changes/hidden-store';
 
 type Sent = { readonly method: string; readonly path: string };
 
