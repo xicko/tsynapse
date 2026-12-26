@@ -8,6 +8,7 @@ const (
 	MethodAgentLookSimulated    = "agent.lookSimulated"
 	MethodAgentDoSimulated      = "agent.doSimulated"
 	MethodAgentPickSimulated    = "agent.pickSimulated"
+	MethodAgentPermitSimulated  = "agent.permitSimulated"
 	MethodAgentLogSimulated     = "agent.logSimulated"
 	MethodAgentEndSimulated     = "agent.endSimulated"
 
@@ -49,6 +50,11 @@ type AgentSimulatedPick struct {
 	PhoneID   string `json:"phoneId"`
 	SessionID string `json:"sessionId"`
 	File      string `json:"file,omitempty"`
+}
+
+type AgentSimulatedPermit struct {
+	PhoneID string `json:"phoneId"`
+	Allow   bool   `json:"allow"`
 }
 
 type AgentSimulatedDone struct {

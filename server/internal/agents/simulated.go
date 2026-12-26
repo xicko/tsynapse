@@ -30,6 +30,7 @@ const (
 	nothingToOpen   = "This app is not on the simulated phone, or it has nothing to open."
 	noInput         = "The simulated phone did not accept the input."
 	noChoice        = "The simulated phone did not accept this file."
+	noPermit        = "The simulated phone did not accept this answer."
 	whereComputer   = "For the app, your computer is at %s. A server that the app needs has to listen there, or on all addresses."
 )
 
@@ -141,6 +142,18 @@ func (p simulatedPhone) PickForAgent(ctx context.Context, nodeID, file string) e
 	}
 	if done.IsRefused {
 		return huma.Error409Conflict(noChoice)
+	}
+	return nil
+}
+
+func (p simulatedPhone) PermitForAgent(ctx context.Context, nodeID string, allows bool) error {
+	var done nodelink.AgentSimulatedDone
+	asked := nodelink.AgentSimulatedPermit{PhoneID: p.phoneID, Allow: allows}
+	if err := p.service.call(ctx, nodelink.LongestSimulatedStep+simulatedGrace, nodeID, nodelink.MethodAgentPermitSimulated, asked, &done); err != nil {
+		return core.NodeError(err)
+	}
+	if done.IsRefused {
+		return huma.Error409Conflict(noPermit)
 	}
 	return nil
 }

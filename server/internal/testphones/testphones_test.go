@@ -3,6 +3,7 @@ package testphones
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"slices"
@@ -92,6 +93,10 @@ func (h *fakeHands) InstallForAgent(ctx context.Context, deviceID string, build 
 
 func (h *fakeHands) PickForAgent(ctx context.Context, _, file string) error {
 	return h.note(ctx, "pick "+file)
+}
+
+func (h *fakeHands) PermitForAgent(ctx context.Context, _ string, allows bool) error {
+	return h.note(ctx, fmt.Sprintf("permit %t", allows))
 }
 
 func (h *fakeHands) LogForAgent(ctx context.Context, _, app string, _ int) (string, error) {

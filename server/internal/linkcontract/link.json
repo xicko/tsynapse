@@ -97,6 +97,9 @@
             "format": "int64",
             "type": "integer"
           },
+          "permission": {
+            "type": "string"
+          },
           "picture": {
             "contentEncoding": "base64",
             "type": "string"
@@ -2108,6 +2111,22 @@
         "required": [
           "phoneId",
           "longestSide"
+        ],
+        "type": "object"
+      },
+      "AgentSimulatedPermit": {
+        "additionalProperties": true,
+        "properties": {
+          "allow": {
+            "type": "boolean"
+          },
+          "phoneId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "phoneId",
+          "allow"
         ],
         "type": "object"
       },
@@ -4205,6 +4224,18 @@
         ],
         "type": "object"
       },
+      "PhonePermitAsk": {
+        "additionalProperties": true,
+        "properties": {
+          "allow": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "allow"
+        ],
+        "type": "object"
+      },
       "PhonePickAsk": {
         "additionalProperties": true,
         "properties": {
@@ -5973,6 +6004,32 @@
         }
       }
     },
+    "/agent.crew/answer_permission": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhonePermitAsk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/agent.crew/install_app": {
       "post": {
         "requestBody": {
@@ -7031,6 +7088,32 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AgentPageFound"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/agent.permitSimulated": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentSimulatedPermit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSimulatedDone"
                 }
               }
             },
@@ -8872,6 +8955,7 @@
                   "above",
                   "adb",
                   "agent",
+                  "answer_permission",
                   "app_store",
                   "approved",
                   "apt",

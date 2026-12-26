@@ -52,6 +52,7 @@ type PhoneHands interface {
 	OpenForAgent(ctx context.Context, deviceID, app string) error
 	InstallForAgent(ctx context.Context, deviceID string, build PhoneBuild) (note string, err error)
 	PickForAgent(ctx context.Context, deviceID, file string) error
+	PermitForAgent(ctx context.Context, deviceID string, allows bool) error
 	LogForAgent(ctx context.Context, deviceID, app string, lines int) (string, error)
 }
 

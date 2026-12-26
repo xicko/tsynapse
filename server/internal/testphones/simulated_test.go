@@ -99,6 +99,24 @@ func TestAnAgentHearsThatTheAppWaitsForAFile(t *testing.T) {
 	}
 }
 
+func TestAnAgentHearsForWhatTheAppAsks(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	session := r.simulating("Shop")
+	r.does(session, nodelink.PhoneTake, "")
+	r.does(session, nodelink.PhoneLook, "")
+	r.users.simulated.set(func(hands *fakeHands) { hands.look.Permission = "CAMERA" })
+	answer := r.does(session, nodelink.PhoneTap, `{"x":10,"y":20}`)
+	if !strings.Contains(answer.Text, "Answer it with answer_permission.") || strings.Contains(answer.Text, "CAMERA") || !strings.Contains(answer.Shown, "asks for permission CAMERA") {
+		t.Fatalf("the agent hears %q and sees %q", answer.Text, answer.Shown)
+	}
+	r.does(session, nodelink.PhonePermit, `{"allow":true}`)
+	r.does(session, nodelink.PhonePermit, "")
+	if steps := r.users.simulated.steps(); !slices.Contains(steps, "permit true") || !slices.Contains(steps, "permit false") {
+		t.Fatalf("the simulated phone did %q", steps)
+	}
+}
+
 func TestASimulatedPhoneEndsLikeARealOne(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)

@@ -23,10 +23,11 @@ const (
 	PhoneSwipe    = "swipe"
 	PhonePress    = "press_key"
 	PhonePick     = "pick_file"
+	PhonePermit   = "answer_permission"
 	PhoneLog      = "read_app_log"
 )
 
-var phoneTools = []string{PhoneList, PhoneTake, PhoneGiveBack, PhoneInstall, PhoneLook, PhoneOpen, PhoneTap, PhoneType, PhoneSwipe, PhonePress, PhonePick, PhoneLog}
+var phoneTools = []string{PhoneList, PhoneTake, PhoneGiveBack, PhoneInstall, PhoneLook, PhoneOpen, PhoneTap, PhoneType, PhoneSwipe, PhonePress, PhonePick, PhonePermit, PhoneLog}
 
 func IsPhoneTool(name string) bool {
 	return slices.Contains(phoneTools, name)
@@ -75,6 +76,10 @@ type PhonePickAsk struct {
 	File string `json:"file,omitempty" jsonschema:"the path of the file on your computer, in the folder of your session. Without it, the picker closes and nothing is chosen"`
 }
 
+type PhonePermitAsk struct {
+	Allow bool `json:"allow" jsonschema:"true to allow what the app asks for, false to deny it"`
+}
+
 type PhoneLogAsk struct {
 	App   string `json:"app" jsonschema:"the package name of the app"`
 	Lines int    `json:"lines,omitempty" jsonschema:"how many of the last lines, up to 500. Without it, 100"`
@@ -97,6 +102,7 @@ type ADBLook struct {
 	LeftOut      int            `json:"leftOut,omitempty"`
 	Unreadable   bool           `json:"unreadable,omitempty"`
 	WantsFile    bool           `json:"wantsFile,omitempty"`
+	Permission   string         `json:"permission,omitempty"`
 }
 
 type PhoneElement struct {

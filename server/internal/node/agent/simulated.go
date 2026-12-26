@@ -104,6 +104,14 @@ func (e *Executor) pickSimulated(ctx context.Context, body json.RawMessage, _ *n
 	return e.simulated.Pick(ctx, request.PhoneID, filepath.Base(request.File), io.LimitReader(chosen, largestChosen))
 }
 
+func (e *Executor) permitSimulated(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+	var request nodelink.AgentSimulatedPermit
+	if err := json.Unmarshal(body, &request); err != nil {
+		return nil, errBadSimulated
+	}
+	return e.simulated.Permit(ctx, request.PhoneID, request.Allow)
+}
+
 func (e *Executor) logSimulated(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 	var request nodelink.AgentSimulatedLogAsk
 	if err := json.Unmarshal(body, &request); err != nil || request.Lines < 1 || request.Lines > mostLogLines {

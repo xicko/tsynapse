@@ -91,6 +91,9 @@ func (v *view) words(phone string) string {
 	if v.WantsFile {
 		words += " The app waits for a photo or a file, and the picker of Android is not in the picture. Answer it with pick_file."
 	}
+	if v.Permission != "" {
+		words += " The app asks for a permission, and the question of Android is not in the picture. Answer it with answer_permission."
+	}
 	switch {
 	case v.Unreadable:
 		words += " The phone did not tell what is on it, so use x and y in the picture."
@@ -104,9 +107,12 @@ func (v *view) words(phone string) string {
 }
 
 func (v *view) shown() string {
-	lines := make([]string, 0, len(v.Elements)+1)
+	lines := make([]string, 0, len(v.Elements)+2)
 	if v.App != "" {
 		lines = append(lines, "app "+v.App)
+	}
+	if v.Permission != "" {
+		lines = append(lines, "asks for permission "+v.Permission)
 	}
 	for index, element := range v.Elements {
 		lines = append(lines, v.line(index+1, element))

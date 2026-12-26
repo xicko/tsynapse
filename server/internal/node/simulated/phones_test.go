@@ -184,6 +184,44 @@ func TestOnlyAnAppThatWaitsGetsAFile(t *testing.T) {
 	}
 }
 
+func TestOnlyAnAppThatAsksGetsAPermission(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	if _, err := b.install(first, b.build()); err != nil {
+		t.Fatal(err)
+	}
+	asks := "[apksim] permission request waiting: POST_NOTIFICATIONS (answer with the control command `permission allow` or `permission deny`)\n"
+	for said, wanted := range map[string]string{
+		"":   "",
+		asks: "POST_NOTIFICATIONS",
+		"[apksim] permission request waiting: \x1b[31m\n":                                                                             unnamedPermission,
+		asks + "[apksim] control 10:00:00 permission deny\n":                                                                          "",
+		asks + "[apksim] control 10:00:00 permission deny\n" + strings.Replace(asks, "POST_NOTIFICATIONS", "CAMERA, RECORD_AUDIO", 1): "CAMERA, RECORD_AUDIO",
+	} {
+		b.docker.Set("log", said)
+		if seen, err := b.phones.Look(t.Context(), first, 1200); err != nil || seen.Permission != wanted {
+			t.Fatalf("after %q the app asks for %q, %v, want %q", said, seen.Permission, err, wanted)
+		}
+	}
+
+	b.docker.Set("log", "")
+	_, err := b.phones.Permit(t.Context(), first, true)
+	b.wantRefusal(err, "asks for a permission")
+	b.docker.Set("log", asks)
+	for _, allows := range []bool{true, false} {
+		if done, err := b.phones.Permit(t.Context(), first, allows); err != nil || done.IsRefused {
+			t.Fatalf("Permit(%t) = %+v, %v", allows, done, err)
+		}
+	}
+	b.phone.RefuseAnswers("no permission request is waiting")
+	if done, err := b.phones.Permit(t.Context(), first, true); err != nil || !done.IsRefused {
+		t.Fatalf("Permit() that the phone refuses = %+v, %v", done, err)
+	}
+	if answers := b.phone.Read("simulator"); answers != "permission allow\npermission deny\npermission allow\n" {
+		t.Fatalf("the phone got the answers %q", answers)
+	}
+}
+
 func TestABuildThatCannotRunIsRefused(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)

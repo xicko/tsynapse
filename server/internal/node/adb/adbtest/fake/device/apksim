@@ -2,6 +2,8 @@
 echo "$*" >>"$FAKE_PHONE/simulator"
 if [ -f "$FAKE_PHONE/simulator-refuses" ]; then
   cat "$FAKE_PHONE/simulator-refuses"
+elif [ "$1" = permission ]; then
+  echo ok
 elif [ "$2" = cancel ]; then
   echo cancelled
 else

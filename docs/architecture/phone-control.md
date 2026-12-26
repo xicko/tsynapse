@@ -100,6 +100,7 @@ The owner can mark a phone as **for tests by agents**. No phone is marked at fir
 | `look_at_phone` | a picture of the screen and the elements on it |
 | `open_app`, `tap`, `type_text`, `swipe`, `press_key` | one step each. The answer is the screen after it |
 | `pick_file` | gives a file of the computer of the agent to an app on a simulated phone that asks for one |
+| `answer_permission` | allows or denies the permission that an app on a simulated phone asks for |
 | `read_app_log` | the last lines in the log of one app |
 
 - **One session holds a phone, and a session holds one phone.** The database keeps this (`test_phone_uses`), so it holds after a restart of the hub and when two sessions ask at the same moment. Actions name no phone, because there is only the one that the session holds.
@@ -122,6 +123,7 @@ One real phone is not enough for many agents at once. A computer on Linux that h
 - **When the app ends, the container ends,** and `read_app_log` still shows why.
 - **Its screen is read with its own `uiautomator dump`,** which always answers here. The helper for real phones would run inside the process of the app and leave 8 threads there with each look, until the phone has none left. The price: headings are texts, and lists do not say that they go on.
 - **The picker for photos and files is not in the picture.** The simulator only writes to its log that an app waits. The node reads this with each look, the agent hears it, and `pick_file` answers (`agent.pickSimulated`): the node copies the file to `/sdcard/Download` of the phone and names it to the simulator. Without a file the picker closes. A real phone shows its picker, so there the agent taps.
+- **Neither is the question for a permission.** It works the same way: the agent hears for what the app asks, and `answer_permission` answers (`agent.permitSimulated`).
 - **Its shell is no real shell.** It knows no functions, no `if` and no pipes, so the scripts for a real phone fail there. The hub sends words (`agent.doSimulated`), and the node quotes each of them. Only `input` and `am` are allowed.
 - **Limits:** 4 phones at once on a computer, and none while less than 2 GB of its memory is free. Each has at most 1.5 GB and two processors. An app such as ours needs about 520 MB at rest.
 - **It ends** like the use of a real phone, and also when the node ends. If the hub is away, the node ends it after 15 minutes without use. What an earlier run left is removed at the next start.

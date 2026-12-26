@@ -82,6 +82,7 @@ var tools = map[string]tool{
 	nodelink.PhoneSwipe:   {"swipe", asked((*Service).swipe)},
 	nodelink.PhonePress:   {"press", asked((*Service).press)},
 	nodelink.PhonePick:    {"pick", asked((*Service).pick)},
+	nodelink.PhonePermit:  {"permit", asked((*Service).permit)},
 	nodelink.PhoneLog:     {"log", asked((*Service).readLog)},
 }
 
@@ -340,6 +341,13 @@ func (s *Service) pick(ctx context.Context, held hold, wanted nodelink.PhonePick
 		return core.PhoneAnswer{}, errLongPath
 	}
 	if err := held.hands.PickForAgent(ctx, held.deviceID, wanted.File); err != nil {
+		return core.PhoneAnswer{}, err
+	}
+	return s.show(ctx, held, s.pace.afterTouch)
+}
+
+func (s *Service) permit(ctx context.Context, held hold, wanted nodelink.PhonePermitAsk) (core.PhoneAnswer, error) {
+	if err := held.hands.PermitForAgent(ctx, held.deviceID, wanted.Allow); err != nil {
 		return core.PhoneAnswer{}, err
 	}
 	return s.show(ctx, held, s.pace.afterTouch)

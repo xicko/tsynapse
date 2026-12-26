@@ -10,7 +10,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-const phoneToolNames = "give_back_phone install_app list_phones look_at_phone open_app pick_file press_key read_app_log swipe take_phone tap type_text"
+const phoneToolNames = "answer_permission give_back_phone install_app list_phones look_at_phone open_app pick_file press_key read_app_log swipe take_phone tap type_text"
 
 func TestAnAgentGetsTheToolsForAPhone(t *testing.T) {
 	t.Parallel()
@@ -21,7 +21,7 @@ func TestAnAgentGetsTheToolsForAPhone(t *testing.T) {
 		b.waitForText(b.start(request), "You can use "+phoneToolNames)
 		request = b.request(provider, b.computer.Folder("app"), "crew")
 		request.Crew, request.Phones = nodelink.CrewWorker, true
-		b.waitForText(b.start(request), "You are a give_back_phone install_app list_phones look_at_phone message_manager open_app pick_file press_key read_app_log swipe take_phone tap type_text")
+		b.waitForText(b.start(request), "You are a answer_permission give_back_phone install_app list_phones look_at_phone message_manager open_app pick_file press_key read_app_log swipe take_phone tap type_text")
 		request = b.request(provider, b.computer.Folder("app"), "crew")
 		request.Crew, request.Phones, request.ApprovalPolicy = nodelink.CrewNone, true, policyReadOnly
 		b.waitForText(b.start(request), "no tools")
@@ -39,7 +39,7 @@ func TestThePhonesComeAndGoWhileTheAgentRuns(t *testing.T) {
 		phones bool
 		text   string
 	}{
-		{true, "You are a give_back_phone install_app list_phones look_at_phone message_manager open_app pick_file press_key read_app_log swipe take_phone tap type_text"},
+		{true, "You are a answer_permission give_back_phone install_app list_phones look_at_phone message_manager open_app pick_file press_key read_app_log swipe take_phone tap type_text"},
 		{false, "You are a message_manager"},
 	} {
 		if err := b.call(nodelink.MethodAgentCrewRole, nodelink.AgentCrewRole{SessionID: sessionID, Run: 1, Role: nodelink.CrewWorker, Phones: step.phones}, nil); err != nil {
