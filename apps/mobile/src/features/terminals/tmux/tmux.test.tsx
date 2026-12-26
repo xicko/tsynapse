@@ -187,6 +187,9 @@ describe('ending', () => {
     await pressLater('Leave the tmux session work on desk');
     await waitFor(() => expect(hub.countOf('delete', '/terminals/{terminalId}')).toBe(1));
     expect(hub.countOf('delete', '/tmux-sessions/{nodeId}/{sessionId}')).toBe(0);
+    expect(hub.guards.take()).toEqual([
+      'DELETE /terminals/{terminalId} was sent without its question',
+    ]);
   });
 
   test('the options of its terminal leave it or end it', async () => {
