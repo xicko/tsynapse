@@ -11,10 +11,11 @@ const appPackages = {
 const withTests = ['server-test', 'apps-test', 'scripts', 'desktop', 'android'];
 const readOtherFolders = ['apps/desktop', 'packages/api'];
 const otherSystems = 'PLATFORMS=darwin/arm64 windows/amd64';
-const ofAllPackages =
-  /^(eslint\.config\.mjs|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json)$/;
+const ofAllPackages = /^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|turbo\.json)$/;
+const ofAllLint = /^eslint\.config\.mjs$/;
 const ofAllMobileTests = /^apps\/mobile\/(package\.json|[^/]+\.config\.js)$/;
 const mobilePrograms = /^apps\/mobile\/(app\.config\.js|app\.json|(modules|plugins|scripts)\/)/;
+const ofServerLint = /^server\/(\.golangci\.yml|go\.mod|Makefile)$/;
 const programs = /^(deploy|scripts)\/.+\.(cjs|js|mjs)$/;
 const linted = /\.(cjs|js|jsx|mjs|ts|tsx)$/;
 const imported = /\.(js|json|jsx|ts|tsx)$/;
@@ -91,7 +92,9 @@ function lintPrograms({ present }) {
 }
 
 function lintApps(change, paths) {
-  if (change.matches(ofAllPackages)) return [['pnpm', 'turbo', 'run', 'lint']];
+  if (change.matches(ofAllPackages) || change.matches(ofAllLint)) {
+    return [['pnpm', 'turbo', 'run', 'lint']];
+  }
   const packages = paths
     .filter((path) => has(path, 'lint'))
     .map((path) => [path, change.inside(path, linted)])

@@ -94,6 +94,12 @@ test('the contract and new versions of libraries reach what depends on them', ()
   assert.deepEqual(every['apps-lint'], ['pnpm turbo run lint']);
 });
 
+test('new rules for lint inspect everything and test nothing', () => {
+  const chosen = chosenFor('eslint.config.mjs');
+  assert.deepEqual(chosen['apps-lint'], ['pnpm turbo run lint']);
+  assert.deepEqual(Object.keys(chosen).sort(), [...rules, 'apps-lint'].sort());
+});
+
 test('the scripts, the deployment and the client of the API are inspected, too', () => {
   const chosen = chosenFor('scripts/files.mjs', 'deploy/hub.sh', 'packages/api/src/index.ts');
   assert.deepEqual(chosen['apps-lint'], [
