@@ -83,7 +83,15 @@ internal class WorkSchedule(context: Context) : UpdatePlans, ScreenshotWatch {
     work.enqueueUniqueWork(INBOX, ExistingWorkPolicy.KEEP, request.build())
   }
 
-  fun bringBackMessages() {
+  fun takeCopy() {
+    val request = OneTimeWorkRequest.Builder(CopyWorker::class.java).setConstraints(whenConnected)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      request.setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+    }
+    work.enqueueUniqueWork(COPY, ExistingWorkPolicy.REPLACE, request.build())
+  }
+
+  fun bringBackMessages(lastArrivedAt: Long) {
     val request = OneTimeWorkRequest.Builder(LostMessagesWorker::class.java)
       .setConstraints(whenConnected)
       .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
@@ -209,6 +217,7 @@ internal class WorkSchedule(context: Context) : UpdatePlans, ScreenshotWatch {
     const val LATE_WIDGETS = "late-widgets"
     const val BUBBLES = "bubbles"
     const val BLINK = "blink"
+    const val COPY = "copy"
     const val LOST_MESSAGES = "lost-messages"
     const val MESSAGES_BACK = "messages-back"
     const val DELAY = "delay"

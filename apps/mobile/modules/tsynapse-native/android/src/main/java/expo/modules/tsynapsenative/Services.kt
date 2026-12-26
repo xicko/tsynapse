@@ -117,7 +117,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 
 private const val TIME_FOR_A_TAP = 20_000L
 private const val TIME_FOR_A_COPY = 8_000L
@@ -262,7 +261,8 @@ internal class Services(
   val tags = TagApi(quickCalls)
   val clips = ClipApi(quickCalls)
   val waysToSend = WaysToSend(context, settings)
-  private val arrivals = Arrivals(context, settings, ClipApi(quickCalls.within(TIME_FOR_A_COPY)), waysToSend)
+  val arrivals = Arrivals(context, settings, ClipApi(quickCalls.within(TIME_FOR_A_COPY)), waysToSend)
+  val trustedApps = TrustedApps(settings)
   val waker = Waker(TileMemory(database), WakeApi(quickCalls), hasHub = { settings.hubUrl != null }, scope)
   val rest = Rest(transfers.engine::isMoving)
   val updates = Updates(
@@ -444,11 +444,7 @@ internal class Services(
     schedule.lookForFiles()
   }
 
-  fun takeCopy() = try {
-    runBlocking { arrivals.look() }
-  } catch (failure: RuntimeException) {
-    logFailure("taking what was copied elsewhere", failure)
-  }
+  fun takeCopy() = schedule.takeCopy()
 
   fun lookForFiles() {
     schedule.lookForFiles()

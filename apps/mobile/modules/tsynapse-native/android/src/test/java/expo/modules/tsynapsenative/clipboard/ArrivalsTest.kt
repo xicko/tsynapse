@@ -13,6 +13,7 @@ import expo.modules.tsynapsenative.push.PushService
 import expo.modules.tsynapsenative.testing.TestHub
 import expo.modules.tsynapsenative.testing.TestServices
 import expo.modules.tsynapsenative.testing.context
+import expo.modules.tsynapsenative.testing.waitUntil
 import okhttp3.mockwebserver.MockResponse
 import org.json.JSONObject
 import org.junit.After
@@ -64,7 +65,15 @@ class ArrivalsTest {
 
   private fun copyHere() = clipboard.setPrimaryClip(ClipData.newPlainText("", OWN))
 
-  private fun nudge() = service.onMessageReceived(RemoteMessage(Bundle().apply { putString("nudge", "clipboard") }))
+  private fun tell() = service.onMessageReceived(RemoteMessage(Bundle().apply { putString("nudge", "clipboard") }))
+
+  private fun startLooking() = services.allowToRun(services.active("copy").single())
+
+  private fun nudge() {
+    tell()
+    startLooking()
+    waitUntil("the phone looked for the text") { services.active("copy").isEmpty() }
+  }
 
   private val copied: String
     get() = clipboard.primaryClip?.getItemAt(0)?.text.toString()
@@ -98,6 +107,18 @@ class ArrivalsTest {
       assertEquals(OWN, copied)
     }
     assertEquals(5, asked)
+  }
+
+  @Test
+  fun `a newer text takes the place of a look that still waits for the hub`() {
+    latest = { TestHub.silence() }
+    tell()
+    startLooking()
+    waitUntil("the first look asked the hub") { asked == 1 }
+    latest = { clip("2", "Bread") }
+    nudge()
+    assertEquals("Bread", copied)
+    assertEquals(2, asked)
   }
 
   @Test

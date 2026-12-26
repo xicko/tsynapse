@@ -61,6 +61,13 @@ internal class InboxWorker(context: Context, parameters: WorkerParameters) : Ser
   }
 }
 
+internal class CopyWorker(context: Context, parameters: WorkerParameters) : ServiceWorker(context, parameters) {
+  override suspend fun run(services: Services): Boolean {
+    services.arrivals.look()
+    return true
+  }
+}
+
 internal class LostMessagesWorker(context: Context, parameters: WorkerParameters) :
   ServiceWorker(context, parameters) {
 

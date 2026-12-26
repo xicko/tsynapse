@@ -28,6 +28,7 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import kotlin.system.measureTimeMillis
 
 @RunWith(RobolectricTestRunner::class)
 class PushServiceTest {
@@ -141,6 +142,15 @@ class PushServiceTest {
     service.onMessageReceived(message("nudge" to "files"))
     assertTrue(notifications.activeNotifications.isEmpty())
     assertEquals(1, services.work("inbox").size)
+  }
+
+  @Test
+  fun `a hub that does not answer about a copied text holds up no other message`() {
+    services.current.settings.useHub(services.hub.url)
+    services.hub.respond = { TestHub.silence() }
+    val waited = measureTimeMillis { repeat(10) { service.onMessageReceived(message("nudge" to "clipboard")) } }
+    assertTrue("ten of them took $waited ms", waited < 5_000)
+    assertEquals(1, services.work("copy").size)
   }
 
   private fun data(key: String, vararg values: Pair<String, String>, sentAt: Long = System.currentTimeMillis()): RemoteMessage {
