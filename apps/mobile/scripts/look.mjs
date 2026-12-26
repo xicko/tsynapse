@@ -15,11 +15,13 @@ const folder = join(root, '.look');
 
 function buildExport() {
   const task = ['turbo', 'run', 'export:web', '--filter=@tsynapse/mobile'];
-  const { status } = spawnSync('pnpm', [...task, '--output-logs=errors-only'], {
+  const { status, stdout } = spawnSync('pnpm', [...task, '--output-logs=errors-only'], {
     cwd: root,
-    stdio: ['ignore', 'ignore', 'inherit'],
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'inherit'],
   });
-  if (status !== 0) throw new Error(`the web export failed: pnpm ${task.join(' ')}`);
+  if (status === 0) return;
+  throw new Error(`${stdout}\nThe web export failed: pnpm ${task.join(' ')}`);
 }
 
 async function save(name, picture) {
