@@ -33,6 +33,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/filerequests"
 	"github.com/xicko/tsynapse/server/internal/files"
 	"github.com/xicko/tsynapse/server/internal/filesearch"
+	"github.com/xicko/tsynapse/server/internal/folders"
 	"github.com/xicko/tsynapse/server/internal/health"
 	"github.com/xicko/tsynapse/server/internal/httpx"
 	"github.com/xicko/tsynapse/server/internal/identity"
@@ -124,11 +125,10 @@ func (h *Hub) buildModules() []core.Module {
 	agentsService.UsePhones(testPhonesService)
 	agentsService.UseDeviceTools(devicetools.New(devicesService, devicesService))
 	terminalsService := terminals.New(dependencies)
-	fileRequestsService := filerequests.New(dependencies)
-	nodesService := nodes.New(dependencies, registry, []core.LinkModule{devicesService, agentsService, accountsService, loadService, filesService, notificationsService, terminalsService, backupsService, fileRequestsService})
+	foldersService := folders.New(dependencies)
+	nodesService := nodes.New(dependencies, registry, []core.LinkModule{devicesService, agentsService, accountsService, loadService, filesService, notificationsService, terminalsService, backupsService, foldersService})
 	backupsService.UseTrust(nodesService)
-	jobsService := jobs.New(dependencies)
-	actionsService := actions.New(devicesService, devicesService, jobsService)
+	foldersService.UseTrust(nodesService)
 	testPhonesService.UseGivers(nodesService)
 	devicesService.UseGivers(nodesService)
 	h.care = care.New(dependencies, slices.Concat(
@@ -151,7 +151,7 @@ func (h *Hub) buildModules() []core.Module {
 		tags.New(dependencies, actionsService),
 		filesService,
 		filesearch.New(dependencies),
-		fileRequestsService,
+		foldersService,
 		terminalsService,
 		screens.New(dependencies),
 		agentsService,

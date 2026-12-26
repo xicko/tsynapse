@@ -2,12 +2,13 @@ package folders
 
 import (
 	"bufio"
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"os"
 	"os/exec"
@@ -17,6 +18,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 const (
@@ -31,11 +34,7 @@ const (
 	privateFile   = 0o600
 )
 
-var (
-	pageAddress = regexp.MustCompile(`GUI and API listening .*address=(127\.0\.0\.1:\d+)`)
-
-	errNotStarted = errors.New("Syncthing did not start")
-)
+var pageAddress = regexp.MustCompile(`GUI and API listening .*address=(127\.0\.0\.1:\d+)`)
 
 type engine struct {
 	client
@@ -101,7 +100,7 @@ func (e *engine) meet(ctx context.Context, addresses <-chan string, key string) 
 	if err != nil {
 		return err
 	}
-	if !isEngineID(told.ID) {
+	if !nodelink.IsFolderEngineID(told.ID) {
 		return errNotStarted
 	}
 	e.id = told.ID
@@ -168,7 +167,7 @@ func (e *engine) leaveNote(base string) error {
 
 func endLeftover(ctx context.Context, base string) {
 	path := filepath.Join(base, runningName)
-	note, err := os.ReadFile(path)
+	note, err := fs.ReadFile(os.DirFS(base), runningName)
 	if err != nil {
 		return
 	}
@@ -203,10 +202,14 @@ func (e *engine) apply(ctx context.Context, wanted setup) error {
 	if err := e.call(ctx, http.MethodPatch, "config/options", wanted.options, nil); err != nil {
 		return err
 	}
-	if err := takeOut(ctx, e.client, "config/folders", wanted.folders, func(one folder) string { return one.ID }); err != nil {
+	if err := e.takeOut(ctx, "config/folders", func(id string) bool {
+		return slices.ContainsFunc(wanted.folders, func(one folder) bool { return one.ID == id })
+	}); err != nil {
 		return err
 	}
-	if err := takeOut(ctx, e.client, "config/devices", devices, func(one device) string { return one.ID }); err != nil {
+	if err := e.takeOut(ctx, "config/devices", func(id string) bool {
+		return slices.ContainsFunc(devices, func(one device) bool { return one.ID == id })
+	}); err != nil {
 		return err
 	}
 	if err := e.call(ctx, http.MethodPut, "config/devices", devices, nil); err != nil {
@@ -219,16 +222,21 @@ func (e *engine) apply(ctx context.Context, wanted setup) error {
 	return nil
 }
 
-func takeOut[T any](ctx context.Context, engine client, list string, wanted []T, idOf func(one T) string) error {
-	var held []T
-	if err := engine.call(ctx, http.MethodGet, list, nil, &held); err != nil {
+func (e *engine) takeOut(ctx context.Context, list string, stays func(id string) bool) error {
+	var held []struct {
+		FolderID string `json:"id"`
+		DeviceID string `json:"deviceID"`
+	}
+	if err := e.call(ctx, http.MethodGet, list, nil, &held); err != nil {
 		return err
 	}
 	for _, one := range held {
-		if slices.ContainsFunc(wanted, func(other T) bool { return idOf(other) == idOf(one) }) {
+		id := cmp.Or(one.FolderID, one.DeviceID)
+		if stays(id) {
 			continue
 		}
-		if err := engine.call(ctx, http.MethodDelete, list+"/"+idOf(one), nil, nil); err != nil {
+		e.applied = setup{}
+		if err := e.call(ctx, http.MethodDelete, list+"/"+id, nil, nil); err != nil {
 			return err
 		}
 	}
@@ -261,9 +269,3 @@ func (e *engine) kill() {
 	_ = e.command.Process.Kill()
 	<-e.ended
 }
-
-func isEngineID(id string) bool {
-	return engineID.MatchString(id)
-}
-
-var engineID = regexp.MustCompile(`^[A-Z2-7]{7}(-[A-Z2-7]{7}){7}$`)

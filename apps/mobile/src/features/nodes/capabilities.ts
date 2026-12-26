@@ -10,6 +10,7 @@ const capabilityNames: Readonly<Record<string, string>> = {
   files: 'receiving files',
   notifications: 'its notifications',
   backup: 'copies of the backups',
+  folders: 'folders that stay equal',
 };
 
 export type TrustedCapability = NonNullable<Node['trust']>['given'][number]['capability'];

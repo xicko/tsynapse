@@ -15,6 +15,7 @@ const uses: Readonly<Record<TrustedCapability, string>> = {
   terminal: 'open a terminal',
   agent: 'run coding agents',
   backup: 'keep copies of the backups',
+  folders: 'keep folders equal',
 };
 
 const consequences: Readonly<Record<TrustedCapability, string>> = {
@@ -25,6 +26,8 @@ const consequences: Readonly<Record<TrustedCapability, string>> = {
     'Everyone who can use this hub can then start coding agents on this computer, in the folders that were chosen there.',
   backup:
     'This computer then gets everything that is on the hub: notes, notifications, conversations and files. The copies are not encrypted, so whoever can read its disk can read them.',
+  folders:
+    'Everyone who can use this hub can then choose a folder in the home folder of this computer. What is in it comes to the other computers that hold it, and what changes or is deleted there changes here, too.',
 };
 
 async function agrees(name: string, capability: TrustedCapability): Promise<boolean> {

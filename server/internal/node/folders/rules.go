@@ -10,12 +10,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/xicko/tsynapse/server/internal/filename"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 const (
-	usualPlace   = "Synced"
 	atHome       = "~"
 	marker       = ".stfolder"
 	ignoreFile   = ".stignore"
@@ -45,6 +43,8 @@ const (
 	errNoFolder   = refusal("there is a file with this name, not a folder")
 	errTooSlow    = refusal("this folder answers too slowly")
 	errHoldsFiles = refusal("there are files in this folder that were not there when it was chosen. Take this computer out of the folder and add it again")
+	errNotStarted = refusal("Syncthing did not start")
+	errEnded      = refusal("Syncthing ended by itself")
 	errGone       = refusal("the folder is gone from this computer. Nothing was deleted elsewhere. Take this computer out of the folder and add it again")
 )
 
@@ -67,7 +67,7 @@ type spot struct {
 
 func (r rules) find(name, path string) (spot, error) {
 	if path == "" {
-		path = atHome + "/" + usualPlace + "/" + strings.TrimLeft(filename.Safe(name), ".")
+		path = nodelink.UsualFolderPath(name)
 	}
 	if len(path) > longestPath || strings.ContainsFunc(path, func(letter rune) bool { return letter < ' ' }) {
 		return spot{}, errOutside

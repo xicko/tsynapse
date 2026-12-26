@@ -35,12 +35,13 @@ var permissions = map[nodelink.Capability]string{
 	nodelink.CapabilityADB:      "control phones over ADB",
 	nodelink.CapabilityTerminal: "offer a shell",
 	nodelink.CapabilityAgent:    "run coding agents",
+	nodelink.CapabilityFolders:  "keep folders equal with your other computers",
 	backuplink.Capability:       "keep copies of everything on the hub",
 }
 
 type TrustInput struct {
 	NodeID     string `path:"nodeId" maxLength:"64"`
-	Capability string `path:"capability" enum:"adb,terminal,agent,backup"`
+	Capability string `path:"capability" enum:"adb,terminal,agent,backup,folders"`
 }
 
 func (i TrustInput) target() string {

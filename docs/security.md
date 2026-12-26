@@ -90,7 +90,7 @@ The rest of this page is for whoever changes the code, or wants to know it exact
 
 ## Nodes
 
-- Every computer that may call the hub may link as a node, report its battery and its own network cards, mirror its own notifications, send wake packets, be turned off and receive files. The hub uses `adb`, `terminal` and `agent`, and gives [copies of its backups](#copies-of-the-backups), only to nodes that are trusted with it: in `TSYN_TRUSTED_NODES`, for example `adb:nTESTa1CNTRL,terminal:laptop.example.ts.net`, or [in the app](#trust-from-the-app). Nobody is trusted at first.
+- Every computer that may call the hub may link as a node, report its battery and its own network cards, mirror its own notifications, send wake packets, be turned off and receive files. The hub uses `adb`, `terminal`, `agent` and `folders`, and gives [copies of its backups](#copies-of-the-backups), only to nodes that are trusted with it: in `TSYN_TRUSTED_NODES`, for example `adb:nTESTa1CNTRL,terminal:laptop.example.ts.net`, or [in the app](#trust-from-the-app). Nobody is trusted at first.
 - A report of network cards and networks counts only for the device that the link belongs to, which the hub knows from Tailscale. A computer can lie only about itself, and then the wrong computer wakes when somebody wakes that one. It gets no access to anything. A node learns the MAC address of a computer when it shall wake it, but not in which network that computer is.
 - **`power` needs no trust.** A node that is asked to sleep or shut down learns only that, and what it says about it counts only for its own computer. The permission lies on the other side: whoever may use the hub can turn a computer off when its node offers `power`. So the owner of the computer decides it there, with `--capabilities` or the switch in the desktop app. It is on for a new installation. An update never turns it on, and the desktop app asks in a window of the system before it does.
 - **The computer of the hub always stays on.** The hub knows its own device from Tailscale and refuses to wake it, put it to sleep, shut it down, restart it or lock it, with 409 and without an exception. Nothing could wake it again, because the hub is what wakes the others. The app shows none of this for it. A terminal or an agent on that computer can still do what its user may do there.
@@ -327,6 +327,21 @@ A node with `files` in `TSYN_NODE_CAPABILITIES` accepts files from other devices
 - Nothing is sent without a press on Send, and nothing is shown before the app is unlocked. The only exception is a device in the top row of the share sheet: the press on it is the confirmation, so the files are sent after unlocking.
 - For that reason the top row does not use the ids of the devices. Each one has a random token of 128 bits that only the app and Android know. An app that makes up such an intent without the token gets the usual sheet. The token changes when the device is gone and comes back, and all of them end with the hub address.
 - The names of up to 8 devices are visible in the share sheet and in the menu of the app icon, also while the app is locked.
+
+## Folders that stay equal
+
+A node with `folders` in `TSYN_NODE_CAPABILITIES` keeps folders equal with other computers. It is off by default and needs [trust](#nodes) like a shell, because whoever controls the hub could otherwise ask a computer to share a folder.
+
+- **The node decides which folder is allowed,** not the hub. It has to lie in the home folder and cannot be the home folder itself. Refused are hidden folders, where keys and settings are, the folders where programs keep their settings or start from, folders of a cloud service, and folders that hold a Git repository. Links are followed before the check, so none leads outside.
+- **A bad file travels, too.** Whoever can write into the folder on one computer writes into it on all of them. Nothing in tsynapse starts a file from there.
+- **Files of two computers come together only after a yes.** A computer refuses files that nobody knew of when the folder was chosen.
+- **[Syncthing](https://github.com/syncthing/syncthing) moves the files,** directly between the computers and encrypted once more with TLS inside of the tailnet. The hub learns the names and places of the folders and how many files a computer counted, never a file or its name. It keeps the public id of each engine and passes it only to computers that share a folder and are trusted.
+- **The node fetches Syncthing from GitHub,** from one fixed address for each version. The SHA-256 of the archive and of the program are in our code, and the program is checked again at each start. Its own updates are off.
+- **It asks nobody outside of the tailnet.** Discovery, relays, NAT, usage reports and crash reports are off before its first start. It connects only to addresses of the tailnet and accepts only computers that the node named.
+- **Its page is on loopback,** on a new port with a new key at each start and a random password that is not kept. Without a password every program and every user of the computer could change its settings.
+- On macOS 12 the engine is an older version without fixes to come. It opens no port and only connects to the others.
+- The audit log has `folder.create`, `folder.update` and `folder.remove` with the id of the folder. No log has the name of a file.
+- **It is not a backup.** A deletion travels, and the copies in `.stversions` are gone after 30 days.
 
 ## Requests the hub makes
 

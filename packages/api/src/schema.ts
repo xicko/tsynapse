@@ -1770,6 +1770,59 @@ export interface paths {
     readonly patch?: never;
     readonly trace?: never;
   };
+  readonly '/folder-checks': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /** Ask the computers whether a folder can lie there, without changing anything */
+    readonly post: operations['check-folder'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/folders': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List the folders that are kept equal on several computers */
+    readonly get: operations['list-folders'];
+    readonly put?: never;
+    /** Keep a folder equal on the chosen computers */
+    readonly post: operations['create-folder'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/folders/{folderId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    readonly post?: never;
+    /** Stop to keep a folder equal. The files stay on every computer */
+    readonly delete: operations['remove-folder'];
+    readonly options?: never;
+    readonly head?: never;
+    /** Rename a folder, or choose the computers that hold it */
+    readonly patch: operations['update-folder'];
+    readonly trace?: never;
+  };
   readonly '/hub-proof': {
     readonly parameters: {
       readonly query?: never;
@@ -4045,6 +4098,12 @@ export interface components {
        */
       readonly way: 'direct' | 'relay' | 'peer-relay' | 'idle';
     };
+    readonly CreateFolderInputBody: {
+      readonly computers: readonly components['schemas']['FolderPlace'][];
+      /** @description Say yes to it that the files of several computers come together. Needed when more than one of them has files there already */
+      readonly join?: boolean;
+      readonly name: string;
+    };
     readonly CreateJobInputBody: {
       /** @default true */
       readonly enabled: boolean;
@@ -4478,6 +4537,57 @@ export interface components {
        */
       readonly usedBytes: number;
     };
+    readonly Folder: {
+      /** @description The computers that hold it, the first one first */
+      readonly computers: readonly components['schemas']['FolderComputer'][];
+      /** Format: date-time */
+      readonly createdAt: string;
+      /** Format: uuid */
+      readonly id: string;
+      readonly name: string;
+    };
+    readonly FolderCheck: {
+      /** @description True when the computer cannot be asked now. It checks the place by itself when it is back */
+      readonly away?: boolean;
+      /** Format: int64 */
+      readonly bytes: number;
+      /**
+       * Format: int64
+       * @description How many files are there already
+       */
+      readonly files: number;
+      /** @description True when there are more files than the computer counted */
+      readonly more?: boolean;
+      readonly nodeId: string;
+      readonly path: string;
+      /** @description Why the folder cannot lie there */
+      readonly refusal?: string;
+    };
+    readonly FolderCheckList: {
+      /** @description In the order of the question */
+      readonly items: readonly components['schemas']['FolderCheck'][];
+    };
+    readonly FolderChecksInputBody: {
+      readonly computers: readonly components['schemas']['FolderPlace'][];
+      readonly name: string;
+    };
+    readonly FolderComputer: {
+      /** @description True when the computer said last that it keeps the folder equal. False until it has what it needs for that */
+      readonly kept: boolean;
+      readonly nodeId: string;
+      /** @description Where it lies there. ~ is the home folder */
+      readonly path: string;
+      /** @description Why the folder is not kept equal there */
+      readonly problem?: string;
+    };
+    readonly FolderList: {
+      readonly items: readonly components['schemas']['Folder'][];
+    };
+    readonly FolderPlace: {
+      readonly nodeId: string;
+      /** @description Without it the folder lies in Synced in the home folder, with its name */
+      readonly path?: string;
+    };
     readonly FollowInputBody: {
       /** @description Whether the computer follows the hub to its version when nothing runs there */
       readonly automatic: boolean;
@@ -4537,7 +4647,7 @@ export interface components {
       /** @description The name of the device that allowed it in the app */
       readonly by?: string;
       /** @enum {string} */
-      readonly capability: 'adb' | 'terminal' | 'agent' | 'backup';
+      readonly capability: 'adb' | 'terminal' | 'agent' | 'backup' | 'folders';
       /**
        * @description What the setting of the hub allows can only be changed there
        * @enum {string}
@@ -5925,6 +6035,13 @@ export interface components {
       /** @description An empty string removes it */
       readonly name?: string;
     };
+    readonly UpdateFolderInputBody: {
+      /** @description All computers that shall hold it. One that is left out keeps its files and gets no more changes. One with another path begins anew there */
+      readonly computers?: readonly components['schemas']['FolderPlace'][];
+      /** @description Say yes to it that files that lie on a new computer already come into the folder */
+      readonly join?: boolean;
+      readonly name?: string;
+    };
     readonly UpdateJobInputBody: {
       readonly enabled?: boolean;
       /** @description Takes the place of all limits, so an empty one removes them */
@@ -6234,6 +6351,7 @@ export type Commands = components['schemas']['Commands'];
 export type ComputerLoad = components['schemas']['ComputerLoad'];
 export type ComputerLoadProblem = components['schemas']['ComputerLoadProblem'];
 export type Connection = components['schemas']['Connection'];
+export type CreateFolderInputBody = components['schemas']['CreateFolderInputBody'];
 export type CreateJobInputBody = components['schemas']['CreateJobInputBody'];
 export type CreateNoteInputBody = components['schemas']['CreateNoteInputBody'];
 export type CreateNotificationRuleInputBody =
@@ -6261,6 +6379,13 @@ export type FileGroup = components['schemas']['FileGroup'];
 export type FileRequest = components['schemas']['FileRequest'];
 export type FileSearch = components['schemas']['FileSearch'];
 export type FileSpace = components['schemas']['FileSpace'];
+export type Folder = components['schemas']['Folder'];
+export type FolderCheck = components['schemas']['FolderCheck'];
+export type FolderCheckList = components['schemas']['FolderCheckList'];
+export type FolderChecksInputBody = components['schemas']['FolderChecksInputBody'];
+export type FolderComputer = components['schemas']['FolderComputer'];
+export type FolderList = components['schemas']['FolderList'];
+export type FolderPlace = components['schemas']['FolderPlace'];
 export type FollowInputBody = components['schemas']['FollowInputBody'];
 export type ForkAgentInputBody = components['schemas']['ForkAgentInputBody'];
 export type FoundAdbPort = components['schemas']['FoundADBPort'];
@@ -6390,6 +6515,7 @@ export type UnavailableCapability = components['schemas']['UnavailableCapability
 export type UnlockDeviceInputBody = components['schemas']['UnlockDeviceInputBody'];
 export type UpdateBackupSettingsInputBody = components['schemas']['UpdateBackupSettingsInputBody'];
 export type UpdateDeviceConfigInputBody = components['schemas']['UpdateDeviceConfigInputBody'];
+export type UpdateFolderInputBody = components['schemas']['UpdateFolderInputBody'];
 export type UpdateJobInputBody = components['schemas']['UpdateJobInputBody'];
 export type UpdatePlaceInputBody = components['schemas']['UpdatePlaceInputBody'];
 export type UpdatePresenceInputBody = components['schemas']['UpdatePresenceInputBody'];
@@ -10368,6 +10494,166 @@ export interface operations {
       };
     };
   };
+  readonly 'check-folder': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['FolderChecksInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['FolderCheckList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-folders': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['FolderList'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'create-folder': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['CreateFolderInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description Created */
+      readonly 201: {
+        headers: {
+          readonly Location?: string;
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['Folder'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'remove-folder': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly folderId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description No Content */
+      readonly 204: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'update-folder': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly folderId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['UpdateFolderInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['Folder'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
   readonly 'prove-hub': {
     readonly parameters: {
       readonly query: {
@@ -10845,7 +11131,7 @@ export interface operations {
       readonly header?: never;
       readonly path: {
         readonly nodeId: string;
-        readonly capability: 'adb' | 'terminal' | 'agent' | 'backup';
+        readonly capability: 'adb' | 'terminal' | 'agent' | 'backup' | 'folders';
       };
       readonly cookie?: never;
     };
@@ -10875,7 +11161,7 @@ export interface operations {
       readonly header?: never;
       readonly path: {
         readonly nodeId: string;
-        readonly capability: 'adb' | 'terminal' | 'agent' | 'backup';
+        readonly capability: 'adb' | 'terminal' | 'agent' | 'backup' | 'folders';
       };
       readonly cookie?: never;
     };

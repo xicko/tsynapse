@@ -14,8 +14,11 @@ The owner chooses a few small folders and the computers that hold them. A change
 
 1. The app asks `POST /folder-checks` what would happen. Each computer looks at the place and says how many files are there, or why it refuses.
 2. `POST /folders` asks the computers again and stores the wish. If more than one of them already has files there, it needs `join`, because the files of both come together.
-3. The hub tells each computer to look (`folders.look`), and the computer asks for everything that it shall hold (`folders.wanted`). There is only this one way, so an old message can never overtake a newer one.
-4. The node starts its engine and reports the id and the port (`folders.report`). The hub tells the other computers of the folder to look again, and the engines find each other.
+3. Each time a computer joins a folder, that joining gets a number of its own. A computer that comes back therefore begins anew, also when it never heard that it was taken out.
+4. The hub tells each computer to look (`folders.look`), and the computer asks for everything that it shall hold (`folders.wanted`). There is only this one way, so an old message can never overtake a newer one.
+5. The node starts its engine and reports the id and the port (`folders.report`). The hub tells the other computers of the folder to look again, and the engines find each other.
+
+A computer that is away can be chosen, too. It checks the place when it is back. When there are files that nobody knew of, it waits until somebody says yes to them.
 
 A computer asks for its folders when it links, when it is told to look, and once an hour. It keeps the last answer in `folders/state.json` in its settings folder, so the folders stay equal also without the hub.
 
@@ -23,6 +26,7 @@ A computer asks for its folders when it links, when it is told to look, and once
 
 - **It is fetched when the first folder needs it,** from GitHub, once. The SHA-256 of the archive and of the program are fixed in our code. The program is checked again at each start.
 - **Two versions are in use.** macOS 12 gets 2.1.3, the last one that was built with Go 1.26. Everything else gets 2.2.0. Both work together.
+- **The node sets it up over its local REST interface.** A `PUT` of the list of folders or computers there only adds and replaces, so the node removes with `DELETE` what is no longer wanted.
 - **It never updates itself.** A new version comes with a release of tsynapse.
 - **It has its own home** in the settings folder of the node, and does not touch a Syncthing that the owner installed.
 - **It looks for nobody.** Discovery, relays, NAT, usage reports and crash reports are off before it starts for the first time. It connects only to the addresses that the node gives it, and only inside of the tailnet.
@@ -40,3 +44,7 @@ A computer asks for its folders when it links, when it is told to look, and once
 - Taking a computer out of a folder, or removing the folder, changes no file.
 
 **It is not a backup.** A deletion travels, too.
+
+## Trust
+
+`folders` needs trust from both sides, like a shell. The computer has to offer it, and the owner has to allow it from another device. A computer that loses the trust stops its engine, and the others stop talking to it at once. See [security.md](../security.md#folders-that-stay-equal).

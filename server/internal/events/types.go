@@ -34,6 +34,7 @@ const (
 	TestPhonesUpdated     Type = "test-phones.updated"
 	TagsUpdated           Type = "tags.updated"
 	BackupsUpdated        Type = "backups.updated"
+	FoldersUpdated        Type = "folders.updated"
 	ProblemUpdated        Type = "problem.updated"
 	TerminalsUpdated      Type = "terminals.updated"
 	ClipboardUpdated      Type = "clipboard.updated"

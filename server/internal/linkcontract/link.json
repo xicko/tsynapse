@@ -3125,6 +3125,130 @@
         },
         "type": "object"
       },
+      "FolderCheck": {
+        "additionalProperties": true,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "FolderPeer": {
+        "additionalProperties": true,
+        "properties": {
+          "address": {
+            "type": "string"
+          },
+          "engineId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "engineId"
+        ],
+        "type": "object"
+      },
+      "FolderPlace": {
+        "additionalProperties": true,
+        "properties": {
+          "bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "files": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "more": {
+            "type": "boolean"
+          },
+          "path": {
+            "type": "string"
+          },
+          "refusal": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "files",
+          "bytes"
+        ],
+        "type": "object"
+      },
+      "FolderReport": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "joining": {
+            "type": "string"
+          },
+          "problem": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "joining"
+        ],
+        "type": "object"
+      },
+      "FoldersReport": {
+        "additionalProperties": true,
+        "properties": {
+          "engineId": {
+            "type": "string"
+          },
+          "folders": {
+            "items": {
+              "$ref": "#/components/schemas/FolderReport"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "port": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "problem": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "FoldersWanted": {
+        "additionalProperties": true,
+        "properties": {
+          "folders": {
+            "items": {
+              "$ref": "#/components/schemas/WantedFolder"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "folders"
+        ],
+        "type": "object"
+      },
       "FoundFile": {
         "additionalProperties": true,
         "properties": {
@@ -4569,6 +4693,43 @@
             "type": "boolean"
           }
         },
+        "type": "object"
+      },
+      "WantedFolder": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "joining": {
+            "type": "string"
+          },
+          "mayHoldFiles": {
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "peers": {
+            "items": {
+              "$ref": "#/components/schemas/FolderPeer"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "joining",
+          "name",
+          "path",
+          "peers"
+        ],
         "type": "object"
       },
       "Welcome": {
@@ -6798,6 +6959,110 @@
         }
       }
     },
+    "/folders.check": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FolderCheck"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FolderPlace"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/folders.look": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Nothing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/folders.report": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FoldersReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/folders.wanted": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Nothing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FoldersWanted"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/node.hello": {
       "post": {
         "requestBody": {
@@ -7477,6 +7742,7 @@
                   "files",
                   "finished",
                   "folder",
+                  "folders",
                   "forbidden",
                   "forgotten",
                   "fork",

@@ -3475,6 +3475,33 @@
         ],
         "type": "object"
       },
+      "CreateFolderInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "computers": {
+            "items": {
+              "$ref": "#/components/schemas/FolderPlace"
+            },
+            "maxItems": 20,
+            "minItems": 2,
+            "type": "array"
+          },
+          "join": {
+            "description": "Say yes to it that the files of several computers come together. Needed when more than one of them has files there already",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "computers"
+        ],
+        "type": "object"
+      },
       "CreateJobInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -4506,6 +4533,174 @@
         ],
         "type": "object"
       },
+      "Folder": {
+        "additionalProperties": false,
+        "properties": {
+          "computers": {
+            "description": "The computers that hold it, the first one first",
+            "items": {
+              "$ref": "#/components/schemas/FolderComputer"
+            },
+            "type": "array"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "createdAt",
+          "computers"
+        ],
+        "type": "object"
+      },
+      "FolderCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "away": {
+            "description": "True when the computer cannot be asked now. It checks the place by itself when it is back",
+            "type": "boolean"
+          },
+          "bytes": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "files": {
+            "description": "How many files are there already",
+            "format": "int64",
+            "type": "integer"
+          },
+          "more": {
+            "description": "True when there are more files than the computer counted",
+            "type": "boolean"
+          },
+          "nodeId": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "refusal": {
+            "description": "Why the folder cannot lie there",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "path",
+          "files",
+          "bytes"
+        ],
+        "type": "object"
+      },
+      "FolderCheckList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "description": "In the order of the question",
+            "items": {
+              "$ref": "#/components/schemas/FolderCheck"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "FolderChecksInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "computers": {
+            "items": {
+              "$ref": "#/components/schemas/FolderPlace"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "computers"
+        ],
+        "type": "object"
+      },
+      "FolderComputer": {
+        "additionalProperties": false,
+        "properties": {
+          "kept": {
+            "description": "True when the computer said last that it keeps the folder equal. False until it has what it needs for that",
+            "type": "boolean"
+          },
+          "nodeId": {
+            "type": "string"
+          },
+          "path": {
+            "description": "Where it lies there. ~ is the home folder",
+            "type": "string"
+          },
+          "problem": {
+            "description": "Why the folder is not kept equal there",
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "path",
+          "kept"
+        ],
+        "type": "object"
+      },
+      "FolderList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Folder"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "FolderPlace": {
+        "additionalProperties": false,
+        "properties": {
+          "nodeId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "type": "string"
+          },
+          "path": {
+            "description": "Without it the folder lies in Synced in the home folder, with its name",
+            "maxLength": 500,
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId"
+        ],
+        "type": "object"
+      },
       "FollowInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -4664,7 +4859,8 @@
               "adb",
               "terminal",
               "agent",
-              "backup"
+              "backup",
+              "folders"
             ],
             "type": "string"
           },
@@ -8330,6 +8526,30 @@
           "name": {
             "description": "An empty string removes it",
             "maxLength": 64,
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "UpdateFolderInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "computers": {
+            "description": "All computers that shall hold it. One that is left out keeps its files and gets no more changes. One with another path begins anew there",
+            "items": {
+              "$ref": "#/components/schemas/FolderPlace"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "type": "array"
+          },
+          "join": {
+            "description": "Say yes to it that files that lie on a new computer already come into the folder",
+            "type": "boolean"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
             "type": "string"
           }
         },
@@ -14899,6 +15119,209 @@
         ]
       }
     },
+    "/folder-checks": {
+      "post": {
+        "operationId": "check-folder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FolderChecksInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FolderCheckList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Ask the computers whether a folder can lie there, without changing anything",
+        "tags": [
+          "folders"
+        ]
+      }
+    },
+    "/folders": {
+      "get": {
+        "operationId": "list-folders",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FolderList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List the folders that are kept equal on several computers",
+        "tags": [
+          "folders"
+        ]
+      },
+      "post": {
+        "operationId": "create-folder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFolderInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Folder"
+                }
+              }
+            },
+            "description": "Created",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Keep a folder equal on the chosen computers",
+        "tags": [
+          "folders"
+        ]
+      }
+    },
+    "/folders/{folderId}": {
+      "delete": {
+        "operationId": "remove-folder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "folderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Stop to keep a folder equal. The files stay on every computer",
+        "tags": [
+          "folders"
+        ]
+      },
+      "patch": {
+        "operationId": "update-folder",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "folderId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFolderInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Folder"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Rename a folder, or choose the computers that hold it",
+        "tags": [
+          "folders"
+        ]
+      }
+    },
     "/hub-proof": {
       "get": {
         "operationId": "prove-hub",
@@ -15561,7 +15984,8 @@
                 "adb",
                 "terminal",
                 "agent",
-                "backup"
+                "backup",
+                "folders"
               ],
               "type": "string"
             }
@@ -15608,7 +16032,8 @@
                 "adb",
                 "terminal",
                 "agent",
-                "backup"
+                "backup",
+                "folders"
               ],
               "type": "string"
             }

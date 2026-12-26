@@ -24,26 +24,31 @@ const (
 type state struct {
 	Wanted    []nodelink.WantedFolder `json:"wanted"`
 	Rests     bool                    `json:"rests,omitempty"`
-	Kept      map[string]string       `json:"kept"`
+	Kept      map[string]kept         `json:"kept"`
 	ListensAt netip.AddrPort          `json:"listensAt"`
 }
 
+type kept struct {
+	Path    string `json:"path"`
+	Joining string `json:"joining"`
+}
+
 func readState(root *os.Root) (state, error) {
-	kept := state{Kept: map[string]string{}}
+	known := state{Kept: map[string]kept{}}
 	content, err := root.ReadFile(stateName)
 	if errors.Is(err, fs.ErrNotExist) {
-		return kept, nil
+		return known, nil
 	}
 	if err == nil {
-		err = json.Unmarshal(content, &kept)
+		err = json.Unmarshal(content, &known)
 	}
 	if err != nil {
 		return state{}, fmt.Errorf("read which folders this computer keeps: %w", err)
 	}
-	if kept.Kept == nil {
-		kept.Kept = map[string]string{}
+	if known.Kept == nil {
+		known.Kept = map[string]kept{}
 	}
-	return kept, nil
+	return known, nil
 }
 
 func (s state) save(root *os.Root) error {
@@ -61,12 +66,12 @@ func usable(wanted []nodelink.WantedFolder) []nodelink.WantedFolder {
 	fine := []nodelink.WantedFolder{}
 	for _, folder := range wanted[:min(len(wanted), mostFolders)] {
 		id, err := uuid.Parse(folder.ID)
-		if err != nil || len(folder.Name) > longestName {
+		if err != nil || len(folder.Name) > longestName || len(folder.Joining) > longestName {
 			continue
 		}
 		folder.ID = id.String()
 		folder.Peers = slices.DeleteFunc(slices.Clone(folder.Peers[:min(len(folder.Peers), mostPeers)]), func(peer nodelink.FolderPeer) bool {
-			return !isEngineID(peer.EngineID) || len(peer.Name) > longestName
+			return !nodelink.IsFolderEngineID(peer.EngineID) || len(peer.Name) > longestName
 		})
 		fine = append(fine, folder)
 	}

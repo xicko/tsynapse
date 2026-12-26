@@ -83,7 +83,7 @@ func TestAFolderGetsAPlaceFromItsName(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%q: %v", name, err)
 		}
-		if want != "" && at.shown != want || filepath.Dir(at.full) != filepath.Join(home, usualPlace) {
+		if want != "" && at.shown != want || filepath.Dir(at.full) != filepath.Join(home, "Synced") {
 			t.Errorf("%q goes to %s, %s", name, at.shown, at.full)
 		}
 	}

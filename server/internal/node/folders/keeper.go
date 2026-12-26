@@ -24,8 +24,6 @@ const (
 	longestReason = 300
 )
 
-var errEnded = errors.New("Syncthing ended by itself")
-
 type keeper struct {
 	base      string
 	rules     rules
@@ -161,7 +159,7 @@ func (k *keeper) settle(ctx context.Context) error {
 		return nil
 	}
 	if len(now.Wanted) == 0 {
-		return k.finish(ctx, now)
+		return k.finish(ctx)
 	}
 	if k.engine == nil {
 		program, err := k.source.program(ctx, k.pin, k.base)
@@ -173,6 +171,9 @@ func (k *keeper) settle(ctx context.Context) error {
 		}
 		k.logger.Info("folders are kept equal", "version", k.pin.version, "folders", len(now.Wanted))
 	}
+	if err := k.release(ctx, now.Wanted); err != nil {
+		return err
+	}
 	listensAt, err := k.listeningPlace(ctx, now)
 	if err != nil {
 		return err
@@ -181,7 +182,7 @@ func (k *keeper) settle(ctx context.Context) error {
 	wanted := setup{options: listeningAt(listensAt), folders: []folder{}}
 	for _, one := range now.Wanted {
 		full, isPaused, err := k.take(ctx, one)
-		told := nodelink.FolderReport{ID: one.ID}
+		told := nodelink.FolderReport{ID: one.ID, Joining: one.Joining}
 		if err != nil {
 			told.Problem = reasonOf(err)
 		}
@@ -204,22 +205,17 @@ func (k *keeper) settle(ctx context.Context) error {
 	if err := k.engine.apply(ctx, wanted); err != nil {
 		return err
 	}
-	if err := k.release(now.Wanted); err != nil {
-		return err
-	}
 	k.tell(report)
 	return nil
 }
 
-func (k *keeper) finish(ctx context.Context, now state) error {
-	if k.engine != nil {
-		if err := k.engine.apply(ctx, setup{options: listeningAt(netip.AddrPort{}), folders: []folder{}}); err != nil {
-			return err
-		}
-		k.stopEngine()
+func (k *keeper) finish(ctx context.Context) error {
+	if err := k.release(ctx, nil); err != nil {
+		return err
 	}
+	k.stopEngine()
 	k.tell(nodelink.FoldersReport{})
-	return k.release(now.Wanted)
+	return nil
 }
 
 func (k *keeper) stopEngine() {
@@ -230,17 +226,17 @@ func (k *keeper) stopEngine() {
 }
 
 func (k *keeper) take(ctx context.Context, wanted nodelink.WantedFolder) (full string, isPaused bool, err error) {
-	kept, isKept := k.current().Kept[wanted.ID]
-	at, err := k.rules.find(wanted.Name, wanted.Path)
-	if isKept && (err != nil || kept == at.shown) {
+	if held, isKept := k.current().Kept[wanted.ID]; isKept {
+		at, err := k.rules.find(wanted.Name, held.Path)
 		if err != nil {
-			return k.lastPlace(kept), true, err
+			return k.lastPlace(held), true, err
 		}
 		if entry, err := os.Stat(filepath.Join(at.full, marker)); err != nil || !entry.IsDir() {
 			return at.full, true, errGone
 		}
 		return at.full, false, nil
 	}
+	at, err := k.rules.find(wanted.Name, wanted.Path)
 	if err != nil {
 		return "", false, err
 	}
@@ -257,19 +253,19 @@ func (k *keeper) take(ctx context.Context, wanted nodelink.WantedFolder) (full s
 	if err := prepare(at.full); err != nil {
 		return "", false, err
 	}
-	return at.full, false, k.change(func(state *state) { state.Kept[wanted.ID] = at.shown })
+	return at.full, false, k.change(func(state *state) { state.Kept[wanted.ID] = kept{Path: at.shown, Joining: wanted.Joining} })
 }
 
-func (k *keeper) lastPlace(shown string) string {
-	if at, err := k.rules.find("", shown); err == nil {
+func (k *keeper) lastPlace(held kept) string {
+	if at, err := k.rules.find("", held.Path); err == nil {
 		return at.full
 	}
-	return k.rules.absolute(shown)
+	return k.rules.absolute(held.Path)
 }
 
 func (k *keeper) overlaps(id, full string) bool {
-	for other, shown := range k.current().Kept {
-		if other != id && overlap(k.lastPlace(shown), full) {
+	for other, held := range k.current().Kept {
+		if other != id && overlap(k.lastPlace(held), full) {
 			return true
 		}
 	}
@@ -294,14 +290,25 @@ func prepare(full string) error {
 	return root.WriteFile(ignoreFile, []byte(ignored), privateFile)
 }
 
-func (k *keeper) release(wanted []nodelink.WantedFolder) error {
+func (k *keeper) release(ctx context.Context, wanted []nodelink.WantedFolder) error {
+	held := k.current().Kept
+	stays := func(id string) bool {
+		return slices.ContainsFunc(wanted, func(folder nodelink.WantedFolder) bool {
+			known, isKept := held[id]
+			return isKept && folder.ID == id && folder.Joining == known.Joining
+		})
+	}
+	if k.engine != nil {
+		if err := k.engine.takeOut(ctx, "config/folders", stays); err != nil {
+			return err
+		}
+	}
 	return k.change(func(state *state) {
-		for id, shown := range state.Kept {
-			if slices.ContainsFunc(wanted, func(folder nodelink.WantedFolder) bool { return folder.ID == id }) {
-				continue
+		for id, known := range held {
+			if !stays(id) {
+				forget(k.lastPlace(known))
+				delete(state.Kept, id)
 			}
-			forget(k.lastPlace(shown))
-			delete(state.Kept, id)
 		}
 	})
 }
@@ -326,19 +333,28 @@ func (k *keeper) listeningPlace(ctx context.Context, now state) (netip.AddrPort,
 	if k.pin.onlyCallsOut {
 		return netip.AddrPort{}, nil
 	}
-	addresses, err := k.addresses(ctx)
-	index := slices.IndexFunc(addresses, func(address netip.Addr) bool { return address.Is4() && k.network.has(address) })
-	if err != nil || index < 0 {
+	own, isKnown := k.ownAddress(ctx)
+	if !isKnown || now.ListensAt.Addr() == own {
 		return now.ListensAt, nil
 	}
-	if now.ListensAt.Addr() == addresses[index] {
-		return now.ListensAt, nil
-	}
-	chosen, err := freePlace(ctx, addresses[index])
+	chosen, err := freePlace(ctx, own)
 	if err != nil {
 		return netip.AddrPort{}, err
 	}
 	return chosen, k.change(func(state *state) { state.ListensAt = chosen })
+}
+
+func (k *keeper) ownAddress(ctx context.Context) (own netip.Addr, isKnown bool) {
+	addresses, err := k.addresses(ctx)
+	if err != nil {
+		k.logger.Warn("the address of this computer in the tailnet is not known now", "reason", reasonOf(err))
+		return netip.Addr{}, false
+	}
+	index := slices.IndexFunc(addresses, func(address netip.Addr) bool { return address.Is4() && k.network.has(address) })
+	if index < 0 {
+		return netip.Addr{}, false
+	}
+	return addresses[index], true
 }
 
 func freePlace(ctx context.Context, address netip.Addr) (netip.AddrPort, error) {

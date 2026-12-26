@@ -26,6 +26,7 @@ var (
 		backuplink.Capability,
 		nodelink.CapabilityBattery,
 		nodelink.CapabilityFiles,
+		nodelink.CapabilityFolders,
 		nodelink.CapabilityNotifications,
 		nodelink.CapabilityPower,
 		nodelink.CapabilityTerminal,

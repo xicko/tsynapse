@@ -3,6 +3,7 @@
 package folders
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -71,7 +72,7 @@ func runFake(command, home string) error {
 	if err := os.WriteFile(filepath.Join(home, startsName), append(starts, '+'), 0o600); err != nil {
 		return err
 	}
-	listener, err := net.Listen("tcp", os.Getenv("STGUIADDRESS"))
+	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "tcp", os.Getenv("STGUIADDRESS"))
 	if err != nil {
 		return err
 	}

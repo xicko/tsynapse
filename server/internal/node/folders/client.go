@@ -56,7 +56,7 @@ func (c client) call(ctx context.Context, method, path string, body, result any)
 	}
 	defer func() { err = errors.Join(err, response.Body.Close()) }()
 	if response.StatusCode != http.StatusOK {
-		return fmt.Errorf("Syncthing answered %s with %d", path, response.StatusCode)
+		return fmt.Errorf("ask Syncthing for %s: it answered with %d", path, response.StatusCode)
 	}
 	if result == nil {
 		return nil

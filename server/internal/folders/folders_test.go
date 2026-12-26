@@ -1,0 +1,292 @@
+package folders
+
+import (
+	"encoding/json"
+	"net/http"
+	"net/netip"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/danielgtaylor/huma/v2/humatest"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/database/databasetest"
+	"github.com/xicko/tsynapse/server/internal/events"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
+)
+
+const (
+	tower  = "nTOWER1CNTRL"
+	laptop = "nLAPTOP1CNTRL"
+	attic  = "nATTIC1CNTRL"
+
+	towerEngine  = "AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA-AAAAAAA"
+	laptopEngine = "BBBBBBB-BBBBBBB-BBBBBBB-BBBBBBB-BBBBBBB-BBBBBBB-BBBBBBB-BBBBBBB"
+)
+
+type bench struct {
+	*testing.T
+
+	fixture *coretest.Fixture
+	service *Service
+	api     humatest.TestAPI
+	trust   *coretest.Trust
+	places  map[string]nodelink.FolderPlace
+
+	mutex  sync.Mutex
+	looked []string
+}
+
+func newBench(t *testing.T) *bench {
+	t.Helper()
+	t.Parallel()
+	database := databasetest.New(t)
+	b := &bench{T: t, fixture: coretest.New(database), trust: &coretest.Trust{}, places: map[string]nodelink.FolderPlace{}}
+	for index, node := range []string{tower, laptop, attic} {
+		if _, err := database.Exec(t.Context(), "INSERT INTO nodes (id, name, version, os, arch, capabilities, connected_at) VALUES ($1, $1, '1', 'linux', 'amd64', '{folders}', now())", node); err != nil {
+			t.Fatal(err)
+		}
+		b.trust.Nodes = append(b.trust.Nodes, core.TrustedNode{ID: node, Name: node})
+		b.fixture.Devices.Items = append(b.fixture.Devices.Items, core.Device{ID: node, Name: strings.ToLower(node), Address: netip.AddrFrom4([4]byte{100, 64, 0, byte(index + 1)})})
+	}
+	b.link(tower, laptop, attic)
+	b.fixture.Nodes.Handlers = map[string]coretest.NodeHandler{
+		nodelink.MethodFoldersCheck: func(nodeID string, parameters any) (any, error) {
+			if !slices.Contains(b.fixture.Nodes.Capable[nodelink.CapabilityFolders], nodeID) {
+				return nil, nodelink.ErrDisconnected
+			}
+			asked, _ := parameters.(nodelink.FolderCheck)
+			place := b.places[nodeID]
+			if place.Path = asked.Path; place.Path == "" {
+				place.Path = nodelink.UsualFolderPath(asked.Name)
+			}
+			return place, nil
+		},
+		nodelink.MethodFoldersLook: func(nodeID string, _ any) (any, error) {
+			b.mutex.Lock()
+			defer b.mutex.Unlock()
+			b.looked = append(b.looked, nodeID)
+			return struct{}{}, nil
+		},
+	}
+	b.service = New(b.fixture.Dependencies)
+	b.service.UseTrust(b.trust)
+	b.api = coretest.Serve(t, b.service, coretest.Caller)
+	return b
+}
+
+func (b *bench) link(nodeIDs ...string) {
+	b.fixture.Nodes.Capable = map[nodelink.Capability][]string{nodelink.CapabilityFolders: nodeIDs}
+}
+
+func (b *bench) toldToLook() []string {
+	b.Helper()
+	b.service.follow(b.Context())
+	b.mutex.Lock()
+	defer b.mutex.Unlock()
+	looked := slices.Sorted(slices.Values(b.looked))
+	b.looked = nil
+	return looked
+}
+
+func (b *bench) wantLooks(nodeIDs ...string) {
+	b.Helper()
+	if looked := b.toldToLook(); !slices.Equal(looked, slices.Sorted(slices.Values(nodeIDs))) {
+		b.Fatalf("told to look: %v, want %v", looked, nodeIDs)
+	}
+}
+
+func on(nodeIDs ...string) []map[string]any {
+	var computers []map[string]any
+	for _, nodeID := range nodeIDs {
+		computers = append(computers, map[string]any{"nodeId": nodeID})
+	}
+	return computers
+}
+
+func (b *bench) create(body map[string]any) Folder {
+	b.Helper()
+	response := b.api.Post("/folders", body)
+	coretest.WantStatus(b.T, response.Code, http.StatusCreated)
+	return coretest.Decode[Folder](b.T, response.Body.Bytes())
+}
+
+func (b *bench) change(folder Folder, body map[string]any) {
+	b.Helper()
+	coretest.WantStatus(b.T, b.api.Patch("/folders/"+folder.ID, body).Code, http.StatusOK)
+}
+
+func (b *bench) only() Folder {
+	b.Helper()
+	items := coretest.Decode[FolderList](b.T, b.api.Get("/folders").Body.Bytes()).Items
+	if len(items) != 1 {
+		b.Fatalf("the folders are %+v", items)
+	}
+	return items[0]
+}
+
+func (b *bench) wanted(nodeID string) []nodelink.WantedFolder {
+	b.Helper()
+	told, err := b.service.LinkHandlers(nodeID)[nodelink.MethodFoldersWanted](b.Context(), nil, nil)
+	if err != nil {
+		b.Fatal(err)
+	}
+	return told.(nodelink.FoldersWanted).Folders
+}
+
+func (b *bench) report(nodeID string, report nodelink.FoldersReport) error {
+	b.Helper()
+	body, err := json.Marshal(report)
+	if err != nil {
+		b.Fatal(err)
+	}
+	_, err = b.service.LinkHandlers(nodeID)[nodelink.MethodFoldersReport](b.Context(), body, nil)
+	return err
+}
+
+func (b *bench) tells(nodeID, engineID string, port int, problem string) {
+	b.Helper()
+	report := nodelink.FoldersReport{EngineID: engineID, Port: port}
+	for _, folder := range b.wanted(nodeID) {
+		report.Folders = append(report.Folders, nodelink.FolderReport{ID: folder.ID, Joining: folder.Joining, Problem: problem})
+	}
+	if err := b.report(nodeID, report); err != nil {
+		b.Fatal(err)
+	}
+}
+
+func TestTheComputersOfAFolderLearnToFindEachOther(t *testing.T) {
+	b := newBench(t)
+	made := b.create(map[string]any{"name": " Personal ", "computers": on(tower, laptop)})
+	if made.Name != "Personal" || len(made.Computers) != 2 || made.Computers[0].Path != "~/Synced/Personal" || made.Computers[0].Kept {
+		t.Fatalf("the new folder is %+v", made)
+	}
+	b.wantLooks(tower, laptop)
+	if folders := b.wanted(tower); len(folders) != 1 || folders[0].ID != made.ID || folders[0].MayHoldFiles || len(folders[0].Peers) != 0 {
+		t.Fatalf("before anybody has an engine the tower shall hold %+v", folders)
+	}
+	b.tells(tower, towerEngine, 22000, "")
+	b.wantLooks(laptop)
+	b.tells(tower, towerEngine, 22000, "")
+	b.wantLooks()
+	peers := b.wanted(laptop)[0].Peers
+	if want := (nodelink.FolderPeer{Name: strings.ToLower(tower), EngineID: towerEngine, Address: "100.64.0.1:22000"}); len(peers) != 1 || peers[0] != want {
+		t.Fatalf("the laptop learns of %+v", peers)
+	}
+	b.tells(laptop, laptopEngine, 0, "the disk is\nfull")
+	if peers := b.wanted(tower)[0].Peers; len(peers) != 1 || peers[0].Address != "" || peers[0].EngineID != laptopEngine {
+		t.Fatalf("the tower learns of %+v", peers)
+	}
+	now := b.only()
+	if !now.Computers[0].Kept || now.Computers[1].Kept || now.Computers[1].Problem != "the disk is full" {
+		t.Fatalf("the computers are %+v", now.Computers)
+	}
+	if err := b.report(laptop, nodelink.FoldersReport{EngineID: "../../x"}); !nodelink.HasCode(err, nodelink.CodeInvalid) {
+		t.Fatalf("a made-up engine was taken: %v", err)
+	}
+	if len(b.wanted(attic)) != 0 || !slices.Contains(b.fixture.Events.Published(), events.FoldersUpdated) {
+		t.Fatal("somebody else hears of the folder, or no app does")
+	}
+}
+
+func TestFilesOfSeveralComputersComeTogetherOnlyAfterAYes(t *testing.T) {
+	b := newBench(t)
+	b.places[tower] = nodelink.FolderPlace{Files: 12, Bytes: 300}
+	first := b.create(map[string]any{"name": "Letters", "computers": on(tower, laptop)})
+	if !b.wanted(tower)[0].MayHoldFiles || b.wanted(laptop)[0].MayHoldFiles {
+		t.Fatal("the one computer with files is not known as such")
+	}
+	b.places[attic] = nodelink.FolderPlace{Files: 3}
+	refused := b.api.Patch("/folders/"+first.ID, map[string]any{"computers": on(tower, laptop, attic)})
+	if refused.Code != http.StatusConflict || !strings.Contains(refused.Body.String(), joinKind) || !strings.Contains(refused.Body.String(), strings.ToLower(attic)) {
+		t.Fatalf("%d %s", refused.Code, refused.Body)
+	}
+	b.change(first, map[string]any{"computers": on(tower, laptop, attic), "join": true})
+	if !b.wanted(attic)[0].MayHoldFiles {
+		t.Fatal("the yes did not reach the computer")
+	}
+	refused = b.api.Post("/folders", map[string]any{"name": "Bills", "computers": on(tower, attic)})
+	if refused.Code != http.StatusConflict || !strings.Contains(refused.Body.String(), joinKind) {
+		t.Fatalf("%d %s", refused.Code, refused.Body)
+	}
+}
+
+func TestAComputerCanSayNoAndBeAway(t *testing.T) {
+	b := newBench(t)
+	b.places[laptop] = nodelink.FolderPlace{Refusal: "there is a Git repository in this folder"}
+	body := map[string]any{"name": "Work", "computers": on(tower, laptop)}
+	if refused := b.api.Post("/folders", body); refused.Code != http.StatusConflict || !strings.Contains(refused.Body.String(), "Git repository") {
+		t.Fatalf("%d %s", refused.Code, refused.Body)
+	}
+	b.link(tower)
+	checks := coretest.Decode[FolderCheckList](t, b.api.Post("/folder-checks", body).Body.Bytes()).Items
+	if len(checks) != 2 || checks[0].Away || !checks[1].Away || checks[1].Path != "~/Synced/Work" {
+		t.Fatalf("the checks are %+v", checks)
+	}
+	b.create(body)
+	if b.wanted(laptop)[0].MayHoldFiles {
+		t.Fatal("a computer that was not asked may mix its files in")
+	}
+	if again := b.api.Post("/folders", body); again.Code != http.StatusConflict {
+		t.Fatalf("two folders lie at one place: %d %s", again.Code, again.Body)
+	}
+	twice := b.api.Post("/folders", map[string]any{"name": "Twice", "computers": on(tower, tower)})
+	coretest.WantStatus(t, twice.Code, http.StatusUnprocessableEntity)
+}
+
+func TestAComputerThatComesBackJoinsAnew(t *testing.T) {
+	b := newBench(t)
+	folder := b.create(map[string]any{"name": "Personal", "computers": on(tower, laptop, attic)})
+	b.tells(laptop, laptopEngine, 0, "")
+	before := b.wanted(laptop)[0].Joining
+	stays := b.wanted(tower)[0].Joining
+	b.toldToLook()
+	b.change(folder, map[string]any{"computers": on(tower, attic)})
+	b.wantLooks(tower, laptop, attic)
+	if len(b.wanted(laptop)) != 0 || len(b.wanted(tower)[0].Peers) != 0 {
+		t.Fatal("the laptop still belongs to the folder")
+	}
+	b.change(folder, map[string]any{"computers": on(tower, attic, laptop), "name": "Ours"})
+	now := b.wanted(laptop)
+	if len(now) != 1 || now[0].Joining == before || now[0].Name != "Ours" || b.wanted(tower)[0].Joining != stays {
+		t.Fatalf("the laptop comes back as %+v", now)
+	}
+	late := nodelink.FoldersReport{EngineID: laptopEngine, Folders: []nodelink.FolderReport{{ID: folder.ID, Joining: before}}}
+	if err := b.report(laptop, late); err != nil || b.only().Computers[2].Kept {
+		t.Fatalf("an old word counts for the new time: %v, %+v", err, b.only())
+	}
+	moved := on(tower, attic, laptop)
+	moved[0]["path"] = "~/Ours"
+	b.change(folder, map[string]any{"computers": moved})
+	if now := b.wanted(tower)[0]; now.Joining == stays || now.Path != "~/Ours" {
+		t.Fatalf("at another place the tower holds %+v", now)
+	}
+	coretest.WantStatus(t, b.api.Delete("/folders/"+folder.ID).Code, http.StatusNoContent)
+	coretest.WantStatus(t, b.api.Delete("/folders/"+folder.ID).Code, http.StatusNotFound)
+	b.wantLooks(tower, laptop, attic)
+	if len(b.wanted(tower)) != 0 {
+		t.Fatal("a removed folder is still wanted")
+	}
+}
+
+func TestAComputerWithoutTrustIsLeftOut(t *testing.T) {
+	b := newBench(t)
+	b.create(map[string]any{"name": "Personal", "computers": on(tower, laptop)})
+	b.tells(laptop, laptopEngine, 22000, "")
+	b.service.NodeChanged(t.Context(), laptop, nil)
+	b.toldToLook()
+	b.trust.Nodes = slices.DeleteFunc(b.trust.Nodes, func(node core.TrustedNode) bool { return node.ID == laptop })
+	b.link(tower, attic)
+	b.service.NodeChanged(t.Context(), laptop, nil)
+	b.wantLooks(tower)
+	if len(b.wanted(tower)[0].Peers) != 0 || b.only().Computers[1].Problem != notTrusted {
+		t.Fatalf("the tower still talks to %+v", b.wanted(tower)[0].Peers)
+	}
+	refused := b.api.Post("/folders", map[string]any{"name": "Other", "computers": on(tower, laptop)})
+	if refused.Code != http.StatusConflict || !strings.Contains(refused.Body.String(), "Allow it first") {
+		t.Fatalf("%d %s", refused.Code, refused.Body)
+	}
+}

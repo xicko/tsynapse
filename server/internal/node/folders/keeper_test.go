@@ -9,6 +9,8 @@ import (
 	"syscall"
 	"testing"
 
+	"github.com/google/uuid"
+
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -116,6 +118,25 @@ func TestLettingGoOfAFolderLeavesItsFiles(t *testing.T) {
 	b.want()
 	b.engineHolds()
 	b.until("the engine ends", func() bool { return !isRunning(process) })
+}
+
+func TestAComputerThatComesBackBeginsAnew(t *testing.T) {
+	b := newBench(t)
+	personal := b.folder("Personal")
+	b.want(personal)
+	b.engineHolds("Personal")
+	b.write("Synced/Personal/letter.txt", "mine")
+	again := personal
+	again.Joining = uuid.NewString()
+	b.want(again)
+	b.until("its own old files need a yes", func() bool { return b.problemOf(personal) == errHoldsFiles.Error() })
+	if b.engineHolds(); b.has("Synced/Personal/.stfolder") {
+		t.Fatal("the engine still knows the folder from before")
+	}
+	again.MayHoldFiles = true
+	b.want(again)
+	b.engineHolds("Personal")
+	b.until("the folder is kept again", func() bool { return b.problemOf(personal) == "" && b.has("Synced/Personal/.stfolder") })
 }
 
 func TestWithoutTrustTheEngineRestsAndForgetsNothing(t *testing.T) {

@@ -5,6 +5,7 @@ import { agentKeys } from '@/features/agents/keys';
 import { clipKeys } from '@/features/clipboard/keys';
 import { deviceKeys } from '@/features/devices/keys';
 import { fileKeys } from '@/features/files/keys';
+import { folderKeys } from '@/features/folders/keys';
 import { jobKeys } from '@/features/jobs/keys';
 import { nodeKeys } from '@/features/nodes/keys';
 import { noteKeys } from '@/features/notes/keys';
@@ -66,6 +67,7 @@ const everyKey = {
   testPhones: testPhoneKeys.list,
   tags: tagKeys.list,
   backups: settingsKeys.backups,
+  folders: folderKeys.list,
   summaryApps: notificationKeys.summaryApps,
   problems: problemKeys.list,
   presence: deviceKeys.presence,
@@ -120,6 +122,7 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   'test-phones.updated': ['testPhones'],
   'tags.updated': ['tags'],
   'backups.updated': ['backups'],
+  'folders.updated': ['folders'],
   'problem.updated': ['problems'],
   'terminals.updated': ['terminals'],
   'clipboard.updated': ['clips'],

@@ -50,6 +50,11 @@ var methods = map[string]method{
 	nodelink.MethodFilesExpect:    call(nodelink.FileExpect{}, nodelink.FileExpected{}),
 	nodelink.MethodFilesLook:      call(nothing{}, nothing{}),
 
+	nodelink.MethodFoldersCheck:  call(nodelink.FolderCheck{}, nodelink.FolderPlace{}),
+	nodelink.MethodFoldersLook:   call(nothing{}, nothing{}),
+	nodelink.MethodFoldersWanted: call(nothing{}, nodelink.FoldersWanted{}),
+	nodelink.MethodFoldersReport: call(nodelink.FoldersReport{}, nothing{}),
+
 	nodelink.MethodWakeCards:     call(nodelink.WakeCards{}, nothing{}),
 	nodelink.MethodWakeReadiness: call(nodelink.WakeReadiness{}, nothing{}),
 	nodelink.MethodWakeSend:      call(nodelink.WakeSend{}, nodelink.WakeSent{}),

@@ -1,5 +1,12 @@
 package nodelink
 
+import (
+	"regexp"
+	"strings"
+
+	"github.com/xicko/tsynapse/server/internal/filename"
+)
+
 const (
 	CapabilityFolders Capability = "folders"
 
@@ -28,6 +35,7 @@ type FoldersWanted struct {
 
 type WantedFolder struct {
 	ID           string       `json:"id"`
+	Joining      string       `json:"joining"`
 	Name         string       `json:"name"`
 	Path         string       `json:"path"`
 	MayHoldFiles bool         `json:"mayHoldFiles,omitempty"`
@@ -49,5 +57,16 @@ type FoldersReport struct {
 
 type FolderReport struct {
 	ID      string `json:"id"`
+	Joining string `json:"joining"`
 	Problem string `json:"problem,omitempty"`
+}
+
+var folderEngineID = regexp.MustCompile(`^[A-Z2-7]{7}(-[A-Z2-7]{7}){7}$`)
+
+func IsFolderEngineID(id string) bool {
+	return folderEngineID.MatchString(id)
+}
+
+func UsualFolderPath(name string) string {
+	return "~/Synced/" + strings.TrimLeft(filename.Safe(name), ".")
 }

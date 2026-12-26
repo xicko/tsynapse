@@ -26,13 +26,14 @@ const (
 	pathSetting         = "TSYN_NODE_PATH"
 	logSetting          = "TSYN_LOG_FILE"
 
-	agentCapability = "agent"
-	filesCapability = "files"
+	agentCapability   = "agent"
+	filesCapability   = "files"
+	foldersCapability = "folders"
 
 	firstCapabilities = "battery,wake,adb,power"
 )
 
-var personal = []string{"terminal", agentCapability, "notifications", filesCapability}
+var personal = []string{"terminal", agentCapability, "notifications", filesCapability, foldersCapability}
 
 func (c Computer) settings(options Options) (map[string]string, []string, error) {
 	values, err := config.ReadFile(c.settingsFile())

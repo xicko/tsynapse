@@ -123,7 +123,7 @@ func (b *bench) end() {
 }
 
 func (b *bench) folder(name string, peers ...nodelink.FolderPeer) nodelink.WantedFolder {
-	return nodelink.WantedFolder{ID: uuid.NewString(), Name: name, Path: "~/Synced/" + name, Peers: peers}
+	return nodelink.WantedFolder{ID: uuid.NewString(), Joining: uuid.NewString(), Name: name, Path: "~/Synced/" + name, Peers: peers}
 }
 
 func (b *bench) want(folders ...nodelink.WantedFolder) {

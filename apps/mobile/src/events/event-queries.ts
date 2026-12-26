@@ -6,6 +6,7 @@ import { clipKeys } from '@/features/clipboard/keys';
 import { deviceKeys } from '@/features/devices/keys';
 import { forgetFiles, groupEntryId } from '@/features/files/file-entries';
 import { fileKeys } from '@/features/files/keys';
+import { folderKeys } from '@/features/folders/keys';
 import { jobKeys } from '@/features/jobs/keys';
 import { nodeKeys } from '@/features/nodes/keys';
 import { noteKeys } from '@/features/notes/keys';
@@ -113,6 +114,8 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
       return [tagKeys.list];
     case 'backups.updated':
       return [settingsKeys.backups];
+    case 'folders.updated':
+      return [folderKeys.list];
     case 'problem.updated':
       return [problemKeys.list];
     case 'clipboard.updated':
