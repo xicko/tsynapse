@@ -21,12 +21,13 @@ const program = `
 const started = [];
 after(() => started.forEach((child) => child.kill('SIGKILL')));
 
-function run(ports, { agent = 'one', helpers = '', stays = false, words = [] } = {}) {
+function run(ports, { agent = 'one', heavy = '', helpers = '', stays = false, words = [] } = {}) {
   const child = spawn(process.execPath, ['-e', program, '--', 'jest', ...words], {
     env: {
       ...process.env,
       AGENT_SESSION_ID: agent,
       APP_TEST_HELPERS: helpers,
+      TSYN_HEAVY_TURN: heavy,
       GIVEN: JSON.stringify([ports, stays]),
     },
   });
@@ -61,4 +62,10 @@ test('a run waits for the one before, also when that one is killed', async () =>
   assert.match(await second.waits, /take turns/);
   first.child.kill('SIGKILL');
   assert.equal(await second.says, '2');
+});
+
+test('a run that has its turn in the queue for heavy work does not wait again', async () => {
+  const ports = await freePorts(1);
+  await run(ports, { stays: true }).says;
+  assert.equal(await run(ports, { heavy: '1' }).says, '2');
 });

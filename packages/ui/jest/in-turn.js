@@ -46,7 +46,7 @@ exports.inTurn = (config, ports) => async () => {
     return config;
   const maxWorkers = Number(process.env.APP_TEST_HELPERS) || usualHelpers;
   refuseMore(command.join(' '), maxWorkers);
-  place ??= takePlace(ports);
+  if (!process.env.TSYN_HEAVY_TURN) place ??= takePlace(ports);
   await place;
   return { ...config, maxWorkers };
 };
