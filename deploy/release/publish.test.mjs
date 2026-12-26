@@ -37,12 +37,16 @@ test('ssh-keygen accepts the signature of the maker, and of nobody else', (t) =>
 
 test('the script gets its version and every key that may sign', () => {
   const [first, spare] = [makeKey().publicKey, makeKey().publicKey];
-  const source = "#!/bin/sh\nversion=''\nsigners=''\nmakers=''\nmain\n";
-  const filled = fillScript(source, { version: '1.2', keys: [first, spare] });
+  const source = "#!/bin/sh\nversion=''\nbuilt=''\nsigners=''\nmakers=''\nmain\n";
+  const filled = fillScript(source, {
+    version: '1.2',
+    builtAt: 1_790_000_000,
+    keys: [first, spare],
+  });
   const signers = `${sshKey(first)}\n${sshKey(spare)}`;
   assert.equal(
     filled,
-    `#!/bin/sh\nversion='1.2'\nsigners='${signers}'\nmakers='${first} ${spare}'\nmain\n`,
+    `#!/bin/sh\nversion='1.2'\nbuilt='1790000000'\nsigners='${signers}'\nmakers='${first} ${spare}'\nmain\n`,
   );
   assert.throws(() => fillScript(filled, { version: '1.3', keys: [first] }), /has no version/);
 });

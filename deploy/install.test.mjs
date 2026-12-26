@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { gatherFiles } from './release/publish.mjs';
 
 const version = '2026-01-02-abc';
+const builtAt = 1_790_000_000;
 const program = `#!/bin/sh
 echo "$*" >>"$FAKE/ran"
 if [ -s "$FAKE/late" ]; then
@@ -63,7 +64,10 @@ class Trial {
     for (const [name, script] of Object.entries(tools)) {
       writeFileSync(join(this.folder, 'tools', name), `#!/bin/sh\n${script}\n`, { mode: 0o755 });
     }
-    writeFileSync(join(this.folder, 'hub/api/v1/install.sh'), 'echo "node $*" >>"$FAKE/ran"\n');
+    writeFileSync(
+      join(this.folder, 'hub/api/v1/install.sh'),
+      'echo "node $*" >>"$FAKE/ran"\numask >"$FAKE/mask"\n',
+    );
     this.hubs();
   }
 
@@ -97,8 +101,9 @@ class Trial {
     });
   }
 
-  madeBy({ publicKey }) {
-    return `${JSON.stringify({ publicKey }, null, 2)}\n`;
+  madeBy({ publicKey }, time = builtAt) {
+    const statement = JSON.stringify({ builtAt: time, version });
+    return `${JSON.stringify({ statement, publicKey }, null, 2)}\n`;
   }
 
   get script() {
@@ -156,6 +161,8 @@ test('the only hub of the tailnet gets this computer, with the options of the co
   assert.equal(status, 0, output);
   assert.match(output, /found your hub on computer-0/);
   assert.deepEqual(trial.ran, ['ran: node --capabilities battery,files', searched]);
+  const mask = readFileSync(join(trial.folder, 'fake', 'mask'), 'utf8').trim();
+  assert.equal(Number.parseInt(mask, 8), process.umask());
   assert.deepEqual(readdirSync(trial.home), []);
 });
 
@@ -362,14 +369,16 @@ test('an account that may use Docker only after the next login gets its hub now'
   assert.match(output, /log in again before you use .+hub\.sh/);
 });
 
-test('the hub of this computer is updated only when it comes from the same maker', async (t) => {
+test('the hub of this computer is updated only to a newer release of the same maker', async (t) => {
   const trial = new Trial(t);
   await trial.publish();
   trial.hubs(trial.hub);
   const releases = join(trial.home, 'tsynapse', 'releases', 'v1');
   mkdirSync(releases, { recursive: true });
   writeFileSync(join(trial.home, 'tsynapse', '.env'), 'TSYNAPSE_VERSION=v1\n');
-  writeFileSync(join(releases, 'programs.json'), trial.madeBy(trial.signer));
+  const isBuilt = (signer, time) =>
+    writeFileSync(join(releases, 'programs.json'), trial.madeBy(signer, time));
+  isBuilt(trial.signer, builtAt - 1);
   const asked = await trial.run();
   assert.equal(asked.status, 1);
   assert.match(
@@ -379,9 +388,19 @@ test('the hub of this computer is updated only when it comes from the same maker
   assert.deepEqual(trial.ran, []);
   assert.equal((await trial.run(['--as-hub'])).status, 0);
   assert.deepEqual(trial.ran, ['ran: install install']);
-  writeFileSync(join(releases, 'programs.json'), trial.madeBy(makeSigner()));
-  assert.equal((await trial.run()).status, 0);
-  assert.match(trial.ran[0], /node$/);
+  for (const [signer, time] of [
+    [trial.signer, builtAt],
+    [trial.signer, builtAt + 1],
+    [trial.signer, undefined],
+    [makeSigner(), builtAt - 1],
+  ]) {
+    rmSync(join(trial.folder, 'fake', 'ran'));
+    isBuilt(signer, time);
+    if (time === undefined) writeFileSync(join(releases, 'programs.json'), '{}\n');
+    const { status, output } = await trial.run(['--as-hub']);
+    assert.equal(status, 0, output);
+    assert.equal(trial.ran[0], 'ran: node', output);
+  }
 });
 
 test('the source of the script and root install nothing', async (t) => {

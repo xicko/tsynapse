@@ -39,9 +39,10 @@ export function refusePrivate({ name, isPublic }) {
   );
 }
 
-export function fillScript(source, { version, keys }) {
+export function fillScript(source, { version, builtAt, keys }) {
   const values = {
     version,
+    built: builtAt,
     signers: keys.map(sshKey).join('\n'),
     makers: keys.join(' '),
   };
@@ -59,7 +60,9 @@ export async function gatherFiles({ programs, archive, folder, version, signer }
   await copyFile(archive, join(folder, basename(archive)));
   const keys = signer.lists.length === 0 ? [signer.publicKey] : newestKeys(signer.lists);
   const source = await readFile(join(root, scriptName), 'utf8');
-  await writeFile(join(folder, scriptName), fillScript(source, { version, keys }));
+  const { statement } = JSON.parse(await readFile(join(programs, 'programs.json'), 'utf8'));
+  const { builtAt } = JSON.parse(statement);
+  await writeFile(join(folder, scriptName), fillScript(source, { version, builtAt, keys }));
   await chmod(join(folder, scriptName), 0o755);
   await writeChecksums(folder);
   const list = await readFile(join(folder, checksumsName));

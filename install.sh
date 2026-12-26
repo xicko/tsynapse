@@ -1,8 +1,10 @@
 #!/bin/sh
 set -eu
+mask=$(umask)
 umask 077
 
 version=''
+built=''
 signers=''
 makers=''
 downloads=${TSYNAPSE_DOWNLOADS:-https://github.com/xicko/tsynapse/releases/download}
@@ -198,7 +200,10 @@ find_hub() {
 add_computer() {
   curl --fail --silent --show-error --noproxy '*' --output "$folder/add.sh" "$hub/api/v1/install.sh" ||
     fail "the hub at $hub did not hand out its script"
-  sh "$folder/add.sh" "$@"
+  (
+    umask "$mask"
+    exec sh "$folder/add.sh" "$@"
+  )
 }
 
 hub_here() {
@@ -206,7 +211,7 @@ hub_here() {
 }
 
 is_from_here() {
-  maker=$(sed -n 's/^ *"publicKey": *"\([^"]*\)".*/\1/p' "$home/releases/$1/programs.json" 2>/dev/null)
+  maker=$(sed -n 's/^ *"publicKey": *"\([^"]*\)".*/\1/p' "$list" 2>/dev/null)
   case " $makers " in
     *" ${maker:-none} "*) ;;
     *) return 1 ;;
@@ -261,9 +266,19 @@ offer_hub() {
   install_hub
 }
 
+is_older() {
+  time=$(sed -n 's/.*\\"builtAt\\":\([0-9]\{1,15\}\)[,}].*/\1/p' "$list" 2>/dev/null)
+  [ -n "$time" ] && [ "$time" -lt "$built" ]
+}
+
 needs_update() {
   present=$(hub_here)
-  [ -n "$present" ] && [ "$present" != "$version" ] && is_from_here "$present"
+  list=$home/releases/$present/programs.json
+  [ -n "$present" ] && [ "$present" != "$version" ] && is_from_here || return 1
+  is_older || {
+    say "the hub on this computer has version $present, which is not older than $version, so it stays"
+    return 1
+  }
 }
 
 offer_update() {
@@ -275,7 +290,7 @@ offer_update() {
 }
 
 main() {
-  [ -n "$version" ] && [ -n "$signers" ] || fail "this file is the source of the script. The one of a release runs with: $command"
+  [ -n "$version" ] && [ -n "$built" ] && [ -n "$signers" ] || fail "this file is the source of the script. The one of a release runs with: $command"
   while [ $# -gt 0 ]; do
     case $1 in
       --as-hub) as_hub=yes ;;
