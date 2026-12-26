@@ -33,7 +33,7 @@ test('settings of the hub and of a cache do not reach the checks', () => {
   assert.equal(environment.TSYN_ENV, undefined);
   assert.equal(environment.TURBO_CACHE, undefined);
   assert.equal(environment.TURBO_FORCE, 'true');
-  assert.equal(environment.GOFLAGS, '-count=1');
+  assert.equal(environment.GOFLAGS, '-count=1 -trimpath');
   assert.equal(environment.CI, 'true');
   assert.equal(environment.HOME, '/home/someone');
   assert.equal(environment.TSYN_TEST_DATABASE_URL, 'postgres://db.example.com/test');

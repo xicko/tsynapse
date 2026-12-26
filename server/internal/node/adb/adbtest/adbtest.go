@@ -8,9 +8,10 @@ import (
 	"net"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/xicko/tsynapse/server/internal/node/executabletest"
 )
 
 const header = "List of devices attached\n"
@@ -23,15 +24,9 @@ type Phone struct {
 
 func New(t *testing.T) *Phone {
 	t.Helper()
-	_, source, _, found := runtime.Caller(0)
-	if !found {
-		t.Fatal("find the fake adb")
-	}
 	directory := t.TempDir()
 	path := filepath.Join(directory, "adb")
-	if err := os.Symlink(filepath.Join(filepath.Dir(source), "fake", "adb.sh"), path); err != nil {
-		t.Fatal(err)
-	}
+	executabletest.Link(t, "internal/node/adb/adbtest/fake/adb.sh", path)
 	state, err := os.OpenRoot(directory)
 	if err != nil {
 		t.Fatal(err)

@@ -5,9 +5,10 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/xicko/tsynapse/server/internal/node/executabletest"
 )
 
 type Docker struct {
@@ -18,15 +19,9 @@ type Docker struct {
 
 func New(t *testing.T) *Docker {
 	t.Helper()
-	_, source, _, found := runtime.Caller(0)
-	if !found {
-		t.Fatal("find the fake docker")
-	}
 	directory := t.TempDir()
 	path := filepath.Join(directory, "docker")
-	if err := os.Symlink(filepath.Join(filepath.Dir(source), "fake", "docker.sh"), path); err != nil {
-		t.Fatal(err)
-	}
+	executabletest.Link(t, "internal/node/simulated/dockertest/fake/docker.sh", path)
 	state, err := os.OpenRoot(directory)
 	if err != nil {
 		t.Fatal(err)

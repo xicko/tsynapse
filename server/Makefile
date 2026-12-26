@@ -1,3 +1,5 @@
+export GOFLAGS := $(strip $(filter-out -trimpath,$(GOFLAGS)) -trimpath)
+
 SQLC := go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1
 TEST := go tool -modfile=tools/gotestsum.mod gotestsum --format standard-quiet
 LINTER := github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
@@ -18,7 +20,7 @@ NODE_PACKAGES := ./cmd/... ./internal/config ./internal/identity ./internal/inst
 .PHONY: monterey monterey-build monterey-modules monterey-test monterey-tidy monterey-vuln
 
 build:
-	go build -trimpath -o bin/tsyn ./cmd/tsyn
+	go build -o bin/tsyn ./cmd/tsyn
 
 check: tidy lint test cross current vuln monterey
 
@@ -96,7 +98,7 @@ monterey-tidy:
 monterey-build:
 	@for program in $(MONTEREY_PROGRAMS); do \
 		echo "build $$program"; \
-		GOOS=darwin GOARCH=$${program##*-} CGO_ENABLED=0 $(MONTEREY) build -modfile=monterey/go.mod -trimpath -o $$program ./cmd/tsyn || exit 1; \
+		GOOS=darwin GOARCH=$${program##*-} CGO_ENABLED=0 $(MONTEREY) build -modfile=monterey/go.mod -o $$program ./cmd/tsyn || exit 1; \
 	done
 	go run ./cmd/macos-minimum $(MONTEREY_SYSTEM) $(MONTEREY_PROGRAMS)
 

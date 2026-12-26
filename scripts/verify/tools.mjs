@@ -16,7 +16,7 @@ const settings = {
   CI: 'true',
   EXPO_NO_DOTENV: '1',
   GIT_TERMINAL_PROMPT: '0',
-  GOFLAGS: '-count=1',
+  GOFLAGS: '-count=1 -trimpath',
   GRADLE_OPTS: '-Dorg.gradle.daemon=false',
   NO_COLOR: '1',
   TURBO_FORCE: 'true',

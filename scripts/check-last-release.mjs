@@ -25,10 +25,18 @@ function check({ name, isMarked }) {
   const program = join(work, 'tsyn');
   run('git', ['archive', '--output', archive, name, 'server']);
   run('tar', ['-xf', archive, '-C', work]);
-  run('go', ['build', '-o', program, './cmd/tsyn'], { folder: join(work, 'server') });
+  run('go', ['build', '-trimpath', '-o', program, './cmd/tsyn'], { folder: join(work, 'server') });
   run(
     'go',
-    ['test', '-count=1', '-v', '-run', '^TestTheLastReleaseWorksWithThisOne$', './cmd/tsyn'],
+    [
+      'test',
+      '-trimpath',
+      '-count=1',
+      '-v',
+      '-run',
+      '^TestTheLastReleaseWorksWithThisOne$',
+      './cmd/tsyn',
+    ],
     {
       folder: join(root, 'server'),
       environment: { TSYN_TEST_LAST_RELEASE: program },

@@ -12,13 +12,14 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/node/executabletest"
 )
 
 const patience = 10 * time.Second
@@ -45,10 +46,6 @@ type Phone struct {
 
 func New(t *testing.T) *Phone {
 	t.Helper()
-	_, source, _, found := runtime.Caller(0)
-	if !found {
-		t.Fatal("find the fake adb")
-	}
 	folder, err := folderForSockets()
 	if err != nil {
 		t.Fatal(err)
@@ -62,9 +59,7 @@ func New(t *testing.T) *Phone {
 		known:       map[string]*Run{},
 		wakefulness: "Awake",
 	}
-	if err := os.Symlink(filepath.Join(filepath.Dir(source), "fake", "adb.sh"), phone.Program); err != nil {
-		t.Fatal(err)
-	}
+	executabletest.Link(t, "internal/node/screen/screentest/fake/adb.sh", phone.Program)
 	listener, err := (&net.ListenConfig{}).Listen(context.Background(), "unix", filepath.Join(folder, "phone.sock"))
 	if err != nil {
 		t.Fatal(err)
