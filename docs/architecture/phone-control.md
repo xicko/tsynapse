@@ -16,7 +16,64 @@ The hub needs one port for each phone. It takes the first that is known: the one
 - **Computers look for cables only when somebody needs one,** so when the choice of phones opens, when the page of a phone without a port opens, or when such a phone is used. Never on a timer. A port that the hub only found by trying is used at once, and only a PIN, a text, a live view and the screen look for the cable first.
 - **A failure has a cause,** a fixed word in the `type` of the problem (`urn:tsynapse:adb:…`). The app chooses its button by it and never reads the sentence.
 
-**Wireless debugging needs pairing.** The app takes the 6 digits and the port of the window "Pair device with pairing code", and one computer that it named before runs `adb pair`. Wireless debugging has a second port, on the page before that window, which does not pair. `adb` prints the same line for a wrong code and for a port where nobody listens. The owner takes a pairing back on the phone.
+`foundAdbPort` in the device says what was found and by whom, also while a typed port hides it.
+
+**Connections open when they are needed.** A command or a PIN connects, and the node closes a connection that it opened itself after 10 minutes without use, because an open one keeps the phone awake. It leaves connections alone that somebody else opened.
+
+**Which computer is used.** Of those that the phone has allowed, the hub takes
+
+1. its own computer, when that one offers `adb`, because it is on whenever the hub is,
+2. a computer at the same [place](devices.md#places) as the phone,
+3. any other.
+
+- The [screen of a phone](#the-screen-of-a-phone) takes the second one before the first, because its video is large.
+- Another one takes over while the first is off or fails. The better one is used again for the next command after it is back. A running command or live view stays where it is, because no connection is closed for this.
+- The hub waits at most a second for the answer of a better computer while another one is ready, and at most 4 seconds until a better one has connected. One that failed is left alone for 10 minutes.
+- A better computer that the phone has not allowed is not tried while another one works. So the phone shows no question for it.
+
+**One computer asks at a time.** A phone has to allow the key of each computer on its screen. The hub remembers which ones it allowed and tries those first. When a phone reports a new port and allows no computer yet, the best trusted one in this order asks at once, while the phone is in the hand of its owner. The app names the computer. A command never makes a second computer ask, only a press on **Try again** does. Phone control connects by itself when it opens, once for each visit, and not while a computer is asking.
+
+**Wireless debugging needs pairing.** Its port lets in only computers that were paired once. The app takes the 6 digits and the port of the window "Pair device with pairing code" (`POST /devices/{id}/adb/pair`).
+
+- The hub picks the best trusted computer that the phone does not know yet, and the app names it. For a second computer the owner does it again.
+- The computer runs `adb pair` with the Tailscale address of the phone. When nobody answers there, a computer in the same network as the phone tries its address in that network. The hub knows both from its [places](devices.md#places). A wrong code is never tried a second time.
+- `adb` prints the same line for a wrong code and for a port where nobody listens. So the computer looks after a failure whether anything answers there. The window stays open after a wrong code, and the same code still works.
+- Wireless debugging has a second port, on the page before that window. It lets in paired computers and does not pair. The hub knows it from the phone and says so when somebody types it.
+- The owner takes the pairing back on the phone, under Paired devices. That can also take away the permission that the computer has over a cable.
+- A paired computer counts as allowed. When the phone stops knowing it, the hub notices with the next connection and offers to pair again.
+
+**On the phone itself nobody types a port** (Android 11 and newer, **Settings > Background Services > Wireless debugging**). Android closes the window with the code when somebody leaves it, so the 6 digits go into a notification.
+
+- The press opens the Developer options at Wireless debugging and starts `PairingService`. It looks for the window with mDNS (`_adb-tls-pairing._tcp`) and takes only a port that belongs to an address of this phone.
+- The notification changes with each step: where to press, the field for the digits, why it did not work, which computer is paired. A press on it does nothing while the window is open, because opening the app would close that window.
+- The app calls the same `POST /devices/{id}/adb/pair`. After that it reports the port of Wireless debugging at once.
+- The section is hidden while root has opened a port, because that way needs no code.
+
+**A command has 30 seconds.** The node ends it then and returns what it printed with `timedOut`. The hub waits 5 seconds longer, so the answer still comes. Of a long output the node keeps the first 64 KiB and the end, whole lines only, up to 1 MiB in all. A line in between says how much is missing. A node from before this returns nothing after 30 seconds, and the hub says so.
+
+**A failure has a cause.** The hub reads the answer of adb and sets the `type` of the problem to `urn:tsynapse:adb:` and one of these words. The app chooses the button by it and never reads the sentence.
+
+| Word | Meaning |
+| --- | --- |
+| `offline` | Tailscale does not see the phone, and it did not answer within 8 seconds |
+| `refused` | nothing listens on the port, as after a restart of the phone |
+| `silent` | the phone is online, but nothing comes back from the port |
+| `unpaired` | the port belongs to Wireless debugging, which does not know the computer |
+| `wrong-code`, `not-pairing`, `other-port` | pairing: the phone did not take the code, nobody answers on that port, or it is the port that ADB itself answers on |
+| `not-allowed` | a computer waits for the prompt on the phone |
+| `not-ready` | adb lists the phone, but not as ready |
+| `no-port`, `unconfirmed-port` | the port is missing, or the hub only found it by trying |
+| `no-computer`, `older-node` | no linked computer can run ADB, or its version cannot do this |
+| `unfinished` | adb did not finish what the hub asked for |
+| `still-locked`, `lock-unknown`, `lock-screen-hidden` | how unlocking ended |
+
+- When several computers fail, the most telling cause wins: a refusal says more than silence.
+- A phone that Tailscale calls offline is still tried once, on one computer, because Tailscale can be late.
+- When adb says that the phone is gone before anything reached it, the hub connects again and repeats the command once. A command that may have run is never repeated.
+
+**Unlocking reads the lock screen again after Enter**, up to 4 times. It succeeds only when the lock screen is gone, also when it was gone before.
+
+**Apps.** `GET /devices/{deviceId}/apps` lists the apps with an icon in the launcher and those that somebody installed, the ones used last first. The names come from notifications and from the icons that the hub has. Nothing is looked up on the internet, because that would tell a stranger which apps are installed. `POST /devices/{deviceId}/apps/{package}/actions` opens, stops, shows or uninstalls one.
 
 ## A phone, live
 
