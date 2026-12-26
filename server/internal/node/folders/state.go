@@ -44,7 +44,7 @@ func readState(root *os.Root) (state, error) {
 	}
 	var known state
 	if json.Unmarshal(content, &known) != nil {
-		return state{Kept: map[string]kept{}, Lost: true}, nil
+		known = state{Lost: true}
 	}
 	if known.Kept == nil {
 		known.Kept = map[string]kept{}
