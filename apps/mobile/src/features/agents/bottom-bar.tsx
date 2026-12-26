@@ -6,6 +6,9 @@ import { View, YStack } from 'tamagui';
 import { GivingWay } from '@/components/giving-way';
 import { PageColumn } from '@/components/page-column';
 import { KeyboardFrame } from '@/keyboard/keyboard-frame';
+import { PageTitle } from '@/navigation/details/page-title';
+
+import { MeasuredPage } from './room-for-field';
 
 const edge = 12;
 const gap = 8;
@@ -17,8 +20,15 @@ export const useBelowBar = () => edge + useRoomForSystemBar();
 
 type PartsProps = { readonly children: ReactNode };
 
-export function PageWithBar({ children }: PartsProps) {
-  return <KeyboardFrame mayHide={useRoomForSystemBar()}>{children}</KeyboardFrame>;
+type PageProps = PartsProps & { readonly title?: string };
+
+export function PageWithBar({ title, children }: PageProps) {
+  return (
+    <KeyboardFrame mayHide={useRoomForSystemBar()}>
+      {title === undefined ? null : <PageTitle>{title}</PageTitle>}
+      <MeasuredPage>{children}</MeasuredPage>
+    </KeyboardFrame>
+  );
 }
 
 type AreaProps = Omit<ComponentProps<typeof GivingWay>, 'bg'>;

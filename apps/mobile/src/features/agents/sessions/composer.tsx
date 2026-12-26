@@ -19,6 +19,7 @@ import { useWhen, WhenChoice } from '../queue/when-choice';
 import { useSendLater } from '../queue/use-send-later';
 import { wasRefused } from '../refused';
 import { SettingsLine } from '../steering/settings-line';
+import { FieldBelow } from '../room-for-field';
 import { useSuggestionField } from '../suggestions/suggestion-area';
 import { MicrophoneButton } from '../voice/microphone-button';
 import { offersVoice, useVoice } from '../voice/use-voice';
@@ -95,17 +96,22 @@ export function Composer({ session, computer }: ComposerProps) {
   };
 
   return (
-    <>
-      <Failure what="Message" error={message.error} />
-      <Failure what="Stop" error={turn.error} />
-      <Failure what="End the agent" error={ending.error} />
-      <AttachedStrip
-        shown={attachments.shown}
-        onRemove={attachments.remove}
-        onTryAgain={attachments.tryAgain}
-      />
-      <CommentStrip comments={comments} onRemove={remove} />
-      <WhenChoice hasMessage={!blank} computer={computer} choice={choice} onLater={sendLater} />
+    <FieldBelow
+      rows={
+        <>
+          <Failure what="Message" error={message.error} />
+          <Failure what="Stop" error={turn.error} />
+          <Failure what="End the agent" error={ending.error} />
+          <AttachedStrip
+            shown={attachments.shown}
+            onRemove={attachments.remove}
+            onTryAgain={attachments.tryAgain}
+          />
+          <CommentStrip comments={comments} onRemove={remove} />
+          <WhenChoice hasMessage={!blank} computer={computer} choice={choice} onLater={sendLater} />
+        </>
+      }
+    >
       <YStack gap="$2" onLayout={onLayout}>
         <WithVoice voice={voice} tallest={tallestField}>
           <View shrink={givesWay.early} minH={44} justify="flex-end">
@@ -149,6 +155,6 @@ export function Composer({ session, computer }: ComposerProps) {
           />
         </XStack>
       </YStack>
-    </>
+    </FieldBelow>
   );
 }

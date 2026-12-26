@@ -15,7 +15,12 @@ export function GivingWay({ when = 'early', tallest, bg, children }: GivingWayPr
   return (
     <YStack shrink={givesWay[when]} minH={0} {...(bg ? { bg } : {})}>
       <ScrollView
-        style={{ flexGrow: 0, flexShrink: 1, minHeight: 0, maxHeight: tallest }}
+        style={{
+          flexGrow: 0,
+          flexShrink: 1,
+          minHeight: 0,
+          maxHeight: Number.isFinite(tallest) ? tallest : undefined,
+        }}
         contentContainerStyle={{ overflow: 'hidden' }}
         keyboardShouldPersistTaps="handled"
         nestedScrollEnabled

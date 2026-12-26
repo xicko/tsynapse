@@ -23,21 +23,21 @@ function fit(field: HTMLTextAreaElement, tallest: number): void {
   field.style.overflowY = height > tallest ? 'auto' : 'hidden';
 }
 
-function useTallest(tallest: number | undefined): number | undefined {
+function useTallest(limit = Infinity, room: number): number {
   const { height } = useWindowDimensions();
   const wide = useShowsDialogs();
-  if (tallest === undefined || !wide) return tallest;
-  return Math.max(tallest, Math.round(height * shareOfWideWindow));
+  const wanted = wide ? Math.max(limit, Math.round(height * shareOfWideWindow)) : limit;
+  return Math.min(wanted, room);
 }
 
-export function useGrowingField(text: string, limit?: number): object {
+export function useGrowingField(text: string, limit?: number, room = Infinity): object {
   const [field, setField] = useState<HTMLTextAreaElement | null>(null);
-  const tallest = useTallest(limit);
-  const limited = tallest === undefined ? {} : { maxH: tallest };
+  const tallest = useTallest(limit, room);
+  const limited = Number.isFinite(tallest) ? { maxH: tallest } : {};
   const measured = growsByItself() ? null : field;
 
   useLayoutEffect(() => {
-    if (measured) fit(measured, tallest ?? Infinity);
+    if (measured) fit(measured, tallest);
   }, [measured, tallest, text]);
 
   useLayoutEffect(() => {
@@ -46,7 +46,7 @@ export function useGrowingField(text: string, limit?: number): object {
     const observer = new ResizeObserver(() => {
       if (measured.offsetWidth === width) return;
       width = measured.offsetWidth;
-      fit(measured, tallest ?? Infinity);
+      fit(measured, tallest);
     });
     observer.observe(measured);
     return () => observer.disconnect();

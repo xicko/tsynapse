@@ -4,6 +4,8 @@ import { Text, TextArea, View, YStack } from 'tamagui';
 
 import { useGrowingField } from '@/components/use-growing-field';
 
+import { useRoomForField } from './room-for-field';
+
 type MultilineFieldProps = Omit<
   ComponentProps<typeof TextArea>,
   'id' | 'aria-label' | 'height' | 'maxH' | 'minH' | 'numberOfLines' | 'rows' | 'value'
@@ -53,7 +55,7 @@ export function MultilineField({
   ...input
 }: MultilineFieldProps) {
   const id = useId();
-  const growing = useGrowingField(value, tallest);
+  const growing = useGrowingField(value, tallest, useRoomForField());
   const onKeyPress = (event: KeyEvent) => {
     const { key, metaKey, ctrlKey } = event.nativeEvent;
     if (isPlain(event) && takesKey?.(key)) {

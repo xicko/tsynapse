@@ -7,7 +7,6 @@ import { WakeOffer } from '@/features/files/wake-offer';
 import { PlannedPrompts } from '@/features/later/planned-prompts';
 import { PhoneOfSession } from '@/features/test-phones/phone-in-use';
 import { BesideList } from '@/navigation/details/beside-list';
-import { PageTitle } from '@/navigation/details/page-title';
 import { QueryView } from '@/queries/query-view';
 import { useNow } from '@/time/use-now';
 
@@ -65,8 +64,7 @@ function LoadedSession({ session, from }: LoadedSessionProps) {
   return (
     <RestsUnseen>
       <AttachArea draftName={sessionDraft(session.id)}>
-        <PageWithBar>
-          <PageTitle>{revealHidden(session.title)}</PageTitle>
+        <PageWithBar title={revealHidden(session.title)}>
           <SuggestionArea session={session} draftName={sessionDraft(session.id)}>
             <SessionSummary session={session} computer={name} standstill={standstill} now={now} />
             <ProjectLine session={session} />

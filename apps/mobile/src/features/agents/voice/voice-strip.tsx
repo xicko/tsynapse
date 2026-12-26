@@ -5,11 +5,15 @@ import { Spinner, Text, View, XStack, YStack } from 'tamagui';
 
 import { GivingWay } from '@/components/giving-way';
 
+import { useRoomForField } from '../room-for-field';
+
 import { LevelMeter } from './level-meter';
 import { useLiveStore } from './live-store';
 import { LiveWords } from './live-words';
 import { useRecordingStore, type Note, type Reason, type Recording } from './recording-store';
 import { offersVoice, type Voice } from './use-voice';
+
+const stripWithField = 96;
 
 const deaf =
   'Nothing is heard. A call or another app may have the microphone, or it is switched off.';
@@ -197,8 +201,9 @@ type WithVoiceProps = {
   readonly children: ReactNode;
 };
 
-export function WithVoice({ voice, tallest, below = false, children }: WithVoiceProps) {
-  const { fontScale } = useWindowDimensions();
+export function WithVoice({ voice, tallest, children }: WithVoiceProps) {
+  const scale = Math.max(useWindowDimensions().fontScale, 1);
+  const room = Math.max(useRoomForField(), stripWithField * scale);
   if (!offersVoice) return children;
   const strip = (
     <GivingWay when="late">
@@ -206,8 +211,10 @@ export function WithVoice({ voice, tallest, below = false, children }: WithVoice
     </GivingWay>
   );
   return (
-    <YStack {...(tallest ? { maxH: tallest * Math.max(fontScale, 1) } : {})}>
-      {below ? null : strip}
+    <YStack maxH={Math.min(tallest * scale, room)}>
+      <GivingWay when="late">
+        <VoiceStrip voice={voice} />
+      </GivingWay>
       {children}
       {below ? strip : null}
     </YStack>

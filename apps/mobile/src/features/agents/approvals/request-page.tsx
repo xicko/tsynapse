@@ -6,7 +6,6 @@ import { View, YStack } from 'tamagui';
 
 import { columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
 import { failureMessage } from '@/hub/failure';
-import { PageTitle } from '@/navigation/details/page-title';
 
 import { BottomBar, PageWithBar } from '../bottom-bar';
 import { returnToSession } from '../open-agent';
@@ -40,8 +39,7 @@ export function RequestPage({
   const pending = approval.status === 'pending';
   const [wasPending] = useState(pending);
   return (
-    <PageWithBar>
-      <PageTitle>{title}</PageTitle>
+    <PageWithBar title={title}>
       <ScrollView
         {...scroller}
         {...focusable}
