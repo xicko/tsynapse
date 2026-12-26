@@ -8,6 +8,8 @@ const compiledPackages = [
   'expo',
   '@expo',
   '@noble',
+  '@tanstack/(react-table|table-core|react-store|store)',
+  'moti',
   'standard-navigation',
 ];
 
