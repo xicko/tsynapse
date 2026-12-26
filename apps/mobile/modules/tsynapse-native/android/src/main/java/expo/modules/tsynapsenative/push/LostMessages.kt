@@ -15,7 +15,7 @@ internal class LostMessages(
   suspend fun bringBack(lastArrivedAt: Long): Boolean {
     val hubUrl = settings.hubUrl ?: return true
     val answer = hub.unreadMessages(hubUrl)
-    if (answer != null) showAll(messagesIn(answer).filterNot { shade.shows(it.key, it.id) })
+    if (answer != null) showAll(messagesIn(answer).filterNot { shade.shows(it.key, it.id) || RecentWithdrawals.covers(it) })
     val knownSince = readTimestamp(answer?.optString("knownSince").orEmpty())
     if (knownSince != null && knownSince <= lastArrivedAt) shade.forgetLostMessages() else shade.tellAboutLostMessages()
     return answer != null
