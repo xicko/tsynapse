@@ -20,6 +20,7 @@ What this does not protect from:
 
 - **somebody who takes over your login at Tailscale,** or holds one of your devices unlocked. The app lock guards the app and not the hub,
 - **what an allowed command or agent does.** The folders for agents limit where one starts, not what a command can reach,
+- **any other program on your devices.** Tailscale names the device and not the account, so to the hub every account and every service there is you, and so is a container that reaches the tailnet through that device,
 - **somebody with root** on the computer of the hub or on a computer with `tsyn`.
 
 Worth doing: a second factor for the login of your tailnet, the app lock on phones, encrypted disks, and only the capabilities that you use. With several people on one hub, read [who may allow](#trust-from-the-app) first: each of them can run commands on your devices.
