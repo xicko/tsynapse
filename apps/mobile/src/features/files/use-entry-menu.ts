@@ -1,13 +1,13 @@
 import type { File as HubFile } from '@tsynapse/api';
 import { Copy, Download, Info, ListChecks, PanelsTopLeft, Trash2 } from '@tamagui/lucide-icons';
 import { confirm, showToast, type MenuItem } from '@tsynapse/ui';
-import { SheetManager } from 'react-native-actions-sheet';
 
 import { copyText } from '@/components/copy-text';
 import { showFailure } from '@/hub/show-failure';
 import { leaveShown } from '@/navigation/details/leave-shown';
 import { hasDetails } from '@/navigation/layout-store';
 import { openOnTab } from '@/navigation/places';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { deletionQuestion } from './entry-text';
 import { groupIdOf, nameOf, type StoredEntry } from './file-entries';
@@ -21,8 +21,8 @@ export function openEntry(entryId: string): void {
   const groupId = groupIdOf(entryId);
   if (hasDetails()) openOnTab({ pathname: '/storage', params: { show: entryId } });
   else if (groupId === undefined) {
-    void SheetManager.show('file-sheet', { payload: { fileId: entryId } });
-  } else void SheetManager.show('group-sheet', { payload: { groupId } });
+    void openSheet('file-sheet', { fileId: entryId });
+  } else void openSheet('group-sheet', { groupId });
 }
 
 export const openFile = ({ id }: Pick<HubFile, 'id'>) => openEntry(id);

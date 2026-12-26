@@ -1,6 +1,6 @@
 import type { Device } from '@tsynapse/api';
-import { SheetManager } from 'react-native-actions-sheet';
 
+import { openSheet } from '@/sheets/open-sheet';
 import { fullTime } from '@/time/format-time';
 
 import { adbAddress, isAndroid, isComputer, mainAddress, tailnetNameOf } from './device-facts';
@@ -24,7 +24,7 @@ function Place({ device, now }: NetworkProps) {
         <FactRow
           label={online ? 'Place' : 'Last place'}
           value={name}
-          onChange={() => void SheetManager.show('place-sheet', { payload: { deviceId } })}
+          onChange={() => void openSheet('place-sheet', { deviceId })}
         />
       ) : null}
       <FactRow

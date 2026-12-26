@@ -1,9 +1,10 @@
 import { BottomSheet, Button, Group, Name } from '@tsynapse/ui';
-import { SheetManager, type SheetDefinition } from 'react-native-actions-sheet';
+import type { SheetDefinition } from 'react-native-actions-sheet';
 import { Text, XStack, YStack } from 'tamagui';
 import { tsynapseNative, type PhoneClipboard } from 'tsynapse-native';
 
 import { SheetScroll } from '@/components/sheet-scroll';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { useTrustedApps } from './trusted-apps';
 
@@ -16,7 +17,7 @@ declare module 'react-native-actions-sheet' {
 }
 
 export function openTrustedApps() {
-  void SheetManager.show(sheetId);
+  void openSheet(sheetId);
 }
 
 function Apps({ clipboard }: { readonly clipboard: PhoneClipboard }) {

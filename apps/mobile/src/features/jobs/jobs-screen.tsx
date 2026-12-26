@@ -1,6 +1,5 @@
 import { Plus } from '@tamagui/lucide-icons';
 import { FloatingButton, FloatingButtons } from '@tsynapse/ui';
-import { SheetManager } from 'react-native-actions-sheet';
 
 import { HeaderAction } from '@/navigation/header-action';
 import { useHasSidebar } from '@/navigation/layout-store';
@@ -8,6 +7,7 @@ import { leaveShown } from '@/navigation/details/leave-shown';
 import { ListAndDetails } from '@/navigation/details/list-and-details';
 import { showItem, useShownItem } from '@/navigation/details/shown-item';
 import { GroupedList } from '@/queries/grouped-list';
+import { openSheet } from '@/sheets/open-sheet';
 import { useNow } from '@/time/use-now';
 
 import { JobRow } from './job-row';
@@ -18,7 +18,7 @@ import { useJobs } from './jobs-queries';
 const newJob = {
   label: 'New job',
   icon: Plus,
-  onPress: () => void SheetManager.show('job-sheet'),
+  onPress: () => void openSheet('job-sheet'),
 };
 
 const noJob = {

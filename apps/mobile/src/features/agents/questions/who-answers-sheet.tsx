@@ -1,9 +1,10 @@
 import { BottomSheet, Reveal, Section } from '@tsynapse/ui';
-import { SheetManager, type SheetDefinition } from 'react-native-actions-sheet';
+import type { SheetDefinition } from 'react-native-actions-sheet';
 import { Text, YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
 import { useHub } from '@/hub/hub-session';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { effortsFor } from '../efforts';
 import { ChoiceRow } from '../start/choice-row';
@@ -26,7 +27,7 @@ declare module 'react-native-actions-sheet' {
 }
 
 export function openWhoAnswers() {
-  void SheetManager.show(sheetId);
+  void openSheet(sheetId);
 }
 
 type HowProps = { readonly chosen: Answerer; readonly onChange: (answerer: Answerer) => void };

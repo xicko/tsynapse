@@ -3,6 +3,7 @@ import { BottomSheet } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 
 import { SheetScroll } from '@/components/sheet-scroll';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { TerminalChoices, type TerminalTitles } from './terminal-choices';
 import { useTerminals } from './terminals-queries';
@@ -27,7 +28,7 @@ declare module 'react-native-actions-sheet' {
 }
 
 export function chooseTerminal(request: TerminalsRequest): Promise<TerminalChoice | undefined> {
-  return SheetManager.show(sheetId, { payload: request });
+  return openSheet(sheetId, request);
 }
 
 export function TerminalsSheet({ payload }: SheetProps<'terminals-sheet'>) {

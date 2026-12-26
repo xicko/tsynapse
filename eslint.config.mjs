@@ -167,6 +167,21 @@ export default defineConfig([
         'Each failed try prints the whole screen, which takes seconds. Use .not.toBeOnTheScreen() here.',
     }),
   },
+  {
+    files: ['apps/mobile/src/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}', '**/*.test.web.tsx', 'apps/mobile/src/sheets/open-sheet.ts'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'SheetManager',
+          property: 'show',
+          message:
+            'Use openSheet from @/sheets/open-sheet. It closes the sheet that is open, because two sheets on top of each other lose the reader. See docs/architecture/places.md.',
+        },
+      ],
+    },
+  },
   { files: ['**/jest/**'], languageOptions: { globals: { jest: 'readonly' } } },
   {
     files: ['**/older-webkit.ts'],

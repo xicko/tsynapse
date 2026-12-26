@@ -1,6 +1,8 @@
 import { BottomSheet } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 
+import { openSheet } from '@/sheets/open-sheet';
+
 import { agentUses } from './agent-use';
 import { ConfigChoice } from './config-choice';
 import { useDevice } from './devices-queries';
@@ -15,7 +17,7 @@ declare module 'react-native-actions-sheet' {
 }
 
 export function openAgentUse(deviceId: string) {
-  void SheetManager.show(sheetId, { payload: { deviceId } });
+  void openSheet(sheetId, { deviceId });
 }
 
 export function AgentUseSheet({ payload }: SheetProps<'agent-use-sheet'>) {

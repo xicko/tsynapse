@@ -4,6 +4,7 @@ import { SheetManager, type SheetDefinition, type SheetProps } from 'react-nativ
 import { YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { usePageOffer } from './offer-page';
 import { PageComputerRows } from './page-computer-rows';
@@ -20,7 +21,7 @@ declare module 'react-native-actions-sheet' {
 }
 
 export function openPageSheet(links: readonly string[]): void {
-  void SheetManager.show(sheetId, { payload: { links } });
+  void openSheet(sheetId, { links });
 }
 
 function PageChoices({ links }: Links) {

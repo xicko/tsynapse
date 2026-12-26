@@ -2,12 +2,12 @@ import type { Device } from '@tsynapse/api';
 import { ApiError } from '@tsynapse/api';
 import { showToast } from '@tsynapse/ui';
 import { router } from 'expo-router';
-import { SheetManager } from 'react-native-actions-sheet';
 import { tsynapseNative } from 'tsynapse-native';
 
 import { sentence } from '@/features/nodes/capabilities';
 import { failureMessage } from '@/hub/failure';
 import { openOnTab } from '@/navigation/places';
+import { openSheet } from '@/sheets/open-sheet';
 import { sinceTime } from '@/time/format-time';
 
 import type { HelpTopic } from './adb-help-sheet';
@@ -54,7 +54,7 @@ export function explain(error: unknown, device: Reached, now: number): string {
 }
 
 async function showHelp(deviceId: string, topic: HelpTopic, retry: (() => void) | undefined) {
-  const answer = await SheetManager.show('adb-help-sheet', { payload: { deviceId, topic } });
+  const answer = await openSheet('adb-help-sheet', { deviceId, topic });
   if (answer === 'done') retry?.();
 }
 
@@ -65,7 +65,7 @@ function openPort({ id, current }: Reached, topic: HelpTopic, retry: (() => void
 
 function pairPhone({ id, current }: Reached, retry: (() => void) | undefined) {
   if (current && tsynapseNative.pairing?.isSupported()) router.push('/services');
-  else void SheetManager.show('adb-pair-sheet', { payload: { deviceId: id, onPaired: retry } });
+  else void openSheet('adb-pair-sheet', { deviceId: id, onPaired: retry });
 }
 
 export function wayOutOf(error: unknown, device: Reached, retry?: () => void): WayOut | undefined {
@@ -87,8 +87,7 @@ export function wayOutOf(error: unknown, device: Reached, retry?: () => void): W
     case 'unconfirmed-port':
       return {
         label: 'Set the ADB port',
-        onPress: () =>
-          void SheetManager.show('adb-port-sheet', { payload: { deviceId: device.id } }),
+        onPress: () => void openSheet('adb-port-sheet', { deviceId: device.id }),
       };
     case 'no-computer':
     case 'older-node':

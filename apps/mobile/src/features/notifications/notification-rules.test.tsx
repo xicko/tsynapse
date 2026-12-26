@@ -55,6 +55,7 @@ async function showRules() {
   fireEvent.press(await screen.findByRole('button', { name: 'Filter' }));
   fireEvent.press(await screen.findByRole('button', { name: 'Blocked apps and words' }));
   await sheetToClose('Apply');
+  await screen.findByTestId('notification-rules-sheet');
 }
 
 async function openNewRule() {

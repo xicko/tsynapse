@@ -9,7 +9,7 @@ import {
 } from '@tamagui/lucide-icons';
 import { BottomSheet, Group, Row, Section, showToast } from '@tsynapse/ui';
 import { useEffect, useRef } from 'react';
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
+import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 
 import { SheetScroll } from '@/components/sheet-scroll';
 import { workplaceName } from '@/features/agents/names';
@@ -24,6 +24,7 @@ import { PageComputerRows } from '@/features/pages/page-computer-rows';
 import { usePageComputers } from '@/features/pages/page-computers';
 import { useHub } from '@/hub/hub-session';
 import { closeSheets } from '@/navigation/close-sheets';
+import { openSheet } from '@/sheets/open-sheet';
 import { useNow } from '@/time/use-now';
 
 import { askAbout, discardGiven, giveToAgent, giveToDevices, pageIn, type Given } from './given';
@@ -45,7 +46,7 @@ declare module 'react-native-actions-sheet' {
 }
 
 export function openShareSheet(question: Question): void {
-  void SheetManager.show(sheetId, { payload: question });
+  void openSheet(sheetId, question);
 }
 
 function describe({ files, text, caption }: Given): string {

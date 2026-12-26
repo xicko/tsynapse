@@ -2,11 +2,11 @@ import { motion } from '@tsynapse/ui';
 import { HeaderTitle } from 'expo-router/react-navigation';
 import { useEffect, useState } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
-import { SheetManager } from 'react-native-actions-sheet';
 import { View } from 'tamagui';
 
 import { ConnectionLine, useConnectionText } from '@/events/connection-line';
 import { useHubMissing } from '@/events/connection-watch';
+import { openSheet } from '@/sheets/open-sheet';
 import { headerOptions } from '@/theme/app-theme';
 
 import { useHasSidebar } from './layout-store';
@@ -39,7 +39,7 @@ function ShowWhatToDo() {
         outlineWidth: 2,
         outlineOffset: -2,
       }}
-      onPress={() => void SheetManager.show('connection-sheet')}
+      onPress={() => void openSheet('connection-sheet')}
     />
   );
 }

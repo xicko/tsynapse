@@ -1,7 +1,7 @@
 import { usePathname } from 'expo-router';
-import { SheetManager } from 'react-native-actions-sheet';
 
 import { goTo } from '@/navigation/places';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { hasPageKeys, pageKeys, type PageKey } from './page-keys';
 import { usePlainKey, useShortcut } from './use-shortcut';
@@ -15,7 +15,7 @@ function search() {
   field?.select();
 }
 
-const showShortcuts = () => void SheetManager.show('shortcuts-sheet');
+const showShortcuts = () => void openSheet('shortcuts-sheet');
 
 function PageShortcut({ name, letter }: PageKey) {
   const pathname = usePathname();

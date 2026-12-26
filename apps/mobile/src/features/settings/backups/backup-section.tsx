@@ -1,9 +1,9 @@
 import { ArchiveRestore } from '@tamagui/lucide-icons';
 import { Group, Problem, Row, Section, StaleNotice } from '@tsynapse/ui';
-import { SheetManager } from 'react-native-actions-sheet';
 import { Text, YStack } from 'tamagui';
 
 import { useProblem } from '@/queries/use-problem';
+import { openSheet } from '@/sheets/open-sheet';
 import { useNow } from '@/time/use-now';
 
 import { choicesOf, lastBackup, lastCopy, type Fact } from './backup-facts';
@@ -53,7 +53,7 @@ export function BackupSection() {
           icon={ArchiveRestore}
           detail={state && choicesOf(state, now)}
           disabled={!state}
-          onPress={() => void SheetManager.show('backup-sheet')}
+          onPress={() => void openSheet('backup-sheet')}
         />
       </Group>
     </Section>

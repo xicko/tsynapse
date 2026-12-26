@@ -1,8 +1,9 @@
 import { BottomSheet, Card } from '@tsynapse/ui';
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
+import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 import { Text } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
+import { openSheet } from '@/sheets/open-sheet';
 
 import type { MockData } from './mock-data';
 
@@ -15,7 +16,7 @@ declare module 'react-native-actions-sheet' {
 }
 
 export function openGallerySheet(data: MockData): void {
-  void SheetManager.show(sheetId, { payload: data });
+  void openSheet(sheetId, data);
 }
 
 export function GallerySheet({ payload }: SheetProps<'gallery-sheet'>) {

@@ -1,9 +1,9 @@
 import type { Notification } from '@tsynapse/api';
 import { Ban, Copy, Filter, Info, ListChecks, Trash2 } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
-import { SheetManager } from 'react-native-actions-sheet';
 
 import { copyText } from '@/components/copy-text';
+import { openSheet } from '@/sheets/open-sheet';
 
 import type { NotificationApp } from './notification-filter';
 import { appNameOf } from './notification-text';
@@ -21,7 +21,7 @@ export const textOf = ({ title, body }: Pick<Notification, 'title' | 'body'>) =>
   [title, body].filter(Boolean).join('\n');
 
 export async function blockApp(appId: string): Promise<void> {
-  await SheetManager.show('notification-rule-sheet', { payload: { kind: 'app', pattern: appId } });
+  await openSheet('notification-rule-sheet', { kind: 'app', pattern: appId });
 }
 
 export function notificationMenu({

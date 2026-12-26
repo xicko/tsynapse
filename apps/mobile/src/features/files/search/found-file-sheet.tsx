@@ -6,6 +6,7 @@ import { Text, YStack } from 'tamagui';
 
 import { Fact } from '@/components/facts';
 import { SheetScroll } from '@/components/sheet-scroll';
+import { openSheet } from '@/sheets/open-sheet';
 import { fullTime, timeAgo } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -28,7 +29,7 @@ declare module 'react-native-actions-sheet' {
   }
 }
 
-export const openFoundFile = (found: Found) => void SheetManager.show(sheetId, { payload: found });
+export const openFoundFile = (found: Found) => void openSheet(sheetId, found);
 
 function FoundFileDetails({ file, node }: Found) {
   const now = useNow();

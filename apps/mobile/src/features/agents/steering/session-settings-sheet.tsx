@@ -2,12 +2,13 @@ import type { AgentSession } from '@tsynapse/api';
 import { Check } from '@tamagui/lucide-icons';
 import { BottomSheet, confirm, Reveal } from '@tsynapse/ui';
 import { useState } from 'react';
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
+import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 import { Text, YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
 import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { effortsFor, fittingEffort } from '../efforts';
 import { choiceOf } from '../hand-over/hand-over-words';
@@ -36,7 +37,7 @@ declare module 'react-native-actions-sheet' {
 }
 
 export function openSettings(session: AgentSession) {
-  void SheetManager.show(sheetId, { payload: { session } });
+  void openSheet(sheetId, { session });
 }
 
 async function isAllowed(policy: ApprovalPolicy | undefined, { begunPolicy }: AgentSession) {

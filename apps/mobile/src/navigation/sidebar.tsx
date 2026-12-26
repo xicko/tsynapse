@@ -2,7 +2,6 @@ import { PanelLeftClose, PanelLeftOpen, Search } from '@tamagui/lucide-icons';
 import { motion, settle, StatusDot } from '@tsynapse/ui';
 import { usePathname } from 'expo-router';
 import { Platform, ScrollView } from 'react-native';
-import { SheetManager } from 'react-native-actions-sheet';
 import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Separator, View, YStack } from 'tamagui';
@@ -12,6 +11,7 @@ import { useEventsStatus } from '@/events/use-events-status';
 import { pageKeyLabel } from '@/keyboard/page-keys';
 import { shortcutLabel, useShortcut } from '@/keyboard/use-shortcut';
 import { hasPalette, usePaletteStore } from '@/palette/palette-store';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { railWidth, useLayoutStore, useSidebar } from './layout-store';
 import { goTo, ownPages, placeOf, type PlaceName } from './places';
@@ -34,7 +34,7 @@ function ConnectionRow({ open }: { readonly open: boolean }) {
       title={title}
       icon={<StatusDot tone={connected ? 'success' : missing ? 'danger' : 'neutral'} />}
       open={open}
-      onPress={() => void SheetManager.show('connection-sheet')}
+      onPress={() => void openSheet('connection-sheet')}
     />
   );
 }

@@ -1,10 +1,10 @@
 import type { Folder, FolderComputer, FolderState, Node } from '@tsynapse/api';
 import { Button, Card, confirm, PlatformIcon, StatusDot } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
-import { SheetManager } from 'react-native-actions-sheet';
 import { Text, View, XStack, YStack } from 'tamagui';
 
 import { PlainText } from '@/features/agents/text/plain-text-view';
+import { openSheet } from '@/sheets/open-sheet';
 import { useNow } from '@/time/use-now';
 
 import { AddAgain } from './add-again';
@@ -118,7 +118,7 @@ export function FolderCard({ folder, nodes, states }: FolderCardProps) {
           look="outline"
           px="$3"
           aria-label={`Change ${name}`}
-          onPress={() => void SheetManager.show('folder-sheet', { payload: { folderId: id } })}
+          onPress={() => void openSheet('folder-sheet', { folderId: id })}
         >
           Change
         </Button>

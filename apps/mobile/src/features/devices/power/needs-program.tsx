@@ -1,7 +1,8 @@
 import type { Device } from '@tsynapse/api';
 import { Power } from '@tamagui/lucide-icons';
 import { Row } from '@tsynapse/ui';
-import { SheetManager } from 'react-native-actions-sheet';
+
+import { openSheet } from '@/sheets/open-sheet';
 
 import { wakeResultOf } from '../wake-result';
 
@@ -14,9 +15,7 @@ export function NeedsProgram({ device }: { readonly device: Device }) {
       title="Shut down, restart, sleep or lock"
       detail={[wakeResultOf(device)?.text, needs].filter(Boolean).join(' ')}
       icon={Power}
-      onPress={() =>
-        void SheetManager.show('add-computer-sheet', { payload: { system, displayName } })
-      }
+      onPress={() => void openSheet('add-computer-sheet', { system, displayName })}
     />
   );
 }

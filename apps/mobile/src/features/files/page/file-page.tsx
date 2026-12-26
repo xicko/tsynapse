@@ -3,7 +3,6 @@ import type { File as HubFile } from '@tsynapse/api';
 import { Button, EmptyState, IconButton, Reveal } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { SheetManager } from 'react-native-actions-sheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text, View, XStack } from 'tamagui';
 
@@ -18,6 +17,7 @@ import { BesideList } from '@/navigation/details/beside-list';
 import { useShownItem } from '@/navigation/details/shown-item';
 import { SidePanel, usePanelPlace } from '@/navigation/side-panel/side-panel';
 import { QueryView } from '@/queries/query-view';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { useFile } from '../files-queries';
 import { DocumentPages } from '../view/document/document-pages';
@@ -43,7 +43,7 @@ function Actions({ file, place }: ActionsProps) {
         <IconButton
           label="Details, download and share"
           icon={Info}
-          onPress={() => void SheetManager.show('file-sheet', { payload: { fileId: file.id } })}
+          onPress={() => void openSheet('file-sheet', { fileId: file.id })}
         />
       )}
       {file.isPage ? <OpenInBrowser place={`/files/${file.id}/page`} /> : null}

@@ -1,6 +1,8 @@
 import { BottomSheet } from '@tsynapse/ui';
 import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
 
+import { openSheet } from '@/sheets/open-sheet';
+
 import { alwaysOnOptions } from './always-on';
 import { ConfigChoice } from './config-choice';
 import { useDevice } from './devices-queries';
@@ -15,7 +17,7 @@ declare module 'react-native-actions-sheet' {
 }
 
 export function openAlwaysOn(deviceId: string) {
-  void SheetManager.show(sheetId, { payload: { deviceId } });
+  void openSheet(sheetId, { deviceId });
 }
 
 export function AlwaysOnSheet({ payload }: SheetProps<'always-on-sheet'>) {

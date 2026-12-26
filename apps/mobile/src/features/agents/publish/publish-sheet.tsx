@@ -2,13 +2,14 @@ import type { AgentSession } from '@tsynapse/api';
 import { GitPullRequest } from '@tamagui/lucide-icons';
 import { BottomSheet } from '@tsynapse/ui';
 import { useState } from 'react';
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
+import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 import { Text, YStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
 import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { useDraft } from '@/drafts/use-draft';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { useComments } from '../changes/use-comments';
 import { isInTurn } from '../live/in-turn';
@@ -35,7 +36,7 @@ declare module 'react-native-actions-sheet' {
 }
 
 export function openPublish(request: PublishRequest) {
-  void SheetManager.show(sheetId, { payload: request });
+  void openSheet(sheetId, request);
 }
 
 function useWaitsForTurn(session: AgentSession): boolean {

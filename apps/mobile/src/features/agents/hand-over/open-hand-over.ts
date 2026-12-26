@@ -1,5 +1,7 @@
 import type { AgentHandOverRule } from '@tsynapse/api';
-import { SheetManager, type SheetDefinition } from 'react-native-actions-sheet';
+import type { SheetDefinition } from 'react-native-actions-sheet';
+
+import { openSheet } from '@/sheets/open-sheet';
 
 export const handOverSheetId = 'hand-over-sheet';
 
@@ -10,5 +12,5 @@ declare module 'react-native-actions-sheet' {
 }
 
 export function openHandOver(rule: AgentHandOverRule): void {
-  void SheetManager.show(handOverSheetId, { payload: { rule } });
+  void openSheet(handOverSheetId, { rule });
 }

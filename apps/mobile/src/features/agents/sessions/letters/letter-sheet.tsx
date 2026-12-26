@@ -1,8 +1,9 @@
 import { BottomSheet } from '@tsynapse/ui';
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
+import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 import { Text, YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
+import { openSheet } from '@/sheets/open-sheet';
 import { clockTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -25,7 +26,7 @@ declare module 'react-native-actions-sheet' {
 }
 
 export function openLetter(request: LetterRequest) {
-  void SheetManager.show(sheetId, { payload: request });
+  void openSheet(sheetId, request);
 }
 
 type WorkerPartProps = {

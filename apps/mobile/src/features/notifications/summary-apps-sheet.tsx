@@ -1,10 +1,11 @@
 import { BottomSheet, Group, Section, SwitchRow } from '@tsynapse/ui';
-import { SheetManager, type SheetDefinition } from 'react-native-actions-sheet';
+import type { SheetDefinition } from 'react-native-actions-sheet';
 import { Text, View } from 'tamagui';
 
 import { switchState } from '@/changes/switch-state';
 import { SheetScroll } from '@/components/sheet-scroll';
 import { QueryView } from '@/queries/query-view';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { platforms } from './notification-filter';
 import { useChooseSummaryApp, useSummaryApps, type ShownSummaryApp } from './summary-apps-queries';
@@ -18,7 +19,7 @@ declare module 'react-native-actions-sheet' {
 }
 
 export function openSummaryApps() {
-  void SheetManager.show(sheetId);
+  void openSheet(sheetId);
 }
 
 const nameOf = ({ appName, appId }: ShownSummaryApp) => appName || appId;

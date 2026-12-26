@@ -11,13 +11,13 @@ import {
 } from '@tamagui/lucide-icons';
 import { Group, Row } from '@tsynapse/ui';
 import { router } from 'expo-router';
-import { SheetManager } from 'react-native-actions-sheet';
 import { YStack } from 'tamagui';
 
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { usePhonesOnCable } from '@/features/remote/adb-connections';
 import { openScreen, openShell } from '@/features/remote/open-shell';
 import { TestPhoneSwitch } from '@/features/test-phones/test-phone-switch';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { agentUseTitle } from './agent-use';
 import { openAgentUse } from './agent-use-sheet';
@@ -49,9 +49,7 @@ function AndroidControls({ device }: ControlsProps) {
       <Row
         title={address ? `ADB port: ${adbPortOf(device)}` : 'Set ADB port'}
         icon={IdCard}
-        onPress={() =>
-          void SheetManager.show('adb-port-sheet', { payload: { deviceId: device.id } })
-        }
+        onPress={() => void openSheet('adb-port-sheet', { deviceId: device.id })}
       />
       {address || isOnCable ? (
         <>
@@ -96,9 +94,7 @@ function ComputerControls({ device, hasPower, hasTsyn }: ComputerProps) {
         <Row
           title={macAddress ? `MAC address: ${macAddress}` : 'Set MAC address for Wake on LAN'}
           icon={IdCard}
-          onPress={() =>
-            void SheetManager.show('mac-address-sheet', { payload: { deviceId: device.id } })
-          }
+          onPress={() => void openSheet('mac-address-sheet', { deviceId: device.id })}
         />
       )}
       {device.config.alwaysOn && !device.hostsHub ? (
@@ -126,9 +122,7 @@ export function DeviceControls({ device }: ControlsProps) {
         <Row
           title="Rename"
           icon={Pencil}
-          onPress={() =>
-            void SheetManager.show('device-name-sheet', { payload: { deviceId: device.id } })
-          }
+          onPress={() => void openSheet('device-name-sheet', { deviceId: device.id })}
         />
         {device.config.character ? (
           <Row

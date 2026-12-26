@@ -1,10 +1,10 @@
 import { Copy, ExternalLink, Share2, TextSelect } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
 import { Platform, Share } from 'react-native';
-import { SheetManager } from 'react-native-actions-sheet';
 
 import { copyText } from '@/components/copy-text';
 import { usePageEntries } from '@/features/pages/use-page-entries';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { linksOf } from './note-parts';
 import { openAddress } from './open-address';
@@ -20,7 +20,7 @@ function onlyOnPhones(body: string): readonly MenuItem[] {
       name: 'select',
       label: 'Select a part',
       icon: TextSelect,
-      run: () => void SheetManager.show('note-text-sheet', { payload: { body } }),
+      run: () => void openSheet('note-text-sheet', { body }),
     },
     {
       name: 'share',

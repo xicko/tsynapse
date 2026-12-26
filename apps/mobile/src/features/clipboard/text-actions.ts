@@ -1,10 +1,10 @@
 import { ExternalLink, Share2, TextSelect } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
 import { Platform, Share } from 'react-native';
-import { SheetManager } from 'react-native-actions-sheet';
 
 import { linksOf } from '@/features/notes/note-parts';
 import { openAddress } from '@/features/notes/open-address';
+import { openSheet } from '@/sheets/open-sheet';
 
 export function actionsForText(text: string): readonly MenuItem[] {
   const [link] = linksOf(text);
@@ -25,7 +25,7 @@ export function actionsForText(text: string): readonly MenuItem[] {
       name: 'select',
       label: 'Select a part',
       icon: TextSelect,
-      run: () => void SheetManager.show('note-text-sheet', { payload: { body: text } }),
+      run: () => void openSheet('note-text-sheet', { body: text }),
     },
     {
       name: 'share',

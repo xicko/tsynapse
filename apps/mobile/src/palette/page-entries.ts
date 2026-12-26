@@ -14,7 +14,6 @@ import {
   Upload,
 } from '@tamagui/lucide-icons';
 import { router, usePathname } from 'expo-router';
-import { SheetManager } from 'react-native-actions-sheet';
 
 import { addToDraft } from '@/drafts/use-draft';
 import { startHref, todosHref } from '@/features/agents/agent-routes';
@@ -27,6 +26,7 @@ import { shortcutLabel } from '@/keyboard/use-shortcut';
 import { useLayoutStore, useSidebar } from '@/navigation/layout-store';
 import { goTo, ownPages } from '@/navigation/places';
 import { tabs } from '@/navigation/tabs';
+import { openSheet } from '@/sheets/open-sheet';
 import { type ThemeChoice, themeChoices, useThemeStore } from '@/theme/theme-store';
 
 import type { Entry } from './entry';
@@ -134,7 +134,7 @@ export function useActionEntries(): readonly Entry[] {
       icon: Plus,
       run: () => {
         goTo('crons', pathname);
-        void SheetManager.show('job-sheet');
+        void openSheet('job-sheet');
       },
     },
     ...(shortcutLabel('k')
@@ -146,7 +146,7 @@ export function useActionEntries(): readonly Entry[] {
             words: 'keys help list',
             keys: '?',
             icon: Keyboard,
-            run: () => void SheetManager.show('shortcuts-sheet'),
+            run: () => void openSheet('shortcuts-sheet'),
           },
         ]
       : []),

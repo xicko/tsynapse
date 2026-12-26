@@ -1,12 +1,13 @@
 import type { Device } from '@tsynapse/api';
 import { BottomSheet, Problem, useShowsDialogs } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
+import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 import { styled, Text, View, XStack, YStack } from 'tamagui';
 
 import { reachable } from '@/components/reachable';
 import { SheetScroll } from '@/components/sheet-scroll';
 import { failureMessage } from '@/hub/failure';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { useConfigSwitch, useUnsavedConfig } from '../device-config';
 import { KindPicture } from '../device-mark';
@@ -27,7 +28,7 @@ declare module 'react-native-actions-sheet' {
 }
 
 export function openCharacters(deviceId: string): void {
-  void SheetManager.show(sheetId, { payload: { deviceId } });
+  void openSheet(sheetId, { deviceId });
 }
 
 const Tile = styled(YStack, {

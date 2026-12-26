@@ -1,13 +1,14 @@
 import { holdsTypedText, showToast } from '@tsynapse/ui';
 import { usePathname } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { getSheetStack, SheetManager } from 'react-native-actions-sheet';
+import { getSheetStack } from 'react-native-actions-sheet';
 import { tsynapseNative, type AppUpdates } from 'tsynapse-native';
 
 import type { DesktopShell } from '@/desktop/desktop-shell';
 import { useDesktopStore } from '@/desktop/desktop-store';
 import { findShell } from '@/desktop/shell';
 import { useAppVisible } from '@/features/agents/sessions/use-app-visible';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { offerOnAndroid, offerOnDesktop, useUpdateOffer, type UpdateOffer } from './update-offer';
 import { updateSheet } from './update-sheet';
@@ -20,7 +21,7 @@ function isBusyWithSomethingElse(pathname: string): boolean {
 }
 
 async function ask() {
-  await SheetManager.show(updateSheet);
+  await openSheet(updateSheet);
   const { offer } = useUpdateOffer.getState();
   if (offer?.phase === 'asks') offer.later();
 }

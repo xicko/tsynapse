@@ -2,12 +2,13 @@ import { SquareTerminal } from '@tamagui/lucide-icons';
 import { BottomSheet, TextField } from '@tsynapse/ui';
 import { useState } from 'react';
 import { Platform } from 'react-native';
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
+import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 
 import { FormButtons } from '@/components/form-buttons';
 import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { useContentSize } from '@/navigation/layout-store';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { KnownFolders } from './known-folders';
 import { likelySize } from './terminal-store';
@@ -29,7 +30,7 @@ declare module 'react-native-actions-sheet' {
 }
 
 export async function askForFolder(request: FolderRequest): Promise<void> {
-  await SheetManager.show(sheetId, { payload: request });
+  await openSheet(sheetId, request);
 }
 
 export function TerminalFolderSheet({ payload }: SheetProps<'terminal-folder-sheet'>) {

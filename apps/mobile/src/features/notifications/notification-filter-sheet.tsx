@@ -17,6 +17,7 @@ import { SheetManager, type SheetDefinition, type SheetProps } from 'react-nativ
 
 import { SheetScroll } from '@/components/sheet-scroll';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { deviceChoices } from './device-choices';
 import {
@@ -46,11 +47,6 @@ const platformChoices: readonly Choice<Platform | 'all'>[] = [
     icon: <PlatformIcon platform={value} size={16} />,
   })),
 ];
-
-async function showRules() {
-  await SheetManager.hide(sheetId);
-  await SheetManager.show('notification-rules-sheet');
-}
 
 export function NotificationFilterSheet({ payload }: SheetProps<'notification-filter-sheet'>) {
   const [filter, setFilter] = useState(payload?.filter ?? noFilter);
@@ -105,7 +101,11 @@ export function NotificationFilterSheet({ payload }: SheetProps<'notification-fi
           />
         </Group>
         <Group>
-          <Row title="Blocked apps and words" icon={Ban} onPress={() => void showRules()} />
+          <Row
+            title="Blocked apps and words"
+            icon={Ban}
+            onPress={() => void openSheet('notification-rules-sheet')}
+          />
         </Group>
       </SheetScroll>
       <SheetButtons>

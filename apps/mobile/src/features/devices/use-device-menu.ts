@@ -1,12 +1,12 @@
 import type { Device } from '@tsynapse/api';
 import { Copy, Info, Pencil, Power, ScreenShare, Send, Smartphone } from '@tamagui/lucide-icons';
 import type { MenuItem } from '@tsynapse/ui';
-import { SheetManager } from 'react-native-actions-sheet';
 
 import { copyText } from '@/components/copy-text';
 import { openUploadSheet } from '@/features/files/open-upload-sheet';
 import { useRecipients } from '@/features/files/use-recipients';
 import { openShell } from '@/features/remote/open-shell';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { adbAddress, isAndroid, isComputer, mainAddress } from './device-facts';
 import { macAddressOf } from './mac-address';
@@ -69,7 +69,7 @@ export function deviceMenu(
     items.push({ name: 'copy-ip', label: 'Copy IP', icon: Copy, run });
   }
   const copyName = () => void copyText(displayName, 'Name');
-  const rename = () => void SheetManager.show('device-name-sheet', { payload: { deviceId: id } });
+  const rename = () => void openSheet('device-name-sheet', { deviceId: id });
   return [
     ...items,
     { name: 'copy-name', label: 'Copy name', icon: Copy, run: copyName },

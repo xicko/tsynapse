@@ -1,12 +1,13 @@
 import type { NotificationRule } from '@tsynapse/api';
 import { Plus, Trash2 } from '@tamagui/lucide-icons';
 import { BottomSheet, Button, confirm, IconButton } from '@tsynapse/ui';
-import { SheetManager, type SheetDefinition } from 'react-native-actions-sheet';
+import type { SheetDefinition } from 'react-native-actions-sheet';
 import { Text, View, XStack, YGroup, YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
 import { QueryView } from '@/queries/query-view';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { useRemovals, useRules } from './rules-queries';
 
@@ -98,17 +99,18 @@ function RuleList() {
   );
 }
 
+async function addRule() {
+  await openSheet('notification-rule-sheet');
+  await openSheet(sheetId);
+}
+
 export function NotificationRulesSheet() {
   return (
     <BottomSheet id={sheetId} title="Block rules" inWideWindow="panel">
       <View minH={120}>
         <RuleList />
       </View>
-      <Button
-        look="primary"
-        icon={Plus}
-        onPress={() => void SheetManager.show('notification-rule-sheet')}
-      >
+      <Button look="primary" icon={Plus} onPress={() => void addRule()}>
         Add a rule
       </Button>
     </BottomSheet>

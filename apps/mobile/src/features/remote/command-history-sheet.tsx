@@ -4,6 +4,7 @@ import { SheetManager, type SheetDefinition } from 'react-native-actions-sheet';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { useRemoteStore } from './remote-store';
 
@@ -16,7 +17,7 @@ declare module 'react-native-actions-sheet' {
 }
 
 export function pickRecentCommand(): Promise<string | undefined> {
-  return SheetManager.show(sheetId);
+  return openSheet(sheetId);
 }
 
 const answer = (text?: string) => void SheetManager.hide(sheetId, { payload: text });

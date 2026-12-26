@@ -1,8 +1,8 @@
 import { Button } from '@tsynapse/ui';
-import { SheetManager } from 'react-native-actions-sheet';
 import { Text, XStack, YStack } from 'tamagui';
 
 import { AllowButton } from '@/features/nodes/trust';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { useChangeBackups } from './backup-queries';
 import { useCopyOffers } from './use-copy-offers';
@@ -23,7 +23,7 @@ export function CopiesQuestion() {
         {offers.length === 1 ? (
           <AllowButton node={first} capability="backup" label="Keep copies" />
         ) : (
-          <Button size="$3" minH={44} onPress={() => void SheetManager.show('backup-sheet')}>
+          <Button size="$3" minH={44} onPress={() => void openSheet('backup-sheet')}>
             Choose a computer
           </Button>
         )}

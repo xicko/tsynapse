@@ -114,6 +114,7 @@ For both:
 - Install native packages with `npx expo install`, never `pnpm add`.
 - All server access goes through `@tsynapse/api`. No hand-written `fetch` calls to the hub.
 - Server state lives in TanStack Query, client state in Zustand. A socket event only updates or invalidates a query that already has a REST source.
+- **Before you add something that can be seen,** read [docs/architecture/places.md](docs/architecture/places.md): which page has the job already, and which kind of part it is.
 - Every screen handles loading, empty, error and offline.
 - **On a rooted phone the Android app works with root.** Where root does something faster, more reliably or without a dialog, that is the way it goes, after one yes from the owner for all of it. Every such feature also has a way without root, for the other phones. A root command is fixed in the app: no text from the hub, a push message, a web page or an agent becomes part of one, except values that were checked. Root never changes other apps, other Magisk modules, partitions or SELinux. See [docs/security.md](docs/security.md#root-on-android).
 - Touch targets are at least 44 pt. Text meets WCAG 2.2 AA contrast.
@@ -142,6 +143,7 @@ Title in commit form. Body in this order:
 
 - **Why:** one or two sentences.
 - **Ideas weighed:** only when there was a real choice.
+- **Where it belongs:** only when something new can be seen. The questions are in the template.
 - **Change:** short bullets.
 - **Checked:** what was actually run, and where.
 - **Not checked:** said plainly.

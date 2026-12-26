@@ -10,6 +10,7 @@ import { policies, type ApprovalPolicy } from '@/features/agents/names';
 import { ChoiceRow } from '@/features/agents/start/choice-row';
 import { useComputers } from '@/features/agents/use-computers';
 import { useNodes } from '@/features/nodes/nodes-queries';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { useChangeSettings, useSettings } from './settings-queries';
 
@@ -24,7 +25,7 @@ declare module 'react-native-actions-sheet' {
 }
 
 export function openComputerPolicy(nodeId?: string) {
-  void SheetManager.show(sheetId, { payload: nodeId === undefined ? {} : { nodeId } });
+  void openSheet(sheetId, nodeId === undefined ? {} : { nodeId });
 }
 
 const likeAllOthers = {

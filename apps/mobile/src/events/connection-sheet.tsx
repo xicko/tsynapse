@@ -1,6 +1,6 @@
 import { Globe, Link2, RefreshCw, SquareArrowOutUpRight } from '@tamagui/lucide-icons';
 import { BottomSheet, Group, Row } from '@tsynapse/ui';
-import { SheetManager, type SheetDefinition } from 'react-native-actions-sheet';
+import type { SheetDefinition } from 'react-native-actions-sheet';
 import { Text } from 'tamagui';
 import { tsynapseNative } from 'tsynapse-native';
 
@@ -9,6 +9,7 @@ import { connectTailscale } from '@/features/services/connect-tailscale';
 import { openScreen } from '@/features/services/open-screen';
 import { useHub } from '@/hub/hub-session';
 import { useTailnetStore } from '@/hub/tailnet';
+import { openSheet } from '@/sheets/open-sheet';
 import { clockTime, timeAgo } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -45,8 +46,6 @@ const textFor: Readonly<Record<Reach, { readonly title: string; readonly message
     message: 'Turn on Wi-Fi or mobile data. The app connects by itself.',
   },
 };
-
-const close = () => SheetManager.hide(sheetId);
 
 function useWhatWaits(): string {
   const updatedAt = useShownAge();
@@ -104,7 +103,7 @@ export function ConnectionSheet() {
         <Row
           title="Change hub address"
           icon={Globe}
-          onPress={() => void close().then(() => SheetManager.show('hub-address-sheet'))}
+          onPress={() => void openSheet('hub-address-sheet')}
         />
       </Group>
     </BottomSheet>

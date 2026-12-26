@@ -6,6 +6,7 @@ import { Text, XStack, YStack } from 'tamagui';
 
 import { SheetScroll } from '@/components/sheet-scroll';
 import { showFailure } from '@/hub/show-failure';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { canDetectScreenReader } from './pane/use-screen-reader';
 import { canDivide } from './split/can-divide';
@@ -31,7 +32,7 @@ declare module 'react-native-actions-sheet' {
 }
 
 export function showOptions(request: OptionsRequest): Promise<'closed' | undefined> {
-  return SheetManager.show(sheetId, { payload: request });
+  return openSheet(sheetId, request);
 }
 
 function TextSize() {

@@ -1,7 +1,8 @@
 import type { Device } from '@tsynapse/api';
 import { House } from '@tamagui/lucide-icons';
 import { Button, FadeIn } from '@tsynapse/ui';
-import { SheetManager } from 'react-native-actions-sheet';
+
+import { openSheet } from '@/sheets/open-sheet';
 
 import { phonesOf, stateNames, usePresence } from './presence';
 
@@ -19,7 +20,7 @@ export function PresenceButton({ devices }: PresenceButtonProps) {
         px="$2"
         icon={House}
         aria-label={`You: ${name}. Show more`}
-        onPress={() => void SheetManager.show('presence-sheet')}
+        onPress={() => void openSheet('presence-sheet')}
       >
         {name}
       </Button>

@@ -2,11 +2,11 @@ import type { Job } from '@tsynapse/api';
 import { History, Pause, Pencil, Play, Trash2, Zap } from '@tamagui/lucide-icons';
 import { confirm, type MenuItem } from '@tsynapse/ui';
 import { router } from 'expo-router';
-import { SheetManager } from 'react-native-actions-sheet';
 
 import { leaveShown } from '@/navigation/details/leave-shown';
 import { hasDetails } from '@/navigation/layout-store';
 import { openOnTab } from '@/navigation/places';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { openLater } from '../later/open-later';
 
@@ -22,7 +22,7 @@ export const isRunning = ({ lastRun }: Pick<Job, 'lastRun'>) => lastRun?.status 
 
 export function editJob(job: Job): void {
   if (job.kind === 'agent_prompt') openLater({ kind: 'job', job });
-  else void SheetManager.show('job-sheet', { payload: { job } });
+  else void openSheet('job-sheet', { job });
 }
 
 export function useJobActions(job: Job) {

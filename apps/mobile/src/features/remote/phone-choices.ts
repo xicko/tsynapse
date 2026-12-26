@@ -1,8 +1,8 @@
 import type { Device } from '@tsynapse/api';
 import type { MenuItem } from '@tsynapse/ui';
-import { SheetManager } from 'react-native-actions-sheet';
 
 import { adbAddress } from '@/features/devices/device-facts';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { useRemoteStore } from './remote-store';
 
@@ -10,7 +10,7 @@ export const phonesTitle = 'Select device';
 
 async function choose(deviceId: string, ready: boolean) {
   if (!ready) {
-    const saved = await SheetManager.show('adb-port-sheet', { payload: { deviceId } });
+    const saved = await openSheet('adb-port-sheet', { deviceId });
     if (!saved?.adbPort) return;
   }
   useRemoteStore.getState().selectDevice(deviceId);

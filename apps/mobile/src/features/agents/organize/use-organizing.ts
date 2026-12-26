@@ -1,8 +1,8 @@
 import type { AgentSession, ChangeSessionInputBody } from '@tsynapse/api';
 import { showToast } from '@tsynapse/ui';
-import { SheetManager } from 'react-native-actions-sheet';
 
 import { showFailure } from '@/hub/show-failure';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { isPinned, isRunning } from '../overview/arrange-sessions';
 import { stopFirst } from '../sessions/use-session-removal';
@@ -42,8 +42,7 @@ export function useOrganizing(session: AgentSession) {
         );
       }
     },
-    move: () =>
-      void SheetManager.show('move-session-sheet', { payload: { sessionId: session.id } }),
+    move: () => void openSheet('move-session-sheet', { sessionId: session.id }),
     lead: () =>
       change({ role: 'manager' }, () =>
         showToast({
@@ -51,7 +50,6 @@ export function useOrganizing(session: AgentSession) {
           message: 'The one before stays on the page of the project.',
         }),
       ),
-    rename: () =>
-      void SheetManager.show('session-name-sheet', { payload: { sessionId: session.id } }),
+    rename: () => void openSheet('session-name-sheet', { sessionId: session.id }),
   };
 }

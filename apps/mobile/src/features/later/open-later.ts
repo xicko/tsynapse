@@ -1,5 +1,7 @@
 import type { AgentPrompt, AgentSession, Job } from '@tsynapse/api';
-import { SheetManager, type SheetDefinition } from 'react-native-actions-sheet';
+import type { SheetDefinition } from 'react-native-actions-sheet';
+
+import { openSheet } from '@/sheets/open-sheet';
 
 export const laterSheetId = 'later-sheet';
 
@@ -24,5 +26,5 @@ declare module 'react-native-actions-sheet' {
 }
 
 export function openLater(request: LaterRequest): void {
-  void SheetManager.show(laterSheetId, { payload: request });
+  void openSheet(laterSheetId, request);
 }

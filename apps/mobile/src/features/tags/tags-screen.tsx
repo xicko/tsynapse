@@ -1,11 +1,11 @@
 import { Plus } from '@tamagui/lucide-icons';
 import { Button, EmptyState } from '@tsynapse/ui';
-import { SheetManager } from 'react-native-actions-sheet';
 import { View } from 'tamagui';
 
 import { PageColumn, pageEdge } from '@/components/page-column';
 import { isMissing } from '@/hub/is-missing';
 import { GroupedList } from '@/queries/grouped-list';
+import { openSheet } from '@/sheets/open-sheet';
 import { useNow } from '@/time/use-now';
 
 import { NfcOff } from './nfc-off';
@@ -29,7 +29,7 @@ export function TagsScreen() {
       <PageColumn kind="text" pt={pageEdge} gap="$4">
         <NfcOff />
         {canUseTags() ? (
-          <Button look="primary" icon={Plus} onPress={() => void SheetManager.show('tag-sheet')}>
+          <Button look="primary" icon={Plus} onPress={() => void openSheet('tag-sheet')}>
             New tag
           </Button>
         ) : null}

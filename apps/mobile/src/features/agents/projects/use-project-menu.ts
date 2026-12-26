@@ -1,9 +1,9 @@
 import type { AgentProject, ChangeProjectInputBody } from '@tsynapse/api';
 import { Eye, EyeOff, Info, Merge, PenLine, Pin, PinOff } from '@tamagui/lucide-icons';
 import { showToast, type MenuItem } from '@tsynapse/ui';
-import { SheetManager } from 'react-native-actions-sheet';
 
 import { showFailure } from '@/hub/show-failure';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { openProject } from '../open-agent';
 import { revealHidden } from '../text/plain-text';
@@ -38,8 +38,8 @@ export function useOrganizeProject(project: AgentProject) {
         );
       }
     },
-    rename: () => void SheetManager.show('project-name-sheet', { payload: { projectId } }),
-    join: () => void SheetManager.show('join-project-sheet', { payload: { projectId } }),
+    rename: () => void openSheet('project-name-sheet', { projectId }),
+    join: () => void openSheet('join-project-sheet', { projectId }),
   };
 }
 

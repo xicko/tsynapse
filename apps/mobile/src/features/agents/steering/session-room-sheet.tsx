@@ -7,6 +7,7 @@ import { Text, YStack } from 'tamagui';
 import { Meter } from '@/components/meter';
 import { Failure } from '@/components/failure';
 import { SheetScroll } from '@/components/sheet-scroll';
+import { openSheet } from '@/sheets/open-sheet';
 import { timeUntil } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -29,7 +30,7 @@ declare module 'react-native-actions-sheet' {
 }
 
 export function openRoom(session: AgentSession) {
-  void SheetManager.show(sheetId, { payload: { session } });
+  void openSheet(sheetId, { session });
 }
 
 function Conversation({ session }: RoomRequest) {

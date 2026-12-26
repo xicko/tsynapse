@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { SheetManager, SheetProvider, SheetRegister } from 'react-native-actions-sheet';
 
 import { sheets } from '@/sheets/app-sheets';
+import { openSheet } from '@/sheets/open-sheet';
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';
 
 function NameSheet() {
@@ -88,4 +89,14 @@ test('a press outside closes a form only while nothing was typed', async () => {
   await type('desk');
   await doing(() => byId('device-name-sheet-backdrop')?.click());
   expect(nameField()).toBeNull();
+});
+
+test('a sheet closes the one that is open, and its caller hears that', async () => {
+  const closed = jest.fn();
+  await doing(() => void openSheet('device-name-sheet').then(closed));
+  await doing(() => void openSheet('shortcuts-sheet'));
+  await doing(() => undefined);
+  expect(nameField()).toBeNull();
+  expect(closed).toHaveBeenCalledTimes(1);
+  expect(byId('shortcuts-sheet-backdrop')).not.toBeNull();
 });

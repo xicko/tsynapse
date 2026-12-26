@@ -1,0 +1,28 @@
+# Where a part of the app belongs
+
+Read this before you add something that can be seen. The questions of the pull request template ask for it. The reasons are in [apps.md](../decisions/apps.md) of the decisions.
+
+## The place
+
+- **A thing has one page.** A second way there is a link, never a second page or a sheet with the same part.
+- **A new feature first shapes a page that is there.** A page of its own needs a job that no page has.
+- **A setting stands where its effect is seen.** The page Settings holds only what belongs to no other page, and a setting that the app can decide by itself is not one.
+- **The bar at the bottom has at most eight places.** What shows one device opens from that device.
+- **What the hub happens to know is no reason to show it.** Say which question of a person it answers.
+
+## The kind
+
+The first line that fits is the answer.
+
+| Kind | When |
+| --- | --- |
+| In the page | one control, or up to four choices, and the result shows at once |
+| Menu | one action or one value from a list, without typing |
+| Question | only before something that cannot be taken back, that opens a door, or that leaves the app. Everything else happens at once and offers Undo |
+| Sheet | one small task that belongs to what lies under it, with up to three fields |
+| Form that fills the phone | more than three fields, or a second step. In a wide window it is a dialog |
+| Screen | it has an address, holds a list that grows, or something leads on from it |
+
+**One sheet at a time.** `openSheet` closes the sheet that is open, and lint refuses `SheetManager.show`. Only a menu and a question may stand on top of a sheet, because both are gone after one press.
+
+The table follows the guidelines of [Material 3](https://m3.material.io/components/bottom-sheets/guidelines) and [Apple](https://developer.apple.com/design/human-interface-guidelines/sheets).

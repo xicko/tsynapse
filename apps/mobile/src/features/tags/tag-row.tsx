@@ -1,7 +1,8 @@
 import type { Tag } from '@tsynapse/api';
 import { Nfc, Pencil, Trash2 } from '@tamagui/lucide-icons';
 import { confirm, Row, type MenuItem } from '@tsynapse/ui';
-import { SheetManager } from 'react-native-actions-sheet';
+
+import { openSheet } from '@/sheets/open-sheet';
 
 import { deedOf, isGone, lastTapOf } from './tag-words';
 import { useDeleteTag } from './tags-queries';
@@ -30,7 +31,7 @@ function useTagMenu(tag: Tag): readonly MenuItem[] {
 }
 
 function editTag(tag: Tag): void {
-  void SheetManager.show('tag-sheet', { payload: { tag } });
+  void openSheet('tag-sheet', { tag });
 }
 
 export function TagRow({ tag, now }: { readonly tag: Tag; readonly now: number }) {

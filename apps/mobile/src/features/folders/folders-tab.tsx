@@ -1,7 +1,6 @@
 import { FolderPlus } from '@tamagui/lucide-icons';
 import { Card, EmptyState, FloatingButton, FloatingButtons } from '@tsynapse/ui';
 import { RefreshControl } from 'react-native';
-import { SheetManager } from 'react-native-actions-sheet';
 import { ScrollView, Text, View } from 'tamagui';
 
 import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
@@ -11,6 +10,7 @@ import { HeaderAction, NoHeaderAction } from '@/navigation/header-action';
 import { useHasSidebar } from '@/navigation/layout-store';
 import { QueryView } from '@/queries/query-view';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { FolderCard } from './folder-card';
 import { useFolders, useFolderStates } from './folder-queries';
@@ -23,7 +23,7 @@ const fewest = 2;
 const newFolder = {
   label: 'New folder',
   icon: FolderPlus,
-  onPress: () => void SheetManager.show('folder-sheet', { payload: {} }),
+  onPress: () => void openSheet('folder-sheet', {}),
 };
 
 function Nothing({ canBegin }: { readonly canBegin: boolean }) {

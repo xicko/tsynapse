@@ -1,10 +1,11 @@
 import { router, type Tabs } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { ScrollView, useWindowDimensions, type ScrollViewInstance } from 'react-native';
-import { SheetManager } from 'react-native-actions-sheet';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, XStack } from 'tamagui';
+
+import { openSheet } from '@/sheets/open-sheet';
 
 import { arrowKeys } from './arrow-keys';
 import { offsetToShow, placeWidth, sidesWithNotice } from './bar-places';
@@ -20,7 +21,7 @@ import { useRanking } from './use-ranking';
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
 const nothingBeside = { before: false, after: false };
-const arrange = () => void SheetManager.show('tab-order-sheet');
+const arrange = () => void openSheet('tab-order-sheet');
 
 function MoreToSee({ side, shown }: { readonly side: 'l' | 'r'; readonly shown: boolean }) {
   return (

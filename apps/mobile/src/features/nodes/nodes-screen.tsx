@@ -1,11 +1,11 @@
 import { Plus } from '@tamagui/lucide-icons';
 import { FloatingButton, FloatingButtons } from '@tsynapse/ui';
-import { SheetManager } from 'react-native-actions-sheet';
 import { View } from 'tamagui';
 
 import { HeaderAction } from '@/navigation/header-action';
 import { useHasSidebar } from '@/navigation/layout-store';
 import { QueryList } from '@/queries/query-list';
+import { openSheet } from '@/sheets/open-sheet';
 import { useNow } from '@/time/use-now';
 
 import { NodeCard } from './node-card';
@@ -14,7 +14,7 @@ import { useNodes } from './nodes-queries';
 const addComputer = {
   label: 'Add a computer',
   icon: Plus,
-  onPress: () => void SheetManager.show('add-computer-sheet'),
+  onPress: () => void openSheet('add-computer-sheet'),
 };
 
 export function NodesScreen() {

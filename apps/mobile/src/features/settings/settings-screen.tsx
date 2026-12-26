@@ -12,7 +12,6 @@ import {
 import { ChoiceGroup, Group, Row, Section } from '@tsynapse/ui';
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
-import { SheetManager } from 'react-native-actions-sheet';
 import { ScrollView, View } from 'tamagui';
 import { tsynapseNative } from 'tsynapse-native';
 
@@ -23,6 +22,7 @@ import { NeedsAttention } from '@/features/problems/needs-attention';
 import { canUseTags } from '@/features/tags/use-nfc';
 import { useHasSidebar } from '@/navigation/layout-store';
 import { openOnTab } from '@/navigation/places';
+import { openSheet } from '@/sheets/open-sheet';
 import { useThemeStore } from '@/theme/theme-store';
 
 import { AndroidApp } from './android-app';
@@ -52,12 +52,12 @@ export function SettingsScreen() {
             <Row
               title="Change Hub Address"
               icon={Globe}
-              onPress={() => void SheetManager.show('hub-address-sheet')}
+              onPress={() => void openSheet('hub-address-sheet')}
             />
             <Row
               title="Connect Another Device"
               icon={QrCode}
-              onPress={() => void SheetManager.show('add-device-sheet')}
+              onPress={() => void openSheet('add-device-sheet')}
             />
             <Row title="Computers" icon={Server} onPress={() => openOnTab('/nodes')} />
             <Row
@@ -70,7 +70,7 @@ export function SettingsScreen() {
               <Row
                 title="Bottom Bar"
                 icon={PanelBottom}
-                onPress={() => void SheetManager.show('tab-order-sheet')}
+                onPress={() => void openSheet('tab-order-sheet')}
               />
             )}
             <Row title="Hub" icon={HeartPulse} onPress={() => router.push('/hub')} />

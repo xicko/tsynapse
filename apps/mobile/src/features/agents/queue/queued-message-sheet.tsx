@@ -2,7 +2,7 @@ import { ApiError, type AgentSession, type WaitingMessage } from '@tsynapse/api'
 import { Check } from '@tamagui/lucide-icons';
 import { BottomSheet } from '@tsynapse/ui';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
+import type { SheetDefinition, SheetProps } from 'react-native-actions-sheet';
 import { XStack } from 'tamagui';
 
 import { FormButtons } from '@/components/form-buttons';
@@ -10,6 +10,7 @@ import { SheetScroll } from '@/components/sheet-scroll';
 import { useSheetForm } from '@/components/use-sheet-form';
 import { useDraft } from '@/drafts/use-draft';
 import { useHub } from '@/hub/hub-session';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { AttachButton } from '../attachments/attach-button';
 import { AttachedStrip } from '../attachments/attached-strip';
@@ -34,7 +35,7 @@ declare module 'react-native-actions-sheet' {
 }
 
 export function openQueuedMessage(session: AgentSession, message: WaitingMessage) {
-  void SheetManager.show(sheetId, { payload: { session, message } });
+  void openSheet(sheetId, { session, message });
 }
 
 function useHold({ session, message }: QueuedMessageRequest) {

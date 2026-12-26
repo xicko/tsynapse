@@ -6,6 +6,7 @@ import { Text } from 'tamagui';
 import { SheetScroll } from '@/components/sheet-scroll';
 import { addToDraft } from '@/drafts/use-draft';
 import { useHub } from '@/hub/hub-session';
+import { openSheet } from '@/sheets/open-sheet';
 
 import { revealHidden } from '../plain-text';
 
@@ -24,7 +25,7 @@ declare module 'react-native-actions-sheet' {
 }
 
 export function openQuote(request: QuoteRequest) {
-  void SheetManager.show(sheetId, { payload: request });
+  void openSheet(sheetId, request);
 }
 
 function QuoteParts({ answer, draftName }: QuoteRequest) {

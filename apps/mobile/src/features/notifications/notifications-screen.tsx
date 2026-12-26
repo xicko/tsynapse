@@ -2,7 +2,6 @@ import { Filter, Trash2 } from '@tamagui/lucide-icons';
 import { IconButton, SearchField, Swap } from '@tsynapse/ui';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { SheetManager } from 'react-native-actions-sheet';
 import { View, XStack } from 'tamagui';
 
 import { useKeepInAddress } from '@/components/keep-in-address';
@@ -17,6 +16,7 @@ import { hasDetails } from '@/navigation/layout-store';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
 import { SelectionBar, selectionMenu } from '@/selection/selection-bar';
 import { useSelection } from '@/selection/use-selection';
+import { openSheet } from '@/sheets/open-sheet';
 import { useNow } from '@/time/use-now';
 
 import { ActiveFilters } from './active-filters';
@@ -45,7 +45,7 @@ export function NotificationsScreen() {
   useKeepInAddress(addressOfFilter({ ...filter, search }));
 
   const chooseFilter = async () => {
-    const chosen = await SheetManager.show('notification-filter-sheet', { payload: { filter } });
+    const chosen = await openSheet('notification-filter-sheet', { filter });
     if (chosen) setFilter(chosen);
   };
 
@@ -56,7 +56,7 @@ export function NotificationsScreen() {
       showItem(notificationId);
       return;
     }
-    const app = await SheetManager.show('notification-sheet', { payload: { notificationId } });
+    const app = await openSheet('notification-sheet', { notificationId });
     if (app) showOnly(app);
   };
   const goOnWithout = (notificationIds: readonly string[]) => {
