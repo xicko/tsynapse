@@ -26,6 +26,7 @@
     "react-native": "catalog:",
     "react-native-actions-sheet": "catalog:",
     "react-native-gesture-handler": "catalog:",
+    "react-native-keyboard-controller": "catalog:",
     "react-native-reanimated": "catalog:",
     "react-native-safe-area-context": "catalog:",
     "react-native-svg": "catalog:",

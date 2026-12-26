@@ -6,8 +6,8 @@ import { Text, View, XStack, YStack } from 'tamagui';
 
 import { Button } from '../components/button';
 import { motion } from '../theme/motion';
+import { useAboveKeyboard } from './above-keyboard';
 import { hideToast, useToastOnTop, type ShownToast } from './current-toast';
-import { useKeyboardHeight } from './keyboard-height';
 
 const looks = {
   info: { icon: CircleCheck, color: '$accentText' },
@@ -15,7 +15,6 @@ const looks = {
 } as const;
 
 const aboveTabs = 96;
-const aboveKeyboard = 12;
 const arrives = FadeInDown.duration(motion.standard);
 const leaves = FadeOutDown.duration(motion.quick);
 
@@ -76,11 +75,14 @@ function ToastCard({ title, message, tone = 'info', action }: ShownToast) {
 
 export function ToastHost() {
   const toast = useToastOnTop();
-  const insets = useSafeAreaInsets();
-  const keyboard = useKeyboardHeight();
-  const bottom = keyboard > 0 ? keyboard + aboveKeyboard : insets.bottom + aboveTabs;
+  const bottom = useSafeAreaInsets().bottom + aboveTabs;
+  const aboveKeyboard = useAboveKeyboard(bottom);
   return (
-    <View position="absolute" l={0} r={0} b={bottom} pointerEvents="box-none">
+    <Animated.View
+      testID="toast-place"
+      pointerEvents="box-none"
+      style={[{ position: 'absolute', left: 0, right: 0, bottom }, aboveKeyboard]}
+    >
       {toast ? (
         <Animated.View
           key={toast.id}
@@ -92,6 +94,6 @@ export function ToastHost() {
           <ToastCard {...toast} />
         </Animated.View>
       ) : null}
-    </View>
+    </Animated.View>
   );
 }

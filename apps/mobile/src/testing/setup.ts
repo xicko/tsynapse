@@ -21,9 +21,6 @@ jest.mock('expo-tailscale-check', () => ({
   __esModule: true,
   ...jest.requireActual<object>('./fake-tailscale-check'),
 }));
-jest.mock('react-native-keyboard-controller', () =>
-  jest.requireActual<object>('react-native-keyboard-controller/jest'),
-);
 jest.mock('react-native-reanimated/mock', () =>
   jest.requireActual<object>('react-native-reanimated'),
 );

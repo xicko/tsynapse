@@ -1,5 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import { useState } from 'react';
+import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
+import { makeMutable } from 'react-native-reanimated';
 import { Button, View } from 'tamagui';
 
 import { inTheme, renderThemed } from '../testing/render';
@@ -40,6 +42,18 @@ test('a toast shows above an open sheet and stays when the sheet closes', () => 
   closeSheet();
   expect(screen.getByText('Not saved')).toBeOnTheScreen();
   expect(screen.getByText('The hub is busy')).toBeOnTheScreen();
+});
+
+test.each([
+  [0, 0],
+  [100, 0],
+  [300, -182],
+])('with a keyboard of %d the place of a toast moves by %d', (keyboard, translateY) => {
+  const height = makeMutable(-keyboard);
+  const progress = makeMutable(1);
+  jest.mocked(useReanimatedKeyboardAnimation).mockReturnValueOnce({ height, progress });
+  renderThemed(<ToastHost />);
+  expect(screen.getByTestId('toast-place')).toHaveStyle({ transform: [{ translateY }] });
 });
 
 test('a toast that was dismissed before the sheet closed does not come back', () => {

@@ -4,6 +4,9 @@ jest.mock('react-native-worklets', () => ({
   ...jest.requireActual('react-native-worklets'),
   getUIRuntimeHolder: () => ({}),
 }));
+jest.mock('react-native-keyboard-controller', () =>
+  jest.requireActual('react-native-keyboard-controller/jest'),
+);
 
 require('react-native-gesture-handler/jestSetup');
 require('react-native-reanimated').setUpTests();
