@@ -7,6 +7,7 @@ import {
   PanelBottom,
   QrCode,
   Server,
+  ShieldCheck,
 } from '@tamagui/lucide-icons';
 import { ChoiceGroup, Group, Row, Section } from '@tsynapse/ui';
 import { router } from 'expo-router';
@@ -72,6 +73,12 @@ export function SettingsScreen() {
               />
             )}
             <Row title="Hub" icon={HeartPulse} onPress={() => router.push('/hub')} />
+            <Row
+              title="Security"
+              detail="New devices, logins, and who used a terminal or an agent"
+              icon={ShieldCheck}
+              onPress={() => router.push('/settings/security')}
+            />
             {tsynapseNative.services ? (
               <Row
                 title="Background Services"

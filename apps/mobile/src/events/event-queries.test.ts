@@ -12,6 +12,7 @@ import { noteKeys } from '@/features/notes/keys';
 import { notificationKeys } from '@/features/notifications/keys';
 import { problemKeys } from '@/features/problems/keys';
 import { remoteKeys } from '@/features/remote/keys';
+import { securityKeys } from '@/features/security/keys';
 import { settingsKeys } from '@/features/settings/keys';
 import { terminalKeys } from '@/features/terminals/keys';
 import { tagKeys } from '@/features/tags/keys';
@@ -74,6 +75,9 @@ const everyKey = {
   folders: folderKeys.list,
   summaryApps: notificationKeys.summaryApps,
   problems: problemKeys.list,
+  securityEvents: securityKeys.events,
+  securityKinds: securityKeys.kinds,
+  securityWatchers: securityKeys.watchers,
   presence: deviceKeys.presence,
 } satisfies Record<string, QueryKey>;
 
@@ -131,7 +135,7 @@ const refreshes: Record<HubEvent['type'], readonly (keyof typeof everyKey)[]> = 
   'backups.updated': ['backups'],
   'folders.updated': ['folders'],
   'problem.updated': ['problems'],
-  'security.updated': [],
+  'security.updated': ['securityEvents', 'securityKinds', 'securityWatchers'],
   'terminals.updated': ['terminals'],
   'clipboard.updated': ['clips'],
   'message.announced': [],

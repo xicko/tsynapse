@@ -10,6 +10,7 @@ import { ruleRemoval } from '@/features/notifications/rules-queries';
 import { summaryAppChoice } from '@/features/notifications/summary-apps-queries';
 import { notificationRemoval } from '@/features/notifications/use-put-away';
 import { muteChange } from '@/features/problems/problems-queries';
+import { securityChoice } from '@/features/security/security-queries';
 import { settingsChange } from '@/features/settings/settings-queries';
 import { useHub, type HubSession } from '@/hub/hub-session';
 
@@ -33,6 +34,7 @@ function restore(session: HubSession): void {
   register(ruleRemoval(session));
   register(summaryAppChoice(session));
   register(muteChange(session));
+  register(securityChoice(session));
   restoreChanges(queryClient, hubUrl);
 }
 

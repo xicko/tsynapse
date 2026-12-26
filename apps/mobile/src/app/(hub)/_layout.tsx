@@ -86,6 +86,8 @@ export default function HubLayout() {
                   <Stack.Screen name="settings/agents" options={page('Settings for agents')} />
                   <Stack.Screen name="settings/components" options={page('Components')} />
                   <Stack.Screen name="settings/licenses" options={page('Licenses')} />
+                  <Stack.Screen name="settings/noted" options={page('What is noted')} />
+                  <Stack.Screen name="settings/security" options={page('Security')} />
                   <Stack.Screen name="settings/skills" options={page('Skills')} />
                   <Stack.Screen name="settings/tags" options={page('NFC tags')} />
                   <Stack.Screen

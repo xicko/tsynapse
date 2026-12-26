@@ -1,0 +1,43 @@
+import type { SecurityEvent } from '@tsynapse/api';
+import {
+  Bot,
+  DoorOpen,
+  KeyRound,
+  ShieldAlert,
+  ShieldQuestion,
+  Smartphone,
+  SquareTerminal,
+  Tag,
+  type X,
+} from '@tamagui/lucide-icons';
+
+import type { ItemGroup } from '@/queries/grouped-list';
+import { clockOf, dayName } from '@/time/format-time';
+
+const icons: Readonly<Record<string, typeof X>> = {
+  'new-device': ShieldQuestion,
+  'moved-name': Tag,
+  'unknown-login': ShieldAlert,
+  'failed-logins': ShieldAlert,
+  'failed-logins-outside': KeyRound,
+  'known-login': DoorOpen,
+  'terminal-opened': SquareTerminal,
+  'phone-controlled': Smartphone,
+  'agent-used': Bot,
+};
+
+export const iconOf = (kind: string) => icons[kind] ?? ShieldQuestion;
+
+export function whenText({ count, lastAt }: Pick<SecurityEvent, 'count' | 'lastAt'>): string {
+  const last = clockOf(new Date(lastAt));
+  return count === 1 ? last : `${count} times, the last at ${last}`;
+}
+
+export function daysOf(events: readonly SecurityEvent[], now: number): ItemGroup<SecurityEvent>[] {
+  const days = new Map<string, SecurityEvent[]>();
+  for (const event of events) {
+    const day = dayName(event.lastAt, now);
+    days.set(day, [...(days.get(day) ?? []), event]);
+  }
+  return [...days].map(([label, items]) => ({ label, items }));
+}

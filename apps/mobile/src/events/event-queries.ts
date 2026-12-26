@@ -13,6 +13,7 @@ import { noteKeys } from '@/features/notes/keys';
 import { notificationKeys } from '@/features/notifications/keys';
 import { problemKeys } from '@/features/problems/keys';
 import { remoteKeys } from '@/features/remote/keys';
+import { securityKeys } from '@/features/security/keys';
 import { settingsKeys } from '@/features/settings/keys';
 import { terminalKeys } from '@/features/terminals/keys';
 import { tagKeys } from '@/features/tags/keys';
@@ -27,7 +28,6 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
     case 'heartbeat':
     case 'message.announced':
     case 'message.withdrawn':
-    case 'security.updated':
       return [];
     case 'device.updated':
       return [
@@ -123,6 +123,8 @@ export function staleQueries(event: HubEvent): readonly QueryKey[] {
       return [folderKeys.list];
     case 'problem.updated':
       return [problemKeys.list];
+    case 'security.updated':
+      return [securityKeys.events, securityKeys.kinds, securityKeys.watchers];
     case 'clipboard.updated':
       return [clipKeys.lists, clipKeys.pins];
     case 'terminals.updated':
