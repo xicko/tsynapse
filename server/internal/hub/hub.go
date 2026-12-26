@@ -149,8 +149,9 @@ func (h *Hub) buildModules() []core.Module {
 	clipboardService := clipboard.New(dependencies)
 	settingsService.UseClipboard(clipboardService)
 	agentsService.UseDeviceTools(devicetools.New(dependencies, devicesService, nodesService, notificationsService))
+	vitalsService := vitals.New(dependencies)
 	h.care = care.New(dependencies, slices.Concat(
-		devicesService.Checks(), nodesService.Checks(), filesService.Checks(), pushService.Checks(), backupsService.Checks(), agentsService.Checks(), foldersService.Checks(),
+		devicesService.Checks(), nodesService.Checks(), filesService.Checks(), pushService.Checks(), backupsService.Checks(), agentsService.Checks(), vitalsService.Checks(),
 	))
 	h.heard = devicesService.Heard
 	h.framed = func(origins []string) {
@@ -186,7 +187,7 @@ func (h *Hub) buildModules() []core.Module {
 		h.care,
 		securityService,
 		licenses.Module{},
-		vitals.New(dependencies),
+		vitalsService,
 		status.New(dependencies, status.Sources{Computers: nodesService, Notifications: notificationsService, Push: pushService, Backups: backupsService}),
 	}
 }

@@ -36,9 +36,12 @@ type Service struct {
 	logger  *slog.Logger
 	now     func() time.Time
 
+	startedAt time.Time
+	ended     map[string]nodelink.Vitals
+
 	mutex     sync.Mutex
 	computers map[string]*computer
-	ended     map[string]nodelink.Vitals
+	moments   map[string][]moment
 }
 
 func New(dependencies core.Dependencies) *Service {
@@ -49,7 +52,9 @@ func New(dependencies core.Dependencies) *Service {
 		isOwner:   dependencies.IsOwner,
 		logger:    dependencies.Logger,
 		now:       dependencies.Now,
+		startedAt: dependencies.Now(),
 		computers: map[string]*computer{},
+		moments:   map[string][]moment{},
 		ended:     map[string]nodelink.Vitals{},
 	}
 }
@@ -106,7 +111,9 @@ func (s *Service) keep(ctx context.Context, minute time.Time) error {
 			continue
 		}
 		ended[nodeID] = *told[place]
-		if err := s.queries.SaveMinute(ctx, rowOf(nodeID, minute, between(s.ended[nodeID], *told[place]))); err != nil {
+		read := between(s.ended[nodeID], *told[place])
+		s.feel(nodeID, minute, read)
+		if err := s.queries.SaveMinute(ctx, rowOf(nodeID, minute, read)); err != nil {
 			problems = errors.Join(problems, fmt.Errorf("save a minute of %s: %w", nodeID, err))
 		}
 	}
