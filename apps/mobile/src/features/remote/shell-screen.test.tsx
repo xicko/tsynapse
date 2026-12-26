@@ -215,15 +215,18 @@ describe('which device', () => {
         },
       ],
     });
-    await openShellTab(hub, 'Actions');
-    fireEvent.press(await screen.findByRole('button', { name: headerOf(phone) }));
-    fireEvent.press(await screen.findByRole('radio', { name: 'spare, By cable' }));
-    expect(
-      await screen.findByRole('button', {
-        name: 'Device: spare, Connected through desk, by cable',
-      }),
-    ).toBeOnTheScreen();
-    expect(screen.queryByLabelText('ADB port')).toBeNull();
+
+    test('is selected by itself only when no other one has a port', async () => {
+      hub.answer('get', '/devices', { items: [phone, spare] });
+      const app = await openApp(hub, '/shell');
+      expect(await screen.findByRole('button', { name: /^Device: phone, / })).toBeOnTheScreen();
+      app.unmount();
+
+      act(() => useRemoteStore.setState({ deviceId: null }));
+      hub.answer('get', '/devices', { items: [createDevice({ id: 'drawer' }), spare] });
+      await openApp(hub, '/shell');
+      expect(await screen.findByRole('button', connected)).toBeOnTheScreen();
+    });
   });
 
   test('says so when the tailnet has no Android device', async () => {

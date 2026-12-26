@@ -46,7 +46,8 @@ function findSelected(
     const chosen = devices.find(({ id }) => id === chosenId);
     return chosen && (hasPort(chosen) || (onCable?.has(chosenId) ?? true)) ? chosen : undefined;
   }
-  const ready = devices.filter((device) => hasPort(device) || onCable?.has(device.id));
+  const withPort = devices.filter(hasPort);
+  const ready = withPort.length > 0 ? withPort : devices.filter(({ id }) => onCable?.has(id));
   return ready.length === 1 ? ready[0] : undefined;
 }
 
