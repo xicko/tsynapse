@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -73,7 +74,7 @@ func (r *reporter) report(ctx context.Context) error {
 		return err
 	}
 	current := found.report()
-	if !r.reportedAt.IsZero() && time.Since(r.reportedAt) < repeatAfter && reflect.DeepEqual(current, r.reported) {
+	if !r.reportedAt.IsZero() && clock.Since(r.reportedAt) < repeatAfter && reflect.DeepEqual(current, r.reported) {
 		return nil
 	}
 	calling, cancelCall := context.WithTimeout(ctx, callTimeout)

@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
 const (
@@ -40,7 +42,7 @@ func (c *fakeClaude) limit(resets time.Time, old bool) {
 	c.emit(map[string]any{"type": "rate_limit_event", "rate_limit_info": map[string]any{"status": "rejected", "resetsAt": resets.Unix()}})
 	longest, err := strconv.ParseInt(os.Getenv("CLAUDE_CODE_RETRY_WATCHDOG_MAX_USAGE_LIMIT_WAIT_MS"), 10, 64)
 	isPatient := err == nil && os.Getenv("CLAUDE_CODE_RETRY_WATCHDOG") == "1"
-	if !isPatient || (!old && time.Until(resets).Milliseconds() > longest) {
+	if !isPatient || (!old && clock.Until(resets).Milliseconds() > longest) {
 		c.result(map[string]any{"subtype": "success", "is_error": true, "api_error_status": 429, "result": limitText})
 		return
 	}

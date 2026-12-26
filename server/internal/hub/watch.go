@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"slices"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
 const (
@@ -30,7 +32,7 @@ func watchNames(ctx context.Context, names []string, ask func(context.Context) (
 			answered = time.Now()
 		case err == nil:
 			return fmt.Errorf("the hub has to start again: this computer was %v on the tailnet and is now %v", names, present)
-		case time.Since(answered) > patience:
+		case clock.AwakeSince(answered) > patience:
 			return fmt.Errorf("the hub has to start again: %w", err)
 		}
 	}

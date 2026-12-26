@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -39,7 +40,7 @@ func (s *session) holds(until time.Time) {
 		return
 	}
 	s.limited = until
-	isLong := time.Until(until) > longestHold
+	isLong := clock.Until(until) > longestHold
 	if isLong {
 		s.enter(stateIdle)
 		s.ending, s.reason = stateIdle, limitDetail

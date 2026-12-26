@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"golang.org/x/sys/unix"
+
+	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
 const (
@@ -108,7 +110,7 @@ func (w *watch) follow() {
 	w.tree.mutex.Lock()
 	current := w.tree.known.processes
 	w.tree.mutex.Unlock()
-	if time.Since(w.rememberedAt) >= watchInterval && !maps.Equal(current, w.remembered) {
+	if clock.Since(w.rememberedAt) >= watchInterval && !maps.Equal(current, w.remembered) {
 		w.remember(current)
 		w.remembered, w.rememberedAt = current, time.Now()
 	}

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -52,7 +53,7 @@ func tasks(count int64) string {
 func (s *session) closeIdle() {
 	s.mutex.Lock()
 	isIdle := s.state == stateIdle && s.ending == ""
-	left := s.timing.work - time.Since(s.idleSince)
+	left := s.timing.work - clock.AwakeSince(s.idleSince)
 	switch {
 	case !isIdle:
 	case len(s.asking) > 0, s.sites.IsLookedAt(s.id, s.timing.idle):

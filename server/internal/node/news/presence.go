@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/node/idle"
 )
@@ -69,7 +70,7 @@ func (p *presence) run(ctx context.Context) error {
 			return nil
 		}
 		inUse := idleFor < awayAfter
-		isDue := time.Since(toldAt) >= tellAgain
+		isDue := clock.Since(toldAt) >= tellAgain
 		if inUse != !toldAt.IsZero() || inUse && isDue {
 			switch err := p.tell(ctx, inUse); {
 			case errors.Is(err, node.ErrUnknownPath):

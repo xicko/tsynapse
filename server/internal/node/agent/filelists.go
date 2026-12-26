@@ -5,6 +5,8 @@ import (
 	"slices"
 	"sync"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
 const (
@@ -64,7 +66,7 @@ func (l *fileLists) open(ctx context.Context, directory string) *fileList {
 		l.kept[0].forget.Stop()
 		l.kept = slices.Delete(l.kept, 0, 1)
 	}
-	if !wanted.isListing && time.Since(wanted.listedAt) > listFreshFor {
+	if !wanted.isListing && clock.Since(wanted.listedAt) > listFreshFor {
 		wanted.isListing = true
 		go l.refresh(context.WithoutCancel(ctx), wanted)
 	}

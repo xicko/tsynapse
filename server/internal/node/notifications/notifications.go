@@ -8,6 +8,7 @@ import (
 
 	"golang.org/x/time/rate"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -50,18 +51,14 @@ func newExecutor(found source, missing error, logger *slog.Logger) *Executor {
 		source:    found,
 		missing:   missing,
 		platform:  platform,
-		outbox:    newOutbox(wallClock, logger),
-		recent:    newRecent(wallClock),
+		outbox:    newOutbox(clock.Now, logger),
+		recent:    newRecent(clock.Now),
 		batchSize: newBatchSize(),
 		batched:   rate.NewLimiter(rate.Every(betweenBatched), mostBatchedAtOnce),
 		turns:     rate.NewLimiter(rate.Every(betweenTurns), mostAtOnce),
-		health:    newHealth(wallClock),
+		health:    newHealth(clock.Now),
 		logger:    logger,
 	}
-}
-
-func wallClock() time.Time {
-	return time.Now().Round(0)
 }
 
 func (e *Executor) Capability() nodelink.Capability {
@@ -75,7 +72,7 @@ func (e *Executor) Available(context.Context) error {
 		return node.Final(e.missing)
 	}
 	if e.missing != nil {
-		e.reportLeft((&spool{folder: folder}).removeIfOld(wallClock()))
+		e.reportLeft((&spool{folder: folder}).removeIfOld(clock.Now()))
 		return node.Final(e.missing)
 	}
 	e.outbox.keepIn(folder)
@@ -124,7 +121,7 @@ func (e *Executor) Watch(ctx context.Context) {
 		}
 		state.failed(reason)
 		e.health.failed()
-		if time.Since(started) > stableAfter {
+		if clock.AwakeSince(started) > stableAfter {
 			delay = firstDelay
 		}
 		pause(ctx, delay)

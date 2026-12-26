@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
 const (
@@ -115,7 +117,7 @@ func (f *finder) mayAsk(name string) bool {
 	if f.fromLogin[name] {
 		patience = askSoonerAfter
 	}
-	return f.asked.IsZero() || time.Since(f.asked) >= patience
+	return f.asked.IsZero() || clock.Since(f.asked) >= patience
 }
 
 func (f *finder) known() []string {

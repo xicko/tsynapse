@@ -7,6 +7,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/diskspace"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -70,7 +71,7 @@ func (r *diskReports) report(ctx context.Context) error {
 }
 
 func (r *diskReports) isKnown(disks []nodelink.Disk) bool {
-	return !r.lastAt.IsZero() && time.Since(r.lastAt) < repeatDisksAfter && slices.EqualFunc(disks, r.last, areBothFine)
+	return !r.lastAt.IsZero() && clock.Since(r.lastAt) < repeatDisksAfter && slices.EqualFunc(disks, r.last, areBothFine)
 }
 
 func areBothFine(one, other nodelink.Disk) bool {

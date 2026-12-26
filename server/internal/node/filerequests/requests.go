@@ -14,6 +14,7 @@ import (
 
 	"golang.org/x/sync/semaphore"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node/repositories"
 	"github.com/xicko/tsynapse/server/internal/node/send"
@@ -178,7 +179,7 @@ func (r *Requests) begin(hub string, request nodelink.FileRequest, promised node
 
 func (r *Requests) forgetOld() {
 	for key, known := range r.taken {
-		if !known.endedAt.IsZero() && time.Since(known.endedAt) > remembered {
+		if !known.endedAt.IsZero() && clock.Since(known.endedAt) > remembered {
 			delete(r.taken, key)
 		}
 	}

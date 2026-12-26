@@ -15,6 +15,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node/processes"
 	"github.com/xicko/tsynapse/server/internal/node/tools"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -133,7 +134,7 @@ func runToEnd(ctx context.Context, plan launch, limit time.Duration) (nodelink.T
 	case err != nil && !errors.As(err, &ended) && !errors.Is(err, exec.ErrWaitDelay):
 		return nodelink.TerminalRan{}, fmt.Errorf("run a command: %w", err)
 	}
-	ran := nodelink.TerminalRan{Folder: plan.directory, ExitCode: command.ProcessState.ExitCode(), TimedOut: limited.Err() != nil, Milliseconds: time.Since(began).Milliseconds()}
+	ran := nodelink.TerminalRan{Folder: plan.directory, ExitCode: command.ProcessState.ExitCode(), TimedOut: limited.Err() != nil, Milliseconds: clock.AwakeSince(began).Milliseconds()}
 	ran.Output, ran.LeftOut = output.text()
 	return ran, nil
 }

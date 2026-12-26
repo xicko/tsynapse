@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"github.com/godbus/dbus/v5"
+
+	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
 const patience = time.Minute
@@ -72,7 +74,7 @@ func (b sessionBus) stop() {
 func (b sessionBus) source() bus {
 	return bus{
 		dial: func(ctx context.Context) (net.Conn, error) { return dialBus(ctx, b.address) },
-		now:  wallClock,
+		now:  clock.Now,
 
 		patience: busTimeout,
 	}

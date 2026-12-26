@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node/running"
 )
 
@@ -45,7 +46,7 @@ func (q *Queue) Run(ctx context.Context, work Work, arguments []string, streams 
 	}
 	defer func() { err = errors.Join(err, turn.End()) }()
 	if hasWaited {
-		say(streams.Errors, "It starts now, after "+time.Since(began).Round(time.Second).String()+".")
+		say(streams.Errors, "It starts now, after "+clock.Since(began).Round(time.Second).String()+".")
 	}
 	return run(ctx, arguments, streams)
 }

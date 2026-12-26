@@ -236,12 +236,12 @@ func TestADiskThatRefusesKeepsEverythingInMemory(t *testing.T) {
 
 func TestAComputerThatStartsWithAWrongClockLosesNothing(t *testing.T) {
 	folder := t.TempDir()
-	before := newOutbox((&clock{value: noon}).now, nil)
+	before := newOutbox((&ownClock{value: noon}).now, nil)
 	before.keepIn(folder)
 	before.add(numbered(1))
 	before.close()
 
-	behind := &clock{value: noon.AddDate(-20, 0, 0)}
+	behind := &ownClock{value: noon.AddDate(-20, 0, 0)}
 	after := newOutbox(behind.now, nil)
 	after.keepIn(folder)
 	after.expire()

@@ -3,10 +3,10 @@ package agent
 import (
 	"runtime"
 	"strings"
-	"time"
 
 	"github.com/google/uuid"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/installed"
 	"github.com/xicko/tsynapse/server/internal/node/heavy"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -54,7 +54,7 @@ func (e *Executor) heavyWork() []nodelink.AgentHeavyWork {
 		if since.IsZero() {
 			continue
 		}
-		about := nodelink.AgentHeavyWork{Command: heavy.Shown([]string{work.Command}), Runs: work.Runs(), ForMillis: max(0, time.Since(since).Milliseconds())}
+		about := nodelink.AgentHeavyWork{Command: heavy.Shown([]string{work.Command}), Runs: work.Runs(), ForMillis: clock.Since(since).Milliseconds()}
 		if uuid.Validate(work.SessionID) == nil {
 			about.SessionID = work.SessionID
 		}

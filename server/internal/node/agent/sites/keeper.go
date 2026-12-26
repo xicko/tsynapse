@@ -14,6 +14,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -71,11 +72,7 @@ type Keeper struct {
 }
 
 func NewKeeper(own tailnet, logger *slog.Logger) *Keeper {
-	return &Keeper{tailnet: own, logger: logger, idle: closesAfter, longest: closesAtLast, looks: looksAgain, clock: wallClock, doors: map[view]*door{}, cookies: map[view]*cookies{}}
-}
-
-func wallClock() time.Time {
-	return time.Now().Round(0)
+	return &Keeper{tailnet: own, logger: logger, idle: closesAfter, longest: closesAtLast, looks: looksAgain, clock: clock.Now, doors: map[view]*door{}, cookies: map[view]*cookies{}}
 }
 
 func (k *Keeper) Open(ctx context.Context, wish Wish) (string, error) {

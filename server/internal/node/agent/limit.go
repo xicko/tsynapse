@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/node/idle"
 	"github.com/xicko/tsynapse/server/internal/node/repositories"
@@ -132,7 +133,7 @@ func (k *limitKeeper) apply(ctx context.Context) {
 }
 
 func (k *limitKeeper) look(ctx context.Context) {
-	if !k.isOn || k.chosen != nil || time.Since(k.lookedAt) < ownerLook/2 {
+	if !k.isOn || k.chosen != nil || clock.Since(k.lookedAt) < ownerLook/2 {
 		return
 	}
 	unused, err := k.idleTime(ctx)

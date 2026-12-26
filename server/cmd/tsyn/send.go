@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node/send"
 )
@@ -278,7 +279,7 @@ type progressLine struct {
 }
 
 func (l *progressLine) show(progress send.Progress) {
-	if !l.visible || time.Since(l.drawn) < redrawEvery {
+	if !l.visible || clock.AwakeSince(l.drawn) < redrawEvery {
 		return
 	}
 	l.drawn = time.Now()

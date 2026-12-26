@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/node/tmux"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -149,7 +150,7 @@ func (e *Executor) attachTmux(ctx context.Context, hub node.Caller, body json.Ra
 	}
 	return e.begin(ctx, hub, request.TerminalOpen, plan, &attachment{
 		isChosen: request.Fits,
-		lookedAt: wallClock(),
+		lookedAt: clock.Now(),
 		view:     nodelink.TmuxView{SessionID: shown.ID, Name: shown.Name, Others: others, Fits: !sparesSize},
 	}, stream)
 }
@@ -263,7 +264,7 @@ func (e *Executor) followTmux(kept *session) {
 	watched := kept.isWatched()
 	kept.shows.changing.Lock()
 	defer kept.shows.changing.Unlock()
-	now := wallClock()
+	now := clock.Now()
 	if watched == kept.shows.watched && (!watched || now.Sub(kept.shows.lookedAt) < e.limits.tmux) {
 		return
 	}

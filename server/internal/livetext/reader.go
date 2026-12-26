@@ -3,6 +3,8 @@ package livetext
 import (
 	"context"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
 type Reader struct {
@@ -45,7 +47,7 @@ func (r *Reader) News() <-chan struct{} {
 }
 
 func (r *Reader) Take(ctx context.Context) ([]Frame, error) {
-	if wait := time.Until(r.due); wait > 0 {
+	if wait := clock.AwakeUntil(r.due); wait > 0 {
 		timer := time.NewTimer(wait)
 		defer timer.Stop()
 		select {

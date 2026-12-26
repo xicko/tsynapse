@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/chance"
+	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
 const (
@@ -47,7 +48,7 @@ func (p *patience) waitAfter(ctx context.Context, cause error) error {
 		p.since = time.Now()
 		p.wait(cause)
 	}
-	if waited := max(p.waited, time.Since(p.since)); waited >= p.limit {
+	if waited := max(p.waited, clock.AwakeSince(p.since)); waited >= p.limit {
 		return fmt.Errorf("gave up after waiting for %s: %w", waited.Round(time.Second), cause)
 	}
 	delay := min(longestDelay, firstDelay<<min(p.failures, 5))

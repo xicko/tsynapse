@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+
+	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
 func TestADoorClosesByItself(t *testing.T) {
@@ -96,7 +98,7 @@ func TestTheTimeThatTheComputerSleepsCounts(t *testing.T) {
 	if now := b.keeper.clock().String(); strings.Contains(now, "m=") {
 		t.Fatalf("%s has the clock that stands still during sleep", now)
 	}
-	b.keeper.clock = func() time.Time { return wallClock().Add(time.Duration(slept.Load())) }
+	b.keeper.clock = func() time.Time { return clock.Now().Add(time.Duration(slept.Load())) }
 	address, client := b.open(b.wish()), browser(t)
 	slept.Store(int64(closesAfter - time.Minute))
 	if response, _ := ask(t, client, address); response == nil || response.StatusCode != http.StatusOK {

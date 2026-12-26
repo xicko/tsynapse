@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"github.com/godbus/dbus/v5"
+
+	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
 const ownConnection = ":1.99"
@@ -39,7 +41,7 @@ func (f *fakeBus) start(t *testing.T) bus {
 			serving.Go(func() { f.serve(server) })
 			return node, nil
 		},
-		now:      wallClock,
+		now:      clock.Now,
 		patience: busTimeout,
 	}
 }
@@ -305,7 +307,7 @@ func TestWhereTheSessionBusIs(t *testing.T) {
 	}
 	socket := filepath.Join(t.TempDir(), "bus")
 	(&fakeBus{login: "OK 0123\r\n", play: playing(simple("one"))}).listen(t, socket)
-	source := bus{dial: dialSessionBus, now: wallClock, patience: busTimeout}
+	source := bus{dial: dialSessionBus, now: clock.Now, patience: busTimeout}
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "tcp:host=127.0.0.1,port=7;unix:path=/nowhere/bus;unix:path="+socket+",guid=0123")
 	watchBus(t, source).want(t, "one")
 	t.Setenv("DBUS_SESSION_BUS_ADDRESS", "autolaunch:")

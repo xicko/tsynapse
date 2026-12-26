@@ -10,6 +10,7 @@ import (
 
 	"golang.org/x/time/rate"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/push/store"
 )
@@ -195,7 +196,7 @@ func (c *courier) pause(ctx context.Context, delay time.Duration, alarm <-chan s
 		return true
 	case <-c.stopping:
 	}
-	if time.Until(due) > c.pace.drain {
+	if clock.AwakeUntil(due) > c.pace.drain {
 		return false
 	}
 	select {

@@ -8,6 +8,8 @@ import (
 	"regexp"
 	"testing"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
 const (
@@ -47,7 +49,7 @@ func runAlone(t *testing.T, program string) ([]byte, error) {
 	command := exec.CommandContext(t.Context(), program)
 	command.Args = append(command.Args, "-test.run=^"+regexp.QuoteMeta(t.Name())+"$", "-test.v")
 	if deadline, limited := t.Deadline(); limited {
-		command.Args = append(command.Args, "-test.timeout="+max(time.Until(deadline)-lastWords, lastWords).String())
+		command.Args = append(command.Args, "-test.timeout="+max(clock.AwakeUntil(deadline)-lastWords, lastWords).String())
 	}
 	command.Env = append(os.Environ(), marker+"="+t.Name())
 	return command.CombinedOutput()

@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/xicko/tsynapse/server/internal/chance"
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/node/running"
@@ -81,7 +82,7 @@ func (h *Hub) Tell(ctx context.Context, finished Finished) error {
 	began := time.Now()
 	for delay := firstDelay; ; delay = min(2*delay, longestDelay) {
 		err = h.try(ctx, key, body)
-		if !errors.Is(err, errAway) || ctx.Err() != nil || time.Since(began) >= h.patience {
+		if !errors.Is(err, errAway) || ctx.Err() != nil || clock.AwakeSince(began) >= h.patience {
 			return err
 		}
 		if delay == firstDelay {

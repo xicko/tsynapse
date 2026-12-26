@@ -10,6 +10,7 @@ import (
 
 	"golang.org/x/sync/errgroup"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -107,7 +108,7 @@ func (s *Service) reportBattery(ctx context.Context, device core.Device) error {
 	connected, found := s.look(ctx, phone)
 	nodeID := connected.nodeID
 	if nodeID == "" {
-		if time.Since(device.BatteryAt) < missingBattery {
+		if clock.Since(device.BatteryAt) < missingBattery {
 			return nil
 		}
 		var err error

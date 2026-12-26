@@ -10,9 +10,9 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-type clock struct{ value time.Time }
+type ownClock struct{ value time.Time }
 
-func (c *clock) now() time.Time { return c.value }
+func (c *ownClock) now() time.Time { return c.value }
 
 func numbered(number int) nodelink.MirroredNotification {
 	return nodelink.MirroredNotification{AppID: "app", Title: strconv.Itoa(number)}
@@ -42,7 +42,7 @@ func first(box *outbox) string {
 
 func TestTheOutboxKeepsThousandsAndThenTheNewest(t *testing.T) {
 	t.Parallel()
-	clock := &clock{value: noon}
+	clock := &ownClock{value: noon}
 	box := newOutbox(clock.now, slog.New(slog.DiscardHandler))
 	for number := range 3_000 {
 		clock.value = clock.value.Add(betweenTurnsOfApp)
@@ -59,7 +59,7 @@ func TestTheOutboxKeepsThousandsAndThenTheNewest(t *testing.T) {
 
 func TestNothingIsKeptTooLong(t *testing.T) {
 	t.Parallel()
-	clock := &clock{value: noon}
+	clock := &ownClock{value: noon}
 	box := newOutbox(clock.now, slog.New(slog.DiscardHandler))
 	box.add(numbered(1))
 	clock.value = noon.Add(time.Hour)
@@ -81,7 +81,7 @@ func TestNothingIsKeptTooLong(t *testing.T) {
 
 func TestAClockThatJumpsBackKeepsNothingForever(t *testing.T) {
 	t.Parallel()
-	clock := &clock{value: noon}
+	clock := &ownClock{value: noon}
 	box := newOutbox(clock.now, slog.New(slog.DiscardHandler))
 	box.add(numbered(1))
 	clock.value = noon.Add(-time.Minute)
@@ -96,7 +96,7 @@ func TestAClockThatJumpsBackKeepsNothingForever(t *testing.T) {
 
 func TestARefusedNotificationLetsTheOthersPass(t *testing.T) {
 	t.Parallel()
-	box := newOutbox((&clock{value: noon}).now, slog.New(slog.DiscardHandler))
+	box := newOutbox((&ownClock{value: noon}).now, slog.New(slog.DiscardHandler))
 	for number := range 3 {
 		box.add(numbered(number))
 	}
@@ -117,7 +117,7 @@ func TestARefusedNotificationLetsTheOthersPass(t *testing.T) {
 
 func TestALoudAppDoesNotPushOutTheOthers(t *testing.T) {
 	t.Parallel()
-	clock := &clock{value: noon}
+	clock := &ownClock{value: noon}
 	box := newOutbox(clock.now, slog.New(slog.DiscardHandler))
 	box.add(nodelink.MirroredNotification{AppID: "bank", Title: "payment"})
 	for number := range 3_000 {
@@ -133,7 +133,7 @@ func TestALoudAppDoesNotPushOutTheOthers(t *testing.T) {
 
 func TestAnAppThatChangesItsNameLosesItsOldest(t *testing.T) {
 	t.Parallel()
-	box := newOutbox((&clock{value: noon}).now, slog.New(slog.DiscardHandler))
+	box := newOutbox((&ownClock{value: noon}).now, slog.New(slog.DiscardHandler))
 	for number := range 3_000 {
 		box.add(large("app"+strconv.Itoa(number), number))
 	}
@@ -145,7 +145,7 @@ func TestAnAppThatChangesItsNameLosesItsOldest(t *testing.T) {
 
 func TestAProgramInALoopKeepsOnlyItsNewest(t *testing.T) {
 	t.Parallel()
-	clock := &clock{value: noon}
+	clock := &ownClock{value: noon}
 	box := newOutbox(clock.now, slog.New(slog.DiscardHandler))
 	box.add(nodelink.MirroredNotification{AppID: "bank", Title: "payment"})
 	for number := range 5_000 {
@@ -165,7 +165,7 @@ func TestAProgramInALoopKeepsOnlyItsNewest(t *testing.T) {
 
 func TestABatchHasALimit(t *testing.T) {
 	t.Parallel()
-	box := newOutbox((&clock{value: noon}).now, slog.New(slog.DiscardHandler))
+	box := newOutbox((&ownClock{value: noon}).now, slog.New(slog.DiscardHandler))
 	box.add(nodelink.MirroredNotification{AppID: "app", Title: "0", Body: strings.Repeat("<", 60_000)})
 	for number := range 150 {
 		box.add(numbered(number + 1))

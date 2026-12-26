@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -54,7 +55,7 @@ func newAccountBoard() *accountBoard {
 }
 
 func ageOf(at time.Time) time.Duration {
-	return max(0, time.Now().Round(0).Sub(at))
+	return clock.Since(at)
 }
 
 func (e *Executor) listAccounts(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
@@ -126,7 +127,7 @@ func (e *Executor) readAccount(ctx context.Context, provider provider, program s
 		account.Limits = append(account.Limits, tidyLimit(limit))
 	}
 	account.Limits = slices.Clone(account.Limits[:min(len(account.Limits), mostLimits)])
-	return accountReading{account: account, at: time.Now().Round(0)}
+	return accountReading{account: account, at: clock.Now()}
 }
 
 func (e *Executor) tellAccounts(ctx context.Context, hub node.Caller) {

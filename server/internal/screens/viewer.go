@@ -11,6 +11,7 @@ import (
 	"github.com/coder/websocket"
 	"github.com/go-chi/chi/v5"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/httperror"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -207,5 +208,5 @@ func (v *viewer) answers(ctx context.Context) bool {
 	if v.connection.Ping(waiting) == nil {
 		return true
 	}
-	return time.Since(time.Unix(0, v.heard.Load())) < v.limits.silence
+	return clock.Since(time.Unix(0, v.heard.Load())) < v.limits.silence
 }

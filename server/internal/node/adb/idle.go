@@ -5,6 +5,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node"
 )
 
@@ -63,7 +64,7 @@ func (o *openConnections) takeIdle() []string {
 	defer o.mutex.Unlock()
 	var idle []string
 	for serial, used := range o.used {
-		if o.held[serial] == 0 && time.Since(used) >= idleLimit {
+		if o.held[serial] == 0 && clock.Since(used) >= idleLimit {
 			idle = append(idle, serial)
 			delete(o.used, serial)
 		}

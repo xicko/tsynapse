@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -47,6 +48,6 @@ func tellReceived(ctx context.Context, hub node.Caller, entry record) error {
 	ctx, cancel := context.WithTimeout(ctx, callTimeout)
 	defer cancel()
 	report := *entry.Untold
-	report.SecondsAgo = int64(time.Since(entry.SavedAt) / time.Second)
+	report.SecondsAgo = int64(clock.Since(entry.SavedAt) / time.Second)
 	return hub.Call(ctx, nodelink.MethodFilesReceived, report, nil)
 }

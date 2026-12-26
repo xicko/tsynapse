@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -120,7 +121,7 @@ func (k *keeper) keep(ctx context.Context) {
 			k.tell(nodelink.FoldersReport{Problem: reasonOf(err)})
 		}
 		if err == nil && k.waitForNews(ctx) {
-			if time.Since(began) > lastRetry {
+			if clock.AwakeSince(began) > lastRetry {
 				retry = k.firstRetry
 			}
 			continue

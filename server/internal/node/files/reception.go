@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -237,7 +238,7 @@ func (r *reception) lasts(expected *arrival) time.Duration {
 	case !expected.movedAt.After(expected.expectedAt):
 		return r.patience.unused
 	default:
-		return time.Until(expected.movedAt.Add(r.patience.idle))
+		return clock.AwakeUntil(expected.movedAt.Add(r.patience.idle))
 	}
 }
 

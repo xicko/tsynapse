@@ -5,6 +5,8 @@ import (
 	"math"
 	"sync"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
 const (
@@ -41,10 +43,10 @@ type Meter struct {
 func (m *Meter) Read(ctx context.Context, trees map[string]*Tree) (Reading, error) {
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
-	if m.last != nil && m.reading != nil && time.Since(m.last.at) < shortestLook {
+	if m.last != nil && m.reading != nil && clock.Since(m.last.at) < shortestLook {
 		return *m.reading, nil
 	}
-	if m.last == nil || time.Since(m.last.at) > longestLook {
+	if m.last == nil || clock.Since(m.last.at) > longestLook {
 		first, err := lookAt(ctx, trees)
 		if err != nil {
 			return Reading{}, err
@@ -53,7 +55,7 @@ func (m *Meter) Read(ctx context.Context, trees map[string]*Tree) (Reading, erro
 	}
 	select {
 	case <-ctx.Done():
-	case <-time.After(firstLook - time.Since(m.last.at)):
+	case <-time.After(firstLook - clock.Since(m.last.at)):
 	}
 	if err := ctx.Err(); err != nil {
 		return Reading{}, err

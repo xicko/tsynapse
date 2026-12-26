@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/diskspace"
 	"github.com/xicko/tsynapse/server/internal/installed"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -207,7 +208,7 @@ func (u *Updater) explain(ctx context.Context, err error) (wait time.Duration) {
 		return u.pace.Idle
 	case errors.As(err, &later):
 		u.complain(nodelink.UpdateFailed, later.reason)
-		return max(time.Until(later.until), time.Millisecond)
+		return max(clock.Until(later.until), time.Millisecond)
 	}
 	if _, isLinked := u.heard(); !isLinked {
 		return u.pace.Look

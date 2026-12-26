@@ -101,7 +101,7 @@ func TestWhatIsSentWhenANotificationChanges(t *testing.T) {
 
 func TestTheSameNotificationIsNewsAgainLater(t *testing.T) {
 	t.Parallel()
-	clock := &clock{value: noon}
+	clock := &ownClock{value: noon}
 	seen := newRecent(clock.now)
 	reminder := titled("Reminder", "Stand up").replacing("7")
 	progress := titled("film.mkv", "35 %").replacing("8")
@@ -122,7 +122,7 @@ func TestTheSameNotificationIsNewsAgainLater(t *testing.T) {
 
 func TestRemembersAFewNotificationsOnly(t *testing.T) {
 	t.Parallel()
-	seen := newRecent((&clock{value: noon}).now)
+	seen := newRecent((&ownClock{value: noon}).now)
 	for number := range mostRemembered + 20 {
 		seen.saysNothingNew(chat(strconv.Itoa(number)))
 	}

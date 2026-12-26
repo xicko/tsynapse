@@ -30,18 +30,18 @@ import (
 
 const patience = time.Minute
 
-type clock struct {
+type ownClock struct {
 	mutex sync.Mutex
 	now   time.Time
 }
 
-func (c *clock) Now() time.Time {
+func (c *ownClock) Now() time.Time {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	return c.now
 }
 
-func (c *clock) advance(duration time.Duration) {
+func (c *ownClock) advance(duration time.Duration) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	c.now = c.now.Add(duration)
@@ -86,7 +86,7 @@ type harness struct {
 	t         *testing.T
 	fixture   *coretest.Fixture
 	events    *recorder
-	clock     *clock
+	clock     *ownClock
 	directory string
 	service   *Service
 	url       string
@@ -100,7 +100,7 @@ func newHarness(t *testing.T) *harness {
 		t:         t,
 		fixture:   coretest.New(databasetest.New(t)),
 		events:    &recorder{},
-		clock:     &clock{now: time.Now().UTC().Truncate(time.Microsecond)},
+		clock:     &ownClock{now: time.Now().UTC().Truncate(time.Microsecond)},
 		directory: filepath.Join(t.TempDir(), "files"),
 	}
 	h.fixture.Dependencies.Events = h.events

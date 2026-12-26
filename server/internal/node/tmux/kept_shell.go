@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"sync"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
 const (
@@ -141,7 +143,7 @@ func (s *KeptShell) pump() {
 	for returns := 0; ; returns++ {
 		began := time.Now()
 		s.forward(s.current())
-		if time.Since(began) >= steadyAfter {
+		if clock.AwakeSince(began) >= steadyAfter {
 			returns = 0
 		}
 		s.last, s.exit = s.keeper.lookAt(s.name)

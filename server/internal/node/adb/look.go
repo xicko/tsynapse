@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node/adb/look"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -42,7 +43,7 @@ type helpers struct {
 func (h *helpers) areRefusedBy(serial string) bool {
 	h.mutex.Lock()
 	defer h.mutex.Unlock()
-	return time.Since(h.refused[serial]) < withoutHelperFor
+	return clock.Since(h.refused[serial]) < withoutHelperFor
 }
 
 func (h *helpers) refusedBy(serial string) {

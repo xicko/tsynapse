@@ -14,6 +14,7 @@ import (
 	"github.com/shirou/gopsutil/v4/net"
 	"github.com/shirou/gopsutil/v4/sensors"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node/processes"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -51,7 +52,7 @@ func (m *Meter) read(ctx context.Context) nodelink.Vitals {
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
 	computer, computerProblem := m.computer(ctx)
-	read := nodelink.Vitals{CountedSince: m.startedAt.UTC(), AtMillis: time.Since(m.startedAt).Milliseconds()}
+	read := nodelink.Vitals{CountedSince: m.startedAt.UTC(), AtMillis: clock.AwakeSince(m.startedAt).Milliseconds()}
 	if computerProblem == nil {
 		read.Processor = &nodelink.ProcessorVitals{
 			Count: computer.Processors, BusyMillis: computer.Busy.Milliseconds(), RestedMillis: computer.Rested.Milliseconds(),

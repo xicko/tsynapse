@@ -4,6 +4,8 @@ import (
 	"slices"
 	"sync"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
 const (
@@ -32,7 +34,7 @@ func (l *lateness) watch() {
 		case <-time.After(shortWait):
 		}
 		l.mutex.Lock()
-		l.waits = append(l.waits, time.Since(began)-shortWait)
+		l.waits = append(l.waits, clock.AwakeSince(began)-shortWait)
 		l.mutex.Unlock()
 	}
 }

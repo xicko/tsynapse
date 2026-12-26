@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/filelock"
 )
 
@@ -114,7 +115,7 @@ func (s *Seat) runAsApp(ctx context.Context, work Work) error {
 		if !gaveWay {
 			return err
 		}
-		if time.Since(started) >= s.pace.stable {
+		if clock.AwakeSince(started) >= s.pace.stable {
 			next = s.pace.quiet
 		}
 		quiet, next = next, min(next*2, s.pace.longest)
@@ -138,7 +139,7 @@ func (s *Seat) waitForService(ctx context.Context, quiet time.Duration) bool {
 			if end == nil {
 				end = s.workBeside(ctx)
 			}
-		} else if time.Since(freeSince) >= quiet {
+		} else if clock.AwakeSince(freeSince) >= quiet {
 			return ctx.Err() == nil
 		}
 		if !wait(ctx, s.pace.look) {
@@ -207,7 +208,7 @@ func (s *Seat) take(ctx context.Context, name string) (*lock, bool) {
 			s.logger.Warn("this node cannot find out if another one runs here", "error", err)
 			return nil, true
 		}
-		if time.Since(started) >= s.pace.grace {
+		if clock.AwakeSince(started) >= s.pace.grace {
 			s.say(name)
 		}
 		wait(ctx, s.pace.retry)

@@ -7,6 +7,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -67,7 +68,7 @@ func (e *Executor) mind(kept *session) {
 			return
 		case <-ticker.C:
 			e.followTmux(kept)
-			if kept.look(wallClock(), e.limits) {
+			if kept.look(clock.Now(), e.limits) {
 				e.logger.Info("a terminal ends, because nobody looked at it for too long", "terminal", kept.id)
 				e.end(errLeftAlone, kept)
 				return

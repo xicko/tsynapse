@@ -6,6 +6,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
 const mostShown = 500
@@ -78,7 +80,7 @@ func (b *board) shows(name string) bool {
 func (b *board) withdraw(items []withdrawal) (names, unknown []string) {
 	b.mutex.Lock()
 	defer b.mutex.Unlock()
-	maps.DeleteFunc(b.gone, func(_ string, old withdrawal) bool { return time.Since(old.WithdrawnAt) > aWeek })
+	maps.DeleteFunc(b.gone, func(_ string, old withdrawal) bool { return clock.Since(old.WithdrawnAt) > aWeek })
 	known := map[string]bool{}
 	for _, item := range items {
 		b.gone[item.Key] = item

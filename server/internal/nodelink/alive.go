@@ -4,6 +4,8 @@ import (
 	"context"
 	"io"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
 const (
@@ -37,7 +39,7 @@ func (p *Peer) listen(ctx context.Context) ([]byte, error) {
 }
 
 func (p *Peer) age() time.Duration {
-	return time.Since(p.created)
+	return clock.AwakeSince(p.created)
 }
 
 func (p *Peer) heardWithin(limit time.Duration) bool {

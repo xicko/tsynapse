@@ -4,6 +4,7 @@ linters:
     - bodyclose
     - errorlint
     - exhaustive
+    - forbidigo
     - gocritic
     - gosec
     - misspell
@@ -21,6 +22,14 @@ linters:
   settings:
     exhaustive:
       default-signifies-exhaustive: true
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: ^time\.(Since|Until)$
+          msg: >-
+            This clock stands still while a Mac or a Linux computer sleeps. Take clock.Since or
+            clock.Until for how old something is, and clock.AwakeSince or clock.AwakeUntil for how
+            long something took or may still take.
     revive:
       rules:
         - name: blank-imports
@@ -38,8 +47,10 @@ linters:
         linters:
           - bodyclose
           - gosec
-          - musttag
-      - path: internal/database/databasetest/
+      - path: (_test\.go|^internal/clock/clock\.go)$
+        linters:
+          - forbidigo
+      - path: internal/(clock/clocktest|database/databasetest)/
         linters:
           - gosec
       - path: _windows\.go$

@@ -7,6 +7,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node/running"
 	"github.com/xicko/tsynapse/server/internal/node/tell"
 )
@@ -55,7 +56,7 @@ func runTell(ctx context.Context, arguments []string, input io.Reader, output io
 	} else {
 		finished.LastLine, result = running.Remembering(ctx, options.Args(), streams, tell.LongestLine)
 	}
-	finished.Took = time.Since(began)
+	finished.Took = clock.AwakeSince(began)
 	ended, isEnd := errors.AsType[running.Ended](result)
 	if ctx.Err() != nil || ended.WasInterrupted() || result != nil && !isEnd {
 		return result

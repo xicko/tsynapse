@@ -1,6 +1,10 @@
 package agent
 
-import "time"
+import (
+	"time"
+
+	"github.com/xicko/tsynapse/server/internal/clock"
+)
 
 const pauseAftermath = 3 * time.Minute
 
@@ -41,7 +45,7 @@ func (p *pausable) pause() {
 	}
 	p.isPaused = true
 	if p.timer != nil && p.timer.Stop() {
-		p.left = max(time.Millisecond, time.Until(p.due))
+		p.left = max(time.Millisecond, clock.AwakeUntil(p.due))
 	}
 	p.timer = nil
 }
@@ -76,5 +80,5 @@ func (s *session) setPaused(paused bool) {
 }
 
 func (s *session) lostWhilePaused() bool {
-	return s.state == stateWorking && (s.paused || !s.resumedAt.IsZero() && time.Since(s.resumedAt) < pauseAftermath)
+	return s.state == stateWorking && (s.paused || !s.resumedAt.IsZero() && clock.AwakeSince(s.resumedAt) < pauseAftermath)
 }

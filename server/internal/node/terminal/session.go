@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 	"github.com/xicko/tsynapse/server/internal/scrollback"
 )
@@ -59,7 +60,7 @@ type session struct {
 
 func newSession(id, hub string, console console, usage *usage, logger *slog.Logger) *session {
 	alive, end := context.WithCancelCause(context.Background())
-	now := wallClock()
+	now := clock.Now()
 	created := &session{
 		id:        id,
 		hub:       hub,
@@ -133,7 +134,7 @@ func (s *session) finish(code int) {
 	defer s.mutex.Unlock()
 	s.exit = &code
 	s.running = ""
-	s.active = wallClock()
+	s.active = clock.Now()
 	s.tell()
 }
 
@@ -155,7 +156,7 @@ func (s *session) read() {
 func (s *session) keep(output []byte) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	s.active = wallClock()
+	s.active = clock.Now()
 	s.output.Append(output)
 	s.skipUnwatched()
 	s.tell()
@@ -225,7 +226,7 @@ func (s *session) take(from *line, data []byte) bool {
 	if len(s.typed) >= nodelink.TerminalWindow {
 		return false
 	}
-	s.active = wallClock()
+	s.active = clock.Now()
 	s.typed = append(s.typed, typed{from: from, data: data})
 	notify(s.input)
 	return true
@@ -270,7 +271,7 @@ func (s *session) forgetInput(of *line) {
 
 func (s *session) setWatched(watched bool) {
 	if s.watched && !watched {
-		s.left = wallClock()
+		s.left = clock.Now()
 	}
 	s.watched = watched
 	s.skipUnwatched()
@@ -293,8 +294,4 @@ func notify(signal chan struct{}) {
 	case signal <- struct{}{}:
 	default:
 	}
-}
-
-func wallClock() time.Time {
-	return time.Now().Round(0)
 }

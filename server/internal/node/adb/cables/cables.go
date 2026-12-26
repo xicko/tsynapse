@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node/adb/ownserver"
 	"github.com/xicko/tsynapse/server/internal/node/adb/usual"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
@@ -84,7 +85,7 @@ func (s *Servers) Look(ctx context.Context, areReady func(listed string) bool) (
 		if seen.Listed == "" {
 			patience = emptyPatience
 		}
-		if time.Since(found.started) >= patience || seen.Listed != "" && areReady(seen.Listed) {
+		if clock.AwakeSince(found.started) >= patience || seen.Listed != "" && areReady(seen.Listed) {
 			return seen, nil
 		}
 		select {
@@ -118,7 +119,7 @@ func (s *Servers) EndUnused(ctx context.Context) {
 	defer s.opening.Unlock()
 	s.giveWay(ctx)
 	s.endIf(func(running *session) bool {
-		return s.users == 0 && (running.isOver() || time.Since(s.usedAt) >= usualLinger)
+		return s.users == 0 && (running.isOver() || clock.Since(s.usedAt) >= usualLinger)
 	})
 }
 

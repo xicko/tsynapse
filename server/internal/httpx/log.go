@@ -9,6 +9,7 @@ import (
 
 	"github.com/go-chi/chi/v5/middleware"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/identity"
 )
 
@@ -41,7 +42,7 @@ func logRequests(logger *slog.Logger) handlerFunc {
 			ctx := context.WithValue(request.Context(), visitorKey{}, known)
 			wrapped := middleware.NewWrapResponseWriter(response, request.ProtoMajor)
 			next.ServeHTTP(wrapped, request.WithContext(ctx))
-			took := time.Since(started)
+			took := clock.AwakeSince(started)
 			if isHealthCheck(request) && wrapped.Status() < http.StatusBadRequest {
 				return
 			}

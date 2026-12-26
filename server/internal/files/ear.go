@@ -3,6 +3,8 @@ package files
 import (
 	"sync/atomic"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
 type ear struct {
@@ -24,5 +26,5 @@ func (e *ear) silence() time.Duration {
 	if since == 0 {
 		return 0
 	}
-	return time.Since(time.Unix(0, since))
+	return clock.Since(time.Unix(0, since))
 }

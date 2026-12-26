@@ -3,6 +3,8 @@ package terminal
 import (
 	"sync"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
 type usage struct {
@@ -39,7 +41,7 @@ func (u *usage) mark() {
 func (u *usage) isWithin(limit time.Duration) bool {
 	u.mutex.Lock()
 	defer u.mutex.Unlock()
-	return u.count > 0 && time.Since(u.last) < limit
+	return u.count > 0 && clock.AwakeSince(u.last) < limit
 }
 
 func (u *usage) needsNode() bool {

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/chance"
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -42,7 +43,7 @@ func (k keeper) keep(ctx context.Context, connect func(ctx context.Context) erro
 	for ctx.Err() == nil {
 		started := time.Now()
 		reason := connect(ctx)
-		if time.Since(started) > stableAfter {
+		if clock.AwakeSince(started) > stableAfter {
 			delay = firstDelay
 		}
 		if ctx.Err() != nil {

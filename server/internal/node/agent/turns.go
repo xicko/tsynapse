@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node/git"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -67,7 +68,7 @@ type turnLimits struct {
 }
 
 func (t *tracker) isResting(last pace) bool {
-	return last.took > t.limits.snapshot && time.Since(last.finished) < snapshotShare*last.took
+	return last.took > t.limits.snapshot && clock.Since(last.finished) < snapshotShare*last.took
 }
 
 type notes struct {
@@ -168,7 +169,7 @@ func (t *tracker) note(sessionID string, work func(ctx context.Context, n *notes
 func (n *notes) snapshot(ctx context.Context) *git.Snapshot {
 	began := time.Now()
 	taken, err := n.program.Snapshot(ctx, n.tracker.folderOf(n.sessionID), n.baseline)
-	n.tracker.setPace(n.sessionID, pace{finished: time.Now(), took: time.Since(began)})
+	n.tracker.setPace(n.sessionID, pace{finished: time.Now(), took: clock.AwakeSince(began)})
 	if err != nil {
 		n.tracker.logger.Warn("the state of a folder at a turn is not kept", "session", n.sessionID, "error", withoutPath(err))
 		return nil
@@ -189,7 +190,7 @@ func (n *notes) begin(ctx context.Context, prompt string, began time.Time, isRel
 	pace := n.tracker.paceOf(n.sessionID)
 	var now *git.Snapshot
 	switch {
-	case from.Tree != "" && !isOpen && time.Since(pace.finished) < stillFresh:
+	case from.Tree != "" && !isOpen && clock.Since(pace.finished) < stillFresh:
 	case n.tracker.isResting(pace):
 	case from.Tree != "" && !isOpen && (isReleased.Load() || pace.took > n.tracker.limits.prompt):
 	default:

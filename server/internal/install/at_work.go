@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/node/bell"
 	"github.com/xicko/tsynapse/server/internal/node/processes"
@@ -97,7 +98,7 @@ func (v *visitor) wait(ctx context.Context) (wake func(), err error) {
 		work = slices.DeleteFunc(work, func(one node.Work) bool { return one.Own || one.Brief })
 		if len(work) > 0 {
 			started = time.Now()
-		} else if time.Since(started) >= v.brief {
+		} else if clock.AwakeSince(started) >= v.brief {
 			return stayAsleep, nil
 		}
 		if len(work) > 0 && !v.isTold {
