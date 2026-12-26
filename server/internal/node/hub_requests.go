@@ -2,7 +2,9 @@ package node
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -113,8 +115,24 @@ func (h *HubRequests) Program(ctx context.Context, name, checksum string, offset
 	if offset > 0 {
 		header.Set("Range", fmt.Sprintf("bytes=%d-", offset))
 		header.Set("If-Range", strconv.Quote(checksum))
+	} else {
+		header.Set("Accept-Encoding", "gzip")
 	}
-	return h.get(ctx, *h.address.JoinPath("/programs", url.PathEscape(name)), header)
+	response, err := h.get(ctx, *h.address.JoinPath("/programs", url.PathEscape(name)), header)
+	if err != nil || response.Header.Get("Content-Encoding") != "gzip" {
+		return response, err
+	}
+	reader, err := gzip.NewReader(response.Body)
+	if err != nil {
+		return nil, errors.Join(fmt.Errorf("unpack %s: %w", name, err), response.Body.Close())
+	}
+	response.Body = unpackedBody{Reader: reader, Closer: response.Body}
+	return response, nil
+}
+
+type unpackedBody struct {
+	io.Reader
+	io.Closer
 }
 
 func (h *HubRequests) Ready(ctx context.Context) error {

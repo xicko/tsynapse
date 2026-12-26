@@ -3,9 +3,12 @@
 package update
 
 import (
+	"bytes"
+	"compress/gzip"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -54,6 +57,7 @@ type fakeHub struct {
 	mutex    sync.Mutex
 	list     []byte
 	content  string
+	packed   []byte
 	cutAfter int
 	isAway   bool
 	opens    chan struct{}
@@ -96,12 +100,20 @@ func (h *fakeHub) programs(response http.ResponseWriter, _ *http.Request) {
 
 func (h *fakeHub) program(response http.ResponseWriter, request *http.Request) {
 	h.mutex.Lock()
-	content, cut, opens := h.content, h.cutAfter, h.opens
+	content, packed, cut, opens := h.content, h.packed, h.cutAfter, h.opens
 	h.cutAfter = 0
 	h.asked = append(h.asked, strings.TrimSpace("program "+request.Header.Get("Range")))
 	h.mutex.Unlock()
 	if opens != nil {
 		<-opens
+	}
+	if packed != nil && request.Header.Get("Range") == "" {
+		if request.Header.Get("Accept-Encoding") != "gzip" {
+			response.WriteHeader(http.StatusNotAcceptable)
+			return
+		}
+		response.Header().Set("Content-Encoding", "gzip")
+		content = string(packed)
 	}
 	if cut > 0 {
 		response.Header().Set("Content-Length", strconv.Itoa(len(content)))
@@ -110,6 +122,19 @@ func (h *fakeHub) program(response http.ResponseWriter, request *http.Request) {
 	}
 	response.Header().Set("ETag", strconv.Quote(checksum(content)))
 	http.ServeContent(response, request, "", time.Time{}, strings.NewReader(content))
+}
+
+func (h *fakeHub) pack(t *testing.T, content string) {
+	t.Helper()
+	var packed bytes.Buffer
+	writer := gzip.NewWriter(&packed)
+	_, err := writer.Write([]byte(content))
+	if err := errors.Join(err, writer.Close()); err != nil {
+		t.Fatal(err)
+	}
+	h.mutex.Lock()
+	defer h.mutex.Unlock()
+	h.packed = packed.Bytes()
 }
 
 func (h *fakeHub) questions() string {
@@ -257,6 +282,13 @@ func (l *laptop) wantFiles(t *testing.T, program, previous string) {
 	}
 	if parts := l.place.Parts(); len(parts) > 0 {
 		t.Errorf("left behind: %q", parts)
+	}
+}
+
+func (l *laptop) wantNext(t *testing.T, program string) {
+	t.Helper()
+	if content, err := os.ReadFile(l.place.Next()); err != nil || string(content) != program {
+		t.Fatalf("the program that waits is\n%s\n%v", content, err)
 	}
 }
 

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"regexp"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -214,6 +215,48 @@ func TestADownloadThatBrokeOffGoesOn(t *testing.T) {
 	laptop.mustLeave(t, laptop.care(t, nothingRuns))
 	if asked, want := laptop.hub.questions(), "programs, program, programs, program bytes=40-"; asked != want {
 		t.Fatalf("the hub was asked for %q, want %q", asked, want)
+	}
+}
+
+func TestAPackedProgramArrivesWhole(t *testing.T) {
+	t.Parallel()
+	laptop := newLaptop(t)
+	program := laptop.release(t, newRelease, oldTime+1, works)
+	laptop.hub.pack(t, program)
+	laptop.Linked(nodelink.HubRelease{Version: newRelease})
+	laptop.mustLeave(t, laptop.care(t, nothingRuns))
+	laptop.wantNext(t, program)
+	if asked, want := laptop.hub.questions(), "programs, program"; asked != want {
+		t.Fatalf("the hub was asked for %q, want %q", asked, want)
+	}
+}
+
+func TestAPackedDownloadThatBrokeOffGoesOn(t *testing.T) {
+	t.Parallel()
+	laptop := newLaptop(t)
+	program := laptop.release(t, newRelease, oldTime+1, works)
+	laptop.hub.pack(t, program)
+	laptop.hub.cutAfter = len(laptop.hub.packed) / 2
+	laptop.Linked(nodelink.HubRelease{Version: newRelease})
+	laptop.mustLeave(t, laptop.care(t, nothingRuns))
+	laptop.wantNext(t, program)
+	if asked := laptop.hub.questions(); !regexp.MustCompile(`^programs, program, programs, program bytes=[1-9]\d*-$`).MatchString(asked) {
+		t.Fatalf("the hub was asked for %q", asked)
+	}
+}
+
+func TestAPackedAnswerIsNotUnpackedWithoutAnEnd(t *testing.T) {
+	t.Parallel()
+	laptop := newLaptop(t)
+	program := laptop.release(t, newRelease, oldTime+1, works)
+	laptop.hub.pack(t, program+strings.Repeat(" ", 8<<20))
+	signed := describe(newRelease, oldTime+1, program).Programs[0]
+	part := laptop.place.Part(signed.SHA256)
+	if err := laptop.download(t.Context(), signed, part); err != nil {
+		t.Fatal(err)
+	}
+	if size := sizeOf(part); size != signed.SizeBytes {
+		t.Fatalf("%d bytes were written, want %d", size, signed.SizeBytes)
 	}
 }
 
