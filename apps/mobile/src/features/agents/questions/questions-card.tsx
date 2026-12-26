@@ -55,14 +55,19 @@ export function QuestionsCard({ sessions, now }: QuestionsCardProps) {
         expanded={open}
         onPress={() => toggle(unfoldedName)}
       >
-        <XStack flex={1} minW={0} minH={32} items="center" gap="$3">
+        <XStack flex={1} minW={0} minH={32} items="center" gap="$2">
           <Text fontSize="$4" fontWeight="600">
             Questions
           </Text>
-          <Text fontSize="$2" color="$textMuted" fontVariant={['tabular-nums']}>
+          <Text
+            grow={1}
+            text="left"
+            fontSize="$2"
+            color="$textMuted"
+            fontVariant={['tabular-nums']}
+          >
             {count}
           </Text>
-          <View grow={1} />
           {state ? <StateLine {...state} /> : null}
           {news > 0 ? (
             <View>

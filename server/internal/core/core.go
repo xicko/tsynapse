@@ -103,7 +103,6 @@ type Device struct {
 	Online        bool
 	BatterySync   bool
 	BatteryAt     time.Time
-	OnBattery     bool
 	AlertsEnabled bool
 	ADBPort       int
 	ADBGuessed    bool

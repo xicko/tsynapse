@@ -49,13 +49,14 @@ func TestAQuestionNeedsNoFolderAndNoProject(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)
 	node := b.answersQuestions()
+	b.service.UseDeviceTools(&fakeDeviceTools{})
 	b.fixture.Settings.Values.AgentPolicies = map[string]string{"claude": "auto"}
 	asked := b.question("Is the desktop on?\nIf not, wake it")
 	if !asked.Question || asked.Directory != "" || asked.ProjectID != "" || asked.Role != "" || asked.Title != "Is the desktop on? If not, wake it" ||
 		asked.ApprovalPolicy != askPolicy || asked.Effort != "low" {
 		t.Errorf("the question is %+v", asked)
 	}
-	if start := node.started[0]; !start.Question || start.Directory != "" || start.Crew != nodelink.CrewNone || start.ApprovalPolicy != askPolicy || start.Worktree != nil {
+	if start := node.started[0]; !start.Question || start.Directory != "" || start.Crew != nodelink.CrewNone || !start.Devices || start.ApprovalPolicy != askPolicy || start.Worktree != nil {
 		t.Errorf("the computer was asked for %+v", start)
 	}
 	if stored, err := b.service.findNamed(t.Context(), asked.ID); err != nil || stored.Directory != questionFolder+asked.ID {

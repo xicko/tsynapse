@@ -154,7 +154,7 @@ func (s *Service) unplugged(ctx context.Context) []string {
 	}
 	var nodeIDs []string
 	for _, device := range devices {
-		if device.OnBattery {
+		if !device.BatteryAt.IsZero() && !device.Charging {
 			nodeIDs = append(nodeIDs, device.ID)
 		}
 	}

@@ -79,7 +79,7 @@ beforeEach(() => {
         version: '1.0.0',
         directories: ['/code'],
         efforts: ['minimal', 'high'],
-        models: [{ id: 'gpt-5.5', efforts: ['low', 'high'] }],
+        models: [{ id: 'gpt-5.5', name: 'GPT-5.5', efforts: ['low', 'high'] }],
       },
     ],
   };
