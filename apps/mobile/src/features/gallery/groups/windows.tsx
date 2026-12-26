@@ -15,6 +15,7 @@ function itemsFrom(labels: readonly string[]): readonly MenuItem[] {
     icon: icons[index % icons.length] ?? Pencil,
     danger: index === labels.length - 1 && index > 0,
     blocked: index === 1 ? 'Not possible now' : undefined,
+    ...(index === 0 ? { chosen: true, detail: 'Chosen now' } : {}),
     run: nothingHappens,
   }));
 }

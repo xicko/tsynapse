@@ -4,9 +4,11 @@ import { useSyncExternalStore } from 'react';
 export type MenuItem = {
   readonly name: string;
   readonly label: string;
+  readonly detail?: string | undefined;
   readonly icon?: typeof X;
   readonly danger?: boolean;
   readonly blocked?: string | undefined;
+  readonly chosen?: boolean;
   readonly run: () => void;
 };
 

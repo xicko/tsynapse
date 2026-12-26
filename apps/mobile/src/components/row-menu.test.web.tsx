@@ -16,10 +16,15 @@ const actions = [
   item('delete', 'Delete', { danger: true }),
 ];
 
+const picks = [
+  item('one', 'Turn 1', { chosen: false, detail: '3 files' }),
+  item('two', 'Turn 2', { chosen: true, detail: '1 file' }),
+];
+
 let remove: () => Promise<void>;
 
 const menu = () => document.querySelector<HTMLElement>('[role="menu"]');
-const entries = () => [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+const entries = () => [...document.querySelectorAll<HTMLElement>('[role^="menuitem"]')];
 const row = () => document.querySelector<HTMLElement>('button[aria-label^="laptop"]');
 const focused = () => document.activeElement?.textContent;
 
@@ -41,6 +46,7 @@ beforeEach(async () => {
       <Row title="laptop" actions={actions} onPress={() => calls.push('press')} />
       <Row title="plain" onPress={() => undefined} />
       <Row title="opens" onPress={(event) => showMenu('opens', actions, event)} />
+      <Row title="picks" onPress={(event) => showMenu('picks', picks, event)} />
       <input aria-label="field" />
       <MenuHost />
     </>,
@@ -133,4 +139,19 @@ test('a row can open its menu with a click, and gets the focus back', async () =
   await press('Escape');
   expect(menu()).toBeNull();
   expect(document.activeElement).toBe(opener);
+});
+
+test('a menu to pick from marks what is chosen and begins there', async () => {
+  await doing(() => document.querySelector<HTMLElement>('button[aria-label="picks"]')?.click());
+  expect(
+    entries().map((entry) => [entry.getAttribute('role'), entry.getAttribute('aria-checked')]),
+  ).toEqual([
+    ['menuitemradio', 'false'],
+    ['menuitemradio', 'true'],
+  ]);
+  expect(focused()).toBe('Turn 21 file');
+  await press('ArrowUp');
+  await doing(() => entries()[0]?.click());
+  expect(calls).toEqual(['one']);
+  expect(menu()).toBeNull();
 });

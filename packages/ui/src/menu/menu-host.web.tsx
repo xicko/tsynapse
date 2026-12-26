@@ -1,3 +1,4 @@
+import { Check } from '@tamagui/lucide-icons';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { StyleSheet } from 'react-native';
 import { styled, Text, View, XStack, YStack } from 'tamagui';
@@ -5,14 +6,17 @@ import { styled, Text, View, XStack, YStack } from 'tamagui';
 import { closeMenu, useOpenedMenu, type MenuItem, type OpenedMenu } from './open-menu';
 
 const edge = 8;
+const tallest = 560;
 
 const Entry = styled(XStack, {
   tag: 'button',
   role: 'menuitem',
   items: 'center',
   gap: '$3',
+  shrink: 0,
   minH: 44,
   px: '$3',
+  py: '$1.5',
   borderWidth: 0,
   rounded: '$3',
   bg: 'transparent',
@@ -31,35 +35,43 @@ const Entry = styled(XStack, {
   } as const,
 });
 
-function MenuEntry({ label, icon: Icon, danger = false, blocked, run }: MenuItem) {
+function MenuEntry({ label, detail, icon: Icon, danger = false, blocked, chosen, run }: MenuItem) {
   const off = blocked !== undefined;
+  const more = blocked ?? detail;
   const choose = () => {
     if (off) return;
     closeMenu();
     run();
   };
   return (
-    <Entry off={off} aria-disabled={off} onPress={choose}>
+    <Entry
+      off={off}
+      {...(chosen === undefined ? {} : { role: 'menuitemradio', 'aria-checked': chosen })}
+      aria-disabled={off}
+      onPress={choose}
+    >
       {Icon ? <Icon size={18} color={danger ? '$dangerText' : '$textMuted'} /> : null}
       <YStack flex={1}>
         <Text
           text="left"
           fontSize="$3"
+          numberOfLines={2}
           color={off ? '$textMuted' : danger ? '$dangerText' : '$color'}
         >
           {label}
         </Text>
-        {blocked ? (
+        {more ? (
           <Text text="left" fontSize="$2" color="$textMuted">
-            {blocked}
+            {more}
           </Text>
         ) : null}
       </YStack>
+      {chosen ? <Check size={18} color="$accentText" /> : null}
     </Entry>
   );
 }
 
-const entriesOf = (box: Element) => [...box.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+const entriesOf = (box: Element) => [...box.querySelectorAll<HTMLElement>('[role^="menuitem"]')];
 
 function placeAfter(key: string, place: number, entries: readonly HTMLElement[]): number {
   const count = entries.length;
@@ -121,7 +133,10 @@ function Menu({ items, x, y, leave, above = false }: OpenedMenu) {
       left: Math.max(edge, Math.min(x, window.innerWidth - width - edge)),
       top: Math.max(edge, above || y > lowest ? Math.min(y - height, lowest) : y),
     });
-    entriesOf(box.current)[0]?.focus({ preventScroll: true });
+    const entries = entriesOf(box.current);
+    const chosen = entries.find((entry) => entry.getAttribute('aria-checked') === 'true');
+    chosen?.scrollIntoView({ block: 'nearest' });
+    (chosen ?? entries[0])?.focus({ preventScroll: true });
     return leave;
   }, [x, y, leave, above]);
 
@@ -145,7 +160,7 @@ function Menu({ items, x, y, leave, above = false }: OpenedMenu) {
         width={'max-content' as never}
         minW={200}
         maxW={320}
-        maxH={window.innerHeight - 2 * edge}
+        maxH={Math.min(tallest, window.innerHeight - 2 * edge)}
         p="$1"
         bg="$raised"
         rounded="$4"

@@ -1,6 +1,13 @@
-import { SheetManager, type SheetDefinition, type SheetProps } from 'react-native-actions-sheet';
+import { Check } from '@tamagui/lucide-icons';
+import {
+  ScrollView,
+  SheetManager,
+  type SheetDefinition,
+  type SheetProps,
+} from 'react-native-actions-sheet';
 
 import { BottomSheet } from '../components/bottom-sheet';
+import { useSheetScrollLimit } from '../components/dialog-window';
 import { Group, Row } from '../components/list';
 
 import type { MenuItem } from './open-menu';
@@ -21,22 +28,27 @@ async function choose({ run }: MenuItem): Promise<void> {
 }
 
 export function MenuSheet({ payload }: SheetProps<'menu-sheet'>) {
+  const maxHeight = useSheetScrollLimit();
   return (
     <BottomSheet id={sheetId} title={payload?.title ?? ''}>
-      <Group>
-        {payload?.items.map((item) => (
-          <Row
-            key={item.name}
-            title={item.label}
-            detail={item.blocked}
-            icon={item.icon}
-            danger={item.danger ?? false}
-            disabled={item.blocked !== undefined}
-            trailing={null}
-            onPress={() => void choose(item)}
-          />
-        ))}
-      </Group>
+      <ScrollView style={{ maxHeight }}>
+        <Group>
+          {payload?.items.map((item) => (
+            <Row
+              key={item.name}
+              title={item.label}
+              titleLines={2}
+              detail={item.blocked ?? item.detail}
+              icon={item.icon}
+              danger={item.danger ?? false}
+              disabled={item.blocked !== undefined}
+              shown={item.chosen}
+              trailing={item.chosen ? <Check size={18} color="$accentText" /> : null}
+              onPress={() => void choose(item)}
+            />
+          ))}
+        </Group>
+      </ScrollView>
     </BottomSheet>
   );
 }
