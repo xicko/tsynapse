@@ -1,5 +1,5 @@
 import type { AgentProject } from '@tsynapse/api';
-import { ChevronRight, Pin } from '@tamagui/lucide-icons';
+import { ChevronRight, ListTodo, Pin } from '@tamagui/lucide-icons';
 import { Badge, Group, RowButton } from '@tsynapse/ui';
 import { Text, View, XStack, YStack } from 'tamagui';
 
@@ -9,6 +9,7 @@ import { openProject, openSession } from '../open-agent';
 import { isPinned } from '../overview/arrange-sessions';
 import { howFar } from '../tasks/task-words';
 import { revealHidden } from '../text/plain-text';
+import { leftWords } from '../todos/todo-words';
 import { useComputers } from '../use-computers';
 
 import { computersText, namedComputers, ProjectComputers } from './project-computers';
@@ -33,7 +34,7 @@ function doingOf({ manager, saying }: AgentProject): string {
 }
 
 export function ProjectCard({ project, standstill, news, now, shown }: ProjectCardProps) {
-  const { manager, waiting = 0 } = project;
+  const { manager, waiting = 0, todos = 0 } = project;
   const name = revealHidden(project.name);
   const computers = namedComputers(project.computers, useComputers());
   const menu = useProjectMenu(project);
@@ -94,7 +95,13 @@ export function ProjectCard({ project, standstill, news, now, shown }: ProjectCa
       </RowButton>
       <RowButton
         title={name}
-        label={['About the project', name, computersText(computers), crew]
+        label={[
+          'About the project',
+          name,
+          computersText(computers),
+          crew,
+          todos > 0 && leftWords(todos),
+        ]
           .filter(Boolean)
           .join(', ')}
         shown={isShown('project')}
@@ -103,6 +110,14 @@ export function ProjectCard({ project, standstill, news, now, shown }: ProjectCa
         <XStack flex={1} minW={0} minH={32} items="center" gap="$3">
           <ProjectComputers computers={computers} />
           {unseen > 0 ? <Badge tone="accent">{`${unseen} new`}</Badge> : null}
+          {todos > 0 ? (
+            <XStack shrink={0} items="center" gap="$1">
+              <ListTodo size={14} color="$textMuted" />
+              <Text fontSize="$2" color="$textMuted" fontVariant={['tabular-nums']}>
+                {todos}
+              </Text>
+            </XStack>
+          ) : null}
           {crew ? (
             <Text shrink={0} fontSize="$2" color="$textMuted">
               {crew}

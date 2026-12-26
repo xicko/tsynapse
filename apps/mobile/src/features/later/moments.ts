@@ -16,7 +16,7 @@ export type Moment = 'tonight' | 'morning' | 'reset' | 'pick' | 'repeat';
 
 type QuickTime = { readonly value: Moment; readonly label: string; readonly at: Date };
 
-function atClock(now: number, daysLater: number, hours: number, minutes: number): Date {
+export function atClock(now: number, daysLater: number, hours: number, minutes: number): Date {
   const time = new Date(now);
   time.setDate(time.getDate() + daysLater);
   time.setHours(hours, minutes, 0, 0);

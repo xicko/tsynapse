@@ -1,0 +1,36 @@
+import { ChevronRight, ListTodo } from '@tamagui/lucide-icons';
+import { Button, Reveal } from '@tsynapse/ui';
+import { router } from 'expo-router';
+import { Text, XStack } from 'tamagui';
+
+import { todosHref } from '../agent-routes';
+
+import { useOpenTodos } from './todo-queries';
+import { leftWords } from './todo-words';
+
+export function TodosLine() {
+  const { data } = useOpenTodos();
+  const count = data?.length ?? 0;
+  const words = leftWords(count);
+  return (
+    <Reveal open={count > 0}>
+      <Button
+        look="ghost"
+        width="100%"
+        height={44}
+        px="$1"
+        justify="flex-start"
+        aria-label={words}
+        onPress={() => router.push(todosHref)}
+      >
+        <XStack flex={1} minW={0} items="center" gap="$2">
+          <ListTodo size={16} color="$textMuted" />
+          <Text shrink={1} fontSize="$2" color="$color" numberOfLines={1}>
+            {words}
+          </Text>
+          <ChevronRight size={16} color="$textFaint" />
+        </XStack>
+      </Button>
+    </Reveal>
+  );
+}

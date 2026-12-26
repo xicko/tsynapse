@@ -23,6 +23,7 @@ const keys: readonly QueryKey[] = [
   agentKeys.runningSessions,
   agentKeys.recentSessions,
   agentKeys.projectList,
+  agentKeys.openTodos,
   problemKeys.list,
   settingsKeys.current,
   settingsKeys.thisDevice,

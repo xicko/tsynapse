@@ -1,0 +1,45 @@
+import type { AgentTodo } from '@tsynapse/api';
+import { Undo2 } from '@tamagui/lucide-icons';
+import { Reveal, Row } from '@tsynapse/ui';
+
+import { momentWords } from '@/features/later/moments';
+import { useNow } from '@/time/use-now';
+
+import { FoldedList } from '../folded-list';
+import { revealHidden } from '../text/plain-text';
+
+import { useLaterTodos } from './todo-queries';
+import { useSettling } from './use-settling';
+
+const minute = 60_000;
+
+function PutAwayRow({ todo, now }: { readonly todo: AgentTodo; readonly now: number }) {
+  const { isPending, bringBack } = useSettling(todo);
+  const text = revealHidden(todo.text);
+  const until = todo.laterUntil ? momentWords(todo.laterUntil, now) : '';
+  return (
+    <Row
+      title={text}
+      detail={until}
+      label={`Bring back now: ${text} It comes back ${until}`}
+      trailing={<Undo2 size={18} color="$textFaint" />}
+      busy={isPending}
+      onPress={bringBack}
+    />
+  );
+}
+
+export function PutAway() {
+  const now = useNow(minute);
+  const { data } = useLaterTodos(true);
+  const todos = data ?? [];
+  return (
+    <Reveal open={todos.length > 0}>
+      <FoldedList title={`Put away until later: ${todos.length}`} count={todos.length + 1}>
+        {todos.map((todo) => (
+          <PutAwayRow key={todo.id} todo={todo} now={now} />
+        ))}
+      </FoldedList>
+    </Reveal>
+  );
+}

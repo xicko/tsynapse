@@ -234,6 +234,7 @@ func (s *Service) launch(ctx context.Context, session store.AgentSession, asked 
 		Notifications:  given.notifications,
 		Pages:          true,
 		Pictures:       true,
+		Leaves:         true,
 	}
 	started, isOlder, err := s.startOn(ctx, timeout, session, asked, start)
 	if nodelink.HasCode(err, nodelink.CodeForgotten) {

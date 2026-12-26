@@ -19,6 +19,7 @@ import { ApprovalCard } from '../approvals/approval-card';
 import { useWaitingApprovals } from '../approvals/approval-queries';
 import { isRunning } from '../overview/arrange-sessions';
 import { revealHidden } from '../text/plain-text';
+import { ProjectTodos } from '../todos/project-todos';
 
 import { ProjectComputerRows } from './project-computer-rows';
 import { useProject, useProjectSessions } from './project-queries';
@@ -132,6 +133,7 @@ function LoadedProject({ project, onRefresh }: LoadedProjectProps) {
               </YStack>
             </Section>
           ) : null}
+          <ProjectTodos projectId={project.id} />
           <Section label="Manager">
             {manager ? (
               <Sessions sessions={[manager]} namesProgram={namesProgram} />

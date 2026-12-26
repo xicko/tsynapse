@@ -35,6 +35,7 @@ import { QuestionsCard } from '../questions/questions-card';
 import { ArchivedSessions } from '../organize/archived-sessions';
 import { FoundSessions } from '../search/found-sessions';
 import { SessionPage } from '../sessions/session-screen';
+import { TodosLine } from '../todos/todos-line';
 import { useComputers } from '../use-computers';
 import { useStandstill } from '../use-standstill';
 
@@ -312,6 +313,7 @@ export function AgentsScreen() {
             <AskBox />
           </View>
           <LoadStrip />
+          <TodosLine />
         </PageColumn>
         <Swap at={search ? 'found' : archive ? 'archive' : 'all'} style={{ flex: 1 }}>
           {search ? (

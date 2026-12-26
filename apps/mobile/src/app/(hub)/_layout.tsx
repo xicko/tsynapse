@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WaitingChanges } from '@/changes/waiting-changes';
 import { ConnectionWatch } from '@/events/connection-watch';
 import { NewRequestWatch } from '@/features/agents/approvals/new-requests';
+import { todosTitle } from '@/features/agents/todos/todo-words';
 import { LeftRecordings } from '@/features/agents/voice/left-recordings';
 import { ConnectScreen } from '@/features/connect/connect-screen';
 import { OwnBattery } from '@/features/devices/own-battery';
@@ -115,6 +116,7 @@ export default function HubLayout() {
                   <Stack.Screen name="agents/away" options={agentPage('While you were away')} />
                   <Stack.Screen name="agents/limits" options={agentPage('Accounts and limits')} />
                   <Stack.Screen name="agents/load" options={agentPage('What agents take')} />
+                  <Stack.Screen name="agents/left" options={agentPage(todosTitle)} />
                   <Stack.Screen name="agents/start" options={agentPage('Start an agent')} />
                   <Stack.Screen name="agents/[sessionId]" options={agentPage('Agent')} />
                   <Stack.Screen name="agents/changes/[sessionId]" options={agentPage('Changes')} />

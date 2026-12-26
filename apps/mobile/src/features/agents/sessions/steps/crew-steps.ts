@@ -23,6 +23,17 @@ const crewSteps: Readonly<Record<string, CrewStep>> = {
     whom: 'a command on another computer',
     named: 'on another computer:',
   },
+  leave_for_owner: {
+    verb: ['Leaving', 'Left', 'leave'],
+    whom: 'something for you',
+    named: 'for you:',
+  },
+  list_left_for_owner: { verb: looks, whom: 'what is left for you' },
+  replace_left_for_owner: {
+    verb: ['Tidying', 'Tidied', 'tidy'],
+    whom: 'what is left for you',
+    named: 'what is left for you:',
+  },
   read_notifications: {
     verb: ['Reading', 'Read', 'read'],
     whom: 'notifications',

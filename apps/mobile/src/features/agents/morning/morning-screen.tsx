@@ -9,6 +9,7 @@ import { sinceTime } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
 import { ListedSession } from '../overview/listed-session';
+import { TodosLine } from '../todos/todos-line';
 
 import { morningParts, morningWords, type MorningPart } from './morning-parts';
 import { useMorning } from './morning-queries';
@@ -41,6 +42,7 @@ export function MorningScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
         >
           <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$5">
+            <TodosLine />
             {morning.items.length === 0 ? (
               <EmptyState
                 title="Nothing ran by itself"

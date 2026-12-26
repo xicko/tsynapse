@@ -1,0 +1,188 @@
+import type { AgentTodo } from '@tsynapse/api';
+import {
+  Check,
+  Clock,
+  FlaskConical,
+  Hand,
+  MessageCircleQuestion,
+  PenLine,
+  SendHorizontal,
+} from '@tamagui/lucide-icons';
+import { Button, Group, Reveal, Row, RowButton, showMenu, type MenuItem } from '@tsynapse/ui';
+import { useState } from 'react';
+import { Text, View, XStack, YStack } from 'tamagui';
+
+import { shortTime } from '@/time/format-time';
+
+import { MultilineField } from '../multiline-field';
+import { openSession } from '../open-agent';
+import { revealHidden } from '../text/plain-text';
+
+import { laterTimes } from './later-times';
+import { authorOf, kindWords } from './todo-words';
+import { useSettling } from './use-settling';
+
+const icons = { question: MessageCircleQuestion, try: FlaskConical, do: Hand } as const;
+const wordsLimit = 4_000;
+const shortChoice = 30;
+
+type PartProps = {
+  readonly todo: AgentTodo;
+  readonly settling: ReturnType<typeof useSettling>;
+};
+
+function Sentence({ todo, now }: { readonly todo: AgentTodo; readonly now: number }) {
+  const { kind, sessionId, sequence, goesOn } = todo;
+  const Icon = icons[kind];
+  const text = revealHidden(todo.text);
+  const about = [kindWords[kind], authorOf(todo), shortTime(todo.createdAt, now)]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <RowButton
+      title={text}
+      label={`${text} ${about}. Show it in the conversation`}
+      onPress={() => openSession(sessionId, sequence)}
+    >
+      <View pt="$0.5" shrink={0}>
+        <Icon size={18} color="$textMuted" />
+      </View>
+      <YStack flex={1} minW={0} gap="$1">
+        <Text text="left" fontSize="$3" fontWeight="500">
+          {text}
+        </Text>
+        <Text text="left" fontSize="$2" color="$textMuted">
+          {about}
+        </Text>
+        {goesOn ? (
+          <Text text="left" fontSize="$2" color="$textMuted">
+            It goes on as soon as this is done.
+          </Text>
+        ) : null}
+      </YStack>
+    </RowButton>
+  );
+}
+
+function LongChoices({ todo, settling }: PartProps) {
+  return todo.choices.map((choice, index) => (
+    <Row
+      key={choice}
+      title={revealHidden(choice)}
+      label={`Answer: ${revealHidden(choice)}`}
+      trailing={null}
+      busy={settling.taking === index}
+      disabled={settling.isPending && settling.taking !== index}
+      onPress={() => settling.take(index)}
+    />
+  ));
+}
+
+function ShortChoices({ todo, settling }: PartProps) {
+  return todo.choices.map((choice, index) => (
+    <Button
+      key={choice}
+      look="outline"
+      px="$3"
+      aria-label={`Answer: ${revealHidden(choice)}`}
+      busy={settling.taking === index}
+      disabled={settling.isPending && settling.taking !== index}
+      onPress={() => settling.take(index)}
+    >
+      {revealHidden(choice)}
+    </Button>
+  ));
+}
+
+function OwnWords({ todo, settling }: PartProps) {
+  const { draft, isSending, isPending, send } = settling;
+  return (
+    <YStack px="$4" pb="$3" gap="$2">
+      <MultilineField
+        label={`Your answer to: ${revealHidden(todo.text)}`}
+        labelShown={false}
+        placeholder="In your own words"
+        value={draft.text}
+        onChangeText={draft.setText}
+        onSubmit={send}
+        autoFocus
+        maxLength={wordsLimit}
+        minH={72}
+      />
+      <Button
+        look="primary"
+        self="flex-end"
+        icon={SendHorizontal}
+        busy={isSending}
+        disabled={draft.text.trim() === '' || (isPending && !isSending)}
+        onPress={send}
+      >
+        Send
+      </Button>
+    </YStack>
+  );
+}
+
+export function TodoCard({ todo, now }: { readonly todo: AgentTodo; readonly now: number }) {
+  const settling = useSettling(todo);
+  const [writes, setWrites] = useState(settling.draft.text !== '');
+  const { isPending, isTicking, finish, dismiss, putAway } = settling;
+  const isQuestion = todo.kind === 'question';
+  const isShort = todo.choices.every((choice) => choice.length <= shortChoice);
+  const parts = { todo, settling };
+  const later = (): readonly MenuItem[] => [
+    ...laterTimes(Date.now()).map((time) => ({
+      name: time.name,
+      label: time.label,
+      icon: Clock,
+      run: () => putAway(time),
+    })),
+    ...(isQuestion
+      ? [{ name: 'dismiss', label: 'Needs no answer', icon: Check, run: dismiss }]
+      : []),
+  ];
+  return (
+    <Group>
+      <Sentence todo={todo} now={now} />
+      {isShort ? null : <LongChoices {...parts} />}
+      <XStack px="$4" pt={isShort ? 0 : '$3'} pb="$3" gap="$2" flexWrap="wrap">
+        {isShort ? <ShortChoices {...parts} /> : null}
+        {isQuestion ? null : (
+          <Button
+            look="outline"
+            px="$3"
+            icon={Check}
+            busy={isTicking}
+            disabled={isPending && !isTicking}
+            onPress={finish}
+          >
+            Done
+          </Button>
+        )}
+        <Button
+          look="outline"
+          px="$3"
+          icon={PenLine}
+          aria-expanded={writes}
+          disabled={isPending}
+          onPress={() => setWrites(!writes)}
+        >
+          {isQuestion ? 'Answer' : 'Write'}
+        </Button>
+        <Button
+          look="outline"
+          px="$3"
+          icon={Clock}
+          aria-haspopup="menu"
+          disabled={isPending}
+          onPress={(event) => showMenu('Ask me later', later(), event)}
+        >
+          Later
+        </Button>
+      </XStack>
+      <Reveal open={writes}>
+        <OwnWords {...parts} />
+      </Reveal>
+    </Group>
+  );
+}

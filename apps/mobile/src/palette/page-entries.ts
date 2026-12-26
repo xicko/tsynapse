@@ -3,7 +3,7 @@ import {
   FileSearch,
   FolderSync,
   Keyboard,
-  MessageCircleQuestion,
+  ListTodo,
   Moon,
   PanelLeftClose,
   Plus,
@@ -14,9 +14,7 @@ import {
 import { router, usePathname } from 'expo-router';
 import { SheetManager } from 'react-native-actions-sheet';
 
-import { addToDraft } from '@/drafts/use-draft';
-import { startHref } from '@/features/agents/agent-routes';
-import { openAskBox, questionDraft } from '@/features/agents/questions/ask-box-store';
+import { startHref, todosHref } from '@/features/agents/agent-routes';
 import { openUploadSheet } from '@/features/files/open-upload-sheet';
 import { openFileSearch } from '@/features/files/search/open-search';
 import { openFolders } from '@/features/folders/folders-row';
@@ -88,6 +86,14 @@ export function useActionEntries(): readonly Entry[] {
       words: 'new claude codex session',
       icon: Bot,
       run: () => router.push(startHref()),
+    },
+    {
+      id: 'left for you',
+      kind: 'Action',
+      label: 'Show what is left for you',
+      words: 'todo questions answer try open agents',
+      icon: ListTodo,
+      run: () => router.push(todosHref),
     },
     {
       id: 'upload',
