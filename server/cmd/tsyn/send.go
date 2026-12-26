@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -50,6 +51,7 @@ type sendOptions struct {
 	keep     time.Duration
 	patience time.Duration
 	again    bool
+	asks     bool
 	files    []string
 }
 
@@ -58,6 +60,20 @@ func runSend(ctx context.Context, arguments []string, input io.Reader, output io
 	if err != nil {
 		return err
 	}
+	if chosen.asks {
+		return askAndSend(ctx, chosen, input, output)
+	}
+	return sendFiles(ctx, chosen, input, output, func(ctx context.Context, sender *send.Sender) (send.Recipient, error) {
+		if chosen.to == "" {
+			return send.Recipient{}, nil
+		}
+		return sender.FindRecipient(ctx, chosen.to)
+	})
+}
+
+type choice func(ctx context.Context, sender *send.Sender) (send.Recipient, error)
+
+func sendFiles(ctx context.Context, chosen sendOptions, input io.Reader, output io.Writer, choose choice) error {
 	settings, err := sendSettings(chosen.hub)
 	if err != nil {
 		return err
@@ -69,10 +85,8 @@ func runSend(ctx context.Context, arguments []string, input io.Reader, output io
 		return err
 	}
 	parcel := send.Parcel{Name: chosen.name, Keep: chosen.keep, Again: chosen.again}
-	if chosen.to != "" {
-		if parcel.Recipient, err = sender.FindRecipient(ctx, chosen.to); err != nil {
-			return err
-		}
+	if parcel.Recipient, err = choose(ctx, sender); err != nil {
+		return err
 	}
 	bundles, err := send.Pack(chosen.files, parcel)
 	if err != nil {
@@ -164,6 +178,7 @@ func readSendOptions(arguments []string, output io.Writer) (sendOptions, error) 
 		options.PrintDefaults()
 	}
 	options.StringVar(&chosen.to, "to", "", "the `name` of the device that shall get the files, or its first letters")
+	options.BoolVar(&chosen.asks, "ask", false, "list the devices and ask which one shall get the files. The entry in \"Send to\" of the Explorer uses it")
 	options.StringVar(&chosen.name, "name", "", "the `name` that the file or the folder gets there")
 	options.Func("keep", "delete it from the hub after this `time`, such as 12h or 7d (default: keep it)", func(text string) (err error) {
 		chosen.keep, err = readKeep(text)
@@ -189,6 +204,9 @@ func (o sendOptions) check(options *flag.FlagSet) error {
 	if len(o.files) == 0 {
 		options.Usage()
 		return errors.New("name a file to send")
+	}
+	if o.asks && (o.to != "" || slices.Contains(o.files, standardInput)) {
+		return errors.New("--ask goes neither with --to nor with the standard input")
 	}
 	if o.name != "" && len(o.files) > 1 {
 		return errors.New("--name is for one file or folder")

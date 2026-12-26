@@ -137,17 +137,25 @@ func TestTheWindowsScriptPutsTheHubIntoTheStartMenu(t *testing.T) {
 			edge := filepath.Join(folder, "Microsoft", "Edge", "Application", "msedge.exe")
 			menu := filepath.Join(folder, "Microsoft", "Windows", "Start Menu", "Programs")
 			programs := filepath.Join(folder, "Programs", "tsynapse")
-			for _, needed := range []string{filepath.Dir(edge), menu, programs} {
+			sendTo := filepath.Join(folder, "Microsoft", "Windows", "SendTo")
+			for _, needed := range []string{filepath.Dir(edge), menu, programs, sendTo} {
 				if err := os.MkdirAll(needed, 0o700); err != nil {
 					t.Fatal(err)
 				}
 			}
+			sender := filepath.Join(programs, "tsyn.exe")
+			write(t, sender, nil, 0o700)
 			if hasEdge {
 				write(t, edge, nil, 0o700)
 			}
 			output, err := machine.install(t, shortcutsWorkHere+script, "", "ProgramFiles="+folder, "LOCALAPPDATA="+folder, "APPDATA="+folder)
 			if err != nil {
 				t.Fatalf("%v: %s", err, output)
+			}
+			picture := filepath.Join(programs, "tsynapse.ico")
+			shortcut, err := os.ReadFile(filepath.Join(sendTo, "tsynapse.lnk"))
+			if want := sender + " send --ask " + picture; err != nil || strings.TrimSpace(string(shortcut)) != want || !strings.Contains(output, `"tsynapse" under "Send to"`) {
+				t.Fatalf("the Explorer sends with %q, %v, want %q: %s", shortcut, err, want, output)
 			}
 			entry, missing := os.ReadFile(filepath.Join(menu, "tsynapse in Edge.lnk"))
 			if !hasEdge {
@@ -156,7 +164,6 @@ func TestTheWindowsScriptPutsTheHubIntoTheStartMenu(t *testing.T) {
 				}
 				return
 			}
-			picture := filepath.Join(programs, "tsynapse.ico")
 			want := edge + " --app=" + server.URL + " " + picture
 			if missing != nil || strings.TrimSpace(string(entry)) != want || !strings.Contains(output, `"tsynapse in Edge" in the Start menu`) {
 				t.Fatalf("the entry is %q, %v, want %q: %s", entry, missing, want, output)

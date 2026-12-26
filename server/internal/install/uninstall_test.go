@@ -57,14 +57,17 @@ func TestUninstallingRemovesEverything(t *testing.T) {
 	}
 }
 
-func TestUninstallingTakesTheHubOutOfTheStartMenu(t *testing.T) {
+func TestUninstallingTakesTheHubOutOfTheMenusOfWindows(t *testing.T) {
 	laptop := newMachine(t, "windows")
 	laptop.mustInstall(t, ourHub)
 	menu := filepath.Join(laptop.configs, "Microsoft", "Windows", "Start Menu", "Programs")
-	made := []string{filepath.Join(menu, "tsynapse in Edge.lnk"), filepath.Join(laptop.programs, "tsynapse.ico")}
+	sendTo := filepath.Join(laptop.configs, "Microsoft", "Windows", "SendTo")
+	made := []string{filepath.Join(menu, "tsynapse in Edge.lnk"), filepath.Join(sendTo, "tsynapse.lnk"), filepath.Join(laptop.programs, "tsynapse.ico")}
 	kept := filepath.Join(menu, "tsynapse.lnk")
-	if err := os.MkdirAll(menu, 0o700); err != nil {
-		t.Fatal(err)
+	for _, folder := range []string{menu, sendTo} {
+		if err := os.MkdirAll(folder, 0o700); err != nil {
+			t.Fatal(err)
+		}
 	}
 	for _, path := range append(made, kept) {
 		if err := os.WriteFile(path, nil, 0o600); err != nil {

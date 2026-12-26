@@ -22,6 +22,18 @@ type Recipient struct {
 	takes bool
 }
 
+func (s *Sender) Takers(ctx context.Context) ([]Recipient, error) {
+	known, err := s.recipients(ctx)
+	if err != nil {
+		return nil, err
+	}
+	able := slices.DeleteFunc(known, func(one Recipient) bool { return !one.takes })
+	slices.SortFunc(able, func(one, other Recipient) int {
+		return strings.Compare(strings.ToLower(one.Name), strings.ToLower(other.Name))
+	})
+	return able, nil
+}
+
 func (s *Sender) FindRecipient(ctx context.Context, name string) (Recipient, error) {
 	known, err := s.recipients(ctx)
 	if err != nil {
@@ -38,7 +50,7 @@ func (s *Sender) FindRecipient(ctx context.Context, name string) (Recipient, err
 	if len(able) > 0 {
 		hint = "Devices that take files: " + strings.Join(able, ", ")
 	}
-	found := matching(known, name)
+	found := Named(known, name)
 	switch {
 	case len(found) == 0:
 		return Recipient{}, fmt.Errorf("%w: there is no device %q. %s", ErrNoRecipient, name, hint)
@@ -50,7 +62,7 @@ func (s *Sender) FindRecipient(ctx context.Context, name string) (Recipient, err
 	return found[0], nil
 }
 
-func matching(known []Recipient, name string) []Recipient {
+func Named(known []Recipient, name string) []Recipient {
 	name = strings.ToLower(strings.TrimSpace(name))
 	if name == "" {
 		return nil
@@ -61,7 +73,7 @@ func matching(known []Recipient, name string) []Recipient {
 	} {
 		var found []Recipient
 		for _, one := range known {
-			if slices.ContainsFunc(one.names, fits) {
+			if slices.ContainsFunc(append(one.names, strings.ToLower(one.Name)), fits) {
 				found = append(found, one)
 			}
 		}

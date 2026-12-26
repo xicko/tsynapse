@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"net/http"
+	"slices"
 	"testing"
 
 	"github.com/google/uuid"
@@ -106,6 +107,10 @@ func TestTheHubTakesWhatDoesNotGetThrough(t *testing.T) {
 func TestADeviceIsFoundByItsName(t *testing.T) {
 	t.Parallel()
 	sender := newSender(t, newStorage(t))
+	takers, err := sender.Takers(t.Context())
+	if err != nil || !slices.Equal(namesOf(takers), []string{"Desk", "pocket", "pocket two"}) {
+		t.Fatalf("devices that take files: %+v, %v", takers, err)
+	}
 	for name, want := range map[string]string{"desk": thisComputer, "DESK": thisComputer, "studio": thisComputer, "de": thisComputer, "pocket": "n4", "n5": "n5"} {
 		if found, err := sender.FindRecipient(t.Context(), name); err != nil || found.ID != want {
 			t.Errorf("%q is %+v, %v", name, found, err)

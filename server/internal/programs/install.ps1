@@ -92,16 +92,31 @@ function Get-StartMenuEntry {
   Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\tsynapse in Edge.lnk'
 }
 
-function Add-StartMenuEntry {
-  $edge = Find-Edge
+function Add-Shortcut {
+  param([string] $Path, [string] $Target, [string] $Arguments, [string] $Description)
   $icon = Join-Path $env:LOCALAPPDATA 'Programs\tsynapse\tsynapse.ico'
   Save-File -Address 'favicon.ico' -Path $icon
-  $entry = (New-Object -ComObject WScript.Shell).CreateShortcut((Get-StartMenuEntry))
-  $entry.TargetPath = $edge
-  $entry.Arguments = "--app=$hub_url"
+  $entry = (New-Object -ComObject WScript.Shell).CreateShortcut($Path)
+  $entry.TargetPath = $Target
+  $entry.Arguments = $Arguments
   $entry.IconLocation = $icon
-  $entry.Description = 'tsynapse'
+  $entry.Description = $Description
   $entry.Save()
+}
+
+function Add-StartMenuEntry {
+  Add-Shortcut -Path (Get-StartMenuEntry) -Target (Find-Edge) -Arguments "--app=$hub_url" -Description 'tsynapse'
+}
+
+function Add-SendTo {
+  try {
+    $send_to = Join-Path $env:APPDATA 'Microsoft\Windows\SendTo'
+    $program = Join-Path $env:LOCALAPPDATA 'Programs\tsynapse\tsyn.exe'
+    Add-Shortcut -Path (Join-Path $send_to 'tsynapse.lnk') -Target $program -Arguments 'send --ask' -Description 'Send to another device'
+    Write-Host 'tsynapse: the Explorer has "tsynapse" under "Send to" now'
+  } catch {
+    Write-Host 'tsynapse: this computer is ready, but the entry under "Send to" of the Explorer could not be made'
+  }
 }
 
 function Add-Window {
@@ -128,6 +143,7 @@ $folder = Join-Path ([IO.Path]::GetTempPath()) ('tsynapse-' + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $folder | Out-Null
 try {
   Install-Node -Folder $folder -Options @($options | Where-Object { $_ -ne '--without-app' })
+  Add-SendTo
   Add-Window -Folder $folder -WantsApp ($options -notcontains '--without-app')
 } finally {
   Remove-Item -Recurse -Force -Path $folder

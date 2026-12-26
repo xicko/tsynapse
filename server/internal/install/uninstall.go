@@ -64,7 +64,7 @@ func (c Computer) Uninstall(ctx context.Context, output io.Writer, remains Remai
 
 func (c Computer) removeProgram() error {
 	var problems []error
-	for _, path := range slices.Concat(c.startMenuEntry(), c.Place().Leftovers(), []string{c.program()}) {
+	for _, path := range slices.Concat(c.shortcuts(), c.Place().Leftovers(), []string{c.program()}) {
 		if _, err := os.Lstat(path); err == nil {
 			problems = append(problems, c.discard(path))
 		}
@@ -72,12 +72,14 @@ func (c Computer) removeProgram() error {
 	return errors.Join(problems...)
 }
 
-func (c Computer) startMenuEntry() []string {
+func (c Computer) shortcuts() []string {
 	if c.system != "windows" {
 		return nil
 	}
+	windows := filepath.Join(c.configs, "Microsoft", "Windows")
 	return []string{
-		filepath.Join(c.configs, "Microsoft", "Windows", "Start Menu", "Programs", "tsynapse in Edge.lnk"),
+		filepath.Join(windows, "Start Menu", "Programs", "tsynapse in Edge.lnk"),
+		filepath.Join(windows, "SendTo", "tsynapse.lnk"),
 		filepath.Join(c.programs, "tsynapse.ico"),
 	}
 }
