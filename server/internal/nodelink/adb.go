@@ -6,7 +6,19 @@ import (
 	"strings"
 )
 
-const cableName = "cable:"
+const (
+	cableName     = "cable:"
+	cableDivision = "-"
+)
+
+type Cable struct {
+	Server    string
+	Transport string
+}
+
+func (c Cable) String() string {
+	return c.Server + cableDivision + c.Transport
+}
 
 var ErrADBTooOld = Errorf(CodeUnavailable, "the adb on this computer is too old, it needs the Android platform tools 29.0.1 or newer")
 
@@ -15,16 +27,21 @@ func IsADBTooOld(err error) bool {
 	return errors.As(err, &refusal) && refusal.Code == ErrADBTooOld.Code && refusal.Message == ErrADBTooOld.Message
 }
 
-func OnCable(transport string) string {
-	return cableName + transport
+func OnCable(cable string) string {
+	return cableName + cable
 }
 
-func CableIn(serial string) (transport string, isOnCable bool) {
-	transport, isNamed := strings.CutPrefix(serial, cableName)
-	if _, err := strconv.ParseUint(transport, 10, 64); err != nil || !isNamed {
-		return "", false
+func CableIn(serial string) (cable Cable, isOnCable bool) {
+	named, isNamed := strings.CutPrefix(serial, cableName)
+	server, transport, _ := strings.Cut(named, cableDivision)
+	if _, err := strconv.ParseUint(transport, 10, 64); err != nil || !isNamed || server == "" {
+		return Cable{}, false
 	}
-	return transport, true
+	return Cable{Server: server, Transport: transport}, true
+}
+
+type ADBList struct {
+	LooksForCables bool `json:"looksForCables,omitempty"`
 }
 
 type ADBDevice struct {

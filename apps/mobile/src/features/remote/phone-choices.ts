@@ -19,6 +19,7 @@ async function choose(deviceId: string, ready: boolean) {
 export function phoneChoices(
   phones: readonly Device[],
   chosenId: string | undefined,
+  onCable: ReadonlySet<string> | undefined,
 ): readonly MenuItem[] {
   const onlineFirst = [
     ...phones.filter(({ online }) => online),
@@ -26,13 +27,16 @@ export function phoneChoices(
   ];
   return onlineFirst.map((phone) => {
     const address = adbAddress(phone);
+    const plugged = onCable?.has(phone.id) ?? false;
+    const ready = plugged || address !== undefined;
     const hint = address ?? 'Set an ADB port first';
+    const overTailscale = phone.online ? hint : `${hint} (offline)`;
     return {
       name: phone.id,
       label: phone.displayName,
-      detail: phone.online ? hint : `${hint} (offline)`,
-      chosen: phone.id === chosenId && address !== undefined,
-      run: () => void choose(phone.id, address !== undefined),
+      detail: plugged ? 'By cable' : overTailscale,
+      chosen: phone.id === chosenId && ready,
+      run: () => void choose(phone.id, ready),
     };
   });
 }

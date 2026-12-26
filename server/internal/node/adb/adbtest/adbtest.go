@@ -54,19 +54,8 @@ func (p *Phone) serve(directory string) {
 	if err != nil {
 		p.t.Fatal(err)
 	}
-	p.t.Cleanup(func() {
-		_ = listener.Close()
-		_ = os.RemoveAll(folder)
-	})
-	go func() {
-		for {
-			connection, err := listener.Accept()
-			if err != nil {
-				return
-			}
-			_ = connection.Close()
-		}
-	}()
+	p.t.Cleanup(func() { _ = os.RemoveAll(folder) })
+	p.answerOn(listener, "0029")
 	if err := os.Symlink(socket, filepath.Join(directory, "server.sock")); err != nil {
 		p.t.Fatal(err)
 	}
@@ -75,6 +64,11 @@ func (p *Phone) serve(directory string) {
 func (p *Phone) Version(version string) {
 	p.t.Helper()
 	p.write("version", "Android Debug Bridge version 1.0.41\nVersion "+version+"\n")
+}
+
+func (p *Phone) ListCables(lines ...string) {
+	p.t.Helper()
+	p.write("cables", strings.Join(append(lines, ""), "\n"))
 }
 
 func (p *Phone) CallsToTheUsualServer() []string {

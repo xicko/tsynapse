@@ -13,7 +13,7 @@ import (
 
 const pipeGrace = time.Second
 
-func (e *Executor) execute(ctx context.Context, timeout time.Duration, input string, arguments ...string) (nodelink.ADBResult, error) {
+func (e *Executor) execute(ctx context.Context, serial string, timeout time.Duration, input string, arguments ...string) (nodelink.ADBResult, error) {
 	limited, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
@@ -22,12 +22,12 @@ func (e *Executor) execute(ctx context.Context, timeout time.Duration, input str
 		return nodelink.ADBResult{}, err
 	}
 	output := &cappedOutput{}
-	environment, release, err := e.environmentFor(limited)
+	environment, release, err := e.environmentFor(limited, serial)
 	if err != nil {
 		return nodelink.ADBResult{}, err
 	}
 	defer release()
-	command := newCommand(limited, environment, program, arguments)
+	command := newCommand(limited, environment, program, toPhone(serial, arguments))
 	command.Stdout = output
 	command.Stderr = output
 	if input != "" {

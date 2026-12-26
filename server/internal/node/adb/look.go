@@ -76,7 +76,7 @@ func (e *Executor) LookAt(ctx context.Context, serial string, longestSide int) (
 	if ctx.Err() != nil {
 		return nodelink.ADBLook{}, ctx.Err()
 	}
-	taken, err := e.capture(ctx, pictureTimeout, pictureLimit, append(toPhone(serial), "exec-out", "screencap", "-p")...)
+	taken, err := e.capture(ctx, serial, pictureTimeout, pictureLimit, "exec-out", "screencap", "-p")
 	if err != nil {
 		return nodelink.ADBLook{}, err
 	}
@@ -98,7 +98,7 @@ func (e *Executor) readTree(ctx context.Context, serial string) ([]byte, error) 
 	if e.helpers.areRefusedBy(serial) {
 		return nil, look.ErrNoHelper
 	}
-	tree, err := e.capture(ctx, treeTimeout, treeLimit, append(toPhone(serial), "shell", look.Command)...)
+	tree, err := e.capture(ctx, serial, treeTimeout, treeLimit, "shell", look.Command)
 	if err != nil || !look.NeedsHelper(tree) {
 		return tree, err
 	}
@@ -108,11 +108,11 @@ func (e *Executor) readTree(ctx context.Context, serial string) ([]byte, error) 
 		}
 		return nil, err
 	}
-	return e.capture(ctx, treeTimeout, treeLimit, append(toPhone(serial), "shell", look.Command)...)
+	return e.capture(ctx, serial, treeTimeout, treeLimit, "shell", look.Command)
 }
 
 func (e *Executor) dumpTree(ctx context.Context, serial string) ([]byte, error) {
-	return e.capture(ctx, treeTimeout, treeLimit, append(toPhone(serial), "exec-out", look.DumpCommand)...)
+	return e.capture(ctx, serial, treeTimeout, treeLimit, "exec-out", look.DumpCommand)
 }
 
 func (e *Executor) installHelper(ctx context.Context, serial string) error {
@@ -125,7 +125,7 @@ func (e *Executor) installHelper(ctx context.Context, serial string) error {
 	if err := os.WriteFile(path, look.Helper, 0o600); err != nil {
 		return fmt.Errorf("write the helper: %w", err)
 	}
-	said, err := e.capture(ctx, installTimeout, installLimit, append(toPhone(serial), "install", "-r", "-t", path)...)
+	said, err := e.capture(ctx, serial, installTimeout, installLimit, "install", "-r", "-t", path)
 	if err != nil {
 		return err
 	}
@@ -149,7 +149,7 @@ func (o *boundedOutput) Write(data []byte) (int, error) {
 	return o.kept.Write(data)
 }
 
-func (e *Executor) capture(ctx context.Context, timeout time.Duration, limit int, arguments ...string) ([]byte, error) {
+func (e *Executor) capture(ctx context.Context, serial string, timeout time.Duration, limit int, arguments ...string) ([]byte, error) {
 	if !e.commands.tryAcquire() {
 		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "the node already runs %d adb commands, try again when one ends", commandLimit)
 	}
@@ -161,12 +161,12 @@ func (e *Executor) capture(ctx context.Context, timeout time.Duration, limit int
 		return nil, err
 	}
 	output := &boundedOutput{limit: limit}
-	environment, release, err := e.environmentFor(limited)
+	environment, release, err := e.environmentFor(limited, serial)
 	if err != nil {
 		return nil, err
 	}
 	defer release()
-	command := newCommand(limited, environment, program, arguments)
+	command := newCommand(limited, environment, program, toPhone(serial, arguments))
 	command.Stdout = output
 	err = command.Run()
 	switch {

@@ -16,13 +16,13 @@ const answerTimeout = 10 * time.Second
 type phone struct {
 	server  ownserver.Dialer
 	address string
-	cable   string
+	plug    string
 }
 
 func (p phone) connect(ctx context.Context) error {
 	ctx, cancel := context.WithTimeout(ctx, answerTimeout)
 	defer cancel()
-	if p.cable == "" {
+	if p.plug == "" {
 		answer, err := p.ask(ctx, "host:connect:"+p.address)
 		if err != nil {
 			return p.unreachable(ctx, err)
@@ -43,15 +43,15 @@ func (p phone) connect(ctx context.Context) error {
 }
 
 func (p phone) waiting() string {
-	if p.cable != "" {
-		return "host-transport-id:" + p.cable + ":wait-for-any-device"
+	if p.plug != "" {
+		return "host-transport-id:" + p.plug + ":wait-for-any-device"
 	}
 	return "host-serial:" + p.address + ":wait-for-any-device"
 }
 
 func (p phone) transport() string {
-	if p.cable != "" {
-		return "host:transport-id:" + p.cable
+	if p.plug != "" {
+		return "host:transport-id:" + p.plug
 	}
 	return "host:transport:" + p.address
 }
@@ -81,13 +81,7 @@ func (p phone) open(ctx context.Context, service string) (net.Conn, error) {
 }
 
 func (p phone) ask(ctx context.Context, service string) (string, error) {
-	connection, err := p.send(ctx, service)
-	if err != nil {
-		return "", err
-	}
-	defer func() { _ = connection.Close() }()
-	defer ownserver.CloseWith(ctx, connection)()
-	return ownserver.ReadAnswer(connection)
+	return ownserver.Ask(ctx, p.server, service)
 }
 
 func (p phone) send(ctx context.Context, service string) (net.Conn, error) {

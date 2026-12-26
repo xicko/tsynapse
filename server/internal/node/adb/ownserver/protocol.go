@@ -37,6 +37,16 @@ func Send(ctx context.Context, server Dialer, service string) (net.Conn, error) 
 	return connection, nil
 }
 
+func Ask(ctx context.Context, server Dialer, service string) (string, error) {
+	connection, err := Send(ctx, server, service)
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = connection.Close() }()
+	defer CloseWith(ctx, connection)()
+	return ReadAnswer(connection)
+}
+
 func CloseWith(ctx context.Context, connection net.Conn) (release func() bool) {
 	return context.AfterFunc(ctx, func() { _ = connection.Close() })
 }

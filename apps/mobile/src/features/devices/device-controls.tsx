@@ -48,7 +48,8 @@ const stay = () => Promise.resolve();
 
 function AndroidControls({ device, leave = stay }: ControlsProps) {
   const address = adbAddress(device);
-  const isOnCable = usePhonesOnCable()?.has(device.id) ?? false;
+  const { phones } = usePhonesOnCable(address === undefined);
+  const isOnCable = phones?.has(device.id) ?? false;
   return (
     <>
       {device.current ? null : <RingRows device={device} />}

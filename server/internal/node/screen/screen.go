@@ -24,17 +24,19 @@ var (
 	errTooMany        = nodelink.Errorf(nodelink.CodeUnavailable, "this computer already shows the screens of %d phones", mostViews)
 )
 
+type HoldCable func(server string) (holder ownserver.Dialer, release func(), err error)
+
 type Screens struct {
 	logger  *slog.Logger
 	servers *ownserver.Servers
-	shared  ownserver.Dialer
+	cables  HoldCable
 
 	mutex sync.Mutex
 	open  int
 }
 
-func New(folder string, program func(ctx context.Context) (string, error), logger *slog.Logger) *Screens {
-	return &Screens{logger: logger, servers: ownserver.New(folder, "screen", program), shared: ownserver.Shared{}}
+func New(folder string, program func(ctx context.Context) (string, error), holdCable HoldCable, logger *slog.Logger) *Screens {
+	return &Screens{logger: logger, servers: ownserver.New(folder, "screen", program, "ADB_BURST_MODE=1"), cables: holdCable}
 }
 
 func (s *Screens) Handlers(node.Caller) map[string]nodelink.Handler {
@@ -75,15 +77,12 @@ func (s *Screens) show(ctx context.Context, body json.RawMessage, stream *nodeli
 		return nil, errTooMany
 	}
 	defer s.leave()
-	shown := phone{server: s.shared, address: request.Serial, cable: cable}
-	if !isOnCable {
-		server, release, err := s.servers.Hold(ctx)
-		if err != nil {
-			return nil, err
-		}
-		defer release()
-		shown.server = server
+	server, release, err := s.serverFor(ctx, cable, isOnCable)
+	if err != nil {
+		return nil, err
 	}
+	defer release()
+	shown := phone{server: server, address: request.Serial, plug: cable.Transport}
 	if err := shown.connect(ctx); err != nil {
 		return nil, err
 	}
@@ -91,6 +90,13 @@ func (s *Screens) show(ctx context.Context, body json.RawMessage, stream *nodeli
 		return nil, err
 	}
 	return nil, newView(shown, stream, s.logger).show(ctx, request.Quality, request.Dark)
+}
+
+func (s *Screens) serverFor(ctx context.Context, cable nodelink.Cable, isOnCable bool) (server ownserver.Dialer, release func(), err error) {
+	if isOnCable {
+		return s.cables(cable.Server)
+	}
+	return s.servers.Hold(ctx)
 }
 
 func (s *Screens) enter() bool {

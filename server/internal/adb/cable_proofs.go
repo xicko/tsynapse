@@ -133,7 +133,10 @@ func (s *Service) ownerOf(ctx context.Context, at plug) string {
 	return deviceID
 }
 
-func (s *Service) ownersOf(ctx context.Context, plugs []plug) map[plug]string {
+func (s *Service) ownersOf(ctx context.Context, plugs []plug, search nodelink.ADBList) map[plug]string {
+	if !search.LooksForCables {
+		return s.knownOwnersOf(plugs)
+	}
 	ctx, cancel := context.WithTimeout(ctx, listPatience)
 	defer cancel()
 	owners := make([]string, len(plugs))
@@ -149,13 +152,21 @@ func (s *Service) ownersOf(ctx context.Context, plugs []plug) map[plug]string {
 	return found
 }
 
+func (s *Service) knownOwnersOf(plugs []plug) map[plug]string {
+	found := make(map[plug]string, len(plugs))
+	for _, at := range plugs {
+		found[at], _ = s.cables.ownerOf(at, s.dependencies.Now())
+	}
+	return found
+}
+
 func (s *Service) pluggedIn(ctx context.Context, device core.Device) (plug, bool) {
 	if !strings.EqualFold(device.OS, "android") {
 		return plug{}, false
 	}
 	linked := s.linkedNodes()
 	for _, at := range s.cables.of(device.ID, s.dependencies.Now()) {
-		if slices.Contains(linked, at.nodeID) && slices.Contains(plugsIn(s.ask(ctx, at.nodeID)), at) {
+		if slices.Contains(linked, at.nodeID) && slices.Contains(plugsIn(s.ask(ctx, at.nodeID, nodelink.ADBList{})), at) {
 			return at, true
 		}
 	}
@@ -192,7 +203,7 @@ func (s *Service) lookEverywhere(ctx context.Context, deviceID string) (plug, bo
 	go func() {
 		defer close(matches)
 		var proving sync.WaitGroup
-		for report := range s.survey(ctx) {
+		for report := range s.survey(ctx, nodelink.ADBList{LooksForCables: true}) {
 			for _, at := range plugsIn(report) {
 				proving.Go(func() {
 					if s.ownerOf(ctx, at) != deviceID {

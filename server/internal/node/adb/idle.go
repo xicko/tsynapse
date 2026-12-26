@@ -85,6 +85,7 @@ func (e *Executor) Run(ctx context.Context, hub node.Caller) error {
 	}
 	if !e.isSimulated {
 		e.phones.DismissLeftover(ctx)
+		e.cables.DismissLeftover(ctx)
 	}
 	ticker := time.NewTicker(idleInterval)
 	defer ticker.Stop()
@@ -117,6 +118,7 @@ func (e *Executor) leaveUsualServer(ctx context.Context, failureBefore string) (
 func (e *Executor) closeIdle(ctx context.Context) {
 	e.closeUnused(ctx)
 	e.phones.EndUnless(e.connections.areThere)
+	e.cables.EndUnused(ctx)
 }
 
 func (e *Executor) closeUnused(ctx context.Context) {

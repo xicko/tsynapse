@@ -79,7 +79,7 @@ func (l *Leaving) leave(ctx context.Context, ofTheNode []uint32) error {
 		return nil
 	}
 	if l.left.Program == nil {
-		devices, err := l.ask(ctx, "host:devices")
+		devices, err := ownserver.Ask(ctx, l.server, "host:devices")
 		if errors.Is(err, ownserver.ErrRefused) {
 			l.left = note{IsOver: true}
 			return nil
@@ -100,7 +100,7 @@ func (l *Leaving) leave(ctx context.Context, ofTheNode []uint32) error {
 
 func (l *Leaving) takePhonesOut(ctx context.Context) error {
 	for len(l.left.Phones) > 0 {
-		if _, err := l.ask(ctx, "host:disconnect:"+l.left.Phones[0]); err != nil && !errors.Is(err, ownserver.ErrRefused) {
+		if _, err := ownserver.Ask(ctx, l.server, "host:disconnect:"+l.left.Phones[0]); err != nil && !errors.Is(err, ownserver.ErrRefused) {
 			return err
 		}
 		l.left.Phones = l.left.Phones[1:]
@@ -109,11 +109,11 @@ func (l *Leaving) takePhonesOut(ctx context.Context) error {
 }
 
 func (l *Leaving) endUnused(ctx context.Context) error {
-	devices, err := l.ask(ctx, "host:devices")
+	devices, err := ownserver.Ask(ctx, l.server, "host:devices")
 	if err != nil {
 		return err
 	}
-	forwards, err := l.ask(ctx, "host:list-forward")
+	forwards, err := ownserver.Ask(ctx, l.server, "host:list-forward")
 	if err != nil {
 		return err
 	}
@@ -135,16 +135,6 @@ func isElsewhere(serial string) bool {
 
 func isChosen(serial string) bool {
 	return !strings.HasSuffix(strings.TrimSuffix(serial, "."), connectsByItself)
-}
-
-func (l *Leaving) ask(ctx context.Context, service string) (string, error) {
-	connection, err := ownserver.Send(ctx, l.server, service)
-	if err != nil {
-		return "", err
-	}
-	defer func() { _ = connection.Close() }()
-	defer ownserver.CloseWith(ctx, connection)()
-	return ownserver.ReadAnswer(connection)
 }
 
 func serialsIn(devices string) []string {

@@ -74,6 +74,15 @@
         },
         "type": "object"
       },
+      "ADBList": {
+        "additionalProperties": true,
+        "properties": {
+          "looksForCables": {
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
       "ADBLook": {
         "additionalProperties": true,
         "properties": {
@@ -5918,7 +5927,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Nothing"
+                "$ref": "#/components/schemas/ADBList"
               }
             }
           },

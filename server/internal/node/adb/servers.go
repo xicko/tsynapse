@@ -8,10 +8,17 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-func (e *Executor) environmentFor(ctx context.Context) (environment []string, release func(), err error) {
+func (e *Executor) environmentFor(ctx context.Context, serial string) (environment []string, release func(), err error) {
 	environment = slices.Concat(os.Environ(), e.environment)
 	if e.isSimulated {
 		return environment, func() {}, nil
+	}
+	if cable, isOnCable := nodelink.CableIn(serial); isOnCable {
+		server, release, err := e.cables.Hold(cable.Server)
+		if err != nil {
+			return nil, nil, err
+		}
+		return slices.Concat(environment, server.Environment()), release, nil
 	}
 	server, release, err := e.phones.Hold(ctx)
 	if err != nil {

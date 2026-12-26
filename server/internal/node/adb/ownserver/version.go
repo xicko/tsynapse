@@ -21,7 +21,7 @@ var (
 	debianWithoutUSB = "28.0.2-debian"
 )
 
-func obeys(ctx context.Context, program string) error {
+func Obeys(ctx context.Context, program string) error {
 	ctx, cancel := context.WithTimeout(ctx, versionPatience)
 	defer cancel()
 	said, err := exec.CommandContext(ctx, program, "version").Output()

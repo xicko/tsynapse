@@ -67,7 +67,7 @@ func isLostBefore(result nodelink.ADBResult) bool {
 }
 
 func (s *Service) isReadyOn(ctx context.Context, nodeID string, device target) bool {
-	found := s.ask(ctx, nodeID)
+	found := s.ask(ctx, nodeID, nodelink.ADBList{})
 	if device.isOnCable() {
 		return slices.Contains(plugsIn(found), device.plugged)
 	}

@@ -87,7 +87,7 @@ func TestTheComputerOfTheHubComesFirst(t *testing.T) {
 	nodes := map[string]*fakeNode{hubNode: after(ready(), 500*time.Millisecond), nearNode: ready(), farNode: ready()}
 	withOrder(t, everyone, nodes, func(bench orderBench) {
 		bench.command(hubNode)
-		listed, err := bench.service.connections(bench.Context())
+		listed, err := bench.service.connections(bench.Context(), nodelink.ADBList{})
 		if err != nil || len(listed) != 3 || listed[0].NodeID != hubNode || listed[1].NodeID != nearNode || listed[2].NodeID != farNode {
 			t.Fatalf("connections = %+v, %v", listed, err)
 		}
@@ -137,7 +137,7 @@ func TestABetterComputerThatIsNotAllowedAsksNothing(t *testing.T) {
 	})
 	withOrder(t, []string{nearNode}, map[string]*fakeNode{hubNode: listing(inState(stateUnauthorized)), nearNode: ready()}, func(bench orderBench) {
 		bench.command(nearNode)
-		listed, err := bench.service.connections(bench.Context())
+		listed, err := bench.service.connections(bench.Context(), nodelink.ADBList{})
 		if err != nil || len(listed) != 1 || listed[0].NodeID != nearNode {
 			bench.Fatalf("connections = %+v, %v, want the one that works", listed, err)
 		}
@@ -147,7 +147,7 @@ func TestABetterComputerThatIsNotAllowedAsksNothing(t *testing.T) {
 func TestAWithdrawnPermissionIsShown(t *testing.T) {
 	t.Parallel()
 	withOrder(t, []string{nearNode}, map[string]*fakeNode{nearNode: listing(inState(stateUnauthorized))}, func(bench orderBench) {
-		listed, err := bench.service.connections(bench.Context())
+		listed, err := bench.service.connections(bench.Context(), nodelink.ADBList{})
 		if err != nil || len(listed) != 1 || listed[0].State != stateUnauthorized {
 			bench.Fatalf("connections = %+v, %v, want the one that asks", listed, err)
 		}

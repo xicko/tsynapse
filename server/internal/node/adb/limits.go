@@ -36,12 +36,12 @@ func (s slots) release() {
 	<-s
 }
 
-func (e *Executor) command(ctx context.Context, timeout time.Duration, input string, arguments ...string) (nodelink.ADBResult, error) {
+func (e *Executor) command(ctx context.Context, serial string, timeout time.Duration, input string, arguments ...string) (nodelink.ADBResult, error) {
 	if !e.commands.tryAcquire() {
 		return nodelink.ADBResult{}, nodelink.Errorf(nodelink.CodeUnavailable, "the node already runs %d adb commands, try again when one ends", commandLimit)
 	}
 	defer e.commands.release()
-	return e.execute(ctx, timeout, input, arguments...)
+	return e.execute(ctx, serial, timeout, input, arguments...)
 }
 
 func (e *Executor) control(ctx context.Context, timeout time.Duration, arguments ...string) (nodelink.ADBResult, error) {
@@ -53,7 +53,7 @@ func (e *Executor) controlWith(ctx context.Context, timeout time.Duration, input
 		return nodelink.ADBResult{}, err
 	}
 	defer e.controls.release()
-	result, err := e.execute(ctx, timeout, input, arguments...)
+	result, err := e.execute(ctx, "", timeout, input, arguments...)
 	if err == nil && result.TimedOut {
 		return nodelink.ADBResult{}, nodelink.Errorf(nodelink.CodeUnavailable, "adb did not finish within %s", timeout)
 	}

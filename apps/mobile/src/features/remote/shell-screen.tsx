@@ -1,7 +1,7 @@
 import type { Device } from '@tsynapse/api';
 import { Hand, ScreenShare, SquareTerminal, Wrench } from '@tamagui/lucide-icons';
 import { EmptyState, FadeIn, PageTabs } from '@tsynapse/ui';
-import { useLocalSearchParams } from 'expo-router';
+import { useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import { Keyboard } from 'react-native';
 import { View, XStack } from 'tamagui';
@@ -163,8 +163,9 @@ function useSection() {
 function Remote({ devices }: { readonly devices: readonly Device[] }) {
   const { deviceId: chosenId, selectDevice, askForScreen } = useRemoteStore();
   const { section, openSection } = useSection();
+  const { phones: onCable } = usePhonesOnCable(useIsFocused());
   const phones = devices.filter(isAndroid);
-  const selected = findSelected(phones, chosenId, usePhonesOnCable());
+  const selected = findSelected(phones, chosenId, onCable);
   const selectedId = selected?.id;
 
   const show = (name: Section) => {

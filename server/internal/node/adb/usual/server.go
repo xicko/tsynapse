@@ -18,6 +18,8 @@ type Server struct {
 
 func Find() Server { return findWith(os.Getenv) }
 
+func At(address string) Server { return Server{network: "tcp", address: address} }
+
 func (s Server) Dial(ctx context.Context) (net.Conn, error) {
 	return (&net.Dialer{}).DialContext(ctx, s.network, s.address)
 }

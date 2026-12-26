@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -42,6 +43,7 @@ type fakeNodes struct {
 
 type fakeNode struct {
 	devices []nodelink.ADBDevice
+	looks   atomic.Int64
 	list    func(context.Context) error
 	connect func(ctx context.Context, serial string) (nodelink.ADBDevice, error)
 	run     func(ctx context.Context, request nodelink.ADBRun) (nodelink.ADBResult, error)
@@ -133,7 +135,21 @@ func (f *fakeNodes) answer(ctx context.Context, nodeID string, node *fakeNode, m
 			return nil, err
 		}
 	}
-	return nodelink.ADBDevices{Devices: node.devices}, nil
+	search, isSearch := parameters.(nodelink.ADBList)
+	if !isSearch {
+		return nil, fmt.Errorf("%s was asked with %T", method, parameters)
+	}
+	return nodelink.ADBDevices{Devices: node.answersTo(search)}, nil
+}
+
+func (n *fakeNode) answersTo(search nodelink.ADBList) []nodelink.ADBDevice {
+	if search.LooksForCables {
+		n.looks.Add(1)
+	}
+	if n.looks.Load() > 0 {
+		return n.devices
+	}
+	return slices.DeleteFunc(slices.Clone(n.devices), func(device nodelink.ADBDevice) bool { return device.Cable != "" })
 }
 
 func (f *fakeNodes) remember(call string) {

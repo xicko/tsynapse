@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/node/adb/cables"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -24,17 +25,56 @@ var (
 	deviceLine = regexp.MustCompile(`^(\S+(?: \(\d+\)\S*)?)\s+(no permissions|\S+)(.*)$`)
 	modelField = regexp.MustCompile(`\smodel:(\S+)`)
 	plugField  = regexp.MustCompile(`\stransport_id:(\d+)`)
+
+	statesOnTheWay = []string{"connecting", "authorizing", "offline"}
 )
 
-func (e *Executor) devices(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
-	if !e.isSimulated && !e.phones.IsRunning() {
-		return nodelink.ADBDevices{Devices: []nodelink.ADBDevice{}}, nil
+func (e *Executor) devices(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
+	var request nodelink.ADBList
+	if err := json.Unmarshal(body, &request); err != nil {
+		return nil, errInvalidRequest
 	}
-	devices, err := e.list(ctx)
+	if e.isSimulated {
+		devices, err := e.list(ctx)
+		return nodelink.ADBDevices{Devices: devices}, err
+	}
+	devices := []nodelink.ADBDevice{}
+	if e.phones.IsRunning() {
+		connected, err := e.list(ctx)
+		if err != nil {
+			return nil, err
+		}
+		devices = connected
+	}
+	plugged, err := e.plugged(ctx, request.LooksForCables)
+	if err != nil {
+		e.logger.Warn("look for phones on a cable", "error", err)
+	}
+	return nodelink.ADBDevices{Devices: append(devices, plugged...)}, nil
+}
+
+func (e *Executor) plugged(ctx context.Context, looks bool) ([]nodelink.ADBDevice, error) {
+	seen, err := cables.Seen{}, error(nil)
+	if looks {
+		seen, err = e.cables.Look(ctx, areReady)
+	} else {
+		seen, err = e.cables.See(ctx)
+	}
 	if err != nil {
 		return nil, err
 	}
-	return nodelink.ADBDevices{Devices: devices}, nil
+	devices := parseDevices(seen.Listed)
+	devices = slices.DeleteFunc(devices, func(device nodelink.ADBDevice) bool { return device.Cable == "" })
+	for index := range devices {
+		devices[index].Cable = nodelink.Cable{Server: seen.Server, Transport: devices[index].Cable}.String()
+	}
+	return devices, nil
+}
+
+func areReady(listed string) bool {
+	return !slices.ContainsFunc(parseDevices(listed), func(device nodelink.ADBDevice) bool {
+		return device.Cable != "" && slices.Contains(statesOnTheWay, device.State)
+	})
 }
 
 func (e *Executor) connect(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
@@ -87,7 +127,11 @@ func (e *Executor) connectTo(ctx context.Context, serial string) (nodelink.ADBDe
 }
 
 func (e *Executor) find(ctx context.Context, serial string) (nodelink.ADBDevice, bool, error) {
-	devices, err := e.list(ctx)
+	list := e.list
+	if _, isOnCable := nodelink.CableIn(serial); isOnCable {
+		list = func(ctx context.Context) ([]nodelink.ADBDevice, error) { return e.plugged(ctx, false) }
+	}
+	devices, err := list(ctx)
 	if err != nil {
 		return nodelink.ADBDevice{}, false, err
 	}
@@ -108,12 +152,12 @@ func (e *Executor) list(ctx context.Context) ([]nodelink.ADBDevice, error) {
 	if result.ExitCode != 0 {
 		return nil, nodelink.Errorf(nodelink.CodeUnavailable, "adb could not list its devices")
 	}
-	return parseDevices(result.Output), nil
+	_, listed, _ := strings.Cut(result.Output, listHeader)
+	return parseDevices(listed), nil
 }
 
-func parseDevices(output string) []nodelink.ADBDevice {
+func parseDevices(listed string) []nodelink.ADBDevice {
 	devices := []nodelink.ADBDevice{}
-	_, listed, _ := strings.Cut(output, listHeader)
 	for line := range strings.Lines(listed) {
 		fields := deviceLine.FindStringSubmatch(strings.TrimSpace(line))
 		if fields == nil || fields[1] == "*" {

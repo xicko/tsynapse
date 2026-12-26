@@ -6,12 +6,14 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/xicko/tsynapse/server/internal/adb/policy"
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/node/adb/cables"
 	"github.com/xicko/tsynapse/server/internal/node/adb/ownserver"
 	"github.com/xicko/tsynapse/server/internal/node/adb/usual"
 	"github.com/xicko/tsynapse/server/internal/node/tools"
@@ -32,6 +34,7 @@ type Executor struct {
 	controls    slots
 
 	phones      *ownserver.Servers
+	cables      *cables.Servers
 	usual       *usual.Leaving
 	connections openConnections
 	helpers     helpers
@@ -46,6 +49,7 @@ func New(settings config.Node, logger *slog.Logger) *Executor {
 		controls: make(slots, controlLimit),
 	}
 	executor.phones = ownserver.NewLingering(settings.StateDir, "phones", executor.Program)
+	executor.cables = cables.New(settings.StateDir, usual.Find(), executor.Program)
 	executor.usual = usual.NewLeaving(usual.Find(), settings.StateDir)
 	return executor
 }
@@ -117,14 +121,17 @@ func (e *Executor) Do(ctx context.Context, serial string, timeout time.Duration,
 func (e *Executor) do(ctx context.Context, serial string, timeout time.Duration, input string, arguments ...string) (nodelink.ADBResult, error) {
 	e.connections.use(serial)
 	defer e.connections.use(serial)
-	return e.command(ctx, timeout, input, append(toPhone(serial), arguments...)...)
+	return e.command(ctx, serial, timeout, input, arguments...)
 }
 
-func toPhone(serial string) []string {
-	if transport, isOnCable := nodelink.CableIn(serial); isOnCable {
-		return []string{"-t", transport}
+func toPhone(serial string, arguments []string) []string {
+	if serial == "" {
+		return arguments
 	}
-	return []string{"-s", serial}
+	if cable, isOnCable := nodelink.CableIn(serial); isOnCable {
+		return slices.Concat([]string{"-t", cable.Transport}, arguments)
+	}
+	return slices.Concat([]string{"-s", serial}, arguments)
 }
 
 func checkCommand(serial string, arguments []string) error {

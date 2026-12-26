@@ -201,7 +201,7 @@ describe('which device', () => {
     });
   });
 
-  test('one on a cable needs no port and is controlled at once', async () => {
+  describe('on a cable', () => {
     const spare = createDevice({ id: 'spare', online: false });
     const plugged = {
       deviceId: spare.id,

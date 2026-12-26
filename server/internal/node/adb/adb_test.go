@@ -16,6 +16,8 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node/adb/adbtest"
+	"github.com/xicko/tsynapse/server/internal/node/adb/cables"
+	"github.com/xicko/tsynapse/server/internal/node/adb/usual"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -24,6 +26,7 @@ const phoneSerial = "100.64.0.7:5555"
 func newExecutor(t *testing.T, path string) *Executor {
 	t.Helper()
 	executor := New(config.Node{ADBPath: path}, slog.New(slog.DiscardHandler))
+	executor.cables = cables.New("", usual.At("127.0.0.1:1"), executor.Program)
 	t.Cleanup(executor.Close)
 	return executor
 }

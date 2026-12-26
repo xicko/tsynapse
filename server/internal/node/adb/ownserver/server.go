@@ -21,17 +21,19 @@ const (
 var (
 	errStopped = errors.New("the adb server of tsyn stopped")
 
-	onlyNetwork = []string{"ADB_USB=0", "ADB_MDNS=0", "ADB_LOCAL_TRANSPORT_MAX_PORT=0"}
+	onlyCables  = []string{"ADB_MDNS=0", "ADB_LOCAL_TRANSPORT_MAX_PORT=0"}
+	onlyNetwork = append([]string{"ADB_USB=0"}, onlyCables...)
 )
 
 type Server struct {
 	address address
+	limits  []string
 	end     context.CancelFunc
 	ended   chan struct{}
 }
 
-func start(ctx context.Context, program, folder, name string, environment []string) (*Server, error) {
-	if err := obeys(ctx, program); err != nil {
+func start(ctx context.Context, program, folder, name string, limits, environment []string) (*Server, error) {
+	if err := Obeys(ctx, program); err != nil {
 		return nil, err
 	}
 	dismissLeftovers(ctx, folder, name)
@@ -44,10 +46,10 @@ func start(ctx context.Context, program, folder, name string, environment []stri
 		return nil, fmt.Errorf("keep where the adb server of tsyn listens: %w", err)
 	}
 	life, end := context.WithCancel(context.WithoutCancel(ctx))
-	server := &Server{address: chosen, end: end, ended: make(chan struct{})}
+	server := &Server{address: chosen, limits: limits, end: end, ended: make(chan struct{})}
 	command := exec.CommandContext(life, program)
 	command.Args = append(command.Args, "-L", chosen.listening(), "server", "nodaemon")
-	command.Env = slices.Concat(os.Environ(), onlyNetwork, environment)
+	command.Env = slices.Concat(os.Environ(), limits, environment)
 	if err := command.Start(); err != nil {
 		end()
 		chosen.tidy()
@@ -69,7 +71,7 @@ func (s *Server) Socket() string {
 }
 
 func (s *Server) Environment() []string {
-	return append([]string{"ADB_SERVER_SOCKET=" + s.Socket()}, onlyNetwork...)
+	return append([]string{"ADB_SERVER_SOCKET=" + s.Socket()}, s.limits...)
 }
 
 func (s *Server) Dial(ctx context.Context) (net.Conn, error) {
@@ -83,7 +85,7 @@ func (s *Server) wait(ctx context.Context) error {
 		connection, err := s.Dial(ctx)
 		if err == nil {
 			err = connection.Close()
-			if s.isEnded() {
+			if s.IsEnded() {
 				return errStopped
 			}
 			return err
@@ -108,6 +110,7 @@ type Servers struct {
 	program     func(ctx context.Context) (string, error)
 	folder      string
 	name        string
+	limits      []string
 	environment []string
 	lingers     bool
 
@@ -117,12 +120,18 @@ type Servers struct {
 }
 
 func New(folder, name string, program func(ctx context.Context) (string, error), environment ...string) *Servers {
-	return &Servers{program: program, folder: folder, name: name, environment: environment}
+	return &Servers{program: program, folder: folder, name: name, limits: onlyNetwork, environment: environment}
 }
 
 func NewLingering(folder, name string, program func(ctx context.Context) (string, error)) *Servers {
 	servers := New(folder, name, program)
 	servers.lingers = true
+	return servers
+}
+
+func NewForCables(folder, name string, program func(ctx context.Context) (string, error)) *Servers {
+	servers := New(folder, name, program)
+	servers.limits = onlyCables
 	return servers
 }
 
@@ -139,11 +148,11 @@ func (s *Servers) Hold(ctx context.Context) (*Server, func(), error) {
 	}
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	if s.running != nil && s.running.isEnded() {
+	if s.running != nil && s.running.IsEnded() {
 		s.end()
 	}
 	if s.running == nil {
-		if s.running, err = start(ctx, program, s.folder, s.name, s.environment); err != nil {
+		if s.running, err = start(ctx, program, s.folder, s.name, s.limits, s.environment); err != nil {
 			s.running = nil
 			return nil, nil, err
 		}
@@ -195,7 +204,7 @@ func (s *Servers) release(held *Server) {
 	}
 }
 
-func (s *Server) isEnded() bool {
+func (s *Server) IsEnded() bool {
 	select {
 	case <-s.ended:
 		return true

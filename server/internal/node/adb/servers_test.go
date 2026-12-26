@@ -75,7 +75,7 @@ func TestASimulatedPhoneStaysWithItsOwnServer(t *testing.T) {
 	if err := executor.ConnectTo(t.Context(), phoneSerial); err != nil {
 		t.Fatal(err)
 	}
-	environment, release, err := executor.environmentFor(t.Context())
+	environment, release, err := executor.environmentFor(t.Context(), phoneSerial)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,5 +1,6 @@
 export const remoteKeys = {
   connections: ['adb', 'connections'],
+  cables: ['adb', 'cables'],
   connect: (deviceId: string) => ['adb', 'connect', deviceId],
   pair: (deviceId: string) => ['adb', 'pair', deviceId],
   pairingComputers: (deviceId: string) => ['adb', 'pairing-computers', deviceId],

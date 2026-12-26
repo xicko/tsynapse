@@ -38,12 +38,12 @@ func (r report) find(serial string) (nodelink.ADBDevice, bool) {
 	return nodelink.ADBDevice{}, false
 }
 
-func (s *Service) survey(ctx context.Context) <-chan report {
+func (s *Service) survey(ctx context.Context, search nodelink.ADBList) <-chan report {
 	nodeIDs := s.linkedNodes()
 	reports := make(chan report, len(nodeIDs))
 	var asking sync.WaitGroup
 	for _, nodeID := range nodeIDs {
-		asking.Go(func() { reports <- s.ask(ctx, nodeID) })
+		asking.Go(func() { reports <- s.ask(ctx, nodeID, search) })
 	}
 	go func() {
 		asking.Wait()
@@ -52,14 +52,17 @@ func (s *Service) survey(ctx context.Context) <-chan report {
 	return reports
 }
 
-func (s *Service) ask(ctx context.Context, nodeID string) report {
+func (s *Service) ask(ctx context.Context, nodeID string, search nodelink.ADBList) report {
 	ctx, cancel := context.WithTimeout(ctx, listTimeout)
 	defer cancel()
 	var listed nodelink.ADBDevices
-	err := s.call(ctx, nodeID, nodelink.MethodADBDevices, struct{}{}, &listed)
+	err := s.call(ctx, nodeID, nodelink.MethodADBDevices, search, &listed)
 	found := report{nodeID: nodeID, devices: listed.Devices, err: err}
-	if err == nil {
-		s.cables.keepOnly(found)
+	if err != nil {
+		return found
+	}
+	s.cables.keepOnly(found)
+	if search.LooksForCables {
 		for _, at := range plugsIn(found) {
 			if _, isKnown := s.cables.ownerOf(at, s.dependencies.Now()); !isKnown {
 				s.wonderAbout(ctx, at)
@@ -69,14 +72,14 @@ func (s *Service) ask(ctx context.Context, nodeID string) report {
 	return found
 }
 
-func (s *Service) connections(ctx context.Context) ([]ADBConnection, error) {
+func (s *Service) connections(ctx context.Context, search nodelink.ADBList) ([]ADBConnection, error) {
 	owners, err := s.owners(ctx)
 	if err != nil {
 		return nil, err
 	}
 	var answered, failed []report
 	var plugs []plug
-	for report := range s.survey(ctx) {
+	for report := range s.survey(ctx, search) {
 		if report.err != nil {
 			failed = append(failed, report)
 			continue
@@ -87,7 +90,7 @@ func (s *Service) connections(ctx context.Context) ([]ADBConnection, error) {
 	if len(failed) > 0 && len(answered) == 0 {
 		return nil, core.NodeError(failed[0].err)
 	}
-	connections, onCables := []ADBConnection{}, s.ownersOf(ctx, plugs)
+	connections, onCables := []ADBConnection{}, s.ownersOf(ctx, plugs, search)
 	for _, report := range answered {
 		for _, device := range report.devices {
 			deviceID := owners[device.Serial]
@@ -165,7 +168,7 @@ func (s *Service) look(ctx context.Context, device target) (report, standing) {
 	order.near = device.near
 	found := standing{order: order, obstacle: obstacle{weight: nobodyTried, err: errNoNode()}}
 	awaited := s.linkedNodes()
-	reports := s.survey(ctx)
+	reports := s.survey(ctx, nodelink.ADBList{})
 	var best report
 	var patience <-chan time.Time
 	for {

@@ -10,6 +10,7 @@ import { connectLimit } from './limits';
 
 const awaitedLookAfter = 5_000;
 const connectedLookAfter = 15_000;
+const lookLasts = 10_000;
 
 function lacks(deviceId: string, { items }: AdbConnectionList): boolean {
   return items.every((found) => found.deviceId !== deviceId || found.state !== 'device');

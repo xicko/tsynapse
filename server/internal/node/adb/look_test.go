@@ -102,7 +102,7 @@ func TestALookWithoutAPictureSaysSo(t *testing.T) {
 func TestAPhoneCannotFillTheMemoryOfTheComputer(t *testing.T) {
 	t.Parallel()
 	executor := newExecutor(t, adbtest.New(t).Path)
-	if output, err := executor.capture(t.Context(), time.Minute, 1000, "shell", "head -c 5000000 /dev/zero"); !errors.Is(err, errTooMuch) || len(output) > 0 {
+	if output, err := executor.capture(t.Context(), "", time.Minute, 1000, "shell", "head -c 5000000 /dev/zero"); !errors.Is(err, errTooMuch) || len(output) > 0 {
 		t.Fatalf("%d bytes were taken, %v", len(output), err)
 	}
 }

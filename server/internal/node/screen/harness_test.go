@@ -15,6 +15,7 @@ import (
 
 	"github.com/coder/websocket"
 
+	"github.com/xicko/tsynapse/server/internal/node/adb/ownserver"
 	"github.com/xicko/tsynapse/server/internal/node/screen/screentest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
@@ -22,6 +23,8 @@ import (
 const (
 	patience = time.Minute
 	serial   = "100.64.0.7:5555"
+
+	cableServer = "CABLES"
 )
 
 var (
@@ -37,8 +40,13 @@ type viewer struct {
 func computerFor(t *testing.T, phone *screentest.Phone) (*Screens, *nodelink.Peer) {
 	t.Helper()
 	logger := slog.New(slog.DiscardHandler)
-	screens := New("", func(context.Context) (string, error) { return phone.Program, nil }, logger)
-	screens.shared = phone
+	holdCable := func(server string) (ownserver.Dialer, func(), error) {
+		if server != cableServer {
+			return nil, nil, nodelink.Errorf(nodelink.CodeUnavailable, "the phone is not on the cable any more")
+		}
+		return phone, func() {}, nil
+	}
+	screens := New("", func(context.Context) (string, error) { return phone.Program, nil }, holdCable, logger)
 	hubs := make(chan *nodelink.Peer, 1)
 	server := httptest.NewServer(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		connection, err := websocket.Accept(response, request, nil)

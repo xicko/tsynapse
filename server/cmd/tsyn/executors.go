@@ -23,7 +23,7 @@ func executors(settings config.Node, output io.Writer, logger *slog.Logger) []no
 	phones := adb.New(settings, logger)
 	phones.ShowLiveIn(
 		terminal.ForPhones(logger, phones.LiveView),
-		screen.New(settings.StateDir, phones.Program, logger),
+		screen.New(settings.StateDir, phones.Program, phones.HoldCable, logger),
 	)
 	return []node.Executor{
 		battery.New(settings, logger),

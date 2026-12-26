@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/xicko/tsynapse/server/internal/node"
+	"github.com/xicko/tsynapse/server/internal/node/adb/ownserver"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -62,6 +63,11 @@ func (e *Executor) Close() {
 		views.Close()
 	}
 	e.phones.End()
+	e.cables.End()
+}
+
+func (e *Executor) HoldCable(server string) (holder ownserver.Dialer, release func(), err error) {
+	return e.cables.Hold(server)
 }
 
 func (e *Executor) LiveView(ctx context.Context, request nodelink.TerminalOpen) (node.LiveView, error) {
@@ -91,13 +97,13 @@ func (e *Executor) heldLiveView(ctx context.Context, request nodelink.TerminalOp
 	if err != nil {
 		return node.LiveView{}, err
 	}
-	environment, release, err := e.environmentFor(ctx)
+	environment, release, err := e.environmentFor(ctx, request.Serial)
 	if err != nil {
 		return node.LiveView{}, err
 	}
 	return node.LiveView{
 		Path:        path,
-		Arguments:   slices.Concat([]string{path}, toPhone(request.Serial), onScreen(request.Command)),
+		Arguments:   append([]string{path}, toPhone(request.Serial, onScreen(request.Command))...),
 		Environment: environment,
 		Program:     programOf(request.Command),
 		Ended: func() {

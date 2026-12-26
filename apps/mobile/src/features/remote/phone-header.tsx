@@ -1,10 +1,12 @@
 import type { Device } from '@tsynapse/api';
 import { ChevronDown } from '@tamagui/lucide-icons';
 import { Button, Reveal, showMenu, StatusDot, type BadgeTone } from '@tsynapse/ui';
+import { useIsFocused } from 'expo-router';
 import { Spinner, Text, View, XStack, YStack } from 'tamagui';
 
 import { useHasSidebar } from '@/navigation/layout-store';
 
+import { usePhonesOnCable } from './adb-connections';
 import { ObstacleLine } from './obstacle-line';
 import { phoneChoices, phonesTitle } from './phone-choices';
 import { usePhoneConnection, type PhoneConnection } from './phone-connection';
@@ -21,17 +23,21 @@ function shortText(connection: PhoneConnection): string {
   return connection.kind === 'missing' ? 'Not connected' : connection.text;
 }
 
+function useChoice(phones: readonly Device[], chosenId: string | undefined) {
+  const { phones: onCable, lookAgain } = usePhonesOnCable(useIsFocused());
+  return (pressed: object) => {
+    showMenu(phonesTitle, phoneChoices(phones, chosenId, onCable), pressed);
+    lookAgain();
+  };
+}
+
 type PhonesProps = { readonly phones: readonly Device[] };
 
 export function ChooseDevice({ phones }: PhonesProps) {
+  const choose = useChoice(phones, undefined);
   return (
     <View items="center" px="$3" py="$2" borderBottomWidth={1} borderBottomColor="$borderColor">
-      <Button
-        look="outline"
-        iconAfter={ChevronDown}
-        aria-haspopup="menu"
-        onPress={(event) => showMenu(phonesTitle, phoneChoices(phones, undefined), event)}
-      >
+      <Button look="outline" iconAfter={ChevronDown} aria-haspopup="menu" onPress={choose}>
         {phonesTitle}
       </Button>
     </View>
@@ -42,6 +48,7 @@ type PhoneHeaderProps = PhonesProps & { readonly device: Device };
 
 export function PhoneHeader({ device, phones }: PhoneHeaderProps) {
   const connection = usePhoneConnection(device);
+  const choose = useChoice(phones, device.id);
   const waits = connection.kind === 'connecting' || connection.kind === 'checking';
   const state = shortText(connection);
   const wide = useHasSidebar();
@@ -55,7 +62,7 @@ export function PhoneHeader({ device, phones }: PhoneHeaderProps) {
         py="$1.5"
         aria-label={`Device: ${device.displayName}, ${state}`}
         aria-haspopup="menu"
-        onPress={(event) => showMenu(phonesTitle, phoneChoices(phones, device.id), event)}
+        onPress={choose}
       >
         <XStack items="center" gap="$2.5" maxW="100%">
           <View width={20} items="center">

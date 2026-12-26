@@ -68,7 +68,7 @@ var methods = map[string]method{
 	nodelink.MethodPowerFailed: call(nodelink.PowerFailed{}, nothing{}),
 	nodelink.MethodPowerChange: call(nodelink.PowerChange{}, nothing{}),
 
-	nodelink.MethodADBDevices: call(nothing{}, nodelink.ADBDevices{}),
+	nodelink.MethodADBDevices: call(nodelink.ADBList{}, nodelink.ADBDevices{}),
 	nodelink.MethodADBConnect: call(nodelink.ADBConnect{}, nodelink.ADBDevice{}),
 	nodelink.MethodADBPair:    call(nodelink.ADBPair{}, nodelink.ADBPaired{}),
 	nodelink.MethodADBRun:     call(nodelink.ADBRun{}, nodelink.ADBResult{}),
