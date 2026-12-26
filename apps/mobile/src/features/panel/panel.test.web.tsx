@@ -115,3 +115,14 @@ test('while it is closed it has no connection to the hub', async () => {
   await turn('focus');
   expect(lastSocket().closed).toBe(false);
 });
+
+test('a window that hides without having had the focus loses its connection, too', async () => {
+  await open();
+  const isSeen = jest.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+  await doing(() => document.dispatchEvent(new Event('visibilitychange')));
+  expect(lastSocket().closed).toBe(true);
+  isSeen.mockReturnValue('visible');
+  await doing(() => document.dispatchEvent(new Event('visibilitychange')));
+  expect(lastSocket().closed).toBe(false);
+  isSeen.mockRestore();
+});

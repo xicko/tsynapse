@@ -1,5 +1,7 @@
+import { useRemoveOnLeaving } from '@/changes/removals';
 import type { DesktopShell, DesktopState } from '@/desktop/desktop-shell';
 import { useSettings } from '@/features/settings/settings-queries';
+import { hubNeedsUpdate } from '@/hub/needs-update';
 
 import { PanelList } from './panel-list.web';
 import { PanelNotice } from './panel-notice';
@@ -20,6 +22,7 @@ type CopiedPartProps = { readonly shell: DesktopShell; readonly state: DesktopSt
 
 export function CopiedPart({ shell, state }: CopiedPartProps) {
   const { query, settings } = useSettings();
+  useRemoveOnLeaving();
   if (!settings) {
     return query.error ? (
       <PanelNotice
