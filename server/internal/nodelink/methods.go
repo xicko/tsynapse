@@ -372,7 +372,8 @@ type AgentStart struct {
 	Phones bool   `json:"phones,omitempty"`
 	Pages  bool   `json:"pages,omitempty"`
 
-	Devices bool `json:"devices,omitempty"`
+	Devices  bool `json:"devices,omitempty"`
+	Pictures bool `json:"pictures,omitempty"`
 
 	Notifications bool `json:"notifications,omitempty"`
 }

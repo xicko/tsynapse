@@ -40,6 +40,7 @@ type Offer struct {
 	Devices       bool
 	Notifications bool
 	Pages         bool
+	Pictures      bool
 }
 
 func (o Offer) words() string {

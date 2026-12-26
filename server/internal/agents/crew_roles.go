@@ -31,7 +31,7 @@ func (s *Service) openTools(ctx context.Context) (openTools, error) {
 func (s *Service) toldTo(session store.AgentSession, role string, open openTools) toldRole {
 	return toldRole{
 		run: session.Run, role: role,
-		phones:        open.phones && mayUsePhones(session),
+		phones:        (open.phones || s.simulatesOn(session.NodeID)) && mayUsePhones(session),
 		devices:       s.mayUseDevices(session),
 		notifications: open.notifications && mayReadNotifications(session),
 	}

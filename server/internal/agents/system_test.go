@@ -125,6 +125,7 @@ func (s *system) startHub() {
 	computers := nodes.New(fixture.Dependencies, registry, []core.LinkModule{service})
 	phones := testphones.New(fixture.Dependencies, adb.New(fixture.Dependencies), service)
 	phones.UseGivers(computers)
+	computers.UseTestPhones(phones)
 	service.UsePhones(phones)
 	modules := []core.Module{computers, service, jobs.New(fixture.Dependencies, nil), phones}
 	ctx, cancel := context.WithCancel(context.Background())
