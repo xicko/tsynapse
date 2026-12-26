@@ -1,3 +1,4 @@
+import { RestsWhen } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
 import type { ReactElement } from 'react';
 import { Platform, View } from 'react-native';
@@ -31,7 +32,7 @@ export function PageFrame({ children }: PageProps) {
         <RequestLine />
       </View>
       <View style={shownPage}>
-        <PageIsShown value={focused}>{children}</PageIsShown>
+        <RestsWhen resting={!focused}>{children}</RestsWhen>
       </View>
     </View>
   );

@@ -1,3 +1,4 @@
+import { useAwake } from '@tsynapse/ui';
 import { ExpoRoot, router, Tabs } from 'expo-router';
 
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';
@@ -17,10 +18,14 @@ function TwoTabs() {
   );
 }
 
+function Page({ children }: { readonly children: string }) {
+  return <p data-awake={useAwake()}>{children}</p>;
+}
+
 const pages: Record<string, unknown> = {
   './_layout.tsx': { default: TwoTabs },
-  './devices.tsx': { default: () => <p>All devices</p> },
-  './storage.tsx': { default: () => <p>All files</p> },
+  './devices.tsx': { default: () => <Page>All devices</Page> },
+  './storage.tsx': { default: () => <Page>All files</Page> },
 };
 const context = Object.assign((name: string) => pages[name], {
   id: 'pages',
@@ -28,21 +33,29 @@ const context = Object.assign((name: string) => pages[name], {
   resolve: (name: string) => name,
 });
 
+function pageOf(text: string): HTMLElement | undefined {
+  return [...document.querySelectorAll('p')].find(({ textContent }) => textContent === text);
+}
+
 function isDrawn(text: string): boolean | undefined {
-  const page = [...document.querySelectorAll('p')].find(({ textContent }) => textContent === text);
+  const page = pageOf(text);
   return page && getComputedStyle(page).visibility !== 'hidden';
 }
 
-test('a tab that is not shown is not drawn, but stays as it was', async () => {
+const isAwake = (text: string) => pageOf(text)?.dataset['awake'] === 'true';
+
+test('a tab that is not shown is not drawn and rests, but stays as it was', async () => {
   const remove = await drawInBrowser(<ExpoRoot context={context} location="/devices" />);
   expect(isDrawn('All devices')).toBe(true);
 
   await doing(() => router.navigate('/storage'));
   expect(isDrawn('All files')).toBe(true);
   expect(isDrawn('All devices')).toBe(false);
+  expect([isAwake('All files'), isAwake('All devices')]).toEqual([true, false]);
 
   await doing(() => router.navigate('/devices'));
   expect(isDrawn('All files')).toBe(false);
   expect(isDrawn('All devices')).toBe(true);
+  expect(isAwake('All devices')).toBe(true);
   await remove();
 });
