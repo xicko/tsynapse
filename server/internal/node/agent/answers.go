@@ -5,6 +5,8 @@ import (
 	"maps"
 	"sync"
 	"time"
+
+	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
 type answers[T any] struct {
@@ -54,7 +56,7 @@ func (a *answers[T]) check(ctx context.Context, question string, find func(ctx c
 func (a *answers[T]) isCurrent(check *answerCheck[T]) bool {
 	select {
 	case <-check.done:
-		return time.Since(check.started) < a.lifetime(check.answer, check.failure)
+		return clock.Since(check.started) < a.lifetime(check.answer, check.failure)
 	default:
 		return true
 	}

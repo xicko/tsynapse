@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/xicko/tsynapse/server/internal/clock/clocktest"
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/node/clipboard"
@@ -239,7 +240,10 @@ func TestACopyWaitsForTheHubAndGoesBeforeAnythingElse(t *testing.T) {
 	if err := c.copy("Buy milk"); !errors.Is(err, clipboard.ErrAway) {
 		t.Fatalf("copy() = %v", err)
 	}
-	c.unsent = append([]copied{{text: "too old", at: time.Now().Add(-freshFor - time.Minute)}}, c.unsent...)
+	c.unsent = append([]copied{
+		{text: "too old", at: time.Now().Add(-freshFor - time.Minute)},
+		{text: "from before a nap", at: clocktest.BeforeNap(8 * time.Hour)},
+	}, c.unsent...)
 	c.fails = nil
 	c.latest = clipboard.Clip{ID: "1", DeviceID: "phone", Text: "from the phone", CopiedAt: time.Now()}
 	if err := c.after(events.ClipboardUpdated); err != nil {

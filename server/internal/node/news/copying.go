@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/xicko/tsynapse/server/internal/clock"
 	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/node/clipboard"
 	"github.com/xicko/tsynapse/server/internal/secrecy"
@@ -221,7 +222,7 @@ func (c *copying) turn(on bool) {
 func (c *copying) next() (first copied, isThere bool) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
-	c.unsent = slices.DeleteFunc(c.unsent, func(one copied) bool { return time.Since(one.at) > freshFor })
+	c.unsent = slices.DeleteFunc(c.unsent, func(one copied) bool { return clock.Since(one.at) > freshFor })
 	if len(c.unsent) == 0 {
 		return copied{}, false
 	}
@@ -305,7 +306,7 @@ func (c *copying) fetch(ctx context.Context) error {
 		c.logger.Debug("nothing comes from the clipboard of the hub", "reason", err)
 		return nil
 	}
-	age := max(0, time.Since(latest.CopiedAt))
+	age := clock.Since(latest.CopiedAt)
 	isNews := latest.ID != c.seen && latest.DeviceID != own && age <= freshFor && len(c.unsent) == 0
 	c.seen = latest.ID
 	if isNews {
@@ -327,5 +328,5 @@ func secondsLeft(latest clipboard.Clip) int {
 	if !latest.Sensitive {
 		return 0
 	}
-	return max(1, int(time.Until(latest.ExpiresAt).Seconds()))
+	return max(1, int(clock.Until(latest.ExpiresAt).Seconds()))
 }
