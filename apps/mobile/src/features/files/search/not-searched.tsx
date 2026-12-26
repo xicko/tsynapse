@@ -1,6 +1,6 @@
 import { Power } from '@tamagui/lucide-icons';
 import { Button, Card, Name, PlatformIcon, Reveal, Section } from '@tsynapse/ui';
-import { Text, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
 import { PlainText } from '@/features/agents/text/plain-text-view';
 import { useSleepers } from '@/features/devices/waking/use-sleepers';
