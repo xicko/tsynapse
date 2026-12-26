@@ -320,16 +320,15 @@ class PushServiceTest {
   }
 
   @Test
-  fun `a bundle leaves with the last but one`() {
+  fun `a bundle leaves with its last message, because Android takes the messages away with the bundle`() {
     val later = System.currentTimeMillis() + 1_000
-    listOf("1", "2", "3").forEach { copy("notification:$it", "pixel/chat") }
-    service.onMessageReceived(withdrawal("notification:1", sentAt = later))
-    assertEquals(setOf("notification:2", "notification:3", "pixel/chat"), tags())
+    listOf("1", "2").forEach { copy("notification:$it", "pixel/chat") }
+    listOf("3", "4").forEach { copy("notification:$it", "pixel/mail") }
+    notifications.notify("another notice of the app", 1, posted("notification:1"))
+    service.onMessageReceived(withdrawal("notification:1", "notification:3", "notification:4", sentAt = later))
+    assertEquals(setOf("notification:2", "pixel/chat", "another notice of the app"), tags())
     notifications.cancel("notification:2", 0)
     SwipedAway().onReceive(context, Intent())
-    assertEquals(setOf("notification:3"), tags())
-    notifications.notify("another notice of the app", 1, posted("notification:3"))
-    MessageShade(context).remove("notification:3")
     assertEquals(setOf("another notice of the app"), tags())
   }
 

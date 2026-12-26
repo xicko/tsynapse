@@ -154,6 +154,7 @@ type Message struct {
 	Category        string
 	Key             string
 	Bundle          string
+	Reference       string
 	Urgent          bool
 	Quiet           bool
 	GivesWay        bool

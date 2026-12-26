@@ -21,14 +21,19 @@ private const val ID = "tsynapse.id"
 private const val GIVES_WAY = "tsynapse.gives-way"
 private const val SENT_AT = "tsynapse.sent-at"
 private const val LOST_MESSAGES = "lost-messages"
+private val turn = Any()
 
 internal class MessageShade(private val context: Context) {
   private val notifications = NotificationManagerCompat.from(context)
   private val bundles = Bundles(context)
 
   fun show(message: PushedMessage) {
-    if (!mayNotify(context) || RecentWithdrawals.covers(message)) return
+    if (!mayNotify(context)) return
     Channels.create(context)
+    synchronized(turn) { if (!RecentWithdrawals.covers(message)) post(message) }
+  }
+
+  private fun post(message: PushedMessage) {
     val (earlier, others) = notifications.activeNotifications.partition { it.tag == message.key }
     val repeated = message.id != null && earlier.any { it.notification.extras.getString(ID) == message.id }
     val left = makeRoom(others)
@@ -62,9 +67,9 @@ internal class MessageShade(private val context: Context) {
 
   fun remove(key: String) = takeAway { it.tag == key }
 
-  fun settle() = bundles.settle(notifications.activeNotifications)
+  fun settle() = synchronized(turn) { bundles.settle(notifications.activeNotifications) }
 
-  private fun takeAway(isOver: (StatusBarNotification) -> Boolean) {
+  private fun takeAway(isOver: (StatusBarNotification) -> Boolean) = synchronized(turn) {
     val (over, left) = notifications.activeNotifications.partition { it.id == PUSHED && isOver(it) }
     over.forEach { notifications.cancel(it.tag, it.id) }
     bundles.settle(left)

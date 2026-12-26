@@ -19,7 +19,7 @@ internal class Bundles(private val context: Context) {
     val channels = others.map { it.notification.group to it.notification.channelId }
       .plus(added?.bundle to added?.channel)
       .groupBy({ it.first }, { it.second })
-    covers.filter { channels[it.tag].orEmpty().size < FEWEST }.forEach { notifications.cancel(it.tag, it.id) }
+    covers.filter { it.tag !in channels }.forEach { notifications.cancel(it.tag, it.id) }
     val name = added?.bundle ?: return
     val channel = channels.getValue(name).firstOrNull { it != Channels.QUIET } ?: Channels.QUIET
     val isCovered = covers.any { it.tag == name && it.notification.channelId == channel }
