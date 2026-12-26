@@ -190,6 +190,8 @@ type NudgeAbout string
 const (
 	NudgeFiles     NudgeAbout = "files"
 	NudgeClipboard NudgeAbout = "clipboard"
+
+	CopyArrivesWithin = 10 * time.Minute
 )
 
 type Push interface {

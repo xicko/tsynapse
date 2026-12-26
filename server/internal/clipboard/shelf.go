@@ -47,7 +47,7 @@ func (s *shelf) put(owner string, added clip, echo time.Duration, emptied int) (
 	if repeated := slices.IndexFunc(clips, added.isRepeated); repeated >= 0 {
 		return clips[repeated], false, nil
 	}
-	if newest := len(clips) - 1; newest >= 0 && clips[newest].text == added.text && added.copiedAt.Sub(clips[newest].copiedAt) < echo {
+	if newest := len(clips) - 1; newest >= 0 && added.isEchoOf(clips[newest], echo) {
 		return clips[newest], false, nil
 	}
 	clips = slices.DeleteFunc(clips, func(one clip) bool { return one.text == added.text })
@@ -57,6 +57,11 @@ func (s *shelf) put(owner string, added clip, echo time.Duration, emptied int) (
 
 func (c clip) isRepeated(earlier clip) bool {
 	return c.key != "" && c.key == earlier.key && c.deviceID == earlier.deviceID
+}
+
+func (c clip) isEchoOf(earlier clip, within time.Duration) bool {
+	keepsSecret := earlier.sensitive || !c.sensitive
+	return keepsSecret && c.text == earlier.text && c.copiedAt.Sub(earlier.copiedAt) < within
 }
 
 func withinLimits(clips []clip) []clip {

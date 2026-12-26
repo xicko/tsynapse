@@ -308,6 +308,29 @@ func TestTheSameTextDoesNotGoAroundForever(t *testing.T) {
 	}
 }
 
+func TestATextThatArrivedLateDoesNotComeBack(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	first := r.copies(laptop, "late")
+	r.now = r.now.Add(core.CopyArrivesWithin + 30*time.Second)
+	if echoed := r.copies(laptop, "late"); echoed.ID != first.ID || r.told() != 1 {
+		t.Fatalf("a text that came back late became %+v, told %d times", echoed, r.told())
+	}
+}
+
+func TestATextThatIsSentAsSensitiveLaterIsNoEcho(t *testing.T) {
+	t.Parallel()
+	r := newRig(t)
+	first := r.copies(laptop, "correct horse battery staple")
+	r.now = r.now.Add(time.Second)
+	response := r.as(desk).Post("/clips", map[string]any{"text": "correct horse battery staple", "sensitive": true})
+	coretest.WantStatus(t, response.Code, http.StatusCreated)
+	if hidden := coretest.Decode[Clip](t, response.Body.Bytes()); hidden.ID == first.ID || !hidden.Sensitive {
+		t.Fatalf("the sensitive text became %+v", hidden)
+	}
+	r.wantTexts(laptop, "", "correct horse battery staple")
+}
+
 func TestARepeatedRequestSharesNothingTwice(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
