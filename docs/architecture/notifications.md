@@ -80,6 +80,17 @@ On the computer this is `agent.aside`: one text, one answer, one at a time and 4
 - **Claude Code** runs with the model `haiku`, low effort and its own system prompt. The node reads the `init` event and takes no answer from a process that has a tool.
 - **Codex** needs 0.179.0. The thread is started with `isolatedDynamicTools` and no environment, and the node sends the text only after Codex has confirmed that. It takes the smallest model that the account offers, by the names nano, mini and luna, or the usual one.
 
+## An agent that reads them
+
+When the owner turned on `agentsReadNotifications`, an agent can answer a question such as "what did Ann write about Friday?". It has the tool `read_notifications` for that, over the same MCP server as the other tools for [devices](devices.md#the-devices-of-the-owner-for-agents). `devicetools/reading.go` answers it, and `notifications/reading.go` finds the notifications.
+
+- **It is one switch for the whole hub, off at first.** While it is off no session has the tool. The hub looks at the switch at each use as well, and the tool comes and goes in sessions that run. It is turned on from a device that may trust computers, usually a phone, so an agent cannot do it from its computer.
+- **Not in every session.** One that only reads has no tools of the hub. One in `auto` does not get this one, because it runs commands without asking, and a text of a stranger could ask for one. A plan that waits for its yes may read.
+- **What an agent asks for:** a device, a part of the name of an app, words, and a time from and until. Without a time these are the last 24 hours. It gets 10, or up to 20 when it asks for more, the newest first, and the time to go on from. One answer looks through at most 1,000.
+- **What it gets:** one JSON object in each line with the device, the app, the sender, the chat, the text and the time in the time zone of the owner. A text has at most 1,000 characters, and long numbers and links are taken out as in a summary. A message that several devices showed comes once.
+- **What it never gets** is decided by [the rules of the summaries](../security.md#notifications-that-an-agent-reads), with the same list of apps, and a text that looks like a password or a key as a whole or in one line is left out, too. The answer says how many were left out. Words are searched in what the agent may see, and the number does not depend on them, so nobody can guess a code by searching for it.
+- **An older node** does not know the tool and offers none.
+
 ## Whether a device still sends
 
 Each batch also says how the device is: `state` (`ok`, `no-access` or `reader-failed`), how many of its queue will never come (`leftOut`), and since when the oldest one waits. A device whose state or count changed sends an empty batch, and at least one every 12 hours. An older hub ignores these fields.

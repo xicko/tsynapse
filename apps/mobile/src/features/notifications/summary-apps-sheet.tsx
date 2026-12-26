@@ -84,7 +84,7 @@ function SummaryApps() {
 
 export function SummaryAppsSheet() {
   return (
-    <BottomSheet id={sheetId} title="Apps in a summary" inWideWindow="panel">
+    <BottomSheet id={sheetId} title="Apps for agents" inWideWindow="panel">
       <View minH={120}>
         <SummaryApps />
       </View>

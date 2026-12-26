@@ -6013,6 +6013,8 @@ export interface components {
       };
       /** @description An agent that was interrupted by a restart of its computer, or that waits for a usage limit, goes on by itself */
       readonly agentsGoOn?: boolean;
+      /** @description An agent may read notifications when the owner asks it to. Their texts go to Anthropic or OpenAI for that. Codes, secrets and banks are left out, and a session that never asks before it does something cannot read any */
+      readonly agentsReadNotifications?: boolean;
       /** @description Send push alerts when devices come and go */
       readonly alertsEnabled: boolean;
       /** @description What is copied on one device can be pasted on the others. The hub keeps it in memory for a day */
@@ -6339,6 +6341,8 @@ export interface components {
         readonly [key: string]: 'ask' | 'read_only' | 'edit' | 'auto' | 'default';
       };
       readonly agentsGoOn?: boolean;
+      /** @description Only a device that may trust computers can turn this on, usually a phone */
+      readonly agentsReadNotifications?: boolean;
       readonly alertsEnabled?: boolean;
       readonly clipboardShared?: boolean;
       readonly morningAt?: string;

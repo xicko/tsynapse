@@ -192,6 +192,7 @@ Every session that may do more than read can see the devices of the owner, wake 
 | `list_devices` | name, system, on or off, when it was last seen, battery, whether it takes files, and what agents may do with it |
 | `wake_device` | wakes a device that is off, and waits up to 90 seconds until it is on |
 | `send_file` | sends a file or a folder of the session to a device, in the way of `tsyn send` |
+| `read_notifications` | shows [notifications of the devices](notifications.md#an-agent-that-reads-them), when the owner turned it on |
 
 - **One setting for each device,** `agentUse` in its config: with `ask`, which is the default, agents see it and the owner is asked before each use. With `allow` nobody is asked. With `never` the device does not exist for them, and [a device of another person](#devices-of-other-people) never does.
 - **The hub says when to ask, and the computer asks.** The answer of the hub to a tool can be a question. The node then asks the owner with it, like for any other request of the session, and calls the tool again with the id of that request. The hub does it only when this session got a yes to exactly this question. So a request rings once, waits as long as every other one, and is asked in each policy, also in `auto`.

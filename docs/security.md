@@ -486,7 +486,7 @@ An agent sees which devices the owner has, can wake one, and can send files to o
 - **Only files in the folder of the session can be sent,** or in its worktree. Links are resolved first, and the node opens each file from that folder in a way that cannot leave it (`os.OpenInRoot`), so a link that is exchanged in between leads nowhere. A file outside is refused with the same words whether it exists or not. The node reads files that the agent may not, and otherwise this would be a way around the permissions of the session.
 - **The owner sees where the file lies in that folder, its size and the device.** Names with line breaks or hidden characters are shown in quotes with these written out, so a name cannot add a line to the question.
 - **It is no wall around the network.** A command that the owner allowed on a computer can call the hub as that computer, and wake a device there. The tools make this visible and ask for it. They give no right that a computer does not have.
-- **A session with `read_only`** gets none of this, and one whose plan is not approved can only look at the list.
+- **A session with `read_only`** gets none of this, and one whose plan is not approved can only look at the list and read [notifications](#notifications-that-an-agent-reads), when the owner allowed that.
 - **Kept:** the audit log has `agent.device.wake`, `agent.device.send` and `device.agent_use.<value>`, each with the device. A wake and a change of the setting are there also when they were refused. A file is there when the hub let it go, without its name.
 
 ## Pages of an agent
@@ -544,6 +544,16 @@ A sticker holds a random code of 128 bits and the name of the Android app, so th
 - **Only Android opens the window of a tap.** Its activity asks for a permission that only the NFC part of the system has, so another app cannot send a code with it. While the phone is locked it does nothing.
 - **A sticker is written once and read again.** One that holds something is only written over after a yes. It stays writable, so somebody who can touch it can put something else on it. That can break the sticker, but it cannot make the hub do anything new.
 - **Kept:** the audit log has each tap as `tag.tap` with the id of the tag, or `unknown`, and never the code.
+
+## Notifications that an agent reads
+
+This is off until the owner turns it on, and only a device that may [trust a computer](#trust-from-the-app) can do that. Then an agent of a session can read notifications with the tool `read_notifications`. Their texts go to Anthropic or OpenAI, with the account of that agent, and the switch says so.
+
+- **What is left out** is the same as [for a summary](#notifications-that-an-agent-sums-up): one-time codes, passwords, banks, Android apps that Google Play does not list, and the apps that the owner leaves out. Long numbers and links are taken out. A text that looks like a password or a key without saying so is left out as well. This finds words and shapes, not meaning, so a secret that looks like ordinary words is sent.
+- **Whose notifications:** those of devices that agents may see, so none with `never` and none of a person who may not use this hub. When several people use one hub, an agent reads only the devices of the login that owns its computer, and those with a tag. An agent on a computer with a tag reads devices with a tag only, unless a single person has all the others.
+- **The text is data.** It comes from strangers and can hold instructions for the agent. Each line reaches it quoted, under a fixed sentence that says so, and apart from the words of the hub. This lowers the risk and does not take it away. So a session in `auto`, which runs commands without asking, does not get the tool. In every other session the owner is asked before a command runs, and should look twice at one after the agent read messages. When the owner changes a session to `auto` later, it still knows what it read.
+- **Not a wall against a shell.** An agent that runs a command as the owner can ask the hub for the list like any other program of the owner. The permission for that command guards it, not this switch.
+- **Kept:** the audit log has `agent.device.read_notifications` with the number of texts, the device or `all devices`, and the computer of the agent, and `settings.agents_read_notifications` with `on` or `off`, also when it was refused. The texts are in no log of the hub, and the app shows for the step what the agent asked for and how many there were. Claude Code and Codex keep them in the file of the conversation on that computer, and what the agent writes about them is in the session like every answer.
 
 ## Notifications that an agent sums up
 

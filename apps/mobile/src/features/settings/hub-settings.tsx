@@ -3,7 +3,7 @@ import { Group, Reveal, StaleNotice, SwitchRow } from '@tsynapse/ui';
 import { switchState } from '@/changes/switch-state';
 import { useProblem } from '@/queries/use-problem';
 
-import { LateNotifications } from './late-notifications';
+import { AgentNotifications } from './agent-notifications';
 import type { SettingsChange } from './settings-change';
 import { useChangeSettings, useSettings } from './settings-queries';
 
@@ -43,12 +43,7 @@ export function HubSettings() {
           />
         )}
       </Group>
-      <LateNotifications
-        settings={settings}
-        unsaved={unsaved.sumUpNotifications !== undefined}
-        waits={waits}
-        onChange={(sumUpNotifications) => save({ sumUpNotifications })}
-      />
+      <AgentNotifications settings={settings} unsaved={unsaved} waits={waits} onChange={save} />
     </>
   );
 }

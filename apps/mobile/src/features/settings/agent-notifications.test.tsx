@@ -18,6 +18,7 @@ const app = (appId: string, part: Partial<SummaryApp> = {}): SummaryApp => ({
   ...part,
 });
 const summing = () => screen.queryByRole('switch', { name: 'Sum up late notifications' });
+const reading = () => screen.queryByRole('switch', { name: 'Let agents read notifications' });
 const sheet = () => within(screen.getByTestId('summary-apps-sheet'));
 const patches = (path: string) =>
   hub.requests
@@ -29,6 +30,7 @@ beforeEach(() => {
     alertsEnabled: true,
     wakeEnabled: true,
     sumUpNotifications: false,
+    agentsReadNotifications: false,
     updatedAt: '2026-01-02T03:04:05Z',
   };
   apps = [
@@ -62,6 +64,26 @@ test('the switch is off at first and names who gets the texts', async () => {
   await waitFor(() => expect(summing()).toBeChecked());
 });
 
+test('agents read notifications only after the owner turned it on', async () => {
+  renderWithHub(hub, <HubSettings />);
+  await waitFor(() => expect(reading()).toBeOnTheScreen());
+  expect(reading()).not.toBeChecked();
+  expect(screen.getByText(/What it reads goes to Anthropic or OpenAI/)).toBeOnTheScreen();
+  fireEvent.press(screen.getByRole('switch', { name: 'Let agents read notifications' }));
+  await waitFor(() => expect(patches('/settings')).toEqual([{ agentsReadNotifications: true }]));
+  await waitFor(() => expect(reading()).toBeChecked());
+  expect(summing()).not.toBeChecked();
+});
+
+test('a hub that cannot let agents read says nothing about it', async () => {
+  const { agentsReadNotifications, ...older } = settings;
+  settings = older;
+  renderWithHub(hub, <HubSettings />);
+  await waitFor(() => expect(summing()).toBeOnTheScreen());
+  expect(agentsReadNotifications).toBe(false);
+  expect(reading()).not.toBeOnTheScreen();
+});
+
 test('an older hub offers no summary', async () => {
   const { sumUpNotifications, ...older } = settings;
   settings = older;
@@ -73,7 +95,7 @@ test('an older hub offers no summary', async () => {
 
 test('the owner leaves out an app and allows another one, but never a bank', async () => {
   renderWithHub(hub, <HubSettings />);
-  fireEvent.press(await screen.findByRole('button', { name: /Apps in a Summary/ }));
+  fireEvent.press(await screen.findByRole('button', { name: /Apps for Agents/ }));
   const choice = (name: string) => sheet().getByRole('switch', { name });
   await waitFor(() => expect(choice('Chat')).toBeChecked());
   expect(sheet().getAllByRole('switch')).toHaveLength(3);
