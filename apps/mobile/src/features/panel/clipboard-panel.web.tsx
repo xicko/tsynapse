@@ -25,10 +25,10 @@ const unready = {
 function PanelOfHub() {
   const shell = findShell();
   const state = useDesktopStore((store) => store.state);
-  const { settings, error } = useSettings();
+  const { query, settings } = useSettings();
   if (!shell || !state) return null;
   if (!settings) {
-    return error ? (
+    return query.error ? (
       <PanelNotice
         title="No connection to the hub"
         message="What you copied shows here again when it answers."

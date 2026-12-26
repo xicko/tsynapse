@@ -12,7 +12,8 @@ import { useSettings } from './settings-queries';
 export function TellTimeZone() {
   const { api } = useHub();
   const queryClient = useQueryClient();
-  const { settings, dataUpdatedAt } = useSettings();
+  const { query, settings } = useSettings();
+  const { dataUpdatedAt } = query;
   const { mutate } = useMutation({
     mutationKey: settingsKeys.timeZone,
     scope: { id: 'time-zone' },

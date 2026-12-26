@@ -26,7 +26,7 @@ export function useSettings() {
   const unsaved = changes.reduce<SettingsChange>((all, { values }) => ({ ...all, ...values }), {});
   const settings: Settings | undefined =
     query.data && changes.reduce((all, { values }) => withChange(all, values), query.data);
-  return { ...query, settings, unsaved, waits: changes.some(({ waits }) => waits) };
+  return { query, settings, unsaved, waits: changes.some(({ waits }) => waits) };
 }
 
 export function settingsChange(session: HubSession) {

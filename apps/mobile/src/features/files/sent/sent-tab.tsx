@@ -8,6 +8,7 @@ import { OpenReceiveFolder } from '@/features/settings/open-receive-folder';
 import { failureMessage } from '@/hub/failure';
 import { GroupedRowView, groupedRows, type GroupedRow } from '@/queries/grouped-list';
 import { QueryList } from '@/queries/query-list';
+import { withRows } from '@/queries/with-data';
 import { clockOf } from '@/time/format-time';
 import { useNow } from '@/time/use-now';
 
@@ -157,7 +158,7 @@ export function SentTab() {
   return (
     <View flex={1} minH={0}>
       <QueryList<SentListRow>
-        query={{ ...arrivals, data: groups && groupedRows<Sent>(groups, keyOf) }}
+        query={withRows(arrivals, groups && groupedRows<Sent>(groups, keyOf))}
         first={first}
         headerStays
         header={<OpenReceiveFolder />}

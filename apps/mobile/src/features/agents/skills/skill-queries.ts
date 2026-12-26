@@ -7,6 +7,7 @@ import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub, type HubSession } from '@/hub/hub-session';
 import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
+import { withData } from '@/queries/with-data';
 
 import { agentKeys } from '../keys';
 
@@ -48,7 +49,7 @@ export function useSkills(nodeId: string) {
       };
     }),
   };
-  return { ...query, data };
+  return withData(query, data);
 }
 
 export function skillChoice(session: HubSession) {

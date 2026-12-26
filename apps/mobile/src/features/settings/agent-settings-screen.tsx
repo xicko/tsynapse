@@ -8,6 +8,7 @@ import { PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { limitsHref, loadHref } from '@/features/agents/agent-routes';
 import { HandOverSettings } from '@/features/agents/hand-over/hand-over-settings';
 import { QueryView } from '@/queries/query-view';
+import { withData } from '@/queries/with-data';
 
 import { AnswerTime } from './answer-time';
 import { HistoryTime } from './history-time';
@@ -78,7 +79,7 @@ function AgentSettings({ settings, unsaved, waits }: AgentSettingsProps) {
 }
 
 export function AgentSettingsScreen() {
-  const { settings, unsaved, waits, ...query } = useSettings();
+  const { query, settings, unsaved, waits } = useSettings();
   return (
     <ScrollView bg="$background" contentContainerStyle={{ grow: 1 }}>
       <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$5">
@@ -100,7 +101,7 @@ export function AgentSettingsScreen() {
           />
         </Group>
         <QueryView
-          query={{ ...query, data: settings }}
+          query={withData(query, settings)}
           loading="Loading settings…"
           failed="Could not load the settings"
           fits="content"

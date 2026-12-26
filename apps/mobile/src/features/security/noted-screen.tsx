@@ -50,9 +50,8 @@ function Watchers() {
 }
 
 export function NotedScreen() {
-  const query = useSecurityKinds();
+  const { query, kinds, unsaved, waits } = useSecurityKinds();
   const choose = useChooseSecurity();
-  const { kinds, unsaved, waits } = query;
   return (
     <QueryView query={query} loading="Loading what is noted…" failed="Could not load what is noted">
       {() => (

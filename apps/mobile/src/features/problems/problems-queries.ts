@@ -33,7 +33,6 @@ export function useProblems() {
     item: Item,
   ): Item => ({ ...item, muted: unsaved.get(item.kind) ?? item.muted });
   return {
-    ...query,
     problems: query.data?.items.map(withChange) ?? [],
     kinds: query.data?.kinds.map(withChange) ?? [],
     unsaved,

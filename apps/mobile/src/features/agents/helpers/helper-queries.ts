@@ -43,13 +43,12 @@ async function readChanged({ api, sessionId, signal }: Reader, known: Helpers): 
 export function useHelpers(sessionId: string, enabled = true) {
   const { api } = useHub();
   const queryClient = useQueryClient();
-  const queryKey = agentKeys.helperList(sessionId);
   return useQuery({
-    queryKey,
+    queryKey: agentKeys.helperList(sessionId),
     queryFn: ({ signal }) =>
       readChanged(
         { api, sessionId, signal },
-        queryClient.getQueryData<Helpers>(queryKey) ?? noHelpers,
+        queryClient.getQueryData<Helpers>(agentKeys.helperList(sessionId)) ?? noHelpers,
       ),
     enabled,
     structuralSharing: false,

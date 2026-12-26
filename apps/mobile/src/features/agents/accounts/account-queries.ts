@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
+import { withData } from '@/queries/with-data';
 
 import { agentKeys } from '../keys';
 import { usePollingWithoutEvents } from '../polling';
@@ -46,7 +47,7 @@ export function useAccountsPage(looks: boolean) {
   const check = useAccountCheck(looks);
   const isTooOld = list.data === undefined && isOlderHub(list.error);
   return {
-    query: { ...list, error: list.error ?? (list.data ? check.error : null) },
+    query: { ...withData(list, list.data), error: list.error ?? (list.data ? check.error : null) },
     problems: check.data ?? [],
     isTooOld,
     isAsking: check.isFetching,

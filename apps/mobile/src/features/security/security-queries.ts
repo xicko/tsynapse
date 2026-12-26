@@ -36,7 +36,7 @@ export function useSecurityKinds() {
   const changes = usePendingChanges<KindChange>(securityKeys.choose);
   const unsaved = new Map(changes.map(({ values }) => [values.kind, values.choice]));
   return {
-    ...query,
+    query,
     kinds: query.data?.items.map((kind) => ({
       ...kind,
       choice: unsaved.get(kind.kind) ?? kind.choice,

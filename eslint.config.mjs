@@ -1,4 +1,5 @@
 import { defineConfig, globalIgnores } from 'eslint/config';
+import query from '@tanstack/eslint-plugin-query';
 import expo from 'eslint-config-expo/flat.js';
 import typescript from 'typescript-eslint';
 
@@ -120,6 +121,21 @@ export default defineConfig([
       '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
       '@typescript-eslint/switch-exhaustiveness-check': 'error',
     },
+  },
+  {
+    files: typescriptFiles,
+    extends: [query.configs['flat/recommended']],
+    rules: {
+      '@tanstack/query/exhaustive-deps': [
+        'error',
+        { allowlist: { variables: ['api', 'queryClient'] } },
+      ],
+      '@tanstack/query/no-rest-destructuring': 'error',
+    },
+  },
+  {
+    files: ['**/sessions/timeline.ts', '**/queries/use-feed.ts'],
+    rules: { '@tanstack/query/exhaustive-deps': 'off' },
   },
   {
     linterOptions: { reportUnusedDisableDirectives: 'error', noInlineConfig: true },

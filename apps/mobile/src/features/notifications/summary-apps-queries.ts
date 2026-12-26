@@ -7,6 +7,7 @@ import { hubFetchWithin } from '@/hub/hub-fetch';
 import { useHub, type HubSession } from '@/hub/hub-session';
 import { showFailure } from '@/hub/show-failure';
 import { unwrap } from '@/hub/unwrap';
+import { withData } from '@/queries/with-data';
 
 import { notificationKeys } from './keys';
 
@@ -42,7 +43,7 @@ export function useSummaryApps() {
       waits: change?.waits ?? false,
     };
   });
-  return { ...query, data };
+  return withData(query, data);
 }
 
 export function summaryAppChoice(session: HubSession) {

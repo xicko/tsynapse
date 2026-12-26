@@ -10,7 +10,7 @@ type Watching = {
 
 function useStateOf(services: BackgroundServices, watching: Watching) {
   const queryClient = useQueryClient();
-  const query = useQuery({
+  const { data, error, refetch } = useQuery({
     queryKey: serviceStateKey,
     queryFn: () => services.readState(),
     networkMode: 'always',
@@ -18,7 +18,7 @@ function useStateOf(services: BackgroundServices, watching: Watching) {
     ...watching,
   });
   const refresh = () => void queryClient.invalidateQueries({ queryKey: serviceStateKey });
-  return { ...query, refresh };
+  return { data, error, refetch, refresh };
 }
 
 export function useServiceState(services: BackgroundServices) {

@@ -8,11 +8,11 @@ import { useNow } from '@/time/use-now';
 import { listsOf } from './panel-entries';
 
 function useEveryClip() {
-  const { data, hasNextPage, isFetchingNextPage, fetchNextPage, ...query } = useClips('');
+  const { data, isPending, refetch, hasNextPage, isFetchingNextPage, fetchNextPage } = useClips('');
   useEffect(() => {
     if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
-  return { ...query, clips: data };
+  return { clips: data, isPending, refetch };
 }
 
 export function usePanelLists(typed: string) {

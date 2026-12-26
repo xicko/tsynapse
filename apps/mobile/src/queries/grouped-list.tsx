@@ -3,6 +3,7 @@ import type { ComponentProps, ReactElement } from 'react';
 import { Text } from 'tamagui';
 
 import { QueryList } from './query-list';
+import { withRows } from './with-data';
 
 export type ItemGroup<Item> = {
   readonly label?: string;
@@ -87,7 +88,7 @@ export function GroupedList<Item>({
   return (
     <QueryList<GroupedRow<Item>>
       {...rest}
-      query={{ ...query, data: rows }}
+      query={withRows(query, rows)}
       keyOf={({ key }) => key}
       renderItem={(row) => <GroupedRowView row={row} renderItem={renderItem} />}
       minColumnWidth={Infinity}

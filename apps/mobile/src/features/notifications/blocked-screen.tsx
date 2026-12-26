@@ -7,6 +7,7 @@ import { PageAction } from '@/navigation/header-action';
 import { useHasSidebar } from '@/navigation/layout-store';
 import { GroupedList } from '@/queries/grouped-list';
 import { useTailnetDevices } from '@/queries/use-tailnet-devices';
+import { withRows } from '@/queries/with-data';
 import { openSheet } from '@/sheets/open-sheet';
 
 import { useRemovals, useRules } from './rules-queries';
@@ -68,7 +69,10 @@ export function BlockedScreen() {
   return (
     <View flex={1} bg="$background">
       <GroupedList
-        query={{ ...rules, data: rules.data?.filter(({ id }) => !removed.has(id)) }}
+        query={withRows(
+          rules,
+          rules.data?.filter(({ id }) => !removed.has(id)),
+        )}
         loading="Loading rules…"
         failed="Could not load the rules"
         empty={{

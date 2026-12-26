@@ -9,6 +9,7 @@ import { useSettings } from '@/features/settings/settings-queries';
 import { GroupedList } from '@/queries/grouped-list';
 import { useTellMissing } from '@/queries/missing-parts';
 import { QueryView } from '@/queries/query-view';
+import { withData, withRows } from '@/queries/with-data';
 import { useNow } from '@/time/use-now';
 
 import { ClipComposer } from './clip-composer';
@@ -95,7 +96,7 @@ function Shared({ settings }: PartProps) {
   );
   return (
     <GroupedList
-      query={{ ...clips, data: entries }}
+      query={withRows(clips, entries)}
       header={header}
       headerStays
       loading="Loading what you copied…"
@@ -115,11 +116,11 @@ function Shared({ settings }: PartProps) {
 }
 
 export function CopiedScreen() {
-  const { settings, error, dataUpdatedAt, refetch } = useSettings();
+  const { query, settings } = useSettings();
   return (
     <View flex={1} bg="$background">
       <QueryView
-        query={{ data: settings, error, dataUpdatedAt, refetch }}
+        query={withData(query, settings)}
         loading="Looking at your clipboard…"
         failed="Could not load your clipboard"
       >

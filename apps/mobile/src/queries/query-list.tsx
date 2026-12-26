@@ -6,18 +6,18 @@ import { Spinner, Text, View, YStack } from 'tamagui';
 import { type ColumnKind, columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
 import { useContentSize } from '@/navigation/layout-store';
 
-import { QueryView, SavedDataNotes, type QueryState } from './query-view';
-import { loadMore, type LoadableQuery } from './load-more';
+import { QueryView, SavedDataNotes } from './query-view';
+import { loadMore } from './load-more';
 import { MovingRowView } from './moving-row-view';
 import { useManualRefresh } from './use-manual-refresh';
 import { useMovingRows } from './use-moving-rows';
+import type { ListState } from './with-data';
 
 const usualGap = 12;
 const equalShare = { grow: 1, shrink: 1, flexBasis: 0 } as const;
 
 type QueryListProps<Item> = {
-  readonly query: QueryState<readonly Item[]> &
-    LoadableQuery & { readonly isFetchNextPageError?: boolean };
+  readonly query: ListState<Item>;
   readonly first?: readonly Item[];
   readonly header?: ReactElement;
   readonly headerStays?: boolean;

@@ -32,6 +32,7 @@
   },
   "devDependencies": {
     "@babel/parser": "^8.1.9",
+    "@tanstack/eslint-plugin-query": "^5.108.9",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~58.0.4",
     "husky": "^9.1.7",

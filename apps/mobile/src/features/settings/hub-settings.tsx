@@ -8,15 +8,15 @@ import type { SettingsChange } from './settings-change';
 import { useChangeSettings, useSettings } from './settings-queries';
 
 export function HubSettings() {
-  const { settings, unsaved, waits, error, refetch } = useSettings();
+  const { query, settings, unsaved, waits } = useSettings();
   const { mutate } = useChangeSettings();
   const save = (change: SettingsChange) => mutate(change);
-  const problem = useProblem(error);
+  const problem = useProblem(query.error);
 
   return (
     <>
       <Reveal open={problem !== undefined} inGap="$5">
-        <StaleNotice message={problem ?? ''} onRetry={() => void refetch()} />
+        <StaleNotice message={problem ?? ''} onRetry={() => void query.refetch()} />
       </Reveal>
       <Group>
         <SwitchRow

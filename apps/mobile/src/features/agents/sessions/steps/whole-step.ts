@@ -17,7 +17,7 @@ function useWholeEvent(event: AgentEvent | undefined) {
   const { api } = useHub();
   const source = use(StepSource);
   const sequence = event?.sequence ?? 0;
-  const query = useQuery({
+  const { data, isError, refetch } = useQuery({
     queryKey: agentKeys.step(source?.id ?? '', sequence),
     queryFn: async ({ signal }) => {
       const range = { after: sequence - 1, limit: 1, steps: 'whole' } as const;
@@ -27,7 +27,7 @@ function useWholeEvent(event: AgentEvent | undefined) {
     enabled: source !== undefined && event?.shortened === true,
     staleTime: 'static',
   });
-  return { ...query, event: query.data ?? event };
+  return { event: data ?? event, isError, refetch };
 }
 
 export function useWholeStep(step: Step) {
