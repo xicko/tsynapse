@@ -1,0 +1,51 @@
+package expo.modules.tsynapsenative
+
+import android.app.Activity
+import android.app.KeyguardManager
+import android.os.Build
+import android.os.Bundle
+import android.view.HapticFeedbackConstants
+import android.view.View
+import android.widget.TextView
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+
+private const val READING_TIME = 2_500L
+private const val LONG_READING_TIME = 5_000L
+
+internal abstract class CardActivity : Activity() {
+  protected val services by lazy { Services.of(this) }
+  protected val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+  protected val isPhoneLocked: Boolean
+    get() = getSystemService(KeyguardManager::class.java).isDeviceLocked
+
+  override fun onCreate(savedInstanceState: Bundle?) {
+    super.onCreate(savedInstanceState)
+    setContentView(R.layout.tsynapse_card)
+    findViewById<View>(R.id.tsynapse_card).setOnClickListener { finish() }
+  }
+
+  override fun onDestroy() {
+    super.onDestroy()
+    scope.cancel()
+  }
+
+  protected fun say(message: String, isWorking: Boolean) {
+    findViewById<TextView>(R.id.tsynapse_card_message).text = message
+    findViewById<View>(R.id.tsynapse_card_working).visibility = if (isWorking) View.VISIBLE else View.GONE
+  }
+
+  protected suspend fun end(message: String, isDone: Boolean) {
+    say(message, isWorking = false)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+      val feeling = if (isDone) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.REJECT
+      window.decorView.performHapticFeedback(feeling)
+    }
+    delay(if (isDone) READING_TIME else LONG_READING_TIME)
+    finish()
+  }
+}

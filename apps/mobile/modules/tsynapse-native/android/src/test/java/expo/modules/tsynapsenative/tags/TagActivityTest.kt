@@ -66,7 +66,7 @@ class TagActivityTest {
   }
 
   private val TagActivity.message: String
-    get() = findViewById<TextView>(R.id.tsynapse_tag_message).text.toString()
+    get() = findViewById<TextView>(R.id.tsynapse_card_message).text.toString()
 
   private fun eventually(description: String, isTrue: () -> Boolean) {
     val end = System.currentTimeMillis() + PATIENCE

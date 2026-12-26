@@ -1,5 +1,5 @@
 <resources>
-  <style name="TsynapseTag" parent="@android:style/Theme.Material.NoActionBar">
+  <style name="TsynapseCard" parent="@android:style/Theme.Material.NoActionBar">
     <item name="android:windowIsTranslucent">true</item>
     <item name="android:windowBackground">@android:color/transparent</item>
     <item name="android:backgroundDimEnabled">true</item>
@@ -7,10 +7,10 @@
     <item name="android:colorAccent">@color/tsynapse_bubble_accent</item>
     <item name="android:statusBarColor">@android:color/transparent</item>
     <item name="android:navigationBarColor">@android:color/transparent</item>
-    <item name="android:windowAnimationStyle">@style/TsynapseTagFade</item>
+    <item name="android:windowAnimationStyle">@style/TsynapseCardFade</item>
   </style>
 
-  <style name="TsynapseTagFade">
+  <style name="TsynapseCardFade">
     <item name="android:windowEnterAnimation">@android:anim/fade_in</item>
     <item name="android:windowExitAnimation">@android:anim/fade_out</item>
     <item name="android:activityOpenEnterAnimation">@android:anim/fade_in</item>

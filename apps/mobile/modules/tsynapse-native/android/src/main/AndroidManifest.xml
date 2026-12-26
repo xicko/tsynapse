@@ -109,7 +109,7 @@
       android:launchMode="singleTop"
       android:permission="android.permission.DISPATCH_NFC_MESSAGE"
       android:taskAffinity=""
-      android:theme="@style/TsynapseTag">
+      android:theme="@style/TsynapseCard">
       <intent-filter>
         <action android:name="android.nfc.action.NDEF_DISCOVERED" />
         <category android:name="android.intent.category.DEFAULT" />
