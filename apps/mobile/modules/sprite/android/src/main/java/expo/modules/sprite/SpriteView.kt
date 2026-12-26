@@ -8,6 +8,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
+import android.net.Uri
 import android.os.PowerManager
 import android.os.SystemClock
 import expo.modules.kotlin.AppContext
@@ -19,7 +20,7 @@ import kotlinx.coroutines.withContext
 
 @SuppressLint("ViewConstructor")
 class SpriteView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
-  var path: String? = null
+  var uri: Uri? = null
   var columns = 1
   var rows = 1
   var cells = emptyList<Int>()
@@ -35,7 +36,7 @@ class SpriteView(context: Context, appContext: AppContext) : ExpoView(context, a
   private val power = context.getSystemService(PowerManager::class.java)
 
   private var picture: Bitmap? = null
-  private var loadedPath: String? = null
+  private var loadedUri: Uri? = null
   private var loading: Job? = null
   private var playback = Playback(emptyList(), 1, 0)
   private var isOnScreen = false
@@ -81,18 +82,27 @@ class SpriteView(context: Context, appContext: AppContext) : ExpoView(context, a
   }
 
   private fun load() {
-    val wanted = path
-    if (wanted == loadedPath) return
-    loadedPath = wanted
+    val wanted = uri
+    if (wanted == loadedUri) return
+    loadedUri = wanted
     loading?.cancel()
     if (wanted == null) {
       show(null)
       return
     }
     loading = appContext.backgroundCoroutineScope.launch {
-      val decoded = BitmapFactory.decodeFile(wanted)
+      val decoded = decode(wanted)
       withContext(Dispatchers.Main) { show(decoded) }
     }
+  }
+
+  @SuppressLint("DiscouragedApi")
+  private fun decode(wanted: Uri): Bitmap? {
+    if (wanted.scheme != null) return BitmapFactory.decodeFile(wanted.path)
+    val resource = resources.getIdentifier(wanted.toString(), "drawable", context.packageName)
+    if (resource == 0) return null
+    val asDrawn = BitmapFactory.Options().apply { inScaled = false }
+    return BitmapFactory.decodeResource(resources, resource, asDrawn)
   }
 
   private fun show(decoded: Bitmap?) {

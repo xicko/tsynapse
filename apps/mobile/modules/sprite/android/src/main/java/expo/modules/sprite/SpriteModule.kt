@@ -9,7 +9,7 @@ class SpriteModule : Module() {
     Name("TsynapseSprite")
 
     View(SpriteView::class) {
-      Prop("uri") { view: SpriteView, uri: Uri? -> view.path = uri?.path }
+      Prop("uri") { view: SpriteView, uri: Uri? -> view.uri = uri }
       Prop("columns") { view: SpriteView, columns: Int -> view.columns = columns.coerceAtLeast(1) }
       Prop("rows") { view: SpriteView, rows: Int -> view.rows = rows.coerceAtLeast(1) }
       Prop("cells") { view: SpriteView, cells: List<Int> -> view.cells = cells }
