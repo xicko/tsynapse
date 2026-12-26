@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 
@@ -51,22 +52,27 @@ func (w winget) read(ctx context.Context) ([]nodelink.Package, error) {
 		return nil, errWinget
 	}
 	defer func() { _ = os.RemoveAll(folder) }()
-	if found, err := w.export(ctx, program, filepath.Join(folder, "all.json")); err == nil {
+	if found, err := w.export(ctx, program, folder, "all.json"); err == nil {
 		return found, nil
 	}
-	found, err := w.export(ctx, program, filepath.Join(folder, "community.json"), "--source", communitySource)
+	found, err := w.export(ctx, program, folder, "community.json", "--source", communitySource)
 	if err != nil {
 		return nil, errWinget
 	}
 	return found, errWithoutMore
 }
 
-func (w winget) export(ctx context.Context, program, file string, more ...string) ([]nodelink.Package, error) {
-	arguments := append([]string{"export", "--output", file, "--disable-interactivity", "--nowarn"}, more...)
+func (w winget) export(ctx context.Context, program, folder, name string, more ...string) ([]nodelink.Package, error) {
+	arguments := append([]string{"export", "--output", filepath.Join(folder, name), "--disable-interactivity", "--nowarn"}, more...)
 	if _, err := w.ask(ctx, program, arguments...); err != nil {
 		return nil, err
 	}
-	written, err := os.ReadFile(file)
+	file, err := os.OpenInRoot(folder, name)
+	if err != nil {
+		return nil, errWinget
+	}
+	defer func() { _ = file.Close() }()
+	written, err := io.ReadAll(io.LimitReader(file, largestAnswer))
 	if err != nil {
 		return nil, errWinget
 	}

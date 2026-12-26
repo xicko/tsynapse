@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -65,7 +66,7 @@ func (d debian) read(ctx context.Context) ([]nodelink.Package, error) {
 
 func packagesOfSystem(path string) map[string]bool {
 	first := map[string]bool{}
-	file, err := os.Open(path)
+	file, err := os.OpenInRoot(filepath.Dir(path), filepath.Base(path))
 	if err != nil {
 		return first
 	}

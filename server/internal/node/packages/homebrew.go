@@ -69,7 +69,7 @@ func readKegs(ctx context.Context, cellar string) (found []nodelink.Package, pro
 		versions, err := foldersIn(filepath.Join(cellar, name))
 		problem = errors.Join(problem, err)
 		for _, version := range versions {
-			read, err := readReceipt(filepath.Join(cellar, name, version, receiptName))
+			read, err := readReceipt(cellar, filepath.Join(name, version, receiptName))
 			problem = errors.Join(problem, err)
 			if read.Requested != nil && *read.Requested {
 				found = append(found, nodelink.Package{Name: read.nameOf(name), Kind: nodelink.PackageFormula})
@@ -85,7 +85,7 @@ func readCasks(ctx context.Context, room string) (found []nodelink.Package, prob
 		if ctx.Err() != nil {
 			return found, ctx.Err()
 		}
-		read, err := readReceipt(filepath.Join(room, name, ".metadata", receiptName))
+		read, err := readReceipt(room, filepath.Join(name, ".metadata", receiptName))
 		problem = errors.Join(problem, err)
 		if read.Requested == nil || *read.Requested {
 			found = append(found, nodelink.Package{Name: read.nameOf(name), Kind: nodelink.PackageCask})
@@ -115,8 +115,8 @@ func foldersIn(folder string) ([]string, error) {
 	return names, nil
 }
 
-func readReceipt(path string) (read receipt, err error) {
-	file, err := os.Open(path)
+func readReceipt(folder, path string) (read receipt, err error) {
+	file, err := os.OpenInRoot(folder, path)
 	if errors.Is(err, os.ErrNotExist) {
 		return receipt{}, nil
 	}

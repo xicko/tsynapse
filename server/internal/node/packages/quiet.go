@@ -33,7 +33,8 @@ func (a *answer) Write(data []byte) (int, error) {
 
 func ask(ctx context.Context, program string, arguments ...string) (string, error) {
 	said := &answer{}
-	command := exec.CommandContext(ctx, program, arguments...)
+	command := exec.CommandContext(ctx, program)
+	command.Args = append(command.Args, arguments...)
 	command.Env = append(slices.DeleteFunc(os.Environ(), func(entry string) bool { return strings.HasPrefix(entry, "TSYN_") }), "LC_ALL=C")
 	command.Stdout = said
 	command.WaitDelay = pipeGrace
