@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/xicko/tsynapse/server/internal/node/agent/crew"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -53,7 +54,11 @@ type stepResult struct {
 
 func (r run) describe(call, tool, action string, fields []field) step {
 	described := step{call: call, tool: tool, action: action}
-	for _, name := range aboutFields[action] {
+	shown := aboutFields[action]
+	if leavesForOwner(tool) {
+		shown = []string{"text"}
+	}
+	for _, name := range shown {
 		index := slices.IndexFunc(fields, func(field field) bool { return field.name == name && strings.TrimSpace(field.value) != "" })
 		if index < 0 {
 			continue
@@ -69,6 +74,14 @@ func (r run) describe(call, tool, action string, fields []field) step {
 		break
 	}
 	return described
+}
+
+func leavesForOwner(tool string) bool {
+	name, isClaude := strings.CutPrefix(tool, claudeCrewTool)
+	if !isClaude {
+		name = strings.TrimPrefix(tool, crew.Name+".")
+	}
+	return name != tool && (name == nodelink.LeaveForOwner || name == nodelink.ReplaceLeftForOwner)
 }
 
 func commandOf(value string) string {

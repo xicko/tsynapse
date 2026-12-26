@@ -2279,6 +2279,9 @@
             "format": "int64",
             "type": "integer"
           },
+          "leaves": {
+            "type": "boolean"
+          },
           "messageId": {
             "type": "string"
           },
@@ -3747,6 +3750,70 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "LeftChange": {
+        "additionalProperties": true,
+        "properties": {
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "entries": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "goes_on": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "entries"
+        ],
+        "type": "object"
+      },
+      "LeftForOwner": {
+        "additionalProperties": true,
+        "properties": {
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "goes_on": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text"
+        ],
         "type": "object"
       },
       "Machine": {
@@ -5877,6 +5944,32 @@
         }
       }
     },
+    "/agent.crew/leave_for_owner": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeftForOwner"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/agent.crew/message_manager": {
       "post": {
         "requestBody": {
@@ -6040,6 +6133,32 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CrewRead"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
+    "/agent.crew/replace_left_for_owner": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeftChange"
               }
             }
           },
@@ -8581,6 +8700,7 @@
                   "closed",
                   "commands",
                   "desktop",
+                  "do",
                   "done",
                   "failed",
                   "fast-startup",
@@ -8606,9 +8726,11 @@
                   "invalid",
                   "laptop",
                   "large",
+                  "leave_for_owner",
                   "limited",
                   "list_computers",
                   "list_devices",
+                  "list_left_for_owner",
                   "list_phones",
                   "list_workers",
                   "locate",
@@ -8658,6 +8780,7 @@
                   "read_worker",
                   "refused",
                   "removed",
+                  "replace_left_for_owner",
                   "repository",
                   "required",
                   "restart",
@@ -8686,6 +8809,7 @@
                   "take_phone",
                   "tap",
                   "terminal",
+                  "try",
                   "type_text",
                   "unavailable",
                   "unknown",

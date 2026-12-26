@@ -246,6 +246,23 @@ type AgentSession struct {
 	TokensCountedAt   *time.Time
 }
 
+type AgentTodo struct {
+	ID         uuid.UUID
+	SessionID  uuid.UUID
+	Kind       string
+	Body       string
+	Choices    []string
+	GoesOn     bool
+	Sequence   int64
+	CreatedAt  time.Time
+	LaterUntil *time.Time
+	Status     string
+	Answer     string
+	MessageID  *uuid.UUID
+	Revision   int64
+	SettledAt  *time.Time
+}
+
 type AgentUnknownMessage struct {
 	NodeID   string
 	Provider string

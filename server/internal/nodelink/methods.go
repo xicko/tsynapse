@@ -377,6 +377,8 @@ type AgentStart struct {
 	Pictures bool `json:"pictures,omitempty"`
 
 	Notifications bool `json:"notifications,omitempty"`
+
+	Leaves bool `json:"leaves,omitempty"`
 }
 
 type AgentAttachment struct {

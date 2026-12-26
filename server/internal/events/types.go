@@ -31,6 +31,7 @@ const (
 	AgentAccountsUpdated  Type = "agent.accounts.updated"
 	AgentLimitsUpdated    Type = "agent.limits.updated"
 	AgentProjectUpdated   Type = "agent.project.updated"
+	AgentTodosUpdated     Type = "agent.todos.updated"
 	TestPhonesUpdated     Type = "test-phones.updated"
 	TagsUpdated           Type = "tags.updated"
 	BackupsUpdated        Type = "backups.updated"
@@ -99,4 +100,8 @@ type AgentApprovalData struct {
 
 type AgentProjectData struct {
 	ProjectID string `json:"projectId"`
+}
+
+type AgentTodosData struct {
+	SessionID string `json:"sessionId"`
 }

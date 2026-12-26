@@ -382,20 +382,36 @@ GROUP BY agent_messages.session_id, agent_sessions.node_id
 ORDER BY agent_messages.session_id;
 
 -- name: SettleAgentMessage :execrows
+WITH reopened AS (
+    UPDATE agent_todos SET status = 'open', answer = '', message_id = NULL, settled_at = NULL, revision = agent_todos.revision + 1
+    WHERE agent_todos.message_id = sqlc.arg('id') AND sqlc.arg('status') = 'dropped'
+        AND EXISTS (SELECT 1 FROM agent_messages AS message WHERE message.id = agent_todos.message_id AND message.status = 'waiting')
+)
 UPDATE agent_messages
 SET status = sqlc.arg('status'),
     body = '',
-    attachments = CASE WHEN sqlc.arg('status') = 'delivered' THEN attachments ELSE '{}' END
-WHERE id = sqlc.arg('id') AND status = 'waiting';
+    attachments = CASE WHEN sqlc.arg('status') = 'delivered' THEN agent_messages.attachments ELSE '{}' END
+WHERE agent_messages.id = sqlc.arg('id') AND agent_messages.status = 'waiting';
 
 -- name: ForgetAgentMessage :exec
 WITH forgotten AS (
     DELETE FROM agent_continuations WHERE run_id = $1
+), reopened AS (
+    UPDATE agent_todos SET status = 'open', answer = '', message_id = NULL, settled_at = NULL, revision = agent_todos.revision + 1
+    WHERE agent_todos.message_id = $1
 )
-DELETE FROM agent_messages WHERE id = $1;
+DELETE FROM agent_messages WHERE agent_messages.id = $1;
 
 -- name: DropWaitingAgentMessages :exec
-UPDATE agent_messages SET status = 'dropped', body = '', attachments = '{}' WHERE session_id = $1 AND status = 'waiting' AND NOT after_turn;
+WITH reopened AS (
+    UPDATE agent_todos SET status = 'open', answer = '', message_id = NULL, settled_at = NULL, revision = agent_todos.revision + 1
+    WHERE agent_todos.message_id IN (
+        SELECT message.id FROM agent_messages AS message
+        WHERE message.session_id = $1 AND message.status = 'waiting' AND NOT message.after_turn
+    )
+)
+UPDATE agent_messages SET status = 'dropped', body = '', attachments = '{}'
+WHERE agent_messages.session_id = $1 AND agent_messages.status = 'waiting' AND NOT agent_messages.after_turn;
 
 -- name: NoteArrivedAgentMessage :execrows
 UPDATE agent_messages SET status = 'delivered', body = ''
@@ -1148,3 +1164,67 @@ DELETE FROM agent_unknown_messages WHERE last_at < sqlc.arg('before');
 SELECT * FROM agent_unknown_messages
 WHERE last_at >= sqlc.arg('since')
 ORDER BY provider, node_id, kind;
+
+-- name: CreateAgentTodo :one
+INSERT INTO agent_todos (id, session_id, kind, body, choices, goes_on, sequence, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING *;
+
+-- name: GetAgentTodo :one
+SELECT * FROM agent_todos WHERE id = $1;
+
+-- name: LockAgentTodo :one
+SELECT * FROM agent_todos WHERE id = $1 FOR UPDATE;
+
+-- name: ListOpenAgentTodos :many
+SELECT * FROM agent_todos WHERE session_id = $1 AND status = 'open' ORDER BY id;
+
+-- name: ListAgentTodos :many
+SELECT todo.*
+FROM agent_todos AS todo
+JOIN agent_sessions AS session ON session.id = todo.session_id
+WHERE todo.id < sqlc.arg('before')::uuid
+    AND (sqlc.narg('project_id')::uuid IS NULL OR session.project_id = sqlc.narg('project_id'))
+    AND (sqlc.narg('session_id')::uuid IS NULL OR todo.session_id = sqlc.narg('session_id'))
+    AND CASE sqlc.arg('state')::text
+        WHEN 'settled' THEN todo.status <> 'open'
+        WHEN 'later' THEN todo.status = 'open' AND todo.later_until > sqlc.arg('now')::timestamptz
+        ELSE todo.status = 'open' AND (todo.later_until IS NULL OR todo.later_until <= sqlc.arg('now')::timestamptz)
+    END
+ORDER BY todo.id DESC
+LIMIT sqlc.arg('row_limit')::bigint;
+
+-- name: ListAgentTodosInReach :many
+SELECT todo.*
+FROM agent_todos AS todo
+JOIN agent_sessions AS session ON session.id = todo.session_id
+WHERE (
+        session.id = sqlc.arg('session_id')
+        OR session.chain_id = sqlc.narg('chain_id')::uuid
+        OR session.project_id = sqlc.narg('project_id')::uuid AND session.is_worker
+    )
+    AND (todo.status = 'open' OR todo.settled_at > sqlc.arg('settled_after')::timestamptz)
+ORDER BY todo.id;
+
+-- name: CountOpenAgentTodos :many
+SELECT session.project_id::uuid AS project_id, count(*) AS open
+FROM agent_todos AS todo
+JOIN agent_sessions AS session ON session.id = todo.session_id
+WHERE todo.status = 'open' AND (todo.later_until IS NULL OR todo.later_until <= sqlc.arg('now')::timestamptz)
+    AND session.project_id = ANY(sqlc.arg('project_ids')::uuid[])
+GROUP BY session.project_id;
+
+-- name: RewordAgentTodo :execrows
+UPDATE agent_todos SET kind = $2, body = $3, choices = $4, goes_on = $5, revision = revision + 1
+WHERE id = $1 AND status = 'open';
+
+-- name: RemoveOpenAgentTodos :execrows
+DELETE FROM agent_todos WHERE id = ANY(sqlc.arg('ids')::uuid[]) AND status = 'open';
+
+-- name: SettleAgentTodo :execrows
+UPDATE agent_todos
+SET status = sqlc.arg('status'), answer = sqlc.arg('answer'), message_id = sqlc.arg('message_id')::uuid, settled_at = sqlc.arg('settled_at')::timestamptz, later_until = NULL
+WHERE id = sqlc.arg('id') AND status = 'open' AND revision = sqlc.arg('revision');
+
+-- name: ChangeAgentTodo :one
+UPDATE agent_todos SET status = $2, settled_at = $3, later_until = $4 WHERE id = $1 RETURNING *;

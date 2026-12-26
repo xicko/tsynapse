@@ -38,6 +38,7 @@ Each larger part has a file of its own:
 | [agent-pages.md](architecture/agent-pages.md) | how the app shows a session and takes messages |
 | [shown-pages.md](architecture/shown-pages.md) | HTML pages and pictures that an agent shows in the chat |
 | [projects.md](architecture/projects.md) | projects, and agents that lead others |
+| [left-for-the-owner.md](architecture/left-for-the-owner.md) | questions, things to try and things to do that agents leave to the owner |
 | [operation.md](architecture/operation.md) | installation, updates, backups and what the hub notices by itself |
 
 ## How a request travels

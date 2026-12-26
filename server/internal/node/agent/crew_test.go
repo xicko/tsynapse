@@ -127,3 +127,33 @@ func TestTheTokenOfTheToolsIsInNoArgument(t *testing.T) {
 		}
 	}
 }
+
+func TestAnAgentLeavesSomethingForTheOwner(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	b.hub.crew = func(_ context.Context, ask nodelink.AgentCrewAsk) (nodelink.AgentCrewAnswer, error) {
+		return nodelink.AgentCrewAnswer{Text: "the hub got " + ask.Tool + string(ask.Arguments)}, nil
+	}
+	for _, provider := range []string{"claude", "codex"} {
+		request := b.request(provider, b.computer.Folder("app"), `crew leave_for_owner {"kind":"try","text":"Open the page."}`)
+		request.Crew, request.Leaves = nodelink.CrewNone, true
+		sessionID := b.start(request)
+		b.waitForText(sessionID, `answered: the hub got leave_for_owner{"kind":"try","text":"Open the page."}`)
+		request = b.request(provider, b.computer.Folder("app"), "crew")
+		request.Crew, request.Leaves, request.ApprovalPolicy = nodelink.CrewManager, true, policyReadOnly
+		b.waitForText(b.start(request), "no tools")
+	}
+}
+
+func TestTheChatShowsWhatWasLeft(t *testing.T) {
+	t.Parallel()
+	fields := []field{{name: "kind", value: "try"}, {name: "text", value: "Open the page."}}
+	for tool, want := range map[string]string{
+		"mcp__tsynapse__leave_for_owner": "Open the page.", "tsynapse.replace_left_for_owner": "Open the page.",
+		"leave_for_owner": "", "mcp__other__leave_for_owner": "", "mcp__tsynapse__message_manager": "",
+	} {
+		if described := (run{}).describe("1", tool, actionOther, fields); described.about != want {
+			t.Errorf("%s is about %q, want %q", tool, described.about, want)
+		}
+	}
+}

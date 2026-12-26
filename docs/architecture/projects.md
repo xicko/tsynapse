@@ -58,6 +58,8 @@ The node offers the tools to the agent as an MCP server (`node/agent/crew`, with
 | Worker of a project with a manager | `message_manager` |
 | Everyone else, every session that may only read, and one in a folder that holds many repositories | none |
 
+Every session that may do more than read also has the tools for [what is left for the owner](left-for-the-owner.md).
+
 The hub tells the node the role at the start, and again when the owner changes it (`agent.crewRole`), so a session that becomes the manager gets its tools while it runs.
 
 - **Only its own project.** A tool names a computer or a worker, never a folder or a project. The hub takes the folder from what the computer told about this project. When a computer has no session of the project yet, the hub looks for the same repository in the list of folders there. A worker of another project does not exist for the manager.

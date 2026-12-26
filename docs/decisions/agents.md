@@ -137,3 +137,6 @@ How agents are started, what they may do, how they wait, and how several work to
 | The hub sorts who can answer, and the app names the one it asks | Only the hub knows the limits of all accounts. But a question goes to the company of the agent, so the owner sees which one before it is sent, and the hub does not change it afterwards |
 | Unknown limits come before nearly full ones | An account that nobody could read mostly works. One above 90 % can end in the middle of an answer |
 | A question works in an empty folder that the node makes, not in the home folder or in the folder used last | The agents read the rules and the code of the folder they start in, which costs tokens and mixes a small question with a project |
+| Agents leave questions, things to try and things to do with a tool | Finding them in the text of an answer means guessing. It would miss some, and show others that nobody meant |
+| An entry is settled by the message that carries its answer, in one transaction | With two steps a crash between them loses the answer or sends it twice |
+| Workers leave entries themselves, and the manager tidies them up | Through the manager alone nothing would be left while it does not run, and the entry would not open the conversation in which it came up |

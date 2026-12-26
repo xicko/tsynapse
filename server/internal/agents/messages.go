@@ -102,7 +102,7 @@ func (s *Service) keepMessage(ctx context.Context, caller identity.Caller, sessi
 	if err != nil {
 		return store.AgentMessage{}, err
 	}
-	return s.storeMessage(ctx, asked.runID, store.KeepAgentMessageParams{
+	return s.storeMessage(ctx, asked, store.KeepAgentMessageParams{
 		ID:          id,
 		SessionID:   session.ID,
 		RequestKey:  key,
@@ -128,7 +128,7 @@ func (r request) id() (uuid.UUID, error) {
 	return id, nil
 }
 
-func (s *Service) storeMessage(ctx context.Context, runID *uuid.UUID, wanted store.KeepAgentMessageParams) (store.AgentMessage, error) {
+func (s *Service) storeMessage(ctx context.Context, asked request, wanted store.KeepAgentMessageParams) (store.AgentMessage, error) {
 	var message store.AgentMessage
 	err := pgx.BeginFunc(ctx, s.database, func(tx pgx.Tx) error {
 		queries := s.queries.WithTx(tx)
@@ -146,7 +146,10 @@ func (s *Service) storeMessage(ctx context.Context, runID *uuid.UUID, wanted sto
 			return fmt.Errorf("take an agent session from the archive: %w", err)
 		}
 		message = kept
-		return s.noteScheduled(ctx, queries, runID, wanted.SessionID, resultWaiting)
+		if err := asked.settleTodo(ctx, queries, kept.ID, s.now()); err != nil {
+			return err
+		}
+		return s.noteScheduled(ctx, queries, asked.runID, wanted.SessionID, resultWaiting)
 	})
 	return message, err
 }
@@ -301,6 +304,7 @@ func (s *Service) giveUp(ctx context.Context, session store.AgentSession, messag
 		return fmt.Errorf("record an undelivered message: %w", err)
 	}
 	s.announceMessages(session.ID)
+	s.announceTodos(session.ID)
 	s.pushUndelivered(ctx, session)
 	return nil
 }
@@ -326,6 +330,7 @@ func (s *Service) takeBack(ctx context.Context, sessionID, messageID uuid.UUID) 
 		return err
 	}
 	s.announceMessages(sessionID)
+	s.announceTodos(sessionID)
 	s.expectDeliveries()
 	return nil
 }

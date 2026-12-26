@@ -160,6 +160,9 @@ var parts = map[string]exchange{
 	nodelink.MethodAgentCrew + "/" + nodelink.CrewStopWorker:     {asks: nodelink.CrewStop{}, answers: nothing{}},
 	nodelink.MethodAgentCrew + "/" + nodelink.CrewMessageManager: {asks: nodelink.CrewReport{}, answers: nothing{}},
 
+	nodelink.MethodAgentCrew + "/" + nodelink.LeaveForOwner:       {asks: nodelink.LeftForOwner{}, answers: nothing{}},
+	nodelink.MethodAgentCrew + "/" + nodelink.ReplaceLeftForOwner: {asks: nodelink.LeftChange{}, answers: nothing{}},
+
 	nodelink.MethodAgentCrew + "/" + nodelink.DeviceWake:          {asks: nodelink.DeviceWakeAsk{}, answers: nothing{}},
 	nodelink.MethodAgentCrew + "/" + nodelink.DeviceSend:          {asks: nodelink.DeviceSendAsk{}, answers: nothing{}},
 	nodelink.MethodAgentCrew + "/" + nodelink.DeviceRun:           {asks: nodelink.DeviceRunAsk{}, answers: nothing{}},

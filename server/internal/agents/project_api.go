@@ -24,6 +24,7 @@ type AgentProject struct {
 	Manager    *AgentSession `json:"manager,omitempty" doc:"The session that the owner talks to. Missing when all sessions of the project are archived"`
 	Saying     string        `json:"saying,omitempty" doc:"The beginning of the last thing the manager said"`
 	Waiting    int64         `json:"waiting,omitempty" doc:"How many requests of the manager, the workers and the other sessions wait for the owner"`
+	Todos      int64         `json:"todos,omitempty" doc:"How many entries its sessions left for the owner that are open now"`
 	Workers    AgentCount    `json:"workers" doc:"The sessions that work for the manager"`
 	Others     AgentCount    `json:"others" doc:"The sessions that are neither the manager nor a worker"`
 	UpdatedAt  time.Time     `json:"updatedAt" doc:"When a session of the project changed last"`

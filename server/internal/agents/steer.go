@@ -44,6 +44,7 @@ type request struct {
 	worktree    *nodelink.AgentWorktreeWish
 	runID       *uuid.UUID
 	fork        *nodelink.AgentFork
+	settles     *settledTodo
 	question    bool
 }
 
@@ -466,6 +467,7 @@ func (s *Service) endSession(ctx context.Context, sessionID uuid.UUID, wanted ha
 	if err != nil {
 		return err
 	}
+	s.announceTodos(sessionID)
 	if ended && !s.stopRun(ctx, session) {
 		return s.warnUnconfirmed(ctx, sessionID)
 	}

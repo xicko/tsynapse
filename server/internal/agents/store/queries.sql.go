@@ -97,6 +97,44 @@ func (q *Queries) BeginScheduledAgentWork(ctx context.Context, arg BeginSchedule
 	return result.RowsAffected(), nil
 }
 
+const changeAgentTodo = `-- name: ChangeAgentTodo :one
+UPDATE agent_todos SET status = $2, settled_at = $3, later_until = $4 WHERE id = $1 RETURNING id, session_id, kind, body, choices, goes_on, sequence, created_at, later_until, status, answer, message_id, revision, settled_at
+`
+
+type ChangeAgentTodoParams struct {
+	ID         uuid.UUID
+	Status     string
+	SettledAt  *time.Time
+	LaterUntil *time.Time
+}
+
+func (q *Queries) ChangeAgentTodo(ctx context.Context, arg ChangeAgentTodoParams) (AgentTodo, error) {
+	row := q.db.QueryRow(ctx, changeAgentTodo,
+		arg.ID,
+		arg.Status,
+		arg.SettledAt,
+		arg.LaterUntil,
+	)
+	var i AgentTodo
+	err := row.Scan(
+		&i.ID,
+		&i.SessionID,
+		&i.Kind,
+		&i.Body,
+		&i.Choices,
+		&i.GoesOn,
+		&i.Sequence,
+		&i.CreatedAt,
+		&i.LaterUntil,
+		&i.Status,
+		&i.Answer,
+		&i.MessageID,
+		&i.Revision,
+		&i.SettledAt,
+	)
+	return i, err
+}
+
 const chooseAgentManager = `-- name: ChooseAgentManager :exec
 UPDATE agent_projects SET manager_id = $2::uuid, manager_chosen = true WHERE id = $1
 `
@@ -296,6 +334,45 @@ func (q *Queries) CountAgentProjectSessions(ctx context.Context, ids []uuid.UUID
 			&i.OthersUnseen,
 			&i.ChangedAt,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const countOpenAgentTodos = `-- name: CountOpenAgentTodos :many
+SELECT session.project_id::uuid AS project_id, count(*) AS open
+FROM agent_todos AS todo
+JOIN agent_sessions AS session ON session.id = todo.session_id
+WHERE todo.status = 'open' AND (todo.later_until IS NULL OR todo.later_until <= $1::timestamptz)
+    AND session.project_id = ANY($2::uuid[])
+GROUP BY session.project_id
+`
+
+type CountOpenAgentTodosParams struct {
+	Now        time.Time
+	ProjectIds []uuid.UUID
+}
+
+type CountOpenAgentTodosRow struct {
+	ProjectID uuid.UUID
+	Open      int64
+}
+
+func (q *Queries) CountOpenAgentTodos(ctx context.Context, arg CountOpenAgentTodosParams) ([]CountOpenAgentTodosRow, error) {
+	rows, err := q.db.Query(ctx, countOpenAgentTodos, arg.Now, arg.ProjectIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CountOpenAgentTodosRow{}
+	for rows.Next() {
+		var i CountOpenAgentTodosRow
+		if err := rows.Scan(&i.ProjectID, &i.Open); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -768,6 +845,54 @@ func (q *Queries) CreateAgentSession(ctx context.Context, arg CreateAgentSession
 	return i, err
 }
 
+const createAgentTodo = `-- name: CreateAgentTodo :one
+INSERT INTO agent_todos (id, session_id, kind, body, choices, goes_on, sequence, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING id, session_id, kind, body, choices, goes_on, sequence, created_at, later_until, status, answer, message_id, revision, settled_at
+`
+
+type CreateAgentTodoParams struct {
+	ID        uuid.UUID
+	SessionID uuid.UUID
+	Kind      string
+	Body      string
+	Choices   []string
+	GoesOn    bool
+	Sequence  int64
+	CreatedAt time.Time
+}
+
+func (q *Queries) CreateAgentTodo(ctx context.Context, arg CreateAgentTodoParams) (AgentTodo, error) {
+	row := q.db.QueryRow(ctx, createAgentTodo,
+		arg.ID,
+		arg.SessionID,
+		arg.Kind,
+		arg.Body,
+		arg.Choices,
+		arg.GoesOn,
+		arg.Sequence,
+		arg.CreatedAt,
+	)
+	var i AgentTodo
+	err := row.Scan(
+		&i.ID,
+		&i.SessionID,
+		&i.Kind,
+		&i.Body,
+		&i.Choices,
+		&i.GoesOn,
+		&i.Sequence,
+		&i.CreatedAt,
+		&i.LaterUntil,
+		&i.Status,
+		&i.Answer,
+		&i.MessageID,
+		&i.Revision,
+		&i.SettledAt,
+	)
+	return i, err
+}
+
 const decideAgentApproval = `-- name: DecideAgentApproval :one
 UPDATE agent_approvals
 SET status = $2, reason = $3, decided_by = $4, decided_at = $5, for_session = $6, answers = $7
@@ -837,7 +962,15 @@ func (q *Queries) DeleteAgentSession(ctx context.Context, id uuid.UUID) error {
 }
 
 const dropWaitingAgentMessages = `-- name: DropWaitingAgentMessages :exec
-UPDATE agent_messages SET status = 'dropped', body = '', attachments = '{}' WHERE session_id = $1 AND status = 'waiting' AND NOT after_turn
+WITH reopened AS (
+    UPDATE agent_todos SET status = 'open', answer = '', message_id = NULL, settled_at = NULL, revision = agent_todos.revision + 1
+    WHERE agent_todos.message_id IN (
+        SELECT message.id FROM agent_messages AS message
+        WHERE message.session_id = $1 AND message.status = 'waiting' AND NOT message.after_turn
+    )
+)
+UPDATE agent_messages SET status = 'dropped', body = '', attachments = '{}'
+WHERE agent_messages.session_id = $1 AND agent_messages.status = 'waiting' AND NOT agent_messages.after_turn
 `
 
 func (q *Queries) DropWaitingAgentMessages(ctx context.Context, sessionID uuid.UUID) error {
@@ -1351,8 +1484,11 @@ func (q *Queries) FollowAgentChains(ctx context.Context) ([]uuid.UUID, error) {
 const forgetAgentMessage = `-- name: ForgetAgentMessage :exec
 WITH forgotten AS (
     DELETE FROM agent_continuations WHERE run_id = $1
+), reopened AS (
+    UPDATE agent_todos SET status = 'open', answer = '', message_id = NULL, settled_at = NULL, revision = agent_todos.revision + 1
+    WHERE agent_todos.message_id = $1
 )
-DELETE FROM agent_messages WHERE id = $1
+DELETE FROM agent_messages WHERE agent_messages.id = $1
 `
 
 func (q *Queries) ForgetAgentMessage(ctx context.Context, id uuid.UUID) error {
@@ -1633,6 +1769,32 @@ func (q *Queries) GetAgentSession(ctx context.Context, id uuid.UUID) (AgentSessi
 		&i.ForkedFrom,
 		&i.ForkedAt,
 		&i.TokensCountedAt,
+	)
+	return i, err
+}
+
+const getAgentTodo = `-- name: GetAgentTodo :one
+SELECT id, session_id, kind, body, choices, goes_on, sequence, created_at, later_until, status, answer, message_id, revision, settled_at FROM agent_todos WHERE id = $1
+`
+
+func (q *Queries) GetAgentTodo(ctx context.Context, id uuid.UUID) (AgentTodo, error) {
+	row := q.db.QueryRow(ctx, getAgentTodo, id)
+	var i AgentTodo
+	err := row.Scan(
+		&i.ID,
+		&i.SessionID,
+		&i.Kind,
+		&i.Body,
+		&i.Choices,
+		&i.GoesOn,
+		&i.Sequence,
+		&i.CreatedAt,
+		&i.LaterUntil,
+		&i.Status,
+		&i.Answer,
+		&i.MessageID,
+		&i.Revision,
+		&i.SettledAt,
 	)
 	return i, err
 }
@@ -3401,6 +3563,133 @@ func (q *Queries) ListAgentSkillsOff(ctx context.Context, arg ListAgentSkillsOff
 	return items, nil
 }
 
+const listAgentTodos = `-- name: ListAgentTodos :many
+SELECT todo.id, todo.session_id, todo.kind, todo.body, todo.choices, todo.goes_on, todo.sequence, todo.created_at, todo.later_until, todo.status, todo.answer, todo.message_id, todo.revision, todo.settled_at
+FROM agent_todos AS todo
+JOIN agent_sessions AS session ON session.id = todo.session_id
+WHERE todo.id < $1::uuid
+    AND ($2::uuid IS NULL OR session.project_id = $2)
+    AND ($3::uuid IS NULL OR todo.session_id = $3)
+    AND CASE $4::text
+        WHEN 'settled' THEN todo.status <> 'open'
+        WHEN 'later' THEN todo.status = 'open' AND todo.later_until > $5::timestamptz
+        ELSE todo.status = 'open' AND (todo.later_until IS NULL OR todo.later_until <= $5::timestamptz)
+    END
+ORDER BY todo.id DESC
+LIMIT $6::bigint
+`
+
+type ListAgentTodosParams struct {
+	Before    uuid.UUID
+	ProjectID *uuid.UUID
+	SessionID *uuid.UUID
+	State     string
+	Now       time.Time
+	RowLimit  int64
+}
+
+func (q *Queries) ListAgentTodos(ctx context.Context, arg ListAgentTodosParams) ([]AgentTodo, error) {
+	rows, err := q.db.Query(ctx, listAgentTodos,
+		arg.Before,
+		arg.ProjectID,
+		arg.SessionID,
+		arg.State,
+		arg.Now,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentTodo{}
+	for rows.Next() {
+		var i AgentTodo
+		if err := rows.Scan(
+			&i.ID,
+			&i.SessionID,
+			&i.Kind,
+			&i.Body,
+			&i.Choices,
+			&i.GoesOn,
+			&i.Sequence,
+			&i.CreatedAt,
+			&i.LaterUntil,
+			&i.Status,
+			&i.Answer,
+			&i.MessageID,
+			&i.Revision,
+			&i.SettledAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAgentTodosInReach = `-- name: ListAgentTodosInReach :many
+SELECT todo.id, todo.session_id, todo.kind, todo.body, todo.choices, todo.goes_on, todo.sequence, todo.created_at, todo.later_until, todo.status, todo.answer, todo.message_id, todo.revision, todo.settled_at
+FROM agent_todos AS todo
+JOIN agent_sessions AS session ON session.id = todo.session_id
+WHERE (
+        session.id = $1
+        OR session.chain_id = $2::uuid
+        OR session.project_id = $3::uuid AND session.is_worker
+    )
+    AND (todo.status = 'open' OR todo.settled_at > $4::timestamptz)
+ORDER BY todo.id
+`
+
+type ListAgentTodosInReachParams struct {
+	SessionID    uuid.UUID
+	ChainID      *uuid.UUID
+	ProjectID    *uuid.UUID
+	SettledAfter time.Time
+}
+
+func (q *Queries) ListAgentTodosInReach(ctx context.Context, arg ListAgentTodosInReachParams) ([]AgentTodo, error) {
+	rows, err := q.db.Query(ctx, listAgentTodosInReach,
+		arg.SessionID,
+		arg.ChainID,
+		arg.ProjectID,
+		arg.SettledAfter,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentTodo{}
+	for rows.Next() {
+		var i AgentTodo
+		if err := rows.Scan(
+			&i.ID,
+			&i.SessionID,
+			&i.Kind,
+			&i.Body,
+			&i.Choices,
+			&i.GoesOn,
+			&i.Sequence,
+			&i.CreatedAt,
+			&i.LaterUntil,
+			&i.Status,
+			&i.Answer,
+			&i.MessageID,
+			&i.Revision,
+			&i.SettledAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAgentWords = `-- name: ListAgentWords :many
 SELECT kind, body, detail FROM agent_events
 WHERE session_id = $1 AND kind IN ('prompt', 'message')
@@ -4019,6 +4308,45 @@ func (q *Queries) ListNamedAgentSessions(ctx context.Context, ids []uuid.UUID) (
 			&i.ForkedFrom,
 			&i.ForkedAt,
 			&i.TokensCountedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOpenAgentTodos = `-- name: ListOpenAgentTodos :many
+SELECT id, session_id, kind, body, choices, goes_on, sequence, created_at, later_until, status, answer, message_id, revision, settled_at FROM agent_todos WHERE session_id = $1 AND status = 'open' ORDER BY id
+`
+
+func (q *Queries) ListOpenAgentTodos(ctx context.Context, sessionID uuid.UUID) ([]AgentTodo, error) {
+	rows, err := q.db.Query(ctx, listOpenAgentTodos, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentTodo{}
+	for rows.Next() {
+		var i AgentTodo
+		if err := rows.Scan(
+			&i.ID,
+			&i.SessionID,
+			&i.Kind,
+			&i.Body,
+			&i.Choices,
+			&i.GoesOn,
+			&i.Sequence,
+			&i.CreatedAt,
+			&i.LaterUntil,
+			&i.Status,
+			&i.Answer,
+			&i.MessageID,
+			&i.Revision,
+			&i.SettledAt,
 		); err != nil {
 			return nil, err
 		}
@@ -5097,6 +5425,32 @@ func (q *Queries) LockAgentSession(ctx context.Context, id uuid.UUID) (AgentSess
 	return i, err
 }
 
+const lockAgentTodo = `-- name: LockAgentTodo :one
+SELECT id, session_id, kind, body, choices, goes_on, sequence, created_at, later_until, status, answer, message_id, revision, settled_at FROM agent_todos WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) LockAgentTodo(ctx context.Context, id uuid.UUID) (AgentTodo, error) {
+	row := q.db.QueryRow(ctx, lockAgentTodo, id)
+	var i AgentTodo
+	err := row.Scan(
+		&i.ID,
+		&i.SessionID,
+		&i.Kind,
+		&i.Body,
+		&i.Choices,
+		&i.GoesOn,
+		&i.Sequence,
+		&i.CreatedAt,
+		&i.LaterUntil,
+		&i.Status,
+		&i.Answer,
+		&i.MessageID,
+		&i.Revision,
+		&i.SettledAt,
+	)
+	return i, err
+}
+
 const measureShownPictures = `-- name: MeasureShownPictures :one
 SELECT
     count(*) FILTER (WHERE event.sequence > (
@@ -5694,6 +6048,45 @@ func (q *Queries) RemoveLooseAgentAttachments(ctx context.Context, ids []uuid.UU
 	return items, nil
 }
 
+const removeOpenAgentTodos = `-- name: RemoveOpenAgentTodos :execrows
+DELETE FROM agent_todos WHERE id = ANY($1::uuid[]) AND status = 'open'
+`
+
+func (q *Queries) RemoveOpenAgentTodos(ctx context.Context, ids []uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, removeOpenAgentTodos, ids)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const rewordAgentTodo = `-- name: RewordAgentTodo :execrows
+UPDATE agent_todos SET kind = $2, body = $3, choices = $4, goes_on = $5, revision = revision + 1
+WHERE id = $1 AND status = 'open'
+`
+
+type RewordAgentTodoParams struct {
+	ID      uuid.UUID
+	Kind    string
+	Body    string
+	Choices []string
+	GoesOn  bool
+}
+
+func (q *Queries) RewordAgentTodo(ctx context.Context, arg RewordAgentTodoParams) (int64, error) {
+	result, err := q.db.Exec(ctx, rewordAgentTodo,
+		arg.ID,
+		arg.Kind,
+		arg.Body,
+		arg.Choices,
+		arg.GoesOn,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const saveAgentHandOverRule = `-- name: SaveAgentHandOverRule :one
 INSERT INTO agent_hand_over_rules (provider, target, enabled, model, effort, approval_policy)
 VALUES ($1, $2, $3, $4, $5, $6)
@@ -6132,11 +6525,16 @@ func (q *Queries) SendAgentMessageNow(ctx context.Context, arg SendAgentMessageN
 }
 
 const settleAgentMessage = `-- name: SettleAgentMessage :execrows
+WITH reopened AS (
+    UPDATE agent_todos SET status = 'open', answer = '', message_id = NULL, settled_at = NULL, revision = agent_todos.revision + 1
+    WHERE agent_todos.message_id = $2 AND $1 = 'dropped'
+        AND EXISTS (SELECT 1 FROM agent_messages AS message WHERE message.id = agent_todos.message_id AND message.status = 'waiting')
+)
 UPDATE agent_messages
 SET status = $1,
     body = '',
-    attachments = CASE WHEN $1 = 'delivered' THEN attachments ELSE '{}' END
-WHERE id = $2 AND status = 'waiting'
+    attachments = CASE WHEN $1 = 'delivered' THEN agent_messages.attachments ELSE '{}' END
+WHERE agent_messages.id = $2 AND agent_messages.status = 'waiting'
 `
 
 type SettleAgentMessageParams struct {
@@ -6146,6 +6544,36 @@ type SettleAgentMessageParams struct {
 
 func (q *Queries) SettleAgentMessage(ctx context.Context, arg SettleAgentMessageParams) (int64, error) {
 	result, err := q.db.Exec(ctx, settleAgentMessage, arg.Status, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const settleAgentTodo = `-- name: SettleAgentTodo :execrows
+UPDATE agent_todos
+SET status = $1, answer = $2, message_id = $3::uuid, settled_at = $4::timestamptz, later_until = NULL
+WHERE id = $5 AND status = 'open' AND revision = $6
+`
+
+type SettleAgentTodoParams struct {
+	Status    string
+	Answer    string
+	MessageID uuid.UUID
+	SettledAt time.Time
+	ID        uuid.UUID
+	Revision  int64
+}
+
+func (q *Queries) SettleAgentTodo(ctx context.Context, arg SettleAgentTodoParams) (int64, error) {
+	result, err := q.db.Exec(ctx, settleAgentTodo,
+		arg.Status,
+		arg.Answer,
+		arg.MessageID,
+		arg.SettledAt,
+		arg.ID,
+		arg.Revision,
+	)
 	if err != nil {
 		return 0, err
 	}

@@ -1608,6 +1608,11 @@
             "description": "The beginning of the last thing the manager said",
             "type": "string"
           },
+          "todos": {
+            "description": "How many entries its sessions left for the owner that are open now",
+            "format": "int64",
+            "type": "integer"
+          },
           "updatedAt": {
             "description": "When a session of the project changed last",
             "format": "date-time",
@@ -2624,6 +2629,114 @@
         ],
         "type": "object"
       },
+      "AgentTodo": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "description": "What the owner answered",
+            "type": "string"
+          },
+          "choices": {
+            "description": "The answers that the agent offers for a question. Another one is always possible",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "goesOn": {
+            "description": "The agent goes on as soon as it is done, so answer it instead of only ticking it off",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "description": "A question that can wait, something to try, or something that only the owner can do",
+            "enum": [
+              "question",
+              "try",
+              "do"
+            ],
+            "type": "string"
+          },
+          "laterUntil": {
+            "description": "The owner put it away until then",
+            "format": "date-time",
+            "type": "string"
+          },
+          "projectId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "projectName": {
+            "type": "string"
+          },
+          "revision": {
+            "description": "Changes with the words. An answer names the one that the owner read",
+            "format": "int64",
+            "type": "integer"
+          },
+          "role": {
+            "description": "What that session is in its project. Missing for another conversation",
+            "enum": [
+              "manager",
+              "worker"
+            ],
+            "type": "string"
+          },
+          "sequence": {
+            "description": "The newest event of the session when it was left, so the place in the conversation",
+            "format": "int64",
+            "type": "integer"
+          },
+          "sessionId": {
+            "description": "The session that left it",
+            "format": "uuid",
+            "type": "string"
+          },
+          "sessionTitle": {
+            "type": "string"
+          },
+          "settledAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "answered",
+              "done"
+            ],
+            "type": "string"
+          },
+          "text": {
+            "description": "One sentence of an agent. Show it as plain text",
+            "type": "string"
+          },
+          "told": {
+            "description": "An agent got a message about it, so it cannot be opened again",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "sessionId",
+          "sessionTitle",
+          "sequence",
+          "kind",
+          "text",
+          "choices",
+          "revision",
+          "status",
+          "createdAt"
+        ],
+        "type": "object"
+      },
       "AgentTokenUse": {
         "additionalProperties": false,
         "properties": {
@@ -2861,6 +2974,33 @@
           "body",
           "category",
           "announcedAt"
+        ],
+        "type": "object"
+      },
+      "AnswerTodoInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "choice": {
+            "description": "The position of the taken choice. The first is 0",
+            "format": "int64",
+            "maximum": 5,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "revision": {
+            "description": "The revision that the owner read",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "text": {
+            "description": "An answer in own words, or more words to a choice. Without both, something to try or to do is done, and the agent is told so",
+            "maxLength": 4000,
+            "type": "string"
+          }
+        },
+        "required": [
+          "revision"
         ],
         "type": "object"
       },
@@ -3327,6 +3467,30 @@
         },
         "required": [
           "tmux"
+        ],
+        "type": "object"
+      },
+      "ChangeTodoInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "done": {
+            "description": "True ticks it off without a word to the agent, false opens it again",
+            "type": "boolean"
+          },
+          "laterUntil": {
+            "description": "The time until which it is put away, as in RFC 3339. Empty brings it back now",
+            "maxLength": 40,
+            "type": "string"
+          },
+          "revision": {
+            "description": "The revision that the owner read",
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision"
         ],
         "type": "object"
       },
@@ -6818,6 +6982,25 @@
           "items": {
             "items": {
               "$ref": "#/components/schemas/AgentSession"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "description": "Absent on the last page",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "type": "object"
+      },
+      "PageAgentTodo": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AgentTodo"
             },
             "type": "array"
           },
@@ -12650,6 +12833,207 @@
           }
         },
         "summary": "Choose which skills of a node its next Codex sessions get",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-todos": {
+      "get": {
+        "operationId": "list-agent-todos",
+        "parameters": [
+          {
+            "description": "How many items to return",
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 30,
+              "description": "How many items to return",
+              "format": "int64",
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The nextCursor of the previous page",
+            "explode": false,
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "description": "The nextCursor of the previous page",
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "description": "What waits for the owner now, what was put away until later, or what is answered or done",
+            "explode": false,
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "default": "open",
+              "description": "What waits for the owner now, what was put away until later, or what is answered or done",
+              "enum": [
+                "open",
+                "later",
+                "settled"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only what the sessions of this project left",
+            "explode": false,
+            "in": "query",
+            "name": "projectId",
+            "schema": {
+              "description": "Only what the sessions of this project left",
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Only what this session left",
+            "explode": false,
+            "in": "query",
+            "name": "sessionId",
+            "schema": {
+              "description": "Only what this session left",
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageAgentTodo"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "List what agents left for the owner, the newest first",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-todos/{todoId}": {
+      "patch": {
+        "operationId": "change-agent-todo",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "todoId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeTodoInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTodo"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Tick off what an agent left for the owner, or put it away until later",
+        "tags": [
+          "agents"
+        ]
+      }
+    },
+    "/agent-todos/{todoId}/answer": {
+      "post": {
+        "description": "The answer goes to the session as a message of the owner, with the words of the agent quoted. When that session cannot go on, the manager of its project gets it. A refused message leaves the entry open.",
+        "operationId": "answer-agent-todo",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "todoId",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerTodoInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentTodo"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Answer what an agent left for the owner",
         "tags": [
           "agents"
         ]

@@ -64,9 +64,13 @@ var crewTools = map[string]crewTool{
 	nodelink.CrewMessageManager: {nodelink.CrewWorker, asked((*Service).messageManager)},
 }
 
-var showTools = map[string]func(*Service, context.Context, seat, json.RawMessage) (string, error){
+var openToAll = map[string]func(*Service, context.Context, seat, json.RawMessage) (string, error){
 	nodelink.ShowPage:    asked((*Service).showPage),
 	nodelink.ShowPicture: asked((*Service).showPicture),
+
+	nodelink.LeaveForOwner:       asked((*Service).leaveForOwner),
+	nodelink.ListLeftForOwner:    asked((*Service).listLeftForOwner),
+	nodelink.ReplaceLeftForOwner: asked((*Service).replaceLeftForOwner),
 }
 
 func asked[Asked any](use func(s *Service, ctx context.Context, asking seat, wanted Asked) (string, error)) func(*Service, context.Context, seat, json.RawMessage) (string, error) {
@@ -99,7 +103,7 @@ func (s *Service) useTool(ctx context.Context, nodeID string, ask nodelink.Agent
 	if err != nil {
 		return nodelink.AgentCrewAnswer{}, err
 	}
-	if show, isKnown := showTools[ask.Tool]; isKnown {
+	if show, isKnown := openToAll[ask.Tool]; isKnown {
 		text, err := show(s, ctx, asking, ask.Arguments)
 		return nodelink.AgentCrewAnswer{Text: text}, err
 	}

@@ -41,10 +41,17 @@ type Offer struct {
 	Notifications bool
 	Pages         bool
 	Pictures      bool
+	Leaves        bool
 }
 
 func (o Offer) words() string {
 	parts := []string{words[o.Role]}
+	if o.Leaves {
+		parts = append(parts, leftWords)
+	}
+	if o.Leaves && o.Role == nodelink.CrewManager {
+		parts = append(parts, leftOfManager)
+	}
 	if o.Phones {
 		parts = append(parts, phoneWords)
 	}
@@ -67,6 +74,9 @@ func Open(offer Offer, ask Ask) (*Desk, error) {
 	}
 	if offer.Pictures {
 		opened.change(nil, pictureTools)
+	}
+	if offer.Leaves {
+		opened.change(nil, leftTools)
 	}
 	opened.Offer(offer)
 	served, err := loopback.Open(page, variable, mcp.NewStreamableHTTPHandler(

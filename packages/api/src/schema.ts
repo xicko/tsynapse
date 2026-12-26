@@ -911,6 +911,60 @@ export interface paths {
     readonly patch: operations['choose-agent-skills'];
     readonly trace?: never;
   };
+  readonly '/agent-todos': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    /** List what agents left for the owner, the newest first */
+    readonly get: operations['list-agent-todos'];
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
+  readonly '/agent-todos/{todoId}': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    readonly post?: never;
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    /** Tick off what an agent left for the owner, or put it away until later */
+    readonly patch: operations['change-agent-todo'];
+    readonly trace?: never;
+  };
+  readonly '/agent-todos/{todoId}/answer': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly get?: never;
+    readonly put?: never;
+    /**
+     * Answer what an agent left for the owner
+     * @description The answer goes to the session as a message of the owner, with the words of the agent quoted. When that session cannot go on, the manager of its project gets it. A refused message leaves the entry open.
+     */
+    readonly post: operations['answer-agent-todo'];
+    readonly delete?: never;
+    readonly options?: never;
+    readonly head?: never;
+    readonly patch?: never;
+    readonly trace?: never;
+  };
   readonly '/agent-token-use': {
     readonly parameters: {
       readonly query?: never;
@@ -3498,6 +3552,11 @@ export interface components {
       /** @description The beginning of the last thing the manager said */
       readonly saying?: string;
       /**
+       * Format: int64
+       * @description How many entries its sessions left for the owner that are open now
+       */
+      readonly todos?: number;
+      /**
        * Format: date-time
        * @description When a session of the project changed last
        */
@@ -3938,6 +3997,60 @@ export interface components {
       /** Format: int64 */
       readonly total: number;
     };
+    readonly AgentTodo: {
+      /** @description What the owner answered */
+      readonly answer?: string;
+      /** @description The answers that the agent offers for a question. Another one is always possible */
+      readonly choices: readonly string[];
+      /** Format: date-time */
+      readonly createdAt: string;
+      /** @description The agent goes on as soon as it is done, so answer it instead of only ticking it off */
+      readonly goesOn?: boolean;
+      /** Format: uuid */
+      readonly id: string;
+      /**
+       * @description A question that can wait, something to try, or something that only the owner can do
+       * @enum {string}
+       */
+      readonly kind: 'question' | 'try' | 'do';
+      /**
+       * Format: date-time
+       * @description The owner put it away until then
+       */
+      readonly laterUntil?: string;
+      /** Format: uuid */
+      readonly projectId?: string;
+      readonly projectName?: string;
+      /**
+       * Format: int64
+       * @description Changes with the words. An answer names the one that the owner read
+       */
+      readonly revision: number;
+      /**
+       * @description What that session is in its project. Missing for another conversation
+       * @enum {string}
+       */
+      readonly role?: 'manager' | 'worker';
+      /**
+       * Format: int64
+       * @description The newest event of the session when it was left, so the place in the conversation
+       */
+      readonly sequence: number;
+      /**
+       * Format: uuid
+       * @description The session that left it
+       */
+      readonly sessionId: string;
+      readonly sessionTitle: string;
+      /** Format: date-time */
+      readonly settledAt?: string;
+      /** @enum {string} */
+      readonly status: 'open' | 'answered' | 'done';
+      /** @description One sentence of an agent. Show it as plain text */
+      readonly text: string;
+      /** @description An agent got a message about it, so it cannot be opened again */
+      readonly told?: boolean;
+    };
     readonly AgentTokenUse: {
       /** @description The projects whose agents used tokens in the last days, or worked on a computer that did not tell it */
       readonly items: readonly components['schemas']['ProjectTokenUse'][];
@@ -4055,6 +4168,20 @@ export interface components {
       /** @description A newer one with the same key replaces it */
       readonly key: string;
       readonly title: string;
+    };
+    readonly AnswerTodoInputBody: {
+      /**
+       * Format: int64
+       * @description The position of the taken choice. The first is 0
+       */
+      readonly choice?: number;
+      /**
+       * Format: int64
+       * @description The revision that the owner read
+       */
+      readonly revision: number;
+      /** @description An answer in own words, or more words to a choice. Without both, something to try or to do is done, and the agent is told so */
+      readonly text?: string;
     };
     readonly ArrivedGroup: {
       /**
@@ -4234,6 +4361,17 @@ export interface components {
     readonly ChangeTerminalInputBody: {
       /** @description Only for a terminal that shows a tmux session */
       readonly tmux: components['schemas']['TmuxStruct'];
+    };
+    readonly ChangeTodoInputBody: {
+      /** @description True ticks it off without a word to the agent, false opens it again */
+      readonly done?: boolean;
+      /** @description The time until which it is put away, as in RFC 3339. Empty brings it back now */
+      readonly laterUntil?: string;
+      /**
+       * Format: int64
+       * @description The revision that the owner read
+       */
+      readonly revision: number;
     };
     readonly ChangedAgentLoadLimit: {
       /** Format: date-time */
@@ -5630,6 +5768,11 @@ export interface components {
       /** @description Absent on the last page */
       readonly nextCursor?: string;
     };
+    readonly PageAgentTodo: {
+      readonly items: readonly components['schemas']['AgentTodo'][];
+      /** @description Absent on the last page */
+      readonly nextCursor?: string;
+    };
     readonly PageAnnouncement: {
       readonly items: readonly components['schemas']['Announcement'][];
       /** @description Absent on the last page */
@@ -6649,6 +6792,7 @@ export type AgentSkillList = components['schemas']['AgentSkillList'];
 export type AgentTarget = components['schemas']['AgentTarget'];
 export type AgentTask = components['schemas']['AgentTask'];
 export type AgentTasks = components['schemas']['AgentTasks'];
+export type AgentTodo = components['schemas']['AgentTodo'];
 export type AgentTokenUse = components['schemas']['AgentTokenUse'];
 export type AgentTokens = components['schemas']['AgentTokens'];
 export type AgentTurn = components['schemas']['AgentTurn'];
@@ -6656,6 +6800,7 @@ export type AgentTurnList = components['schemas']['AgentTurnList'];
 export type AgentWorktree = components['schemas']['AgentWorktree'];
 export type AgentWorktreeRemoval = components['schemas']['AgentWorktreeRemoval'];
 export type Announcement = components['schemas']['Announcement'];
+export type AnswerTodoInputBody = components['schemas']['AnswerTodoInputBody'];
 export type ArrivedGroup = components['schemas']['ArrivedGroup'];
 export type AuditEntry = components['schemas']['AuditEntry'];
 export type BackupCopies = components['schemas']['BackupCopies'];
@@ -6671,6 +6816,7 @@ export type ChangePowerInputBody = components['schemas']['ChangePowerInputBody']
 export type ChangeProjectInputBody = components['schemas']['ChangeProjectInputBody'];
 export type ChangeSessionInputBody = components['schemas']['ChangeSessionInputBody'];
 export type ChangeTerminalInputBody = components['schemas']['ChangeTerminalInputBody'];
+export type ChangeTodoInputBody = components['schemas']['ChangeTodoInputBody'];
 export type ChangedAgentLoadLimit = components['schemas']['ChangedAgentLoadLimit'];
 export type ChangedAgentLoadLimitList = components['schemas']['ChangedAgentLoadLimitList'];
 export type ChooseAgentSkillsInputBody = components['schemas']['ChooseAgentSkillsInputBody'];
@@ -6778,6 +6924,7 @@ export type PageAgentApproval = components['schemas']['PageAgentApproval'];
 export type PageAgentProject = components['schemas']['PageAgentProject'];
 export type PageAgentSearchHit = components['schemas']['PageAgentSearchHit'];
 export type PageAgentSession = components['schemas']['PageAgentSession'];
+export type PageAgentTodo = components['schemas']['PageAgentTodo'];
 export type PageAnnouncement = components['schemas']['PageAnnouncement'];
 export type PageAuditEntry = components['schemas']['PageAuditEntry'];
 export type PageClip = components['schemas']['PageClip'];
@@ -8865,6 +9012,116 @@ export interface operations {
           readonly [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'list-agent-todos': {
+    readonly parameters: {
+      readonly query?: {
+        /** @description How many items to return */
+        readonly limit?: number;
+        /** @description The nextCursor of the previous page */
+        readonly cursor?: string;
+        /** @description What waits for the owner now, what was put away until later, or what is answered or done */
+        readonly state?: 'open' | 'later' | 'settled';
+        /** @description Only what the sessions of this project left */
+        readonly projectId?: string;
+        /** @description Only what this session left */
+        readonly sessionId?: string;
+      };
+      readonly header?: never;
+      readonly path?: never;
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['PageAgentTodo'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'change-agent-todo': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly todoId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['ChangeTodoInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentTodo'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'answer-agent-todo': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly todoId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody: {
+      readonly content: {
+        readonly 'application/json': components['schemas']['AnswerTodoInputBody'];
+      };
+    };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentTodo'];
+        };
       };
       /** @description Error */
       readonly default: {

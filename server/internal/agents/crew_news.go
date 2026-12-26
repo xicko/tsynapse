@@ -116,6 +116,13 @@ func (s *Service) newsLine(ctx context.Context, note store.AgentCrewNote, worker
 	if worker.WorktreeBranch != "" {
 		name += " Its branch is " + worker.WorktreeBranch + "."
 	}
+	left, err := s.queries.ListOpenAgentTodos(ctx, worker.ID)
+	if err != nil {
+		return "", fmt.Errorf("list what a worker left for the owner: %w", err)
+	}
+	if len(left) > 0 {
+		name += fmt.Sprintf(" Open entries that it left for the owner: %d.", len(left))
+	}
 	said, err := s.lastSaid(ctx, worker.ID, 1)
 	if err != nil || len(said) == 0 {
 		return name, err

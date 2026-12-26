@@ -28,11 +28,12 @@ var (
 )
 
 func (s *session) openCrew(request nodelink.AgentStart) *crew.Desk {
-	if request.Crew == "" && !request.Pages && !request.Pictures || request.ApprovalPolicy == policyReadOnly {
+	if request.Crew == "" && !request.Pages && !request.Pictures && !request.Leaves || request.ApprovalPolicy == policyReadOnly {
 		return nil
 	}
 	opened, err := crew.Open(crew.Offer{
 		Role: request.Crew, Phones: request.Phones, Devices: request.Devices, Notifications: request.Notifications, Pages: request.Pages, Pictures: request.Pictures,
+		Leaves: request.Leaves,
 	}, s.askCrew)
 	if err != nil {
 		s.logger.Warn("an agent starts without the tools of tsynapse", "session", s.id, "error", err)
