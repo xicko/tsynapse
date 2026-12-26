@@ -6,19 +6,15 @@ How a message of the hub reaches phones and computers, and how it goes away agai
 
 A feature calls `core.Push.Send` and goes on. `push` sends the message to every Android device with a token, to every iPhone that is connected through Bark, and to one ntfy topic. Computers [read it themselves](#what-computers-show).
 
-- **The Android app gets data and draws the message itself.** The data has the title, the body, `category`, `key`, `channel` and the ids of what changed, such as `fileId` or `deviceId`. The app opens the screen for that category. Google keeps up to 100 of these for a phone that is offline.
-- **The app sends its token again once a day,** so a hub that went back to older data finds the phone without anybody opening the app.
-- **A message can only wake the app.** With `nudge` in the data it has no text, and nothing is shown. The app looks for what the word says.
-  - `files`: the files that wait for it. Several of them are one, and it has a high priority, because Android otherwise keeps it until the phone is used.
-  - `clipboard`: the text that was [copied last](clipboard.md#on-an-android-phone). It has a normal priority and a life of 10 minutes, so a phone that sleeps gets it when somebody takes it up, or never. It goes out at most once a second. Several of them are not one, because Google limits those to 20 and then one in 3 minutes. At most 10 wait at Google for each phone, and any further one arrives now or never.
-- **An app says what it can show** when it registers its token: `accepts` is `data` or `notification`. Without it the hub sends a notification that the system draws, as it does for iOS. Google keeps only the newest of those for a phone that is offline.
-- **Room at Google:** when more than 100 messages wait for a phone, Google throws all of them away. So the hub leaves at most 50 mirrored notifications there for each phone, 70 with the quiet ones. Any further one is sent with a life of 0 seconds: it arrives now or never. If messages were thrown away after all, the app says so once.
-- **On the phone** at most 40 messages are shown, because Android refuses new ones above 50. The oldest mirrored ones make room. A mirrored one that was on its way for more than 10 minutes makes no sound, and what has an end, such as a request of an agent, disappears then.
-- **What is on the screen makes no message.** The app tells the native part which page is in front and unlocked. A note that arrives while the notes are open counts as read, so it leaves the other devices, too. A request of an agent is left out only where it can be answered. The desktop app does the same with the address of its window.
-- **Phones stay quiet while somebody works at a computer.** `tsyn news` looks every 30 seconds when the keyboard or mouse was last used, and while that is less than 2 minutes ago it says so every minute with `PUT /devices/{deviceId}/activity`. The hub remembers it for two and a half minutes, in memory only. During that time everything that the computer shows, too, reaches the phones without a sound: mirrored notifications, notes, files, agents that finished and commands that ended. The feature marks such a message with `OnComputers`. A request of an agent, a job, a device alert, a broadcast and a problem always ring, and so does what comes from that computer itself, such as a note that was written there. Its own notifications are the exception, because it shows them already (`AlreadyShownOn`), also when several are summed up. The setting `quietWhileInUse` switches it off.
-- **Android channels:** the app chooses one by the category of the message: `approvals`, `agents`, `at-work`, `notes`, `files`, `jobs`, `devices`, `mirrored`, `problems`, `ring`, and `default` for a category that it does not know. What the hub sends as `quiet`, and a mirrored message that is late, goes to `quiet` without a sound. The app creates them, so the owner can silence one kind or let one through Do Not Disturb. Android uses the default channel from the app's manifest when a channel is missing.
-- **Each target has its own line.** A slow device or server does not hold up another. A line has two parts: a message that gives way, such as a mirrored notification, goes after all others. At most 128 of them wait, and a newer one pushes the oldest out. 256 other messages always have room beside them.
-- **A message has a key** that names its subject, such as `catch-up:<device id>`. A newer message with the same key replaces the one that waits in the hub, the one that waits at Google and the one on the screen. Without a key it replaces nothing.
+- **A message has a key** that names its subject, such as `note:<id>`. A newer one with the same key takes its place: in the hub, on its way and on the screen.
+- **A message has an end.** After that nobody gets it any more.
+- **It waits in memory.** Only what is left when the hub stops is stored until the next start. A slow device or server holds up no other one.
+- **Mirrored notifications give way** to everything else.
+- **Phones stay quiet while somebody works at a computer** that shows the same. A request of an agent, a job, an alert and a problem always ring.
+- **What is on the screen makes no message.**
+- **After a restart of the phone or an update of the app, what was shown comes back,** without a sound and with its old time. Android takes all messages away then and says nothing. The app first asks the hub what was read elsewhere meanwhile, and waits 10 seconds at most. Without the hub it shows what it has.
+- **Before the first unlock one line says that something waits,** without a number, a name or an app. It needs Android 9. The messages themselves stay at Google until then: for what arrives after the restart the hub sends only that word, to Android phones that are offline. It rings once, and only for a message with a sound. The line goes when the real messages are back.
+- **A text is never logged,** also not when it was refused.
 
 ## What the services demand
 
@@ -28,6 +24,7 @@ A feature calls `core.Push.Send` and goes on. `push` sends the message to every 
 - A message may have 4 KB. The hub cuts title and body together to about 3 KB.
 - With a key for replacing, Google allows 20 messages and then one every 3 minutes for each phone.
 - The Android app gets data and draws the message itself. A message without a text only wakes it, for example to fetch a file.
+- One about a [copied text](clipboard.md#arriving-on-android) goes out with a normal priority, at most once a second, and lives for 10 minutes. At most 10 of them wait at Google.
 
 **Android**
 

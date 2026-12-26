@@ -132,6 +132,7 @@ func newFCMSignal(token string, outgoing message, now time.Time) fcmMessage {
 	if !isAbout(outgoing, core.NudgeClipboard) {
 		made.Android.CollapseKey = outgoing.Category
 	}
+	made.Android.DirectBootOK = outgoing.Category == beforeUnlockCategory
 	return made
 }
 

@@ -40,15 +40,18 @@ type courier struct {
 	outcomes *outcomes
 	follow   follower
 
-	withdrawals *withdrawals
-	nudges      map[core.NudgeAbout]*nudges
+	devices core.Devices
+
+	withdrawals  *withdrawals
+	nudges       map[core.NudgeAbout]*nudges
+	beforeUnlock *beforeUnlock
 
 	mutex sync.Mutex
 	left  []leftMessage
 }
 
 func newCourier(work context.Context, queries *store.Queries, logger *slog.Logger, now func() time.Time, pace pace, ledger *ledger, stopping <-chan struct{}) *courier {
-	made := &courier{queries: queries, logger: logger, now: now, pace: pace, stopping: stopping, shelf: newShelf(shelfForYielding, shelfForQuiet), copies: newShelf(shelfForCopies, shelfForCopies), mirrored: mirroredShare(""), outcomes: &outcomes{}}
+	made := &courier{queries: queries, logger: logger, now: now, pace: pace, stopping: stopping, shelf: newShelf(shelfForYielding, shelfForQuiet), copies: newShelf(shelfForCopies, shelfForCopies), mirrored: mirroredShare(""), outcomes: &outcomes{}, follow: nobodyFollows}
 	made.lanes = newLanes(func(key target, alarm <-chan struct{}) {
 		made.serve(work, key, alarm, func(outgoing message) error { return made.send(work, key, outgoing) })
 	})
@@ -60,6 +63,7 @@ func newCourier(work context.Context, queries *store.Queries, logger *slog.Logge
 		core.NudgeFiles:     newNudges(core.NudgeFiles, pace.nudges, now, toPhone),
 		core.NudgeClipboard: newNudges(core.NudgeClipboard, pace.copies, now, toPhone),
 	}
+	made.beforeUnlock = newBeforeUnlock(pace, now, toPhone)
 	return made
 }
 

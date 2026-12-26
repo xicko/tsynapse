@@ -25,6 +25,7 @@ internal class PushService : FirebaseMessagingService() {
       FILES -> return services.lookForFiles()
       CLIPBOARD -> return services.takeCopy()
     }
+    if (BEFORE_UNLOCK in message.data) return
     readAgentsAtWork(message, now)?.let { return services.showAgentsAtWork(it) }
     when (val withdrawal = readWithdrawal(message)) {
       null -> readPushed(message, now)?.let(services::showMessage)

@@ -28,6 +28,7 @@ internal object SettingName {
   const val TAKES_COPIES = "takes-copies"
   const val LAST_ARRIVAL = "last-arrival"
   const val TOLD_ARRIVALS = "told-arrivals"
+  const val TRUSTED_APPS = "trusted-apps"
   const val WIDGET_DEVICES = "widget-devices"
   const val WIDGET_REQUESTS = "widget-requests"
   const val WORK_PUT_AWAY = "work-put-away"

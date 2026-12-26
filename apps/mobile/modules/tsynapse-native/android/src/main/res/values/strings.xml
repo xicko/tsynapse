@@ -26,6 +26,7 @@
   <string name="tsynapse_arrival_label">Copied on another device</string>
   <string name="tsynapse_arrival_title">Your clipboard is on this phone, too</string>
   <string name="tsynapse_arrival_text">What you copy on your other devices is now in the clipboard of this phone as well. You can turn that off under Copied.</string>
+  <string name="tsynapse_card_covered">Another app lies over this window, so your press did not count. Close that app and press again.</string>
   <string name="tsynapse_send_working">Sending to your other devices</string>
   <string name="tsynapse_send_done">Copied for your other devices</string>
   <string name="tsynapse_send_done_sensitive">Copied for your other devices, for 10 minutes</string>

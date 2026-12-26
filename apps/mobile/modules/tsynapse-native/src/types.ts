@@ -392,6 +392,8 @@ export type PhoneClipboard = {
   readonly offer: (isShared: boolean) => void;
   readonly takesCopies: () => boolean;
   readonly takeCopies: (enabled: boolean) => void;
+  readonly trustedApps: () => readonly TrustedApp[];
+  readonly forgetApp: (packageName: string) => void;
   readonly hasTile: () => boolean;
   readonly addTile: () => Promise<TileOutcome>;
 };

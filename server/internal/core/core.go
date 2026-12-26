@@ -192,6 +192,18 @@ const (
 	NudgeClipboard NudgeAbout = "clipboard"
 )
 
+type Delivery struct {
+	Provider string
+	DeviceID string
+	State    string
+}
+
+const (
+	DeliveryWaiting = "waiting"
+	DeliverySent    = "sent"
+	DeliveryDropped = "dropped"
+)
+
 type Push interface {
 	Send(ctx context.Context, message Message) error
 	Withdraw(keys ...string)

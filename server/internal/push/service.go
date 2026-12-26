@@ -189,6 +189,7 @@ func (s *Service) Run(ctx context.Context) error {
 	}
 	courier.withdrawals.gatherer.End()
 	courier.endNudges()
+	courier.beforeUnlock.gatherer.End()
 	courier.lanes.wait()
 	s.keep(ctx, courier.left)
 	return nil

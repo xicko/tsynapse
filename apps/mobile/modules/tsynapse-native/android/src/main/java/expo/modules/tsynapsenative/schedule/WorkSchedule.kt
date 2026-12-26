@@ -91,7 +91,7 @@ internal class WorkSchedule(context: Context) : UpdatePlans, ScreenshotWatch {
     work.enqueueUniqueWork(COPY, ExistingWorkPolicy.REPLACE, request.build())
   }
 
-  fun bringBackMessages(lastArrivedAt: Long) {
+  fun bringBackMessages() {
     val request = OneTimeWorkRequest.Builder(LostMessagesWorker::class.java)
       .setConstraints(whenConnected)
       .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)

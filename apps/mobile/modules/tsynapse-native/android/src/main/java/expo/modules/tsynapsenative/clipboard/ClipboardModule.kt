@@ -26,6 +26,12 @@ class ClipboardModule : Module() {
 
     Function("takeCopies") { enabled: Boolean -> services.takeCopies(enabled) }
 
+    Function("trustedApps") {
+      services.trustedApps.all().map { mapOf("packageName" to it.packageName, "name" to it.name) }
+    }
+
+    Function("forgetApp") { packageName: String -> services.trustedApps.forget(packageName) }
+
     Function("hasTile") { services.settings.hasSendTile }
 
     AsyncFunction("addTile") Coroutine { ->
