@@ -33,7 +33,7 @@ test('what is opened most comes first, behind the devices', () => {
 
 test('a small lead and a single look change nothing', () => {
   expect(rankTabs(usual, openings({ notifications: 10, agents: 12 }), now)).toEqual(usual);
-  expect(rankTabs(usual, openings({ shell: 1 }), now)).toEqual(usual);
+  expect(rankTabs(usual, openings({ copied: 1 }), now)).toEqual(usual);
 });
 
 test('what was used long ago counts less', () => {

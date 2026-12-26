@@ -3,13 +3,13 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 
 import { installFakeHub } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
-import { openTab } from '@/testing/open-tab';
 import {
   adbNode,
   answerAsConnected,
+  leaveShell,
+  openShellAgain,
   openShellTab,
   phone,
-  pressTab,
   tablet,
 } from '@/testing/open-shell-tab';
 
@@ -87,10 +87,9 @@ describe('the connection', () => {
     expect(connects()).toBe(2);
 
     hub.answer('get', connections, { items: [] });
-    pressTab('Devices');
-    await waitFor(() => expect(app.getPathname()).toBe('/devices'));
+    await leaveShell(app);
     connectOnRequest();
-    openTab('Phone control');
+    await openShellAgain();
     await waitFor(() => expect(connects()).toBe(3));
   });
 
@@ -137,11 +136,10 @@ describe('the connection', () => {
     const app = await openShellTab(hub, 'Actions');
     expect(await screen.findByText(refusal)).toBeOnTheScreen();
     expect(await readsIn(20_000)).toBeGreaterThan(2);
-    pressTab('Devices');
-    await waitFor(() => expect(app.getPathname()).toBe('/devices'));
+    await leaveShell(app);
     expect(await readsIn(60_000)).toBe(0);
     answerAsConnected(hub);
-    openTab('Phone control');
+    await openShellAgain();
     await act(() => jest.advanceTimersByTimeAsync(6_000));
     expect(screen.getByText('Connected through desk')).toBeOnTheScreen();
     const often = await readsIn(60_000);

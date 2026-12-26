@@ -114,10 +114,9 @@ export function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
           contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}
         >
           <XStack testID="tab-list" role="tablist" {...arrowKeys}>
-            {places.map(({ name, title, icon, ...more }) => (
+            {places.map(({ name, title, icon }) => (
               <TabItem
                 key={name}
-                caption={'short' in more ? more.short : title}
                 title={title}
                 icon={icon}
                 width={width}

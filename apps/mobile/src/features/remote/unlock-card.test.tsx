@@ -5,9 +5,10 @@ import { storage } from '@/storage/storage';
 import { installFakeAppState } from '@/testing/fake-app-state';
 import { installFakeHub } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
-import { openTab } from '@/testing/open-tab';
 import {
   answerAsConnected,
+  leaveShell,
+  openShellAgain,
   openShellTab,
   phone,
   pressTab,
@@ -157,9 +158,8 @@ test('a typed PIN does not wait behind another screen, tab, device or app', asyn
   };
 
   typeAgain();
-  fireEvent.press(screen.getByRole('tab', { name: 'Devices' }));
-  await waitFor(() => expect(app.getPathname()).toBe('/devices'));
-  openTab('Phone control');
+  await leaveShell(app);
+  await openShellAgain();
   await waitFor(() => expect(app.getPathname()).toBe('/shell'));
   expect(field().props.value).toBe('');
 

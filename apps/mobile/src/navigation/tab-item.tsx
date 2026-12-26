@@ -11,7 +11,6 @@ const largestScale = 2;
 
 type TabItemProps = {
   readonly title: string;
-  readonly caption: string;
   readonly icon: typeof X;
   readonly width: number;
   readonly active: boolean;
@@ -23,7 +22,6 @@ type TabItemProps = {
 
 export function TabItem({
   title,
-  caption,
   icon: Icon,
   width,
   active,
@@ -61,7 +59,7 @@ export function TabItem({
         fontWeight="600"
         color={color}
       >
-        {caption}
+        {title}
       </Text>
     </BarButton>
   );

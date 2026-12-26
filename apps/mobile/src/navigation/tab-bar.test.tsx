@@ -43,7 +43,6 @@ const wrong: Omit<Problem, 'subject'> = {
 };
 
 const usual = tabs.map(({ title }) => title);
-const captions = tabs.map((tab) => ('short' in tab ? tab.short : tab.title));
 const bar = () => screen.getByTestId('tab-list');
 const tabsOnBar = () => within(bar()).getAllByRole('tab');
 const namesOnBar = () => tabsOnBar().map((tab) => String(tab.props['aria-label']).split(',')[0]);
@@ -186,6 +185,14 @@ describe('the order', () => {
     storage.set(storageKeys.tabUse, '{"crons":{"score":"many"},"x":{"score":1,"at":1}}');
     expect(savedUse()).toEqual({});
   });
+
+  test('that names a place which left the bar keeps the others in their order', () => {
+    const order = ['devices', 'shell', 'storage', 'crons', 'agents'];
+    storage.set(storageKeys.tabOrder, JSON.stringify({ order, byUse: false }));
+    expect(savedOrder().byUse).toBe(false);
+    expect(savedOrder().order.slice(0, 4)).toEqual(['devices', 'storage', 'crons', 'agents']);
+    expect([...savedOrder().order].sort()).toEqual(tabs.map(({ name }) => name).sort());
+  });
 });
 
 test.each(['light', 'dark'] as const)('the texts are readable on the %s theme', async (theme) => {
@@ -194,7 +201,7 @@ test.each(['light', 'dark'] as const)('the texts are readable on the %s theme', 
   await agents.open('/devices');
   await waitFor(() => expect(within(bar()).getByText('2')).toBeOnTheScreen());
   const texts = paintedText(tamaguiConfig.themes[theme].background.val, 'tab-list');
-  expect(texts.map(({ text }) => text)).toEqual(expect.arrayContaining([...captions, '2']));
+  expect(texts.map(({ text }) => text)).toEqual(expect.arrayContaining([...usual, '2']));
   expect(texts.filter(({ contrast }) => contrast < readable)).toEqual([]);
 });
 
@@ -218,8 +225,8 @@ describe('the app starts', () => {
     expect((await agents.open('/')).getPathname()).toBe('/message');
   });
 
-  test('on the devices when that page is unknown', async () => {
-    storage.set(storageKeys.lastTab, '../settings');
+  test.each(['../settings', 'shell'])('on the devices when that page is %s', async (name) => {
+    storage.set(storageKeys.lastTab, name);
     expect((await agents.open('/')).getPathname()).toBe('/devices');
   });
 

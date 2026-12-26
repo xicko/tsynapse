@@ -9,6 +9,7 @@ import {
   PanelLeftClose,
   Plus,
   Shapes,
+  Smartphone,
   Sun,
   SunMoon,
   Upload,
@@ -33,7 +34,7 @@ import type { Entry } from './entry';
 
 export function usePageEntries(): readonly Entry[] {
   const pathname = usePathname();
-  return [...tabs, ...ownPages].map(({ name, title, icon }) => ({
+  const places = [...tabs, ...ownPages].map(({ name, title, icon }): Entry => ({
     id: `page ${name}`,
     kind: 'Page',
     label: title,
@@ -42,6 +43,17 @@ export function usePageEntries(): readonly Entry[] {
     icon,
     run: () => goTo(name, pathname),
   }));
+  return [
+    ...places,
+    {
+      id: 'page shell',
+      kind: 'Page',
+      label: 'Phone control',
+      words: 'shell adb android',
+      icon: Smartphone,
+      run: () => router.navigate('/shell'),
+    },
+  ];
 }
 
 const themeIcons = { system: SunMoon, light: Sun, dark: Moon } as const;

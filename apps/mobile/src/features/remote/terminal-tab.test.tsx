@@ -10,9 +10,10 @@ import { Keyboard, Platform } from 'react-native';
 
 import { installFakeHub, type FakeRequest } from '@/testing/fake-hub';
 import { createGate } from '@/testing/gate';
-import { openTab } from '@/testing/open-tab';
 import {
   answerAsConnected,
+  leaveShell,
+  openShellAgain,
   openShellTab,
   phone,
   pressTab,
@@ -135,13 +136,14 @@ test('a command goes on while the screen is left and its answer is there on retu
   const app = await openShellTab(hub, 'Terminal');
   run('shell sleep 20');
   expect(await screen.findByText(/You can leave this screen/)).toBeOnTheScreen();
-  fireEvent.press(screen.getByRole('tab', { name: 'Devices' }));
-  await waitFor(() => expect(app.getPathname()).toBe('/devices'));
+  fireEvent.changeText(screen.getByLabelText('ADB command'), 'shell id');
+  await leaveShell(app);
   running.open();
   await act(() => jest.advanceTimersByTimeAsync(10 * 60_000));
-  openTab('Phone control');
+  await openShellAgain();
   expect(await screen.findByText('Test Phone')).toBeOnTheScreen();
   expect(sent()).toHaveLength(1);
+  expect(screen.getByLabelText('ADB command')).toHaveProp('value', 'shell id');
 });
 
 test('a slow command has more time than other requests, but not without end', async () => {

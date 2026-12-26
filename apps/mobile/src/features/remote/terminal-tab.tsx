@@ -23,23 +23,18 @@ function progressOf(runs: readonly CommandRun[]): string {
   return runs.map(({ id, status }) => `${id}${status}`).join();
 }
 
-type TerminalTabProps = {
-  readonly device: Device;
-  readonly draft: string;
-  readonly onDraft: (text: string) => void;
-};
-
-export function TerminalTab({ device, draft, onDraft }: TerminalTabProps) {
+export function TerminalTab({ device }: { readonly device: Device }) {
   const { runs, run, clear } = useCommands(device.id);
   const { start, starting } = useStartLiveView(device);
-  const rememberCommand = useRemoteStore((state) => state.rememberCommand);
+  const draft = useRemoteStore((state) => state.unsentCommand);
+  const { rememberCommand, typeCommand } = useRemoteStore.getState();
   const [problem, setProblem] = useState<string>();
   const transcript = useRef<ScrollViewInstance>(null);
   const followed = useRef('');
   const settled = runs.some(({ status }) => status !== 'pending');
 
   const edit = (text: string) => {
-    onDraft(text);
+    typeCommand(text);
     setProblem(undefined);
   };
 

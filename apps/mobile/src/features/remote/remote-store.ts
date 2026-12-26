@@ -29,11 +29,13 @@ type ScreenRequest = { readonly deviceId: string };
 
 type RemoteState = Memory & {
   readonly screenRequest: ScreenRequest | null;
+  readonly unsentCommand: string;
   readonly askForScreen: (deviceId: string) => void;
   readonly leaveScreen: () => void;
   readonly chooseQuality: (quality: QualityChoice) => void;
   readonly selectDevice: (deviceId: string) => void;
   readonly showSection: (section: Section) => void;
+  readonly typeCommand: (text: string) => void;
   readonly rememberCommand: (text: string, deviceId: string) => void;
   readonly forgetCommand: (text: string) => void;
   readonly forgetCommands: () => void;
@@ -74,11 +76,13 @@ export function createRemoteStore() {
     return {
       ...recall(useHubStore.getState().hubUrl),
       screenRequest: null,
+      unsentCommand: '',
       askForScreen: (deviceId) => set({ screenRequest: { deviceId } }),
       leaveScreen: () => set({ screenRequest: null }),
       chooseQuality: (quality) => keep({ quality }),
       selectDevice: (deviceId) => keep({ deviceId }),
       showSection: (section) => keep({ section }),
+      typeCommand: (unsentCommand) => set({ unsentCommand }),
       rememberCommand: (text, deviceId) =>
         keep({ commands: withCommand(get().commands, text, deviceId) }),
       forgetCommand: (text) =>
@@ -90,7 +94,7 @@ export function createRemoteStore() {
     if (hubUrl === before.hubUrl) return;
     const memory = recall(hubUrl);
     if (memory === nothing) storage.delete(storageKeys.remoteMemory);
-    store.setState({ ...memory, screenRequest: null });
+    store.setState({ ...memory, screenRequest: null, unsentCommand: '' });
   });
   return store;
 }

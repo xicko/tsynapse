@@ -15,6 +15,7 @@ const parts: Readonly<Record<string, PlaceName>> = {
   hub: 'settings',
   jobs: 'crons',
   services: 'settings',
+  shell: 'devices',
 };
 
 const isTab = (name: string): name is TabName => tabs.some((tab) => tab.name === name);

@@ -1,5 +1,4 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react-native';
-import { router } from 'expo-router';
 
 import { installFakeHub } from '@/testing/fake-hub';
 import { openApp } from '@/testing/open-app';
@@ -33,28 +32,26 @@ async function openShellFromDetails() {
   fireEvent.press(await screen.findByRole('button', { name: 'Phone control' }));
 }
 
-test('the shell opens from the list with that device selected', async () => {
-  const app = await openApp(hub, '/devices');
-  await openShellFromList();
-  await waitFor(() => expect(app.getPathname()).toBe('/shell'));
-  expect(await screen.findByRole('button', { name: headerOf(phone) })).toBeOnTheScreen();
-});
-
 test.each([
-  ['closes details that came from the list', '/devices', false],
-  ['keeps details from a direct link to go back to', '/devices/phone', true],
-])('opening the shell %s, with one tab bar', async (_, start, canGoBackToDetails) => {
-  const app = await openApp(hub, start);
-  if (start === '/devices') {
-    fireEvent.press(await screen.findByRole('button', { name: /^phone, / }));
-    await waitFor(() => expect(app.getPathname()).toBe('/devices/phone'));
-  }
-  await openShellFromDetails();
-  await waitFor(() => expect(app.getPathname()).toBe('/shell'));
-  expect(await screen.findByRole('button', { name: headerOf(phone) })).toBeOnTheScreen();
-  expect(screen.getAllByTestId('tab-list', { includeHiddenElements: true })).toHaveLength(1);
-  expect(screen.getByRole('tab', { name: 'Phone control' })).toBeSelected();
-  expect(router.canDismiss()).toBe(canGoBackToDetails);
+  ['the list', '/devices', openShellFromList],
+  ['its page', '/devices/phone', openShellFromDetails],
+])(
+  'the shell opens from %s with that device selected, and Back leads there',
+  async (_, start, open) => {
+    const app = await openApp(hub, start);
+    await open();
+    await waitFor(() => expect(app.getPathname()).toBe('/shell'));
+    expect(await screen.findByRole('button', { name: headerOf(phone) })).toBeOnTheScreen();
+    fireEvent.press(screen.getByLabelText('Back'));
+    await waitFor(() => expect(app.getPathname()).toBe(start));
+  },
+);
+
+test('the old address opens it with the phone that was used last, and leads to the devices', async () => {
+  const app = await openApp(hub, '/shell');
+  expect(await screen.findByRole('button', { name: headerOf(tablet) })).toBeOnTheScreen();
+  fireEvent.press(screen.getByLabelText('Back'));
+  await waitFor(() => expect(app.getPathname()).toBe('/devices'));
 });
 
 test('the screen of a phone opens from its details with one press', async () => {

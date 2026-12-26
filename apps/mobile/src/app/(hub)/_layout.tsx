@@ -104,6 +104,7 @@ function HubPages() {
         options={{ ...page('Set Up This Phone'), headerLeft: noBackButton }}
       />
       <Stack.Screen name="hub" options={page('Hub')} />
+      <Stack.Screen name="shell" options={page('Phone control')} />
       <Stack.Screen name="devices/[deviceId]" options={page('Device')} />
       <Stack.Screen name="devices/programs/[deviceId]" options={page('Installed programs')} />
       <Stack.Screen

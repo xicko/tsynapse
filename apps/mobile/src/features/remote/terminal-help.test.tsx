@@ -5,7 +5,13 @@ import { Platform } from 'react-native';
 import { storage, storageKeys } from '@/storage/storage';
 import { installFakeHub } from '@/testing/fake-hub';
 import { openTab } from '@/testing/open-tab';
-import { answerAsConnected, openShellTab, phone, tablet } from '@/testing/open-shell-tab';
+import {
+  answerAsConnected,
+  openShellAgain,
+  openShellTab,
+  phone,
+  tablet,
+} from '@/testing/open-shell-tab';
 
 import { useRemoteStore } from './remote-store';
 
@@ -200,7 +206,8 @@ describe('a command that does not end', () => {
       expect.objectContaining({ deviceId: phone.id, arguments: ['logcat'] }),
     ]);
     expect(commands()).toEqual([]);
-    openTab('Phone control');
+    openTab('Devices');
+    await openShellAgain();
     fireEvent.press(await screen.findByRole('button', { name: /^Live: logcat, since/ }));
     await waitFor(() => expect(app.getPathnameWithParams()).toBe('/terminal?id=live-1'));
   });

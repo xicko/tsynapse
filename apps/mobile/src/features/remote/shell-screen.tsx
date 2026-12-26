@@ -85,7 +85,6 @@ type RemotePanelProps = {
 };
 
 function RemotePanel({ device, section, onSection }: RemotePanelProps) {
-  const [draft, setDraft] = useState('');
   const [smallSection, setSmallSection] = useState<Section>(
     isLarge(section) ? firstSection : section,
   );
@@ -97,7 +96,7 @@ function RemotePanel({ device, section, onSection }: RemotePanelProps) {
   if (!isLarge(section) && section !== smallSection) setSmallSection(section);
   const views: Readonly<Record<Section, ReactElement>> = {
     screen: <ScreenPane key={device.id} device={device} />,
-    terminal: <TerminalTab key={device.id} device={device} draft={draft} onDraft={setDraft} />,
+    terminal: <TerminalTab key={device.id} device={device} />,
     actions: (
       <FadeIn quick style={filling}>
         <ActionsTab key={device.id} device={device} />

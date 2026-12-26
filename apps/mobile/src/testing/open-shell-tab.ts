@@ -3,6 +3,7 @@ import {
   act,
   fireEvent,
   screen,
+  waitFor,
   waitForElementToBeRemoved,
   within,
 } from '@testing-library/react-native';
@@ -69,6 +70,15 @@ export async function openShellTab(hub: FakeHub, section: 'Terminal' | 'Actions'
   await screen.findByRole('tab', { name: 'Terminal' });
   pressTab(section);
   return app;
+}
+
+export async function leaveShell(app: Awaited<ReturnType<typeof openApp>>) {
+  fireEvent.press(screen.getByLabelText('Back'));
+  await waitFor(() => expect(app.getPathname()).toBe('/devices'));
+}
+
+export async function openShellAgain({ displayName }: Pick<Device, 'displayName'> = phone) {
+  fireEvent.press(await screen.findByRole('button', { name: `Phone control of ${displayName}` }));
 }
 
 export async function closeSheet(id: string) {
