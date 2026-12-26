@@ -76,7 +76,7 @@ tar -xzf tsynapse-<version>.tar.gz
 tsynapse-<version>/hub.sh install
 ```
 
-The hub belongs to the login of that computer in Tailscale, and only this login may use it. A computer with a tag has no login, so name yours: `hub.sh install me@example.com`. The login is `TSYN_ALLOWED_LOGINS` in `~/tsynapse/hub.env`. To let more people in, separate their logins with commas and run `~/tsynapse/hub.sh start`. Everybody in the list can run commands on your devices.
+The hub belongs to the login of that computer in Tailscale, and only this login may use it. A computer with a tag has no login, so name yours: `hub.sh install me@example.com`. The login is `TSYN_ALLOWED_LOGINS` in `~/tsynapse/hub.env`. [settings.md](settings.md) has everything else that can stand there. To let more people in, separate their logins with commas and run `~/tsynapse/hub.sh start`. Everybody in the list can run commands on your devices.
 
 The script ends with the address of the hub. Open it in a browser on any of your devices. The unpacked folder can go now, the hub lives in `~/tsynapse`.
 

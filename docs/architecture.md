@@ -50,59 +50,67 @@ Each larger part has a file of its own:
 
 ## Server packages
 
-| Package                           | Job                                                                           |
-| --------------------------------- | ----------------------------------------------------------------------------- |
-| `hub`                             | builds every feature, wires them together, runs them                          |
-| `core`                            | the small interfaces features share, plus paging, errors and `coretest` fakes |
-| `httpx`                           | router, guards, logging                                                       |
-| `identity`                        | the caller, from Tailscale                                                    |
-| `database`                        | the pool and migrations; `databasetest.New(t)` gives a test its own database  |
-| `events`                          | the event catalogue and the socket that delivers it                           |
-| `nodelink`                        | the protocol between hub and node: calls, streams, cancellation               |
-| `node`                            | the node process; one folder per capability under `node/`                     |
-| `node/idle`                       | when the keyboard or mouse of this computer was last used                     |
-| `node/room` | how much room the disks of this computer have, in WSL also the drive of Windows |
-| `node/processes`                  | a program with everything it started: finds it, ends it and measures it        |
-| `node/throttle`                   | holds agents under a limit, shares it between projects and pauses them        |
-| `node/throttle/trial`             | `tsyn try-limit`: tries a limit with a load and prints what it took           |
-| `node/heavy`                      | `tsyn heavy`: the queue that lets heavy commands run one at a time            |
-| `node/clipboard`                  | `tsyn copy` and `tsyn paste`: shares a text of this computer and reads the latest one |
-| `node/running`                    | runs a command for `tsyn heavy` and `tsyn tell` and gives back its exit code  |
-| `node/tell`                       | `tsyn tell`: reports to the hub that a command has ended                      |
-| `node/filesearch`                 | asks this computer's own list of files, or walks through the home folder      |
-| `node/filerequests`               | sends a file of this computer that somebody asks for, with `node/send`        |
-| `node/packages`                   | reads which programs the package managers installed, and writes a list for them |
-| `node/news`                       | `tsyn news`: what is new, for the desktop app                                 |
-| `node/update`                     | how a node follows its hub to another version of `tsyn`                       |
-| `importer`                        | `tsyn import-tsync`: copies the data of tsync                                 |
-| `testphones`                      | which phones agents may use for tests, and which session holds one            |
-| `devicetools`                     | what agents may see of the owner's devices and do with them                   |
-| `actions`                         | what a tag can do, and later other things that act by themselves: one list    |
-| `tags`                            | NFC tags: what each one does, and what happens when a phone taps it           |
-| `settings`, `devices`, `nodes`, … | one feature each                                                              |
-| `filesearch`                      | the feature that searches one computer for files by name, and keeps nothing   |
-| `folders`, `node/folders`         | which folders are synced between which computers, and the program that does it |
-| `filerequests`                    | the feature that asks a computer to send a file                               |
-| `packages`                        | the feature that remembers the programs of each computer and sets up another |
-| `care`                            | the list of problems that the hub finds by itself, and the messages about them |
-| `status`                          | how the hub is doing: version, disk, database, push, computers, devices       |
-| `programs`                        | the feature that gives new computers `tsyn` and the script that installs it   |
-| `install`                         | `tsyn install` and `tsyn uninstall`: the node as a service of the user        |
-| `installed`                       | where the program of an installed node lies, the one before it and the next one |
-| `release`                         | what is signed about a release, and which program fits a computer             |
-| `backup`                          | writes, checks and restores backups, and keeps them in a vault                |
-| `backups`                         | the feature that makes one every night and sees when that fails               |
-| `backuplink`                      | what the hub and a computer that keeps copies say to each other               |
-| `hubproof`                        | how a hub proves on a new server that it is the same hub                      |
-| `deadline`                        | sends a file and gives up when the other side takes nothing for too long      |
-| `filename`                        | makes a name or a folder that somebody else chose safe on every system         |
-| `secrecy`                         | tells whether a text holds a one-time code, a key or a password, for every part that must leave such a text out |
-| `filelock`                        | a lock of the system on a file, free again when the program ends              |
-| `logfile`                         | the log of a node that runs as a service                                      |
-| `gathering`                       | joins what arrives together, so that one message can tell it                  |
-| `notifications/summary`           | what an agent may read of notifications, and what is taken from its answer    |
-| `secrecy`                         | finds one-time codes and passwords in a text, for every feature that sends one |
-| `webaddress`                      | which web addresses that a person typed the hub calls, and which never        |
+The code of the server is in `server/internal`, one folder for each part. To follow a request, read `httpx`, then the `api.go`, `service.go` and `queries.sql` of its feature.
+
+**The frame of the hub**
+
+| Package | Job |
+| --- | --- |
+| `hub` | builds every feature, wires them together, runs them |
+| `core` | the small interfaces that features share, paging and errors |
+| `httpx`, `httperror`, `health`, `web` | the router with its guards and log, answers for errors, whether the hub is ready, and the web app |
+| `identity` | the caller, from Tailscale |
+| `config`, `version` | the [settings](settings.md) and the name of this build |
+| `database` | the connections and the migrations |
+| `events` | the catalogue of events and the socket that delivers them |
+
+**Features of the hub.** Each has its routes, its tables and its tests.
+
+| Package | Job |
+| --- | --- |
+| `devices`, `nodes` | the devices of the tailnet, and the computers with `tsyn`: what they offer and what the hub may use |
+| `notifications`, `push`, `clipboard`, `notes` | what devices hand over, the messages that the hub sends, copied texts, and notes |
+| `files`, `folders`, `filesearch`, `filerequests` | uploads and their way to a device, folders that stay equal, the search on one computer, and asking a computer for a file |
+| `terminals`, `screens`, `adb` | shells, the screen of a phone, and commands for a phone. `adb/policy` decides which |
+| `agents`, `accounts`, `load` | sessions and projects of coding agents, the limits of their accounts, and what agents take from a computer |
+| `devicetools`, `testphones` | what an agent may see of the devices and do with them, and which phones it may use for tests |
+| `jobs`, `tags`, `actions` | schedules, NFC tags, and the list of what a tag can do. `jobs/cron` reads the times of a schedule |
+| `settings`, `audit`, `status`, `care` | the switches of the hub, who did what, how the hub is doing, and the problems that it finds by itself |
+| `backups`, `programs`, `packages`, `licenses` | the backup of every night, `tsyn` and the apps for other devices, the programs on each computer, and the licenses of the libraries |
+| `importer` | copies the data of tsync, the system before this one |
+
+**The node.** `node` holds the link and starts one part for each thing that the hub may use:
+
+| Package | Job |
+| --- | --- |
+| `node/battery`, `node/power`, `node/wake`, `node/room` | the battery, sleep and shutdown, waking other computers, and the room on the disks, in WSL also on the drive of Windows |
+| `node/terminal`, `node/tmux` | shells, and the sessions of `tmux` |
+| `node/agent` | runs Claude Code and Codex. `crew` gives them the tools of tsynapse, `loopback` is the address for that on the same computer, `tokens` counts what they used |
+| `node/skills`, `node/repositories`, `node/filelist`, `node/git`, `node/github` | what an agent finds on the computer: skills, repositories, the files of a folder, its changes and its pull requests |
+| `node/adb`, `node/screen`, `node/simulated` | the connection to a phone, its screen, and simulated phones for tests. `adb/look` reads what is on a screen |
+| `node/files`, `node/folders`, `node/filesearch`, `node/filerequests` | the side of the computer for the features with the same names |
+| `node/notifications`, `node/packages`, `node/copies` | reads notifications of the desktop, reads installed programs, and keeps copies of the backups |
+| `node/throttle`, `node/processes`, `node/heavy` | holds agents under a limit, ends a program with everything it started, and lets heavy commands wait for each other |
+| `node/awake`, `node/idle` | keeps the computer awake while something runs, and knows when somebody used it last |
+| `node/seat`, `node/succession`, `node/update` | lets only one node work on a computer, knows the hub again on a new server, and follows it to another version |
+| `node/account`, `node/machine`, `node/tools` | the login shell, the model and system of the computer, and where programs are installed |
+
+**Commands of `tsyn`** for a person: `node/send`, `node/tell`, `node/clipboard` (`copy` and `paste`), `node/find` (`find-hub`), `node/heavy`, and `node/throttle/trial` (`try-limit`). `node/running` runs a command for them and gives back its exit code. `node/news` tells the desktop app what is new. `install` sets the node up as a service of the user, and `installed` knows where its program lies.
+
+**Between the parts**
+
+| Package | Job |
+| --- | --- |
+| `nodelink`, `linkcontract` | the protocol between hub and node, and its description that is compared with the last release |
+| `livetext`, `scrollback` | the text that an agent is still writing, and the last output of a terminal |
+| `backup`, `backuplink` | writes, checks and restores backups, and hands them to the computer that keeps copies |
+| `release`, `hubproof` | what is signed about a release, and how a hub proves on a new server that it is the same one |
+| `secrecy` | finds one-time codes, keys and passwords in a text that must not leave |
+| `notifications/summary` | what an agent may read of notifications, and what is taken from its answer |
+| `webaddress`, `filename` | which addresses the hub calls, and safe names for files that somebody else named |
+| `diskspace`, `filelock`, `logfile`, `deadline`, `gathering`, `chance` | small helpers: free room, a lock on a file, the log of a service, giving up on a silent receiver, joining what arrives together, and waiting for a random time |
+
+Folders that end in `test`, such as `database/databasetest`, and `apart` are only for tests. Folders named `store` are generated by sqlc.
 
 **Features do not import each other.** When one needs another, the interface lives in `core` and `hub` connects them. That keeps a feature small enough to read in one sitting and lets several people change different features at once.
 
@@ -146,7 +154,7 @@ See [security.md](security.md#root-on-android) for the limits.
 
 ## Settings
 
-Every setting is an environment variable that starts with `TSYN_`, read once at start by `config`. A wrong value stops the program with a message that names the variable. A node started with `--settings` reads the same names from that file and ignores the environment.
+Every setting is an environment variable that starts with `TSYN_`, read once at start by `config`. [settings.md](settings.md) names all of them. A wrong value stops the program with a message that names the variable. A node started with `--settings` reads the same names from that file and ignores the environment.
 
 The node of the desktop app also takes changes while it runs. The app writes one line of JSON to its input, with the capabilities, the folders, the device of the hub, the reader of notifications and whether the computer stays awake (`config.Live`). The node compares each line with what it does and only touches what is different:
 
