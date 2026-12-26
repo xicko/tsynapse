@@ -5,11 +5,14 @@ import (
 	"slices"
 
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/version"
 )
 
 const (
 	unreadableKind = "unreadable"
 	untypedKind    = "untyped"
+
+	comparedRelease = "release"
 
 	claudeRequestKind = "control_request/"
 	codexItemKind     = "item/"
@@ -65,10 +68,26 @@ var (
 	}
 )
 
-func knownKinds() []nodelink.AgentKnown {
-	return []nodelink.AgentKnown{
+func knownKinds(isNewRelease bool) []nodelink.AgentKnown {
+	known := []nodelink.AgentKnown{
 		{Provider: claudeName, Kinds: slices.Concat(knownClaudeMessages, prefixed(claudeRequestKind, knownClaudeRequests))},
 		{Provider: codexName, Kinds: slices.Concat(knownCodexMessages, knownCodexRequests, prefixed(codexItemKind, knownCodexItems))},
+	}
+	if isNewRelease {
+		known[0].Settled = []string{unreadableKind, untypedKind, claudeRequestKind + untypedKind}
+		known[1].Settled = []string{unreadableKind, untypedKind, codexItemKind + untypedKind}
+	}
+	return known
+}
+
+func (e *Executor) isNewRelease() bool {
+	compared, err := e.state.ReadFile(comparedRelease)
+	return err != nil || string(compared) != version.Current()
+}
+
+func (e *Executor) rememberRelease() {
+	if err := e.state.WriteFile(comparedRelease, []byte(version.Current()), 0o600); err != nil {
+		e.logger.Warn("the version that the hub knows is not kept", "error", withoutPath(err))
 	}
 }
 

@@ -13,4 +13,5 @@ type AgentUnknownKind struct {
 type AgentKnown struct {
 	Provider string   `json:"provider"`
 	Kinds    []string `json:"kinds"`
+	Settled  []string `json:"settled,omitempty"`
 }

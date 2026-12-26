@@ -73,7 +73,7 @@ func TestWhatCountsAsUnknown(t *testing.T) {
 
 func TestTheHubHearsOfKnownKindsUnderTheNamesOfUnknownOnes(t *testing.T) {
 	t.Parallel()
-	for _, program := range knownKinds() {
+	for _, program := range knownKinds(false) {
 		wanted := map[string][]string{
 			claudeName: {"result", "system/permission_check_status", "control_request/elicitation"},
 			codexName:  {"turn/started", "item/tool/call", "item/plan"},
@@ -96,5 +96,39 @@ func TestARunNamesOnlySomeUnknownKinds(t *testing.T) {
 	told := unknownIn(b.waitForState(b.start(b.request(claudeName, b.computer.Folder("app"), script.String())), stateIdle))
 	if len(told) != unknownKindsAtMost {
 		t.Errorf("the hub hears %d times of unknown messages", len(told))
+	}
+}
+
+func TestAnotherVersionSettlesWhatTheLastOneCouldNotRead(t *testing.T) {
+	t.Parallel()
+	b := startBench(t, nil)
+	settled := func(links int) (names []string) {
+		t.Helper()
+		agenttest.Eventually(t, "the node compares itself with the hub", func() bool {
+			b.hub.mutex.Lock()
+			defer b.hub.mutex.Unlock()
+			return len(b.hub.reports) == links && !b.executor.isNewRelease()
+		})
+		b.unlink()
+		report, _ := b.hub.lastReport()
+		for _, program := range report.Known {
+			names = append(names, program.Settled...)
+		}
+		return names
+	}
+	wanted := []string{"unreadable", "untyped", "control_request/untyped", "unreadable", "untyped", "item/untyped"}
+	if names := settled(1); !slices.Equal(names, wanted) {
+		t.Fatalf("the first link settles %q", names)
+	}
+	b.link()
+	if names := settled(2); len(names) > 0 {
+		t.Fatalf("the same version settles %q again", names)
+	}
+	if err := b.executor.state.WriteFile(comparedRelease, []byte("an older one"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	b.link()
+	if names := settled(3); !slices.Equal(names, wanted) {
+		t.Fatalf("another version settles %q", names)
 	}
 }

@@ -54,8 +54,10 @@ func (s *Service) learnKnown(ctx context.Context, nodeID string, told []nodelink
 		known[program.Provider] = program.Kinds
 	}
 	s.known.Store(nodeID, known)
-	for provider, kinds := range known {
-		err := s.queries.ForgetKnownAgentMessages(ctx, store.ForgetKnownAgentMessagesParams{NodeID: nodeID, Provider: provider, Kinds: kinds})
+	for _, program := range told {
+		err := s.queries.ForgetKnownAgentMessages(ctx, store.ForgetKnownAgentMessagesParams{
+			NodeID: nodeID, Provider: program.Provider, Kinds: slices.Concat(program.Kinds, program.Settled),
+		})
 		if err != nil {
 			return fmt.Errorf("forget the messages of agents that a node knows now: %w", err)
 		}

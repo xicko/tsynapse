@@ -1464,6 +1464,15 @@
           },
           "provider": {
             "type": "string"
+          },
+          "settled": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "required": [

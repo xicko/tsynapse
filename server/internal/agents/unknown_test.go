@@ -89,4 +89,18 @@ func TestTheProblemEndsWithANodeThatKnowsTheMessages(t *testing.T) {
 	if names := detail(); names != "" {
 		t.Fatalf("with a node that knows both the hub still names %q", names)
 	}
+	unread := nodelink.AgentUnknownKind{Name: "unreadable", Count: 3}
+	b.deliver(id, met(state(3, 1, stateWorking), "2.1.400", unread))
+	links(nodelink.AgentKnown{Provider: "claude", Kinds: []string{learned.Name}})
+	if names := detail(); names != "unreadable (3)." {
+		t.Fatalf("with the same version of the node the hub names %q", names)
+	}
+	links(nodelink.AgentKnown{Provider: "claude", Kinds: []string{learned.Name}, Settled: []string{unread.Name}})
+	if names := detail(); names != "" {
+		t.Fatalf("with another version of the node the hub still names %q", names)
+	}
+	b.deliver(id, met(state(4, 1, stateWorking), "2.1.400", unread))
+	if names := detail(); names != "unreadable (3)." {
+		t.Fatalf("after another message that nobody could read the hub names %q", names)
+	}
 }
