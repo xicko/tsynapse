@@ -266,6 +266,9 @@ func (c *courier) sendWhileThereIsRoom(ctx context.Context, room *shelf, deviceI
 	err := c.fcm.send(ctx, made)
 	if err == nil {
 		room.put(deviceID, outgoing)
+		if c.beforeUnlock != nil && outgoing.isShown() {
+			c.beforeUnlock.sent(deviceID, outgoing)
+		}
 	}
 	return err
 }

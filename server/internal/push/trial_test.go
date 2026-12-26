@@ -87,3 +87,15 @@ func TestATestNeedsAKeyAndAnAddress(t *testing.T) {
 	refused(unknown, "does not have the push address")
 	unknown.finish(t)
 }
+
+func TestATestMessageReachesAnAppThatDrawsItself(t *testing.T) {
+	t.Parallel()
+	running := newHarness(t)
+	running.registerDrawing(t, map[string]string{coretest.Caller.DeviceID: "mine"})
+	running.start(t)
+	eventually(t, "the hub is ready", func() bool { return running.Service.fcm.Load() != nil })
+	answer := coretest.Serve(t, running.Service, coretest.Caller).Post("/devices/" + coretest.Caller.DeviceID + "/push-tests")
+	coretest.WantStatus(t, answer.Code, http.StatusNoContent)
+	running.finish(t)
+	wantTokens(t, running.fcm.tokens(), "mine")
+}
