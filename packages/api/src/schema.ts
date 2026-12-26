@@ -6352,7 +6352,7 @@ export interface components {
       readonly appId: string;
       readonly appName?: string;
       readonly body?: string;
-      /** @description Its own buttons that other devices may press. The hub keeps the first five */
+      /** @description Its own buttons that other devices may press. The hub keeps the first five, and leaves out one with a title of more than 100 characters */
       readonly buttons?: readonly components['schemas']['MirroredButton'][] | null;
       readonly conversation?: string;
       /** @description True when it was already removed on the device */

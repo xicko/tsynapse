@@ -6751,7 +6751,7 @@
             "type": "string"
           },
           "buttons": {
-            "description": "Its own buttons that other devices may press. The hub keeps the first five",
+            "description": "Its own buttons that other devices may press. The hub keeps the first five, and leaves out one with a title of more than 100 characters",
             "items": {
               "$ref": "#/components/schemas/MirroredButton"
             },
