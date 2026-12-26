@@ -76,7 +76,6 @@ export function ConfigChoice<Key extends Setting>({
       </SheetScroll>
       <FormButtons
         submitLabel="Save"
-        busyLabel="Saving…"
         icon={Check}
         busy={saving}
         problem={error ? failureMessage(error) : undefined}
