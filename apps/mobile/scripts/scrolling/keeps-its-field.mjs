@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { answers, sessionId } from '../../src/testing/example-hub.ts';
 
 const width = 360;
-const heights = [780, 480];
-const fades = 600;
+const heights = [780, 480, 440, 400];
+const framesAtRest = 45;
 const at = '2026-01-02T03:04:05Z';
 const words = 'Look at the cart, then write a test for the discount that is counted twice. ';
 const path = `/agent-sessions/${sessionId}`;
@@ -47,28 +47,65 @@ export const crowded = {
   '/agent-approvals': { items: [approval] },
 };
 
-async function staysInView(part, height, where) {
-  const { y, height: tall } = await part.boundingBox();
-  assert.ok(
-    y >= 0 && y + tall <= height,
-    `${where} at ${width} x ${height} is at ${Math.round(y)} to ${Math.round(y + tall)}`,
+async function placesAtRest(page, parts) {
+  const handles = await Promise.all(parts.map((part) => part.elementHandle()));
+  return page.evaluate(
+    ([elements, wanted]) =>
+      new Promise((resolve) => {
+        let last;
+        let same = 0;
+        const look = () => {
+          const places = elements.map((one) => {
+            const { top, bottom } = one.getBoundingClientRect();
+            return [Math.round(top), Math.round(bottom)];
+          });
+          same = String(places) === last ? same + 1 : 0;
+          last = String(places);
+          if (same === wanted) resolve(places);
+          else requestAnimationFrame(look);
+        };
+        look();
+      }),
+    [handles, framesAtRest],
   );
 }
 
-export async function checkField(browser, origin) {
-  for (const height of heights) {
-    const page = await browser.newPage({ viewport: { width, height } });
-    await page.goto(`${origin}/agents/${sessionId}`);
-    const shown = (role, name) => page.getByRole(role, { name }).filter({ visible: true }).first();
-    const field = shown('textbox', 'Message to the agent');
-    await field.fill(words.repeat(8));
+async function checkPage({ browser, origin, height, isCrowded }) {
+  const kind = isCrowded ? 'a crowded page' : 'a page';
+  const page = await browser.newPage({ viewport: { width, height } });
+  await page.goto(`${origin}/agents/${sessionId}`);
+  const shown = (role, name) => page.getByRole(role, { name }).filter({ visible: true }).first();
+  const field = shown('textbox', 'Message to the agent');
+  const send = shown('button', 'Send the message');
+  await field.fill(words.repeat(8));
+  if (isCrowded) {
     await shown('button', /^Review the request/).waitFor();
     await shown('button', /^Show the tasks/).click();
     await shown('button', /^Show the details/).click();
-    await page.waitForTimeout(fades);
-    await staysInView(field, height, 'the message field');
-    await staysInView(shown('button', 'Send the message'), height, 'the send button');
-    await staysInView(shown('button', /^Hide the tasks/), height, 'the line of the tasks');
-    await page.close();
+  }
+  const parts = { 'the message field': field, 'the send button': send };
+  if (isCrowded) parts['the line of the tasks'] = shown('button', /^Hide the tasks/);
+  const check = async (when) => {
+    const places = await placesAtRest(page, Object.values(parts));
+    for (const [index, name] of Object.keys(parts).entries()) {
+      const [top, bottom] = places[index];
+      assert.ok(
+        top >= 0 && bottom <= height,
+        `${name} of ${kind} ${when} at ${width} x ${height} is at ${top} to ${bottom}`,
+      );
+    }
+  };
+  await check('at first');
+  await shown('button', /^No connection to the hub/).waitFor();
+  await check('without the hub');
+  await page.close();
+}
+
+export async function checkField(browser, { usual, crowd }) {
+  for (const height of heights) {
+    await Promise.all([
+      checkPage({ browser, origin: usual, height, isCrowded: false }),
+      checkPage({ browser, origin: crowd, height, isCrowded: true }),
+    ]);
   }
 }

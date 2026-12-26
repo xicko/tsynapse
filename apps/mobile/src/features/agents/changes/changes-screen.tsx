@@ -14,6 +14,8 @@ import { Text, View, XStack, YStack } from 'tamagui';
 import { columnStyle, PageColumn, pageEdge, spaceBelow } from '@/components/page-column';
 import { WakeOffer } from '@/features/files/wake-offer';
 import { BesideList } from '@/navigation/details/beside-list';
+import { PageTitle } from '@/navigation/details/page-title';
+import { usePanelPlace } from '@/navigation/side-panel/side-panel';
 import { QueryView } from '@/queries/query-view';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
 import { useNow } from '@/time/use-now';
@@ -279,7 +281,7 @@ function LoadedChanges({ session }: { readonly session: AgentSession }) {
     ) : null;
 
   return (
-    <PageWithBar title="Changes">
+    <PageWithBar head={<Head sessionId={session.id} />}>
       <RangeBar
         session={session}
         computer={name}

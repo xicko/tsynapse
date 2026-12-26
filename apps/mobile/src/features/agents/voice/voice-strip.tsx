@@ -201,9 +201,10 @@ type WithVoiceProps = {
   readonly children: ReactNode;
 };
 
-export function WithVoice({ voice, tallest, children }: WithVoiceProps) {
+export function WithVoice({ voice, tallest = Infinity, below = false, children }: WithVoiceProps) {
   const scale = Math.max(useWindowDimensions().fontScale, 1);
   const room = Math.max(useRoomForField(), stripWithField * scale);
+  const limit = Math.min(tallest * scale, room);
   if (!offersVoice) return children;
   const strip = (
     <GivingWay when="late">
@@ -211,10 +212,8 @@ export function WithVoice({ voice, tallest, children }: WithVoiceProps) {
     </GivingWay>
   );
   return (
-    <YStack maxH={Math.min(tallest * scale, room)}>
-      <GivingWay when="late">
-        <VoiceStrip voice={voice} />
-      </GivingWay>
+    <YStack {...(Number.isFinite(limit) ? { maxH: limit } : {})}>
+      {below ? null : strip}
       {children}
       {below ? strip : null}
     </YStack>

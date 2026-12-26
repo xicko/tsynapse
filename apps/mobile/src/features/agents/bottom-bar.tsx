@@ -6,7 +6,6 @@ import { View, YStack } from 'tamagui';
 import { GivingWay } from '@/components/giving-way';
 import { PageColumn } from '@/components/page-column';
 import { KeyboardFrame } from '@/keyboard/keyboard-frame';
-import { PageTitle } from '@/navigation/details/page-title';
 
 import { MeasuredPage } from './room-for-field';
 
@@ -20,12 +19,12 @@ export const useBelowBar = () => edge + useRoomForSystemBar();
 
 type PartsProps = { readonly children: ReactNode };
 
-type PageProps = PartsProps & { readonly title?: string };
+type PageProps = PartsProps & { readonly head?: ReactNode };
 
-export function PageWithBar({ title, children }: PageProps) {
+export function PageWithBar({ head, children }: PageProps) {
   return (
     <KeyboardFrame mayHide={useRoomForSystemBar()}>
-      {title === undefined ? null : <PageTitle>{title}</PageTitle>}
+      {head}
       <MeasuredPage>{children}</MeasuredPage>
     </KeyboardFrame>
   );

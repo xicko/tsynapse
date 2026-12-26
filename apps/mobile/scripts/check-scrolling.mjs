@@ -26,7 +26,7 @@ try {
   if (found.length > 0) process.exitCode = 1;
   await checkScrollbar(browser, origin);
   await checkPlaces(browser, long.origin);
-  await checkField(browser, crowd.origin);
+  await checkField(browser, { usual: origin, crowd: crowd.origin });
 } finally {
   await browser.close();
   close();
