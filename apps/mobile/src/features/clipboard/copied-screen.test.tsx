@@ -1,10 +1,11 @@
 import type { Clip, Settings } from '@tsynapse/api';
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import { getStringAsync, setStringAsync } from 'expo-clipboard';
 
 import { keptQueries } from '@/saved/kept-queries';
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub, json, problem } from '@/testing/fake-hub';
+import { createGate } from '@/testing/gate';
 import { renderWithHub } from '@/testing/render-with-hub';
 
 import { CopiedScreen } from './copied-screen';
@@ -127,6 +128,27 @@ test('sends a typed text and what was copied on this phone', async () => {
     { text: 'See you at six', sensitive: false },
     { text: 'from the phone', sensitive: false },
   ]);
+});
+
+test('the fields scroll away with the list, and stay while a search is loading', async () => {
+  clips = [copied('1')];
+  renderWithHub(hub, <CopiedScreen />);
+  await screen.findByText('Text 1');
+  const list = within(screen.getByTestId('query-list'));
+  expect(list.getByLabelText('Text for your devices')).toBeOnTheScreen();
+  expect(list.getByRole('switch', { name: 'Share what I copy' })).toBeOnTheScreen();
+  const slow = createGate();
+  hub.answer('get', '/clips', async () => {
+    await slow.pass();
+    return { items: [] };
+  });
+  fireEvent.changeText(field(), 'not sent yet');
+  fireEvent.changeText(list.getByLabelText('Search'), 'nowhere');
+  expect(await screen.findByText('Loading what you copied…')).toBeOnTheScreen();
+  expect(field()).toHaveProp('value', 'not sent yet');
+  expect(list.getByLabelText('Search')).toHaveProp('value', 'nowhere');
+  slow.open();
+  expect(await screen.findByText('Nothing found')).toBeOnTheScreen();
 });
 
 test('a secret is sent only after a second yes', async () => {

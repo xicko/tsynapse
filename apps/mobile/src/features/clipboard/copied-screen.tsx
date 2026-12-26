@@ -69,39 +69,37 @@ function Shared({ settings }: PartProps) {
   const entries = clips.data && entriesOf(pins, clips.data, search, now);
   const nothingFound = { title: 'Nothing found', message: `No text here has "${search}" in it.` };
 
+  const header = (
+    <YStack gap="$3" pb="$4">
+      <YStack gap="$2">
+        <ClipComposer />
+        <ClipboardProblem />
+      </YStack>
+      <KeptHere now={now} />
+      <Reveal open={typed !== '' || entries?.length !== 0} inGap="$3">
+        <SearchRow typed={typed} onType={setTyped} />
+      </Reveal>
+      <ShareSwitch settings={settings} />
+    </YStack>
+  );
   return (
-    <>
-      <PageColumn kind="list" pt={pageEdge} gap="$3">
-        <YStack gap="$2">
-          <ClipComposer />
-          <ClipboardProblem />
-        </YStack>
-        <KeptHere now={now} />
-        <Reveal open={typed !== '' || entries?.length !== 0} inGap="$3">
-          <SearchRow typed={typed} onType={setTyped} />
-        </Reveal>
-      </PageColumn>
-      <GroupedList
-        query={{ ...clips, data: entries }}
-        header={
-          <View pb="$4">
-            <ShareSwitch settings={settings} />
-          </View>
-        }
-        loading="Loading what you copied…"
-        failed="Could not load what you copied"
-        empty={search ? nothingFound : nothingYet}
-        keyOf={({ id }) => id}
-        groupsOf={(items) => groupsOf(items, now)}
-        renderItem={({ clip, pin }) =>
-          clip ? (
-            <ClipRow clip={clip} device={nameOf(clip)} now={now} canPin={canPin} />
-          ) : (
-            <PinRow pin={pin} device={nameOf(pin)} />
-          )
-        }
-      />
-    </>
+    <GroupedList
+      query={{ ...clips, data: entries }}
+      header={header}
+      headerStays
+      loading="Loading what you copied…"
+      failed="Could not load what you copied"
+      empty={search ? nothingFound : nothingYet}
+      keyOf={({ id }) => id}
+      groupsOf={(items) => groupsOf(items, now)}
+      renderItem={({ clip, pin }) =>
+        clip ? (
+          <ClipRow clip={clip} device={nameOf(clip)} now={now} canPin={canPin} />
+        ) : (
+          <PinRow pin={pin} device={nameOf(pin)} />
+        )
+      }
+    />
   );
 }
 
