@@ -128,6 +128,7 @@ func (s *Service) Run(ctx context.Context) error {
 	ticker, silences := time.NewTicker(sweepInterval), time.NewTicker(silenceInterval)
 	defer ticker.Stop()
 	defer silences.Stop()
+	todosSeen := s.now()
 	for {
 		if err := s.expireOverdue(ctx); err != nil && !errors.Is(err, context.Canceled) {
 			s.logger.Error("expire agent approvals", "error", err)
@@ -142,6 +143,10 @@ func (s *Service) Run(ctx context.Context) error {
 		case <-silences.C:
 			if err := s.tellOfSilence(ctx); err != nil && !errors.Is(err, context.Canceled) {
 				s.logger.Error("tell of silent agents", "error", err)
+			}
+			var err error
+			if todosSeen, err = s.announceDueTodos(ctx, todosSeen); err != nil && !errors.Is(err, context.Canceled) {
+				s.logger.Error("tell what is due again for the owner", "error", err)
 			}
 			if err := s.endAbandoned(ctx); err != nil && !errors.Is(err, context.Canceled) {
 				s.logger.Error("end agents of computers that no longer offer them", "error", err)

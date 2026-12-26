@@ -14,6 +14,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
+	"github.com/xicko/tsynapse/server/internal/events"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -129,6 +130,10 @@ func TestAnAnswerThatDoesNotArriveLeavesTheEntryOpen(t *testing.T) {
 		t.Fatalf("a refused answer ended with %d", code)
 	}
 	b.wantTodos(todo.Text)
+	response := b.phone.Post("/agent-todos/"+todo.ID+"/answer", map[string]any{"revision": todo.Revision, "text": "This one"})
+	if response.Code != http.StatusConflict || !strings.Contains(response.Body.String(), "did not get through") {
+		t.Fatalf("a second try hears %d %s", response.Code, response.Body)
+	}
 	b.node.sendErr = nil
 	b.connected(attic)
 	coretest.WantStatus(t, b.answers(b.phone, b.todo(todo.Text), map[string]any{"text": "This one"}), http.StatusOK)
@@ -243,6 +248,29 @@ func TestTheOwnerTicksOffAndPutsAway(t *testing.T) {
 	}
 	coretest.WantStatus(t, b.answers(b.phone, todo, map[string]any{}), http.StatusOK)
 	change(http.StatusConflict, map[string]any{"done": false})
+}
+
+func TestTheAppsHearWhenLaterHasCome(t *testing.T) {
+	t.Parallel()
+	b := newCrewBench(t)
+	todo := b.leaves(workshop, b.manager, nodelink.LeftForOwner{Kind: "try", Text: "Try it."})
+	seen := b.clock.read()
+	later := map[string]any{"revision": todo.Revision, "laterUntil": seen.Add(time.Hour).Format(time.RFC3339)}
+	coretest.WantStatus(t, b.phone.Patch("/agent-todos/"+todo.ID, later).Code, http.StatusOK)
+	for _, step := range []struct {
+		after time.Duration
+		told  bool
+	}{{59 * time.Minute, false}, {2 * time.Minute, true}, {time.Minute, false}} {
+		b.clock.advance(step.after)
+		before := len(b.fixture.Events.Published())
+		var err error
+		if seen, err = b.service.announceDueTodos(t.Context(), seen); err != nil {
+			t.Fatal(err)
+		}
+		if told := slices.Contains(b.fixture.Events.Published()[before:], events.AgentTodosUpdated); told != step.told {
+			t.Fatalf("%s later the apps are told: %t, want %t", step.after, told, step.told)
+		}
+	}
 }
 
 func TestWhatAnAgentCannotLeave(t *testing.T) {

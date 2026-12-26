@@ -323,6 +323,16 @@ func (s *Service) announceTodos(sessionIDs ...uuid.UUID) {
 	}
 }
 
+func (s *Service) announceDueTodos(ctx context.Context, after time.Time) (time.Time, error) {
+	now := s.now()
+	due, err := s.queries.ListAgentTodosDueAgain(ctx, store.ListAgentTodosDueAgainParams{After: after, Now: now})
+	if err != nil {
+		return after, fmt.Errorf("list what is due again for the owner: %w", err)
+	}
+	s.announceTodos(due...)
+	return now, nil
+}
+
 func (s *Service) findTodo(ctx context.Context, id uuid.UUID) (store.AgentTodo, error) {
 	todo, err := s.queries.GetAgentTodo(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {

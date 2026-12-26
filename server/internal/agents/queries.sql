@@ -1247,6 +1247,11 @@ WHERE todo.status = 'open' AND (todo.later_until IS NULL OR todo.later_until <= 
     AND session.project_id = ANY(sqlc.arg('project_ids')::uuid[])
 GROUP BY session.project_id;
 
+-- name: ListAgentTodosDueAgain :many
+SELECT DISTINCT session_id
+FROM agent_todos
+WHERE status = 'open' AND later_until > sqlc.arg('after')::timestamptz AND later_until <= sqlc.arg('now')::timestamptz;
+
 -- name: RewordAgentTodo :execrows
 UPDATE agent_todos SET kind = $2, body = $3, choices = $4, goes_on = $5, revision = revision + 1
 WHERE id = $1 AND status = 'open';

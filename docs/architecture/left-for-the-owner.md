@@ -28,8 +28,8 @@ Only an agent makes one, with a tool. Nothing is guessed out of its text. The to
 - **An answer is a message of the owner** with the sentence quoted above it. It takes the usual way, so it waits while the computer is away, and waits for the end of the turn while the agent waits for a permission.
 - **When the session cannot go on,** because its worktree is gone or its conversation cannot be continued, the manager of the project gets the answer, with the name of the session.
 - **The entry is settled in the transaction that keeps the message.** So of two answers at once one is sent, and the other one gets 409. When the message is refused, given up or taken back, the same query opens the entry again.
-- **An answer names the `revision` that the owner read.** When an agent changed the words in the meantime, the hub refuses it, so no yes ever counts for another sentence.
-- **Nothing rings.** `todos` of a project counts what is open now, and the hub publishes `agent.todos.updated`.
+- **An answer names the `revision` that the owner read.** When an agent changed the words in the meantime, the hub refuses it, so no yes ever counts for another sentence. An answer that did not get through gives the entry a new `revision`, too.
+- **Nothing rings.** `todos` of a project counts what is open now, and the hub publishes `agent.todos.updated`, also within half a minute after the time of a "Later" has come.
 - An entry belongs to its session: it goes when the session is deleted, and moves to another project with it.
 
 ## In the app

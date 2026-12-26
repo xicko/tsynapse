@@ -3726,6 +3726,37 @@ func (q *Queries) ListAgentTodos(ctx context.Context, arg ListAgentTodosParams) 
 	return items, nil
 }
 
+const listAgentTodosDueAgain = `-- name: ListAgentTodosDueAgain :many
+SELECT DISTINCT session_id
+FROM agent_todos
+WHERE status = 'open' AND later_until > $1::timestamptz AND later_until <= $2::timestamptz
+`
+
+type ListAgentTodosDueAgainParams struct {
+	After time.Time
+	Now   time.Time
+}
+
+func (q *Queries) ListAgentTodosDueAgain(ctx context.Context, arg ListAgentTodosDueAgainParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listAgentTodosDueAgain, arg.After, arg.Now)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var session_id uuid.UUID
+		if err := rows.Scan(&session_id); err != nil {
+			return nil, err
+		}
+		items = append(items, session_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAgentTodosInReach = `-- name: ListAgentTodosInReach :many
 SELECT todo.id, todo.session_id, todo.kind, todo.body, todo.choices, todo.goes_on, todo.sequence, todo.created_at, todo.later_until, todo.status, todo.answer, todo.message_id, todo.revision, todo.settled_at
 FROM agent_todos AS todo
