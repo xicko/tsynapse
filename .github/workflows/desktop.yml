@@ -37,6 +37,7 @@ on:
       - 'server/internal/nodelink/**'
       - 'server/internal/release/**'
       - 'server/internal/scrollback/**'
+      - 'server/internal/secrecy/**'
       - 'server/internal/version/**'
       - '.github/actions/setup-node/**'
       - '.github/workflows/desktop.yml'
