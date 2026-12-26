@@ -19,6 +19,7 @@ import expo.modules.tsynapsenative.push.OnScreen
 import expo.modules.tsynapsenative.push.takeOpenedMessage
 import expo.modules.tsynapsenative.push.takeReadBundle
 import expo.modules.tsynapsenative.push.takeReadMessage
+import expo.modules.tsynapsenative.wireless.PairingService
 
 private const val MESSAGE_OPENED = "onMessageOpened"
 private const val TAILNET_CHANGED = "onTailnetChanged"
@@ -102,6 +103,8 @@ class TsynapseNativeModule : Module() {
     AsyncFunction("openAdbPort") Coroutine { port: Int -> services.wirelessAdb.open(port).value }
     AsyncFunction("closeAdbPort") Coroutine { -> services.wirelessAdb.close().value }
     Function("openDeveloperOptions") { screens.openDeveloperOptions() }
+    Function("canPairItself") { Build.VERSION.SDK_INT >= Build.VERSION_CODES.R }
+    Function("pairWithAComputer") { pairWithAComputer() }
 
     Function("canAddWidgets") { services.widgets.canBeAdded }
     Function("addWidget") { kind: String -> services.widgets.add(kind) }
@@ -111,6 +114,12 @@ class TsynapseNativeModule : Module() {
       openedMessage = null
       message
     }
+  }
+
+  private fun pairWithAComputer(): String {
+    if (!Channels.isShown(context, Channels.DEVICES)) return "no-notifications"
+    PairingService.start(context)
+    return if (screens.openWirelessDebugging()) "started" else "no-settings"
   }
 
   private fun takeOpened(intent: Intent?): Map<String, String>? {

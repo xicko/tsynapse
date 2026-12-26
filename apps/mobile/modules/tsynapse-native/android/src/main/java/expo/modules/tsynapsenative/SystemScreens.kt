@@ -8,6 +8,12 @@ import android.os.Build
 import android.provider.Settings
 import expo.modules.tsynapsenative.mirror.MirrorListener
 
+private const val SHOWN_SETTING = ":settings:fragment_args_key"
+private const val WIRELESS_DEBUGGING = "toggle_adb_wireless"
+
+internal fun wirelessDebuggingSettings(): Intent =
+  Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).putExtra(SHOWN_SETTING, WIRELESS_DEBUGGING)
+
 internal class SystemScreens(private val context: Context) {
   private val thisApp = Uri.fromParts("package", context.packageName, null)
 
@@ -51,6 +57,9 @@ internal class SystemScreens(private val context: Context) {
     Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS),
     Intent(Settings.ACTION_DEVICE_INFO_SETTINGS),
   )
+
+  fun openWirelessDebugging(): Boolean =
+    openFirst(wirelessDebuggingSettings(), Intent(Settings.ACTION_DEVICE_INFO_SETTINGS))
 
   fun openInstallPermission(): Boolean {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return false

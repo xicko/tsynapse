@@ -106,7 +106,10 @@ import expo.modules.tsynapsenative.wireless.AdbPort
 import expo.modules.tsynapsenative.wireless.AdbPortCall
 import expo.modules.tsynapsenative.wireless.AdbPortReporter
 import expo.modules.tsynapsenative.wireless.AdbReportSchedule
+import expo.modules.tsynapsenative.wireless.AdbService
 import expo.modules.tsynapsenative.wireless.BootModule
+import expo.modules.tsynapsenative.wireless.Pairing
+import expo.modules.tsynapsenative.wireless.PairingApi
 import expo.modules.tsynapsenative.wireless.PortNotice
 import expo.modules.tsynapsenative.wireless.PortWatch
 import expo.modules.tsynapsenative.wireless.WirelessAdb
@@ -119,8 +122,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 private const val TIME_FOR_A_TAP = 20_000L
-private const val TIME_FOR_A_COPY = 8_000L
-private const val UNTIL_ANDROID_HAS_TIDIED_UP = 5_000L
+private const val TIME_TO_PAIR = 60_000L
 
 internal class Services(
   private val context: Context,
@@ -158,7 +160,7 @@ internal class Services(
   private val adbPort = AdbPort(settings)
   private val adbReports = AdbReportSchedule(context)
   private val announcements = AdbAnnouncements(context)
-  private val wirelessDebugging = WirelessDebugging(announcements::wirelessDebuggingIsOn, announcements.follow())
+  private val wirelessDebugging = WirelessDebugging(announcements::wirelessDebuggingIsOn, announcements.follow(AdbService.CONNECT))
 
   private val oneTimeCodes = OneTimeCodes(context)
   private val phoneSetup = PhoneSetup(context, thisApp, rootMemory, oneTimeCodes, updateMemory::isByItself)
@@ -385,6 +387,13 @@ internal class Services(
     get() = delivery.isDue
 
   fun keepListening() = MirrorListener.bindIfAway(context)
+
+  fun newPairing(): Pairing {
+    val api = PairingApi(quickCalls.within(TIME_TO_PAIR)) { if (hub.knowsThisDevice()) settings.deviceId else null }
+    return Pairing(announcements.follow(AdbService.PAIRING), api::pair)
+  }
+
+  fun reportAdbNow() = adbReports.now()
 
   fun appIsInFront(inFront: Boolean) {
     updates.appIsInFront(inFront)

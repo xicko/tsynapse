@@ -24,6 +24,6 @@ internal class WirelessDebugging(
   }
 }
 
-private fun addressesOfThisPhone(): Set<InetAddress> =
+internal fun addressesOfThisPhone(): Set<InetAddress> =
   runCatching { NetworkInterface.getNetworkInterfaces().toList().flatMap { it.inetAddresses.toList() }.toSet() }
     .getOrDefault(emptySet())

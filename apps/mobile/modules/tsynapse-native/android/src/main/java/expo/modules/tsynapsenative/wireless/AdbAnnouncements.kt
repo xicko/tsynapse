@@ -6,6 +6,7 @@ import android.net.nsd.NsdServiceInfo
 import android.os.Build
 import android.provider.Settings
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.mapNotNull
@@ -14,7 +15,13 @@ import java.net.InetAddress
 import kotlin.coroutines.resume
 
 private const val WIRELESS_DEBUGGING = "adb_wifi_enabled"
-private const val CONNECT_SERVICE = "_adb-tls-connect._tcp"
+private const val TRIES = 4
+private const val BETWEEN_TRIES = 500L
+
+internal enum class AdbService(val type: String) {
+  CONNECT("_adb-tls-connect._tcp"),
+  PAIRING("_adb-tls-pairing._tcp"),
+}
 
 internal class AdbAnnouncements(private val context: Context) {
   private val discovery = context.getSystemService(NsdManager::class.java)
@@ -25,9 +32,17 @@ internal class AdbAnnouncements(private val context: Context) {
     false
   }
 
-  fun follow(): Flow<AnnouncedAdb> = names().mapNotNull { resolve(it) }
+  fun follow(service: AdbService): Flow<AnnouncedAdb> = names(service.type).mapNotNull(::addressOf)
 
-  private fun names(): Flow<NsdServiceInfo> = callbackFlow {
+  private suspend fun addressOf(service: NsdServiceInfo): AnnouncedAdb? {
+    repeat(TRIES) {
+      resolve(service)?.let { return it }
+      delay(BETWEEN_TRIES)
+    }
+    return null
+  }
+
+  private fun names(type: String): Flow<NsdServiceInfo> = callbackFlow {
     val listener = object : NsdManager.DiscoveryListener {
       override fun onDiscoveryStarted(serviceType: String) = Unit
       override fun onDiscoveryStopped(serviceType: String) = Unit
@@ -42,7 +57,7 @@ internal class AdbAnnouncements(private val context: Context) {
         close()
       }
     }
-    discovery.discoverServices(CONNECT_SERVICE, NsdManager.PROTOCOL_DNS_SD, listener)
+    discovery.discoverServices(type, NsdManager.PROTOCOL_DNS_SD, listener)
     awaitClose { stop(listener) }
   }
 

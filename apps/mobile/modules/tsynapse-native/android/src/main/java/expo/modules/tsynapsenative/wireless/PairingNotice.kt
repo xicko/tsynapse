@@ -1,0 +1,122 @@
+package expo.modules.tsynapsenative.wireless
+
+import android.app.Notification
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.RemoteInput
+import expo.modules.tsynapsenative.R
+import expo.modules.tsynapsenative.connection.mayNotify
+import expo.modules.tsynapsenative.push.Channels
+import expo.modules.tsynapsenative.push.openAppIntent
+import expo.modules.tsynapsenative.wirelessDebuggingSettings
+
+private const val TAG = "tsynapse-pairing"
+private const val CODE = "tsynapse.pairing-code"
+private const val SERVICES_PAGE = "tsynapse://services"
+private const val RESULT = 2
+
+internal fun typedCode(intent: Intent): String? =
+  RemoteInput.getResultsFromIntent(intent)?.getCharSequence(CODE)?.toString()
+
+internal class PairingNotice(private val context: Context) {
+  fun of(step: PairingStep): Notification = when (step) {
+    PairingStep.Looking -> build(R.string.tsynapse_pair_looking_title, text(R.string.tsynapse_pair_looking_text)) {
+      setContentIntent(settings())
+      setSilent(true)
+      untilItEnds()
+    }
+    is PairingStep.Asking -> build(titleOf(step), textOf(step.problem)) {
+      addAction(typeTheCode())
+      untilItEnds()
+    }
+    PairingStep.Sending -> build(R.string.tsynapse_pair_sending_title, text(R.string.tsynapse_pair_sending_text)) {
+      setProgress(0, 0, true)
+      setSilent(true)
+      untilItEnds()
+    }
+    is PairingStep.Paired -> paired(step.computer ?: text(R.string.tsynapse_pair_done_computer))
+  }
+
+  fun tell(step: PairingStep.Paired) = tell(of(step))
+
+  fun tellThatTimeIsOver() =
+    tell(build(R.string.tsynapse_pair_over_title, text(R.string.tsynapse_pair_over_text)) { leadsToServices() })
+
+  private fun tell(notice: Notification) {
+    if (mayNotify(context)) NotificationManagerCompat.from(context).notify(TAG, RESULT, notice)
+  }
+
+  private fun paired(computer: String): Notification =
+    build(context.getString(R.string.tsynapse_pair_done_title, computer), text(R.string.tsynapse_pair_done_text)) {
+      leadsToServices()
+    }
+
+  private fun titleOf(step: PairingStep.Asking): Int =
+    if (step.problem == null) R.string.tsynapse_pair_asking_title else R.string.tsynapse_pair_problem_title
+
+  private fun textOf(problem: PairingProblem?): String = when (problem) {
+    null -> text(R.string.tsynapse_pair_asking_text)
+    PairingProblem.NotSixDigits -> text(R.string.tsynapse_pair_not_six)
+    PairingProblem.HubAway -> text(R.string.tsynapse_pair_hub_away)
+    is PairingProblem.Refused -> problem.detail ?: text(R.string.tsynapse_pair_refused)
+  }
+
+  private fun text(id: Int): String = context.getString(id)
+
+  private fun build(title: Int, text: String, more: NotificationCompat.Builder.() -> Unit): Notification =
+    build(text(title), text, more)
+
+  private fun build(title: String, text: String, more: NotificationCompat.Builder.() -> Unit): Notification =
+    NotificationCompat.Builder(context, Channels.DEVICES)
+      .setSmallIcon(R.drawable.tsynapse_notification)
+      .setContentTitle(title)
+      .setContentText(text)
+      .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+      .setPriority(NotificationCompat.PRIORITY_HIGH)
+      .setLocalOnly(true)
+      .apply(more)
+      .build()
+
+  private fun NotificationCompat.Builder.untilItEnds() {
+    setOngoing(true)
+    setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+    setDeleteIntent(service(PairingService.STOP, PendingIntent.FLAG_IMMUTABLE))
+  }
+
+  private fun NotificationCompat.Builder.leadsToServices() {
+    setAutoCancel(true)
+    setContentIntent(
+      openAppIntent(context, TAG) {
+        action = Intent.ACTION_VIEW
+        data = Uri.parse(SERVICES_PAGE)
+      }
+    )
+  }
+
+  private fun typeTheCode(): NotificationCompat.Action {
+    val field = RemoteInput.Builder(CODE).setLabel(text(R.string.tsynapse_pair_digits)).build()
+    val typed = service(PairingService.TYPED, PendingIntent.FLAG_MUTABLE)
+    return NotificationCompat.Action.Builder(0, text(R.string.tsynapse_pair_type), typed)
+      .addRemoteInput(field)
+      .setAuthenticationRequired(true)
+      .setAllowGeneratedReplies(false)
+      .setShowsUserInterface(false)
+      .build()
+  }
+
+  private fun service(action: String, kind: Int): PendingIntent {
+    val intent = Intent(context, PairingService::class.java).setAction(action)
+    return PendingIntent.getService(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or kind)
+  }
+
+  private fun settings(): PendingIntent = PendingIntent.getActivity(
+    context,
+    TAG.hashCode(),
+    wirelessDebuggingSettings(),
+    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+  )
+}
