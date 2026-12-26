@@ -8,7 +8,6 @@ import { RoomRing } from '@/features/agents/steering/room-ring';
 import { BatteryBar } from '@/features/devices/battery-bar';
 import { BatteryMark } from '@/features/devices/battery-mark';
 import { VitalRow } from '@/features/devices/vitals/vital-row';
-import { ProgressBar } from '@/features/files/progress-bar';
 
 import { ago, batteryWith, mockNow } from '../mock-parts';
 import { InLine, State, type ShownProps, type SpecimenGroup } from '../specimen';

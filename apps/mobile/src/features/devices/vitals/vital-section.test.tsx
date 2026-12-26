@@ -82,7 +82,7 @@ test('an older computer says why it has no numbers', async () => {
 test('the computer of somebody else has no such part', async () => {
   hub.fail('get', '/devices/{deviceId}/vitals', 403, { detail: 'only its owner' });
   await openComputer();
-  await waitFor(() => expect(screen.queryByText(title)).toBeNull());
+  await waitFor(() => expect(screen.queryByText(title)).not.toBeOnTheScreen());
 });
 
 test('a computer that is away has no such part', async () => {
