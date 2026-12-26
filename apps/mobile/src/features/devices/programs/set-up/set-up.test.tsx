@@ -135,7 +135,11 @@ test('a computer without Homebrew gets its installer first', async () => {
   fireEvent.press(button('Install Homebrew first'));
   await waitFor(() => expect(sent('/terminals')).toHaveLength(1));
   expect(sent('/terminals')).toEqual([
-    expect.objectContaining({ typed: expect.stringContaining('/Homebrew/install/') }),
+    expect.objectContaining({
+      nodeId: 'mini',
+      typed:
+        '/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"',
+    }),
   ]);
 });
 
