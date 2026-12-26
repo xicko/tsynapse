@@ -121,7 +121,7 @@ func Find(folder string) (*Bell, error) {
 	}
 	var found Bell
 	if err := json.Unmarshal(content, &found); err != nil {
-		return nil, fmt.Errorf("read how the node can be asked: %w", err)
+		return nil, fmt.Errorf("%w: %w", ErrNobody, err)
 	}
 	return &found, nil
 }

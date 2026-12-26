@@ -29,6 +29,7 @@ var (
 
 	errWhenBusy   = errors.New("--when-busy is wait, end or stop")
 	errNobodyHere = fmt.Errorf("%w, because nobody can be asked here. Add --when-busy wait to install when all of it is done, or --when-busy end to end it now", ErrAtWork)
+	errOnlyEnd    = fmt.Errorf("%w, because nobody can be asked here and this node cannot say when it is done. Add --when-busy end to end it now", ErrAtWork)
 	errCannotWait = fmt.Errorf("%w, because this node cannot say when it is done. Add --when-busy end to end it now", ErrAtWork)
 )
 

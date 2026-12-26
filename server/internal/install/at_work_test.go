@@ -195,6 +195,24 @@ func TestANodeThatIsTooOldToSayWhatItDoes(t *testing.T) {
 			if !goesOn {
 				laptop.wantUntouched(t, err)
 			}
+			if how == "" && (!strings.Contains(err.Error(), "--when-busy end") || strings.Contains(err.Error(), "--when-busy wait")) {
+				t.Fatalf("the advice is %q", err)
+			}
+		})
+	}
+}
+
+func TestWhatAPowerCutLeftOfANodeHoldsNothingUp(t *testing.T) {
+	for name, left := range map[string]string{"nothing": "", "half of it": `{"address":"http://127.0.0.1:1/wo`, "zeros": "\x00\x00\x00"} {
+		t.Run(name, func(t *testing.T) {
+			laptop := newMachine(t, "linux")
+			laptop.works(t)
+			if err := os.WriteFile(filepath.Join(laptop.folder(), "node.bell"), []byte(left), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if output := laptop.mustInstall(t, ourHub); strings.Contains(output, "This ends:") {
+				t.Fatalf("it said:\n%s", output)
+			}
 		})
 	}
 }
