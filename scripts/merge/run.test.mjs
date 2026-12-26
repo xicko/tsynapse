@@ -47,6 +47,7 @@ async function newRequest(t, { path = 'server/new.go', content = 'new\n', ...mor
       body: '**Why:** so\r\n\r\n**Not checked:** a Mac\r\n\r\nCloses: #3',
     },
     ...{
+      headRefName: 'change',
       headRefOid: head,
       isCrossRepository: false,
       isDraft: false,
@@ -97,6 +98,8 @@ test('a request that passes is merged as the tree that was checked', async (t) =
   request.git('fetch', '--quiet', 'origin');
   assert.equal(request.git('show', 'origin/main:server/new.go'), 'new');
   assert.match(request.asked().join('\n'), new RegExp(`statuses/${request.head} .*context=gate`));
+  assert.match(output, /^the branch change is removed here$/m);
+  assert.equal(request.git('branch', '--list', 'change'), '');
 });
 
 test('the text of the request goes into Git, and that of a robot stays out', async (t) => {
@@ -125,6 +128,7 @@ test('the check sees the change joined with the newest main', async (t) => {
   request.git('push', '--quiet', 'origin', 'main');
   const { output, last } = await request.merge({ onlyCheck: true });
   assert.equal(last, '#7 may be merged. both', output);
+  assert.notEqual(request.git('branch', '--list', 'change'), '');
 });
 
 test('a request that fails the check is not merged, and the next one finds a clean place', async (t) => {

@@ -2,6 +2,8 @@ import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
+import { removeBranch } from './branch.mjs';
+
 const patience = 10 * 60_000;
 const largest = 64 * 1024 * 1024;
 const base = 'refs/remotes/origin/main';
@@ -69,5 +71,7 @@ export async function openPlace({ folder, environment }) {
       await git('fetch', '--quiet', '--no-tags', 'origin', `+refs/heads/main:${base}`);
       return git('rev-parse', `${commit}^{tree}`);
     },
+
+    removeBranch: (branch, commit) => removeBranch({ git, branch, commit }),
   };
 }

@@ -119,6 +119,10 @@ async function perform({ number, depth, onlyCheck, write }, { place, gitHub, opt
         `it is merged as ${commit.slice(0, 8)}, but main moved in the last moment, so nobody checked this tree. Run pnpm verify --all on main`,
       );
     }
+    const removed = await place
+      .removeBranch(request.headRefName, commit)
+      .catch(({ message }) => `the branch ${request.headRefName} stays here: ${message}`);
+    if (removed) write(`${removed}\n`);
     return `#${number} is merged as ${commit.slice(0, 8)}. ${line}`;
   }
 }

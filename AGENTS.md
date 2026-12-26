@@ -137,7 +137,7 @@ For both:
 
 ## Pull requests
 
-**A pull request is merged only with `pnpm merge <number>`.** It joins the change with the newest `main` in a folder of its own, `.worktrees/merge`, runs the check on that tree and merges exactly this. When only words, tests or styles changed, that is `pnpm verify --static`, the quick check without its tests. Everything else gets `--quick`. Both flags can be given by hand, and `--only-check` tries it without a merge. The last line names what was left out. GitHub Actions runs no jobs here for now, so nothing else checks it. **A release is made only from a commit of `main` on which `pnpm verify --all` passed.**
+**A pull request is merged only with `pnpm merge <number>`.** It joins the change with the newest `main` in a folder of its own, `.worktrees/merge`, runs the check on that tree and merges exactly this. When only words, tests or styles changed, that is `pnpm verify --static`, the quick check without its tests. Everything else gets `--quick`. Both flags can be given by hand, and `--only-check` tries it without a merge. The last line names what was left out. After the merge it removes the local branch, unless a worktree has it checked out: an agent that rests goes on in that folder with the next message. GitHub Actions runs no jobs here for now, so nothing else checks it. **A release is made only from a commit of `main` on which `pnpm verify --all` passed.**
 
 - **A failing test outside your change** does not hold you up. Run it once more alone. When it passes, write its name in the pull request and go on.
 - **Write tests for what can really break:** rules, data, security, a race. Not for every line and every look.
