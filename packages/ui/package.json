@@ -33,7 +33,7 @@
     "tamagui": "catalog:"
   },
   "dependencies": {
-    "@tamagui/animations-moti": "catalog:",
+    "@tamagui/animations-css": "catalog:",
     "@tamagui/config": "catalog:",
     "@tamagui/lucide-icons": "catalog:",
     "@tamagui/use-direction": "catalog:"

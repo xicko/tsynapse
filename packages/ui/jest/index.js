@@ -8,7 +8,6 @@ const compiledPackages = [
   'expo',
   '@expo',
   '@noble',
-  'moti',
   'standard-navigation',
 ];
 

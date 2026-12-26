@@ -3,7 +3,7 @@ packages:
   - packages/*
 
 catalog:
-  '@tamagui/animations-moti': 1.127.1
+  '@tamagui/animations-css': 1.127.1
   '@tamagui/config': 1.127.1
   '@tamagui/lucide-icons': 1.127.1
   '@tamagui/use-direction': 1.127.1

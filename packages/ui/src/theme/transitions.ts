@@ -1,13 +1,11 @@
-import type { createAnimations } from '@tamagui/animations-moti';
-import { cubicBezier, useReducedMotion } from 'react-native-reanimated';
+import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
 
+import { inCss } from './in-css';
 import { motion, settle } from './motion';
-
-type Movement = ReturnType<typeof createAnimations>['useAnimations'];
 
 const curve = cubicBezier(...settle);
 
-export const useTransitions: Movement = ({ props, style }) => {
+export const useTransitions: typeof inCss.useAnimations = ({ props, style }) => {
   const isCalm = useReducedMotion();
   const pace = props.animation as keyof typeof motion;
   return {
@@ -20,4 +18,14 @@ export const useTransitions: Movement = ({ props, style }) => {
       },
     ],
   };
+};
+
+export const transitions: typeof inCss = {
+  ...inCss,
+  isReactNative: true,
+  supportsCSSVars: false,
+  View: Animated.View,
+  Text: Animated.Text,
+  usePresence: () => [true, null, null],
+  useAnimations: useTransitions,
 };
