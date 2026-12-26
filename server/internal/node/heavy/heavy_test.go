@@ -21,6 +21,9 @@ const actVariable = "TSYN_HEAVY_TEST"
 func TestMain(m *testing.M) {
 	switch os.Getenv(actVariable) {
 	case "":
+		if err := os.Unsetenv(insideVariable); err != nil {
+			panic(err)
+		}
 		os.Exit(m.Run())
 	case "inside":
 		fmt.Print(os.Getenv(insideVariable))
