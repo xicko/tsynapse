@@ -1,59 +1,16 @@
-use tauri::{
-    AppHandle, LogicalPosition, LogicalSize, Manager, Monitor, PhysicalPosition, Position,
-    WebviewWindow,
-};
-
-use crate::{error::Result, tray};
-
 const GAP: f64 = 6.0;
 
+pub type Point = (f64, f64);
+
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct Area {
-    left: f64,
-    top: f64,
-    width: f64,
-    height: f64,
+pub struct Area {
+    pub left: f64,
+    pub top: f64,
+    pub width: f64,
+    pub height: f64,
 }
 
-type Point = (f64, f64);
-
-pub fn move_beside_the_icon(window: &WebviewWindow, size: LogicalSize<f64>) -> Result<()> {
-    let app = window.app_handle();
-    let Some((anchor, monitor)) = anchor(app)? else {
-        return Ok(());
-    };
-    let scale = monitor.scale_factor();
-    let area = monitor.work_area();
-    let area = Area {
-        left: f64::from(area.position.x) / scale,
-        top: f64::from(area.position.y) / scale,
-        width: f64::from(area.size.width) / scale,
-        height: f64::from(area.size.height) / scale,
-    };
-    let anchor = (anchor.x / scale, anchor.y / scale);
-    let (x, y) = beside(anchor, area, (size.width, size.height));
-    let place = LogicalPosition::new(x, y);
-    window.set_position(if cfg!(target_os = "macos") {
-        Position::Logical(place)
-    } else {
-        Position::Physical(place.to_physical(scale))
-    })?;
-    Ok(())
-}
-
-fn anchor(app: &AppHandle) -> Result<Option<(PhysicalPosition<f64>, Monitor)>> {
-    let anchor = match tray::middle_of_the_icon(app)? {
-        Some(middle) => middle,
-        None => app.cursor_position()?,
-    };
-    let monitor = match app.monitor_from_point(anchor.x, anchor.y)? {
-        Some(monitor) => Some(monitor),
-        None => app.primary_monitor()?,
-    };
-    Ok(monitor.map(|monitor| (anchor, monitor)))
-}
-
-fn beside((x, y): Point, area: Area, (width, height): Point) -> Point {
+pub fn beside((x, y): Point, area: Area, (width, height): Point) -> Point {
     let last = area.left + area.width - width - GAP;
     let left = (x - width / 2.0).min(last).max(area.left + GAP);
     let is_above = y < area.top + area.height / 2.0;

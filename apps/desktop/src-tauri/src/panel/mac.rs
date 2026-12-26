@@ -1,20 +1,30 @@
-use objc2_app_kit::{NSWindowButton, NSWindowStyleMask};
+use objc2_app_kit::{NSEvent, NSScreen, NSWindowButton, NSWindowStyleMask};
+use objc2_foundation::{MainThreadMarker, NSPoint, NSRect};
 use tauri::{
-    AppHandle, Manager, TitleBarStyle, Webview, WebviewWindow, WebviewWindowBuilder, Wry,
+    AppHandle, LogicalPosition, LogicalSize, Manager, TitleBarStyle, Webview, WebviewWindow,
+    WebviewWindowBuilder, Wry,
 };
-use tauri_nspanel::{CollectionBehavior, ManagerExt, PanelLevel, WebviewWindowExt, tauri_panel};
+use tauri_nspanel::{CollectionBehavior, ManagerExt, PanelLevel, WebviewWindowExt};
 use tokio::sync::oneshot;
 
-use super::LABEL;
-use crate::error;
+use self::kind::ClipboardPanel;
+use super::{
+    LABEL,
+    place::{Area, beside},
+};
+use crate::{error, tray};
 
-tauri_panel! {
-    panel!(ClipboardPanel {
-        config: {
-            can_become_key_window: true,
-            is_floating_panel: true
-        }
-    })
+mod kind {
+    use tauri_nspanel::tauri_panel;
+
+    tauri_panel! {
+        panel!(ClipboardPanel {
+            config: {
+                can_become_key_window: true,
+                is_floating_panel: true
+            }
+        })
+    }
 }
 
 pub fn shape(
@@ -58,6 +68,28 @@ pub async fn prepare(window: &WebviewWindow) -> error::Result<()> {
     .await
 }
 
+pub async fn move_beside_the_icon(
+    window: &WebviewWindow,
+    size: LogicalSize<f64>,
+) -> error::Result<()> {
+    let icon = match tray::icon(window.app_handle()) {
+        Some(icon) => icon.with_inner_tray_icon(|icon| {
+            let main_thread = MainThreadMarker::new()?;
+            let bar = icon.ns_status_item()?.button(main_thread)?.window()?;
+            bar.screen().map(|_| middle_of(bar.frame()))
+        })?,
+        None => None,
+    };
+    on_the_main_thread(window, move |window| {
+        if let Some((x, area)) = under_the_menu_bar(icon) {
+            let (left, top) = beside((x, area.top), area, (size.width, size.height));
+            window.set_position(LogicalPosition::new(left, top))?;
+        }
+        Ok(())
+    })
+    .await
+}
+
 pub async fn bring_forward(window: &WebviewWindow) -> error::Result<()> {
     on_the_main_thread(window, |window| {
         if let Ok(panel) = window.app_handle().get_webview_panel(LABEL) {
@@ -92,5 +124,66 @@ async fn on_the_main_thread(
     match done.await {
         Ok(result) => Ok(result?),
         Err(_) => Err(tauri::Error::FailedToReceiveMessage.into()),
+    }
+}
+
+fn under_the_menu_bar(icon: Option<NSPoint>) -> Option<(f64, Area)> {
+    let main_thread = MainThreadMarker::new()?;
+    let screens = NSScreen::screens(main_thread);
+    let first = screens.firstObject()?.frame();
+    let point = icon.unwrap_or_else(NSEvent::mouseLocation);
+    let screen = screens
+        .iter()
+        .find(|screen| contains(screen.frame(), point))
+        .or_else(|| NSScreen::mainScreen(main_thread))?;
+    Some((point.x, area_from_the_top(screen.visibleFrame(), first)))
+}
+
+fn middle_of(NSRect { origin, size }: NSRect) -> NSPoint {
+    NSPoint::new(origin.x + size.width / 2.0, origin.y + size.height / 2.0)
+}
+
+fn contains(NSRect { origin, size }: NSRect, NSPoint { x, y }: NSPoint) -> bool {
+    (origin.x..=origin.x + size.width).contains(&x)
+        && (origin.y..=origin.y + size.height).contains(&y)
+}
+
+fn area_from_the_top(NSRect { origin, size }: NSRect, first_screen: NSRect) -> Area {
+    Area {
+        left: origin.x,
+        top: first_screen.size.height - origin.y - size.height,
+        width: size.width,
+        height: size.height,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use objc2_foundation::NSSize;
+
+    use super::*;
+
+    const FIRST: NSRect = NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(1440.0, 900.0));
+
+    #[test]
+    fn a_screen_is_measured_from_the_top_of_the_first_one() {
+        let below_the_menu_bar = NSRect::new(NSPoint::new(0.0, 70.0), NSSize::new(1440.0, 805.0));
+        assert_eq!(
+            area_from_the_top(below_the_menu_bar, FIRST),
+            Area {
+                left: 0.0,
+                top: 25.0,
+                width: 1440.0,
+                height: 805.0,
+            }
+        );
+        let higher_one = NSRect::new(NSPoint::new(1440.0, 200.0), NSSize::new(1920.0, 1055.0));
+        assert_eq!(area_from_the_top(higher_one, FIRST).top, -355.0);
+    }
+
+    #[test]
+    fn a_pointer_at_the_very_top_is_on_the_screen() {
+        assert!(contains(FIRST, NSPoint::new(720.0, 900.0)));
+        assert!(!contains(FIRST, NSPoint::new(1500.0, 450.0)));
     }
 }

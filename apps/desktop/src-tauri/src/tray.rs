@@ -4,7 +4,7 @@ use std::sync::{
 };
 
 use tauri::{
-    AppHandle, Manager, PhysicalPosition, Wry, include_image,
+    AppHandle, Manager, Wry, include_image,
     menu::{MenuBuilder, MenuItem, MenuItemBuilder},
     tray::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent},
 };
@@ -91,7 +91,7 @@ fn show_requests(app: &AppHandle) -> Result<()> {
         entry.set_text(sentence(waiting))?;
         entry.set_enabled(waiting > 0)?;
     }
-    if let Some(icon) = app.tray_by_id(ICON) {
+    if let Some(icon) = icon(app) {
         let count = (waiting > 0).then(|| waiting.to_string());
         if cfg!(target_os = "macos") {
             icon.set_title(count)?;
@@ -117,7 +117,7 @@ pub fn show_or_log(app: &AppHandle, visible: bool) {
 }
 
 pub fn set_visible(app: &AppHandle, visible: bool) -> Result<()> {
-    if let Some(icon) = app.tray_by_id(ICON) {
+    if let Some(icon) = icon(app) {
         icon.set_visible(visible)?;
     }
     Ok(())
@@ -139,15 +139,8 @@ fn click(icon: &TrayIcon, event: TrayIconEvent) {
     }
 }
 
-pub fn middle_of_the_icon(app: &AppHandle) -> Result<Option<PhysicalPosition<f64>>> {
-    let Some(icon) = app.tray_by_id(ICON) else {
-        return Ok(None);
-    };
-    Ok(icon.rect()?.map(|icon| {
-        let corner = icon.position.to_physical::<f64>(1.0);
-        let size = icon.size.to_physical::<f64>(1.0);
-        PhysicalPosition::new(corner.x + size.width / 2.0, corner.y + size.height / 2.0)
-    }))
+pub fn icon(app: &AppHandle) -> Option<TrayIcon> {
+    app.tray_by_id(ICON)
 }
 
 #[cfg(test)]

@@ -47,8 +47,12 @@ objc2 = "0.6.5"
 objc2-app-kit = { version = "0.3.2", default-features = false, features = [
   "std",
   "NSButton",
+  "NSEvent",
   "NSPanel",
   "NSPasteboard",
+  "NSScreen",
+  "NSStatusBarButton",
+  "NSStatusItem",
   "NSView",
   "NSWindow",
 ] }
@@ -56,6 +60,7 @@ objc2-foundation = { version = "0.3.2", default-features = false, features = [
   "std",
   "NSArray",
   "NSDate",
+  "NSGeometry",
   "NSString",
   "NSURL",
   "NSUserNotification",

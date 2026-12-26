@@ -1,11 +1,8 @@
 use std::sync::Arc;
 
-use tauri::{
-    AppHandle, LogicalSize, Manager, WebviewWindow, WebviewWindowBuilder,
-    webview::NewWindowResponse,
-};
+use tauri::{AppHandle, Manager, WebviewWindow, WebviewWindowBuilder, webview::NewWindowResponse};
 
-use super::{LABEL, place, system};
+use super::{LABEL, system};
 use crate::{
     address::{Destination, destination},
     desktop::Desktop,
@@ -52,7 +49,7 @@ impl PanelWindow {
         let size = window
             .inner_size()?
             .to_logical::<f64>(window.scale_factor()?);
-        place::move_beside_the_icon(&window, LogicalSize::new(size.width, size.height))?;
+        system::move_beside_the_icon(&window, size).await?;
         system::bring_forward(&window).await
     }
 
