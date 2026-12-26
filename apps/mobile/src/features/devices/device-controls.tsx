@@ -20,6 +20,7 @@ import { NeedsProgram } from './power/needs-program';
 import { PowerSection } from './power/power-section';
 import { RemoteDesktopRow } from './remote-desktop-row';
 import { WakeButton } from './wake-button';
+import { TileRow } from './waking/tile-row';
 
 type ControlsProps = {
   readonly device: Device;
@@ -79,6 +80,7 @@ function ComputerControls({
   return (
     <>
       {isSomewhereElse && !hasPower ? <PowerWithoutProgram device={device} /> : null}
+      <TileRow device={device} />
       <RemoteDesktopRow device={device} leave={leave} startsNow={opensScreen} />
       {hasTsyn ? (
         <Row

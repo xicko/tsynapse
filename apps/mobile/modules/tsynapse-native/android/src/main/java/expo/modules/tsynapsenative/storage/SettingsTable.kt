@@ -23,6 +23,7 @@ internal object SettingName {
   const val MIRRORS_SINCE = "mirrors-since"
   const val REPORT_SENT = "report-sent"
   const val FACTS_SENT = "facts-sent"
+  const val WAKE_TILE = "wake-tile"
   const val WIDGET_DEVICES = "widget-devices"
   const val WIDGET_REQUESTS = "widget-requests"
   const val LARGE_FILES_OVER_MOBILE_DATA = "large-files-over-mobile-data"

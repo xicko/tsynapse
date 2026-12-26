@@ -32,6 +32,7 @@ import expo.modules.tsynapsenative.storage.SettingName.TAILNET_LEFT_OFF
 import expo.modules.tsynapsenative.storage.SettingName.TAKEN_FILES
 import expo.modules.tsynapsenative.storage.SettingName.TOLD_GROUPS
 import expo.modules.tsynapsenative.storage.SettingName.TOLD_WAITING
+import expo.modules.tsynapsenative.storage.SettingName.WAKE_TILE
 import expo.modules.tsynapsenative.storage.SettingName.WIDGET_DEVICES
 import expo.modules.tsynapsenative.storage.SettingName.WIDGET_REQUESTS
 
@@ -54,6 +55,7 @@ private val perHub = listOf(
   REPORT_SENT,
   FACTS_SENT,
   NEIGHBOURS_LOOKED,
+  WAKE_TILE,
   WIDGET_DEVICES,
   WIDGET_REQUESTS,
   SHARE_TARGETS,

@@ -373,6 +373,13 @@ export type NfcTags = {
   readonly openSettings: () => boolean;
 };
 
+export type TileOutcome = 'there' | 'not-added' | 'by-hand';
+
+export type WakeTiles = {
+  readonly chosen: () => string | null;
+  readonly choose: (computerId: string, computerName: string) => Promise<TileOutcome>;
+};
+
 export type AppUpdateStep =
   | 'unknown'
   | 'hub-away'
@@ -430,5 +437,6 @@ export type TsynapseNative = {
   readonly widgets: HomeWidgets | null;
   readonly bubbles: SessionBubbles | null;
   readonly tags: NfcTags | null;
+  readonly tiles: WakeTiles | null;
   readonly updates: AppUpdates | null;
 };

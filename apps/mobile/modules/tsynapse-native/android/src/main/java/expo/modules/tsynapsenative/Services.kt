@@ -63,6 +63,9 @@ import expo.modules.tsynapsenative.storage.ServiceDatabase
 import expo.modules.tsynapsenative.storage.ServiceSettings
 import expo.modules.tsynapsenative.storage.ShownNotifications
 import expo.modules.tsynapsenative.tags.TagApi
+import expo.modules.tsynapsenative.tiles.TileMemory
+import expo.modules.tsynapsenative.tiles.WakeApi
+import expo.modules.tsynapsenative.tiles.Waker
 import expo.modules.tsynapsenative.transfers.FileApi
 import expo.modules.tsynapsenative.transfers.Inbox
 import expo.modules.tsynapsenative.transfers.Transfers
@@ -225,7 +228,9 @@ internal class Services(
     settleLater = schedule::settleBubblesLater,
     allowWithRoot = ::allowBubbles,
   )
-  val tags = TagApi(HubCalls(tailnetGuard, settings::hubUrl, TIME_FOR_A_TAP))
+  private val quickCalls = HubCalls(tailnetGuard, settings::hubUrl, TIME_FOR_A_TAP)
+  val tags = TagApi(quickCalls)
+  val waker = Waker(TileMemory(database), WakeApi(quickCalls), hasHub = { settings.hubUrl != null }, scope)
   val rest = Rest(transfers.engine::isMoving)
   val updates = Updates(
     context = context,

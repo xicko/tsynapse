@@ -10,6 +10,7 @@ import type {
   DirectTarget,
   SharedContent,
   TailnetState,
+  TileOutcome,
   TsynapseNative,
   WirelessAdbState,
 } from 'tsynapse-native';
@@ -100,6 +101,8 @@ export const phone = {
   nfc: 'missing' as 'missing' | 'off' | 'on',
   sticker: [] as StickerResult[],
   stickerCalls: [] as string[],
+  tile: null as string | null,
+  tileOutcome: 'there' as TileOutcome,
   tailnet: 'ok' as TailnetState,
   tailnetListeners: new Set<() => void>(),
   uptime: () => Date.now(),
@@ -136,6 +139,8 @@ export function resetPhone() {
   phone.nfc = 'missing';
   phone.sticker = [];
   phone.stickerCalls = [];
+  phone.tile = null;
+  phone.tileOutcome = 'there';
   phone.tailnet = 'ok';
   phone.tailnetListeners.clear();
   phone.uptime = () => Date.now();
@@ -311,6 +316,14 @@ export const tsynapseNative: TsynapseNative = {
     openSettings: () => open('bubble settings'),
     useLock: (minutes) => {
       phone.bubbleLock = minutes;
+    },
+  },
+  tiles: {
+    chosen: () => phone.tile,
+    choose: (computerId, computerName) => {
+      phone.tile = computerId;
+      phone.calls.push(`tile for ${computerName}`);
+      return Promise.resolve(phone.tileOutcome);
     },
   },
   tags: {

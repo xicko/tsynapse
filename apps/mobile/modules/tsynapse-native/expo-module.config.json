@@ -8,6 +8,7 @@
       "expo.modules.tsynapsenative.screenshots.ScreenshotsModule",
       "expo.modules.tsynapsenative.share.ShareModule",
       "expo.modules.tsynapsenative.tags.TagsModule",
+      "expo.modules.tsynapsenative.tiles.TilesModule",
       "expo.modules.tsynapsenative.transfers.TransfersModule",
       "expo.modules.tsynapsenative.update.UpdatesModule",
       "expo.modules.tsynapsenative.upkeep.RootModule"

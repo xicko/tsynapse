@@ -18,6 +18,7 @@ private const val LONGEST_ANSWER = 1024L * 1024
 private const val LONGEST_PROBLEM = 64L * 1024
 private const val LONGEST_DETAIL = 300
 
+private val withoutText = setOf(202, 204)
 private val jsonType = "application/json".toMediaType()
 
 internal class HubCalls private constructor(private val client: OkHttpClient, private val hubUrl: () -> String?) {
@@ -50,7 +51,7 @@ internal class HubCalls private constructor(private val client: OkHttpClient, pr
     return try {
       client.newCall(Request.Builder().url(address).prepare().build()).answerWith { response ->
         when {
-          response.isSuccessful && (response.code == 204 || typeOf(response) == "application/json") ->
+          response.isSuccessful && (response.code in withoutText || typeOf(response) == "application/json") ->
             HubReply.Given(understand(response, read))
           response.code >= 400 && typeOf(response) == "application/problem+json" -> refusal(response)
           else -> HubReply.Away

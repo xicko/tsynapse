@@ -95,6 +95,16 @@ A node with `wake` tells the hub which network cards its computer has, with `wak
 - **A rooted phone finds neighbours, too.** At most once an hour it asks `GET /devices/{id}/neighbours` which computers have no address, pings each one that is on the same Wi-Fi through Tailscale, and reads the table of neighbours with root. Tailscale does not tell other programs on Android which way it takes. So the phone looks into the connections of the kernel for one between itself and the port of Tailscale on that computer, and believes a card only then. `PUT` on the same path brings the result. An older hub does not know the path, and the phone asks again an hour later.
 - **macOS asks before a program may use the local network.** The node opens a socket when it starts, without sending anything, so the question comes while somebody is at the computer. If it was refused, waking fails and says where to allow it.
 
+### A tile that wakes a computer
+
+One tile in the quick settings of Android wakes one computer (`tiles` in the native module).
+
+- **The owner chooses the computer on its page** with "Tile in the quick settings". From Android 13 on, Android then offers to add the tile. Before that, the app says how to add it by hand. The choice stays on the phone, and another hub starts without one.
+- **It finds the only one by itself.** Without a choice the tile takes the computer that can be woken, when there is exactly one and it belongs to the owner. With several it says "Choose one", and the press opens the devices.
+- **It says how the computer is** (from Android 10 on): "On", "Off", "Waking", "Did not wake", "Cannot be woken" or "Hub is away". It asks the hub when the quick settings are open, and every 4 seconds while the computer wakes. Otherwise it asks nothing.
+- **A press wakes a computer that is off.** One that is on is not woken, and one that cannot be woken needs a reason, so the press opens its page there.
+- **On a locked phone the press asks to unlock first.** The lock of the app is not asked, because the tile shows and opens nothing of it.
+
 ### Whether a computer is ready to wake
 
 While a computer is on, its node reads whether a packet could wake it, at each link and every 15 minutes, and tells the hub with `wake.readiness`. The hub keeps the last answer with its time, also while the computer is off, and sends `device.updated` only when it changed. `wakeReadiness` of a device has the checks in the order in which they should be put right. Each one is `ok`, `missing`, `limited` or `unknown`.

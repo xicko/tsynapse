@@ -19,6 +19,7 @@ import type {
   TsynapseNative,
   WidgetKind,
   WirelessAdbState,
+  WakeTiles,
 } from './types';
 
 export type * from './types';
@@ -120,6 +121,11 @@ declare class TagsModule extends NativeModule {
   openSettings: NfcTags['openSettings'];
 }
 
+declare class TilesModule extends NativeModule {
+  chosen: WakeTiles['chosen'];
+  choose: WakeTiles['choose'];
+}
+
 declare class UpdatesModule extends NativeModule<{ onChanged: (state: AppUpdateState) => void }> {
   read: AppUpdates['read'];
   look: AppUpdates['look'];
@@ -138,6 +144,7 @@ const screenshots = requireNativeModule<ScreenshotsModule>('TsynapseScreenshots'
 const root = requireNativeModule<RootModule>('TsynapseRoot');
 const bubbles = requireNativeModule<BubbleModule>('TsynapseBubbles');
 const tags = requireNativeModule<TagsModule>('TsynapseTags');
+const tiles = requireNativeModule<TilesModule>('TsynapseTiles');
 const updates = requireNativeModule<UpdatesModule>('TsynapseUpdates');
 
 async function allowNotifications(): Promise<void> {
@@ -253,6 +260,10 @@ export const tsynapseNative: TsynapseNative = {
     remove: (sessionId, withDraft) => bubbles.remove(sessionId, withDraft),
     openSettings: () => bubbles.openSettings(),
     useLock: (minutes) => bubbles.useLock(minutes),
+  },
+  tiles: {
+    chosen: () => tiles.chosen(),
+    choose: (computerId, computerName) => tiles.choose(computerId, computerName),
   },
   tags: {
     readState: () => tags.readState(),

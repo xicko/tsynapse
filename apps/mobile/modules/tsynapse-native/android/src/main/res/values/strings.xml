@@ -102,6 +102,16 @@
   <string name="tsynapse_adb_open_title">ADB is open to every network</string>
   <string name="tsynapse_adb_open_text">Port %1$d is no longer limited to your tailnet. Open tsynapse to limit it again or to close it.</string>
   <string name="tsynapse_widget_devices">Devices</string>
+  <string name="tsynapse_tile_wake">Wake a computer</string>
+  <string name="tsynapse_tile_no_hub">Open tsynapse</string>
+  <string name="tsynapse_tile_choose">Choose one</string>
+  <string name="tsynapse_tile_asking">Asking the hub</string>
+  <string name="tsynapse_tile_on">On</string>
+  <string name="tsynapse_tile_off">Off</string>
+  <string name="tsynapse_tile_waking">Waking</string>
+  <string name="tsynapse_tile_did_not_wake">Did not wake</string>
+  <string name="tsynapse_tile_cannot_wake">Cannot be woken</string>
+  <string name="tsynapse_tile_hub_away">Hub is away</string>
   <string name="tsynapse_widget_devices_label">Devices</string>
   <string name="tsynapse_widget_devices_description">Which devices are online and how full their batteries are</string>
   <string name="tsynapse_widget_online">%1$d online</string>
