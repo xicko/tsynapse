@@ -232,8 +232,8 @@ describe('details', () => {
 
   test('open from a direct link and follow the events of that device', async () => {
     await openApp(hub, '/devices/desk');
-    expect(await screen.findByText('Not reported')).toBeOnTheScreen();
-    expect(screen.getByText('00:00:5e:00:53:01')).toBeOnTheScreen();
+    expect(await screen.findByText('00:00:5e:00:53:01')).toBeOnTheScreen();
+    expect(screen.queryByText('Battery')).toBeNull();
     await hub.connect();
     devices = [phone, { ...desk, config: { ...desk.config, macAddress: '00:00:5e:00:53:02' } }];
     hub.publish({ type: 'device.updated', data: { deviceId: 'desk' } });

@@ -3,11 +3,11 @@ import { Text } from 'tamagui';
 
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { failureMessage } from '@/hub/failure';
-import { isMissing } from '@/hub/is-missing';
 
+import { useDevices } from '../devices-queries';
 import { FactSection } from '../fact-section';
 import type { VitalPart } from './vital-line';
-import { isTooOld, useVitalHistory, useVitals } from './vital-queries';
+import { isHidden, isTooOld, useVitalHistory, useVitals } from './vital-queries';
 import { VitalRow } from './vital-row';
 import { notAvailable, runsFor, wordsOf } from './vital-words';
 
@@ -29,7 +29,7 @@ type DeviceProps = { readonly device: Device };
 function Vitals({ device: { id } }: DeviceProps) {
   const { data: vitals, error } = useVitals(id);
   const { data: history } = useVitalHistory(id);
-  if (isMissing(error)) return null;
+  if (isHidden(error)) return null;
   if (isTooOld(error)) {
     return (
       <FactSection title={title}>
@@ -72,5 +72,7 @@ function Vitals({ device: { id } }: DeviceProps) {
 
 export function VitalSection({ device }: DeviceProps) {
   const node = useNodes().data?.find(({ id }) => id === device.id);
-  return node?.connected ? <Vitals device={device} /> : null;
+  const own = useDevices().data?.find(({ current }) => current)?.ownerLogin;
+  const isOfSomebodyElse = own && device.ownerLogin && device.ownerLogin !== own;
+  return node?.connected && !isOfSomebodyElse ? <Vitals device={device} /> : null;
 }

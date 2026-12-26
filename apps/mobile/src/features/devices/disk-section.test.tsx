@@ -37,7 +37,7 @@ async function openComputer(part: Partial<Node>) {
     ],
   });
   await openApp(hub, '/devices/desk');
-  await screen.findByText('Battery');
+  await screen.findByText('Last seen');
 }
 
 const ago = (hours: number) => new Date(Date.now() - hours * hour).toISOString();

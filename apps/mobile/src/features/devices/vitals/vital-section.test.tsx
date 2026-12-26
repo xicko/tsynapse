@@ -1,5 +1,5 @@
 import type { ComputerVitals, VitalMinute } from '@tsynapse/api';
-import { screen } from 'expo-router/testing-library';
+import { screen, waitFor } from 'expo-router/testing-library';
 
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub } from '@/testing/fake-hub';
@@ -47,7 +47,7 @@ async function openComputer(connected = true) {
     ],
   });
   await openApp(hub, '/devices/desk');
-  await screen.findByText('Battery');
+  await screen.findByText('Last seen');
 }
 
 test('a computer says how busy, full and warm it is', async () => {
@@ -77,6 +77,12 @@ test('an older computer says why it has no numbers', async () => {
   await openComputer();
   expect(await screen.findByText(/too old to measure/)).toBeOnTheScreen();
   expect(screen.queryByText('Processor')).toBeNull();
+});
+
+test('the computer of somebody else has no such part', async () => {
+  hub.fail('get', '/devices/{deviceId}/vitals', 403, { detail: 'only its owner' });
+  await openComputer();
+  await waitFor(() => expect(screen.queryByText(title)).toBeNull());
 });
 
 test('a computer that is away has no such part', async () => {

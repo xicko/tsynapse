@@ -13,7 +13,7 @@ import { BatteryBar } from './battery-bar';
 import { CopyButton } from './copy-button';
 import { OnlineBadge } from './device-badges';
 import { DeviceControls } from './device-controls';
-import { ownerOf, systemOf } from './device-facts';
+import { isComputer, ownerOf, systemOf } from './device-facts';
 import { keyWarning, machinesPage } from './device-key';
 import { DeviceMark } from './device-mark';
 import { DiskSection } from './disk-section';
@@ -72,13 +72,15 @@ function Facts({ device }: DeviceProps) {
         {facts?.appVersion ? <FactRow label="tsynapse" value={facts.appVersion} /> : null}
         <FactRow label="Last seen" value={lastSeen(device, now)} />
       </FactSection>
-      <FactSection title="Battery">
-        {battery ? <BatteryBar battery={battery} now={now} /> : null}
-        <FactRow
-          label={battery ? 'Sync' : 'Level'}
-          value={battery ? (config.batterySyncEnabled ? 'On' : 'Off') : 'Not reported'}
-        />
-      </FactSection>
+      {battery || !isComputer(device) ? (
+        <FactSection title="Battery">
+          {battery ? <BatteryBar battery={battery} now={now} /> : null}
+          <FactRow
+            label={battery ? 'Sync' : 'Level'}
+            value={battery ? (config.batterySyncEnabled ? 'On' : 'Off') : 'Not reported'}
+          />
+        </FactSection>
+      ) : null}
       <SenderSection device={device} now={now} />
       <TailnetSection device={device} now={now} />
     </YStack>

@@ -18,6 +18,10 @@ export function isTooOld(error: unknown): boolean {
   return error instanceof ApiError && error.status === 409;
 }
 
+export function isHidden(error: unknown): boolean {
+  return isMissing(error) || (error instanceof ApiError && error.status === 403);
+}
+
 function useLooks(): boolean {
   const isVisible = useAppVisible();
   return useIsFocused() && isVisible;
@@ -31,7 +35,7 @@ export function useVitals(deviceId: string) {
       unwrap(api.GET('/devices/{deviceId}/vitals', { params: { path: { deviceId } }, signal })),
     enabled: useLooks(),
     refetchInterval: ({ state: { error } }) =>
-      isMissing(error) || isTooOld(error) ? askAgainEvery : lookEvery,
+      isHidden(error) || isTooOld(error) ? askAgainEvery : lookEvery,
     retry: false,
   });
 }
