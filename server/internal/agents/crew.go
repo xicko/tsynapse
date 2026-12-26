@@ -64,6 +64,11 @@ var crewTools = map[string]crewTool{
 	nodelink.CrewMessageManager: {nodelink.CrewWorker, asked((*Service).messageManager)},
 }
 
+var showTools = map[string]func(*Service, context.Context, seat, json.RawMessage) (string, error){
+	nodelink.ShowPage:    asked((*Service).showPage),
+	nodelink.ShowPicture: asked((*Service).showPicture),
+}
+
 func asked[Asked any](use func(s *Service, ctx context.Context, asking seat, wanted Asked) (string, error)) func(*Service, context.Context, seat, json.RawMessage) (string, error) {
 	return func(s *Service, ctx context.Context, asking seat, arguments json.RawMessage) (string, error) {
 		var wanted Asked
@@ -94,8 +99,8 @@ func (s *Service) useTool(ctx context.Context, nodeID string, ask nodelink.Agent
 	if err != nil {
 		return nodelink.AgentCrewAnswer{}, err
 	}
-	if ask.Tool == nodelink.ShowPage {
-		text, err := asked((*Service).showPage)(s, ctx, asking, ask.Arguments)
+	if show, isKnown := showTools[ask.Tool]; isKnown {
+		text, err := show(s, ctx, asking, ask.Arguments)
 		return nodelink.AgentCrewAnswer{Text: text}, err
 	}
 	if nodelink.IsPhoneTool(ask.Tool) {

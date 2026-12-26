@@ -24,10 +24,11 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/deadline"
 	"github.com/xicko/tsynapse/server/internal/filename"
+	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
 const (
-	pictureLimit    = 10 << 20
+	pictureLimit    = nodelink.PictureLimit
 	attachmentLimit = 50 << 20
 	longestSide     = 8000
 	lookedAt        = 512

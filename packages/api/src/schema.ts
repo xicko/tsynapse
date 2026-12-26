@@ -2973,7 +2973,7 @@ export interface components {
       readonly asked?: components['schemas']['AgentAsked'];
       /** Format: date-time */
       readonly at: string;
-      /** @description What went with a prompt, or with a message that was not delivered, or the page that the agent shows */
+      /** @description What went with a prompt, or with a message that was not delivered, or the page or picture that the agent shows */
       readonly attachments?: readonly components['schemas']['AgentAttachment'][];
       /** @description The same for a tool and its result. A later run of the session can use it again. Missing in what an older computer sent */
       readonly call?: string;
@@ -2988,10 +2988,11 @@ export interface components {
        */
       readonly helperId?: string;
       /**
-       * @description page is an HTML page that the agent shows. Its title is the text, and it is the one attachment. A new kind can come, show its text
+       * @description page is an HTML page and picture a picture that the agent shows. What it shows is the text, and it is the one attachment. A new kind can come, show its text
        * @enum {string}
        */
-      readonly kind: 'prompt' | 'message' | 'tool' | 'result' | 'state' | 'error' | 'page';
+      readonly kind:
+        'prompt' | 'message' | 'tool' | 'result' | 'state' | 'error' | 'page' | 'picture';
       /** Format: int64 */
       readonly sequence: number;
       /** @description True when the text or the detail of a step was cut because short steps were asked for */

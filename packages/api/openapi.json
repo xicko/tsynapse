@@ -801,7 +801,7 @@
             "type": "string"
           },
           "attachments": {
-            "description": "What went with a prompt, or with a message that was not delivered, or the page that the agent shows",
+            "description": "What went with a prompt, or with a message that was not delivered, or the page or picture that the agent shows",
             "items": {
               "$ref": "#/components/schemas/AgentAttachment"
             },
@@ -831,7 +831,7 @@
             "type": "string"
           },
           "kind": {
-            "description": "page is an HTML page that the agent shows. Its title is the text, and it is the one attachment. A new kind can come, show its text",
+            "description": "page is an HTML page and picture a picture that the agent shows. What it shows is the text, and it is the one attachment. A new kind can come, show its text",
             "enum": [
               "prompt",
               "message",
@@ -839,7 +839,8 @@
               "result",
               "state",
               "error",
-              "page"
+              "page",
+              "picture"
             ],
             "type": "string"
           },

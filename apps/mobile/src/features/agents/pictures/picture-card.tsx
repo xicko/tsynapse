@@ -1,0 +1,69 @@
+import { FileImage } from '@tamagui/lucide-icons';
+import type { AgentEvent } from '@tsynapse/api';
+import { useState } from 'react';
+import { Text, View, YStack } from 'tamagui';
+
+import { reachable } from '@/components/reachable';
+import { Picture } from '@/features/files/view/picture';
+import { PictureViewer } from '@/features/files/view/picture-viewer';
+import { useHubAddress } from '@/hub/use-hub-address';
+import { clockTime } from '@/time/format-time';
+
+import { attachmentAddress, isShown } from '../attachments/attachment';
+import { revealHidden } from '../text/plain-text';
+
+const height = 270;
+const widest = 480;
+
+type PictureCardProps = { readonly event: AgentEvent; readonly now: number };
+
+export function PictureCard({ event, now }: PictureCardProps) {
+  const hubAddress = useHubAddress();
+  const [open, setOpen] = useState(false);
+  const [broken, setBroken] = useState(false);
+  const { text = '', attachments: [content] = [], at } = event;
+  const about = revealHidden(text);
+  const isThere = content !== undefined && isShown(content.mediaType);
+  const address = isThere ? attachmentAddress(hubAddress, content.id) : undefined;
+  const from = isThere ? 'Picture from the agent' : 'Picture from the agent, no longer on the hub';
+  return (
+    <YStack gap="$2" maxW={widest}>
+      {address ? (
+        <View
+          {...reachable}
+          role="button"
+          aria-label={broken ? `Get the picture again: ${about}` : `Look at the picture: ${about}`}
+          height={height}
+          rounded="$4"
+          borderWidth={1}
+          borderColor="$borderColor"
+          bg="$field"
+          overflow="hidden"
+          items="center"
+          justify="center"
+          gap="$2"
+          cursor="pointer"
+          onPress={() => (broken ? setBroken(false) : setOpen(true))}
+        >
+          <FileImage size={24} color="$textMuted" />
+          {broken ? (
+            <Text fontSize="$2" color="$textMuted">
+              Could not get the picture. Press to try again.
+            </Text>
+          ) : (
+            <Picture address={address} label="" fit="contain" onFailed={() => setBroken(true)} />
+          )}
+        </View>
+      ) : null}
+      <YStack gap="$1">
+        <Text fontSize="$3">{about}</Text>
+        <Text fontSize="$1" color="$textMuted">
+          {`${from} · ${clockTime(at, now)}`}
+        </Text>
+      </YStack>
+      {open && address ? (
+        <PictureViewer address={address} name={about} onClose={() => setOpen(false)} />
+      ) : null}
+    </YStack>
+  );
+}

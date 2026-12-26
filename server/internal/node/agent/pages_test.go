@@ -108,7 +108,7 @@ func TestOnlyAPageOfTheSessionOrOfTheSkillIsRead(t *testing.T) {
 		"file:///proc/self/environ":                            errNotAPage,
 		"file://" + session + "/plan.html/../../private/a.htm": errPageElsewhere,
 	} {
-		content, err := readPage([]string{session, skill}, address)
+		content, _, err := pageFiles.read([]string{session, skill}, address)
 		if !errors.Is(err, want) || err == nil && string(content) != plan {
 			t.Errorf("%q is read as %.40q with %v, want %v", address, content, err, want)
 		}

@@ -3,9 +3,11 @@ package nodelink
 const (
 	MethodAgentPage = "agent.page"
 
-	ShowPage = "show_page"
+	ShowPage    = "show_page"
+	ShowPicture = "show_picture"
 
-	PageLimit = 4 << 20
+	PageLimit    = 4 << 20
+	PictureLimit = 10 << 20
 )
 
 type AgentPageWanted struct {
@@ -21,5 +23,10 @@ type AgentPageFound struct {
 
 type AgentPageShown struct {
 	Title        string `json:"title,omitempty"`
+	AttachmentID string `json:"attachmentId"`
+}
+
+type AgentPictureShown struct {
+	Text         string `json:"text"`
 	AttachmentID string `json:"attachmentId"`
 }

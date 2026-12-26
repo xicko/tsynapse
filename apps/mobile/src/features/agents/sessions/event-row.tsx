@@ -7,6 +7,7 @@ import { clockTime } from '@/time/format-time';
 import { AskedRow } from '../approvals/asked-row';
 import { AttachmentsShown } from '../attachments/attachments-shown';
 import { PageCard } from '../pages/page-card';
+import { PictureCard } from '../pictures/picture-card';
 import { FoldableText } from '../text/foldable-text';
 import { PlainText } from '../text/plain-text-view';
 
@@ -93,5 +94,6 @@ export const EventRow = memo(function EventRow(props: EventProps) {
   if (asked) return <AskedRow asked={asked} attachments={attachments} at={at} now={props.now} />;
   if (kind === 'prompt') return <Prompt {...props} />;
   if (kind === 'page') return <PageCard event={props.event} now={props.now} />;
+  if (kind === 'picture') return <PictureCard event={props.event} now={props.now} />;
   return kind === 'error' ? <Problem {...props} /> : <StateChange {...props} />;
 });

@@ -47,7 +47,7 @@ var (
 
 const (
 	errPageRefused   = crewRefusal("The hub did not get this page. Show it again.")
-	errOnlyReading   = crewRefusal("A session that may only read shows no pages.")
+	errOnlyReading   = crewRefusal("A session that may only read shows no pages and no pictures.")
 	errTooManyPages  = crewRefusal("This session has shown 100 MB of pages, and the hub keeps no more. Say it in text.")
 	errSessionPassed = crewRefusal("This session is over.")
 )
@@ -69,15 +69,10 @@ func (s *Service) showPage(ctx context.Context, asking seat, shown nodelink.Agen
 		return "", err
 	}
 	title := pageTitle(shown.Title, found, "")
-	_, err = s.change(ctx, asking.session.ID, func(ctx context.Context, made *change) error {
-		if made.session.Run != asking.session.Run || !isActive(made.session.State) {
-			return errSessionPassed
-		}
-		if _, err := s.keepPage(ctx, made.queries, made.session.ID, content, title, ""); err != nil {
-			return err
-		}
-		made.add(store.CreateAgentEventsParams{Kind: kindPage, Body: title, Attachments: []uuid.UUID{content.ID}, At: made.now})
-		return nil
+	event := store.CreateAgentEventsParams{Kind: kindPage, Body: title, Attachments: []uuid.UUID{content.ID}}
+	err = s.showInChat(ctx, asking, event, func(ctx context.Context, made *change) error {
+		_, err := s.keepPage(ctx, made.queries, made.session.ID, content, title, "")
+		return err
 	})
 	if errors.Is(err, errManyPages) {
 		return "", errTooManyPages
@@ -88,19 +83,42 @@ func (s *Service) showPage(ctx context.Context, asking seat, shown nodelink.Agen
 	return "The owner sees the page as a card in the chat and can open it there.", nil
 }
 
-func (s *Service) arrivedPage(ctx context.Context, nodeID, name string) (content store.AgentAttachment, title string, err error) {
+func (s *Service) showInChat(ctx context.Context, asking seat, event store.CreateAgentEventsParams, keep func(ctx context.Context, made *change) error) error {
+	_, err := s.change(ctx, asking.session.ID, func(ctx context.Context, made *change) error {
+		if made.session.Run != asking.session.Run || !isActive(made.session.State) {
+			return errSessionPassed
+		}
+		if err := keep(ctx, made); err != nil {
+			return err
+		}
+		event.At = made.now
+		made.add(event)
+		return nil
+	})
+	return err
+}
+
+func (s *Service) arrivedFrom(ctx context.Context, nodeID, name string) (store.AgentAttachment, error) {
 	id, err := uuid.Parse(name)
 	if err != nil {
-		return content, "", errUnknownPage
+		return store.AgentAttachment{}, errUnknownAttachment
 	}
-	content, err = s.findAttachment(ctx, id)
-	if errors.Is(err, errUnknownAttachment) || err == nil && (content.CreatedBy != nodeID || content.MediaType != plainType || content.SizeBytes > nodelink.PageLimit) {
+	content, err := s.findAttachment(ctx, id)
+	if err == nil && content.CreatedBy != nodeID {
+		return store.AgentAttachment{}, errUnknownAttachment
+	}
+	return content, err
+}
+
+func (s *Service) arrivedPage(ctx context.Context, nodeID, name string) (content store.AgentAttachment, title string, err error) {
+	content, err = s.arrivedFrom(ctx, nodeID, name)
+	if errors.Is(err, errUnknownAttachment) || err == nil && (content.MediaType != plainType || content.SizeBytes > nodelink.PageLimit) {
 		return content, "", errUnknownPage
 	}
 	if err != nil {
 		return content, "", err
 	}
-	written, err := s.contents.Open(ctx, id)
+	written, err := s.contents.Open(ctx, content.ID)
 	if err != nil {
 		return content, "", err
 	}

@@ -35,10 +35,11 @@ type Desk struct {
 }
 
 type Offer struct {
-	Role    string
-	Phones  bool
-	Devices bool
-	Pages   bool
+	Role     string
+	Phones   bool
+	Devices  bool
+	Pages    bool
+	Pictures bool
 }
 
 func (o Offer) words() string {
@@ -59,6 +60,9 @@ func Open(offer Offer, ask Ask) (*Desk, error) {
 	)}
 	if offer.Pages {
 		opened.change(nil, pageTools)
+	}
+	if offer.Pictures {
+		opened.change(nil, pictureTools)
 	}
 	opened.Offer(offer)
 	served, err := loopback.Open(page, variable, mcp.NewStreamableHTTPHandler(

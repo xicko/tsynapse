@@ -545,6 +545,17 @@ FROM agent_pages AS page
 JOIN agent_attachments AS content ON content.id = page.id
 WHERE page.session_id = $1;
 
+-- name: MeasureShownPictures :one
+SELECT
+    count(*) FILTER (WHERE event.sequence > (
+        SELECT coalesce(max(prompt.sequence), 0) FROM agent_events AS prompt
+        WHERE prompt.session_id = $1 AND prompt.kind = 'prompt'
+    )) AS this_turn,
+    coalesce(sum(content.size_bytes), 0)::bigint AS size_bytes
+FROM agent_events AS event
+JOIN agent_attachments AS content ON content.id = ANY(event.attachments)
+WHERE event.session_id = $1 AND event.kind = 'picture' AND event.attachments <> '{}';
+
 -- name: CreateAgentPage :one
 INSERT INTO agent_pages (id, session_id, title, address, created_at)
 VALUES ($1, $2, $3, $4, $5)

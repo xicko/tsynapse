@@ -392,7 +392,7 @@ An agent runs with the rights of the user who runs the node. `agent` works only 
 - What a prompt or a tool wrote, every request for permission, every question and every message about a problem is shown by the app as plain text: no HTML, no links, no pictures. Invisible and direction-changing characters are written out there too. The colours of a diff come from the first character of a line and from nothing else.
 - Only the answer of an agent and its plan are drawn as Markdown. A web page that the agent read can make it write anything, so the app treats this text as hostile, too:
   - It knows headings, emphasis, code, lists, quotes, tables, rules and links, and draws them with its own components (`features/agents/text`). HTML stays the text that it is.
-  - Showing an answer never causes a request, and the only pictures in a session are the ones that somebody attached to a prompt. A picture is a link that is called "Picture".
+  - Showing an answer never causes a request. The only pictures in a session are the ones that somebody attached to a prompt and the ones that the agent [showed with its tool](#pictures-of-an-agent), and both come from the hub. A picture in the text of an answer is a link that is called "Picture".
   - A link leads to `http`, `https` or `mailto` and nowhere else. An address with a login, a backslash, an escaped host or a hidden character is no link, and is written next to its text. One of more than 600 characters stays as it was written, because the question on a small phone could not show it whole. On the web a link is not an `<a>`, so no browser opens, loads or previews it by itself.
   - A link to `tsynapse://devices/<id or name>` names a device of the tailnet. The app looks it up in the list of the hub and shows a card with the name and the state from there, whatever the text of the link says. The buttons on it open its screen or a terminal, or wake it, and the app builds their addresses from the device. Nothing on the card turns a device off or runs a command, and nothing opens without a press. A name that is not in the list, or that two devices have, stays plain text. A paragraph gets at most 3 cards.
   - A tap on a link opens nothing. It first asks, with the host, the whole address, and a warning when letters of the host can look like others. The text of a link can name another address, the question cannot.
@@ -516,6 +516,16 @@ A file outside is refused with the same words whether it exists or not. Neither 
 **On a phone** the web view has no storage, no files, no location, no camera and no microphone. It stays with the two addresses of the page: a press on a link leads nowhere, and never opens another app.
 
 `hub/hostile_page_test.go` opens a page in Chrome that tries about 60 ways out, and counts each connection, datagram and name lookup. It also opens the page without the lock, to prove that the test sees them. A change of the headers needs the same check in WebKit by hand.
+
+## Pictures of an agent
+
+An agent can show a picture in the chat. It can hold what the agent read, and text that somebody else wrote.
+
+- **Which files a computer gives:** only PNG, JPEG, GIF and WebP, by their name and by their first bytes, at most 10 MB, and only in the folder of the session or its worktree. Links are followed first, as for pages. A file outside is refused with the same words whether it exists or not.
+- **The hub checks again** and finds the type in the bytes. SVG and HTML are no pictures. It takes a picture only from the computer of the session, and only while that session runs. A session that may only read shows none.
+- **A picture is no message of tsynapse.** It has a frame, and "Picture from the agent" stands below it. A request for permission has its own card and is never a picture.
+- **Nothing is asked for elsewhere.** The app loads it only from the hub.
+
 ## NFC tags
 
 A sticker holds a random code of 128 bits and the name of the Android app, so that no other app opens it. It has no name of its own, no address and not what it does.

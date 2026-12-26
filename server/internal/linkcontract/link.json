@@ -1593,6 +1593,22 @@
         ],
         "type": "object"
       },
+      "AgentPictureShown": {
+        "additionalProperties": true,
+        "properties": {
+          "attachmentId": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "attachmentId"
+        ],
+        "type": "object"
+      },
       "AgentPlace": {
         "additionalProperties": true,
         "properties": {
@@ -2267,6 +2283,9 @@
             "type": "boolean"
           },
           "phones": {
+            "type": "boolean"
+          },
+          "pictures": {
             "type": "boolean"
           },
           "plans": {
@@ -5830,6 +5849,32 @@
         }
       }
     },
+    "/agent.crew/show_picture": {
+      "post": {
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentPictureShown"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Nothing"
+                }
+              }
+            },
+            "description": "The answer"
+          }
+        }
+      }
+    },
     "/agent.crew/start_worker": {
       "post": {
         "requestBody": {
@@ -8223,6 +8268,7 @@
                   "settings",
                   "several",
                   "show_page",
+                  "show_picture",
                   "shut-down",
                   "signed_out",
                   "simulated",

@@ -5042,6 +5042,30 @@ func (q *Queries) LockAgentSession(ctx context.Context, id uuid.UUID) (AgentSess
 	return i, err
 }
 
+const measureShownPictures = `-- name: MeasureShownPictures :one
+SELECT
+    count(*) FILTER (WHERE event.sequence > (
+        SELECT coalesce(max(prompt.sequence), 0) FROM agent_events AS prompt
+        WHERE prompt.session_id = $1 AND prompt.kind = 'prompt'
+    )) AS this_turn,
+    coalesce(sum(content.size_bytes), 0)::bigint AS size_bytes
+FROM agent_events AS event
+JOIN agent_attachments AS content ON content.id = ANY(event.attachments)
+WHERE event.session_id = $1 AND event.kind = 'picture' AND event.attachments <> '{}'
+`
+
+type MeasureShownPicturesRow struct {
+	ThisTurn  int64
+	SizeBytes int64
+}
+
+func (q *Queries) MeasureShownPictures(ctx context.Context, sessionID uuid.UUID) (MeasureShownPicturesRow, error) {
+	row := q.db.QueryRow(ctx, measureShownPictures, sessionID)
+	var i MeasureShownPicturesRow
+	err := row.Scan(&i.ThisTurn, &i.SizeBytes)
+	return i, err
+}
+
 const moveAgentProjectFolders = `-- name: MoveAgentProjectFolders :exec
 UPDATE agent_project_folders SET project_id = $1::uuid WHERE project_id = $2::uuid
 `

@@ -27,10 +27,10 @@ var (
 )
 
 func (s *session) openCrew(request nodelink.AgentStart) *crew.Desk {
-	if request.Crew == "" && !request.Pages || request.ApprovalPolicy == policyReadOnly {
+	if request.Crew == "" && !request.Pages && !request.Pictures || request.ApprovalPolicy == policyReadOnly {
 		return nil
 	}
-	opened, err := crew.Open(crew.Offer{Role: request.Crew, Phones: request.Phones, Devices: request.Devices, Pages: request.Pages}, s.askCrew)
+	opened, err := crew.Open(crew.Offer{Role: request.Crew, Phones: request.Phones, Devices: request.Devices, Pages: request.Pages, Pictures: request.Pictures}, s.askCrew)
 	if err != nil {
 		s.logger.Warn("an agent starts without the tools of tsynapse", "session", s.id, "error", err)
 		return nil
@@ -64,6 +64,8 @@ func (s *session) askCrew(ctx context.Context, tool string, arguments any) (node
 	switch wanted := arguments.(type) {
 	case crew.PageAsk:
 		return s.showPage(ctx, wanted)
+	case crew.PictureAsk:
+		return s.showPicture(ctx, wanted)
 	case crew.FileToSend:
 		return s.sendFile(ctx, wanted)
 	default:

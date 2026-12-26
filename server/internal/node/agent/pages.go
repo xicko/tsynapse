@@ -6,47 +6,14 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
-	"io"
-	"net/http"
-	"time"
 
 	"github.com/xicko/tsynapse/server/internal/node/agent/crew"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-const (
-	sentName        = "page.html"
-	sendingPatience = time.Minute
-	receiptLimit    = 64 << 10
-)
+const sentName = "page.html"
 
-var (
-	errOnePage     = nodelink.Errorf(nodelink.CodeInvalid, "give either the path of a page or its HTML")
-	errPageNotSent = nodelink.Errorf(nodelink.CodeUnavailable, "the hub did not take the page, try again in a moment")
-)
-
-type uploader func(ctx context.Context, name string, content []byte) (*http.Response, error)
-
-func (u uploader) page(ctx context.Context, content []byte) (string, error) {
-	ctx, cancel := context.WithTimeout(ctx, sendingPatience)
-	defer cancel()
-	response, err := u(ctx, sentName, content)
-	if err != nil {
-		return "", errors.Join(errPageNotSent, err)
-	}
-	defer func() { _ = response.Body.Close() }()
-	if response.StatusCode != http.StatusCreated {
-		return "", fmt.Errorf("%w: the hub answered with %d", errPageNotSent, response.StatusCode)
-	}
-	var stored struct {
-		ID string `json:"id"`
-	}
-	if err := json.NewDecoder(io.LimitReader(response.Body, receiptLimit)).Decode(&stored); err != nil || !isPlainID(stored.ID) {
-		return "", errors.Join(errPageNotSent, err)
-	}
-	return stored.ID, nil
-}
+var errOnePage = nodelink.Errorf(nodelink.CodeInvalid, "give either the path of a page or its HTML")
 
 func (e *Executor) page(ctx context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 	var wanted nodelink.AgentPageWanted
@@ -58,7 +25,7 @@ func (e *Executor) page(ctx context.Context, body json.RawMessage, _ *nodelink.S
 	if away == nil {
 		folders = append([]string{directory}, folders...)
 	}
-	content, err := readPage(folders, wanted.Address)
+	content, _, err := pageFiles.read(folders, wanted.Address)
 	if away != nil && (errors.Is(err, errPageElsewhere) || errors.Is(err, errPageGone)) {
 		return nil, away
 	}
@@ -69,10 +36,10 @@ func (e *Executor) page(ctx context.Context, body json.RawMessage, _ *nodelink.S
 	if hex.EncodeToString(sum[:]) == wanted.Known {
 		return nodelink.AgentPageFound{Unchanged: true}, nil
 	}
-	id, err := e.upload.page(ctx, content)
+	id, err := e.upload.send(ctx, sentName, content)
 	if err != nil {
 		e.logger.Warn("a page did not reach the hub", "error", err)
-		return nil, errPageNotSent
+		return nil, errNotSent
 	}
 	return nodelink.AgentPageFound{AttachmentID: id}, nil
 }
@@ -80,12 +47,12 @@ func (e *Executor) page(ctx context.Context, body json.RawMessage, _ *nodelink.S
 func (s *session) showPage(ctx context.Context, asked crew.PageAsk) (nodelink.AgentCrewAnswer, error) {
 	content, err := s.pageMeant(asked)
 	if err != nil {
-		return refusedPage(err)
+		return refused(err)
 	}
-	id, err := s.upload.page(ctx, content)
+	id, err := s.upload.send(ctx, sentName, content)
 	if err != nil {
 		s.logger.Warn("a page did not reach the hub", "session", s.id, "error", err)
-		return refusedPage(errPageNotSent)
+		return refused(errNotSent)
 	}
 	return s.askHub(ctx, nodelink.ShowPage, nodelink.AgentPageShown{Title: asked.Title, AttachmentID: id})
 }
@@ -97,13 +64,6 @@ func (s *session) pageMeant(asked crew.PageAsk) ([]byte, error) {
 	if asked.HTML != "" {
 		return []byte(asked.HTML), checkPage([]byte(asked.HTML))
 	}
-	return readPage(append([]string{s.directory}, s.pageShelves()...), asked.Path)
-}
-
-func refusedPage(err error) (nodelink.AgentCrewAnswer, error) {
-	var refused *nodelink.Error
-	if errors.As(err, &refused) {
-		return nodelink.AgentCrewAnswer{Text: refused.Message, Failed: true}, nil
-	}
-	return nodelink.AgentCrewAnswer{}, err
+	content, _, err := pageFiles.read(append([]string{s.directory}, s.pageShelves()...), asked.Path)
+	return content, err
 }
