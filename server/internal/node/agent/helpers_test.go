@@ -99,22 +99,27 @@ func TestHelpersNeverHoldTheAgentUp(t *testing.T) {
 	id := b.start(b.request(claudeName, b.computer.Folder("app"), "hang"))
 	session := b.executor.find(id)
 	fill(t, session.box, outboxEvents/2)
-	before := session.box.batchEnd()
 	session.tool(step{call: "r1", tool: "Read", helper: "a"}, "a")
 	session.result(step{call: "r1", tool: "Read", helper: "a"}, stepResult{output: "a"})
 	session.helperSays("a", "hello")
-	if after := session.box.batchEnd(); after != before {
-		t.Fatalf("%d events of a helper were kept while the hub is away", after-before)
+	if kept := session.box.aboutHelpers(); kept != 0 {
+		t.Fatalf("%d events of a helper were kept while the hub is away", kept)
 	}
 	session.tool(step{call: "b", tool: "Agent", starts: nodelink.AgentHelper{ID: "b"}}, "")
 	session.helper("b", nodelink.AgentHelper{State: nodelink.HelperFinished}, "done", "")
-	if after := session.box.batchEnd(); after != before+2 {
-		t.Fatalf("%d events tell of the helper, want its start and its end", after-before)
+	if kept := session.box.aboutHelpers(); kept != 2 {
+		t.Fatalf("%d events tell of the helper, want its start and its end", kept)
 	}
 }
 
-func (o *outbox) batchEnd() int64 {
+func (o *outbox) aboutHelpers() int {
 	o.mutex.Lock()
 	defer o.mutex.Unlock()
-	return o.last
+	count := 0
+	for _, waiting := range o.pending {
+		if waiting.event.HelperID != "" || waiting.event.Helper != nil {
+			count++
+		}
+	}
+	return count
 }

@@ -151,6 +151,7 @@ func TestAWrongNameOfAModelIsNotTold(t *testing.T) {
 	t.Parallel()
 	b := startBench(t, nil)
 	id := b.start(b.request(claudeName, b.computer.Folder(claudeName), "say ready"))
+	b.waitForRests(id, 1)
 	b.waitUntilItRuns(id, "claude-fake medium")
 	running := b.executor.find(id)
 	before := len(b.hub.received(id))

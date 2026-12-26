@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
@@ -30,6 +31,7 @@ func TestAStartThatComesTwiceBeginsOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	b.waitForState(id, stateStopped)
+	agenttest.Eventually(t, "the process ends", func() bool { return b.executor.find(id) == nil })
 	if err := b.call(nodelink.MethodAgentStart, request, nil); !nodelink.HasCode(err, nodelink.CodeUnavailable) {
 		t.Fatalf("a start that ran already is answered with %v", err)
 	}
