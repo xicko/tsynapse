@@ -20,6 +20,7 @@ const (
 	quickCommand  = 15 * time.Second
 	slowCommand   = time.Minute
 	longestAnswer = 2 << 20
+	longestLog    = 256 << 10
 	longestReason = 200
 	outputGrace   = time.Second
 
@@ -60,9 +61,9 @@ func (d docker) run(ctx context.Context, patience time.Duration, arguments ...st
 	case limited.Err() != nil:
 		return "", fmt.Errorf("docker %s did not finish within %s", arguments[0], patience)
 	case err != nil:
-		return "", fmt.Errorf("docker %s: %w: %s", arguments[0], err, clipped(strings.TrimSpace(complained.String())))
+		return "", fmt.Errorf("docker %s: %w: %s", arguments[0], err, clipped(strings.TrimSpace(complained.kept.String())))
 	default:
-		return strings.TrimSpace(said.String()), nil
+		return strings.TrimSpace(said.kept.String()), nil
 	}
 }
 
@@ -79,15 +80,28 @@ func clipped(text string) string {
 }
 
 type bounded struct {
-	bytes.Buffer
+	kept  bytes.Buffer
 	limit int
 }
 
 func (b *bounded) Write(data []byte) (int, error) {
-	if b.Len()+len(data) > b.limit {
+	if b.kept.Len()+len(data) > b.limit {
 		return 0, errTooMuch
 	}
-	return b.Buffer.Write(data)
+	return b.kept.Write(data)
+}
+
+type ending struct {
+	kept  []byte
+	limit int
+}
+
+func (e *ending) Write(data []byte) (int, error) {
+	e.kept = append(e.kept, data...)
+	if above := len(e.kept) - e.limit; above > 0 {
+		e.kept = append(e.kept[:0], e.kept[above:]...)
+	}
+	return len(data), nil
 }
 
 func (d docker) hasImage(ctx context.Context) bool {
@@ -148,7 +162,7 @@ func (d docker) log(ctx context.Context, name string, lines int) (string, error)
 	if err != nil {
 		return "", err
 	}
-	said := &bounded{limit: longestAnswer}
+	said := &ending{limit: longestLog}
 	err = newCommand(limited, path, said, said, "logs", "--tail", strconv.Itoa(lines), name).Run()
 	switch {
 	case ctx.Err() != nil:
@@ -156,7 +170,7 @@ func (d docker) log(ctx context.Context, name string, lines int) (string, error)
 	case err != nil:
 		return "", fmt.Errorf("docker logs: %w", err)
 	default:
-		return said.String(), nil
+		return strings.ToValidUTF8(string(said.kept), ""), nil
 	}
 }
 

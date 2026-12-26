@@ -39,7 +39,9 @@ run)
   ;;
 logs)
   [ -f "$state/running-$name" ] || exit 1
-  if [ -f "$state/crash" ]; then
+  if [ -f "$state/log" ]; then
+    cat "$state/log"
+  elif [ -f "$state/crash" ]; then
     echo "FATAL EXCEPTION: main"
   else
     echo "[apksim] first-frame 10 ms"

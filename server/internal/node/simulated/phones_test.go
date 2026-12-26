@@ -124,6 +124,19 @@ func TestABuildThatCannotRunIsRefused(t *testing.T) {
 	}
 }
 
+func TestALongLogComesWithItsEnd(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	if _, err := b.install(first, b.build()); err != nil {
+		t.Fatal(err)
+	}
+	b.docker.Set("log", "the first line\n"+strings.Repeat("a long line of the log\n", 1<<18)+"the last line\n")
+	text, err := b.phones.Log(t.Context(), first, 500)
+	if err != nil || len(text) > longestLog || !strings.HasSuffix(text, "log\nthe last line\n") {
+		t.Fatalf("Log() gave %d bytes, %v", len(text), err)
+	}
+}
+
 func TestAnAppThatEndsAtItsStartKeepsItsLog(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)
