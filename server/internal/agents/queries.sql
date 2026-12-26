@@ -47,7 +47,7 @@ ORDER BY id;
 
 -- name: ListAgentSessionsAtWork :many
 SELECT * FROM agent_sessions
-WHERE state IN ('starting', 'working', 'waiting')
+WHERE state IN ('starting', 'working', 'waiting') AND NOT is_question
 ORDER BY created_at, id;
 
 -- name: NoteAgentSilence :exec

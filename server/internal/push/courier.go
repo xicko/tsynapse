@@ -60,6 +60,7 @@ func newCourier(work context.Context, queries *store.Queries, logger *slog.Logge
 func (c *courier) dispatch(ctx context.Context, outgoing message) error {
 	wanted := store.ListPushTokensParams{
 		Providers:         c.providers(),
+		OnlyDeviceID:      outgoing.OnlyDeviceID,
 		ExcludedDeviceIds: append([]string{outgoing.ExcludeDeviceID}, outgoing.AlreadyShownOn...),
 		OnlyShowingWork:   outgoing.Category == workCategory,
 	}
@@ -67,7 +68,7 @@ func (c *courier) dispatch(ctx context.Context, outgoing message) error {
 	if err != nil {
 		return err
 	}
-	if c.ntfy != nil && outgoing.isShown() && (!outgoing.GivesWay || c.mirrored.AllowN(c.now(), 1)) {
+	if c.ntfy != nil && outgoing.isShown() && outgoing.OnlyDeviceID == "" && (!outgoing.GivesWay || c.mirrored.AllowN(c.now(), 1)) {
 		c.enqueue(target{provider: providerNtfy}, outgoing)
 	}
 	for _, row := range registered {

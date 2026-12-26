@@ -151,6 +151,14 @@ func TestWorkThatGoesOnAfterARestartIsSaidToGoOn(t *testing.T) {
 	}
 }
 
+func TestAQuestionToNobodyInParticularIsNotAtWork(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.answersQuestions()
+	b.deliver(b.question("How long do eggs boil?").ID, state(1, 1, stateWorking))
+	b.wantWork(newWorkNews(), map[string]string{"atWork": "0"})
+}
+
 func TestAnAgentThatWaitsForAUsageLimitIsNotAtWork(t *testing.T) {
 	t.Parallel()
 	now := time.Now()

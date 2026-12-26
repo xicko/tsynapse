@@ -3266,8 +3266,8 @@ func (q *Queries) ListAgentSessions(ctx context.Context, arg ListAgentSessionsPa
 }
 
 const listAgentSessionsAtWork = `-- name: ListAgentSessionsAtWork :many
-SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, running_policy, without_auto, begun_by, hands_over, handed_from, handed_for, chain_id, helpers, helpers_revision, project_id, project_chosen, is_worker, forked_from, forked_at, tokens_counted_at FROM agent_sessions
-WHERE state IN ('starting', 'working', 'waiting')
+SELECT id, group_id, node_id, provider, directory, title, prompt, model, approval_policy, state, resume_token, failure, created_by, created_at, updated_at, ended_at, run, node_instance, node_event, last_sequence, agent_idle, unanswered, last_tool, quiet_since, told_quiet, told_away, request_key, position, pinned, removed_through, continues, continue_at, continue_told, background, is_question, attachments, plan, worktree_from, worktree_directory, worktree_branch, worktree_removed, effort, begun_model, begun_effort, begun_policy, settings_event, room_used, room_size, running_model, running_effort, queue_held, archived, tasks, seen_through, running_policy, without_auto, begun_by, hands_over, handed_from, handed_for, chain_id, helpers, helpers_revision, project_id, project_chosen, is_worker, forked_from, forked_at, tokens_counted_at FROM agent_sessions
+WHERE state IN ('starting', 'working', 'waiting') AND NOT is_question
 ORDER BY created_at, id
 `
 
@@ -3315,6 +3315,7 @@ func (q *Queries) ListAgentSessionsAtWork(ctx context.Context) ([]AgentSession, 
 			&i.ContinueAt,
 			&i.ContinueTold,
 			&i.Background,
+			&i.IsQuestion,
 			&i.Attachments,
 			&i.Plan,
 			&i.WorktreeFrom,
@@ -4447,6 +4448,45 @@ func (q *Queries) ListOpenAgentApprovals(ctx context.Context, now time.Time) ([]
 			&i.Questions,
 			&i.Answers,
 			&i.Helper,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOpenAgentTodos = `-- name: ListOpenAgentTodos :many
+SELECT id, session_id, kind, body, choices, goes_on, sequence, created_at, later_until, status, answer, message_id, revision, settled_at FROM agent_todos WHERE session_id = $1 AND status = 'open' ORDER BY id
+`
+
+func (q *Queries) ListOpenAgentTodos(ctx context.Context, sessionID uuid.UUID) ([]AgentTodo, error) {
+	rows, err := q.db.Query(ctx, listOpenAgentTodos, sessionID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AgentTodo{}
+	for rows.Next() {
+		var i AgentTodo
+		if err := rows.Scan(
+			&i.ID,
+			&i.SessionID,
+			&i.Kind,
+			&i.Body,
+			&i.Choices,
+			&i.GoesOn,
+			&i.Sequence,
+			&i.CreatedAt,
+			&i.LaterUntil,
+			&i.Status,
+			&i.Answer,
+			&i.MessageID,
+			&i.Revision,
+			&i.SettledAt,
 		); err != nil {
 			return nil, err
 		}
