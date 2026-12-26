@@ -29,10 +29,10 @@ func whoeverSits(output io.Writer) (person, bool) {
 	return openKeyboard()
 }
 
-func (c Computer) ask(ctx context.Context, output io.Writer, mayWait bool) (string, error) {
+func (c Computer) ask(ctx context.Context, output io.Writer, mayWait bool, nobody error) (string, error) {
 	somebody, isThere := c.person(output)
 	if !isThere {
-		return "", nobodyHere(mayWait)
+		return "", nobody
 	}
 	defer func() { _ = somebody.Close() }()
 	question, usual := "[w]ait until all of it is done, [e]nd it now, or [s]top here? [w] ", busyWait
@@ -43,7 +43,7 @@ func (c Computer) ask(ctx context.Context, output io.Writer, mayWait bool) (stri
 	go listen(somebody, answers)
 	for range mostQuestions {
 		if _, err := fmt.Fprint(somebody, "tsynapse: "+question); err != nil {
-			return "", nobodyHere(mayWait)
+			return "", nobody
 		}
 		select {
 		case <-ctx.Done():

@@ -5,6 +5,7 @@ package terminal
 import (
 	"context"
 	"log/slog"
+	"slices"
 	"sync"
 
 	"github.com/xicko/tsynapse/server/internal/node/tmux"
@@ -66,6 +67,18 @@ func (e *Executor) endLeftBehind(ctx context.Context) {
 
 func (e *Executor) SwitchedOff() {
 	e.endLeftBehind(context.Background())
+}
+
+func CountKept(ctx context.Context, stateFolder string) int {
+	keeper := keeperFor(stateFolder)
+	if keeper == nil {
+		return 0
+	}
+	held, err := keeper.Held(ctx)
+	if err != nil {
+		return 0
+	}
+	return len(slices.DeleteFunc(held, func(left tmux.Held) bool { return left.IsDead }))
 }
 
 func EndEverything(ctx context.Context, stateFolder string, logger *slog.Logger) {

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"slices"
 	"strings"
 	"time"
@@ -29,8 +30,10 @@ var (
 	ErrAtWork = errors.New("nothing was changed")
 
 	errWhenBusy   = errors.New("--when-busy is wait, end or stop")
+	errEndOrStop  = errors.New("--when-busy is end or stop")
 	errNobodyHere = fmt.Errorf("%w, because nobody can be asked here. Add --when-busy wait to install when all of it is done, or --when-busy end to end it now", ErrAtWork)
 	errOnlyEnd    = fmt.Errorf("%w, because nobody can be asked here and this node cannot say when it is done. Add --when-busy end to end it now", ErrAtWork)
+	errNobodyEnds = fmt.Errorf("%w, because nobody can be asked here. Add --when-busy end to end it and remove the node", ErrAtWork)
 	errCannotWait = fmt.Errorf("%w, because this node cannot say when it is done. Add --when-busy end to end it now", ErrAtWork)
 )
 
@@ -38,6 +41,7 @@ type visitor struct {
 	bell   *bell.Bell
 	by     node.Asker
 	how    string
+	ends   string
 	asks   func(ctx context.Context, mayWait bool) (string, error)
 	say    reporter
 	pause  time.Duration
@@ -56,9 +60,11 @@ func stayAsleep() {}
 
 func (c Computer) untilTheNodeRests(ctx context.Context, how string, output io.Writer) (wake func(), err error) {
 	v := &visitor{
-		by:  node.Asker{Agent: processes.OwnMark(), InTerminal: terminal.EndsWithNode()},
-		how: how, say: reporterTo(output), pause: c.pause, brief: 5 * c.pause,
-		asks: func(ctx context.Context, mayWait bool) (string, error) { return c.ask(ctx, output, mayWait) },
+		by: whoAsks(), how: how, say: reporterTo(output), pause: c.pause, brief: 5 * c.pause,
+		ends: "the installation starts the node of this computer again. This ends:",
+		asks: func(ctx context.Context, mayWait bool) (string, error) {
+			return c.ask(ctx, output, mayWait, nobodyHere(mayWait))
+		},
 	}
 	var work []node.Work
 	if v.bell, err = bell.Find(c.folder()); err == nil {
@@ -73,12 +79,66 @@ func (c Computer) untilTheNodeRests(ctx context.Context, how string, output io.W
 	default:
 		return stayAsleep, nil
 	}
+	v.nameOwn(work)
+	return v.wait(ctx)
+}
+
+func (c Computer) mayEndWork(ctx context.Context, how string, output io.Writer, kept int) error {
+	v := &visitor{
+		by: whoAsks(), how: how, say: reporterTo(output), ends: "removing the node ends:",
+		asks: func(ctx context.Context, _ bool) (string, error) {
+			return c.ask(ctx, output, false, errNobodyEnds)
+		},
+	}
+	work, err := c.workOfService(ctx, v.by)
+	if err != nil && how != busyEnd {
+		return err
+	}
+	switch kept {
+	case 0:
+	case 1:
+		work = append(work, node.Work{What: "a terminal in tmux"})
+	default:
+		work = append(work, node.Work{What: fmt.Sprintf("%d terminals in tmux", kept)})
+	}
+	v.nameOwn(work)
+	work = slices.DeleteFunc(work, func(one node.Work) bool { return one.Own || one.Brief })
+	if len(work) == 0 {
+		return nil
+	}
+	return v.choose(ctx, work, false)
+}
+
+func (c Computer) workOfService(ctx context.Context, by node.Asker) ([]node.Work, error) {
+	if _, err := os.Lstat(c.program()); err != nil {
+		return nil, nil
+	}
+	hung, err := bell.Find(c.folder())
+	if err == nil {
+		var work []node.Work
+		if work, err = hung.Work(ctx, by); err == nil {
+			return work, nil
+		}
+	}
+	if !errors.Is(err, bell.ErrNobody) {
+		return nil, err
+	}
+	if seat.IsTaken(c.folder()) {
+		return []node.Work{{What: tooOldToSay}}, nil
+	}
+	return nil, nil
+}
+
+func whoAsks() node.Asker {
+	return node.Asker{Agent: processes.OwnMark(), InTerminal: terminal.EndsWithNode()}
+}
+
+func (v *visitor) nameOwn(work []node.Work) {
 	for _, own := range work {
 		if own.Own {
 			v.say("%s ends with the node, too", own.What)
 		}
 	}
-	return v.wait(ctx)
 }
 
 func (v *visitor) wait(ctx context.Context) (wake func(), err error) {
@@ -121,7 +181,7 @@ func (v *visitor) wait(ctx context.Context) (wake func(), err error) {
 
 func (v *visitor) choose(ctx context.Context, work []node.Work, mayWait bool) (err error) {
 	v.isTold = true
-	v.say("the installation starts the node of this computer again. This ends:")
+	v.say("%s", v.ends)
 	for _, one := range work {
 		v.say("  - %s", one.What)
 	}

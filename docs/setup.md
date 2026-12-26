@@ -200,7 +200,7 @@ An agent that only rests is not counted, because the next message starts it agai
 
 **The desktop app** brings a node of its own. When both are on one computer, the one from this command works and the app says so. The app takes over when you remove it with `tsyn uninstall`.
 
-**To remove everything again,** run `~/.local/bin/tsyn uninstall`. On Windows, as administrator: `& "$env:LOCALAPPDATA\Programs\tsynapse\tsyn.exe" uninstall`.
+**To remove everything again,** run `~/.local/bin/tsyn uninstall`. On Windows, as administrator: `& "$env:LOCALAPPDATA\Programs\tsynapse\tsyn.exe" uninstall`. When agents work or terminals are open there, it lists them and asks first. A script adds `--when-busy end`, or gets exit code 75.
 
 ## 4. The phone
 
@@ -459,6 +459,6 @@ The hub does not stop for that. Without `ssh`, leave out `--install`, copy the f
 
 1. **On each computer,** run `~/.local/bin/tsyn uninstall`, as in [step 3](#3-a-computer). It keeps the copies of the backups when the computer has some, and says where they are. The desktop app and the phone app go like any other app.
 2. **On the computer of the hub,** run `~/tsynapse/hub.sh remove`. The hub is gone then, and its data stays: `~/tsynapse/hub.sh start` brings everything back.
-3. **To delete the data too,** run `~/tsynapse/hub.sh remove --with-data`. This also deletes the backups on that computer, and nothing brings them back.
+3. **To delete the data too,** run `~/tsynapse/hub.sh remove --with-data`. This also deletes the backups on that computer, and nothing brings them back. So you have to type the name of the computer first.
 
 If you have a line with `hub.sh backup` in `crontab -e`, take it out too.

@@ -47,6 +47,10 @@ func TestInstallingAgainEndsNoTerminalWithoutAWord(t *testing.T) {
 	if !errors.As(err, &ended) || ended.ExitCode() != tryLater || !strings.Contains(output, "a terminal or a command") || !strings.Contains(output, "--when-busy wait") {
 		t.Fatalf("the installation ended with %v:\n%s", err, output)
 	}
+	output, err = laptop.run(t, `"$HOME/.local/bin/tsyn" uninstall`)
+	if !errors.As(err, &ended) || ended.ExitCode() != tryLater || !strings.Contains(output, "a terminal or a command") {
+		t.Fatalf("the removal ended with %v:\n%s", err, output)
+	}
 	if now := runningNode(laptop.state); now != first {
 		t.Fatalf("the node %d was replaced by %d", first, now)
 	}

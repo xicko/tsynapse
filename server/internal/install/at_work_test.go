@@ -230,6 +230,55 @@ func TestWaitingCanBeGivenUp(t *testing.T) {
 	}
 }
 
+func TestRemovingTheNodeEndsNoWorkWithoutAWord(t *testing.T) {
+	for name, test := range map[string]struct {
+		how     string
+		answers string
+		work    []node.Work
+		inTmux  int
+		stops   bool
+		says    []string
+	}{
+		"nobody can be asked":         {work: atWork, stops: true, says: []string{"removing the node ends:", "an agent at work in shop", "2 terminals"}},
+		"a script that stops":         {how: busyStop, work: oneAct, stops: true},
+		"a script that ends it":       {how: busyEnd, work: atWork, says: []string{"an agent at work in shop"}},
+		"a person who ends it":        {answers: "end\n", work: atWork},
+		"a person who only confirms":  {answers: "\n", work: atWork, stops: true},
+		"terminals that would go on":  {inTmux: 2, stops: true, says: []string{"2 terminals in tmux"}},
+		"one that would go on":        {inTmux: 1, answers: "e\n", says: []string{"a terminal in tmux"}},
+		"the agent that runs it":      {work: itself, says: []string{"the agent that runs this command ends with the node, too"}},
+		"a hub that only looks at it": {work: []node.Work{{What: "the hub uses this computer", Brief: true}}},
+		"nothing at work":             {},
+	} {
+		t.Run(name, func(t *testing.T) {
+			laptop := newMachine(t, "linux")
+			laptop.mustInstall(t, ourHub)
+			laptop.works(t, test.work)
+			laptop.inTmux = test.inTmux
+			if test.answers != "" {
+				laptop.sits(test.answers)
+			}
+			output, err := laptop.uninstall(t, test.how)
+			wantText(t, output, test.says...)
+			_, missing := os.Stat(laptop.program())
+			if isThere := missing == nil; errors.Is(err, ErrAtWork) != test.stops || isThere != test.stops {
+				t.Fatalf("Uninstall() = %v, and the program is there: %t\n%s", err, isThere, output)
+			}
+			if test.stops && len(laptop.commands) > 0 {
+				t.Fatalf("something was changed: %q", laptop.commands)
+			}
+		})
+	}
+}
+
+func TestWorkOfAnotherNodeIsNotAskedAbout(t *testing.T) {
+	laptop := newMachine(t, "linux")
+	laptop.works(t, atWork)
+	if output := laptop.mustUninstall(t); strings.Contains(output, "removing the node ends:") {
+		t.Fatalf("it said:\n%s", output)
+	}
+}
+
 type stopping struct {
 	on   string
 	stop func()

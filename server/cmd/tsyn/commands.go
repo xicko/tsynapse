@@ -90,7 +90,9 @@ func runInstall(ctx context.Context, arguments []string, _ io.Reader, output io.
 }
 
 func runUninstall(ctx context.Context, arguments []string, _ io.Reader, output io.Writer) error {
-	if err := parse(newOptions("uninstall", output), arguments); err != nil {
+	options := newOptions("uninstall", output)
+	whenBusy := options.String("when-busy", "", "`how` to go on when an agent, a terminal or a transfer would end: end it, or stop without a change (default: ask, and stop with exit code 75 where nobody can be asked)")
+	if err := parse(options, arguments); err != nil {
 		return err
 	}
 	computer, err := install.This()
@@ -98,7 +100,8 @@ func runUninstall(ctx context.Context, arguments []string, _ io.Reader, output i
 		return err
 	}
 	logger := newLogger(slog.LevelWarn, os.Stderr)
-	return computer.Uninstall(ctx, output, install.Remains{
+	return computer.Uninstall(ctx, *whenBusy, output, install.Remains{
+		KeptTerminals:     func() int { return terminal.CountKept(ctx, configFolder()) },
 		EndTerminals:      func() { terminal.EndEverything(ctx, configFolder(), logger) },
 		EndFolders:        func() { folders.EndEverything(ctx, configFolder(), logger) },
 		DiscardUnfinished: func() error { return files.ForgetEverything(logger) },

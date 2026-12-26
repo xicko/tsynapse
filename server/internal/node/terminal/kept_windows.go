@@ -20,4 +20,6 @@ func (e *Executor) goOnWith(context.Context, tmux.Held) {}
 
 func (e *Executor) endLeftBehind(context.Context) {}
 
+func CountKept(context.Context, string) int { return 0 }
+
 func EndEverything(context.Context, string, *slog.Logger) {}

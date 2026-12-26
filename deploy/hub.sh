@@ -24,7 +24,9 @@ usage='The tsynapse hub of this computer.
                                and save that first. --without-backup loses it,
                                --without-missing leaves out damaged files
   hub.sh back [--restore]      go back to the version before the last update
-  hub.sh remove [--with-data]  remove the hub'
+  hub.sh remove [--with-data]  remove the hub. --with-data deletes its data and
+                               backups too, once you typed the name of this
+                               computer'
 
 project=${TSYNAPSE_PROJECT:-tsynapse}
 port=7420
@@ -336,12 +338,25 @@ stay_with_newer() {
   start_again
 }
 
+agreed_to_lose_data() {
+  name=$(uname -n)
+  name=${name%%.*}
+  typed=${1:-}
+  if [ -z "$typed" ] && [ -t 0 ]; then
+    say "this deletes the data of the hub on $name and every backup in $home. Nothing brings them back"
+    printf 'tsynapse: type %s to delete them: ' "$name"
+    read -r typed || true
+  fi
+  [ "$typed" = "$name" ] || fail "nothing was deleted. Name this computer to delete the data and every backup: $home/hub.sh remove --with-data $name"
+}
+
 remove() {
   if [ "${1:-}" != --with-data ]; then
     compose down --remove-orphans
     say "the hub is removed. Its data stays in Docker and in $home, and $home/hub.sh start brings the hub back. To delete the data and the backups too: $home/hub.sh remove --with-data"
     return
   fi
+  agreed_to_lose_data "${2:-}"
   compose down --remove-orphans --volumes
   for folder in "$home"/releases/*; do
     docker image rm "tsynapse-hub:$(basename "$folder")" >/dev/null 2>&1 || true

@@ -38,6 +38,7 @@ type machine struct {
 	discarded int
 	ended     int
 	letGo     int
+	inTmux    int
 }
 
 func newMachine(t *testing.T, system string) *machine {
@@ -130,10 +131,20 @@ func (m *machine) mustInstall(t *testing.T, options Options) string {
 
 func (m *machine) mustUninstall(t *testing.T) string {
 	t.Helper()
+	output, err := m.uninstall(t, "")
+	if err != nil {
+		t.Fatalf("%v\n%s", err, output)
+	}
+	return output
+}
+
+func (m *machine) uninstall(t *testing.T, whenBusy string) (string, error) {
+	t.Helper()
 	m.commands = nil
 	var output bytes.Buffer
 	m.discarded, m.ended, m.letGo = 0, 0, 0
 	remains := Remains{
+		KeptTerminals: func() int { return m.inTmux },
 		EndTerminals: func() {
 			sockets, err := filepath.Glob(filepath.Join(m.folder(), terminalsName, "*"))
 			if err != nil {
@@ -154,10 +165,8 @@ func (m *machine) mustUninstall(t *testing.T) string {
 			return err
 		},
 	}
-	if err := m.Uninstall(t.Context(), &output, remains); err != nil {
-		t.Fatalf("%v\n%s", err, output.String())
-	}
-	return output.String()
+	err := m.Uninstall(t.Context(), whenBusy, &output, remains)
+	return output.String(), err
 }
 
 func (m *machine) values(t *testing.T) map[string]string {

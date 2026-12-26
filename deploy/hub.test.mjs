@@ -365,7 +365,14 @@ test('removing the hub keeps its data until that is asked for', async (t) => {
   assert.equal(computer.docker.running, 'v2');
 
   writeFileSync(join(computer.home, 'mine.txt'), '');
-  succeeded(computer.hub('remove', '--with-data'));
+  for (const name of [[], ['another-computer']]) {
+    refused(
+      computer.hub('remove', '--with-data', ...name),
+      /nothing was deleted.*--with-data Linux/,
+    );
+    assert.deepEqual([computer.docker.running, computer.docker.data.notes], ['v2', ['a note']]);
+  }
+  succeeded(computer.hub('remove', '--with-data', 'Linux'));
   assert.deepEqual(readdirSync(computer.home), ['mine.txt']);
   assert.equal(computer.docker.data, null);
   assert.deepEqual(computer.docker.images, []);

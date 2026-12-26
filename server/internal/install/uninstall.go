@@ -16,18 +16,25 @@ import (
 const closingTimeout = 5 * time.Second
 
 type Remains struct {
+	KeptTerminals     func() int
 	EndTerminals      func()
 	EndFolders        func()
 	DiscardUnfinished func() error
 }
 
-func (c Computer) Uninstall(ctx context.Context, output io.Writer, remains Remains) error {
+func (c Computer) Uninstall(ctx context.Context, whenBusy string, output io.Writer, remains Remains) error {
+	if !slices.Contains([]string{"", busyEnd, busyStop}, whenBusy) {
+		return errEndOrStop
+	}
 	say := reporterTo(output)
 	if err := c.checkAccount(); err != nil {
 		return err
 	}
 	services, err := c.manager()
 	if err != nil {
+		return err
+	}
+	if err := c.mayEndWork(ctx, whenBusy, output, remains.KeptTerminals()); err != nil {
 		return err
 	}
 	if err := services.forget(ctx, say); err != nil {
