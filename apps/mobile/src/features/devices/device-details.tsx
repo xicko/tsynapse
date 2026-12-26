@@ -57,7 +57,7 @@ function KeyWarning({ device, now }: DeviceProps & { readonly now: number }) {
 
 function Facts({ device }: DeviceProps) {
   const now = useNow();
-  const { config, battery, facts } = device;
+  const { battery, facts } = device;
   return (
     <YStack gap="$5">
       <KeyWarning device={device} now={now} />
@@ -74,11 +74,11 @@ function Facts({ device }: DeviceProps) {
       </FactSection>
       {battery || !isComputer(device) ? (
         <FactSection title="Battery">
-          {battery ? <BatteryBar battery={battery} now={now} /> : null}
-          <FactRow
-            label={battery ? 'Sync' : 'Level'}
-            value={battery ? (config.batterySyncEnabled ? 'On' : 'Off') : 'Not reported'}
-          />
+          {battery ? (
+            <BatteryBar battery={battery} now={now} />
+          ) : (
+            <FactRow label="Level" value="Not reported" />
+          )}
         </FactSection>
       ) : null}
       <SenderSection device={device} now={now} />

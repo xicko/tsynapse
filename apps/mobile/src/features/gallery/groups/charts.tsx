@@ -90,7 +90,7 @@ function RoomRings() {
 
 function BatteryBars() {
   return (
-    <YStack gap="$2">
+    <YStack gap="$3">
       {levels.map((level) => (
         <BatteryBar key={level} battery={batteryWith(level)} now={mockNow} />
       ))}

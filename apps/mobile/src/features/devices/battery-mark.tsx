@@ -35,19 +35,25 @@ type BatteryMarkProps = {
   readonly now: number;
 };
 
-export function BatteryMark({ battery, now }: BatteryMarkProps) {
+export function LevelMark({ battery, now }: BatteryMarkProps) {
   const state = batteryState(battery, now);
   const color = colors[state];
   const Icon = icons[fillOf(battery, state === 'low')];
   return (
+    <XStack items="center" gap="$1">
+      <Icon size={18} color={color} />
+      <Text fontSize="$2" fontWeight="500" fontVariant={['tabular-nums']} color={color}>
+        {`${battery.level}%`}
+      </Text>
+    </XStack>
+  );
+}
+
+export function BatteryMark({ battery, now }: BatteryMarkProps) {
+  return (
     <YStack items="flex-end">
-      <XStack items="center" gap="$1">
-        <Icon size={18} color={color} />
-        <Text fontSize="$2" fontWeight="500" fontVariant={['tabular-nums']} color={color}>
-          {`${battery.level}%`}
-        </Text>
-      </XStack>
-      {state === 'old' ? (
+      <LevelMark battery={battery} now={now} />
+      {batteryState(battery, now) === 'old' ? (
         <Text fontSize="$1" color="$textMuted">
           {shortTime(battery.measuredAt, now)}
         </Text>

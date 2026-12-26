@@ -11,7 +11,13 @@ const usualHeight = 6;
 const thinHeight = 3;
 const all = 100;
 
-const colorOf = { accent: '$accent', quiet: '$borderStrong', success: '$success' } as const;
+const colorOf = {
+  accent: '$accent',
+  calm: '$textMuted',
+  danger: '$dangerText',
+  quiet: '$borderStrong',
+  success: '$success',
+} as const;
 const colorWhenUsed = { calm: '$textMuted', close: '$warningText', full: '$dangerText' } as const;
 
 type ProgressBarProps = {

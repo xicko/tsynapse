@@ -1,16 +1,21 @@
 import type { Battery } from '@tsynapse/api';
-import { Plug, Zap } from '@tamagui/lucide-icons';
-import { Text, View, XStack } from 'tamagui';
+import { ProgressBar } from '@tsynapse/ui';
+import { Text, XStack, YStack } from 'tamagui';
 
-import { shortTime } from '@/time/format-time';
+import { timeAgo } from '@/time/format-time';
 
-import { batteryState } from './battery-facts';
+import { batteryState, type BatteryState } from './battery-facts';
+import { LevelMark } from './battery-mark';
 
-const colorsOf = {
-  low: { fill: '$dangerSurface', text: '$dangerText' },
-  good: { fill: '$successSurface', text: '$successText' },
-  old: { fill: '$control', text: '$textMuted' },
-} as const;
+const toneOf = { low: 'danger', good: 'calm', old: 'quiet' } as const;
+
+function sentenceOf(battery: Battery, state: BatteryState, now: number): string {
+  const { charging, holding, measuredAt } = battery;
+  const measured = timeAgo(measuredAt, now);
+  if (state === 'old') return `Measured ${measured}`;
+  if (holding) return `Plugged in, held at this level · ${measured}`;
+  return charging ? `Charging · ${measured}` : `Measured ${measured}`;
+}
 
 type BatteryBarProps = {
   readonly battery: Battery;
@@ -18,28 +23,19 @@ type BatteryBarProps = {
 };
 
 export function BatteryBar({ battery, now }: BatteryBarProps) {
-  const { level, charging, holding, measuredAt } = battery;
-  const colors = colorsOf[batteryState(battery, now)];
+  const state = batteryState(battery, now);
   return (
-    <View rounded="$2" overflow="hidden" bg="$field">
-      <View position="absolute" t={0} l={0} b={0} width={`${level}%`} bg={colors.fill} />
-      <XStack items="center" flexWrap="wrap" gap="$2" px="$3" py="$2">
-        <Text fontSize="$2" fontWeight="600" color={colors.text}>
-          {level}%
+    <YStack gap="$1.5" py="$1.5">
+      <XStack items="center" justify="space-between" gap="$3">
+        <Text fontSize="$3" color="$textMuted">
+          Level
         </Text>
-        {holding ? (
-          <>
-            <Plug strokeWidth={1.4} size={14} aria-hidden />
-            <Text fontSize="$1" color="$color">
-              Held, plugged in
-            </Text>
-          </>
-        ) : null}
-        {charging && !holding ? <Zap strokeWidth={1.4} size={14} aria-label="Charging" /> : null}
-        <Text fontSize="$1" color="$color">
-          {shortTime(measuredAt, now)}
-        </Text>
+        <LevelMark battery={battery} now={now} />
       </XStack>
-    </View>
+      <ProgressBar percent={battery.level} tone={toneOf[state]} />
+      <Text fontSize="$2" color="$textMuted">
+        {sentenceOf(battery, state, now)}
+      </Text>
+    </YStack>
   );
 }
