@@ -12,8 +12,9 @@ use tauri::{
 use crate::{
     errand::Errands,
     error::Result,
-    menu::{COPIED, OPEN, QUIT, item},
-    panel, window,
+    menu::{COPIED, OPEN, PANEL, QUIT, item},
+    panel::{self, Part},
+    window,
 };
 
 const ICON: &str = "tray";
@@ -33,8 +34,9 @@ pub fn create(app: &AppHandle, visible: bool) -> Result<()> {
     let requests = MenuItemBuilder::with_id(AGENTS, sentence(0)).build(app)?;
     let mut menu = MenuBuilder::new(app).item(&open).item(&requests);
     if !LEFT_CLICK_OPENS_THE_PANEL {
-        menu = menu.item(&MenuItemBuilder::with_id(COPIED, "Copied texts").build(app)?);
+        menu = menu.item(&MenuItemBuilder::with_id(PANEL, "Open the panel").build(app)?);
     }
+    menu = menu.item(&MenuItemBuilder::with_id(COPIED, "Copied texts").build(app)?);
     menu = menu.separator();
     let errands = app.state::<Errands>();
     for new in &errands.menu.new {
@@ -132,7 +134,7 @@ fn click(icon: &TrayIcon, event: TrayIconEvent) {
     {
         let app = icon.app_handle();
         if LEFT_CLICK_OPENS_THE_PANEL {
-            panel::toggle(app);
+            panel::toggle(app, Part::Now);
         } else {
             window::show(app);
         }

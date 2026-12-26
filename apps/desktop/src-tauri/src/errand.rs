@@ -7,7 +7,7 @@ use crate::{error::Result, node::About};
 
 const MENU: &str = include_str!("../menu.json");
 
-#[derive(Clone, Serialize)]
+#[derive(Clone, Deserialize, Serialize)]
 #[serde(untagged)]
 pub enum Errand {
     Entry(String),
@@ -158,6 +158,19 @@ mod tests {
         let (channel, heard) = page();
         errands.listen(channel);
         assert_eq!(*heard.lock().unwrap(), [line]);
+    }
+
+    #[test]
+    fn the_panel_names_an_entry_or_a_page() {
+        for (told, is_entry) in [
+            (r#""start agent""#, true),
+            (r#"{"category":"agents","sessionId":"s1"}"#, false),
+        ] {
+            let errand = serde_json::from_str(told).unwrap();
+            assert_eq!(matches!(errand, Errand::Entry(_)), is_entry, "{told}");
+            assert_eq!(serde_json::to_string(&errand).unwrap(), told);
+        }
+        assert!(serde_json::from_str::<Errand>(r#"{"sessionId":"s1"}"#).is_err());
     }
 
     #[test]

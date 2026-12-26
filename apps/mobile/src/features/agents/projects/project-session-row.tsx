@@ -1,5 +1,5 @@
 import type { AgentSession } from '@tsynapse/api';
-import { Badge, Name, RowButton } from '@tsynapse/ui';
+import { Badge, Name, RowButton, type MenuItem } from '@tsynapse/ui';
 import { Text, View, XStack, YStack } from 'tamagui';
 
 import { useHub } from '@/hub/hub-session';
@@ -23,12 +23,13 @@ type ProjectSessionRowProps = {
   readonly shown?: boolean | undefined;
 };
 
-export function ProjectSessionRow({ session, namesProgram, shown }: ProjectSessionRowProps) {
+type SessionLineProps = ProjectSessionRowProps & { readonly actions?: readonly MenuItem[] };
+
+export function SessionLine({ session, namesProgram, shown, actions = [] }: SessionLineProps) {
   const { hubUrl } = useHub();
   const now = useNow();
   const computers = useComputers();
   const seen = useSeenStore((state) => state.byHub[hubUrl]);
-  const items = useSessionMenu(session);
   const { standstillOf } = useStandstill();
   const standstill = standstillOf(session, now);
   const title = revealHidden(session.title);
@@ -51,7 +52,7 @@ export function ProjectSessionRow({ session, namesProgram, shown }: ProjectSessi
       title={title}
       label={label.filter(Boolean).join(', ')}
       shown={shown}
-      actions={items}
+      actions={actions}
       onPress={() => openSession(session.id)}
     >
       <YStack flex={1} minW={0} gap="$1">
@@ -82,4 +83,8 @@ export function ProjectSessionRow({ session, namesProgram, shown }: ProjectSessi
       </YStack>
     </RowButton>
   );
+}
+
+export function ProjectSessionRow(props: ProjectSessionRowProps) {
+  return <SessionLine {...props} actions={useSessionMenu(props.session)} />;
 }

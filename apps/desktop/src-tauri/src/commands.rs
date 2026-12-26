@@ -61,7 +61,7 @@ pub fn set_theme(desktop: App<'_>, window: WebviewWindow, theme: Theme) -> Resul
         Ok(())
     })?;
     if before.theme != theme {
-        panel::load_again(window.app_handle(), theme)?;
+        panel::set_theme(window.app_handle(), theme)?;
     }
     Ok(())
 }
@@ -327,11 +327,13 @@ pub fn hide_panel(app: AppHandle) {
 }
 
 #[tauri::command]
-pub fn open_from_panel(app: AppHandle, errands: State<'_, Errands>, errand: Option<&str>) {
+pub fn open_from_panel(app: AppHandle, errands: State<'_, Errands>, errand: Errand) {
     panel::hide(&app);
     window::show(&app);
-    if let Some(errand) = errand.filter(|errand| errands.knows(errand)) {
-        errands.send(errand);
+    match errand {
+        Errand::Entry(id) if errands.knows(&id) => errands.send(&id),
+        Errand::Entry(_) => log::warn!("the panel asked for something unknown"),
+        Errand::Message(about) => errands.open(about),
     }
 }
 

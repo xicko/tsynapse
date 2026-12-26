@@ -136,6 +136,20 @@ fn each_window_hears_of_changes_until_its_page_is_gone() {
 }
 
 #[test]
+fn each_opening_of_the_panel_is_told_with_its_part() {
+    let folder = tempfile::tempdir().unwrap();
+    let desktop = start(folder.path());
+    let views = watch_from(&desktop, "panel");
+    assert_eq!(desktop.part_of_the_panel(), Part::Now);
+    for (times, part, name) in [(1, Part::Now, "now"), (2, Part::Copied, "copied")] {
+        desktop.open_the_panel_at(part);
+        let opened = until(&views, |view| view["panelOpening"]["times"] == times);
+        assert_eq!(opened["panelOpening"]["part"], name);
+        assert_eq!(desktop.part_of_the_panel(), part);
+    }
+}
+
+#[test]
 fn the_keys_of_the_panel_are_taken_only_while_the_hub_shares() {
     let folder = tempfile::tempdir().unwrap();
     let (sender, changes) = channel();

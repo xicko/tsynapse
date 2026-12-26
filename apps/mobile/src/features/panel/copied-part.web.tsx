@@ -1,0 +1,40 @@
+import type { DesktopShell, DesktopState } from '@/desktop/desktop-shell';
+import { useSettings } from '@/features/settings/settings-queries';
+
+import { PanelList } from './panel-list.web';
+import { PanelNotice } from './panel-notice';
+
+const unready = {
+  old: {
+    ...hubNeedsUpdate,
+    errand: 'page settings',
+  },
+  off: {
+    title: 'One clipboard for your devices',
+    message: 'What you copy on one device is here on all of them. It is off until you turn it on.',
+    errand: 'page copied',
+  },
+} as const;
+
+type CopiedPartProps = { readonly shell: DesktopShell; readonly state: DesktopState };
+
+export function CopiedPart({ shell, state }: CopiedPartProps) {
+  const { query, settings } = useSettings();
+  if (!settings) {
+    return query.error ? (
+      <PanelNotice
+        title="No connection to the hub"
+        message="What you copied shows here again when it answers."
+      />
+    ) : null;
+  }
+  const reason = settings.clipboardShared === undefined ? 'old' : 'off';
+  if (settings.clipboardShared) return <PanelList shell={shell} state={state} />;
+  const { errand, ...notice } = unready[reason];
+  return (
+    <PanelNotice
+      {...notice}
+      action={{ label: 'Open tsynapse', run: () => void shell.openFromPanel(errand) }}
+    />
+  );
+}

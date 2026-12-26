@@ -45,6 +45,15 @@ function TellChoices({ shell }: LinkProps) {
   return null;
 }
 
+function FollowTheme() {
+  const theme = useDesktopStore(({ state }) => state?.theme);
+  useEffect(() => {
+    if (theme) useThemeStore.getState().choose(theme);
+  }, [theme]);
+
+  return null;
+}
+
 export function DesktopLink() {
   const shell = findShell();
   const inPanel = usePathname() === panelPath;
@@ -52,7 +61,7 @@ export function DesktopLink() {
   return (
     <>
       <WatchState shell={shell} />
-      {inPanel ? null : <TellChoices shell={shell} />}
+      {inPanel ? <FollowTheme /> : <TellChoices shell={shell} />}
     </>
   );
 }

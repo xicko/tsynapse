@@ -12,6 +12,7 @@ import { optionIdOf, PanelRow, type PointerPlace } from './panel-row.web';
 import { PanelStrips } from './panel-strips';
 import { usePanelActions } from './use-panel-actions';
 import { usePanelLists } from './use-panel-lists';
+import { useWindowTurns } from './use-window-turns.web';
 
 const listId = 'panel-entries';
 const nothingYet = 'What you copy on any of your devices is here for a day.';
@@ -50,21 +51,6 @@ function useWindowKeys(run: (event: KeyboardEvent) => void): void {
     const onKeyDown = (event: KeyboardEvent) => press(event);
     window.addEventListener('keydown', onKeyDown, { capture: true });
     return () => window.removeEventListener('keydown', onKeyDown, { capture: true });
-  }, []);
-}
-
-function useWindowTurns(onShown: () => void, onLeft: () => void): void {
-  const shown = useEffectEvent(onShown);
-  const left = useEffectEvent(onLeft);
-  useEffect(() => {
-    const onFocus = () => shown();
-    const onBlur = () => left();
-    window.addEventListener('focus', onFocus);
-    window.addEventListener('blur', onBlur);
-    return () => {
-      window.removeEventListener('focus', onFocus);
-      window.removeEventListener('blur', onBlur);
-    };
   }, []);
 }
 

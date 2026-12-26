@@ -16,6 +16,7 @@ use crate::{
         Copying, Event, FoundHub, Launch, Message, News, Obstacle, Reading, Report, Status,
         Supervisor, find_hubs, inherited,
     },
+    panel::{Opening, Part},
     screen::System,
     settings::{Settings, SettingsFile},
     update::Step,
@@ -41,6 +42,7 @@ pub struct View {
     kept: Option<Kept>,
     ignores_next_copy: bool,
     shortcut_problem: Option<&'static str>,
+    panel_opening: Opening,
     requests_waiting: usize,
     start_at_login: bool,
     updates: bool,
@@ -113,6 +115,7 @@ impl Desktop {
                         kept: None,
                         ignores_next_copy: false,
                         shortcut_problem: None,
+                        panel_opening: Opening::default(),
                         requests_waiting: 0,
                         start_at_login: setup.start_at_login,
                         updates: setup.updates,
@@ -315,6 +318,14 @@ impl Desktop {
         let was_shared = settings.clipboard_told_for == settings.hub;
         let is_wanted = settings.hub.is_some() && state.is_shared.unwrap_or(was_shared);
         settings.panel.shortcut.clone().filter(|_| is_wanted)
+    }
+
+    pub fn part_of_the_panel(&self) -> Part {
+        self.lock().view.panel_opening.part
+    }
+
+    pub fn open_the_panel_at(&self, part: Part) {
+        self.show(|view| view.panel_opening = view.panel_opening.next(part));
     }
 
     pub fn show_shortcut_problem(&self, problem: Option<&'static str>) {

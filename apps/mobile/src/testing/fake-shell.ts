@@ -55,7 +55,7 @@ function createShell(): jest.Mocked<DesktopShell> {
     takeText: jest.fn((_taken: TakenText) => Promise.resolve()),
     ignoreNextCopy: jest.fn((ignoresNextCopy: boolean) => show({ ignoresNextCopy })),
     hidePanel: jest.fn(() => Promise.resolve()),
-    openFromPanel: jest.fn((_errand: string) => Promise.resolve()),
+    openFromPanel: jest.fn((_errand: Errand) => Promise.resolve()),
     setPanelShortcut: jest.fn((shortcut: string | null) => show({ panel: { shortcut } })),
     setUpdateByItself: jest.fn((updateByItself: boolean) => show({ updateByItself })),
     checkForUpdate: jest.fn(() => Promise.resolve()),

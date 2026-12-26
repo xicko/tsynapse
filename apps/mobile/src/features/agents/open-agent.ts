@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 
+import { opensElsewhere } from '@/navigation/elsewhere';
 import { hasDetails } from '@/navigation/layout-store';
 import { openOnTab } from '@/navigation/places';
 
@@ -16,6 +17,7 @@ import {
 const nothingBeside = { changes: undefined, page: undefined, terminal: undefined } as const;
 
 export function openSession(sessionId: string, sequence?: number): void {
+  if (opensElsewhere({ category: 'agents', sessionId })) return;
   if (hasDetails()) {
     openOnTab({ pathname: '/agents', params: { show: sessionId, ...placeAt(sequence) } });
   } else {
@@ -60,16 +62,19 @@ export function openProject(projectId: string): void {
 }
 
 export function openApproval(approvalId: string): void {
+  if (opensElsewhere({ category: 'agents', approvalId })) return;
   if (hasDetails()) openOnTab({ pathname: '/agents', params: { request: approvalId } });
   else router.push(approvalHref(approvalId));
 }
 
 export function returnToSession(sessionId: string): void {
+  if (opensElsewhere({ category: 'agents', sessionId })) return;
   if (hasDetails()) openSession(sessionId);
   else router.dismissTo(sessionHref(sessionId));
 }
 
 export function goOnToApproval(approvalId: string): void {
+  if (opensElsewhere({ category: 'agents', approvalId })) return;
   if (hasDetails()) openApproval(approvalId);
   else router.replace(approvalHref(approvalId));
 }

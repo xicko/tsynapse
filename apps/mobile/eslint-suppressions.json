@@ -975,11 +975,6 @@
       "count": 1
     }
   },
-  "src/features/panel/clipboard-panel.web.tsx": {
-    "design/line": {
-      "count": 1
-    }
-  },
   "src/features/panel/panel-footer.web.tsx": {
     "design/line": {
       "count": 1
@@ -1026,10 +1021,10 @@
   },
   "src/features/panel/panel-strips.tsx": {
     "design/icon": {
-      "count": 3
+      "count": 1
     },
     "design/line": {
-      "count": 2
+      "count": 1
     },
     "design/size": {
       "count": 1

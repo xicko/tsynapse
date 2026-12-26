@@ -129,7 +129,7 @@ pub async fn in_use(app: &AppHandle) -> Option<&'static str> {
     is_needed.then_some("the page holds something unfinished")
 }
 
-async fn may_leave(window: &WebviewWindow) -> bool {
+pub async fn may_leave(window: &WebviewWindow) -> bool {
     let (sender, mut answers) = mpsc::channel(1);
     let asked = window.eval_with_callback(MAY_LEAVE, move |answer| {
         let _ = sender.try_send(answer == "true");

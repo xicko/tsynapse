@@ -16,19 +16,20 @@ function holdsUnsentNote(): boolean {
   return useWaitingStore.getState().notes.some(({ problem }) => problem === undefined);
 }
 
+export const hasUnsentText = (): boolean => hasTypedText(document);
+
 export function hasUnfinishedWork(): boolean {
   const unfinished = [holdsChosenFile, holdsTerminal, holdsUnsentNote];
-  return hasTypedText(document) || unfinished.some((holds) => holds());
+  return hasUnsentText() || unfinished.some((holds) => holds());
 }
 
-function askBeforeClosing(event: Event) {
-  if (hasUnfinishedWork()) event.preventDefault();
-}
-
-export function useKeepUnfinishedWork(): void {
+export function useKeepUnfinishedWork(isUnfinished = hasUnfinishedWork): void {
   useEffect(() => {
     if (Platform.OS !== 'web') return undefined;
+    const askBeforeClosing = (event: Event) => {
+      if (isUnfinished()) event.preventDefault();
+    };
     window.addEventListener('beforeunload', askBeforeClosing);
     return () => window.removeEventListener('beforeunload', askBeforeClosing);
-  }, []);
+  }, [isUnfinished]);
 }

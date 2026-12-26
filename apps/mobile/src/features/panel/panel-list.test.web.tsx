@@ -170,9 +170,8 @@ test('a text is deleted with the keys, but not by a held key or while somebody c
   expect(mockDelete).toHaveBeenCalledTimes(1);
 });
 
-test('Esc leaves, and what waits is shown on top', async () => {
-  await shell.show({ requestsWaiting: 2, clipboard: false });
-  expect(document.body.textContent).toContain('2 requests of agents wait');
+test('Esc leaves, and a pause is shown on top', async () => {
+  await shell.show({ clipboard: false });
   await doing(() => button('Go on')?.click());
   expect(shell.calls.setClipboard).toHaveBeenCalledWith(true);
   await press('Escape');

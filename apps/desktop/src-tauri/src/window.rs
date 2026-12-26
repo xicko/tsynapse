@@ -37,9 +37,7 @@ pub fn create(app: &AppHandle, theme: Theme, address: Option<Url>) -> Result<Web
         .theme(fixed(theme))
         .on_navigation(move |url| follow(&navigating.0, url, &navigating.1))
         .on_new_window(move |url, _| {
-            if destination(&url, &opening.1) == Destination::Browser {
-                open_in_browser(&opening.0, &url);
-            }
+            leave_to_the_browser(&opening.0, &url, &opening.1);
             NewWindowResponse::Deny
         })
         .on_download(|webview, event| {
@@ -192,6 +190,12 @@ fn follow(app: &AppHandle, url: &Url, page: &Url) -> bool {
             false
         }
         Destination::Nowhere => false,
+    }
+}
+
+pub fn leave_to_the_browser(app: &AppHandle, url: &Url, page: &Url) {
+    if destination(url, page) == Destination::Browser {
+        open_in_browser(app, url);
     }
 }
 

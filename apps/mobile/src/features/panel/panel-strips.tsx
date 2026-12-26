@@ -1,4 +1,4 @@
-import { Bot, ChevronRight, CirclePause, EyeOff, Lock } from '@tamagui/lucide-icons';
+import { CirclePause, EyeOff, Lock, type X } from '@tamagui/lucide-icons';
 import { Button, Reveal } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
 import { styled, Text, View, XStack, YStack } from 'tamagui';
@@ -23,7 +23,7 @@ type PanelStripsProps = {
 };
 
 type LineProps = {
-  readonly icon: typeof Bot;
+  readonly icon: typeof X;
   readonly text: string;
   readonly children: ReactNode;
 };
@@ -39,32 +39,6 @@ function Line({ icon: Icon, text, children }: LineProps) {
       </Text>
       {children}
     </Strip>
-  );
-}
-
-const requests = (count: number) =>
-  count === 1 ? '1 request of an agent waits' : `${count} requests of agents wait`;
-
-function Waiting({ shell, count }: { readonly shell: DesktopShell; readonly count: number }) {
-  return (
-    <Reveal open={count > 0}>
-      <Strip
-        tag="button"
-        role="link"
-        bg="$accentSurface"
-        width="100%"
-        cursor="pointer"
-        borderWidth={0}
-        borderBottomWidth={1}
-        onPress={() => void shell.openFromPanel('page agents')}
-      >
-        <Bot size={18} color="$accentText" />
-        <Text flex={1} text="left" fontSize="$3" fontWeight="500" color="$accentText">
-          {requests(count)}
-        </Text>
-        <ChevronRight size={16} color="$accentText" />
-      </Strip>
-    </Reveal>
   );
 }
 
@@ -84,11 +58,10 @@ function Kept({ shell, kept }: { readonly shell: DesktopShell; readonly kept: Ke
 }
 
 export function PanelStrips({ shell, state }: PanelStripsProps) {
-  const { requestsWaiting, ignoresNextCopy, clipboard, kept } = state;
+  const { ignoresNextCopy, clipboard, kept } = state;
   const pause = useDesktopAction('Not changed');
   return (
     <YStack shrink={0}>
-      <Waiting shell={shell} count={requestsWaiting} />
       <Reveal open={!clipboard}>
         <Line icon={CirclePause} text="Paused on this computer">
           <Button

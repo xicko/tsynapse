@@ -8,8 +8,8 @@ use crate::{
     desktop::Desktop,
     error::Result,
     page::Stage,
-    stage::is_gone_soon,
-    window::{config, fixed, page_address, set_theme},
+    stage::{is_gone_soon, may_leave},
+    window::{config, fixed, leave_to_the_browser, page_address, set_theme},
 };
 
 pub struct PanelWindow {
@@ -30,11 +30,15 @@ impl PanelWindow {
         let page = page_address(&self.app)?;
         let theme = self.desktop.settings().theme;
         let config = config(&self.app, LABEL)?;
+        let opening = (self.app.clone(), page.clone());
         let builder = WebviewWindowBuilder::from_config(&self.app, &config)?;
         let window = system::shape(builder)
             .theme(fixed(theme))
             .on_navigation(move |url| destination(url, &page) == Destination::App)
-            .on_new_window(|_, _| NewWindowResponse::Deny)
+            .on_new_window(move |url, _| {
+                leave_to_the_browser(&opening.0, &url, &opening.1);
+                NewWindowResponse::Deny
+            })
             .build()?;
         set_theme(&window, theme)?;
         #[cfg(target_os = "linux")]
@@ -83,7 +87,10 @@ impl Stage for PanelWindow {
     }
 
     async fn would_lose_something(&self) -> bool {
-        false
+        match self.window() {
+            Some(window) => !may_leave(&window).await,
+            None => false,
+        }
     }
 
     async fn close(&self) {

@@ -30,6 +30,10 @@
   "kept": null,
   "ignoresNextCopy": false,
   "shortcutProblem": null,
+  "panelOpening": {
+    "part": "now",
+    "times": 0
+  },
   "requestsWaiting": 0,
   "startAtLogin": false,
   "updates": false,

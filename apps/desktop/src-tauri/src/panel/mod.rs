@@ -14,6 +14,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use serde::Serialize;
 use tauri::{AppHandle, Manager, RunEvent, WebviewWindow, WindowEvent, async_runtime::spawn};
 use tokio::time::sleep;
 
@@ -24,10 +25,41 @@ use crate::{
 };
 
 pub const LABEL: &str = "panel";
-const PAGE_INSTEAD: &str = "page copied";
 const REST: Duration = Duration::from_secs(60 * 60);
 const FOCUS_SETTLES: Duration = Duration::from_millis(60);
 const SAME_CLICK: Duration = Duration::from_millis(400);
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Part {
+    #[default]
+    Now,
+    Copied,
+}
+
+impl Part {
+    fn page_instead(self) -> &'static str {
+        match self {
+            Self::Now => "page agents",
+            Self::Copied => "page copied",
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct Opening {
+    pub part: Part,
+    pub times: u32,
+}
+
+impl Opening {
+    pub fn next(self, part: Part) -> Self {
+        Self {
+            part,
+            times: self.times.wrapping_add(1),
+        }
+    }
+}
 
 pub struct Panel {
     page: Page,
@@ -64,26 +96,31 @@ pub fn is_possible() -> bool {
     !clipboard::is_closed_to_apps()
 }
 
-pub fn toggle(app: &AppHandle) {
+pub fn toggle(app: &AppHandle, part: Part) {
     let Some(panel) = app.try_state::<Panel>() else {
         return;
     };
     let was_just_left = panel.was_just_left();
-    if is_visible(app) {
+    let is_another_part = app.state::<Arc<Desktop>>().part_of_the_panel() != part;
+    if is_another_part {
+        open(app, &panel, part);
+    } else if is_visible(app) {
         panel.page.hide();
     } else if !was_just_left {
-        open(app, &panel);
+        open(app, &panel, part);
     }
 }
 
-fn open(app: &AppHandle, panel: &Panel) {
-    if app.state::<Arc<Desktop>>().settings().hub.is_none() {
+fn open(app: &AppHandle, panel: &Panel, part: Part) {
+    let desktop = app.state::<Arc<Desktop>>();
+    if desktop.settings().hub.is_none() {
         window::show(app);
     } else if is_possible() {
+        desktop.open_the_panel_at(part);
         panel.page.show();
     } else {
         window::show(app);
-        app.state::<Errands>().send(PAGE_INSTEAD);
+        app.state::<Errands>().send(part.page_instead());
     }
 }
 
@@ -91,12 +128,11 @@ pub fn hide(app: &AppHandle) {
     app.state::<Panel>().page.hide();
 }
 
-pub fn load_again(app: &AppHandle, theme: Theme) -> Result<()> {
-    if let Some(window) = window_of(app) {
-        window::set_theme(&window, theme)?;
-        window.reload()?;
+pub fn set_theme(app: &AppHandle, theme: Theme) -> Result<()> {
+    match window_of(app) {
+        Some(window) => window::set_theme(&window, theme),
+        None => Ok(()),
     }
-    Ok(())
 }
 
 pub fn handle(app: &AppHandle, event: &RunEvent) {
@@ -134,4 +170,17 @@ fn is_visible(app: &AppHandle) -> bool {
 
 fn window_of(app: &AppHandle) -> Option<WebviewWindow> {
     app.get_webview_window(LABEL)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn where_the_panel_cannot_open_a_page_that_the_menu_knows_does() {
+        let errands = Errands::load().unwrap();
+        for part in [Part::Now, Part::Copied] {
+            assert!(errands.knows(part.page_instead()), "{part:?}");
+        }
+    }
 }

@@ -6,6 +6,7 @@ use tauri_plugin_global_shortcut::{
     ShortcutState,
 };
 
+use super::Part;
 use crate::{
     desktop::Desktop,
     error::{Error, Result},
@@ -65,7 +66,7 @@ fn listen(app: &AppHandle, keys: Option<&str>) -> Result<()> {
     if let Some(keys) = keys {
         known.on_shortcut(check(keys)?, |app, _, event| {
             if event.state == ShortcutState::Pressed {
-                super::toggle(app);
+                super::toggle(app, Part::Copied);
             }
         })?;
     }

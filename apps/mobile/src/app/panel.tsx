@@ -1,8 +1,8 @@
 import { Redirect } from 'expo-router';
 
 import { findShell } from '@/desktop/shell';
-import { ClipboardPanel } from '@/features/panel/clipboard-panel';
+import { Panel } from '@/features/panel/panel';
 
 export default function PanelPage() {
-  return findShell() ? <ClipboardPanel /> : <Redirect href="/copied" />;
+  return findShell() ? <Panel /> : <Redirect href="/copied" />;
 }
