@@ -6,6 +6,7 @@ import androidx.core.app.NotificationChannelGroupCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import expo.modules.tsynapsenative.R
+import expo.modules.tsynapsenative.connection.mayNotify
 import expo.modules.tsynapsenative.ring.alarmSound
 import expo.modules.tsynapsenative.ring.asAnAlarm
 

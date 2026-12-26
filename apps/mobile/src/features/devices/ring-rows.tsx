@@ -1,6 +1,6 @@
 import type { Device } from '@tsynapse/api';
 import { useMutation } from '@tanstack/react-query';
-import { BellOff, BellRing, Flashlight } from '@tamagui/lucide-icons';
+import { BellOff, BellRing, Flashlight, FlashlightOff } from '@tamagui/lucide-icons';
 import { Row, showToast } from '@tsynapse/ui';
 import { useEffect, useState } from 'react';
 
@@ -56,37 +56,27 @@ function useRing({ id, displayName }: Pick<Device, 'id' | 'displayName'>) {
 
 export function RingRows({ device }: { readonly device: Device }) {
   const { way, start, stop } = useRing(device);
-  if (way) {
-    return (
-      <Row
-        title={way === 'sound' ? 'Stop ringing' : 'Stop blinking'}
-        detail="It ends by itself after 2 minutes"
-        icon={BellOff}
-        busy={stop.isPending}
-        trailing={null}
-        onPress={() => stop.mutate()}
-      />
-    );
-  }
   const asked = start.isPending ? start.variables : undefined;
+  const rings = way === 'sound';
+  const blinks = way === 'light';
   return (
     <>
       <Row
-        title="Ring to find it"
-        detail="At alarm volume, also when it is silent"
-        icon={BellRing}
-        busy={asked === 'sound'}
-        disabled={asked === 'light'}
+        title={rings ? 'Stop ringing' : 'Ring to find it'}
+        detail={rings ? 'It ends by itself after 2 minutes' : 'At alarm volume, also when silent'}
+        icon={rings ? BellOff : BellRing}
+        busy={asked === 'sound' || (rings && stop.isPending)}
+        disabled={asked === 'light' || blinks}
         trailing={null}
-        onPress={() => start.mutate('sound')}
+        onPress={() => (rings ? stop.mutate() : start.mutate('sound'))}
       />
       <Row
-        title="Blink without a sound"
-        icon={Flashlight}
-        busy={asked === 'light'}
-        disabled={asked === 'sound'}
+        title={blinks ? 'Stop blinking' : 'Blink without a sound'}
+        icon={blinks ? FlashlightOff : Flashlight}
+        busy={asked === 'light' || (blinks && stop.isPending)}
+        disabled={asked === 'sound' || rings}
         trailing={null}
-        onPress={() => start.mutate('light')}
+        onPress={() => (blinks ? stop.mutate() : start.mutate('light'))}
       />
     </>
   );

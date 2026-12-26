@@ -72,6 +72,10 @@
       android:exported="false" />
 
     <receiver
+      android:name=".atwork.PutAway"
+      android:exported="false" />
+
+    <receiver
       android:name=".push.CopyText"
       android:exported="false" />
 
