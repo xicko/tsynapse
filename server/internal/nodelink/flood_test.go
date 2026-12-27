@@ -109,11 +109,14 @@ func TestAnswersNobodyReadsUseLittleMemory(t *testing.T) {
 		if held := heldMemory() - before; held > 2*size {
 			t.Fatalf("%d MiB are held after %d MiB were sent", held>>20, requests*size>>20)
 		}
+		room := client.peer.rooms[MethodBatteryReport]
 		for number := range 4 * answerLimit {
+			if number%room.limits.requests == 0 {
+				synctest.Wait()
+			}
 			client.request(requests+number, MethodBatteryReport, nil)
 		}
 		synctest.Wait()
-		room := client.peer.rooms[MethodBatteryReport]
 		if most := answerLimit + room.limits.requests; room.running != 0 || room.answering < answerLimit || room.answering > most {
 			t.Fatalf("%d requests run and %d answers wait, want 0 and from %d to %d", room.running, room.answering, answerLimit, most)
 		}
