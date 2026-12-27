@@ -56,7 +56,7 @@ test.each(characters.map(({ name }) => name))('the picture of %s has all cells',
 test('the owner gives a device another character, or none', async () => {
   await openChoices();
   expect(await choices()).toHaveLength(characters.length + 1);
-  fireEvent.press(screen.getByRole('radio', { name: 'Dragon, also tower' }));
+  fireEvent.press(await screen.findByRole('radio', { name: 'Dragon, also tower' }));
   expect(await row('Dragon')).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('radio', { name: 'None' }));
   expect(await row('None')).toBeOnTheScreen();

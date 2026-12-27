@@ -34,6 +34,15 @@ beforeEach(() => {
 
 afterEach(restoreWindow);
 
+async function wantPhoneControl(offered: boolean) {
+  fireEvent.press(screen.getByRole('tab', { name: 'Now' }));
+  await screen.findByRole('button', { name: 'Copy IP' });
+  const isOffered = screen.queryByRole('button', { name: 'Phone control' }) !== null;
+  expect(isOffered).toBe(offered);
+  fireEvent.press(screen.getByRole('tab', { name: 'Settings' }));
+  await screen.findByRole('button', { name: 'Rename' });
+}
+
 async function openControls() {
   resizeWindow(1280);
   await openApp(hub, '/devices');
@@ -206,7 +215,7 @@ describe('the ADB port', () => {
     save();
     expect(await screen.findByText('ADB port saved')).toBeOnTheScreen();
     expect(changes()).toEqual([{ adbPort: 5555 }]);
-    expect(screen.getByRole('button', { name: 'Phone control' })).toBeOnTheScreen();
+    await wantPhoneControl(true);
 
     fireEvent.press(screen.getByRole('button', { name: 'ADB port: 5555' }));
     expect(await screen.findByDisplayValue('5555')).toBeOnTheScreen();
@@ -217,7 +226,7 @@ describe('the ADB port', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Remove' }));
     expect(await screen.findByText('ADB port removed')).toBeOnTheScreen();
     expect(changes().at(-1)).toEqual({ adbPort: 0 });
-    expect(screen.queryByRole('button', { name: 'Phone control' })).toBeNull();
+    await wantPhoneControl(false);
   });
 
   test('a refusal stays next to the field and keeps what was typed', async () => {
@@ -248,6 +257,7 @@ describe('the ADB port', () => {
 
     hub.answer('get', '/devices/{deviceId}', () => tablet);
     fireEvent.press(screen.getByRole('button', { name: /^tablet, / }));
+    fireEvent.press(await screen.findByRole('tab', { name: 'Settings', selected: false }));
     fireEvent.press(await screen.findByRole('button', { name: 'Set ADB port' }));
     fireEvent.changeText(await screen.findByLabelText('ADB port'), '41');
     saving.open();
@@ -274,7 +284,7 @@ describe('the ADB port', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Use automatic' }));
     expect(await screen.findByText('ADB port is automatic again')).toBeOnTheScreen();
     expect(await screen.findByRole('button', { name: 'ADB port: 40123' })).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Phone control' })).toBeOnTheScreen();
+    await wantPhoneControl(true);
   });
 
   test('offers the ports that a computer already uses for this device', async () => {

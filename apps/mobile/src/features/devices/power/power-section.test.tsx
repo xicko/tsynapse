@@ -239,7 +239,7 @@ test('a lock acts at once, and what is missing says why', async () => {
 
 test('the computer of the hub can be neither turned off nor woken', async () => {
   await open({ ...on, hostsHub: true });
-  expect(screen.getByRole('button', { name: 'Rename' })).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Copy IP' })).toBeOnTheScreen();
   for (const name of [/^Sleep/, /^Wake/, /^Turn on sleep/, /MAC address/, rest]) {
     expect(screen.queryByRole('button', { name })).not.toBeOnTheScreen();
   }

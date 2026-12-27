@@ -38,7 +38,7 @@ test('a wide window shows a device beside the list and keeps it in the address',
   expect(screen.getByText('Choose a device')).toBeOnTheScreen();
   expect(isCurrent(/^desk.*Show details$/)).toBe(false);
   fireEvent.press(row(/^desk.*Show details$/));
-  expect(await screen.findByText('Short name')).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: 'Copy IP' })).toBeOnTheScreen();
   expect(app.getPathnameWithParams()).toBe('/devices?show=desk');
   expect(isCurrent(/^desk.*Show details$/)).toBe(true);
   expect(isCurrent(/^phone.*Show details$/)).toBe(false);
@@ -52,7 +52,7 @@ test('a narrow window opens a page, which moves beside the list when the window 
   await waitFor(() => expect(app.getPathname()).toBe('/devices/desk'));
   resizeWindow(1280);
   await waitFor(() => expect(app.getPathname()).toBe('/devices'));
-  expect(await screen.findByText('Short name')).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: 'Copy IP' })).toBeOnTheScreen();
   expect(isCurrent(/^desk.*Show details$/)).toBe(true);
 });
 
@@ -65,9 +65,20 @@ test('a link to a job opens it beside the list', async () => {
 test('a link to a device leads to the same place, and Back does not trap', async () => {
   resizeWindow(1280);
   await openApp(hub, '/devices/desk');
-  expect(await screen.findByText('Short name')).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: 'Copy IP' })).toBeOnTheScreen();
   expect(isCurrent(/^desk.*Show details$/)).toBe(true);
   expect(router.canDismiss()).toBe(false);
+});
+
+test('a link to the settings of a device opens them beside the list, and another device at Now', async () => {
+  resizeWindow(1280);
+  const app = await openApp(hub, '/devices/desk?tab=settings');
+  expect(await screen.findByRole('button', { name: 'Rename' })).toBeOnTheScreen();
+  expect(app.getPathname()).toBe('/devices');
+  expect(app.getSearchParams()).toMatchObject({ tab: 'settings', show: 'desk' });
+  fireEvent.press(row(/^phone.*Show details$/));
+  expect(await screen.findByRole('button', { name: 'Copy IP' })).toBeOnTheScreen();
+  expect(app.getSearchParams()['tab']).toBeUndefined();
 });
 
 describe('notifications in a wide window', () => {

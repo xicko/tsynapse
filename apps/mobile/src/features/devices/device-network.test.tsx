@@ -115,7 +115,7 @@ test('a device elsewhere says how the hub reaches it, and nothing about a place'
 test('a computer whose Tailscale lost its own server says so while that lasts', async () => {
   const note = /Tailscale there lost the line to its own server/;
   devices = [mini, { ...server, lostLine: true }];
-  await openApp(hub, '/devices/server?tab=facts');
+  await openApp(hub, '/devices/server');
   expect(await screen.findByText(note)).toBeOnTheScreen();
   devices = [mini, server];
   hub.publish({ type: 'device.updated', data: { deviceId: 'server' } });
@@ -178,7 +178,7 @@ test('the list says who wakes a device, and offers no wake that nobody can send'
 });
 
 test('the controls say who wakes a device before the press, or why nobody can', async () => {
-  const open = await openApp(hub, '/devices/desk?tab=facts');
+  const open = await openApp(hub, '/devices/desk');
   expect(open.getPathname()).toBe('/devices/desk');
   expect(
     await screen.findByRole('button', { name: 'Wake on LAN, mini will wake it' }),

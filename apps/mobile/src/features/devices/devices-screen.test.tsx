@@ -120,6 +120,7 @@ test('a device says what it is in the list and on its page', async () => {
   expect(screen.getByText('Test Book 14 · macOS 12.7.6')).toBeOnTheScreen();
   expect(screen.getByText(/^Seen [^·]*$/)).toBeOnTheScreen();
   fireEvent.press(screen.getByRole('button', { name: /^book, / }));
+  fireEvent.press(await screen.findByRole('tab', { name: 'Facts' }));
   expect(await screen.findByText('Reading corner')).toBeOnTheScreen();
   expect(screen.getByText('macOS 12.7.6')).toBeOnTheScreen();
   expect(screen.getByText('0.1.0')).toBeOnTheScreen();

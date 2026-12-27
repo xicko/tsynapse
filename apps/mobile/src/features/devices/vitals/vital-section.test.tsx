@@ -48,7 +48,7 @@ async function openComputer(connected = true) {
     ],
   });
   await openApp(hub, '/devices/desk');
-  await screen.findByText('Last seen');
+  await screen.findByRole('button', { name: 'Copy IP' });
 }
 
 test('a computer says how busy, full and warm it is', async () => {

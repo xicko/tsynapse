@@ -165,7 +165,10 @@ describe('wake', () => {
       }),
     );
     expect(button('Wake on LAN')).toBeEnabled();
-    expect(button('MAC address: 00:00:5e:00:53:07')).toBeOnTheScreen();
+    fireEvent.press(screen.getByRole('tab', { name: 'Settings' }));
+    expect(
+      await screen.findByRole('button', { name: 'MAC address: 00:00:5e:00:53:07' }),
+    ).toBeOnTheScreen();
   });
 
   test('without an answer does not claim that the device sleeps on', async () => {
