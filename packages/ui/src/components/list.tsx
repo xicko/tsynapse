@@ -11,6 +11,7 @@ import { Name } from './name';
 import { offLook, reachable, shortWait } from './pressable';
 import { Problem } from './problem';
 import { Reveal } from './reveal';
+import { rowDetail, rowGap, rowIcon, rowShape, rowTitle } from './row-shape';
 import { ToggleTrack } from './toggle';
 import { WithInfo, type OnInfo } from './with-info';
 
@@ -19,11 +20,7 @@ const insideRow = { items: 'center', gap: '$3', minH: 52, px: '$4', py: '$2.5' }
 const RowFrame = styled(XStack, {
   ...insideRow,
   tag: 'button',
-  width: '100%',
-  borderWidth: 0,
-  borderTopWidth: 1,
-  borderColor: '$borderColor',
-  bg: '$surface',
+  ...rowShape,
   cursor: 'pointer',
   hoverStyle: { bg: '$surfaceHover' },
   pressStyle: { bg: '$surfacePress' },
@@ -168,14 +165,8 @@ function RowText({
   children,
 }: RowTextProps) {
   return (
-    <YStack flex={1} minW={0} gap="$0.5">
-      <Name
-        text="left"
-        fontSize="$3"
-        fontWeight="500"
-        color={danger ? '$dangerText' : '$color'}
-        lines={titleLines}
-      >
+    <YStack flex={1} minW={0} gap={rowGap}>
+      <Name text="left" {...rowTitle} color={danger ? '$dangerText' : '$color'} lines={titleLines}>
         {title}
       </Name>
       <Reveal open={Boolean(problem)} inGap="$0.5">
@@ -186,7 +177,7 @@ function RowText({
       <Reveal open={Boolean(detail)} inGap="$0.5">
         <Text
           text="left"
-          fontSize="$2"
+          {...rowDetail}
           color="$textMuted"
           {...(detailLines ? { numberOfLines: detailLines } : {})}
         >
@@ -268,7 +259,7 @@ export function Row({
     >
       {Icon ? (
         <View shrink={0}>
-          <Icon size={20} color={danger || problem ? '$dangerText' : '$textMuted'} />
+          <Icon size={rowIcon} color={danger || problem ? '$dangerText' : '$textMuted'} />
         </View>
       ) : null}
       {leading}

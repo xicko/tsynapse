@@ -24,18 +24,29 @@ export function Badge({ tone = 'neutral', children }: BadgeProps) {
       self="flex-start"
       items="center"
       maxW="100%"
-      rounded="$round"
+      rounded="$4"
       px="$2"
       py="$0.5"
       bg={surface}
     >
-      <Text shrink={1} fontSize="$1" fontWeight="600" color={text} numberOfLines={1}>
+      <Text shrink={1} fontSize="$1" fontWeight="600" color={text} numberOfLines={2}>
         {children}
       </Text>
     </XStack>
   );
 }
 
-export function StatusDot({ tone = 'neutral' }: { readonly tone?: BadgeTone }) {
-  return <View width={8} height={8} rounded="$round" bg={toneOf(tone).dot} />;
+type StatusDotProps = { readonly tone?: BadgeTone; readonly label?: string };
+
+export function StatusDot({ tone = 'neutral', label }: StatusDotProps) {
+  return (
+    <View
+      width={8}
+      height={8}
+      shrink={0}
+      rounded="$round"
+      bg={toneOf(tone).dot}
+      {...(label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true })}
+    />
+  );
 }

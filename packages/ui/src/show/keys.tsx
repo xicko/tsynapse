@@ -1,0 +1,73 @@
+import { Fragment } from 'react';
+import { Text, View, XStack } from 'tamagui';
+
+const spoken: Readonly<Record<string, string>> = {
+  '⌘': 'Command',
+  '⌥': 'Option',
+  '⇧': 'Shift',
+  '⌃': 'Control',
+  '⌫': 'Backspace',
+  '↵': 'Enter',
+  '↑': 'Up',
+  '↓': 'Down',
+  '←': 'Left',
+  '→': 'Right',
+  '/': 'Slash',
+  ',': 'Comma',
+  '?': 'Question mark',
+  Ctrl: 'Control',
+  Esc: 'Escape',
+};
+
+type Together = readonly string[];
+
+function KeyCap({ children }: { readonly children: string }) {
+  return (
+    <View
+      minW={24}
+      items="center"
+      px="$1.5"
+      py="$0.5"
+      rounded="$2"
+      borderWidth={1}
+      borderBottomWidth={2}
+      borderColor="$borderStrong"
+      bg="$control"
+    >
+      <Text fontSize="$1" fontWeight="500" color="$color">
+        {children}
+      </Text>
+    </View>
+  );
+}
+
+type KeysProps = { readonly ways: readonly Together[] };
+
+export function Keys({ ways }: KeysProps) {
+  const label = ways.map((keys) => keys.map((key) => spoken[key] ?? key).join(' ')).join(' or ');
+  return (
+    <XStack
+      role="img"
+      aria-label={label}
+      shrink={0}
+      maxW="100%"
+      items="center"
+      flexWrap="wrap"
+      gap="$1"
+      style={{ direction: 'ltr' }}
+    >
+      {ways.map((keys, way) => (
+        <Fragment key={keys.join('+')}>
+          {way > 0 ? (
+            <Text px="$1" fontSize="$1" color="$textMuted">
+              or
+            </Text>
+          ) : null}
+          {keys.map((key) => (
+            <KeyCap key={key}>{key}</KeyCap>
+          ))}
+        </Fragment>
+      ))}
+    </XStack>
+  );
+}

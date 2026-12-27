@@ -134,7 +134,7 @@ function Dots() {
   return (
     <XStack gap="$3">
       {tones.map((tone) => (
-        <StatusDot key={tone} tone={tone} />
+        <StatusDot key={tone} tone={tone} label={tone} />
       ))}
     </XStack>
   );

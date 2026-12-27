@@ -51,6 +51,7 @@ function Progress({ data }: ShownProps) {
         <ProgressBar percent={percent} tone="quiet" />
         <ProgressBar percent={percent} tone="success" />
         <ProgressBar percent={percent} tone="success" thin />
+        <ProgressBar percent={undefined} label="Without a known end" />
       </State>
       <State name="how much is used">
         {levels.map((level) => (
