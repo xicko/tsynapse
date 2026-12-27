@@ -168,5 +168,6 @@ describe('the words of a row', () => {
 
   test('nothing measured yet is no size', () => {
     expect(summaryOf(found([left('cart')], { weighing: true }))).toBe('1 worktree, measuring…');
+    expect(summaryOf(found([]))).toBe('No worktrees');
   });
 });

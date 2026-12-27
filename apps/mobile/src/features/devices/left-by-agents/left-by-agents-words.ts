@@ -49,6 +49,7 @@ export const detailOf = (left: AgentLeftover, now: number) =>
   `${whyItStays(left)} · changed ${timeAgo(left.changedAt, now)}`;
 
 export function summaryOf({ items, weighing }: AgentLeftoverList): string {
+  if (items.length === 0) return 'No worktrees';
   const count = items.length === 1 ? '1 worktree' : `${items.length} worktrees`;
   const bytes = items.reduce((sum, item) => sum + sizeOf(item), 0);
   if (weighing)
