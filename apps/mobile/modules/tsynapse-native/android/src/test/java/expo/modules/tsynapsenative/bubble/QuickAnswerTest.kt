@@ -182,6 +182,27 @@ class QuickAnswerTest {
   }
 
   @Test
+  fun `an answer that arrives does not cover a second one that still waits`() {
+    val isSlow = CountDownLatch(1)
+    sessions.disturb = {
+      if (it.path.endsWith("/messages")) isSlow.await(5, TimeUnit.SECONDS)
+      null
+    }
+    val shade = MessageShade(context)
+    val arrived = arrives()
+    type(arrived, "go on")
+    waitUntil("it is on its way") { sessions.asked("POST", "/messages").isNotEmpty() }
+    type(arrived, "stop there")
+    waitUntil("the second one waits") { shade.sendsAgain("session:$SESSION") }
+    isSlow.countDown()
+    waitUntil("the hub hears of the first one") { toldAsRead() == listOf("session:$SESSION 7") }
+    assertTrue(shade.sendsAgain("session:$SESSION"))
+    QuickAnswer().onReceive(context, shadowOf(shown().actions.single().actionIntent).savedIntent)
+    waitUntil("the second one is sent") { shown().text == "Sent" }
+    assertEquals(listOf("go on", "stop there"), sessions.answers)
+  }
+
+  @Test
   fun `nothing goes out while the phone is locked`() {
     keyguard.setIsDeviceLocked(true)
     type(arrives(), "go on")

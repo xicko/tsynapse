@@ -114,8 +114,9 @@ internal class QuickAnswer(private val longestWait: Long = LONGEST_WAIT) : Broad
     val sending = if (isLocked) null else answers.send(place)
     val state = sending?.let { withTimeoutOrNull(longestWait) { it.await() } }
     val tellTaken = { taken: AnswerState ->
+      val isLast = answers.draft(place).isEmpty()
+      if (isLast) shade.follow(place.messageKey, context.getString(textOf(taken)), again = null)
       tellAsRead()
-      shade.follow(place.messageKey, context.getString(textOf(taken)), again = null)
     }
     if (state?.isTaken == true) return tellTaken(state)
     val stripped = Intent(intent).apply { clipData = null }
@@ -127,8 +128,7 @@ internal class QuickAnswer(private val longestWait: Long = LONGEST_WAIT) : Broad
     )
     if (sending == null || state != null) return
     answers.whenEnded(sending) { late ->
-      val isStillOffered = shade.sendsAgain(place.messageKey) && answers.draft(place).isEmpty()
-      if (late.isTaken && isStillOffered) tellTaken(late)
+      if (late.isTaken && shade.sendsAgain(place.messageKey)) tellTaken(late)
     }
   }
 }
