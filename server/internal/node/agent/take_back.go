@@ -51,7 +51,7 @@ func (e *Executor) takeBack(ctx context.Context, body json.RawMessage, _ *nodeli
 	if asked.State != "" {
 		ctx, patience = context.WithoutCancel(ctx), returnPatience
 	}
-	ctx, cancel := context.WithTimeout(ctx, patience)
+	ctx, cancel := within(ctx, patience)
 	defer cancel()
 	var answer nodelink.AgentTakeBack
 	known, err := e.compareFolder(ctx, asked.SessionID, func(program git.Program, baseline git.Baseline) error {

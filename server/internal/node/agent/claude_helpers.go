@@ -65,7 +65,7 @@ func (h *claudeHelpers) tellsNames() {
 }
 
 func (h *claudeHelpers) awaits(ctx context.Context, agentID string) {
-	ctx, cancel := context.WithTimeout(ctx, namePatience)
+	ctx, cancel := within(ctx, namePatience)
 	defer cancel()
 	for {
 		h.mutex.Lock()

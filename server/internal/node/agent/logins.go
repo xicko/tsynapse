@@ -33,7 +33,7 @@ func newLogins() *answers[string] {
 }
 
 func (e *Executor) loginProblem(ctx context.Context, provider provider, program, version string) string {
-	ctx, cancel := context.WithTimeout(ctx, loginPatience)
+	ctx, cancel := within(ctx, loginPatience)
 	defer cancel()
 	problem, err := e.logins.get(ctx, provider.name()+" "+version+" "+program, func(ctx context.Context) (string, error) {
 		return provider.loginProblem(ctx, program, version)
@@ -72,7 +72,7 @@ type refusal struct {
 }
 
 func loginStatus(ctx context.Context, program string, arguments ...string) (refusal, error) {
-	ctx, cancel := context.WithTimeout(ctx, loginTimeout)
+	ctx, cancel := within(ctx, loginTimeout)
 	defer cancel()
 	command, err := commandFor(ctx, program, arguments)
 	if err != nil {

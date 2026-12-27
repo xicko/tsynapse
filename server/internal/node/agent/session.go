@@ -481,7 +481,7 @@ func (s *session) decide(ctx context.Context, asked asking) nodelink.AgentDecisi
 	default:
 		return nodelink.AgentDecision{Reason: "too many requests already wait for an answer"}
 	}
-	ctx, cancel := context.WithTimeout(ctx, s.timing.answer)
+	ctx, cancel := within(ctx, s.timing.answer)
 	defer cancel()
 	defer context.AfterFunc(turn, cancel)()
 	approvalID := asked.id

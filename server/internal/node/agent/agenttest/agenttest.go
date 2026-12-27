@@ -24,9 +24,10 @@ const (
 	childrenFile    = "children"
 	interruptedFile = "interrupted"
 	loggedOutSuffix = ".loggedout"
-	patience        = time.Minute
 	pause           = 10 * time.Millisecond
 )
+
+var patience = until.Patience()
 
 func Intercept() {
 	switch filepath.Base(os.Args[0]) {

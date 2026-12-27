@@ -54,7 +54,7 @@ func hubSettings(t *testing.T, database, files string) config.Hub {
 	}
 }
 
-const patience = time.Minute
+var patience = until.Patience()
 
 var client = &http.Client{Timeout: patience}
 

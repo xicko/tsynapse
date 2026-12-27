@@ -113,7 +113,7 @@ func (t *tracker) begin(ctx context.Context, sessionID, folder string) {
 	if !isPlainID(sessionID) {
 		return
 	}
-	ctx, cancel := context.WithTimeout(ctx, t.patience)
+	ctx, cancel := within(ctx, t.patience)
 	defer cancel()
 	release, err := t.hold(ctx, sessionID)
 	if err != nil {

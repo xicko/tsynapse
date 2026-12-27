@@ -23,7 +23,7 @@ func (t *tracker) withoutTheSession(ctx context.Context, program git.Program, se
 	if known.of == of {
 		return known.tree
 	}
-	ctx, cancel := context.WithTimeout(ctx, othersPatience)
+	ctx, cancel := within(ctx, othersPatience)
 	defer cancel()
 	tree, err := program.WithoutTheSession(ctx, t.folderOf(sessionID), baseline, from, commit)
 	if err != nil {

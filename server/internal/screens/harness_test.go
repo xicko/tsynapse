@@ -27,7 +27,6 @@ import (
 )
 
 const (
-	patience     = time.Minute
 	nodeID       = "computer"
 	phoneID      = "phone"
 	phoneSerial  = "100.64.0.7:5555"
@@ -37,6 +36,8 @@ const (
 	stranger     = "you@example.com"
 	nobody       = "nobody"
 )
+
+var patience = until.Patience()
 
 type rig struct {
 	t       *testing.T

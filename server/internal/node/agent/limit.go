@@ -245,7 +245,7 @@ func (e *Executor) followLimit(ctx context.Context, hub node.Caller) {
 func (e *Executor) learnLimit(ctx context.Context, hub node.Caller) error {
 	e.limit.learning.Lock()
 	defer e.limit.learning.Unlock()
-	ctx, cancel := context.WithTimeout(ctx, limitAskPatient)
+	ctx, cancel := within(ctx, limitAskPatient)
 	defer cancel()
 	var wanted nodelink.AgentLimitChoice
 	if err := hub.Call(ctx, nodelink.MethodAgentLimitWanted, struct{}{}, &wanted); err != nil {

@@ -65,7 +65,7 @@ func (e *Executor) branch(ctx context.Context, body json.RawMessage, _ *nodelink
 	if err := json.Unmarshal(body, &asked); err != nil {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the folder is not valid")
 	}
-	ctx, cancel := context.WithTimeout(ctx, branchPatience)
+	ctx, cancel := within(ctx, branchPatience)
 	defer cancel()
 	_, _ = e.openFolders()
 	directory, err := allowedDirectory(e.allowed(), asked.Directory)
@@ -106,7 +106,7 @@ func branchObstacle(err error) string {
 }
 
 func (e *Executor) countUncommitted(ctx context.Context, program git.Program, place git.Place, state git.State) *int64 {
-	ctx, cancel := context.WithTimeout(ctx, countPatience)
+	ctx, cancel := within(ctx, countPatience)
 	defer cancel()
 	if enter(ctx, e.tracker.lanes) != nil {
 		return nil
@@ -141,7 +141,7 @@ func (e *Executor) pullRequestOf(ctx context.Context, state git.State) (main str
 	if state.Branch == "" {
 		return "", nil, ""
 	}
-	ctx, cancel := context.WithTimeout(ctx, gitHubPatience)
+	ctx, cancel := within(ctx, gitHubPatience)
 	defer cancel()
 	path, err := e.gitHubs.get(ctx, gitHubName, e.locateGitHub)
 	if err != nil {

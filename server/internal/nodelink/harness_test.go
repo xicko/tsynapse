@@ -22,7 +22,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/until"
 )
 
-const patience = time.Minute
+var patience = until.Patience()
 
 type client struct {
 	t          *testing.T

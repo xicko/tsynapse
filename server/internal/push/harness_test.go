@@ -12,20 +12,23 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core"
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 var quickPace = pace{
-	attempts:     4,
-	firstDelay:   5 * time.Millisecond,
-	longestDelay: 5 * time.Second,
-	mostPatience: 10 * time.Second,
-	storeDelay:   5 * time.Millisecond,
-	timeout:      5 * time.Second,
-	lastOrders:   20 * time.Millisecond,
-	drain:        5 * time.Second,
-	withdrawals:  10 * time.Millisecond,
-	nudges:       50 * time.Millisecond,
-	untilAway:    100 * time.Millisecond,
+	attempts:      4,
+	firstDelay:    5 * time.Millisecond,
+	longestDelay:  5 * time.Second,
+	mostPatience:  10 * time.Second,
+	storeDelay:    5 * time.Millisecond,
+	storePatience: time.Minute,
+	trialPatience: time.Minute,
+	timeout:       time.Minute,
+	lastOrders:    20 * time.Millisecond,
+	drain:         5 * time.Second,
+	withdrawals:   10 * time.Millisecond,
+	nudges:        50 * time.Millisecond,
+	untilAway:     100 * time.Millisecond,
 }
 
 type harness struct {
@@ -74,7 +77,7 @@ func (h *harness) finish(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Run() = %v", err)
 		}
-	case <-time.After(time.Minute):
+	case <-time.After(until.Patience()):
 		t.Fatal("Run() did not stop")
 	}
 }

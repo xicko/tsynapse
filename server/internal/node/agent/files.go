@@ -41,7 +41,7 @@ func (e *Executor) files(ctx context.Context, body json.RawMessage, _ *nodelink.
 	if err != nil {
 		return nil, err
 	}
-	ctx, cancel := context.WithTimeout(ctx, filesPatience)
+	ctx, cancel := within(ctx, filesPatience)
 	defer cancel()
 	listed, err := e.listed.of(ctx, directory)
 	if err != nil {

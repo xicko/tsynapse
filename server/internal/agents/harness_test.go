@@ -322,7 +322,7 @@ func (a *pendingAsk) wait(t *testing.T) nodelink.AgentDecision {
 		return decision
 	case err := <-a.failed:
 		t.Fatalf("the request failed: %v", err)
-	case <-time.After(time.Minute):
+	case <-time.After(until.Patience()):
 		t.Fatal("the request got no answer")
 	}
 	return nodelink.AgentDecision{}
@@ -337,7 +337,7 @@ func (a *pendingAsk) waitForLoss(t *testing.T) {
 		if err == nil {
 			t.Fatal("the request ended without a reason")
 		}
-	case <-time.After(time.Minute):
+	case <-time.After(until.Patience()):
 		t.Fatal("the request still waits")
 	}
 }

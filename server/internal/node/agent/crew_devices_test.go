@@ -163,7 +163,7 @@ func TestACommandOnAnotherComputerEndsWithTheTurn(t *testing.T) {
 	}
 	select {
 	case <-ended:
-	case <-time.After(time.Minute):
+	case <-time.After(until.Patience()):
 		t.Fatal("the command goes on after the turn was stopped")
 	}
 }

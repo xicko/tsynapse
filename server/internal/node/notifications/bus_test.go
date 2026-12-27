@@ -20,7 +20,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/clock"
 )
 
-const patience = time.Minute
+var patience = until.Patience()
 
 const busSettings = `<busconfig>
 <type>session</type>

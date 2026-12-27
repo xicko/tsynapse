@@ -190,7 +190,7 @@ func (e *Executor) refusedWorktree(sessionID string, err error) error {
 }
 
 func (e *Executor) makeWorktree(ctx context.Context, request nodelink.AgentStart, directory string) (madeWorktree, error) {
-	ctx, cancel := context.WithTimeout(ctx, makePatience)
+	ctx, cancel := within(ctx, makePatience)
 	defer cancel()
 	release, err := e.worktrees.take(ctx)
 	if err != nil {
@@ -275,7 +275,7 @@ func (e *Executor) branches(ctx context.Context, body json.RawMessage, _ *nodeli
 	if err := json.Unmarshal(body, &asked); err != nil {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the folder is not valid")
 	}
-	ctx, cancel := context.WithTimeout(ctx, searchPatience)
+	ctx, cancel := within(ctx, searchPatience)
 	defer cancel()
 	_, _ = e.openFolders()
 	directory, err := allowedDirectory(e.allowed(), asked.Directory)
@@ -337,7 +337,7 @@ func (e *Executor) isAtWork(sessionID string) bool {
 }
 
 func (e *Executor) clearWorktree(ctx context.Context, asked nodelink.AgentWorktreeRemoval) (nodelink.AgentWorktreeLeft, error) {
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), removePatience)
+	ctx, cancel := within(context.WithoutCancel(ctx), removePatience)
 	defer cancel()
 	release, err := e.worktrees.take(ctx)
 	if err != nil {

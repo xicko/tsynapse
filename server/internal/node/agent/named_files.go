@@ -78,7 +78,7 @@ func addressesIn(answer string) []string {
 }
 
 func (e *Executor) filesNamed(ctx context.Context, asked *session, answer string) []nodelink.AgentNamedFile {
-	ctx, cancel := context.WithTimeout(ctx, namesWithin)
+	ctx, cancel := within(ctx, namesWithin)
 	defer cancel()
 	var named []nodelink.AgentNamedFile
 	for _, address := range addressesIn(answer) {

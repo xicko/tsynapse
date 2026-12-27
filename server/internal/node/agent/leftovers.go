@@ -78,7 +78,7 @@ func (e *Executor) listLeftovers(ctx context.Context, _ json.RawMessage, _ *node
 }
 
 func (e *Executor) lookForLeftovers(ctx context.Context, roots []string) (leftBehind, error) {
-	ctx, cancel := context.WithTimeout(ctx, leftoversPatience)
+	ctx, cancel := within(ctx, leftoversPatience)
 	defer cancel()
 	program, found, err := e.findCheckouts(ctx)
 	if err != nil {

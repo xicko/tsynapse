@@ -55,7 +55,7 @@ func (e *Executor) changes(ctx context.Context, body json.RawMessage, _ *nodelin
 }
 
 func (e *Executor) compared(ctx context.Context, sessionID string, compare func(ctx context.Context, program git.Program, baseline git.Baseline) (git.Changes, time.Time, error)) (any, error) {
-	ctx, cancel := context.WithTimeout(ctx, comparePatience)
+	ctx, cancel := within(ctx, comparePatience)
 	defer cancel()
 	var found git.Changes
 	var since time.Time
@@ -166,7 +166,7 @@ func (e *Executor) diff(ctx context.Context, body json.RawMessage, _ *nodelink.S
 }
 
 func (e *Executor) comparedFile(ctx context.Context, asked nodelink.AgentDiff, compare func(ctx context.Context, program git.Program, baseline git.Baseline) ([]string, error)) (any, error) {
-	ctx, cancel := context.WithTimeout(ctx, comparePatience)
+	ctx, cancel := within(ctx, comparePatience)
 	defer cancel()
 	var lines []string
 	known, err := e.compareFolder(ctx, asked.SessionID, func(program git.Program, baseline git.Baseline) (err error) {

@@ -31,13 +31,14 @@ import (
 )
 
 const (
-	patience     = time.Minute
 	shellSwitch  = "TERMINAL_TEST_SHELL"
 	shellAnswer  = 7
 	probedSecret = "TSYN_PROBE"
 
 	ignoringSwitch = "TERMINAL_TEST_IGNORING"
 )
+
+var patience = until.Patience()
 
 func TestMain(m *testing.M) {
 	tmuxtest.Intercept()

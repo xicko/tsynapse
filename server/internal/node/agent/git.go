@@ -69,7 +69,7 @@ func gitFolders(system string, variable func(name string) string) []string {
 }
 
 func behindAppleGit(ctx context.Context) string {
-	ctx, cancel := context.WithTimeout(ctx, selectorAnswer)
+	ctx, cancel := within(ctx, selectorAnswer)
 	defer cancel()
 	output, err := exec.CommandContext(ctx, appleSelector, "-p").Output()
 	if err != nil {

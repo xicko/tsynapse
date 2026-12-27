@@ -196,7 +196,7 @@ func TestARequestWaitsForTheNameOfItsHelper(t *testing.T) {
 			t.Errorf("a request of the agent waited for %s", waited)
 		}
 		talk.helpers.awaits(t.Context(), "a9")
-		if waited := time.Since(began); waited != namePatience {
+		if waited := time.Since(began); waited != namePatience*slowness {
 			t.Errorf("a request of a helper nobody knows waited for %s", waited)
 		}
 		go func() {

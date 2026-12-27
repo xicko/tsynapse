@@ -220,7 +220,7 @@ func TestRetryAfterIsHonoured(t *testing.T) {
 	}
 	running.start(t)
 	running.push(t, core.Message{Title: "Hello"})
-	first, second := until.Received(t, times), until.Received(t, times)
+	first, second := <-times, <-times
 	if waited := second.Sub(first); waited < time.Second {
 		t.Fatalf("tried again after %v", waited)
 	}
@@ -351,7 +351,7 @@ func TestMessagesKeepTheirOrderThroughARetry(t *testing.T) {
 	}
 	running.finish(t)
 	for number := range cap(delivered) {
-		if title := until.Received(t, delivered); title != strconv.Itoa(number) {
+		if title := <-delivered; title != strconv.Itoa(number) {
 			t.Fatalf("message %s arrived in place %d", title, number)
 		}
 	}
@@ -381,7 +381,7 @@ func TestOnlyTheNewestStateIsSentAfterAnOutage(t *testing.T) {
 	}
 	away.Store(false)
 	running.finish(t)
-	if len(arrived) != 1 || until.Received(t, arrived) != "online again" {
+	if len(arrived) != 1 || <-arrived != "online again" {
 		t.Fatal("the phone does not show the newest state alone")
 	}
 }

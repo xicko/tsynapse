@@ -10,7 +10,6 @@ import (
 	"slices"
 	"sync"
 	"testing"
-	"time"
 
 	"github.com/coder/websocket"
 	"github.com/danielgtaylor/huma/v2"
@@ -26,7 +25,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/until"
 )
 
-const patience = time.Minute
+var patience = until.Patience()
 
 var (
 	laptop = identity.Caller{Login: "me@example.com", DeviceID: "nLAPTOP1CNTRL", DeviceName: "laptop.example.ts.net"}

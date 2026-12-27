@@ -79,7 +79,7 @@ func (e *Executor) pushFrom(ctx context.Context, folder string, asked nodelink.A
 	if err != nil || asked.Seen != parcel.Seal {
 		return answer, err
 	}
-	ctx, cancel := context.WithTimeout(ctx, pushPatience)
+	ctx, cancel := within(ctx, pushPatience)
 	defer cancel()
 	if err := program.Send(ctx, parcel); err != nil {
 		return answer, err
@@ -91,7 +91,7 @@ func (e *Executor) pushFrom(ctx context.Context, folder string, asked nodelink.A
 }
 
 func (e *Executor) pack(ctx context.Context, program git.Program, scratch, folder, branch string) (git.Parcel, error) {
-	ctx, cancel := context.WithTimeout(ctx, packPatience)
+	ctx, cancel := within(ctx, packPatience)
 	defer cancel()
 	place, err := program.Locate(ctx, folder)
 	if err != nil {

@@ -16,6 +16,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/core/coretest"
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
 	"github.com/xicko/tsynapse/server/internal/identity"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 type clock struct {
@@ -122,7 +123,7 @@ func inBackground(t *testing.T, run func(ctx context.Context)) {
 		cancel()
 		select {
 		case <-finished:
-		case <-time.After(time.Minute):
+		case <-time.After(until.Patience()):
 			t.Error("the service did not stop")
 		}
 	})

@@ -46,7 +46,7 @@ func newModels() *answers[offered] {
 }
 
 func (e *Executor) modelsOf(ctx context.Context, provider provider, program, version string) (offered, error) {
-	ctx, cancel := context.WithTimeout(ctx, modelsPatience)
+	ctx, cancel := within(ctx, modelsPatience)
 	defer cancel()
 	return e.modelsWhenTold(ctx, provider, program, version)
 }

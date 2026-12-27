@@ -87,7 +87,7 @@ func (s *session) awaitRest() error {
 	if stopping == nil {
 		return nil
 	}
-	enough := time.NewTimer(restingTime)
+	enough := time.NewTimer(restingTime * slowness)
 	defer enough.Stop()
 	select {
 	case <-stopping:

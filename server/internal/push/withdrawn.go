@@ -24,7 +24,7 @@ func (s *Service) withdrawOnComputers(keys []string) {
 	}
 	s.withdrawing.Lock()
 	defer s.withdrawing.Unlock()
-	ctx, cancel := context.WithTimeout(context.Background(), storeTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), s.pace.storePatience)
 	defer cancel()
 	now := s.dependencies.Now()
 	if err := s.queries.DeleteAnnouncements(ctx, store.DeleteAnnouncementsParams{Keys: keys, Now: now}); err != nil {

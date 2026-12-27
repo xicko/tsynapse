@@ -28,7 +28,7 @@ func (e *Executor) withoutAuto(ctx context.Context, provider provider, program, 
 }
 
 func (e *Executor) offeredWithin(ctx context.Context, patience time.Duration, provider provider, program string) (offered, error) {
-	ctx, cancel := context.WithTimeout(ctx, patience)
+	ctx, cancel := within(ctx, patience)
 	defer cancel()
 	version, err := e.versions.whenTold(ctx, program)
 	if err != nil {

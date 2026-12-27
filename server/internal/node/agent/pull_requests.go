@@ -29,7 +29,7 @@ func (e *Executor) pullRequests(ctx context.Context, body json.RawMessage, _ *no
 	if err := json.Unmarshal(body, &asked); err != nil || asked.Limit < 1 || asked.Limit > nodelink.MostPullRequests {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the question for pull requests is not valid")
 	}
-	ctx, cancel := context.WithTimeout(ctx, pullRequestsPatience)
+	ctx, cancel := within(ctx, pullRequestsPatience)
 	defer cancel()
 	found, err := e.openPullRequests(ctx, asked)
 	if err != nil {

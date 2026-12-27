@@ -136,7 +136,7 @@ func (e *Executor) deliver(ctx context.Context, hub node.Caller, box *outbox) er
 }
 
 func handOver(ctx context.Context, hub node.Caller, events nodelink.AgentEvents) (nodelink.AgentReceipt, error) {
-	ctx, cancel := context.WithTimeout(ctx, deliverTimeout)
+	ctx, cancel := within(ctx, deliverTimeout)
 	defer cancel()
 	var receipt nodelink.AgentReceipt
 	err := hub.Call(ctx, nodelink.MethodAgentEvents, events, &receipt)

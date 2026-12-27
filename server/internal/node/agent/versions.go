@@ -34,7 +34,7 @@ func newVersions() versions {
 }
 
 func (v versions) of(ctx context.Context, program string) (string, error) {
-	ctx, cancel := context.WithTimeout(ctx, versionPatience)
+	ctx, cancel := within(ctx, versionPatience)
 	defer cancel()
 	return v.whenTold(ctx, program)
 }
@@ -44,7 +44,7 @@ func (v versions) whenTold(ctx context.Context, program string) (string, error) 
 }
 
 func programVersion(ctx context.Context, program string) (string, error) {
-	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
+	ctx, cancel := within(ctx, probeTimeout)
 	defer cancel()
 	command, err := commandFor(ctx, program, []string{"--version"})
 	if err != nil {

@@ -177,7 +177,7 @@ func (c *claudeConversation) demand(ctx context.Context, request map[string]any)
 	if err := c.ask(request, func(_ json.RawMessage, failure error) { answered <- failure }); err != nil {
 		return err
 	}
-	enough := time.NewTimer(controlPatience)
+	enough := time.NewTimer(controlPatience * slowness)
 	defer enough.Stop()
 	select {
 	case failure := <-answered:

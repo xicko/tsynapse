@@ -22,7 +22,7 @@ var errNotSent = nodelink.Errorf(nodelink.CodeUnavailable, "the hub did not take
 type uploader func(ctx context.Context, name string, content []byte) (*http.Response, error)
 
 func (u uploader) send(ctx context.Context, name string, content []byte) (string, error) {
-	ctx, cancel := context.WithTimeout(ctx, sendingPatience)
+	ctx, cancel := within(ctx, sendingPatience)
 	defer cancel()
 	response, err := u(ctx, name, content)
 	if err != nil {

@@ -114,14 +114,14 @@ func (s *session) callCrew(ctx context.Context, asked nodelink.AgentCrewAsk) (no
 		}
 		limit, ends = nodelink.LongestCommandCall, turn
 	}
-	ctx, cancel := context.WithTimeout(ctx, limit)
+	ctx, cancel := within(ctx, limit)
 	defer cancel()
 	defer context.AfterFunc(ends, cancel)()
 	return s.hub.askCrew(ctx, asked)
 }
 
 func (h *hubLink) askCrew(ctx context.Context, asked nodelink.AgentCrewAsk) (nodelink.AgentCrewAnswer, error) {
-	reaching, cancel := context.WithTimeout(ctx, crewPatience)
+	reaching, cancel := within(ctx, crewPatience)
 	defer cancel()
 	hub, err := h.wait(reaching)
 	if err != nil {

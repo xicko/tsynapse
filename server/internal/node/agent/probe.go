@@ -36,7 +36,7 @@ type probe struct {
 }
 
 func outputOf(ctx context.Context, program string, arguments ...string) ([]byte, error) {
-	ctx, cancel := context.WithTimeout(ctx, probeTimeout)
+	ctx, cancel := within(ctx, probeTimeout)
 	defer cancel()
 	command, err := commandFor(ctx, program, arguments)
 	if err != nil {
@@ -65,7 +65,7 @@ func lookInto(ctx context.Context, program, folder string, arguments []string, w
 }
 
 func (v visit) make(ctx context.Context, work func(asked probe) error) error {
-	ctx, cancel := context.WithTimeout(ctx, v.patience)
+	ctx, cancel := within(ctx, v.patience)
 	defer cancel()
 	command, err := commandFor(ctx, v.program, v.arguments)
 	if err != nil {

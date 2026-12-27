@@ -63,7 +63,7 @@ func (e *Executor) listAccounts(ctx context.Context, _ json.RawMessage, _ *nodel
 }
 
 func (e *Executor) readAccounts(ctx context.Context) nodelink.AgentAccounts {
-	ctx, cancel := context.WithTimeout(ctx, accountPatience)
+	ctx, cancel := within(ctx, accountPatience)
 	defer cancel()
 	found := make([]*nodelink.AgentAccount, len(e.providers))
 	var group sync.WaitGroup

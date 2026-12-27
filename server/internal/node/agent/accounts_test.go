@@ -11,6 +11,7 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/node/agent/agenttest"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
 func (b *bench) accounts() []nodelink.AgentAccount {
@@ -216,7 +217,7 @@ func TestTheHubIsToldWhenALimitChangesInASession(t *testing.T) {
 		if len(answer.Accounts) != 2 || answer.Accounts[0].Name != agenttest.AccountName {
 			t.Fatalf("the hub was told %+v", answer)
 		}
-	case <-time.After(time.Minute):
+	case <-time.After(until.Patience()):
 		t.Fatal("the hub was not told")
 	}
 }

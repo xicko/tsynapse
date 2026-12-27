@@ -56,7 +56,7 @@ func TestAStopWithoutRoomForTheOutputSaysSo(t *testing.T) {
 		if waiting > before {
 			grown = time.Now()
 		}
-		if time.Since(grown) > 30*time.Second {
+		if time.Since(grown) > until.Patience() {
 			t.Fatalf("the outbox stopped growing at %d events", waiting)
 		}
 	}

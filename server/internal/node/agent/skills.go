@@ -46,7 +46,7 @@ func newSkillAbility() *answers[bool] {
 }
 
 func (e *Executor) chooseSkills(ctx context.Context, off []string) ([]skills.Choice, bool, error) {
-	ctx, cancel := context.WithTimeout(ctx, skillsPatience)
+	ctx, cancel := within(ctx, skillsPatience)
 	defer cancel()
 	found, err := e.skillSearch.get(ctx, "", func(ctx context.Context) (skills.Found, error) {
 		places, err := e.skillPlaces()
@@ -145,7 +145,7 @@ func (e *Executor) canTakeSkills(ctx context.Context, program string) bool {
 	if err != nil {
 		return true
 	}
-	ctx, cancel := context.WithTimeout(ctx, abilityPatience)
+	ctx, cancel := within(ctx, abilityPatience)
 	defer cancel()
 	isAble, err := e.skillAbility.get(ctx, program+" "+version, func(ctx context.Context) (bool, error) {
 		return codexTakesSkills(ctx, program)

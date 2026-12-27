@@ -51,7 +51,7 @@ func (e *Executor) commands(ctx context.Context, body json.RawMessage, _ *nodeli
 	if err != nil {
 		return nil, err
 	}
-	ctx, cancel := context.WithTimeout(ctx, commandsPatience)
+	ctx, cancel := within(ctx, commandsPatience)
 	defer cancel()
 	found, err := e.offered.get(ctx, strings.Join(append([]string{provider.name(), program, directory}, request.SkillsOff...), "\x00"), func(ctx context.Context) ([]nodelink.AgentCommand, error) {
 		given := e.giveSkills(ctx, provider, request.SkillsOff)

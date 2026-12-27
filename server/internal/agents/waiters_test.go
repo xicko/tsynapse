@@ -23,7 +23,7 @@ func TestALostRequestDoesNotEndTheOneThatReplacedIt(t *testing.T) {
 		if !refusedWith(err, nodelink.CodeUnavailable) {
 			t.Fatalf("the replaced request ended with %v", err)
 		}
-	case <-time.After(time.Minute):
+	case <-time.After(until.Patience()):
 		t.Fatal("two calls wait for one answer")
 	}
 	coretest.WantStatus(t, b.decide(b.phone, first.id, "allow", ""), http.StatusOK)

@@ -17,10 +17,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
-const (
-	providerStore = "the database"
-	storeTimeout  = 5 * time.Second
-)
+const providerStore = "the database"
 
 var (
 	errLaneFull = errors.New("too many messages are waiting for this target")
@@ -298,7 +295,7 @@ func (c *courier) sendWhileThereIsRoom(ctx context.Context, room *shelf, deviceI
 }
 
 func (c *courier) listTokens(ctx context.Context, wanted store.ListPushTokensParams) ([]store.ListPushTokensRow, error) {
-	ctx, cancel := context.WithTimeout(ctx, storeTimeout)
+	ctx, cancel := context.WithTimeout(ctx, c.pace.storePatience)
 	defer cancel()
 	tokens, err := c.queries.ListPushTokens(ctx, wanted)
 	if err != nil {
@@ -308,7 +305,7 @@ func (c *courier) listTokens(ctx context.Context, wanted store.ListPushTokensPar
 }
 
 func (c *courier) forgetToken(ctx context.Context, token string) (bool, error) {
-	ctx, cancel := context.WithTimeout(ctx, storeTimeout)
+	ctx, cancel := context.WithTimeout(ctx, c.pace.storePatience)
 	defer cancel()
 	deleted, err := c.queries.ForgetPushToken(ctx, store.ForgetPushTokenParams{Provider: providerFCM, Token: token})
 	if err != nil {

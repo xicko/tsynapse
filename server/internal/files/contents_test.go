@@ -217,7 +217,6 @@ func (h *harness) shelveSlowly(size int64, last io.Reader) (id string, body *slo
 		result <- response.StatusCode
 	}()
 	until.Received(h.t, body.reached)
-	h.eventuallyWritten(id, 100)
 	return id, body, result
 }
 
@@ -225,6 +224,7 @@ func TestAContentThatStillArrivesIsNoOrphan(t *testing.T) {
 	t.Parallel()
 	h := newShelf(t)
 	id, body, result := h.shelveSlowly(200, bytes.NewReader(pattern(100, 2)))
+	h.eventuallyWritten(id, 100)
 	h.sweep()
 	h.wantOnDisk(id, true)
 	close(body.goOn)
@@ -243,6 +243,7 @@ func TestAContentThatStopsHalfwayIsRemoved(t *testing.T) {
 	t.Parallel()
 	h := newShelf(t)
 	id, body, result := h.shelveSlowly(200, brokenReader{})
+	h.eventuallyWritten(id, 100)
 	close(body.goOn)
 	until.Received(t, result)
 	until.True(h.t, "the half content is gone", func() bool {

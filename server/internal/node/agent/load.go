@@ -17,7 +17,7 @@ const (
 )
 
 func (e *Executor) load(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
-	ctx, cancel := context.WithTimeout(ctx, loadPatience)
+	ctx, cancel := within(ctx, loadPatience)
 	defer cancel()
 	reading, err := e.meter.Read(ctx, e.trees())
 	if err != nil {

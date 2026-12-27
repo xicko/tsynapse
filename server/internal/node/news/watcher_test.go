@@ -22,7 +22,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/node/idle"
 )
 
-const patience = time.Minute
+var patience = until.Patience()
 
 func nodeIsSilent() bool { return false }
 

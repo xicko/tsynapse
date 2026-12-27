@@ -144,7 +144,7 @@ func (t *tracker) note(sessionID string, work func(ctx context.Context, n *notes
 		return err
 	}
 	defer release()
-	ctx, cancel := context.WithTimeout(t.background, snapshotPatience)
+	ctx, cancel := within(t.background, snapshotPatience)
 	defer cancel()
 	known, err := t.load(sessionID)
 	if errors.Is(err, errNotTracked) || known.Obstacle != "" {
@@ -261,7 +261,7 @@ func (n *notes) tidy() {
 	if stored-n.Stored <= turnsStored {
 		return
 	}
-	ctx, cancel := context.WithTimeout(n.tracker.background, prunePatience)
+	ctx, cancel := within(n.tracker.background, prunePatience)
 	defer cancel()
 	for {
 		if err := n.program.Prune(ctx, folder, n.baseline, n.trees()); err != nil {

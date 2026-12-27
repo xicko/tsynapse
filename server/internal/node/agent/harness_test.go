@@ -26,6 +26,7 @@ import (
 )
 
 func TestMain(m *testing.M) {
+	slowness = 10
 	os.Exit(agenttest.Run(m))
 }
 

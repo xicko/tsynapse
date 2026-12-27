@@ -8,9 +8,10 @@ import (
 
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/until"
 )
 
-const patience = time.Minute
+var patience = until.Patience()
 
 type watchingExecutor struct {
 	started chan struct{}

@@ -69,7 +69,7 @@ func (e *Executor) doneLeftovers(ctx context.Context, _ json.RawMessage, _ *node
 	if answer.Busy = len(e.heavyWork()) > 0; answer.Busy {
 		return answer, nil
 	}
-	ctx, cancel := context.WithTimeout(ctx, clearPatience)
+	ctx, cancel := within(ctx, clearPatience)
 	defer cancel()
 	program, found, err := e.findCheckouts(ctx)
 	if err != nil {
@@ -127,7 +127,7 @@ func (e *Executor) findCheckouts(ctx context.Context) (git.Program, checkouts.Fo
 }
 
 func (e *Executor) findDone(ctx context.Context, program git.Program, found checkouts.Found) []leftovers.Worktree {
-	ctx, cancel := context.WithTimeout(ctx, findPatience)
+	ctx, cancel := within(ctx, findPatience)
 	defer cancel()
 	return e.whatIsDone(ctx, program, found)
 }
@@ -145,7 +145,7 @@ func (e *Executor) clearLeftover(ctx context.Context, body json.RawMessage, _ *n
 	if err := json.Unmarshal(body, &wanted); err != nil {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the worktree is not valid")
 	}
-	ctx, cancel := context.WithTimeout(ctx, clearPatience)
+	ctx, cancel := within(ctx, clearPatience)
 	defer cancel()
 	release, err := e.worktrees.take(ctx)
 	if err != nil {
@@ -173,7 +173,7 @@ func (e *Executor) clearLeftover(ctx context.Context, body json.RawMessage, _ *n
 }
 
 func (e *Executor) remove(ctx context.Context, program git.Program, worktree leftovers.Worktree) error {
-	ctx, cancel := context.WithTimeout(ctx, removePatience)
+	ctx, cancel := within(ctx, removePatience)
 	defer cancel()
 	defer e.leftBehind.looks.forget()
 	records := e.leftBehind.records
@@ -195,7 +195,7 @@ func (e *Executor) bringBackLeftover(ctx context.Context, body json.RawMessage, 
 	if err := json.Unmarshal(body, &wanted); err != nil {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the worktree is not valid")
 	}
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), makePatience)
+	ctx, cancel := within(context.WithoutCancel(ctx), makePatience)
 	defer cancel()
 	release, err := e.worktrees.take(ctx)
 	if err != nil {

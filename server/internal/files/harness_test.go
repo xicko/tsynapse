@@ -30,7 +30,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/identity"
 )
 
-const patience = time.Minute
+var patience = until.Patience()
 
 type ownClock struct {
 	mutex sync.Mutex

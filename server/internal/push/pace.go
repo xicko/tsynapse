@@ -10,37 +10,39 @@ import (
 )
 
 type pace struct {
-	attempts     int
-	firstDelay   time.Duration
-	longestDelay time.Duration
-	mostPatience time.Duration
-	storeDelay   time.Duration
-	timeout      time.Duration
-	lastOrders   time.Duration
-	drain        time.Duration
-	withdrawals  time.Duration
-	nudges       time.Duration
-	copies       time.Duration
-	answers      time.Duration
-	offers       time.Duration
-	untilAway    time.Duration
+	attempts      int
+	firstDelay    time.Duration
+	longestDelay  time.Duration
+	mostPatience  time.Duration
+	storeDelay    time.Duration
+	storePatience time.Duration
+	timeout       time.Duration
+	lastOrders    time.Duration
+	drain         time.Duration
+	withdrawals   time.Duration
+	nudges        time.Duration
+	copies        time.Duration
+	answers       time.Duration
+	untilAway     time.Duration
+	trialPatience time.Duration
 }
 
 var defaultPace = pace{
-	attempts:     4,
-	firstDelay:   10 * time.Second,
-	longestDelay: 5 * time.Minute,
-	mostPatience: time.Hour,
-	storeDelay:   time.Second,
-	timeout:      15 * time.Second,
-	lastOrders:   time.Second,
-	drain:        10 * time.Second,
-	withdrawals:  2 * time.Second,
-	nudges:       15 * time.Second,
-	copies:       time.Second,
-	answers:      time.Second,
-	offers:       3 * time.Second,
-	untilAway:    3 * time.Minute,
+	attempts:      4,
+	firstDelay:    10 * time.Second,
+	longestDelay:  5 * time.Minute,
+	mostPatience:  time.Hour,
+	storeDelay:    time.Second,
+	storePatience: 5 * time.Second,
+	timeout:       15 * time.Second,
+	lastOrders:    time.Second,
+	drain:         10 * time.Second,
+	withdrawals:   2 * time.Second,
+	nudges:        15 * time.Second,
+	copies:        time.Second,
+	answers:       time.Second,
+	untilAway:     3 * time.Minute,
+	trialPatience: 20 * time.Second,
 }
 
 func (p pace) next(failures int, err error, now time.Time) (time.Duration, bool) {

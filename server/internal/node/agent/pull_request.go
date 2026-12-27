@@ -75,7 +75,7 @@ func askOne[T any](ctx context.Context, e *Executor, body json.RawMessage, patie
 	if err := json.Unmarshal(body, &asked); err != nil || asked.Number < 1 {
 		return none, nodelink.Errorf(nodelink.CodeInvalid, "the number of the pull request is not valid")
 	}
-	ctx, cancel := context.WithTimeout(ctx, patience)
+	ctx, cancel := within(ctx, patience)
 	defer cancel()
 	place, err := e.onGitHub(ctx, asked.Directory)
 	if err != nil {

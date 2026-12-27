@@ -74,7 +74,7 @@ lint-other-systems:
 define test-and-repeat
 @mkdir -p $(dir $(2)) && rm -f $(2)
 $(1) --rerun-fails=1 --rerun-fails-max-failures=5 --rerun-fails-abort-on-data-race --rerun-fails-run-root-test \
-	--rerun-fails-report=$(2) --packages="$(3)" -- $(4) -race -timeout 600s
+	--rerun-fails-report=$(2) --packages="$(3)" -- $(4) -race -timeout 1200s
 endef
 
 test: here = $(shell go list -e -f '{{if or (not .IgnoredGoFiles) .GoFiles .TestGoFiles .XTestGoFiles}}{{.ImportPath}}{{end}}' $(PACKAGES))

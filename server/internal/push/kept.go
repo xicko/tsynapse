@@ -30,7 +30,7 @@ type leftMessage struct {
 }
 
 func (s *Service) keep(ctx context.Context, left []leftMessage) {
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), storeTimeout)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), s.pace.storePatience)
 	defer cancel()
 	for _, one := range left {
 		if err := s.keepOne(ctx, one); err != nil {
@@ -60,7 +60,7 @@ func (s *Service) keepOne(ctx context.Context, one leftMessage) error {
 }
 
 func (s *Service) goOn(ctx context.Context, courier *courier) {
-	ctx, cancel := context.WithTimeout(ctx, storeTimeout)
+	ctx, cancel := context.WithTimeout(ctx, s.pace.storePatience)
 	defer cancel()
 	kept, err := s.queries.TakeKeptPushMessages(ctx)
 	if err != nil {

@@ -148,7 +148,7 @@ func TestTheDesktopAppHearsWhatIsNewOnTheHub(t *testing.T) {
 					t.Fatalf("shown %v, want one of %v", message, want)
 				}
 				want = slices.Delete(want, at, at+1)
-			case <-time.After(time.Minute):
+			case <-time.After(until.Patience()):
 				t.Fatalf("still missing: %v", want)
 			}
 		}
@@ -196,7 +196,7 @@ func TestWhatIsReadOnAPhoneLeavesTheDesktopApp(t *testing.T) {
 	var shown news.Message
 	select {
 	case shown = <-messages:
-	case <-time.After(time.Minute):
+	case <-time.After(until.Patience()):
 		t.Fatal("the note was not shown")
 	}
 	read := `{"items":[{"key":"` + shown.Name + `","id":""}]}`
@@ -206,7 +206,7 @@ func TestWhatIsReadOnAPhoneLeavesTheDesktopApp(t *testing.T) {
 		if name != "note:"+shown.About.NoteID {
 			t.Fatalf("%s was withdrawn", name)
 		}
-	case <-time.After(time.Minute):
+	case <-time.After(until.Patience()):
 		t.Fatalf("%s stays on the computer", shown.Name)
 	}
 }
@@ -228,7 +228,7 @@ func TestAMessageForOneComputerIsShownThereAlone(t *testing.T) {
 		select {
 		case message := <-messages:
 			return message
-		case <-time.After(time.Minute):
+		case <-time.After(until.Patience()):
 			t.Fatal("no message came")
 			return news.Message{}
 		}
@@ -255,7 +255,7 @@ func TestAMessageForOneComputerIsShownThereAlone(t *testing.T) {
 		if name != shown.Name {
 			t.Fatalf("%s was withdrawn, want %s", name, shown.Name)
 		}
-	case <-time.After(time.Minute):
+	case <-time.After(until.Patience()):
 		t.Fatal("the message stays on the desk")
 	}
 }
@@ -285,7 +285,7 @@ func TestWhatIsOpenedOnOneComputerLeavesTheOther(t *testing.T) {
 			if shown.Name != "device:n9" || shown.Body != "went offline" || shown.About.Category != "devices" {
 				t.Fatalf("shown %+v", shown)
 			}
-		case <-time.After(time.Minute):
+		case <-time.After(until.Patience()):
 			t.Fatal("a computer does not show the alert")
 		}
 	}
@@ -297,7 +297,7 @@ func TestWhatIsOpenedOnOneComputerLeavesTheOther(t *testing.T) {
 		if name != "device:n9" {
 			t.Fatalf("%s was withdrawn", name)
 		}
-	case <-time.After(time.Minute):
+	case <-time.After(until.Patience()):
 		t.Fatalf("the alert stays on the other computer: %s", logs.String())
 	}
 }

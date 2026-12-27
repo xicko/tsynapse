@@ -24,7 +24,7 @@ func newUnfinished() *answers[unfinished.Found] {
 func (e *Executor) unfinished(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
 	_, _ = e.openFolders()
 	roots := e.allowed()
-	ctx, cancel := context.WithTimeout(ctx, unfinishedPatience)
+	ctx, cancel := within(ctx, unfinishedPatience)
 	defer cancel()
 	program, err := e.git(ctx)
 	if err != nil {
@@ -51,7 +51,7 @@ func (e *Executor) toUnfinished(found unfinished.Found) nodelink.AgentUnfinished
 }
 
 func (e *Executor) lookForUnfinished(ctx context.Context, program git.Program, roots []string) unfinished.Found {
-	ctx, cancel := context.WithTimeout(ctx, unfinishedTimeout)
+	ctx, cancel := within(ctx, unfinishedTimeout)
 	defer cancel()
 	search := unfinished.Search{Program: program, Roots: roots, Allowed: func(folder string) bool { return isAllowed(roots, folder) }}
 	for _, running := range e.running() {

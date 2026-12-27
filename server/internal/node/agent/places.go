@@ -26,7 +26,7 @@ func (e *Executor) places(ctx context.Context, body json.RawMessage, _ *nodelink
 	if err := json.Unmarshal(body, &asked); err != nil || len(asked.Folders) > nodelink.MostAgentPlaces {
 		return nil, nodelink.Errorf(nodelink.CodeInvalid, "the folders are not valid")
 	}
-	ctx, cancel := context.WithTimeout(ctx, placesPatience)
+	ctx, cancel := within(ctx, placesPatience)
 	defer cancel()
 	_, _ = e.openFolders()
 	answer := nodelink.AgentPlaces{Places: []nodelink.AgentPlace{}}
@@ -81,7 +81,7 @@ func nearestFolder(folder string) (nearest string, isThere bool) {
 }
 
 func holdsRepositories(ctx context.Context, directory string) bool {
-	ctx, cancel := context.WithTimeout(ctx, belowPatience)
+	ctx, cancel := within(ctx, belowPatience)
 	defer cancel()
 	return len(repositories.Find(ctx, []string{directory}, anyBelow).Repositories) > 0
 }

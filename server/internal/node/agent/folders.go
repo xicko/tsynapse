@@ -23,7 +23,7 @@ func newRepositories() *answers[nodelink.AgentFolders] {
 func (e *Executor) folders(ctx context.Context, _ json.RawMessage, _ *nodelink.Stream) (any, error) {
 	_, _ = e.openFolders()
 	roots := e.allowed()
-	ctx, cancel := context.WithTimeout(ctx, searchPatience)
+	ctx, cancel := within(ctx, searchPatience)
 	defer cancel()
 	found, err := e.repositories.get(ctx, strings.Join(roots, "\x00"), func(ctx context.Context) (nodelink.AgentFolders, error) {
 		return search(ctx, roots), nil
@@ -35,7 +35,7 @@ func (e *Executor) folders(ctx context.Context, _ json.RawMessage, _ *nodelink.S
 }
 
 func search(ctx context.Context, roots []string) nodelink.AgentFolders {
-	ctx, cancel := context.WithTimeout(ctx, searchTimeout)
+	ctx, cancel := within(ctx, searchTimeout)
 	defer cancel()
 	found := repositories.Find(ctx, roots, repositories.Usual())
 	answer := nodelink.AgentFolders{Roots: roots, Folders: []nodelink.AgentFolder{}, Complete: found.Complete}

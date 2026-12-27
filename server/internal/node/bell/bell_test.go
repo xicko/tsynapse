@@ -88,7 +88,7 @@ func TestANodeRestsOnlyWhileSomebodyHoldsTheBell(t *testing.T) {
 			let(wake, stop)
 			select {
 			case <-asked.woke:
-			case <-time.After(time.Minute):
+			case <-time.After(until.Patience()):
 				t.Fatal("the node sleeps on")
 			}
 		})

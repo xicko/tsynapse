@@ -18,7 +18,6 @@ const (
 	trialCategory = "test"
 	trialKey      = "test"
 	trialFor      = 5 * time.Minute
-	trialPatience = 20 * time.Second
 	isStarting    = "The hub is just starting. Try again in a moment."
 )
 
@@ -36,8 +35,7 @@ func (s *Service) test(ctx context.Context, input *PushTestInput) (*core.Empty, 
 	if err != nil {
 		return nil, err
 	}
-	outgoing.language = languageOf(ctx, s.dependencies.Devices, input.DeviceID)
-	limited, cancel := context.WithTimeout(ctx, trialPatience)
+	limited, cancel := context.WithTimeout(ctx, s.pace.trialPatience)
 	defer cancel()
 	if input.Provider == providerBark {
 		return nil, s.testBark(limited, input.DeviceID, outgoing)
@@ -52,7 +50,7 @@ func (s *Service) test(ctx context.Context, input *PushTestInput) (*core.Empty, 
 	if sender == nil {
 		return nil, huma.Error503ServiceUnavailable(isStarting)
 	}
-	direct := &courier{fcm: sender, queries: s.queries, logger: s.dependencies.Logger, now: s.dependencies.Now, shelf: newShelf(shelfForYielding, shelfForQuiet)}
+	direct := &courier{fcm: sender, queries: s.queries, logger: s.dependencies.Logger, now: s.dependencies.Now, pace: s.pace, shelf: newShelf(shelfForYielding, shelfForQuiet)}
 	err = direct.sendToDevice(limited, input.DeviceID, outgoing)
 	s.outcomes.note(providerFCM, err, now)
 	return nil, whyNotSent(err)

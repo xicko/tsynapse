@@ -15,7 +15,7 @@ func (e *Executor) turns(ctx context.Context, body json.RawMessage, _ *nodelink.
 	if err := json.Unmarshal(body, &asked); err != nil || !isPlainID(asked.SessionID) {
 		return nil, errNoSession
 	}
-	ctx, cancel := context.WithTimeout(ctx, comparePatience)
+	ctx, cancel := within(ctx, comparePatience)
 	defer cancel()
 	release, err := e.tracker.hold(ctx, asked.SessionID)
 	if err != nil {

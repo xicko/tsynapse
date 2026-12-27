@@ -74,7 +74,7 @@ func (l *fileLists) open(ctx context.Context, directory string) *fileList {
 }
 
 func (l *fileLists) refresh(ctx context.Context, wanted *fileList) {
-	ctx, cancel := context.WithTimeout(ctx, listingAtMost)
+	ctx, cancel := within(ctx, listingAtMost)
 	defer cancel()
 	files := l.list(ctx, wanted.directory)
 	l.mutex.Lock()

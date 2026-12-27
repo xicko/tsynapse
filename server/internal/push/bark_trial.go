@@ -16,7 +16,7 @@ func (s *Service) testBark(ctx context.Context, deviceID string, outgoing messag
 	if sender == nil {
 		return huma.Error503ServiceUnavailable(isStarting)
 	}
-	direct := &courier{bark: sender, queries: s.queries, logger: s.dependencies.Logger, now: s.dependencies.Now, outcomes: s.outcomes}
+	direct := &courier{bark: sender, queries: s.queries, logger: s.dependencies.Logger, now: s.dependencies.Now, pace: s.pace, outcomes: s.outcomes}
 	err := direct.sendToBark(ctx, deviceID, outgoing)
 	s.outcomes.note(providerBark, err, s.dependencies.Now())
 	return whyBarkFailed(err)

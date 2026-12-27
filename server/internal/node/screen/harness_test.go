@@ -22,11 +22,12 @@ import (
 )
 
 const (
-	patience = time.Minute
-	serial   = "100.64.0.7:5555"
+	serial = "100.64.0.7:5555"
 
 	cableServer = "CABLES"
 )
+
+var patience = until.Patience()
 
 var (
 	middling = nodelink.ScreenQuality{LongestSide: 1280, BitRate: 4_000_000, FramesPerSecond: 60}

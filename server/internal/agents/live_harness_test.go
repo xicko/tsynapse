@@ -203,7 +203,7 @@ func (l *liveSocket) wait(t *testing.T) error {
 	select {
 	case err := <-l.closed:
 		return err
-	case <-time.After(time.Minute):
+	case <-time.After(until.Patience()):
 		t.Fatal("the socket stays open")
 		return nil
 	}
