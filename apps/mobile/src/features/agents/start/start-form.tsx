@@ -1,55 +1,41 @@
 import { t } from '@lingui/core/macro';
 import type { AgentSession } from '@tsynapse/api';
 import { CalendarClock } from '@tamagui/lucide-icons';
-import { Button, FieldNote, IconButton, Problem, Reveal, scale, Section, Text } from '@tsynapse/ui';
+import { Button, IconButton, Problem, Reveal, Section } from '@tsynapse/ui';
 import { router, useIsFocused } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView } from 'react-native';
-import { View, XStack, YStack } from 'tamagui';
+import { XStack, YStack } from 'tamagui';
 
-import { Notice } from '@/components/notice';
 import { columnStyle, pageEdge, spaceBelow } from '@/components/page-column';
 import { useStillShown } from '@/components/use-still-shown';
 import { useDraft } from '@/drafts/use-draft';
 import { explains } from '@/explained/explained-sheet';
 import { WakingNote } from '@/features/devices/waking/waking-note';
 import { HowToOffer } from '@/features/nodes/unusable-computer';
-import { failureMessage, fieldErrors } from '@/hub/failure';
+import { fieldErrors } from '@/hub/failure';
 import { useHub } from '@/hub/hub-session';
-import { wasRefused } from '@/hub/refused';
 import { showFailure } from '@/hub/show-failure';
 
 import { sessionHref } from '../agent-routes';
 import { AttachArea } from '../attachments/attach-area';
-import { AttachButton } from '../attachments/attach-button';
-import { AttachedStrip } from '../attachments/attached-strip';
 import { attachedFrom, type Attached } from '../attachments/attachment';
 import { isAttachmentGone } from '../attachments/gone';
 import { useAttachments } from '../attachments/use-attachments';
 import { BottomBar, PageWithBar } from '../bottom-bar';
-import { MultilineField } from '../multiline-field';
-import type { ApprovalPolicy } from '../names';
 import { useRecentSessions } from '../overview/overview-queries';
 import { SuggestionsBelow } from '../suggestions/suggestion-list';
 import { useSuggestions } from '../suggestions/use-suggestions';
-import { MicrophoneButton } from '../voice/microphone-button';
-import { offersVoice, useVoice } from '../voice/use-voice';
-import { WithVoice } from '../voice/voice-strip';
+import { useVoice } from '../voice/use-voice';
 
-import {
-  choicesOf,
-  stillPossible,
-  targetLimit,
-  targetsOf,
-  withoutChoice,
-  type ComputerChoice,
-} from './choices';
+import { choicesOf, stillPossible, targetLimit, targetsOf } from './choices';
 import { useLastStartStore, type LastStart } from './last-start-store';
 import { LeadChoice, useLedProject } from './lead-choice';
 import { asksForPlan, PlanChoice, planProblem } from './plan-choice';
 import { PolicyChoice } from './policy-choice';
 import { PolicyForAll } from './policy-for-all';
 import { StartComputer } from './start-computer';
+import { StartFailure } from './start-failure';
 import { notOffered, type StartOption } from './start-options';
 import {
   agentsOf,
@@ -61,11 +47,11 @@ import {
   useStanding,
 } from './standing-policy';
 import { useStart } from './start-queries';
-import { useStartLater } from './use-start-later';
 import { StartResults } from './start-results';
+import { TaskField } from './task-field';
+import { useStartLater } from './use-start-later';
+import { useStartSettings } from './use-start-settings';
 import { startCaption, useWakeAndStart } from './use-wake-and-start';
-
-const promptLimit = 100_000;
 
 type StartFormProps = {
   readonly options: readonly StartOption[];
@@ -80,25 +66,6 @@ function targetProblem(count: number): string | undefined {
   if (count === 0) return t`Pick a computer and a folder.`;
   if (count > targetLimit) return t`Pick at most ${targetLimit} folders at a time.`;
   return undefined;
-}
-
-function StartFailure({ error }: { readonly error: unknown }) {
-  if (!error) return null;
-  const refused = wasRefused(error);
-  const fields = Object.entries(fieldErrors(error)).filter(([field]) => field !== 'prompt');
-  return (
-    <Notice
-      tone="error"
-      title={refused ? t`Nothing was started` : t`Not confirmed`}
-      message={[
-        failureMessage(error),
-        ...fields.map(([field, message]) => `${field}: ${message}`),
-        refused ? '' : t`Look at the list of agents before you start again.`,
-      ]
-        .filter(Boolean)
-        .join('\n')}
-    />
-  );
 }
 
 export function StartForm({
@@ -120,7 +87,7 @@ export function StartForm({
     forgetIfStill(started.prompt);
     attachments.forgetSent(started.attachments ?? []);
   });
-  const [settings, setSettings] = useState(initial);
+  const { settings, choose, chooseAll, choosePolicy, wishForPlan } = useStartSettings(initial);
   const [tried, setTried] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const [wantsLead, setWantsLead] = useState(false);
@@ -155,25 +122,9 @@ export function StartForm({
     planFirst: wantsPlan,
   };
   const suggestions = useSuggestions(targets[0], draftName, prompt);
-  const { field, takesKey, onLayout } = suggestions.forField;
   const blank = text.trim() === '' && attachments.isEmpty;
   const promptError = blank ? t`Write what the agent should do.` : undefined;
   const targetError = targetProblem(targets.length);
-
-  const choose = (nodeId: string, choice: ComputerChoice | undefined) =>
-    setSettings((before) => ({
-      ...before,
-      choices: choice
-        ? { ...before.choices, [nodeId]: choice }
-        : withoutChoice(before.choices, nodeId),
-    }));
-
-  const choosePolicy = (chosen: ApprovalPolicy | undefined) =>
-    setSettings(({ planFirst = false, choices: before }) => ({
-      ...(chosen ? { policy: chosen } : {}),
-      planFirst,
-      choices: before,
-    }));
 
   const planFirst = asksForPlan(planWish);
   const how = {
@@ -237,7 +188,7 @@ export function StartForm({
     attachments.replace(attachedFrom(failed[0]?.attachments ?? []));
     start.reset();
     setRetrying(true);
-    setSettings((before) => ({ ...before, choices: choicesOf(failed) }));
+    chooseAll(choicesOf(failed));
   };
 
   if (start.data) return <StartResults sessions={start.data.items} onTryAgain={tryAgain} />;
@@ -254,48 +205,16 @@ export function StartForm({
           }}
         >
           <YStack gap="$4">
-            <YStack gap="$2">
-              <WithVoice voice={voice} below>
-                <View onLayout={onLayout}>
-                  <MultilineField
-                    isDraft
-                    label={t`What should it do?`}
-                    value={text}
-                    onChangeText={setText}
-                    onSubmit={submit}
-                    takesKey={takesKey}
-                    error={tried ? (promptError ?? fieldErrors(start.error)['prompt']) : undefined}
-                    maxLength={promptLimit}
-                    minH={scale.size[12]}
-                    {...(offersVoice
-                      ? {
-                          pr: scale.size.true,
-                          corner: (
-                            <MicrophoneButton voice={voice} label={t`Speak what it should do`} />
-                          ),
-                        }
-                      : {})}
-                    {...field}
-                  />
-                </View>
-              </WithVoice>
-              <AttachedStrip
-                shown={attachments.shown}
-                onRemove={attachments.remove}
-                onTryAgain={attachments.tryAgain}
-              />
-              <XStack items="center" gap="$2">
-                <AttachButton count={attachments.shown.length} onPicked={attachments.add} />
-                <Text fontSize="$2" color="$textMuted">{t`Pictures and files`}</Text>
-              </XStack>
-              <FieldNote
-                error={
-                  tried && !attachments.isUploaded
-                    ? t`It can start when everything above is uploaded.`
-                    : undefined
-                }
-              />
-            </YStack>
+            <TaskField
+              text={text}
+              voice={voice}
+              attachments={attachments}
+              suggestions={suggestions}
+              error={tried ? (promptError ?? fieldErrors(start.error)['prompt']) : undefined}
+              tried={tried}
+              onChange={setText}
+              onSubmit={submit}
+            />
             <Section label={t`Where`}>
               <Reveal open={tried && targetError !== undefined} inGap="$2">
                 <Problem>{targetError}</Problem>
@@ -333,11 +252,7 @@ export function StartForm({
                 ) : null}
               </Reveal>
             </PolicyChoice>
-            <PlanChoice
-              {...planWish}
-              awaited={waking.waiting}
-              onChange={(planFirst) => setSettings((before) => ({ ...before, planFirst }))}
-            />
+            <PlanChoice {...planWish} awaited={waking.waiting} onChange={wishForPlan} />
             <LeadChoice project={led} leads={wantsLead} onChange={setWantsLead} />
           </YStack>
           <SuggestionsBelow suggestions={suggestions} fieldAt={pageEdge} />

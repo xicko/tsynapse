@@ -8376,7 +8376,7 @@ msgstr "Зөрчлийг нь шийдсэний дараа merge хийж бо�
 msgid "It can never do more than the session that stopped."
 msgstr "Эрх нь зогссон session-ийн эрхээс хэтрэхгүй."
 
-#: apps/mobile/src/features/agents/start/start-form.tsx
+#: apps/mobile/src/features/agents/start/task-field.tsx
 msgid "It can start when everything above is uploaded."
 msgstr "Дээрх бүх зүйлийг байршуулсны дараа эхлэх боломжтой."
 
@@ -9825,7 +9825,7 @@ msgstr "tsynapse-ийн мэдэгдлийн тохиргооноос Бөмбө
 msgid "Look at the folder .claude/skills there."
 msgstr "Тэнд .claude/skills фолдерыг шалгана уу."
 
-#: apps/mobile/src/features/agents/start/start-form.tsx
+#: apps/mobile/src/features/agents/start/start-failure.tsx
 msgid "Look at the list of agents before you start again."
 msgstr "Дахин эхлүүлэхээс өмнө агентын жагсаалтыг харна уу."
 
@@ -11304,7 +11304,7 @@ msgid "Not compared, because they have a repository of their own: {0}"
 msgstr "Тусдаа repository-той тул харьцуулаагүй: {0}"
 
 #: apps/mobile/src/features/agents/questions/ask-box.tsx
-#: apps/mobile/src/features/agents/start/start-form.tsx
+#: apps/mobile/src/features/agents/start/start-failure.tsx
 #: apps/mobile/src/features/devices/power/use-power.ts
 #: apps/mobile/src/features/notifications/answer-area.tsx
 #: apps/mobile/src/features/notifications/answer-words.ts
@@ -11789,7 +11789,7 @@ msgstr "Юу ч илгээгээгүй"
 msgid "Nothing was sent since the hub started"
 msgstr "Хаб эхэлснээс хойш юу ч илгээгээгүй"
 
-#: apps/mobile/src/features/agents/start/start-form.tsx
+#: apps/mobile/src/features/agents/start/start-failure.tsx
 msgid "Nothing was started"
 msgstr "Юу ч эхлүүлээгүй"
 
@@ -13114,7 +13114,7 @@ msgstr "Зураг:"
 msgid "Pictures"
 msgstr "Зураг"
 
-#: apps/mobile/src/features/agents/start/start-form.tsx
+#: apps/mobile/src/features/agents/start/task-field.tsx
 msgid "Pictures and files"
 msgstr "Зураг ба файл"
 
@@ -15331,7 +15331,7 @@ msgstr "Мессежийг дуугаар хэлэх"
 msgid "Speak a question"
 msgstr "Асуултаа хэлэх"
 
-#: apps/mobile/src/features/agents/start/start-form.tsx
+#: apps/mobile/src/features/agents/start/task-field.tsx
 msgid "Speak what it should do"
 msgstr "Юу хийхийг нь хэлэх"
 
@@ -20063,7 +20063,7 @@ msgstr "юу мэдэгдэл илгээдэг"
 msgid "What should change?"
 msgstr "Юуг өөрчлөх вэ?"
 
-#: apps/mobile/src/features/agents/start/start-form.tsx
+#: apps/mobile/src/features/agents/start/task-field.tsx
 #: apps/mobile/src/features/later/later-sheet.tsx
 #: apps/mobile/src/features/rules/rule-fields.tsx
 msgid "What should it do?"
