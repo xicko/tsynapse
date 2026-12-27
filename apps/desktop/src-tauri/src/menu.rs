@@ -91,7 +91,13 @@ pub fn create(app: &AppHandle) -> Result<()> {
     let reload = MenuItemBuilder::with_id(RELOAD, "Reload")
         .accelerator("CmdOrCtrl+R")
         .build(app)?;
-    let mut pages = SubmenuBuilder::new(app, "Go");
+    view = view.separator();
+    for size in &list.size {
+        view = view.item(&item(app, size, true)?);
+    }
+    let mut pages = SubmenuBuilder::new(app, "Go")
+        .item(&item(app, &list.back, true)?)
+        .separator();
     for page in &list.pages {
         pages = pages.item(&item(app, page, true)?);
     }

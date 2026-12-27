@@ -2,6 +2,7 @@
   "hub": null,
   "hubDevice": null,
   "theme": "system",
+  "sizePercent": 100,
   "node": true,
   "wake": true,
   "adb": true,

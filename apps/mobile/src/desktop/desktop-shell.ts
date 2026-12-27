@@ -52,6 +52,7 @@ export type DesktopState = {
   readonly hub: string | null;
   readonly hubDevice: string | null;
   readonly theme: ThemeChoice;
+  readonly sizePercent: number;
   readonly node: boolean;
   readonly wake?: boolean;
   readonly adb?: boolean;
@@ -113,6 +114,7 @@ export type DesktopShell = {
   readonly findHubs: () => Promise<readonly FoundHub[]>;
   readonly setHub: (address: string | null, others: readonly string[]) => Promise<void>;
   readonly setTheme: (theme: ThemeChoice) => Promise<void>;
+  readonly setSize: (percent: number) => Promise<void>;
   readonly setNode: (on: boolean) => Promise<void>;
   readonly setWake: (on: boolean) => Promise<void>;
   readonly setAdb: (on: boolean) => Promise<void>;

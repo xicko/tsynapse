@@ -13,6 +13,7 @@ import {
   Settings,
   Shapes,
   Smartphone,
+  SquareTerminal,
   Sun,
   SunMoon,
   Upload,
@@ -32,7 +33,8 @@ import { openAskBox, questionDraft } from '@/features/agents/questions/ask-box-s
 import { openUploadSheet } from '@/features/files/open-upload-sheet';
 import { openFileSearch } from '@/features/files/search/open-search';
 import { openFolders } from '@/features/folders/open-folders';
-import { pageKeyLabel } from '@/keyboard/page-keys';
+import { useNextTerminal } from '@/features/terminals/use-next-terminal';
+import { hasPageKeys, pageKeyLabel } from '@/keyboard/page-keys';
 import { shortcutLabel } from '@/keyboard/use-shortcut';
 import { useLayoutStore, useSidebar } from '@/navigation/layout-store';
 import { goTo, openOnTab, ownPages, type PlaceName } from '@/navigation/places';
@@ -41,12 +43,7 @@ import { openSheet } from '@/sheets/open-sheet';
 import { type ThemeChoice, themeChoices, useThemeStore } from '@/theme/theme-store';
 
 import type { Entry } from './entry';
-import { wordsOfAgentSettings, wordsOfSettings } from './words-of-settings';
-
-const searchedAs: Partial<Record<PlaceName, string>> = {
-  devices: 'devices computers',
-  settings: `settings ${wordsOfSettings}`,
-};
+import { sizeEntries } from './size-entries';
 
 export function usePageEntries(): readonly Entry[] {
   const pathname = usePathname();
@@ -111,6 +108,7 @@ export function useActionEntries(): readonly Entry[] {
   const choose = useThemeStore((state) => state.choose);
   const { canOpen, open } = useSidebar();
   const toggleSidebar = useLayoutStore((state) => state.toggleSidebar);
+  const openTerminal = useNextTerminal();
   const actions: Entry[] = [
     {
       id: 'start agent',
@@ -121,12 +119,14 @@ export function useActionEntries(): readonly Entry[] {
       run: () => router.push(startHref()),
     },
     {
-      id: 'agent settings',
+      id: 'new terminal',
       kind: 'Action',
-      label: 'Settings for agents',
-      words: wordsOfAgentSettings,
-      icon: Settings,
-      run: () => router.push('/settings/agents'),
+      label: 'New terminal',
+      detail: 'On the computer that had the last one',
+      words: 'open shell console',
+      keys: hasPageKeys() ? shortcutLabel('t') : undefined,
+      icon: SquareTerminal,
+      run: () => void openTerminal(),
     },
     {
       id: 'left for you',
@@ -241,6 +241,7 @@ export function useActionEntries(): readonly Entry[] {
         staysHere: true,
         run: () => choose(other),
       })),
+    ...sizeEntries(),
   ];
   if (!canOpen) return actions;
   const sidebar: Entry = {

@@ -1,17 +1,20 @@
-import { useQuery } from '@tanstack/react-query';
+import type { Api } from '@tsynapse/api';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 
 import { useHub } from '@/hub/hub-session';
 import { unwrap } from '@/hub/unwrap';
 
 import { nodeKeys } from './keys';
 
-export function useNodes() {
-  const { api } = useHub();
-  return useQuery({
+export const nodeListOptions = (api: Api) =>
+  queryOptions({
     queryKey: nodeKeys.list,
     queryFn: ({ signal }) => unwrap(api.GET('/nodes', { signal })),
-    select: ({ items }) => items,
   });
+
+export function useNodes() {
+  const { api } = useHub();
+  return useQuery({ ...nodeListOptions(api), select: ({ items }) => items });
 }
 
 export function useNode(nodeId: string) {

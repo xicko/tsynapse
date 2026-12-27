@@ -12,6 +12,9 @@ use tauri::Url;
 use crate::{address::is_page_of_agent, panel::Part};
 
 const A_DAY: u64 = 24 * 60 * 60;
+const SMALLEST_SIZE: u16 = 50;
+const USUAL_SIZE: u16 = 100;
+const LARGEST_SIZE: u16 = 200;
 const COPIED_KEYS: &str = if cfg!(target_os = "macos") {
     "Shift+Cmd+C"
 } else {
@@ -158,6 +161,7 @@ pub struct Settings {
     pub other_addresses: Vec<String>,
     pub hub_device: Option<String>,
     pub theme: Theme,
+    pub size_percent: u16,
     pub node: bool,
     #[serde(flatten)]
     pub allowed: Allowed,
@@ -183,6 +187,7 @@ impl Default for Settings {
             other_addresses: Vec::new(),
             hub_device: None,
             theme: Theme::default(),
+            size_percent: USUAL_SIZE,
             node: true,
             allowed: Allowed::default(),
             agent_folders: Vec::new(),
@@ -213,17 +218,13 @@ impl Settings {
         }
     }
 
-    pub fn use_hub(&mut self, hub: Option<String>) {
-        if self.hub != hub {
-            self.terminal = false;
-            self.agent = false;
-            self.folders = false;
-            self.receive_folder = None;
-            self.mirror = false;
-            self.paste = false;
-            self.hub_device = None;
-            self.other_addresses.clear();
-            self.hub = hub;
+    pub fn zoom(&self) -> f64 {
+        f64::from(self.size_percent.clamp(SMALLEST_SIZE, LARGEST_SIZE)) / f64::from(USUAL_SIZE)
+    }
+
+    pub fn use_hub(&mut self, hub: Option<String>) -> Allowed {
+        if self.hub == hub {
+            return Allowed::default();
         }
         let mut taken = mem::take(&mut self.allowed);
         if self.hub.is_none() {
@@ -407,6 +408,16 @@ mod tests {
         settings.allowed.adb = false;
         file.save(&settings).unwrap();
         assert_eq!(file.load(), settings, "a restart turned them on again");
+    }
+
+    #[test]
+    fn a_damaged_size_still_shows_a_page_that_can_be_read() {
+        for (kept, zoom) in [("125", 1.25), ("0", 0.5), ("9000", 2.0)] {
+            let settings = format!(r#"{{"sizePercent":{kept}}}"#);
+            let settings = serde_json::from_str::<Settings>(&settings).unwrap();
+            assert!((settings.zoom() - zoom).abs() < f64::EPSILON, "{kept}");
+        }
+        assert!((Settings::default().zoom() - 1.0).abs() < f64::EPSILON);
     }
 
     #[test]

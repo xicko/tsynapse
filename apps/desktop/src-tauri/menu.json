@@ -6,6 +6,11 @@
   },
   "new": [
     {
+      "id": "new terminal",
+      "title": "New Terminal",
+      "key": "T"
+    },
+    {
       "id": "start agent",
       "title": "Start an Agent…"
     },
@@ -30,6 +35,28 @@
       "key": "B"
     }
   ],
+  "size": [
+    {
+      "id": "bigger",
+      "title": "Bigger",
+      "key": "="
+    },
+    {
+      "id": "smaller",
+      "title": "Smaller",
+      "key": "-"
+    },
+    {
+      "id": "usual size",
+      "title": "Normal Size",
+      "key": "0"
+    }
+  ],
+  "back": {
+    "id": "back",
+    "title": "Back",
+    "key": "["
+  },
   "pages": [
     {
       "id": "page devices",

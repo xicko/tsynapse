@@ -14,6 +14,7 @@ import { usePaletteStore } from './palette-store';
 const mockGoTo = jest.fn();
 const mockNavigate = jest.fn();
 const mockClose = jest.fn();
+const mockTerminal = jest.fn();
 
 jest.mock('expo-router', () => ({
   usePathname: () => '/devices',
@@ -24,6 +25,9 @@ jest.mock('expo-router', () => ({
   },
 }));
 jest.mock('@/desktop/shell', () => jest.requireActual<typeof FakeShell>('@/testing/fake-shell'));
+jest.mock('@/features/terminals/use-next-terminal', () => ({
+  useNextTerminal: () => mockTerminal,
+}));
 jest.mock('@/navigation/close-sheets', () => ({ closeSheets: () => mockClose() as unknown }));
 jest.mock('@/navigation/places', () => ({
   ...jest.requireActual<object>('@/navigation/places'),
@@ -43,6 +47,7 @@ const listed: readonly Listed[] = [
   menu.help,
   ...menu.new,
   ...menu.view.filter(({ id }) => id !== 'search'),
+  ...menu.size,
   ...pages,
 ];
 
@@ -56,6 +61,7 @@ let remove: () => Promise<void>;
 
 beforeEach(async () => {
   mockGoTo.mockReset();
+  mockTerminal.mockReset().mockResolvedValue(undefined);
   mockNavigate.mockReset();
   mockClose.mockReset().mockResolvedValue(undefined);
   jest.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Windows');
@@ -94,6 +100,32 @@ test('an entry of the menu closes what is open and does the same as here', async
   expect(usePaletteStore.getState().open).toBe(true);
   await shell.send('something unknown');
   expect(mockGoTo).toHaveBeenCalledTimes(2);
+});
+
+test('the menu goes to the page before, also from one page of the sidebar to another', async () => {
+  const back = jest.spyOn(window.history, 'back').mockReturnValue();
+  await shell.send(menu.back.id);
+  await doing(() => undefined);
+  expect(mockClose).toHaveBeenCalledTimes(1);
+  expect(back).toHaveBeenCalledTimes(1);
+});
+
+test('the menu and the icon open a terminal', async () => {
+  await shell.send('new terminal');
+  await doing(() => undefined);
+  expect(mockTerminal).toHaveBeenCalledTimes(1);
+});
+
+test('the menu makes everything bigger and smaller, and leaves open what is open', async () => {
+  await shell.show({ sizePercent: 110 });
+  await shell.send('bigger');
+  await shell.send('smaller');
+  await shell.send('usual size');
+  expect(shell.calls.setSize.mock.calls).toEqual([[125], [100], [100]]);
+  await shell.show({ sizePercent: 200 });
+  await shell.send('bigger');
+  expect(shell.calls.setSize).toHaveBeenCalledTimes(3);
+  expect(mockClose).not.toHaveBeenCalled();
 });
 
 test('files from the file manager are fetched, and the palette makes room', async () => {

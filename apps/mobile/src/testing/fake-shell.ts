@@ -41,6 +41,7 @@ function createShell(): jest.Mocked<DesktopShell> {
     findHubs: jest.fn(() => Promise.resolve([])),
     setHub: jest.fn((hub: string | null, _others: readonly string[]) => show({ hub })),
     setTheme: jest.fn((theme: DesktopState['theme']) => show({ theme })),
+    setSize: jest.fn((sizePercent: number) => show({ sizePercent })),
     setNode: jest.fn((node: boolean) => show({ node })),
     setWake: jest.fn((wake: boolean) => show({ wake })),
     setAdb: jest.fn((adb: boolean) => show({ adb })),

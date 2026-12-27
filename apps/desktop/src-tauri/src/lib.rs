@@ -142,6 +142,7 @@ fn run() -> tauri::Result<()> {
             commands::find_hubs,
             commands::set_hub,
             commands::set_theme,
+            commands::set_size,
             commands::set_node,
             commands::set_wake,
             commands::set_adb,
@@ -227,7 +228,7 @@ fn set_up(app: &App) -> error::Result<()> {
     tray::create(app, settings.tray)?;
     panel::shortcut::follow(app);
     if comes_back || !window::starts_hidden(env::args_os()) {
-        let window = window::create(app, settings.theme, None)?;
+        let window = window::create(app, &settings, None)?;
         window::bring_forward(&window)?;
     }
     let folder = env::current_dir().unwrap_or_default();

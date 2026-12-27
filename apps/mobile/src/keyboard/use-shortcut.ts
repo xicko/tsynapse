@@ -1,3 +1,5 @@
+import type { SizeStep } from '@/desktop/size';
+
 export type ShortcutOptions = {
   readonly enabled?: boolean;
   readonly inTerminal?: string;
@@ -6,6 +8,8 @@ export type ShortcutOptions = {
 export function shortcutLabel(_letter: string): string | undefined {
   return undefined;
 }
+
+export function useSizeKeys(_run: (step: SizeStep) => void, _enabled: boolean): void {}
 
 export type ArrowKey = 'left' | 'right' | 'up' | 'down';
 

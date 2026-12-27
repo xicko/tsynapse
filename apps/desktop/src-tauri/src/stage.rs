@@ -48,7 +48,7 @@ impl MainWindow {
             window
         } else {
             let address = self.left_at(None);
-            create(&self.app, self.desktop.settings().theme, address)?
+            create(&self.app, &self.desktop.settings(), address)?
         };
         Ok(bring_forward(&window)?)
     }

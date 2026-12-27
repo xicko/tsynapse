@@ -11,6 +11,7 @@ import { useSingleMutation } from '@/queries/use-single-mutation';
 import type { TerminalSize } from './connection/terminal-connection';
 import { placeOf as folderPlace, useFolderStore } from './folder-store';
 import { terminalKeys } from './keys';
+import { rememberComputer } from './last-computer';
 import { useLiveArgumentsStore } from './live-arguments';
 import { askForShell } from './new-shell';
 import { terminalListOptions } from './terminal-lists';
@@ -107,8 +108,10 @@ export function useOpenTerminal() {
     },
     onSuccess: async (opened, wanted) => {
       if ('words' in wanted) remember(opened.id, wanted.words);
-      else if (wanted.directory) {
-        rememberFolder(folderPlace(hubUrl, wanted.nodeId), wanted.directory);
+      else {
+        const { nodeId, directory } = wanted;
+        rememberComputer(nodeId);
+        if (directory) rememberFolder(folderPlace(hubUrl, nodeId), directory);
       }
       const { queryKey } = terminalListOptions(api);
       await queryClient.cancelQueries({ queryKey });

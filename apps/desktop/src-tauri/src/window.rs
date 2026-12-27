@@ -17,14 +17,14 @@ use crate::{
     page::Page,
     panel::Panel,
     screen,
-    settings::Theme,
+    settings::{Settings, Theme},
 };
 
 pub const LABEL: &str = "main";
 pub const REST: Duration = Duration::from_mins(10);
 pub const HIDDEN: &str = "--hidden";
 
-pub fn create(app: &AppHandle, theme: Theme, address: Option<Url>) -> Result<WebviewWindow> {
+pub fn create(app: &AppHandle, settings: &Settings, address: Option<Url>) -> Result<WebviewWindow> {
     let mut config = config(app, LABEL)?;
     let page = page_address(app)?;
     if let Some(address) = address.filter(|address| destination(address, &page) == Destination::App)
@@ -34,7 +34,7 @@ pub fn create(app: &AppHandle, theme: Theme, address: Option<Url>) -> Result<Web
     let navigating = (app.clone(), page.clone());
     let opening = (app.clone(), page);
     let window = WebviewWindowBuilder::from_config(app, &config)?
-        .theme(fixed(theme))
+        .theme(fixed(settings.theme))
         .on_navigation(move |url| follow(&navigating.0, url, &navigating.1))
         .on_new_window(move |url, _| {
             leave_to_the_browser(&opening.0, &url, &opening.1);
@@ -51,6 +51,7 @@ pub fn create(app: &AppHandle, theme: Theme, address: Option<Url>) -> Result<Web
         })
         .on_document_title_changed(|window, title| name(&window, &title))
         .build()?;
+    window.set_zoom(settings.zoom())?;
     window.set_background_color(Some(background(window.theme()?)))?;
     #[cfg(target_os = "linux")]
     crate::dead_page::load_again(&window)?;

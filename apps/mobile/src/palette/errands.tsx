@@ -45,6 +45,12 @@ function TakeErrands({ shell }: { readonly shell: DesktopShell }) {
       show();
       return;
     }
+    if (errand === 'back') {
+      hide();
+      await closeSheets();
+      window.history.back();
+      return;
+    }
     const wanted = moved[errand] ?? errand;
     const entry = [...pages, ...actions].find((known) => known.id === wanted);
     if (!entry) return;

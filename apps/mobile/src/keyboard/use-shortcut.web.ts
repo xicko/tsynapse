@@ -1,5 +1,7 @@
 import { useEffect, useEffectEvent } from 'react';
 
+import type { SizeStep } from '@/desktop/size';
+
 import { isCovered, isTyping } from './free-keys';
 import { onApple } from './on-apple';
 import type { ArrowKey, ShortcutOptions } from './use-shortcut';
@@ -73,6 +75,29 @@ export function useArrowShortcut(run: (arrow: ArrowKey) => void, enabled: boolea
     window.addEventListener('keydown', onKeyDown, { capture: true });
     return () => window.removeEventListener('keydown', onKeyDown, { capture: true });
   }, [enabled]);
+}
+
+const sizeKeys: Readonly<Record<string, SizeStep>> = {
+  '+': 'bigger',
+  '=': 'bigger',
+  '-': 'smaller',
+  '0': 'usual size',
+};
+
+export function useSizeKeys(run: (step: SizeStep) => void, enabled: boolean): void {
+  useEffect(() => {
+    if (!enabled) return undefined;
+    const onKeyDown = (event: KeyboardEvent) => {
+      const { key, altKey, ctrlKey, metaKey } = event;
+      const step = sizeKeys[key];
+      if (!step || altKey || metaKey !== onApple() || ctrlKey === onApple()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      run(step);
+    };
+    window.addEventListener('keydown', onKeyDown, { capture: true });
+    return () => window.removeEventListener('keydown', onKeyDown, { capture: true });
+  }, [run, enabled]);
 }
 
 export function usePlainKey(key: string, run: () => void): void {

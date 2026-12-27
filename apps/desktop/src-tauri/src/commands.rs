@@ -67,6 +67,16 @@ pub fn set_theme(desktop: App<'_>, window: WebviewWindow, theme: Theme) -> Resul
 }
 
 #[tauri::command]
+pub fn set_size(desktop: App<'_>, window: WebviewWindow, percent: u16) -> Result<()> {
+    desktop.change(|settings| {
+        settings.size_percent = percent;
+        Ok(())
+    })?;
+    window.set_zoom(desktop.settings().zoom())?;
+    Ok(())
+}
+
+#[tauri::command]
 pub fn set_node(desktop: App<'_>, on: bool) -> Result<()> {
     desktop.change(|settings| {
         settings.node = on;

@@ -10,6 +10,7 @@ const COMMANDS: &[&str] = &[
     "find_hubs",
     "set_hub",
     "set_theme",
+    "set_size",
     "set_node",
     "set_wake",
     "set_adb",

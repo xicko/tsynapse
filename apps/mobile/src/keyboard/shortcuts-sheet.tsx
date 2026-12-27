@@ -23,6 +23,7 @@ const held = (letter: string): Ways => {
 function groupsHere(): readonly { readonly title: string; readonly actions: readonly Action[] }[] {
   const inApp = hasPageKeys();
   const onApple = shortcutLabel('k') === '⌘K';
+  const holding = onApple ? '⌘' : 'Ctrl';
   return [
     {
       title: 'Everywhere',
@@ -33,6 +34,16 @@ function groupsHere(): readonly { readonly title: string; readonly actions: read
           ? [
               { action: 'Open the pages in the order of the sidebar', ways: held('1–9') },
               { action: 'Settings', ways: held(',') },
+              { action: 'New terminal', ways: held('t') },
+              {
+                action: 'Make everything bigger, smaller or normal',
+                ways: [
+                  [holding, '+'],
+                  [holding, '-'],
+                  [holding, '0'],
+                ],
+              },
+              ...(onApple ? [{ action: 'Go to the page before', ways: held('[') }] : []),
             ]
           : []),
         { action: 'This list', ways: [['?']] },

@@ -26,6 +26,8 @@ pub struct Menu {
     pub settings: Entry,
     pub new: Vec<Entry>,
     pub view: Vec<Entry>,
+    pub size: Vec<Entry>,
+    pub back: Entry,
     pub pages: Vec<Entry>,
     pub help: Entry,
 }
@@ -54,13 +56,16 @@ impl Errands {
             settings,
             new,
             view,
+            size,
+            back,
             pages,
             help,
         } = &self.menu;
-        [settings, help]
+        [settings, back, help]
             .into_iter()
             .chain(new)
             .chain(view)
+            .chain(size)
             .chain(pages)
             .any(|entry| entry.id == id)
     }
@@ -182,6 +187,9 @@ mod tests {
             "page settings",
             "upload",
             "search",
+            "new terminal",
+            "bigger",
+            "back",
         ] {
             assert!(errands.knows(id), "{id}");
         }

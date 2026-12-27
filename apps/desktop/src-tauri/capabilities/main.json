@@ -10,6 +10,7 @@
     "allow-find-hubs",
     "allow-set-hub",
     "allow-set-theme",
+    "allow-set-size",
     "allow-set-node",
     "allow-set-wake",
     "allow-set-adb",

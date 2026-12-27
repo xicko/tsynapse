@@ -1,10 +1,12 @@
 import { usePathname } from 'expo-router';
 
+import { changeSize } from '@/desktop/size';
+import { useNextTerminal } from '@/features/terminals/use-next-terminal';
 import { goTo } from '@/navigation/places';
 import { openSheet } from '@/sheets/open-sheet';
 
 import { hasPageKeys, pageKeys, type PageKey } from './page-keys';
-import { usePlainKey, useShortcut } from './use-shortcut';
+import { usePlainKey, useShortcut, useSizeKeys } from './use-shortcut';
 
 const isDrawn = (field: HTMLElement) => field.getClientRects().length > 0;
 
@@ -25,8 +27,11 @@ function PageShortcut({ name, letter }: PageKey) {
 
 export function AppShortcuts() {
   const inApp = hasPageKeys();
+  const openTerminal = useNextTerminal();
   usePlainKey('/', search);
   usePlainKey('?', showShortcuts);
   useShortcut('f', search, { enabled: inApp });
+  useShortcut('t', () => void openTerminal(), { enabled: inApp, inTerminal: 't' });
+  useSizeKeys(changeSize, inApp);
   return inApp ? pageKeys.map((page) => <PageShortcut key={page.name} {...page} />) : null;
 }
