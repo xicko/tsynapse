@@ -20,7 +20,7 @@ function Rule({ rule }: { readonly rule: AgentHandOverRule }) {
   return (
     <Group>
       <SwitchRow
-        label={t`${target} goes on`}
+        label={t`${target} continues`}
         icon="handOver"
         hint={`${t`When ${program} reaches its limit.`} ${readsWords(rule.target)}`}
         value={enabled}

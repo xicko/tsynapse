@@ -35,7 +35,7 @@ function wordsOf({ provider, handOver }: AgentSession): string {
   const { toProvider = '', waits } = handOver ?? {};
   const next = providerName(toProvider);
   const own = providerName(provider);
-  if (waits) return t`${next} goes on with this task. ${own} waits for it`;
+  if (waits) return t`${next} continues this task. ${own} waits for it`;
   return t`${next} took this task over`;
 }
 

@@ -29,7 +29,7 @@ func TestASuggestedRuleIsOneSentence(t *testing.T) {
 	for want, suggested := range map[string]core.SuggestedRule{
 		"When phone comes home, wake desk":                                         {Trigger: comesHome, Actions: []core.Action{wakeDesk}},
 		"When phone leaves home, pause all agents, run Report and ring phone":      {Trigger: RuleTrigger{Kind: core.MomentAway, DeviceID: phoneID}, Actions: []core.Action{pause, runReport, ring}},
-		"When desk goes off, let all agents go on":                                 {Trigger: deskOff, Actions: []core.Action{resume}},
+		"When desk turns off, let all agents continue":                             {Trigger: deskOff, Actions: []core.Action{resume}},
 		"When a message with “urgent” comes, ring phone and send “This is urgent”": {Trigger: RuleTrigger{Kind: core.MomentMessage, Words: "urgent"}, Actions: []core.Action{ring, sayUrgent}},
 		"When the disk of a computer is full, run Report":                          {Trigger: RuleTrigger{Kind: core.MomentProblem, Problem: "disk"}, Actions: []core.Action{runReport}},
 		"When there is a problem, run Report":                                      {Trigger: RuleTrigger{Kind: core.MomentProblem}, Actions: []core.Action{runReport}},

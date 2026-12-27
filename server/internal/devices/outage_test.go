@@ -8,7 +8,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/care"
 )
 
-const homeIsOffline = "Home: offline since 14:05: server, tablet and tv are gone. Look if the router there has power and internet."
+const homeIsOffline = "Home: offline since 14:05: server, tablet and tv are offline. Check that the router there has power and internet."
 
 type farHome struct {
 	*town
@@ -86,7 +86,7 @@ func TestAHomeThatGoesOfflineIsOneMessage(t *testing.T) {
 
 	home.turnOff(serverID, tvID, tabletID)
 	home.pass(8)
-	home.wantTold("Home: offline since 15:32: server, tablet and tv are gone. Look if the router there has power and internet.")
+	home.wantTold("Home: offline since 15:32: server, tablet and tv are offline. Check that the router there has power and internet.")
 }
 
 func TestOneDeviceAfterTheOtherIsStillOneMessage(t *testing.T) {
@@ -98,7 +98,7 @@ func TestOneDeviceAfterTheOtherIsStillOneMessage(t *testing.T) {
 	home.pass(1)
 	home.turnOff(serverID)
 	home.pass(6)
-	home.wantTold("Home: offline since 14:07: server, tablet and tv are gone. Look if the router there has power and internet.")
+	home.wantTold("Home: offline since 14:07: server, tablet and tv are offline. Check that the router there has power and internet.")
 	home.turnOn(tvID)
 	home.pass(1)
 	home.turnOn(serverID, tabletID)
@@ -124,7 +124,7 @@ func TestARestartOfTheHubLosesNoMessageAndRepeatsNone(t *testing.T) {
 	home.pass(4)
 	home.restartHub()
 	home.pass(3)
-	home.wantTold("Home: offline since 14:11: server, tablet and tv are gone. Look if the router there has power and internet.")
+	home.wantTold("Home: offline since 14:11: server, tablet and tv are offline. Check that the router there has power and internet.")
 	home.restartHub()
 	home.turnOn(tvID, tabletID)
 	home.pass(5)
@@ -155,7 +155,7 @@ func TestWhoStaysOffAfterAnOutageIsNamed(t *testing.T) {
 	home.pass(4)
 	home.wantTold("Solved: Home is online again. Still off: server and tablet.")
 	home.pass(5)
-	home.wantTold("server should be on and is gone: Look if it has power and a network. If it may be off, say so in its settings under Always on.")
+	home.wantTold("server should be on, but is offline: Look if it has power and a network. If it may be off, say so in its settings under Always on.")
 	home.turnOn(serverID, tabletID)
 	home.pass(3)
 	home.wantTold("tablet: Now online", "Solved: server is on again.")
@@ -208,7 +208,7 @@ func TestThePlaceOfTheHubIsNeverOffline(t *testing.T) {
 	home.pass(8)
 	home.wantTold("2 devices: Now offline: tablet, tv")
 	home.pass(4)
-	home.wantTold("server should be on and is gone: Look if it has power and a network. If it may be off, say so in its settings under Always on.")
+	home.wantTold("server should be on, but is offline: Look if it has power and a network. If it may be off, say so in its settings under Always on.")
 }
 
 func TestAnOutageThatTheHubSleptThroughIsStillOneMessage(t *testing.T) {

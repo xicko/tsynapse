@@ -61,7 +61,7 @@ func TestANameFollowsTheReaderFromTheListToThePhone(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t)
 	want := map[wording.Language]string{
-		wording.English:   "When desk goes off, run Report",
+		wording.English:   "When desk turns off, run Report",
 		wording.Mongolian: "desk унтрахад Report-г эхлүүлэх",
 	}
 	for _, maker := range wording.Languages {
@@ -84,7 +84,7 @@ func TestANameFollowsTheReaderFromTheListToThePhone(t *testing.T) {
 func TestARuleKeepsItsNameWhenWhatItNamesIsGone(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t)
-	rule := bench.create("When desk goes off, run Report", deskOff, runReport)
+	rule := bench.create("When desk turns off, run Report", deskOff, runReport)
 	delete(bench.actions.names, runReport)
 	if got := bench.read(rule).Name; got != rule.Name {
 		t.Errorf("the rule is called %q", got)

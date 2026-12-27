@@ -11,7 +11,7 @@ function questionFor(reason: Reason, computer: string) {
     case 'waits':
       return {
         title: t`Do not wait?`,
-        message: t`The agent does not go on by itself. A message can start it again later.`,
+        message: t`The agent does not continue by itself. A message can start it again later.`,
         confirmLabel: t`Do not wait`,
         icon: 'stop',
         because: 'lost',

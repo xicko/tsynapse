@@ -38,7 +38,7 @@ export function useJobActions(job: Job) {
   const askAndDelete = async (goOn?: () => void) => {
     const agreed = await confirm({
       title: t`Delete ${name}?`,
-      message: t`Its history goes too.`,
+      message: t`Its history is deleted, too.`,
       confirmLabel: t`Delete`,
       icon: 'delete',
       because: 'lost',

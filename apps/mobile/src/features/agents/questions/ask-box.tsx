@@ -238,7 +238,7 @@ export function AskButton() {
       px="$3"
       icon={MessageCircleQuestion}
       aria-expanded={open}
-      aria-label={hasBegun ? t`Go on with your question` : t`Ask anything`}
+      aria-label={hasBegun ? t`Continue with your question` : t`Ask anything`}
       onPress={open ? hide : show}
     >
       {t`Ask`}

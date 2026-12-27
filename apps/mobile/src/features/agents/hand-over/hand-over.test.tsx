@@ -11,7 +11,7 @@ import { installFakeAgents } from '../testing/fake-agents';
 const agents = installFakeAgents();
 const { hub } = agents;
 
-const label = 'Codex goes on';
+const label = 'Codex continues';
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 const radio = (name: string) => screen.getByRole('radio', { name });
 
@@ -85,7 +85,7 @@ test('the owner turns the hand-over on and chooses how the other agent works', a
 test('nothing is offered where only one agent is installed', async () => {
   install('claude');
   await agents.open('/settings/agents');
-  await screen.findByRole('switch', { name: 'Agents go on' });
+  await screen.findByRole('switch', { name: 'Agents continue' });
   await waitFor(() => expect(hub.countOf('get', '/agent-hand-overs')).toBe(1));
   await act(() => Promise.resolve());
   expect(screen.queryByRole('switch', { name: label })).not.toBeOnTheScreen();
@@ -101,9 +101,11 @@ test('one session can hand over although the settings say no', async () => {
   });
   await agents.open(`/agents/${session.id}`);
   fireEvent.press(await screen.findByRole('button', { name: /^Change this session/ }));
-  expect(await screen.findByText('In the settings, it waits for the reset.')).toBeOnTheScreen();
+  expect(
+    await screen.findByText('The settings say that it waits for the reset.'),
+  ).toBeOnTheScreen();
   expect(radio('As in the settings')).toBeChecked();
-  fireEvent.press(radio('Codex goes on'));
+  fireEvent.press(radio('Codex continues'));
   expect(screen.getByText(/last answers of this session, so they go to OpenAI/)).toBeOnTheScreen();
   fireEvent.press(button('Change'));
   await waitFor(() => expect(changes).toEqual([{ handOver: 'on' }]));
@@ -119,10 +121,10 @@ test('both sessions of a task say who works on it, and lead to each other', asyn
     handOver: { toId: second.id, toProvider: 'codex', waits: true },
   });
   agents.change(second, { handOver: { fromId: first.id, fromProvider: 'claude' } });
-  agents.write(second, { kind: 'prompt', text: 'Go on with the task', detail: 'hand_over' });
+  agents.write(second, { kind: 'prompt', text: 'Continue with the task', detail: 'hand_over' });
   const app = await agents.open(`/agents/${first.id}`);
   expect(await screen.findByText('Usage limit, handed over')).toBeOnTheScreen();
-  fireEvent.press(button('Codex goes on with this task. Claude Code waits for it'));
+  fireEvent.press(button('Codex continues this task. Claude Code waits for it'));
   await waitFor(() => expect(app.getPathname()).toBe(`/agents/${second.id}`));
   expect(await screen.findByText(/^Sent by the hub at the usage limit, /)).toBeOnTheScreen();
   expect(await screen.findByRole('button', { name: 'Took over from Claude Code' })).toBeTruthy();

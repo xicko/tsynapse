@@ -44,7 +44,8 @@ const answered = () => ({
   ...settings,
 });
 
-const row = () => screen.findByRole('button', { name: /^Picture, 1.2 MB, desk .* gone in 30 min/ });
+const row = () =>
+  screen.findByRole('button', { name: /^Picture, 1.2 MB, desk .* deleted in 30 min/ });
 const copied = (content: Uint8Array) =>
   jest.mocked(getImageAsync).mockResolvedValue({
     data: `data:image/png;base64,${encodeBase64(content)}`,

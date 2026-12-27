@@ -33,7 +33,7 @@ func (b *bench) reset() time.Time {
 	return b.clock.read().Add(3 * time.Hour).Truncate(time.Second)
 }
 
-const waitsFor3Hours = "Waits on workshop, because the usage limit is reached. It goes on by itself in about 3 hours"
+const waitsFor3Hours = "Waits on workshop, because the usage limit is reached. It continues by itself in about 3 hours"
 
 func TestAnAgentThatWaitsByItselfIsOnlyShown(t *testing.T) {
 	t.Parallel()
@@ -128,7 +128,7 @@ func TestAnAgentDoesNotGoOnForEver(t *testing.T) {
 		t.Fatalf("the session still waits: %+v", ended)
 	}
 	pushed := b.fixture.Push.Sent()
-	if last := pushed[len(pushed)-1].Body.String(); last != "Stopped on workshop, it did not go on by itself" {
+	if last := pushed[len(pushed)-1].Body.String(); last != "Stopped on workshop, it did not continue by itself" {
 		t.Fatalf("the last push says %q", last)
 	}
 }

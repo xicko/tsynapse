@@ -16,9 +16,9 @@ func inOneSentence(trigger RuleTrigger, name, deeds wording.Text) wording.Text {
 	case core.MomentAway:
 		return wording.Say("When %s leaves home, %s", name, deeds)
 	case core.MomentDeviceOn:
-		return wording.Say("When %s goes on, %s", name, deeds)
+		return wording.Say("When %s turns on, %s", name, deeds)
 	case core.MomentDeviceOff:
-		return wording.Say("When %s goes off, %s", name, deeds)
+		return wording.Say("When %s turns off, %s", name, deeds)
 	case core.MomentMessage:
 		return whenAMessageComes(name, trigger.Words, deeds)
 	case core.MomentProblem:
@@ -75,7 +75,7 @@ func does(action core.Action, name wording.Text) wording.Text {
 	case core.ActionPauseAgents:
 		return wording.Say("pause all agents")
 	case core.ActionResumeAgents:
-		return wording.Say("let all agents go on")
+		return wording.Say("let all agents continue")
 	case core.ActionMessage:
 		return wording.Say("send “%s”", name)
 	default:

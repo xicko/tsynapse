@@ -76,7 +76,7 @@ func TestOneFailureDoesNotStopTheOthers(t *testing.T) {
 	bench.actions.failures[wakeDesk] = errors.New("password=secret")
 	delete(bench.actions.names, runReport)
 	bench.happen(deskOff)
-	bench.wantRuns(rule, "failed: Did desk: Something went wrong in the hub\nWhat it was for is gone", "failed: Did desk: No other node is connected\nDid Report")
+	bench.wantRuns(rule, "failed: Did desk: Something went wrong in the hub\nWhat it needs is gone", "failed: Did desk: No other node is connected\nDid Report")
 	if got := bench.read(rule); got.Actions[1].TargetName != "" {
 		t.Errorf("the job that is gone is still named %q", got.Actions[1].TargetName)
 	}

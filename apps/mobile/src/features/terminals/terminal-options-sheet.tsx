@@ -88,7 +88,7 @@ function NewTerminals() {
     <Section label={t`New terminals on computers`}>
       <Group>
         <SwitchRow
-          label={t`Go on after a restart`}
+          label={t`Continue after a restart`}
           icon="goOn"
           hint={t`Needs tmux 3.3 or newer there`}
           value={outlivesNode}
@@ -181,7 +181,7 @@ function CloseTerminal({ terminalId, computer }: OptionsRequest) {
           icon={LogOut}
           busy={closing.isPending}
           onPress={() => void close()}
-        >{t`Leave, the session goes on`}</Button>
+        >{t`Leave, the session continues`}</Button>
         <EndSession nodeId={terminal.nodeId} tmux={tmux} computer={computer} />
       </Section>
     );

@@ -38,12 +38,12 @@ const pass = (time: number) => act(() => jest.advanceTimersByTimeAsync(time));
 const inOrder = () =>
   screen
     .getAllByText(
-      /^(Did not come back|Commands|Clean the build folder|Now and the last hour|Battery)$/,
+      /^(Did not start again|Commands|Clean the build folder|Now and the last hour|Battery)$/,
     )
     .map(({ props }) => String(props.children));
 
 const inTime = [
-  'Did not come back',
+  'Did not start again',
   'Commands',
   'Clean the build folder',
   'Now and the last hour',
@@ -74,7 +74,7 @@ test.each([
     after: 900,
     order: [
       'Battery',
-      'Did not come back',
+      'Did not start again',
       'Now and the last hour',
       'Commands',
       'Clean the build folder',
@@ -115,6 +115,6 @@ test.each([
   await openApp(hub, '/devices/desk');
   await pass(500);
   expect(screen.getByText('Battery')).toBeOnTheScreen();
-  const said = screen.queryAllByText(/^Did not load: .*what did not come back/);
+  const said = screen.queryAllByText(/^Did not load: .*what did not start again/);
   expect(said).toHaveLength(isSaid ? 1 : 0);
 });

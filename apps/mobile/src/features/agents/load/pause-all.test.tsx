@@ -42,11 +42,11 @@ beforeEach(() => {
 test('one press pauses the agents of every computer, and the list says so until they go on', async () => {
   await agents.open('/agents?tab=load');
   fireEvent.press(await screen.findByRole('button', { name: 'Pause all agents' }));
-  await screen.findByRole('button', { name: 'Let all agents go on' });
+  await screen.findByRole('button', { name: 'Let all agents continue' });
   await openPart('Agents');
   expect(await screen.findByText('All agents are paused')).toBeOnTheScreen();
   expect(hub.countOf('put', '/agent-pause')).toBe(1);
-  fireEvent.press(await screen.findByRole('button', { name: 'Let all agents go on' }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Let all agents continue' }));
   await waitFor(() => expect(screen.queryByText('All agents are paused')).not.toBeOnTheScreen());
   expect(hub.countOf('delete', '/agent-pause')).toBe(1);
 });
@@ -72,7 +72,7 @@ test('a computer that is too old to pause is named, and not every agent is calle
   });
   await agents.open('/agents?tab=load');
   fireEvent.press(await screen.findByRole('button', { name: 'Pause all agents' }));
-  await screen.findByRole('button', { name: 'Let all agents go on' });
+  await screen.findByRole('button', { name: 'Let all agents continue' });
   await openPart('Agents');
   expect(await screen.findByText('Agents are paused, but not on laptop')).toBeOnTheScreen();
   expect(screen.queryByText('All agents are paused')).toBeNull();
@@ -87,9 +87,9 @@ test('a computer that does not take it and a hub that is too old are named', asy
   fireEvent.press(await screen.findByRole('button', { name: 'Pause all agents' }));
   expect(await screen.findByText('No.')).toBeOnTheScreen();
   hub.fail('delete', '/agent-pause', 404);
-  fireEvent.press(await screen.findByRole('button', { name: 'Let all agents go on' }));
+  fireEvent.press(await screen.findByRole('button', { name: 'Let all agents continue' }));
   expect(await screen.findByText('The hub needs an update')).toBeOnTheScreen();
   await waitFor(() =>
-    expect(screen.getByRole('button', { name: 'Let all agents go on' })).toBeEnabled(),
+    expect(screen.getByRole('button', { name: 'Let all agents continue' })).toBeEnabled(),
   );
 });

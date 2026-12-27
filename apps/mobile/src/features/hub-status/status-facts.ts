@@ -12,7 +12,7 @@ type Stored = NonNullable<HubStatus['storage']>[number];
 const ways: Readonly<Record<Way['state'], string>> = {
   unknown: t`Nothing sent yet`,
   works: t`Works`,
-  fails: t`Does not get through`,
+  fails: t`Does not arrive`,
   refused: t`Refuses the key of the hub`,
 };
 

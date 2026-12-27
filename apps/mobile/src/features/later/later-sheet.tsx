@@ -92,7 +92,7 @@ function wakeMissing(job: Job, { wake }: LaterPlan): string | undefined {
 }
 
 function planned(job: Job, now: number): string {
-  if (job.runAt) return t`Goes out ${{ moment: momentWords(job.runAt, now).toLowerCase() }}`;
+  if (job.runAt) return t`Is sent ${{ moment: momentWords(job.runAt, now).toLowerCase() }}`;
   const when = whenWords(job, now);
   if (!job.nextRunAt) return when;
   return t`${when}, first ${{ moment: momentWords(job.nextRunAt, now).toLowerCase() }}`;

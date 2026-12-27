@@ -24,7 +24,7 @@ declare module '@tsynapse/ui/sheets' {
 
 const titles = {
   closed: t`Open ADB again`,
-  silent: t`Let ADB through again`,
+  silent: t`Allow ADB again`,
 } as const;
 
 function waysOf(topic: HelpTopic, device: Device): readonly Way[] {

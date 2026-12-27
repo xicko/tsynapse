@@ -151,7 +151,7 @@ describe('on a phone that uses root', () => {
     phone.state = { ...phone.state, root: rootIs('gone') };
     open();
     expect(await screen.findByText('This phone has no root any more')).toBeOnTheScreen();
-    fireEvent.press(screen.getByRole('button', { name: 'Go on without root' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Continue without root' }));
     await waitFor(() => expect(cards()).toHaveLength(0));
     expect(phone.rootCalls).toEqual(['turn off']);
   });

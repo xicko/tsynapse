@@ -85,8 +85,8 @@ test('shows what would change, takes the turn back and offers the way back', asy
   await openChanges();
   fireEvent.press(await button('Undo turn 2'));
   expect(await screen.findByText('2 files change')).toBeOnTheScreen();
-  expect(screen.getByText('Goes back · src')).toBeOnTheScreen();
-  expect(screen.getByText('Goes away · src')).toBeOnTheScreen();
+  expect(screen.getByText('Is as before · src')).toBeOnTheScreen();
+  expect(screen.getByText('Is deleted · src')).toBeOnTheScreen();
   expect(screen.getByText('Too large to be kept')).toBeOnTheScreen();
   expect(screen.getByText('640 files from commits made elsewhere stay.')).toBeOnTheScreen();
   expect(screen.getByText(/^2 commits stay, 1 pushed\./)).toBeOnTheScreen();

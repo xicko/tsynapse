@@ -24,4 +24,4 @@ export function whyItCannotHear({ isLoading, isUnknown }: Asker): string | undef
 }
 
 export const goesOutLater = ({ name, isAway }: Asker): string | undefined =>
-  isAway ? t`Goes out when ${name} is back.` : undefined;
+  isAway ? t`It is sent when ${name} is back.` : undefined;

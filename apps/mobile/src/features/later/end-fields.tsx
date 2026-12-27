@@ -33,7 +33,7 @@ export function EndFields({ now, draft, problems, onChange }: EndFieldsProps) {
           {ending === 'date' ? (
             <DateField
               label={t`Last day`}
-              hint={t`Nothing goes out after this day.`}
+              hint={t`Nothing is sent after this day.`}
               error={problems.endsOn}
               earliest={dateText(new Date(now))}
               value={endsOn || undefined}

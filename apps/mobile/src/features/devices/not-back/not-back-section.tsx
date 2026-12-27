@@ -57,12 +57,12 @@ export function NotBackSection({ device, now, onlyIf }: NotBackSectionProps) {
   const query = useNotBack(device.id);
   const { data, error } = query;
   const isOwn = useIsOwn(device);
-  useTellMissing(query, t`what did not come back`, isOwn && !isTooOld(error));
+  useTellMissing(query, t`what did not start again`, isOwn && !isTooOld(error));
   const items = isOwn ? (data?.items ?? []) : [];
   const belongsHere = useBelongsHere(items.length > 0, onlyIf);
   return (
     <Reveal open={belongsHere} inGap="$4">
-      <Section label={t`Did not come back`}>
+      <Section label={t`Did not start again`}>
         <FirstRows items={items} few={fewThings}>
           {(thing) => <ThingRow key={thing.id} deviceId={device.id} thing={thing} />}
         </FirstRows>

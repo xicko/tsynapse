@@ -135,7 +135,7 @@ export function describeGroup(group: SentGroup, transfers: readonly Transfer[]):
   }
   if (ofPhase(transfers, 'paused')) return `${[t`Paused`, files, bytes].join(', ')}.`;
   if (Platform.OS === 'web' && ofPhase(transfers, 'needs-file')) {
-    const help = t`A browser cannot reopen files by itself. Choose them again to go on.`;
+    const help = t`A browser cannot reopen files by itself. Choose them again to continue.`;
     return [sentOf(done, count), help].join(' ');
   }
   return transfers[0]?.record.kind === 'upload'

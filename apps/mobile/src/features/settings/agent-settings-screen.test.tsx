@@ -65,11 +65,11 @@ test('the time that an agent waits is chosen here', async () => {
 });
 
 test('whether agents go on by themselves is chosen here', async () => {
-  const goOn = () => screen.queryByRole('switch', { name: 'Agents go on' });
+  const goOn = () => screen.queryByRole('switch', { name: 'Agents continue' });
   saved = { ...saved, agentsGoOn: true };
   await open();
   await waitFor(() => expect(goOn()).toBeChecked());
-  fireEvent.press(screen.getByRole('switch', { name: 'Agents go on' }));
+  fireEvent.press(screen.getByRole('switch', { name: 'Agents continue' }));
   await waitFor(() => expect(saved.agentsGoOn).toBe(false));
 });
 

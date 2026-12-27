@@ -68,7 +68,7 @@ test('the button waits until the agent has stopped, and works again for the next
   await agents.wait(1_000);
   expect(await stopButton()).toBeDisabled();
   expect(hub.countOf('post', interruptPath)).toBe(1);
-  agents.write(session, { kind: 'state', text: 'idle' }, { kind: 'prompt', text: 'Go on' });
+  agents.write(session, { kind: 'state', text: 'idle' }, { kind: 'prompt', text: 'Continue' });
   hub.publish({ type: 'agent.session.updated', data: { sessionId: session.id } });
   await waitFor(async () => expect(await stopButton()).toBeEnabled());
 });

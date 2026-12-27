@@ -34,14 +34,14 @@ func TestNewsAreTakenApartByWorker(t *testing.T) {
 				"The owner stopped the turn of docs (aa11bb) on attic. It rests.",
 				"docs (aa11bb) on attic was stopped by the owner.",
 				"tests (cc22dd) on desk stopped its turn, because the owner did not answer its request. Its branch is agent-2.",
-				"tests (cc22dd) on desk reached its usage limit and waits for its usage limit, and goes on by itself in about 3 hours.",
+				"tests (cc22dd) on desk reached its usage limit and waits for its usage limit, and continues by itself in about 3 hours.",
 			},
 			[]AgentWorkerNews{
 				{Kind: noteEnded, Worker: "Reviewer", Handle: "1a2b3c", Computer: "desk"},
 				{Kind: notePaused, Worker: "docs", Handle: "aa11bb", Computer: "attic"},
 				{Kind: noteStopped, Worker: "docs", Handle: "aa11bb", Computer: "attic"},
 				{Kind: noteUnanswered, Worker: "tests", Handle: "cc22dd", Computer: "desk", Branch: "agent-2"},
-				{Kind: noteLimit, Worker: "tests", Handle: "cc22dd", Computer: "desk", Reason: "waits for its usage limit, and goes on by itself in about 3 hours"},
+				{Kind: noteLimit, Worker: "tests", Handle: "cc22dd", Computer: "desk", Reason: "waits for its usage limit, and continues by itself in about 3 hours"},
 			},
 		},
 		"a worker that writes as another one": {
@@ -66,7 +66,7 @@ func TestNewsAreTakenApartByWorker(t *testing.T) {
 
 func TestOnlyTheReasonInTheNewsOfAWorkerIsTranslated(t *testing.T) {
 	t.Parallel()
-	const reason = "waits for its usage limit, and goes on by itself in about 3 hours"
+	const reason = "waits for its usage limit, and continues by itself in about 3 hours"
 	event := AgentEvent{Kind: kindPrompt, Detail: crewPrompt, News: []AgentWorkerNews{{Kind: noteLimit, Worker: "works", Reason: reason, Said: reason}}}
 	told, _ := event.ToldIn(wording.Mongolian).(AgentEvent)
 	want := AgentWorkerNews{

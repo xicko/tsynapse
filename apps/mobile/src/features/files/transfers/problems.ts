@@ -98,7 +98,7 @@ export const stops = {
     remedy: 'continue',
   },
   senderGone: {
-    problem: t`The device that sends it is away. It goes on by itself when that one is back.`,
+    problem: t`The device that sends it is offline. It continues by itself when that one is back.`,
     remedy: 'continue',
   },
   fileGone: { problem: t`This file is no longer on the hub.`, remedy: 'none' },

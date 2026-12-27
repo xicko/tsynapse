@@ -27,7 +27,7 @@ export const withLastTime = (text: string, tookMillis: number | null | undefined
   tookMillis && tookMillis >= worthTelling ? `${text} ${lastTime(tookMillis)}` : text;
 
 export const whileAndroidInstalls = (tookMillis: number | null | undefined) =>
-  withLastTime(t`Android checks it for a minute or two. You can go on using the app.`, tookMillis);
+  withLastTime(t`Android checks it for a minute or two. You can keep using the app.`, tookMillis);
 
 export type UpdateText = {
   readonly text: string;

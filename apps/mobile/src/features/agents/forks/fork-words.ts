@@ -17,11 +17,11 @@ export function obstacleWords(
     case 'working':
       return t`${agent} still works on this answer.`;
     case 'newest_only':
-      return t`${agent} can only go on from its newest answer.`;
+      return t`${agent} can only continue from its newest answer.`;
     case 'gone':
       return t`The conversation of this session is no longer on ${computer}.`;
     case 'worktree_removed':
-      return t`The worktree of this session was removed, so there are no files to go on with.`;
+      return t`The worktree of this session was removed, so there are no files to continue with.`;
     case 'older_program':
       return t`Update ${agent} on ${computer} for this.`;
     case 'unknown':

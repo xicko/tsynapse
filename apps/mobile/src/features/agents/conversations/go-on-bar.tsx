@@ -48,9 +48,9 @@ export function GoOnBar({ nodeId, conversation: { id, provider } }: GoOnBarProps
         <View flex={1} minW={0}>
           <MultilineField
             isDraft
-            label={t`Go on with ${{ agent: providerName(provider) }}`}
+            label={t`Continue with ${{ agent: providerName(provider) }}`}
             labelShown={false}
-            placeholder={t`Message to go on`}
+            placeholder={t`Message to continue`}
             value={text}
             onChangeText={setText}
             onSubmit={send}
@@ -60,7 +60,7 @@ export function GoOnBar({ nodeId, conversation: { id, provider } }: GoOnBarProps
           />
         </View>
         <IconButton
-          label={t`Go on in a new session`}
+          label={t`Continue in a new session`}
           icon={ArrowUp}
           look="primary"
           busy={goOn.isPending}
@@ -69,7 +69,7 @@ export function GoOnBar({ nodeId, conversation: { id, provider } }: GoOnBarProps
         />
       </XStack>
       <Text fontSize="$1" color="$textMuted">
-        {t`Goes on in a new session with a copy. This conversation stays as it is.`}
+        {t`Continues in a new session with a copy. This conversation stays as it is.`}
       </Text>
     </BottomBar>
   );

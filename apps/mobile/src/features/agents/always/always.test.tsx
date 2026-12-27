@@ -124,7 +124,7 @@ describe('a yes that lasts', () => {
     const away = { trust: trusted, connected: false };
     hub.answer('get', '/nodes', () => ({ items: [computer('desk', away)] }));
     await openRequest({ command: { ...command, policy: 'edit' } });
-    expect(screen.getByText('Goes out when desk is back.')).toBeOnTheScreen();
+    expect(screen.getByText('It is sent when desk is back.')).toBeOnTheScreen();
     expect(button('Allow for this session')).toBeEnabled();
     expect(screen.queryByRole('button', { name: 'Always…' })).toBeNull();
     expect(screen.queryByText(/“Always”/)).toBeNull();

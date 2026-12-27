@@ -17,8 +17,8 @@ async function agreesToFewer(chosen: number, stored: number): Promise<boolean> {
   return confirm({
     title: plural(chosen, { one: 'Keep only # backup?', other: 'Keep only # backups?' }),
     message: plural(over, {
-      one: 'The oldest one goes at the next backup and cannot come back.',
-      other: 'The # oldest ones go at the next backup and cannot come back.',
+      one: 'The next backup deletes the oldest one. This cannot be undone.',
+      other: 'The next backup deletes the # oldest ones. This cannot be undone.',
     }),
     confirmLabel: t`Delete ${over}`,
     icon: 'delete',

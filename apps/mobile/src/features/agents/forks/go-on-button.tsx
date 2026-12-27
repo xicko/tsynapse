@@ -13,12 +13,12 @@ export function GoOnButton({ answer, offered }: GoOnButtonProps) {
       look="outline"
       icon={Split}
       color="$textMuted"
-      aria-label={t`Go on from here in a new session`}
+      aria-label={t`Continue from here in a new session`}
       aria-haspopup="dialog"
       disabled={!offered}
       onPress={() => openFork(answer)}
     >
-      {t`Go on from here`}
+      {t`Continue from here`}
     </Button>
   );
 }

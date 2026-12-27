@@ -17,7 +17,8 @@ export const pictureLine = ({ sizeBytes }: ClipPicture) =>
 
 export function factsOf(clip: Clip, device: string, now: number): string {
   const { copiedAt, expiresAt, sensitive, picture } = clip;
-  const end = sensitive || picture ? t`gone in ${{ span: spanUntil(expiresAt, now) }}` : undefined;
+  const end =
+    sensitive || picture ? t`deleted in ${{ span: spanUntil(expiresAt, now) }}` : undefined;
   return [device, timeInDay(copiedAt, now), end].filter(Boolean).join(' · ');
 }
 

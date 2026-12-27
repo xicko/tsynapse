@@ -105,7 +105,7 @@ test('hides a secret, marks its copy as one, and drops what is too old', async (
     copied('2', { expiresAt: from(-1) }),
   ];
   renderWithHub(hub, <CopiedScreen />);
-  const row = await screen.findByRole('button', { name: /^Hidden text, .*gone in/ });
+  const row = await screen.findByRole('button', { name: /^Hidden text, .*deleted in/ });
   expect(screen.queryByText(/482913/)).not.toBeOnTheScreen();
   expect(screen.queryByText('Text 2')).not.toBeOnTheScreen();
   fireEvent.press(row);

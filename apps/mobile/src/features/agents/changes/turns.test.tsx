@@ -124,7 +124,7 @@ test('a comment on a turn says which one, and is not shown on other changes', as
   expect(await row(/^same\.ts.*1 comment$/)).toBeOnTheScreen();
   await choose(/^Everything, /);
   expect(await row(/^same\.ts, Changed, 1 added, 1 removed$/)).toBeOnTheScreen();
-  expect(button('1 comment goes with this message')).toBeOnTheScreen();
+  expect(button('1 comment is sent with this message')).toBeOnTheScreen();
   fireEvent.press(button('Send the message'));
   await waitFor(() => expect(hub.countOf('post', messagesPath)).toBe(1));
   const body = hub.requests.find(({ method }) => method === 'POST')?.body as AgentMessageInputBody;
@@ -190,7 +190,7 @@ test('turns that a slow computer keeps together, a running one and one without c
   await openChanges({ state: 'working' });
   fireEvent.press(await row(/^Shown: Everything/));
   expect(await row(/^Turns 1 to 3: Do step 1/)).toBeOnTheScreen();
-  expect(button('Turn 5, Goes on now')).toBeOnTheScreen();
+  expect(button('Turn 5, Continues now')).toBeOnTheScreen();
   fireEvent.press(button(/^Turn 4: Do step 4, Changed nothing/));
   expect(await screen.findByText('This turn changed nothing')).toBeOnTheScreen();
 });

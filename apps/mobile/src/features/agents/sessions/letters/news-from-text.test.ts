@@ -13,7 +13,7 @@ test('the news of an older hub are read from their text', () => {
     '> # Done',
     'Reviewer (1a2b3c) on desk ended its turn.',
     'The owner stopped the turn of docs (aa11bb) on attic. It rests.',
-    'tests (cc22dd) on desk reached its usage limit and waits for its usage limit, and goes on by itself in about 3 hours.',
+    'tests (cc22dd) on desk reached its usage limit and waits for its usage limit, and continues by itself in about 3 hours.',
   );
   expect(newsFromText(news)).toEqual([
     {
@@ -38,7 +38,7 @@ test('the news of an older hub are read from their text', () => {
       worker: 'tests',
       handle: 'cc22dd',
       computer: 'desk',
-      reason: 'waits for its usage limit, and goes on by itself in about 3 hours.',
+      reason: 'waits for its usage limit, and continues by itself in about 3 hours.',
     },
   ]);
 });

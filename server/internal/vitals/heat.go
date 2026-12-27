@@ -42,7 +42,7 @@ type warmth struct {
 func (s *Service) Checks() []core.Check {
 	return []core.Check{
 		{Kind: heatKind, Label: wording.Say("A computer is too hot"), Once: true, Look: s.lookAtHeat},
-		{Kind: notBackKind, Label: wording.Say("Something did not come back after a restart"), Once: true, Look: s.lookWhatIsMissing},
+		{Kind: notBackKind, Label: wording.Say("Something did not start again after a restart"), Once: true, Look: s.lookWhatIsMissing},
 	}
 }
 

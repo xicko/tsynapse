@@ -24,8 +24,8 @@ export function obstacleText(
   const said = detail ? t`It says: ${detail}.` : '';
   const held = plural(waiting, {
     0: '',
-    one: '# screenshot waits on this phone and goes by itself later.',
-    other: '# screenshots wait on this phone and go by themselves later.',
+    one: '# screenshot waits on this phone and is sent later.',
+    other: '# screenshots wait on this phone and are sent later.',
   });
   return [why, said, held].filter(Boolean).join(' ');
 }

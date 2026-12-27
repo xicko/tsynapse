@@ -236,7 +236,7 @@ test('a text is deleted with the keys, but not by a held key or while somebody c
 
 test('Esc leaves, and a pause is shown on top', async () => {
   await shell.show({ clipboard: false });
-  await doing(() => button('Go on')?.click());
+  await doing(() => button('Continue')?.click());
   expect(shell.calls.setClipboard).toHaveBeenCalledWith(true);
   await press('Escape');
   expect(shell.calls.hidePanel).toHaveBeenCalled();

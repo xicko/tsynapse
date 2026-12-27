@@ -23,7 +23,7 @@ const (
 )
 
 var (
-	goesOnLater      = wording.Say("it goes on by itself when the computer is ready")
+	goesOnLater      = wording.Say("it continues by itself when the computer is ready")
 	waitsForComputer = wording.Say("the next message waits until it is back")
 )
 

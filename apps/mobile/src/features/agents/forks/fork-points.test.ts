@@ -4,7 +4,7 @@ import { finishedAnswers } from './fork-points';
 
 type Written = Partial<AgentEvent> & Pick<AgentEvent, 'kind'>;
 
-const prompt: Written = { kind: 'prompt', text: 'Go on' };
+const prompt: Written = { kind: 'prompt', text: 'Continue' };
 const message: Written = { kind: 'message', text: 'Done' };
 const tool: Written = { kind: 'tool', tool: 'Bash' };
 const result: Written = { kind: 'result', tool: 'Bash' };

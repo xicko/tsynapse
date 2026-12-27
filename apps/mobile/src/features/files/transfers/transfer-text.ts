@@ -29,7 +29,7 @@ export function describeWaiting(record: TransferRecord, ...facts: readonly strin
   const name = recipientOf(record);
   const isDirect = record.kind === 'upload' && record.way === 'direct';
   const state = isDirect ? t`Waiting for the connection to ${name}` : t`Waiting for the hub`;
-  return `${[state, ...facts].join(', ')}. ${t`It goes on by itself.`}`;
+  return `${[state, ...facts].join(', ')}. ${t`It continues by itself.`}`;
 }
 
 export function describeMovement(record: TransferRecord): string {
@@ -87,7 +87,7 @@ export function describeTransfer({ record, phase }: Transfer, now: number): stri
         phase.problem ??
         (Platform.OS === 'web' ? t`A browser cannot reopen a file by itself.` : '');
       const done = formatBytes(record.doneBytes);
-      const next = t`Choose the same file again to go on from ${done}.`;
+      const next = t`Choose the same file again to continue from ${done}.`;
       return [reason, next, keptUntil(record, now)].filter(Boolean).join(' ');
     }
     case 'stopped':

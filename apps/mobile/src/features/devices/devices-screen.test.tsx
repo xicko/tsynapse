@@ -64,8 +64,8 @@ test('this device leads, then what is on, then what is off', async () => {
 });
 
 test.each([
-  { of: /^desk, offline/, starts: 'A device goes off', chosen: 'desk' },
-  { of: /^phone, online/, starts: 'A device goes on', chosen: 'phone' },
+  { of: /^desk, offline/, starts: 'A device turns off', chosen: 'desk' },
+  { of: /^phone, online/, starts: 'A device turns on', chosen: 'phone' },
 ])('makes a rule that begins with “$starts”', async ({ of, starts, chosen }) => {
   await openDevices();
   fireEvent(screen.getByRole('button', { name: of }), 'accessibilityAction', {

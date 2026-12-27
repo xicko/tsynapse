@@ -70,7 +70,7 @@ function Sentence({ todo, now }: { readonly todo: AgentTodo; readonly now: numbe
         </Text>
         {goesOn ? (
           <Text fontSize="$2" color="$textMuted">
-            {t`It goes on as soon as this is done.`}
+            {t`It continues as soon as this is done.`}
           </Text>
         ) : null}
       </YStack>

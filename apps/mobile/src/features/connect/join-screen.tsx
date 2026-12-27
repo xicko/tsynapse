@@ -27,7 +27,7 @@ function InBrowser() {
         look="primary"
         onPress={() => window.location.assign(link)}
       >{t`Open in the app`}</Button>
-      <Button look="outline" onPress={goOn}>{t`Go on in the browser`}</Button>
+      <Button look="outline" onPress={goOn}>{t`Continue in the browser`}</Button>
     </EmptyState>
   );
 }

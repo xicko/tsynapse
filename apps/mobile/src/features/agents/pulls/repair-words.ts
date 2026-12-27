@@ -10,7 +10,7 @@ export type Helper = { readonly provider: string; readonly policy: ApprovalPolic
 export function repairText({ provider, policy }: Helper, computer: string, most: number): string {
   return [
     t`Failed checks, and comments of people who may write to the repository, go to the agent that made it.`,
-    t`If that one cannot go on, ${providerName(provider)} starts in a new worktree on ${computer}. It ${policyInShort(policy)}.`,
+    t`If that one cannot continue, ${providerName(provider)} starts in a new worktree on ${computer}. It ${policyInShort(policy)}.`,
     t`Comments are marked as the words of others. After ${most} repairs it stops and tells you.`,
   ].join('\n\n');
 }

@@ -15,8 +15,8 @@ import { usePauseAll } from './use-pause-all';
 
 export function PauseAllButton({ short = false }: { readonly short?: boolean }) {
   const { isPaused, isPending, change } = usePauseAll();
-  const label = isPaused ? t`Let all agents go on` : t`Pause all agents`;
-  const brief = isPaused ? t`Go on` : t`Pause all`;
+  const label = isPaused ? t`Let all agents continue` : t`Pause all agents`;
+  const brief = isPaused ? t`Continue` : t`Pause all`;
   return (
     <Button
       look={short ? 'outline' : 'secondary'}

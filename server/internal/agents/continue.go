@@ -35,7 +35,7 @@ const (
 	interruptedMore = "it was interrupted several times within an hour"
 	awayAllDay      = "the computer was away for more than a day after the usage limit was reset"
 	limitedMore     = "it reached the usage limit several times within a day"
-	switchedOff     = "going on by itself was turned off"
+	switchedOff     = "continuing by itself was turned off"
 )
 
 type continuation struct {
@@ -204,7 +204,7 @@ func (s *Service) continueNever(ctx context.Context, sessionID uuid.UUID, reason
 		}
 		switch {
 		case made.session.Continues == continuesLimit:
-			made.outcome = outcome{text: stoppedOutcome, then: wording.Say("it did not go on by itself")}
+			made.outcome = outcome{text: stoppedOutcome, then: wording.Say("it did not continue by itself")}
 		case !made.session.ContinueTold:
 			made.outcome = outcome{text: failedOutcome}
 		}

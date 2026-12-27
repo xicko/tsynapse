@@ -46,7 +46,7 @@ test('before a question is deleted it is said that its files go too', async () =
   fireEvent.press(screen.getByRole('button', { name: 'Delete' }));
   await waitFor(() => expect(sure).toHaveBeenCalledTimes(1));
   const { message } = sure.mock.calls[0]?.[0] ?? {};
-  expect(message).toContain('goes too, with every file in it');
+  expect(message).toContain('is deleted, too, with every file in it');
   expect(message).not.toContain('The files it changed stay');
 });
 
@@ -58,7 +58,7 @@ test('before a session is deleted it is said that what has a star goes too', asy
   sure.mockResolvedValueOnce(false);
   fireEvent.press(screen.getByRole('button', { name: 'Delete' }));
   await waitFor(() => expect(sure).toHaveBeenCalledTimes(1));
-  expect(sure.mock.calls[0]?.[0].message).toContain('What has a star in it goes too.');
+  expect(sure.mock.calls[0]?.[0].message).toContain('What has a star in it is deleted, too.');
 });
 
 test('a session that works has to be stopped before', async () => {

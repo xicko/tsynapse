@@ -80,7 +80,7 @@ export function NowPart({ shell }: { readonly shell: DesktopShell }) {
       <QueryView
         query={{ ...work, data: chats.isFirstLoad ? undefined : work.data }}
         loading={t`Asking the hub…`}
-        failed={t`Could not load what goes on`}
+        failed={t`Could not load what happens now`}
       >
         {(shown) => (
           <ScrollView flex={1} minH={0}>

@@ -10,7 +10,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-const askerGonePush = "Stopped on workshop, it did not go on by itself"
+const askerGonePush = "Stopped on workshop, it did not continue by itself"
 
 var guest = identity.Caller{Login: "guest@example.com", DeviceID: "n8", DeviceName: "guest.example.ts.net"}
 

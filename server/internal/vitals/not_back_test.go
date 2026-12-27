@@ -30,8 +30,8 @@ func TestWhatDidNotComeBackIsAProblemUntilItRuns(t *testing.T) {
 	for _, step := range []struct {
 		told, title string
 	}{
-		{`{"count":2,"since":"2026-12-26T12:00:00Z"}`, "2 things did not come back on desk"},
-		{`{"count":1,"since":"2026-12-26T12:00:00Z"}`, "One thing did not come back on desk"},
+		{`{"count":2,"since":"2026-12-26T12:00:00Z"}`, "2 things did not start again on desk"},
+		{`{"count":1,"since":"2026-12-26T12:00:00Z"}`, "One thing did not start again on desk"},
 		{`{"count":0}`, ""},
 	} {
 		if err := tell(step.told); err != nil {

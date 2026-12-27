@@ -25,7 +25,7 @@ const (
 var (
 	errUnknownTodo   = errors.New("this is no longer left for you, the agent took it back")
 	errTodoSettled   = errors.New("this was settled already")
-	errTodoChanged   = errors.New("the agent changed the words of this, or an answer did not get through. Read it again")
+	errTodoChanged   = errors.New("the agent changed the words of this, or an answer did not arrive. Read it again")
 	errTodoAnswer    = errors.New("choose one of the answers or write one")
 	errTodoToldOf    = errors.New("the agent was told already, write to it instead")
 	errTodoLaterWhen = errors.New("later has to be a time within the next year")

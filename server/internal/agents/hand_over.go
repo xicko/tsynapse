@@ -25,7 +25,7 @@ const (
 	handOversADay    = 3
 	fullyUsed        = 100
 
-	ownerGoesOn = "the owner went on with the session before"
+	ownerGoesOn = "the owner continued the session before"
 )
 
 type heir struct {
@@ -243,7 +243,7 @@ func (c *change) restHandedOver(name string) {
 	c.session.AgentIdle, c.session.Background = true, 0
 	c.session.QueueHeld = heldLimit
 	c.note(stateIdle, "", fmt.Sprintf("handed over to %s", name))
-	c.outcome = outcome{text: handedOverOutcome, then: wording.Say("because the usage limit is reached. %s goes on with the task", name)}
+	c.outcome = outcome{text: handedOverOutcome, then: wording.Say("because the usage limit is reached. %s continues the task", name)}
 }
 
 func (s *Service) standDown(ctx context.Context, next store.AgentSession) (isFree bool, err error) {

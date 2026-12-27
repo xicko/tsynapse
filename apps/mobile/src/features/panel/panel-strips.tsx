@@ -75,7 +75,7 @@ export function PanelStrips({ shell, state }: PanelStripsProps) {
             look="outline"
             busy={pause.busy}
             onPress={() => pause.run(() => shell.setClipboard(true))}
-          >{t`Go on`}</Button>
+          >{t`Continue`}</Button>
         </Line>
       </Reveal>
       <Reveal open={clipboard && ignoresNextCopy}>

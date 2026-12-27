@@ -25,7 +25,7 @@ installFakeAttachments(hub);
 const messagesPath = '/agent-sessions/{sessionId}/messages';
 const messagePath = '/agent-sessions/{sessionId}/messages/{messageId}';
 const sendPath = '/agent-sessions/{sessionId}/messages/{messageId}/send';
-const one = 'Goes out after this turn';
+const one = 'Is sent after this turn';
 const several = (count: number) => `${count} messages, one after each turn`;
 
 let list: { items: WaitingMessage[]; held?: WaitingMessageList['held'] };
@@ -142,8 +142,8 @@ test('an agent that rests gets every message at once', async () => {
   await openSession({ state: 'idle' });
   hub.answer('post', messagesPath, { queued: false });
   expect(screen.queryByRole('radio', { name: 'After this turn' })).not.toBeOnTheScreen();
-  await write('Go on');
-  await waitFor(() => expect(sent()).toEqual([{ text: 'Go on' }]));
+  await write('Continue');
+  await waitFor(() => expect(sent()).toEqual([{ text: 'Continue' }]));
 });
 
 test('queued messages stand in their order, apart from those for an absent computer', async () => {
@@ -316,11 +316,11 @@ test('an older computer says that it cannot queue, and gets the message now', as
   useWhenStore.setState({ wanted: 'after_turn' });
   await openSession();
   hub.answer('post', messagesPath, { queued: false });
-  await type('Go on');
+  await type('Continue');
   expect(await screen.findByText(/Update tsynapse on desk to queue messages/)).toBeOnTheScreen();
   expect(await choice('Now')).toBeChecked();
   fireEvent.press(button('Send the message'));
-  await waitFor(() => expect(sent()).toEqual([{ text: 'Go on' }]));
+  await waitFor(() => expect(sent()).toEqual([{ text: 'Continue' }]));
 });
 
 test('an older hub that knows no queue is named, and the text stays', async () => {
@@ -330,9 +330,9 @@ test('an older hub that knows no queue is named, and the text stays', async () =
     detail: 'validation failed',
     errors: [{ location: 'body.when', message: 'unexpected property' }],
   });
-  await write('Go on');
+  await write('Continue');
   expect(await screen.findByText(/The hub needs an update for this/)).toBeOnTheScreen();
-  expect((await field()).props['value']).toBe('Go on');
+  expect((await field()).props['value']).toBe('Continue');
 });
 
 test('the next instruction can be queued beside the changes', async () => {

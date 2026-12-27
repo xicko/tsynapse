@@ -66,7 +66,7 @@ describe('the changes beside the chat', () => {
     await press(/^Comment on line 5: \+ fresh/);
     fireEvent.changeText(await screen.findByLabelText('Comment on this line'), 'Use the other.');
     await press('Add the comment');
-    expect(await screen.findByText('1 comment goes with this message')).toBeOnTheScreen();
+    expect(await screen.findByText('1 comment is sent with this message')).toBeOnTheScreen();
     expect(field()).toHaveLength(1);
     await press('Close the changes');
     await waitFor(() => expect(app.getPathnameWithParams()).toBe(chat(session.id)));

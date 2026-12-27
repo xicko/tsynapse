@@ -21,7 +21,7 @@ const unanswered = { label: t`Stopped, nobody answered`, color: '$warningText' }
 
 const rests = { label: t`Rests`, color: '$textMuted' } as const;
 
-const interrupted = { label: t`Interrupted, goes on by itself`, color: '$warningText' } as const;
+const interrupted = { label: t`Interrupted, continues by itself`, color: '$warningText' } as const;
 
 const handedOver = { label: t`Usage limit, handed over`, color: '$warningText' } as const;
 
@@ -33,8 +33,8 @@ type SessionStateProps = {
 
 function limitLabel(resetsAt: string | undefined, now: number): string {
   return !resetsAt || Date.parse(resetsAt) <= now
-    ? t`Usage limit reset, goes on soon`
-    : t`Usage limit, goes on at ${{ comingTime: comingTime(resetsAt, now) }}`;
+    ? t`Usage limit reset, continues soon`
+    : t`Usage limit, continues at ${{ comingTime: comingTime(resetsAt, now) }}`;
 }
 
 function idleState({ background = 0, role }: AgentSession) {

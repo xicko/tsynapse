@@ -103,7 +103,7 @@ func unlockToStart(action core.Action, target core.ActionTarget) wording.Text {
 
 func inWords(err error) error {
 	if errors.Is(err, core.ErrNotFound) {
-		return core.Problem(http.StatusConflict, "tag-target-gone", "what this tag was for is gone")
+		return core.Problem(http.StatusConflict, "tag-target-gone", "what this tag needs is gone")
 	}
 	return err
 }

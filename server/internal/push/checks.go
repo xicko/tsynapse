@@ -22,7 +22,7 @@ var newKeyAction = wording.Say("Make a new key in the Firebase console, put it i
 
 func (s *Service) Checks() []core.Check {
 	return []core.Check{
-		{Kind: deliveryKind, Label: wording.Say("Push messages do not get through"), Look: s.lookAtDelivery},
+		{Kind: deliveryKind, Label: wording.Say("Push messages do not arrive"), Look: s.lookAtDelivery},
 	}
 }
 
@@ -113,7 +113,7 @@ func (s *Service) trySignIn(ctx context.Context) {
 }
 
 func aboutWay(provider, name string, known outcome, now time.Time) core.Finding {
-	finding := core.Finding{Subject: provider, Over: wording.Say("Push messages get through %s again.", name)}
+	finding := core.Finding{Subject: provider, Over: wording.Say("Push messages arrive through %s again.", name)}
 	if known.at.IsZero() {
 		finding.Keeps = 1
 		return finding
@@ -122,7 +122,7 @@ func aboutWay(provider, name string, known outcome, now time.Time) core.Finding 
 		return finding
 	}
 	finding.Keeps = 1
-	finding.Title = wording.Say("Push messages do not get through %s", name)
+	finding.Title = wording.Say("Push messages do not arrive through %s", name)
 	if known.refused {
 		finding.Level = 1
 		finding.Detail = wording.Say("%s refuses the key of the hub.", name)

@@ -57,7 +57,7 @@ function Step({ step }: { readonly step: StickerStep }) {
       <Saying icon={Nfc} title={t`This sticker is in use`}>
         {step.holdsTag
           ? t`It belongs to another tag of tsynapse. That tag does nothing any more when you write over it.`
-          : t`Something else is stored on it, and it is gone when you write over it.`}
+          : t`Something else is stored on it, and it is lost when you write over it.`}
       </Saying>
     );
   }

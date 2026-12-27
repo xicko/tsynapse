@@ -211,7 +211,7 @@ export function checkDraft(draft: RuleDraft, unnamed: string): Checked {
     ...(does.includes('start-agent') && !task.trim() ? { task: t`Enter what it should do.` } : {}),
     ...(does.includes('message') && !text.trim() ? { text: t`Enter a message.` } : {}),
     ...(aboutAgents(does).length > 1
-      ? { actions: t`Pause the agents or let them go on, not both.` }
+      ? { actions: t`Pause the agents or let them continue, not both.` }
       : {}),
     ...(actions.length > mostActions ? { actions: t`At most ${mostActions} things at once.` } : {}),
     ...(isAllowed(perHour) ? {} : { mostPerHour: t`Enter a number from 1 to ${mostPerHour}.` }),

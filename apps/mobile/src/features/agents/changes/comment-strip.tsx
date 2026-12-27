@@ -51,8 +51,8 @@ export function CommentStrip({ comments, onRemove }: CommentStripProps) {
       <YStack>
         <FoldHead open={open} onToggle={setOpen}>
           {plural(count, {
-            one: '# comment goes with this message',
-            other: '# comments go with this message',
+            one: '# comment is sent with this message',
+            other: '# comments are sent with this message',
           })}
         </FoldHead>
         <Reveal open={open}>

@@ -22,7 +22,7 @@ import (
 const (
 	mostAttempts = 3
 
-	onlyDownloads = "it downloads the new version, and what runs there goes on"
+	onlyDownloads = "it downloads the new version, and what runs there continues"
 	noRelease     = "this tsynapse does not come from a release. Run the command of “Add a computer” there once more"
 	noKey         = "this computer does not know the key of your releases yet. Run the command of “Add a computer” there once more"
 	otherKey      = "the version of the hub is not signed with a key that this computer knows. Run the command of “Add a computer” there once more if you made a new key"

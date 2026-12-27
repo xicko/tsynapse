@@ -23,7 +23,7 @@ const (
 	decisionAllow = "allow"
 	decisionDeny  = "deny"
 
-	cameTooLate = "the computer was not back in time to hear the answer"
+	cameTooLate = "the computer was not back in time to get the answer"
 )
 
 var (

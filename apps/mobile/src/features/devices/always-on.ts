@@ -13,7 +13,7 @@ export const alwaysOn: ConfigQuestion<'alwaysOn'> = {
     {
       value: 'yes',
       label: t`Yes`,
-      explanation: t`You hear about it when it is gone for 10 minutes.`,
+      explanation: t`You get a message when it is offline for 10 minutes.`,
     },
     {
       value: 'no',

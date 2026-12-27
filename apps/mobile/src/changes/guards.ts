@@ -20,7 +20,7 @@ export const guards: Readonly<Record<Destroying, Guard>> = {
   'DELETE /agent-approvals/{approvalId}/decision': {
     unasked: 'The question can be answered again',
   },
-  'DELETE /agent-pause': { unasked: 'The agents go on' },
+  'DELETE /agent-pause': { unasked: 'The agents continue' },
   'DELETE /agent-sessions/{sessionId}': 'question',
   'DELETE /agent-sessions/{sessionId}/messages/{messageId}': {
     unasked: 'Its text can be kept as a draft',

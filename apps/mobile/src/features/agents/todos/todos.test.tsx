@@ -142,7 +142,7 @@ test('an entry that is put away can be brought back', async () => {
   await press('In a week');
   await waitFor(() => expect(sent()[0]?.[2]).toMatchObject({ revision: 3 }));
   expect(await screen.findByText('Nothing is left for you')).toBeOnTheScreen();
-  await press(/^Bring back now: Open the login page/);
+  await press(/^Show now: Open the login page/);
   expect(await button(/^Done: /)).toBeOnTheScreen();
 });
 

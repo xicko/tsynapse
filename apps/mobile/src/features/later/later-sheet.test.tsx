@@ -284,6 +284,6 @@ test('a new job for an agent goes on where agents start', async () => {
   const app = await agents.open('/crons');
   fireEvent.press(await screen.findByRole('button', { name: 'New job' }));
   fireEvent.press(await screen.findByRole('radio', { name: 'Prompt for an agent' }));
-  fireEvent.press(button('Go on'));
+  fireEvent.press(button('Continue'));
   await waitFor(() => expect(app.getPathname()).toBe('/agents/start'));
 });

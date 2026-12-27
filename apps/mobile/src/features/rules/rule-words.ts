@@ -18,8 +18,8 @@ type Happening = (name: string | undefined, words: string | undefined) => string
 const happenings: Readonly<Record<string, Happening>> = {
   home: (phone) => (phone ? t`${phone} comes home` : t`a device that is gone comes home`),
   away: (phone) => (phone ? t`${phone} leaves home` : t`a device that is gone leaves home`),
-  'device-on': (device) => (device ? t`${device} goes on` : t`a device that is gone goes on`),
-  'device-off': (device) => (device ? t`${device} goes off` : t`a device that is gone goes off`),
+  'device-on': (device) => (device ? t`${device} turns on` : t`a device that is gone turns on`),
+  'device-off': (device) => (device ? t`${device} turns off` : t`a device that is gone turns off`),
   message: (app, words) => {
     if (app && words) return t`a message of ${app} with “${words}” comes`;
     if (app) return t`a message of ${app} comes`;
@@ -33,7 +33,7 @@ const happenings: Readonly<Record<string, Happening>> = {
 } satisfies Record<TriggerKind, Happening>;
 
 const pauseAll = t`pause all agents`;
-const resumeAll = t`let all agents go on`;
+const resumeAll = t`let all agents continue`;
 
 const deeds: Readonly<Record<string, (target: string) => string>> = {
   wake: (computer) => t`wake ${computer}`,
@@ -99,7 +99,7 @@ export function whatIsGone({
   if (triggerName === undefined && trigger.jobId) return t`The job that starts it is gone`;
   if (triggerName === undefined && trigger.tagId) return t`The tag that starts it is gone`;
   return actions.some(({ targetName }) => targetName === undefined)
-    ? t`Something that it was for is gone`
+    ? t`Something that it needs is gone`
     : undefined;
 }
 

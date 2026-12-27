@@ -101,7 +101,7 @@ describe('one question with choices', () => {
     await openQuestion(store);
     expect(screen.getByText('desk is not connected')).toBeOnTheScreen();
     fireEvent.press(button('SQLite'));
-    expect(await screen.findByText('Your answer goes out when desk is back')).toBeOnTheScreen();
+    expect(await screen.findByText('Your answer is sent when desk is back')).toBeOnTheScreen();
     expect(screen.getByText('SQLite')).toBeOnTheScreen();
     expect(answers()).toEqual([{ decision: 'allow', answers: [{ choices: [1] }], keep: true }]);
     fireEvent.press(button('Take it back'));

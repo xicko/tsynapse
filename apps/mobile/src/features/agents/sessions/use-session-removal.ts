@@ -12,15 +12,15 @@ export const stopFirst = t`Stop the agent first`;
 
 function filesText({ question, worktree }: AgentSession): string {
   if (question) {
-    return t`The folder that was made for this question goes too, with every file in it. Files in other places stay as they are.`;
+    return t`The folder that was made for this question is deleted, too, with every file in it. Files in other places stay as they are.`;
   }
   return worktree?.directory && !worktree.removed
-    ? t`Its worktree goes too, unless something in it would be lost. Then it stays in ${{ folder: revealHidden(worktree.directory) }}.`
+    ? t`Its worktree is deleted, too, unless something in it would be lost. Then it stays in ${{ folder: revealHidden(worktree.directory) }}.`
     : t`The files it changed stay as they are.`;
 }
 
 const starsText = ({ artifacts }: AgentSession): string =>
-  artifacts?.starred ? t`What has a star in it goes too.` : '';
+  artifacts?.starred ? t`What has a star in it is deleted, too.` : '';
 
 export function useSessionRemoval(session: AgentSession) {
   const removal = useDeleteSession(session);

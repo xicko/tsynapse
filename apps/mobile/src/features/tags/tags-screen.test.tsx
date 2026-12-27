@@ -68,7 +68,7 @@ async function openNew() {
 }
 
 async function make() {
-  press('Go on');
+  press('Continue');
   await waitFor(() => expect(phone.stickerCalls).toContain(`write ${code}`));
 }
 

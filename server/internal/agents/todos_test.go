@@ -131,7 +131,7 @@ func TestAnAnswerThatDoesNotArriveLeavesTheEntryOpen(t *testing.T) {
 	}
 	b.wantTodos(todo.Text)
 	response := b.phone.Post("/agent-todos/"+todo.ID+"/answer", map[string]any{"revision": todo.Revision, "text": "This one"})
-	if response.Code != http.StatusConflict || !strings.Contains(response.Body.String(), "did not get through") {
+	if response.Code != http.StatusConflict || !strings.Contains(response.Body.String(), "did not arrive") {
 		t.Fatalf("a second try hears %d %s", response.Code, response.Body)
 	}
 	b.node.sendErr = nil

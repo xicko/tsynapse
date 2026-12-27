@@ -80,7 +80,7 @@ function SetUp({ node, sources }: SetUpProps) {
       <ScrollView flex={1} contentContainerStyle={{ grow: 1 }}>
         <PageColumn kind="text" pt={pageEdge} pb={spaceBelow} gap="$5">
           <Text color="$textMuted">
-            {t`Choose what ${{ displayName: node.displayName }} gets from another computer. Settings and logins do not come along.`}
+            {t`Choose what ${{ displayName: node.displayName }} gets from another computer. Settings and logins are not copied.`}
           </Text>
           <SourceChoice sources={sources} chosen={chosen} onChoose={setPicked} />
           <QueryView

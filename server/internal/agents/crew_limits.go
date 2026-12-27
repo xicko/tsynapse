@@ -127,7 +127,7 @@ func (s *Service) tellCrewLimit(ctx context.Context, project store.AgentProject,
 	}
 	s.sendPush(ctx, manager, func(wording.Text) core.Message {
 		return core.Message{
-			Body:       wording.Say("The agents of %s wrote each other 60 messages within an hour, so they stop now. Write to the manager to let them go on", projectName(project)),
+			Body:       wording.Say("The agents of %s wrote each other 60 messages within an hour, so they stop now. Write to the manager to let them continue", projectName(project)),
 			Key:        sessionKey(manager),
 			Data:       map[string]string{"sessionId": manager.ID.String()},
 			OnlyPushed: true,

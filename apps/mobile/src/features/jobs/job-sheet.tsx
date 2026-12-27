@@ -203,7 +203,7 @@ function JobForm({ job, commandOn }: JobFormProps) {
         </YStack>
       </Reveal>
       <FormButtons
-        submitLabel={isPrompt ? t`Go on` : job || isCommand ? t`Save` : t`Create job`}
+        submitLabel={isPrompt ? t`Continue` : job || isCommand ? t`Save` : t`Create job`}
         icon={isPrompt ? 'next' : job ? 'agree' : 'add'}
         busy={form.busy}
         problem={form.formProblem}

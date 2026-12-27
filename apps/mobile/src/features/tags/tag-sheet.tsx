@@ -171,7 +171,7 @@ function CreateTag() {
         <>
           <TagFields draft={draft} />
           <FormButtons
-            submitLabel={t`Go on`}
+            submitLabel={t`Continue`}
             icon="next"
             busy={isPending}
             problem={error ? failureMessage(error) : undefined}

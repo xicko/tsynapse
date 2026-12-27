@@ -9,7 +9,7 @@ export type HandOverChoice = 'default' | 'on' | 'off';
 export function handOverChoices(target: string) {
   return [
     { value: 'default', label: t`As in the settings` },
-    { value: 'on', label: t`${providerName(target)} goes on` },
+    { value: 'on', label: t`${providerName(target)} continues` },
     { value: 'off', label: t`Wait for the reset` },
   ] as const satisfies readonly { readonly value: HandOverChoice; readonly label: string }[];
 }
@@ -31,10 +31,10 @@ function readsThis(target: string): string {
 export function limitWords(choice: HandOverChoice, { enabled, target }: AgentHandOverRule): string {
   const reads = readsThis(target);
   if (choice === 'on') return `${reads} ${t`At most 3 times a day for one task.`}`;
-  if (choice === 'off') return t`It goes on by itself when the limit resets.`;
-  if (!enabled) return t`In the settings, it waits for the reset.`;
+  if (choice === 'off') return t`It continues by itself when the limit resets.`;
+  if (!enabled) return t`The settings say that it waits for the reset.`;
   const program = providerName(target);
-  return `${t`In the settings, ${program} goes on.`} ${reads}`;
+  return `${t`The settings say that ${program} continues.`} ${reads}`;
 }
 
 export function ruleWords({ model, effort, approvalPolicy }: AgentHandOverRule): string {

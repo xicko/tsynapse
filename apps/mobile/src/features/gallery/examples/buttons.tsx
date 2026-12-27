@@ -479,7 +479,7 @@ export const examples: Examples<'buttons'> = {
           <Text>Cannot be opened</Text>
         </CardButton>
       ),
-      busy: 'what is on the card says what goes on',
+      busy: 'what is on the card says what happens now',
       error: 'what is on the card says what is wrong',
       empty: 'a card always has something on it',
     },

@@ -72,9 +72,9 @@ test.each<[string, Partial<AgentSession>]>([
 
 test('a message that waits for the computer takes the place of the suggestion', async () => {
   waiting = [
-    { id: idOf(901), text: 'Go on', createdBy: 'phone', createdAt: new Date().toISOString() },
+    { id: idOf(901), text: 'Continue', createdBy: 'phone', createdAt: new Date().toISOString() },
   ];
   await openWith({ suggestedMessage });
-  expect(await screen.findByText('Go on')).toBeOnTheScreen();
+  expect(await screen.findByText('Continue')).toBeOnTheScreen();
   expect(chip()).toBeNull();
 });

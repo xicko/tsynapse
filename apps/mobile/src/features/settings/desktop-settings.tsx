@@ -171,7 +171,7 @@ function ThisApp({ shell, state }: DesktopProps) {
       <DesktopSwitch
         label={t`Share clipboard`}
         icon="clipboard"
-        hint={t`A password of plain words goes along`}
+        hint={t`A password of plain words is sent, too`}
         value={state.clipboard}
         change={shell.setClipboard}
         onInfo={explains('copied')}

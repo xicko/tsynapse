@@ -18,7 +18,9 @@ export function ShareSwitch({ settings }: { readonly settings: Settings }) {
       <SwitchRow
         label={t`Share clipboard`}
         icon="clipboard"
-        hint={shared ? t`Off deletes what is not pinned` : t`A password of plain words goes along`}
+        hint={
+          shared ? t`Off deletes what is not pinned` : t`A password of plain words is sent, too`
+        }
         onInfo={explains('copied')}
         value={shared}
         {...switchState(unsaved.clipboardShared !== undefined, waits)}

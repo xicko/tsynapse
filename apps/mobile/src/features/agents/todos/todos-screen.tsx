@@ -15,7 +15,7 @@ import { TodosShape } from './todos-shape';
 
 const nothing = {
   title: t`Nothing is left for you`,
-  message: t`Questions that can wait, and things to try or to do, come here from your agents.`,
+  message: t`Your agents put questions that can wait here, and things to try or to do.`,
 };
 
 export function TodosScreen() {

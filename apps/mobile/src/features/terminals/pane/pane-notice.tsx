@@ -28,7 +28,7 @@ type PaneNoticeProps = {
   readonly onLeave: () => void;
 };
 
-const tmuxGoesOn = t`The tmux session goes on, unless it was ended or its last program was done.`;
+const tmuxGoesOn = t`The tmux session continues, unless it was ended or its last program was done.`;
 
 const againLabel = (phone: boolean, tmux: boolean) =>
   phone ? t`Start again` : tmux ? t`Open it again` : t`Open a new one`;
@@ -136,7 +136,7 @@ export function PaneNotice(props: PaneNoticeProps) {
         <WakeOffer
           computer={{ id: props.nodeId, connected: false }}
           inGap="$2"
-          then={t`After sleep this terminal goes on.`}
+          then={t`After sleep this terminal continues.`}
         />
       ) : null}
       {actions.length > 0 ? (

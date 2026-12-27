@@ -75,7 +75,7 @@
       }
     ],
     "name": {
-      "en": "When desk goes on, ask an agent on desk “Look”",
+      "en": "When desk turns on, ask an agent on desk “Look”",
       "mn": "desk асахад агентаас асуух: desk дээр “Look”"
     }
   },
@@ -97,7 +97,7 @@
       }
     ],
     "name": {
-      "en": "When desk goes off, let all agents go on",
+      "en": "When desk turns off, let all agents continue",
       "mn": "desk унтрахад бүх агентын ажлыг үргэлжлүүлэх"
     }
   },

@@ -154,3 +154,37 @@ func TestMigrateLikeStopsWhereTheOtherDatabaseStopped(t *testing.T) {
 		t.Fatalf("applied %v, %v, want %v", applied, err, all)
 	}
 }
+
+func TestARuleThatIsNamedAfterItsSentenceGetsTheNewWords(t *testing.T) {
+	t.Parallel()
+	pool := databasetest.New(t)
+	all, err := database.AppliedVersions(t.Context(), pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(t.Context(), "DROP SCHEMA public CASCADE; CREATE SCHEMA public"); err != nil {
+		t.Fatal(err)
+	}
+	before := all[:slices.Index(all, 20261227000043)]
+	if err := database.MigrateLike(t.Context(), pool.Config().ConnConfig, before); err != nil {
+		t.Fatal(err)
+	}
+	for _, rule := range []struct{ kind, name, want string }{
+		{"device-off", "When desk goes off, let all agents go on", "When desk turns off, let all agents continue"},
+		{"device-on", "When desk goes on, run Report", "When desk turns on, run Report"},
+		{"home", "When the show goes on, clap", "When the show goes on, clap"},
+		{"device-on", "The morning goes on, slowly", "The morning goes on, slowly"},
+	} {
+		if _, err := pool.Exec(t.Context(), `INSERT INTO rules (login, name, trigger, actions, most_per_hour, enabled, created_at)
+			VALUES ($2, $1, jsonb_build_object('kind', $3::text), '[]', 1, true, now())`, rule.name, rule.want, rule.kind); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := database.Migrate(t.Context(), pool.Config().ConnString()); err != nil {
+		t.Fatal(err)
+	}
+	var wrong int
+	if err := pool.QueryRow(t.Context(), "SELECT count(*) FROM rules WHERE name <> login").Scan(&wrong); err != nil || wrong != 0 {
+		t.Fatalf("%d rules have another name than wanted, %v", wrong, err)
+	}
+}

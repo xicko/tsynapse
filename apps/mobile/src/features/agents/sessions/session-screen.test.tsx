@@ -424,14 +424,14 @@ describe('talking to a session', () => {
     expect(sendButton()).toBeDisabled();
     fireEvent.changeText(field(), '   ');
     expect(sendButton()).toBeDisabled();
-    fireEvent.changeText(field(), 'Go on\nwith the rest');
+    fireEvent.changeText(field(), 'Continue\nwith the rest');
     fireEvent.press(sendButton());
     fireEvent.press(sendButton());
     await waitFor(() => expect(slow.wasReached()).toBe(true));
     slow.open();
     await waitFor(() => expect(field().props['value']).toBe(''));
     const sent = hub.requests.filter(({ method }) => method === 'POST');
-    expect(sent.map(({ body }) => body)).toEqual([{ text: 'Go on\nwith the rest' }]);
+    expect(sent.map(({ body }) => body)).toEqual([{ text: 'Continue\nwith the rest' }]);
   });
 
   test('has a typed message again after going back, for each session its own', async () => {
@@ -453,7 +453,7 @@ describe('talking to a session', () => {
       return { queued: false };
     });
     const app = await openSession(one.id);
-    fireEvent.changeText(await screen.findByLabelText('Message to the agent'), 'Go on');
+    fireEvent.changeText(await screen.findByLabelText('Message to the agent'), 'Continue');
     fireEvent.press(sendButton());
     await waitFor(() => expect(slow.wasReached()).toBe(true));
     act(() => router.replace(sessionHref(other.id)));
@@ -466,17 +466,17 @@ describe('talking to a session', () => {
     const session = agents.session({ state: 'stopped' });
     hub.fail('post', messagePath, 409, { detail: 'this session cannot continue, start a new one' });
     await openSession(session.id);
-    fireEvent.changeText(await screen.findByLabelText('Message to the agent'), 'Go on');
+    fireEvent.changeText(await screen.findByLabelText('Message to the agent'), 'Continue');
     fireEvent.press(sendButton());
     expect(await screen.findByText('Message: failed')).toBeOnTheScreen();
     expect(screen.getByText('this session cannot continue, start a new one')).toBeOnTheScreen();
-    expect(field().props['value']).toBe('Go on');
+    expect(field().props['value']).toBe('Continue');
   });
 
   test('does not claim a failure when the hub did not answer', async () => {
     const session = agents.session();
     await openSession(session.id);
-    fireEvent.changeText(await screen.findByLabelText('Message to the agent'), 'Go on');
+    fireEvent.changeText(await screen.findByLabelText('Message to the agent'), 'Continue');
     hub.reachable = false;
     fireEvent.press(sendButton());
     expect(await screen.findByText(/^Waits for the hub/)).toBeOnTheScreen();

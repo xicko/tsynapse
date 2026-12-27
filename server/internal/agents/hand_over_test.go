@@ -13,7 +13,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/nodelink"
 )
 
-const handedOverPush = "Handed over on workshop, because the usage limit is reached. Codex goes on with the task"
+const handedOverPush = "Handed over on workshop, because the usage limit is reached. Codex continues the task"
 
 func (b *bench) offers(providers ...nodelink.AgentProvider) {
 	b.fixture.Nodes.Handlers[nodelink.MethodAgentList] = func(string, any) (any, error) {
@@ -128,8 +128,8 @@ func TestTheFirstAgentWaitsForTheSecond(t *testing.T) {
 		held  string
 		line  string
 	}{
-		"finished":   {event: state(0, 1, stateIdle), line: "Codex finished its turn, so this session does not go on by itself"},
-		"stopped":    {event: state(0, 1, stateStopped), held: heldStopped, line: "Codex was stopped, so this session does not go on by itself"},
+		"finished":   {event: state(0, 1, stateIdle), line: "Codex finished its turn, so this session does not continue by itself"},
+		"stopped":    {event: state(0, 1, stateStopped), held: heldStopped, line: "Codex was stopped, so this session does not continue by itself"},
 		"unanswered": {event: nodelink.AgentEvent{Run: 1, Kind: "state", State: stateIdle, Tool: "Bash"}, held: heldUnanswered, line: "nobody answered Codex, so this session does not go on by itself"},
 	} {
 		t.Run(name, func(t *testing.T) {

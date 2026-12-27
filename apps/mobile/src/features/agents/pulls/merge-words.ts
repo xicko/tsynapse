@@ -83,7 +83,7 @@ export function whenReadyText(pull: Waiting, computer: string): string {
   return [
     wayText(pull),
     waitsFor
-      ? `${later} ${t`What is pushed until then goes along.`}`
+      ? `${later} ${t`What is pushed until then is merged, too.`}`
       : t`Nothing holds it back now, so it happens in a moment.`,
     loginText(computer),
   ].join('\n\n');

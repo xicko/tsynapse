@@ -260,7 +260,7 @@ test('in the background it pauses, and goes on only after a press', async () => 
   expect(microphone.running).toBeUndefined();
   expect(screen.getByText(/Paused/)).toBeOnTheScreen();
   expect(recognizer.started).toEqual([]);
-  press('Go on recording');
+  press('Continue recording');
   await screen.findByRole('button', { name: stopButton });
   await agents.wait(5_000);
   expect(screen.getByText('0:10')).toBeOnTheScreen();

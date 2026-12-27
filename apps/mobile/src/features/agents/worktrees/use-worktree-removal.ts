@@ -48,7 +48,7 @@ export function useWorktreeRemoval(session: AgentSession) {
   const askAndRemove = async () => {
     const sure = await confirm({
       title: t`Remove the worktree?`,
-      message: t`Its folder is deleted from the computer and the session cannot go on. The branch stays when it has commits of its own.`,
+      message: t`Its folder is deleted from the computer and the session cannot continue. The branch stays when it has commits of its own.`,
       confirmLabel: t`Remove`,
       icon: 'delete',
       because: 'lost',

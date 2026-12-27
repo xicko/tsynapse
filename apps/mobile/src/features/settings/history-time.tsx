@@ -21,7 +21,7 @@ function agrees(days: number): Promise<boolean> {
   const age = nameOf(days);
   return confirm({
     title: t`Delete output older than ${age}?`,
-    message: t`It goes within an hour and does not come back. A session that you keep stays whole.`,
+    message: t`It is deleted within an hour, and this cannot be undone. A session that you keep stays whole.`,
     confirmLabel: t`Delete`,
     icon: 'delete',
     because: 'lost',

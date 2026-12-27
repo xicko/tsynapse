@@ -30,8 +30,8 @@ export const wordsOfAgentSettings = [
   'skills allowed commands rights permissions policy',
   'another choice choose for one a computer without an answer stop history output',
   'suggest the next message sum up late notifications ones let read them apps',
-  'agents go on after a restart or a limit remove finished old tidy worktrees',
-  'if reaches its limit go on with claude code codex hand over',
+  'agents continue go on after a restart or a limit remove finished old tidy worktrees',
+  'if reaches its limit continue go on with claude code codex hand over',
 ].join(' ');
 
 export const wordsOfCopied =

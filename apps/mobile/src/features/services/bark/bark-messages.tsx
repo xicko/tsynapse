@@ -16,8 +16,8 @@ const taken = t`The Bark server took the message. If it does not appear within a
 
 const words: Readonly<Record<Exclude<Bark['state'], 'off'>, string>> = {
   new: t`Nothing was sent since the hub started`,
-  works: t`The last message got through`,
-  fails: t`The last message did not get through`,
+  works: t`The last message arrived`,
+  fails: t`The last message did not arrive`,
   forgotten: t`It no longer knows this address. Paste the new one below.`,
 };
 

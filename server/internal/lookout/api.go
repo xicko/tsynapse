@@ -144,7 +144,7 @@ func (s *Service) mayChange(ctx context.Context, input *ChangeLookoutInput) erro
 		return nil
 	}
 	if chosenID == s.dependencies.Places.HubDevice() {
-		return huma.Error409Conflict("The hub runs on this computer. When the computer is gone, nobody would notice.")
+		return huma.Error409Conflict("The hub runs on this computer. When the computer is off, nobody would notice.")
 	}
 	device, err := s.dependencies.Devices.Find(ctx, chosenID)
 	if errors.Is(err, core.ErrNotFound) {

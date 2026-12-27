@@ -21,7 +21,7 @@ var (
 
 	beforeOurs   = []string{", and ", "because ", "changed to ", "tsynapse on ", "too old to ", " about ", " after ", " ran ", " within "}
 	beforeReason = []string{": ", ". "}
-	afterOurs    = []string{", because ", ", but ", ". It goes on afterwards", " ago"}
+	afterOurs    = []string{", because ", ", but ", ". It continues afterwards", " ago"}
 
 	sentencesOfRules = []string{"When ", "Asks an agent ", "ask an agent "}
 )

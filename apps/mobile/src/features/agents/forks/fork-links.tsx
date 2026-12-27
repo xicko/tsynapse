@@ -9,11 +9,11 @@ import { revealHidden } from '@/components/plain-text';
 import { openConversation, openSession } from '../open-agent';
 import { SessionLink } from '../session-link';
 
-const originWords = ({ title }: AgentForkLink) => t`Goes on from “${revealHidden(title)}”`;
+const originWords = ({ title }: AgentForkLink) => t`Continued from “${revealHidden(title)}”`;
 
 const judgedWords = ({ title }: AgentForkLink) => t`Second opinion on “${revealHidden(title)}”`;
 
-const madeWords = ({ title }: AgentForkLink) => t`Went on in “${revealHidden(title)}”`;
+const madeWords = ({ title }: AgentForkLink) => t`Continued in “${revealHidden(title)}”`;
 
 type OutlinedLinkProps = {
   readonly icon: typeof ArrowUpLeft;
@@ -65,7 +65,7 @@ export function ForkOrigin({ session }: SessionProps) {
   if (conversationFrom) {
     return (
       <OutlinedLink icon={ArrowUpLeft} onPress={() => openConversation(nodeId, conversationFrom)}>
-        {t`Goes on from a conversation on this computer`}
+        {t`Continued from a conversation on this computer`}
       </OutlinedLink>
     );
   }

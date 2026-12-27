@@ -28,7 +28,7 @@ function JoinSheet({ projectId }: { readonly projectId: string }) {
     const target = revealHidden(into.name);
     const agreed = await confirm({
       title: t`Join ${name} with ${target}?`,
-      message: t`All its agents go to ${target}. You can move single agents back, but not split the projects again.`,
+      message: t`All its agents move to ${target}. You can move single agents back, but not split the projects again.`,
       confirmLabel: t`Join`,
       icon: 'join',
       because: 'lost',

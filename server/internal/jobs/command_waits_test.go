@@ -90,7 +90,7 @@ func (h *harness) pressWhileAway(body map[string]any) (jobID, runID string) {
 func TestACommandWaitsForItsComputerAndRunsOnce(t *testing.T) {
 	onCommands(t, func(hub *harness) {
 		jobID, runID := hub.pressWhileAway(waiting(nil, ""))
-		hub.wantPushes("Restart the shop: desk is away. It runs when it is back")
+		hub.wantPushes("Restart the shop: desk is offline. It runs when it is back")
 		if again := hub.runNow(jobID); again.ID != runID {
 			t.Fatalf("a second press made another run: %+v", again)
 		}
@@ -209,7 +209,7 @@ func TestACommandStopsWaitingAfterItsTime(t *testing.T) {
 func TestACommandThatAsksFirstAsksAgainBeforeItRunsLate(t *testing.T) {
 	onCommands(t, func(hub *harness) {
 		jobID, runID := hub.pressWhileAway(waiting(map[string]any{"asksFirst": true}, ""))
-		hub.wantPushes("Restart the shop: desk is away. It asks again when it is back")
+		hub.wantPushes("Restart the shop: desk is offline. It asks again when it is back")
 		hub.comesBack()
 		hub.comesBack()
 		hub.wantNothingRun()

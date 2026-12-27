@@ -60,7 +60,7 @@ const told: Readonly<Record<OwnObstacle, Told>> = {
   },
   no_turn: { title: t`There is no turn yet`, message: t`The agent has changed nothing here.` },
   nothing: {
-    title: t`There is nothing to put back`,
+    title: t`There is nothing to undo`,
     message: t`The files are as they were before this turn, apart from those that stay.`,
   },
   state_gone: {
@@ -83,10 +83,10 @@ export const reasons: Readonly<Record<AgentTakeBack['stays'][number]['reason'], 
 };
 
 export const whatHappens: Readonly<Record<AgentTakeBack['files'][number]['kind'], string>> = {
-  create: t`Comes back`,
-  change: t`Goes back`,
-  delete: t`Goes away`,
-  move: t`Moves back`,
+  create: t`Is restored`,
+  change: t`Is as before`,
+  delete: t`Is deleted`,
+  move: t`Is moved back`,
 };
 
 export function filesChange({ files, unlisted }: AgentTakeBack): string {

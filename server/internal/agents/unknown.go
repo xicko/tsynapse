@@ -100,7 +100,7 @@ func (s *Service) lookAtUnknown(ctx context.Context) ([]core.Finding, error) {
 			Subject: ofProvider[0].Provider, Level: 1, Sure: true,
 			Title:  wording.Say("%s sends messages tsynapse cannot read", nameOf(ofProvider[0].Provider)),
 			Detail: wording.Say("Steps, limits or the end of a turn may be missing in its sessions. %s.", wording.Join(computers, ". ")),
-			Action: wording.Say("Update tsynapse on the hub and on the computers. The agents go on working."),
+			Action: wording.Say("Update tsynapse on the hub and on the computers. The agents keep working."),
 		})
 	}
 	return findings, nil

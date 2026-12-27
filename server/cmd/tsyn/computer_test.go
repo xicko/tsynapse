@@ -81,7 +81,7 @@ func TestTheAppAsksWhetherItsNodeCanRest(t *testing.T) {
 }
 
 func TestRunningWorkIsNamedInTheLanguageOfTheApp(t *testing.T) {
-	work := []node.Work{{What: "an agent at work in app"}, {What: "a file arrives. It goes on afterwards"}, {What: "something else"}}
+	work := []node.Work{{What: "an agent at work in app"}, {What: "a file arrives. It continues afterwards"}, {What: "something else"}}
 	want := []string{"app дотор ажиллаж байгаа агент", "файл ирж байна. Дараа нь үргэлжилнэ", "something else"}
 	if names := namesOf(work, wording.Mongolian); !slices.Equal(names, want) {
 		t.Fatalf("got %q, want %q", names, want)

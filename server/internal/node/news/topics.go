@@ -132,9 +132,9 @@ func (s session) outcome(device string) wording.Text {
 	isKnown := device != ""
 	switch {
 	case s.Continues == goesOnAfterLimit && isKnown:
-		return wording.Say("Waits on %s, because the usage limit is reached. It goes on by itself", device)
+		return wording.Say("Waits on %s, because the usage limit is reached. It continues by itself", device)
 	case s.Continues == goesOnAfterLimit:
-		return wording.Say("Waits, because the usage limit is reached. It goes on by itself")
+		return wording.Say("Waits, because the usage limit is reached. It continues by itself")
 	case s.State == stateIdle && s.Unanswered != "" && isKnown:
 		return wording.Say("Stopped on %s, because nobody answered: %s", device, s.Unanswered)
 	case s.State == stateIdle && s.Unanswered != "":

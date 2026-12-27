@@ -154,7 +154,7 @@ func (s *Service) Preview(ctx context.Context, action core.Action) (wording.Text
 	case core.ActionPauseAgents:
 		return wording.Say("Pauses all agents"), nil
 	case core.ActionResumeAgents:
-		return wording.Say("Lets all agents go on"), nil
+		return wording.Say("Lets all agents continue"), nil
 	default:
 		return wording.Say("Sends “%s”", target.Name), nil
 	}
@@ -181,7 +181,7 @@ func (s *Service) Run(ctx context.Context, source core.ActionSource, action core
 	case core.ActionPauseAgents:
 		return core.Deed{Said: wording.Say("Paused all agents")}, s.hands.Pauser.PauseAgents(ctx)
 	case core.ActionResumeAgents:
-		return core.Deed{Said: wording.Say("Let all agents go on")}, s.hands.Pauser.ResumeAgents(ctx)
+		return core.Deed{Said: wording.Say("Let all agents continue")}, s.hands.Pauser.ResumeAgents(ctx)
 	default:
 		return core.Deed{Said: wording.Say("Sent a message"), Effects: isShown(source.Name, action.Text)}, s.push.Send(ctx, core.Message{
 			Title:      source.Name,

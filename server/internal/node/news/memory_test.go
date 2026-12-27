@@ -185,7 +185,7 @@ func TestAnAgentThatGoesOnByItselfHasNotEnded(t *testing.T) {
 	d.reads(failed("1"), finished("2"))
 
 	d.agents(session{ID: "1", State: "idle", LastSequence: 9, Continues: "limit"})
-	d.reads(Message{Title: "Task 1", Body: "Waits on My phone, because the usage limit is reached. It goes on by itself"})
+	d.reads(Message{Title: "Task 1", Body: "Waits on My phone, because the usage limit is reached. It continues by itself"})
 }
 
 func TestOnlyACheckThatTurnedIsToldAfterABreak(t *testing.T) {

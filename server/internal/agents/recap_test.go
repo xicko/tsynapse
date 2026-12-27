@@ -70,7 +70,7 @@ func TestAForgottenConversationGoesOnInANewOne(t *testing.T) {
 	begun.ResumeToken = "fresh"
 	b.deliver(id, nodelink.AgentEvent{Number: 7, Run: 2, Kind: "prompt", Text: started.Prompt, MessageID: started.MessageID}, begun)
 	b.wantWaiting(id)
-	if told := b.details(id, "state"); !slices.Contains(told, "Claude Code no longer has the conversation, so a new one goes on with a summary of it") {
+	if told := b.details(id, "state"); !slices.Contains(told, "Claude Code no longer has the conversation, so a new one continues with a summary of it") {
 		t.Fatalf("the session says %q", told)
 	}
 

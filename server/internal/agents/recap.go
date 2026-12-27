@@ -15,7 +15,7 @@ const (
 )
 
 func forgottenNote(provider string) string {
-	return nameOf(provider) + " no longer has the conversation, so a new one goes on with a summary of it"
+	return nameOf(provider) + " no longer has the conversation, so a new one continues with a summary of it"
 }
 
 func (s *Service) startAnew(ctx context.Context, session store.AgentSession, start nodelink.AgentStart) (nodelink.AgentStart, error) {

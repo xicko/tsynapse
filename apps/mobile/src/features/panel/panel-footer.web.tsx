@@ -49,7 +49,7 @@ export function PanelFooter({ shell, state, pastes, pins, canClear, onClear }: P
     },
     {
       name: 'pause',
-      label: clipboard ? t`Pause on this computer` : t`Go on sharing`,
+      label: clipboard ? t`Pause on this computer` : t`Continue sharing`,
       icon: clipboard ? CirclePause : CirclePlay,
       run: () => run(() => shell.setClipboard(!clipboard)),
     },

@@ -271,7 +271,7 @@ test.each([
     return;
   }
   fireEvent.press(button('Wake desk'));
-  expect(await screen.findByText(/After sleep this terminal goes on\.$/)).toBeOnTheScreen();
+  expect(await screen.findByText(/After sleep this terminal continues\.$/)).toBeOnTheScreen();
   expect(wakes()).toBe(1);
   act(() => streamOf('one').receive('{"node":"linked"}'));
   expect(screen.queryByText(/After sleep/)).toBeNull();

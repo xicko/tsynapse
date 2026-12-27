@@ -65,7 +65,7 @@ function Obstacle({ found }: { readonly found: ReturnType<typeof useObstacle> })
       </Reveal>
       <WakeOffer computer={computer} inGap="$4" then={t`Then the new session can start.`} />
       <Reveal open={!isAway && reason !== undefined} inGap="$4">
-        <Notice title={t`No session can go on from here`} message={reason} />
+        <Notice title={t`No session can continue from here`} message={reason} />
       </Reveal>
       <Reveal open={failure !== undefined} inGap="$4">
         <YStack gap="$2">
@@ -120,7 +120,7 @@ function ForkForm({ session, answer }: ForkFormProps) {
         {t`It knows everything up to this answer. This session stays as it is.`}
       </Text>
       <YStack gap="$1">
-        <Text fontWeight="600">{t`Files are not taken back`}</Text>
+        <Text fontWeight="600">{t`The files stay as they are`}</Text>
         <Text fontSize="$3" color="$textMuted">
           {filesWords(session)}
         </Text>
@@ -163,7 +163,7 @@ function ForkForm({ session, answer }: ForkFormProps) {
 function AnswerSheet(answer: Answer) {
   const { data: session } = useSession(answer.sessionId);
   return (
-    <BottomSheet id={sheetId} title={t`Go on from here`} subtitle={t`In a new session`}>
+    <BottomSheet id={sheetId} title={t`Continue from here`} subtitle={t`In a new session`}>
       {session ? <ForkForm session={session} answer={answer} /> : null}
     </BottomSheet>
   );

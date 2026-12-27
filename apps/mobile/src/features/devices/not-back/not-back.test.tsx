@@ -70,6 +70,6 @@ test('starts what can start, leaves off the rest, and then says nothing', async 
   await waitFor(() => expect(screen.queryByText('work')).not.toBeOnTheScreen());
   await press(/^web/);
   await press('Leave off');
-  await waitFor(() => expect(screen.queryByText('Did not come back')).not.toBeOnTheScreen());
+  await waitFor(() => expect(screen.queryByText('Did not start again')).not.toBeOnTheScreen());
   expect(chosen).toEqual(['start tmux:work', 'leave port:3000']);
 });

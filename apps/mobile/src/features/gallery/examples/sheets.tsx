@@ -144,7 +144,7 @@ export const examples: Examples<'sheets'> = {
     Shown: Menus,
     states: {
       disabled: 'a line that is off says why, as the second one here',
-      busy: 'it closes with the choice, and the page says what goes on',
+      busy: 'it closes with the choice, and the page says what happens now',
       error: 'it closes with the choice, and a message says what failed',
       empty: 'without a line there is no button for it',
     },

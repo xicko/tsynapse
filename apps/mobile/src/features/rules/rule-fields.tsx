@@ -12,8 +12,8 @@ import type { ActionKind, TriggerKind } from './rule-words';
 const triggers = [
   { value: 'home', label: t`My phone comes home` },
   { value: 'away', label: t`My phone leaves home` },
-  { value: 'device-on', label: t`A device goes on` },
-  { value: 'device-off', label: t`A device goes off` },
+  { value: 'device-on', label: t`A device turns on` },
+  { value: 'device-off', label: t`A device turns off` },
   { value: 'message', label: t`A message comes` },
   { value: 'problem', label: t`There is a problem` },
   { value: 'job-done', label: t`A job is done` },
@@ -30,7 +30,7 @@ const deeds = [
   { value: 'start-agent', label: t`Start an agent` },
   { value: 'send-page', label: t`Send a page to a computer` },
   { value: 'pause-agents', label: t`Pause all agents` },
-  { value: 'resume-agents', label: t`Let all agents go on` },
+  { value: 'resume-agents', label: t`Let all agents continue` },
 ] as const satisfies readonly { readonly value: ActionKind; readonly label: string }[];
 
 type RuleFieldsProps = {

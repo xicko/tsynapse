@@ -131,7 +131,7 @@ export function Composer({ session, computer }: ComposerProps) {
               isDraft
               label={t`Message to the agent`}
               labelShown={false}
-              placeholder={ended ? t`Message to go on` : t`Message`}
+              placeholder={ended ? t`Message to continue` : t`Message`}
               value={text}
               onChangeText={setText}
               onSubmit={send}

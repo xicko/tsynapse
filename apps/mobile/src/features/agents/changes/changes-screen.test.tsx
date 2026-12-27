@@ -158,7 +158,7 @@ test('comments on several lines go to the agent in one message', async () => {
   fireEvent.press(await fileRow(/^src\/cart\.ts/));
   await comment(/^Comment on line 5: \+ fresh/, 'Use the other one.');
   await comment(/^Comment on line 5: − old/, 'Why is this gone?');
-  expect(screen.getByText('2 comments go with this message')).toBeOnTheScreen();
+  expect(screen.getByText('2 comments are sent with this message')).toBeOnTheScreen();
   expect(button(/^src\/cart\.ts.*2 comments$/)).toBeOnTheScreen();
   expect(Object.values(savedComments())[0]).toHaveLength(2);
   fireEvent.changeText(screen.getByLabelText('Message to the agent'), 'Two things.');
@@ -181,7 +181,9 @@ test('comments wait on the page of the session and can go without a text', async
   fireEvent.press(await fileRow(/^src\/cart\.ts/));
   await comment(/^Comment on line 4/, 'Good.');
   fireEvent.press(button('Open the session'));
-  fireEvent.press(await screen.findByRole('button', { name: '1 comment goes with this message' }));
+  fireEvent.press(
+    await screen.findByRole('button', { name: '1 comment is sent with this message' }),
+  );
   expect(screen.getByText('cart.ts, line 4')).toBeOnTheScreen();
   hub.fail('post', messagesPath, 503);
   fireEvent.press(button('Send the message'));

@@ -108,7 +108,7 @@ test('the question for deleting a session says where its worktree stays', async 
   expect(sure).toHaveBeenCalledWith(
     expect.objectContaining({
       message: expect.stringContaining(
-        `Its worktree goes too, unless something in it would be lost. Then it stays in ${worktree.directory}.`,
+        `Its worktree is deleted, too, unless something in it would be lost. Then it stays in ${worktree.directory}.`,
       ) as string,
     }),
   );

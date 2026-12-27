@@ -41,7 +41,7 @@ func TestAComputerThatIsAlwaysOnIsMissed(t *testing.T) {
 		t.Fatalf("after 5 minutes it finds %+v", early)
 	}
 	bench.minutesWithout(6)
-	if missed := bench.gone(serverID); missed.Level != 1 || !missed.Sure || missed.Title.String() != "server should be on and is gone" {
+	if missed := bench.gone(serverID); missed.Level != 1 || !missed.Sure || missed.Title.String() != "server should be on, but is offline" {
 		t.Fatalf("after 11 minutes it finds %+v", missed)
 	}
 	if other := bench.gone(phoneID); other.Level != 0 {

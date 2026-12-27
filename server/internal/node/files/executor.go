@@ -110,7 +110,7 @@ func (e *Executor) Holds() string {
 
 func (e *Executor) Work(node.Asker) []node.Work {
 	if what := e.Holds(); what != "" {
-		return []node.Work{{What: fmt.Sprintf("%s. It goes on afterwards", what)}}
+		return []node.Work{{What: fmt.Sprintf("%s. It continues afterwards", what)}}
 	}
 	return nil
 }

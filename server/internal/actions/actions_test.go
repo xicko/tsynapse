@@ -123,7 +123,7 @@ func TestActionsAreDone(t *testing.T) {
 		{core.Action{Kind: core.ActionStartAgent, Task: "Look"}, "“Look”", true, "Asks an agent “Look”", "Asked Codex on attic", "start {Text:Look" + because + " Title:Look NodeID:n5 OnlyHere:false}"},
 		{core.Action{Kind: core.ActionStartAgent, Task: "Look", DeviceID: "n1"}, "on desk “Look”", true, "Asks an agent on desk “Look”", "Asked Codex on attic", "start {Text:Look" + because + " Title:Look NodeID:n1 OnlyHere:true}"},
 		{core.Action{Kind: core.ActionPauseAgents}, "all agents", false, "Pauses all agents", "Paused all agents", "pause"},
-		{core.Action{Kind: core.ActionResumeAgents}, "all agents", true, "Lets all agents go on", "Let all agents go on", "resume"},
+		{core.Action{Kind: core.ActionResumeAgents}, "all agents", true, "Lets all agents continue", "Let all agents continue", "resume"},
 	} {
 		service, hands, _ := newService()
 		if target, err := service.Target(t.Context(), test.action); err != nil || target.Name.String() != test.target || target.StartsAgent != test.starts {

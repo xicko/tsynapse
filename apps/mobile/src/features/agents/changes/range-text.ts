@@ -83,7 +83,7 @@ export function nothingIn(range: Range, changes: AgentFolderChanges): Nothing {
 
 export function detailOfTurn(turn: AgentTurn, now: number): string {
   const { files, added, removed, endedAt } = turn;
-  if (!endedAt) return t`Goes on now`;
+  if (!endedAt) return t`Continues now`;
   const time = fullTime(endedAt, now);
   if (files === 0) return t`Changed nothing · ${time}`;
   const lines = `+${added.toLocaleString('en')} −${removed.toLocaleString('en')}`;

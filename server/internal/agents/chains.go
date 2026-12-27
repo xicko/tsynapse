@@ -12,7 +12,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/agents/store"
 )
 
-const handedOverMore = "the task was handed over 3 times within a day, so this session does not go on by itself"
+const handedOverMore = "the task was handed over 3 times within a day, so this session does not continue by itself"
 
 type chains struct {
 	members map[uuid.UUID][]store.AgentSession
@@ -137,11 +137,11 @@ func verdictOf(other store.AgentSession) (held, words string) {
 	name := nameOf(other.Provider)
 	switch {
 	case other.State == stateStopped || other.QueueHeld == heldStopped:
-		return heldStopped, fmt.Sprintf("%s was stopped, so this session does not go on by itself", name)
+		return heldStopped, fmt.Sprintf("%s was stopped, so this session does not continue by itself", name)
 	case other.QueueHeld == heldUnanswered:
-		return heldUnanswered, fmt.Sprintf("nobody answered %s, so this session does not go on by itself", name)
+		return heldUnanswered, fmt.Sprintf("nobody answered %s, so this session does not continue by itself", name)
 	case other.State == stateIdle && other.Continues == "" && other.QueueHeld == "":
-		return "", fmt.Sprintf("%s finished its turn, so this session does not go on by itself", name)
+		return "", fmt.Sprintf("%s finished its turn, so this session does not continue by itself", name)
 	default:
 		return "", ""
 	}

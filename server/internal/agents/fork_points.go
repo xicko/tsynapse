@@ -26,16 +26,16 @@ const (
 )
 
 var (
-	errNoForks  = errors.New(core.TooOld(core.ThisComputer, "go on from an answer"))
+	errNoForks  = errors.New(core.TooOld(core.ThisComputer, "continue from an answer"))
 	errNoAnswer = errors.New("there is no such answer in this session")
 
 	forkRefusals = map[string]error{
 		forkUnknown:                  core.Problem(http.StatusConflict, cannotFork, "Nobody knows where this answer is in the conversation."),
 		forkWorking:                  core.Problem(http.StatusConflict, cannotFork, "The agent still works on this answer."),
 		nodelink.ForkObstacleGone:    core.Problem(http.StatusConflict, cannotFork, "The conversation of this session is no longer on its computer."),
-		nodelink.ForkObstacleNewest:  core.Problem(http.StatusConflict, cannotFork, "This agent can only go on from its newest answer."),
-		nodelink.ForkObstacleProgram: core.Problem(http.StatusConflict, cannotFork, "The agent on this computer is too old to go on from an answer. Update it."),
-		nodelink.ForkObstacleRemoved: core.Problem(http.StatusConflict, cannotFork, "The worktree of this session was removed, so there are no files to go on with."),
+		nodelink.ForkObstacleNewest:  core.Problem(http.StatusConflict, cannotFork, "This agent can only continue from its newest answer."),
+		nodelink.ForkObstacleProgram: core.Problem(http.StatusConflict, cannotFork, "The agent on this computer is too old to continue from an answer. Update it."),
+		nodelink.ForkObstacleRemoved: core.Problem(http.StatusConflict, cannotFork, "The worktree of this session was removed, so there are no files to continue with."),
 	}
 )
 

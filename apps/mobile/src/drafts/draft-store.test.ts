@@ -39,26 +39,26 @@ test('a damaged draft is dropped', () => {
 
 test('a text that comes back keeps the key that it was sent with', () => {
   const sentAs = { key: 'sent-before', to: 'desk' };
-  write('agent/1', 'Go on');
-  keepKey('agent/1', 'Go on', sentAs);
-  expect(keyFor('agent/1', 'Go on', 'desk')).toBe('sent-before');
-  write('agent/1', 'Go on\nand test it');
-  keepKey('agent/1', 'Go on', sentAs);
-  expect(keyFor('agent/1', 'Go on\nand test it', 'desk')).not.toBe('sent-before');
+  write('agent/1', 'Continue');
+  keepKey('agent/1', 'Continue', sentAs);
+  expect(keyFor('agent/1', 'Continue', 'desk')).toBe('sent-before');
+  write('agent/1', 'Continue\nand test it');
+  keepKey('agent/1', 'Continue', sentAs);
+  expect(keyFor('agent/1', 'Continue\nand test it', 'desk')).not.toBe('sent-before');
 });
 
 test('the same text to the same place keeps its key until it is changed or forgotten', () => {
-  write('agent/1', 'Go on');
-  const key = keyFor('agent/1', 'Go on', 'desk');
+  write('agent/1', 'Continue');
+  const key = keyFor('agent/1', 'Continue', 'desk');
   expect(key).toMatch(/^[0-9A-Za-z_-]{8,64}$/);
-  expect(keyFor('agent/1', 'Go on', 'desk')).toBe(key);
-  expect(savedDrafts()).toEqual({ 'agent/1': 'Go on' });
-  const elsewhere = keyFor('agent/1', 'Go on', 'laptop');
+  expect(keyFor('agent/1', 'Continue', 'desk')).toBe(key);
+  expect(savedDrafts()).toEqual({ 'agent/1': 'Continue' });
+  const elsewhere = keyFor('agent/1', 'Continue', 'laptop');
   expect(elsewhere).not.toBe(key);
-  write('agent/1', 'Go on!');
-  write('agent/1', 'Go on');
-  const typedAgain = keyFor('agent/1', 'Go on', 'laptop');
+  write('agent/1', 'Continue!');
+  write('agent/1', 'Continue');
+  const typedAgain = keyFor('agent/1', 'Continue', 'laptop');
   expect(typedAgain).not.toBe(elsewhere);
   forget('agent/1');
-  expect(keyFor('agent/1', 'Go on', 'laptop')).not.toBe(typedAgain);
+  expect(keyFor('agent/1', 'Continue', 'laptop')).not.toBe(typedAgain);
 });

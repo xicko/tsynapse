@@ -22,7 +22,7 @@ func (s *Service) LinkHandlers(nodeID string) map[string]nodelink.Handler {
 		nodelink.MethodNotBack: func(_ context.Context, body json.RawMessage, _ *nodelink.Stream) (any, error) {
 			var told nodelink.NotBack
 			if err := json.Unmarshal(body, &told); err != nil || told.Count < 0 {
-				return nil, nodelink.Errorf(nodelink.CodeInvalid, "what did not come back is not readable")
+				return nil, nodelink.Errorf(nodelink.CodeInvalid, "what did not start again is not readable")
 			}
 			s.mutex.Lock()
 			defer s.mutex.Unlock()
@@ -58,10 +58,10 @@ func aboutMissing(device core.Device, told nodelink.NotBack) core.Finding {
 		return finding
 	}
 	finding.Level, finding.Keeps, finding.Sure = 1, 1, true
-	finding.Title = wording.Say("%d things did not come back on %s", told.Count, name)
+	finding.Title = wording.Say("%d things did not start again on %s", told.Count, name)
 	finding.Detail = wording.Say("They ran before its restart: services, tmux sessions or programs with a port.")
 	if told.Count == 1 {
-		finding.Title = wording.Say("One thing did not come back on %s", name)
+		finding.Title = wording.Say("One thing did not start again on %s", name)
 		finding.Detail = wording.Say("It ran before its restart: a service, a tmux session or a program with a port.")
 	}
 	finding.Action = wording.Say("Open its page to see what is missing.")

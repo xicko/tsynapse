@@ -56,7 +56,7 @@ function AgentSettings({ settings, unsaved, waits }: AgentSettingsProps) {
       {settings.agentsGoOn === undefined ? null : (
         <Group>
           <SwitchRow
-            label={t`Agents go on`}
+            label={t`Agents continue`}
             icon="goOn"
             hint={t`After a restart or a limit`}
             value={settings.agentsGoOn}

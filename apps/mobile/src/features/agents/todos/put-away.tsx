@@ -24,7 +24,7 @@ function PutAwayRow({ todo, now }: { readonly todo: AgentTodo; readonly now: num
       title={text}
       detail={until}
       icon={withoutPicture('a list of questions, all the same')}
-      label={t`Bring back now: ${text} It comes back ${until}`}
+      label={t`Show now: ${text} It appears again ${until}`}
       trailing={<Undo2 size="$icon.standard" color="$textFaint" />}
       busy={isPending}
       onPress={bringBack}

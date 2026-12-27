@@ -12,7 +12,7 @@ export function PausedHere({ computer }: { readonly computer: string }) {
     <YStack gap="$2">
       <Notice
         title={t`Agents on ${computer} are paused`}
-        message={t`The limit is 0%. Raise it, and this one goes on.`}
+        message={t`The limit is 0%. Raise it, and this one continues.`}
       />
       <Button
         height="$true"

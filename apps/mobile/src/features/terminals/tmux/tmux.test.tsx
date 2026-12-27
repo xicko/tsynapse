@@ -202,7 +202,7 @@ describe('ending', () => {
     await openTerminalTab(hub, 'attached');
     press('Terminal options');
     expect(
-      await screen.findByRole('button', { name: 'Leave, the session goes on' }),
+      await screen.findByRole('button', { name: 'Leave, the session continues' }),
     ).toBeOnTheScreen();
     press('End the session');
     expect(

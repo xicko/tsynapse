@@ -124,8 +124,8 @@ function KeptPart({ voice, recording: { reason, millis } }: KeptPartProps) {
         <Button aria-label={t`Delete the recording`} onPress={voice.cancel}>
           {t`Delete`}
         </Button>
-        <Button aria-label={t`Go on recording`} onPress={voice.speak}>
-          {t`Go on`}
+        <Button aria-label={t`Continue recording`} onPress={voice.speak}>
+          {t`Continue`}
         </Button>
         <Button onPress={voice.turnIntoText}>
           {triesFirst.has(reason) ? t`Turn into text` : t`Try again`}

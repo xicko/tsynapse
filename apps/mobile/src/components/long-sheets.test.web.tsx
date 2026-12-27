@@ -37,7 +37,7 @@ test('the keys reach the words of a sheet that has nothing to press and must scr
 
 test.each([
   ['fits', <Text key="words">Few words</Text>, windowHeight],
-  ['has a button', <Button key="button">Go on</Button>, 2 * windowHeight],
+  ['has a button', <Button key="button">Continue</Button>, 2 * windowHeight],
 ])('a sheet that %s has no such stop', async (_, content, height) => {
   const remove = await open(content, height);
   expect(stop()).toBeNull();

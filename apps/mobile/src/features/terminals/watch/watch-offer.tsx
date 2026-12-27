@@ -17,7 +17,7 @@ export function WatchOffer({ nodeIds }: { readonly nodeIds: readonly Node['id'][
   const turnOn = async () => {
     const agrees = await confirm({
       title: t`Tell you when they wait?`,
-      message: t`You hear when one waits for you or is done. This adds hooks to their settings on ${names}. Codex asks for a yes at its next start.`,
+      message: t`You get a message when one waits for you or is done. This adds hooks to their settings on ${names}. Codex asks for a yes at its next start.`,
       confirmLabel: t`Tell me`,
       icon: 'ring',
       because: 'access',

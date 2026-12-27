@@ -26,17 +26,17 @@ beforeEach(() => {
 test('a message for a computer that is away waits until it is back', async () => {
   const session = agents.session({ state: 'idle' });
   hub.answer('post', messagesPath, () => {
-    waiting = [waits(901, 'Go on')];
+    waiting = [waits(901, 'Continue')];
     return { queued: true };
   });
   await agents.open(`/agents/${session.id}`);
   await hub.connect();
   const field = await screen.findByLabelText('Message to the agent');
   expect(screen.queryByText(heading)).toBeNull();
-  fireEvent.changeText(field, 'Go on');
+  fireEvent.changeText(field, 'Continue');
   fireEvent.press(screen.getByRole('button', { name: 'Send the message' }));
   expect(await screen.findByText(heading)).toBeOnTheScreen();
-  expect(screen.getByText('Go on')).toBeOnTheScreen();
+  expect(screen.getByText('Continue')).toBeOnTheScreen();
   await waitFor(() => expect(field.props['value']).toBe(''));
 
   waiting = [];

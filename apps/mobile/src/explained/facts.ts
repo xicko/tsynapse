@@ -55,7 +55,7 @@ export const explained = {
   ],
   backups: [
     t`A backup has the database and all files of the hub, and it is checked after it is made.`,
-    t`Older ones go when the disk gets full. The last two good ones always stay.`,
+    t`Older ones are deleted when the disk gets full. The last two good ones always stay.`,
     t`A computer that you choose fetches each new backup by itself and keeps the last 14.`,
     t`Neither the backups nor the copies are encrypted.`,
   ],
@@ -75,13 +75,13 @@ export const explained = {
   load: [
     t`100% is the whole computer with every processor at work.`,
     t`What an agent started counts as its own, also builds. What runs in Docker does not, and a pause does not stop it.`,
-    t`A pause ends nothing. Agents go on where they were, and each computer gets its own limit back.`,
+    t`A pause ends nothing. Agents continue where they were, and each computer gets its own limit back.`,
     t`A limit is for all agents on a computer together. Projects that work at the same time share it evenly.`,
     t`Some systems have no exact limit, so there it is approximate. Without a slider, tsynapse there cannot limit agents.`,
   ],
   worktrees: [
     t`Once a day, each computer removes the Git worktrees of agents that are surely done. Not on Windows.`,
-    t`All work in it is merged, nothing changed for a day, and no session goes on in it.`,
+    t`All work in it is merged, nothing changed for a day, and no session uses it.`,
     t`You can bring one back for 30 days, on the page of the computer.`,
     t`One that you made by hand stays.`,
   ],

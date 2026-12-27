@@ -151,8 +151,8 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
                 inGap="$4"
                 then={
                   files.length > 1
-                    ? t`Then the files go there by themselves.`
-                    : t`Then the file goes there by itself.`
+                    ? t`Then the files are sent there by themselves.`
+                    : t`Then the file is sent there by itself.`
                 }
                 send={{ about: JSON.stringify([keepSeconds, files]), sent, ready, go: upload }}
               />

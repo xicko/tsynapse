@@ -61,7 +61,7 @@ test.each([
   ['Shell on this computer', 'This device'],
   ['Stay awake while working', 'This device'],
   ['Control phones through this computer', 'This device'],
-  ['Agents go on after a restart or a limit', 'Settings for agents'],
+  ['Agents continue after a restart or a limit', 'Settings for agents'],
   ['Remove finished worktrees', 'Settings for agents'],
   ['Another choice for one computer', 'Settings for agents'],
   ['Suggest the next message', 'Settings for agents'],

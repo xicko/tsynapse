@@ -62,7 +62,7 @@ export function WorktreeGone({ session }: SessionProps) {
     <YStack gap="$2">
       <Notice
         title={t`The worktree was removed`}
-        message={t`This session cannot go on without it. A new one can begin with the same prompt.`}
+        message={t`This session cannot continue without it. A new one can begin with the same prompt.`}
       />
       <Button onPress={() => router.push(startHref(session.id))}>{t`Start again`}</Button>
     </YStack>

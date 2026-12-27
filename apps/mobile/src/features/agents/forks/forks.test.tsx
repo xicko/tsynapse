@@ -10,7 +10,7 @@ const { hub } = agents;
 
 const pointPath = '/agent-sessions/{sessionId}/fork-points/{sequence}';
 const forksPath = '/agent-sessions/{sessionId}/forks';
-const goOn = 'Go on from here in a new session';
+const goOn = 'Continue from here in a new session';
 const buttons = () => screen.queryAllByRole('button', { name: goOn });
 const button = (name: string | RegExp) => screen.getByRole('button', { name });
 
@@ -46,7 +46,7 @@ async function openSheet(session: AgentSession) {
   await open(session);
   await waitFor(() => expect(buttons()).toHaveLength(1));
   fireEvent.press(button(goOn));
-  await screen.findByText('Files are not taken back');
+  await screen.findByText('The files stay as they are');
 }
 
 function startsForks(source: AgentSession) {
@@ -129,13 +129,13 @@ test('the new session opens and links to the answer, and the old one links to it
   fireEvent.changeText(screen.getByLabelText('First message'), 'Try it another way');
   fireEvent.press(button('Start'));
   const origin = await screen.findByRole('button', {
-    name: 'Goes on from “Checkout”',
+    name: 'Continued from “Checkout”',
   });
   expect(received.map(({ body }) => body)).toEqual([{ sequence: 5, prompt: 'Try it another way' }]);
-  expect(screen.queryByText('Files are not taken back')).toBeNull();
+  expect(screen.queryByText('The files stay as they are')).toBeNull();
 
   fireEvent.press(origin);
-  expect(await screen.findByRole('button', { name: 'Went on in “Checkout”' })).toBeOnTheScreen();
+  expect(await screen.findByRole('button', { name: 'Continued in “Checkout”' })).toBeOnTheScreen();
 });
 
 test('a new session that ended before its answer came does not stay at work', async () => {
@@ -170,7 +170,7 @@ test('a conversation that is gone says so and starts nothing', async () => {
   expect(
     await screen.findByText('The conversation of this session is no longer on desk.'),
   ).toBeOnTheScreen();
-  fireEvent.changeText(screen.getByLabelText('First message'), 'Go on');
+  fireEvent.changeText(screen.getByLabelText('First message'), 'Continue');
   expect(button('Start')).toBeDisabled();
   fireEvent(screen.getByLabelText('First message'), 'keyPress', {
     nativeEvent: { key: 'Enter', ctrlKey: true },

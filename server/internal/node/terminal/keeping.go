@@ -28,7 +28,7 @@ var (
 	errShutDown  = gone("tsynapse on this computer was stopped")
 	errAnother   = gone("this computer belongs to another hub now")
 
-	errGoesOn = nodelink.Errorf(nodelink.CodeUnavailable, "tsynapse on this computer stops, and the terminal goes on")
+	errGoesOn = nodelink.Errorf(nodelink.CodeUnavailable, "tsynapse on this computer stops, and the terminal continues")
 )
 
 func (k kind) errNotTrusted() error {

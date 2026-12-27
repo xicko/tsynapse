@@ -105,9 +105,9 @@ func (s *Service) doing(worker store.AgentSession, stoppedByManager bool) string
 	case isUnlaunched(worker):
 		return "waits until its computer is ready"
 	case worker.Continues == continuesLimit && worker.ContinueAt != nil:
-		return fmt.Sprintf("waits for its usage limit, and goes on by itself in about %s", roughly(worker.ContinueAt.Sub(s.now())))
+		return fmt.Sprintf("waits for its usage limit, and continues by itself in about %s", roughly(worker.ContinueAt.Sub(s.now())))
 	case worker.Continues == continuesRestart:
-		return "was interrupted by a restart of its computer, and goes on by itself"
+		return "was interrupted by a restart of its computer, and continues by itself"
 	case worker.State == stateStarting:
 		return "starts"
 	case worker.State == stateWorking && worker.LastTool != "":

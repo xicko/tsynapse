@@ -115,7 +115,7 @@ export function QueuedMessages({ session, computer, away }: QueuedMessagesProps)
   };
 
   const next = plural(queued.length, {
-    one: 'Goes out after this turn',
+    one: 'Is sent after this turn',
     other: '# messages, one after each turn',
   });
   const expected = away && session.state === 'idle' ? t`Waits until ${computer} is back` : next;

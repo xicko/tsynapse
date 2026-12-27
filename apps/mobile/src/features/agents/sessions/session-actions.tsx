@@ -19,7 +19,7 @@ import { useSessionRemoval } from './use-session-removal';
 
 const placeTexts = {
   pinned: t`Pinned: on top of the list, and never removed because of its age.`,
-  archived: t`Archived: not in the list. It comes back with the next message.`,
+  archived: t`Archived: not in the list. The next message brings it back.`,
 } as const;
 
 function leavePage(sessionId: string): () => void {

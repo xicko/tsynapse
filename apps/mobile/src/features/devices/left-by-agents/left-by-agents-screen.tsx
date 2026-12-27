@@ -29,7 +29,7 @@ const noAgents: Obstacle = {
 
 const fewWorktrees = 10;
 
-const goesByItself = t`A finished worktree of an agent goes by itself after a quiet day. Everything else stays.`;
+const goesByItself = t`The finished worktree of an agent is deleted after a day without changes. Everything else stays.`;
 
 type WorktreesProps = { readonly node: Node; readonly list: AgentLeftoverList };
 

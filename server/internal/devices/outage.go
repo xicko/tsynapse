@@ -190,7 +190,7 @@ func aboutOutage(finding core.Finding, name, since wording.Text, devices []strin
 	finding.Level, finding.Sure, finding.Urgent = 1, true, true
 	finding.Title = wording.Say("%s: offline since %s", name, since)
 	finding.Detail = wording.Say("Its devices went offline within a few minutes, and no other one is online there.")
-	finding.Action = wording.Say("%s are gone. Look if the router there has power and internet.", joinNames(devices))
+	finding.Action = wording.Say("%s are offline. Check that the router there has power and internet.", joinNames(devices))
 	return finding
 }
 

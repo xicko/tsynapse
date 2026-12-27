@@ -236,7 +236,7 @@ test.each([204, 404])('goes to the list after a deletion that answers %i', async
     return new Response(status === 204 ? null : '{"detail":"job not found"}', { status });
   });
   fireEvent.press(button('Delete Stand up'));
-  await screen.findByText('Its history goes too.');
+  await screen.findByText('Its history is deleted, too.');
   expect(hub.countOf('delete', '/jobs/{jobId}')).toBe(0);
   fireEvent.press(screen.getAllByRole('button', { name: 'Delete' }).at(-1) ?? button('Delete'));
   await waitFor(() => expect(app.getPathname()).toBe('/crons'));

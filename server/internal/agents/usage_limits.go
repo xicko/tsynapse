@@ -79,7 +79,7 @@ func limitMessageID(session store.AgentSession) string {
 }
 
 func limitOutcome(resets, now time.Time) outcome {
-	return outcome{text: waitsOutcome, then: wording.Say("because the usage limit is reached. It goes on by itself in about %s", roughly(resets.Sub(now)))}
+	return outcome{text: waitsOutcome, then: wording.Say("because the usage limit is reached. It continues by itself in about %s", roughly(resets.Sub(now)))}
 }
 
 func roughly(wait time.Duration) wording.Text {

@@ -24,7 +24,7 @@ const colorOf = (words: string) =>
   StyleSheet.flatten<TextStyle>(screen.getByText(words).props['style'] as TextStyle)?.color;
 
 async function goOn() {
-  press('Go on recording');
+  press('Continue recording');
   await screen.findByRole('button', { name: stopButton });
   await agents.wait(0);
 }

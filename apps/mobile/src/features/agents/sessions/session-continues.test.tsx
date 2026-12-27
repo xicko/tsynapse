@@ -18,7 +18,7 @@ test('an interrupted session says that it goes on and can be stopped', async () 
   agents.write(session, { kind: 'prompt', text: 'fix the build' });
   agents.write(session, { kind: 'prompt', text: 'go on', detail: 'automatic' });
   await agents.open(`/agents/${session.id}`);
-  expect(await screen.findByText('Interrupted, goes on by itself')).toBeOnTheScreen();
+  expect(await screen.findByText('Interrupted, continues by itself')).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Do not wait' })).toBeOnTheScreen();
   expect(await screen.findByText(/^Sent by the hub, /)).toBeOnTheScreen();
   expect(screen.getByText(/^You, /)).toBeOnTheScreen();
@@ -29,7 +29,7 @@ test('an interrupted session is listed with those that work, without an error', 
   expect(isRunning(session)).toBe(true);
   expect(hasEnded(session)).toBe(false);
   await agents.open('/agents');
-  expect(await screen.findByText('Interrupted, goes on by itself')).toBeOnTheScreen();
+  expect(await screen.findByText('Interrupted, continues by itself')).toBeOnTheScreen();
   expect(screen.queryByText(failure)).toBeNull();
 });
 
@@ -42,7 +42,7 @@ test('a session at its usage limit says when it goes on, and the wait can be end
   });
   expect(isRunning(session)).toBe(true);
   await agents.open(`/agents/${session.id}`);
-  expect(await screen.findByText(/^Usage limit, goes on at \d\d:\d\d$/)).toBeOnTheScreen();
+  expect(await screen.findByText(/^Usage limit, continues at \d\d:\d\d$/)).toBeOnTheScreen();
   jest.mocked(confirm).mockResolvedValueOnce(true);
   fireEvent.press(screen.getByRole('button', { name: 'Do not wait' }));
   await waitFor(() =>
@@ -55,7 +55,7 @@ test('a reset that has passed does not name an old time', async () => {
   const continuesAt = new Date(Date.now() - 60_000).toISOString();
   agents.session({ state: 'idle', continues: 'limit', continuesAt });
   await agents.open('/agents');
-  expect(await screen.findByText('Usage limit reset, goes on soon')).toBeOnTheScreen();
+  expect(await screen.findByText('Usage limit reset, continues soon')).toBeOnTheScreen();
 });
 
 test('a session whose turn ended says what still runs in the background', async () => {

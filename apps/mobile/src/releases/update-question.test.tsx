@@ -73,7 +73,7 @@ describe('on Android', () => {
     expect(screen.getByText('25%', { includeHiddenElements: true })).toBeOnTheScreen();
     expect(cat).toBeOnTheScreen();
     act(() => changeUpdate({ step: 'installing' }));
-    expect(await screen.findByText(/You can go on using the app\./)).toBeOnTheScreen();
+    expect(await screen.findByText(/You can keep using the app\./)).toBeOnTheScreen();
     press('Hide');
     await waitFor(() => expect(screen.queryByText(/is being installed/)).not.toBeOnTheScreen());
     expect(phone.updateCalls).toEqual(['install']);

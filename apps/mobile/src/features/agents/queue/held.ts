@@ -3,7 +3,7 @@ import type { WaitingMessageList } from '@tsynapse/api';
 
 export type Held = NonNullable<WaitingMessageList['held']>;
 
-const sendOne = t`Send one now, and the rest goes out turn by turn after it.`;
+const sendOne = t`Send one now. The others follow, one after each turn.`;
 
 const reasons: Readonly<Record<Held, (computer: string) => string>> = {
   stopped: () => t`Waits, because the turn was stopped. ${sendOne}`,

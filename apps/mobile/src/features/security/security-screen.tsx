@@ -59,7 +59,7 @@ export function SecurityScreen() {
         failed={t`Could not load what happened`}
         empty={{
           title: t`Nothing happened yet`,
-          message: t`New devices, logins and the use of terminals, phones and agents come here.`,
+          message: t`New devices, logins and the use of terminals, phones and agents appear here.`,
           isPlain: true,
         }}
         keyOf={(event) => event.id}

@@ -168,15 +168,15 @@ test('a message goes on with a copy in a new session, once for each press', asyn
     items: [said(0)],
   });
   hub.fail('post', '/agent-conversations/{conversationId}/sessions', 409, {
-    detail: 'The agent on this computer is too old to go on from an answer. Update it.',
+    detail: 'The agent on this computer is too old to continue from an answer. Update it.',
   });
   const app = await agents.open('/agents/conversations/desk/one');
-  const field = await screen.findByLabelText('Go on with Claude Code');
-  const send = () => screen.getByRole('button', { name: 'Go on in a new session' });
+  const field = await screen.findByLabelText('Continue with Claude Code');
+  const send = () => screen.getByRole('button', { name: 'Continue in a new session' });
   expect(send()).toBeDisabled();
   fireEvent.changeText(field, 'And the shipping?');
   fireEvent.press(send());
-  expect(await screen.findByText(/too old to go on/)).toBeOnTheScreen();
+  expect(await screen.findByText(/too old to continue/)).toBeOnTheScreen();
   expect(field).toHaveDisplayValue('And the shipping?');
 
   hub.answer('post', '/agent-conversations/{conversationId}/sessions', made);
@@ -187,6 +187,6 @@ test('a message goes on with a copy in a new session, once for each press', asyn
     { nodeId: 'desk', prompt: 'And the shipping?' },
     { nodeId: 'desk', prompt: 'And the shipping?' },
   ]);
-  fireEvent.press(await screen.findByRole('button', { name: /^Goes on from a conversation/ }));
+  fireEvent.press(await screen.findByRole('button', { name: /^Continued from a conversation/ }));
   await waitFor(() => expect(app.getPathname()).toBe('/agents/conversations/desk/one'));
 });

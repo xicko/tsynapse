@@ -173,9 +173,9 @@ func didNotStart(err error) bool {
 
 func whenItRuns(name string, wanted *JobCommand) wording.Text {
 	if wanted.AsksFirst {
-		return wording.Say("%s is away. It asks again when it is back", name)
+		return wording.Say("%s is offline. It asks again when it is back", name)
 	}
-	return wording.Say("%s is away. It runs when it is back", name)
+	return wording.Say("%s is offline. It runs when it is back", name)
 }
 
 func mayHaveRun(err error) bool {

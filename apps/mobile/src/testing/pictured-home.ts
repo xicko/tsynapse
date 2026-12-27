@@ -166,7 +166,7 @@ function createSession(details: Partial<AgentSession>): AgentSession {
     provider: 'claude',
     directory: '/projects/shop',
     title: 'Agent',
-    prompt: 'Go on',
+    prompt: 'Continue',
     approvalPolicy: 'auto',
     state: 'idle',
     lastSequence: 30,

@@ -21,8 +21,8 @@ const (
 var (
 	placePattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,199}$`)
 
-	errSourceGone = nodelink.Errorf(nodelink.CodeNotFound, "the worktree of the session before was removed, so there are no files to go on with")
-	errBadFork    = nodelink.Errorf(nodelink.CodeInvalid, "the answer to go on from is not valid")
+	errSourceGone = nodelink.Errorf(nodelink.CodeNotFound, "the worktree of the session before was removed, so there are no files to continue with")
+	errBadFork    = nodelink.Errorf(nodelink.CodeInvalid, "the answer to continue from is not valid")
 	errForkUnread = nodelink.Errorf(nodelink.CodeUnavailable, "the agent did not say whether it still has the conversation, try again")
 )
 

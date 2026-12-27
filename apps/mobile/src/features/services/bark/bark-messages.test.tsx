@@ -70,7 +70,7 @@ test('a device that Bark no longer knows gets a new address in the same place', 
   open();
   expect(await screen.findByText(/no longer knows this address/)).toBeOnTheScreen();
   await paste(address);
-  expect(await screen.findByText(/The last message got through/)).toBeOnTheScreen();
+  expect(await screen.findByText(/The last message arrived/)).toBeOnTheScreen();
   expect(screen.queryByLabelText('Address from Bark')).toBeNull();
 });
 

@@ -44,7 +44,7 @@ export function MissingScript({ hubUrl }: { readonly hubUrl: string }) {
     return (
       <OfflineState
         title={t`The hub was updated`}
-        message={t`This page is older than the hub. Load the page again to go on.`}
+        message={t`This page is older than the hub. Load the page again to continue.`}
       >
         <Button look="primary" onPress={() => loadPage()}>
           {t`Load again`}

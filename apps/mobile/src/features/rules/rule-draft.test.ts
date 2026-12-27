@@ -155,7 +155,7 @@ test('a rule pauses all agents or lets them go on, never both', () => {
     body: { actions: [{ kind: 'pause-agents' }, { kind: 'message', text: 'Hello' }] },
   });
   expect(checkDraft({ ...draft, does: ['pause-agents', 'resume-agents'] }, '')).toEqual({
-    problems: { actions: 'Pause the agents or let them go on, not both.' },
+    problems: { actions: 'Pause the agents or let them continue, not both.' },
   });
 });
 
@@ -207,7 +207,7 @@ test('a sentence says what a rule does, also when a part is gone or newer than t
   expect(whatIsGone(withoutPhone)).toBe('The device that starts it is gone');
   const withoutDesk = createRule({ actions: [{ kind: 'wake', deviceId: 'desk' }] });
   expect(sentenceOf(withoutDesk)).toBe('When phone comes home, wake a computer that is gone');
-  expect(whatIsGone(withoutDesk)).toBe('Something that it was for is gone');
+  expect(whatIsGone(withoutDesk)).toBe('Something that it needs is gone');
   const newer = createRule({
     trigger: { kind: 'full-moon' as 'home' },
     actions: [{ kind: 'dance' as 'wake', targetName: 'desk' }],

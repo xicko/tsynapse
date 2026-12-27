@@ -14,7 +14,7 @@ type KeptAnswer = {
 const yes: KeptAnswer = {
   waits: t`Your yes waits`,
   waitsForComputer: t`Your yes waits for the computer`,
-  goesOut: (computer) => t`Your yes goes out when ${computer} is back`,
+  goesOut: (computer) => t`Your yes is sent when ${computer} is back`,
   cameTooLate: t`Your yes came too late`,
   wasNotNeeded: t`Your yes was not needed any more`,
 };
@@ -22,7 +22,7 @@ const yes: KeptAnswer = {
 const no: KeptAnswer = {
   waits: t`Your no waits`,
   waitsForComputer: t`Your no waits for the computer`,
-  goesOut: (computer) => t`Your no goes out when ${computer} is back`,
+  goesOut: (computer) => t`Your no is sent when ${computer} is back`,
   cameTooLate: t`Your no came too late`,
   wasNotNeeded: t`Your no was not needed any more`,
 };
@@ -30,7 +30,7 @@ const no: KeptAnswer = {
 const change: KeptAnswer = {
   waits: t`Your change waits`,
   waitsForComputer: t`Your change waits for the computer`,
-  goesOut: (computer) => t`Your change goes out when ${computer} is back`,
+  goesOut: (computer) => t`Your change is sent when ${computer} is back`,
   cameTooLate: t`Your change came too late`,
   wasNotNeeded: t`Your change was not needed any more`,
 };
@@ -38,7 +38,7 @@ const change: KeptAnswer = {
 const answer: KeptAnswer = {
   waits: t`Your answer waits`,
   waitsForComputer: t`Your answer waits for the computer`,
-  goesOut: (computer) => t`Your answer goes out when ${computer} is back`,
+  goesOut: (computer) => t`Your answer is sent when ${computer} is back`,
   cameTooLate: t`Your answer came too late`,
   wasNotNeeded: t`Your answer was not needed any more`,
 };

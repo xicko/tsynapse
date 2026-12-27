@@ -266,13 +266,13 @@ describe('allowing', () => {
     expect(await screen.findByText('desk is not connected')).toBeOnTheScreen();
     expect(button('Allow')).toBeDisabled();
     layOut(300);
-    expect(screen.getByText('Goes out when desk is back.')).toBeOnTheScreen();
+    expect(screen.getByText('It is sent when desk is back.')).toBeOnTheScreen();
     fireEvent.press(button('Allow for this session'));
-    expect(await screen.findByText('Your yes goes out when desk is back')).toBeOnTheScreen();
+    expect(await screen.findByText('Your yes is sent when desk is back')).toBeOnTheScreen();
     expect(answers()).toEqual([{ decision: 'allow', forSession: true, keep: true }]);
     fireEvent.press(button('Take it back'));
     await waitFor(() => expect(button('Allow')).toBeEnabled());
-    expect(screen.queryByText(/^Your yes goes out/)).not.toBeOnTheScreen();
+    expect(screen.queryByText(/^Your yes is sent/)).not.toBeOnTheScreen();
   });
 
   test('a yes that is already on its way cannot be taken back, and says what became of it', async () => {
@@ -281,7 +281,7 @@ describe('allowing', () => {
     await openApproval(approval);
     layOut(300);
     fireEvent.press(button('Allow'));
-    expect(await screen.findByText('Your yes goes out when desk is back')).toBeOnTheScreen();
+    expect(await screen.findByText('Your yes is sent when desk is back')).toBeOnTheScreen();
     hub.fail('delete', decisionPath, 409, { detail: 'no answer waits any more' });
     agents.settle(approval, { status: 'allowed', decidedBy: 'phone', keptAnswer: undefined });
     fireEvent.press(button('Take it back'));
@@ -297,7 +297,7 @@ describe('allowing', () => {
     agents.settle(approval, { keptAnswer: { decision: 'deny', givenBy: 'tablet', givenAt } });
     hub.fail('post', decisionPath, 409, { detail: 'the request already has another answer' });
     fireEvent.press(button('Allow'));
-    expect(await screen.findByText('Your no goes out when desk is back')).toBeOnTheScreen();
+    expect(await screen.findByText('Your no is sent when desk is back')).toBeOnTheScreen();
     expect(screen.getByText('Your answer did not count')).toBeOnTheScreen();
     fireEvent.press(button('Take it back'));
     await waitFor(() => expect(button('Allow')).toBeEnabled());

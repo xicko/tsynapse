@@ -38,7 +38,7 @@ const rootTroubles: Partial<Record<NonNullable<ServiceState['root']>['use'], Tro
     kind: 'root-gone',
     title: t`This phone has no root any more`,
     reason: t`tsynapse works the way without it now.`,
-    action: t`Go on without root`,
+    action: t`Continue without root`,
     repair: goOnWithoutRoot,
   },
 };
