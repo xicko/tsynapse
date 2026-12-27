@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useIsFocused } from 'expo-router';
 import { useEffect, useRef } from 'react';
 
-import { openDevice } from '@/features/devices/open-device';
+import { openDeviceSettings } from '@/features/devices/open-device';
 import { useNodes } from '@/features/nodes/nodes-queries';
 import { useTellMissing } from '@/queries/missing-parts';
 import { useNow } from '@/time/use-now';
@@ -101,7 +101,7 @@ export function usePhoneConnection(device: Device): PhoneConnection {
   if (missing) {
     const { text, node } = missing;
     const wayOut = node
-      ? { label: `Show ${node.displayName}`, onPress: () => openDevice(node) }
+      ? { label: `Show ${node.displayName}`, onPress: () => openDeviceSettings(node) }
       : toDevices;
     return { kind: 'missing', text, wayOut };
   }

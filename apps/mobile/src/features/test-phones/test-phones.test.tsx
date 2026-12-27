@@ -49,7 +49,7 @@ const usedBy = (sessionId: string): TestPhone => ({ ...marked, use: usageOf(sess
 const theSwitch = () => screen.findByRole('switch', { name: 'For tests by agents' });
 
 async function openPhone() {
-  await openApp(hub, `/devices/${phone.id}`);
+  await openApp(hub, `/devices/${phone.id}?tab=settings`);
   await screen.findByRole('switch', { name: 'Battery sync' });
 }
 

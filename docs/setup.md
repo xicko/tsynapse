@@ -166,7 +166,7 @@ In PowerShell, the options go before the last `}`:
 
 **The list replaces the one from before,** so name everything that the computer should offer. Later, `~/.local/bin/tsyn install --capabilities …` changes it without the long command.
 
-**Then allow it on the hub too.** `adb`, `terminal`, `agent` and `folders` work only on computers that you trust with them. Do that on your phone, in its browser or in the app after step 4: open the computer under **Devices** and press **Allow**. A computer does not show that button. Without a phone, do it on the computer of the hub. The command above printed the line, with the id of the computer:
+**Then allow it on the hub too.** `adb`, `terminal`, `agent` and `folders` work only on computers that you trust with them. Do that on your phone, in its browser or in the app after step 4: open the computer under **Devices**, choose **Settings** and press **Allow**. A computer does not show that button. Without a phone, do it on the computer of the hub. The command above printed the line, with the id of the computer:
 
 ```bash
 ~/tsynapse/hub.sh trust terminal:nEXAMPLE1CNTRL

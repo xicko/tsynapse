@@ -1,0 +1,126 @@
+import type { Device } from '@tsynapse/api';
+import { Package, ScreenShare, Smartphone } from '@tamagui/lucide-icons';
+import { Button, Group, Problem, Row } from '@tsynapse/ui';
+import { router } from 'expo-router';
+import { YStack } from 'tamagui';
+
+import { ComputerCommands } from '@/features/jobs/computer-commands';
+import { useNode } from '@/features/nodes/nodes-queries';
+import { openAddress } from '@/features/notes/open-address';
+import { usePhonesOnCable } from '@/features/remote/adb-connections';
+import { openScreen, openShell } from '@/features/remote/open-shell';
+
+import { BatteryBar } from './battery-bar';
+import { CopyRow } from './copy-button';
+import { adbAddress, isAndroid, isComputer, mainAddress, ownerOf } from './device-facts';
+import { keyWarning, machinesPage } from './device-key';
+import { useDevices } from './devices-queries';
+import { DiskSection } from './disk-section';
+import { FactRow, FactSection } from './fact-section';
+import { LostLineNote } from './lost-line-note';
+import { macAddressOf } from './mac-address';
+import { NeedsProgram } from './power/needs-program';
+import { PowerSection } from './power/power-section';
+import { RemoteDesktopRow } from './remote-desktop-row';
+import { RingRows } from './ring-rows';
+import { VitalSection } from './vitals/vital-section';
+import { WakeButton } from './wake-button';
+
+type DeviceProps = { readonly device: Device };
+type NowProps = DeviceProps & { readonly now: number };
+
+function KeyWarning({ device, now }: NowProps) {
+  const warning = keyWarning(device, now);
+  if (!warning) return null;
+  return (
+    <YStack gap="$2">
+      <Problem>{`${warning}. Sign in to Tailscale on this device again, or turn off key expiry for it.`}</Problem>
+      <Button onPress={() => void openAddress(machinesPage)}>Open the Tailscale console</Button>
+    </YStack>
+  );
+}
+
+function PhoneRows({ device }: DeviceProps) {
+  const address = adbAddress(device);
+  const { phones } = usePhonesOnCable(address === undefined);
+  const isOnCable = phones?.has(device.id) ?? false;
+  return (
+    <>
+      {device.current ? null : <RingRows device={device} />}
+      {address || isOnCable ? (
+        <>
+          <Row title="Phone control" icon={Smartphone} onPress={() => openShell(device.id)} />
+          <Row title="See the screen" icon={ScreenShare} onPress={() => openScreen(device.id)} />
+        </>
+      ) : null}
+    </>
+  );
+}
+
+function PowerWithoutProgram({ device }: DeviceProps) {
+  const thisOne = useDevices().data?.find(({ current }) => current);
+  const isOurs = thisOne === undefined || ownerOf(thisOne) === ownerOf(device);
+  if (device.online) return isOurs ? <NeedsProgram device={device} /> : null;
+  return macAddressOf(device) ? <WakeButton device={device} /> : null;
+}
+
+type ComputerProps = DeviceProps & { readonly hasPower: boolean; readonly hasTsyn: boolean };
+
+function ComputerRows({ device, hasPower, hasTsyn }: ComputerProps) {
+  const isSomewhereElse = !device.current && !device.hostsHub;
+  return (
+    <>
+      {isSomewhereElse && !hasPower ? <PowerWithoutProgram device={device} /> : null}
+      <RemoteDesktopRow device={device} />
+      {hasTsyn ? (
+        <Row
+          title="Installed programs"
+          icon={Package}
+          onPress={() =>
+            router.push({
+              pathname: '/devices/programs/[deviceId]',
+              params: { deviceId: device.id },
+            })
+          }
+        />
+      ) : null}
+    </>
+  );
+}
+
+function BatterySection({ device: { battery }, now }: NowProps) {
+  return (
+    <FactSection title="Battery">
+      {battery ? (
+        <BatteryBar battery={battery} now={now} />
+      ) : (
+        <FactRow label="Level" value="Not reported" />
+      )}
+    </FactSection>
+  );
+}
+
+export function DeviceNow({ device, now }: NowProps) {
+  const address = mainAddress(device);
+  const node = useNode(device.id);
+  const isOfOurs = isComputer(device) && !device.hostsHub;
+  const hasPower = isOfOurs && (node !== undefined || device.power !== undefined);
+  return (
+    <YStack gap="$4">
+      <KeyWarning device={device} now={now} />
+      <LostLineNote device={device} />
+      {hasPower ? <PowerSection device={device} node={node} /> : null}
+      <Group>
+        {isAndroid(device) ? <PhoneRows device={device} /> : null}
+        {isComputer(device) ? (
+          <ComputerRows device={device} hasPower={hasPower} hasTsyn={node !== undefined} />
+        ) : null}
+        {address ? <CopyRow label="Copy IP" text={address} /> : null}
+      </Group>
+      <ComputerCommands deviceId={device.id} now={now} />
+      <VitalSection device={device} />
+      {device.battery || !isComputer(device) ? <BatterySection device={device} now={now} /> : null}
+      <DiskSection device={device} now={now} />
+    </YStack>
+  );
+}

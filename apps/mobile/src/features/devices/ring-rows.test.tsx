@@ -15,7 +15,7 @@ async function openControls(device = pixel) {
   hub.answer('get', '/adb/connections', { items: [] });
   hub.answer('get', '/nodes', { items: [] });
   await openApp(hub, `/devices/${device.id}`);
-  await screen.findByRole('switch', { name: 'Online and offline alerts' });
+  await screen.findByRole('button', { name: 'Copy IP' });
 }
 
 test('rings a phone and stops it', async () => {

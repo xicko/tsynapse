@@ -34,7 +34,7 @@ test('the mark comes and goes while the list is open', async () => {
 test('the page says that it is in use and since when', async () => {
   const began = new Date(Date.now() - minute);
   answerWith(createDevice({ id: 'desk', os: 'macOS', inUseSince: began.toISOString() }));
-  await openApp(hub, '/devices/desk');
+  await openApp(hub, '/devices/desk?tab=facts');
   expect(await screen.findByText('In use since')).toBeOnTheScreen();
   expect(screen.getByText('In use now')).toBeOnTheScreen();
   expect(screen.getByText(new RegExp(`${clockOf(began)}$`))).toBeOnTheScreen();
@@ -43,7 +43,7 @@ test('the page says that it is in use and since when', async () => {
 
 test('a device that nobody uses says nothing about it', async () => {
   answerWith(createDevice({ id: 'desk', os: 'macOS' }));
-  await openApp(hub, '/devices/desk');
+  await openApp(hub, '/devices/desk?tab=facts');
   expect(await screen.findByText('Last seen')).toBeOnTheScreen();
   expect(screen.getByText('Online')).toBeOnTheScreen();
   expect(screen.queryByText('In use since')).toBeNull();

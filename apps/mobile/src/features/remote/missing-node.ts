@@ -4,7 +4,7 @@ import { lackOf, sentence } from '@/features/nodes/capabilities';
 
 export const noComputer = 'A phone is controlled through a computer. None is connected.';
 export const noAdbNode =
-  'No connected computer may control phones. Allow it on the page of one, under Devices.';
+  'No connected computer may control phones. Allow it in the settings of one, under Devices.';
 
 type MissingNode = { readonly text: string; readonly node?: Node };
 

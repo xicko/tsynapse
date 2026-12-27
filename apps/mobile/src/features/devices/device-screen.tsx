@@ -26,9 +26,9 @@ export function DevicePage({ deviceId, leave }: DevicePageProps) {
 }
 
 export function DeviceScreen() {
-  const { deviceId } = useLocalSearchParams<{ deviceId: string }>();
+  const { deviceId, tab } = useLocalSearchParams<{ deviceId: string; tab?: string }>();
   return (
-    <BesideList list="/devices" itemId={deviceId}>
+    <BesideList list="/devices" itemId={deviceId} tab={tab}>
       <DevicePage deviceId={deviceId} leave={() => router.replace('/devices')} />
     </BesideList>
   );

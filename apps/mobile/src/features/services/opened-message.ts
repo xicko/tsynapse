@@ -15,9 +15,11 @@ export function screenFor(message: OpenedMessage): Href | undefined {
   const { deviceId, fileId, groupId, jobId, notificationId, ruleId } = message;
   switch (message.category) {
     case 'computers':
-    case 'devices':
+    case 'devices': {
       if (!deviceId || !tailnetId.test(deviceId)) return '/devices';
-      return { pathname: '/devices/[deviceId]', params: { deviceId } };
+      const tab = message.category === 'computers' ? { tab: 'settings' } : {};
+      return { pathname: '/devices/[deviceId]', params: { deviceId, ...tab } };
+    }
     case 'clipboard':
       return '/copied';
     case 'files':

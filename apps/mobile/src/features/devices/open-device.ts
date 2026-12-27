@@ -10,9 +10,20 @@ type WantedScreen = { readonly deviceId: string | undefined };
 
 export const useWantedScreenStore = create<WantedScreen>(() => ({ deviceId: undefined }));
 
-export function openDevice({ id }: Pick<Device, 'id'>, opensScreen = false): void {
-  if (opensElsewhere({ category: 'devices', deviceId: id })) return;
-  useWantedScreenStore.setState({ deviceId: opensScreen ? id : undefined });
-  if (hasDetails()) openOnTab({ pathname: '/devices', params: { show: id } });
-  else router.push({ pathname: '/devices/[deviceId]', params: { deviceId: id } });
+type Known = Pick<Device, 'id'>;
+
+function show({ id }: Known, tab: { readonly tab?: string } = {}): void {
+  if (hasDetails()) openOnTab({ pathname: '/devices', params: { show: id, ...tab } });
+  else router.push({ pathname: '/devices/[deviceId]', params: { deviceId: id, ...tab } });
+}
+
+export function openDevice(device: Known, opensScreen = false): void {
+  if (opensElsewhere({ category: 'devices', deviceId: device.id })) return;
+  useWantedScreen.setState({ deviceId: opensScreen ? device.id : undefined });
+  show(device);
+}
+
+export function openDeviceSettings(device: Known): void {
+  if (opensElsewhere({ category: 'computers', deviceId: device.id })) return;
+  show(device, { tab: 'settings' });
 }

@@ -40,7 +40,7 @@ function Computers({
   if (nodes.data && usable.length === 0) {
     return (
       <Text color="$textMuted">
-        No computer may run commands yet. Allow a terminal on the page of one, under Devices.
+        No computer may run commands yet. Allow a terminal in the settings of one, under Devices.
       </Text>
     );
   }

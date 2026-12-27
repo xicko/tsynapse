@@ -38,6 +38,7 @@ async function openControls() {
   resizeWindow(1280);
   await openApp(hub, '/devices');
   fireEvent.press(await screen.findByRole('button', { name: /^phone, / }));
+  fireEvent.press(await screen.findByRole('tab', { name: 'Settings' }));
   await screen.findByRole('switch', { name: 'Online and offline alerts' });
 }
 

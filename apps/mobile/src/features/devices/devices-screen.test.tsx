@@ -194,6 +194,7 @@ describe('details', () => {
     const app = await openDevices();
     fireEvent.press(screen.getByRole('button', { name: /^phone, / }));
     await waitFor(() => expect(app.getPathname()).toBe('/devices/phone'));
+    fireEvent.press(await screen.findByRole('tab', { name: 'Facts' }));
     return app;
   };
 
@@ -233,7 +234,7 @@ describe('details', () => {
   });
 
   test('open from a direct link and follow the events of that device', async () => {
-    await openApp(hub, '/devices/desk');
+    await openApp(hub, '/devices/desk?tab=facts');
     expect(await screen.findByText('00:00:5e:00:53:01')).toBeOnTheScreen();
     expect(screen.queryByText('Battery')).toBeNull();
     await hub.connect();

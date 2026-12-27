@@ -31,7 +31,7 @@ export function howToTrust(nodeId: string, capability: WithheldCapability['capab
 
 function howToAllow(node: Node, capability: WithheldCapability['capability']): string {
   if (!node.trust) return howToTrust(node.id, capability);
-  const itsPage = `Devices > ${node.displayName}`;
+  const itsPage = `Devices > ${node.displayName} > Settings`;
   if (node.trust.mayAllow) return `Allow it under ${itsPage}.`;
   return `Allow it on your phone under ${itsPage}. Or: ${howToTrust(node.id, capability)}`;
 }

@@ -72,7 +72,7 @@ function Command({ commands, known }: CommandProps) {
       <Group>
         <SwitchRow
           label="Offer its shell"
-          hint="Then press Allow on its page"
+          hint="The hub uses it only after you press Allow in its settings."
           value={allowsShell}
           onChange={setAllowsShell}
         />

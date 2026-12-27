@@ -58,7 +58,7 @@ const changed = (powerChange: Partial<NonNullable<Device['powerChange']>>): Devi
 async function open(shown: Device) {
   device = shown;
   await openApp(hub, '/devices/desk');
-  await screen.findByRole('switch', { name: 'Online and offline alerts' });
+  await screen.findByRole('button', { name: 'Copy IP' });
   await hub.connect();
 }
 

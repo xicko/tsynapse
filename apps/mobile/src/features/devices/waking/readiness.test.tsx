@@ -40,8 +40,8 @@ async function openDevice(
   });
   hub.answer('get', '/devices', { items: [device] });
   hub.answer('get', '/devices/{deviceId}', device);
-  hub.answer('get', '/nodes', { items: nodes });
-  await openApp(hub, '/devices/desk');
+  hub.answer('get', '/nodes', { items: [] });
+  await openApp(hub, '/devices/desk?tab=facts');
   await screen.findByText('Short name');
 }
 

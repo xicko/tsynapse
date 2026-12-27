@@ -33,7 +33,7 @@ const row = (name: string) => screen.findByRole('button', { name: `Character, ${
 const choices = () => screen.findAllByRole('radio');
 
 async function openChoices() {
-  await openApp(hub, '/devices/attic');
+  await openApp(hub, '/devices/attic?tab=settings');
   fireEvent.press(await row('Penguin'));
   expect(await screen.findByRole('radio', { name: 'Penguin' })).toBeChecked();
 }
@@ -67,7 +67,7 @@ test('the owner gives a device another character, or none', async () => {
 
 test('an older hub has no characters', async () => {
   attic = createDevice({ id: 'attic', os: 'linux' });
-  await openApp(hub, '/devices/attic');
+  await openApp(hub, '/devices/attic?tab=settings');
   expect(await screen.findByRole('button', { name: 'Rename' })).toBeOnTheScreen();
   expect(screen.queryByRole('button', { name: /^Character/ })).toBeNull();
 });

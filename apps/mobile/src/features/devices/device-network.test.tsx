@@ -56,7 +56,7 @@ test.each([400, 1280])(
   'what helps first is open and the rest is folded, %s wide',
   async (width) => {
     resizeWindow(width);
-    await openApp(hub, '/devices/desk');
+    await openApp(hub, '/devices/desk?tab=facts');
     expect(await screen.findByText('192.168.7.40')).toBeOnTheScreen();
     expect(
       await screen.findByRole('button', { name: 'Copy On the same network' }),
@@ -99,13 +99,13 @@ test.each([400, 1280])(
 
 test('a device whose neighbours are not known yet does not claim to be alone', async () => {
   hub.answer('get', '/devices', () => new Promise<never>(() => undefined));
-  await openApp(hub, '/devices/desk');
+  await openApp(hub, '/devices/desk?tab=facts');
   expect(await screen.findByText('On the same network')).toBeOnTheScreen();
   expect(screen.queryByText('None of your devices')).toBeNull();
 });
 
 test('a device elsewhere says how the hub reaches it, and nothing about a place', async () => {
-  await openApp(hub, '/devices/server');
+  await openApp(hub, '/devices/server?tab=facts');
   expect(await screen.findByText('Through the relay nyc')).toBeOnTheScreen();
   copies('Connection');
   expect(screen.queryByText(/ocal address/)).toBeNull();
@@ -115,7 +115,7 @@ test('a device elsewhere says how the hub reaches it, and nothing about a place'
 test('a computer whose Tailscale lost its own server says so while that lasts', async () => {
   const note = /Tailscale there lost the line to its own server/;
   devices = [mini, { ...server, lostLine: true }];
-  await openApp(hub, '/devices/server');
+  await openApp(hub, '/devices/server?tab=facts');
   expect(await screen.findByText(note)).toBeOnTheScreen();
   devices = [mini, server];
   hub.publish({ type: 'device.updated', data: { deviceId: 'server' } });
@@ -134,7 +134,7 @@ test('the owner names a place and says that it is home', async () => {
     devices = [mini, { ...desk, place: named }];
     return undefined;
   });
-  await openApp(hub, '/devices/desk');
+  await openApp(hub, '/devices/desk?tab=facts');
   expect(await screen.findByText('Not home')).toBeOnTheScreen();
   fireEvent.press(button('Change Last place'));
   fireEvent.changeText(await screen.findByLabelText('Name'), ' The flat ');
@@ -146,7 +146,7 @@ test('the owner names a place and says that it is home', async () => {
 
 test('an old hub leaves out what it does not know', async () => {
   devices = [createDevice({ id: 'desk', os: 'windows', online: false })];
-  await openApp(hub, '/devices/desk');
+  await openApp(hub, '/devices/desk?tab=facts');
   expect(await screen.findByText('Short name')).toBeOnTheScreen();
   fireEvent.press(button('Tailscale facts'));
   expect(screen.getByText('Full name')).toBeOnTheScreen();
@@ -178,7 +178,7 @@ test('the list says who wakes a device, and offers no wake that nobody can send'
 });
 
 test('the controls say who wakes a device before the press, or why nobody can', async () => {
-  const open = await openApp(hub, '/devices/desk');
+  const open = await openApp(hub, '/devices/desk?tab=facts');
   expect(open.getPathname()).toBe('/devices/desk');
   expect(
     await screen.findByRole('button', { name: 'Wake on LAN, mini will wake it' }),

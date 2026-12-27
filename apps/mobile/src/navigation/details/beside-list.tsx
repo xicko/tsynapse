@@ -9,18 +9,29 @@ type BesideListProps = {
   readonly itemId: string;
   readonly as?: ShownAs;
   readonly within?: string;
+  readonly tab?: string | undefined;
   readonly children: ReactElement;
 };
 
-function MoveBesideList({ list, itemId, as = 'show', within }: Omit<BesideListProps, 'children'>) {
+function MoveBesideList({
+  list,
+  itemId,
+  as = 'show',
+  within,
+  tab,
+}: Omit<BesideListProps, 'children'>) {
   const router = useRouter();
   useEffect(
     () =>
       router.dismissTo({
         pathname: list,
-        params: { ...(within ? { show: within } : {}), [as]: itemId },
+        params: {
+          ...(within ? { show: within } : {}),
+          ...(tab ? { tab } : {}),
+          [as]: itemId,
+        },
       }),
-    [router, list, itemId, as, within],
+    [router, list, itemId, as, within, tab],
   );
   return null;
 }

@@ -21,7 +21,7 @@ beforeEach(() => {
 const choice = (name: string) => screen.getByRole('radio', { name });
 
 test('the owner says that a computer may be off', async () => {
-  await openApp(hub, '/devices/attic');
+  await openApp(hub, '/devices/attic?tab=settings');
   await screen.findByText('Always on');
   expect(choice('Automatic')).toBeChecked();
   fireEvent.press(choice('No'));
@@ -36,7 +36,7 @@ test.each([
   ['a phone', { os: 'android', config: { alwaysOn: 'automatic' } }],
 ] as const)('%s has no such setting', async (_, own) => {
   attic = createDevice({ id: 'attic', ...own });
-  await openApp(hub, '/devices/attic');
+  await openApp(hub, '/devices/attic?tab=settings');
   expect(await screen.findByRole('button', { name: 'Rename' })).toBeOnTheScreen();
   expect(screen.queryByText('Always on')).toBeNull();
 });

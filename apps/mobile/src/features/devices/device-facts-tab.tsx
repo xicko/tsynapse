@@ -1,0 +1,59 @@
+import type { Device } from '@tsynapse/api';
+import { Fold } from '@tsynapse/ui/show/fold';
+import { Text, YStack } from 'tamagui';
+
+import { useNode } from '@/features/nodes/nodes-queries';
+import { fullTime, sinceTime, timeAgo } from '@/time/format-time';
+
+import { CopyButton } from './copy-button';
+import { systemOf } from './device-facts';
+import { FactRow, FactSection } from './fact-section';
+import { NetworkSection } from './network-section';
+import { SenderSection } from './sender-section';
+import { TailnetSection } from './tailnet-section';
+import { ReadinessSection } from './waking/readiness-section';
+
+type DeviceProps = { readonly device: Device };
+
+function lastSeen({ online, lastSeenAt }: Device, now: number): string {
+  if (online) return 'Online now';
+  return lastSeenAt ? `${fullTime(lastSeenAt, now)} (${timeAgo(lastSeenAt, now)})` : 'Never';
+}
+
+function RawDevice({ device }: DeviceProps) {
+  const text = JSON.stringify(device, null, 2);
+  return (
+    <YStack gap="$3">
+      <CopyButton label="Copy" text={text} />
+      <Text fontSize="$2" color="$color" select="text">
+        {text}
+      </Text>
+    </YStack>
+  );
+}
+
+export function DeviceFactsTab({ device, now }: DeviceProps & { readonly now: number }) {
+  const hasOwnSection = useNode(device.id) !== undefined;
+  const { facts, inUseSince } = device;
+  return (
+    <YStack gap="$5">
+      <FactSection title="Device">
+        {facts?.model ? <FactRow canCopy label="Model" value={facts.model} /> : null}
+        <FactRow label="System" value={systemOf(device)} />
+        {facts?.chosenName ? <FactRow label="Calls itself" value={facts.chosenName} /> : null}
+        {facts?.appVersion && !hasOwnSection ? (
+          <FactRow label="tsynapse" value={facts.appVersion} />
+        ) : null}
+        <FactRow label="Last seen" value={lastSeen(device, now)} />
+        {inUseSince ? <FactRow label="In use since" value={sinceTime(inUseSince, now)} /> : null}
+      </FactSection>
+      <NetworkSection device={device} now={now} />
+      <ReadinessSection device={device} now={now} />
+      <SenderSection device={device} now={now} />
+      <TailnetSection device={device} now={now} />
+      <Fold head="Raw data">
+        <RawDevice device={device} />
+      </Fold>
+    </YStack>
+  );
+}

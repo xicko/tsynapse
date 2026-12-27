@@ -26,7 +26,7 @@ const changes = () =>
   hub.requests.filter(({ method }) => method === 'PATCH').map(({ body }) => body);
 
 async function openPage() {
-  await openApp(hub, '/devices/attic');
+  await openApp(hub, '/devices/attic?tab=settings');
   expect(await screen.findByRole('radio', { name: 'Ask me first' })).toBeChecked();
 }
 
@@ -72,7 +72,7 @@ test.each([
   ['a device of another person', { config: { agentUse: 'ask' }, belongsToOther: true }],
 ] as const)('%s has no such setting', async (_, own) => {
   attic = createDevice({ id: 'attic', os: 'linux', ...own });
-  await openApp(hub, '/devices/attic');
+  await openApp(hub, '/devices/attic?tab=settings');
   expect(await screen.findByRole('button', { name: 'Rename' })).toBeOnTheScreen();
   expect(screen.queryByText('What agents may do')).toBeNull();
 });
