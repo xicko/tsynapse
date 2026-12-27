@@ -1,8 +1,8 @@
 {
-  "darwin/amd64": 36.4,
-  "darwin/arm64": 33.5,
-  "linux/amd64": 35.7,
-  "linux/arm64": 32.4,
-  "windows/amd64": 36.2,
-  "windows/arm64": 32.6
+  "darwin/amd64": 38.9,
+  "darwin/arm64": 35.6,
+  "linux/amd64": 38.1,
+  "linux/arm64": 34.5,
+  "windows/amd64": 38.7,
+  "windows/arm64": 34.7
 }
