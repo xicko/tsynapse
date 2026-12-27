@@ -25,7 +25,7 @@ func (e *Executor) watchAgents(ctx context.Context, body json.RawMessage) (any, 
 		}
 	}
 	seen := agents.Look()
-	return nodelink.TerminalWatched{Available: seen.Available, On: seen.On, Unreadable: seen.Unreadable, AsksFirst: seen.AsksFirst}, nil
+	return nodelink.TerminalWatched{Available: seen.Available, On: seen.On, Unreadable: seen.Unreadable, AsksFirst: seen.AsksFirst, Silent: seen.Silent}, nil
 }
 
 func changeWatch(agents agenthooks.Agents, on bool) error {

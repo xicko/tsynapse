@@ -1,5 +1,4 @@
 import type { AgentRepairByItself } from '@tsynapse/api';
-import { Bot } from '@tamagui/lucide-icons';
 import { Group, Row, SwitchRow } from '@tsynapse/ui';
 import { router } from 'expo-router';
 
@@ -27,6 +26,7 @@ function RepairByItself({ place, repair, old }: RepairProps) {
   return (
     <SwitchRow
       label="Repair by itself"
+      icon="repair"
       hint={repairHint(repair, now)}
       value={repair.on}
       saving={isPending}
@@ -44,6 +44,7 @@ function MergeWhenReady({ place, pull, old }: PullSwitchesProps) {
   return (
     <SwitchRow
       label="Merge when ready"
+      icon="merge"
       hint={whenReadyHint(pull, now)}
       value={isOn}
       saving={isPending}
@@ -64,7 +65,7 @@ export function PullSwitches({ place, pull, old }: PullSwitchesProps) {
       {repair ? <RepairByItself place={place} repair={repair} old={old} /> : null}
       {sessionId ? (
         <Row
-          icon={Bot}
+          icon="session"
           title="Open the session"
           onPress={() => router.push(sessionHref(sessionId))}
         />

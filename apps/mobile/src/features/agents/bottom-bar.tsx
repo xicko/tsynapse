@@ -46,12 +46,12 @@ function Area({ children, ...givingWay }: AreaProps) {
 }
 
 type BottomBarProps = PartsProps & {
-  readonly urgent?: ReactNode;
   readonly above?: ReactNode;
+  readonly urgent?: ReactNode;
   readonly leavesRoom?: boolean;
 };
 
-export function BottomBar({ urgent, above, leavesRoom = false, children }: BottomBarProps) {
+export function BottomBar({ above, urgent, leavesRoom = false, children }: BottomBarProps) {
   const below = useBelowBar();
   const tallest = useTallestBar();
   const parts = (
@@ -71,6 +71,7 @@ export function BottomBar({ urgent, above, leavesRoom = false, children }: Botto
         borderColor="$borderColor"
       />
       {above === undefined ? null : <Area tallest={tallestAbove}>{above}</Area>}
+      {urgent === undefined ? null : <Area when="late">{urgent}</Area>}
       {leavesRoom ? (
         <GivingWay when="never" tallest={tallest} bg="$surface">
           {parts}

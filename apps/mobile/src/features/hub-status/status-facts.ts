@@ -23,7 +23,7 @@ const stores: Readonly<Partial<Record<string, Store>>> = {
   notifications: { label: 'Notifications', icon: 'notifications' },
   agents: { label: 'Agents', icon: 'agents' },
   jobs: { label: 'Schedules', icon: 'schedule' },
-  notes: { label: 'Notes', icon: 'messages' },
+  notes: { label: 'Chat', icon: 'messages' },
   devices: { label: 'Devices', icon: 'devices' },
   audit: { label: 'Audit log', icon: 'security' },
   changes: { label: 'Change log', icon: 'history' },

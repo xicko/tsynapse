@@ -64,4 +64,6 @@ type TerminalWatched struct {
 	On         bool `json:"on"`
 	Unreadable bool `json:"unreadable,omitempty"`
 	AsksFirst  bool `json:"asksFirst,omitempty"`
+
+	Silent []string `json:"silent,omitempty"`
 }

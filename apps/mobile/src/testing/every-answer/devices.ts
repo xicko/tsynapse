@@ -268,6 +268,26 @@ export const deviceAnswers = {
   },
   '/terminal-folders': { complete: true, items: ['/projects/shop', '/projects/site'] },
   '/agent-watches/{nodeId}': { available: true, on: false },
+  '/terminal-projects': {
+    complete: true,
+    items: [
+      {
+        folder: '/projects/shop',
+        tasks: [
+          { name: 'clean', line: 'pnpm run clean', does: 'rm -rf dist' },
+          { name: 'test', line: 'pnpm run test', does: 'vitest run' },
+        ],
+      },
+      {
+        folder: '/srv/site',
+        tasks: [
+          { name: 'start all', line: 'docker compose up -d' },
+          { name: 'stop all', line: 'docker compose stop' },
+          { name: 'restart web', line: 'docker compose restart web' },
+        ],
+      },
+    ],
+  },
   '/tmux-sessions': { complete: true, items: [tmuxOf(0, 'shop'), tmuxOf(1, 'site')] },
   '/file-search': {
     complete: true,

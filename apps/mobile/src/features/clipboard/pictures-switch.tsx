@@ -14,6 +14,7 @@ export function PicturesSwitch({ settings }: { readonly settings: Settings }) {
       <Reveal open={isOffered}>
         <SwitchRow
           label="Pictures, too"
+          icon="screenshots"
           hint={shared ? 'The last 5, each for an hour' : 'Nothing looks for a password in them'}
           value={shared}
           {...switchState(unsaved.clipboardPictures !== undefined, waits)}

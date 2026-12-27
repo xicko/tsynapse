@@ -125,7 +125,6 @@ export function NotificationsScreen() {
               now={now}
               onChange={setFilter}
             />
-            <SenderProblems now={now} />
           </PageColumn>
           <NotificationList
             list={list}

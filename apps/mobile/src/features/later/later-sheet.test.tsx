@@ -237,7 +237,7 @@ test('the schedules show what became of a prompt', async () => {
   await waitFor(() => expect(app.getPathname()).toBe(`/agents/${session.id}`));
 });
 
-const wakeSwitch = { name: 'Wake the computer first' };
+const wakeSwitch = { name: 'Wake it first' };
 
 function haveDesk() {
   hub.answer('get', '/devices', {

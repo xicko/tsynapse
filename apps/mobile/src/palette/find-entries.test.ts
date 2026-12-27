@@ -51,9 +51,11 @@ test.each([
   ['Let agents read notifications', 'Settings'],
   ['Shell on this computer', 'Settings'],
   ['Stay awake while working', 'Settings'],
+  ['Control phones through this computer', 'Settings'],
   ['Agents go on after a restart or a limit', 'Settings for agents'],
   ['Remove finished worktrees', 'Settings for agents'],
   ['Another choice for one computer', 'Settings for agents'],
+  ['Suggest the next message', 'Settings for agents'],
   ['Share what I copy', 'Copied'],
 ])('the title a setting had before, "%s", finds %s', (typed, page) => {
   const places = [

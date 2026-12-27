@@ -18,7 +18,7 @@ func (o *orphans) of(mark string, processes []member) []member {
 			continue
 		}
 		if o.looked[process.id] != process.started {
-			told, err := markOf(process.id)
+			told, err := readMark(process.id)
 			if err != nil {
 				continue
 			}

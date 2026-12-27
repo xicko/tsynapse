@@ -251,7 +251,8 @@ What the limit does not do:
 ## The desktop app
 
 - **The window shows only the app.** Every other link opens in the browser, and no other origin can call a command. The one exception is a locked [page of an agent](security-of-agents.md#pages-of-an-agent).
-- **The page can call a fixed list of commands** (`capabilities/main.json`), with no files, no shell and no program of its choice. The panel can call fewer. The page may connect to any host, because the hub is chosen at run time.
+- **The page can call a fixed list of commands** (`capabilities/main.json`), with no file, no shell and no program of its choice. The panel can call fewer. The page may connect to any host, because the hub is chosen at run time.
+- **What the owner sends from the Explorer or the Finder** the page may read, and nothing beside it, until it is sent, left out or the page closes. It gets a number and a name for each file, never its place. A link inside a folder is not followed.
 - **A shell, agents, the notifications of the computer and pasting from the panel** need a yes in a dialog of the system that a script cannot answer. Return, Escape and Space say no. The yes holds for one hub.
 - **Folders** are only added through the picker of the system.
 - **The panel pastes one text for each time it is opened,** and only while it has the keyboard. Such a text can be a command. It loses the line breaks at its end, but in a terminal on Windows the lines before the last one run at once, and the panel shows only the beginning of a long one.
@@ -259,7 +260,7 @@ What the limit does not do:
 - **A link from another device never opens by itself.** The message shows its address with foreign letters written out.
 - **Read is not answered.** A request of an agent leaves the other devices only when it is answered, ends or is withdrawn.
 - **`tsyn tell`** never sends a last line that looks like a secret. That is a guess. `--quiet` leaves the line out.
-- **`tsyn watch-agents on`** and the switch for it in the app change the settings of Claude Code and Codex, and only after this yes. The switch needs a computer that is trusted with terminals. What it tells the hub is the name of the session, of its folder and of its window, never a command or an answer. Codex names a session after the first words of its prompt, so these words go along.
+- **`tsyn watch-agents on`** and the switch for it in the app change the settings of Claude Code and Codex, and only after this yes. The switch needs a computer that is trusted with terminals. What it tells the hub is the name of the session, of its folder and of its window, never a prompt, a command or an answer.
 - **macOS lets the page load http,** because a hub on a tailnet has no certificate. Without Tailscale the page shows what answers at that address. Only the node checks that.
 
 ## Files
@@ -346,7 +347,7 @@ A computer accepts files only with `files`, which is off at first.
 
 ## What leaves the tailnet
 
-- **Push messages** pass through Google, through ntfy, or through a Bark server and Apple, and all of them can read the text. A note has at most 200 characters there. ntfy and Bark also get the name of the hub. Use an ntfy topic that only you can read.
+- **Push messages** pass through Google, through ntfy, or through a Bark server and Apple, and all of them can read the text. A message of the chat has at most 200 characters there. ntfy and Bark also get the name of the hub. Use an ntfy topic that only you can read.
 - **An Android phone believes only its hub.** Each message has a seal, made with a key that only this phone and the hub know. Somebody with the key of Firebase can wake the phone, but shows no text there. Two things need no seal, and both have fixed words. Before the first unlock the app cannot read its key, and says only that something waits. And another computer can make it look [whether the hub is away](#the-computer-that-watches-over-the-hub). The key of the seal is in the database of the hub, so it is in its backups. An iPhone and ntfy have no seal.
 - **The address of Bark is a secret.** Whoever has it can send messages to that iPhone. Only the iPhone can store or remove it, and nothing gives it back.
 - **What an agent reads** goes to Anthropic or OpenAI, with [notifications](security-of-agents.md#notifications-that-an-agent-reads) only after the owner turned that on.

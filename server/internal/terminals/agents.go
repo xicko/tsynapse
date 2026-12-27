@@ -54,6 +54,8 @@ type AgentWatch struct {
 	On         bool `json:"on"`
 	Unreadable bool `json:"unreadable,omitempty" doc:"The settings of an agent hold a mistake, so nothing can be changed"`
 	AsksFirst  bool `json:"asksFirst,omitempty" doc:"Codex tells only after its owner allowed it there. It asks at its next start"`
+
+	Silent []string `json:"silent,omitempty" nullable:"false" enum:"claude,codex" doc:"The agents that are installed there and tell nothing yet"`
 }
 
 type AgentWatchInput struct {
@@ -125,7 +127,11 @@ func (s *Service) askToWatch(ctx context.Context, nodeID string, asked nodelink.
 	if err != nil && !nodelink.HasCode(err, nodelink.CodeUnknownMethod) {
 		return nil, core.NodeError(err)
 	}
-	return &core.Output[AgentWatch]{Body: AgentWatch{Available: told.Available, On: told.On, Unreadable: told.Unreadable, AsksFirst: told.AsksFirst}}, nil
+	return &core.Output[AgentWatch]{Body: AgentWatch{Available: told.Available, On: told.On, Unreadable: told.Unreadable, AsksFirst: told.AsksFirst, Silent: knownAgents(told.Silent)}}, nil
+}
+
+func knownAgents(names []string) []string {
+	return slices.DeleteFunc(slices.Clone(names), func(name string) bool { return agentNames[name] == "" })
 }
 
 func messageOf(input *AgentStateInput, computer string) core.Message {

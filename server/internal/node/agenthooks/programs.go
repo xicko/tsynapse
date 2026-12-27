@@ -19,7 +19,8 @@ const (
 	Claude  = "claude"
 	Codex   = "codex"
 
-	endPatience = 3
+	claudeEnds  = 5
+	codexEnds   = 3
 	unsafeMarks = "\"$`\\\n"
 )
 
@@ -69,14 +70,12 @@ func folderIn(variable, home, usual string) string {
 var ofClaude = kind{
 	events: []string{eventNews, eventFailed, eventPrompt, eventEnd},
 	wants: func(program string) map[string]group {
-		call := func(isAsync bool) []handler {
-			return []handler{{Type: "command", Command: program, Args: []string{Command, Claude}, Async: isAsync}}
-		}
+		behind := []handler{{Type: "command", Command: program, Args: []string{Command, Claude}, Async: true}}
 		return map[string]group{
-			eventNews:   {Matcher: newsThatCount, Hooks: call(true)},
-			eventFailed: {Hooks: call(true)},
-			eventPrompt: {Hooks: call(true)},
-			eventEnd:    {Hooks: call(false)},
+			eventNews:   {Matcher: newsThatCount, Hooks: behind},
+			eventFailed: {Hooks: behind},
+			eventPrompt: {Hooks: behind},
+			eventEnd:    {Hooks: []handler{{Type: "command", Command: program, Args: []string{Command, Claude}, Timeout: claudeEnds}}},
 		}
 	},
 	called: func(one handler) string {
@@ -93,7 +92,7 @@ var ofCodex = kind{
 	wants: func(program string) map[string]group {
 		line := `"` + program + `" ` + Command + " " + Codex
 		behind := []handler{{Type: "command", Command: line, Async: true}}
-		atOnce := []handler{{Type: "command", Command: line, Timeout: endPatience}}
+		atOnce := []handler{{Type: "command", Command: line, Timeout: codexEnds}}
 		return map[string]group{
 			eventAsked:       {Hooks: behind},
 			eventStopped:     {Hooks: behind},
@@ -153,15 +152,20 @@ func Everywhere() (Agents, error) {
 type Watch struct {
 	Available  bool
 	On         bool
+	Silent     []string
 	Unreadable bool
 	AsksFirst  bool
 }
 
 func (a Agents) Look() Watch {
-	seen := Watch{Available: len(a.names) > 0, On: len(a.names) > 0}
+	seen := Watch{Available: len(a.names) > 0}
 	for _, name := range a.names {
 		settings := Of(name, a.home)
-		seen.On = seen.On && settings.AreOn()
+		if settings.AreOn() {
+			seen.On = true
+		} else {
+			seen.Silent = append(seen.Silent, name)
+		}
 		seen.Unreadable = seen.Unreadable || !settings.AreReadable()
 		seen.AsksFirst = seen.AsksFirst || settings.NeedsYes()
 	}

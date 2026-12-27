@@ -29,10 +29,13 @@ const (
 	waitsForDiscussions = "discussions"
 	waitsForQuiet       = "quiet"
 	waitsForRepair      = "repair"
+	waitsForLateChecks  = "checks_missing"
+
+	checksComeWithin = 5 * time.Minute
 )
 
 var (
-	notByItself = []string{"ended", "queue", "no_right"}
+	notByItself = []string{"ended", "queue", mayNotWrite}
 
 	errOlderMerge = core.Problem(http.StatusConflict, olderNode, "tsynapse on this computer is too old to tell when a pull request is ready. Update it under Devices.")
 )
@@ -42,7 +45,7 @@ type AgentMergeWhenReady struct {
 	By       string     `json:"by,omitempty" doc:"The name of the device that turned it on"`
 	Since    *time.Time `json:"since,omitempty"`
 	AtGitHub bool       `json:"atGitHub,omitempty" doc:"GitHub merges it by itself, as soon as the rules of the repository are met. While it is off: GitHub would"`
-	WaitsFor string     `json:"waitsFor,omitempty" enum:"draft,conflicts,checks_failed,checks_running,changes_wanted,review,discussions,behind,blocked,unknown,quiet,repair" doc:"What is missing for the merge. blocked is a rule of the repository, unknown means that GitHub still looks, quiet that something was pushed or written less than a minute ago, and repair that an agent works on it. Missing when nothing is"`
+	WaitsFor string     `json:"waitsFor,omitempty" enum:"draft,conflicts,checks_failed,checks_running,changes_wanted,review,discussions,behind,blocked,unknown,quiet,repair,checks_missing" doc:"What is missing for the merge. blocked is a rule of the repository, checks_missing means that fewer checks began since the last push than before, unknown means that GitHub still looks, quiet that something was pushed or written a moment ago, and repair that an agent works on it. Missing when nothing is"`
 }
 
 func (s *Service) mergeOf(ctx context.Context, input *PullRequestPathInput, found *nodelink.AgentWholePullRequest) (*AgentMergeWhenReady, error) {
@@ -55,7 +58,7 @@ func (s *Service) mergeOf(ctx context.Context, input *PullRequestPathInput, foun
 		return nil, err
 	}
 	repair, err := s.repairStandingOf(ctx, projectID, found)
-	waits := waitsFor(found, s.now())
+	waits := waitsFor(found, row.Checks, s.now())
 	switch {
 	case repair == repairRuns:
 		waits = waitsForRepair

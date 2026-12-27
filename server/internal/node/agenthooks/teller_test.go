@@ -64,7 +64,7 @@ func desk(t *testing.T) (*listener, *Teller) {
 	hub := &listener{}
 	teller := NewTeller(hub, t.TempDir())
 	teller.Pause, teller.Settle = 5*time.Millisecond, 5*time.Millisecond
-	teller.Here = func(context.Context) (tmux.Place, bool) { return tmux.Place{}, false }
+	teller.Window = func(context.Context, Told) (tmux.Spot, bool) { return tmux.Spot{}, false }
 	return hub, teller
 }
 
@@ -75,6 +75,7 @@ func event(t *testing.T, fields map[string]string) Told {
 
 func eventOf(t *testing.T, program string, fields map[string]string) Told {
 	t.Helper()
+	fields = maps.Clone(fields)
 	fields["session_id"], fields["cwd"] = session, "/home/me/shop"
 	written, err := json.Marshal(fields)
 	if err != nil {
@@ -158,7 +159,7 @@ func TestCodexIsToldOnlyWhenNobodyAnswersSoon(t *testing.T) {
 			hub, folder := &listener{}, t.TempDir()
 			synctest.Test(t, func(t *testing.T) {
 				teller := NewTeller(hub, folder)
-				teller.Here = func(context.Context) (tmux.Place, bool) { return tmux.Place{}, false }
+				teller.Window = func(context.Context, Told) (tmux.Spot, bool) { return tmux.Spot{}, false }
 				told := eventOf(t, Codex, map[string]string{"hook_event_name": test.event, "transcript_path": transcript})
 				ctx, stop := context.WithCancel(t.Context())
 				ended := make(chan error, 1)
@@ -211,7 +212,8 @@ func TestNoMessageOutlivesItsAgent(t *testing.T) {
 			waiting.hasAgent.Store(true)
 			waiting.isShown.Store(true)
 			teller.Agent = func() func() bool { return waiting.hasAgent.Load }
-			teller.Here = func(context.Context) (tmux.Place, bool) { return tmux.Place{}, waiting.isShown.Load() }
+			teller.Window = func(context.Context, Told) (tmux.Spot, bool) { return tmux.Spot{}, true }
+			teller.Shows = func(context.Context, Told, tmux.Spot) bool { return waiting.isShown.Load() }
 			ended := make(chan error, 1)
 			go func() {
 				ended <- teller.Tell(ctx, event(t, map[string]string{"hook_event_name": eventNews, "notification_type": needsYes, "transcript_path": transcript}))
@@ -234,7 +236,8 @@ func TestADoneAgentWhoseWindowWasClosedIsSilent(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		teller := NewTeller(hub, folder)
 		closes := time.Now().Add(afterAnswer / 2)
-		teller.Here = func(context.Context) (tmux.Place, bool) { return tmux.Place{}, time.Now().Before(closes) }
+		teller.Window = func(context.Context, Told) (tmux.Spot, bool) { return tmux.Spot{}, true }
+		teller.Shows = func(context.Context, Told, tmux.Spot) bool { return time.Now().Before(closes) }
 		if err := teller.Tell(t.Context(), eventOf(t, Codex, map[string]string{"hook_event_name": eventStopped})); err != nil {
 			t.Fatal(err)
 		}
@@ -445,9 +448,9 @@ func TestOnlyTheNewestHelperWaitsForTheHub(t *testing.T) {
 func TestTheNameComesFromTheTerminalAndHoldsNoSecret(t *testing.T) {
 	t.Parallel()
 	hub, teller := desk(t)
-	for pane, want := range map[string]string{"✳ Fix the cart": "Fix the cart", "✳ Claude Code": "", "please fix the cart | shop": "please fix the cart", "shop": "", "password: Tr0ub4dor&3": ""} {
-		teller.Here = func(context.Context) (tmux.Place, bool) {
-			return tmux.Place{SessionID: "1-2-3", WindowID: "4", Title: pane}, true
+	for pane, want := range map[string]string{"✳ Fix the cart": "Fix the cart", "✳ Claude Code": "", "✳ password: Tr0ub4dor&3": "", "claude sell the shop": "", "Action Required | sell the shop | shop": ""} {
+		teller.Window = func(context.Context, Told) (tmux.Spot, bool) {
+			return tmux.Spot{SessionID: "1-2-3", WindowID: "4", Title: pane}, true
 		}
 		if err := teller.tellOnce(t.Context(), event(t, map[string]string{"hook_event_name": eventPrompt}), GoesOn); err != nil {
 			t.Fatal(err)
@@ -455,6 +458,15 @@ func TestTheNameComesFromTheTerminalAndHoldsNoSecret(t *testing.T) {
 		said := hub.heard[len(hub.heard)-1]
 		if said.Title != want || said.Project != "shop" || said.Tmux == nil || *said.Tmux != (place{SessionID: "1-2-3", WindowID: "4"}) {
 			t.Errorf("%q is told as %+v", pane, said)
+		}
+	}
+}
+
+func TestTheNameOfCodexIsItsPromptAndStays(t *testing.T) {
+	t.Parallel()
+	for program, want := range map[string]string{Claude: "Fix the cart", Codex: ""} {
+		if told := eventOf(t, program, map[string]string{"hook_event_name": eventPrompt, "session_title": "Fix the cart"}); told.Title != want {
+			t.Errorf("%s is named %q, want %q", program, told.Title, want)
 		}
 	}
 }

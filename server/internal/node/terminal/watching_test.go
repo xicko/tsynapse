@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -29,7 +30,7 @@ func TestTheAppTurnsTheWatchOnAndOff(t *testing.T) {
 		on   *bool
 		want bool
 	}{{nil, false}, {new(true), true}, {nil, true}, {new(false), false}} {
-		if told, err := ask(step.on); err != nil || told != (nodelink.TerminalWatched{Available: true, On: step.want}) {
+		if told, err := ask(step.on); err != nil || !told.Available || told.On != step.want || slices.Contains(told.Silent, agenthooks.Claude) == step.want {
 			t.Fatalf("it says %+v, %v, want on: %t", told, err, step.want)
 		}
 	}

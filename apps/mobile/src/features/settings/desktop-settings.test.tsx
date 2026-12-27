@@ -104,6 +104,17 @@ test('a desktop app that cannot sync folders shows no switch for it', async () =
   expect(button('Awake while working')).toBeOnTheScreen();
 });
 
+const paste = 'Paste when chosen';
+
+test('the panel pastes only after a yes, and there is no switch where it cannot', async () => {
+  await open();
+  expect(button(paste)).not.toBeChecked();
+  fireEvent.press(button(paste));
+  await waitFor(() => expect(shell.calls.setPaste).toHaveBeenCalledWith(true));
+  await shell.show({ canPaste: false });
+  expect(screen.queryByRole('switch', { name: paste })).not.toBeOnTheScreen();
+});
+
 const mirror = 'Send notifications';
 
 test.each(['windows', 'linux'])(
@@ -189,7 +200,7 @@ test('what the system refuses is said', async () => {
 
 test('folders for agents are added and removed', async () => {
   await open({ agentFolders: ['/work/one'] });
-  fireEvent.press(screen.getByText('Add a folder for agents'));
+  fireEvent.press(screen.getByText('Add a folder'));
   await shell.show({ agentFolders: ['/work/one', '/work/new'] });
   fireEvent.press(screen.getByRole('button', { name: 'Remove /work/one' }));
   await waitFor(() => expect(shell.calls.removeAgentFolder).toHaveBeenCalledWith('/work/one'));
@@ -199,13 +210,13 @@ test('folders for agents are added and removed', async () => {
 test('files are received once a folder is chosen, and the folder can change', async () => {
   await open();
   expect(button('Receive files')).not.toBeChecked();
-  expect(screen.queryByText('Choose another folder')).toBeNull();
+  expect(screen.queryByText('Another folder')).toBeNull();
   fireEvent.press(button('Receive files'));
   await waitFor(() => expect(shell.calls.setReceive).toHaveBeenCalledWith(true));
   await shell.show({ receiveFolder: '/work/received' });
   expect(button('Receive files')).toBeChecked();
   expect(screen.getByText('/work/received')).toBeOnTheScreen();
-  fireEvent.press(screen.getByText('Choose another folder'));
+  fireEvent.press(screen.getByText('Another folder'));
   await waitFor(() => expect(shell.calls.setReceive).toHaveBeenCalledTimes(2));
   expect(shell.calls.setReceive).toHaveBeenLastCalledWith(true);
   await waitFor(() => expect(button('Receive files')).not.toBeBusy());
@@ -215,10 +226,10 @@ test('files are received once a folder is chosen, and the folder can change', as
 
 test('the folder for files opens, and what the system refuses is said', async () => {
   await open({ receiveFolder: '/work/received' });
-  fireEvent.press(screen.getByText('Open the folder for files'));
+  fireEvent.press(screen.getByText('Open the folder'));
   await waitFor(() => expect(shell.calls.openReceiveFolder).toHaveBeenCalledTimes(1));
   shell.refuse('openReceiveFolder', 'the folder for files is not there');
-  const again = () => screen.getByRole('button', { name: 'Open the folder for files' });
+  const again = () => screen.getByRole('button', { name: 'Open the folder' });
   await waitFor(() => expect(again()).toBeEnabled());
   fireEvent.press(again());
   expect(await screen.findByText('the folder for files is not there')).toBeOnTheScreen();
@@ -251,8 +262,8 @@ test('a desktop app that is older than the hub has no switch for turning it off'
 });
 
 test.each([
-  ['Wake others through this computer', 'setWake', 'wake'],
-  ['Control phones through this computer', 'setAdb', 'adb'],
+  ['Wake others', 'setWake', 'wake'],
+  ['Control phones', 'setAdb', 'adb'],
 ] as const)('"%s" is on until the owner says no', async (name, call, right) => {
   await open();
   expect(button(name)).toBeChecked();
@@ -262,7 +273,7 @@ test.each([
   expect(button(name)).not.toBeChecked();
   await shell.show({ [right]: undefined });
   expect(screen.queryByRole('switch', { name })).toBeNull();
-  expect(button('Shell on this computer')).toBeOnTheScreen();
+  expect(button('Shell')).toBeOnTheScreen();
 });
 
 test('a computer stays awake while it works, until its owner says no', async () => {

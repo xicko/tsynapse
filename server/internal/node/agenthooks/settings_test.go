@@ -3,6 +3,7 @@ package agenthooks
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -195,5 +196,30 @@ func TestCodexSaysWhetherItWasAllowed(t *testing.T) {
 	}
 	if err := settings.Set(`/tmp/$(id)/tsyn`); err == nil {
 		t.Fatal("a shell would run a part of the place")
+	}
+}
+
+func TestAnAgentThatCameLaterIsNamed(t *testing.T) {
+	home, program := t.TempDir(), programAt(t, "mine")
+	t.Setenv("CODEX_HOME", "")
+	t.Setenv("CLAUDE_CONFIG_DIR", "")
+	if err := In(home, Claude).Set(program); err != nil {
+		t.Fatal(err)
+	}
+	both := In(home, Claude, Codex)
+	if seen := both.Look(); !seen.On || !slices.Equal(seen.Silent, []string{Codex}) || seen.AsksFirst {
+		t.Fatalf("with Codex installed later it says %+v", seen)
+	}
+	if err := both.Set(program); err != nil {
+		t.Fatal(err)
+	}
+	if seen := both.Look(); !seen.On || len(seen.Silent) != 0 || !seen.AsksFirst {
+		t.Fatalf("after another yes it says %+v", seen)
+	}
+	if err := both.Remove(); err != nil {
+		t.Fatal(err)
+	}
+	if seen := both.Look(); seen.On || len(seen.Silent) != 2 {
+		t.Fatalf("turned off it says %+v", seen)
 	}
 }

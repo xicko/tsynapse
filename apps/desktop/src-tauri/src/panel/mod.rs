@@ -143,7 +143,7 @@ fn open(app: &AppHandle, panel: &Panel, part: Part) {
         window::show(app);
     } else if is_possible() {
         if !is_visible(app) {
-            *panel.front() = desktop.settings().paste.then(front::find).flatten();
+            *panel.front() = desktop.settings().allowed.paste.then(front::find).flatten();
         }
         desktop.open_the_panel_at(part, panel.front().is_some());
         panel.page.show();

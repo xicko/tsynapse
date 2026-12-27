@@ -99,6 +99,8 @@ type AgentSession struct {
 	OpinionOf *AgentForkLink `json:"opinionOf,omitempty" doc:"The session that this one gives a second opinion on. The sequence is 0 when it is about a plan"`
 	Opinions  int64          `json:"opinions,omitempty" doc:"How many second opinions there are on what this session planned and answered. Missing without one"`
 
+	Artifacts *AgentArtifactCount `json:"artifacts,omitempty" doc:"What the agent left for the owner in this session: pages, documents, pictures and files. Missing without any"`
+
 	SuggestedMessage string `json:"suggestedMessage,omitempty" doc:"What the owner may want to write next, one line that the agent made up after its answer. Nothing sends it. Gone with the next turn, and missing in a list of sessions"`
 
 	Question bool `json:"question,omitempty" doc:"It began as a question without a folder. It belongs to no project, and it is archived 7 days after its last change unless it is pinned"`

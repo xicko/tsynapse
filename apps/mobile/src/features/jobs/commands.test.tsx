@@ -265,7 +265,7 @@ test('a computer that sleeps is woken first, unless somebody says no', async () 
   await openForm();
   fill('Name', 'Restart the shop');
   fill('Command', 'docker compose restart');
-  expect(await screen.findByRole('switch', { name: /^Wake the computer first/ })).toBeChecked();
+  expect(await screen.findByRole('switch', { name: /^Wake it first/ })).toBeChecked();
   await press('Save');
   await waitFor(() => expect(sent('POST')).toHaveLength(1));
   expect(sent('POST')[0]?.body).toMatchObject({ parameters: { command: { wake: true } } });

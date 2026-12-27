@@ -32,6 +32,8 @@ const (
 	windowEach = 6
 	signOfName = "✳ "
 	farewell   = 5 * time.Second
+
+	longestPauses = 12
 )
 
 var errAway = errors.New("the hub does not answer")
@@ -43,13 +45,15 @@ type Hub interface {
 type Teller struct {
 	Hub    Hub
 	Folder string
-	Here   func(ctx context.Context) (tmux.Spot, bool)
+	Window func(ctx context.Context, told Told) (tmux.Spot, bool)
+	Shows  func(ctx context.Context, told Told, place tmux.Spot) bool
 	Pause  time.Duration
 	Settle time.Duration
+	Agent  func() (isThere func() bool)
 }
 
 func NewTeller(hub Hub, stateFolder string) *Teller {
-	return &Teller{Hub: hub, Folder: filepath.Join(stateFolder, notesName), Here: tmux.Here, Pause: lookEvery, Settle: settles}
+	return &Teller{Hub: hub, Folder: filepath.Join(stateFolder, notesName), Window: windowOf, Shows: isShown, Pause: lookEvery, Settle: settles, Agent: watchAgent}
 }
 
 type place struct {
@@ -84,13 +88,7 @@ func (t *Teller) Tell(ctx context.Context, told Told) error {
 	if told.IsHurried {
 		return t.hurry(ctx, told, own)
 	}
-	if err := t.report(ctx, told); err != nil {
-		if before.state == Waits || before.state == GoesOn {
-			return errors.Join(err, t.write(told.ID, note{state: GoesOn, mark: own.mark}))
-		}
-		return errors.Join(err, t.forget(told.ID, own))
-	}
-	return nil
+	return t.untilHeard(ctx, told, own)
 }
 
 type presence struct {
@@ -99,13 +97,24 @@ type presence struct {
 	looks     int
 }
 
-func (t *Teller) follow(ctx context.Context) *presence {
+func windowOf(ctx context.Context, told Told) (tmux.Spot, bool) {
+	if told.Program == Codex {
+		return tmux.OnlyWindow(ctx, Codex, told.Folder)
+	}
+	return tmux.Here(ctx)
+}
+
+func isShown(ctx context.Context, told Told, place tmux.Spot) bool {
+	if told.Program == Codex {
+		return tmux.HasAgent(ctx, place, Codex)
+	}
+	return tmux.IsStillHere(ctx)
+}
+
+func (t *Teller) follow(ctx context.Context, told Told) *presence {
 	followed := &presence{agent: t.Agent(), hasWindow: func() bool { return true }}
-	if _, isInTmux := t.Here(ctx); isInTmux {
-		followed.hasWindow = func() bool {
-			_, isStill := t.Here(ctx)
-			return isStill
-		}
+	if found, isInTmux := t.Window(ctx, told); isInTmux {
+		followed.hasWindow = func() bool { return t.Shows(ctx, told, found) }
 	}
 	return followed
 }
@@ -116,7 +125,7 @@ func (p *presence) isThere() bool {
 }
 
 func (t *Teller) staysQuiet(ctx context.Context, told Told) bool {
-	began, followed := time.Now(), t.follow(ctx)
+	began, followed := time.Now(), t.follow(ctx, told)
 	var seen time.Time
 	for wait := min(t.Settle, told.Unless); ; wait = min(t.Pause, told.Unless-clock.AwakeSince(began)) {
 		select {
@@ -137,9 +146,47 @@ func (t *Teller) staysQuiet(ctx context.Context, told Told) bool {
 	}
 }
 
-func (t *Teller) untilAnswered(ctx context.Context, told Told, seen time.Time) error {
-	began, followed := time.Now(), t.follow(ctx)
-	for clock.AwakeSince(began) < waitsMost && ctx.Err() == nil && followed.isThere() {
+func (t *Teller) hurry(ctx context.Context, told Told, own note) error {
+	if err := t.tellOnce(ctx, told, own.state); err != nil {
+		return err
+	}
+	return t.forget(told.ID, own)
+}
+
+func (t *Teller) untilHeard(ctx context.Context, told Told, own note) error {
+	began, seen, followed := time.Now(), lastChange(told.Transcript), t.follow(ctx, told)
+	var heard State
+	failures, again := 0, began
+	for {
+		current := t.noted(told.ID)
+		if current.mark != own.mark {
+			return nil
+		}
+		isLast := ctx.Err() != nil || clock.AwakeSince(began) >= waitsMost
+		isAnswered := told.State == Waits && !lastChange(told.Transcript).Equal(seen)
+		if current.state != GoesOn && (isLast || isAnswered || !followed.isThere()) {
+			current.state = GoesOn
+			if err := t.write(told.ID, current); err != nil {
+				return err
+			}
+			failures, again = 0, time.Now()
+		}
+		if heard != current.state && (isLast || !time.Now().Before(again)) {
+			err := t.tellOnce(ctx, told, current.state)
+			switch {
+			case err == nil && current.state == GoesOn:
+				return t.forget(told.ID, current)
+			case err == nil && current.state != Waits:
+				return nil
+			case isLast, err != nil && !errors.Is(err, errAway):
+				return err
+			case err != nil:
+				failures++
+				again = time.Now().Add(t.Pause * time.Duration(min(failures, longestPauses)))
+			default:
+				heard, failures = current.state, 0
+			}
+		}
 		select {
 		case <-ctx.Done():
 		case <-time.After(t.Pause):
@@ -166,11 +213,11 @@ func lastChange(path string) time.Time {
 	return about.ModTime()
 }
 
-func (t *Teller) report(ctx context.Context, told Told) error {
+func (t *Teller) words(ctx context.Context, told Told) ([]byte, error) {
 	said := report{Program: told.Program, State: told.State, Title: told.Title, Project: told.Project()}
-	if here, isInTmux := t.Here(ctx); isInTmux {
+	if here, isInTmux := t.Window(ctx, told); isInTmux {
 		said.Tmux = &place{SessionID: here.SessionID, WindowID: here.WindowID}
-		if title := titleIn(here.Title, told.Project()); title != "" {
+		if title := titleIn(here.Title); title != "" {
 			said.Title = title
 		}
 	}
@@ -181,11 +228,10 @@ func (t *Teller) report(ctx context.Context, told Told) error {
 	return body, nil
 }
 
-func titleIn(pane, project string) string {
-	title := strings.TrimSpace(strings.TrimLeftFunc(pane, func(letter rune) bool { return !unicode.IsLetter(letter) && !unicode.IsDigit(letter) }))
-	title = strings.TrimSuffix(title, projectEnd+project)
-	computer, _ := os.Hostname()
-	if title == nameless || title == computer || title == project || secrecy.Guess(title) != secrecy.Nothing {
+func titleIn(pane string) string {
+	title, isNamed := strings.CutPrefix(pane, signOfName)
+	title = strings.TrimSpace(title)
+	if !isNamed || title == nameless || secrecy.Guess(title) != secrecy.Nothing {
 		return ""
 	}
 	return shortened(title)

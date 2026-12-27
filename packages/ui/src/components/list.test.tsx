@@ -67,7 +67,14 @@ test('a switch with an icon beside it says what is wrong, too', async () => {
 
 test.each([undefined, jest.fn()])('a switch explains itself, not only to the eye', (onInfo) => {
   renderThemed(
-    <SwitchRow label="Alerts" hint="A message by day" value onInfo={onInfo} onChange={jest.fn()} />,
+    <SwitchRow
+      label="Alerts"
+      icon="notifications"
+      hint="A message by day"
+      value
+      onInfo={onInfo}
+      onChange={jest.fn()}
+    />,
   );
   expect(toggle().props.accessibilityHint).toBe('A message by day');
 });

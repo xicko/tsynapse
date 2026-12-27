@@ -43,6 +43,7 @@ import { openSheet } from '@/sheets/open-sheet';
 import { type ThemeChoice, themeChoices, useThemeStore } from '@/theme/theme-store';
 
 import type { Entry } from './entry';
+import { sizeEntries } from './size-entries';
 import { wordsOfAgentSettings, wordsOfCopied, wordsOfSettings } from './words-of-settings';
 
 const searchedAs: Partial<Record<PlaceName, string>> = {
@@ -123,6 +124,14 @@ export function useActionEntries(): readonly Entry[] {
       words: 'new claude codex session',
       icon: Bot,
       run: () => router.push(startHref()),
+    },
+    {
+      id: 'agent settings',
+      kind: 'Action',
+      label: 'Settings for agents',
+      words: wordsOfAgentSettings,
+      icon: Settings,
+      run: () => router.push('/settings/agents'),
     },
     {
       id: 'new terminal',

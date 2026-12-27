@@ -161,7 +161,7 @@ export function SentTab() {
         query={withRows(arrivals, groups && groupedRows<Sent>(groups, keyOf))}
         first={first}
         headerStays
-        header={<OpenReceiveFolder />}
+        header={<OpenReceiveFolder words="Open the folder for files" />}
         loading="Loading what was sent…"
         shape={<SentShape />}
         failed="Could not load what was sent"

@@ -11,6 +11,7 @@ private const val LONGEST_VALUE = 200
 private val messageKeys =
   setOf(
     CATEGORY,
+    CHAT_WITH,
     "approvalId",
     "deviceId",
     "fileId",
@@ -23,6 +24,7 @@ private val messageKeys =
     "ruleId",
     "sessionId",
     "shows",
+    "tmux",
   )
 
 internal fun openAppIntent(

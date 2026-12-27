@@ -61,7 +61,7 @@ import expo.modules.tsynapsenative.push.PushRegistration
 import expo.modules.tsynapsenative.push.PushSeal
 import expo.modules.tsynapsenative.push.PushTokens
 import expo.modules.tsynapsenative.push.PushedMessage
-import expo.modules.tsynapsenative.push.ReadMessage
+import expo.modules.tsynapsenative.push.ReadMessages
 import expo.modules.tsynapsenative.push.Receipts
 import expo.modules.tsynapsenative.push.Withdrawal
 import expo.modules.tsynapsenative.push.asRead
@@ -273,7 +273,7 @@ internal class Services(
     allowWithRoot = ::allowBubbles,
   )
   private val shade = MessageShade(context, gaveWay = kept::forget)
-  val readMessages = ReadMessages(shade, kept, bubbles, removals, scope, ::tellRead, deliver = schedule::deliver)
+  val readMessages = ReadMessages(shade, kept, bubbles, receipts, scope)
   val lostMessages = LostMessages(settings, hub, shade, removals, show = ::showMessage)
   private val catchUp = CatchUp(push, lostMessages, scope)
   val messagesBack = MessagesBack(settings, hub, kept, isShown = { Channels.isShown(context, it.channel) }, showAgain = ::showAgain)
@@ -345,14 +345,9 @@ internal class Services(
 
   fun showMessage(message: PushedMessage) {
     if (message.saysThatTheHubIsBack && !watch.endsAnOutage()) return
-    when {
-      bubbles.isOnPage(message) || OnScreen.shows(message) -> message.asRead()?.let(readMessages::wasRead)
-
-      else -> {
-        if (message.ringing == null && Channels.isShown(context, message.channel)) keep(message)
-        if (!bubbles.show(message) && !shade.show(message)) kept.forget(message.key, message.id.orEmpty())
-      }
-    }
+    val isOnPage = bubbles.isOnPage(message) || OnScreen.shows(message)
+    if (isOnPage) message.asRead()?.let(readMessages::wasRead)
+    if (isOnPage || showInShade(message)) receipts.arrived(message)
     if (message.ringing == Way.LIGHT) schedule.blink(message.key)
   }
 
@@ -385,33 +380,6 @@ internal class Services(
     shade.takeBack(withdrawal)
     bubbles.takeBack(withdrawal)
     kept.forgetSentUntil(withdrawal.keys.associateWith { withdrawal.sentAt })
-  }
-
-  fun messageRead(message: ReadMessage) {
-    shade.settle()
-    kept.forget(message.key, message.id)
-    message.sessionId?.let(kept::forgetSession)
-    if (message.staysElsewhere) return
-    receipts.read(message)
-    bubbles.wasRead(message)
-  }
-
-  fun messageOpened(message: ReadMessage) = afterwards("telling the hub what was opened") { messageRead(message) }
-
-  fun bundleRead(name: String) = afterwards("telling the hub that a bundle was read") {
-    val read = shade.takeBundle(name).associate { it.key to it.id }
-    kept.forget(read)
-    receipts.read(read)
-  }
-
-  private fun afterwards(action: String, work: () -> Unit) {
-    scope.launch {
-      try {
-        work()
-      } catch (failure: RuntimeException) {
-        logFailure(action, failure)
-      }
-    }
   }
 
   private fun forgetWhatThisHubSent() {

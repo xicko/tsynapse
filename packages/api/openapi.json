@@ -2263,7 +2263,7 @@
             "type": "string"
           },
           "waitsFor": {
-            "description": "What is missing for the merge. blocked is a rule of the repository, unknown means that GitHub still looks, quiet that something was pushed or written less than a minute ago, and repair that an agent works on it. Missing when nothing is",
+            "description": "What is missing for the merge. blocked is a rule of the repository, checks_missing means that fewer checks began since the last push than before, unknown means that GitHub still looks, quiet that something was pushed or written a moment ago, and repair that an agent works on it. Missing when nothing is",
             "enum": [
               "draft",
               "conflicts",
@@ -2276,7 +2276,8 @@
               "blocked",
               "unknown",
               "quiet",
-              "repair"
+              "repair",
+              "checks_missing"
             ],
             "type": "string"
           }
@@ -5393,6 +5394,18 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "ChangeAgentWatchInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "on": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on"
+        ],
         "type": "object"
       },
       "ChangeArtifactInputBody": {

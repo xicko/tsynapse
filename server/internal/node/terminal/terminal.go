@@ -15,6 +15,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/config"
 	"github.com/xicko/tsynapse/server/internal/node"
 	"github.com/xicko/tsynapse/server/internal/node/agenthooks"
+	"github.com/xicko/tsynapse/server/internal/node/comeback"
 	"github.com/xicko/tsynapse/server/internal/node/filerequests"
 	"github.com/xicko/tsynapse/server/internal/node/filesearch"
 	"github.com/xicko/tsynapse/server/internal/node/packages"
@@ -43,6 +44,7 @@ type Executor struct {
 	pictures func() (folder string, err error)
 	programs processes.Programs
 	agents   func(ctx context.Context) (agenthooks.Agents, error)
+	before   atomic.Pointer[comeback.Keeper]
 
 	taking     sync.Mutex
 	hasTakenUp bool

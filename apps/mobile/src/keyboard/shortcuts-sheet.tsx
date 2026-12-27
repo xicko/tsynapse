@@ -68,7 +68,7 @@ function groupsHere(): readonly { readonly title: string; readonly actions: read
     {
       title: 'In a text',
       actions: [
-        { action: 'Send a note or a message to an agent', ways: held('↵') },
+        { action: 'Send a message', ways: held('↵') },
         {
           action: 'Take the message that is suggested',
           ways: [['Tab']],

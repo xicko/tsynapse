@@ -57,14 +57,17 @@ function OfThisComputer({ shell, state }: DesktopProps) {
       ) : null}
       {state.wake === undefined ? null : (
         <DesktopSwitch
-          label="Wake others through this computer"
+          label="Wake others"
+          icon="wake"
+          hint="With a signal in its own network"
           value={state.wake}
           change={shell.setWake}
         />
       )}
       {state.adb === undefined ? null : (
         <DesktopSwitch
-          label="Control phones through this computer"
+          label="Control phones"
+          icon="adb"
           hint="Anyone on this hub can use those phones"
           value={state.adb}
           change={shell.setAdb}
@@ -182,7 +185,7 @@ function ThisApp({ shell, state }: DesktopProps) {
       <PanelShortcut shell={shell} state={state} />
       {state.canPaste ? (
         <DesktopSwitch
-          label="Paste a chosen text at once"
+          label="Paste when chosen"
           icon="paste"
           hint="Into the program in front, no passwords"
           value={state.paste}

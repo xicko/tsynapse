@@ -5170,7 +5170,7 @@ export interface components {
       /** Format: date-time */
       readonly since?: string;
       /**
-       * @description What is missing for the merge. blocked is a rule of the repository, unknown means that GitHub still looks, quiet that something was pushed or written less than a minute ago, and repair that an agent works on it. Missing when nothing is
+       * @description What is missing for the merge. blocked is a rule of the repository, checks_missing means that fewer checks began since the last push than before, unknown means that GitHub still looks, quiet that something was pushed or written a moment ago, and repair that an agent works on it. Missing when nothing is
        * @enum {string}
        */
       readonly waitsFor?:
@@ -5185,7 +5185,8 @@ export interface components {
         | 'blocked'
         | 'unknown'
         | 'quiet'
-        | 'repair';
+        | 'repair'
+        | 'checks_missing';
     };
     readonly AgentMessageInputBody: {
       /** @description The ids of the uploaded pictures and files that go with the message */
@@ -6585,6 +6586,9 @@ export interface components {
       /** @description One of the efforts that the agent offers */
       readonly effort?: string;
       readonly model?: string;
+    };
+    readonly ChangeAgentWatchInputBody: {
+      readonly on: boolean;
     };
     readonly ChangeArtifactInputBody: {
       /** @description Keep it when the output of its session goes. A page or document that an answer only names comes to the hub now, if its computer gives it. A file that was sent gets no star, because it belongs to Files */
@@ -10193,6 +10197,7 @@ export type BatteryMoment = components['schemas']['BatteryMoment'];
 export type BringBackInputBody = components['schemas']['BringBackInputBody'];
 export type BroadcastInputBody = components['schemas']['BroadcastInputBody'];
 export type ChangeAgentSettingsInputBody = components['schemas']['ChangeAgentSettingsInputBody'];
+export type ChangeAgentWatchInputBody = components['schemas']['ChangeAgentWatchInputBody'];
 export type ChangeArtifactInputBody = components['schemas']['ChangeArtifactInputBody'];
 export type ChangeHandOverRuleInputBody = components['schemas']['ChangeHandOverRuleInputBody'];
 export type ChangeLookoutInputBody = components['schemas']['ChangeLookoutInputBody'];
@@ -10776,6 +10781,37 @@ export interface operations {
         readonly 'application/json': components['schemas']['DecideApprovalInputBody'];
       };
     };
+    readonly responses: {
+      /** @description OK */
+      readonly 200: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/json': components['schemas']['AgentApproval'];
+        };
+      };
+      /** @description Error */
+      readonly default: {
+        headers: {
+          readonly [name: string]: unknown;
+        };
+        content: {
+          readonly 'application/problem+json': components['schemas']['ErrorModel'];
+        };
+      };
+    };
+  };
+  readonly 'take-back-agent-answer': {
+    readonly parameters: {
+      readonly query?: never;
+      readonly header?: never;
+      readonly path: {
+        readonly approvalId: string;
+      };
+      readonly cookie?: never;
+    };
+    readonly requestBody?: never;
     readonly responses: {
       /** @description OK */
       readonly 200: {

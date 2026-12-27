@@ -269,3 +269,39 @@ func TestTheServerOfThisTerminalIsNotInherited(t *testing.T) {
 		t.Errorf("a client gets %q", kept)
 	}
 }
+
+func TestAnAgentIsFoundOnlyWhereItIsAloneInItsFolder(t *testing.T) {
+	t.Parallel()
+	computer := tmuxtest.New(t)
+	agent, shop, site := computer.InstallAgent(), t.TempDir(), t.TempDir()
+	computer.Session("work", "/bin/sh")
+	computer.Run("new-window", "-d", "-t", "work:", "-c", shop, agent)
+	computer.Run("new-window", "-d", "-t", "work:", "-c", site, agent)
+	server := Named(computer.Name)
+	window := func(folder string) (found Spot, isOnly bool) {
+		return server.onlyWindow(t.Context(), tmuxtest.Agent, folder)
+	}
+	until.True(t, "the agents have begun", func() bool {
+		_, inShop := window(shop)
+		_, inSite := window(site)
+		return inShop && inSite
+	})
+	inShop, _ := window(shop)
+	inSite, _ := window(site)
+	if inShop.SessionID != inSite.SessionID || inShop.WindowID == inSite.WindowID {
+		t.Fatalf("the agents are in %+v and %+v", inShop, inSite)
+	}
+	if elsewhere, isOnly := window(t.TempDir()); isOnly {
+		t.Fatalf("an agent is found where none is: %+v", elsewhere)
+	}
+	computer.Run("new-window", "-d", "-t", "work:", "-c", shop, agent)
+	until.True(t, "two agents in one folder are no answer", func() bool {
+		_, isOnly := window(shop)
+		return !isOnly
+	})
+	if !server.hasAgent(t.Context(), inShop, tmuxtest.Agent) {
+		t.Fatal("the first agent is gone because a second one came")
+	}
+	computer.Run("kill-window", "-t", "@"+inShop.WindowID)
+	until.True(t, "a closed window has no agent", func() bool { return !server.hasAgent(t.Context(), inShop, tmuxtest.Agent) })
+}

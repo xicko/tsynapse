@@ -1,5 +1,5 @@
 import type { Node, RemovedWorktree } from '@tsynapse/api';
-import { Copy, FolderX, Undo2 } from '@tamagui/lucide-icons';
+import { Copy, Undo2 } from '@tamagui/lucide-icons';
 import { type MenuItem, Row, Section, showMenu, Text } from '@tsynapse/ui';
 import { FirstRows } from '@tsynapse/ui/show/first-rows';
 
@@ -35,7 +35,7 @@ function RemovedRow({ node, removed, now }: RemovedRowProps) {
   ];
   return (
     <Row
-      icon={FolderX}
+      icon="removedWorktree"
       title={name}
       titleLines={2}
       detail={detail}

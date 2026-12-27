@@ -75,7 +75,8 @@ function AgentSettings({ settings, unsaved, waits }: AgentSettingsProps) {
       {settings.agentsSuggestMessages === undefined ? null : (
         <Group>
           <SwitchRow
-            label="Suggest the next message"
+            label="Suggest messages"
+            icon="suggest"
             hint="Claude only, counts toward your limits"
             value={settings.agentsSuggestMessages}
             {...switchState(unsaved.agentsSuggestMessages !== undefined, waits)}
@@ -110,6 +111,11 @@ export function AgentSettingsScreen() {
           <Row title="Accounts and limits" icon="limits" onPress={() => router.push(limitsHref)} />
           <Row title="What agents take" icon="load" onPress={() => router.push(loadHref)} />
           <Row title="Skills" icon="skills" onPress={() => router.push('/settings/skills')} />
+          <Row
+            title={allowedCommands}
+            icon="allowed"
+            onPress={() => router.push('/settings/allowed-commands')}
+          />
         </Group>
         <QueryView
           query={withData(query, settings)}

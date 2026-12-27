@@ -10,7 +10,7 @@ import { AgentWatchSwitch } from './agent-watch-switch';
 
 const hub = installFakeHub();
 const device = createDevice({ id: 'desk', displayName: 'Desk', os: 'linux' });
-const name = 'Say when an agent in a terminal waits';
+const name = 'Tell when agents wait';
 
 async function show(watch: AgentWatch, node: Partial<Node> = {}) {
   let now = watch;

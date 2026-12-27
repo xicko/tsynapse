@@ -92,7 +92,8 @@ const waits: Readonly<Partial<Record<Missing, (pull: AgentWholePullRequest) => s
   discussions: () => 'Waits: a discussion is open',
   behind: ({ base }) => `Waits: it is behind ${revealHidden(base)}`,
   blocked: () => 'Waits: a rule of GitHub holds it back',
-  quiet: () => 'Merges in a moment',
+  checks_missing: () => 'Waits: checks have not begun yet',
+  quiet: () => 'Merges in a few minutes',
   repair: () => 'Waits: an agent repairs it',
 };
 

@@ -16,17 +16,19 @@ type RunToStop = {
   readonly waits?: boolean;
 };
 
-const questionAbout = (name: string, waits: boolean) =>
+const questionAbout = (name: string, waits: boolean): Parameters<typeof confirm>[0] =>
   waits
     ? {
         title: `Take off ${name}?`,
         message: 'It does not run when the computer is back.',
         confirmLabel: 'Take off',
+        icon: 'takeBack',
       }
     : {
         title: `Stop ${name}?`,
         message: 'What it did so far stays, also when it is half done.',
         confirmLabel: 'Stop',
+        icon: 'stop',
         destroys: true,
       };
 
@@ -41,14 +43,7 @@ export function useStopRun({ jobId, runId, name, waits = false }: RunToStop) {
     onSettled: () => refreshJobs(queryClient),
   });
   const stop = async () => {
-    const agreed = await confirm({
-      title: `Stop ${name}?`,
-      message: 'What it did so far stays, also when it is half done.',
-      confirmLabel: 'Stop',
-      icon: 'stop',
-      destroys: true,
-    });
-    if (agreed) mutate();
+    if (await confirm(questionAbout(name, waits))) mutate();
   };
   return { stop, stopping: isPending };
 }

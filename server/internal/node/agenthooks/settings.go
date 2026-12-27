@@ -22,8 +22,6 @@ const (
 
 	hooksPath  = "/hooks"
 	mostAtOnce = 1 << 20
-
-	endPatience = 5
 )
 
 var (

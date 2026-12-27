@@ -102,7 +102,7 @@ fn pages_of(about: &About) -> &'static [&'static str] {
         "clipboard" => &["/copied"],
         "devices" => &["/devices"],
         "files" => &["/storage"],
-        "jobs" => &["/crons"],
+        "jobs" => &["/jobs", "/crons"],
         "notification" => &["/notifications"],
         "rules" => &["/rules", "/crons"],
         _ => &[],

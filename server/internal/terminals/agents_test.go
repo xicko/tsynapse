@@ -103,13 +103,13 @@ func TestTheWatchIsTurnedOnFromTheApp(t *testing.T) {
 		if asked.On != nil {
 			isOn = *asked.On
 		}
-		return nodelink.TerminalWatched{Available: true, On: isOn}, nil
+		return nodelink.TerminalWatched{Available: true, On: isOn, Silent: []string{"codex", "abacus"}}, nil
 	}})
 	path := "/agent-watches/" + nodeID
 	if told := coretest.Decode[AgentWatch](t, r.request(me, http.MethodGet, path, nil, http.StatusOK)); !told.Available || told.On {
 		t.Fatalf("before a yes it says %+v", told)
 	}
-	if told := coretest.Decode[AgentWatch](t, r.request(me, http.MethodPut, path, map[string]any{"on": true}, http.StatusOK)); !told.On {
+	if told := coretest.Decode[AgentWatch](t, r.request(me, http.MethodPut, path, map[string]any{"on": true}, http.StatusOK)); !told.On || !slices.Equal(told.Silent, []string{"codex"}) {
 		t.Fatalf("after a yes it says %+v", told)
 	}
 	r.request(me, http.MethodGet, "/agent-watches/elsewhere", nil, http.StatusServiceUnavailable)
@@ -118,7 +118,7 @@ func TestTheWatchIsTurnedOnFromTheApp(t *testing.T) {
 func TestAComputerThatIsTooOldOffersNoWatch(t *testing.T) {
 	t.Parallel()
 	r := newRig(t)
-	if told := coretest.Decode[AgentWatch](t, r.request(me, http.MethodGet, "/agent-watches/"+nodeID, nil, http.StatusOK)); told != (AgentWatch{}) {
+	if told := coretest.Decode[AgentWatch](t, r.request(me, http.MethodGet, "/agent-watches/"+nodeID, nil, http.StatusOK)); told.Available || told.On {
 		t.Fatalf("it says %+v", told)
 	}
 }

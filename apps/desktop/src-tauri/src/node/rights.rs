@@ -36,6 +36,7 @@ impl Rights {
             folders,
             receive_folder,
             mirror,
+            paste: _,
         } = &settings.allowed;
         let mut rights = Self {
             capabilities: vec!["battery"],

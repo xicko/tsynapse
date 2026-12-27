@@ -101,6 +101,8 @@ func runAgentHook(ctx context.Context, arguments []string, input io.Reader, _ io
 	if processes.OwnMark() != "" || len(arguments) != 1 || !slices.Contains(agenthooks.Names(), arguments[0]) {
 		return nil
 	}
+	ctx, stop := signal.NotifyContext(ctx, syscall.SIGHUP)
+	defer stop()
 	if err := passOn(ctx, arguments[0], input); err != nil {
 		say("%v", err)
 	}

@@ -1,4 +1,4 @@
-import { Button, Text } from '@tsynapse/ui';
+import { Text } from '@tsynapse/ui';
 import { FolderInput } from '@tamagui/lucide-icons';
 import { YStack } from 'tamagui';
 

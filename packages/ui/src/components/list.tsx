@@ -1,5 +1,5 @@
 import { ChevronRight } from '@tamagui/lucide-icons';
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { Platform, type GestureResponderEvent } from 'react-native';
 import { Spinner, styled, View, XStack, YStack } from 'tamagui';
 
@@ -7,7 +7,7 @@ import { menuTrigger } from '../menu/menu-trigger';
 import type { MenuItem } from '../menu/open-menu';
 import { focusRing } from '../theme/focus-ring';
 import { FadeIn } from './fade-in';
-import { offLook, reachable, shortWait } from './pressable';
+import { describedBy, offLook, reachable, shortWait } from './pressable';
 import { Problem } from './problem';
 import { Reveal } from './reveal';
 import { RowPicture, type PictureOrLeading, type RowIcon } from './row-picture';
@@ -132,7 +132,7 @@ function RowEnd({ busy, children }: { readonly busy: boolean; readonly children:
   );
 }
 
-type RowProps = Omit<RowTextProps, 'beforeAnEnd' | 'icon' | 'children'> &
+type RowProps = Omit<RowTextProps, 'beforeAnEnd' | 'icon' | 'children' | 'detailId'> &
   PictureOrLeading & {
     readonly label?: string | undefined;
     readonly trailing?: ReactNode;
@@ -221,6 +221,7 @@ type TextOfSwitch = Pick<
 
 type OverSwitchProps = TextOfSwitch & {
   readonly icon: RowIcon;
+  readonly detailId: string;
   readonly onInfo: OnInfo;
   readonly track: ReactNode;
 };

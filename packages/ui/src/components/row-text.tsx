@@ -13,6 +13,7 @@ export type RowTextProps = {
   readonly title: string;
   readonly titleLines?: number | undefined;
   readonly detail?: string | undefined;
+  readonly detailId?: string;
   readonly detailLines?: number | undefined;
   readonly problem?: string | undefined;
   readonly danger?: boolean;
@@ -25,6 +26,7 @@ export function RowText({
   title,
   titleLines,
   detail,
+  detailId,
   detailLines,
   problem,
   danger = false,
@@ -52,6 +54,7 @@ export function RowText({
       </Reveal>
       <Reveal open={Boolean(detail)} inGap={rowGap}>
         <Text
+          {...(detailId ? { id: detailId } : {})}
           {...fromTheStart}
           {...rowDetail}
           color="$textMuted"

@@ -35,7 +35,7 @@ export function CopyKeepers({ state, now }: CopyKeepersProps) {
             <InfoRow
               key={keeper.nodeId}
               title={keeper.name}
-              icon="computer"
+              icon="copyElsewhere"
               detail={detailOf(keeper, now)}
               problem={keeper.problem}
             >

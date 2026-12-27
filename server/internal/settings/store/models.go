@@ -9,22 +9,24 @@ import (
 )
 
 type Setting struct {
-	ID                      bool
-	AlertsEnabled           bool
-	WakeEnabled             bool
-	UpdatedAt               time.Time
-	AgentAnswerMinutes      int32
-	QuietWhileInUse         bool
-	AgentHistoryDays        int32
-	AgentsGoOn              bool
-	SumUpNotifications      bool
-	ClipboardShared         bool
-	AgentsReadNotifications bool
-	AgentPolicies           []byte
-	AgentPolicyExceptions   []byte
-	MorningAt               string
-	TimeZone                string
-	RemoveDoneWorktrees     bool
-	RingsOnPhoneInUse       bool
-	AgentsSuggestMessages   bool
+	ID                            bool
+	AlertsEnabled                 bool
+	WakeEnabled                   bool
+	UpdatedAt                     time.Time
+	AgentAnswerMinutes            int32
+	QuietWhileInUse               bool
+	AgentHistoryDays              int32
+	AgentsGoOn                    bool
+	SumUpNotifications            bool
+	ClipboardShared               bool
+	AgentsReadNotifications       bool
+	AgentPolicies                 []byte
+	AgentPolicyExceptions         []byte
+	MorningAt                     string
+	TimeZone                      string
+	RemoveDoneWorktrees           bool
+	RingsOnPhoneInUse             bool
+	ClipboardPictures             bool
+	AgentsSuggestMessages         bool
+	ClipboardPicturesByThemselves bool
 }

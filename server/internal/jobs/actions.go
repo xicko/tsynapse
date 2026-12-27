@@ -66,7 +66,7 @@ func (s *Service) push(ctx context.Context, job store.Job, runID uuid.UUID, body
 		Title:      job.Name,
 		Body:       body,
 		Category:   pushCategory,
-		Key:        "job:" + job.ID.String(),
+		Key:        endKey(job.ID),
 		Reference:  referenceTo(job.ID, runID),
 		Urgent:     true,
 		ExpiresAt:  s.dependencies.Now().Add(usefulFor[job.Kind]),

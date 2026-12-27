@@ -55,6 +55,7 @@ type Told struct {
 	Folder     string
 	Transcript string
 	Unless     time.Duration
+	IsHurried  bool
 }
 
 func Read(program string, input io.Reader) (Told, error) {
@@ -74,7 +75,7 @@ func Read(program string, input io.Reader) (Told, error) {
 		return Told{}, errNoEvent
 	}
 	told := Told{Program: program, ID: event.Session, Folder: event.Folder, Transcript: event.Transcript}
-	if title := strings.TrimSpace(event.Title); secrecy.Guess(title) == secrecy.Nothing {
+	if title := strings.TrimSpace(event.Title); program != Codex && secrecy.Guess(title) == secrecy.Nothing {
 		told.Title = shortened(title)
 	}
 	switch event.Name {
@@ -93,9 +94,9 @@ func Read(program string, input io.Reader) (Told, error) {
 		if program == Codex && event.Helper == "" {
 			told.State, told.Unless = Done, afterAnswer
 		}
-	case eventPrompt, eventInterrupted, eventEnd:
+	case eventPrompt:
 		told.State = GoesOn
-	case eventEnd:
+	case eventInterrupted, eventEnd:
 		told.State, told.IsHurried = GoesOn, true
 	}
 	return told, nil

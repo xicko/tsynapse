@@ -49,6 +49,7 @@ export function useRuleTargets(before: RuleDraft) {
     areKnown: devices !== undefined && jobs !== undefined,
     phones: phonesOf(all).map(chipOf),
     devices: all.map(chipOf),
+    goOnAndOff: all.filter(({ id, hostsHub }) => !hostsHub || id === before.deviceId).map(chipOf),
     agentComputers: computers
       .filter(
         ({ id }) =>

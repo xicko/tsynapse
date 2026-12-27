@@ -8,7 +8,7 @@ import { useAgentWatch, useChangeAgentWatch } from './agent-watch-queries';
 
 function hintOf({ on, unreadable, asksFirst, silent = [] }: AgentWatch): string | undefined {
   if (unreadable) return 'The settings of an agent there hold a mistake';
-  if (!on) return undefined;
+  if (!on) return 'For the ones in its terminals';
   const [later] = silent;
   if (later) return `${providerName(later)} came later. Turn this off and on for it`;
   return asksFirst ? 'Codex asks for a yes at its next start' : undefined;
@@ -23,7 +23,8 @@ export function AgentWatchSwitch({ device }: { readonly device: Device }) {
   return (
     <Group>
       <SwitchRow
-        label="Say when an agent in a terminal waits"
+        label="Tell when agents wait"
+        icon="shell"
         hint={hintOf(watch)}
         value={watch.on}
         saving={isPending}

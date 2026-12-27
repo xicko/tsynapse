@@ -12,7 +12,7 @@ const desk = { deviceId: 'desk', name: 'desk' };
 const off: Watch = { enabled: false, isWatched: false, computers: [desk, mini] };
 let known: Watch;
 
-const control = () => screen.getByRole('switch', { name: /^Tell me when the hub is away/ });
+const control = () => screen.getByRole('switch', { name: /^Watch the hub/ });
 const sent = () => hub.requests.filter(({ method }) => method === 'PUT').map(({ body }) => body);
 
 beforeEach(() => {

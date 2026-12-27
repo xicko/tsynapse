@@ -110,17 +110,19 @@ pub struct Allowed {
     pub folders: bool,
     pub receive_folder: Option<String>,
     pub mirror: bool,
+    pub paste: bool,
 }
 
 impl Allowed {
     pub fn needs_a_known_hub(&self) -> bool {
-        let of_a_first_hub = Self {
+        let without_a_known_hub = Self {
             wake: self.wake,
             adb: self.adb,
             power: self.power,
+            paste: self.paste,
             ..Self::default()
         };
-        *self != of_a_first_hub
+        *self != without_a_known_hub
     }
 
     pub fn names(&self) -> Vec<&'static str> {
@@ -133,6 +135,7 @@ impl Allowed {
             folders,
             receive_folder,
             mirror,
+            paste,
         } = self;
         [
             (receive_folder.is_some(), "receiving files"),
@@ -140,6 +143,7 @@ impl Allowed {
             (*agent, "agents"),
             (*folders, "synced folders"),
             (*mirror, "its notifications"),
+            (*paste, "pasting from the panel"),
             (*wake, "waking other devices"),
             (*adb, "control of phones"),
             (*power, "sleep"),
@@ -175,7 +179,6 @@ pub struct Settings {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pictures_told_for: Option<String>,
     pub panel: PanelChoices,
-    pub paste: bool,
     pub update_by_itself: bool,
 }
 
@@ -198,7 +201,6 @@ impl Default for Settings {
             clipboard_told_for: None,
             pictures_told_for: None,
             panel: PanelChoices::default(),
-            paste: false,
             update_by_itself: true,
         }
     }
@@ -335,12 +337,9 @@ mod tests {
                 folders: true,
                 receive_folder: Some("/work/received".into()),
                 mirror: true,
+                paste: true,
             },
             agent_folders: vec!["/work/one".into()],
-            folders: true,
-            receive_folder: Some("/work/received".into()),
-            mirror: true,
-            paste: true,
             stay_awake: false,
             tray: false,
             ..Settings::default()
@@ -352,9 +351,9 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let settings = SettingsFile::new(folder.path()).load();
         assert_eq!(settings, Settings::of_a_new_computer());
-        assert!(!settings.terminal && !settings.agent && !settings.mirror);
-        assert!(!settings.folders && !settings.paste);
-        assert_eq!(settings.receive_folder, None);
+        assert!(!settings.allowed.terminal && !settings.allowed.agent && !settings.allowed.mirror);
+        assert!(!settings.allowed.folders && !settings.allowed.paste);
+        assert_eq!(settings.allowed.receive_folder, None);
     }
 
     #[test]
@@ -442,9 +441,9 @@ mod tests {
         let taken = settings.use_hub(Some("http://hub.test:7420".into()));
         assert_eq!(taken, Allowed::default());
         assert_eq!(settings, chosen());
-        settings.use_hub(Some("http://other.test:7420".into()));
-        assert!(!settings.terminal && !settings.agent && !settings.mirror);
-        assert!(!settings.folders && !settings.paste);
+        let taken = settings.use_hub(Some("http://other.test:7420".into()));
+        assert_eq!(taken, chosen().allowed);
+        assert_eq!(settings.allowed, Allowed::default());
         assert_eq!(settings.hub_device, None);
         assert!(settings.other_addresses.is_empty());
         assert_eq!(settings.agent_folders, ["/work/one"]);
@@ -481,6 +480,7 @@ mod tests {
     #[test]
     fn only_what_a_first_hub_may_do_works_before_the_hub_is_known() {
         let mut allowed = Settings::of_a_new_computer().allowed;
+        allowed.paste = true;
         assert!(!allowed.needs_a_known_hub());
         allowed.mirror = true;
         assert!(allowed.needs_a_known_hub());

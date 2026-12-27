@@ -106,7 +106,7 @@ internal class QuickAnswer : BroadcastReceiver() {
     val state = if (isLocked) null else withTimeoutOrNull(LONGEST_WAIT) { services.answers.send(place)?.await() }
     val shade = MessageShade(context)
     if (state?.isTaken == true) {
-      takeReadMessage(intent)?.let(services::messageRead)
+      takeReadMessage(intent)?.let(services.readMessages::wasRead)
       return shade.follow(place.messageKey, context.getString(textOf(state)), again = null)
     }
     val stripped = Intent(intent).apply { clipData = null }

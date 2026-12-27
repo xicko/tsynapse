@@ -35,7 +35,8 @@ function LookoutChoice({ known }: { readonly known: Watch }) {
       <YStack gap="$2">
         <Group>
           <SwitchRow
-            label="Tell me when the hub is away"
+            label="Watch the hub"
+            icon="hub"
             hint={hintOf(shown)}
             value={shown.enabled}
             saving={isPending}

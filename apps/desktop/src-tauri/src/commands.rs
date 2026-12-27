@@ -426,7 +426,7 @@ pub async fn set_paste(
     on: bool,
 ) -> Result<()> {
     let switch = |settings: &mut Settings| {
-        settings.paste = on;
+        settings.allowed.paste = on;
         Ok(())
     };
     if on {
