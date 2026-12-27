@@ -1,5 +1,5 @@
 import { FadeIn, scale } from '@tsynapse/ui';
-import { XStack } from 'tamagui';
+import { View, XStack } from 'tamagui';
 
 import { useAnswerForks } from '../../forks/answer-forks';
 import { ForksMade } from '../../forks/fork-links';
@@ -10,6 +10,7 @@ import { AnswerActions } from './answer-actions';
 import { CopyAndQuote, type Copied } from './copy-and-quote';
 
 const height = scale.size.true;
+const noWiderThanTheAnswer = { maxWidth: '100%' } as const;
 
 type AnswerFooterProps = {
   readonly copies: string | undefined;
@@ -35,13 +36,13 @@ export function AnswerFooter({
       {hasRow ? (
         <XStack minH={height} items="flex-start" flexWrap="wrap" gap="$2">
           {live ? null : (
-            <FadeIn>
-              <XStack gap="$2">
+            <FadeIn style={noWiderThanTheAnswer}>
+              <XStack flexWrap="wrap" gap="$2">
                 <CopyAndQuote text={copies} what={what} />
               </XStack>
             </FadeIn>
           )}
-          {actions}
+          <View maxW="100%">{actions}</View>
         </XStack>
       ) : (
         actions

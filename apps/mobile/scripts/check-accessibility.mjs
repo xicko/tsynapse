@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 
 import {
+  highPhone,
   readButtonsWithoutRoom,
   showsWords,
   withLongWordsInLargeLetters,
@@ -78,7 +79,7 @@ const inLargeLetters = (name) => () =>
       const where = `${name} (phone, letters at 200 %, Mongolian)`;
       return (await readButtonsWithoutRoom(page)).map((problem) => `${where}: ${problem}`);
     },
-    { waits: showsWords, beforeOpening: withLongWordsInLargeLetters },
+    { size: highPhone, waits: showsWords, beforeOpening: withLongWordsInLargeLetters },
   );
 
 const onSheet =

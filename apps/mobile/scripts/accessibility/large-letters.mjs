@@ -1,3 +1,5 @@
+export const highPhone = { width: 360, height: 2400 };
+
 const growth = 2;
 const code = '**/_expo/static/js/**/*.js';
 const scaleOfTheBuild = /fontScale:1(?=[,}])/g;
