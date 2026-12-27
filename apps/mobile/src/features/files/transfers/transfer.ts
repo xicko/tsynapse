@@ -30,6 +30,7 @@ export type Recipient = {
   readonly id: string;
   readonly name: string;
   readonly way?: 'hub' | undefined;
+  readonly fetchesStraight?: boolean | undefined;
 };
 
 export type UploadRecord = CommonRecord & {
@@ -45,6 +46,8 @@ export type UploadRecord = CommonRecord & {
   readonly recipientId?: string | undefined;
   readonly recipientName?: string | undefined;
   readonly directKey?: string | undefined;
+  readonly fetchesStraight?: boolean | undefined;
+  readonly arrived?: boolean | undefined;
   readonly way?: 'direct' | 'hub' | undefined;
   readonly triedDirectly?: boolean | undefined;
 };

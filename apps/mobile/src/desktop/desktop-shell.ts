@@ -108,6 +108,26 @@ export type FilesToSend = {
   readonly unread: string | null;
 };
 
+export type KindOfChoice = 'file' | 'files' | 'folder';
+
+export type FileWish = {
+  readonly id: string;
+  readonly request: string;
+  readonly name: string;
+  readonly recipientId: string;
+  readonly keepSeconds?: number | undefined;
+  readonly folder?: string | undefined;
+  readonly group?: { readonly key: string; readonly name: string; readonly count: number };
+};
+
+export type DeliveryProgress = {
+  readonly step: 'reading' | 'direct' | 'hub';
+  readonly doneBytes: number;
+  readonly uploadId: string | null;
+};
+
+export type DeliveredWay = 'direct' | 'hub' | 'earlier';
+
 export type FoundHub = {
   readonly name: string;
   readonly address: string;
@@ -143,6 +163,17 @@ export type DesktopShell = {
   readonly sendKept: (id: string) => Promise<void>;
   readonly takeText: (taken: TakenText) => Promise<void>;
   readonly takeFilesToSend: (most: number, mostCounted: number) => Promise<FilesToSend | null>;
+  readonly chooseFilesToSend: (
+    kind: KindOfChoice,
+    most: number,
+    mostCounted: number,
+  ) => Promise<FilesToSend | null>;
+  readonly deliverFile: (
+    file: number,
+    wish: FileWish,
+    onProgress: (progress: DeliveryProgress) => void,
+  ) => Promise<DeliveredWay>;
+  readonly stopDelivery: (id: string) => Promise<void>;
   readonly readFileToSend: (id: number, start: number, end: number) => Promise<ArrayBuffer>;
   readonly forgetFilesToSend: (ids: readonly number[]) => Promise<void>;
   readonly ignoreNextCopy: (on: boolean) => Promise<void>;

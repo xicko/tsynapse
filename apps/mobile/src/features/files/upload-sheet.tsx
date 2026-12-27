@@ -102,9 +102,9 @@ export function UploadSheet({ payload }: SheetProps<'upload-sheet'>) {
   useOfferedFiles(chosen.add, !sent);
   const { files, opening } = chosen;
   const { targets, target, choice, inUse, firstIds, choose } = useChosenTarget(payload?.targetId);
-  const straight = goesStraight(target);
+  const straight = goesStraight(target, files);
   const { data: space } = useFileSpace();
-  const waiting = { keepSeconds, undeliveredSeconds: space?.undeliveredSeconds };
+  const waiting = { straight, keepSeconds, undeliveredSeconds: space?.undeliveredSeconds };
   const roomProblem = useRoomProblem(files, straight);
   const problem = roomProblem ?? chosen.problem;
   const ready = files.length > 0 && choice !== undefined && !opening && !roomProblem;

@@ -1,24 +1,17 @@
 import { getDocumentAsync } from 'expo-document-picker';
 
-import { digestOf, readPiece, type Content } from './digest.web';
+import type { DesktopShell } from '@/desktop/desktop-shell';
+import { findShell } from '@/desktop/shell';
+
 import { readFolder, type NamedFile } from './dropped-files';
+import { hold } from './held-sources.web';
+import { chooseInShell } from './shell-files.web';
 import { thumbnailOf } from './thumbnail.web';
-import type { ChooseFolder, ChosenFile, ChosenFolder, UploadSource } from './types';
+import type { ChooseFolder, ChosenFile, ChosenFolder } from './types';
+
+export { dropSource, dropUnknownSources, findSource } from './held-sources.web';
 
 type ChooseOptions = { readonly multiple: boolean };
-
-type Held = Content & {
-  readonly thumbnail: () => Promise<Blob | undefined>;
-  readonly letGo?: () => void;
-};
-
-const held = new Map<string, Held>();
-
-export function hold(transferId: string, content: Held): Promise<void> {
-  dropSource(transferId);
-  held.set(transferId, content);
-  return Promise.resolve();
-}
 
 export function chosenFrom(file: File, name = file.name, folder?: string): ChosenFile {
   const content = {
@@ -38,7 +31,16 @@ export function chosenFrom(file: File, name = file.name, folder?: string): Chose
 
 export const chosenAs = ({ file, name, folder }: NamedFile) => chosenFrom(file, name, folder);
 
+async function chooseOnDisk(shell: DesktopShell, multiple: boolean) {
+  const { files, problem } = await chooseInShell(shell, multiple ? 'files' : 'file');
+  if (problem === undefined) return files;
+  for (const file of files) file.discard();
+  throw new Error(problem);
+}
+
 export async function chooseFiles({ multiple }: ChooseOptions): Promise<readonly ChosenFile[]> {
+  const shell = findShell();
+  if (shell) return chooseOnDisk(shell, multiple);
   const { assets } = await getDocumentAsync({ multiple, base64: false });
   return (assets ?? []).flatMap(({ file, uri }) => {
     URL.revokeObjectURL(uri);
@@ -47,6 +49,8 @@ export async function chooseFiles({ multiple }: ChooseOptions): Promise<readonly
 }
 
 async function pickFolder(): Promise<ChosenFolder> {
+  const shell = findShell();
+  if (shell) return chooseInShell(shell, 'folder');
   const input = document.createElement('input');
   input.type = 'file';
   input.webkitdirectory = true;
@@ -67,25 +71,5 @@ async function pickFolder(): Promise<ChosenFolder> {
 const opensFolders =
   'HTMLInputElement' in globalThis && 'webkitdirectory' in HTMLInputElement.prototype;
 
-export const chooseFolder: ChooseFolder | undefined = opensFolders ? pickFolder : undefined;
-
-export function findSource(transferId: string): UploadSource | undefined {
-  const content = held.get(transferId);
-  if (!content) return undefined;
-  return {
-    read: (start, end) => readPiece(content, start, end),
-    digest: (options) => digestOf(content, options),
-    thumbnail: content.thumbnail,
-  };
-}
-
-export function dropSource(transferId: string): void {
-  held.get(transferId)?.letGo?.();
-  held.delete(transferId);
-}
-
-export function dropUnknownSources(knownIds: ReadonlySet<string>): void {
-  for (const transferId of held.keys()) {
-    if (!knownIds.has(transferId)) dropSource(transferId);
-  }
-}
+export const chooseFolder: ChooseFolder | undefined =
+  opensFolders || findShell() ? pickFolder : undefined;

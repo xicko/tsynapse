@@ -1,18 +1,30 @@
 import type { PickedDocument } from 'tsynapse-native';
 
+import type { DeliveredWay, DeliveryProgress, FileWish } from '@/desktop/desktop-shell';
+
 export type DigestOptions = {
   readonly signal: AbortSignal;
   readonly onProgress: (bytes: number) => void;
 };
 
+export type HandOver = (
+  wish: FileWish,
+  options: {
+    readonly signal: AbortSignal;
+    readonly onProgress: (progress: DeliveryProgress) => void;
+  },
+) => Promise<DeliveredWay>;
+
 export type UploadSource = {
   readonly read: (start: number, end: number) => Promise<Uint8Array<ArrayBuffer>>;
   readonly digest: (options: DigestOptions) => Promise<string>;
   readonly thumbnail?: () => Promise<Blob | undefined>;
+  readonly handOver?: HandOver | undefined;
 };
 
 export type ChosenFile = {
   readonly picked?: PickedDocument;
+  readonly canBeFetched?: boolean;
   readonly name: string;
   readonly folder?: string | undefined;
   readonly mediaType: string | undefined;

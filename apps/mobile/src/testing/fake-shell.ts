@@ -1,10 +1,14 @@
 import { act } from '@testing-library/react-native';
 
 import type {
+  DeliveredWay,
+  DeliveryProgress,
   DesktopShell,
   DesktopState,
   Errand,
   FilesToSend,
+  FileWish,
+  KindOfChoice,
   PanelPart,
   ShellLanguage,
   TakenText,
@@ -14,7 +18,14 @@ import { useDesktopStore } from '@/desktop/desktop-store';
 import initialState from './desktop-state.json';
 
 type Listener = (state: DesktopState) => void;
-type Answering = 'watch' | 'listen' | 'findHubs' | 'takeFilesToSend' | 'readFileToSend';
+type Answering =
+  | 'watch'
+  | 'listen'
+  | 'findHubs'
+  | 'takeFilesToSend'
+  | 'chooseFilesToSend'
+  | 'deliverFile'
+  | 'readFileToSend';
 type ActionName = Exclude<keyof DesktopShell, Answering>;
 
 const firstState = initialState as DesktopState;
@@ -70,6 +81,14 @@ function createShell(): jest.Mocked<DesktopShell> {
     takeFilesToSend: jest.fn((_most: number, _mostCounted: number) =>
       Promise.resolve<FilesToSend | null>(null),
     ),
+    chooseFilesToSend: jest.fn((_kind: KindOfChoice, _most: number, _mostCounted: number) =>
+      Promise.resolve<FilesToSend | null>(null),
+    ),
+    deliverFile: jest.fn(
+      (_file: number, _wish: FileWish, _onProgress: (progress: DeliveryProgress) => void) =>
+        Promise.resolve<DeliveredWay>('direct'),
+    ),
+    stopDelivery: jest.fn((_id: string) => Promise.resolve()),
     readFileToSend: jest.fn((_id: number, _start: number, _end: number) =>
       Promise.resolve(new ArrayBuffer(0)),
     ),

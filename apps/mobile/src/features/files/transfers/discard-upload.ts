@@ -16,6 +16,7 @@ type DiscardUpload = {
 
 export async function discardUpload(options: DiscardUpload): Promise<'discarded' | 'too-late'> {
   const { api, record, signal, patience } = options;
+  if (record.arrived) return 'too-late';
   if (!mayBeOnHub(record)) return cancelDirect({ api, signal, record: () => record });
   const answered = <Result>(ask: () => Promise<Result>) =>
     untilAnswered(ask, { signal, patience, isWorthRepeating: (error) => !isRefusal(error) });

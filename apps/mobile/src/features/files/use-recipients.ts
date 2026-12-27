@@ -24,11 +24,12 @@ export function useKnownRecipients(): Recipients {
   const known = new Set(nodes?.map(({ id }) => id));
   const phones = (devices ?? [])
     .filter(({ id, facts }) => facts?.receivesFiles === true && !known.has(id))
-    .map(({ id, displayName, online }) => ({
+    .map(({ id, displayName, online, facts }) => ({
       id,
       name: displayName,
       connected: online,
       way: 'hub' as const,
+      fetchesStraight: facts?.fetchesStraight === true,
     }));
   const targets = [...computers, ...phones].filter(({ id }) => id !== device.deviceId);
   return { targets, complete: nodes !== undefined && devices !== undefined, failed };

@@ -17,6 +17,7 @@ There is one server program, `tsyn`.
 - **`tsyn hub`** runs once per tailnet. It owns the database, the API and the event stream.
 - **`tsyn node`** runs on every computer that should do something. It dials the hub, so a computer opens no port, except for a file that the hub announced to it.
 - **`tsyn news`** tells the desktop app what is new, also while its page is closed.
+- **`tsyn deliver`** sends files of the desktop app to phones. It runs only while one is on its way.
 
 Phones are not nodes. The mobile app talks to the hub like any other client.
 
@@ -80,9 +81,9 @@ Folders that end in `test` and `apart` are only for tests. Folders named `store`
 
 ## Apps
 
-`apps/mobile` is an Expo app. Its web export is also the desktop interface: `apps/desktop` is a Tauri shell that shows it, adds what a browser cannot do, and runs `tsyn node` and `tsyn news` beside it. The hub can serve the same export through `TSYN_WEB_DIR`.
+`apps/mobile` is an Expo app. Its web export is also the desktop interface: `apps/desktop` is a Tauri shell that shows it, adds what a browser cannot do, and runs `tsyn node`, `tsyn news` and `tsyn deliver` beside it. The hub can serve the same export through `TSYN_WEB_DIR`.
 
-- **The desktop app** holds the hub address, the switches for this computer and both programs in Rust. The page finds the commands for them only inside the desktop app. Elsewhere everything built on them is absent, so no control is left that does nothing. Both programs end when their standard input closes, so nothing is left behind when the app is killed.
+- **The desktop app** holds the hub address, the switches for this computer and the programs in Rust. The page finds the commands for them only inside the desktop app. Elsewhere everything built on them is absent, so no control is left that does nothing. The programs end when their standard input closes, so nothing is left behind when the app is killed.
 - **On Android** `apps/mobile/modules/tsynapse-native` works while the app is closed: battery, notifications, files, updates. It uses the same REST API and has no socket.
 - **On a rooted phone** the same module takes the way with root after one yes. Every such feature also has a way without, and the rest of the app does not know which one was taken.
 - **A terminal** is drawn by xterm.js in an Expo DOM component. The socket stays on the React Native side, and the page of the terminal loads nothing from the network.

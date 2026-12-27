@@ -357,6 +357,7 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
         recipientId: recipient.id,
         recipientName: recipient.name,
         way: recipient.way,
+        fetchesStraight: recipient.fetchesStraight,
       };
       run(add({ kind: 'upload', ...place, ...sent, ...to, ...inGroup }));
     },
@@ -380,7 +381,7 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
     takeTheHub: (...transferIds) => {
       for (const job of shownJobs(transferIds)) {
         if (!mayTakeTheHub(job.transfer)) continue;
-        save(job, { way: 'hub', doneBytes: 0 });
+        save(job, { way: 'hub', doneBytes: 0, fetchesStraight: undefined });
         run(job);
       }
     },
@@ -398,7 +399,7 @@ export function createTransferEngine(options: EngineOptions): TransferEngine {
         show(job, { name: 'needs-file', problem: anotherFile });
         return;
       }
-      if (continues) save(job, { unchecked: true });
+      if (continues) save(job, { unchecked: true, fetchesStraight: undefined });
       await file.keep(transferId);
       if (!continues) {
         const { name, mediaType, sizeBytes } = file;

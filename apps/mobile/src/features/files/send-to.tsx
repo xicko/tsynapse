@@ -5,15 +5,21 @@ import { inUseNow } from '@/features/devices/device-facts';
 
 import { mayReachComputers } from './transfers/straight-to-computer';
 import { spanOf, type KeepSeconds } from './keep-for';
+import type { ChosenFile } from './on-device/types';
 import { everyDevice } from './use-chosen-target';
 import type { FileTarget } from './use-recipients';
 
-export function goesStraight(target: FileTarget | undefined): boolean {
-  if (!target || target.way === 'hub') return false;
-  return target.connected && mayReachComputers();
+export function goesStraight(
+  target: FileTarget | undefined,
+  files: readonly ChosenFile[],
+): boolean {
+  if (!target?.connected) return false;
+  if (target.way !== 'hub') return mayReachComputers();
+  return target.fetchesStraight === true && files.every(({ canBeFetched }) => canBeFetched);
 }
 
 type Waiting = {
+  readonly straight: boolean;
   readonly keepSeconds: KeepSeconds;
   readonly undeliveredSeconds: number | undefined;
 };
@@ -32,14 +38,17 @@ function hintFor(target: FileTarget | undefined, waiting: Waiting): string {
   if (!connected) {
     return `${name} is not connected. The hub keeps the file for it until it is back${limitOf(waiting)}.`;
   }
-  if (way === 'hub') return `${name} fetches it from the hub by itself.`;
-  return goesStraight(target)
-    ? `It goes straight to ${name}, or through the hub if that fails.`
+  if (waiting.straight) return `It goes straight to ${name}, or through the hub if that fails.`;
+  return way === 'hub'
+    ? `${name} fetches it from the hub by itself.`
     : `It goes to ${name} through the hub.`;
 }
 
-export function keepQuestion(target: FileTarget | undefined, { undeliveredSeconds }: Waiting) {
-  if (goesStraight(target)) return 'If it goes through the hub, delete it there after';
+export function keepQuestion(
+  target: FileTarget | undefined,
+  { straight, undeliveredSeconds }: Waiting,
+) {
+  if (straight) return 'If it goes through the hub, delete it there after';
   if (!target || undeliveredSeconds === undefined) return 'Delete from the hub after';
   return `When ${target.name} has it, delete it from the hub after`;
 }
