@@ -22,7 +22,7 @@ type KeyPress = Pick<KeyboardEvent, 'key' | 'shiftKey'>;
 export function useKeysInGrid(onKey: (press: KeyPress, grid: HTMLElement | null) => boolean) {
   const box = useRef<HTMLElement>(null);
   const keys = {
-    ref: box as never,
+    ref: box,
     onKeyDown: (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (onKey(event, box.current)) event.preventDefault();

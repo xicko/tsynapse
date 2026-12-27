@@ -1,6 +1,6 @@
 import { DateField } from '@tsynapse/ui/dates/date-field';
 import { useState } from 'react';
-import { SheetProvider, SheetRegister } from 'react-native-actions-sheet';
+import { SheetProvider, SheetRegister } from '@tsynapse/ui/sheets';
 
 import { sheets } from '@/sheets/app-sheets';
 import { doing, drawInBrowser } from '@/testing/draw-in-browser';

@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
-import { SheetManager } from 'react-native-actions-sheet';
 
+import { SheetManager } from '../../sheets';
 import { showToast } from '../../toast/current-toast';
 import type { Writing } from './typed-value';
 import type { DayLimits } from './writings';

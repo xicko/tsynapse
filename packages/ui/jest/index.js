@@ -1,6 +1,7 @@
 const { transform } = require('jest-expo/jest-preset');
 
 const scripts = '\\.[jt]sx?$';
+const modules = '\\.mjs$';
 const loadsOnDemand = {
   plugins: [require.resolve('@babel/plugin-transform-dynamic-import')],
 };
@@ -17,14 +18,12 @@ const compiledPackages = [
   'standard-navigation',
 ];
 
-const compiled = [require.resolve('./transformer'), transform[scripts][1]];
+const compiled = [require.resolve('./transformer'), { ...transform[scripts][1], ...loadsOnDemand }];
 
 module.exports = {
   id: 'ui',
   preset: 'jest-expo',
-  transform: {
-    [scripts]: [require.resolve('./transformer'), { ...transform[scripts][1], ...loadsOnDemand }],
-  },
+  transform: { [scripts]: compiled, [modules]: compiled },
   maxWorkers: 4,
   workerIdleMemoryLimit: '1GB',
   testTimeout: 60_000,

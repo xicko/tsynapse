@@ -218,7 +218,10 @@ export default defineConfig([
     rules: forbid(words, casts, drawnByHand, ...movement),
   },
   {
-    files: ['packages/ui/src/{choices,components}/**/*.tsx'],
+    files: [
+      'packages/ui/src/{choices,components}/**/*.tsx',
+      'packages/ui/src/dates/parts/choice-grid.tsx',
+    ],
     ignores: tests,
     rules: forbid(words, casts, ...movement),
   },

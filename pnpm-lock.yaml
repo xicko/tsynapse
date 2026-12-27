@@ -474,7 +474,7 @@ importers:
       '@internationalized/date':
         specifier: 3.12.4
         version: 3.12.4
-      '@tamagui/animations-moti':
+      '@tamagui/animations-css':
         specifier: 'catalog:'
         version: 1.127.1(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
       '@tamagui/config':

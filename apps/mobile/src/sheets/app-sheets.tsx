@@ -1,6 +1,6 @@
 import { ConfirmSheet, MenuSheet } from '@tsynapse/ui';
 import { PickerSheet } from '@tsynapse/ui/dates/picker-sheet';
-import { SheetRegister } from 'react-native-actions-sheet';
+import { SheetRegister } from '@tsynapse/ui/sheets';
 
 import { ConnectionSheet } from '@/events/connection-sheet';
 import { ExplainedSheet } from '@/explained/explained-sheet';

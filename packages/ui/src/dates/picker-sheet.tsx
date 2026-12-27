@@ -1,22 +1,17 @@
 import { useState } from 'react';
-import {
-  ScrollView,
-  SheetManager,
-  type SheetDefinition,
-  type SheetProps,
-} from 'react-native-actions-sheet';
 import { XStack, YStack } from 'tamagui';
 
 import { BottomSheet } from '../components/bottom-sheet';
 import { useShowsDialogs, useSheetScrollLimit } from '../components/dialog-window';
 import { FieldNote } from '../components/field-note';
 import { SheetButton, SheetButtons } from '../components/sheet-buttons';
+import { ScrollView, SheetManager, type SheetDefinition, type SheetProps } from '../sheets';
 import type { Opened, Picked } from './parts/pick';
 import { TypedValue, useTypedValue } from './parts/typed-value';
 
 const sheetId = 'picker-sheet';
 
-declare module 'react-native-actions-sheet' {
+declare module '../sheets' {
   interface Sheets {
     'picker-sheet': SheetDefinition<{ payload: Opened; returnValue: Picked | undefined }>;
   }
