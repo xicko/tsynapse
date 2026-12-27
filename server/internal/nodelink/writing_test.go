@@ -48,6 +48,35 @@ func TestAStalledLinkEnds(t *testing.T) {
 	})
 }
 
+func TestALinkIsKeptWhileTheOtherSideIsHeard(t *testing.T) {
+	const pause = longestWrite - 2*writeTimeout
+	withoutBuffers(t, nil, func(t *testing.T, client *client) {
+		client.request(1, "no.such", nil)
+		for range pause / writeTimeout {
+			until.StillAfter(writeTimeout - time.Second)
+			client.send(frame{Kind: kindCancel, ID: "n1"})
+			until.StillAfter(time.Second)
+		}
+		if answer := client.answer(); answer.ID != "n1" {
+			t.Fatalf("answer = %+v after %v", answer, pause)
+		}
+	})
+}
+
+func TestASideThatSendsAndNeverReadsLosesTheLink(t *testing.T) {
+	withoutBuffers(t, nil, func(t *testing.T, client *client) {
+		client.request(1, "no.such", nil)
+		started := time.Now()
+		for client.write(frame{Kind: kindCancel, ID: "n1"}) == nil {
+			until.StillAfter(time.Second)
+		}
+		client.wantEnd(nil)
+		if waited := time.Since(started); waited < longestWrite || waited > longestWrite+time.Second {
+			t.Fatalf("the link ended after %v, want %v", waited, longestWrite)
+		}
+	})
+}
+
 func TestACallerWhoLeavesDoesNotWaitForItsTurn(t *testing.T) {
 	withoutBuffers(t, nil, func(t *testing.T, client *client) {
 		writing := make(chan error, 1)

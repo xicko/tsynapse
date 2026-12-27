@@ -18,6 +18,7 @@ import (
 const (
 	readLimit    = 4 << 20
 	writeTimeout = 10 * time.Second
+	longestWrite = time.Minute
 	pieceBytes   = 32 << 10
 )
 
@@ -242,16 +243,43 @@ func (p *Peer) writeInTurn(ctx context.Context, encoded []byte) error {
 	defer func() { <-p.turn }()
 	ctx, cancel := context.WithCancel(context.WithoutCancel(ctx))
 	defer cancel()
-	stuck := time.AfterFunc(writeTimeout, cancel)
+	var began atomic.Int64
+	began.Store(int64(p.age()))
+	stuck := time.AfterFunc(writeTimeout, func() {
+		if !p.movesOn(ctx, &began) {
+			cancel()
+		}
+	})
 	defer stuck.Stop()
-	if err := p.writePieces(ctx, encoded, stuck); err != nil {
+	moved := func() {
+		began.Store(int64(p.age()))
+		stuck.Reset(writeTimeout)
+	}
+	if err := p.writePieces(ctx, encoded, moved); err != nil {
 		_ = p.connection.CloseNow()
 		return fmt.Errorf("%w: write to the link: %w", ErrDisconnected, err)
 	}
 	return nil
 }
 
-func (p *Peer) writePieces(ctx context.Context, encoded []byte, stuck *time.Timer) error {
+func (p *Peer) movesOn(ctx context.Context, began *atomic.Int64) bool {
+	piece := began.Load()
+	seen := piece
+	for waited := writeTimeout; waited < longestWrite && p.lastHeard.Load() > seen; waited += writeTimeout {
+		seen = int64(p.age())
+		select {
+		case <-ctx.Done():
+			return true
+		case <-time.After(writeTimeout):
+		}
+		if began.Load() != piece {
+			return true
+		}
+	}
+	return false
+}
+
+func (p *Peer) writePieces(ctx context.Context, encoded []byte, moved func()) error {
 	if len(encoded) <= pieceBytes {
 		return p.connection.Write(ctx, websocket.MessageText, encoded)
 	}
@@ -263,7 +291,7 @@ func (p *Peer) writePieces(ctx context.Context, encoded []byte, stuck *time.Time
 		if _, err := message.Write(piece); err != nil {
 			return err
 		}
-		stuck.Reset(writeTimeout)
+		moved()
 	}
 	return message.Close()
 }
