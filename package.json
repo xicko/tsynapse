@@ -32,6 +32,7 @@
     "server:hub": "make -C server hub",
     "server:lint": "make -C server lint",
     "server:test": "make -C server test",
+    "texts": "pnpm --filter ./apps/mobile exec lingui extract --config ../../lingui.config.js --clean",
     "verify": "node scripts/verify.mjs"
   },
   "devDependencies": {
