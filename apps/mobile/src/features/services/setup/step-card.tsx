@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { Button, Text } from '@tsynapse/ui';
+import { Button, Reveal, Text } from '@tsynapse/ui';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
 import type { BackgroundServices, RootState } from 'tsynapse-native';
@@ -41,7 +41,9 @@ export function StepCard({ step, services, root, done, next, onChanged }: StepCa
       <Button look={next ? 'primary' : 'secondary'} onPress={allow}>
         {step.action}
       </Button>
-      {tried && step.mayBeRestricted ? <RestrictedHelp services={services} /> : null}
+      <Reveal open={tried && step.mayBeRestricted === true} inGap="$3">
+        <RestrictedHelp services={services} />
+      </Reveal>
     </StepFrame>
   );
 }

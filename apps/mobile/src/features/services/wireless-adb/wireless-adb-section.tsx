@@ -74,6 +74,7 @@ function RootedPhone({ wirelessAdb, state, usesRoot }: RootedPhoneProps) {
   };
   const change = (next: RootChange) => void start(next);
   const isOff = root.isPending || !usesRoot;
+  const note = root.isPending ? t`Waiting for root. Your root app may ask you.` : root.problem;
 
   return (
     <Section label={t`Wireless ADB`} onInfo={explains('adb')}>
@@ -92,9 +93,11 @@ function RootedPhone({ wirelessAdb, state, usesRoot }: RootedPhoneProps) {
         </Group>
       )}
       <Hints state={state} usesRoot={usesRoot} />
-      <Text aria-live="polite" px="$2" fontSize="$2" color="$color">
-        {root.isPending ? t`Waiting for root. Your root app may ask you.` : root.problem}
-      </Text>
+      <Reveal open={note !== undefined} inGap="$2">
+        <Text role="status" px="$2" fontSize="$2" color="$color">
+          {note}
+        </Text>
+      </Reveal>
       <Reveal open={root.result === 'debugging-off'} inGap="$2">
         <Button icon={CodeXml} onPress={() => openScreen(wirelessAdb.openDeveloperOptions)}>
           {t`Developer options`}

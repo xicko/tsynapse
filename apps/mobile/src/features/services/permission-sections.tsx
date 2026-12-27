@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { Group, Row } from '@tsynapse/ui';
+import { Group, Reveal, Row } from '@tsynapse/ui';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
 import type { BackgroundServices, ServiceState } from 'tsynapse-native';
@@ -41,17 +41,25 @@ function MirrorSection(props: ServiceSectionProps) {
         <StatusRow label={t`Send to the hub`} icon="hub" on={mirrorAllowed} onPress={change}>
           {mirrorAllowed ? t`Allowed` : t`Not allowed`}
         </StatusRow>
-        {mayBeRestricted ? (
+        <Reveal open={mayBeRestricted}>
           <Row title={t`App info`} icon="info" onPress={() => openScreen(services.openAppInfo)} />
-        ) : null}
+        </Reveal>
       </Group>
-      {mayBeRestricted ? (
+      <Reveal open={mayBeRestricted} inGap="$2">
         <Hint>{t`Greyed out? App info, top right: Allow restricted settings`}</Hint>
-      ) : null}
-      {waiting ? <Hint>{waiting}</Hint> : null}
-      {leftOut ? <Hint>{leftOut}</Hint> : null}
-      {mirrorAllowed ? <AnswersSwitch {...props} /> : null}
-      {mirrorAllowed ? <OneTimeCodes state={state} /> : null}
+      </Reveal>
+      <Reveal open={waiting !== undefined} inGap="$2">
+        <Hint>{waiting}</Hint>
+      </Reveal>
+      <Reveal open={leftOut !== undefined} inGap="$2">
+        <Hint>{leftOut}</Hint>
+      </Reveal>
+      <Reveal open={mirrorAllowed} inGap="$2">
+        <YStack gap="$2">
+          <AnswersSwitch {...props} />
+          <OneTimeCodes state={state} />
+        </YStack>
+      </Reveal>
     </YStack>
   );
 }
@@ -77,18 +85,18 @@ function PushSection({ services, state, onChanged }: ServiceSectionProps) {
         >
           {notificationsAllowed ? t`Allowed` : t`Not allowed`}
         </StatusRow>
-        {notificationsAllowed && approvalsPassDoNotDisturb !== null ? (
+        <Reveal open={notificationsAllowed && approvalsPassDoNotDisturb !== null}>
           <StatusRow
             label={t`Requests during Do Not Disturb`}
             icon="quiet"
-            on={approvalsPassDoNotDisturb}
+            on={approvalsPassDoNotDisturb === true}
             optional
             onPress={() => openScreen(services.openApprovalSettings)}
           >
             {approvalsPassDoNotDisturb ? t`Allowed` : t`Silenced`}
           </StatusRow>
-        ) : null}
-        {notificationsAllowed && pushSetUp ? (
+        </Reveal>
+        <Reveal open={notificationsAllowed && pushSetUp}>
           <StatusRow
             label={t`Agents at work`}
             icon="agents"
@@ -98,8 +106,8 @@ function PushSection({ services, state, onChanged }: ServiceSectionProps) {
           >
             {showsAgentsAtWork ? t`Shown` : t`Off`}
           </StatusRow>
-        ) : null}
-        {notificationsAllowed && pushSetUp ? <PushTestRow test={test} last={last} /> : null}
+          <PushTestRow test={test} last={last} />
+        </Reveal>
       </Group>
       <PushTestAnswer test={test} />
       {pushSetUp ? null : (
@@ -122,9 +130,9 @@ function BatterySection({ services, state, onChanged }: ServiceSectionProps) {
           {batteryUnrestricted ? t`Not restricted` : t`Restricted`}
         </StatusRow>
       </Group>
-      {batteryUnrestricted ? null : (
+      <Reveal open={!batteryUnrestricted} inGap="$2">
         <Hint>{t`Without this, messages come late while the phone sleeps.`}</Hint>
-      )}
+      </Reveal>
     </YStack>
   );
 }

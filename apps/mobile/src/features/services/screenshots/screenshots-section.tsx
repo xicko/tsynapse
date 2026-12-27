@@ -43,7 +43,7 @@ function Sending({ state, computers, onChoose }: SendingProps) {
           {obstacle ? obstacleText(obstacle, name) : null}
         </Text>
       </Reveal>
-      {obstacle?.reason === 'no-access' ? (
+      <Reveal open={obstacle?.reason === 'no-access'} inGap="$3">
         <Group>
           <Row
             title={t`Choose the folder again`}
@@ -51,7 +51,7 @@ function Sending({ state, computers, onChoose }: SendingProps) {
             onPress={() => onChoose({ id, name })}
           />
         </Group>
-      ) : null}
+      </Reveal>
     </YStack>
   );
 }
@@ -83,7 +83,9 @@ export function ScreenshotsSection({ screenshots }: { readonly screenshots: Scre
       ) : (
         <Hint>{noComputer}</Hint>
       )}
-      {state ? <Sending state={state} computers={computers ?? []} onChoose={sendTo} /> : null}
+      <Reveal open={state !== null} inGap="$2">
+        {state ? <Sending state={state} computers={computers ?? []} onChoose={sendTo} /> : null}
+      </Reveal>
     </YStack>
   );
 }

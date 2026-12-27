@@ -96,7 +96,9 @@ test('one-time codes that Android hides come with a command on a phone without r
   open();
   const row = await screen.findByRole('button', { name: 'One-time codes: Hidden' });
   expect(screen.queryByText(/^adb shell/)).toBeNull();
+  expect(row).toBeCollapsed();
   fireEvent.press(row);
+  expect(row).toBeExpanded();
   expect(
     await screen.findByText(/^adb shell cmd appops set com\.example\.tsynapse RECEIVE_/),
   ).toBeOnTheScreen();

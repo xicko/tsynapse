@@ -142,7 +142,7 @@ type RowProps = Omit<RowTextProps, 'beforeAnEnd' | 'icon' | 'detailId'> &
     readonly disabled?: boolean;
     readonly shown?: boolean | undefined;
     readonly chosen?: boolean | undefined;
-    readonly expanded?: boolean;
+    readonly expanded?: boolean | undefined;
     readonly actions?: readonly MenuItem[];
     readonly onPress: (event: GestureResponderEvent) => void;
     readonly onLongPress?: () => void;

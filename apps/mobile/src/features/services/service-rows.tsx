@@ -6,7 +6,7 @@ type StatusRowProps = {
   readonly icon: PictureName;
   readonly on: boolean;
   readonly optional?: boolean;
-  readonly shown?: boolean;
+  readonly expanded?: boolean;
   readonly children: string;
   readonly onPress: () => void;
 };
@@ -16,7 +16,7 @@ export function StatusRow({
   icon,
   on,
   optional = false,
-  shown,
+  expanded,
   children,
   onPress,
 }: StatusRowProps) {
@@ -25,7 +25,7 @@ export function StatusRow({
       title={label}
       icon={icon}
       label={`${label}: ${children}`}
-      shown={shown}
+      expanded={expanded}
       trailing={<Badge tone={on ? 'success' : optional ? 'neutral' : 'warning'}>{children}</Badge>}
       onPress={onPress}
     />

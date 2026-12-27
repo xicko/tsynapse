@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { Group, Reveal, SwitchRow, Text } from '@tsynapse/ui';
+import { codeStyle, Group, Reveal, Spoken, SwitchRow, Text } from '@tsynapse/ui';
 import { useState } from 'react';
 import { YStack } from 'tamagui';
 import { tsynapseNative, type PhoneRoot, type ServiceState } from 'tsynapse-native';
@@ -19,7 +19,7 @@ function HiddenCodes({ packageName }: Pick<ServiceState, 'packageName'>) {
           label={t`One-time codes`}
           icon="codes"
           on={false}
-          shown={showsCommand}
+          expanded={showsCommand}
           onPress={() => setShowsCommand(!showsCommand)}
         >
           {t`Hidden`}
@@ -29,7 +29,7 @@ function HiddenCodes({ packageName }: Pick<ServiceState, 'packageName'>) {
         <YStack gap="$2">
           <Hint>{t`Android hides one-time codes. The hub gets only the sender.`}</Hint>
           <Hint>{t`Run this once on a computer that is connected over ADB:`}</Hint>
-          <Text px="$4" fontSize="$2" select="text">
+          <Text px="$4" fontSize="$2" select="text" style={codeStyle}>
             {command}
           </Text>
           <Group>
@@ -58,7 +58,9 @@ function CodesSwitch({ root, sends }: CodesSwitchProps) {
         />
       </Group>
       <Reveal open={problem !== undefined && !isPending} inGap="$2">
-        <Hint>{problem}</Hint>
+        <Spoken role="alert">
+          <Hint>{problem}</Hint>
+        </Spoken>
       </Reveal>
     </>
   );

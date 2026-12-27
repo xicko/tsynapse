@@ -1,5 +1,5 @@
 import { t } from '@lingui/core/macro';
-import { Group, SwitchRow } from '@tsynapse/ui';
+import { Group, Reveal, SwitchRow } from '@tsynapse/ui';
 
 import { explains } from '@/explained/explained-sheet';
 
@@ -19,7 +19,7 @@ export function ConnectionSection({ services, state, onChanged }: ServiceSection
           onChanged();
         }}
       />
-      {connectionService ? (
+      <Reveal open={connectionService}>
         <SwitchRow
           label={t`Tell when it is lost`}
           icon="notConnected"
@@ -29,7 +29,7 @@ export function ConnectionSection({ services, state, onChanged }: ServiceSection
             onChanged();
           }}
         />
-      ) : null}
+      </Reveal>
     </Group>
   );
 }

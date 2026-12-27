@@ -92,7 +92,7 @@ export function RootSection({ phoneRoot, root, onChanged }: RootSectionProps) {
           <Row
             title={t`Done with root`}
             icon="history"
-            shown={showsDone}
+            expanded={showsDone}
             onPress={() => setShowsDone(!showsDone)}
           />
         ) : null}
@@ -105,7 +105,9 @@ export function RootSection({ phoneRoot, root, onChanged }: RootSectionProps) {
           {note}
         </Text>
       </Reveal>
-      {trouble ? <Hint>{trouble}</Hint> : null}
+      <Reveal open={trouble !== undefined} inGap="$2">
+        <Hint>{trouble}</Hint>
+      </Reveal>
       <Reveal open={rootIsOn(root) && leftAlone.length + failed.length > 0} inGap="$2">
         <LeftAlone phoneRoot={phoneRoot} root={root} onChanged={onChanged} />
       </Reveal>

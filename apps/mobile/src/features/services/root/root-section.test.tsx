@@ -128,7 +128,10 @@ test('shows what tsynapse did with root, the newest first', async () => {
   ];
   await openScreen(rootIs('on', { done }));
   expect(screen.queryByText('Installed version 1.2.3')).toBeNull();
-  fireEvent.press(screen.getByRole('button', { name: 'Done with root' }));
+  const row = screen.getByRole('button', { name: 'Done with root' });
+  expect(row).toBeCollapsed();
+  fireEvent.press(row);
+  expect(row).toBeExpanded();
   const said = screen.getAllByText(/^(Allowed|Installed|Opened) /);
   const expected = [
     'Opened ADB on port 5555',
