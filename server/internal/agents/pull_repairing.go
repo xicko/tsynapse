@@ -163,7 +163,7 @@ func (s *Service) followRepair(ctx context.Context, row *store.AgentPullRepair, 
 		row.RunID, row.RunText, row.RunFrom, row.RunBegun = nil, "", "", false
 	case core.PromptWaits, core.PromptWorks:
 	case core.PromptFailed:
-		return repairEnds(wording.AsIs(progress.Reason)), nil
+		return repairEnds(wording.Known(progress.Reason)), nil
 	case core.PromptDropped:
 		return repairEnds(wording.Say("what was sent to the agent was taken back")), nil
 	}

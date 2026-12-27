@@ -20,6 +20,7 @@ import (
 	"github.com/xicko/tsynapse/server/internal/database/databasetest"
 	"github.com/xicko/tsynapse/server/internal/identity"
 	"github.com/xicko/tsynapse/server/internal/nodelink"
+	"github.com/xicko/tsynapse/server/internal/wording"
 )
 
 const (
@@ -313,19 +314,23 @@ func TestTheOwnerHearsWhyNobodyWatches(t *testing.T) {
 		t.Errorf("shows %+v", shown)
 	}
 	look := b.Checks()[0].Look
-	level := func() int32 {
+	found := func() core.Finding {
 		findings, err := look(t.Context())
 		if err != nil || len(findings) != 1 {
 			t.Fatalf("Look() = %+v, %v", findings, err)
 		}
-		return findings[0].Level
+		return findings[0]
 	}
+	level := func() int32 { return found().Level }
 	if level() != 0 {
 		t.Error("it is a problem at once")
 	}
 	b.now = b.now.Add(unwatchedAfter)
 	if level() != 1 {
 		t.Error("it is no problem after an hour")
+	}
+	if why := found().Detail; why.String() != nobodyIsAlwaysOn || !strings.HasPrefix(why.In(wording.Mongolian), "Таны өөр ямар ч компьютер") {
+		t.Errorf("the reason is %q, and %q in Mongolian", why, why.In(wording.Mongolian))
 	}
 	b.fixture.Nodes.Linked = append(b.fixture.Nodes.Linked, far)
 	b.looks(t)

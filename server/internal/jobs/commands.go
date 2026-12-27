@@ -222,7 +222,7 @@ func whyNotRun(err error, name string) wording.Text {
 	case nodelink.HasCode(err, nodelink.CodeUnknownMethod):
 		return wording.Say("tsynapse on %s is too old to run a saved command. Update it under Devices.", name)
 	case errors.As(err, &refused):
-		return wording.AsIs(refused.Message)
+		return wording.Known(refused.Message)
 	default:
 		return wording.Say("%s could not be asked", name)
 	}

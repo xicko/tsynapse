@@ -48,7 +48,7 @@ func (s *Service) lookAtBackups(ctx context.Context) ([]core.Finding, error) {
 		return []core.Finding{finding}, nil
 	}
 	failed := runs[0]
-	finding.Detail = wording.AsIs(*failed.Problem)
+	finding.Detail = wording.Known(*failed.Problem)
 	if failed.Name != nil {
 		finding.Level, finding.Sure = 1, true
 		finding.Title = wording.Say("A backup of the hub cannot be restored")
@@ -89,7 +89,7 @@ func (s *Service) lookAtCopies(ctx context.Context) ([]core.Finding, error) {
 		finding.Title = wording.Say("No copy of the backups for 7 days")
 		finding.Detail = wording.Say("%s did not fetch the new ones.", keeper.Name)
 		if keeper.Problem != "" {
-			finding.Detail = wording.AsIs(brief(keeper.Problem))
+			finding.Detail = wording.Known(brief(keeper.Problem))
 		}
 		finding.Action = wording.Say("Turn on %s and check that it is connected.", keeper.Name)
 	}

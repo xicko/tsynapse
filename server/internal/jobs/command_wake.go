@@ -91,7 +91,7 @@ func (s *Service) callAwake(ctx context.Context, call commandCall, hear func(nod
 func (s *Service) wakeForCommand(ctx context.Context, job store.Job, runID uuid.UUID, nodeID string) error {
 	err := s.waker.WakeForCommand(identity.WithCaller(ctx, makerOf(job)), nodeID)
 	if refused := huma.StatusError(nil); errors.As(err, &refused) {
-		return &stillAsleepError{reason: wording.AsIs(refused.Error())}
+		return &stillAsleepError{reason: wording.Known(refused.Error())}
 	}
 	if err != nil {
 		s.dependencies.Logger.Error("wake a computer for a command", "device", nodeID, "job", job.ID, "error", err)
