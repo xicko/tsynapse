@@ -1,3 +1,6 @@
+import { t } from '@lingui/core/macro';
+import { showToast } from '@tsynapse/ui';
+
 import { useHub } from '@/hub/hub-session';
 
 import { isSameLine, useCommentStore, type LineComment } from './comment-store';
@@ -21,8 +24,17 @@ export function useComments(sessionId: string) {
         ...before.filter((other) => other !== instead && !isSameLine(other, comment)),
         comment,
       ]),
-    remove: (comment: LineComment) =>
-      change((before) => before.filter((other) => !isSameLine(other, comment))),
+    remove: (comment: LineComment) => {
+      change((before) => before.filter((other) => !isSameLine(other, comment)));
+      const bringBack = () =>
+        change((now) =>
+          now.some((other) => isSameLine(other, comment)) ? now : [...now, comment],
+        );
+      showToast({
+        title: t`Comment removed`,
+        action: { label: t`Undo`, onPress: bringBack },
+      });
+    },
     forgetSent: (sent: readonly LineComment[]) =>
       change((before) => before.filter((comment) => !sent.includes(comment))),
   };

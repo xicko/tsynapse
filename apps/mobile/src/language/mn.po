@@ -6197,6 +6197,11 @@ msgstr "{number}-р мөрөнд сэтгэгдэл бичих: {text}, сэтг
 msgid "Comment on this line"
 msgstr "Энэ мөрөнд сэтгэгдэл бичих"
 
+#: apps/mobile/src/features/agents/changes/use-comments.ts
+#, fuzzy
+msgid "Comment removed"
+msgstr "Сэтгэгдлийг хаслаа"
+
 #: apps/mobile/src/features/agents/pulls/pull-parts.tsx
 #, fuzzy
 msgid "Comments"
@@ -22929,6 +22934,7 @@ msgid "Underscore"
 msgstr "Доогуур зураас"
 
 #: apps/mobile/src/changes/removals.ts
+#: apps/mobile/src/features/agents/changes/use-comments.ts
 #: apps/mobile/src/features/agents/organize/use-organizing.ts
 #: apps/mobile/src/features/agents/projects/use-project-menu.ts
 #: apps/mobile/src/features/agents/take-back/take-back-text.ts

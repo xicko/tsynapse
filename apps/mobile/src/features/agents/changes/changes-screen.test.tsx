@@ -172,6 +172,9 @@ test('comments wait on the page of the session and can go without a text', async
   expect(Object.keys(savedComments())).toEqual([`${hub.url}/${session.id}`]);
   fireEvent.press(button('Remove the comment on cart.ts, line 4'));
   await waitFor(() => expect(button('Send the message')).toBeDisabled());
+  fireEvent.press(await screen.findByRole('button', { name: 'Undo' }));
+  await waitFor(() => expect(button('Send the message')).toBeEnabled());
+  expect(savedComments()[`${hub.url}/${session.id}`]).toMatchObject([{ line: 4, note: 'Good.' }]);
 });
 
 test('the arrows move a comment to the next line, and a comment can be changed', async () => {
