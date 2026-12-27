@@ -27,6 +27,9 @@ const (
 	storeTimeout = 5 * time.Second
 	keptRuns     = 20
 	keptHomeRuns = 1
+
+	messageCategory = "rules"
+	tellAgainAfter  = 24 * time.Hour
 )
 
 type result struct {
@@ -54,7 +57,7 @@ func (s *Service) Run(ctx context.Context) error {
 }
 
 func (s *Service) react(ctx context.Context, moment core.Moment) {
-	causedBy := s.causes.of(moment, s.dependencies.Now())
+	by := s.chains.of(moment, s.dependencies.Now())
 	if moment.IsNoNews {
 		return
 	}
@@ -66,7 +69,7 @@ func (s *Service) react(ctx context.Context, moment core.Moment) {
 		return
 	}
 	for _, row := range rows {
-		s.keep(ctx, row, s.perform(ctx, row, moment, causedBy))
+		s.keep(ctx, row, s.perform(ctx, row, moment, by))
 	}
 	if len(rows) > 0 {
 		s.publish()
@@ -102,8 +105,8 @@ func (s *Service) startsAgent(ctx context.Context, actions []core.Action) (bool,
 	return false, nil
 }
 
-func (s *Service) lockRefusal(ctx context.Context, moment core.Moment, actions []core.Action) (string, error) {
-	if !moment.IsLocked {
+func (s *Service) lockRefusal(ctx context.Context, by chain, actions []core.Action) (string, error) {
+	if !by.isLocked {
 		return "", nil
 	}
 	starts, err := s.startsAgent(ctx, actions)
@@ -113,17 +116,21 @@ func (s *Service) lockRefusal(ctx context.Context, moment core.Moment, actions [
 	return "The app lock was closed, and this starts an agent", nil
 }
 
-func (s *Service) perform(ctx context.Context, row store.Rule, moment core.Moment, causedBy string) result {
+func (s *Service) perform(ctx context.Context, row store.Rule, moment core.Moment, by chain) result {
 	ctx, cancel := context.WithTimeout(identity.WithCaller(ctx, identity.Caller{Login: row.Login}), runTimeout)
 	defer cancel()
 	trigger, actions, err := partsOf(row)
 	if err != nil {
 		return result{state: stateFailed, message: httperror.BeginLarge(s.inWords(row, err))}
 	}
-	if causedBy != "" {
-		return result{state: stateSkipped, message: "“" + causedBy + "” caused this, and a rule never starts another one"}
+	if by.isEcho {
+		return result{state: stateSkipped, message: "What a rule sent starts none, and this came from " + by.links[len(by.links)-1].nameFor(row.Login)}
 	}
-	refusal, err := s.lockRefusal(ctx, moment, actions)
+	if reason, title := by.refusal(row); reason != "" {
+		s.tellRefusal(ctx, row, by.with(row), title)
+		return result{state: stateSkipped, message: reason}
+	}
+	refusal, err := s.lockRefusal(ctx, by, actions)
 	if err == nil && refusal == "" {
 		refusal, err = s.refusal(ctx, row, trigger)
 	}
@@ -133,7 +140,7 @@ func (s *Service) perform(ctx context.Context, row store.Rule, moment core.Momen
 	if refusal != "" {
 		return result{state: stateSkipped, message: refusal}
 	}
-	ended := s.act(ctx, row, actions, core.ActionSource{
+	ended := s.act(ctx, row, actions, by.with(row), core.ActionSource{
 		Key: "rule:" + row.ID.String(), Name: row.Name, Data: map[string]string{"ruleId": row.ID.String()},
 		DeviceID: moment.DeviceID, Happened: s.whatHappened(ctx, trigger, moment),
 	})
@@ -166,36 +173,40 @@ func (s *Service) refusal(ctx context.Context, row store.Rule, trigger RuleTrigg
 	return "", nil
 }
 
-func (s *Service) act(ctx context.Context, row store.Rule, actions []core.Action, source core.ActionSource) result {
+func (s *Service) act(ctx context.Context, row store.Rule, actions []core.Action, by chain, source core.ActionSource) result {
 	ended := result{state: stateDone}
 	var told []string
 	for _, action := range actions {
 		done, err := s.actions.Run(ctx, source, action)
 		if err != nil {
 			ended.state = stateFailed
-			done = httperror.BeginLarge(strings.TrimPrefix(done+": ", ": ") + s.inWords(row, err))
+			done.Said = httperror.BeginLarge(strings.TrimPrefix(done.Said+": ", ": ") + s.inWords(row, err))
 		} else {
-			s.causes.note(row.Name, action, s.wokenBy(ctx, action), s.dependencies.Now())
+			s.chains.await(by, done.Effects, s.dependencies.Now())
 		}
-		told = append(told, done)
+		told = append(told, done.Said)
 	}
 	ended.message = strings.Join(told, "\n")
 	return ended
 }
 
-func (s *Service) wokenBy(ctx context.Context, action core.Action) (deviceID string) {
-	switch action.Kind {
-	case core.ActionWake:
-		return action.DeviceID
-	case core.ActionRunJob:
-		target, err := s.actions.Target(ctx, action)
-		if err != nil {
-			s.dependencies.Logger.Error("read which computer a job of a rule wakes", "job", action.JobID, "error", err)
-		}
-		return target.Wakes
-	default:
-		return ""
+func (s *Service) tellRefusal(ctx context.Context, row store.Rule, stopped chain, title string) {
+	now := s.dependencies.Now()
+	if now.Sub(s.toldAt[row.ID]) < tellAgainAfter {
+		return
 	}
+	body := stopped.inOrderFor(row.Login) + ". The last one did not run. Press to change it."
+	err := s.dependencies.Push.Send(ctx, core.Message{
+		Title: title, Body: body, Category: messageCategory, Key: "circle:" + row.ID.String(),
+		Data: map[string]string{"ruleId": row.ID.String()}, ExpiresAt: now.Add(tellAgainAfter),
+	})
+	if err != nil {
+		s.dependencies.Logger.Error("tell that rules go in a circle", "rule", row.ID, "error", err)
+		return
+	}
+	s.toldAt[row.ID] = now
+	echo := core.Moment{Kind: core.MomentMessage, Texts: []string{title, body}}
+	s.chains.await(stopped, []core.Effect{{Moment: echo, For: tellAgainAfter, IsEcho: true}}, now)
 }
 
 func (s *Service) whatHappened(ctx context.Context, trigger RuleTrigger, moment core.Moment) string {

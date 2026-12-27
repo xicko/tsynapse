@@ -5,12 +5,14 @@ When this happens, do that.
 | Decision | Why |
 | --- | --- |
 | A rule has one thing that happens and up to three things to do, each from a fixed list. No conditions in a language of their own, no commands for a shell | A list can be read in a sentence, checked before it is saved and tried without harm. For more there are schedules and agents |
-| What a rule caused never starts another rule | Two rules that wake each other's computers would never end. Everything that belongs together fits into one rule |
+| Rules start one another, each once in a chain and at most 5 in a row | Only a circle never ends. Until December 2026 nothing that a rule caused started a rule, which also stopped "when the backup is done, tell me" after a rule ran the backup. Each new way to cause something needed a guard of its own then, and two were forgotten |
 | Each rule has a limit for an hour, 6 unless its owner says otherwise | A device with a bad connection goes on and off all day. The limit also ends a loop that nobody thought of |
 | A rule is off until it is turned on | It acts while nobody looks |
 | A rule belongs to the person who made it, and nobody else sees it | Its runs tell when a phone came home |
 | A rule about home keeps its last run and those of the last hour. Others keep 20 | Twenty would be a diary of when somebody comes and goes |
-| The hub forgets within the rules what it woke when it restarts | It counts only for the 4 minutes in which the computer starts, and the limit still holds |
+| An action names what it causes, and the rules only compare | The rules know nothing about jobs or computers, so a new action cannot be forgotten in a second place |
+| The owner hears which rules went in a circle | A rule that stops without a word looks broken, and only the names show which one to change |
+| The hub forgets the chains when it restarts | A circle goes on for at most one more round, and the limit for an hour still holds |
 | Rules are a tab of the Schedules page | Both say what the hub does by itself, one by the clock and one by what happens. The bar has no room for another place |
 | The button of a new rule says Turn on | One press by the owner is what allows a rule to act. A second switch on the next page would be forgotten |
 | A message needs words, an app or both | A rule for every message would run all day |
@@ -18,7 +20,7 @@ When this happens, do that.
 | A message without a sound counts, too | A chat that is muted is where a word that matters gets lost |
 | An app is chosen from one of its messages | A list of all apps would be the longest part of the form |
 | A problem starts its rules also when its messages are off | Somebody who lets a rule deal with a full disk needs no message about it |
-| A job that a rule ran starts no other rule, also hours later | A rule for a failed job that runs the same job again would never end |
+| A rule for a failed job runs the same job again once | The second failure belongs to the same chain, also hours later. A job that fails twice needs a look |
 | A rule pauses all agents, never some of them | It is the same pause as the button, with one way back for all |
 | A tag can do nothing but start rules | A sticker can do several things then, and its history says why one did not run. Tapped without such a rule it says so |
 | An agent suggests a rule in a question, and the yes turns it on. There is no list of drafts | A draft would need a table, a page and a time after which it goes. The question is there already, reaches the phone and keeps what was answered |

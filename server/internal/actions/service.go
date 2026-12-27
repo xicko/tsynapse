@@ -161,28 +161,30 @@ func (s *Service) Preview(ctx context.Context, action core.Action) (string, erro
 	}
 }
 
-func (s *Service) Run(ctx context.Context, source core.ActionSource, action core.Action) (string, error) {
+func (s *Service) Run(ctx context.Context, source core.ActionSource, action core.Action) (core.Deed, error) {
 	target, err := s.Target(ctx, action)
 	if err != nil {
-		return "", err
+		return core.Deed{}, err
 	}
 	switch action.Kind {
 	case core.ActionWake:
-		return "Waking " + target.Name, s.hands.Waker.Wake(ctx, action.DeviceID)
+		return core.Deed{Said: "Waking " + target.Name, Effects: comesOn(action.DeviceID)}, s.hands.Waker.Wake(ctx, action.DeviceID)
 	case core.ActionRunJob:
-		return "Started " + target.Name, s.hands.Jobs.Start(ctx, uuid.MustParse(action.JobID))
+		computerID, err := s.hands.Jobs.Start(ctx, uuid.MustParse(action.JobID))
+		return core.Deed{Said: "Started " + target.Name, Effects: worksOn(action.JobID, computerID)}, err
 	case core.ActionRing:
-		return "Rang " + target.Name, s.hands.Ringer.Ring(ctx, action.DeviceID, source.Name)
+		return core.Deed{Said: "Rang " + target.Name}, s.hands.Ringer.Ring(ctx, action.DeviceID, source.Name)
 	case core.ActionSendPage:
-		return "Sent " + target.Name, s.hands.Pages.SendPage(ctx, action.DeviceID, action.URL, source.Name)
+		return core.Deed{Said: "Sent " + target.Name, Effects: isShown(source.Name + " " + action.URL)}, s.hands.Pages.SendPage(ctx, action.DeviceID, action.URL, source.Name)
 	case core.ActionStartAgent:
-		return s.startAgent(ctx, source, action)
+		said, err := s.startAgent(ctx, source, action)
+		return core.Deed{Said: said}, err
 	case core.ActionPauseAgents:
-		return "Paused " + target.Name, s.hands.Pauser.PauseAgents(ctx)
+		return core.Deed{Said: "Paused " + target.Name}, s.hands.Pauser.PauseAgents(ctx)
 	case core.ActionResumeAgents:
-		return "Let " + target.Name + " go on", s.hands.Pauser.ResumeAgents(ctx)
+		return core.Deed{Said: "Let " + target.Name + " go on"}, s.hands.Pauser.ResumeAgents(ctx)
 	default:
-		return "Sent a message", s.push.Send(ctx, core.Message{
+		return core.Deed{Said: "Sent a message", Effects: isShown(source.Name + " " + action.Text)}, s.push.Send(ctx, core.Message{
 			Title:     source.Name,
 			Body:      action.Text,
 			Category:  messageCategory,

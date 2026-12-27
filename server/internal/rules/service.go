@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/google/uuid"
@@ -29,7 +30,8 @@ type Service struct {
 	phones       core.PhoneFollower
 	actions      core.Actions
 	moments      chan core.Moment
-	causes       causes
+	chains       chains
+	toldAt       map[uuid.UUID]time.Time
 	problems     map[string]string
 	tags         core.Tags
 	jobs         core.JobNames
@@ -43,7 +45,7 @@ func New(dependencies core.Dependencies, phones core.PhoneFollower, actions core
 		phones:       phones,
 		actions:      actions,
 		moments:      make(chan core.Moment, waitingMoments),
-		causes:       causes{awaited: map[string]cause{}},
+		toldAt:       map[uuid.UUID]time.Time{},
 	}
 }
 

@@ -90,7 +90,7 @@ func (s *Service) act(ctx context.Context, row store.Tag, locked bool) (TagTap, 
 	if err != nil {
 		return TagTap{}, inWords(err)
 	}
-	return TagTap{State: stateDone, Message: done}, nil
+	return TagTap{State: stateDone, Message: done.Said}, nil
 }
 
 func inWords(err error) error {

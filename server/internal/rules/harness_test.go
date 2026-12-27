@@ -34,9 +34,14 @@ var (
 	deskOff   = RuleTrigger{Kind: core.MomentDeviceOff, DeviceID: deskID}
 )
 
+const (
+	comingFor  = 4 * time.Minute
+	workingFor = 24 * time.Hour
+)
+
 type actionsStandIn struct {
 	names    map[core.Action]string
-	wakes    map[core.Action]string
+	worksOn  string
 	ran      []core.Action
 	callers  []string
 	sources  []core.ActionSource
@@ -48,7 +53,7 @@ func (a *actionsStandIn) Target(_ context.Context, action core.Action) (core.Act
 	if !found {
 		return core.ActionTarget{}, core.ErrNotFound
 	}
-	return core.ActionTarget{Name: name, StartsAgent: action.Kind == core.ActionRunJob, Wakes: a.wakes[action]}, nil
+	return core.ActionTarget{Name: name, StartsAgent: action.Kind == core.ActionRunJob}, nil
 }
 
 func (a *actionsStandIn) Preview(ctx context.Context, action core.Action) (string, error) {
@@ -59,15 +64,36 @@ func (a *actionsStandIn) Preview(ctx context.Context, action core.Action) (strin
 	return "Does " + target.Name, a.failures[action]
 }
 
-func (a *actionsStandIn) Run(ctx context.Context, source core.ActionSource, action core.Action) (string, error) {
+func (a *actionsStandIn) Run(ctx context.Context, source core.ActionSource, action core.Action) (core.Deed, error) {
 	target, err := a.Target(ctx, action)
 	if err != nil {
-		return "", err
+		return core.Deed{}, err
 	}
 	a.ran = append(a.ran, action)
 	a.callers = append(a.callers, loginOf(ctx))
 	a.sources = append(a.sources, source)
-	return "Did " + target.Name, a.failures[action]
+	return core.Deed{Said: "Did " + target.Name, Effects: a.effectsOf(source, action)}, a.failures[action]
+}
+
+func (a *actionsStandIn) effectsOf(source core.ActionSource, action core.Action) []core.Effect {
+	switch action.Kind {
+	case core.ActionWake:
+		return []core.Effect{{Moment: core.Moment{Kind: core.MomentDeviceOn, DeviceID: action.DeviceID}, For: comingFor}}
+	case core.ActionRunJob:
+		effects := []core.Effect{
+			{Moment: core.Moment{Kind: core.MomentJobDone, JobID: action.JobID}, For: workingFor, JobID: action.JobID},
+			{Moment: core.Moment{Kind: core.MomentJobFailed, JobID: action.JobID}, For: workingFor, JobID: action.JobID},
+		}
+		if a.worksOn != "" {
+			effects = append(effects, core.Effect{Moment: core.Moment{Kind: core.MomentDeviceOn, DeviceID: a.worksOn}, For: workingFor, JobID: action.JobID, Afterwards: comingFor})
+		}
+		return effects
+	case core.ActionMessage, core.ActionSendPage:
+		shown := core.Moment{Kind: core.MomentMessage, Texts: []string{source.Name + " " + action.Text + action.URL}}
+		return []core.Effect{{Moment: shown, For: workingFor, IsEcho: true}}
+	default:
+		return nil
+	}
 }
 
 type phonesStandIn struct {

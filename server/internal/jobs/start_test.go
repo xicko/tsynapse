@@ -3,6 +3,7 @@ package jobs
 import (
 	"errors"
 	"net/http"
+	"slices"
 	"testing"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -18,46 +19,38 @@ func TestOtherFeaturesStartAJob(t *testing.T) {
 			"name": "Water", "kind": "reminder", "schedule": "0 8 * * *", "parameters": map[string]any{"message": "plants"},
 		}).ID)
 		prompt := uuid.MustParse(hub.create(onceAt("2026-07-01T23:00:00Z", newPrompt(nil))).ID)
+		goesOn := uuid.MustParse(hub.create(onceAt("2026-07-01T23:00:00Z", sessionPrompt())).ID)
 
-		for jobID, want := range map[uuid.UUID]core.ActionTarget{
-			reminder: {Name: "Water"},
-			prompt:   {Name: "claude in app", StartsAgent: true},
+		for _, want := range []struct {
+			jobID    uuid.UUID
+			target   core.ActionTarget
+			computer string
+		}{
+			{reminder, core.ActionTarget{Name: "Water"}, ""},
+			{prompt, core.ActionTarget{Name: "claude in app", StartsAgent: true}, "node-1"},
+			{goesOn, core.ActionTarget{Name: "Tidy up", StartsAgent: true}, "node-2"},
 		} {
-			if target, err := hub.service.Startable(hub.t.Context(), jobID); err != nil || target != want {
-				t.Fatalf("Startable() = %+v, %v, want %+v", target, err, want)
+			if target, err := hub.service.Startable(hub.t.Context(), want.jobID); err != nil || target != want.target {
+				t.Fatalf("Startable() = %+v, %v, want %+v", target, err, want.target)
 			}
-			if err := hub.service.Start(hub.t.Context(), jobID); err != nil {
-				t.Fatalf("Start(%s) = %v", want.Name, err)
+			if computer, err := hub.service.Start(hub.t.Context(), want.jobID); err != nil || computer != want.computer {
+				t.Fatalf("Start(%s) = %q, %v, want %q", want.target.Name, computer, err, want.computer)
 			}
 		}
 		hub.sleep(followPause)
-		hub.wantSent("check the logs")
+		if sent := hub.agents.texts(); len(sent) != 2 || !slices.Contains(sent, "check the logs") || !slices.Contains(sent, "go on") {
+			t.Fatalf("sent %q", sent)
+		}
 
 		var status huma.StatusError
-		if err := hub.service.Start(hub.t.Context(), prompt); !errors.As(err, &status) || status.GetStatus() != http.StatusConflict {
+		if _, err := hub.service.Start(hub.t.Context(), prompt); !errors.As(err, &status) || status.GetStatus() != http.StatusConflict {
 			t.Fatalf("starting a running job gave %v", err)
 		}
-		if err := hub.service.Start(hub.t.Context(), uuid.New()); !errors.Is(err, core.ErrNotFound) {
+		if _, err := hub.service.Start(hub.t.Context(), uuid.New()); !errors.Is(err, core.ErrNotFound) {
 			t.Fatalf("starting an unknown job gave %v", err)
 		}
 		if _, err := hub.service.Startable(hub.t.Context(), uuid.New()); !errors.Is(err, core.ErrNotFound) {
 			t.Fatalf("looking for an unknown job gave %v", err)
-		}
-	})
-}
-
-func TestOtherFeaturesHearWhichComputerAJobWakes(t *testing.T) {
-	onCommands(t, func(hub *harness) {
-		for name, wakes := range map[string]bool{"Woken": true, "Awake": false} {
-			body := command(map[string]any{"wake": wakes}, "")
-			body["name"] = name
-			want := core.ActionTarget{Name: name}
-			if wakes {
-				want.Wakes = "node-1"
-			}
-			if target, err := hub.service.Startable(hub.t.Context(), uuid.MustParse(hub.create(body).ID)); err != nil || target != want {
-				t.Fatalf("Startable() = %+v, %v, want %+v", target, err, want)
-			}
 		}
 	})
 }
@@ -75,7 +68,8 @@ func TestOtherFeaturesHearWhyACommandWillNotStart(t *testing.T) {
 
 		person := identity.WithCaller(hub.t.Context(), identity.Caller{Login: "me@example.com"})
 		for jobID, want := range map[uuid.UUID]error{asking: errAsksFirst, waiting: errWaitsForYes} {
-			for doing, err := range map[string]error{"MayStart": hub.service.MayStart(person, jobID), "Start": hub.service.Start(person, jobID)} {
+			_, failure := hub.service.Start(person, jobID)
+			for doing, err := range map[string]error{"MayStart": hub.service.MayStart(person, jobID), "Start": failure} {
 				var status huma.StatusError
 				if !errors.As(err, &status) || status.GetStatus() != http.StatusConflict || err.Error() != want.Error() {
 					t.Fatalf("%s() = %v, want %v", doing, err, want)
@@ -83,8 +77,11 @@ func TestOtherFeaturesHearWhyACommandWillNotStart(t *testing.T) {
 			}
 		}
 		hub.wantNothingRun()
-		if err := errors.Join(hub.service.MayStart(person, free), hub.service.Start(person, free)); err != nil {
+		if err := hub.service.MayStart(person, free); err != nil {
 			t.Fatalf("a command that may start gave %v", err)
+		}
+		if computer, err := hub.service.Start(person, free); err != nil || computer != "node-1" {
+			t.Fatalf("a command that may start gave %q, %v", computer, err)
 		}
 		if err := hub.service.MayStart(person, uuid.New()); !errors.Is(err, core.ErrNotFound) {
 			t.Fatalf("looking for an unknown job gave %v", err)

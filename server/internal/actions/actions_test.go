@@ -22,8 +22,9 @@ const (
 )
 
 type doer struct {
-	did []string
-	err error
+	did     []string
+	worksOn string
+	err     error
 }
 
 func (d *doer) Wakeable(context.Context, string) error {
@@ -46,9 +47,9 @@ func (d *doer) MayStart(context.Context, uuid.UUID) error {
 	return d.err
 }
 
-func (d *doer) Start(_ context.Context, jobID uuid.UUID) error {
+func (d *doer) Start(_ context.Context, jobID uuid.UUID) (string, error) {
 	d.did = append(d.did, "start "+jobID.String())
-	return d.err
+	return d.worksOn, d.err
 }
 
 func (d *doer) Ringable(context.Context, string) error {
@@ -132,12 +133,50 @@ func TestActionsAreDone(t *testing.T) {
 		if len(hands.did) != 0 {
 			t.Errorf("looking at %v did %q", test.action, hands.did)
 		}
-		if done, err := service.Run(t.Context(), source, test.action); err != nil || done != test.done || !slices.Equal(hands.did, []string{test.did}) {
-			t.Errorf("Run(%v) = %q, %v and did %q", test.action, done, err, hands.did)
+		if done, err := service.Run(t.Context(), source, test.action); err != nil || done.Said != test.done || !slices.Equal(hands.did, []string{test.did}) {
+			t.Errorf("Run(%v) = %+v, %v and did %q", test.action, done, err, hands.did)
 		}
 		hands.err = errors.New("no")
 		if _, err := service.Run(t.Context(), source, test.action); !errors.Is(err, hands.err) {
 			t.Errorf("Run(%v) hid the failure: %v", test.action, err)
+		}
+	}
+}
+
+func TestAnActionNamesWhatItCauses(t *testing.T) {
+	t.Parallel()
+	onOrOff := func(deviceID string) []string { return []string{"device-on " + deviceID, "device-off " + deviceID} }
+	ends := []string{"job-done " + reportID, "job-failed " + reportID}
+	for _, test := range []struct {
+		action  core.Action
+		worksOn string
+		want    []string
+	}{
+		{core.Action{Kind: core.ActionWake, DeviceID: "n1"}, "", []string{"device-on n1"}},
+		{core.Action{Kind: core.ActionRunJob, JobID: reportID}, "", ends},
+		{core.Action{Kind: core.ActionRunJob, JobID: reportID}, "n1", slices.Concat(ends, onOrOff("n1"))},
+		{core.Action{Kind: core.ActionMessage, Text: "Hello"}, "", []string{"message Door Hello, an echo"}},
+		{core.Action{Kind: core.ActionSendPage, DeviceID: "n1", URL: "https://example.com/"}, "", []string{"message Door https://example.com/, an echo"}},
+		{core.Action{Kind: core.ActionRing, DeviceID: "n1"}, "", nil},
+		{core.Action{Kind: core.ActionPauseAgents}, "", nil},
+	} {
+		service, hands, _ := newService()
+		hands.worksOn = test.worksOn
+		done, err := service.Run(t.Context(), source, test.action)
+		var got []string
+		for _, effect := range done.Effects {
+			told := strings.TrimSpace(string(effect.Moment.Kind) + " " + effect.Moment.DeviceID + effect.Moment.JobID + strings.Join(effect.Moment.Texts, " "))
+			if effect.IsEcho {
+				told += ", an echo"
+			}
+			outlastsJob := effect.JobID != "" && effect.Moment.DeviceID != ""
+			if effect.For <= core.WakePatience || outlastsJob && effect.Afterwards <= core.WakePatience {
+				t.Errorf("Run(%v) causes %s for %s and %s after its job", test.action, told, effect.For, effect.Afterwards)
+			}
+			got = append(got, told)
+		}
+		if err != nil || !slices.Equal(got, test.want) {
+			t.Errorf("Run(%v) causes %q, %v, want %q", test.action, got, err, test.want)
 		}
 	}
 }
@@ -197,8 +236,8 @@ func TestAMessageIsNamedAfterWhatSendsIt(t *testing.T) {
 	if would, err := service.Preview(t.Context(), action); err != nil || would != "Sends “The door is open”" || len(fixture.Push.Sent()) != 0 {
 		t.Fatalf("Preview = %q, %v and sent %v", would, err, fixture.Push.Sent())
 	}
-	if done, err := service.Run(t.Context(), source, action); err != nil || done != "Sent a message" {
-		t.Fatalf("Run = %q, %v", done, err)
+	if done, err := service.Run(t.Context(), source, action); err != nil || done.Said != "Sent a message" {
+		t.Fatalf("Run = %+v, %v", done, err)
 	}
 	sent := fixture.Push.Sent()
 	if len(sent) != 1 || sent[0].Title != "Door" || sent[0].Body != "The door is open" || sent[0].Key != "tag:1" || sent[0].Data["ruleId"] != "1" || sent[0].ExpiresAt.IsZero() {

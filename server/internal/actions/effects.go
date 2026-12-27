@@ -1,0 +1,34 @@
+package actions
+
+import (
+	"time"
+
+	"github.com/xicko/tsynapse/server/internal/core"
+)
+
+const (
+	comingFor  = core.WakePatience + time.Minute
+	workingFor = 24 * time.Hour
+)
+
+func comesOn(deviceID string) []core.Effect {
+	return []core.Effect{{Moment: core.Moment{Kind: core.MomentDeviceOn, DeviceID: deviceID}, For: comingFor}}
+}
+
+func isShown(text string) []core.Effect {
+	return []core.Effect{{Moment: core.Moment{Kind: core.MomentMessage, Texts: []string{text}}, For: messageUsefulFor, IsEcho: true}}
+}
+
+func worksOn(jobID, computerID string) []core.Effect {
+	var effects []core.Effect
+	for _, kind := range []core.MomentKind{core.MomentJobDone, core.MomentJobFailed} {
+		effects = append(effects, core.Effect{Moment: core.Moment{Kind: kind, JobID: jobID}, For: workingFor, JobID: jobID})
+	}
+	if computerID == "" {
+		return effects
+	}
+	for _, kind := range []core.MomentKind{core.MomentDeviceOn, core.MomentDeviceOff} {
+		effects = append(effects, core.Effect{Moment: core.Moment{Kind: kind, DeviceID: computerID}, For: workingFor, JobID: jobID, Afterwards: comingFor})
+	}
+	return effects
+}

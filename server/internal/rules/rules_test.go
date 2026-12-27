@@ -17,8 +17,7 @@ import (
 )
 
 const (
-	startedByRule = "skipped: “Arrive” caused this, and a rule never starts another one"
-	tooOften      = "skipped: It ran as often in the last hour as it may"
+	tooOften = "skipped: It ran as often in the last hour as it may"
 )
 
 func TestARuleRunsWhenItsMomentComes(t *testing.T) {
@@ -80,44 +79,6 @@ func TestOneFailureDoesNotStopTheOthers(t *testing.T) {
 	}
 }
 
-func TestARuleNeverStartsAnother(t *testing.T) {
-	t.Parallel()
-	bench := newBench(t)
-	bench.create("Arrive", comesHome, wakeDesk)
-	follows := bench.create("Desk is on", deskOn, runReport)
-
-	bench.happen(comesHome)
-	bench.now = bench.now.Add(2 * time.Minute)
-	bench.happen(deskOn)
-	bench.wantRan(wakeDesk)
-	bench.wantRuns(follows, startedByRule)
-
-	bench.happen(deskOn)
-	bench.wantRan(runReport)
-
-	bench.happen(comesHome)
-	bench.now = bench.now.Add(wakingFor + time.Second)
-	bench.happen(deskOn)
-	bench.wantRan(wakeDesk, runReport)
-}
-
-func TestAComputerThatAJobOfARuleWokeStartsNoRule(t *testing.T) {
-	t.Parallel()
-	bench := newBench(t)
-	bench.actions.wakes = map[core.Action]string{runReport: deskID}
-	bench.create("Arrive", comesHome, runReport)
-	follows := bench.create("Desk is on", deskOn, wakeDesk)
-
-	bench.happen(comesHome)
-	bench.now = bench.now.Add(2 * time.Minute)
-	bench.happen(deskOn)
-	bench.wantRan(runReport)
-	bench.wantRuns(follows, startedByRule)
-
-	bench.happen(deskOn)
-	bench.wantRan(wakeDesk)
-}
-
 func TestAMessageStartsTheRulesForItsWords(t *testing.T) {
 	t.Parallel()
 	bench := newBench(t)
@@ -163,9 +124,6 @@ func TestAProblemAndTheEndOfAJobStartRules(t *testing.T) {
 	bench.tell(core.Moment{Kind: core.MomentProblem, DeviceID: deskID, Problem: "heat"})
 	bench.wantRan(runReport, wakeDesk)
 
-	bench.tell(core.Moment{Kind: core.MomentJobFailed, JobID: jobID})
-	bench.wantRan()
-	bench.wantRuns(failed, "skipped: “Hot” caused this, and a rule never starts another one")
 	bench.tell(core.Moment{Kind: core.MomentJobDone, JobID: jobID})
 	bench.wantRan()
 	bench.tell(core.Moment{Kind: core.MomentJobFailed, JobID: jobID})
@@ -266,7 +224,7 @@ func TestWhatARuleSentStartsNoRule(t *testing.T) {
 	bench.arrive("com.example.push", "Tell me", "This is urgent")
 	bench.arrive("com.example.mail", "Anna", "Tell me what is urgent")
 	bench.wantRan(sayUrgent, sayUrgent)
-	bench.wantRuns(rule, "done: Did a message", "skipped: “Tell me” caused this, and a rule never starts another one", "done: Did a message")
+	bench.wantRuns(rule, "done: Did a message", "skipped: What a rule sent starts none, and this came from “Tell me”", "done: Did a message")
 }
 
 func TestAPageThatARuleSentStartsNoRule(t *testing.T) {
@@ -278,7 +236,7 @@ func TestAPageThatARuleSentStartsNoRule(t *testing.T) {
 	bench.arrive("com.example.mail", "Anna", "Urgent")
 	bench.arrive("com.example.push", "A page from Tell me", board.URL)
 	bench.wantRan(board)
-	bench.wantRuns(rule, "skipped: “Tell me” caused this, and a rule never starts another one", "done: Did example.com/urgent to desk")
+	bench.wantRuns(rule, "skipped: What a rule sent starts none, and this came from “Tell me”", "done: Did example.com/urgent to desk")
 }
 
 func TestAnAgentIsToldWhatHappenedButNoText(t *testing.T) {

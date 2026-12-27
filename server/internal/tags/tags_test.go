@@ -51,11 +51,11 @@ func (a *actionsStandIn) Preview(ctx context.Context, action core.Action) (strin
 	return target.Name, err
 }
 
-func (a *actionsStandIn) Run(_ context.Context, _ core.ActionSource, action core.Action) (string, error) {
+func (a *actionsStandIn) Run(_ context.Context, _ core.ActionSource, action core.Action) (core.Deed, error) {
 	a.mutex.Lock()
 	defer a.mutex.Unlock()
 	a.ran = append(a.ran, action)
-	return "Did " + a.targets[action].Name, a.failure
+	return core.Deed{Said: "Did " + a.targets[action].Name}, a.failure
 }
 
 func (a *actionsStandIn) forget(action core.Action) {

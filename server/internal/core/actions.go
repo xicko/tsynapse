@@ -43,13 +43,25 @@ type ActionSource struct {
 type ActionTarget struct {
 	Name        string
 	StartsAgent bool
-	Wakes       string
+}
+
+type Effect struct {
+	Moment     Moment
+	For        time.Duration
+	JobID      string
+	Afterwards time.Duration
+	IsEcho     bool
+}
+
+type Deed struct {
+	Said    string
+	Effects []Effect
 }
 
 type Actions interface {
 	Target(ctx context.Context, action Action) (ActionTarget, error)
 	Preview(ctx context.Context, action Action) (would string, err error)
-	Run(ctx context.Context, source ActionSource, action Action) (done string, err error)
+	Run(ctx context.Context, source ActionSource, action Action) (Deed, error)
 }
 
 type Waker interface {
@@ -60,7 +72,7 @@ type Waker interface {
 type JobStarter interface {
 	Startable(ctx context.Context, jobID uuid.UUID) (ActionTarget, error)
 	MayStart(ctx context.Context, jobID uuid.UUID) error
-	Start(ctx context.Context, jobID uuid.UUID) error
+	Start(ctx context.Context, jobID uuid.UUID) (computerID string, err error)
 }
 
 type AgentPauser interface {

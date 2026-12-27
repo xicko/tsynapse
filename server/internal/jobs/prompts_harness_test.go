@@ -50,6 +50,13 @@ func (a *agentsStandIn) CheckPrompt(_ context.Context, wanted core.ScheduledProm
 	return core.CheckedPrompt{About: "claude in app", ApprovalPolicy: cmp.Or(wanted.ApprovalPolicy, a.standing, "ask")}, nil
 }
 
+func (a *agentsStandIn) ComputerOf(_ context.Context, wanted core.ScheduledPrompt) (string, error) {
+	if wanted.SessionID == knownSession {
+		return "node-2", nil
+	}
+	return wanted.NodeID, nil
+}
+
 func (a *agentsStandIn) NotePlanned(_ context.Context, wanted core.ScheduledPrompt) {
 	a.mutex.Lock()
 	defer a.mutex.Unlock()

@@ -67,6 +67,7 @@ type AgentPrompts interface {
 	CallOffPrompt(ctx context.Context, runID uuid.UUID, reason string) (calledOff bool, err error)
 	PromptsMoved() <-chan struct{}
 	NotePlanned(ctx context.Context, wanted ScheduledPrompt)
+	ComputerOf(ctx context.Context, wanted ScheduledPrompt) (nodeID string, err error)
 }
 
 type JobWaker interface {

@@ -309,6 +309,20 @@ func TestHowAScheduledTurnEnds(t *testing.T) {
 	}
 }
 
+func TestAPromptKnowsItsComputer(t *testing.T) {
+	t.Parallel()
+	b := newBench(t)
+	b.planner()
+	for name, wanted := range map[string]core.ScheduledPrompt{"new": scheduledFor(""), "going on": scheduledFor(b.startOne().ID)} {
+		if computer, err := b.service.ComputerOf(t.Context(), wanted); err != nil || computer != workshop {
+			t.Errorf("%s: ComputerOf = %q, %v", name, computer, err)
+		}
+	}
+	if _, err := b.service.ComputerOf(t.Context(), scheduledFor(uuid.Must(uuid.NewV7()).String())); err == nil {
+		t.Error("a session that is gone has a computer")
+	}
+}
+
 func TestAPromptOfADeletedSessionIsGone(t *testing.T) {
 	t.Parallel()
 	b := newBench(t)
