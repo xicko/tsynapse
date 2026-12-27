@@ -6,11 +6,14 @@ How notifications of phones and computers reach the hub, and which of them are s
 
 A device queues its notifications and sends them in batches, a phone over REST and a computer over its node link.
 
-- **None is lost while the hub is offline, and none is stored twice.** They are queued for up to 14 days. Each queue has an ID and numbers its entries, so a lost response does no harm. When the queue is full, the app with the most entries loses its oldest ones.
-- **One invalid notification does not block the others.**
-- **The queue belongs to a hub, not to an address.** If the hub announced its new address, or the owner confirms that it is the same hub, these are kept: the queue, unsent answers, transfers and what the owner enabled for this hub, that is the tiles, the apps that may copy, screenshots, answers from other devices and the in-use status. Otherwise all of it is disabled, the queue and the answers are deleted, and the transfers stay with the old address.
-- **The list is sorted by the time at which notifications were shown,** also when they arrive late or from a device with a wrong clock.
-- **Never sent:** notifications of tsynapse itself and of ntfy, progress bars, and transient notifications. The hub also recognizes its own push messages when they come back.
+- **None is lost while the hub is away, and none is stored twice.** They wait for up to 14 days. Each queue has an id and numbers its entries, so a lost answer does no harm. When the room is full, the app that takes the most loses its oldest.
+- **One bad notification does not hold up the others.**
+- **The queue belongs to a hub, not to an address.** The queue, answers that are not sent yet, transfers and what the owner turned on for this hub go along when the hub named the new address or the owner says that it is the same hub. That is the tiles, the apps that may copy, screenshots, answers from other devices and telling whether the phone is in use. Otherwise all of it is off, the queue and the answers are deleted, and the transfers stay with the old address.
+- **The list is in the order in which notifications were shown,** also when they come late or from a device with a wrong clock.
+- **Never sent:** those of tsynapse itself and of ntfy, progress bars, lasting ones such as music, and what a program calls transient. The hub also recognises its own pushes when they come back.
+- **An app or a word can be blocked,** for one device or for all. Such a notification is not stored.
+- **What is opened or removed on the phone** leaves the other devices too.
+- **One-time codes** are hidden from the app by Android 15 and newer, unless it is allowed to see them.
 
 | System | How notifications are read |
 | --- | --- |
@@ -23,14 +26,14 @@ A device queues its notifications and sends them in batches, a phone over REST a
 
 The list contains all notifications. `notifications/announcer.go` decides which ones are pushed.
 
-- **New ones** are pushed individually, up to a limit per device. Delayed ones, and those above the limit, are combined into one message that is updated silently.
-- **One message on several devices is pushed once,** regardless of which phone or clone of the app shows it. A device that already shows it gets no copy. Only the beginning of a long text is compared, because newer versions of Android truncate it at 1,024 characters. This needs no configuration. `TSYN_APP_ALIASES` joins apps manually.
-- **Notifications with low priority or without a sound,** and those that the owner had dismissed, are stored but not pushed.
-- **If a device can no longer read its notifications,** the owner gets one push message. There is none for a device that is completely silent, because the hub cannot distinguish a phone without the app from a sleeping one. The apps then show since when nothing was received.
+- **Fresh ones** ring one by one, up to a limit for each device. What had to wait, and what is above the limit, comes as up to three messages and then as one that is counted on. Only the first can ring, and only when it is not old.
+- **One message on several devices rings once,** whatever phone or copy of the app shows it. A device that shows it itself gets no copy. Only the beginning of a long text counts, because newer versions of Android cut it at 1,024 characters. This needs no setup. `TSYN_APP_ALIASES` still joins apps by hand.
+- **What a program itself calls unimportant,** what made no sound and what the owner had dismissed is stored and not pushed.
+- **A device that cannot read its notifications any more** gives one push. One that says nothing at all gives none for that, because the hub cannot tell a phone without the app from one that sleeps. The apps then say since when nothing was heard, and a phone that is online and silent for half a day is a [problem](operation.md#problems).
 
 ## Answering from another device
 
-If a notification on the phone has a reply field, it can be answered from any device of the owner, and its action buttons can be pressed there. This is off by default, and the switch is on the phone.
+A notification that has a field for an answer on the phone can be answered from any device whose login the hub allows, and its own buttons can be pressed there. Off at first, and the switch is on the phone.
 
 ```
 any device  -- POST .../answers -->  hub, in memory  -- nudge -->  phone  -- fetches it once, answers in the app, reports the result -->  hub  -->  any device
