@@ -3,6 +3,7 @@ package git
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -10,7 +11,7 @@ import (
 var usualMains = []string{"main", "master"}
 
 func (p Program) CountUnmerged(ctx context.Context, folder, commit string) (count int64, hasMain bool, err error) {
-	main, err := p.remoteMain(ctx, folder)
+	_, main, err := p.remoteMain(ctx, folder)
 	if err != nil || main == "" {
 		return 0, false, err
 	}
@@ -22,29 +23,34 @@ func (p Program) CountUnmerged(ctx context.Context, folder, commit string) (coun
 	return count, err == nil, err
 }
 
-func (p Program) remoteMain(ctx context.Context, folder string) (string, error) {
+func (p Program) IsMainBranch(ctx context.Context, folder, branch string) (bool, error) {
+	if branch == "" || slices.Contains(usualMains, branch) {
+		return branch != "", nil
+	}
+	name, _, err := p.remoteMain(ctx, folder)
+	return name == branch, err
+}
+
+func (p Program) remoteMain(ctx context.Context, folder string) (name, commit string, err error) {
 	names, err := p.remotes(ctx, folder)
 	if err != nil || len(names) == 0 {
-		return "", err
+		return "", "", err
 	}
 	home := remoteBranches + chosenRemote(names, usualRemote) + "/"
 	var candidates []string
 	if chosen, isChosen, err := p.answers(ctx, folder, "symbolic-ref", "--quiet", home+"HEAD"); err != nil {
-		return "", fmt.Errorf("find the main branch of a remote: %w", err)
+		return "", "", fmt.Errorf("find the main branch of a remote: %w", err)
 	} else if isChosen {
-		candidates = append(candidates, chosen)
+		candidates = append(candidates, strings.TrimPrefix(chosen, home))
 	}
-	for _, name := range usualMains {
-		candidates = append(candidates, home+name)
-	}
-	for _, candidate := range candidates {
-		commit, isThere, err := p.answers(ctx, folder, "rev-parse", "--verify", "--quiet", candidate+"^{commit}")
+	for _, candidate := range slices.Concat(candidates, usualMains) {
+		commit, isThere, err := p.answers(ctx, folder, "rev-parse", "--verify", "--quiet", home+candidate+"^{commit}")
 		if err != nil {
-			return "", fmt.Errorf("find the main branch of a remote: %w", err)
+			return "", "", fmt.Errorf("find the main branch of a remote: %w", err)
 		}
 		if isThere {
-			return commit, nil
+			return candidate, commit, nil
 		}
 	}
-	return "", nil
+	return "", "", nil
 }

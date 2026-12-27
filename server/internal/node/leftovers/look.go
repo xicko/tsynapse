@@ -31,17 +31,26 @@ type Worktree struct {
 	Unmerged   int64
 	HasMain    bool
 	Unread     bool
+	Bytes      int64
 }
 
 func Look(ctx context.Context, program git.Program, found checkouts.Found, isAllowed func(path string) bool) []Worktree {
+	return lookAt(ctx, program, candidates(found, isAllowed, func(git.Checkout) bool { return true }))
+}
+
+func candidates(found checkouts.Found, isAllowed func(path string) bool, isWanted func(checkout git.Checkout) bool) []Worktree {
 	var worktrees []Worktree
 	for _, repository := range found.Repositories {
 		for _, checkout := range repository.Checkouts {
-			if !checkout.Main && !checkout.Gone && isAllowed(checkout.Path) && isAllowed(repository.Path) {
+			if !checkout.Main && !checkout.Gone && isAllowed(checkout.Path) && isAllowed(repository.Path) && isWanted(checkout) {
 				worktrees = append(worktrees, Worktree{Checkout: checkout, Repository: repository.Path})
 			}
 		}
 	}
+	return worktrees
+}
+
+func lookAt(ctx context.Context, program git.Program, worktrees []Worktree) []Worktree {
 	var group errgroup.Group
 	group.SetLimit(lookedAtOnce)
 	for index := range worktrees {
@@ -54,6 +63,11 @@ func Look(ctx context.Context, program git.Program, found checkouts.Found, isAll
 	}
 	_ = group.Wait()
 	return worktrees
+}
+
+func isQuiet(checkout git.Checkout, now time.Time) bool {
+	changedAt, isThere := repositories.LastChange(checkout.Path)
+	return isThere && now.Sub(changedAt) >= quietFor
 }
 
 func (w *Worktree) look(ctx context.Context, program git.Program) (err error) {

@@ -71,11 +71,54 @@ func (b *bench) worktree(name string) string {
 	return b.at(name)
 }
 
+func (b *bench) found() checkouts.Found {
+	return checkouts.Find(b.t.Context(), b.program, []string{b.at("work")}, nil)
+}
+
+func (b *bench) commitIn(folder string) {
+	b.t.Helper()
+	b.git("-C", folder, "commit", "-q", "--allow-empty", "-m", "more")
+}
+
+func (b *bench) branches() []string {
+	b.t.Helper()
+	output, err := exec.CommandContext(b.t.Context(), b.path, "-C", b.at("work/shop"), "for-each-ref", "--format=%(refname:short)", "refs/heads").Output()
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	return strings.Fields(string(output))
+}
+
+func (b *bench) remove(name string) {
+	b.t.Helper()
+	if err := os.RemoveAll(b.at(name)); err != nil {
+		b.t.Fatal(err)
+	}
+}
+
+func (b *bench) protect(name string) {
+	b.t.Helper()
+	if err := os.Chmod(b.at(name), 0o500); err != nil {
+		b.t.Fatal(err)
+	}
+	b.t.Cleanup(func() { _ = os.Chmod(b.at(name), 0o700) })
+}
+
+func (b *bench) stopInRebase(folder string) {
+	b.t.Helper()
+	b.write("work/shop/.gitignore", "node_modules/\n.env\n*.main\n")
+	b.git("-C", b.at("work/shop"), "commit", "-q", "-a", "-m", "on main")
+	b.git("-C", b.at("work/shop"), "push", "-q", "origin", "main")
+	b.write(filepath.Join("work", filepath.Base(folder), ".gitignore"), "node_modules/\n.env\n*.tree\n")
+	b.git("-C", folder, "commit", "-q", "-a", "-m", "on the tree")
+	b.tryGit("-C", folder, "-c", "user.name=Someone", "-c", "user.email=someone@example.com", "rebase", "-q", "origin/main")
+	b.git("-C", folder, "checkout", "-q", "HEAD", "--", ".gitignore")
+}
+
 func (b *bench) look() map[string]Worktree {
 	b.t.Helper()
-	found := checkouts.Find(b.t.Context(), b.program, []string{b.at("work")}, nil)
 	seen := map[string]Worktree{}
-	for _, worktree := range Look(b.t.Context(), b.program, found, func(path string) bool { return strings.HasPrefix(path, b.at("work")+"/") }) {
+	for _, worktree := range Look(b.t.Context(), b.program, b.found(), b.isAllowed) {
 		seen[filepath.Base(worktree.Path)] = worktree
 	}
 	return seen

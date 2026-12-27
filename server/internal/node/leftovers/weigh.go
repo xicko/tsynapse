@@ -10,6 +10,7 @@ import (
 type Weight struct {
 	Bytes     int64
 	ChangedAt time.Time
+	Holds     bool
 }
 
 type scale struct {
@@ -23,6 +24,8 @@ func Weigh(ctx context.Context, folder string) (Weight, error) {
 	err := filepath.WalkDir(folder, func(_ string, entry fs.DirEntry, err error) error {
 		if err == nil {
 			on.put(entry)
+		} else {
+			on.Holds = true
 		}
 		return ctx.Err()
 	})
@@ -32,8 +35,10 @@ func Weigh(ctx context.Context, folder string) (Weight, error) {
 func (s *scale) put(entry fs.DirEntry) {
 	details, err := entry.Info()
 	if err != nil {
+		s.Holds = true
 		return
 	}
+	s.Holds = s.Holds || !mayRemove(details)
 	if changedAt := details.ModTime(); changedAt.After(s.ChangedAt) {
 		s.ChangedAt = changedAt
 	}
