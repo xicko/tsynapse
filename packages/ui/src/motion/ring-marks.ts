@@ -7,7 +7,7 @@ export const line = oneOff(1.75, 'a part of the drawing on its canvas of 16');
 export const radius = oneOff(6.6, 'a part of the drawing on its canvas of 16');
 export const around = 2 * Math.PI * radius;
 export const openShare = 0.26;
-export const oneTurn = 950;
+export const oneTurn = 1_330;
 
 type Mark = { readonly path: string; readonly length: number };
 

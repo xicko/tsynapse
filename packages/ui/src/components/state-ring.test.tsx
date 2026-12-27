@@ -105,7 +105,7 @@ test('nothing turns while nobody looks', () => {
   expect(angles()).toEqual([last]);
 });
 
-test('all rings turn as one, in 30 steps a second, also after a rest', () => {
+test('all rings turn as one, in under 20 steps a second, also after a rest', () => {
   const rings = (count: number, isResting = false) => (
     <>
       <StateRing state="working" />
@@ -124,13 +124,13 @@ test('all rings turn as one, in 30 steps a second, also after a rest', () => {
   pass(250);
   rerender(inTheme(rings(2)));
   const drawn = new Set<string>();
-  for (let passed = 0; passed < 950; passed += 1) {
+  for (let passed = 0; passed < 1_000; passed += 1) {
     act(() => jest.advanceTimersByTime(1));
     const seen = new Set(angles());
     expect(angles()).toHaveLength(3);
     if (passed > 50) expect(seen.size).toBe(1);
     for (const angle of seen) drawn.add(angle);
   }
-  expect(drawn.size).toBeLessThanOrEqual(30);
-  expect(drawn.size).toBeGreaterThan(24);
+  expect(drawn.size).toBeLessThan(20);
+  expect(drawn.size).toBeGreaterThan(15);
 });

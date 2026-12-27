@@ -12,7 +12,7 @@ import Animated, {
 
 import { oneTurn } from './ring-marks';
 
-const stepsOfATurn = 28;
+const stepsOfATurn = 24;
 const wholeTurn = { duration: oneTurn, easing: Easing.steps(stepsOfATurn, false) };
 const clock = makeMutable(0);
 let turningParts = 0;
