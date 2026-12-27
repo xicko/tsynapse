@@ -48,10 +48,9 @@ export function SheetFrame({ id, title, scrolls, header, children }: SheetFrameP
           </View>
         }
         footerOptions={{ position: 'absolute' }}
+        footerStyle={hasFooter && { backgroundColor: theme.raised.val }}
         footer={
-          <YStack
-            {...(hasFooter ? { px: '$4', pt: '$2', pb: '$4', gap: '$3', bg: '$raised' } : {})}
-          >
+          <YStack {...(hasFooter ? { px: '$4', pt: '$2', pb: '$4', gap: '$3' } : {})}>
             {footer}
           </YStack>
         }
