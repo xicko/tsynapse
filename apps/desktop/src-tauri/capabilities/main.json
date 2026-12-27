@@ -33,6 +33,7 @@
     "allow-read-file-to-send",
     "allow-forget-files-to-send",
     "allow-set-panel-shortcut",
+    "allow-set-paste",
     "allow-set-update-by-itself",
     "allow-check-for-update",
     "allow-install-update",

@@ -47,6 +47,7 @@ const shell: DesktopShell = {
   hidePanel: () => call('hide_panel'),
   openFromPanel: (errand) => call('open_from_panel', { errand }),
   setPanelShortcut: (part, keys) => call('set_panel_shortcut', { part, keys }),
+  setPaste: (on) => call('set_paste', { on }),
   setUpdateByItself: (on) => call('set_update_by_itself', { on }),
   checkForUpdate: () => call('check_for_update'),
   installUpdate: () => call('install_update'),

@@ -241,10 +241,10 @@ What the limit does not do:
 ## The desktop app
 
 - **The window shows only the app.** Every other link opens in the browser, and no other origin can call a command. The one exception is a locked [page of an agent](security-of-agents.md#pages-of-an-agent).
-- **The page can call a fixed list of commands** (`capabilities/main.json`), with no file, no shell and no program of its choice. The panel can call fewer. The page may connect to any host, because the hub is chosen at run time.
-- **What the owner sends from the Explorer or the Finder** the page may read, and nothing beside it, until it is sent, left out or the page closes. It gets a number and a name for each file, never its place. A link inside a folder is not followed.
-- **A shell, agents and the notifications of the computer** need a yes in a dialog of the system that a script cannot answer. Return, Escape and Space say no. The yes holds for one hub.
+- **The page can call a fixed list of commands** (`capabilities/main.json`), with no files, no shell and no program of its choice. The panel can call fewer. The page may connect to any host, because the hub is chosen at run time.
+- **A shell, agents, the notifications of the computer and pasting from the panel** need a yes in a dialog of the system that a script cannot answer. Return, Escape and Space say no. The yes holds for one hub.
 - **Folders** are only added through the picker of the system.
+- **The panel pastes one text for each time it is opened,** and only while it has the keyboard. Such a text can be a command, and the panel shows only the beginning of a long one.
 - **Variables of the environment cannot turn a capability on.** A capability that is switched off ends at once.
 - **A link from another device never opens by itself.** The message shows its address with foreign letters written out.
 - **Read is not answered.** A request of an agent leaves the other devices only when it is answered, ends or is withdrawn.

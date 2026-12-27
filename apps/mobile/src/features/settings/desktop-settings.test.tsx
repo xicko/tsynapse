@@ -104,6 +104,17 @@ test('a desktop app that cannot sync folders shows no switch for it', async () =
   expect(button('Stay awake while working')).toBeOnTheScreen();
 });
 
+const paste = 'Paste a chosen text at once';
+
+test('the panel pastes only after a yes, and there is no switch where it cannot', async () => {
+  await open();
+  expect(button(paste)).not.toBeChecked();
+  fireEvent.press(button(paste));
+  await waitFor(() => expect(shell.calls.setPaste).toHaveBeenCalledWith(true));
+  await shell.show({ canPaste: false });
+  expect(screen.queryByRole('switch', { name: paste })).not.toBeOnTheScreen();
+});
+
 const mirror = "Send this computer's notifications";
 
 test.each(['windows', 'linux'])(

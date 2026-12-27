@@ -37,6 +37,7 @@ const COMMANDS: &[&str] = &[
     "hide_panel",
     "open_from_panel",
     "set_panel_shortcut",
+    "set_paste",
     "set_update_by_itself",
     "check_for_update",
     "install_update",

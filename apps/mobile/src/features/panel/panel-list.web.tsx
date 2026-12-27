@@ -197,7 +197,13 @@ export function PanelList({ shell, state }: PanelListProps) {
         ) : null}
       </ScrollView>
       <PanelQuestion question={question} onAnswer={answer} />
-      <PanelFooter shell={shell} state={state} canClear={copied.length > 0} onClear={clear} />
+      <PanelFooter
+        shell={shell}
+        state={state}
+        pastes={state.pastesNow && chosen?.isSensitive !== true}
+        canClear={copied.length > 0}
+        onClear={clear}
+      />
     </>
   );
 }

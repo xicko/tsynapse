@@ -18,6 +18,7 @@ import { otherLabel } from './panel-keys';
 type PanelFooterProps = {
   readonly shell: DesktopShell;
   readonly state: DesktopState;
+  readonly pastes: boolean;
   readonly canClear: boolean;
   readonly onClear: () => void;
 };
@@ -33,7 +34,7 @@ function Hint({ keys, does }: { readonly keys: string; readonly does: string }) 
   );
 }
 
-export function PanelFooter({ shell, state, canClear, onClear }: PanelFooterProps) {
+export function PanelFooter({ shell, state, pastes, canClear, onClear }: PanelFooterProps) {
   const { run } = useDesktopAction('Not changed');
   const { clipboard, ignoresNextCopy } = state;
   const menu: readonly MenuItem[] = [
@@ -82,7 +83,7 @@ export function PanelFooter({ shell, state, canClear, onClear }: PanelFooterProp
       borderTopWidth="$line.hairline"
       borderColor="$borderColor"
     >
-      <Hint keys="↵" does="Copy" />
+      <Hint keys="↵" does={pastes ? 'Paste' : 'Copy'} />
       <Hint keys={otherLabel('P')} does="Pin" />
       <XStack flex={1} />
       <Button

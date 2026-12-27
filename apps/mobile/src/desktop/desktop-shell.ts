@@ -72,6 +72,9 @@ export type DesktopState = {
   readonly ignoresNextCopy: boolean;
   readonly shortcutProblems: Readonly<Record<PanelPart, string | null>>;
   readonly panelOpening: PanelOpening;
+  readonly paste: boolean;
+  readonly canPaste: boolean;
+  readonly pastesNow: boolean;
   readonly requestsWaiting: number;
   readonly nodeReport: NodeReport;
   readonly newsStatus: ProgramStatus;
@@ -137,6 +140,7 @@ export type DesktopShell = {
   readonly hidePanel: () => Promise<void>;
   readonly openFromPanel: (errand: Errand) => Promise<void>;
   readonly setPanelShortcut: (part: PanelPart, keys: string | null) => Promise<void>;
+  readonly setPaste: (on: boolean) => Promise<void>;
   readonly setUpdateByItself: (on: boolean) => Promise<void>;
   readonly checkForUpdate: () => Promise<void>;
   readonly installUpdate: () => Promise<void>;

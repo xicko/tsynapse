@@ -349,8 +349,13 @@ pub struct Taken {
 
 #[tauri::command]
 pub fn take_text(app: AppHandle, desktop: App<'_>, taken: Taken) -> Result<()> {
+    let is_secret = taken.seconds_left.is_some();
     desktop.take_text(taken.text, taken.seconds_left)?;
-    panel::hide(&app);
+    if is_secret {
+        panel::hide(&app);
+    } else {
+        panel::hide_and_paste(&app);
+    }
     Ok(())
 }
 
@@ -400,6 +405,29 @@ pub fn open_from_panel(app: AppHandle, errands: State<'_, Errands>, errand: Erra
 #[tauri::command]
 pub fn set_panel_shortcut(desktop: App<'_>, part: Part, keys: Option<String>) -> Result<()> {
     desktop.change(|settings| panel::shortcut::choose(&mut settings.panel, part, keys))?;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn set_paste(
+    desktop: App<'_>,
+    questions: State<'_, Questions>,
+    window: WebviewWindow,
+    on: bool,
+) -> Result<()> {
+    let switch = |settings: &mut Settings| {
+        settings.paste = on;
+        Ok(())
+    };
+    if on {
+        let hub = desktop.hub_of_the_panel()?;
+        let question = permission::about_paste;
+        if let Some(agreement) = permission::agree(&window, hub, &questions, question).await? {
+            agreement.turn_on(&desktop, switch)?;
+        }
+        return Ok(());
+    }
+    desktop.change(switch)?;
     Ok(())
 }
 

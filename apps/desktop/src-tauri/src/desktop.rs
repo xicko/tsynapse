@@ -44,6 +44,8 @@ pub struct View {
     ignores_next_copy: bool,
     shortcut_problems: Problems,
     panel_opening: Opening,
+    can_paste: bool,
+    pastes_now: bool,
     requests_waiting: usize,
     start_at_login: bool,
     updates: bool,
@@ -94,6 +96,7 @@ pub struct Setup {
     pub withdraw_messages: Box<dyn Fn(Vec<String>) + Send + Sync>,
     pub show_requests: Box<dyn Fn(usize) + Send + Sync>,
     pub open_clipboard: Box<Open>,
+    pub can_paste: bool,
     pub start_by_itself: Box<dyn Fn() -> bool + Send + Sync>,
     pub linked: Box<dyn Fn() + Send + Sync>,
     pub keys_changed: Box<dyn Fn() + Send + Sync>,
@@ -117,6 +120,8 @@ impl Desktop {
                         ignores_next_copy: false,
                         shortcut_problems: Problems::default(),
                         panel_opening: Opening::default(),
+                        can_paste: setup.can_paste,
+                        pastes_now: false,
                         requests_waiting: 0,
                         start_at_login: setup.start_at_login,
                         updates: setup.updates,
@@ -184,6 +189,13 @@ impl Desktop {
             (Status::Elsewhere { .. }, news) => named_by(news, &view.settings),
             (node, _) => named_by(node, &view.settings),
         }
+    }
+
+    pub fn hub_of_the_panel(&self) -> Result<LinkedHub> {
+        let state = self.lock();
+        let view = &state.view;
+        named_by(&view.node_report.status, &view.settings)
+            .or_else(|_| named_by(&view.news_status, &view.settings))
     }
 
     pub fn receive_folder(&self) -> Result<String> {
@@ -356,8 +368,11 @@ impl Desktop {
         self.lock().view.panel_opening.part
     }
 
-    pub fn open_the_panel_at(&self, part: Part) {
-        self.show(|view| view.panel_opening = view.panel_opening.next(part));
+    pub fn open_the_panel_at(&self, part: Part, pastes: bool) {
+        self.show(|view| {
+            view.panel_opening = view.panel_opening.next(part);
+            view.pastes_now = pastes;
+        });
     }
 
     pub fn show_shortcut_problems(&self, problems: Problems) {

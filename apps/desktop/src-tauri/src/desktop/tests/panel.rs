@@ -6,10 +6,15 @@ fn each_opening_of_the_panel_is_told_with_its_part() {
     let desktop = start(folder.path());
     let views = watch_from(&desktop, "panel");
     assert_eq!(desktop.part_of_the_panel(), Part::Now);
-    for (times, part, name) in [(1, Part::Now, "now"), (2, Part::Copied, "copied")] {
-        desktop.open_the_panel_at(part);
+    let openings = [
+        (1, Part::Now, "now", true),
+        (2, Part::Copied, "copied", false),
+    ];
+    for (times, part, name, pastes) in openings {
+        desktop.open_the_panel_at(part, pastes);
         let opened = until(&views, |view| view["panelOpening"]["times"] == times);
         assert_eq!(opened["panelOpening"]["part"], name);
+        assert_eq!(opened["pastesNow"], pastes);
         assert_eq!(desktop.part_of_the_panel(), part);
     }
 }

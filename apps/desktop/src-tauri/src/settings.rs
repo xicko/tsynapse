@@ -169,6 +169,7 @@ pub struct Settings {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub clipboard_told_for: Option<String>,
     pub panel: PanelChoices,
+    pub paste: bool,
     pub update_by_itself: bool,
 }
 
@@ -189,6 +190,7 @@ impl Default for Settings {
             clipboard: true,
             clipboard_told_for: None,
             panel: PanelChoices::default(),
+            paste: false,
             update_by_itself: true,
         }
     }
@@ -208,9 +210,17 @@ impl Settings {
         }
     }
 
-    pub fn use_hub(&mut self, hub: Option<String>) -> Allowed {
-        if self.hub == hub {
-            return Allowed::default();
+    pub fn use_hub(&mut self, hub: Option<String>) {
+        if self.hub != hub {
+            self.terminal = false;
+            self.agent = false;
+            self.folders = false;
+            self.receive_folder = None;
+            self.mirror = false;
+            self.paste = false;
+            self.hub_device = None;
+            self.other_addresses.clear();
+            self.hub = hub;
         }
         let mut taken = mem::take(&mut self.allowed);
         if self.hub.is_none() {
@@ -323,6 +333,10 @@ mod tests {
                 mirror: true,
             },
             agent_folders: vec!["/work/one".into()],
+            folders: true,
+            receive_folder: Some("/work/received".into()),
+            mirror: true,
+            paste: true,
             stay_awake: false,
             tray: false,
             ..Settings::default()
@@ -334,9 +348,9 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let settings = SettingsFile::new(folder.path()).load();
         assert_eq!(settings, Settings::of_a_new_computer());
-        assert!(!settings.allowed.terminal && !settings.allowed.agent && !settings.allowed.mirror);
-        assert!(!settings.allowed.folders);
-        assert_eq!(settings.allowed.receive_folder, None);
+        assert!(!settings.terminal && !settings.agent && !settings.mirror);
+        assert!(!settings.folders && !settings.paste);
+        assert_eq!(settings.receive_folder, None);
     }
 
     #[test]
@@ -414,9 +428,9 @@ mod tests {
         let taken = settings.use_hub(Some("http://hub.test:7420".into()));
         assert_eq!(taken, Allowed::default());
         assert_eq!(settings, chosen());
-        let taken = settings.use_hub(Some("http://other.test:7420".into()));
-        assert_eq!(taken, chosen().allowed);
-        assert_eq!(settings.allowed, Allowed::default());
+        settings.use_hub(Some("http://other.test:7420".into()));
+        assert!(!settings.terminal && !settings.agent && !settings.mirror);
+        assert!(!settings.folders && !settings.paste);
         assert_eq!(settings.hub_device, None);
         assert!(settings.other_addresses.is_empty());
         assert_eq!(settings.agent_folders, ["/work/one"]);

@@ -95,6 +95,16 @@ pub fn about_mirror(hub: &str) -> Question {
     }
 }
 
+pub fn about_paste(hub: &str) -> Question {
+    Question {
+        title: "Paste from the panel into other programs?",
+        text: format!(
+            "What you choose in the panel will go straight into the program in front, also into \
+             an open terminal. The list has texts from every device of the hub at {hub}."
+        ),
+    }
+}
+
 #[derive(Clone, Copy, Default)]
 enum Last {
     #[default]
@@ -340,6 +350,7 @@ mod tests {
             (about_agents("http://hub.test"), "command"),
             (about_folders("http://hub.test"), "deleted"),
             (about_mirror("http://hub.test"), "one-time codes"),
+            (about_paste("http://hub.test"), "terminal"),
         ] {
             assert!(question.text.contains("http://hub.test"));
             assert!(question.text.contains(power));

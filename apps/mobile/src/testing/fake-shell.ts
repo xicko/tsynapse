@@ -76,6 +76,7 @@ function createShell(): jest.Mocked<DesktopShell> {
     setPanelShortcut: jest.fn((part: PanelPart, keys: string | null) =>
       show({ panel: { ...state.panel, [part === 'now' ? 'nowShortcut' : 'shortcut']: keys } }),
     ),
+    setPaste: jest.fn((paste: boolean) => show({ paste })),
     setUpdateByItself: jest.fn((updateByItself: boolean) => show({ updateByItself })),
     checkForUpdate: jest.fn(() => Promise.resolve()),
     installUpdate: jest.fn(() => Promise.resolve()),

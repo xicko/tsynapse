@@ -48,7 +48,13 @@ A program marks a text that nobody else should keep, with the marks of [nspasteb
 
 ## In the panel of the desktop app
 
-One part of the [panel](panel.md) shows the copied texts on top of any app. Enter puts the chosen one into the clipboard.
+One part of the [panel](panel.md) shows the copied texts on top of any app. Enter puts the chosen one into the clipboard. On Windows and Linux it can go straight into the program in front, too.
+
+- **Pasting is off** until somebody turns on **Paste a chosen text at once** and says yes to the system. The footer says **Paste** or **Copy** before the press.
+- **The text is always in the clipboard first,** so what does not land is one Ctrl+V away. A sensitive text is only copied.
+- **It goes only into the window that was in front when the panel opened** (`src-tauri/src/panel/front/`). The app waits until every key is up, so a held Enter sends no message there. When a key stays down for 2 seconds, or another window comes to the front, nothing is pressed.
+- **Some programs take nothing:** on Windows one that runs as administrator, and on Linux a terminal that wants Ctrl+Shift+V. The system does not tell the app.
+- **A Mac only copies.** The app in front stays there, so Cmd+V is enough.
 
 - **The keys of the copied texts belong to other apps** until the clipboard is shared.
 - **A pointer that rests** where the panel opens chooses nothing. A web view reports it as a move, and Enter would take the wrong text.

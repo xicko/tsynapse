@@ -114,14 +114,16 @@ test('the arrows choose, a number takes, and a secret keeps its time', async () 
   expect(document.body.textContent).not.toContain('482913');
 });
 
-test('a held Enter takes once, and the next opening takes again', async () => {
-  await press('Enter');
-  await press('Enter', { repeat: true });
-  expect(shell.calls.takeText).toHaveBeenCalledTimes(1);
-  await doing(() => window.dispatchEvent(new Event('blur')));
-  await doing(() => window.dispatchEvent(new Event('focus')));
-  await press('Enter', { repeat: true });
-  expect(shell.calls.takeText).toHaveBeenCalledTimes(2);
+test('the footer says what Enter does, and a secret is only copied', async () => {
+  const does = (word: string) => document.body.textContent.includes(`↵ ${word}`);
+  expect(does('Copy')).toBe(true);
+  await shell.show({ paste: true, pastesNow: true });
+  expect(does('Paste')).toBe(true);
+  await press('ArrowDown');
+  expect(chosen()).toContain('••••');
+  expect(does('Copy')).toBe(true);
+  await press('ArrowDown');
+  expect(does('Paste')).toBe(true);
 });
 
 test('only a pointer that moves chooses a row', async () => {

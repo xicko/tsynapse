@@ -168,6 +168,14 @@ function ThisApp({ shell, state }: DesktopProps) {
         </BelowSwitch>
       ) : null}
       <PanelShortcut shell={shell} state={state} />
+      {state.canPaste ? (
+        <DesktopSwitch
+          label="Paste a chosen text at once"
+          hint="Into the program in front, no passwords"
+          value={state.paste}
+          change={shell.setPaste}
+        />
+      ) : null}
       <DesktopSwitch
         label="Start at login"
         value={state.startAtLogin}

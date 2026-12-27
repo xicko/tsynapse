@@ -5,17 +5,21 @@ mod system;
 #[path = "mac.rs"]
 mod system;
 
+mod front;
 mod place;
 pub mod shortcut;
 mod stage;
 
 use std::{
-    sync::{Arc, Mutex, PoisonError},
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::{Duration, Instant},
 };
 
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Manager, RunEvent, WebviewWindow, WindowEvent, async_runtime::spawn};
+use tauri::{
+    AppHandle, Manager, RunEvent, WebviewWindow, WindowEvent,
+    async_runtime::{spawn, spawn_blocking},
+};
 use tokio::time::sleep;
 
 use self::stage::PanelWindow;
@@ -70,6 +74,7 @@ impl Opening {
 pub struct Panel {
     page: Page,
     left_at: Mutex<Option<Instant>>,
+    front: Mutex<Option<front::Window>>,
 }
 
 impl Panel {
@@ -77,6 +82,7 @@ impl Panel {
         Self {
             page: Page::new(PanelWindow::new(app, desktop), window::REST),
             left_at: Mutex::default(),
+            front: Mutex::default(),
         }
     }
 
@@ -86,7 +92,16 @@ impl Panel {
 
     fn leave(&self) {
         *self.left_at.lock().unwrap_or_else(PoisonError::into_inner) = Some(Instant::now());
+        self.hide();
+    }
+
+    fn hide(&self) {
+        self.front().take();
         self.page.hide();
+    }
+
+    fn front(&self) -> MutexGuard<'_, Option<front::Window>> {
+        self.front.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     fn was_just_left(&self) -> bool {
@@ -102,6 +117,10 @@ pub fn is_possible() -> bool {
     !clipboard::is_closed_to_apps()
 }
 
+pub fn can_paste() -> bool {
+    front::takes_keys()
+}
+
 pub fn toggle(app: &AppHandle, part: Part) {
     let Some(panel) = app.try_state::<Panel>() else {
         return;
@@ -111,7 +130,7 @@ pub fn toggle(app: &AppHandle, part: Part) {
     if is_another_part {
         open(app, &panel, part);
     } else if is_visible(app) {
-        panel.page.hide();
+        panel.hide();
     } else if !was_just_left {
         open(app, &panel, part);
     }
@@ -122,7 +141,10 @@ fn open(app: &AppHandle, panel: &Panel, part: Part) {
     if desktop.settings().hub.is_none() {
         window::show(app);
     } else if is_possible() {
-        desktop.open_the_panel_at(part);
+        if !is_visible(app) {
+            *panel.front() = desktop.settings().paste.then(front::find).flatten();
+        }
+        desktop.open_the_panel_at(part, panel.front().is_some());
         panel.page.show();
     } else {
         window::show(app);
@@ -131,7 +153,22 @@ fn open(app: &AppHandle, panel: &Panel, part: Part) {
 }
 
 pub fn hide(app: &AppHandle) {
-    app.state::<Panel>().page.hide();
+    app.state::<Panel>().hide();
+}
+
+pub fn hide_and_paste(app: &AppHandle) {
+    let may_paste = app.state::<Arc<Desktop>>().settings().paste && has_the_focus(app);
+    let front = app.state::<Panel>().front().take();
+    let Some(front) = front.filter(|_| may_paste) else {
+        hide(app);
+        return;
+    };
+    let app = app.clone();
+    spawn_blocking(move || {
+        if let Err(missed) = front::paste_into(&front, || hide(&app)) {
+            log::warn!("the chosen text is only in the clipboard: {missed}");
+        }
+    });
 }
 
 pub fn set_theme(app: &AppHandle, theme: Theme) -> Result<()> {
@@ -172,6 +209,10 @@ async fn leave_unless_it_comes_back(app: AppHandle) {
 
 fn is_visible(app: &AppHandle) -> bool {
     window_of(app).is_some_and(|window| window.is_visible().unwrap_or_default())
+}
+
+fn has_the_focus(app: &AppHandle) -> bool {
+    window_of(app).is_some_and(|window| window.is_focused().unwrap_or_default())
 }
 
 fn window_of(app: &AppHandle) -> Option<WebviewWindow> {

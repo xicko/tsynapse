@@ -40,6 +40,9 @@
     "part": "now",
     "times": 0
   },
+  "paste": false,
+  "canPaste": true,
+  "pastesNow": false,
   "requestsWaiting": 0,
   "startAtLogin": false,
   "updates": false,
