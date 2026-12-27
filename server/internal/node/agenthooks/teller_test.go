@@ -25,14 +25,13 @@ const session = "0a1b2c3d-0000-4000-8000-000000000001"
 type listener struct {
 	mutex sync.Mutex
 	heard []report
-	away  int
+	away  bool
 }
 
 func (l *listener) Do(_ context.Context, call node.Call) (*http.Response, error) {
 	l.mutex.Lock()
 	defer l.mutex.Unlock()
-	if l.away > 0 {
-		l.away--
+	if l.away {
 		return nil, errors.New("no network")
 	}
 	var said report
@@ -41,6 +40,12 @@ func (l *listener) Do(_ context.Context, call node.Call) (*http.Response, error)
 	}
 	l.heard = append(l.heard, said)
 	return &http.Response{StatusCode: http.StatusNoContent, Body: io.NopCloser(strings.NewReader(""))}, nil
+}
+
+func (l *listener) isAway(away bool) {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+	l.away = away
 }
 
 func (l *listener) states() (states []State) {
@@ -155,6 +160,37 @@ func TestNoMessageOutlivesItsAgent(t *testing.T) {
 				t.Fatalf("the hub heard %v, want %v", hub.states(), want)
 			}
 		})
+	}
+}
+
+func TestAnEndThatTheHubDidNotHearIsToldByTheHelper(t *testing.T) {
+	t.Parallel()
+	hub, teller := desk(t)
+	transcript := filepath.Join(t.TempDir(), "talk.jsonl")
+	if err := os.WriteFile(transcript, []byte("{}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var isThere atomic.Bool
+	isThere.Store(true)
+	teller.Agent = func() func() bool { return isThere.Load }
+	ended := make(chan error, 1)
+	go func() {
+		ended <- teller.Tell(t.Context(), event(t, map[string]string{"hook_event_name": eventNews, "notification_type": needsYes, "transcript_path": transcript}))
+	}()
+	until.Equal(t, "what the hub heard", 1, func() int { return len(hub.states()) })
+	cut, stop := context.WithCancel(t.Context())
+	stop()
+	hub.isAway(true)
+	if err := teller.Tell(cut, event(t, map[string]string{"hook_event_name": eventEnd})); !errors.Is(err, errAway) {
+		t.Fatalf("the end of the session gives %v", err)
+	}
+	hub.isAway(false)
+	isThere.Store(false)
+	if err := <-ended; err != nil {
+		t.Fatal(err)
+	}
+	if want := []State{Waits, GoesOn}; !slices.Equal(hub.states(), want) {
+		t.Fatalf("the hub heard %v, want %v", hub.states(), want)
 	}
 }
 

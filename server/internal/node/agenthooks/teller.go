@@ -71,7 +71,7 @@ func (t *Teller) Tell(ctx context.Context, told Told) error {
 	case told.State == "", told.State == GoesOn && before == "", told.State == before, told.State == Done && before == Failed:
 		return nil
 	case told.State == GoesOn:
-		return errors.Join(t.forget(told.ID), t.report(ctx, told))
+		return t.takeBack(ctx, told)
 	}
 	seen := lastChange(told.Transcript)
 	if err := errors.Join(t.note(told), t.report(ctx, told)); err != nil || told.State != Waits || seen.IsZero() {
@@ -97,7 +97,14 @@ func (t *Teller) untilAnswered(ctx context.Context, told Told, seen time.Time) e
 	told.State = GoesOn
 	last, cancel := context.WithTimeout(context.WithoutCancel(ctx), farewell)
 	defer cancel()
-	return errors.Join(t.forget(told.ID), t.report(last, told))
+	return t.takeBack(last, told)
+}
+
+func (t *Teller) takeBack(ctx context.Context, told Told) error {
+	if err := t.report(ctx, told); err != nil {
+		return err
+	}
+	return t.forget(told.ID)
 }
 
 func lastChange(path string) time.Time {

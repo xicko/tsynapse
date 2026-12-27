@@ -24,6 +24,8 @@ const (
 
 	hooksPath  = "/hooks"
 	mostAtOnce = 1 << 20
+
+	endPatience = 5
 )
 
 var (
@@ -37,6 +39,7 @@ type handler struct {
 	Command string   `json:"command"`
 	Args    []string `json:"args"`
 	Async   bool     `json:"async,omitempty"`
+	Timeout int      `json:"timeout,omitempty"`
 }
 
 type group struct {
@@ -57,14 +60,12 @@ func OfClaude(home string) Settings {
 }
 
 func wantedBy(program string) map[string]group {
-	call := func(isAsync bool) []handler {
-		return []handler{{Type: "command", Command: program, Args: []string{Command, Claude}, Async: isAsync}}
-	}
+	behind := []handler{{Type: "command", Command: program, Args: []string{Command, Claude}, Async: true}}
 	return map[string]group{
-		eventNews:   {Matcher: newsThatCount, Hooks: call(true)},
-		eventFailed: {Hooks: call(true)},
-		eventPrompt: {Hooks: call(true)},
-		eventEnd:    {Hooks: call(false)},
+		eventNews:   {Matcher: newsThatCount, Hooks: behind},
+		eventFailed: {Hooks: behind},
+		eventPrompt: {Hooks: behind},
+		eventEnd:    {Hooks: []handler{{Type: "command", Command: program, Args: []string{Command, Claude}, Timeout: endPatience}}},
 	}
 }
 
@@ -84,7 +85,7 @@ func (s Settings) AreSet(program string) (bool, error) {
 }
 
 func isSame(one, other handler) bool {
-	return one.Type == other.Type && one.Command == other.Command && slices.Equal(one.Args, other.Args) && one.Async == other.Async
+	return one.Type == other.Type && one.Command == other.Command && slices.Equal(one.Args, other.Args) && one.Async == other.Async && one.Timeout == other.Timeout
 }
 
 func (h handler) isOurs() bool {

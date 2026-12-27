@@ -16,8 +16,13 @@ func watchAgent() (isThere func() bool) {
 	}
 	return func() bool {
 		now, err := parentOf(parent)
-		return os.Getppid() == parent && err == nil && now == above
+		return os.Getppid() == parent && err == nil && now == above && isRunning(above)
 	}
+}
+
+func isRunning(id int32) bool {
+	runs, err := process.PidExists(id)
+	return err != nil || runs
 }
 
 func parentOf(id int) (int32, error) {
