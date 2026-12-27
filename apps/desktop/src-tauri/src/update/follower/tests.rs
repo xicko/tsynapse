@@ -78,7 +78,7 @@ impl Source for Shop {
         !self.hub.is_switched_off.load(SeqCst)
     }
 
-    fn asks(&self, release: &str) -> bool {
+    async fn asks(&self, release: &str) -> bool {
         let asks = self.hub.window_is_closed.load(SeqCst);
         if asks {
             self.hub.questions.lock().unwrap().push(release.into());

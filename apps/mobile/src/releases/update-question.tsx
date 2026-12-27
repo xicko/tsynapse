@@ -8,6 +8,7 @@ import { tsynapseNative, type AppUpdates } from 'tsynapse-native';
 import type { DesktopShell } from '@/desktop/desktop-shell';
 import { useDesktopStore } from '@/desktop/desktop-store';
 import { findShell } from '@/desktop/shell';
+import { useAsksHere } from '@/desktop/use-asks-here';
 import { useAppVisible } from '@/features/agents/sessions/use-app-visible';
 import { isOwnWindow } from '@/navigation/own-window';
 import { openSheet } from '@/sheets/open-sheet';
@@ -27,6 +28,8 @@ function isBusyWithSomethingElse(pathname: string): boolean {
   return pagesWithAKeyboard.includes(pathname) || holdsTypedText() || getSheetStack().length > 0;
 }
 
+const isAsking = (): boolean => getSheetStack().some(({ id }) => id === updateSheet);
+
 async function ask() {
   await openSheet(updateSheet);
   const { offer } = useUpdateOfferStore.getState();
@@ -40,7 +43,9 @@ function useQuestion(offer: UpdateOffer | undefined) {
   const release = offer?.phase === 'asks' ? offer.release : undefined;
 
   useEffect(() => {
+    const before = useUpdateOfferStore.getState().offer;
     useUpdateOfferStore.setState({ offer });
+    if (!offer && before?.phase === 'asks') asked.current = undefined;
   }, [offer]);
 
   useEffect(() => {
@@ -49,6 +54,8 @@ function useQuestion(offer: UpdateOffer | undefined) {
     asked.current = release;
     void ask();
   }, [release, isVisible, pathname]);
+
+  useAsksHere(() => isVisible && (isAsking() || !isBusyWithSomethingElse(pathname)));
 }
 
 function QuestionOnAndroid({ updates }: { readonly updates: AppUpdates }) {

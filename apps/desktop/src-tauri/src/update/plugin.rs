@@ -25,7 +25,7 @@ use crate::{
     error::{Error, Result},
     leaving::{self, Consent, Way},
     settings::PutOff,
-    stage, tray, window,
+    stage, tray,
 };
 
 const HEAD_START: Duration = Duration::from_millis(2_500);
@@ -195,8 +195,8 @@ impl Source for Shop {
         self.desktop.settings().update_by_itself && system::works_by_itself()
     }
 
-    fn asks(&self, release: &str) -> bool {
-        if !self.desktop.settings().notifications || window::is_visible(&self.app) {
+    async fn asks(&self, release: &str) -> bool {
+        if !self.desktop.settings().notifications || stage::asks_about_the_update(&self.app).await {
             return false;
         }
         question::ask(&self.app, release, self.installs_by_itself());

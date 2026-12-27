@@ -71,7 +71,7 @@ pub trait Source: Send + Sync + 'static {
     fn name(update: &Self::Update) -> String;
     fn download(&self, update: &Self::Update) -> impl Future<Output = Result<Vec<u8>>> + Send;
     fn installs_by_itself(&self) -> bool;
-    fn asks(&self, release: &str) -> bool;
+    fn asks(&self, release: &str) -> impl Future<Output = bool> + Send;
     fn is_put_off(&self, release: &str) -> bool;
     fn put_off(&self, release: &str);
     fn obstacle(&self) -> impl Future<Output = Option<String>> + Send;
@@ -292,7 +292,7 @@ impl<S: Source> Round<S> {
                 self.source.tell(Step::OnHub {
                     release: release.clone(),
                 });
-                self.waits_for_an_answer(&release);
+                self.waits_for_an_answer(&release).await;
                 return Some(found);
             }
         }
@@ -342,7 +342,7 @@ impl<S: Source> Round<S> {
     }
 
     async fn must_wait(&mut self, release: &str, moment: Moment) -> bool {
-        let reason = if self.waits_for_an_answer(release) {
+        let reason = if self.waits_for_an_answer(release).await {
             Some(Reason::AskedToUpdate.said())
         } else {
             match moment {
@@ -358,14 +358,14 @@ impl<S: Source> Round<S> {
         self.waits_for_rest
     }
 
-    fn waits_for_an_answer(&mut self, release: &str) -> bool {
+    async fn waits_for_an_answer(&mut self, release: &str) -> bool {
         if let Some((asked, at)) = &self.asked
             && asked == release
             && at.elapsed() < self.pace.next_look
         {
             return at.elapsed() < self.pace.time_to_answer;
         }
-        let asks = self.source.asks(release);
+        let asks = self.source.asks(release).await;
         if asks {
             self.asked = Some((release.into(), Instant::now()));
         }

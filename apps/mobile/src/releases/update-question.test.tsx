@@ -79,14 +79,16 @@ describe('on Android', () => {
     expect(phone.updateCalls).toEqual(['install']);
   });
 
-  test('later is told to the phone, and nothing asks again', async () => {
+  test('later is told to the phone, which knows when it is over', async () => {
     phone.update = { ...phone.update, step: 'switched-off', release: next };
     open();
     await isAsked();
     press('Later');
     await waitFor(() => expect(phone.updateCalls).toEqual(['later']));
-    act(() => changeUpdate({ step: 'waits-for-rest' }));
+    await waitFor(() => expect(screen.queryByText(question)).not.toBeOnTheScreen());
     await notAsked();
+    act(() => changeUpdate({ step: 'waits-for-rest' }));
+    await isAsked();
   });
 
   test('an install that fails says why and can be tried again', async () => {
@@ -166,5 +168,27 @@ describe('on the desktop', () => {
     await waitFor(() => expect(shell.calls.putOffUpdate).toHaveBeenCalledTimes(1));
     expect(shell.calls.installUpdate).not.toHaveBeenCalled();
     await notAsked();
+  });
+
+  test('later is over when the app offers the version again', async () => {
+    open();
+    await shell.show({ update: { step: 'on-hub', release: next } });
+    await isAsked();
+    press('Later');
+    await shell.show({ update: { step: 'put-off', release: next } });
+    await waitFor(() => expect(screen.queryByText(question)).not.toBeOnTheScreen());
+    await shell.show({ update: { step: 'on-hub', release: next } });
+    await isAsked();
+  });
+
+  test('a question that a restart of the hub closed comes back', async () => {
+    open();
+    await shell.show({ update: { step: 'on-hub', release: next } });
+    await isAsked();
+    await shell.show({ update: { step: 'hub-away', reason: 'the hub did not answer' } });
+    await waitFor(() => expect(screen.queryByText(question)).not.toBeOnTheScreen());
+    await shell.show({ update: { step: 'on-hub', release: next } });
+    await isAsked();
+    expect(shell.calls.putOffUpdate).not.toHaveBeenCalled();
   });
 });

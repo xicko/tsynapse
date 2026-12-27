@@ -309,7 +309,7 @@ An open page of the web app loads itself again. With typed text, an upload or an
 - Press **Allow to install updates** there once. Without it, and on Android 11 and older, each update needs one press on a notification.
 - **An app that was installed with a cable has another key**, and Android does not let one key replace the other. Move once: uninstall the app, then install it as in step 4. The app forgets its settings, and what waited to be sent is lost, so look at **Files** and **Chat** first.
 
-**The desktop app follows by itself on a Mac** when `pnpm release` built it with `--desktop` or `--only-macos`. It downloads and installs a new version while its window is closed and no terminal, agent or transfer runs on that computer. **Settings > About** shows what it waits for. The version before stays until the new one has reached the hub, and comes back when the new one does not start. On Linux it takes one press there, because it could not go back by itself. On a Mac, the command that adds a computer installs the app the first time.
+**The desktop app follows by itself on a Mac** when `pnpm release` built it with `--desktop` or `--only-macos`. It downloads and installs a new version while its window is closed and no terminal, agent or transfer runs on that computer. **Settings > About** shows what it waits for. The version before stays until the new one has reached the hub, and comes back when the new one does not start. On Linux and Windows it takes one press there, because it could not go back by itself. The app asks for it once a day. On a Mac, the command that adds a computer installs the app the first time.
 
 An iPhone only says that it is older than the hub.
 

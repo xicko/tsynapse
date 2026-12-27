@@ -23,6 +23,7 @@ use crate::{
 const MAY_LEAVE: &str = "dispatchEvent(new Event('beforeunload', { cancelable: true }))";
 const ANSWER: Duration = Duration::from_secs(10);
 const LOSE_WORK: &str = "dispatchEvent(new Event('lose-work', { cancelable: true }))";
+const ASK_UPDATE: &str = "dispatchEvent(new Event('ask-update', { cancelable: true }))";
 #[cfg(target_os = "macos")]
 const CLOSE_VIEW: &str = "dispatchEvent(new Event('close-view', { cancelable: true }))";
 const QUICK_ANSWER: Duration = Duration::from_secs(1);
@@ -162,6 +163,15 @@ pub async fn may_leave(window: &WebviewWindow) -> bool {
 
 pub async fn would_lose_work(window: &WebviewWindow) -> bool {
     ask(window, LOSE_WORK, QUICK_ANSWER).await != Some(true)
+}
+
+pub async fn asks_about_the_update(app: &AppHandle) -> bool {
+    let Some(window) = app.get_webview_window(LABEL) else {
+        return false;
+    };
+    window.is_visible().unwrap_or_default()
+        && !window.is_minimized().unwrap_or_default()
+        && ask(&window, ASK_UPDATE, QUICK_ANSWER).await == Some(false)
 }
 
 #[cfg(target_os = "macos")]

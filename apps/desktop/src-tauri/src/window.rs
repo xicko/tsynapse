@@ -125,10 +125,6 @@ pub fn fills_a_mac_screen(window: &WebviewWindow) -> bool {
     cfg!(target_os = "macos") && window.is_fullscreen().unwrap_or_default()
 }
 
-pub fn is_visible(app: &AppHandle) -> bool {
-    besides_the_panel(app).any(|window| window.is_visible().unwrap_or(true))
-}
-
 pub fn all(app: &AppHandle) -> impl Iterator<Item = WebviewWindow> {
     app.webview_windows().into_values()
 }
