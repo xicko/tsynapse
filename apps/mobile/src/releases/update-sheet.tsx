@@ -83,16 +83,11 @@ function Question({ offer }: { readonly offer: UpdateOffer }) {
           <View flex={1}>
             <ProgressBar label={t`Download of the new version`} percent={percent ?? 100} />
           </View>
-          <Text
-            aria-hidden
-            minW="$4"
-            text="right"
-            fontSize="$2"
-            color="$textMuted"
-            fontVariant={['tabular-nums']}
-          >
-            {`${percent ?? 100}%`}
-          </Text>
+          <View minW="$4" items="flex-end" aria-hidden>
+            <Text fontSize="$2" color="$textMuted" fontVariant={['tabular-nums']}>
+              {`${percent ?? 100}%`}
+            </Text>
+          </View>
         </XStack>
       </Reveal>
       <SheetButtons>

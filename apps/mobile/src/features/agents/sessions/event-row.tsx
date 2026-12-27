@@ -2,7 +2,7 @@ import { t } from '@lingui/core/macro';
 import type { AgentEvent } from '@tsynapse/api';
 import { Reveal, Text } from '@tsynapse/ui';
 import { memo } from 'react';
-import { XStack, YStack } from 'tamagui';
+import { View, XStack, YStack } from 'tamagui';
 
 import { clockTime } from '@/time/format-time';
 
@@ -98,9 +98,11 @@ function Problem({ id, event }: EventProps) {
 function Unread({ open }: { readonly open: boolean }) {
   return (
     <Reveal open={open}>
-      <Text pt="$1" fontSize="$1" color="$textMuted" text="right">
-        {t`Read when this step ends`}
-      </Text>
+      <View pt="$1" items="flex-end">
+        <Text fontSize="$1" color="$textMuted">
+          {t`Read when this step ends`}
+        </Text>
+      </View>
     </Reveal>
   );
 }
