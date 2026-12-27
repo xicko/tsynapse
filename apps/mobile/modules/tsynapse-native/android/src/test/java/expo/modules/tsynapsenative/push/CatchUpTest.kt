@@ -91,11 +91,9 @@ class CatchUpTest {
   fun `a hub that does not answer is asked a few times and then left alone`() {
     service.onDeletedMessages()
     catchUp.networkArrived()
+    waitUntil("both are asked for three times") { hub.requests.size == 6 }
     settle()
-    val asked = hub.requests.size
-    assertTrue(asked > 1)
-    settle()
-    assertEquals(asked, hub.requests.size)
+    assertEquals(6, hub.requests.size)
     assertTrue(lostMessages.areDue)
   }
 
