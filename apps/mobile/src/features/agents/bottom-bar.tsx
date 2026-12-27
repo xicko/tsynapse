@@ -7,7 +7,7 @@ import { GivingWay } from '@/components/giving-way';
 import { PageColumn } from '@/components/page-column';
 import { KeyboardFrame } from '@/keyboard/keyboard-frame';
 
-import { MeasuredPage } from './room-for-field';
+import { MeasuredPage, useTallestBar } from './room-for-field';
 
 const edge = scale.space[3];
 const gap = scale.space[2];
@@ -45,10 +45,22 @@ function Area({ children, ...givingWay }: AreaProps) {
   );
 }
 
-type BottomBarProps = PartsProps & { readonly above?: ReactNode; readonly urgent?: ReactNode };
+type BottomBarProps = PartsProps & {
+  readonly urgent?: ReactNode;
+  readonly above?: ReactNode;
+  readonly leavesRoom?: boolean;
+};
 
-export function BottomBar({ above, urgent, children }: BottomBarProps) {
+export function BottomBar({ urgent, above, leavesRoom = false, children }: BottomBarProps) {
   const below = useBelowBar();
+  const tallest = useTallestBar();
+  const parts = (
+    <SmoothHeight keeps="bottom">
+      <PageColumn kind="text" gap={gap} pt={gap} pb={below}>
+        {children}
+      </PageColumn>
+    </SmoothHeight>
+  );
   return (
     <>
       <View
@@ -59,14 +71,15 @@ export function BottomBar({ above, urgent, children }: BottomBarProps) {
         borderColor="$borderColor"
       />
       {above === undefined ? null : <Area tallest={tallestAbove}>{above}</Area>}
-      {urgent === undefined ? null : <Area when="late">{urgent}</Area>}
-      <YStack shrink={0} bg="$surface" overflow="hidden">
-        <SmoothHeight keeps="bottom">
-          <PageColumn kind="text" gap={gap} pt={gap} pb={below}>
-            {children}
-          </PageColumn>
-        </SmoothHeight>
-      </YStack>
+      {leavesRoom ? (
+        <GivingWay when="never" tallest={tallest} bg="$surface">
+          {parts}
+        </GivingWay>
+      ) : (
+        <YStack shrink={0} bg="$surface" overflow="hidden">
+          {parts}
+        </YStack>
+      )}
     </>
   );
 }

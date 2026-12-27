@@ -65,8 +65,8 @@ export function RequestPage({
           Open the session
         </Button>
       </ScrollView>
-      <BottomBar>
-        <Swap at={pending ? pendingBar : 'outcome'}>
+      <BottomBar leavesRoom>
+        <Swap at={pending ? 'question' : 'outcome'}>
           {pending ? (
             approval.keptAnswer ? (
               <KeptBar

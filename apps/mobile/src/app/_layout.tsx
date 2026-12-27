@@ -10,6 +10,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { useReducedMotion } from 'react-native-reanimated';
 
 import { DesktopLink } from '@/desktop/desktop-link';
+import { LeastHeight } from '@/navigation/least-height';
 import { AppTheme } from '@/theme/app-theme';
 import { useBatterySaver } from '@/theme/battery-saver';
 import { useAppFonts } from '@/theme/use-app-fonts';
@@ -31,7 +32,9 @@ export default function RootLayout() {
       <AppTheme>
         <KeyboardProvider>
           <RestsWhen resting={savesBattery}>
-            <Stack screenOptions={{ headerShown: false, animation: isCalm ? 'none' : 'fade' }} />
+            <LeastHeight>
+              <Stack screenOptions={{ headerShown: false, animation: isCalm ? 'none' : 'fade' }} />
+            </LeastHeight>
           </RestsWhen>
           <DesktopLink />
           <MenuHost />

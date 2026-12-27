@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { ScrollView } from 'react-native';
 import { YStack } from 'tamagui';
 
-export const givesWay = { early: 1_000, late: 1 } as const;
+export const givesWay = { early: 1_000, late: 1, never: 0 } as const;
 
 type GivingWayProps = {
   readonly when?: keyof typeof givesWay;
