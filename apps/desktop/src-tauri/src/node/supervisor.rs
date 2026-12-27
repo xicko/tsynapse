@@ -6,6 +6,7 @@ use std::{
     time::Duration,
 };
 
+use serde_json::json;
 use tauri::async_runtime::{self, JoinHandle};
 use tokio::{
     sync::{Mutex as Turn, mpsc, oneshot, watch},
@@ -17,11 +18,18 @@ use super::{
     child::{Output, Process},
     log::Reader,
 };
-use crate::{mirror, words::Reason};
+use crate::{
+    mirror,
+    words::{self, Language, Reason},
+};
 
-const REST: &str = r#"{"rest":true}"#;
-const COULD_REST: &str = r#"{"couldRest":true}"#;
-const ENDS: &str = r#"{"ends":true}"#;
+const REST: &str = "rest";
+const COULD_REST: &str = "couldRest";
+const ENDS: &str = "ends";
+
+fn request(about: &str, language: Language) -> String {
+    json!({ about: true, "language": language }).to_string()
+}
 
 #[derive(Clone, Copy)]
 struct Pace {
@@ -316,15 +324,15 @@ impl Keeper {
                 },
                 Some(word) = wishes.words.recv() => match word {
                     Word::Rest(question) => {
-                        let is_told = process.tell(REST).await;
+                        let is_told = process.tell(&request(REST, words::spoken())).await;
                         waits_for_rest = is_told.then_some(question);
                     }
                     Word::CouldRest(question) => {
-                        let is_told = process.tell(COULD_REST).await;
+                        let is_told = process.tell(&request(COULD_REST, words::spoken())).await;
                         asks_about_rest = is_told.then_some(question);
                     }
                     Word::Ends(question) => {
-                        let is_told = process.tell(ENDS).await;
+                        let is_told = process.tell(&request(ENDS, words::spoken())).await;
                         asks_about_work = is_told.then_some(question);
                     }
                     Word::Line(line) => {

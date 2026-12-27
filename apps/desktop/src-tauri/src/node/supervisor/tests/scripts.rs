@@ -115,7 +115,8 @@ fn a_node_says_what_it_holds_and_stays_as_it_is() {
     let obstacle = block_on(bench.supervisor.rest());
     assert_eq!(obstacle.as_deref(), Some("an agent works"));
     let wishes = fs::read_to_string(folder.path().join("tsyn.wishes")).unwrap();
-    assert_eq!(wishes.trim(), [COULD_REST, COULD_REST, REST].join("\n"));
+    let asked = [COULD_REST, COULD_REST, REST].map(|about| request(about, Language::English));
+    assert_eq!(wishes.trim(), asked.join("\n"));
     assert_eq!(starts(&folder), 1);
     block_on(bench.supervisor.end());
 }
@@ -134,7 +135,7 @@ fn a_node_names_what_would_end_with_it() {
         ["an agent at work in app", "2 more"]
     );
     let wish = fs::read_to_string(folder.path().join("tsyn.wish")).unwrap();
-    assert_eq!(wish.trim(), ENDS);
+    assert_eq!(wish.trim(), request(ENDS, Language::English));
     block_on(bench.supervisor.end());
 }
 
@@ -328,4 +329,12 @@ cat"#;
     for private in ["oats", "password", "secret"] {
         assert!(!log.iter().any(|line| line.contains(private)), "{private}");
     }
+}
+
+#[test]
+fn the_node_is_asked_in_the_language_of_the_app() {
+    assert_eq!(
+        request(ENDS, Language::Mongolian),
+        r#"{"ends":true,"language":"mn"}"#
+    );
 }
