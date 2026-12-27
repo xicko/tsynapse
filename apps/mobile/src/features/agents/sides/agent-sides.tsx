@@ -14,6 +14,7 @@ import {
 import { PaneWidth } from '@/navigation/layout-store';
 import { SplitView } from '@/navigation/split/split-view';
 
+import { DropSession } from './drop-session';
 import { goToSide } from './go-to-side';
 import { ShownDetails } from './shown-details';
 import { changeSides } from './shown-sides';
@@ -56,7 +57,7 @@ function OneSide({ side, hasTitleRow, onName }: OneSideProps) {
 }
 
 export function AgentSides() {
-  const { split, sides, isDivided } = useSides();
+  const { split, sides, zones, isDivided } = useSides();
   const [names, setNames] = useState<Names>({});
   const keepName = (shown: string, name: string) =>
     setNames((known) => (known[shown] === name ? known : { ...known, [shown]: name }));
@@ -64,15 +65,17 @@ export function AgentSides() {
     if (arrow === 'left' || arrow === 'right') goToSide(arrow);
   }, useIsFocused() && isDivided);
   return (
-    <SplitView
-      split={split}
-      panes={sides}
-      idOf={({ id }) => id}
-      nameOf={({ address }) => names[keyOf(address)] ?? 'Agent'}
-      nameOfLine={lineName}
-      hides={hides}
-    >
-      {(side) => <OneSide side={side} hasTitleRow={isDivided} onName={keepName} />}
-    </SplitView>
+    <DropSession zones={zones}>
+      <SplitView
+        split={split}
+        panes={sides}
+        idOf={({ id }) => id}
+        nameOf={({ address }) => names[keyOf(address)] ?? 'Agent'}
+        nameOfLine={lineName}
+        hides={hides}
+      >
+        {(side) => <OneSide side={side} hasTitleRow={isDivided} onName={keepName} />}
+      </SplitView>
+    </DropSession>
   );
 }

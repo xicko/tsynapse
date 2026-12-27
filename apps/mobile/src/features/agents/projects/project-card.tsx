@@ -7,6 +7,7 @@ import { shortTime } from '@/time/format-time';
 
 import { openPressed, openProject } from '../open-agent';
 import { isPinned } from '../overview/arrange-sessions';
+import { DragSession } from '../sides/drag-session';
 import { useBesideItem } from '../sides/use-beside-item';
 import { howFar } from '../tasks/task-words';
 import { revealHidden } from '../text/plain-text';
@@ -60,76 +61,78 @@ export function ProjectCard({ project, standstill, news, now, shown }: ProjectCa
   const isShown = (part: 'manager' | 'project') =>
     shown === undefined ? undefined : shown === part;
   return (
-    <Group>
-      <RowButton
-        title={name}
-        label={label.filter(Boolean).join(', ')}
-        shown={isShown('manager')}
-        actions={menu}
-        onPress={(event) => (manager ? openPressed(event, manager.id) : openProject(project.id))}
-      >
-        <YStack flex={1} minW={0} gap="$2" py="$1">
-          <XStack justify="space-between" items="center" gap="$3">
-            <ProjectState project={project} standstill={standstill} now={now} />
-            <XStack items="center" gap="$2" shrink={1}>
-              {news ? <Badge tone="accent">New</Badge> : null}
-              {pinned ? <Pin size="$icon.small" color="$textMuted" /> : null}
-              {progress ? (
-                <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
-                  {progress}
+    <DragSession sessionId={manager?.id}>
+      <Group>
+        <RowButton
+          title={name}
+          label={label.filter(Boolean).join(', ')}
+          shown={isShown('manager')}
+          actions={menu}
+          onPress={(event) => (manager ? openPressed(event, manager.id) : openProject(project.id))}
+        >
+          <YStack flex={1} minW={0} gap="$2" py="$1">
+            <XStack justify="space-between" items="center" gap="$3">
+              <ProjectState project={project} standstill={standstill} now={now} />
+              <XStack items="center" gap="$2" shrink={1}>
+                {news ? <Badge tone="accent">New</Badge> : null}
+                {pinned ? <Pin size="$icon.small" color="$textMuted" /> : null}
+                {progress ? (
+                  <Text fontSize="$2" color="$textMuted" numberOfLines={1}>
+                    {progress}
+                  </Text>
+                ) : null}
+                <Text shrink={0} fontSize="$2" color="$textMuted">
+                  {when}
                 </Text>
-              ) : null}
+              </XStack>
+            </XStack>
+            <Text text="left" fontSize="$5" fontWeight="600" numberOfLines={2}>
+              {name}
+            </Text>
+            {doing ? (
+              <Text text="left" fontSize="$2" color="$textMuted" numberOfLines={2}>
+                {doing}
+              </Text>
+            ) : null}
+            <ProjectUsage lines={usage} inGap="$2" />
+          </YStack>
+        </RowButton>
+        <RowButton
+          title={name}
+          label={[
+            'About the project',
+            name,
+            computersText(computers),
+            crew,
+            todos > 0 && leftWords(todos),
+          ]
+            .filter(Boolean)
+            .join(', ')}
+          shown={isShown('project')}
+          onPress={() => openProject(project.id)}
+        >
+          <XStack flex={1} minW={0} minH="$6" items="center" gap="$3">
+            <ProjectComputers computers={computers} />
+            {unseen > 0 ? <Badge tone="accent">{`${unseen} new`}</Badge> : null}
+            {todos > 0 ? (
+              <XStack shrink={0} items="center" gap="$1">
+                <ListTodo size="$icon.small" color="$textMuted" />
+                <Text fontSize="$2" color="$textMuted" fontVariant={['tabular-nums']}>
+                  {todos}
+                </Text>
+              </XStack>
+            ) : null}
+            {crew ? (
               <Text shrink={0} fontSize="$2" color="$textMuted">
-                {when}
+                {crew}
               </Text>
-            </XStack>
+            ) : null}
+            <View shrink={0}>
+              <ChevronRight size="$icon.standard" color="$textFaint" />
+            </View>
           </XStack>
-          <Text text="left" fontSize="$5" fontWeight="600" numberOfLines={2}>
-            {name}
-          </Text>
-          {doing ? (
-            <Text text="left" fontSize="$2" color="$textMuted" numberOfLines={2}>
-              {doing}
-            </Text>
-          ) : null}
-          <ProjectUsage lines={usage} inGap="$2" />
-        </YStack>
-      </RowButton>
-      <RowButton
-        title={name}
-        label={[
-          'About the project',
-          name,
-          computersText(computers),
-          crew,
-          todos > 0 && leftWords(todos),
-        ]
-          .filter(Boolean)
-          .join(', ')}
-        shown={isShown('project')}
-        onPress={() => openProject(project.id)}
-      >
-        <XStack flex={1} minW={0} minH="$6" items="center" gap="$3">
-          <ProjectComputers computers={computers} />
-          {unseen > 0 ? <Badge tone="accent">{`${unseen} new`}</Badge> : null}
-          {todos > 0 ? (
-            <XStack shrink={0} items="center" gap="$1">
-              <ListTodo size="$icon.small" color="$textMuted" />
-              <Text fontSize="$2" color="$textMuted" fontVariant={['tabular-nums']}>
-                {todos}
-              </Text>
-            </XStack>
-          ) : null}
-          {crew ? (
-            <Text shrink={0} fontSize="$2" color="$textMuted">
-              {crew}
-            </Text>
-          ) : null}
-          <View shrink={0}>
-            <ChevronRight size="$icon.standard" color="$textFaint" />
-          </View>
-        </XStack>
-      </RowButton>
-    </Group>
+        </RowButton>
+      </Group>
+    </DragSession>
   );
 }

@@ -7,6 +7,7 @@ import { canDivide } from '@/navigation/split/can-divide';
 import { drawn, limitsOf } from '@/navigation/split/layout';
 import type { Split } from '@/navigation/split/split-view';
 
+import type { DropZone } from './drop-session';
 import { changeSides } from './shown-sides';
 import { addressOf, chosen, inOrder, keyOf, sidesIn, without } from './sides';
 import { stablePlaces } from './stable-places';
@@ -41,12 +42,19 @@ function useShare(room: number) {
   return { share: Math.min(100 - least, Math.max(least, chosenShare ?? half)), isHeld, change };
 }
 
+const halves: readonly DropZone[] = [
+  { place: 'left', left: 0, width: half },
+  { place: 'right', left: half, width: half },
+];
+const whole: DropZone = { place: undefined, left: 0, width: 100 };
+
 export function useSides() {
   const room = useContentSize();
   const { share, isHeld, change } = useShare(room.width);
   const drawnSides = useDrawnSides();
   const places = useStablePlaces(drawnSides.map(({ address }) => keyOf(address)));
-  const isDivided = useFitsTwo() && drawnSides.length > 1;
+  const fits = useFitsTwo() && canDivide;
+  const isDivided = fits && drawnSides.length > 1;
   const sides = drawnSides.map((side, at) => ({ ...side, id: places[at]?.id ?? side.place }));
   const active = sides.find(({ isActive }) => isActive);
   const [first, second] = sides;
@@ -71,6 +79,11 @@ export function useSides() {
   return {
     split,
     isDivided,
+    zones: isDivided
+      ? sides.map(({ id, place }) => ({ ...whole, ...areas.get(id), place }))
+      : fits
+        ? halves
+        : [whole],
     sides: sides.map((side) => {
       const area = areas.get(side.id);
       return {

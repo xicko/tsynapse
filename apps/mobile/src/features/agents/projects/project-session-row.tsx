@@ -12,6 +12,7 @@ import { hasNews, useSeenStore } from '../overview/seen-store';
 import { isRunning } from '../overview/arrange-sessions';
 import { SessionState, stateLabel } from '../session-state';
 import { useSessionMenu } from '../sessions/use-session-menu';
+import { DragSession } from '../sides/drag-session';
 import { revealHidden } from '../text/plain-text';
 import { tokensShown } from '../tokens/token-words';
 import { useComputers } from '../use-computers';
@@ -48,42 +49,44 @@ export function SessionLine({ session, namesProgram, shown, actions = [] }: Sess
     isNew && 'new',
   ];
   return (
-    <RowButton
-      title={title}
-      label={label.filter(Boolean).join(', ')}
-      shown={shown}
-      actions={actions}
-      onPress={(event) => openPressed(event, session.id)}
-    >
-      <YStack flex={1} minW={0} gap="$1">
-        <XStack items="center" gap="$3">
-          <View flex={1} minW={0}>
-            <Name text="left" fontSize="$3" fontWeight="500" color="$color" lines={1}>
-              {title}
-            </Name>
-          </View>
-          {isNew ? <Badge tone="accent">New</Badge> : null}
-          <Text shrink={0} fontSize="$2" color="$textMuted">
-            {when}
-          </Text>
-        </XStack>
-        <XStack items="center" gap="$3">
-          <View shrink={0} maxW="50%">
-            <SessionState session={session} standstill={standstill} now={now} />
-          </View>
-          <XStack grow={1} shrink={1} flexBasis="auto" minW={0} justify="flex-end" gap="$1">
-            <Text shrink={1} minW={0} fontSize="$2" color="$textMuted" numberOfLines={1}>
-              {place}
+    <DragSession sessionId={session.id}>
+      <RowButton
+        title={title}
+        label={label.filter(Boolean).join(', ')}
+        shown={shown}
+        actions={actions}
+        onPress={(event) => openPressed(event, session.id)}
+      >
+        <YStack flex={1} minW={0} gap="$1">
+          <XStack items="center" gap="$3">
+            <View flex={1} minW={0}>
+              <Name text="left" fontSize="$3" fontWeight="500" color="$color" lines={1}>
+                {title}
+              </Name>
+            </View>
+            {isNew ? <Badge tone="accent">New</Badge> : null}
+            <Text shrink={0} fontSize="$2" color="$textMuted">
+              {when}
             </Text>
-            {tokens ? (
-              <Text shrink={0} fontSize="$2" color="$textMuted">
-                {`· ${tokens}`}
-              </Text>
-            ) : null}
           </XStack>
-        </XStack>
-      </YStack>
-    </RowButton>
+          <XStack items="center" gap="$3">
+            <View shrink={0} maxW="50%">
+              <SessionState session={session} standstill={standstill} now={now} />
+            </View>
+            <XStack grow={1} shrink={1} flexBasis="auto" minW={0} justify="flex-end" gap="$1">
+              <Text shrink={1} minW={0} fontSize="$2" color="$textMuted" numberOfLines={1}>
+                {place}
+              </Text>
+              {tokens ? (
+                <Text shrink={0} fontSize="$2" color="$textMuted">
+                  {`· ${tokens}`}
+                </Text>
+              ) : null}
+            </XStack>
+          </XStack>
+        </YStack>
+      </RowButton>
+    </DragSession>
   );
 }
 

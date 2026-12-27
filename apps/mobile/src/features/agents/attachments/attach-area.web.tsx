@@ -1,10 +1,9 @@
 import { Paperclip } from '@tamagui/lucide-icons';
-import { FadeIn, scale, showToast, Text } from '@tsynapse/ui';
+import { showToast } from '@tsynapse/ui';
 import { useIsFocused } from 'expo-router';
 import { use, useEffect, useEffectEvent, useRef, useState, type DragEvent } from 'react';
-import { StyleSheet } from 'react-native';
-import { View, XStack } from 'tamagui';
 
+import { DropHint } from '@/components/drop-hint.web';
 import { carriesFiles, readDrop } from '@/features/files/on-device/dropped-files';
 import { readPaste } from '@/features/files/on-device/pasted-files';
 import { isCovered, isTyping } from '@/keyboard/free-keys';
@@ -27,45 +26,6 @@ const wholePage = {
 const areaMark = 'data-attach-area';
 const areaOf = (target: EventTarget | null) =>
   target instanceof Element ? target.closest(`[${areaMark}]`) : null;
-
-const inFront = [
-  StyleSheet.absoluteFill,
-  { zIndex: scale.zIndex.over, pointerEvents: 'none' },
-] as const;
-
-function DropHint({ to }: { readonly to: string }) {
-  return (
-    <FadeIn quick style={inFront}>
-      <View
-        position="absolute"
-        t="$1.5"
-        b="$1.5"
-        l="$1.5"
-        r="$1.5"
-        borderWidth="$line.strong"
-        borderColor="$accentText"
-        rounded="$6"
-      />
-      <XStack flex={1} items="center" justify="center">
-        <XStack
-          theme="accent"
-          role="status"
-          items="center"
-          gap="$2"
-          px="$4"
-          minH="$true"
-          rounded="$7"
-          bg="$background"
-        >
-          <Paperclip size="$icon.standard" color="$color" />
-          <Text color="$color" fontWeight="600">
-            {`Drop to add it to ${to}`}
-          </Text>
-        </XStack>
-      </XStack>
-    </FadeIn>
-  );
-}
 
 export function AttachArea({
   draftName,
@@ -129,7 +89,7 @@ export function AttachArea({
       onDrop={onDrop}
     >
       {children}
-      {over ? <DropHint to={to} /> : null}
+      {over ? <DropHint icon={Paperclip}>{`Drop to add it to ${to}`}</DropHint> : null}
     </div>
   );
 }

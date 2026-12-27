@@ -15,6 +15,7 @@ import {
   rewritten,
   sidesIn,
   without,
+  type SidePlace,
   type Sides,
 } from './sides';
 
@@ -35,6 +36,9 @@ export function useTellAddress(): void {
 export function changeSides(change: (sides: Sides) => Sides): void {
   router.setParams(changesTo(change(shownSides())));
 }
+
+export const openAt = (sessionId: string, place: SidePlace): void =>
+  changeSides((sides) => put(sides, sessionId, place));
 
 export const openBeside = (sessionId: string): void =>
   changeSides((sides) => put(sides, sessionId, sides.other?.place ?? 'right'));
