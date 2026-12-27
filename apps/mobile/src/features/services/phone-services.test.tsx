@@ -271,6 +271,20 @@ test('the phone knows which page is on the screen, but not while the app is away
   await waitFor(() => expect(phone.pageOnScreen).toBe(null));
 });
 
+test('the phone is told when another tab covers the jobs or the files', async () => {
+  useSavedHub();
+  await startApp('/crons');
+  for (const [address, page] of [
+    ['/crons', '/crons'],
+    ['/crons?tab=rules', '/rules'],
+    ['/storage', '/storage'],
+    ['/storage?tab=sent', '/storage/sent'],
+  ] as const) {
+    act(() => router.navigate(address));
+    await waitFor(() => expect(phone.pageOnScreen).toBe(page));
+  }
+});
+
 test('the phone is told which part of the agents is open, because only their list has the requests', async () => {
   useSavedHub();
   await startApp('/agents');

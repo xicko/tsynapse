@@ -12,8 +12,6 @@ use crate::{
 
 const LONGEST_TITLE: usize = 100;
 const LONGEST_BODY: usize = 400;
-const NOTE: &str = "note";
-const EVERYONE: &str = "/message";
 const BODY_IS_MARKUP: bool = cfg!(all(unix, not(target_os = "macos")));
 
 pub fn about(app: AppHandle) -> impl Fn(Message) + Send + Sync + 'static {
@@ -58,9 +56,9 @@ fn take_away(app: &AppHandle, name: &str, gone: Option<&Gone>) {
 }
 
 fn show_message(app: &AppHandle, card: &Card, about: Option<About>) {
-    let is_in_front = window::path_in_front(app)
-        .zip(about.as_ref())
-        .is_some_and(|(path, about)| is_on_screen(&path, about));
+    let is_in_front = about
+        .as_ref()
+        .is_some_and(|about| is_on_screen(window::pages_in_front(app).as_deref(), about));
     let shown = app.state::<Shown>();
     if is_in_front && shown.end(card) {
         click::say_read(app, Reading::Closed(&card.name));
@@ -73,40 +71,52 @@ fn show_message(app: &AppHandle, card: &Card, about: Option<About>) {
     }
 }
 
-fn is_on_screen(path: &str, about: &About) -> bool {
-    if about.category == NOTE {
-        return is_chat(path, about.chat_with());
-    }
-    has_a_line_on_every_page(about)
-        || pages_of(about).iter().any(|page| {
-            path.strip_prefix(page)
-                .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
-        })
-}
-
-fn is_chat(path: &str, with: Option<&str>) -> bool {
-    path.strip_prefix(EVERYONE).is_some_and(|rest| {
-        with.map_or(rest.is_empty(), |device| {
-            rest.strip_prefix('/') == Some(device)
-        })
+fn is_on_screen(in_front: Option<&[String]>, about: &About) -> bool {
+    in_front.is_some_and(|open| {
+        has_a_line_on_every_page(about)
+            || pages_that_show(about)
+                .iter()
+                .any(|page| open.contains(page))
     })
 }
 
 fn has_a_line_on_every_page(about: &About) -> bool {
-    about.names("approvalId")
+    about.id("approvalId").is_some()
 }
 
-fn pages_of(about: &About) -> &'static [&'static str] {
-    match about.category.as_str() {
-        "agents" => &["/agents"],
-        "clipboard" => &["/copied"],
-        "devices" => &["/devices"],
-        "files" => &["/storage"],
-        "jobs" => &["/jobs", "/crons"],
-        "notification" => &["/notifications"],
-        "rules" => &["/rules", "/crons"],
-        _ => &[],
+fn pages_that_show(about: &About) -> Vec<String> {
+    let one = |page: &str, id: &str| about.id(id).map(|id| format!("{page}/{id}"));
+    let list = |page: &str| Some(page.to_owned());
+    let pages = match about.category.as_str() {
+        "agents" => return pages_of_agent(about),
+        "clipboard" => vec![list("/copied")],
+        "computers" => vec![one("/devices", "deviceId")],
+        "devices" if about.id("shows") == Some("security") => vec![list("/settings/security")],
+        "devices" => vec![list("/devices"), one("/devices", "deviceId")],
+        "files" => vec![list("/storage")],
+        "jobs" => vec![list("/crons"), one("/jobs", "jobId")],
+        "morning" => vec![list("/agents/away")],
+        "note" => vec![one("/message", "chatWith").or_else(|| list("/message"))],
+        "notification" => vec![list("/notifications")],
+        "rules" => vec![one("/rules", "ruleId")],
+        _ => vec![],
+    };
+    pages.into_iter().flatten().collect()
+}
+
+fn pages_of_agent(about: &About) -> Vec<String> {
+    if let Some(session) = about.id("sessionId") {
+        return vec!["/agents".to_owned(), format!("/agents/{session}")];
     }
+    if let Some((project, number)) = about.id("projectId").zip(about.id("pullRequest")) {
+        let pulls = format!("/agents/pulls/{project}");
+        return vec![format!("{pulls}/{number}"), pulls];
+    }
+    let is_in_tmux = about.id("tmux").is_some();
+    is_in_tmux
+        .then(|| "/agents".to_owned())
+        .into_iter()
+        .collect()
 }
 
 pub fn show(app: &AppHandle, title: &str, body: &str) -> Result<()> {
@@ -143,7 +153,13 @@ fn one_line(text: &str, longest: usize) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::{BTreeMap, BTreeSet};
+
+    use serde::Deserialize;
+
     use super::*;
+
+    const EXAMPLES: &str = include_str!("../../../../server/internal/push/testdata/pages.json");
 
     #[test]
     fn a_notification_is_short_and_on_one_line() {
@@ -155,28 +171,33 @@ mod tests {
 
     #[test]
     fn a_message_is_left_out_only_when_the_page_in_front_shows_it() {
-        let about = |json: &str| serde_json::from_str::<About>(json).unwrap();
-        let note = about(r#"{"category":"note","noteId":"n1"}"#);
-        assert!(is_on_screen("/message", &note));
-        assert!(!is_on_screen("/messages", &note));
-        assert!(!is_on_screen("/notifications", &note));
-        assert!(!is_on_screen("/message/desk", &note));
-        let chat = about(r#"{"category":"note","noteId":"n1","chatWith":"desk"}"#);
-        assert!(is_on_screen("/message/desk", &chat));
-        assert!(!is_on_screen("/message/laptop", &chat));
-        assert!(!is_on_screen("/message", &chat));
-        let session = about(r#"{"category":"agents","sessionId":"s1"}"#);
-        assert!(is_on_screen("/agents/s1", &session));
-        assert!(!is_on_screen("/", &session));
-        let request = about(r#"{"category":"agents","approvalId":"q1"}"#);
-        assert!(is_on_screen("/message", &request));
-        assert!(!is_on_screen("/", &about(r#"{"category":"received"}"#)));
-
-        let command = about(r#"{"category":"jobs","jobId":"j1"}"#);
-        assert!(is_on_screen("/jobs/j1", &command) && is_on_screen("/crons", &command));
-        let rule = about(r#"{"category":"rules","ruleId":"r1"}"#);
-        assert!(is_on_screen("/rules/r1", &rule) && is_on_screen("/crons", &rule));
-        assert!(!is_on_screen("/devices", &rule));
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Example {
+            category: String,
+            data: BTreeMap<String, String>,
+            shown_on: Vec<String>,
+        }
+        let examples: Vec<Example> = serde_json::from_str(EXAMPLES).unwrap();
+        let pages: BTreeSet<_> = examples.iter().flat_map(|one| &one.shown_on).collect();
+        assert!(pages.len() > 15);
+        for one in &examples {
+            let mut whole = one.data.clone();
+            whole.insert("category".to_owned(), one.category.clone());
+            let about: About =
+                serde_json::from_value(serde_json::to_value(&whole).unwrap()).unwrap();
+            let is_told_everywhere = one.data.contains_key("approvalId");
+            for page in &pages {
+                assert_eq!(
+                    is_on_screen(Some(&[(*page).clone()]), &about),
+                    is_told_everywhere || one.shown_on.contains(page),
+                    "{whole:?} on {page}"
+                );
+            }
+            assert!(!is_on_screen(None, &about), "{whole:?} without a window");
+        }
+        let received: About = serde_json::from_str(r#"{"category":"received"}"#).unwrap();
+        assert!(!is_on_screen(Some(&["/storage".to_owned()]), &received));
     }
 
     #[test]

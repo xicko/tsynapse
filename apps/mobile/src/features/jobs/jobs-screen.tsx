@@ -5,6 +5,7 @@ import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import { View } from 'tamagui';
 
 import { useTabInAddress } from '@/components/tab-in-address';
+import { useTellPart } from '@/features/agents/overview/part-on-screen';
 import { RulesTab } from '@/features/rules/rules-tab';
 import { useRules } from '@/features/rules/rules-queries';
 import { isMissing } from '@/hub/is-missing';
@@ -77,10 +78,12 @@ const tabs: readonly PageTab<TabName>[] = [
 
 export function JobsScreen() {
   const knowsRules = !isMissing(useRules().error);
-  const isRuleShown = useShownItem('rule').shown !== undefined;
+  const { shown: rule } = useShownItem('rule');
   const [tab, setTab] = useTabInAddress<TabName>(['jobs', 'rules'], () =>
-    isRuleShown ? 'rules' : undefined,
+    rule === undefined ? undefined : 'rules',
   );
+  const rules = rule === undefined ? '/rules' : `/rules/${rule}`;
+  useTellPart(tab === 'rules' ? rules : '/crons', '/crons');
   if (!knowsRules) return <JobsTab />;
   return (
     <View flex={1} bg="$background">

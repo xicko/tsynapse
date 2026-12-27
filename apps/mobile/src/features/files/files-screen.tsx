@@ -10,6 +10,7 @@ import { useTabInAddress } from '@/components/tab-in-address';
 import { useItemToOpen } from '@/components/use-item-to-open';
 import { useSettled } from '@/components/use-settled';
 import { useFolders } from '@/features/folders/folder-queries';
+import { useTellPart } from '@/features/agents/overview/part-on-screen';
 import { FoldersTab } from '@/features/folders/folders-tab';
 import { isMissing } from '@/hub/is-missing';
 import { useShownItem } from '@/navigation/details/shown-item';
@@ -60,6 +61,7 @@ export function FilesScreen() {
     'files',
     ...tabs.slice(1).map(({ name }) => name),
   ]);
+  useTellPart(tab === 'files' ? '/storage' : `/storage/${tab}`, '/storage');
   const { selection, actions } = chosen;
 
   return (

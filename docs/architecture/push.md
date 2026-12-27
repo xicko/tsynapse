@@ -13,7 +13,7 @@ A feature calls `core.Push.Send` and goes on. `push` sends the message to every 
 - **Mirrored notifications give way** to everything else.
 - **Phones stay quiet while somebody works at a computer** that shows the same. A request of an agent, a job, an alert and a problem always ring.
 - **With "Ring where I am", the other phones stay quiet** while one phone that is in use shows the same. It is off at first and asks for nothing: when no phone says that it is in use, all of them ring. Urgent messages ring everywhere.
-- **What is on the screen makes no message.** Of the chats that is only the open one.
+- **What is on the screen makes no message.** That is its list or its own page, never the page of another session, device or chat. The hub, the app, Android and the desktop app test this with [the same examples](../../server/internal/push/testdata/pages.json).
 - **A chat is a group of its own.** A message says with `chatWith` whose chat it is, and without it, it is to everyone. A press opens that chat. "Reply" goes back there, and its field says to whom.
 - **After a restart of the phone or an update of the app, what was shown comes back,** without a sound and with its old time. Android takes all messages away then and says nothing. The app first asks the hub what was read elsewhere meanwhile, and waits 10 seconds at most. Without the hub it shows what it has.
 - **Before the first unlock one line says that something waits,** without a number, a name or an app. It needs Android 9. The messages themselves stay at Google until then: for what arrives after the restart the hub sends only that word, to Android phones that are offline. It rings once, and only for a message with a sound. The line goes when the real messages are back.

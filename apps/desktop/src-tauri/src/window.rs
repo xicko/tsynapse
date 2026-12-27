@@ -25,6 +25,10 @@ pub const LABEL: &str = "main";
 pub const REST: Duration = Duration::from_mins(10);
 pub const HIDDEN: &str = "--hidden";
 const SHOWN_BESIDE: &str = "show";
+const RULE_BESIDE: &str = "rule";
+const TAB: &str = "tab";
+const CHAT: &str = "/message";
+const LISTS_WITH_TABS: [&str; 3] = ["/agents", "/crons", "/storage"];
 
 pub fn create(app: &AppHandle, settings: &Settings, address: Option<Url>) -> Result<WebviewWindow> {
     let mut config = config(app, LABEL)?;
@@ -145,17 +149,25 @@ pub fn in_front(app: &AppHandle) -> Option<WebviewWindow> {
     })
 }
 
-pub fn path_in_front(app: &AppHandle) -> Option<String> {
+pub fn pages_in_front(app: &AppHandle) -> Option<Vec<String>> {
     let address = in_front(app)?.url().ok()?;
-    Some(page_at(&address))
+    Some(pages_at(&address))
 }
 
-fn page_at(address: &Url) -> String {
+fn pages_at(address: &Url) -> Vec<String> {
     let page = address.path();
-    address
-        .query_pairs()
-        .find(|(name, _)| name == SHOWN_BESIDE)
-        .map_or_else(|| page.to_owned(), |(_, item)| format!("{page}/{item}"))
+    let named = |wanted: &str| {
+        address
+            .query_pairs()
+            .find(|(name, _)| name == wanted)
+            .map(|(_, value)| value)
+    };
+    let beside = named(SHOWN_BESIDE).map(|item| format!("{page}/{item}"));
+    let rule = named(RULE_BESIDE).map(|rule| format!("/rules/{rule}"));
+    let is_covered = (page == CHAT && beside.is_some())
+        || (LISTS_WITH_TABS.contains(&page) && named(TAB).is_some());
+    let list = (!is_covered).then(|| page.to_owned());
+    [list, beside, rule].into_iter().flatten().collect()
 }
 
 pub fn starts_hidden(arguments: impl IntoIterator<Item = impl AsRef<OsStr>>) -> bool {
@@ -297,9 +309,21 @@ mod tests {
 
     #[test]
     fn what_is_open_beside_its_list_counts_as_its_own_page() {
-        let page = |address: &str| page_at(&Url::parse(address).unwrap());
-        assert_eq!(page("tauri://localhost/message"), "/message");
-        assert_eq!(page("tauri://localhost/message?show=desk"), "/message/desk");
-        assert_eq!(page("tauri://localhost/agents/s1?tab=now"), "/agents/s1");
+        for (address, pages) in [
+            ("/message", vec!["/message"]),
+            ("/message?show=desk", vec!["/message/desk"]),
+            ("/agents/s1?tab=now", vec!["/agents/s1"]),
+            ("/agents?show=s1", vec!["/agents", "/agents/s1"]),
+            ("/agents?tab=archive&show=s1", vec!["/agents/s1"]),
+            (
+                "/devices?show=desk&tab=settings",
+                vec!["/devices", "/devices/desk"],
+            ),
+            ("/crons?tab=rules&rule=r1", vec!["/rules/r1"]),
+            ("/storage?tab=sent", vec![]),
+        ] {
+            let whole = Url::parse(&format!("tauri://localhost{address}")).unwrap();
+            assert_eq!(pages_at(&whole), pages, "{address}");
+        }
     }
 }

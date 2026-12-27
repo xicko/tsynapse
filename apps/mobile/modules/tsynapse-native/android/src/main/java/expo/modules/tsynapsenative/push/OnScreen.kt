@@ -7,24 +7,46 @@ internal object OnScreen {
   @Volatile
   var path: String? = null
 
-  fun shows(message: PushedMessage): Boolean {
-    val path = path ?: return false
-    val approvalId = message.data["approvalId"]
-    if (approvalId != null) return path == "/agents" || path == "/agents/approvals/$approvalId"
-    val category = message.data["category"]
-    if (category == "note") return path == pageOfChat(message.data[CHAT_WITH])
-    if (category == "computers") return path == "/devices/${message.data["deviceId"]}"
-    if (category == "jobs" && path == "/jobs/${message.data["jobId"]}") return true
-    val page = pageOf(category) ?: return false
-    return path == page || path.startsWith("$page/")
+  fun shows(message: PushedMessage): Boolean = path?.let { it in pagesThatShow(message.data) } ?: false
+
+  private fun pagesThatShow(about: Map<String, String>): List<String> {
+    fun one(page: String, key: String) = about[key]?.let { "$page/$it" }
+    return when (about["category"]) {
+      "agents" -> pagesOfAgent(about, ::one)
+
+      "computers" -> listOfNotNull(one("/devices", "deviceId"))
+
+      "devices" ->
+        if (about["shows"] == "security") {
+          listOf("/settings/security")
+        } else {
+          listOfNotNull("/devices", one("/devices", "deviceId"))
+        }
+
+      "files" -> listOf("/storage")
+
+      "jobs" -> listOfNotNull("/crons", one("/jobs", "jobId"))
+
+      "morning" -> listOf("/agents/away")
+
+      "note" -> listOf(pageOfChat(about[CHAT_WITH]))
+
+      "notification" -> listOf("/notifications")
+
+      "rules" -> listOfNotNull(one("/rules", "ruleId"))
+
+      else -> emptyList()
+    }
   }
 
-  private fun pageOf(category: String?): String? = when (category) {
-    "agents" -> "/agents"
-    "devices" -> "/devices"
-    "files" -> "/storage"
-    "jobs" -> "/crons"
-    "notification" -> "/notifications"
-    else -> null
+  private fun pagesOfAgent(about: Map<String, String>, one: (page: String, key: String) -> String?): List<String> {
+    val itsOwn = one("/agents/approvals", "approvalId") ?: one("/agents", "sessionId")
+    val pulls = one("/agents/pulls", "projectId")
+    return when {
+      itsOwn != null -> listOf("/agents", itsOwn)
+      pulls != null -> listOfNotNull(pulls, one(pulls, "pullRequest"))
+      "tmux" in about -> listOf("/agents")
+      else -> emptyList()
+    }
   }
 }

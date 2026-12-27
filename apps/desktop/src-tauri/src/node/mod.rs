@@ -85,12 +85,8 @@ pub struct About {
 }
 
 impl About {
-    pub fn names(&self, id: &str) -> bool {
-        self.ids.contains_key(id)
-    }
-
-    pub fn chat_with(&self) -> Option<&str> {
-        self.ids.get("chatWith").map(String::as_str)
+    pub fn id(&self, name: &str) -> Option<&str> {
+        self.ids.get(name).map(String::as_str)
     }
 
     pub fn page(&self) -> Option<Url> {
