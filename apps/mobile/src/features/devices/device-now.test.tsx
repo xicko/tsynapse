@@ -1,5 +1,6 @@
 import type { Node } from '@tsynapse/api';
 import { act, screen } from '@testing-library/react-native';
+import { router } from 'expo-router';
 
 import { createDevice } from '@/testing/device-fixture';
 import { installFakeHub } from '@/testing/fake-hub';
@@ -41,31 +42,15 @@ const inOrder = () =>
     )
     .map(({ props }) => String(props.children));
 
-test.each([
-  {
-    when: 'in time',
-    after: 100,
-    order: [
-      'Did not come back',
-      'Commands',
-      'Clean the build folder',
-      'Now and the last hour',
-      'Battery',
-    ],
-  },
-  {
-    when: 'late',
-    after: 900,
-    order: [
-      'Battery',
-      'Did not come back',
-      'Now and the last hour',
-      'Commands',
-      'Clean the build folder',
-    ],
-  },
-])('what comes $when stands where it moves nothing', async ({ after, order }) => {
-  const gate = createGate();
+const inTime = [
+  'Did not come back',
+  'Commands',
+  'Clean the build folder',
+  'Now and the last hour',
+  'Battery',
+];
+
+function answerWithComputerAt(gate: ReturnType<typeof createGate>) {
   const once =
     <Answer,>(answer: Answer) =>
     async () => {
@@ -80,10 +65,41 @@ test.each([
   });
   hub.answer('get', '/nodes', once({ items: [node] }));
   hub.answer('get', '/jobs', once({ items: [clean] }));
+}
+
+test.each([
+  { when: 'in time', after: 100, order: inTime },
+  {
+    when: 'late',
+    after: 900,
+    order: [
+      'Battery',
+      'Did not come back',
+      'Now and the last hour',
+      'Commands',
+      'Clean the build folder',
+    ],
+  },
+])('what comes $when stands where it moves nothing', async ({ after, order }) => {
+  const gate = createGate();
+  answerWithComputerAt(gate);
   await openApp(hub, '/devices/desk');
   await pass(after);
   expect(screen.queryByText('Commands')).not.toBeOnTheScreen();
   gate.open();
   await pass(500);
   expect(inOrder()).toEqual(order);
+});
+
+test('waits for the computer of a device that the list knows already', async () => {
+  const gate = createGate();
+  answerWithComputerAt(gate);
+  await openApp(hub, '/devices');
+  await pass(500);
+  act(() => router.navigate('/devices/desk'));
+  await pass(100);
+  gate.open();
+  await pass(500);
+  expect(inOrder()).toEqual(inTime);
+  expect(screen.queryByText('Show the processor and the memory')).not.toBeOnTheScreen();
 });

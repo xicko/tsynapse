@@ -29,6 +29,7 @@ type QueryViewProps<Data> = {
   readonly failed: string;
   readonly gone?: { readonly title: string; readonly message: string };
   readonly fits?: 'page' | 'content';
+  readonly awaitsMore?: boolean;
   readonly children: (data: Data) => ReactNode;
 };
 
@@ -67,10 +68,11 @@ function QueryStates<Data>({
   failed,
   gone,
   fits = 'page',
+  awaitsMore = false,
   children,
 }: QueryViewProps<Data>) {
   const { data, error, refetch } = query;
-  const [wasThere] = useState(data !== undefined);
+  const [wasThere] = useState(data !== undefined && !awaitsMore);
   const reach = useReach();
   const offline = useOffline();
   const problem = useProblem(error);

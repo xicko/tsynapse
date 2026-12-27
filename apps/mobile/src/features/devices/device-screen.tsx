@@ -15,7 +15,7 @@ type DevicePageProps = { readonly deviceId: string; readonly leave: () => void }
 
 export function DevicePage({ deviceId, leave }: DevicePageProps) {
   const query = useDevice(deviceId);
-  useNodes();
+  const { isLoading } = useNodes();
   if (isMissing(query.error)) {
     return <GoneDevice deviceId={deviceId} leave={leave} />;
   }
@@ -23,8 +23,9 @@ export function DevicePage({ deviceId, leave }: DevicePageProps) {
     <View flex={1} bg="$background">
       <QueryView
         query={query}
-        loading={t`Loading the device…`}
-        failed={t`Could not load the device`}
+        awaitsMore={isLoading}
+        loading="Loading the device…"
+        failed="Could not load the device"
       >
         {(device) => <DeviceDetails device={device} />}
       </QueryView>
