@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { AgentPullRequestFile } from '@tsynapse/api';
 import { Bot, ExternalLink } from '@tamagui/lucide-icons';
 import { Button, EmptyState, Text } from '@tsynapse/ui';
@@ -14,7 +15,6 @@ import { QueryView, SavedDataNotes } from '@/queries/query-view';
 import { useManualRefresh } from '@/queries/use-manual-refresh';
 
 import { startOnPullHref } from '../agent-routes';
-import { filesText } from '../changes/counts';
 import { openPulls } from '../open-agent';
 import { LineCounts } from '../sessions/steps/diff-view';
 import { askToOpen } from '../text/answer/ask-to-open';
@@ -79,7 +79,7 @@ function FilesHead({ pull }: Pick<SummaryProps, 'pull'>) {
   return (
     <XStack items="center" gap="$2" px="$1">
       <Text role="heading" flex={1} fontSize="$2" fontWeight="600" color="$textMuted">
-        {`${filesText(pull.files)} changed`}
+        {plural(pull.files, { one: '# file changed', other: '# files changed' })}
       </Text>
       <LineCounts added={pull.added} removed={pull.removed} />
     </XStack>
@@ -151,7 +151,10 @@ function LoadedPull({ place, pull, query }: LoadedPullProps) {
       ListFooterComponent={
         unlisted > 0 ? (
           <Text pt="$3" fontSize="$2" color="$textMuted">
-            {`${filesText(unlisted)} more changed, which are only on GitHub.`}
+            {plural(unlisted, {
+              one: '# file more changed, which is only on GitHub.',
+              other: '# files more changed, which are only on GitHub.',
+            })}
           </Text>
         ) : (
           <FilesNote files={files} />

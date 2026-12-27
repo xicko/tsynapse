@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { AgentFolderChanges, AgentTurn } from '@tsynapse/api';
 
 import { clockOf, fullTime } from '@/time/format-time';
@@ -49,7 +50,10 @@ export function aboutRange(
 
 export function leftOutText({ leftOut = 0 }: AgentFolderChanges): string | undefined {
   if (leftOut === 0) return undefined;
-  return `${filesText(leftOut)} from commits made elsewhere ${leftOut === 1 ? 'is' : 'are'} left out.`;
+  return plural(leftOut, {
+    one: '# file from commits made elsewhere is left out.',
+    other: '# files from commits made elsewhere are left out.',
+  });
 }
 
 type Nothing = { readonly title: string; readonly message: string };

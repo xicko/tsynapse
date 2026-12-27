@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import { X } from '@tamagui/lucide-icons';
 import { IconButton, Reveal, scale } from '@tsynapse/ui';
 import { FoldHead } from '@tsynapse/ui/show/fold';
@@ -49,7 +50,10 @@ export function CommentStrip({ comments, onRemove }: CommentStripProps) {
     <Reveal open={count > 0} follows inGap="$2">
       <YStack>
         <FoldHead open={open} onToggle={setOpen}>
-          {`${count} ${count === 1 ? 'comment goes' : 'comments go'} with this message`}
+          {plural(count, {
+            one: '# comment goes with this message',
+            other: '# comments go with this message',
+          })}
         </FoldHead>
         <Reveal open={open}>
           <ScrollView style={{ maxHeight: tallest }} keyboardShouldPersistTaps="handled">

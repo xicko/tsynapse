@@ -1,9 +1,9 @@
+import { plural } from '@lingui/core/macro';
 import type { UnfinishedCode, UnfinishedCodeList } from '@tsynapse/api';
 
 import { timeAgo } from '@/time/format-time';
 
-import { filesText } from '../changes/counts';
-import { counted, sentenceOf } from '../publish/branch-words';
+import { notCommitted, notPushed, sentenceOf } from '../publish/branch-words';
 import { revealHidden } from '../text/plain-text';
 
 export type RepositoryWork = {
@@ -27,20 +27,23 @@ export function byRepository(items: readonly UnfinishedCode[]): readonly Reposit
   }));
 }
 
+const onlyHere = (files: number) =>
+  plural(files, { one: '# file only here', other: '# files only here' });
+
 export function workText(work: UnfinishedCode, now: number): string {
   const { folder, files, commits, hasRemote, wasPushed, changedAt, pushedAs, leftOut } = work;
   const ago = timeAgo(changedAt, now);
   if (pushedAs) {
-    const staying = leftOut ? [`${filesText(leftOut)} only here`] : [];
+    const staying = leftOut ? [onlyHere(leftOut)] : [];
     return `${sentenceOf([`pushed as ${revealHidden(pushedAs)}`, ...staying])} · ${ago}`;
   }
   const isUncounted = folder && hasRemote && files === undefined && commits === undefined;
   const text = sentenceOf([
     ...(hasRemote ? [] : ['only on this computer']),
-    ...(files ? [`${filesText(files)} not committed`] : []),
+    ...(files ? [notCommitted(files)] : []),
     ...(isUncounted ? ['not counted in time'] : []),
     ...(folder && files === undefined && !isUncounted ? ['files not counted'] : []),
-    ...(commits ? [`${counted(commits, 'commit', 'commits')} not pushed`] : []),
+    ...(commits ? [notPushed(commits)] : []),
     ...(hasRemote && commits === undefined && !isUncounted ? ['commits not counted'] : []),
     ...(folder ? [] : ['in no folder']),
     ...(wasPushed ? ['deleted on the remote'] : []),
@@ -61,7 +64,12 @@ export function whatIsMissing(found: UnfinishedCodeList): string | undefined {
       ? [`Could not read ${unread.map((path) => revealHidden(lastPart(path))).join(', ')}.`]
       : []),
     ...(moreBranches > 0
-      ? [`${counted(moreBranches, 'older branch is', 'older branches are')} not shown.`]
+      ? [
+          plural(moreBranches, {
+            one: '# older branch is not shown.',
+            other: '# older branches are not shown.',
+          }),
+        ]
       : []),
     ...(!complete && unread.length === 0 ? ['There was no time to look at everything.'] : []),
   ];

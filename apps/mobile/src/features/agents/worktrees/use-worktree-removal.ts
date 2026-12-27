@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { AgentSession, AgentWorktreeRemoval } from '@tsynapse/api';
 import { confirm } from '@tsynapse/ui';
 
@@ -7,27 +8,27 @@ import { namedFirst } from '../text/named-first';
 
 import { useRemoveWorktree } from './worktree-queries';
 
-function countOf(count: number, one: string, many: string): string | undefined {
-  if (count === 0) return undefined;
-  return count === 1 ? `1 ${one}` : `${count.toLocaleString('en')} ${many}`;
-}
-
 function ignoredText({ ignored, ignoredCount }: AgentWorktreeRemoval): string | undefined {
   if (ignoredCount === 0) return undefined;
-  return `Git ignores ${namedFirst(ignored, ignoredCount)}, so ${ignoredCount === 1 ? 'it is' : 'they are'} in no commit.`;
+  const names = namedFirst(ignored, ignoredCount);
+  return plural(ignoredCount, {
+    one: `Git ignores ${names}, so it is in no commit.`,
+    other: `Git ignores ${names}, so they are in no commit.`,
+  });
 }
 
 export function whatIsLost(left: AgentWorktreeRemoval): string {
   const { files, commits } = left;
-  const parts = [
-    countOf(
-      files,
-      'file with changes that are not committed',
-      'files with changes that are not committed',
-    ),
-    countOf(commits, 'commit that is on no branch', 'commits that are on no branch'),
-  ].filter((part) => part !== undefined);
-  const holds = parts.length > 0 ? `It holds ${inAList(parts)}.` : undefined;
+  const changed = plural(files, {
+    one: '# file with changes that are not committed',
+    other: '# files with changes that are not committed',
+  });
+  const onNoBranch = plural(commits, {
+    one: '# commit that is on no branch',
+    other: '# commits that are on no branch',
+  });
+  const parts = [...(files > 0 ? [changed] : []), ...(commits > 0 ? [onNoBranch] : [])];
+  const holds = parts.length > 0 ? `It holds ${joined(parts)}.` : undefined;
   return [holds, ignoredText(left), 'This cannot be undone.'].filter(Boolean).join(' ');
 }
 

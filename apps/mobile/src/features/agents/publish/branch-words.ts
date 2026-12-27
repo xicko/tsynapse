@@ -1,6 +1,5 @@
+import { plural } from '@lingui/core/macro';
 import type { AgentPullRequest, AgentSessionBranch } from '@tsynapse/api';
-
-import { filesText } from '../changes/counts';
 
 type Unknown = NonNullable<AgentSessionBranch['pullRequestUnknown']>;
 
@@ -19,8 +18,11 @@ export const reviews = {
   required: 'waits for a review',
 } as const;
 
-export const counted = (count: number, one: string, many: string) =>
-  `${count.toLocaleString('en')} ${count === 1 ? one : many}`;
+export const notCommitted = (files: number) =>
+  plural(files, { one: '# file not committed', other: '# files not committed' });
+
+export const notPushed = (commits: number) =>
+  plural(commits, { one: '# commit not pushed', other: '# commits not pushed' });
 
 export function sentenceOf(parts: readonly string[]): string {
   const text = parts.join(', ');
@@ -29,8 +31,8 @@ export function sentenceOf(parts: readonly string[]): string {
 
 function leftHere({ uncommitted = 0, unpushed }: AgentSessionBranch): readonly string[] {
   return [
-    ...(uncommitted > 0 ? [`${filesText(uncommitted)} not committed`] : []),
-    ...(unpushed > 0 ? [`${counted(unpushed, 'commit', 'commits')} not pushed`] : []),
+    ...(uncommitted > 0 ? [notCommitted(uncommitted)] : []),
+    ...(unpushed > 0 ? [notPushed(unpushed)] : []),
   ];
 }
 
@@ -56,10 +58,13 @@ export function checksText({
 }: AgentPullRequest['checks']): readonly string[] {
   const all = passed + failed + running;
   if (all === 0) return [];
-  const of = all === 1 ? '1 check' : `${failed || running} of ${all} checks`;
-  if (failed > 0) return [`${of} failed`];
-  if (running > 0) return [all === 1 ? '1 check runs' : `${of} still run`];
-  return [`${counted(all, 'check', 'checks')} passed`];
+  if (failed > 0) {
+    return [plural(all, { one: '# check failed', other: `${failed} of # checks failed` })];
+  }
+  if (running > 0) {
+    return [plural(all, { one: '# check runs', other: `${running} of # checks still run` })];
+  }
+  return [plural(all, { one: '# check passed', other: '# checks passed' })];
 }
 
 export function pullRequestProblem({

@@ -1,7 +1,8 @@
+import { plural } from '@lingui/core/macro';
 import type { AgentFolderChanges } from '@tsynapse/api';
 
 export function filesText(count: number): string {
-  return `${count.toLocaleString('en')} ${count === 1 ? 'file' : 'files'}`;
+  return plural(count, { one: '# file', other: '# files' });
 }
 
 export function countOfFiles({ files, unlisted }: AgentFolderChanges): number {

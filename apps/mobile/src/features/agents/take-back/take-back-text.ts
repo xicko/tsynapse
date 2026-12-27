@@ -1,6 +1,6 @@
+import { plural, t } from '@lingui/core/macro';
 import type { AgentSession, AgentTakeBack, AgentTurn } from '@tsynapse/api';
 
-import { filesText } from '../changes/counts';
 import { obstacleText } from '../changes/obstacles';
 import type { Range } from '../changes/ranges';
 import { isRunning } from '../overview/arrange-sessions';
@@ -92,18 +92,32 @@ export const whatHappens: Readonly<Record<AgentTakeBack['files'][number]['kind']
 
 export function filesChange({ files, unlisted }: AgentTakeBack): string {
   const count = files.length + unlisted;
-  return `${filesText(count)} ${count === 1 ? 'changes' : 'change'}`;
+  return plural(count, { one: '# file changes', other: '# files change' });
 }
 
 export function othersStay({ arrived = 0 }: AgentTakeBack): string | undefined {
   if (arrived === 0) return undefined;
-  return `${filesText(arrived)} from commits made elsewhere ${arrived === 1 ? 'stays' : 'stay'}.`;
+  return plural(arrived, {
+    one: '# file from commits made elsewhere stays.',
+    other: '# files from commits made elsewhere stay.',
+  });
+}
+
+function stayingCommits(commits: number, pushed: number): string {
+  if (pushed === 0) return plural(commits, { one: '# commit stays.', other: '# commits stay.' });
+  if (pushed === commits) {
+    return plural(commits, {
+      one: '# commit stays, and is pushed.',
+      other: '# commits stay, and are pushed.',
+    });
+  }
+  return plural(commits, {
+    one: `# commit stays, ${pushed} pushed.`,
+    other: `# commits stay, ${pushed} pushed.`,
+  });
 }
 
 export function commitsStay({ commits, pushed }: AgentTakeBack): string | undefined {
   if (commits === 0) return undefined;
-  const made = commits === 1 ? '1 commit stays' : `${commits.toLocaleString('en')} commits stay`;
-  const known =
-    pushed > 0 ? `, ${pushed === commits ? 'and' : pushed.toLocaleString('en')} pushed` : '';
-  return `${made}${known}. The next commit takes the changes out again.`;
+  return `${stayingCommits(commits, pushed)} ${t`The next commit takes the changes out again.`}`;
 }

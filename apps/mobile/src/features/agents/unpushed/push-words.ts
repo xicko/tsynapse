@@ -1,10 +1,10 @@
+import { plural } from '@lingui/core/macro';
 import type { UnfinishedCodePush } from '@tsynapse/api';
 
 import { inAList } from '@/language/in-a-list';
 
 import { filesText } from '../changes/counts';
-import { counted } from '../publish/branch-words';
-import { namedFirst } from '../text/named-first';
+import { joined, namedFirst } from '../text/named-first';
 import { revealHidden } from '../text/plain-text';
 
 const reasons = {
@@ -18,7 +18,7 @@ export function pushQuestion(push: UnfinishedCodePush): string {
   const { address, branch, commits, files, fileCount, omitted, omittedCount } = push;
   const sent = inAList([
     ...(fileCount > 0 ? [filesText(fileCount)] : []),
-    ...(commits > 0 ? [counted(commits, 'commit', 'commits')] : []),
+    ...(commits > 0 ? [plural(commits, { one: '# commit', other: '# commits' })] : []),
   ]);
   const staying = omitted.map(({ path, reason }) => `${path} (${reasons[reason]})`);
   return [

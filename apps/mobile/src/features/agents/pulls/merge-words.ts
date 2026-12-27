@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { AgentPullRequestDone, AgentWholePullRequest } from '@tsynapse/api';
 
 import { checksText, reviews, sentenceOf } from '../publish/branch-words';
@@ -39,16 +40,26 @@ export const whyNotDone = ({ hindrance, said }: AgentPullRequestDone): string =>
   (hindrance && now[hindrance]) ??
   (said ? `GitHub says: ${revealHidden(said)}` : 'GitHub refused.');
 
-const ways: Readonly<Record<Method, (commits: string, from: string, into: string) => string>> = {
-  merge: (commits, from, into) => `${commits} of ${from} go into ${into} with a merge commit.`,
-  squash: (commits, from, into) => `${commits} of ${from} become one commit on ${into}.`,
-  rebase: (commits, from, into) => `${commits} of ${from} are put on top of ${into}.`,
+const ways: Readonly<Record<Method, (commits: number, from: string, into: string) => string>> = {
+  merge: (commits, from, into) =>
+    plural(commits, {
+      one: `The commit of ${from} goes into ${into} with a merge commit.`,
+      other: `# commits of ${from} go into ${into} with a merge commit.`,
+    }),
+  squash: (commits, from, into) =>
+    plural(commits, {
+      one: `The commit of ${from} becomes one commit on ${into}.`,
+      other: `# commits of ${from} become one commit on ${into}.`,
+    }),
+  rebase: (commits, from, into) =>
+    plural(commits, {
+      one: `The commit of ${from} is put on top of ${into}.`,
+      other: `# commits of ${from} are put on top of ${into}.`,
+    }),
 };
 
 function wayText({ merge, commitsInAll, branch, base }: AgentWholePullRequest): string {
-  const commits =
-    commitsInAll === 1 ? 'The commit' : `${commitsInAll.toLocaleString('en')} commits`;
-  return ways[merge.method ?? 'merge'](commits, revealHidden(branch), revealHidden(base));
+  return ways[merge.method ?? 'merge'](commitsInAll, revealHidden(branch), revealHidden(base));
 }
 
 const loginText = (computer: string) => `It is done with the GitHub login of ${computer}.`;

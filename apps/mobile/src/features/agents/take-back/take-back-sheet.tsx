@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { AgentTakeBack } from '@tsynapse/api';
 
 import { BottomSheet, EmptyState, showToast, Text } from '@tsynapse/ui';
@@ -13,7 +14,7 @@ import { QueryView } from '@/queries/query-view';
 import { openSheet } from '@/sheets/open-sheet';
 
 import { whoIsOlder } from '../changes/change-queries';
-import { filesText, nameAndFolder } from '../changes/counts';
+import { nameAndFolder } from '../changes/counts';
 import { LineCounts } from '../sessions/steps/diff-view';
 import { revealHidden } from '../text/plain-text';
 
@@ -76,7 +77,7 @@ function More({ count }: { readonly count: number }) {
   if (count === 0) return null;
   return (
     <Text fontSize="$2" color="$textMuted">
-      {`${filesText(count)} more`}
+      {plural(count, { one: '# file more', other: '# files more' })}
     </Text>
   );
 }

@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type { AgentChangedFile } from '@tsynapse/api';
 import { Text } from '@tsynapse/ui';
 import { memo } from 'react';
@@ -82,7 +83,7 @@ type ChangedFileProps = FileProps & {
 };
 
 function commentsText(count: number): string {
-  return `${count} ${count === 1 ? 'comment' : 'comments'}`;
+  return plural(count, { one: '# comment', other: '# comments' });
 }
 
 export const ChangedFile = memo(function ChangedFile(props: ChangedFileProps) {

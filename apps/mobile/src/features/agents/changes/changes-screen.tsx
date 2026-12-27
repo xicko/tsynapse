@@ -1,3 +1,4 @@
+import { plural } from '@lingui/core/macro';
 import type {
   AgentChangedFile,
   AgentFolderChanges,
@@ -44,7 +45,7 @@ import { ChangedFile } from './changed-file';
 import { CommentForm, type PickedLine } from './comment-form';
 import { isSameLine, type LineComment } from './comment-store';
 import { mostComments } from './comment-text';
-import { countOfFiles, filesText } from './counts';
+import { countOfFiles } from './counts';
 import { obstacleText } from './obstacles';
 import { RangeBar } from './range-bar';
 import { aboutRange, leftOutText, nothingIn } from './range-text';
@@ -72,12 +73,16 @@ function Summary(props: SummaryProps) {
   const now = useNow();
   const isPanel = usePanelPlace() !== undefined;
   const { added, removed } = changes;
+  const place = workplaceName(session);
   const leftOut = leftOutText(changes);
   return (
     <YStack gap="$1" pb="$3">
       <XStack items="center" gap="$2">
         <Text flex={1} minW={0} fontSize="$4" fontWeight="600" numberOfLines={1}>
-          {`${filesText(countOfFiles(changes))} in ${workplaceName(session)} on ${computer}`}
+          {plural(countOfFiles(changes), {
+            one: `# file in ${place} on ${computer}`,
+            other: `# files in ${place} on ${computer}`,
+          })}
         </Text>
         <LineCounts added={added} removed={removed} />
       </XStack>
@@ -109,7 +114,10 @@ function LeftOut({ nested, unlisted }: AgentFolderChanges) {
     <YStack gap="$2" pt="$3">
       {unlisted > 0 ? (
         <Text fontSize="$2" color="$textMuted">
-          {`${filesText(unlisted)} more changed, which are not listed here.`}
+          {plural(unlisted, {
+            one: '# file more changed, which is not listed here.',
+            other: '# files more changed, which are not listed here.',
+          })}
         </Text>
       ) : null}
       {nested.length > 0 ? (

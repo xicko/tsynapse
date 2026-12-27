@@ -1,4 +1,4 @@
-import { t } from '@lingui/core/macro';
+import { plural } from '@lingui/core/macro';
 import type {
   AgentCheckRun,
   AgentPullRequestCommit,
@@ -98,7 +98,7 @@ export function PullCommits({
   const now = useNow();
   if (commits.length === 0) return null;
   return (
-    <Section label={commitsInAll === 1 ? 'One commit' : `${commitsInAll} commits, newest first`}>
+    <Section label={plural(commitsInAll, { one: 'One commit', other: '# commits, newest first' })}>
       <FirstRows
         items={[...commits].reverse()}
         few={fewCommits}
@@ -131,7 +131,10 @@ function Remark({
       {body ? <MarkedBody>{body}</MarkedBody> : null}
       {lines > 0 && url ? (
         <Button look="outline" self="flex-start" onPress={() => void askToOpen(url)}>
-          {lines === 1 ? 'Read its comment on a line' : `Read its ${lines} comments on lines`}
+          {plural(lines, {
+            one: 'Read its comment on a line',
+            other: 'Read its # comments on lines',
+          })}
         </Button>
       ) : null}
     </Card>
