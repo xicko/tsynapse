@@ -33,19 +33,19 @@ They show the real app with the made-up home in `src/testing/pictured-home.ts`, 
 
 ## Where things are
 
-| Path | What |
-|---|---|
-| `src/app/` | routes only. Each file re-exports a screen |
-| `src/features/<name>/` | screens, queries, query keys and sheets of one feature |
-| `src/hub/` | the hub address, the check of it, and the session: API client, query cache and socket |
-| `src/events/` | the events socket and the map from events to queries |
-| `src/desktop/` | the link to the desktop app. `findShell()` is undefined in a browser and on a phone |
-| `src/queries/` | screens and helpers for loading, empty, error, offline and paged data |
-| `src/testing/` | the fake hub, phone, network and app state. `src/features/agents/testing/` has a hub with agents |
-| `modules/tsynapse-native/` | the Android background services, and the empty versions for the web and iOS |
-| `modules/file-digest/` | the SHA-256 of a file on a phone, read in pieces |
-| `modules/sprite/` | a view that plays the cells of a small picture with sharp pixels, for the characters of the devices |
-| `packages/ui` | theme, fonts, shared components and toasts |
+| Path                       | What                                                                                                |
+| -------------------------- | --------------------------------------------------------------------------------------------------- |
+| `src/app/`                 | routes only. Each file re-exports a screen                                                          |
+| `src/features/<name>/`     | screens, queries, query keys and sheets of one feature                                              |
+| `src/hub/`                 | the hub address, the check of it, and the session: API client, query cache and socket               |
+| `src/events/`              | the events socket and the map from events to queries                                                |
+| `src/desktop/`             | the link to the desktop app. `findShell()` is undefined in a browser and on a phone                 |
+| `src/queries/`             | screens and helpers for loading, empty, error, offline and paged data                               |
+| `src/testing/`             | the fake hub, phone, network and app state. `src/features/agents/testing/` has a hub with agents    |
+| `modules/tsynapse-native/` | the Android background services, and the empty versions for the web and iOS                         |
+| `modules/file-digest/`     | the SHA-256 of a file on a phone, read in pieces                                                    |
+| `modules/sprite/`          | a view that plays the cells of a small picture with sharp pixels, for the characters of the devices |
+| `packages/ui`              | theme, fonts, shared components and toasts                                                          |
 
 ## Adding a screen
 
@@ -135,7 +135,7 @@ The desktop app shows the export in the WebKit of the system, on macOS 12 as old
 
 - **`VirtualList`** in `src/virtual-list` mounts only the rows near what is seen, because every mounted row takes memory. What must last, such as an unfolded text, belongs in a store. On a phone the output of an agent is drawn by `LegendList` and `FeedList` by `FlatList`.
 - **Computers show the scrollbar of `packages/ui/src/scrollbar`.** It finds everything that scrolls by itself. To show none, as on a row of tabs, give the list `showsHorizontalScrollIndicator={false}`. A dialog that scrolls puts its content in `ScrollingBody`.
-- **`pnpm check:scrolling`** opens the export in the installed Chrome at three widths. It fails when a page scrolls sideways without a reason, when a scrollbar takes room, and when a row moves by anything else than the wheel. Add new pages and dialogs to `scripts/scrolling/needless.mjs`, and what they load to `src/testing/example-hub.ts`.
+- **`pnpm check:scrolling`** opens the export in the installed Chrome at three widths. It fails when a page scrolls sideways without a reason, when a scrollbar takes room, and when a row moves by anything else than the wheel. It also presses a menu that a sheet opened, and one of a sheet above a sheet. Add new pages and dialogs to `scripts/scrolling/needless.mjs`, and what they load to `src/testing/example-hub.ts`.
 - **`pnpm measure:jumps`** opens the export with slow answers and tells which parts of a page move by themselves. It fails above 0.1, which [web.dev](https://web.dev/articles/cls) calls good for the largest burst of moves. Only the requests of agents answer at once, because their line above every page is meant to push the page down. It is run by hand and takes about 7 minutes. A folder and a name such as `settings-agents` look at one page.
 - **`pnpm measure:memory`** measures the memory in WebKit, see [macos-12.md](../../docs/macos-12.md#how-much-memory-the-page-takes).
 

@@ -10,6 +10,7 @@ import { needlessScrolling } from './scrolling/needless.mjs';
 import { checkScrollbar } from './scrolling/scrollbar.mjs';
 import { checkEnd } from './scrolling/shows-the-end.mjs';
 import { serveExport } from './serve-export.mjs';
+import { checkMenus } from './windows/menus-above-sheets.mjs';
 
 const root = resolve(process.argv[2] ?? 'dist');
 const { origin, close } = await serveExport(root, answers);
@@ -29,6 +30,7 @@ try {
   await checkPlaces(browser, long.origin);
   await checkEnd(browser, origin);
   await checkField(browser, { usual: origin, crowd: crowd.origin });
+  await checkMenus(browser, origin);
 } finally {
   await browser.close();
   close();

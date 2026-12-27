@@ -1,6 +1,6 @@
 import { Check } from '@tamagui/lucide-icons';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { StyleSheet } from 'react-native';
+import { Modal, StyleSheet } from 'react-native';
 import { styled, View, XStack, YStack } from 'tamagui';
 
 import { Text } from '../components/text';
@@ -85,6 +85,7 @@ function MenuEntry({ label, detail, icon: Icon, danger = false, blocked, chosen,
 }
 
 const entriesOf = (box: Element) => [...box.querySelectorAll<HTMLElement>('[role^="menuitem"]')];
+const chosenIn = (box: Element) => box.querySelector<HTMLElement>('[aria-checked="true"]');
 
 function placeAfter(key: string, place: number, entries: readonly HTMLElement[]): number {
   const count = entries.length;
@@ -101,7 +102,7 @@ function placeAfter(key: string, place: number, entries: readonly HTMLElement[])
 
 function onKeyDown(event: KeyboardEvent<HTMLElement>): void {
   if (event.metaKey || event.ctrlKey || event.altKey) return;
-  if (event.key === 'Escape' || event.key === 'Tab') {
+  if (event.key === 'Tab') {
     event.preventDefault();
     closeMenu();
     return;
@@ -133,7 +134,9 @@ function useClosesWithTheWindow(): void {
   }, []);
 }
 
-function Menu({ title, items, x, y, leave, above = false }: OpenedMenu) {
+type MenuProps = OpenedMenu & { readonly isOnTop: boolean };
+
+function Menu({ title, items, x, y, leave, above = false, isOnTop }: MenuProps) {
   const box = useRef<HTMLElement>(null);
   const [place, setPlace] = useState({ left: edge, top: y });
   useClosesWithTheWindow();
@@ -146,20 +149,23 @@ function Menu({ title, items, x, y, leave, above = false }: OpenedMenu) {
       left: Math.max(edge, Math.min(x, window.innerWidth - width - edge)),
       top: Math.max(edge, above || y > lowest ? Math.min(y - height, lowest) : y),
     });
-    const entries = entriesOf(box.current);
-    const chosen = entries.find((entry) => entry.getAttribute('aria-checked') === 'true');
+    const chosen = chosenIn(box.current);
     if (chosen) {
       box.current.scrollTop = chosen.offsetTop - (height - chosen.offsetHeight) / 2;
     }
-    (chosen ?? entries[0])?.focus({ preventScroll: true });
+  }, [x, y, above]);
+
+  useEffect(() => {
+    if (!isOnTop || !box.current) return undefined;
+    const first = chosenIn(box.current) ?? entriesOf(box.current)[0];
+    first?.focus({ preventScroll: true });
     return leave;
-  }, [x, y, leave, above]);
+  }, [isOnTop, leave]);
 
   return (
     <View
       testID="menu-backdrop"
       style={StyleSheet.absoluteFill}
-      z="$menu"
       onPress={closeMenu}
       {...closesOnRightClick}
     >
@@ -204,7 +210,23 @@ function Menu({ title, items, x, y, leave, above = false }: OpenedMenu) {
   );
 }
 
+function MenuWindow(menu: OpenedMenu) {
+  const [isOnTop, setIsOnTop] = useState(false);
+  return (
+    <Modal
+      transparent
+      visible
+      animationType="none"
+      aria-label={menu.title}
+      onShow={() => setIsOnTop(true)}
+      onRequestClose={closeMenu}
+    >
+      <Menu {...menu} isOnTop={isOnTop} />
+    </Modal>
+  );
+}
+
 export function MenuHost() {
   const menu = useOpenedMenu();
-  return menu ? <Menu key={`${menu.x} ${menu.y}`} {...menu} /> : null;
+  return menu ? <MenuWindow key={`${menu.x} ${menu.y}`} {...menu} /> : null;
 }

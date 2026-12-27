@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Portal } from 'tamagui';
 
 import { placeBeside } from '../components/place-beside';
 import { edgeOfHints as edge, gapOfHints as gap, HintFrame, HintText } from './hint-look';
@@ -30,7 +31,6 @@ function HintBox({ text, beside }: Hint) {
       role="tooltip"
       position={'fixed' as never}
       {...place}
-      z="$hint"
       width={'max-content' as never}
     >
       <HintText>{text}</HintText>
@@ -41,7 +41,11 @@ function HintBox({ text, beside }: Hint) {
 export function HintHost() {
   const [hint, setHint] = useState<Hint>();
   useEffect(() => watchHints(setHint), []);
-  return hint ? <HintBox {...hint} /> : null;
+  return hint ? (
+    <Portal zIndex="$hint">
+      <HintBox {...hint} />
+    </Portal>
+  ) : null;
 }
 
 export function HintHostInside() {

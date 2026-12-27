@@ -43,8 +43,10 @@ async function rightClick(target: Element | null = row(), at = { clientX: 40, cl
 }
 
 async function press(key: string) {
-  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
-  await doing(() => document.activeElement?.dispatchEvent(event));
+  for (const kind of ['keydown', 'keyup']) {
+    const event = new KeyboardEvent(kind, { key, bubbles: true, cancelable: true });
+    await doing(() => document.activeElement?.dispatchEvent(event));
+  }
 }
 
 beforeEach(async () => {
@@ -62,7 +64,10 @@ beforeEach(async () => {
   );
 });
 
-afterEach(() => remove());
+afterEach(async () => {
+  await press('Escape');
+  await remove();
+});
 
 test('a screen reader hears whose menu it is', async () => {
   await rightClick();
