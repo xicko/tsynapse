@@ -128,6 +128,9 @@ func TestAnotherAgentLooksAtAnAnswer(t *testing.T) {
 	if stops := b.node.stops(); len(stops) != 1 || stops[0].SessionID != made.SessionID {
 		t.Errorf("the computer stopped %+v", stops)
 	}
+	if counted := b.session(judged).Opinions; counted != 1 {
+		t.Errorf("the session has %d opinions", counted)
+	}
 	if told := b.opinions(judged)[0]; told.State != opinionDone || told.Text != "I do not agree: parse() ignores errors." {
 		t.Errorf("the opinion is %+v", told)
 	}

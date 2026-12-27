@@ -2977,6 +2977,11 @@
             "$ref": "#/components/schemas/AgentForkLink",
             "description": "The session that this one gives a second opinion on. The sequence is 0 when it is about a plan"
           },
+          "opinions": {
+            "description": "How many second opinions there are on what this session planned and answered. Missing without one",
+            "format": "int64",
+            "type": "integer"
+          },
           "pinned": {
             "description": "On top of the list and never removed because of its age",
             "type": "boolean"

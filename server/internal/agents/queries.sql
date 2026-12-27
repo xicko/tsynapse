@@ -1117,8 +1117,10 @@ SELECT NOT EXISTS (
 );
 
 -- name: ListLinkedAgentForks :many
-SELECT id, title, forked_from, forked_at FROM agent_sessions
-WHERE forked_from = ANY(sqlc.arg('sources')::uuid[]) OR id = ANY(sqlc.arg('origins')::uuid[])
+SELECT id, title, forked_from, forked_at, opinion_of FROM agent_sessions
+WHERE forked_from = ANY(sqlc.arg('sources')::uuid[])
+    OR opinion_of = ANY(sqlc.arg('sources')::uuid[])
+    OR id = ANY(sqlc.arg('origins')::uuid[])
 ORDER BY id;
 
 -- name: GetLastWordOfOwner :one

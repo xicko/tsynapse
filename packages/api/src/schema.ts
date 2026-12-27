@@ -4900,6 +4900,11 @@ export interface components {
       readonly nodeId: string;
       /** @description The session that this one gives a second opinion on. The sequence is 0 when it is about a plan */
       readonly opinionOf?: components['schemas']['AgentForkLink'];
+      /**
+       * Format: int64
+       * @description How many second opinions there are on what this session planned and answered. Missing without one
+       */
+      readonly opinions?: number;
       /** @description On top of the list and never removed because of its age */
       readonly pinned?: boolean;
       /** @description True until a plan of the agent is approved, for a session that started with one. Until then the agent changes nothing */

@@ -4647,8 +4647,10 @@ func (q *Queries) ListLinkedAgentAttachments(ctx context.Context, sessionID uuid
 }
 
 const listLinkedAgentForks = `-- name: ListLinkedAgentForks :many
-SELECT id, title, forked_from, forked_at FROM agent_sessions
-WHERE forked_from = ANY($1::uuid[]) OR id = ANY($2::uuid[])
+SELECT id, title, forked_from, forked_at, opinion_of FROM agent_sessions
+WHERE forked_from = ANY($1::uuid[])
+    OR opinion_of = ANY($1::uuid[])
+    OR id = ANY($2::uuid[])
 ORDER BY id
 `
 
@@ -4662,6 +4664,7 @@ type ListLinkedAgentForksRow struct {
 	Title      string
 	ForkedFrom *uuid.UUID
 	ForkedAt   int64
+	OpinionOf  *uuid.UUID
 }
 
 func (q *Queries) ListLinkedAgentForks(ctx context.Context, arg ListLinkedAgentForksParams) ([]ListLinkedAgentForksRow, error) {
@@ -4678,6 +4681,7 @@ func (q *Queries) ListLinkedAgentForks(ctx context.Context, arg ListLinkedAgentF
 			&i.Title,
 			&i.ForkedFrom,
 			&i.ForkedAt,
+			&i.OpinionOf,
 		); err != nil {
 			return nil, err
 		}

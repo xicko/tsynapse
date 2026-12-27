@@ -90,12 +90,13 @@ func (s *Service) forkSession(ctx context.Context, input *ForkAgentInput) (*core
 }
 
 type forks struct {
-	origins map[uuid.UUID]string
-	made    map[uuid.UUID][]AgentForkLink
+	origins  map[uuid.UUID]string
+	made     map[uuid.UUID][]AgentForkLink
+	opinions map[uuid.UUID]int64
 }
 
 func (s *Service) forksOf(ctx context.Context, rows ...store.AgentSession) (forks, error) {
-	known := forks{origins: map[uuid.UUID]string{}, made: map[uuid.UUID][]AgentForkLink{}}
+	known := forks{origins: map[uuid.UUID]string{}, made: map[uuid.UUID][]AgentForkLink{}, opinions: map[uuid.UUID]int64{}}
 	if len(rows) == 0 {
 		return known, nil
 	}
@@ -116,6 +117,9 @@ func (s *Service) forksOf(ctx context.Context, rows ...store.AgentSession) (fork
 		known.origins[other.ID] = other.Title
 		if other.ForkedFrom != nil {
 			known.made[*other.ForkedFrom] = append(known.made[*other.ForkedFrom], AgentForkLink{SessionID: other.ID.String(), Sequence: other.ForkedAt, Title: other.Title})
+		}
+		if other.OpinionOf != nil {
+			known.opinions[*other.OpinionOf]++
 		}
 	}
 	return known, nil

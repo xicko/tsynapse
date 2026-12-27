@@ -96,6 +96,7 @@ type AgentSession struct {
 	Forks      []AgentForkLink `json:"forks,omitempty" nullable:"false" doc:"The sessions that went on from an answer of this one, the oldest first"`
 
 	OpinionOf *AgentForkLink `json:"opinionOf,omitempty" doc:"The session that this one gives a second opinion on. The sequence is 0 when it is about a plan"`
+	Opinions  int64          `json:"opinions,omitempty" doc:"How many second opinions there are on what this session planned and answered. Missing without one"`
 
 	Question bool `json:"question,omitempty" doc:"It began as a question without a folder. It belongs to no project, and it is archived 7 days after its last change unless it is pinned"`
 }
