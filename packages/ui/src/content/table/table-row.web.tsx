@@ -1,10 +1,10 @@
 import { styled, View } from 'tamagui';
 
+import { wordsFromTheStart } from '../../components/pressable';
 import { focusRing } from '../../theme/focus-ring';
 
 import { Cell } from './cell';
 import { usePlaceOf } from './columns';
-import { fromTheStart } from './from-the-start';
 import { RowFrame, type RowProps } from './row-frame';
 
 const PressableCell = styled(View, {
@@ -28,7 +28,7 @@ export function TableRow<Row>({ columns, row, place, onPress }: RowProps<Row>) {
       {columns.map((column, index) => (
         <View key={column.key} role={index === 0 ? 'rowheader' : 'cell'} {...placeOf(column)}>
           {index === 0 && onPress ? (
-            <PressableCell {...fromTheStart}>
+            <PressableCell {...wordsFromTheStart}>
               <Cell column={column} row={row} first />
             </PressableCell>
           ) : (

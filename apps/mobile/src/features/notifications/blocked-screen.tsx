@@ -2,8 +2,9 @@ import { t } from '@lingui/core/macro';
 import type { NotificationRule } from '@tsynapse/api';
 import { Plus, Trash2 } from '@tamagui/lucide-icons';
 import { FloatingButton, FloatingButtons, IconButton, Text } from '@tsynapse/ui';
+import { LinedRow } from '@tsynapse/ui/show/line';
 import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
-import { View, XStack, YStack } from 'tamagui';
+import { View, YStack } from 'tamagui';
 
 import { useTailnetDevices } from '@/features/devices/use-tailnet-devices';
 import { PageAction } from '@/navigation/header-action';
@@ -31,15 +32,7 @@ type RuleRowProps = {
 function RuleRow({ rule, scope, onRemove }: RuleRowProps) {
   const { pattern } = rule;
   return (
-    <XStack
-      items="center"
-      gap="$2"
-      pl="$4"
-      pr="$2"
-      py="$2"
-      borderTopWidth="$line.hairline"
-      borderColor="$borderColor"
-    >
+    <LinedRow gap="$2" pr="$2" py="$2">
       <YStack flex={1} minW={0}>
         <Text>{pattern}</Text>
         <Text fontSize="$2" color="$textMuted">
@@ -47,7 +40,7 @@ function RuleRow({ rule, scope, onRemove }: RuleRowProps) {
         </Text>
       </YStack>
       <IconButton label={t`Delete the rule for ${pattern}`} icon={Trash2} onPress={onRemove} />
-    </XStack>
+    </LinedRow>
   );
 }
 

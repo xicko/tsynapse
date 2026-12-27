@@ -1,9 +1,6 @@
-import { Button, describedBy, menuTrigger, type MenuItem } from '@tsynapse/ui';
+import { Button, describedBy, menuTrigger, type MenuItem, wordsFromTheStart } from '@tsynapse/ui';
 import type { ReactNode } from 'react';
-import { Platform } from 'react-native';
 import { YStack } from 'tamagui';
-
-const leftAligned = Platform.OS === 'web' ? { style: { textAlign: 'left' as const } } : {};
 
 type CardButtonProps = {
   readonly label: string;
@@ -42,7 +39,7 @@ export function CardButton({
       borderColor={shown ? '$accentBorder' : usual}
       onPress={onPress}
     >
-      <YStack flex={1} minW={0} gap="$2" {...leftAligned}>
+      <YStack flex={1} minW={0} gap="$2" {...wordsFromTheStart}>
         {children}
       </YStack>
     </Button>

@@ -3,12 +3,11 @@ import { ArrowDown, ArrowUp, ChevronsUpDown } from '@tamagui/lucide-icons';
 import { Platform } from 'react-native';
 import { styled, View, XStack } from 'tamagui';
 
-import { reachable } from '../../components/pressable';
+import { reachable, wordsFromTheStart } from '../../components/pressable';
 import { Text } from '../../components/text';
 import { focusRing } from '../../theme/focus-ring';
 
 import { usePlaceOf, type Column, type Columns } from './columns';
-import { fromTheStart } from './from-the-start';
 
 export type SortDirection = 'ascending' | 'descending' | undefined;
 
@@ -72,7 +71,7 @@ function HeaderCell<Row>({ column, direction, onSort }: HeaderCellProps<Row>) {
   return (
     <SortButton
       {...reachable}
-      {...fromTheStart}
+      {...wordsFromTheStart}
       {...valueOf(direction)}
       role="button"
       aria-label={title}

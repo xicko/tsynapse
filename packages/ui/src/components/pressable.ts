@@ -24,3 +24,6 @@ export const labels = (fieldId: string): object =>
 export const shortWait = 150;
 
 export const fromTheStart = { text: Platform.OS === 'web' ? 'start' : 'left' } as const;
+
+export const wordsFromTheStart: object =
+  Platform.OS === 'web' ? { style: { textAlign: 'start' } } : {};

@@ -2,6 +2,7 @@ import { t } from '@lingui/core/macro';
 import type { RuleRun } from '@tsynapse/api';
 import { Button, Text } from '@tsynapse/ui';
 import { router, useLocalSearchParams } from 'expo-router';
+import { LinedRow } from '@tsynapse/ui/show/line';
 import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
 import { View, XStack, YStack } from 'tamagui';
 
@@ -27,7 +28,7 @@ function goBack() {
 function RunRow({ run, now }: { readonly run: RuleRun; readonly now: number }) {
   const { label, color } = runStates[run.state];
   return (
-    <YStack px="$4" py="$3" gap="$1" borderTopWidth="$line.hairline" borderColor="$borderColor">
+    <LinedRow flexDirection="column" items="stretch" gap="$1">
       <XStack justify="space-between" flexWrap="wrap" gap="$2">
         <Text fontWeight="600" color={color}>
           {label}
@@ -37,7 +38,7 @@ function RunRow({ run, now }: { readonly run: RuleRun; readonly now: number }) {
         </Text>
       </XStack>
       <Text select="text">{run.message}</Text>
-    </YStack>
+    </LinedRow>
   );
 }
 

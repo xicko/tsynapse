@@ -1,14 +1,14 @@
 import { t } from '@lingui/core/macro';
-import { Button, Text } from '@tsynapse/ui';
-import { YStack } from 'tamagui';
+import { Button } from '@tsynapse/ui';
+
+import { Notice } from '@/components/notice';
 
 type NotShownProps = { readonly onRetry: () => void };
 
 export function NotShown({ onRetry }: NotShownProps) {
   return (
-    <YStack gap="$3" p="$4" bg="$field" rounded="$5" items="flex-start">
-      <Text role="alert">{t`Could not show this here. A download still works.`}</Text>
-      <Button onPress={onRetry}>{t`Try again`}</Button>
-    </YStack>
+    <Notice tone="error" title={t`Could not show this here. A download still works.`}>
+      <Button self="flex-start" onPress={onRetry}>{t`Try again`}</Button>
+    </Notice>
   );
 }

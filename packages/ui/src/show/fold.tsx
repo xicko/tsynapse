@@ -1,16 +1,14 @@
 import { ChevronDown } from '@tamagui/lucide-icons';
 import { useState, type ReactNode } from 'react';
-import { Platform } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { View, XStack, YStack } from 'tamagui';
 
 import { Button } from '../components/button';
+import { wordsFromTheStart } from '../components/pressable';
 import { Reveal } from '../components/reveal';
 import { Text } from '../components/text';
 import { settleCurve } from '../theme/curves';
 import { motion } from '../theme/motion';
-
-const wordsAtTheStart: object = Platform.OS === 'web' ? { style: { textAlign: 'start' } } : {};
 
 type FoldArrowProps = { readonly open: boolean };
 
@@ -64,7 +62,7 @@ export function FoldHead({
       onPress={() => onToggle(!open)}
     >
       <XStack flex={1} minW={0} items="center" gap="$2">
-        <View flex={1} minW={0} {...wordsAtTheStart}>
+        <View flex={1} minW={0} {...wordsFromTheStart}>
           {typeof children === 'string' ? (
             <Text fontSize="$3" fontWeight="500" color="$color">
               {children}

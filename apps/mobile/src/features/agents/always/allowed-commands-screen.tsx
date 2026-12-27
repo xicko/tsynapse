@@ -2,8 +2,9 @@ import { t } from '@lingui/core/macro';
 import type { AgentApprovalRule } from '@tsynapse/api';
 import { Trash2 } from '@tamagui/lucide-icons';
 import { IconButton, Text } from '@tsynapse/ui';
+import { LinedRow } from '@tsynapse/ui/show/line';
 import { SkeletonGroup } from '@tsynapse/ui/show/skeleton-rows';
-import { View, XStack, YStack } from 'tamagui';
+import { View, YStack } from 'tamagui';
 
 import { NeedsUpdate } from '@/components/needs-update';
 import { PlainText } from '@/components/plain-text-view';
@@ -25,15 +26,7 @@ type RowProps = {
 function AllowedCommand({ rule, computer, now }: RowProps) {
   const { mutate, isPending } = useAskAgain(rule.id);
   return (
-    <XStack
-      items="center"
-      gap="$2"
-      pl="$4"
-      pr="$2"
-      py="$2"
-      borderTopWidth="$line.hairline"
-      borderColor="$borderColor"
-    >
+    <LinedRow gap="$2" pr="$2" py="$2">
       <YStack flex={1} minW={0} gap="$1">
         <PlainText code fontSize="$3">
           {rule.line}
@@ -52,7 +45,7 @@ function AllowedCommand({ rule, computer, now }: RowProps) {
         disabled={isPending}
         onPress={() => mutate()}
       />
-    </XStack>
+    </LinedRow>
   );
 }
 
